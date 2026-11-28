@@ -916,8 +916,8 @@ export class Voice {
    * A segment's words, for the log (spec §10.3): a transcript made already, dictation's, or the
    * first entry that can write it down; for "Send audio to the model", the model that heard it
    * (hearer), of its role, is asked. null when nothing could, or the segment isn't in memory.
-   * @param {string} id @param {{ scope: string, wake?: string, hearer?: string, role?: string, cut?: Set<string> }} o cut: the transcription models
-   * cut in this write-down pass, the loop's one for all its lines, as a call's resolver has one (a hang costs one wait a pass, not one a line)
+   * @param {string} id @param {{ scope: string, wake?: string, hearer?: string, role?: string, cut?: Set<string> }} o cut: filled with the transcription
+   * models found cut or unreachable for it, as a call's resolver fills its own (the loop's pass waits for the next when one was and nothing wrote it)
    * @returns {Promise<{ text: string, by: string } | null>} by: who wrote it down, by name
    */
   async writeDown(id, { scope, wake, hearer, role = 'main', cut }) {

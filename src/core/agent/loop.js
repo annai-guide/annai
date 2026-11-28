@@ -4428,8 +4428,9 @@ export class Agent {
     const hearer = await this.#hearer(role);
     /** @type {string[]} */
     const left = [];
-    /** One walk of the list for the pass, as a call's: a transcription model cut or unreachable for one line is not asked for the next. @type {Set<string>} */
-    const cut = new Set();
+    /** A line's write-down found its transcription model cut or unreachable, and nothing wrote it: the link as likely as the model, so the lines after it wait for
+     * the next pass, unasked and uncounted (a hang costs one wait a pass, and a try is still a request); a last chance (final) asks each line. */
+    let stalled = false;
     for (const id of ids) {
       if (!voice.memory.get(id)) {
         // Its sound went with an earlier start, and no clip was kept: it can never be written down (its bubble says so).
@@ -4437,7 +4438,14 @@ export class Agent {
         if (!clip) await this.#log({ type: 'heard.text', actor: 'system', data: { of: id, wake: wakeId, text: NOT_TRANSCRIBED, by: null } });
         continue;
       }
+      if (stalled) {
+        left.push(id);
+        continue;
+      }
+      /** @type {Set<string>} */
+      const cut = new Set();
       const r = await voice.writeDown(id, { scope: this.scope, wake: wakeId, cut, ...(hearer ? { hearer } : {}), ...(role === 'main' ? {} : { role }) }).catch(() => null);
+      stalled = !r && !final && cut.size > 0;
       if (!r && !final) {
         // Nothing wrote it down this time (a rate limit, say): the sound stays, and the next turn that works tries again. Only a turn's own try counts:
         // housekeeping's (the cold start's tidy-up, the warm timer) comes between turns and may come after a single one.

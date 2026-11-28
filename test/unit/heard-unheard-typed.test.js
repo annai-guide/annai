@@ -155,27 +155,54 @@ for (const [how, fail, rests, askedBefore] of FAILURES) {
   });
 }
 
-// A write-down pass is one walk of the list, as one call is (clip-route-next's final review, F3): a transcription model that hangs or can't be reached for
-// the first line not yet written down is not asked again for the next in the same pass, so a hang costs one wait a pass, not one a line. Asked once more
-// in a later pass: the next turn's (a cut model rests only once another heard a line in its place).
+// A turn's write-down pass ends at the first line whose transcription model was cut or couldn't be reached (clip-route-next's final review, F3): the link as
+// likely as the model, so a hang costs one wait a pass, not one a line, and the lines after it wait for the next turn, unasked and uncounted (a try is a
+// request: write-pass-next's second opinion, F1 and F2).
 for (const [how, fail] of FAILURES.slice(0, 2)) {
-  test(`the transcription model ${how}: a write-down pass with two lines not yet written down asks it once, and the next pass once again`, async (t) => {
+  test(`the transcription model ${how}: a turn's write-down pass with two lines not yet written down asks it once, and the line after the first counts no try until it is asked`, async (t) => {
     useClock(t);
-    const { k, ledger } = await deafKit([say('I could not hear that.'), say('Nor that.'), say('Hello there.')], fail);
+    const { k, ledger } = await deafKit([say('I could not hear that.'), say('Nor that.'), say('Hello there.'), say('Hi again.')], fail);
     await tapAndSay(k, 'where-eat');
     assert.equal(ledger.writes, 1, "the first line's own pass asked it once");
     await tapAndSay(k, 'gas-station');
     assert.deepEqual(heardAs(k.requests[1]), [STAND_IN, STAND_IN], 'both lines, as not transcribed');
     assert.equal(k.voice.memory.size, 2, 'both sounds are kept, to be written down');
-    assert.equal(ledger.writes, 2, "the second turn's pass, with both lines waiting, asked it once");
+    assert.equal(ledger.writes, 2, "the second turn's pass, with both lines waiting, asked it once: for the first");
     k.agent.send('Hello');
     await idleAtOnce(k);
     assert.equal(ledger.writes, 3, 'the next turn asked it again, once');
-    assert.deepEqual(await written(k), [NOT_TRANSCRIBED], 'the first line given up at its third turn that worked, the second kept');
+    assert.deepEqual(await written(k), [NOT_TRANSCRIBED], 'the first line given up at its third turn that worked');
+    assert.equal(k.voice.memory.size, 1, 'the second kept: it has been asked for no turn yet');
+    k.agent.send('Hi');
+    await idleAtOnce(k);
+    assert.equal(ledger.writes, 4, 'now first, the second line is asked');
+    assert.deepEqual(await written(k), [NOT_TRANSCRIBED], 'and kept after its first try');
     assert.equal(k.voice.memory.size, 1);
     assert.deepEqual(await errors(k), []);
   });
 }
+
+// A last chance asks each line (final: its sound goes either way): Start fresh, with the model cut on the first line and hearing again for the second,
+// writes the second's words (the second opinion's probe: a shared cut wrote both as not transcribed).
+test('Start fresh with two lines not yet written down, the transcription model cut on the first and hearing again: the second line is written with its words', async (t) => {
+  useClock(t);
+  const { k, back, ledger } = await deafKit([say('I could not hear that.'), say('Nor that.')], FAILURES[1][1]);
+  await tapAndSay(k, 'where-eat');
+  await tapAndSay(k, 'gas-station');
+  assert.equal(k.voice.memory.size, 2);
+  const before = ledger.writes;
+  const asks = k.llm.transcribe;
+  let first = true;
+  k.llm.transcribe = async (/** @type {any} */ c) => {
+    if (first) first = false;
+    else back();
+    return asks(c);
+  };
+  assert.equal(await k.agent.startFresh(), 'done');
+  assert.equal(ledger.writes - before, 2, 'each line asked');
+  assert.deepEqual(await written(k), [NOT_TRANSCRIBED, 'where should we eat']);
+  assert.equal(k.voice.memory.size, 0);
+});
 
 // The count is of turns that worked (WRITE_TRIES): housekeeping's write-down, in the cold start's tidy-up and the warm timer, keeps the sound and counts nothing,
 // so a line is not given up after one turn that worked and a quiet spell (Haiku src-b F1 of the clip-route-next review).
