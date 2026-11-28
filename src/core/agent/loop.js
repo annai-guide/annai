@@ -4429,9 +4429,12 @@ export class Agent {
     /** @type {string[]} */
     const left = [];
     /** A line's write-down found its transcription model cut or unreachable, and nothing wrote it: the link as likely as the model, so the lines after it wait for
-     * the next pass, unasked and uncounted (a hang costs one wait a pass, and a try is still a request); a last chance (final) asks each line. */
+     * the next pass, unasked and uncounted (a hang costs one wait a pass, and a try is still a request); a last chance (final) asks each line. A turn's pass
+     * asks the shortest first: on a slow link a recording cut at its send time means a longer one would be too (its bytes outgrow its time), and a short
+     * line heard in time doesn't wait behind a long one (the re-read's F4). */
     let stalled = false;
-    for (const id of ids) {
+    const seconds = (/** @type {string} */ id) => voice.memory.get(id)?.audio?.seconds ?? 0;
+    for (const id of final ? ids : [...ids].sort((a, b) => seconds(a) - seconds(b))) {
       if (!voice.memory.get(id)) {
         // Its sound went with an earlier start, and no clip was kept: it can never be written down (its bubble says so).
         const clip = this.transcript.messages.some((m) => m.parts.some((p) => p.type === 'speech' && p.id === id && p.clip));

@@ -182,6 +182,29 @@ for (const [how, fail] of FAILURES.slice(0, 2)) {
   });
 }
 
+// A turn's pass asks the shortest line first (the re-read's F4): a long line cut at its send time every time (a slow uplink) doesn't hold a short one the model
+// hears in time; the pass then ends at the long one.
+test('a long line cut at its send time every time, then a short one the model hears: the short line is written at its own turn\'s end, the long one kept', async (t) => {
+  useClock(t);
+  const { k, back, ledger } = await deafKit([say('I could not hear that.'), say('Got it.')], FAILURES[1][1]);
+  back();
+  const hears = k.llm.transcribe;
+  k.llm.transcribe = async (/** @type {any} */ c) => {
+    if (c.audio.seconds > 2) {
+      ledger.asks++;
+      throw /** @type {any} */ (FAILURES[1][1])();
+    }
+    return hears(c);
+  };
+  await tapAndSay(k, 'gas-station'); // a segment of about 2.4 s
+  await tapAndSay(k, 'where-eat'); // about 1.4 s
+  // In the turn's own call the short line is not asked after the long one was cut (one ask a call, as on main), so it goes as not transcribed there.
+  assert.deepEqual(heardAs(k.requests[1]), [STAND_IN, STAND_IN]);
+  assert.deepEqual(await written(k), ['where should we eat'], 'written at its own turn\'s end, before the long one ends the pass');
+  assert.equal(k.voice.memory.size, 1, 'the long one kept, to be written down');
+  assert.deepEqual(await errors(k), []);
+});
+
 // A last chance asks each line (final: its sound goes either way): Start fresh, with the model cut on the first line and hearing again for the second,
 // writes the second's words (the second opinion's probe: a shared cut wrote both as not transcribed).
 test('Start fresh with two lines not yet written down, the transcription model cut on the first and hearing again: the second line is written with its words', async (t) => {
