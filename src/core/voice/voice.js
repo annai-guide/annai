@@ -916,15 +916,16 @@ export class Voice {
    * A segment's words, for the log (spec §10.3): a transcript made already, dictation's, or the
    * first entry that can write it down; for "Send audio to the model", the model that heard it
    * (hearer), of its role, is asked. null when nothing could, or the segment isn't in memory.
-   * @param {string} id @param {{ scope: string, wake?: string, hearer?: string, role?: string }} o
+   * @param {string} id @param {{ scope: string, wake?: string, hearer?: string, role?: string, cut?: Set<string> }} o cut: the transcription models
+   * cut in this write-down pass, the loop's one for all its lines, as a call's resolver has one (a hang costs one wait a pass, not one a line)
    * @returns {Promise<{ text: string, by: string } | null>} by: who wrote it down, by name
    */
-  async writeDown(id, { scope, wake, hearer, role = 'main' }) {
+  async writeDown(id, { scope, wake, hearer, role = 'main', cut }) {
     const kept = this.memory.get(id);
     if (!kept) return null;
     let who = hearer ?? '';
     const r = await textVersion(kept, {
-      ...(await this.#resolve(scope, wake)),
+      ...(await this.#resolve(scope, wake, undefined, false, cut)),
       ...(hearer ? {
         hearer: async (/** @type {import('./resolve.js').Kept} */ k) => {
           // The sound goes as each model it reaches takes it, and only as sound.

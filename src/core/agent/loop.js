@@ -4428,6 +4428,8 @@ export class Agent {
     const hearer = await this.#hearer(role);
     /** @type {string[]} */
     const left = [];
+    /** One walk of the list for the pass, as a call's: a transcription model cut or unreachable for one line is not asked for the next. @type {Set<string>} */
+    const cut = new Set();
     for (const id of ids) {
       if (!voice.memory.get(id)) {
         // Its sound went with an earlier start, and no clip was kept: it can never be written down (its bubble says so).
@@ -4435,7 +4437,7 @@ export class Agent {
         if (!clip) await this.#log({ type: 'heard.text', actor: 'system', data: { of: id, wake: wakeId, text: NOT_TRANSCRIBED, by: null } });
         continue;
       }
-      const r = await voice.writeDown(id, { scope: this.scope, wake: wakeId, ...(hearer ? { hearer } : {}), ...(role === 'main' ? {} : { role }) }).catch(() => null);
+      const r = await voice.writeDown(id, { scope: this.scope, wake: wakeId, cut, ...(hearer ? { hearer } : {}), ...(role === 'main' ? {} : { role }) }).catch(() => null);
       if (!r && !final) {
         // Nothing wrote it down this time (a rate limit, say): the sound stays, and the next turn that works tries again. Only a turn's own try counts:
         // housekeeping's (the cold start's tidy-up, the warm timer) comes between turns and may come after a single one.

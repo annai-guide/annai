@@ -155,6 +155,28 @@ for (const [how, fail, rests, askedBefore] of FAILURES) {
   });
 }
 
+// A write-down pass is one walk of the list, as one call is (clip-route-next's final review, F3): a transcription model that hangs or can't be reached for
+// the first line not yet written down is not asked again for the next in the same pass, so a hang costs one wait a pass, not one a line. Asked once more
+// in a later pass: the next turn's (a cut model rests only once another heard a line in its place).
+for (const [how, fail] of FAILURES.slice(0, 2)) {
+  test(`the transcription model ${how}: a write-down pass with two lines not yet written down asks it once, and the next pass once again`, async (t) => {
+    useClock(t);
+    const { k, ledger } = await deafKit([say('I could not hear that.'), say('Nor that.'), say('Hello there.')], fail);
+    await tapAndSay(k, 'where-eat');
+    assert.equal(ledger.writes, 1, "the first line's own pass asked it once");
+    await tapAndSay(k, 'gas-station');
+    assert.deepEqual(heardAs(k.requests[1]), [STAND_IN, STAND_IN], 'both lines, as not transcribed');
+    assert.equal(k.voice.memory.size, 2, 'both sounds are kept, to be written down');
+    assert.equal(ledger.writes, 2, "the second turn's pass, with both lines waiting, asked it once");
+    k.agent.send('Hello');
+    await idleAtOnce(k);
+    assert.equal(ledger.writes, 3, 'the next turn asked it again, once');
+    assert.deepEqual(await written(k), [NOT_TRANSCRIBED], 'the first line given up at its third turn that worked, the second kept');
+    assert.equal(k.voice.memory.size, 1);
+    assert.deepEqual(await errors(k), []);
+  });
+}
+
 // The count is of turns that worked (WRITE_TRIES): housekeeping's write-down, in the cold start's tidy-up and the warm timer, keeps the sound and counts nothing,
 // so a line is not given up after one turn that worked and a quiet spell (Haiku src-b F1 of the clip-route-next review).
 test("housekeeping's tries to write the heard line down keep its sound and count nothing: after one turn that worked, the cold tidy-up and the warm timer leave it, and the third turn that worked gives it up", async (t) => {
