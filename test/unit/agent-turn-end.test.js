@@ -15,6 +15,7 @@ import { Agent } from '../../src/core/agent/loop.js';
 import { NETWORK_RETRIES, OVERLOAD_RETRIES } from '../../src/core/llm/fallback.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { undoHandover, filesToRead } from '../../src/core/handover.js';
+import { waitingCount, fileRows, readTripFiles } from '../../src/core/trip-files.js';
 import { useClock } from './clock.js';
 
 const sleep = { name: 'sleep', input: {} };
@@ -552,3 +553,19 @@ for (const [row, opts, script, waits] of /** @type {[string, any, any[], boolean
     assert.deepEqual(await filesToRead(k.store, k.trip), waits ? ['/files/flight.pdf'] : []);
   });
 }
+
+// The trip's card counts what its Files list shows as waiting (trip-files.js waitingCount): a file she filed in a turn that then failed still waits for
+// filesToRead (no end of her turn), but a booking was made from it, so neither the Files row nor the card says it waits (on main the card said "1 file waiting").
+test('a file she filed in a turn that then failed counts as waiting on neither the trip card nor its Files list', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, ...FAILED]]);
+  await k.ws.write(k.trip, '/files/flight.pdf', utf8('%PDF'), { author: 'user', type: 'application/pdf' });
+  k.agent.wake({ kind: 'file', text: 'The user added a file to the trip: /trip/files/flight.pdf', files: ['/files/flight.pdf'], scope: k.trip });
+  await idleAtOnce(k);
+  assert.deepEqual(await filesToRead(k.store, k.trip), ['/files/flight.pdf'], 'her turn failed: no end of it');
+  assert.equal(await waitingCount(k.ws, k.store, k.trip), 1, 'nothing made from it yet: it waits');
+  const booking = { id: 'flight', kind: 'flight', status: 'unverified', title: 'ANNAI AIR AN 123', source: '/trip/files/flight.pdf', unsure: [] };
+  await k.ws.write(k.trip, '/bookings/flight.json', utf8(JSON.stringify(booking)), { author: 'shiori', type: 'application/json' });
+  assert.equal(await waitingCount(k.ws, k.store, k.trip), 0, 'a booking came from it: the card says nothing waits');
+  assert.deepEqual(fileRows(await readTripFiles(k.ws, k.store, k.trip)).map((r) => r.became.map((b) => b.kind)), [['booking']], 'the Files row says the same');
+});

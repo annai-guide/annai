@@ -596,6 +596,11 @@ test("a trip's card says when a file is waiting to be read", async ({ page }) =>
   await writeEvent(page, trip, { type: 'wake', data: { id: 'w-1', reasons: [{ kind: 'file', text: 'A file was moved here.', files: ['/files/temple.txt'] }] } });
   await page.goto('/#/trips');
   await expect(page.locator('.trip-card', { hasText: 'Kyoto' })).toContainText('1 file waiting to be read');
+  // Filed in a turn that then failed: a booking came from it, with no end of her turn. The card says what its Files list says: nothing waits.
+  await writeRecords(page, trip, { write: { '/bookings/temple.json': { id: 'temple', kind: 'event', status: 'unverified', source: '/files/temple.txt', title: 'Temple tickets', unsure: [] } } });
+  await page.reload();
+  await expect(page.locator('.trip-card', { hasText: 'Kyoto' })).toContainText('Dec');
+  await expect(page.locator('.trip-card', { hasText: 'Kyoto' })).not.toContainText('waiting to be read');
 });
 
 test("a trip's Files: each file's short name and what it is; opening one; adding one by hand", async ({ page }) => {

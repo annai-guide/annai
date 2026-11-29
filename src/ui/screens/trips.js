@@ -1,6 +1,6 @@
 import { h, t, plural, messageOf, whenGone, otherLang } from '../dom.js';
 import { listTrips, backupState, scopeTitle, changesTrip, lastTalked, linesSaid, ME } from '../../core/scopes.js';
-import { filesToRead } from '../../core/handover.js';
+import { waitingCount } from '../../core/trip-files.js';
 import { readAppSettings } from '../../core/settings.js';
 import { ValidationError } from '../../core/workspace.js';
 import { relTime, relChange, dateRange, backupText, wording, replyBefore, talkHref, day, when, rowName, madeByLine } from '../format.js';
@@ -209,7 +209,7 @@ function chatLine(s, r, { say, now, zone }) {
  */
 async function tripCard(ctx, s, r, o) {
   const { say, hers, now, zone, due } = o;
-  const [backup, stamps, unread, said] = await Promise.all([backupState(ctx.store, s.id), tripStamps(ctx, s.id), r ? filesToRead(ctx.store, s.id).then((f) => f.length) : 0, r ? linesSaid(ctx.store, s.id, STEPS[STEPS.length - 1]) : 0]);
+  const [backup, stamps, unread, said] = await Promise.all([backupState(ctx.store, s.id), tripStamps(ctx, s.id), r ? waitingCount(ctx.ws, ctx.store, s.id) : 0, r ? linesSaid(ctx.store, s.id, STEPS[STEPS.length - 1]) : 0]);
   o.backups.set(s.id, backup);
   // Its "backed up … ago" is on its own moment: the footer line's is another place's (or an export's), and a trip's backup can outlive its place.
   const backedUp = backup.at === null ? backupText(backup) : since(o, h('span', {}), backup.at, (now) => backupText(backup, now));

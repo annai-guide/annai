@@ -135,6 +135,16 @@ export function fileRows(t) {
 }
 
 /**
+ * How many files a trip's Files list shows as waiting to be read (fileRows: nothing made from them yet), which its card counts: one answer to one
+ * question, so a file Shiori filed in a turn that then failed counts on neither. The trip's files and records are read only when one may be waiting.
+ * @param {import('./workspace.js').Workspace} ws @param {import('./types.js').Store} store @param {string} id @returns {Promise<number>}
+ */
+export async function waitingCount(ws, store, id) {
+  if (!(await filesToRead(store, id)).length) return 0;
+  return fileRows(await readTripFiles(ws, store, id)).filter((r) => r.became[0].kind === 'waiting').length;
+}
+
+/**
  * What a details screen shows for `path`: a file under /files/ (with its bookings and plan items), or a booking (its file's screen at its
  * block when the file is there, else its block alone). Null when it is neither.
  * @param {TripFiles} t @param {string} path @returns {Details | null}
