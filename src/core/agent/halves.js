@@ -770,8 +770,9 @@ export class Halves {
 
   /**
    * A wake on its way to a live session failed before any hand-on (its open threw, by no cause known now: a refused read doesn't fail it; live.js #go took it out
-   * of its list, so no later session gets it): its reminders are shown (Agent.wakeFailed); the recap asked aloud, which has none and which Kokoro was never given,
-   * is hers now (#annai, as #live hands it on when no session takes it), and the failure is told. @param {Wake} w @param {unknown} e
+   * of its list, so no later session gets it), or its route did (a read its refresh needs refused, wake()): its reminders are shown (Agent.wakeFailed); the recap
+   * asked aloud, which has none and which Kokoro was never given, is hers now (#annai, as #live hands it on when no session takes it), and the failure is told.
+   * @param {Wake} w @param {unknown} e
    */
   #liveFailed(w, e) {
     if (!w.aloud) return this.kokoro.wakeFailed(w, e);
@@ -781,8 +782,9 @@ export class Halves {
 
   /**
    * Kokoro's notes for the user, and wakes with reminders, a live session closed on before Koe passed them on (a close, a drop it didn't come back from,
-   * Koe moving to text): the text Koe owes them as its own (§6.8); while Koe stays live with no session, or is down, annai shows them. Never one #live
-   * still waited for the session to take, and the session had not taken: the close leaves that one to #live (live.js #go), so one copy lands.
+   * Koe moving to text), and the wakes with none it was given to say and hadn't said whole (the recap asked aloud, a watch with no reminder: live.js #given):
+   * the text Koe owes them as its own (§6.8); while Koe stays live with no session, or is down, annai shows them, and the recap is Kokoro's (#backstop). Never one
+   * #live still waited for the session to take, and the session had not taken: the close leaves that one to #live (live.js #go), so one copy lands.
    * @param {Wake[]} notes
    */
   #handOn(notes) {
@@ -999,7 +1001,7 @@ export class Halves {
         // The session holds it in memory, held in the log as it came, until it passes it on (reminder.told).
         this.#alongside(this.#live(() => this.live.wake(given), given), (e) => this.#liveFailed(given, e)); // it fails before any hand-on (an open that throws): none showed them
       } else this.koe.enqueue(w);
-    }, (e) => this.kokoro.wakeFailed(w, e)); // a route that fails before its hand-ons (the refresh, the budgets' check): its reminders are shown, once
+    }, (e) => this.#liveFailed(w, e)); // a route that fails before its hand-ons (the refresh, the budgets' check): its reminders are shown, once, and the recap is Kokoro's
     return Promise.resolve();
   }
 
@@ -1448,14 +1450,17 @@ export class Halves {
    * a note's for_user or a gated speak as "Shiori's answer", a gated card or question as itself, checked as show and ask check Shiori's
    * own; one they would refuse, as its words, or with none only a Trace line. A note's own text is for Koe, never shown or said: with no
    * for_user, it goes to Koe once more with the user's next words, then only the Trace has it. "Kokoro couldn't check" and a final text
-   * were words for Koe: no card (plan decision 21). @param {Wake[]} notes
+   * were words for Koe: no card (plan decision 21). A wake's reminders annai says; the recap asked aloud is Kokoro's to tell (#annai); a wake with neither
+   * (a watch with no reminder, which Kokoro has already) is nothing more here. @param {Wake[]} notes
    */
   async #backstop(notes) {
     this.#unsaid = [];
     for (const w of notes) {
       try {
+        // The recap asked aloud, which a session closed on before she had told it (#handOn) and which Kokoro was never given: hers now, as #live hands it on (#annai).
+        if (w.kind !== 'note' && w.aloud) this.#annai(w);
         // A trigger's reminders, which she didn't say: annai says them, in its own conversation (a route queued by the session's hook can run after a switch).
-        if (w.kind !== 'note') await this.kokoro.remind(w.fallbacks ?? [], w.scope, { aloud: true });
+        else if (w.kind !== 'note') await this.kokoro.remind(w.fallbacks ?? [], w.scope, { aloud: true });
         else if (this.#elsewhere(w)) continue; // a note of a conversation no longer open: shown there, silently
         else if (await this.#present(w, false)) continue;
         else if (w.why === 'tool' && !w.retold) this.#retell.push(w);
