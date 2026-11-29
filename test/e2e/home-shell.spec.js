@@ -171,13 +171,13 @@ test("her question waits for the traveller: Settings, Trace and home show the ba
 });
 
 // A reminder annai says aloud while she sleeps is said by annai's voice, not in a state of hers: off a trip's screens the bar shows while it is said, so a
-// tap on her can stop it there (tap() stops whatever the speaker says), and goes once it has been said. The speech stand-in holds each sentence's answer,
-// so the voice is mid-sentence for as long as the test needs.
-test("a reminder said aloud while she sleeps shows the bar on Settings until it has been said, and a tap on her stops it", async ({ page }) => {
+// tap on her can stop it there (tap() stops whatever the speaker says), and goes once it has been said. A voice's Test in Settings → Voice brings no bar.
+// The speech stand-in holds each sentence's answer, so the voice is mid-sentence for as long as the test needs.
+test("a reminder said aloud while she sleeps shows the bar on Settings until it has been said, and a tap on her stops it; a voice's Test shows none", async ({ page }) => {
   /** @type {(() => void)[]} */
   const release = [];
   const held = () => ({ status: 200, type: 'audio/wav', body: Buffer.from(encodeWav(Float32Array.from({ length: 1600 }, (_, i) => 0.3 * Math.sin(i / 3)), 16000)), until: new Promise((r) => { release.push(() => r(undefined)); }) });
-  const server = await startModelServer({ '/voice/audio/speech': [held(), held()] });
+  const server = await startModelServer({ '/voice/audio/speech': [held(), held(), held()] });
   try {
     await openApp(page, '#/models');
     await waitForServiceWorker(page);
@@ -201,6 +201,18 @@ test("a reminder said aloud while she sleeps shows the bar on Settings until it 
     await page.getByRole('button', { name: 'Type', exact: true }).click();
     await page.waitForFunction(() => Boolean(/** @type {any} */ (window).agent));
     await page.getByLabel('Message to Shiori').press('Escape');
+    // What each thing annai says came to (Voice.say's Spoken): the reminder is said to its end, not failed at once.
+    await page.evaluate(() => {
+      const v = /** @type {any} */ (window).agent.voice;
+      const say = v.say.bind(v);
+      v.spoken = [];
+      v.say = (/** @type {any[]} */ ...a) => {
+        const p = say(...a);
+        p.then((/** @type {any} */ r) => v.spoken.push({ said: r.said, failed: r.failed }));
+        return p;
+      };
+    });
+    const spoken = () => page.evaluate(() => /** @type {any} */ (window).agent.voice.spoken);
     const dock = page.getByRole('navigation', { name: 'Shiori' });
     const label = page.locator('.talk-label');
     await goToHash(page, '#/settings');
@@ -215,6 +227,7 @@ test("a reminder said aloud while she sleeps shows the bar on Settings until it 
     await expect(page.locator('.dock .dock-row')).toBeVisible();
     await expect(label).toHaveText('Tap to talk'); // annai's voice, not hers: she still sleeps, and a tap stops it and listens
     release[0]();
+    await expect.poll(spoken).toEqual([{ said: 1, failed: null }]);
     await expect.poll(speaking).toBe(false);
     await expect(dock).toBeHidden();
     await remind('Check out by 11');
@@ -222,6 +235,14 @@ test("a reminder said aloud while she sleeps shows the bar on Settings until it 
     await expect(dock).toBeVisible();
     await page.getByRole('button', { name: 'Shiori' }).click();
     await expect.poll(speaking).toBe(false);
+    await goToHash(page, '#/voice');
+    await page.getByRole('button', { name: 'Test the voice' }).click();
+    await expect.poll(() => server.bodies('/voice/audio/speech').length).toBe(3);
+    expect(await speaking()).toBe(true);
+    await expect(dock).toBeHidden();
+    release[2]();
+    await expect(page.getByText('Spoken by Voice')).toBeVisible();
+    await expect(dock).toBeHidden();
   } finally {
     for (const r of release) r();
     await server.stop();

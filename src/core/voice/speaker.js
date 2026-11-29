@@ -178,35 +178,44 @@ export class Speaker {
   #reply = { key: '', sentences: [] };
   /** @type {Set<(speaking: boolean) => void>} */
   #watch = new Set();
+  /** outLoud's count. */
+  #aloud = 0;
 
   /** @param {SpeakerDeps} deps */
   constructor(deps) {
     this.deps = deps;
   }
 
-  /** fn hears `speaking` each time it changes (the shell's bar: a tap stops what is said). @param {(speaking: boolean) => void} fn @returns {() => void} what lets it go */
+  /** fn hears `outLoud` each time it changes (the shell's bar: a tap stops what is said). @param {(outLoud: boolean) => void} fn @returns {() => void} what lets it go */
   onSpeaking(fn) {
     this.#watch.add(fn);
     return () => { this.#watch.delete(fn); };
   }
 
-  #told() {
-    for (const fn of this.#watch) fn(this.speaking);
+  /** Whether something other than a voice's Test is being said, or waits to be. */
+  get outLoud() {
+    return this.#aloud > 0;
   }
 
   /**
    * Something to say. It plays after what is already being said. reply: the reply it is part of (the loop's turn, its wake id), whose earlier
-   * sentences come before its own (browserOptions' before); a new key is a new reply. Without one (a reminder) nothing comes before it.
-   * @param {{ reply?: string }} [o]
+   * sentences come before its own (browserOptions' before); a new key is a new reply. Without one (a reminder) nothing comes before it. test: a voice's
+   * Test in Settings → Voice, which the bar doesn't follow (outLoud).
+   * @param {{ reply?: string, test?: boolean }} [o]
    */
-  begin({ reply = '' } = {}) {
+  begin({ reply = '', test = false } = {}) {
     if (reply && reply !== this.#reply.key) this.#reply = { key: reply, sentences: [] };
     const u = new Utterance(this.deps, this.#last, reply ? this.#reply.sentences : []);
     this.#live.add(u);
-    if (this.#live.size === 1) this.#told();
+    const tell = (/** @type {number} */ by) => {
+      this.#aloud += by;
+      if (this.#aloud === (by > 0 ? 1 : 0)) for (const fn of this.#watch) fn(this.outLoud);
+    };
+    if (!test) tell(1);
     this.#last = u.done;
     const gone = () => {
-      if (this.#live.delete(u) && !this.#live.size) this.#told();
+      this.#live.delete(u);
+      if (!test) tell(-1);
     };
     u.done.then(gone, gone); // however it ends, it is no longer being said
     return u;

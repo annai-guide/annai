@@ -266,7 +266,7 @@ test('the speech-out entries that can speak now, in their order (spec §9.6)', (
 
 // The shell's bar off a trip's screens follows this (a reminder said while she sleeps can be stopped by a tap there): told once as the first utterance
 // begins, not again while a second queues behind it, and once as the last ends, however it ends (spoken to its end, or stopped).
-test('onSpeaking tells each change of speaking: on as the first begins, off once the last has ended or been stopped', async (t) => {
+test("onSpeaking tells each change of outLoud: on as the first begins, off once the last has ended or been stopped; a voice's Test tells nothing", async (t) => {
   useClock(t);
   const p = fakePlatform({ playMs: 10 });
   const v = fakeVoices(['v1']);
@@ -287,6 +287,12 @@ test('onSpeaking tells each change of speaking: on as the first begins, off once
   assert.equal(s.stop(), true);
   await c.done;
   assert.deepEqual(told, [true, false, true, false], 'a stop ends it too');
+  const testing = s.begin({ test: true });
+  assert.equal(s.outLoud, false, "a voice's Test isn't followed");
+  assert.equal(s.speaking, true, 'though it is being said');
+  testing.end('Hello.');
+  await testing.done;
+  assert.deepEqual(told, [true, false, true, false], "a voice's Test tells nothing");
   off();
   const d = s.begin();
   d.end('Gone.');
