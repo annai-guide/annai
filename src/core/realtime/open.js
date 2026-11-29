@@ -17,7 +17,7 @@ import { sentences, asSentence } from '../intl.js';
  * @typedef {Omit<LiveDriver, 'close'> & { closed: Promise<{ code: number, reason: string, kind: ErrorKind | null }>, on(fn: (e: LiveEvent) => void): () => void,
  *   close(why?: string): void, bytes: { in: number, out: number }, handle?: string, tunables: Record<string, any>,
  *   audioIn: LiveSetup['audioIn'], audioOut: LiveSetup['audioOut'], heardLive: boolean, made: boolean }} LiveSession
- *   closed: kind null when annai closed it; handle: the latest resume handle, in memory only; tunables: what it opened with; audioIn, audioOut: 16-bit PCM at their rates;
+ *   closed: kind null when annai closed it once ready ('cancelled' before); handle: the latest resume handle, in memory only; tunables: what it opened with; audioIn, audioOut: 16-bit PCM at their rates;
  *   heardLive: its tunable heardLive, its transcript of the user streaming in while they speak; made: its type says when each of her turns is all made
  */
 
@@ -204,7 +204,7 @@ export function openLive(c) {
           return broke('attach', e);
         }
         Promise.resolve(driver?.ready).then(() => {
-          if (done || st.up) return;
+          if (done || st.up || asked) return;
           st.up = true;
           worked('ready', undefined);
           clearTimeout(timer);

@@ -294,8 +294,12 @@ test("a session annai closes before it is ready rejects ready at once, as cancel
   const late = new Promise((r) => setTimeout(() => r('still waiting'), 500));
   const got = await Promise.race([a.session.ready.then(() => 'ready', (e) => (e instanceof ProviderError ? e.kind : String(e))), late]);
   assert.equal(got, 'cancelled');
+  ws.receive({ ready: true }); // its setup's answer, already on its way
+  await tick();
   ws.emit('close', { code: 1006, reason: '' }); // the browser gives up on the peer
   assert.equal((await a.session.closed).kind, 'cancelled');
+  const states = (await events(a.store)).filter((/** @type {any} */ e) => e.type === 'live.session').map((/** @type {any} */ e) => e.data.state);
+  assert.deepEqual(states, ['open', 'closed'], 'never ready in the Trace');
 });
 
 test('a session that is never ready in time is closed, as a timeout', async () => {
