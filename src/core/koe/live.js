@@ -857,6 +857,7 @@ export class LiveKoe {
   tap() {
     this.tapping = null;
     this.#exchanged();
+    if (this.#otherVoice()) this.c.release(); // a reminder annai is saying stops, whatever the tap does to the session
     const urgent = Boolean(this.#urgent); // the dock says "Thinking · tap to stop" from the moment an urgent note is sent
     const unbegun = Boolean(this.#urgent?.sent && !this.#urgent.spoke); // what annai sent her to say, gone in and not begun, microphone or none
     this.#unmark();
@@ -885,7 +886,6 @@ export class LiveKoe {
     }
     if (!this.c.voice?.on) return 'typing';
     this.#lift();
-    if (this.#otherVoice()) this.c.release(); // the user asked: a reminder being said stops, and a session opens at once
     if (this.state === 'closed' && this.#owed.waiting.length) this.#holdForUser();
     this.tapping = this.#ready(this.open('tap', { mic: true })).then((ok) => ok || !this.#failed ? 'ok' : 'failed', () => 'failed');
     return 'listening';

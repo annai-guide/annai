@@ -284,6 +284,25 @@ test('item 12: a tap while a reminder is said stops it and opens at once', async
   }
 });
 
+// A reminder annai says itself while a session stays open (Halves' #backstop: one the session didn't say, said with its sound held back): a tap there
+// means stop for annai's voice too, whatever it does to the session (here it closes one that listens).
+test('a tap while a session listens and annai says a reminder over it stops the reminder too', async () => {
+  const k = await liveKit([{ said: 'Yes?', audio: tone(0.1) }], { voice: { playMs: 5000 } });
+  try {
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 2000);
+    const said = k.voice.say('Your reminder.');
+    await wait(20);
+    assert.equal(k.voice.speaker.speaking, true);
+    k.agent.tap();
+    await until(() => !k.voice.speaker.speaking, 2000); // its 5 s clip, cut
+    assert.notEqual((await said).cut, null, 'cut, not said whole');
+  } finally {
+    await k.done();
+  }
+});
+
 test('a model of Koe\'s list that refuses its setup rests as a failure does, the note goes on at once to the next model of the list, not to annai\'s fallback, and nothing shows an error', async () => {
   const k = await liveKit([{ said: 'The fuel station is open until ten.', audio: tone(0.1) }], { live: { second: true } });
   try {
