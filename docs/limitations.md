@@ -1570,6 +1570,12 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** `#start`'s catch around `#resume` (src/core/koe/live.js) rests the model for any failure of an open still wanted, and Halves' `#dropped` for any drop not recovered; chat and transcriptions rest by `restOf` (src/core/llm/fallback.js), nothing while the phone is offline, and a transcription model that can't be reached rests only once another model heard the line ("resting on a dip took voice away after every dead spot"). Which failures rest the live model, and what the card says when none does, is the question Q-AZ in docs/progress.md.
 - **Revisit when:** its row in docs/progress.md, on Q-AZ's answer, or when a trace shows a refused read beside a live open.
 
+### While a session Live opened by itself still connects, a tap listens instead of stopping her
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Realtime, a reminder's, an urgent watch's or a typed line's session still connecting (seconds on a spotty link): the dock says "Thinking · tap to stop", but a tap makes her listen ("One moment…", then the microphone opens and she says it); with Keep my music playing on, that stops the music. On main. Found by the design check of Live's tap without a microphone (2026-11-28, probed on main).
+- **Why:** the tap's stop branch (`tap()` in src/core/koe/live.js) reads only a tap's own open (`#readying`) as a session still starting. Its fix is one more term there, but what the tap's close then does with the reminder the session was opened for is the question Q-AY in docs/progress.md.
+- **Revisit when:** its row in docs/progress.md, with Q-AY's answer.
+
 ### A tap while a session with no microphone connects again opens no microphone
 - **Kind:** deferred.
 - **What the traveller sees:** with Koe · Realtime, a session opened without the microphone (a typed line, a reminder) drops or is moved by the provider, and while annai connects again the traveller taps Shiori to talk: the tap says "listening", but no microphone opens once the session is back, and nothing says why; a second tap listens. On main too. Found by reconnect-gone-next's second opinion (2026-11-28, probed on main and the branch).
