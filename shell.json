@@ -1,5 +1,5 @@
 {
-  "build": "fa48e7047b82",
+  "build": "5729256054ab",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -163,7 +163,7 @@
     "/src/core/time.js": "fa5bc95db577",
     "/src/core/timeline.js": "4f2ce3eaa992",
     "/src/core/xml.js": "8b39081ef29a",
-    "/src/core/trip-files.js": "b4d488a07762",
+    "/src/core/trip-files.js": "fb081edcbde7",
     "/src/core/tsv.js": "f2206ca7c32f",
     "/src/core/waiting.js": "f26c5d679035",
     "/src/core/voice/detector.js": "a6f22e04c975",
@@ -279,7 +279,7 @@
     "/src/ui/screens/tools.js": "52d6c4d56a08",
     "/src/ui/screens/trace.js": "e50cc0a686e4",
     "/src/ui/screens/trip.js": "16b903f6b61b",
-    "/src/ui/screens/trips.js": "3d934411975e",
+    "/src/ui/screens/trips.js": "bff04fc0ab44",
     "/src/ui/screens/updates.js": "663857e51861",
     "/src/ui/screens/voice.js": "694bce5e82d6",
     "/src/ui/screens/welcome.js": "f1b00d351dd3",
