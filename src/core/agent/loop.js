@@ -1118,8 +1118,9 @@ export class Agent {
   /**
    * The user wrote, or sent photos (spec §4.8, §16.2), or handed her files (handover.js). Words answer a pending ask or wait (alone, photos
    * and files end it as #earlier does, and follow whole); otherwise it wakes Shiori, or reaches her next call. Photos and files sent with an answer follow it.
-   * @param {string} text @param {{ photos?: SentPhoto[], chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string }} [o]
-   *   claim: "This was for Shiori": the id of the heard line these are the words of; chose: a tap (a card's button, a quick ask) that comes as words; typed: in the type box
+   * @param {string} text @param {{ photos?: SentPhoto[], chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string }} [o]
+   *   claim: "This was for Shiori": the id of the heard line these are the words of; chose: a tap (a card's button, a quick ask) that comes as words; typed: in the type box;
+   *   scope: the conversation it was sent in, written there if no longer open (#keepFor)
    */
   send(text, o = {}) {
     const photos = (o.photos ?? []).filter((x) => x && typeof x.path === 'string');
@@ -1129,6 +1130,9 @@ export class Agent {
     const how = { ...(o.claim ? { claim: o.claim } : {}), ...(o.chose && !o.claim ? { chose: true } : {}), ...(o.typed && typed ? { typed: true } : {}) };
     const said = typed || (photos.length ? PHOTO_ONLY : handed.length ? FILES_ONLY : '');
     if (!said) return;
+    /** @type {Wake} */
+    const line = { kind: 'user', text: said, ...(photos.length ? { photos } : {}), ...how, ...given };
+    if (o.scope && o.scope !== (this.#target ?? ME)) return void this.#keepFor(o.scope, line);
     const p = this.#pending;
     if (p) {
       this.#pending = null;
@@ -1136,7 +1140,7 @@ export class Agent {
       if (photos.length || handed.length) this.#push({ kind: 'user', text: photos.length ? PHOTO_ONLY : FILES_ONLY, ...(photos.length ? { photos } : {}), ...given });
       return;
     }
-    this.#push({ kind: 'user', text: said, ...(photos.length ? { photos } : {}), ...how, ...given });
+    this.#push(line);
     this.#drain();
   }
 
@@ -1435,16 +1439,19 @@ export class Agent {
   /**
    * What the user typed or sent to a live session (K5), written as a turn writes it, photos as request copies.
    * @param {string} text @param {SentPhoto[]} photos
-   * @param {{ chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string }} [o] chose: a tap on a live ask's buttons; claim: "This was for Shiori"; handed, handover: a hand-over
+   * @param {{ chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string }} [o] chose: a tap on a live ask's buttons; claim: "This was for Shiori"; handed, handover: a hand-over;
+   *   scope: the conversation it was sent in; null, nothing written, when another is loaded as it is written
    */
   async logUser(text, photos, o = {}) {
     const { images, blobs } = photos.length ? await this.#userPhotos(photos, this.trip) : { images: [], blobs: [] };
     const handed = o.handed ?? [];
     const words = String(text ?? '').trim() || (photos.length || !handed.length ? PHOTO_ONLY : FILES_ONLY);
-    return this.#log({
+    /** @type {Parameters<typeof record>[2]} */
+    const ev = {
       type: 'msg.user', actor: 'user', texts: [['text', words]], blobs,
       data: { ...(images.length ? { images } : {}), ...(o.chose ? { chose: true } : {}), ...(o.claim ? { claim: o.claim } : {}), ...(handed.length ? { handed, ...(o.handover ? { handover: o.handover } : {}) } : {}) },
-    });
+    };
+    return this.#serially(async () => (o.scope && o.scope !== this.scope ? null : this.#write(ev)));
   }
 
   /**
