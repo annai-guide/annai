@@ -242,7 +242,9 @@ test('Detailed trace: it stays off with no server; on, a turn the microphone hea
     // Leaving Trace with a row open, Flag at once: the old screen is still drawn under the new route, and its rows stay out of the copy.
     await page.locator('.trace li').first().locator('summary').click();
     await expect(page.locator('.trace li').first().locator('pre')).toBeVisible();
-    // On Trace her bar is not drawn, so no finger reaches the chip: this is a DOM click made as the route changes, while the old screen is still drawn.
+    // On Trace, once she rests (the turn above is over), her bar is not drawn, so no finger reaches the chip: this is a DOM click made as the route changes,
+    // while the old screen is still drawn.
+    await expect(page.locator('body:not(.dock-busy)')).toBeAttached();
     await expect(flagAny).toBeAttached();
     await expect(flagAny).not.toBeVisible();
     await flagAny.evaluate((el) => { location.hash = '#/talk'; /** @type {HTMLElement} */ (el).click(); });
@@ -322,7 +324,6 @@ for (const width of [320, 360, 390, 430]) {
     await expect(page.getByRole('button', { name: 'Sending trace' })).toBeVisible();
     await page.goto('/#/plugins/remote-trace');
     await page.getByRole('checkbox', { name: 'Detailed trace', exact: true }).check(); // the plugin's page has no bar to cover it
-
     const flag = await measureWords();
     await expect(page.getByRole('button', { name: 'Flag this moment' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sending trace' })).toHaveCount(0);

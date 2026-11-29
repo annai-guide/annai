@@ -103,7 +103,7 @@ test("a plugin with a long word in its description, its name and keyword, and fr
 
 test('the dock keeps camera, Shiori and type apart, Shiori in the middle', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await openApp(page, '#/talk'); // the dock at rest on home is the chips and the + (timeline stage 4)
+  await openApp(page, '#/talk'); // a conversation: the bar is on a trip's screens only
   const box = async (/** @type {string} */ sel) => {
     const b = await page.locator(sel).first().boundingBox();
     expect(b, sel).toBeTruthy();
@@ -473,7 +473,7 @@ for (const [width, height] of [[360, 760], [320, 544]]) {
 
 test('on a short screen (an iPhone SE, 320 × 544) the dock is compact: under a fifth of the height; voice still enlarges it, at the bottom (spec §16.2)', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 544 });
-  await openApp(page, '#/talk'); // the dock at rest on home is the chips and the + (timeline stage 4)
+  await openApp(page, '#/talk'); // a conversation: the bar is on a trip's screens only
   const dock = page.locator('nav.dock');
   const quiet = /** @type {{ y: number, height: number }} */ (await dock.boundingBox());
   expect(quiet.height).toBeLessThan(544 / 5);
@@ -552,7 +552,7 @@ test('the type box with three chips, and a trip without dates, fit a phone 320 p
   expect(await wide()).toBeLessThanOrEqual(0);
   await page.goto('/#/trips');
   expect(await wide()).toBeLessThanOrEqual(0);
-  // Three chips in the type box: a long name, cut, and two short. In a conversation: the dock at rest on home has no type button (timeline stage 4).
+  // Three chips in the type box: a long name, cut, and two short. In a conversation, where the bar and its type button are (home has no bar).
   await page.goto('/#/talk');
   await page.locator('.dock .ib[aria-expanded]').click();
   await page.getByLabel('Shioriに写真やファイルを渡す').setInputFiles([
