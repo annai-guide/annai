@@ -17,7 +17,7 @@ import { sentences, asSentence } from '../intl.js';
  * @typedef {Omit<LiveDriver, 'close'> & { closed: Promise<{ code: number, reason: string, kind: ErrorKind | null }>, on(fn: (e: LiveEvent) => void): () => void,
  *   close(why?: string): void, bytes: { in: number, out: number }, handle?: string, tunables: Record<string, any>,
  *   audioIn: LiveSetup['audioIn'], audioOut: LiveSetup['audioOut'], heardLive: boolean, made: boolean }} LiveSession
- *   closed: kind null when annai closed it; handle: the latest resume handle, in memory only; tunables: what it opened with; audioIn, audioOut: 16-bit PCM at their rates;
+ *   closed: kind null when annai closed it once ready ('cancelled' before); handle: the latest resume handle, in memory only; tunables: what it opened with; audioIn, audioOut: 16-bit PCM at their rates;
  *   heardLive: its tunable heardLive, its transcript of the user streaming in while they speak; made: its type says when each of her turns is all made
  */
 
@@ -157,7 +157,10 @@ export function openLive(c) {
     }
   };
   log('open');
+  /** @type {(e: ProviderError) => void} */
+  let refuse = () => {};
   const ready = new Promise((resolve, reject) => {
+    refuse = reject;
     /** One connection. @param {{ url: string, protocols?: string[] }} r @param {Record<string, any>} tunables @param {number} tries the reopens so far */
     const attempt = (r, tunables, tries) => {
       const st = { opened: false, up: false, late: false, broken: false };
@@ -201,7 +204,7 @@ export function openLive(c) {
           return broke('attach', e);
         }
         Promise.resolve(driver?.ready).then(() => {
-          if (done || st.up) return;
+          if (done || st.up || asked) return;
           st.up = true;
           worked('ready', undefined);
           clearTimeout(timer);
@@ -282,6 +285,8 @@ export function openLive(c) {
     close(why = 'closed') {
       if (done || asked) return;
       asked = why;
+      // One not yet ready is let go now: its socket's close can wait seconds on a silent peer (WebKit, 4.8 s), and nothing should wait for it.
+      refuse(new ProviderError('cancelled', /* en */ 'The live session was closed before it was ready.'));
       letGo();
       ws?.close(1000);
     },

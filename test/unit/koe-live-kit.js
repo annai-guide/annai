@@ -13,7 +13,7 @@ export const tone = (seconds = 0.6) => new Uint8Array(Int16Array.from({ length: 
  * that answers with turns; a voice (on unless voice says otherwise), and Kokoro's scripts. The quiet spell that closes a session is the
  * setting's longest, 300 s: 3 s on the agent's 10 ms second (agentKit), not the default's 300 ms, which an event-loop stall of a loaded host
  * (200 to 400 ms) could run out while a test waits on something else. A test about the spell itself gives its own (voice.closeAfterSeconds).
- * @param {any[]} turns @param {{ pace?: number, kokoro?: any[], koe?: any, voice?: any, live?: any, agent?: any, open?: boolean, ready?: Promise<void>, server?: { expired?: boolean, onText?: { match: RegExp, turn: any } }, hold?: (c: any) => Promise<unknown> }} [o]
+ * @param {any[]} turns @param {{ pace?: number, kokoro?: any[], koe?: any, voice?: any, live?: any, agent?: any, open?: boolean, ready?: Promise<void>, server?: { expired?: boolean, onText?: { match: RegExp, turn: any }, holdSetup?: (n: number) => Promise<unknown> | undefined }, hold?: (c: any) => Promise<unknown> }} [o]
  *   server: the stand-in's options; hold: agentKit's, before each scripted model call
  */
 export async function liveKit(turns, o = {}) {
