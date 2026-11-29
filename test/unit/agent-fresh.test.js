@@ -152,8 +152,10 @@ test('Start fresh while housekeeping is due as her turn stops: no housekeeping r
     models: [{ contextWindow: 10000 }], utility: [{ text: 'OLD SUMMARY: they asked about pelicans.' }],
     agent: { now: () => clock, timers: { set: () => 1, clear: () => {} } },
   });
+  // Due by the provider's count (7,500 of the window's 70%), and under the forced 90% by the estimate with room for her instructions to grow (Q5's
+  // request about 8,600 tokens: at 4,000 characters a question it was 8,939, and her stand-in line, 2026-11-28, took it past 9,000).
   for (const q of ['Q1 pelicans', 'Q2 pelicans', 'Q3 pelicans', 'Q4 pelicans']) {
-    k.agent.send(`${q} ${'x'.repeat(4000)}`);
+    k.agent.send(`${q} ${'x'.repeat(3600)}`);
     await idleAtOnce(k);
   }
   k.agent.send('Q5 pelicans');
