@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import { until } from './agent-kit.js';
 import { liveKit, tone, texts } from './koe-live-kit.js';
 
-/** The next `held` connections' setups (every one's by default) held until release() is called; asked() counts the setups asked for. @param {any} k @param {number} [held] */
-function holdSetups(k, held = Infinity) {
+/** Every connection's setup from now on held until release() is called; asked() counts the setups asked for. @param {any} k */
+function holdSetups(k) {
   /** @type {() => void} */
   let release = () => {};
   const gate = new Promise((r) => { release = () => r(undefined); });
@@ -15,8 +15,27 @@ function holdSetups(k, held = Infinity) {
   const setup = k.agent.live.c.setup;
   k.agent.live.c.setup = async () => {
     asked += 1;
-    if (asked <= held) await gate;
+    await gate;
     return setup();
+  };
+  return { release, asked: () => asked };
+}
+
+/**
+ * The next live connection held where it reaches the provider, after its setup is read and written (a slow link's part), until release(); asked()
+ * counts the connections asked for. @param {any} k
+ */
+function holdConnect(k) {
+  /** @type {() => void} */
+  let release = () => {};
+  const gate = new Promise((r) => { release = () => r(undefined); });
+  let asked = 0;
+  const llm = k.agent.live.c.llm;
+  const live = llm.live;
+  llm.live = async (/** @type {any[]} */ ...a) => {
+    asked += 1;
+    if (asked === 1) await gate;
+    return live.apply(llm, a);
   };
   return { release, asked: () => asked };
 }
@@ -69,7 +88,7 @@ test('a dropped session\'s connection that comes after the tap\'s own session is
   try {
     k.agent.tap();
     await until(() => k.agent.live.listening, 5000);
-    const h = holdSetups(k, 1); // only the drop's retry
+    const h = holdConnect(k); // the drop's retry, at the network
     drop(k);
     await until(() => h.asked() === 1, 5000);
     assert.equal(k.agent.tap(), 'stopped');
