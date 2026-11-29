@@ -1,12 +1,11 @@
-// Live's tap in a session with no microphone (the design check of 2026-11-28, mictap-design-fable.md, its option R; the Deferred entries "With Keep my
-// music playing on, a tap in the second before Shiori answers a reminder under Live listens instead of stopping her" and "A tap while a session with no
-// microphone connects again opens no microphone"). A tap decides by what she is doing: what annai sent her and she hasn't begun is stopped, the card
-// standing (the user's pick, 2026-11-12, "a tap means stop, and the card stands"), microphone or none; a session connecting again with no microphone
-// is let go at the tap, which opens its own on the first-connect path. Ten of these fail on main; the last is a pin. Lines and places are synthetic.
+// Live's tap in a session with no microphone (the design check of 2026-11-28, mictap-design-fable.md, the stop half of its option R; the Deferred entry
+// "With Keep my music playing on, a tap in the second before Shiori answers a reminder under Live listens instead of stopping her"). A tap decides by
+// what she is doing: what annai sent her and she hasn't begun is stopped, the card standing (the user's pick, 2026-11-12, "a tap means stop, and the
+// card stands"), microphone or none. The first five fail on main; the last passes there too (a pin). Lines and places are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { until, idleAtOnce } from './agent-kit.js';
-import { liveKit, tone, texts, soon } from './koe-live-kit.js';
+import { until } from './agent-kit.js';
+import { liveKit, tone, texts } from './koe-live-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 
 const keep = async (/** @type {any} */ k, /** @type {boolean} */ on) => {
@@ -95,137 +94,8 @@ test('the switch off, the page back in view says what waited with no microphone:
   }
 });
 
-// ---- 2: a session with no microphone connecting again: a tap opens its own, on the first-connect path ----
-/** A typed line's session, answered and at rest, then dropped, its retry's handshake held (connection 1). @param {ReturnType<typeof heldAt>} h @param {any[]} [turns] */
-async function droppedTyped(h, turns = [{ said: 'Sure.', audio: tone(0.2) }]) {
-  const k = await liveKit(turns, { server: { holdSetup: h.holdSetup } });
-  await k.voice.unlock();
-  k.agent.send('Hello');
-  await soon(async () => (await spoken(k)).length === 1, 5000);
-  await until(() => k.agent.live.state === 'open' && !k.agent.live.busy, 5000);
-  assert.equal(k.agent.live.listening, false, 'a typed line opens no microphone');
-  k.server.close(1001, 'Connection lost.'); // a network kind: no model rests
-  await until(() => k.server.connections().length === 2, 5000); // the retry's handshake held
-  return k;
-}
-
-test('a typed line\'s session drops and connects again: a tap meanwhile says One moment…, and listens once its own connection is in: one microphone', async () => {
-  const h = heldAt(1, 2);
-  const k = await droppedTyped(h);
-  try {
-    assert.equal(k.agent.tap(), 'listening');
-    await until(() => k.server.connections().length === 3, 5000); // the tap's own, its handshake held too
-    assert.equal(k.agent.live.view.name, 'opening', 'One moment…');
-    assert.equal(k.agent.live.listening, false);
-    await until(() => k.server.openCount() === 1, 5000); // the retry's socket was closed at the tap
-    h.release(2);
-    await until(() => k.agent.live.state === 'open' && k.agent.live.listening, 5000);
-    assert.equal(k.agent.live.view.name, 'listening');
-    assert.deepEqual(mics(k), ['mic open']);
-    assert.equal(await k.agent.live.tapping, 'ok');
-  } finally {
-    h.all();
-    await k.done();
-  }
-});
-
-test('a second tap in that wait stops it: closed, no microphone, and the next tap listens', async () => {
-  const h = heldAt(1, 2);
-  const k = await droppedTyped(h);
-  try {
-    assert.equal(k.agent.tap(), 'listening');
-    await until(() => k.server.connections().length === 3, 5000);
-    assert.equal(k.agent.tap(), 'stopped');
-    assert.equal(k.agent.live.state, 'closed');
-    assert.equal(k.agent.live.view.name, 'sleeping');
-    await until(() => k.server.openCount() === 0, 5000);
-    assert.deepEqual(mics(k), []);
-    assert.equal(k.agent.tap(), 'listening');
-    await until(() => k.agent.live.state === 'open' && k.agent.live.listening, 5000);
-    assert.deepEqual(mics(k), ['mic open']);
-  } finally {
-    h.all();
-    await k.done();
-  }
-});
-
-test('the tap\'s own connection can\'t be made: the card says live voice couldn\'t start', async () => {
-  const h = heldAt(1);
-  const k = await droppedTyped(h);
-  try {
-    k.agent.live.c.llm.live = async () => { throw new Error('the connection was refused'); };
-    assert.equal(k.agent.tap(), 'listening');
-    assert.equal(await k.agent.live.tapping, 'failed');
-    await soon(async () => k.notices.some((/** @type {any} */ n) => n.title === "Koe's live voice couldn't start"), 5000);
-  } finally {
-    h.all();
-    await k.done();
-  }
-});
-
-test('Keep my music playing turned on during the wait: the tap\'s microphone still opens (a tap\'s always does)', async () => {
-  const h = heldAt(1, 2);
-  const k = await droppedTyped(h);
-  try {
-    assert.equal(k.agent.tap(), 'listening');
-    await until(() => k.server.connections().length === 3, 5000);
-    await keep(k, true);
-    h.release(2);
-    await until(() => k.agent.live.state === 'open' && k.agent.live.listening, 5000);
-    assert.deepEqual(mics(k), ['mic open']);
-  } finally {
-    h.all();
-    await k.done();
-  }
-});
-
-test('Keep my music playing on, a reminder she was saying when the link dropped: a tap in the reconnect listens, and she says the reminder in the tap\'s session after the traveller\'s floor, once', async () => {
-  const h = heldAt(1);
-  const k = await liveKit([{ said: 'The sun sets in thirty minutes.', audio: tone(3) }, { said: 'The sun sets in thirty minutes.', audio: tone(0.3) }], { pace: 1, agent: { secondMs: 1000 }, server: { holdSetup: h.holdSetup } });
-  try {
-    await keep(k, true);
-    await k.voice.unlock();
-    k.platform.streamSpeed = 1;
-    const done = Promise.resolve(k.agent.wake(REMINDER)).catch(() => {});
-    await until(() => k.agent.live.view.name === 'speaking', 5000);
-    await wait(300);
-    k.server.close(1001, 'Connection lost.');
-    await until(() => k.server.connections().length === 2, 5000);
-    await wait(100);
-    assert.equal(k.agent.tap(), 'listening');
-    await until(() => k.agent.live.state === 'open' && k.agent.live.listening, 5000);
-    assert.deepEqual(mics(k), ['mic open']);
-    assert.equal(texts(k).filter((t) => t.includes('Sunset in 30 minutes')).length, 1, 'not yet: the traveller has the floor first');
-    await until(() => texts(k).filter((t) => t.includes('Sunset in 30 minutes')).length === 2, 5000); // about 2 s with no speech
-    await soon(async () => (await spoken(k)).filter((t) => !t.endsWith('✂')).length === 1, 8000);
-    await idleAtOnce({ agent: k.agent.live });
-    assert.deepEqual(await cards(k), [], 'said, not shown');
-    assert.equal((await k.events(['reminder.told'])).length, 1, 'told once');
-    await Promise.race([done, wait(500)]);
-  } finally {
-    h.all();
-    await k.done();
-  }
-});
-
-// A line typed while it connects again, then a tap (the second opinion's finding 1): the session owes its answer, so the tap lets it come back as on
-// main, and the line is answered; letting it go would lose the line's answer (it never reaches Koe).
-test('a line typed while a session with no microphone connects again, then a tap: the line is answered once the session is back', async () => {
-  const h = heldAt(1);
-  const k = await droppedTyped(h, [{ said: 'Sure.', audio: tone(0.2) }, { said: 'The ferry leaves at nine.', audio: tone(0.2) }]);
-  try {
-    k.agent.send('When does the ferry leave?', { typed: true });
-    await wait(100);
-    k.agent.tap();
-    h.release(1);
-    await until(() => texts(k).some((x) => x.includes('ferry')), 5000);
-    await soon(async () => (await spoken(k)).includes('The ferry leaves at nine.'), 5000);
-  } finally {
-    h.all();
-    await k.done();
-  }
-});
-
+// ---- 2: a pin: with a microphone open, a tap while the session connects again stops it (the reconnect tap with no microphone stays as
+// on main: the Deferred entry "A tap while a session with no microphone connects again opens no microphone") ----
 test('with a microphone open, a tap in the reconnect still stops it, as before', async () => {
   const h = heldAt(1);
   const k = await liveKit([], { server: { holdSetup: h.holdSetup } });

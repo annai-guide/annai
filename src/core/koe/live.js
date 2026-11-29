@@ -849,7 +849,7 @@ export class LiveKoe {
   /**
    * A tap on Shiori (§10.4): while she speaks, or a turn of hers is being made (the dock says Thinking), or what she says after a call is due
    * (#due.more: she isn't done) and no tap stopped her yet, stops her and listens; while she listens, or before she has begun what annai sent her,
-   * closes; else, with voice on, opens and listens (a session connecting again with no microphone is let go for the tap's own).
+   * closes; else, with voice on, opens and listens.
    */
   tap() {
     this.tapping = null;
@@ -881,8 +881,6 @@ export class LiveKoe {
       return 'stopped';
     }
     if (!this.c.voice?.on) return 'typing';
-    // Connecting again with no microphone and no answer owed: nothing of it the traveller can lose, so the tap opens its own, as on a closed one.
-    if (this.state === 'open' && !this.#s && !this.#due) this.close('tap');
     this.#lift();
     if (this.#otherVoice()) this.c.release(); // the user asked: a reminder being said stops, and a session opens at once
     if (this.state === 'closed' && this.#owed.waiting.length) this.#holdForUser();
