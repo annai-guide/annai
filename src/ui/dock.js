@@ -206,12 +206,13 @@ export function createDock(ctx) {
       if (!ok) return;
     }
     ctx.agent.photoComing?.(true); // words said while the photo is made wait for it (spec §6.8)
+    const scope = ctx.agent.target;
     try {
-      const { paths, failed } = await addFiles(ctx, ctx.agent.target, files);
+      const { paths, failed } = await addFiles(ctx, scope, files);
       if (failed) throw failed;
-      // Snap and ask: the photo goes to Shiori, who guesses why it was taken (spec §16.2).
+      // Snap and ask: the photo goes to Shiori, who guesses why it was taken (spec §16.2), in the conversation it was kept in.
       ctx.agent.typing?.(false); // text left in the box isn't being typed now
-      ctx.agent.send('', { photos: paths.map((/** @type {string} */ p) => ({ path: `/trip${p}` })) });
+      ctx.agent.send('', { photos: paths.map((/** @type {string} */ p) => ({ path: `/trip${p}` })), scope });
       toTalk(ctx);
     } catch (e) {
       explainStorageFull(ctx, e, { said: t`The photo wasn't added` }) || ctx.notices.card({ tone: 'warn', title: t`The photo wasn't added`, body: messageOf(e) });

@@ -56,13 +56,32 @@ for (const [what, opts] of /** @type {[string, any][]} */ ([
     assert.equal(await typedIn(k, k.trip, 'ferry'), 1, 'written in its own conversation');
     assert.equal(await typedIn(k, other, 'ferry'), 0, 'not in the one opened');
     assert.equal(asked(k, 'ferry'), false, 'no model was asked it in the one opened');
-    // Opened again, its conversation takes it up.
+    // Opened again, its conversation takes it up, once.
+    const before = k.requests.length;
     await k.agent.open(k.trip);
     await idleAtOnce(k);
     await until(() => asked(k, 'ferry'));
+    await idleAtOnce(k);
     assert.equal(await typedIn(k, k.trip, 'ferry'), 1, 'written once');
+    assert.equal(k.requests.slice(before).filter((/** @type {any} */ r) => userTexts(r).some((x) => x.includes('ferry'))).length, 1, 'taken up once');
   });
 }
+
+// A photo sent for the conversation it was kept in (the dock passes it: the keep takes a moment), after another conversation opened: it is written
+// in its own, with its picture, and the one opened never gets it.
+test('a photo sent with its conversation after another opened is written in its own, with its picture', async () => {
+  const k = await agentKit([KOKORO], { koe: { type: KOE } });
+  await k.ws.write(k.trip, '/files/pier.webp', new TextEncoder().encode('800x600'), { author: 'user', type: 'image/webp', meta: { width: 800, height: 600 } });
+  const other = await createTrip(k.ws, { title: 'Kyoto' });
+  await k.agent.open(other);
+  await idleAtOnce(k);
+  k.agent.send('', { photos: [{ path: '/trip/files/pier.webp' }], scope: k.trip });
+  await idleAtOnce(k);
+  const own = await recordsIn(k, k.trip, 'msg.user');
+  assert.equal(own.length, 1, 'written in its own conversation');
+  assert.equal(own[0].data.images?.length, 1, 'with its picture');
+  assert.equal((await recordsIn(k, other, 'msg.user')).length, 0, 'not in the one opened');
+});
 
 // With Koe live, the same switch landing in the route's reads, before the line is written (typed-scope-next kept it only from its write on): it is
 // written in its own conversation and no session gets it, in either conversation.
@@ -79,6 +98,35 @@ test('Koe live: a line typed as another conversation opens, the switch landing b
     assert.equal(await typedIn(k, k.trip, 'ferry'), 1, 'written in its own conversation');
     assert.equal(await typedIn(k, other, 'ferry'), 0, 'not in the one opened');
     // A line typed in the conversation opened goes to its session; the one left behind never does.
+    k.agent.send('What is the weather in Kyoto?', { typed: true });
+    await until(() => texts(k).some((x) => x.includes('weather')), 30_000);
+    assert.deepEqual(texts(k).filter((x) => x.includes('ferry')), [], 'no session was given it');
+  } finally {
+    await k.done();
+  }
+});
+
+// The switch landing inside the live write itself (Start fresh's hold; a photo's copy is the same window): the line is written in the conversation it
+// was sent in (logUser's scope), and no session gets it (the second opinion's F1; on 339d6d864 it was written and given to the session opened).
+test('Koe live: a line whose write waits while another conversation opens is written in its own and no session gets it', async () => {
+  const k = await liveKit([{ said: 'The ferry leaves from pier 2.', audio: tone(1) }], { pace: 1 });
+  try {
+    await k.voice.unlock();
+    const other = await createTrip(k.ws, { title: 'Kyoto' });
+    const held = k.agent.live.c.held;
+    /** @type {Promise<void> | undefined} */
+    let opening;
+    k.agent.live.c.held = async () => {
+      if (!opening) { opening = k.agent.open(other); await opening; }
+      return held?.();
+    };
+    k.agent.send('Where does the ferry leave from?', { typed: true });
+    await until(() => opening !== undefined, 30_000);
+    await opening;
+    await idleAtOnce(k);
+    k.agent.live.c.held = held;
+    assert.equal(await typedIn(k, k.trip, 'ferry'), 1, 'written in its own conversation');
+    assert.equal(await typedIn(k, other, 'ferry'), 0, 'not in the one opened');
     k.agent.send('What is the weather in Kyoto?', { typed: true });
     await until(() => texts(k).some((x) => x.includes('weather')), 30_000);
     assert.deepEqual(texts(k).filter((x) => x.includes('ferry')), [], 'no session was given it');
