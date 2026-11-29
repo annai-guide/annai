@@ -634,6 +634,23 @@ for (const [how, failure] of KOKORO_FAILS.filter(([, f]) => !('retryAfter' in f)
 const WRITES_IT = { match: '^$', reply: { text: 'where should we eat' } };
 const TACOS = { match: '.', reply: say('Tacos are near.') };
 
+// Koe comes back by herself once her rest after a failed list runs out (spec §6.8, §10.7): spoken lines only, nothing typed. On main nothing asked Koe's way
+// again (a spoken line refreshes nothing), so after one refused call every spoken line went to Kokoro alone until a typed line brought Koe back (the
+// koe-down look, 2026-11-29).
+test("Halves, Koe · Chat refused once: after Koe's minute of rest, with nothing typed, Koe is back and answers the next spoken line", async (t) => {
+  useClock(t);
+  const KOE = { type: { rules: [{ match: '.', reply: { error: 'bad-request', status: 400, message: 'refused' }, times: 1 }, ...KOE_TYPE.type.rules] } };
+  const k = await agentKit([{ rules: [{ match: '.', reply: say('Kokoro: I could not hear that.') }] }], { koe: KOE, voice: { speechIn: ['m-hear'] } });
+  k.llm.transcribe = async () => { throw new ProviderError('unreachable', 'no route to the server'); };
+  await tapAndSay(k, 'where-eat');
+  assert.equal(k.agent.koeState, 'down', "Koe's call was refused: she rests, and Kokoro has the voice");
+  await new Promise((r) => setTimeout(r, KOE_REST_MS + 1_000));
+  await idleAtOnce(k);
+  assert.equal(k.agent.koeState, 'text', 'back once her rest ran out, with nothing typed');
+  await tapAndSay(k, 'gas-station');
+  assert.deepEqual((await spoken(k)).map(([half, s]) => `${half}: ${s}`), ['kokoro: Kokoro: I could not hear that.', 'koe: Koe: I could not hear that.']);
+});
+
 // Her audio model rate-limited once and answering when her call asks it in its rest (one resting model a call, §9.6): her call failed on the heard line, so
 // Koe answers the typed line, the heard line as not transcribed. Kokoro's turn then hears the sound; Koe can't say her note about a line it can't hear (its
 // call fails quietly), so Kokoro answers aloud and writes the words down.

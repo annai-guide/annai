@@ -611,11 +611,14 @@ export class Halves {
     // One voice at a time: a Classic turn going (speaking, listening, waiting) ends whole before Realtime takes over.
     this.#koeLater = way.path?.kind === 'live' && this.koeState === 'text' && (this.koe.turning || this.koe.voicing);
     const path = this.#koeLater ? { kind: /** @type {const} */ ('text') } : way.path;
-    // The chosen Realtime resting: it is used again once a model of its list can answer.
+    // The chosen Realtime resting: it is used again once a model of its list can answer. So is Koe once her own rest after a failed list (#downUntil) or a
+    // Koe · Chat model's ends: nothing else may ask again meanwhile (a spoken line doesn't refresh).
     this.#stopBack();
-    const back = way.why === 'resting' ? Math.min(...(cfg.roles[KOE_REALTIME]?.models ?? []).map(until).filter((t) => t > Date.now())) : Infinity;
+    const ends = [...(way.why === 'resting' ? cfg.roles[KOE_REALTIME]?.models ?? [] : []), ...(cfg.roles[KOE_CLASSIC]?.models ?? [])].map(until);
+    const back = Math.min(...[...ends, Date.now() + this.#downUntil - this.clock()].filter((t) => t > Date.now()));
     if (Number.isFinite(back)) {
-      this.#back = setTimeout(() => { this.#back = undefined; this.#route(() => this.#refresh()); }, back - Date.now() + 50);
+      // At most setTimeout's 32-bit delay (a provider's Retry-After can say more): a longer rest arms again at each refresh.
+      this.#back = setTimeout(() => { this.#back = undefined; this.#route(() => this.#refresh()); }, Math.min(back - Date.now() + 50, 2 ** 31 - 1));
       /** @type {any} */ (this.#back).unref?.();
     }
     // A text Koe whose list failed whole rests a while.
