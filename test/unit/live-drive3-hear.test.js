@@ -3,7 +3,7 @@
 // opened to speak (a note) shows her thinking; and a tap while it opens stops it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { until, agentKit } from './agent-kit.js';
+import { until, agentKit, inTime } from './agent-kit.js';
 import { liveKit, soon, tone } from './koe-live-kit.js';
 import { LABELS } from '../../src/core/agent/loop.js';
 import { updateAppSettings } from '../../src/core/settings.js';
@@ -162,6 +162,7 @@ test('a tap while a tap waits for a stopped connection to end ("One moment…") 
     assert.equal(k.agent.tap(), 'stopped', 'the fourth tap stops the third');
     assert.equal(k.agent.live.view.name, 'sleeping');
     connected();
+    await inTime(third, 'the third tap\'s open never ended', 5000);
     assert.equal(await third, 'ok', 'the third tap\'s open ended, after the stopped connection');
     assert.equal(k.agent.live.state, 'closed');
     assert.ok(!k.platform.log.includes('mic open'));
@@ -181,7 +182,9 @@ test('a tap and two opens that each come while a stopped connection still runs a
     const third = k.agent.live.tapping;
     const opens = [k.agent.live.open('typed'), k.agent.live.open('shown')];
     connected();
-    assert.deepEqual(await Promise.all([third, ...opens]), ['ok', true, true]);
+    const all = Promise.all([third, ...opens]);
+    await inTime(all, 'an open never ended', 5000);
+    assert.deepEqual(await all, ['ok', true, true]);
     await until(() => k.agent.live.listening, 5000);
     assert.equal(k.platform.log.filter((/** @type {string} */ l) => l === 'mic open').length, 1, 'one microphone, the tap\'s');
   } finally {
