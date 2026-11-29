@@ -1507,12 +1507,6 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** such a wake goes into the session as text (`#say`) and is tracked nowhere once it is in, so the close cuts the answer and has nothing to hand on, unlike a reminder or a note, which it keeps. The fix: the close hands a cut recap on as a reminder's copy is (Koe · Chat or Kokoro answers it in text), which needs `#say`'s items kept until their answer ends. Beside it (voice-off-next's touch, 2026-11-25, by reading; on main too): a recap asked aloud whose wake fails before any hand-on (a read of the refresh failing in `Halves.wake`, or `#keepFor` when the recap is for another conversation; a recap asked aloud skips the budgets' check) is lost too, since that catch shows a wake's reminders only; the fix there is the touch's `#liveFailed`.
 - **Revisit when:** its row in docs/progress.md, in the next version.
 
-### Start fresh while a note of Kokoro's waits for Koe's open lands it below the divider
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Realtime, Kokoro's answer for the traveller arrives while Koe's side is still opening (no session yet), and the traveller taps Start fresh in that moment: Koe later says the answer in the fresh conversation, below the "Started fresh" divider, where the spec puts Kokoro's owed words above it. On main too. Found by voice-off-next's second opinion (2026-11-25, probed on the branch and main).
-- **Why:** `#live` waits on `koe.opening` before it hands anything to the live session, so a close in that wait doesn't see the note. The fix: `#live` asks whether Start fresh came during that wait before it goes on; the switch tests lean on the order, so it is its own change.
-- **Revisit when:** its row in docs/progress.md, in the next version.
-
 ### A microphone start that never settles holds what waits for the live session
 - **Kind:** deferred.
 - **What the traveller sees:** with Koe · Realtime, if the microphone's start never settles (the browser's `getUserMedia` waiting on a permission prompt nobody answers, say) after the traveller tapped the session away during it, a reminder or a note of Kokoro's that waited on that session stays out of later sessions too until one of them closes by itself (its quiet spell), and is then shown. Found by voice-off-next's round-2 re-reviews (2026-11-25, probed with a start held open; a phone's own start is bounded by its capture's waits, by reading).
