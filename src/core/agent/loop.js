@@ -1447,6 +1447,7 @@ export class Agent {
     const { images, blobs } = photos.length ? await this.#userPhotos(photos, scope ? (scope === ME ? null : scope) : this.trip) : { images: [], blobs: [] };
     const handed = o.handed ?? [];
     const words = String(text ?? '').trim() || (photos.length || !handed.length ? PHOTO_ONLY : FILES_ONLY);
+    /** @type {Parameters<typeof record>[2]} */
     const ev = {
       type: 'msg.user', actor: 'user', texts: [['text', words]], blobs,
       data: { ...(images.length ? { images } : {}), ...(o.chose ? { chose: true } : {}), ...(o.claim ? { claim: o.claim } : {}), ...(handed.length ? { handed, ...(o.handover ? { handover: o.handover } : {}) } : {}) },
