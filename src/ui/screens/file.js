@@ -198,7 +198,7 @@ function preview(ctx, id, entry, content) {
       onclick: () => openPhotoViewer(url, entry.path, ctx.agent?.target === id ? {
         onShowPart: async (/** @type {number[]} */ region) => {
           const shown = `/trip${entry.path}`;
-          ctx.agent.send(asUser(speaksScreens(await readAppSettings(ctx.ws)))`Look at this part of ${shown}.`, { photos: [{ path: shown, region }] });
+          ctx.agent.send(asUser(speaksScreens(await readAppSettings(ctx.ws)))`Look at this part of ${shown}.`, { photos: [{ path: shown, region }], scope: id });
           toTalk(ctx);
         },
       } : {}),
