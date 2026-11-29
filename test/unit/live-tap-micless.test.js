@@ -34,7 +34,7 @@ function heldAt(...ns) {
     const p = new Promise((r) => { release = () => r(undefined); });
     m.set(n, { p, release });
   }
-  return { holdSetup: (/** @type {number} */ i) => m.get(i)?.p, release: (/** @type {number} */ n) => m.get(n)?.release(), all: () => { for (const x of m.values()) x.release(); } };
+  return { holdSetup: (/** @type {number} */ i) => m.get(i)?.p, all: () => { for (const x of m.values()) x.release(); } };
 }
 
 // ---- 1: what annai sent her to say, gone in and not begun: a tap means stop, and the card stands, microphone or none ----
