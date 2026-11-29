@@ -95,12 +95,16 @@ export function startShell(root, core) {
   // The + is the shell's, shown on home whatever the dock (a plugin's has none): a new conversation, with no naming step.
   const plus = core.agent && core.chats ? h('button', { class: 'plus', type: 'button', 'aria-label': t`New conversation`, onclick: () => newConversation(ctx) }, '+') : null;
   root.replaceChildren(notices.el, installBanner(), main, notices.toasts, ...(dock ? [dock.el] : []), ...(plus ? [plus] : []));
-  // Not asleep or offline: off a trip's screens the whole dock shows, so she can be stopped there (shiori.css). Koe's own state decides (`over` is it,
-  // beneath the dock's Thinking while Kokoro works behind Koe): Kokoro's work alone shows there as the sign.
-  const busy = (/** @type {{ name: string, over?: string }} */ s) => document.body.classList.toggle('dock-busy', (s.over ?? s.name) !== 'sleeping' && (s.over ?? s.name) !== 'offline');
+  // Not asleep or offline, or annai's voice saying something (a reminder): off a trip's screens the whole dock shows, so a tap can stop it (shiori.css).
+  // Koe's own state decides (`over`, beneath the dock's Thinking while Kokoro works behind Koe): Kokoro's work alone shows there as the sign.
+  const busy = () => {
+    const s = /** @type {{ name: string, over?: string }} */ (core.agent.state);
+    document.body.classList.toggle('dock-busy', ((s.over ?? s.name) !== 'sleeping' && (s.over ?? s.name) !== 'offline') || Boolean(core.voice?.speaker.outLoud));
+  };
   if (core.agent) {
-    busy(core.agent.state);
+    busy();
     core.agent.on('state', busy);
+    core.voice?.speaker.onSpeaking(busy);
   }
   // A page read to its end stays there when a phone turns or the dock changes height (at-end.js). After the cards' resize handler, which runs first.
   const { keep } = keepAtEnd();

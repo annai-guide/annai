@@ -435,9 +435,9 @@ export class Voice {
     return (cfg.roles['speech-in']?.models ?? []).filter((/** @type {string} */ id) => speechKind(cfg, this.llm.types(), id) === 'in');
   }
 
-  /** Says a text, start to end, through the speech-out list (Settings → Voice). @param {string} text @returns {Promise<Spoken>} */
-  say(text) {
-    const u = this.speaker.begin();
+  /** Says a text, start to end, through the speech-out list (Settings → Voice). @param {string} text @param {{ test?: boolean }} [o] test: the voice's Test (Speaker.begin) @returns {Promise<Spoken>} */
+  say(text, o) {
+    const u = this.speaker.begin(o);
     u.end(text);
     return u.done;
   }

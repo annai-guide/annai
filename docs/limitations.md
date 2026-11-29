@@ -1704,6 +1704,12 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** a start's entry is released at the time limit, before its `activate()` settles (plugins.js `start`, `#inTime`). Found by plugin-fails-next's third re-review (2026-11-26, by reading).
 - **Revisit when:** the next version: keep a start's entry until its `activate()` settles.
 
+### With Live, a tap while a session is open doesn't stop a reminder annai is saying
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Realtime, a reminder Koe's open session didn't say is said by annai itself while that session stays open (its sound held back, nothing heard meanwhile); a tap on her then does what it does to the session (closes it while it listens, cuts her turn while one is being made, or stops ignoring a sound), and annai's voice goes on to the reminder's end. Asleep, or with Chat, a tap stops it.
+- **Why:** `live.tap()` lets go of annai's voice (`#otherVoice()`, `c.release()`) only in its branch that opens a session. Found by remind-bar-next's second opinions (2026-11-29, by reading; not run). Rare: it needs a reminder the session failed to say (Halves' `#backstop`) and a tap while it is said.
+- **Revisit when:** the next version: a tap lets go of annai's voice in every branch of `live.tap()`, with a test in the live kit.
+
 ### A third-party hook whose working call returns a promise that settles after the same delivery's later crashes has them counted in a row
 - **Kind:** known limitation.
 - **What the traveller sees:** a third-party plugin's hook (a plain function, not `async`) that throws on some log entries and returns a promise on others, handed bad, bad, good, bad in one delivery (one write appends several entries), is switched off with "It failed 3 times in a row", though its good call then works; so is an async hook whose crash settles late, after a working call and two quick crashes. One entry per delivery keeps it on. No official plugin's hook does this (Remote trace's returns nothing, which hook-batch-next fixed). The same before 2026-11-26.
@@ -1717,9 +1723,3 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** that annai wrote the switch-off into the traveller's own on/off switch; since plugin-fails-next annai never writes it and keeps no launch count, so nothing tells such a plugin from one the traveller turned off. A card would need the stored count the user's answer U148 had go. The user's trace (counts only, 2026-11-26) has no plugin switch-off events, so probably no such plugin is on their phone.
 - **Revisit when:** a traveller finds a plugin off that they didn't turn off.
 - **Approved:** 2026-11-26, chief's decision C262 (not the user's words), Q-AQ option (1); to undo: "one card at the next launch for a plugin an older annai switched off".
-
-### A reminder said aloud while Shiori rests can't be stopped from a screen without her bar
-- **Kind:** deferred.
-- **What the traveller sees:** with voice on, a reminder comes due while Shiori sleeps and the traveller is on home, Settings, Trace or another screen that isn't a trip's: annai shows its card and says it aloud, but no bar is there to tap, so the voice plays to its end (a sentence or two). On a trip's screens a tap on her stops it, as before. Before 2026-11-29 the bar was on every screen but home.
-- **Why:** off a trip's screens the bar shows by her state (while she isn't asleep or offline: the bar-trip build, the user's "shiori bottom bar shall only be visible in a trip?", 2026-11-29), and a reminder is said through the speaker without her `speaking` state (`remind` in loop.js calls `voice.say`; annai's own card question, `confirm`, does the same in `waiting`, which shows the bar); a tap stops the speaker whatever her state (`tap()` reads `speaker.speaking`). The fix: say a reminder, and the card's question, in `speaking`, as her own question aloud is (`#askAloud`), back to the state before when the speech ends unless a tap moved it, so the dock's label and the bar follow her voice. Not in the bar-trip build, which changed only where the bar shows (its fix round 3's re-read found it; reading `waiting` as rest there hid the bar under annai's spoken card question and was taken back).
-- **Revisit when:** its row in docs/progress.md, in the next version.

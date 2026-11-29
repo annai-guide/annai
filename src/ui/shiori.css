@@ -345,8 +345,8 @@ body:has(.dock:not(.seat)) .toasts { bottom: calc(var(--dock-h, 140px) + 8px); }
 .now-line { display: flex; align-items: center; gap: 8px; margin: 12px 0; color: var(--ai); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
 .now-line::before, .now-line::after { content: ''; height: 2px; background: var(--ai); flex: 1; }
 .now-line::before { flex: 0 0 14px; }
-/* Off a trip's screens (shell.js: no-dock) the bar shows only while she isn't asleep or offline (dock-busy), her last words linger or its box is open; Kokoro's
-   sign shows alone, with its Stop, while she works behind a Koe asleep or offline: the buttons and chips, a plugin's too, go with the rest. */
+/* Off a trip's screens (shell.js: no-dock) the bar shows only while she isn't asleep or offline or annai's voice speaks (dock-busy), her last words
+   linger or its box is open; Kokoro's sign shows alone, with its Stop, while she works behind a Koe asleep or offline: the buttons and chips, a plugin's too, go with the rest. */
 body.no-dock:not(.dock-busy) .dock:not(.seat):not(:has(> .type-sheet:not([hidden]), > .caption:not([hidden]), .halves-sign:not(.idle))) { display: none; }
 body.no-dock:not(.dock-busy) .dock:not(.seat):not(:has(> .type-sheet:not([hidden]), > .caption:not([hidden]))) :is(.dock-row, .voice-row > :not(.halves-sign)) { display: none; }
 .in-convo { display: none; }

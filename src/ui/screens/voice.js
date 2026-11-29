@@ -72,7 +72,7 @@ export async function renderVoice(ctx) {
       sayStatus.textContent = t`Speaking…`;
       await settled(); // the speed or pause just typed is saved first
       try {
-        const r = await voice.say(sample(speaksScreens(await readAppSettings(ctx.ws))));
+        const r = await voice.say(sample(speaksScreens(await readAppSettings(ctx.ws))), { test: true }); // no bar (Speaker.begin)
         // A provider's own words may hold a key (spec §9.9): speechProblem blanks them, as in a model's Test. Each voice that failed says why.
         sayStatus.textContent = r.failed === 'blocked' ? t`This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.`
           : await shownWithoutSecrets(ctx.store, sentences(...await Promise.all(r.failedVoices.map(async (/** @type {any} */ f) => asSentence(t`${names(f.name)} couldn't speak: ${await speechProblem(ctx.store, f.error, true)}`))),
