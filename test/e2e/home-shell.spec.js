@@ -128,9 +128,8 @@ test("on Settings the whole bar shows while a caption is up, and Kokoro's sign s
   await expect(dock).toBeHidden();
 });
 
-// Waiting for the traveller (her question's buttons wait with no time limit; "Your turn" with voice off, up to 600 s) has nothing open to stop: off a trip's
-// screens it is rest, so Settings, Trace and home have no bar while she waits, and the conversation's own bar says what she waits for.
-test("her question waits for the traveller: Settings, Trace and home have no bar, and the conversation's bar says Waiting for your OK", async ({ page }) => {
+// Waiting for the traveller isn't rest: annai's own card says its question aloud in that state, so off a trip's screens the bar shows while she waits, saying so.
+test("her question waits for the traveller: Settings, Trace and home show the bar, saying Waiting for your OK", async ({ page }) => {
   const llm = await startModelServer({ '/b/v1/messages': [{ status: 200, type: 'text/event-stream', body: anthropicToolReply([
     { name: 'ask', input: { question: 'Window seat?', options: ['Yes', 'No'] } },
     { name: 'sleep', input: {} },
@@ -147,13 +146,16 @@ test("her question waits for the traveller: Settings, Trace and home have no bar
     await expect(label).toHaveText('Waiting for your OK');
     await goToHash(page, '#/settings');
     await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
-    await expect(dock).toBeHidden();
+    await expect(dock).toBeVisible();
+    await expect(label).toHaveText('Waiting for your OK');
     await goToHash(page, '#/trace');
     await expect(page.getByRole('heading', { level: 1, name: 'Trace', exact: true })).toBeVisible();
-    await expect(dock).toBeHidden();
+    await expect(dock).toBeVisible();
+    await expect(label).toHaveText('Waiting for your OK');
     await goToHash(page, '#/trips');
     await expect(page.getByRole('heading', { level: 1, name: 'Trips', exact: true })).toBeVisible();
-    await expect(dock).toBeHidden();
+    await expect(dock).toBeVisible();
+    await expect(label).toHaveText('Waiting for your OK');
     await openTalk(page);
     await expect(dock).toBeVisible();
     await expect(label).toHaveText('Waiting for your OK');
