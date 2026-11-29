@@ -769,12 +769,12 @@ export class LiveKoe {
     const owed = [...this.#owed.sent, ...this.#owed.waiting];
     if (forget && (why === 'switch' || why === 'fresh') && owed.length) this.c.left?.(owed);
     // A wake with nothing owed, its answer cut (#given) or still waiting (#say): a tap, her sleep and Start fresh let go of what went in; the page out of view has it go in again
-    // once back (shown()); Erase forgets both; a tap and the page keep what waits; any other close hands both on with the reminders (Halves answers them; #go's is let go above).
+    // once back (shown()); Erase forgets both; a tap, her sleep and the page keep what waits; any other close hands both on with the reminders (Halves answers them; #go's is let go above).
     const given = this.#given;
     this.#given = [];
     if (why === 'away') this.#notes.unshift(...given);
-    const keeps = why === 'tap' || why === 'away' || why === 'erase';
-    const handed = [...(keeps || why === 'sleep' || why === 'fresh' ? [] : given), ...(keeps ? [] : this.#notes.filter((n) => n.wake))];
+    const keeps = why === 'tap' || why === 'sleep' || why === 'away' || why === 'erase';
+    const handed = [...(keeps || why === 'fresh' ? [] : given), ...(keeps ? [] : this.#notes.filter((n) => n.wake))];
     this.#notes = this.#notes.filter((n) => !handed.includes(n));
     this.#closing = null;
     this.#readying = null;

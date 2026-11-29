@@ -9,7 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, raw } from './agent-kit.js';
-import { liveKit, soon, tone, texts } from './koe-live-kit.js';
+import { liveKit, soon, tone, texts, lives } from './koe-live-kit.js';
 import { wait, join, zeros } from './live-flight-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
 
@@ -291,6 +291,34 @@ test('Koe live: the session is saying the recap asked aloud and the traveller ty
     assert.deepEqual(of(seen, 'Tell the recap'), [], 'the close handed nothing on');
     assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), [], 'nobody has it');
     assert.equal(given(k, 'Tell the recap'), 1, 'the session was given it once');
+  } finally {
+    await k.done();
+  }
+});
+
+// Her sleep keeps what still waits for the next session, as a tap does: a recap that hadn't gone in (it waits behind her answer to a typed line) is neither handed on at her
+// sleep nor said by a session that opens right after "go to sleep".
+test('Koe live: the recap asked aloud waits behind her answer to a typed line and the traveller types "go to sleep": she sleeps, and the recap waits for the next session, unsaid', async () => {
+  const k = await liveKit([{ said: 'Hello! Lovely to hear from you on this long and winding road.', audio: tone(5) }], {
+    pace: 1,
+    kokoro: [{ rules: [{ match: 'Tell the recap', reply: speaks }, { match: '.', reply: asleep }] }],
+    server: { onText: { match: /go to sleep/, turn: { tool: { name: 'sleep', args: {} } } } },
+  });
+  try {
+    const seen = handedOn(k);
+    await saying(k, (x) => x.agent.send('Hello there'), '[typed] Hello there');
+    const wake = k.agent.live.wake.bind(k.agent.live);
+    let took = false;
+    k.agent.live.wake = (/** @type {any} */ w) => wake(w).then((/** @type {boolean} */ ok) => (took = ok));
+    k.agent.wake(RECAP);
+    await until(() => took, 30_000); // the session has it, waiting for her answer to end
+    k.agent.send('Stop, go to sleep.');
+    await until(() => k.agent.live.state === 'closed', 30_000);
+    assert.deepEqual(of(seen, 'Tell the recap'), [], 'the close handed nothing on'); // read at the close's own call: a hand-on that comes late can't hide
+    await quiet(k);
+    assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), [], 'nobody has it');
+    assert.equal((await lives(k, 'open')).length, 1, 'no session opened to say it');
+    assert.equal(k.agent.live.owing, true, 'it waits for the next session');
   } finally {
     await k.done();
   }
