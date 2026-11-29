@@ -927,24 +927,27 @@ export class Halves {
    * To Koe while it talks (Kokoro reads it and wakes), else to Kokoro; a half waiting for an answer gets it.
    * @param {string} text @param {{ photos?: import('./loop.js').SentPhoto[], chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string }} [o]
    *   chose: a tap on a live ask's buttons; claim: "This was for Shiori", the heard line's id; typed: in the type box, so a failed write gives the words back;
-   *   handed, handover: a hand-over (handover.js)
+   *   handed, handover: a hand-over (handover.js). It keeps the conversation it was sent in: one another replaced meanwhile (the route's reads, Koe's open) has it, unanswered, until it opens again.
    */
   send(text, o = {}) {
     this.#bothTold = false;
     this.#heardNow(Boolean(o.photos?.length) && !String(text ?? '').trim());
+    const own = { ...o, scope: this.kokoro.target ?? ME };
+    const moved = () => own.scope !== (this.kokoro.target ?? ME);
     this.#route(async () => {
       await this.#refresh();
-      if (!this.#works() || this.kokoro.pendingId) return this.kokoro.send(text, o);
+      if (!this.#works() || this.kokoro.pendingId || moved()) return this.kokoro.send(text, own);
       this.#koeOpen();
       if (this.koeState === 'live') {
         // Written here, in order; only the session may wait (for a reminder being said).
         await this.koe.opening.catch(() => {});
+        if (moved()) return this.kokoro.send(text, own);
         const e = await this.live.write(text, o);
         return this.#alongside(this.#live(() => this.live.send(e, text), { kind: 'user', text, logged: true, ...(e?.scope ? { scope: e.scope } : {}) }));
       }
-      this.koe.send(text, o);
+      this.koe.send(text, own);
     }, (e) => {
-      this.kokoro.send(text, o); // never dropped
+      this.kokoro.send(text, own); // never dropped
       if (e instanceof StorageFullError) return; // the same full phone fails her turn on this line too, and the storage card says so
       this.#notice({ tone: 'warn', title: t`Shiori answers as one half for now`, body: t`annai couldn't pass your message to Koe: ${String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)}` });
     });
