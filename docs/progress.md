@@ -143,7 +143,7 @@ The user's words (in chief's tab, Sat 2026-11-21 about 17:16 PST): "tell annai t
 ### The next version: the Deferred entries, in builds
 
 The current scope is released (b6db88d4), so the next version starts (RULES: a deferral is planned work, built in the next version).
-Where it stands (2026-11-28 23:58 PST): the whole e2e runs on main 7630ff68b (typed-text-next and mictap-next merged since the release of a3216b804); then its gates line below and the next gathered push request at about 05:19 PST (chief's C270); the builds go on meanwhile in worktrees, one at a time.
+Where it stands (2026-11-28 23:56 PST): the whole e2e runs on main 7630ff68b (typed-text-next and mictap-next merged since the release of a3216b804); then its gates line below and the next gathered push request at about 05:19 PST (chief's C270); the builds go on meanwhile in worktrees, one at a time.
 The entries are grouped into builds by the code they share; each build's entries are named in docs/limitations.md by their headings.
 
 | Part | State | Where it stands | Entries |
