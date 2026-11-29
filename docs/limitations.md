@@ -1570,12 +1570,6 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** `Halves.send` hands the line to `Agent.send` after its route's refresh, and `Agent.send` takes the conversation open at that moment. The fix: the conversation taken at `Halves.send`'s start and handed on; a line for a conversation no longer open kept there as a wake is (`#keepFor`), its restart read as another conversation opened before she answered.
 - **Revisit when:** its row in docs/progress.md, in the next version.
 
-### A tap that stops and restarts Koe while a dropped session connects again loses the new session
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Realtime, the live connection drops (a dead spot) and annai waits to connect again (up to a second), or a session that stopped answering or that the provider asked to move is connecting again (seconds on a weak link); the traveller taps to stop and taps again to talk in that time: the second tap's session closes as it opens, no microphone listens and nothing says why; a third tap listens. On main too. Found by tap-again-next's re-read (2026-11-28, probed for the drop's retry with its wait raised to 300 ms; the other two paths by reading).
-- **Why:** the drop's retry in `#closed`, and `#silent`'s and `#idle`'s reconnects (src/core/koe/live.js), call `#gone` when the reconnect was let go by a close or failed, and `#gone` closes whatever session is current, which is then the one the tap just started. The fix: `#gone` acts only in the generation its caller began in (a close since did all of it already).
-- **Revisit when:** its row in docs/progress.md, in the next version.
-
 ### With the app settings read refused as her turn starts, the turn fails and a heard line it carries isn't written
 - **Kind:** deferred.
 - **What the traveller sees:** when the phone refuses every read of annai's settings file (rare), a turn of Shiori's fails as it starts (whether voice is on, `Voice.refresh`; her first words' limit), so a heard line that turn would have saved isn't written and the traveller says it again; the turn's transcription reads the languages too (`Voice.languages`), so a refused read there leaves the line's words not written down. The reads made as a heard line is saved and written down by the loop no longer fail it (clip-read-next, 2026-11-26), and a line written after such a refused read is checked against the default languages, so one word in a language the traveller listed can be noted as stray. On main too.

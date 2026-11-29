@@ -1273,7 +1273,8 @@ export class LiveKoe {
       // again. Once, until an answer, and sound going in is no exchange, so the quiet spell runs on: a session that stays silent closes, and the next keeps its context.
       if (this.#noBack < 2 || this.#rescued || this.state !== 'open') return undefined;
       this.#rescued = true;
-      return this.#reconnect('silent', { spell: false }).then((ok) => { if (!ok) this.#gone(false); });
+      const gen = this.#gen;
+      return this.#reconnect('silent', { spell: false }).then((ok) => { if (!ok) this.#gone(false, gen); });
     }
     // A tap stopped her: nothing is asked aloud (the ask again says "answer them aloud") and no fresh session gets the words; what waits goes in (#idle).
     if (this.#stopped) {
@@ -1290,8 +1291,9 @@ export class LiveKoe {
     // The words go once more, into a fresh session, and nothing else before them: a note among them stays the one in flight (#reconnect). A line the
     // user sent or an urgent note that went in meanwhile (#due) is the input now: the old words are not sent after it, over its wait.
     const held = !this.#owed.sent.length; // a note in flight is not this text's to keep: the new input shows it (#cutIn)
+    const gen = this.#gen;
     const ok = await this.#reconnect('silent', { fresh: true });
-    if (!ok) return this.#gone(false);
+    if (!ok) return this.#gone(false, gen);
     const text = /** @type {string} */ (due.text); // never null or '' here: both were answered above
     if (!this.#due) this.#text(text, undefined, false, due.told);
     else if (held) this.#notes.unshift({ text, told: due.told.length > 0 }); // the user's line or annai's, not lost: it goes in once the new input is answered
@@ -1915,7 +1917,10 @@ export class LiveKoe {
     this.#sleepy();
     // An urgent answer first, and what she says after a call (its 8 s run in #silent): what waits goes in after it.
     if (this.busy || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
-    if (this.#rotate) return void this.#reconnect('goaway').then((ok) => { if (!ok) this.#gone(false); });
+    if (this.#rotate) {
+      const gen = this.#gen;
+      return void this.#reconnect('goaway').then((ok) => { if (!ok) this.#gone(false, gen); });
+    }
     if (this.#placing.size) return; // a part of Halves waits for the session to listen: what goes in goes in after it (#go), once
     const o = this.#owed;
     const free = !o.sent.length && !(this.#due && !this.#due.tools);
@@ -2021,7 +2026,7 @@ export class LiveKoe {
         return;
       }
     }
-    this.#gone(cut);
+    this.#gone(cut, gen);
   }
 
   /** The user's words cut off as they spoke are kept, marked ✂; what they say next is a line of its own. */
@@ -2033,9 +2038,9 @@ export class LiveKoe {
     if (h) this.#hear = hearing();
   }
 
-  /** @param {boolean} cut */
-  #gone(cut) {
-    if (this.state === 'closed') return;
+  /** A reconnect failed or was let go: only in its own generation (a close since did it all; a tap may have opened another). @param {boolean} cut @param {number} [gen] */
+  #gone(cut, gen = this.#gen) {
+    if (this.state === 'closed' || gen !== this.#gen) return;
     this.close('dropped');
     this.c.dropped(cut);
   }
