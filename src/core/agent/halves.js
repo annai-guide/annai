@@ -746,7 +746,7 @@ export class Halves {
    * a session closed by the switch, the note's own write): it goes to no session and not to Koe, which would say it in the conversation opened (Halves.wake's own
    * check). A wake's reminders are shown in its own, Kokoro having the wake already (said, with voice on); one Kokoro never got (aloud: the recap) is Kokoro's to
    * write there. A note of Kokoro's (scope: where Channel.send wrote it) is shown in its own as a switch shows those it leaves (#leftUnsaid): its words for the
-   * user on a silent card and an entry, a question let go with a Trace line; Kokoro is not woken there. One naming no conversation is the open one's wherever it lands.
+   * user on a silent card and an entry, a question let go with a Trace line; Kokoro is not woken there. A typed line (scope: its entry's) stays there as written, taken up when it is next opened. One naming no conversation is the open one's wherever it lands.
    * @param {Wake} w @returns {boolean} whether it was
    */
   #elsewhere(w) {

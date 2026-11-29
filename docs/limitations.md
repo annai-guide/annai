@@ -1560,6 +1560,12 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** one function, `endsTurn(e, half)`, used by Transcript's `turn.end` and older-reply branches with `endsHerTurn` as its Kokoro or one-Shiori case (docs/lessons.md, 2026-11-17: a second answer to the same question); about five lines in the state machine every conversation reads, so its own change and review.
 - **Revisit when:** its row in docs/progress.md, in the next version.
 
+### With Koe on text or down, a line typed as another conversation opens is written and answered there
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe and Kokoro, Koe on a text model or down, a line typed just before another conversation opens (while annai reads its settings for the line's route, tens of milliseconds on a phone) is written into the conversation opened and answered there, not in the one it was typed in. On main too. Found by typed-scope-next's second opinion (2026-11-28, probed with the route's read held 80 ms and the switch 10 ms after the send); the live path keeps the line in its own conversation since that change.
+- **Why:** `Halves.send` hands the line to `Agent.send` after its route's refresh, and `Agent.send` takes the conversation open at that moment. The fix: the conversation taken at `Halves.send`'s start and handed on; a line for a conversation no longer open kept there as a wake is (`#keepFor`), its restart read as another conversation opened before she answered.
+- **Revisit when:** its row in docs/progress.md, in the next version.
+
 ### A tap while a stopped live open is still connecting is lost
 - **Kind:** deferred.
 - **What the traveller sees:** with Koe · Realtime, they tap Shiori, tap again to stop (or a bump taps twice), then tap a third time while the stopped attempt is still connecting: the third tap says "listening" and the dock "One moment…", then she is asleep and nothing listens; a fourth tap listens. Nothing but that tap is lost; by reading, something waiting for the page to come back waits for the next open in the same moment. On main too. Found by open-reads-next's re-reviews (2026-11-25, probed in the reads and the connection's setup read).

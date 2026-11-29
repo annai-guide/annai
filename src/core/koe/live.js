@@ -1,7 +1,7 @@
 import { LiveInput } from '../realtime/input.js';
 import { escapeTags, wrapNote, theirs, koeLine } from '../agent/blocks.js';
 import { LABELS, NOTE_UNSAID, isWatched, STALL_MIN_MS, reminderData } from '../agent/loop.js';
-import { newId, SYS_DEVICE, ensureDeviceScope } from '../scopes.js';
+import { newId, SYS_DEVICE, ensureDeviceScope, ME } from '../scopes.js';
 import { forget } from '../forget.js';
 import { resolveEvent } from '../agent/transcript.js';
 import { spentToday, budgetStop } from '../agent/budgets.js';
@@ -949,6 +949,7 @@ export class LiveKoe {
     const takes = Boolean(rec && modelOf(rec).input.includes('image'));
     // The request copies Kokoro gets, as its transcript reads them.
     const { images } = await resolveEvent(this.c.store, e);
+    if (e?.scope && e.scope !== (this.c.koe.target ?? ME)) return false; // another conversation opened meanwhile: Halves keeps it in its own
     for (const im of takes ? images : []) if (im.type === 'image' && im.data) this.#send((s) => s.image({ mediaType: im.mediaType, data: im.data }));
     // A line the user sends (typed, a tapped choice, a hand-over) cuts in on the note in flight as their spoken start does (#cutIn).
     const cut = this.#owed.sent.length ? this.#cutIn() : {};
