@@ -819,6 +819,24 @@ test('a photo goes in as a turn of its own, then the words that ask about it; Ko
   }
 });
 
+// A live model whose record takes only some formats (OpenAI's gpt-realtime-2.1: JPEG and PNG) gets a copy made for it: Koe's copy folds in Koe's
+// Realtime list as it does the main list (on main a WebP went to the session, made for Koe · Chat's and Main's models only).
+test("a photo sent to a live Koe whose model takes only JPEG and PNG goes to the session as a JPEG copy, and Kokoro gets the same", async () => {
+  const k = await liveKit([{ said: 'That looks like Bixby Bridge.', audio: tone(0.2) }], { live: { model: { images: { formats: ['image/jpeg', 'image/png'] } } } });
+  try {
+    await k.ws.write(k.trip, '/files/p.webp', new TextEncoder().encode('4032x3024'), { author: 'user', type: 'image/webp', meta: { width: 4032, height: 3024 } });
+    k.agent.send('What is this?', { photos: [{ path: '/trip/files/p.webp' }] });
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    const [image] = got(k, 'clientContent').map((/** @type {any} */ m) => m.clientContent.turns[0].parts[0].inlineData?.mimeType).filter(Boolean);
+    assert.equal(image, 'image/jpeg');
+    const kokoro = k.sent['model-0'][0].messages.flatMap((/** @type {any} */ m) => m.parts).filter((/** @type {any} */ p) => p.type === 'image');
+    assert.deepEqual(kokoro.map((/** @type {any} */ p) => p.mediaType), ['image/jpeg'], 'one copy for both halves');
+  } finally {
+    await k.done();
+  }
+});
+
 // Task 7: when the session drops (Review Focus 4).
 test('a drop mid-sentence: the half-said line is kept, cut where it was heard; the handle resumes at once, and the conversation carries on there', async () => {
   const k = await liveKit([

@@ -67,7 +67,7 @@ export function fakeCodec(formats) {
  *   voice?: { mode?: 'on' | 'off' | 'auto', speechIn?: string[], hears?: string[], failing?: string[], decide?: any[], gateHears?: boolean, dictation?: boolean, keepClips?: boolean, playMs?: number, micFails?: string,
  *     encoder?: { makes: string[] }, plays?: string[], closeAfterSeconds?: number, speechOut?: string[] },
  *   halves?: boolean, koe?: { type?: any[] | Record<string, any>, talk?: any[] | Record<string, any>, input?: string[], model?: Record<string, any> },
- *   live?: { origin: string, first?: boolean, second?: boolean, key?: string, tunables?: Record<string, any>, type?: 'gemini-live' | 'openai-realtime', made?: false }, fetch?: import('../../src/core/llm/call.js').Fetch,
+ *   live?: { origin: string, first?: boolean, second?: boolean, key?: string, tunables?: Record<string, any>, type?: 'gemini-live' | 'openai-realtime', made?: false, model?: Record<string, any> }, fetch?: import('../../src/core/llm/call.js').Fetch,
  *   hold?: (c: any) => Promise<unknown>, waits?: boolean }} [opts]
  *   hold: a scripted call waits for this before it answers, so a test sets an order without a delay
  *   waits: a model's call and a transcription wait before they are sent again, as the app's do (else at once)
@@ -134,7 +134,7 @@ export async function agentKit(scripts, { models = [], open = true, agent: agent
   if (live) {
     const openai = live.type === 'openai-realtime';
     add('pv-live', 'm-live', openai ? 'OpenAI' : 'Gemini', { kind: 'realtime', type: openai ? 'openai-realtime' : 'gemini-live', baseUrl: openai ? `${live.origin}/v1` : live.origin },
-      { providerId: openai ? 'gpt-realtime-2.1' : 'gemini-3.8-live', name: openai ? 'GPT Realtime 2.1' : 'Gemini 3.8 Live', prices: { input: 0.75, audioIn: 3, output: 4.5, audioOut: 12 }, input: ['text', 'image'] });
+      { providerId: openai ? 'gpt-realtime-2.1' : 'gemini-3.8-live', name: openai ? 'GPT Realtime 2.1' : 'Gemini 3.8 Live', prices: { input: 0.75, audioIn: 3, output: 4.5, audioOut: 12 }, input: ['text', 'image'], ...(live.model ?? {}) });
     config.roles['koe-realtime'].models = ['m-live'];
     if (live.second) { // a second Realtime model after the first, at the same server
       add('pv-live2', 'm-live2', 'Gemini 2', { kind: 'realtime', type: 'gemini-live', baseUrl: live.origin },

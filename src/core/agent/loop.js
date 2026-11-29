@@ -4,7 +4,7 @@ import { readAppSettings } from '../settings.js';
 import { languageSettings, strayLanguage } from '../languages.js';
 import { AllFailedError, estimateTokens, CHARS_PER_TOKEN, candidates, chatCandidates, whyOf, whyWords, levelOf, fileWords, askedBy } from '../llm/fallback.js';
 import { ProviderError } from '../llm/contract.js';
-import { modelOf, modelNames, providerOf, updateModel } from '../llm/config.js';
+import { modelOf, modelNames, providerOf, updateModel, KOE_REALTIME } from '../llm/config.js';
 import { NotFoundError } from '../workspace.js';
 import { fromBase64, toBase64 } from '../bytes.js';
 import { sha256Hex } from '../hash.js';
@@ -640,16 +640,16 @@ export class Agent {
   }
 
   /**
-   * The photo limits of every main model that takes photos, the stricter of each (spec §9.2): any
-   * of them may answer after a fallback, so what is sent fits them all.
+   * The photo limits of every model of the half's list and Main's that takes photos (for Koe, its Realtime list's too), the stricter of
+   * each (spec §9.2): any of them may answer after a fallback, so what is sent fits them all.
    */
   async #mainImages() {
     const cfg = await this.llm.config();
     /** @type {import('./refusals.js').Learned} */
     let images = {};
-    // Koe's copies of the user's photos are Kokoro's too.
+    // Koe's copies of the user's photos are Kokoro's too, and a live session's (live.js send), whose model may be any in Koe's Realtime list.
     const role = this.#half.role;
-    for (const id of [...candidates(cfg, role), ...(role === 'main' ? [] : candidates(cfg, 'main'))]) {
+    for (const id of [...candidates(cfg, role), ...(role === 'main' ? [] : [...candidates(cfg, 'main'), ...candidates(cfg, KOE_REALTIME)])]) {
       const m = cfg.models[id] ? modelOf(cfg.models[id]) : null;
       if (m?.input?.includes('image')) images = stricter(images, m.images ?? {});
     }
