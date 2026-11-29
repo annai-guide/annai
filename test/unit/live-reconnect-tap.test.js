@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until } from './agent-kit.js';
-import { liveKit, tone, texts } from './koe-live-kit.js';
+import { liveKit, tone, texts, lives, soon } from './koe-live-kit.js';
 
 /** Every connection's setup from now on held until release() is called; asked() counts the setups asked for. @param {any} k */
 function holdSetups(k) {
@@ -43,8 +43,8 @@ function holdConnect(k) {
 /** The link drops, as in a dead spot (the browser's 1006, a network kind: no model rests; 1011 would rest it, and Koe's next line would move to her text model). @param {any} k */
 const drop = (k) => k.server.close(1001, 'Connection lost.');
 
-/** The tap's own session is open and listens, the reconnect's connection let go: one session open at the stand-in. @param {any} k */
-const tapsSession = (k) => k.agent.live.state === 'open' && k.agent.live.listening && k.server.connections().length === 3 && k.server.openCount() === 1;
+/** The tap's own session is open and listens, the reconnect's connection let go (closed, or never made: handshake-next): one session open at the stand-in. @param {any} k */
+const tapsSession = (k) => k.agent.live.state === 'open' && k.agent.live.listening && k.server.openCount() === 1;
 
 test('a dropped session connecting again: a tap that stops it and a tap that talks meanwhile: the second tap\'s session opens and listens', async () => {
   const k = await liveKit([]);
@@ -95,10 +95,10 @@ test('a dropped session\'s connection that comes after the tap\'s own session is
     assert.equal(k.agent.tap(), 'listening');
     await until(() => k.agent.live.state === 'open' && k.agent.live.listening, 5000); // the tap's session first
     h.release();
-    await until(() => k.server.connections().length === 3 && k.server.openCount() === 1, 5000);
+    await soon(async () => (await lives(k, 'closed')).length === 2, 5000); // the drop, then the late connection let go
     k.agent.send('Is the museum open?');
     await until(() => texts(k).some((t) => t.includes('Is the museum open?')), 5000);
-    assert.equal(k.server.connections().length, 3, 'the line went to the tap\'s session, not a new one');
+    assert.equal((await lives(k, 'open')).length, 3, 'the line went to the tap\'s session: no fresh one for it');
     assert.equal(k.server.openCount(), 1);
   } finally {
     await k.done();
