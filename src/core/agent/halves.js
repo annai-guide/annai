@@ -71,6 +71,8 @@ const NONSTOP_AT = "the live session's microphone has heard non-stop sound";
 /* en */ const NONSTOP = (heard) => `the live session's microphone has heard non-stop sound, with no exchange for a while${heard ? `; the speech recognition made of the last turn it let go: ${heard}` : ''}. If it is music, other people or noise and not the user talking to Shiori, tell Koe to go to sleep; otherwise do nothing.`;
 /** Words for the user as annai shows them: a leading "Say:" (an instruction to Koe) goes, and the first letter is a capital. @param {unknown} text */
 const forUserText = (text) => String(text ?? '').replace(/^\s*say\s*:\s*/i, '').trim().replace(/^./u, (c) => c.toUpperCase());
+/** A wake handed on after a close is answered as the phone's voice mode is then, not as it asked: the recap's `aloud` stays on the wake as it came, for routing. @param {Wake} w */
+const inMode = (w) => (w.aloud ? { ...w, aloud: false } : w);
 /** The conversation's lines, for the review. */
 const LINES = ['msg.user', 'heard', 'out.speak', 'out.show', 'out.ask'];
 
@@ -792,7 +794,7 @@ export class Halves {
     this.#route(async () => {
       await this.#refresh();
       notes = notes.filter((w) => !this.#elsewhere(w)); // a wake or note of the conversation left, which annai shows there, as #live does after its waits
-      if (this.koeState === 'text') for (const w of notes) this.koe.enqueue(w);
+      if (this.koeState === 'text') for (const w of notes) this.koe.enqueue(inMode(w));
       else await this.#backstop(notes);
     }, this.#gone);
   }
@@ -1456,7 +1458,7 @@ export class Halves {
     this.#unsaid = [];
     for (const w of notes) {
       try {
-        if (w.kind !== 'note' && w.aloud) this.#annai(w); // a session closed on it (#handOn), and Kokoro was never given it: hers now, as #live hands it on
+        if (w.kind !== 'note' && w.aloud) this.#alongside(this.kokoro.wake(inMode(w))); // a session closed on it (#handOn), and Kokoro was never given it: hers now
         // A trigger's reminders, which she didn't say: annai says them, in its own conversation (a route queued by the session's hook can run after a switch).
         else if (w.kind !== 'note') await this.kokoro.remind(w.fallbacks ?? [], w.scope, { aloud: true });
         else if (this.#elsewhere(w)) continue; // a note of a conversation no longer open: shown there, silently

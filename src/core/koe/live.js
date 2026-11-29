@@ -243,7 +243,7 @@ export class LiveKoe {
   #trail = null;
   /** What waits for Koe's turn and voice to end, or for the page to be in view: Kokoro's other notes, wrapped, and triggers. @type {Waiting[]} */
   #notes = [];
-  /** The wakes with nothing owed (#say's; one whose cues a model has now, #went) that went in, until her answer to them ends (#idle), or a close cuts it. @type {Waiting[]} */
+  /** The wakes with nothing owed (#say's; one whose cues a model has now, #went) that went in, until her answer to them ends (#said, #idle), or a close cuts it. @type {Waiting[]} */
   #given = [];
   /**
    * Kokoro's note for the stretch of non-stop sound (its sleep), waiting to go in (#sleepy): of: that stretch, nothing once it is over;
@@ -751,8 +751,7 @@ export class LiveKoe {
     const t = this.#sounding;
     const whole = Boolean(t && !t.cut && this.#whole(t));
     if (t && whole && this.#passes(t, true)) this.#passed();
-    // Such a line answered the wakes she was given to say too (#given), by the same rule but for a note's time: none went in after her words began (#idle waits for her end).
-    if (t && whole && !t.goesOn && !bare(t.said)) this.#given = [];
+    if (t && whole && this.#answersGiven(t)) this.#given = []; // in her quiet tail, before #said
     // Start fresh shows Kokoro's notes now, what a part of Halves waits to place included: Halves reads what is shown above the divider (#startFresh) right after
     // this, and a note it placed itself would come too late for that. Out of their lists, #go finds nothing to place.
     if (forget && why === 'fresh') {
@@ -767,13 +766,14 @@ export class LiveKoe {
     // Another conversation, or a fresh start: Kokoro's notes it owed are shown in the one left, never lost.
     const owed = [...this.#owed.sent, ...this.#owed.waiting];
     if (forget && (why === 'switch' || why === 'fresh') && owed.length) this.c.left?.(owed);
-    // A wake with nothing owed, its answer cut (#given) or still waiting (#say): the traveller's tap lets go of what went in, as it stops her, and keeps what waits, as
-    // before; the page out of view has it go in again once back (shown()), as a reminder in flight does; Erase forgets it; any other close hands it on with the reminders
-    // below (Halves: Koe · Chat, or Kokoro, answers it in its own conversation). Never one #go still waited to place: let go above.
+    // A wake with nothing owed, its answer cut (#given) or still waiting (#say). A tap, her sleep and Start fresh let go of what went in, as they stop her; the page out of
+    // view has it go in again once back (shown()), as a reminder in flight does. What waits stays for the next session at a tap and the page out of view; Erase forgets
+    // both; any other close hands both on with the reminders below (Halves: Koe · Chat, or Kokoro, answers them in their own conversation). One #go waited to place is let go above.
     const given = this.#given;
     this.#given = [];
     if (why === 'away') this.#notes.unshift(...given);
-    const handed = why === 'tap' || why === 'away' || why === 'erase' ? [] : [...given, ...this.#notes.filter((n) => n.wake)];
+    const keeps = why === 'tap' || why === 'away' || why === 'erase';
+    const handed = [...(keeps || why === 'sleep' || why === 'fresh' ? [] : given), ...(keeps ? [] : this.#notes.filter((n) => n.wake))];
     this.#notes = this.#notes.filter((n) => !handed.includes(n));
     this.#closing = null;
     this.#readying = null;
@@ -1736,6 +1736,11 @@ export class LiveKoe {
     return whole && !t?.goesOn && !bare(t?.said ?? '') && (t?.wordAt ?? 0) >= this.#owed.at;
   }
 
+  /** Whether a line of hers heard whole answers the wakes she was given to say (#given), by #passes' rule but for a note's time: none went in after her words began (#idle). @param {Turn} t */
+  #answersGiven(t) {
+    return !t.goesOn && !bare(t.said);
+  }
+
   /**
    * Koe cut off: its voice stops, its words kept up to where they were heard; one heard whole (#whole) is whole. One still
    * waiting was never heard: let go by the user going on, or, shown, written as her answer (a close or a drop: never an answer lost).
@@ -1800,6 +1805,7 @@ export class LiveKoe {
     // for what she says after the answer, and are shown if the user speaks first.
     // A line that is only one of annai's own words to her (bare) is no answer (#passes): #settle asks once more.
     if (text && this.#passes(t, !cut) && this.#owed.sent.length) this.#passed();
+    if (text && !cut && this.#answersGiven(t)) this.#given = []; // her first whole line after it went in answers it, even with a line typed meanwhile (OpenAI)
     const v = this.c.voice;
     const aloud = Boolean(text && !cut && !t.cut && v?.on && (t.stalled || v.stuck)); // a turn the user stopped is never read aloud
     const voiced = Boolean(t.stream || aloud);
@@ -2088,8 +2094,9 @@ export class LiveKoe {
   /** Only in its caller's generation: a close since did it all (a tap may have opened another). @param {boolean} cut @param {number} [gen] */
   #gone(cut, gen = this.#gen) {
     if (this.state === 'closed' || gen !== this.#gen) return;
+    const handed = this.#given.length > 0; // the close hands its wake on: that turn is the finish, no cue to finish it too
     this.close('dropped');
-    this.c.dropped(cut);
+    this.c.dropped(cut && !handed);
   }
 
   /**
