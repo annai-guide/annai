@@ -108,6 +108,12 @@ test("while Kokoro works behind a Koe waiting for the user's turn, the dock says
     await expect(page.locator('.convo .shiori p').first()).toHaveText('Let me look.');
     await expect(page.getByRole('status').filter({ hasText: 'Kokoro is working' })).toBeVisible();
     await expect(label).toHaveText('Thinking');
+    // Koe's wait for the traveller is rest, so on home the sign shows alone: a bar with nothing to stop in it would be there for as long as Kokoro works.
+    await goToHash(page, '#/trips');
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips', exact: true })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Kokoro is working' })).toBeVisible();
+    await expect(page.locator('.dock .dock-row')).toBeHidden();
+    await openTalk(page);
     release();
     await expect(page.locator('.convo .shiori p').last()).toHaveText("Good news: it's open till 10 tonight.", { timeout: 15_000 });
     await expect(page.getByRole('status').filter({ hasText: 'Kokoro is working' })).toBeHidden();
@@ -118,7 +124,7 @@ test("while Kokoro works behind a Koe waiting for the user's turn, the dock says
   }
 });
 
-// Home shows its whole dock for Koe's own states (she speaks, listens, thinks, waits), as before; Kokoro's work behind a Koe that sleeps shows on
+// Home shows its whole dock while she speaks, listens or works; Kokoro's work behind a Koe that sleeps or is offline shows on
 // home as the sign alone, where the dock's words, Thinking now, are the conversation's (the main session told the user, 2026-11-16).
 test("on home, while Kokoro works behind a Koe that has gone to sleep, only the sign shows: the dock's words say Thinking in the conversation, and home's dock stays at rest", async ({ page }) => {
   const llm = await startModelServer(halves(8000));

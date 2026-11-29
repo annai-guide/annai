@@ -346,8 +346,8 @@ body:has(.dock:not(.seat)) .toasts { bottom: calc(var(--dock-h, 140px) + 8px); }
 .now-line::before, .now-line::after { content: ''; height: 2px; background: var(--ai); flex: 1; }
 .now-line::before { flex: 0 0 14px; }
 /* Off a trip's screens (shell.js: no-dock) the bar is not there, except while she speaks, listens or works (dock-busy), her last words linger, or its box is open
-   (+ opens it on home before the conversation draws: a bar that grew then moved the focused box). Kokoro's sign shows alone, with its Stop, while he works behind
-   a Koe that sleeps or is offline: the buttons and chips, a plugin's too, go with the rest. */
+   (with voice off, + opens it on home before the conversation draws: a bar that grew then moved the focused box). Kokoro's sign shows alone, with its Stop, while he
+   works behind a Koe at rest: the buttons and chips, a plugin's too, go with the rest. */
 body.no-dock:not(.dock-busy) .dock:not(.seat):not(:has(> .type-sheet:not([hidden]), > .caption:not([hidden]), .halves-sign:not(.idle))) { display: none; }
 body.no-dock:not(.dock-busy) .dock:not(.seat):not(:has(> .type-sheet:not([hidden]), > .caption:not([hidden]))) :is(.dock-row, .voice-row > :not(.halves-sign)) { display: none; }
 .in-convo { display: none; }

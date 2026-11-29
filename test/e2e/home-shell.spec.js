@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, goToHash, goHome, startTrip, happeningTrip, atConversation, writeEvent, writeRecords, pickFile, fixtureFiles, zipOf, FIRST_DRAW } from './helpers.js';
+import { openApp, goToHash, goHome, startTrip, happeningTrip, atConversation, openTalk, modelSetUp, startModelServer, anthropicToolReply, writeEvent, writeRecords, pickFile, fixtureFiles, zipOf, FIRST_DRAW } from './helpers.js';
 import { fileTrip } from './file-details-fixture.js';
 
 // Timeline stage 8: the top bar goes. Home holds the gear and Trace, every screen the bar reached has its own way back, `#/now` opens today's
@@ -63,6 +63,7 @@ test("Shiori's bar is on a trip's screens only: none on home, Settings or Trace;
 });
 
 // With no bar drawn, home's + sits above the screen's foot (on an iPhone, above the home-swipe band) and the page's end leaves its last row clear of the +.
+// Only Chromium can give the page the 34 px inset (CDP), so the + line is a real check there alone; WebKit's run has no inset and holds the last-row line.
 test("home with no bar: scrolled to its end, the last row is clear of the +, and the + is above the safe area", async ({ page, browserName }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await openApp(page, '#/settings');
@@ -101,7 +102,7 @@ test("home with no bar: scrolled to its end, the last row is clear of the +, and
 });
 
 // Off a trip's screens the bar is not there, but her last words linger in it for a moment after she stops, and Kokoro's sign shows alone while he works behind
-// a Koe that sleeps (koe.spec.js has that with a real Kokoro): the two cases of shiori.css that need her state, read here from the bar's own parts. The caption is
+// a Koe that sleeps or is offline (koe.spec.js has that with a real Kokoro): the two cases of shiori.css that need her state, read here from the bar's own parts. The caption is
 // shown and hidden by hand: this checks the CSS state a caption on screen brings, not the 2.5 s timer that hides it (dock.js).
 test("on Settings the whole bar shows while a caption is up, and Kokoro's sign shows alone; with neither, there is no bar", async ({ page }) => {
   await openApp(page, '#/settings');
@@ -125,6 +126,40 @@ test("on Settings the whole bar shows while a caption is up, and Kokoro's sign s
   expect(await page.evaluate(() => [...document.querySelectorAll('.dock .voice-row > :not(.halves-sign)')].every((e) => getComputedStyle(e).display === 'none'))).toBe(true);
   await page.evaluate(() => document.querySelector('.dock .halves-sign')?.classList.add('idle'));
   await expect(dock).toBeHidden();
+});
+
+// Waiting for the traveller (her question's buttons wait with no time limit; "Your turn" with voice off, up to 600 s) has nothing open to stop: off a trip's
+// screens it is rest, so Settings, Trace and home have no bar while she waits, and the conversation's own bar says what she waits for.
+test("her question waits for the traveller: Settings, Trace and home have no bar, and the conversation's bar says Waiting for your OK", async ({ page }) => {
+  const llm = await startModelServer({ '/b/v1/messages': [{ status: 200, type: 'text/event-stream', body: anthropicToolReply([
+    { name: 'ask', input: { question: 'Window seat?', options: ['Yes', 'No'] } },
+    { name: 'sleep', input: {} },
+  ]) }] });
+  try {
+    await modelSetUp(page, llm.origin);
+    await openTalk(page);
+    await page.getByRole('button', { name: 'Type', exact: true }).click();
+    await page.getByLabel('Message to Shiori').fill('Plan dinner');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    const dock = page.getByRole('navigation', { name: 'Shiori' });
+    const label = page.locator('.talk-label');
+    await expect(page.locator('.convo .shiori').filter({ hasText: 'Window seat?' })).toBeVisible();
+    await expect(label).toHaveText('Waiting for your OK');
+    await goToHash(page, '#/settings');
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
+    await expect(dock).toBeHidden();
+    await goToHash(page, '#/trace');
+    await expect(page.getByRole('heading', { level: 1, name: 'Trace', exact: true })).toBeVisible();
+    await expect(dock).toBeHidden();
+    await goToHash(page, '#/trips');
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips', exact: true })).toBeVisible();
+    await expect(dock).toBeHidden();
+    await openTalk(page);
+    await expect(dock).toBeVisible();
+    await expect(label).toHaveText('Waiting for your OK');
+  } finally {
+    await llm.stop();
+  }
 });
 
 test('a sideways swipe leaves the screen where it is, even with the old swipe setting stored', async ({ page }) => {

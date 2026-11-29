@@ -97,7 +97,8 @@ export function startShell(root, core) {
   root.replaceChildren(notices.el, installBanner(), main, notices.toasts, ...(dock ? [dock.el] : []), ...(plus ? [plus] : []));
   // She speaks, listens or works: off a trip's screens the whole dock shows, so an open microphone can be stopped there (shiori.css). Koe's own state
   // decides (`over` is it, beneath the dock's Thinking while Kokoro works behind a Koe at rest): Kokoro's work alone shows there as the sign.
-  const busy = (/** @type {{ name: string, over?: string }} */ s) => document.body.classList.toggle('dock-busy', (s.over ?? s.name) !== 'sleeping' && (s.over ?? s.name) !== 'offline');
+  // Waiting for the traveller is rest too: nothing to stop.
+  const busy = (/** @type {{ name: string, over?: string }} */ s) => document.body.classList.toggle('dock-busy', !['sleeping', 'offline', 'waiting'].includes(s.over ?? s.name));
   if (core.agent) {
     busy(core.agent.state);
     core.agent.on('state', busy);

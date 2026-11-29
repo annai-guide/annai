@@ -1,5 +1,5 @@
 {
-  "build": "4fc31d052616",
+  "build": "d546b64460fc",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -284,10 +284,10 @@
     "/src/ui/screens/voice.js": "694bce5e82d6",
     "/src/ui/screens/welcome.js": "f1b00d351dd3",
     "/src/ui/search-panel.js": "a611625f9ce8",
-    "/src/ui/shell.js": "88614e6fc2c8",
+    "/src/ui/shell.js": "cf9dc6cfa501",
     "/src/ui/slots.js": "8b07bc0e5b6f",
     "/src/ui/stamps.js": "9c0f976db8fa",
-    "/src/ui/shiori.css": "0356a99df803",
+    "/src/ui/shiori.css": "2bb3cca31224",
     "/src/ui/speech-check.js": "457b62b37c33",
     "/src/ui/storage-full.js": "104720278679",
     "/src/ui/talk-panel.js": "cc1fb4a04f43",
