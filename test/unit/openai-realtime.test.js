@@ -549,6 +549,34 @@ test("response.done is the turn's made: before the turn completes by the clock; 
   }
 });
 
+// A reply's first event comes after the `turn` of the reply before it (docs/plugins.md, "Cutting in"; late-call-next, 0.6.5): a response all made whose voice is still to
+// play ends its turn as the next response begins, before anything of that one, so annai takes the next one's sound, words and calls for a turn of their own (the answer
+// to a line typed while she talks, her words after a call she speaks after). Before 0.6.5 that turn waited for the clock, whose end then fell inside the next one.
+test("a response that begins while the one before still plays ends that one's turn first, as complete; the new one's turn ends by its own clock, after the one before", async () => {
+  const { driver, events, say } = await bare();
+  const seen = () => events.filter((e) => e.type !== 'usage').map((e) => (e.type === 'turn' ? `turn:${e.end}` : e.type));
+  driver.text('Tell me about the bridge.');
+  say({ type: 'response.created', response: { id: 'r1' } });
+  say({ type: 'response.output_audio.delta', item_id: 'i1', delta: toBase64(voice(1500)) });
+  say({ type: 'response.done', response: { id: 'r1', status: 'completed', output: [] } });
+  assert.deepEqual(seen(), ['audio', 'made'], 'all made, her voice still to play: its turn waits for the clock');
+  driver.text('And the creek?');
+  say({ type: 'response.created', response: { id: 'r2' } });
+  assert.deepEqual(seen(), ['audio', 'made', 'turn:complete'], 'the next response begins: the turn before it ends first');
+  const begun = Date.now();
+  say({ type: 'response.output_audio.delta', item_id: 'i2', delta: toBase64(voice(100)) });
+  say({ type: 'response.done', response: { id: 'r2', status: 'completed', output: [] } });
+  assert.deepEqual(seen().slice(3), ['audio', 'made'], "the new one's turn waits for its own voice");
+  await until(() => events.filter((e) => e.type === 'turn').length === 2, 5000);
+  // Measured (144 runs, 48 at once, load about 40): this end falls 1597 to 1602 ms after `begun`, the duplicate end of the turn before (clearTimeout removed) 1495 to 1502, and its own
+  // voice is 100 ms: 1400 is under both by about 100 ms, so a stall of up to that between the first response's sound and `begun` (5 to 33 ms measured) fails nothing, and a clock that forgets the voice before it fails.
+  assert.ok(Date.now() - begun >= 1400, `it ends once her voice before it and its own have played, not ${Date.now() - begun} ms after it began`);
+  // The duplicate falls 98 to 102 ms before this end (96 runs, the same load), and until() looks every 10 ms: 300 ms is three times the gap, so the check no longer runs at the instant this end is due.
+  await sleep(300);
+  assert.deepEqual(seen().slice(5), ['turn:complete'], 'its own end, once: the turn before it never ends again');
+  driver.close();
+});
+
 // A card's call from a cut reply can pass an urgent reminder on (remind-first-next's second opinion, 2026-11-23): OpenAI sends a cancelled reply's last events
 // (a card's call it had made) before that reply's response.done (as the stand-in and OpenAI's documented order have it; not seen on the real service), so her turn ends there, after them, as Koe expects Gemini's interrupted to come (after the calls in
 // flight; not yet measured on the real service): a call that comes before it is her cut turn's, which passes nothing on. Before 0.6.3 the turn ended as the cancel was sent.

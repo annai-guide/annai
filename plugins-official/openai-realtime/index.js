@@ -13,11 +13,12 @@
  *   choose (pcmu, pcma, pcm16), for the device check that compares them in a noisy car;
  * - turns are annai's (turn_detection null): its detector's cut commits the audio and asks for a response;
  * - a response is made faster than it plays: annai plays it as it comes, and the turn is complete when playing it
- *   would end, as Gemini's is. A cut-in cancels the response still being made and truncates what wasn't heard,
- *   where annai's player says it stopped (playedMs), else by the clock. The cut turn ends (interrupted) when the
- *   cancelled response's response.done comes, after what of it was already on its way (a card's call is still that
- *   turn's), as Gemini's interrupted comes after the calls in flight; a cut of one all made, its voice still playing,
- *   ends it at once;
+ *   would end, as Gemini's is, or as the next response is created, if that is sooner: annai takes a response's
+ *   first event as coming after the turn before it, and plays its voice after that turn's. A cut-in cancels the
+ *   response still being made and truncates what wasn't heard, where annai's player says it stopped (playedMs),
+ *   else by the clock. The cut turn ends (interrupted) when the cancelled response's response.done comes, after what
+ *   of it was already on its way (a card's call is still that turn's), as Gemini's interrupted comes after the calls
+ *   in flight; a cut of one all made, its voice still playing, ends it at once;
  * - a tool's answer starts no response unless one is asked for (`silent` asks for none); while a response is being
  *   made, what annai sends next waits for it to end, as OpenAI takes one response at a time; a response.create
  *   OpenAI refuses (its error names the create's event_id) ends that turn, and what waited goes;
@@ -296,6 +297,13 @@ export function activate(annai) {
           case 'response.created':
             pending = '';
             responses++;
+            // A new response's first event comes after the turn of the one before it (docs/plugins.md, "Cutting in"): one all made whose voice is still to play
+            // out ends now, so what the new one says is a turn of its own (an answer to a line typed while she talks, her words after a call she speaks after).
+            for (const x of ending) {
+              clearTimeout(x);
+              emit({ type: 'turn', end: 'complete' });
+            }
+            ending.clear();
             break;
           case 'response.output_audio.delta': {
             if (cuts) break; // the cancelled answer's, on its way before the cut: never heard
