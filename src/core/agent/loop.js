@@ -640,8 +640,8 @@ export class Agent {
   }
 
   /**
-   * The photo limits of every main model that takes photos, the stricter of each (spec §9.2): any
-   * of them may answer after a fallback, so what is sent fits them all.
+   * The photo limits of every model of the half's list and Main's that takes photos (for Koe, its Realtime list's too), the stricter of
+   * each (spec §9.2): any of them may answer after a fallback, so what is sent fits them all.
    */
   async #mainImages() {
     const cfg = await this.llm.config();
