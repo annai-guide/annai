@@ -782,9 +782,9 @@ export class Halves {
 
   /**
    * Kokoro's notes for the user, and wakes with reminders, a live session closed on before Koe passed them on (a close, a drop it didn't come back from,
-   * Koe moving to text), and the wakes with none it was given to say and hadn't said whole (the recap asked aloud, a watch with no reminder: live.js #given):
-   * the text Koe owes them as its own (§6.8); while Koe stays live with no session, or is down, annai shows them, and the recap is Kokoro's (#backstop). Never one
-   * #live still waited for the session to take, and the session had not taken: the close leaves that one to #live (live.js #go), so one copy lands.
+   * Koe moving to text), and wakes with none it hadn't said whole (the recap asked aloud, a watch with no reminder: live.js #given): the text Koe owes them as
+   * its own (§6.8); while Koe stays live with no session, or is down, annai shows them, and the recap is Kokoro's (#backstop). Never one #live
+   * still waited for the session to take, and the session had not taken: the close leaves that one to #live (live.js #go), so one copy lands.
    * @param {Wake[]} notes
    */
   #handOn(notes) {
@@ -1450,15 +1450,13 @@ export class Halves {
    * a note's for_user or a gated speak as "Shiori's answer", a gated card or question as itself, checked as show and ask check Shiori's
    * own; one they would refuse, as its words, or with none only a Trace line. A note's own text is for Koe, never shown or said: with no
    * for_user, it goes to Koe once more with the user's next words, then only the Trace has it. "Kokoro couldn't check" and a final text
-   * were words for Koe: no card (plan decision 21). A wake's reminders annai says; the recap asked aloud is Kokoro's to tell (#annai); a wake with neither
-   * (a watch with no reminder, which Kokoro has already) is nothing more here. @param {Wake[]} notes
+   * were words for Koe: no card (plan decision 21). A wake's reminders annai says; the recap asked aloud is Kokoro's (#annai). @param {Wake[]} notes
    */
   async #backstop(notes) {
     this.#unsaid = [];
     for (const w of notes) {
       try {
-        // The recap asked aloud, which a session closed on before she had told it (#handOn) and which Kokoro was never given: hers now, as #live hands it on (#annai).
-        if (w.kind !== 'note' && w.aloud) this.#annai(w);
+        if (w.kind !== 'note' && w.aloud) this.#annai(w); // a session closed on it (#handOn), and Kokoro was never given it: hers now, as #live hands it on
         // A trigger's reminders, which she didn't say: annai says them, in its own conversation (a route queued by the session's hook can run after a switch).
         else if (w.kind !== 'note') await this.kokoro.remind(w.fallbacks ?? [], w.scope, { aloud: true });
         else if (this.#elsewhere(w)) continue; // a note of a conversation no longer open: shown there, silently

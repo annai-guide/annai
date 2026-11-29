@@ -29,7 +29,7 @@ import { t } from '../l10n.js';
  *   before: an input went in while it was open (#answer), so it began before that input: nothing of it answers a wait (#answers)
  * @typedef {{ sent: number, spoke: boolean, timer: any, idle?: boolean }} Mark  an urgent note's (LiveKoe's #urgent); idle: what waited, going in with nothing before it, so its turn is the next to end
  * @typedef {{ text: string, told?: boolean, kokoro?: boolean, wake?: Wake }} Waiting  what waits to go in (LiveKoe's #notes); told: annai's own line, which the log holds none of; kokoro: Kokoro's own note, which its immediate note replaces;
- *   wake: a wake with nothing owed that she is to say (#say: the recap asked aloud, a watch with no reminder), which a close hands on until she has (#given)
+ *   wake: a wake with nothing owed (#say), which a close hands on until she has said it (#given)
  * @typedef {{ text: string, of: object, by: number, more: boolean, timer: any }} Late  the stretch's note waiting (LiveKoe's #late)
  * @typedef {{ id: string, text: string, at: number, ms: number, pcm: Int16Array[], logged: string | null, answered?: boolean, dismissed?: boolean, late?: boolean, own?: boolean, peak?: number, tapped?: boolean,
  *   her?: boolean }} Hearing
@@ -243,12 +243,7 @@ export class LiveKoe {
   #trail = null;
   /** What waits for Koe's turn and voice to end, or for the page to be in view: Kokoro's other notes, wrapped, and triggers. @type {Waiting[]} */
   #notes = [];
-  /**
-   * The wakes with nothing owed (#say's; one whose cues a model has now, #went) that went in, until her answer to them ends: nothing goes on and no answer is due
-   * (#idle), or her line for them is heard whole as the session closes. A close cuts that answer: any close but the traveller's tap (which lets them go, as it stops her)
-   * and Erase hands them on (Halves: Koe · Chat, or Kokoro, answers them in their own conversation); the page going out of view has them go in again once back.
-   * @type {Waiting[]}
-   */
+  /** The wakes with nothing owed (#say's; one whose cues a model has now, #went) that went in, until her answer to them ends (#idle), or a close cuts it. @type {Waiting[]} */
   #given = [];
   /**
    * Kokoro's note for the stretch of non-stop sound (its sleep), waiting to go in (#sleepy): of: that stretch, nothing once it is over;
@@ -772,9 +767,9 @@ export class LiveKoe {
     // Another conversation, or a fresh start: Kokoro's notes it owed are shown in the one left, never lost.
     const owed = [...this.#owed.sent, ...this.#owed.waiting];
     if (forget && (why === 'switch' || why === 'fresh') && owed.length) this.c.left?.(owed);
-    // A wake she was given to say, its answer cut (#given), or still waiting (#say): the traveller's tap lets go of what went in, as it stops her, and keeps what waits, as
-    // before; the page out of view has it go in again once back (shown()), as a reminder in flight does; Erase forgets it; any other close (a switch and Start fresh too)
-    // hands it on with the reminders below, and Halves has Koe · Chat, or Kokoro, answer it in its own conversation. Never one #go still waited to place: let go above.
+    // A wake with nothing owed, its answer cut (#given) or still waiting (#say): the traveller's tap lets go of what went in, as it stops her, and keeps what waits, as
+    // before; the page out of view has it go in again once back (shown()), as a reminder in flight does; Erase forgets it; any other close hands it on with the reminders
+    // below (Halves: Koe · Chat, or Kokoro, answers it in its own conversation). Never one #go still waited to place: let go above.
     const given = this.#given;
     this.#given = [];
     if (why === 'away') this.#notes.unshift(...given);
@@ -1004,11 +999,11 @@ export class LiveKoe {
   wake(w) {
     if (isWatched(w)) this.#watched = true;
     const text = `[annai] ${escapeTags(JSON.stringify(String(w.text ?? '')))}`;
-    // Its conversation goes with it, for a close that hands it on: Halves' wake names it; annai's reminders from another conversation (Halves.remind) are the open one's.
+    // Its conversation goes with it, for a close that hands it on (Halves.remind's names none: the open one's).
     const given = { ...w, line: text, scope: w.scope ?? this.c.koe.target ?? ME };
     // An urgent watch fired (drive-test design §7): said now, as an urgent note is; out of view, it waits as any wake does.
     if (w.urgent && this.c.visible()) return this.#now(text, w.kind, given, true);
-    // With reminders, it is owed as a note is: if she doesn't say it, annai does (Halves). Without, it is hers to say, and a close hands it on until she has (#given).
+    // With reminders, it is owed as a note is: if she doesn't say it, annai does (Halves). Without, it is hers to say (#say).
     if (!w.fallbacks?.length) return this.#say(given);
     this.#owed.waiting.push(given);
     return this.#go(w.kind, () => takeOut(this.#owed.waiting, given));
@@ -1126,8 +1121,8 @@ export class LiveKoe {
   }
 
   /**
-   * Kokoro's notes for the user went in: Koe's next turns are watched for them. A trigger's cues are let go: a model has them, as classic voice's; a wake left with nothing
-   * owed is hers to say, until her answer to it ends (#given). @param {(Wake & { line?: string })[]} notes
+   * Kokoro's notes for the user went in: Koe's next turns are watched for them. A trigger's cues are let go: a model has them, as classic voice's; a wake left with
+   * nothing owed is hers to say (#given). @param {(Wake & { line?: string })[]} notes
    */
   #went(notes) {
     for (const w of notes) if (w.kind !== 'note') w.fallbacks = w.fallbacks?.filter((r) => !r.cue);
@@ -1184,7 +1179,7 @@ export class LiveKoe {
     o.cued = o.cue = false; // as #passed: an ask not yet gone in is stale, nothing is owed
   }
 
-  /** A wake with nothing owed, said once Koe's turn and voice end (#go), and kept from going in until her answer to it ends (#given). @param {Wake & { line: string }} w @returns {Promise<boolean>} */
+  /** A wake with nothing owed, said once Koe's turn and voice end (#go). @param {Wake & { line: string }} w @returns {Promise<boolean>} */
   #say(w) {
     const n = { text: w.line, told: true, wake: w };
     this.#notes.push(n);
@@ -1965,7 +1960,7 @@ export class LiveKoe {
    */
   #idle() {
     this.#sleepy();
-    // Her answer to the wakes she was given to say has ended: nothing goes on (hers, the user's turn) and no answer is due, what she says after a call included.
+    // Her answer to what was given has ended: nothing goes on (hers, the user's turn) and no answer is due, what she says after a call included.
     if (this.#s && !this.busy && !this.#due) this.#given = [];
     // An urgent answer first, and what she says after a call (its 8 s run in #silent): what waits goes in after it.
     if (this.busy || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
