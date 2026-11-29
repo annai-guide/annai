@@ -37,7 +37,7 @@ export function gpsWords(live) {
 }
 
 /**
- * The GPS chip (spec §11.1: live mode is a switch), one tap away on every screen next to the voice chip. One tap turns GPS on or off at
+ * The GPS chip (spec §11.1: live mode is a switch), one tap away next to the voice chip. One tap turns GPS on or off at
  * once: the phone's own permission prompt is the only other step. While a simulation runs, which has live
  * mode, a tap opens its menu instead. The screen kept on is in Settings → Voice; "Where are you?" on the Driving screen.
  * @param {any} ctx
