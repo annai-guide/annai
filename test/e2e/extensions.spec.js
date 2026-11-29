@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { startModelServer, anthropicToolReply, fixtureFiles, zipOf, modelSetUp, pickFile, pickAddress, openApp, waitForServiceWorker, goToHash } from './helpers.js';
+import { startModelServer, anthropicToolReply, fixtureFiles, zipOf, modelSetUp, pickFile, pickAddress, openApp, waitForServiceWorker, goToHash, openTalk, onTrip } from './helpers.js';
 import { key } from '../../src/core/l10n.js';
 
 /** The Japanese that ships. @type {Record<string, string>} */
@@ -39,6 +39,7 @@ test('a skill from a zip: the install screen says what a skill is; Shiori sees o
     await expect(page.getByText('by Example Trails')).toBeVisible();
     await page.getByRole('button', { name: 'Install', exact: true }).click();
     await expect(page.getByText('tide-pools 1.2')).toBeVisible();
+    await openTalk(page); // her bar is on a trip's screens only
     await page.getByRole('button', { name: 'Type' }).click();
     await page.getByLabel('Message to Shiori').fill('Are the tide pools safe now?');
     await page.getByRole('button', { name: 'Send' }).click();
@@ -126,29 +127,33 @@ test('a code plugin from a zip and from an address, behind the full-trust screen
     await expect(page.getByText('Code that runs in annai')).toBeVisible();
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByText('Tides 1.0.0', { exact: true })).toHaveCount(0);
+    // Her bar, and the chips in it, are on a trip's screens only: they are looked at there.
     const chips = page.getByRole('navigation', { name: 'Shiori' });
-    await expect(chips.getByText('Tide 1.0.0')).toHaveCount(0);
+    await onTrip(page, () => expect(chips.getByText('Tide 1.0.0')).toHaveCount(0));
     // From a zip, installed: its status chip appears (spec §16.4); then removed.
     await pickFile(page, { name: 'tides.zip', mimeType: 'application/zip', buffer: await zipOf(tides) });
     await page.getByRole('button', { name: 'Install anyway' }).click();
-    await expect(chips.getByText('Tide 1.0.0')).toBeVisible();
+    await expect(page).toHaveURL(/#\/plugins$/); // installed: the install screen's own way on
+    await onTrip(page, () => expect(chips.getByText('Tide 1.0.0')).toBeVisible());
     await page.locator('.card', { hasText: 'Tides 1.0.0' }).getByRole('button', { name: 'Remove' }).click();
     await page.locator('.card', { hasText: 'Tides 1.0.0' }).getByRole('button', { name: 'Tap again to remove' }).click();
-    await expect(chips.getByText('Tide 1.0.0')).toHaveCount(0);
     await expect(page.getByText('Tides 1.0.0', { exact: true })).toHaveCount(0); // the list drawn again: its field is the new one
+    await onTrip(page, () => expect(chips.getByText('Tide 1.0.0')).toHaveCount(0));
     // From an address: the same files as the code that ran this session, so it starts at once (other files would wait for a restart).
     await pickAddress(page, `${site.origin}/kits/tides/annai-plugin.json`);
     await expect(page.getByText('This plugin gets full access to your trips and API keys.')).toBeVisible();
     await page.getByRole('button', { name: 'Install anyway' }).click();
-    await expect(chips.getByText('Tide 1.0.0')).toBeVisible();
+    await expect(page).toHaveURL(/#\/plugins$/); // installed: the install screen's own way on
+    await onTrip(page, () => expect(chips.getByText('Tide 1.0.0')).toBeVisible());
     await expect(page.getByText('Restart annai to run the new version of Tides.')).toHaveCount(0);
     await expect(page.getByText('Tides 1.0.0', { exact: true })).toBeVisible();
     await page.reload();
     // Installed plugins start after the first screen; the Plugins screen redraws once they have.
     await expect(page.locator('.card', { hasText: 'Tides 1.0.0' }).getByText('On', { exact: true })).toBeVisible({ timeout: 30_000 });
-    await expect(chips.getByText('Tide 1.0.0')).toBeVisible();
+    await onTrip(page, () => expect(chips.getByText('Tide 1.0.0')).toBeVisible());
     await page.goto('/#/tools');
     await expect(page.getByRole('checkbox', { name: 'tide_times', exact: true })).toBeChecked();
+    await openTalk(page);
     await page.getByRole('button', { name: 'Type' }).click();
     await page.getByLabel('Message to Shiori').fill('Tides today?');
     await page.getByRole('button', { name: 'Send' }).click();
@@ -178,13 +183,14 @@ test('an update from an address is offered after a reload and changes nothing un
     await expect(page.getByText('Tides 1.0.0 → 1.1.0')).toBeVisible();
     // Offered on the card and on Plugins (where the page is); nothing has changed yet.
     const chips = page.getByRole('navigation', { name: 'Shiori' });
-    await expect(chips.getByText('Tide 1.0.0')).toBeVisible();
+    await onTrip(page, () => expect(chips.getByText('Tide 1.0.0')).toBeVisible()); // her bar is on a trip's screens only
     await expect(page.getByText('Tides 1.0.0', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Update to 1.1.0' })).toBeVisible();
     await page.getByRole('status').getByRole('button', { name: 'Update', exact: true }).first().click();
     await expect(page.getByText('Restart annai to use the new versions')).toBeVisible();
     await page.getByRole('status').getByRole('button', { name: 'Restart now' }).click();
     await expect(page.getByText('Tides 1.1.0', { exact: true })).toBeVisible();
+    await openTalk(page);
     await expect(chips.getByText('Tide 1.1.0')).toBeVisible();
     await expect(chips.getByText('Tide 1.0.0')).toHaveCount(0);
     await page.getByRole('button', { name: 'Type' }).click();
@@ -271,16 +277,17 @@ test("8a-5: a new version of a code plugin that is off stays off, and its code d
     const chips = page.getByRole('navigation', { name: 'Shiori' });
     await pickFile(page, { name: 'tides.zip', mimeType: 'application/zip', buffer: await zipOf(tides) });
     await page.getByRole('button', { name: 'Install anyway' }).click();
-    await expect(chips.getByText('Tide 1.0.0')).toBeVisible();
+    await expect(page).toHaveURL(/#\/plugins$/); // installed: the install screen's own way on
+    await onTrip(page, () => expect(chips.getByText('Tide 1.0.0')).toBeVisible());
     await page.locator('.card', { hasText: 'Tides 1.0.0' }).getByRole('button', { name: 'Turn off' }).click();
-    await expect(chips.getByText('Tide 1.0.0')).toHaveCount(0);
+    await onTrip(page, () => expect(chips.getByText('Tide 1.0.0')).toHaveCount(0));
     await page.reload(); // its code hasn't run since
     await expect(page.locator('.card', { hasText: 'Tides 1.0.0' }).getByRole('button', { name: 'Turn on' })).toBeVisible();
     const next = { ...tides, 'annai-plugin.json': Buffer.from(JSON.stringify({ ...JSON.parse(tides['annai-plugin.json'].toString()), version: '1.0.1' })) };
     await pickFile(page, { name: 'tides.zip', mimeType: 'application/zip', buffer: await zipOf(next) });
     await page.getByRole('button', { name: 'Install anyway' }).click();
     await expect(page.locator('.card', { hasText: 'Tides 1.0.1' }).getByRole('button', { name: 'Turn on' })).toBeVisible();
-    await expect(chips.getByText('Tide 1.0.0')).toHaveCount(0);
+    await onTrip(page, () => expect(chips.getByText('Tide 1.0.0')).toHaveCount(0));
   } finally {
     await llm.stop();
   }

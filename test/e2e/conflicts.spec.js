@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { startModelServer, anthropicToolReply, fixtureFiles, zipOf, modelSetUp, pickFile, pickAddress } from './helpers.js';
+import { startModelServer, anthropicToolReply, fixtureFiles, zipOf, modelSetUp, pickFile, pickAddress, openTalk, onTrip } from './helpers.js';
 
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
 const file = (/** @type {Buffer} */ body, type = 'text/plain') => ({ status: 200, type, body });
@@ -26,6 +26,7 @@ test('a plugin whose tool name is taken: its page says Not used, naming who prov
     await page.goto('/#/plugins/places');
     await expect(page.getByRole('region', { name: 'Names' }).getByText('The tool weather: the one from Clash tool (clash-tool) is used (your choice).')).toBeVisible();
     // Shiori uses it.
+    await openTalk(page); // her bar is on a trip's screens only
     await page.getByRole('navigation', { name: 'Shiori' }).getByRole('button', { name: 'Type' }).click();
     await page.getByLabel('Message to Shiori').fill("What's the weather?");
     await page.getByRole('button', { name: 'Send' }).click();
@@ -57,19 +58,20 @@ test('a plugin that replaces the avatar asks "It replaces how Shiori looks" at i
     await expect(page.getByRole('button', { name: /^Install(, keep annai's| and use it)$/ })).toHaveCount(0); // code from a file: "anyway" (review S4)
     await page.getByRole('button', { name: "Install anyway, keep annai's" }).click();
     await expect(page.locator('.card', { hasText: 'Mountain look' }).getByText('On', { exact: true })).toBeVisible();
-    await expect(dock.locator('.mountain-avatar')).toHaveCount(0);
+    await onTrip(page, () => expect(dock.locator('.mountain-avatar')).toHaveCount(0)); // her bar is on a trip's screens only
     await page.goto('/#/plugins/avatar-replaces');
     await expect(page.getByRole('region', { name: 'Names' }).getByText('Not used: how Shiori looks is already provided by annai.')).toBeVisible();
     // Installed again, and used.
     await pickFile(page, { name: 'mountain.zip', mimeType: 'application/zip', buffer: await zipOf(await fixtureFiles('avatar-replaces')) });
     await page.getByRole('button', { name: 'Install anyway and use it' }).click();
-    await expect(dock.locator('.mountain-avatar')).toBeVisible();
+    await expect(page).toHaveURL(/#\/plugins$/); // installed: the install screen's own way on
+    await onTrip(page, () => expect(dock.locator('.mountain-avatar')).toBeVisible());
     await page.goto('/#/plugins/avatar-replaces');
     const names = page.getByRole('region', { name: 'Names' });
     await expect(names.getByText('How Shiori looks: this one is used (your choice).')).toBeVisible();
     await names.getByRole('button', { name: 'Undo' }).click();
     await expect(names.getByText('Not used: how Shiori looks is already provided by annai.')).toBeVisible();
-    await expect(dock.locator('.mountain-avatar')).toHaveCount(0);
+    await onTrip(page, () => expect(dock.locator('.mountain-avatar')).toHaveCount(0));
   } finally {
     await llm.stop();
   }

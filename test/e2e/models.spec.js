@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { openApp, waitForServiceWorker, startModelServer, addProvider, filterTrace, responsesReply, anthropicToolReply, savedBy, leaveSaved, pickProvider, startSettled, startTrip, goToHash, writeEvent } from './helpers.js';
+import { openApp, waitForServiceWorker, startModelServer, addProvider, filterTrace, responsesReply, anthropicToolReply, savedBy, leaveSaved, pickProvider, startSettled, startTrip, goToHash, writeEvent, openTalk } from './helpers.js';
 
 /** The plugins installed, by id. @param {import('@playwright/test').Page} page @returns {Promise<string[]>} */
 const installedIds = (page) => page.evaluate(async () => {
@@ -86,6 +86,7 @@ test('a conversation falls back from one provider to another, and the trace show
     }
     await expect(page.getByText('2. Endpoint B / b-model')).toBeVisible();
     // Talking to the models is Shiori's conversation now; each model's page has "Try this model" (the user, 2026-10-18).
+    await openTalk(page); // her bar is on a trip's screens only
     await page.getByRole('button', { name: 'Type' }).click();
     await page.getByLabel('Message to Shiori').fill('Hello');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
@@ -155,6 +156,7 @@ test("Opus from Anthropic and from OpenRouter are told apart by their provider's
     await main.screenshot({ path: `.superpowers/evidence/model-provider/main-role-360-${testInfo.project.name}.png` });
 
     // Her line says which answered, and which didn't: OpenRouter's is out of credit, so Anthropic's answers.
+    await openTalk(page);
     await page.getByRole('button', { name: 'Type' }).click();
     await page.getByLabel('Message to Shiori').fill('Hello');
     await page.getByRole('button', { name: 'Send', exact: true }).click();

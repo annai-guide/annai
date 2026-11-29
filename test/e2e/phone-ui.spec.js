@@ -5,6 +5,8 @@ import { openApp, waitForServiceWorker, startSettled, pickProvider, addProvider 
 
 /** What the dock looks like to the eye: hidden is see-through and lets taps through, but stays in the page and its accessibility tree. @param {import('@playwright/test').Page} page */
 const shown = (page) => page.locator('nav.dock').evaluate((el) => getComputedStyle(el).opacity === '1' && getComputedStyle(el).pointerEvents !== 'none');
+/** Her bar is on a trip's screens only (the user, 2026-11-29), and on Models only while she speaks, listens or works: shown so, as timeline.spec.js shows it. @param {import('@playwright/test').Page} page */
+const showDock = (page) => page.evaluate(() => document.body.classList.add('dock-busy'));
 /** A plain link, a checkbox and a button fixed where the dock is (under it, while it shows). @param {import('@playwright/test').Page} page */
 async function underTheDock(page) {
   await page.evaluate(() => {
@@ -33,6 +35,7 @@ async function underTheDock(page) {
 test('the dock hides while a field outside it has focus, comes back when focus leaves, and its own box still types', async ({ page }) => {
   await openApp(page, '#/models');
   await expect(page.getByRole('heading', { name: 'Models', level: 1 })).toBeVisible();
+  await showDock(page);
   const dock = page.locator('nav.dock');
   await expect(dock).toBeVisible();
   expect(await shown(page)).toBe(true);
@@ -58,6 +61,7 @@ test('the dock hides while a field outside it has focus, comes back when focus l
 test('a button under the dock still takes a click while a field has focus: the dock comes back after the press, not at it', async ({ page }) => {
   await openApp(page, '#/models');
   await expect(page.getByRole('heading', { name: 'Models', level: 1 })).toBeVisible();
+  await showDock(page);
   await underTheDock(page);
   await page.getByLabel(/Summarize at/).focus();
   await expect.poll(() => shown(page)).toBe(false);
@@ -71,6 +75,7 @@ test('a button under the dock still takes a click while a field has focus: the d
 test('a tap on a link, a checkbox or a button under the dock, while a field has focus, lands on it; then the dock is back', async ({ page }) => {
   await openApp(page, '#/models');
   await expect(page.getByRole('heading', { name: 'Models', level: 1 })).toBeVisible();
+  await showDock(page);
   await underTheDock(page);
   /** @type {[string, () => Promise<void>][]} */
   const taps = [['#under-link', () => expect(page.locator('#under-link')).toHaveAttribute('data-clicked', '1')],
@@ -88,6 +93,7 @@ test('a tap on a link, a checkbox or a button under the dock, while a field has 
 test('with a press that sends no click, the dock comes back soon after it ends', async ({ page }) => {
   await openApp(page, '#/models');
   await expect(page.getByRole('heading', { name: 'Models', level: 1 })).toBeVisible();
+  await showDock(page);
   await page.getByLabel(/Summarize at/).focus();
   await expect.poll(() => shown(page)).toBe(false);
   // A press on bare page: it lets go of the field, and no click names a target that needs the dock to wait (a drag away sends none).
@@ -107,6 +113,7 @@ test('the dock comes back when the keyboard goes while the field keeps focus, an
   });
   await openApp(page, '#/models');
   await expect(page.getByRole('heading', { name: 'Models', level: 1 })).toBeVisible();
+  await showDock(page);
   const resize = (/** @type {number | null} */ h) => page.evaluate((h) => { /** @type {any} */ (window).fakeVvHeight = h ?? undefined; visualViewport?.dispatchEvent(new Event('resize')); }, h);
   await page.getByLabel(/Summarize at/).focus();
   await expect.poll(() => shown(page)).toBe(false);
@@ -127,6 +134,7 @@ test('with a mouse (no coarse pointer) the dock stays while a field has focus', 
   });
   await openApp(page, '#/models');
   await expect(page.getByRole('heading', { name: 'Models', level: 1 })).toBeVisible();
+  await showDock(page);
   await page.getByLabel(/Summarize at/).focus();
   await page.waitForTimeout(300);
   expect(await shown(page)).toBe(true);

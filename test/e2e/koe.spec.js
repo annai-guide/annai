@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, addProvider, koeSetUp, startModelServer, anthropicToolReply, filterTrace, atConversation, goToHash } from './helpers.js';
+import { openApp, waitForServiceWorker, addProvider, koeSetUp, startModelServer, anthropicToolReply, filterTrace, atConversation, goToHash, openTalk } from './helpers.js';
 
 // Koe and Kokoro, K1: the text split (docs/superpowers/specs/2026-10-19-koe-kokoro-design.md).
 
@@ -55,11 +55,12 @@ async function type(page, text) {
   await page.getByRole('button', { name: 'Send', exact: true }).click();
 }
 
-/** Switches off "Show what the halves tell each other" in Settings → Shiori, and waits for it to save. @param {import('@playwright/test').Page} page */
+/** Switches off "Show what the halves tell each other" in Settings → Shiori, waits for it to save, and goes back to the conversation. @param {import('@playwright/test').Page} page */
 async function hideHalves(page) {
   await page.goto('/#/shiori');
   await page.getByLabel('Show what the halves tell each other').uncheck();
   await expect(page.locator('.saving', { hasText: 'Show what the halves tell each other' }).locator('.saved')).toHaveText('Saved');
+  await openTalk(page); // her bar is on a trip's screens only: back to the conversation
 }
 
 test('a typed question: Koe\'s bubble at once, the "Kokoro is working" sign, then Koe\'s answer from Kokoro; with the halves\' notes hidden, the conversation shows only you and Koe', async ({ page }) => {

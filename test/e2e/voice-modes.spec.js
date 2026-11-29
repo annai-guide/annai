@@ -15,7 +15,7 @@ async function fakeDevices(page, labels) {
 
 test('the voice chip: one tap on, one tap off; audio devices turn nothing on; the dock grows with voice (spec §10.5, §16.2)', async ({ page }) => {
   await fakeDevices(page, ['iPhone Microphone', 'AirPods Pro']);
-  await openApp(page, '#/trips');
+  await openApp(page, '#/talk'); // her bar is on a trip's screens only
   const chip = page.locator('.voice-chip');
   await expect(chip).toHaveText('Voice off');
   await expect(chip).toHaveAttribute('aria-pressed', 'false');
@@ -48,7 +48,7 @@ test('an audio device disappearing with no microphone open leaves voice on and s
     w.devs = [{ kind: 'audioinput', label: 'iPhone Microphone', deviceId: 'phone', groupId: 'p' }, { kind: 'audioinput', label: 'Some buds', deviceId: 'buds', groupId: 'b' }];
     MediaDevices.prototype.enumerateDevices = async () => w.devs;
   });
-  await openApp(page, '#/trips');
+  await openApp(page, '#/talk'); // her bar is on a trip's screens only
   const chip = page.locator('.voice-chip');
   await chip.click();
   await expect(chip).toHaveText('Voice on');
@@ -80,8 +80,9 @@ async function sheSpeaks(/** @type {import('@playwright/test').Page} */ page, /*
     await expect(page.getByText('1. Stand-in / b-model')).toBeVisible();
     await page.getByLabel('Add a model to speech-out').selectOption({ label: 'Voice / voice' });
     await page.getByRole('button', { name: 'Add to speech-out' }).click();
-    await page.locator('.voice-chip').click();
-    await expect(page.locator('.voice-chip')).toHaveText('Voice on');
+    await page.goto('/#/voice'); // her bar, and its Voice chip, are on a trip's screens only: voice is turned on here
+    await page.getByRole('radio', { name: 'On', exact: true }).check();
+    await expect(page.getByText('Voice is on.')).toBeVisible();
     await before();
     await page.goto('/#/talk'); // the Models screen has a Send button of its own
     await atConversation(page);

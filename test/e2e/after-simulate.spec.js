@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply } from './helpers.js';
+import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, openTalk } from './helpers.js';
 
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
 const sleep = { name: 'sleep', input: {} };
@@ -31,8 +31,10 @@ test('Simulate a trip at ten times real time: the chip says so, it pauses and st
     await expect.poll(() => llm.bodies('/b/v1/messages').length).toBeGreaterThan(0); // Shiori heard live mode come on
     await page.getByRole('button', { name: 'Pause' }).click();
     await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+    await openTalk(page); // her bar, and the Live chip in it, are on a trip's screens only
     await page.locator('.live-chip').click();
     await page.getByRole('group', { name: 'GPS' }).getByRole('button', { name: 'Stop the simulation' }).click();
+    await page.goto('/#/simulate');
     await expect(page.getByText('You stopped the simulation.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Replay it' })).toBeVisible();
     await expect(page.locator('.live-chip')).toHaveText('GPS off');

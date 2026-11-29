@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, startModelServer, startServer, addProvider, anthropicToolReply, filterTrace, savedBy, leaveSaved, modelSetUp, writeEvent, startTrip, allFiles, atConversation, goHome, goToHash } from './helpers.js';
+import { openApp, waitForServiceWorker, startModelServer, startServer, addProvider, anthropicToolReply, filterTrace, savedBy, leaveSaved, modelSetUp, writeEvent, startTrip, allFiles, atConversation, goHome, goToHash, openTalk } from './helpers.js';
 
 test('the avatar: states change her look, the level reaches the seat, and there is no innerHTML or style attribute', async ({ page }) => {
   await page.goto('/#/trips');
@@ -271,14 +271,18 @@ async function setUp(page, origin) {
   await startTrip(page, 'Big Sur');
 }
 
-test('the dock is on every screen; typing to Shiori shows her answer in the conversation', async ({ page }) => {
+test("the dock is on a trip's screens, not on home, Settings or Trace; typing to Shiori shows her answer in the conversation", async ({ page }) => {
   const llm = await startModelServer({ '/b/v1/messages': [sse(anthropicToolReply([{ name: 'speak', input: { text: 'Nepenthe is 25 minutes south.' } }, { name: 'sleep', input: {} }]))] });
   try {
     await setUp(page, llm.origin);
+    const dock = page.getByRole('navigation', { name: 'Shiori' });
+    await expect(dock).toBeVisible(); // the trip's Details
     for (const hash of ['#/trips', '#/settings', '#/trace']) {
       await page.goto(`/${hash}`);
-      await expect(page.getByRole('navigation', { name: 'Shiori' })).toBeVisible();
+      await expect(dock, hash).toBeHidden();
     }
+    await openTalk(page);
+    await expect(dock).toBeVisible();
     await page.getByRole('button', { name: 'Type' }).click();
     await page.getByLabel('Message to Shiori').fill('Where should we eat?');
     await page.getByRole('button', { name: 'Send' }).click();
@@ -394,6 +398,7 @@ test('a tool switched off is not offered to Shiori; the Jina key is saved and ne
     await page.getByRole('button', { name: 'Save key' }).click();
     await expect(page.getByText('A key is set. It stays on this device')).toBeVisible();
     expect(await page.content()).not.toContain('jina_e2e_secret_key');
+    await openTalk(page);
     await page.getByRole('button', { name: 'Type' }).click();
     await page.getByLabel('Message to Shiori').fill('Hi');
     await page.getByRole('button', { name: 'Send' }).click();

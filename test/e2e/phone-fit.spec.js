@@ -179,7 +179,8 @@ test('where you were survives a reload: Back after one still brings you there', 
  * @param {import('@playwright/test').Page} page
  */
 const coveredControls = async (page) => page.evaluate(() => {
-  const dockTop = document.querySelector('nav.dock')?.getBoundingClientRect().top ?? innerHeight;
+  const bar = document.querySelector('nav.dock'); // her bar is on a trip's screens only: where it is not drawn, the screen's foot is the limit, not a hidden box's 0
+  const dockTop = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().top : innerHeight;
   return [...document.querySelectorAll('main.view :is(a[href], button, input, select, textarea, summary)')].flatMap((el) => {
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2;
@@ -261,7 +262,8 @@ test('review S1: scrolled down, a card coming or going keeps the screen where it
 // nothing moves. A phone 360 x 640, one card, Dismiss clicked from up there: the rows measured in the same task as the click, before any 400 ms.
 /** In the page: whether a tap in the middle of the screen, between where stuck things stop (the top of the screen, 0) and the dock, lands on the rows (main, and the data-safety warning above it), or goes through them (they ignore taps a moment). */
 const landsOnRows = (/** @type {number} */ bar) => {
-  const dock = document.querySelector('nav.dock')?.getBoundingClientRect().top ?? innerHeight;
+  const nav = document.querySelector('nav.dock'); // not drawn off a trip's screens: then the screen's foot, not a hidden box's 0
+  const dock = nav && getComputedStyle(nav).display !== 'none' ? nav.getBoundingClientRect().top : innerHeight;
   return document.elementFromPoint(innerWidth / 2, (bar + dock) / 2)?.closest('main.view, .risk') != null;
 };
 for (const [scrolled, moves] of /** @type {const} */ ([[0, true], [40, true], [400, false]])) {
@@ -483,8 +485,8 @@ test('on a short screen (an iPhone SE, 320 × 544) the dock is compact: under a 
 for (const [w, h] of [[320, 544], [568, 296]]) {
   test(`a long caption stays a few lines on a ${w} × ${h} screen: the dock stays under about half of it, the bubble's tail still shows`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
-    await openApp(page, '#/settings');
-    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+    await openApp(page, '#/talk'); // her bar is on a trip's screens only
+    await expect(page.locator('main .talk-head')).toBeVisible();
     const dock = page.locator('nav.dock');
     const before = /** @type {{ height: number }} */ (await dock.boundingBox());
     await page.evaluate(() => {
@@ -510,8 +512,8 @@ for (const [w, h] of [[320, 544], [568, 296]]) {
 
 test('landscape at SE size (568 × 296) with the dock\'s text box open: the page keeps about a third of the height (a third less 5 px), and the box and its send arrow are on screen, and tapping the keyboard button again closes it (the third emulator pass: 11 px)', async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 296 });
-  await openApp(page, '#/settings');
-  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  await openApp(page, '#/talk'); // her bar is on a trip's screens only: the conversation
+  await expect(page.locator('main .talk-head')).toBeVisible();
   await page.getByRole('button', { name: 'Type' }).click();
   const box = page.getByLabel('Message to Shiori');
   await expect(box).toBeVisible();

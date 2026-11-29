@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { startModelServer, anthropicToolReply, modelSetUp, filterTrace, allFiles } from './helpers.js';
+import { startModelServer, anthropicToolReply, modelSetUp, filterTrace, allFiles, openTalk } from './helpers.js';
 import { startMcpServer } from '../fakes/mcp.js';
 
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
@@ -43,6 +43,7 @@ test('an MCP server added with a bearer token: its tools under Settings → Tool
     await page.goto('/#/tools');
     await expect(page.getByRole('heading', { name: 'MCP: trail' })).toBeVisible();
     await expect(page.getByRole('checkbox', { name: 'mcp_trail_echo', exact: true })).toBeChecked();
+    await openTalk(page); // her bar is on a trip's screens only
     await page.getByRole('button', { name: 'Type' }).click();
     await page.getByLabel('Message to Shiori').fill('When is low tide?');
     await page.getByRole('button', { name: 'Send' }).click();
@@ -97,6 +98,7 @@ test('minors 9: a tool call answered as an SSE stream, by a server that checks A
     await page.getByLabel('Address').fill(mcp.url);
     await page.getByRole('button', { name: 'Add server' }).click();
     await expect(page.getByText('mcp_tides_add')).toBeVisible();
+    await openTalk(page);
     await page.getByRole('button', { name: 'Type' }).click();
     await page.getByLabel('Message to Shiori').fill('What is 2 and 3?');
     await page.getByRole('button', { name: 'Send' }).click();

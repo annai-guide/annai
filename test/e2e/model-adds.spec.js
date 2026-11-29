@@ -373,6 +373,9 @@ test("a listed Add that fails, on a row just above the dock, says why in a toast
   });
   try {
     const chat = await refusedList(page, s, key);
+    // Her bar is not on this screen unless she works: shown as while she speaks, listens or works, as phone-ui.spec.js shows it.
+    await page.evaluate(() => document.body.classList.add('dock-busy'));
+    await expect(page.locator('nav.dock')).toBeVisible();
     const near = chat.getByRole('button', { name: 'Add long-list-05' });
     await near.scrollIntoViewIfNeeded();
     // The page scrolled so the button's bottom edge is 4 px above the dock's top: a line in the row, 8 px under it, would be behind the dock.
