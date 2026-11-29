@@ -442,7 +442,7 @@ export class Halves {
    * The dock's state: the talking half's, or a live session's, as it is when no one works behind it. While the sign says Kokoro is working (kokoroWorking:
    * the one answer to that, busy before its own state says thinking) and Koe rests or waits for the user's turn, "Your turn" and "Tap to talk" would
    * say the opposite of the sign: THINKING stands over them (SENDING while Kokoro's call sends its photos, PDF or recording), and Kokoro's own state
-   * where it waits for the user (its card). `over` is Koe's own name beneath it (home shows its whole dock for Koe's states only: shell.js).
+   * where it waits for the user (its card). `over` is Koe's own name beneath it (off a trip's screens the whole dock shows for Koe's states only: shell.js).
    * @returns {import('./loop.js').State}
    */
   get state() {

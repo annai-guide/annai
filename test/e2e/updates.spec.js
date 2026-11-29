@@ -86,6 +86,7 @@ test('a new build is found when annai comes back to the screen, without a reload
     await expect(page.getByRole('region', { name: 'A new version of annai' }).getByRole('button', { name: 'Restart now' })).toBeVisible();
 
     // Restart now during Shiori's turn waits for it to end (spec §17 rule 5).
+    await go(page, '#/talk'); // her bar is on a trip's screens only
     await page.getByRole('button', { name: 'Type' }).click();
     await page.getByLabel('Message to Shiori').fill('When is low tide?');
     await page.getByRole('button', { name: 'Send' }).click();

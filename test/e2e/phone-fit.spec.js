@@ -103,7 +103,7 @@ test("a plugin with a long word in its description, its name and keyword, and fr
 
 test('the dock keeps camera, Shiori and type apart, Shiori in the middle', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await openApp(page, '#/talk'); // the dock at rest on home is the chips and the + (timeline stage 4)
+  await openApp(page, '#/talk'); // a conversation: the bar is on a trip's screens only
   const box = async (/** @type {string} */ sel) => {
     const b = await page.locator(sel).first().boundingBox();
     expect(b, sel).toBeTruthy();
@@ -179,7 +179,8 @@ test('where you were survives a reload: Back after one still brings you there', 
  * @param {import('@playwright/test').Page} page
  */
 const coveredControls = async (page) => page.evaluate(() => {
-  const dockTop = document.querySelector('nav.dock')?.getBoundingClientRect().top ?? innerHeight;
+  const bar = document.querySelector('nav.dock'); // her bar is on a trip's screens only: where it is not drawn, the screen's foot is the limit, not a hidden box's 0
+  const dockTop = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().top : innerHeight;
   return [...document.querySelectorAll('main.view :is(a[href], button, input, select, textarea, summary)')].flatMap((el) => {
     const r = el.getBoundingClientRect();
     const x = r.left + r.width / 2;
@@ -194,8 +195,9 @@ const PNG1 = { name: 'gate.png', mimeType: 'image/png', buffer: Buffer.from('iVB
 /** The card annai raises when the camera has no conversation to keep its photo in and none can be made (a store that fails), with Dismiss alone. */
 const CARD = "The photo wasn't added";
 /**
- * A system card, as annai raises one: the dock's camera when nothing is open and no draft can be made (until timeline stage 7, the camera's "Open a trip
- * first", with no trip open). The page's own classes, as modules are shared: from then on its conversation reads as none, and the draft fails.
+ * A system card, as annai raises one: the dock's camera when nothing is open and no draft can be made. The page's own classes, as modules are shared: from
+ * then on its conversation reads as none, and the draft fails. The camera's input is fed directly, so these tests, on Settings where the bar is hidden,
+ * raise the card as a traveller on Driving would; a tap on the camera there has no test of its own.
  * @param {import('@playwright/test').Page} page
  */
 async function raiseCard(page) {
@@ -261,7 +263,8 @@ test('review S1: scrolled down, a card coming or going keeps the screen where it
 // nothing moves. A phone 360 x 640, one card, Dismiss clicked from up there: the rows measured in the same task as the click, before any 400 ms.
 /** In the page: whether a tap in the middle of the screen, between where stuck things stop (the top of the screen, 0) and the dock, lands on the rows (main, and the data-safety warning above it), or goes through them (they ignore taps a moment). */
 const landsOnRows = (/** @type {number} */ bar) => {
-  const dock = document.querySelector('nav.dock')?.getBoundingClientRect().top ?? innerHeight;
+  const nav = document.querySelector('nav.dock'); // not drawn off a trip's screens: then the screen's foot, not a hidden box's 0
+  const dock = nav && getComputedStyle(nav).display !== 'none' ? nav.getBoundingClientRect().top : innerHeight;
   return document.elementFromPoint(innerWidth / 2, (bar + dock) / 2)?.closest('main.view, .risk') != null;
 };
 for (const [scrolled, moves] of /** @type {const} */ ([[0, true], [40, true], [400, false]])) {
@@ -439,7 +442,7 @@ test('review S1: three cards fold into one, which takes at most a quarter of a 3
 });
 
 for (const [width, height] of [[360, 760], [320, 544]]) {
-  test(`on a phone ${width} × ${height}, every control scrolls clear of the dock: an install's Install and Cancel, Settings, Trips (the emulator pass)`, async ({ page }) => {
+  test(`on a phone ${width} × ${height}, every control scrolls clear of the dock: an install's Install and Cancel, Settings, Trips, a trip's Details (the emulator pass)`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await openApp(page, '#/plugins');
     await waitForServiceWorker(page);
@@ -461,12 +464,16 @@ for (const [width, height] of [[360, 760], [320, 544]]) {
       await expect(page.locator('main.view h1').first()).toBeVisible();
       expect(await underDock(), hash).toEqual([]);
     }
+    await startTrip(page, 'Testville'); // a trip's Details: the bar is there, and the page's foot leaves its controls clear of it
+    await expect(page.getByRole('navigation', { name: 'Shiori' })).toBeVisible();
+    // Only what the dock covers counts here: Details also has a 1 px file input that its label stands over, and a link that wraps, whose middle falls between its lines.
+    expect((await underDock()).filter((x) => x.endsWith('under the dock')), 'a trip').toEqual([]);
   });
 }
 
 test('on a short screen (an iPhone SE, 320 × 544) the dock is compact: under a fifth of the height; voice still enlarges it, at the bottom (spec §16.2)', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 544 });
-  await openApp(page, '#/talk'); // the dock at rest on home is the chips and the + (timeline stage 4)
+  await openApp(page, '#/talk'); // a conversation: the bar is on a trip's screens only
   const dock = page.locator('nav.dock');
   const quiet = /** @type {{ y: number, height: number }} */ (await dock.boundingBox());
   expect(quiet.height).toBeLessThan(544 / 5);
@@ -483,8 +490,8 @@ test('on a short screen (an iPhone SE, 320 × 544) the dock is compact: under a 
 for (const [w, h] of [[320, 544], [568, 296]]) {
   test(`a long caption stays a few lines on a ${w} × ${h} screen: the dock stays under about half of it, the bubble's tail still shows`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
-    await openApp(page, '#/settings');
-    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+    await openApp(page, '#/talk'); // her bar is on a trip's screens only
+    await expect(page.locator('main .talk-head')).toBeVisible();
     const dock = page.locator('nav.dock');
     const before = /** @type {{ height: number }} */ (await dock.boundingBox());
     await page.evaluate(() => {
@@ -510,8 +517,8 @@ for (const [w, h] of [[320, 544], [568, 296]]) {
 
 test('landscape at SE size (568 × 296) with the dock\'s text box open: the page keeps about a third of the height (a third less 5 px), and the box and its send arrow are on screen, and tapping the keyboard button again closes it (the third emulator pass: 11 px)', async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 296 });
-  await openApp(page, '#/settings');
-  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  await openApp(page, '#/talk'); // her bar is on a trip's screens only: the conversation
+  await expect(page.locator('main .talk-head')).toBeVisible();
   await page.getByRole('button', { name: 'Type' }).click();
   const box = page.getByLabel('Message to Shiori');
   await expect(box).toBeVisible();
@@ -545,7 +552,7 @@ test('the type box with three chips, and a trip without dates, fit a phone 320 p
   expect(await wide()).toBeLessThanOrEqual(0);
   await page.goto('/#/trips');
   expect(await wide()).toBeLessThanOrEqual(0);
-  // Three chips in the type box: a long name, cut, and two short. In a conversation: the dock at rest on home has no type button (timeline stage 4).
+  // Three chips in the type box: a long name, cut, and two short. In a conversation, where the bar and its type button are (home has no bar).
   await page.goto('/#/talk');
   await page.locator('.dock .ib[aria-expanded]').click();
   await page.getByLabel('Shioriに写真やファイルを渡す').setInputFiles([

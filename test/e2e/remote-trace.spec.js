@@ -4,11 +4,15 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startModelServer, anthropicToolReply, addProvider, openApp, waitForServiceWorker, startTrip, fakeMicrophone } from './helpers.js';
+import { startModelServer, anthropicToolReply, addProvider, openApp, waitForServiceWorker, startTrip, fakeMicrophone, openTalk } from './helpers.js';
 
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
 const TOKEN = 'e2e-trace-token-0123456789abcdef';
 const KEY = 'sk-e2e-remote-trace-model-key-0123';
+// Her bar, and the plugin's chips in it, are on a trip's screens only (the user, 2026-11-29): off them the chips are in the bar's element, which is not drawn,
+// so a test that asks whether a chip is there at all reads it with includeHidden, and one that taps it or measures it goes to a trip first.
+const TRACE_CHIP = { name: 'Sending trace', includeHidden: true };
+const FLAG_CHIP = { name: 'Flag this moment', includeHidden: true };
 
 /**
  * scripts/trace-sink.mjs as a developer runs it, on a port of its own (port 0: never one of annai's), taking
@@ -61,28 +65,30 @@ test('Remote trace, installed from the catalog, sends a conversation to a sink t
     await page.getByRole('link', { name: 'Open Remote trace (for developers)' }).click();
     await expect(page.getByRole('heading', { name: 'Remote trace (for developers)' })).toBeVisible();
     // Off until configured: no chip yet.
-    await expect(page.getByRole('button', { name: 'Sending trace' })).toHaveCount(0);
+    await expect(page.getByRole('button', TRACE_CHIP)).toHaveCount(0);
     // Plain settings save as they change; the token has a Save button of its own (spec §16.1). Send, ticked
     // before the token is saved, saves at once and the plugin's chip appears: the token typed is still there (review, 2026-10-18).
     await page.getByLabel('Server address').fill(`${sink.url}/trace`);
     await page.getByLabel('Token').fill(TOKEN);
     await page.getByRole('checkbox', { name: 'Send', exact: true }).check();
-    const chip = page.getByRole('button', { name: 'Sending trace' });
-    await expect(chip).toBeVisible();
+    const chip = page.getByRole('button', TRACE_CHIP);
+    await expect(chip).toBeAttached();
     await page.waitForTimeout(300); // longer than the shell takes to draw the screen again after the chip
     await expect(page.getByLabel('Token')).toHaveValue(TOKEN);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByLabel('Token')).toHaveAttribute('placeholder', 'saved');
 
-    // The chip, short in the dock's row; a tap opens the plugin's page.
+    // The chip, short in the dock's row (on a trip's screen, where her bar is); a tap opens the plugin's page.
+    await openTalk(page);
+    await expect(chip).toBeVisible();
     await expect(chip).toHaveText('Trace');
     const box = await chip.boundingBox();
     expect(box?.width).toBeGreaterThanOrEqual(40);
     expect(box?.width).toBeLessThanOrEqual(64);
-    await page.goto('/#/trips');
     await chip.click();
     await expect(page.getByRole('heading', { name: 'Remote trace (for developers)' })).toBeVisible();
 
+    await openTalk(page);
     await page.getByRole('button', { name: 'Type' }).click();
     await page.getByLabel('Message to Shiori').fill(`Will the fog lift? My token is ${TOKEN}, my key ${KEY}.`);
     await page.getByRole('button', { name: 'Send', exact: true }).click();
@@ -113,7 +119,7 @@ test('Remote trace, installed from the catalog, sends a conversation to a sink t
     await expect(page.getByLabel('Device id')).toHaveValue(lines[0].device);
     // Off: the chip goes at once, and nothing more arrives.
     await page.getByRole('checkbox', { name: 'Send', exact: true }).uncheck();
-    await expect(page.getByRole('button', { name: 'Sending trace' })).toHaveCount(0);
+    await expect(chip).toHaveCount(0);
     await page.waitForTimeout(1000);
     const before = (await sink.lines()).length;
     await page.goto('/#/trips');
@@ -157,16 +163,17 @@ test('Detailed trace: it stays off with no server; on, a turn the microphone hea
     await page.getByRole('link', { name: 'Open Remote trace (for developers)' }).click();
     const detailed = page.getByRole('checkbox', { name: 'Detailed trace', exact: true });
     const flag = page.getByRole('button', { name: 'Flag this moment' });
+    const flagAny = page.getByRole('button', FLAG_CHIP); // in the bar's element, drawn or not
     // The warning is on the switch, and off is the default.
     await expect(page.getByText('Recordings include passengers and whatever is playing.')).toBeVisible();
     await expect(detailed).not.toBeChecked();
-    await expect(flag).toHaveCount(0);
+    await expect(flagAny).toHaveCount(0);
 
     // Nowhere to send to: there is nothing to turn on, and it says so.
     await detailed.click();
     await expect(page.getByText('Detailed trace stayed off')).toBeVisible();
     await expect(detailed).not.toBeChecked();
-    await expect(flag).toHaveCount(0);
+    await expect(flagAny).toHaveCount(0);
     await page.reload();
     await expect(detailed).not.toBeChecked();
 
@@ -179,33 +186,43 @@ test('Detailed trace: it stays off with no server; on, a turn the microphone hea
       await expect(page.getByLabel('Server address')).toHaveValue(`${sink.url}/trace`, { timeout: 2000 });
     }).toPass({ timeout: 30_000 });
     await page.getByRole('checkbox', { name: 'Send', exact: true }).check();
-    await expect(page.getByRole('button', { name: 'Sending trace' })).toBeVisible();
+    await expect(page.getByRole('button', TRACE_CHIP)).toBeAttached();
     await detailed.check();
-    await expect(flag).toBeVisible();
+    await expect(flagAny).toBeAttached();
 
-    // A tap with a key typed into a field: the page's words go, the field's don't.
-    await page.getByLabel('Token').fill(SECRET);
-    await page.getByLabel('Token').blur(); // the dock steps aside for a field being typed in
+    // Her bar, and Flag in it, are on a trip's screens: there, a tap with a key typed into a field (her box is the screen's field): the page's words go, the field's don't.
+    await openTalk(page);
+    await expect(flag).toBeVisible();
+    const name = (await page.locator('main .talk-head h1').innerText()).trim();
+    expect(name).not.toBe('');
+    await page.getByRole('button', { name: 'Type' }).click();
+    await page.getByLabel('Message to Shiori').fill(`${SECRET} ${sink.url}/trace`);
     await flag.click();
     await expect(page.getByText('Flagged', { exact: true })).toBeVisible();
     await expect.poll(async () => (await sink.lines()).filter((l) => l.type === 'trace.flag').length, { timeout: 20_000 }).toBe(1);
     const lines = await sink.lines();
     const flagged = lines.find((l) => l.type === 'trace.flag');
     const copy = lines.find((l) => l.type === 'trace.screen' && l.data.flag === flagged.data.at);
-    expect(copy.data.text).toContain('Recordings include passengers');
+    expect(copy.data.text).toContain(name); // the page's words: the conversation's name
     expect(copy.data.text).toContain('[nav: Shiori]');
-    expect(flagged.data.route).toBe('#/plugins/remote-trace');
+    expect(flagged.data.route).toMatch(/^#\/trip\/trip-[0-9a-z]+\/talk$/);
     expect(flagged.data.screen).toBeUndefined(); // the copy is its own entry
     expect(await sink.text()).not.toContain(SECRET);
     expect(await sink.text()).not.toContain(TOKEN);
     expect(copy.data.text).not.toContain(`${sink.url}/trace`); // an address in a field stays there too
 
-    // A route change sends a copy of the new screen.
+    // A route change sends a copy of the new screen: one for each way to the conversation (the first was by openTalk above; a flag's copy is its own, with a flag field).
+    const talkCopies = async () => (await sink.lines()).filter((l) => l.type === 'trace.screen' && l.data.flag === undefined && /^#\/trip\/trip-[0-9a-z]+\/talk$/.test(l.data.route)).length;
+    await expect.poll(talkCopies, { timeout: 20_000 }).toBe(1);
     await page.goto('/#/talk'); // the open conversation's own address: the new one's, as nothing else is open
-    await expect.poll(async () => (await sink.lines()).filter((l) => l.type === 'trace.screen' && /^#\/trip\/trip-[0-9a-z]+\/talk$/.test(l.data.route)).length, { timeout: 20_000 }).toBe(1);
+    await expect.poll(talkCopies, { timeout: 20_000 }).toBe(2);
 
     // A real turn through the browser's microphone path: its clip is on the sink's disk, named by the heard entry.
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    if (await page.getByLabel('Message to Shiori').isVisible()) { // the box that held the field's words goes, with them
+      await page.getByLabel('Message to Shiori').fill('');
+      await page.getByRole('button', { name: 'Type' }).click();
+    }
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await expect.poll(async () => (await sink.lines()).filter((l) => l.type === 'trace.clip').length, { timeout: 30_000 }).toBeGreaterThan(0);
     await expect.poll(async () => (await sink.lines()).filter((l) => l.type === 'heard').length, { timeout: 30_000 }).toBeGreaterThan(0);
     const after = await sink.lines();
@@ -225,7 +242,12 @@ test('Detailed trace: it stays off with no server; on, a turn the microphone hea
     // Leaving Trace with a row open, Flag at once: the old screen is still drawn under the new route, and its rows stay out of the copy.
     await page.locator('.trace li').first().locator('summary').click();
     await expect(page.locator('.trace li').first().locator('pre')).toBeVisible();
-    await flag.evaluate((el) => { location.hash = '#/talk'; /** @type {HTMLElement} */ (el).click(); });
+    // On Trace, once she rests (the turn above is over), her bar is not drawn, so no finger reaches the chip: this is a DOM click made as the route changes,
+    // while the old screen is still drawn.
+    await expect(page.locator('body:not(.dock-busy)')).toBeAttached();
+    await expect(flagAny).toBeAttached();
+    await expect(flagAny).not.toBeVisible();
+    await flagAny.evaluate((el) => { location.hash = '#/talk'; /** @type {HTMLElement} */ (el).click(); });
     await expect.poll(async () => (await sink.lines()).filter((l) => l.type === 'trace.screen' && l.data.route === '#/talk' && l.data.flag !== undefined).length, { timeout: 20_000 }).toBe(1);
     const left = (await sink.lines()).find((l) => l.type === 'trace.screen' && l.data.route === '#/talk' && l.data.flag !== undefined);
     expect(left.data.text).not.toContain('"actor"');
@@ -234,7 +256,7 @@ test('Detailed trace: it stays off with no server; on, a turn the microphone hea
     // Off: the flag goes at once.
     await page.goto('/#/plugins/remote-trace');
     await detailed.uncheck();
-    await expect(flag).toHaveCount(0);
+    await expect(flagAny).toHaveCount(0);
   } finally {
     await llm.stop();
     await sink.stop();
@@ -249,6 +271,7 @@ for (const width of [320, 360, 390, 430]) {
     /** The dock's box and the row of chips, with the voice chip saying each of its words. */
     const measureWords = async () => {
       await page.goto('/#/talk');
+      await expect(page.locator('nav.dock')).toBeVisible(); // a hidden bar measures 0
       await expect(page.locator('nav.dock')).toHaveClass(/\bvoice\b/);
       const out = [];
       /** Where the Live chip is, for each of Voice's words. @type {Record<string, number>} */
@@ -296,12 +319,11 @@ for (const width of [320, 360, 390, 430]) {
     await opens.click();
     await page.getByLabel('Server address').fill('https://sink.example/trace');
     await page.getByRole('checkbox', { name: 'Send', exact: true }).check();
-    await expect(page.getByRole('button', { name: 'Sending trace' })).toBeVisible();
+    await expect(page.getByRole('button', TRACE_CHIP)).toBeAttached(); // her bar is not drawn here: measureWords goes to a trip's screen
     const trace = await measureWords();
+    await expect(page.getByRole('button', { name: 'Sending trace' })).toBeVisible();
     await page.goto('/#/plugins/remote-trace');
-    // A tall dock can cover the box on a short page: the click is the box's own.
-    await page.getByRole('checkbox', { name: 'Detailed trace', exact: true }).evaluate((el) => /** @type {HTMLInputElement} */ (el).click());
-    await expect(page.getByRole('checkbox', { name: 'Detailed trace', exact: true })).toBeChecked();
+    await page.getByRole('checkbox', { name: 'Detailed trace', exact: true }).check(); // the plugin's page has no bar to cover it
     const flag = await measureWords();
     await expect(page.getByRole('button', { name: 'Flag this moment' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sending trace' })).toHaveCount(0);

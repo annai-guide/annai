@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { startModelServer, anthropicToolReply, fixtureFiles, zipOf, modelSetUp, pickFile, atConversation, goHome } from './helpers.js';
+import { startModelServer, anthropicToolReply, fixtureFiles, zipOf, modelSetUp, pickFile, atConversation, goHome, onTrip, openTalk } from './helpers.js';
 
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
 
@@ -28,9 +28,11 @@ test("a plugin's slots, plan row, screen and theme appear, and go when it is tur
     }, trip);
     await install(page, await zipOf(await fixtureFiles('trail-ui')), 'Trail UI', 'Install anyway and use it');
     const dock = page.getByRole('navigation', { name: 'Shiori' });
-    await expect(dock.getByText('Trail ok')).toBeVisible();
-    await dock.getByRole('button', { name: 'Trail check' }).click();
-    await expect(page.getByText('Trail checked')).toBeVisible();
+    await onTrip(page, async () => { // her bar, and the plugin's chips and actions in it, are on a trip's screens only
+      await expect(dock.getByText('Trail ok')).toBeVisible();
+      await dock.getByRole('button', { name: 'Trail check' }).click();
+      await expect(page.getByText('Trail checked')).toBeVisible();
+    });
     // Its screen with a tab is a link in home's row (a top-bar tab until timeline stage 8).
     await goHome(page);
     await page.locator('main .home-links').getByRole('link', { name: 'Hike' }).click();
@@ -45,13 +47,14 @@ test("a plugin's slots, plan row, screen and theme appear, and go when it is tur
     await page.goto('/#/settings');
     await page.getByRole('link', { name: /Trail settings/ }).click();
     await expect(page.getByText('Trail settings page')).toBeVisible();
+    await expect(dock).toBeHidden(); // a plugin's page is a settings page: no bar
     // A write the app makes (a tool switch) reaches the plugin's hook.
     await page.goto('/#/tools');
     await page.getByRole('checkbox', { name: 'fetch', exact: true }).uncheck();
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__trailWrites ?? 0)).toBeGreaterThan(0);
     await page.goto('/#/plugins');
     await page.locator('.card', { hasText: 'Trail UI' }).getByRole('button', { name: 'Turn off' }).click();
-    await expect(dock.getByText('Trail ok')).toHaveCount(0);
+    await onTrip(page, () => expect(dock.getByText('Trail ok')).toHaveCount(0));
     await goHome(page);
     await expect(page.locator('main .home-links')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Hike' })).toHaveCount(0);
@@ -69,14 +72,18 @@ test("a plugin can replace the avatar, the Now card (the top of the Itinerary's 
     await happeningToday(page);
     await install(page, await zipOf(await fixtureFiles('trail-look')), 'Trail look', 'Install anyway and use it');
     const dock = page.getByRole('navigation', { name: 'Shiori' });
-    await expect(dock.getByRole('button', { name: 'Talk to Shiori' })).toBeVisible();
-    await expect(dock.getByRole('button', { name: 'Type' })).toHaveCount(0);
+    await onTrip(page, async () => { // her bar is on a trip's screens only
+      await expect(dock.getByRole('button', { name: 'Talk to Shiori' })).toBeVisible();
+      await expect(dock.getByRole('button', { name: 'Type' })).toHaveCount(0);
+    });
     await page.goto('/#/plan');
     await expect(page.locator('.today-top').getByText('Trail Now card: Big Sur')).toBeVisible();
     await page.goto('/#/plugins');
     await page.locator('.card', { hasText: 'Trail look' }).getByRole('button', { name: 'Turn off' }).click();
-    await expect(dock.getByRole('button', { name: 'Type' })).toBeVisible();
-    await expect(dock.getByRole('button', { name: 'Talk to Shiori' })).toHaveCount(0);
+    await onTrip(page, async () => {
+      await expect(dock.getByRole('button', { name: 'Type' })).toBeVisible();
+      await expect(dock.getByRole('button', { name: 'Talk to Shiori' })).toHaveCount(0);
+    });
     await page.goto('/#/plan'); // and today's top on the Itinerary is annai's own again
     await expect(page.locator('.today-top .now-place')).toBeVisible();
     await expect(page.getByText('Trail Now card')).toHaveCount(0);
@@ -152,7 +159,7 @@ test("a status chip that throws doesn't break the dock; it counts against its pl
       'index.js': Buffer.from("export function activate(annai) { return annai.ui.slot('status-chip', { id: 'boom', render: () => { throw new TypeError('chip broke'); } }); }"),
     };
     await install(page, await zipOf(broken), 'Chip breaks');
-    await expect(page.getByRole('navigation', { name: 'Shiori' }).getByRole('button', { name: 'Type' })).toBeVisible();
+    await onTrip(page, () => expect(page.getByRole('navigation', { name: 'Shiori' }).getByRole('button', { name: 'Type' })).toBeVisible());
     await page.goto('/#/trace?kind=Plugins');
     await expect(page.getByText(/chip broke/).first()).toBeVisible();
   } finally {
@@ -241,7 +248,7 @@ test("Reset on a plugin's page clears its settings and its secret: after a reloa
     await expect(page.getByLabel('Token')).toHaveValue('');
     await expect(page.getByLabel('Token')).toHaveAttribute('placeholder', '');
     // The plugin is still there and running.
-    await expect(page.getByRole('navigation', { name: 'Shiori' }).getByText('Trail ok')).toBeVisible();
+    await onTrip(page, () => expect(page.getByRole('navigation', { name: 'Shiori' }).getByText('Trail ok')).toBeVisible());
     const stored = await page.evaluate(async () => {
       const at = (/** @type {string} */ p) => p;
       const { createIdbStore } = await import(at('/src/core/store-idb.js'));
@@ -270,6 +277,7 @@ test('8b-2: with a plugin\'s dock, the Conversation shows what Shiori says, and 
   try {
     await modelSetUp(page, llm.origin);
     await install(page, await zipOf(await fixtureFiles('trail-look')), 'Trail look', 'Install anyway and use it');
+    await openTalk(page); // her bar is on a trip's screens only
     await page.getByRole('navigation', { name: 'Shiori' }).getByRole('button', { name: 'Ask about the trail' }).click();
     await expect(page.locator('.convo .shiori p')).toHaveText('About two miles.');
     await expect(page.getByText('Something went wrong')).toHaveCount(0);

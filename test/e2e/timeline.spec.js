@@ -227,7 +227,7 @@ test('home opens with the now line 40% down; Back restores your place', async ({
   /** @type {Record<string, number>} */
   const chats = {};
   for (let i = 0; i < 24; i++) chats[`Chat ${i}`] = 60 * 24 * i + 5;
-  await seed(page, { chats, trips: { Laterton: { from: 3, to: 4 } } });
+  await seed(page, { chats, trips: { Laterton: { from: 3, to: 4 }, Furtherton: { from: 6, to: 7 }, Farthest: { from: 9, to: 10 } } }); // rows enough below the now line: the page keeps no dock's room at its foot
   await page.goto('/#/trips');
   await expect(page.locator('.now-line')).toBeVisible();
   const at = () => page.locator('.now-line').evaluate((n) => n.getBoundingClientRect().top / innerHeight);
@@ -251,7 +251,7 @@ test('home with nothing yet: the now line, "Tap + to talk to Shiori", Open a fil
   await expect(plus(page)).toBeVisible();
 });
 
-test('home at rest shows the chips and +; while she works, the whole dock with "In Testville ›", which opens that conversation; ← leaves her turn running', async ({ page }) => {
+test('home at rest shows the + and no bar; while she works, the whole dock with "In Testville ›", which opens that conversation; ← leaves her turn running', async ({ page }) => {
   const speak = anthropicToolReply([{ name: 'speak', input: { text: 'The pier is a short walk.' } }, { name: 'sleep', input: {} }]);
   const llm = await startModelServer({ '/b/v1/messages': { status: 200, type: 'text/event-stream', body: speak, delayMs: 3000 } });
   try {
@@ -259,8 +259,7 @@ test('home at rest shows the chips and +; while she works, the whole dock with "
     const id = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
     await page.goto('/#/trips');
     const rowOf = page.locator('.dock .dock-row');
-    await expect(rowOf).toBeHidden();
-    await expect(page.locator('.dock .voice-row')).toBeVisible();
+    await expect(page.locator('nav.dock')).toBeHidden(); // home at rest has no bar (the user, 2026-11-29: "Only in a conversation"): a conversation starts with +
     await expect(plus(page)).toBeVisible();
     await page.goto(`/#/trip/${id}/talk`);
     await page.getByRole('button', { name: 'Type', exact: true }).click();
@@ -1208,6 +1207,7 @@ test("a stuck card opened on home, then another screen: a card that comes there 
 test("home scrolled, a finger reading an opened stuck card past its end scrolls only the box: the rows behind it stay; a swipe on the rows still scrolls home", async ({ page, browserName }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await scrolledHome(page);
+  await page.evaluate(() => scrollBy(0, -200)); // home opens at its end here, and its foot has no bar's room now: leave rows below to scroll on to
   await page.evaluate(() => /** @type {any} */ (window).__n.card({ title: 'A long card', body: 'These are many words, and more of them. '.repeat(30) }));
   await expect.poll(async () => (await placeOf(page)).pos).toBe('sticky');
   await settled(page);
@@ -1955,7 +1955,7 @@ test("a card's \"backed up … ago\" above the rows in view takes another line a
   /** @type {Record<string, number>} */
   const chats = {};
   for (let i = 0; i < 24; i++) chats[`Chat ${i}`] = 60 * 24 * i + 5;
-  await seed(page, { chats, trips: { Testville: { from: -2, to: 5, items: { Museum: 300 } }, Laterton: { from: 3, to: 4 }, Farville: { from: 10, to: 12 }, Nexton: { from: 20, to: 22 }, Lastburg: { from: 30, to: 31 } } });
+  await seed(page, { chats, trips: { Testville: { from: -2, to: 5, items: { Museum: 300 } }, Laterton: { from: 3, to: 4 }, Farville: { from: 10, to: 12 }, Nexton: { from: 20, to: 22 }, Lastburg: { from: 30, to: 31 }, Faraway: { from: 40, to: 41 }, Farthest: { from: 50, to: 51 } } }); // rows enough below: the page keeps no dock's room at its foot
   await backedUpAgo(page, 'Testville', 40_000, true); // "backed up just now, changed since"; "1 minute ago" in 20 s
   await page.goto('/#/settings');
   await page.goto('/#/trips');
@@ -2046,7 +2046,11 @@ for (const size of [[360, 640], [393, 659]]) {
     expect(await endGap(page)).toBe(0);
     await turnAndBack(page, size);
     expect(await endGap(page)).toBe(0); // before: 12 px off its end in Chromium (the dock, 41 px tall on its side, is 53 again a frame later), 34 in WebKit
-    // The dock grows (voice on, typing open): the page's end stays in view above it.
+    // Home has no bar at rest: it shows as while she is busy (dock-busy, left on for the rest of the test), and then grows (voice on, typing open): the page's end stays in view above it.
+    await page.evaluate(() => document.body.classList.add('dock-busy'));
+    await fitted(page);
+    expect(await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.dock')).getBoundingClientRect().height)).toBeGreaterThan(0);
+    expect(await endGap(page)).toBe(0);
     await page.evaluate(() => { const d = /** @type {HTMLElement} */ (document.querySelector('.dock')); d.style.minHeight = `${d.getBoundingClientRect().height + 40}px`; });
     await fitted(page);
     expect(await endGap(page)).toBe(0); // before: 40 px
@@ -2058,9 +2062,10 @@ for (const size of [[360, 640], [393, 659]]) {
     await page.evaluate(() => { /** @type {HTMLElement} */ (document.querySelector('.dock')).style.minHeight = ''; });
     await fitted(page);
     expect((await placeOf(page)).now).toBe(before.now);
-    // Another screen with the dock: the same.
+    // Another screen with the dock (shown there as she is busy): the same.
     await page.evaluate(() => { location.hash = '#/settings'; });
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+    await expect(page.locator('nav.dock')).toBeVisible();
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
     await fitted(page);
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);

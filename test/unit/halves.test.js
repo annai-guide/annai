@@ -1650,7 +1650,7 @@ test("the dock says Thinking while Kokoro thinks behind a Koe that waits for the
   await until(() => k.agent.koe.waiting && k.agent.kokoro.state.name === 'thinking', 20_000);
   assert.deepEqual([k.agent.koe.state.name, k.agent.koe.state.label], ['waiting', 'Your turn'], "Koe's own state");
   assert.deepEqual([k.agent.state.name, k.agent.state.label], ['thinking', 'Thinking'], "the dock's");
-  assert.equal(k.agent.state.over, 'waiting', "Koe's own state beneath it, which home reads (shell.js)");
+  assert.equal(k.agent.state.over, 'waiting', "Koe's own state beneath it, which the screens off a trip read (shell.js)");
   assert.equal(told.at(-1), 'thinking Thinking', 'the dock was told');
   assert.equal(k.agent.kokoroWorking, true, 'the sign shows too');
   release();
@@ -1668,7 +1668,7 @@ test('the dock says Thinking while Kokoro thinks behind a Koe that has gone to s
   k.agent.send('Where did we eat?');
   await until(() => k.agent.koe.state.name === 'sleeping' && !k.agent.koe.busy && k.agent.kokoro.state.name === 'thinking', 20_000);
   assert.deepEqual([k.agent.state.name, k.agent.state.label], ['thinking', 'Thinking']);
-  assert.equal(k.agent.state.over, 'sleeping', "Koe's own state beneath it, which home reads (shell.js)");
+  assert.equal(k.agent.state.over, 'sleeping', "Koe's own state beneath it, which the screens off a trip read (shell.js)");
   release();
   await idleAtOnce(k);
   assert.deepEqual([k.agent.state.name, k.agent.state.label], ['sleeping', 'Tap to talk']);

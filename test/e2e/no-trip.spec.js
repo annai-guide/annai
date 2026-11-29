@@ -178,15 +178,15 @@ test('with no conversation possible (the store failing), a typed line stays in t
   await page.getByRole('button', { name: 'Remove', exact: true }).click();
   await page.getByRole('dialog', { name: 'Kyoto' }).getByRole('button', { name: 'Remove' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
-  await page.goto('/#/settings');
-  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+  await page.goto('/#/drive'); // her bar is on a trip's screens and Driving, not on Settings: Driving is where one can type with no conversation open
+  await expect(page.getByRole('heading', { level: 1, name: 'Driving' })).toBeVisible();
   await page.getByRole('button', { name: 'Type', exact: true }).click();
   await box(page).fill('Hello there');
   await box(page).press('Control+Enter');
   await expect(page.locator('.notices')).toContainText("That conversation didn't open");
   await expect(box(page)).toHaveValue('Hello there');
   await expect(box(page)).toBeVisible();
-  expect(hashOf(page)).toBe('#/settings');
+  expect(hashOf(page)).toBe('#/drive');
   expect(await userLines(page, 'me')).toBe(0);
   // The open conversation's address (#/talk), with nothing open, is home.
   await goToHash(page, '#/talk');

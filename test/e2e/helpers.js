@@ -373,6 +373,19 @@ export async function addProvider(page, provider, { ability = 'Chat', name, url,
 }
 
 /**
+ * Shiori's bar is on a trip's screens only (the user, 2026-11-29: "shiori bottom bar shall only be visible in a trip?"): goes to the open conversation, runs
+ * `check` there, and goes back to the address the page was at.
+ * @param {import('@playwright/test').Page} page @param {() => Promise<unknown>} check
+ */
+export async function onTrip(page, check) {
+  const was = await page.evaluate(() => location.hash);
+  await openTalk(page);
+  await expect(page.locator('nav.dock')).toBeVisible(); // a check of what the bar shows or holds means nothing with the bar drawn nowhere
+  await check();
+  await goToHash(page, was);
+}
+
+/**
  * Goes to a screen of the app by its hash, in the page, as a tap on a link does; the next action waits for what it needs on that screen.
  * Not page.goto, which for an address that differs from the page's only by its hash waits on the browser's navigation events:
  * in WebKit it timed out at 90 s on the Add screen, twice (providers.spec.js, 2026-10-23; not reproduced on a slow container).

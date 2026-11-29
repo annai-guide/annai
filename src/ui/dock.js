@@ -36,7 +36,7 @@ const cameraIcon = () => icon(/* en */ 'M4 8h3l1.6-2.2h6.8L17 8h3a1 1 0 0 1 1 1v
 const keyboardIcon = () => icon(/* en */ 'M4 6.5h16a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 16V8A1.5 1.5 0 0 1 4 6.5z', /* en */ 'M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M6.5 13.5h.01M17 13.5h.01M9.5 13.8h5');
 
 /**
- * The dock at the bottom of every screen (spec §16.2): camera · Shiori · type. Tapping Shiori stops
+ * The dock at the bottom of a trip's screens (spec §16.2; shiori.css says where it is not): camera · Shiori · type. Tapping Shiori stops
  * her while she works or speaks (§6.7, §10.4), and starts listening while she rests, with voice off too (the keyboard button opens typing).
  * dispose() lets go of everything it listens to, for a dock made again.
  * @param {any} ctx
@@ -326,7 +326,7 @@ export function createDock(ctx) {
     halves.classList.toggle('idle', !ctx.agent.kokoroWorking);
     offs.push(ctx.agent.on('halves', (/** @type {{ kokoroWorking: boolean }} */ x) => { halves.classList.toggle('idle', !x.kokoroWorking); }));
   }
-  // On home, while she speaks, listens or works, the whole dock shows and says which conversation it is in (shiori.css: body.home.dock-busy).
+  // On home, while she isn't asleep or offline, the whole dock shows and says which conversation it is in (shiori.css: body.home.dock-busy).
   const inConvo = h('a', { class: 'in-convo', href: '#/trips' });
   let naming = 0;
   /** The open conversation's name, as trip.json says it (the record's mirror of it comes a moment later, so the two could disagree); the record says whether it is there. */

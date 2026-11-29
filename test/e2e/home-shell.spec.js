@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, goToHash, goHome, startTrip, happeningTrip, atConversation, writeEvent, writeRecords, pickFile, fixtureFiles, zipOf, FIRST_DRAW } from './helpers.js';
+import { openApp, goToHash, goHome, startTrip, happeningTrip, atConversation, openTalk, modelSetUp, startModelServer, anthropicToolReply, writeEvent, writeRecords, pickFile, fixtureFiles, zipOf, FIRST_DRAW } from './helpers.js';
 import { fileTrip } from './file-details-fixture.js';
 
 // Timeline stage 8: the top bar goes. Home holds the gear and Trace, every screen the bar reached has its own way back, `#/now` opens today's
@@ -31,6 +31,141 @@ test('no top bar: home, a conversation and Settings have no Main navigation and 
     await drawn();
     await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
     await expect(page.locator('.topbar, .topnav, .brand')).toHaveCount(0);
+  }
+});
+
+// Shiori's bar only on a trip's screens (the user, 2026-11-29: "shiori bottom bar shall only be visible in a trip?", and "Only in a conversation" for
+// home): none on home, Settings or Trace; the conversation, its Details and Driving have it; + on home still starts a conversation, whose screen has it.
+test("Shiori's bar is on a trip's screens only: none on home, Settings or Trace; + on home still starts a conversation", async ({ page }) => {
+  await openApp(page);
+  const trip = await startTrip(page, 'Testville');
+  const dock = page.getByRole('navigation', { name: 'Shiori' });
+  /** @type {[string, () => Promise<unknown>, boolean][]} */
+  const screens = [
+    ['#/trips', () => expect(page.getByRole('heading', { level: 1, name: 'Trips', exact: true })).toBeVisible(), false],
+    ['#/settings', () => expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible(), false],
+    ['#/trace', () => expect(page.getByRole('heading', { level: 1, name: 'Trace', exact: true })).toBeVisible(), false],
+    [`#/trip/${trip}/talk`, () => atConversation(page), true],
+    [`#/trip/${trip}`, () => expect(page.locator('main h1')).toBeVisible(), true],
+    ['#/drive', () => expect(page.locator('main')).toBeVisible(), true],
+  ];
+  for (const [hash, drawn, has] of screens) {
+    await goToHash(page, hash);
+    await drawn();
+    if (has) await expect(dock, hash).toBeVisible();
+    else await expect(dock, hash).toBeHidden();
+  }
+  await goToHash(page, '#/trips');
+  await expect(dock).toBeHidden();
+  await page.getByRole('button', { name: 'New conversation' }).click();
+  await atConversation(page);
+  await expect(dock).toBeVisible();
+});
+
+// With no bar drawn, home's + sits above the screen's foot (on an iPhone, above the home-swipe band) and the page's end leaves its last row clear of the +.
+// Only Chromium can give the page the 34 px inset (CDP), so the + line is a real check there alone; WebKit's run has no inset and holds the last-row line.
+test("home with no bar: scrolled to its end, the last row is clear of the +, and the + is above the safe area", async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openApp(page, '#/settings');
+  await page.evaluate(async () => {
+    const at = (/** @type {string} */ p) => p;
+    const { createIdbStore } = await import(at('/src/core/store-idb.js'));
+    const { Workspace } = await import(at('/src/core/workspace.js'));
+    const { createTrip } = await import(at('/src/core/scopes.js'));
+    const { record } = await import(at('/src/core/agent/log.js'));
+    const store = await createIdbStore();
+    const ws = new Workspace(store);
+    for (let i = 0; i < 24; i++) {
+      const id = await createTrip(ws, { title: `Chat ${i}` });
+      await record(store, id, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', `Chat ${i}`]], now: Date.now() - (60 * 24 * i + 5) * 60_000 });
+    }
+    store.close();
+  });
+  await page.reload();
+  await expect(page.locator('main.view > *')).toBeVisible(FIRST_DRAW);
+  await goToHash(page, '#/trips');
+  await expect(page.locator('.now-line')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Shiori' })).toBeHidden();
+  // Chromium can give the page the bottom inset an iPhone with a home indicator has (CDP; WebKit has no such switch: its run has none).
+  const inset = browserName === 'chromium' ? 34 : 0;
+  if (inset) await (await page.context().newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, bottom: inset, right: 0 } });
+  const geometry = () => page.evaluate(() => {
+    scrollTo(0, document.body.scrollHeight);
+    const plus = /** @type {HTMLElement} */ (document.querySelector('.plus')).getBoundingClientRect();
+    const last = /** @type {HTMLElement} */ (document.querySelector('main .screen > :last-child')).getBoundingClientRect();
+    return { plusTop: plus.top, plusBottom: plus.bottom, lastBottom: last.bottom, height: innerHeight, atEnd: scrollY + innerHeight >= document.documentElement.scrollHeight - 1 };
+  });
+  await expect.poll(async () => (await geometry()).atEnd).toBe(true);
+  const g = await geometry();
+  expect(g.plusBottom, 'the + is above the home-swipe band').toBeLessThanOrEqual(g.height - inset);
+  expect(g.lastBottom, "home's last row ends above the +").toBeLessThanOrEqual(g.plusTop);
+});
+
+// Off a trip's screens the bar is not there, but her last words linger in it for a moment after she stops, and Kokoro's sign shows alone while she works behind
+// a Koe that sleeps or is offline (koe.spec.js has that with a real Kokoro): the two cases of shiori.css that need her state, read here from the bar's own parts. The caption is
+// shown and hidden by hand: this checks the CSS state a caption on screen brings, not the 2.5 s timer that hides it (dock.js).
+test("on Settings the whole bar shows while a caption is up, and Kokoro's sign shows alone; with neither, there is no bar", async ({ page }) => {
+  await openApp(page, '#/settings');
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
+  const dock = page.getByRole('navigation', { name: 'Shiori' });
+  const row = page.locator('.dock .dock-row');
+  await expect(dock).toBeHidden();
+  await page.evaluate(() => {
+    const caption = /** @type {HTMLElement} */ (document.querySelector('.dock .caption'));
+    /** @type {HTMLElement} */ (caption.querySelector('.caption-text')).textContent = 'The pier is a short walk.';
+    caption.hidden = false;
+  });
+  await expect(dock).toBeVisible();
+  await expect(row).toBeVisible();
+  await page.evaluate(() => { /** @type {HTMLElement} */ (document.querySelector('.dock .caption')).hidden = true; });
+  await expect(dock).toBeHidden();
+  await page.evaluate(() => document.querySelector('.dock .halves-sign')?.classList.remove('idle'));
+  const sign = page.getByRole('status').filter({ hasText: 'Kokoro is working' });
+  await expect(sign).toBeVisible();
+  await expect(row).toBeHidden();
+  expect(await page.evaluate(() => [...document.querySelectorAll('.dock .voice-row > :not(.halves-sign)')].every((e) => getComputedStyle(e).display === 'none'))).toBe(true);
+  await page.evaluate(() => document.querySelector('.dock .halves-sign')?.classList.add('idle'));
+  await expect(dock).toBeHidden();
+});
+
+// Waiting for the traveller isn't rest: with voice off her wait is seen, and with voice on annai's own card says its question aloud in that state (this test runs
+// with voice off), so off a trip's screens the whole bar shows while she waits, saying so.
+test("her question waits for the traveller: Settings, Trace and home show the bar, saying Waiting for your OK", async ({ page }) => {
+  const llm = await startModelServer({ '/b/v1/messages': [{ status: 200, type: 'text/event-stream', body: anthropicToolReply([
+    { name: 'ask', input: { question: 'Window seat?', options: ['Yes', 'No'] } },
+    { name: 'sleep', input: {} },
+  ]) }] });
+  try {
+    await modelSetUp(page, llm.origin);
+    await openTalk(page);
+    await page.getByRole('button', { name: 'Type', exact: true }).click();
+    await page.getByLabel('Message to Shiori').fill('Plan dinner');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    const dock = page.getByRole('navigation', { name: 'Shiori' });
+    const label = page.locator('.talk-label');
+    await expect(page.locator('.convo .shiori').filter({ hasText: 'Window seat?' })).toBeVisible();
+    await expect(label).toHaveText('Waiting for your OK');
+    await goToHash(page, '#/settings');
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
+    await expect(dock).toBeVisible();
+    await expect(label).toHaveText('Waiting for your OK');
+    await expect(page.locator('.dock .dock-row')).toBeVisible();
+    await goToHash(page, '#/trace');
+    await expect(page.getByRole('heading', { level: 1, name: 'Trace', exact: true })).toBeVisible();
+    await expect(dock).toBeVisible();
+    await expect(label).toHaveText('Waiting for your OK');
+    await expect(page.locator('.dock .dock-row')).toBeVisible();
+    await goToHash(page, '#/trips');
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips', exact: true })).toBeVisible();
+    await expect(dock).toBeVisible();
+    await expect(label).toHaveText('Waiting for your OK');
+    await expect(page.locator('.dock .dock-row')).toBeVisible();
+    await openTalk(page);
+    await expect(dock).toBeVisible();
+    await expect(label).toHaveText('Waiting for your OK');
+    await expect(page.locator('.dock .dock-row')).toBeVisible();
+  } finally {
+    await llm.stop();
   }
 });
 
@@ -205,6 +340,7 @@ test("a plugin's screen with a tab is a link in home's row; its page's crumb goe
   await row.getByRole('link', { name: 'Hike', exact: true }).click();
   await expect(page.getByText('Hike screen')).toBeVisible();
   await expect.poll(() => new URL(page.url()).hash).toBe('#/ext/trail-ui/hike');
+  await expect(page.getByRole('navigation', { name: 'Shiori' })).toBeVisible(); // a plugin's own screen keeps her bar, as Driving does
   await page.locator('main .crumbs').getByRole('link', { name: 'Trips' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Trips', exact: true })).toBeVisible();
   await goToHash(page, '#/plugins');
@@ -238,8 +374,10 @@ test("a plugin's screen for walking takes over from home as walking begins, and 
 test("with a plugin's dock, which has no gear of its own, the gear and Trace are on home", async ({ page }) => {
   await openApp(page);
   await install(page, 'trail-look', 'Trail look');
+  await startTrip(page, 'Testville');
+  await expect(page.getByRole('navigation', { name: 'Shiori' }).getByRole('button', { name: 'Talk to Shiori' })).toBeVisible(); // the plugin's dock, on a trip's screen
   await goHome(page);
-  await expect(page.getByRole('navigation', { name: 'Shiori' }).getByRole('button', { name: 'Talk to Shiori' })).toBeVisible(); // the plugin's dock
+  await expect(page.getByRole('navigation', { name: 'Shiori' })).toBeHidden(); // as annai's own: off a trip's screens it is not there
   const head = page.locator('main .home-top');
   await head.getByRole('link', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
