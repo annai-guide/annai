@@ -80,7 +80,7 @@ export function startShell(root, core) {
       } else replaceHash('#/trips');
     },
   };
-  // The dock sits at the bottom of every screen (spec §16.2).
+  // The dock sits at the bottom of a trip's screens (spec §16.2; the no-dock class below says which).
   // A plugin may make the whole dock (spec §16.4: named components); when its dock fails, annai's own is used.
   const makeDock = () => {
     const c = component(ctx, 'dock');
@@ -95,8 +95,8 @@ export function startShell(root, core) {
   // The + is the shell's, shown on home whatever the dock (a plugin's has none): a new conversation, with no naming step.
   const plus = core.agent && core.chats ? h('button', { class: 'plus', type: 'button', 'aria-label': t`New conversation`, onclick: () => newConversation(ctx) }, '+') : null;
   root.replaceChildren(notices.el, installBanner(), main, notices.toasts, ...(dock ? [dock.el] : []), ...(plus ? [plus] : []));
-  // She speaks, listens or works: on home the whole dock shows, so an open microphone can be stopped there (shiori.css). Koe's own state decides (`over`
-  // is it, beneath the dock's Thinking while Kokoro works behind a Koe at rest): Kokoro's work alone shows on home as the sign.
+  // She speaks, listens or works: off a trip's screens the whole dock shows, so an open microphone can be stopped there (shiori.css). Koe's own state
+  // decides (`over` is it, beneath the dock's Thinking while Kokoro works behind a Koe at rest): Kokoro's work alone shows there as the sign.
   const busy = (/** @type {{ name: string, over?: string }} */ s) => document.body.classList.toggle('dock-busy', (s.over ?? s.name) !== 'sleeping' && (s.over ?? s.name) !== 'offline');
   if (core.agent) {
     busy(core.agent.state);
@@ -389,10 +389,9 @@ export function startShell(root, core) {
     document.body.classList.toggle('welcoming', route.name === 'welcome');
     // Home, and `me`'s read-only lines: the dock rests as on home, so talking there is the + (a new chat).
     document.body.classList.toggle('home', route.name === 'trips' || (route.name === 'talk' && route.parts[0] !== 'trip' && route.parts[1] === 'me'));
-    // Shiori's bar only on a trip's screens (its conversation, Details, Files, plan, bookings, items, recap, and Driving): the user, 2026-11-29, "shiori bottom
-    // bar shall only be visible in a trip?", and "Only in a conversation" for home. Elsewhere it shows only while she speaks, listens or works (an open
-    // microphone can be stopped) or with its box open (+ opens it on home: shiori.css).
-    document.body.classList.toggle('no-dock', !(route.parts[0] === 'trip' || route.name === 'drive'));
+    // Shiori's bar only on a trip's screens, Driving and a plugin's own screen ("#/ext/…", where walking hands over), not a plugin's page: the user, 2026-11-29,
+    // "shiori bottom bar shall only be visible in a trip?", and "Only in a conversation" for home. Elsewhere it shows in the cases shiori.css names.
+    document.body.classList.toggle('no-dock', !(route.parts[0] === 'trip' || route.name === 'drive' || route.name === 'ext'));
     const screen = SCREENS[route.name] ?? SCREENS.trips;
     try {
       if (failed) throw failed.error;

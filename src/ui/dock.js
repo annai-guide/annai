@@ -17,7 +17,7 @@ import { openDraft, tapShiori } from './plus.js';
 import { explainStorageFull } from './storage-full.js';
 import { sentences } from '../core/intl.js';
 
-/** How long her last words stay in the bubble once she has stopped, to read them. */
+/** How long her last words stay in the bubble once she has stopped, to read them (off a trip's screens the bar stays that long: shiori.css). */
 const CAPTION_LINGER_MS = 2500;
 const SVG = 'http://www.w3.org/2000/svg';
 /** A line icon the dock's buttons show, drawn in the text colour. @param {string} d @param {string} [extra] the shapes beyond the path */
@@ -36,7 +36,7 @@ const cameraIcon = () => icon(/* en */ 'M4 8h3l1.6-2.2h6.8L17 8h3a1 1 0 0 1 1 1v
 const keyboardIcon = () => icon(/* en */ 'M4 6.5h16a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 16V8A1.5 1.5 0 0 1 4 6.5z', /* en */ 'M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M6.5 13.5h.01M17 13.5h.01M9.5 13.8h5');
 
 /**
- * The dock at the bottom of every screen (spec §16.2): camera · Shiori · type. Tapping Shiori stops
+ * The dock at the bottom of a trip's screens (spec §16.2; shiori.css says where it is not): camera · Shiori · type. Tapping Shiori stops
  * her while she works or speaks (§6.7, §10.4), and starts listening while she rests, with voice off too (the keyboard button opens typing).
  * dispose() lets go of everything it listens to, for a dock made again.
  * @param {any} ctx
@@ -128,7 +128,7 @@ export function createDock(ctx) {
         composer.clear();
         if (input.value.trim()) return; // given back, and stay in an open box
         closeTyping();
-        typeButton.focus(); // not left in the hidden box
+        focusType(); // not left in the hidden box
       };
       // handOver rejects only before it passed the words on (composer.js): back in the box.
       const notSent = (/** @type {unknown} */ x) => {
@@ -157,6 +157,8 @@ export function createDock(ctx) {
     },
   }, composer.el, h('div', { class: 'type-box' }, composer.plus, input, sendArrow));
   const typeButton = h('button', { class: 'ib', type: 'button', 'aria-label': t`Type`, 'aria-expanded': 'false', title: t`Type`, onclick: () => (sheet.hidden ? openTyping() : closeTyping()) }, keyboardIcon());
+  /** Focus to the keyboard button once the box is closed, while it is drawn: off a trip's screens the bar goes with the box (shiori.css). */
+  const focusType = () => { if (typeButton.checkVisibility?.() !== false) typeButton.focus(); };
   /** A tap elsewhere on the page (onTap: never at its press): an empty box closes; one with a draft stays. @param {EventTarget | null} at */
   const elsewhere = (at) => {
     const node = /** @type {Node} */ (at);
@@ -180,7 +182,7 @@ export function createDock(ctx) {
   sheet.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
     if (e.key !== 'Escape') return;
     closeTyping();
-    typeButton.focus();
+    focusType();
   });
   /** @param {boolean} [focus] false: only shown (words given back while another screen is up must not take the focus from it) */
   const openTyping = (focus = true) => {
