@@ -1440,7 +1440,7 @@ export class Agent {
    * What the user typed or sent to a live session (K5), written as a turn writes it, photos as request copies.
    * @param {string} text @param {SentPhoto[]} photos
    * @param {{ chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string }} [o] chose: a tap on a live ask's buttons; claim: "This was for Shiori"; handed, handover: a hand-over;
-   *   scope: the conversation it was sent in, written there if another opened meanwhile (#logIn)
+   *   scope: the conversation it was sent in, written there if another was loaded meanwhile (#logIn)
    */
   async logUser(text, photos, o = {}) {
     const { scope } = o;
@@ -1452,7 +1452,7 @@ export class Agent {
       type: 'msg.user', actor: 'user', texts: [['text', words]], blobs,
       data: { ...(images.length ? { images } : {}), ...(o.chose ? { chose: true } : {}), ...(o.claim ? { claim: o.claim } : {}), ...(handed.length ? { handed, ...(o.handover ? { handover: o.handover } : {}) } : {}) },
     };
-    if (!scope) return this.#log(ev);
+    if (!scope || scope === this.scope) return this.#log(ev);
     const e = await this.#logIn(scope, ev);
     if (scope !== (this.#target ?? ME)) this.#leftClosed(scope);
     return e;
