@@ -1917,10 +1917,8 @@ export class LiveKoe {
     this.#sleepy();
     // An urgent answer first, and what she says after a call (its 8 s run in #silent): what waits goes in after it.
     if (this.busy || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
-    if (this.#rotate) {
-      const gen = this.#gen;
-      return void this.#reconnect('goaway').then((ok) => { if (!ok) this.#gone(false, gen); });
-    }
+    const gen = this.#gen;
+    if (this.#rotate) return void this.#reconnect('goaway').then((ok) => { if (!ok) this.#gone(false, gen); });
     if (this.#placing.size) return; // a part of Halves waits for the session to listen: what goes in goes in after it (#go), once
     const o = this.#owed;
     const free = !o.sent.length && !(this.#due && !this.#due.tools);
@@ -2038,7 +2036,7 @@ export class LiveKoe {
     if (h) this.#hear = hearing();
   }
 
-  /** A reconnect failed or was let go: only in its own generation (a close since did it all; a tap may have opened another). @param {boolean} cut @param {number} [gen] */
+  /** Only in its caller's generation: a close since did it all (a tap may have opened another). @param {boolean} cut @param {number} [gen] */
   #gone(cut, gen = this.#gen) {
     if (this.state === 'closed' || gen !== this.#gen) return;
     this.close('dropped');
