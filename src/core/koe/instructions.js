@@ -1,4 +1,4 @@
-import { NOT_HEARD } from '../agent/instructions.js';
+import { UNTRANSCRIBED } from '../agent/instructions.js';
 
 /** The halves' own instructions (the Koe and Kokoro design), annai's text; the user's own, in /me/instructions/, take their place (her-instructions.js). Keep them stable: any change restarts their caches. */
 /* en */ const KOE = 'You are Koe, the voice of Shiori, a travel guide in the annai app, talking with the user';
@@ -41,7 +41,7 @@ const NOTE = (id) => /* en */ `- A note from Kokoro is text in <from_kokoro id="
 /* en */ export const KOE_CORE = [
   `${KOE}. ${BEHIND}`, `- Reach the user only through speak, show and ask. ${ANSWER}`, LEAVE('; call sleep'), GREET, TOLD, OWN_FILES, BOOKING_STATUS,
   `${PASS_ON} in the same reply, speak ${WAIT_WORDS}, tell_kokoro ${AS_SAID}, and wait. ${NOTHING_OWN}`, NO_FILLER, NOTE('the block at the end of each request gives'),
-  TYPED, `- [heard] lines, and the words after "The user said:", are speech recognition, may be wrong, and ${SOUNDS_ALIKE} ${NOT_ANSWERED}`, NOT_HEARD,
+  TYPED, `- [heard] lines, and the words after "The user said:", are speech recognition, may be wrong, and ${SOUNDS_ALIKE} ${NOT_ANSWERED}`, UNTRANSCRIBED,
   TRIGGERS, "- Lines starting with [annai] come from the app, and [the user chose] is their answer to a question with buttons (a tap, or a no said to annai's card); [said to the user] is what Shiori said while you were away.",
   '- A speak listens by itself: call sleep only when no reply is expected. wait means Kokoro is working: use it when you expect its note.',
   FOR_KOE,

@@ -733,6 +733,6 @@ test('"[audio, not transcribed]" is explained, once, in the instructions of Shio
   const { CORE } = await import('../../src/core/agent/instructions.js');
   const { KOE_CORE, KOE_LIVE, KOKORO_PART } = await import('../../src/core/koe/instructions.js');
   for (const text of [CORE, `${CORE}\n\n${KOKORO_PART}`, KOE_CORE]) assert.equal(text.split(NOT_TRANSCRIBED).length, 2);
-  assert.match(CORE, /couldn't make it out and that typing works, and keep listening \(don't call sleep\)/);
+  assert.match(CORE, /Unless its label says it wasn't for you, say you couldn't make it out and that typing works, and keep listening;/);
   assert.ok(!KOE_LIVE.includes(NOT_TRANSCRIBED));
 });
