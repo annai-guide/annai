@@ -1538,12 +1538,6 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** a session's waiting items stay for the next session at a tap, but an item `#go` still waits to hand in is placed by `#live` when the attempt fails. The fix: a tap's close hands what `#go` waits on back to the session's waiting list, and `#go` says so, so `#live` places nothing. The user's words: the floor pick (2026-11-12, spec §6.8 "One input at a time": one closed by the user's tap keeps it for the next session, annai neither shows nor says anything of it at the tap).
 - **Revisit when:** its row in docs/progress.md, in the next version.
 
-### A line typed as another conversation opens while the live session connects can be answered there
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Realtime, the traveller types a line while the live session connects and opens another conversation before it goes in: the line is logged in its own conversation but goes to Koe (her text queue or the session) in the conversation opened, so her answer about the trip left comes in the trip opened. On main too. Found by voice-off-next's second opinion (2026-11-25, by reading, not probed).
-- **Why:** a typed line carries no conversation (`Halves.send` passes none to `#live`), so `#elsewhere` can't see it has left; the entry `live.write` returns has its `scope`, so the stamp is one line. The fix: stamp it and keep it in its own conversation (unanswered there), as a note is.
-- **Revisit when:** its row in docs/progress.md, in the next version.
-
 ### With OpenAI Realtime, a tap while her reply is still being made with no sound yet cancels nothing there
 - **Kind:** deferred.
 - **What the traveller sees:** with Koe · Realtime on OpenAI's Realtime (not the user's), a tap that stops Koe while her reply is being made but before any of its sound has played sends OpenAI no cancel, so the reply runs on there (its tokens billed) and its calls still reach annai, and until that reply's `response.done` the plugin holds what Koe sends, the traveller's microphone included, so their next turn can wait behind the whole reply. Found by realtime-cut-next's reviews (2026-11-25, by reading: `interrupt()` in src/core/koe/live.js sends the cut only when her voice was sounding). Beside it, for the next change to the plugin: its header comment still states Gemini's order as fact (not measured on the real service).
@@ -1569,6 +1563,12 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** two functions say when her turn has ended: `endsHerTurn` (src/core/agent/log.js), which a file's wait asks, and Transcript's (src/core/agent/transcript.js), which the conversation reads; they differ only on such an older reply (`answeredBy: null`, no `endLogged`; fallback.js writes one at a Stop and when every model failed). Merging them means picking one: Transcript's would read a file as read after an old turn stopped or failed with no answer (wider than C252's effect (f), "answered then failed"); `endsHerTurn`'s would reopen hand-overs in old conversations. The main session's look, 2026-11-26.
 - **Revisit when:** a new way for a turn to end is added (it must come through `turn.end`, which both read), or a traveller sees an old file waiting.
 - **Approved:** 2026-11-28, chief's decision C278 (not the user's words), Q-AU option (1): both rules stay; to undo: "merge them with Transcript's rule". The user didn't ask for it.
+
+### With Koe on text or down, a line typed as another conversation opens is written and answered there
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe and Kokoro, Koe on a text model or down, a line typed just before another conversation opens (while annai reads its settings for the line's route, tens of milliseconds on a phone) is written into the conversation opened and answered there, not in the one it was typed in. On main too. Found by typed-scope-next's second opinion (2026-11-28, probed with the route's read held 80 ms and the switch 10 ms after the send); the live path keeps the line in its own conversation since that change.
+- **Why:** `Halves.send` hands the line to `Agent.send` after its route's refresh, and `Agent.send` takes the conversation open at that moment. The fix: the conversation taken at `Halves.send`'s start and handed on; a line for a conversation no longer open kept there as a wake is (`#keepFor`), its restart read as another conversation opened before she answered.
+- **Revisit when:** its row in docs/progress.md, in the next version.
 
 ### A tap while a stopped live open is still connecting is lost
 - **Kind:** deferred.

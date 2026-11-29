@@ -2948,3 +2948,72 @@ for (const [what, turns, cut] of /** @type {[string, any[], (k: any) => Promise<
     }
   });
 }
+
+// A line typed while the live session connects, and another conversation opened before it goes in (the Deferred entry "A line typed as another
+// conversation opens while the live session connects can be answered there"): it carries the conversation its entry was written in, so #live keeps it
+// there (#elsewhere), logged and unanswered, and nothing of it goes to Koe in the one opened. On main the session that opened there was given it.
+test('Koe live: a line typed while the session connects, then another conversation opened: it stays in its own conversation, and the session in the one opened never gets it', async () => {
+  const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
+  try {
+    await k.voice.unlock();
+    const other = await createTrip(k.ws, { title: 'Kyoto' });
+    const conn = slowConnection(k);
+    // The switch starts right after the line is written in its own conversation, before #live hands it on (the window a phone's slow write leaves).
+    const write = k.agent.live.write.bind(k.agent.live);
+    /** @type {Promise<void> | undefined} */
+    let opening;
+    k.agent.live.write = async (/** @type {any[]} */ ...a) => {
+      const e = await write(...a);
+      opening = k.agent.open(other);
+      return e;
+    };
+    k.agent.send('Where does the ferry leave from?');
+    await until(() => opening !== undefined, 30_000);
+    await opening;
+    await settled();
+    conn.open();
+    await settled();
+    await idleAtOnce(k);
+    const typed = async (/** @type {string} */ scope) => (await recordsIn(k, scope, 'msg.user')).filter((/** @type {any} */ e) => JSON.stringify(e).includes('ferry')).length;
+    assert.equal(await typed(k.trip), 1, 'logged in its own conversation');
+    assert.equal(await typed(other), 0, 'not in the one opened');
+    // A line typed in the conversation opened goes to its session, and the line left behind never does (a session in the other conversation is open now).
+    k.agent.send('What is the weather in Kyoto?');
+    await until(() => texts(k).some((/** @type {string} */ x) => x.includes('weather')), 30_000);
+    assert.deepEqual(texts(k).filter((/** @type {string} */ x) => x.includes('ferry')), [], 'no session was given it');
+  } finally {
+    await k.done();
+  }
+});
+
+// The same line with the switch landing inside the session's send, after its open (the second opinion's window): the session holds it no more than #live
+// does; on 99acc3ad8 it waited in the closed session and the next one, in the conversation opened, took it.
+test('Koe live: a line typed, the switch landing as the session takes it: it stays in its own conversation, and the session in the one opened never gets it', async () => {
+  const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
+  try {
+    await k.voice.unlock();
+    const other = await createTrip(k.ws, { title: 'Kyoto' });
+    const open = k.agent.live.open.bind(k.agent.live);
+    /** @type {Promise<void> | undefined} */
+    let opening;
+    k.agent.live.open = async (/** @type {any[]} */ ...a) => {
+      const ok = await open(...a);
+      if (a[0] === 'typed' && !opening) {
+        opening = k.agent.open(other);
+        await opening;
+      }
+      return ok;
+    };
+    k.agent.send('Where does the ferry leave from?');
+    await until(() => opening !== undefined, 30_000);
+    await opening;
+    await settled();
+    await idleAtOnce(k);
+    k.agent.send('What is the weather in Kyoto?');
+    await until(() => texts(k).some((/** @type {string} */ x) => x.includes('weather')), 30_000);
+    assert.deepEqual(texts(k).filter((/** @type {string} */ x) => x.includes('ferry')), [], 'no session was given it');
+    assert.equal((await recordsIn(k, k.trip, 'msg.user')).filter((/** @type {any} */ e) => JSON.stringify(e).includes('ferry')).length, 1, 'logged in its own conversation');
+  } finally {
+    await k.done();
+  }
+});
