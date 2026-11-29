@@ -37,6 +37,8 @@ test('Simulate a trip at ten times real time: the chip says so, it pauses and st
     await page.goto('/#/simulate');
     await expect(page.getByText('You stopped the simulation.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Replay it' })).toBeVisible();
+    await openTalk(page); // the Live chip is in her bar, on a conversation: GPS is off again
+    await expect(page.locator('.live-chip')).toBeVisible();
     await expect(page.locator('.live-chip')).toHaveText('GPS off');
   } finally {
     await llm.stop();

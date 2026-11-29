@@ -1955,7 +1955,7 @@ test("a card's \"backed up … ago\" above the rows in view takes another line a
   /** @type {Record<string, number>} */
   const chats = {};
   for (let i = 0; i < 24; i++) chats[`Chat ${i}`] = 60 * 24 * i + 5;
-  await seed(page, { chats, trips: { Testville: { from: -2, to: 5, items: { Museum: 300 } }, Laterton: { from: 3, to: 4 }, Farville: { from: 10, to: 12 }, Nexton: { from: 20, to: 22 }, Lastburg: { from: 30, to: 31 }, Faraway: { from: 40, to: 41 }, Farthest: { from: 50, to: 51 } } }) // rows enough below: the page keeps no dock's room at its foot;
+  await seed(page, { chats, trips: { Testville: { from: -2, to: 5, items: { Museum: 300 } }, Laterton: { from: 3, to: 4 }, Farville: { from: 10, to: 12 }, Nexton: { from: 20, to: 22 }, Lastburg: { from: 30, to: 31 }, Faraway: { from: 40, to: 41 }, Farthest: { from: 50, to: 51 } } }); // rows enough below: the page keeps no dock's room at its foot
   await backedUpAgo(page, 'Testville', 40_000, true); // "backed up just now, changed since"; "1 minute ago" in 20 s
   await page.goto('/#/settings');
   await page.goto('/#/trips');
@@ -2046,7 +2046,11 @@ for (const size of [[360, 640], [393, 659]]) {
     expect(await endGap(page)).toBe(0);
     await turnAndBack(page, size);
     expect(await endGap(page)).toBe(0); // before: 12 px off its end in Chromium (the dock, 41 px tall on its side, is 53 again a frame later), 34 in WebKit
-    // The dock grows (voice on, typing open): the page's end stays in view above it.
+    // Home has no bar at rest: it shows as while she is busy (dock-busy, left on for the rest of the test), and then grows (voice on, typing open): the page's end stays in view above it.
+    await page.evaluate(() => document.body.classList.add('dock-busy'));
+    await fitted(page);
+    expect(await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.dock')).getBoundingClientRect().height)).toBeGreaterThan(0);
+    expect(await endGap(page)).toBe(0);
     await page.evaluate(() => { const d = /** @type {HTMLElement} */ (document.querySelector('.dock')); d.style.minHeight = `${d.getBoundingClientRect().height + 40}px`; });
     await fitted(page);
     expect(await endGap(page)).toBe(0); // before: 40 px
@@ -2058,9 +2062,10 @@ for (const size of [[360, 640], [393, 659]]) {
     await page.evaluate(() => { /** @type {HTMLElement} */ (document.querySelector('.dock')).style.minHeight = ''; });
     await fitted(page);
     expect((await placeOf(page)).now).toBe(before.now);
-    // Another screen with the dock: the same.
+    // Another screen with the dock (shown there as she is busy): the same.
     await page.evaluate(() => { location.hash = '#/settings'; });
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+    await expect(page.locator('nav.dock')).toBeVisible();
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
     await fitted(page);
     expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);

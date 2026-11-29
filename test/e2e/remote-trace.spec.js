@@ -242,7 +242,9 @@ test('Detailed trace: it stays off with no server; on, a turn the microphone hea
     // Leaving Trace with a row open, Flag at once: the old screen is still drawn under the new route, and its rows stay out of the copy.
     await page.locator('.trace li').first().locator('summary').click();
     await expect(page.locator('.trace li').first().locator('pre')).toBeVisible();
-    // On Trace her bar is not drawn (the chip is there, as a tap's click finds it); it is drawn the moment the route changes, while the old screen still is.
+    // On Trace her bar is not drawn, so no finger reaches the chip: this is a DOM click made as the route changes, while the old screen is still drawn.
+    await expect(flagAny).toBeAttached();
+    await expect(flagAny).not.toBeVisible();
     await flagAny.evaluate((el) => { location.hash = '#/talk'; /** @type {HTMLElement} */ (el).click(); });
     await expect.poll(async () => (await sink.lines()).filter((l) => l.type === 'trace.screen' && l.data.route === '#/talk' && l.data.flag !== undefined).length, { timeout: 20_000 }).toBe(1);
     const left = (await sink.lines()).find((l) => l.type === 'trace.screen' && l.data.route === '#/talk' && l.data.flag !== undefined);
@@ -267,6 +269,7 @@ for (const width of [320, 360, 390, 430]) {
     /** The dock's box and the row of chips, with the voice chip saying each of its words. */
     const measureWords = async () => {
       await page.goto('/#/talk');
+      await expect(page.locator('nav.dock')).toBeVisible(); // a hidden bar measures 0
       await expect(page.locator('nav.dock')).toHaveClass(/\bvoice\b/);
       const out = [];
       /** Where the Live chip is, for each of Voice's words. @type {Record<string, number>} */
@@ -318,9 +321,8 @@ for (const width of [320, 360, 390, 430]) {
     const trace = await measureWords();
     await expect(page.getByRole('button', { name: 'Sending trace' })).toBeVisible();
     await page.goto('/#/plugins/remote-trace');
-    // A tall dock can cover the box on a short page: the click is the box's own.
-    await page.getByRole('checkbox', { name: 'Detailed trace', exact: true }).evaluate((el) => /** @type {HTMLInputElement} */ (el).click());
-    await expect(page.getByRole('checkbox', { name: 'Detailed trace', exact: true })).toBeChecked();
+    await page.getByRole('checkbox', { name: 'Detailed trace', exact: true }).check(); // the plugin's page has no bar to cover it
+
     const flag = await measureWords();
     await expect(page.getByRole('button', { name: 'Flag this moment' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sending trace' })).toHaveCount(0);

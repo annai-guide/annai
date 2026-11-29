@@ -195,8 +195,9 @@ const PNG1 = { name: 'gate.png', mimeType: 'image/png', buffer: Buffer.from('iVB
 /** The card annai raises when the camera has no conversation to keep its photo in and none can be made (a store that fails), with Dismiss alone. */
 const CARD = "The photo wasn't added";
 /**
- * A system card, as annai raises one: the dock's camera when nothing is open and no draft can be made (until timeline stage 7, the camera's "Open a trip
- * first", with no trip open). The page's own classes, as modules are shared: from then on its conversation reads as none, and the draft fails.
+ * A system card, as annai raises one: the dock's camera when nothing is open and no draft can be made. The page's own classes, as modules are shared: from
+ * then on its conversation reads as none, and the draft fails. The camera's input is fed directly, so these tests, on Settings where the bar is hidden,
+ * raise the card as a traveller on Driving would; a tap on the camera there has no test of its own.
  * @param {import('@playwright/test').Page} page
  */
 async function raiseCard(page) {
@@ -441,7 +442,7 @@ test('review S1: three cards fold into one, which takes at most a quarter of a 3
 });
 
 for (const [width, height] of [[360, 760], [320, 544]]) {
-  test(`on a phone ${width} × ${height}, every control scrolls clear of the dock: an install's Install and Cancel, Settings, Trips (the emulator pass)`, async ({ page }) => {
+  test(`on a phone ${width} × ${height}, every control scrolls clear of the dock: an install's Install and Cancel, Settings, Trips, a trip's Details (the emulator pass)`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await openApp(page, '#/plugins');
     await waitForServiceWorker(page);
@@ -463,6 +464,10 @@ for (const [width, height] of [[360, 760], [320, 544]]) {
       await expect(page.locator('main.view h1').first()).toBeVisible();
       expect(await underDock(), hash).toEqual([]);
     }
+    await startTrip(page, 'Testville'); // a trip's Details: the bar is there, and the page's foot leaves its controls clear of it
+    await expect(page.getByRole('navigation', { name: 'Shiori' })).toBeVisible();
+    // Only what the dock covers counts here: Details also has a 1 px file input that its label stands over, and a link that wraps, whose middle falls between its lines.
+    expect((await underDock()).filter((x) => x.endsWith('under the dock')), 'a trip').toEqual([]);
   });
 }
 

@@ -62,9 +62,48 @@ test("Shiori's bar is on a trip's screens only: none on home, Settings or Trace;
   await expect(dock).toBeVisible();
 });
 
+// With no bar drawn, home's + sits above the screen's foot (on an iPhone, above the home-swipe band) and the page's end leaves its last row clear of the +.
+test("home with no bar: scrolled to its end, the last row is clear of the +, and the + is above the safe area", async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openApp(page, '#/settings');
+  await page.evaluate(async () => {
+    const at = (/** @type {string} */ p) => p;
+    const { createIdbStore } = await import(at('/src/core/store-idb.js'));
+    const { Workspace } = await import(at('/src/core/workspace.js'));
+    const { createTrip } = await import(at('/src/core/scopes.js'));
+    const { record } = await import(at('/src/core/agent/log.js'));
+    const store = await createIdbStore();
+    const ws = new Workspace(store);
+    for (let i = 0; i < 24; i++) {
+      const id = await createTrip(ws, { title: `Chat ${i}` });
+      await record(store, id, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', `Chat ${i}`]], now: Date.now() - (60 * 24 * i + 5) * 60_000 });
+    }
+    store.close();
+  });
+  await page.reload();
+  await expect(page.locator('main.view > *')).toBeVisible(FIRST_DRAW);
+  await goToHash(page, '#/trips');
+  await expect(page.locator('.now-line')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Shiori' })).toBeHidden();
+  // Chromium can give the page the bottom inset an iPhone with a home indicator has (CDP; WebKit has no such switch: its run has none).
+  const inset = browserName === 'chromium' ? 34 : 0;
+  if (inset) await (await page.context().newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 0, bottom: inset, right: 0 } });
+  const geometry = () => page.evaluate(() => {
+    scrollTo(0, document.body.scrollHeight);
+    const plus = /** @type {HTMLElement} */ (document.querySelector('.plus')).getBoundingClientRect();
+    const last = /** @type {HTMLElement} */ (document.querySelector('main .screen > :last-child')).getBoundingClientRect();
+    return { plusTop: plus.top, plusBottom: plus.bottom, lastBottom: last.bottom, height: innerHeight, atEnd: scrollY + innerHeight >= document.documentElement.scrollHeight - 1 };
+  });
+  await expect.poll(async () => (await geometry()).atEnd).toBe(true);
+  const g = await geometry();
+  expect(g.plusBottom, 'the + is above the home-swipe band').toBeLessThanOrEqual(g.height - inset);
+  expect(g.lastBottom, "home's last row ends above the +").toBeLessThanOrEqual(g.plusTop);
+});
+
 // Off a trip's screens the bar is not there, but her last words linger in it for a moment after she stops, and Kokoro's sign shows alone while he works behind
-// a Koe that sleeps (koe.spec.js has that with a real Kokoro): the two cases of shiori.css that need her state, read here from the bar's own parts.
-test("on Settings her words linger in the whole bar, and Kokoro's sign shows alone; with neither, there is no bar", async ({ page }) => {
+// a Koe that sleeps (koe.spec.js has that with a real Kokoro): the two cases of shiori.css that need her state, read here from the bar's own parts. The caption is
+// shown and hidden by hand: this checks the CSS state a caption on screen brings, not the 2.5 s timer that hides it (dock.js).
+test("on Settings the whole bar shows while a caption is up, and Kokoro's sign shows alone; with neither, there is no bar", async ({ page }) => {
   await openApp(page, '#/settings');
   await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
   const dock = page.getByRole('navigation', { name: 'Shiori' });

@@ -63,7 +63,7 @@ test('an audio device disappearing with no microphone open leaves voice on and s
   await expect(page.locator('.toasts')).not.toContainText('disconnected');
 });
 
-/** Her one spoken line (or a reply of several speak calls, a sentence each), from a stand-in model and a stand-in voice; fn runs with the page on Trips and voice on. */
+/** Her one spoken line (or a reply of several speak calls, a sentence each), from a stand-in model and a stand-in voice; fn runs with the page on the open conversation and voice on. */
 async function sheSpeaks(/** @type {import('@playwright/test').Page} */ page, /** @type {(server: Awaited<ReturnType<typeof startModelServer>>) => Promise<void>} */ fn, /** @type {() => Promise<void>} */ before = async () => {}, /** @type {string | string[]} */ words = 'Nepenthe is 25 minutes south.') {
   const lines = [words].flat();
   const server = await startModelServer({

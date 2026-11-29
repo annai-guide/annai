@@ -380,6 +380,7 @@ export async function addProvider(page, provider, { ability = 'Chat', name, url,
 export async function onTrip(page, check) {
   const was = await page.evaluate(() => location.hash);
   await openTalk(page);
+  await expect(page.locator('nav.dock')).toBeVisible(); // a check of what the bar shows or holds means nothing with the bar drawn nowhere
   await check();
   await goToHash(page, was);
 }
