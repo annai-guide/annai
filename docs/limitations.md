@@ -1704,12 +1704,6 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** a start's entry is released at the time limit, before its `activate()` settles (plugins.js `start`, `#inTime`). Found by plugin-fails-next's third re-review (2026-11-26, by reading).
 - **Revisit when:** the next version: keep a start's entry until its `activate()` settles.
 
-### With Live, a tap while a session is open doesn't stop a reminder annai is saying
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Realtime, a reminder Koe's open session didn't say is said by annai itself while that session stays open (its sound held back, nothing heard meanwhile); a tap on her then does what it does to the session (closes it while it listens, cuts her turn while one is being made, or stops ignoring a sound), and annai's voice goes on to the reminder's end. Asleep, or with Chat, a tap stops it.
-- **Why:** `live.tap()` lets go of annai's voice (`#otherVoice()`, `c.release()`) only in its branch that opens a session. Found by remind-bar-next's second opinions (2026-11-29, by reading; not run). Rare: it needs a reminder the session failed to say (Halves' `#backstop`) and a tap while it is said.
-- **Revisit when:** the next version: a tap lets go of annai's voice in every branch of `live.tap()`, with a test in the live kit.
-
 ### A third-party hook whose working call returns a promise that settles after the same delivery's later crashes has them counted in a row
 - **Kind:** known limitation.
 - **What the traveller sees:** a third-party plugin's hook (a plain function, not `async`) that throws on some log entries and returns a promise on others, handed bad, bad, good, bad in one delivery (one write appends several entries), is switched off with "It failed 3 times in a row", though its good call then works; so is an async hook whose crash settles late, after a working call and two quick crashes. One entry per delivery keeps it on. No official plugin's hook does this (Remote trace's returns nothing, which hook-batch-next fixed). The same before 2026-11-26.
