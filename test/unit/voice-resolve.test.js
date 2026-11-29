@@ -80,7 +80,7 @@ test("with standIn (callRole's last pass), a segment nothing can hear for the mo
   const req = asked([{ type: 'speech', id: 's-1' }, { type: 'speech', id: 's-2' }, { type: 'text', text: '[typed] Hello' }]);
   await assert.rejects(resolveSpeech(req, model('M2', ['text']), refusing), /nothing in the speech-in list worked for M2/, 'without it, the model is skipped');
   assert.deepEqual(partsOf(await resolveSpeech(req, model('M2', ['text']), { ...refusing, standIn: true })), [{ type: 'text', text: NOT_TRANSCRIBED }, { type: 'text', text: 'words of s-2 by asr-a' }, { type: 'text', text: '[typed] Hello' }]);
-  assert.deepEqual(asks, ['asr-a s-1', 'asr-b s-1', 'asr-a s-1', 'asr-b s-1', 'asr-a s-2'], 'each entry was asked for s-1 again before the stand-in');
+  assert.deepEqual(asks, ['asr-a s-2', 'asr-a s-1', 'asr-b s-1', 'asr-a s-1', 'asr-b s-1'], 'the newest (s-2) first, heard once; each entry was asked for s-1 again before the stand-in');
   assert.equal(partsOf(await resolveSpeech(req, model('M1', ['text', 'audio']), { ...refusing, standIn: true }))[0].type, 'audio', 'a model that takes audio still hears it');
   assert.equal(memory.size, 2, 'the sound stays, to be written down');
 });
@@ -580,7 +580,7 @@ test('a recording refused beside one the same transcription model hears: the las
   await assert.rejects(call(textModel('txt'), request), /nothing in the speech-in list worked for txt/);
   assert.deepEqual(partsOf(await call(textModel('txt'), request, { standIn: true })), [{ type: 'text', text: NOT_TRANSCRIBED }, { type: 'text', text: 'what was said' }]);
   const r = refused.audio.seconds;
-  assert.deepEqual(asks, [`${r} audio/webm`, `${r} audio/wav`, `${other.audio.seconds} audio/webm`], 'the refused one (with its WAV retry) once, the other once');
+  assert.deepEqual(asks, [`${other.audio.seconds} audio/webm`, `${r} audio/webm`, `${r} audio/wav`], 'the newest, the other, once; the refused one (with its WAV retry) once');
 });
 
 test("a turn's transcription stays shared through its own retries: the WAV a model that refuses the format is asked for, and the call without the user's languages (read-wait-fix1, shared through #hear)", async () => {

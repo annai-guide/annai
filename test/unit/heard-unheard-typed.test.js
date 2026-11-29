@@ -171,8 +171,9 @@ test('a long line cut at its send time every time, then a short one the model he
   };
   await tapAndSay(k, 'gas-station'); // a segment of about 2.4 s
   await tapAndSay(k, 'where-eat'); // about 1.4 s
-  // In the turn's own call the short line is not asked after the long one was cut (one ask a call, as on main), so it goes as not transcribed there.
-  assert.deepEqual(heardAs(k.requests[1]), [STAND_IN, STAND_IN]);
+  // A call asks its heard lines newest first, so the short line she answers is heard in its own turn though the long one is cut in that call (one ask a
+  // call): before, the long line was asked first and the short one went as not transcribed.
+  assert.deepEqual(heardAs(k.requests[1]), [STAND_IN, { type: 'text', text: 'where should we eat' }]);
   assert.deepEqual(await written(k), ['where should we eat'], 'written at its own turn\'s end');
   assert.equal(k.voice.memory.size, 1, 'the long one kept, to be written down');
   assert.deepEqual(await errors(k), []);
