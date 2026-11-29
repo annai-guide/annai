@@ -927,7 +927,7 @@ export class Halves {
    * To Koe while it talks (Kokoro reads it and wakes), else to Kokoro; a half waiting for an answer gets it.
    * @param {string} text @param {{ photos?: import('./loop.js').SentPhoto[], chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string }} [o]
    *   chose: a tap on a live ask's buttons; claim: "This was for Shiori", the heard line's id; typed: in the type box, so a failed write gives the words back;
-   *   handed, handover: a hand-over (handover.js). It keeps the conversation it was sent in: one another replaced meanwhile (the route's reads, Koe's open) has it, unanswered, until it opens again.
+   *   handed, handover: a hand-over (handover.js). It stays in the conversation it was sent in, if another opens meanwhile.
    */
   send(text, o = {}) {
     this.#bothTold = false;

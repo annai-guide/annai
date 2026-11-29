@@ -1120,7 +1120,7 @@ export class Agent {
    * and files end it as #earlier does, and follow whole); otherwise it wakes Shiori, or reaches her next call. Photos and files sent with an answer follow it.
    * @param {string} text @param {{ photos?: SentPhoto[], chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string }} [o]
    *   claim: "This was for Shiori": the id of the heard line these are the words of; chose: a tap (a card's button, a quick ask) that comes as words; typed: in the type box;
-   *   scope: the conversation it was sent in (Halves' route may end after another opened): for one no longer open, written there and taken up when it opens (#keepFor)
+   *   scope: the conversation it was sent in, written there if no longer open (#keepFor)
    */
   send(text, o = {}) {
     const photos = (o.photos ?? []).filter((x) => x && typeof x.path === 'string');
@@ -1130,7 +1130,9 @@ export class Agent {
     const how = { ...(o.claim ? { claim: o.claim } : {}), ...(o.chose && !o.claim ? { chose: true } : {}), ...(o.typed && typed ? { typed: true } : {}) };
     const said = typed || (photos.length ? PHOTO_ONLY : handed.length ? FILES_ONLY : '');
     if (!said) return;
-    if (o.scope && o.scope !== (this.#target ?? ME)) return void this.#keepFor(o.scope, { kind: 'user', text: said, ...(photos.length ? { photos } : {}), ...how, ...given });
+    /** @type {Wake} */
+    const line = { kind: 'user', text: said, ...(photos.length ? { photos } : {}), ...how, ...given };
+    if (o.scope && o.scope !== (this.#target ?? ME)) return void this.#keepFor(o.scope, line);
     const p = this.#pending;
     if (p) {
       this.#pending = null;
@@ -1138,7 +1140,7 @@ export class Agent {
       if (photos.length || handed.length) this.#push({ kind: 'user', text: photos.length ? PHOTO_ONLY : FILES_ONLY, ...(photos.length ? { photos } : {}), ...given });
       return;
     }
-    this.#push({ kind: 'user', text: said, ...(photos.length ? { photos } : {}), ...how, ...given });
+    this.#push(line);
     this.#drain();
   }
 
