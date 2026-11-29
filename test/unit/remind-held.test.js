@@ -2569,6 +2569,11 @@ const CREEK = 'The creek runs out to the sea just below it.';
 const CARD = { name: 'show', args: { card: { title: 'Bixby Bridge', text: 'About twenty minutes ahead.' } } };
 /** Why each live session closed. @param {any} k */
 const closes = async (k) => (await lives(k, 'closed')).map((/** @type {any} */ e) => e.data.why);
+/**
+ * One connection as a slow link lets out what it held, for good (slowLink's 'dead'): the watchdog connects again 8 s after the input, 1 s on the kit's clock. A release that comes
+ * after it fails a test on a correct build, or passes one on main for the watchdog's sake (the spoken turn's silence): this makes a lost race read as that. @param {any} k
+ */
+const beforeRelease = (k) => assert.equal(k.server.connections().length, 1, 'one connection at the release: the watchdog has not connected again yet');
 
 // A: her card's call, sent before the reminder reached the provider, comes after it went in. pace 3: the stand-in's own end of her line comes 9 s in, so the reminder
 // meets her turn open there and the stand-in cuts it; that cut never reaches the page.
@@ -2583,6 +2588,7 @@ test("Koe live: Koe talks, an urgent reminder cuts in, and the card she had alre
     await until(() => link.held && k.platform.streams.length === 1, 30_000); // her words play, and her card's call is on its way
     await k.agent.wake({ ...train(), urgent: true }); // it cuts in on her
     await until(() => link.waiting().some((x) => x.includes('"interrupted"')), 30_000); // the stand-in took it: its cut of her turn is on the link
+    beforeRelease(k);
     link.go('dead'); // her card's call comes now; the cut and all after it never do
     await soon(async () => (await toldIn(k)).length + (await entries(k)).length >= 1, 30_000);
     await idleAtOnce(k); // nothing of hers is left open
@@ -2610,6 +2616,7 @@ test("Koe live: Koe talks, an urgent reminder cuts in, and her line's own end co
     await until(() => link.held, 30_000); // her line has played, and its end is on its way
     await k.agent.wake({ ...train(), urgent: true }); // it cuts in on her turn, still open on the page
     await until(() => link.waiting().some((x) => x.includes('inlineData')), 30_000); // the stand-in's answer to it is on the link, behind her line's end
+    beforeRelease(k);
     link.go('dead', /inlineData/); // her line's end comes now; her answer and all after it never do
     await soon(async () => (await toldIn(k)).length + (await entries(k)).length >= 1, 30_000);
     await idleAtOnce(k);
@@ -2641,6 +2648,7 @@ for (const [what, order] of /** @type {[string, 'TL' | 'TA' | 'TD'][]} */ ([['th
       k.agent.send('And the creek below it?');
       const after = order === 'TD' ? /inlineData/ : /"interrupted"/; // the stand-in took the line: its answer, or its cut of her turn, is on the link
       await until(() => link.waiting().some((x) => after.test(x)), 30_000);
+      beforeRelease(k);
       link.go('dead', after); // what was on its way comes now; the rest never does
       await soon(async () => (await words(k)).includes(CREEK) || (await closes(k)).includes('quiet'), 30_000);
       await idleAtOnce(k);
@@ -2709,10 +2717,10 @@ test('Koe live: a second line typed while her answer to the first is on its way,
 // The user's spoken turn under the rule (late-call-next's call 5): they speak over her while a call of her reply is on its way, it comes after their turn ended, and
 // the link dies. Their end marked her cut turn, so that call is no answer to their turn: not `already_told` alone ("calls came", which on main asked her again,
 // "answer them aloud", into the dead link, and dropped the session 8 s later for Koe's next model to answer), nor a card shown (#tool, which on main ended the wait
-// at once). At 8 s the turn is taken as let go, as one with nothing back; the session stays, and the quiet spell closes it. On a healthy link her answer to their words
-// comes on the connection either way.
+// at once). At 8 s the turn is taken as let go, as one with nothing back, and no fresh connection comes for one such turn (the next test: the second gets it). On a healthy link her answer to
+// their words comes on the connection either way.
 for (const [what, tool] of /** @type {[string, any][]} */ ([['a call alone (already_told)', { name: 'already_told', args: {} }], ['a card', CARD]])) {
-  test(`Koe live: the user speaks over Koe while ${what} of her reply is on its way, which comes after their turn ended, the link dead from then on: it is no answer to their turn, which is taken as let go at 8 s, and nothing is asked aloud`, async () => {
+  test(`Koe live: the user speaks over Koe while ${what} of her reply is on its way, which comes after their turn ended, the link dead from then on: it is no answer to their turn, which is taken as let go at 8 s with no fresh connection yet, and nothing is asked aloud`, async () => {
     const link = slowLink(); // before the session opens
     // pace 5: the stand-in keeps her 2 s reply open 10 s, so the user's start meets it, and it cuts it
     const k = await liveKit([{ said: 'Here is the bridge.', audio: tone(2), tool }, { heard: 'Is there gas nearby?', said: CREEK, audio: tone(0.3) }], { pace: 5 });
@@ -2727,6 +2735,7 @@ for (const [what, tool] of /** @type {[string, any][]} */ ([['a call alone (alre
       await until(() => link.held && k.platform.streams.length === 1, 30_000); // her words play; her call is on its way
       await sayClip(k, 'gas-station'); // they speak over her: their start cuts her, and their end marks her cut turn
       await until(() => link.waiting().some((x) => x.includes('Is there gas nearby?')), 30_000); // the stand-in's answer to their turn is on the link
+      beforeRelease(k);
       link.go('dead'); // her call comes now; the stand-in's cut of her turn and its answer to theirs never do
       await soon(async () => (await silences(k)).length > 0 || (await closes(k)).includes('quiet'), 30_000);
       assert.deepEqual(await silences(k), [`The live session gave nothing back within ${SILENT_S} seconds of a turn: taken as let go.`], 'taken as let go: her call was no answer');
@@ -2739,6 +2748,38 @@ for (const [what, tool] of /** @type {[string, any][]} */ ([['a call alone (alre
     }
   });
 }
+
+// The same order, and the user speaks again (the final review's F1): a late message of the turn they cut is no sign that the link gives anything back (#noBack), so the
+// second spoken turn with nothing back is the dead connection's (the watchdog connects again, as on an ordinary dead link), not the third. Before it, the late call
+// reset the count: the second turn was let go too, and the quiet spell closed the session at the third.
+test("Koe live: the user speaks over Koe while a call of her reply is on its way, which comes after their turn ended, the link dead from then on, and they speak again with nothing back: the watchdog's fresh connection comes at their second turn", async () => {
+  const link = slowLink(); // before the session opens
+  // pace 5: the stand-in keeps her 2 s reply open 10 s, so the user's start meets it, and it cuts it; its answers to their turns never reach the page
+  const k = await liveKit([{ said: 'Here is the bridge.', audio: tone(2), tool: { name: 'already_told', args: {} } }, { heard: 'Is there gas nearby?', said: CREEK, audio: tone(0.3) }, { heard: 'Is there gas nearby?', said: CREEK, audio: tone(0.3) }], { pace: 5 });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.voice.route = async () => 'car'; // speaking cuts her (bargeIn, on by default)
+    k.agent.tap();
+    await until(() => k.agent.live.listening && k.platform.log.includes('mic open'), 3000);
+    link.match = /"toolCall"/;
+    k.agent.send('Show me the bridge');
+    await until(() => link.held && k.platform.streams.length === 1, 30_000); // her words play; her call is on its way
+    await sayClip(k, 'gas-station'); // they speak over her: their start cuts her, and their end marks her cut turn
+    await until(() => link.waiting().some((x) => x.includes('Is there gas nearby?')), 30_000); // the stand-in's answer to their turn is on the link
+    beforeRelease(k);
+    link.go('dead'); // her call comes now; the stand-in's cut of her turn and its answer to theirs never do
+    await soon(async () => (await silences(k)).length === 1, 30_000); // their first turn is taken as let go
+    await sayClip(k, 'gas-station'); // they say it again, on the same dead link
+    await soon(async () => (await silences(k)).length === 2 || (await closes(k)).includes('quiet'), 30_000);
+    assert.equal((await silences(k)).length, 2, 'their second turn is taken as let go too, before the quiet spell closes the session');
+    await soon(async () => k.server.connections().length === 2 || (await closes(k)).includes('quiet'), 30_000);
+    assert.equal(k.server.connections().length, 2, 'the watchdog connected again at their second turn with nothing back: her late call was no sign the link was alive');
+  } finally {
+    link.restore();
+    await k.done();
+  }
+});
 
 // OpenAI Realtime, a line typed while she talks, on a healthy link (OT3, OT): OpenAI isn't cut for it, and makes the answer once her reply is all made, while her voice
 // still plays by the plugin's clock. The plugin ends her reply's turn as the answer's response begins (docs/plugins.md, "Cutting in": a reply's first event comes after

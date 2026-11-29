@@ -568,8 +568,11 @@ test("a response that begins while the one before still plays ends that one's tu
   say({ type: 'response.done', response: { id: 'r2', status: 'completed', output: [] } });
   assert.deepEqual(seen().slice(3), ['audio', 'made'], "the new one's turn waits for its own voice");
   await until(() => events.filter((e) => e.type === 'turn').length === 2, 5000);
-  assert.ok(Date.now() - begun >= 1000, `it ends once her voice before it and its own have played, not ${Date.now() - begun} ms after it began`);
-  await sleep(100);
+  // Measured (144 runs, 48 at once, load about 40): this end falls 1597 to 1602 ms after `begun`, the duplicate end of the turn before (clearTimeout removed) 1495 to 1502, and its own
+  // voice is 100 ms: 1400 is under both by about 100 ms, so a stall of up to that between the first response's sound and `begun` (5 to 33 ms measured) fails nothing, and a clock that forgets the voice before it fails.
+  assert.ok(Date.now() - begun >= 1400, `it ends once her voice before it and its own have played, not ${Date.now() - begun} ms after it began`);
+  // The duplicate falls 98 to 102 ms before this end (96 runs, the same load), and until() looks every 10 ms: 300 ms is three times the gap, so the check no longer runs at the instant this end is due.
+  await sleep(300);
   assert.deepEqual(seen().slice(5), ['turn:complete'], 'its own end, once: the turn before it never ends again');
   driver.close();
 });

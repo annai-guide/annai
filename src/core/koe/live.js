@@ -304,7 +304,7 @@ export class LiveKoe {
   #fresh = false;
   /** A turn was ended without its turnComplete (#endNow, #endLater): the end that comes after all (its turnComplete, or the interrupted Gemini sends when a note meets it), with no new turn of hers, is that one's. */
   #endedEarly = false;
-  /** The user's turns ended since this connection last gave anything back: two is a dead session. */
+  /** The user's turns ended since this connection last gave anything back, bar a late message of a turn begun before an input (#marked): two is a dead session. */
   #noBack = 0;
   /** The session's provider says when each of her turns is all made (its type's `made`): only then is all played not yet heard whole (#whole). */
   #makes = false;
@@ -1385,7 +1385,8 @@ export class LiveKoe {
   /** @param {LiveSession} s @param {import('../llm/contract.js').LiveEvent} e */
   #on(s, e) {
     if (s !== this.#s) return; // a connection being left
-    if (e.type === 'heard' || e.type === 'said' || e.type === 'audio' || e.type === 'tool' || e.type === 'turn') this.#noBack = 0;
+    // Anything a connection gives back says it is alive, bar what lands in a turn begun before an input went in (#marked): a late message may be all it has left to give.
+    if (e.type === 'heard' || ((e.type === 'said' || e.type === 'audio' || e.type === 'tool' || e.type === 'turn') && !this.#marked(e))) this.#noBack = 0;
     if (e.type === 'turn' && this.#endedEarly) {
       this.#endedEarly = false;
       if (!this.#t) return; // the turn it ends is over, an interrupted too (Gemini ends the turn a note meets so): never an answer to what came since
@@ -1465,6 +1466,14 @@ export class LiveKoe {
   }
 
   /**
+   * Whether an event lands in a turn that began before an input went in (before): where #on puts it, into the open turn, or for words the one just ended (#trail).
+   * @param {import('../llm/contract.js').LiveEvent} e
+   */
+  #marked(e) {
+    return Boolean((this.#t ?? (e.type === 'said' ? this.#trail : null))?.before);
+  }
+
+  /**
    * Whether it answers: a text turn, anything; the user's, sound or a word, a card or question shown (#tool), or an empty turn (not
    * meant for Shiori), never other tool calls alone (already_told left a "yes" in silence). Only a turn of hers begun after the input went in answers it.
    * @param {import('../llm/contract.js').LiveEvent} e
@@ -1474,7 +1483,7 @@ export class LiveKoe {
     // The one rule (spec §10.8, Going on): a turn of hers open as an input went in (before) began before it, so nothing of it is the answer, its sound, words,
     // calls or end alike, however late a slow link brings them; its wait goes on until a turn begun since answers it, or runs out (#silent). Words go where #on
     // puts them: into the open turn, or the one just ended (#trail).
-    if ((this.#t ?? (e.type === 'said' ? this.#trail : null))?.before) return false;
+    if (this.#marked(e)) return false;
     if (e.type === 'audio' || (e.type === 'said' && realWord(e.text))) return true;
     if (e.type !== 'tool' && e.type !== 'turn') return false;
     // The cut of the turn before (an interrupted is never a reply to what went in), or the end of a turn that goes on (a provider that never says
@@ -2003,7 +2012,8 @@ export class LiveKoe {
     const gen = this.#gen;
     this.#rotate = false;
     this.#s = null; // what is said meanwhile waits for the new one, speech going on starting again there first
-    // The left connection's turn goes with it, as at a close (#closed): nothing more of it comes, so what the next one says is a turn of its own. One cut off
+    // The left connection's turn goes with it, as at a close (#closed), and its mark (before) with it: what the next one says is a turn of its own, the rest of the answer
+    // Gemini first finishes on a resume (its protocol's header) included, which so answers an input still due (spec §10.8, what no rule on the page can reach). One cut off
     // was stopped at its cut already; one still being made is cut where it was heard.
     if (this.#t) this.#stop(this.#t, true);
     this.#t = null;
