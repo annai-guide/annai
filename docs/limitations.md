@@ -1510,6 +1510,12 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** found by fail-owner-next's review (2026-11-23), narrowed by llm-rest-next and upload-rest-next (2026-11-25). What is left: once a phone trace shows how an iPhone ends a hanging upload (`trace.upload`'s `ms` near 60,000 with status 0), whether a failure is decided by its time rather than its place.
 - **Revisit when:** its row in docs/progress.md, with a phone trace of a hanging upload.
 
+### A drop the live session comes back from loses the rest of a recap Koe was saying
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Realtime on a spotty link, the session drops while Koe is saying a recap (or a watch with no reminder) and comes back: she was cut ("Recap: the✂"), the session resumes, and nothing says or shows the rest. On main too. Found by recap-cut-next's final review (2026-11-29, probed on the branch and main).
+- **Why:** a reminder in flight goes in again at the resume (`#again`), but a wake she was given to say with nothing owed (`#given`) is emptied at the next `#idle`, so the resume has nothing to give again. The fix: put `#given` back into `#notes` at the resume, as the page going out of view does at `close('away')`.
+- **Revisit when:** the next version (its row in docs/progress.md).
+
 ### A microphone start that never settles holds what waits for the live session
 - **Kind:** deferred.
 - **What the traveller sees:** with Koe · Realtime, if the microphone's start never settles (the browser's `getUserMedia` waiting on a permission prompt nobody answers, say) after the traveller tapped the session away during it, a reminder or a note of Kokoro's that waited on that session stays out of later sessions too until one of them closes by itself (its quiet spell), and is then shown. Found by voice-off-next's round-2 re-reviews (2026-11-25, probed with a start held open; a phone's own start is bounded by its capture's waits, by reading).
