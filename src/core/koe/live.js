@@ -8,6 +8,7 @@ import { spentToday, budgetStop } from '../agent/budgets.js';
 import { definitions } from '../agent/tools.js';
 import { modelOf } from '../llm/config.js';
 import { COOLDOWN_MS } from '../llm/fallback.js';
+import { ProviderError } from '../llm/contract.js';
 import { strayLanguage } from '../languages.js';
 import { joinPcm } from '../voice/pcm.js';
 import { VoiceLevel } from '../voice/level.js';
@@ -510,8 +511,8 @@ export class LiveKoe {
     const settings = await this.c.voice?.settings().catch(() => null);
     // Spend per day reached: its own card says why, and the model isn't at fault. A refused read of the spend (#over) says nothing of it: the session opens, and its usage check asks again (#on).
     const over = await this.#over();
-    // One that can't open rests its model, as a failed call's does: Koe's next model answers meanwhile.
-    const s = over ? null : await this.#resume(id, this.#handle, why, asked).catch((e) => { this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
+    // The provider's failure of an open still wanted rests its model, as a failed call's does: Koe's next model answers meanwhile. annai's own refused read doesn't, nor one a close let go of.
+    const s = over ? null : await this.#resume(id, this.#handle, why, asked).catch((e) => { if (e instanceof ProviderError && asked === this.#gen) this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
     if (s) await this.c.voiceOut?.(); // one that began while the socket connected finishes first too: the session hasn't let go of the speech pipeline yet
     if (asked !== this.#gen || !s) {
       this.#failed = !s && !over && asked === this.#gen;
