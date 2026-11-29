@@ -511,7 +511,7 @@ export class LiveKoe {
     // Spend per day reached: its own card says why, and the model isn't at fault. A refused read of the spend (#over) says nothing of it: the session opens, and its usage check asks again (#on).
     const over = await this.#over();
     // One that can't open rests its model, as a failed call's does: Koe's next model answers meanwhile.
-    const s = over ? null : await this.#resume(id, this.#handle, why).catch((e) => { this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
+    const s = over ? null : await this.#resume(id, this.#handle, why, asked).catch((e) => { this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
     if (s) await this.c.voiceOut?.(); // one that began while the socket connected finishes first too: the session hasn't let go of the speech pipeline yet
     if (asked !== this.#gen || !s) {
       this.#failed = !s && !over && asked === this.#gen;
@@ -537,19 +537,19 @@ export class LiveKoe {
     return true;
   }
 
-  /** A connection with the handle, or a fresh one where the provider no longer keeps it (1008): never a rest. @param {string} id @param {string | undefined} handle @param {string} why */
-  async #resume(id, handle, why) {
+  /** A connection with the handle, or a fresh one where the provider no longer keeps it (1008): never a rest. @param {string} id @param {string | undefined} handle @param {string} why @param {number} gen */
+  async #resume(id, handle, why, gen) {
     try {
-      return await this.#connect(id, handle, why);
+      return await this.#connect(id, handle, why, gen);
     } catch (e) {
       if (!handle || /** @type {any} */ (e)?.kind !== 'not-found') throw e;
       this.#handle = undefined;
-      return this.#connect(id, undefined, why);
+      return this.#connect(id, undefined, why, gen);
     }
   }
 
-  /** One connection, ready, its events handled while it is the session's. @param {string} id @param {string | undefined} resume @param {string} why @returns {Promise<LiveSession>} */
-  async #connect(id, resume, why) {
+  /** One connection, ready, its events handled while it is the session's; none once a close let go of its generation. @param {string} id @param {string | undefined} resume @param {string} why @param {number} gen @returns {Promise<LiveSession | null>} */
+  async #connect(id, resume, why, gen) {
     const { instructions, context, languages, known } = await this.c.setup();
     this.#languages = known ?? null;
     const tools = definitions(await this.c.koe.liveTools());
@@ -575,6 +575,10 @@ export class LiveKoe {
     s.on((e) => this.#on(s, e));
     s.closed.then((c) => this.#closed(s, c, why));
     await s.ready;
+    if (gen !== this.#gen) {
+      s.close('closed');
+      return null;
+    }
     this.#s = s;
     this.#rate = s.audioOut.rate || 24_000; // never 0 or missing: her stall wait is worked out from it
     this.#makes = s.made === true;
@@ -1273,7 +1277,8 @@ export class LiveKoe {
       // again. Once, until an answer, and sound going in is no exchange, so the quiet spell runs on: a session that stays silent closes, and the next keeps its context.
       if (this.#noBack < 2 || this.#rescued || this.state !== 'open') return undefined;
       this.#rescued = true;
-      return this.#reconnect('silent', { spell: false }).then((ok) => { if (!ok) this.#gone(false); });
+      const gen = this.#gen;
+      return this.#reconnect('silent', { spell: false }).then((ok) => { if (!ok) this.#gone(false, gen); });
     }
     // A tap stopped her: nothing is asked aloud (the ask again says "answer them aloud") and no fresh session gets the words; what waits goes in (#idle).
     if (this.#stopped) {
@@ -1290,8 +1295,9 @@ export class LiveKoe {
     // The words go once more, into a fresh session, and nothing else before them: a note among them stays the one in flight (#reconnect). A line the
     // user sent or an urgent note that went in meanwhile (#due) is the input now: the old words are not sent after it, over its wait.
     const held = !this.#owed.sent.length; // a note in flight is not this text's to keep: the new input shows it (#cutIn)
+    const gen = this.#gen;
     const ok = await this.#reconnect('silent', { fresh: true });
-    if (!ok) return this.#gone(false);
+    if (!ok) return this.#gone(false, gen);
     const text = /** @type {string} */ (due.text); // never null or '' here: both were answered above
     if (!this.#due) this.#text(text, undefined, false, due.told);
     else if (held) this.#notes.unshift({ text, told: due.told.length > 0 }); // the user's line or annai's, not lost: it goes in once the new input is answered
@@ -1915,7 +1921,8 @@ export class LiveKoe {
     this.#sleepy();
     // An urgent answer first, and what she says after a call (its 8 s run in #silent): what waits goes in after it.
     if (this.busy || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
-    if (this.#rotate) return void this.#reconnect('goaway').then((ok) => { if (!ok) this.#gone(false); });
+    const gen = this.#gen;
+    if (this.#rotate) return void this.#reconnect('goaway').then((ok) => { if (!ok) this.#gone(false, gen); });
     if (this.#placing.size) return; // a part of Halves waits for the session to listen: what goes in goes in after it (#go), once
     const o = this.#owed;
     const free = !o.sent.length && !(this.#due && !this.#due.tools);
@@ -1983,7 +1990,7 @@ export class LiveKoe {
     if (this.#t) this.#stop(this.#t, true);
     this.#t = null;
     if (this.#input?.active) this.#waiting.unshift((x) => x.activity('start'));
-    const s = await this.#resume(/** @type {string} */ (this.modelId), fresh ? undefined : old?.handle ?? this.#handle, why).catch(() => null);
+    const s = await this.#resume(/** @type {string} */ (this.modelId), fresh ? undefined : old?.handle ?? this.#handle, why, gen).catch(() => null);
     old?.close(why);
     this.#old = null;
     if (gen !== this.#gen) {
@@ -2021,7 +2028,7 @@ export class LiveKoe {
         return;
       }
     }
-    this.#gone(cut);
+    this.#gone(cut, gen);
   }
 
   /** The user's words cut off as they spoke are kept, marked ✂; what they say next is a line of its own. */
@@ -2033,9 +2040,9 @@ export class LiveKoe {
     if (h) this.#hear = hearing();
   }
 
-  /** @param {boolean} cut */
-  #gone(cut) {
-    if (this.state === 'closed') return;
+  /** Only in its caller's generation: a close since did it all (a tap may have opened another). @param {boolean} cut @param {number} [gen] */
+  #gone(cut, gen = this.#gen) {
+    if (this.state === 'closed' || gen !== this.#gen) return;
     this.close('dropped');
     this.c.dropped(cut);
   }

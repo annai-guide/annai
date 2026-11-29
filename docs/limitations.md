@@ -1570,10 +1570,16 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** `Halves.send` hands the line to `Agent.send` after its route's refresh, and `Agent.send` takes the conversation open at that moment. The fix: the conversation taken at `Halves.send`'s start and handed on; a line for a conversation no longer open kept there as a wake is (`#keepFor`), its restart read as another conversation opened before she answered.
 - **Revisit when:** its row in docs/progress.md, in the next version.
 
-### A tap that stops and restarts Koe while a dropped session connects again loses the new session
+### A tap after a tap that stopped a connecting session waits for that connection's handshake
 - **Kind:** deferred.
-- **What the traveller sees:** with Koe · Realtime, the live connection drops (a dead spot) and annai waits to connect again (up to a second), or a session that stopped answering or that the provider asked to move is connecting again (seconds on a weak link); the traveller taps to stop and taps again to talk in that time: the second tap's session closes as it opens, no microphone listens and nothing says why; a third tap listens. On main too. Found by tap-again-next's re-read (2026-11-28, probed for the drop's retry with its wait raised to 300 ms; the other two paths by reading).
-- **Why:** the drop's retry in `#closed`, and `#silent`'s and `#idle`'s reconnects (src/core/koe/live.js), call `#gone` when the reconnect was let go by a close or failed, and `#gone` closes whatever session is current, which is then the one the tap just started. The fix: `#gone` acts only in the generation its caller began in (a close since did all of it already).
+- **What the traveller sees:** with Koe · Realtime on a slow link, the traveller taps Shiori, taps again to stop while it connects, and taps a third time: the dock says "One moment…" until the stopped connection's handshake ends (up to its 15 s limit), then the tap's own connection is made, so up to twice that before she listens or a failure shows. Before tap-again-next (2026-11-28) the third tap was lost instead. Found by reconnect-gone-next's re-read (2026-11-28, probed: listening 26 ms after the held handshake was let go).
+- **Why:** a close lets go of its start but leaves its socket to finish its handshake, and the next open waits for that start to end (two starts at once would share the session's state). The fix: a close ends its start's connection at once (its socket closed, no model rested for it), so the next open waits for nothing.
+- **Revisit when:** its row in docs/progress.md, in the next version.
+
+### A tap while a session with no microphone connects again opens no microphone
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Realtime, a session opened without the microphone (a typed line, a reminder) drops or is moved by the provider, and while annai connects again the traveller taps Shiori to talk: the tap says "listening", but no microphone opens once the session is back, and nothing says why; a second tap listens. On main too. Found by reconnect-gone-next's second opinion (2026-11-28, probed on main and the branch).
+- **Why:** `open()` sees the session as open while it connects again (only its connection is gone), so it starts nothing, and `#listen` returns when there is no connection. The fix: a tap's microphone waits for the connection being made, or `open()` waits for the reconnect.
 - **Revisit when:** its row in docs/progress.md, in the next version.
 
 ### With the app settings read refused as her turn starts, the turn fails and a heard line it carries isn't written
