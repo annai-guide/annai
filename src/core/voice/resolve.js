@@ -168,22 +168,19 @@ export function listenKind({ list, model, asr, dictation, names = (n) => n }) {
 }
 
 /**
- * The request as one model can take it (spec §10.3): each speech part becomes audio or words.
+ * The request as one model can take it (spec §10.3): each speech part becomes audio or words, the newest first.
  * Throws when nothing in the speech-in list can hear a segment for this model, which is then
  * skipped like any capability gap (§9.6); with c.standIn, that segment goes as not transcribed instead.
  * @param {Request} request @param {Hearer} model @param {Resolve} c @returns {Promise<Request>}
  */
 export async function resolveSpeech(request, model, c) {
-  if (!request.messages.some((m) => m.parts.some((p) => p.type === 'speech'))) return request;
-  /** @type {import('../llm/contract.js').Message[]} */
-  const messages = [];
-  for (const m of request.messages) {
-    /** @type {Part[]} */
-    const parts = [];
-    for (const p of m.parts) parts.push(p.type === 'speech' ? await resolvePart(p, model, c) : p);
-    messages.push({ role: m.role, parts });
-  }
-  return { ...request, messages };
+  const speech = request.messages.flatMap((m) => m.parts.filter((p) => p.type === 'speech'));
+  if (!speech.length) return request;
+  // A model cut on one line isn't asked again in the call (voice.js's cut): the line she answers goes before an older one that may not go up in time.
+  /** @type {Map<Part, Part>} */
+  const done = new Map();
+  for (const p of speech.reverse()) done.set(p, await resolvePart(/** @type {any} */ (p), model, c));
+  return { ...request, messages: request.messages.map((m) => ({ role: m.role, parts: m.parts.map((p) => done.get(p) ?? p) })) };
 }
 
 /** @param {{ id: string, text?: string, clip?: string }} p @param {Hearer} model @param {Resolve} c @returns {Promise<Part>} */
