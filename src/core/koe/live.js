@@ -881,8 +881,8 @@ export class LiveKoe {
       return 'stopped';
     }
     if (!this.c.voice?.on) return 'typing';
-    // Connecting again with no microphone: nothing of it the traveller can lose, so the tap opens its own, as on a closed one.
-    if (this.state === 'open' && !this.#s) this.close('tap');
+    // Connecting again with no microphone and no answer owed: nothing of it the traveller can lose, so the tap opens its own, as on a closed one.
+    if (this.state === 'open' && !this.#s && !this.#due) this.close('tap');
     this.#lift();
     if (this.#otherVoice()) this.c.release(); // the user asked: a reminder being said stops, and a session opens at once
     if (this.state === 'closed' && this.#owed.waiting.length) this.#holdForUser();

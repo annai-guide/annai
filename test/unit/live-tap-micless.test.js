@@ -208,6 +208,24 @@ test('Keep my music playing on, a reminder she was saying when the link dropped:
   }
 });
 
+// A line typed while it connects again, then a tap (the second opinion's finding 1): the session owes its answer, so the tap lets it come back as on
+// main, and the line is answered; letting it go would lose the line's answer (it never reaches Koe).
+test('a line typed while a session with no microphone connects again, then a tap: the line is answered once the session is back', async () => {
+  const h = heldAt(1);
+  const k = await droppedTyped(h, [{ said: 'Sure.', audio: tone(0.2) }, { said: 'The ferry leaves at nine.', audio: tone(0.2) }]);
+  try {
+    k.agent.send('When does the ferry leave?', { typed: true });
+    await wait(100);
+    k.agent.tap();
+    h.release(1);
+    await until(() => texts(k).some((x) => x.includes('ferry')), 5000);
+    await soon(async () => (await spoken(k)).includes('The ferry leaves at nine.'), 5000);
+  } finally {
+    h.all();
+    await k.done();
+  }
+});
+
 test('with a microphone open, a tap in the reconnect still stops it, as before', async () => {
   const h = heldAt(1);
   const k = await liveKit([], { server: { holdSetup: h.holdSetup } });

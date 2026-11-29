@@ -1545,6 +1545,12 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Revisit when:** a provider reports its count per part, or a trace shows such summaries often.
 - **Approved:** 2026-11-28, chief's decision C279 (not the user's words), Q-AV option (1); to undo: "the estimate alone for the due point while a PDF is in the window". The user didn't ask for it.
 
+### A tap while a session with no microphone connects again, with an answer still owed, opens no microphone
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Realtime, a typed line whose answer hasn't come when a session with no microphone drops, or a line typed while it connects again, and a tap to talk meanwhile: the tap says "listening", the line is answered once the session is back, and no microphone opens; the next tap listens. On main for every such tap; since mictap-next (2026-11-28) only while an answer is owed. Found by mictap-next's second opinion (2026-11-28, probed).
+- **Why:** a tap lets a reconnect with no microphone go and opens its own session, but the line waits in that session's wait for an answer and its queue, which a close clears, so letting it go would lose the line's answer; such a tap keeps it. The fix: the tap's session takes the owed line once the traveller's floor has passed (the design check's carry, probed: answered 1.5 s after the tap; mictap-design-fable.md), a silent session's rescue included.
+- **Revisit when:** its row in docs/progress.md, in the next version.
+
 ### A file filed in a turn that then failed still counts as waiting on the trip's card
 - **Kind:** deferred.
 - **What the traveller sees:** Shiori reads a file handed to her (or moved to another trip) and files it (a booking made from it), and her turn then fails (the reply that says so gets no answer, or a Stop): the trip's card says "1 file waiting to be read" while its Files list shows the booking. Nothing wakes her for the file again (spec §6.7), so the count stays until the traveller writes or speaks there and a turn of hers ends. Found by files-wait-next's re-review (2026-11-25, a probe on the real loop); the Fable final review's note 9 is the same shape: after a failed turn nothing wakes her for a waiting file, so the 2026-10-28 spec's "the next time the trip is opened" holds only for the first open. It leans the safe way: the row itself is right.
