@@ -766,9 +766,8 @@ export class LiveKoe {
     // Another conversation, or a fresh start: Kokoro's notes it owed are shown in the one left, never lost.
     const owed = [...this.#owed.sent, ...this.#owed.waiting];
     if (forget && (why === 'switch' || why === 'fresh') && owed.length) this.c.left?.(owed);
-    // A wake with nothing owed, its answer cut (#given) or still waiting (#say). A tap, her sleep and Start fresh let go of what went in, as they stop her; the page out of
-    // view has it go in again once back (shown()), as a reminder in flight does. What waits stays for the next session at a tap and the page out of view; Erase forgets
-    // both; any other close hands both on with the reminders below (Halves: Koe · Chat, or Kokoro, answers them in their own conversation). One #go waited to place is let go above.
+    // A wake with nothing owed, its answer cut (#given) or still waiting (#say): a tap, her sleep and Start fresh let go of what went in; the page out of view has it go in again
+    // once back (shown()); Erase forgets both; a tap and the page keep what waits; any other close hands both on with the reminders (Halves answers them; #go's is let go above).
     const given = this.#given;
     this.#given = [];
     if (why === 'away') this.#notes.unshift(...given);
@@ -1736,7 +1735,7 @@ export class LiveKoe {
     return whole && !t?.goesOn && !bare(t?.said ?? '') && (t?.wordAt ?? 0) >= this.#owed.at;
   }
 
-  /** Whether a line of hers heard whole answers the wakes she was given to say (#given), by #passes' rule but for a note's time: none went in after her words began (#idle). @param {Turn} t */
+  /** Whether her line, heard whole, answers the wakes she was given to say (#given): #passes' rule, but for a note's time. @param {Turn} t */
   #answersGiven(t) {
     return !t.goesOn && !bare(t.said);
   }
@@ -1805,7 +1804,7 @@ export class LiveKoe {
     // for what she says after the answer, and are shown if the user speaks first.
     // A line that is only one of annai's own words to her (bare) is no answer (#passes): #settle asks once more.
     if (text && this.#passes(t, !cut) && this.#owed.sent.length) this.#passed();
-    if (text && !cut && this.#answersGiven(t)) this.#given = []; // her first whole line after it went in answers it, even with a line typed meanwhile (OpenAI)
+    if (text && !cut && this.#answersGiven(t)) this.#given = []; // her first whole line after it went in answers it, a line typed meanwhile or not (OpenAI)
     const v = this.c.voice;
     const aloud = Boolean(text && !cut && !t.cut && v?.on && (t.stalled || v.stuck)); // a turn the user stopped is never read aloud
     const voiced = Boolean(t.stream || aloud);
