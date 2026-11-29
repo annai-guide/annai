@@ -2780,6 +2780,7 @@ for (const [what, order] of /** @type {[string, 'dead' | 'cut'][]} */ ([
       beforeRelease(k);
       link.go(order); // her call comes now; 'cut': and, once the page has answered it, the stand-in's cut of her turn; never its answer to theirs
       await soon(async () => (await silences(k)).length === 1, 30_000); // their first turn is taken as let go
+      if (order === 'cut') assert.ok(!link.waiting().some((x) => x.includes('"interrupted"')), 'the cut came, after the page ended her turn: else this is the dead order');
       await sayClip(k, 'gas-station'); // they say it again, on the same dead link
       await soon(async () => (await silences(k)).length === 2 || (await closes(k)).includes('quiet'), 30_000);
       assert.equal((await silences(k)).length, 2, 'their second turn is taken as let go too, before the quiet spell closes the session');
