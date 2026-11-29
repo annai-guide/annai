@@ -234,6 +234,62 @@ test("housekeeping's tries to write the heard line down keep its sound and count
   assert.equal(k.voice.memory.size, 0);
 });
 
+// A heard line written down late, in a later turn (its words, or its give-up), is written once: housekeeping's write-down lists the lines before its
+// cut from the log as it stood there, which doesn't hold that later write, so on main it wrote the line again as not transcribed, after that record, and
+// the last record won (the bubble, the summary, her next request). The heard-twice look (2026-11-29): #writeDown passes over a line the live transcript
+// has written already.
+for (const [how, fixTo] of /** @type {[string, (k: any, real: any) => void][]} */ ([
+  ['its words came at the next turn', (k, real) => { k.llm.transcribe = real; }],
+  ['the next turns gave it up', () => {}],
+])) {
+  test(`a heard line written down after its turn (${how}) is written once when the conversation is summarized`, async (t) => {
+    useClock(t);
+    const refused = { error: 'bad-request', status: 400 };
+    const k = await agentKit([[say('I could not hear that.'), say('Two.'), say('Three.'), say('Four.'), refused, refused]], {
+      utility: [{ text: 'They asked where to eat.' }], voice: { speechIn: ['m-hear'], hears: ['where should we eat'] },
+    });
+    const real = k.llm.transcribe;
+    k.llm.transcribe = async () => { throw new ProviderError('unreachable', 'no route to the server'); };
+    await tapAndSay(k, 'where-eat'); // answered with the line as not transcribed
+    fixTo(k, real);
+    for (const line of ['Line two', 'Line three', 'Line four']) {
+      k.agent.send(line);
+      await idleAtOnce(k); // the words come at the first of them (or the third gives the line up)
+    }
+    const once = how.startsWith('its words') ? ['where should we eat'] : [NOT_TRANSCRIBED];
+    assert.deepEqual(await written(k), once);
+    // Two typed lines whose turns fail, so the heard line's exchange is in the part summarized and its write-down after the cut.
+    for (const line of ['Message 0', 'Message 1']) {
+      k.agent.send(line);
+      await idleAtOnce(k);
+    }
+    assert.equal(await k.agent.compact('cold'), true, 'summarized');
+    assert.deepEqual(await written(k), once, 'written once: housekeeping wrote nothing over it');
+    const summary = JSON.stringify(k.sent['model-u'].at(-1).messages);
+    if (how.startsWith('its words')) assert.match(summary, /where should we eat/, 'the summary is made from its words');
+  });
+}
+
+// The same with Koe · Chat (the look's probe H): Koe's turn writes the words down, Kokoro's housekeeping summarizes, and reads Koe's write through her
+// live transcript, so it writes nothing over them (on main: the words, then "[audio, not transcribed]" after them).
+test("Halves, Koe · Chat: a heard line Koe writes down two turns late is written once when Kokoro's housekeeping summarizes the conversation", async (t) => {
+  useClock(t);
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: KOE_TYPE, utility: [{ text: 'They asked where to eat.' }], voice: { speechIn: ['m-hear'], hears: ['where should we eat'] } });
+  const real = k.llm.transcribe;
+  k.llm.transcribe = async () => { throw new ProviderError('unreachable', 'no route to the server'); };
+  await tapAndSay(k, 'where-eat');
+  k.agent.send('Line two');
+  await idleAtOnce(k); // still out
+  k.llm.transcribe = real;
+  for (const line of ['Line three', 'Line four', 'Line five']) {
+    k.agent.send(line);
+    await idleAtOnce(k); // the words come at the first of them, in Koe's turn
+  }
+  assert.deepEqual(await written(k), ['where should we eat']);
+  assert.equal(await k.agent.kokoro.compact('cold'), true, 'summarized');
+  assert.deepEqual(await written(k), ['where should we eat'], 'written once');
+});
+
 // Every later turn, whatever woke it, goes the same way: a watch's wake, the user's Try again, two lines nothing could hear.
 test('after a heard line nothing could write down, a watch firing, Try again, and a second such line are each answered, the lines as not transcribed', async (t) => {
   useClock(t);
