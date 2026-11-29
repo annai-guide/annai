@@ -42,7 +42,9 @@ import { createHash } from 'node:crypto';
  *   the audio from the piece that holds byte at on, with its words, comes ms after the rest, then its tool call and generationComplete
  *   (which never came inside such a pause, 0 of 107); an activityStart in the pause cuts it with no generationComplete, as in 2 of 5 real cuts
  * @typedef {{ flavour: 'gemini' | 'openai', turns: Turn[], key?: string, models?: string[], closeWith?: { code: number, reason: string },
- *   pace?: number, chunkBytes?: number, expired?: boolean, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn } }} Options
+ *   pace?: number, chunkBytes?: number, expired?: boolean, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn },
+ *   holdSetup?: (n: number) => Promise<unknown> | undefined }} Options
+ *   holdSetup (Gemini's): given each connection's index from 0, a promise its setupComplete waits for, as a slow link's handshake does;
  *   onText (Gemini's): a text turn whose words match gets this answer, whatever turn is next: a test's answer to a note doesn't depend on when the note lands among heard turns;
  *   key: the one key it takes (none: any); models: the ids it knows (none: any); closeWith: how it closes each session at its setup (openai: its session.update);
  *   pace: how long a turn stays open, as a share of its audio's real time (1, as Gemini; 0: at once); openai: how long generating it takes; chunkBytes: audio per message;
@@ -168,7 +170,7 @@ export async function startRealtimeServer(o) {
     open.add(conn);
     socket.on('close', () => open.delete(conn));
     socket.on('error', () => {});
-    const c = { conn, received, turns, turnAt, counter, early, key, given, models, closeWith, pace, chunkBytes, url, version: version ?? '', expired: Boolean(o.expired), noLanguageCodes: Boolean(o.noLanguageCodes), noProactivity: Boolean(o.noProactivity), noLanguages: o.noLanguages ?? false, onText: o.onText };
+    const c = { conn, received, turns, turnAt, counter, early, key, given, models, closeWith, pace, chunkBytes, url, version: version ?? '', expired: Boolean(o.expired), noLanguageCodes: Boolean(o.noLanguageCodes), noProactivity: Boolean(o.noProactivity), noLanguages: o.noLanguages ?? false, onText: o.onText, hold: o.holdSetup?.(connections.length - 1) };
     const session = isOpenai ? openaiSession(c) : geminiSession(c);
     /** @type {Buffer} */
     let buf = Buffer.alloc(0);
@@ -235,14 +237,15 @@ export async function startRealtimeServer(o) {
 
 /**
  * @typedef {{ conn: ReturnType<typeof link>, received: any[], turns: Turn[], turnAt: () => Turn | undefined, counter: { next: number, calls: number, ids: number }, early: Set<Turn>,
- *   key?: string, given: string | null, models?: string[], closeWith?: { code: number, reason: string }, pace: number, chunkBytes: number, url: URL, version: string, expired?: boolean, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn } }} Ctx
+ *   key?: string, given: string | null, models?: string[], closeWith?: { code: number, reason: string }, pace: number, chunkBytes: number, url: URL, version: string, expired?: boolean, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn }, hold?: Promise<unknown> }} Ctx
  */
 
 /** Gemini Live, as measured. @param {Ctx} c @returns {{ handle(m: any): void, stop(): void }} */
 function geminiSession(c) {
-  const { conn, turns, turnAt, counter, early, key, models, closeWith, pace, chunkBytes, url, version, expired, noLanguageCodes, noProactivity, onText } = c;
+  const { conn, turns, turnAt, counter, early, key, models, closeWith, pace, chunkBytes, url, version, expired, noLanguageCodes, noProactivity, onText, hold } = c;
   const send = conn.send;
   let ready = false;
+  let setting = false; // its setup taken, its setupComplete held (holdSetup)
   /** The turn being made or played: its timers, and whether its answer has begun (a delayMs turn's hasn't yet). @type {{ timers: NodeJS.Timeout[], turn: Turn, begun: boolean } | null} */
   let playing = null;
   /**
@@ -371,10 +374,15 @@ function geminiSession(c) {
         if ((version === 'v1beta' || noProactivity) && s.proactivity) return conn.close(1007, 'Invalid JSON payload received. Unknown name "proactivity" at \'setup\': Cannot find field.');
         if (noLanguageCodes && s.inputAudioTranscription?.languageCodes) return conn.close(1007, 'Invalid JSON payload received. Unknown name "languageCodes" at \'setup.input_audio_transcription\': Cannot find field.');
         if (expired && s.sessionResumption?.handle) return conn.close(1008, 'BidiGenerateContent session not found or expired');
-        ready = true;
-        send({ setupComplete: {} });
-        send({ sessionResumptionUpdate: { newHandle: s.sessionResumption?.handle ?? `stand-in-${++counter.ids}`, resumable: true } });
-        return undefined;
+        const complete = () => {
+          ready = true;
+          send({ setupComplete: {} });
+          send({ sessionResumptionUpdate: { newHandle: s.sessionResumption?.handle ?? `stand-in-${++counter.ids}`, resumable: true } });
+        };
+        if (!hold) return complete();
+        if (setting) return undefined;
+        setting = true;
+        return void hold.then(complete);
       }
       const input = m?.realtimeInput;
       const coming = turnAt();

@@ -323,6 +323,8 @@ export class LiveKoe {
   #opening = null;
   /** The opening a close let go of, while its connection still runs. @type {Promise<boolean> | null} */
   #letGo = null;
+  /** Connections not yet ready: a close ends them. @type {Set<LiveSession>} */
+  #connecting = new Set();
   /** @type {Promise<void> | null} */
   #listening = null;
   /** What it writes, in order. @type {Promise<unknown>} */
@@ -574,7 +576,11 @@ export class LiveKoe {
     const s = await this.c.llm.live(id, { instructions, context: sent, tools, ...(languages ? { languages } : {}), ...(resume ? { resume } : {}) }, { scope: this.#scope, wake: this.#wake, output });
     s.on((e) => this.#on(s, e));
     s.closed.then((c) => this.#closed(s, c, why));
-    await s.ready;
+    // One a close lets go of ends then (close()), so the next open waits for no handshake.
+    if (gen === this.#gen) {
+      this.#connecting.add(s);
+      await s.ready.finally(() => this.#connecting.delete(s));
+    }
     if (gen !== this.#gen) {
       s.close('closed');
       return null;
@@ -787,6 +793,7 @@ export class LiveKoe {
     input?.stop();
     this.#old?.close(why); // one being left for a new connection
     this.#old = null;
+    for (const c of this.#connecting) c.close(why);
     this.#letGo = this.#opening;
     if (was === 'closed') {
       if (this.#opening) this.#gen++; // one waiting for Start fresh to end
