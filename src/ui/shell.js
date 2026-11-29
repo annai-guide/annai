@@ -389,6 +389,10 @@ export function startShell(root, core) {
     document.body.classList.toggle('welcoming', route.name === 'welcome');
     // Home, and `me`'s read-only lines: the dock rests as on home, so talking there is the + (a new chat).
     document.body.classList.toggle('home', route.name === 'trips' || (route.name === 'talk' && route.parts[0] !== 'trip' && route.parts[1] === 'me'));
+    // Shiori's bar only on a trip's screens (its conversation, Details, Files, plan, bookings, items, recap, and Driving): the user, 2026-11-29, "shiori bottom
+    // bar shall only be visible in a trip?", and "Only in a conversation" for home. Elsewhere it shows only while she speaks, listens or works (an open
+    // microphone can be stopped) or with its box open (+ opens it on home: shiori.css).
+    document.body.classList.toggle('no-dock', !(route.parts[0] === 'trip' || route.name === 'drive'));
     const screen = SCREENS[route.name] ?? SCREENS.trips;
     try {
       if (failed) throw failed.error;

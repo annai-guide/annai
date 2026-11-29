@@ -34,6 +34,34 @@ test('no top bar: home, a conversation and Settings have no Main navigation and 
   }
 });
 
+// Shiori's bar only on a trip's screens (the user, 2026-11-29: "shiori bottom bar shall only be visible in a trip?", and "Only in a conversation" for
+// home): none on home, Settings or Trace; the conversation, its Details and Driving have it; + on home still starts a conversation, whose screen has it.
+test("Shiori's bar is on a trip's screens only: none on home, Settings or Trace; + on home still starts a conversation", async ({ page }) => {
+  await openApp(page);
+  const trip = await startTrip(page, 'Testville');
+  const dock = page.getByRole('navigation', { name: 'Shiori' });
+  /** @type {[string, () => Promise<unknown>, boolean][]} */
+  const screens = [
+    ['#/trips', () => expect(page.getByRole('heading', { level: 1, name: 'Trips', exact: true })).toBeVisible(), false],
+    ['#/settings', () => expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible(), false],
+    ['#/trace', () => expect(page.getByRole('heading', { level: 1, name: 'Trace', exact: true })).toBeVisible(), false],
+    [`#/trip/${trip}/talk`, () => atConversation(page), true],
+    [`#/trip/${trip}`, () => expect(page.locator('main h1')).toBeVisible(), true],
+    ['#/drive', () => expect(page.locator('main')).toBeVisible(), true],
+  ];
+  for (const [hash, drawn, has] of screens) {
+    await goToHash(page, hash);
+    await drawn();
+    if (has) await expect(dock, hash).toBeVisible();
+    else await expect(dock, hash).toBeHidden();
+  }
+  await goToHash(page, '#/trips');
+  await expect(dock).toBeHidden();
+  await page.getByRole('button', { name: 'New conversation' }).click();
+  await atConversation(page);
+  await expect(dock).toBeVisible();
+});
+
 test('a sideways swipe leaves the screen where it is, even with the old swipe setting stored', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await openApp(page);
