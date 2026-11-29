@@ -155,6 +155,51 @@ for (const [how, fail, rests, askedBefore] of FAILURES) {
   });
 }
 
+// Each line is asked on its own in a write-down (write-pass-next, 2026-11-28: a pass that stopped at a cut line held a short one behind it, its re-read's F4): a
+// long line cut at its send time every time (a slow uplink) doesn't hold a short one the model hears in time.
+test('a long line cut at its send time every time, then a short one the model hears: the short line is written at its own turn\'s end, the long one kept', async (t) => {
+  useClock(t);
+  const { k, back, ledger } = await deafKit([say('I could not hear that.'), say('Got it.')], FAILURES[1][1]);
+  back();
+  const hears = k.llm.transcribe;
+  k.llm.transcribe = async (/** @type {any} */ c) => {
+    if (c.audio.seconds > 2) {
+      ledger.asks++;
+      throw /** @type {any} */ (FAILURES[1][1])();
+    }
+    return hears(c);
+  };
+  await tapAndSay(k, 'gas-station'); // a segment of about 2.4 s
+  await tapAndSay(k, 'where-eat'); // about 1.4 s
+  // In the turn's own call the short line is not asked after the long one was cut (one ask a call, as on main), so it goes as not transcribed there.
+  assert.deepEqual(heardAs(k.requests[1]), [STAND_IN, STAND_IN]);
+  assert.deepEqual(await written(k), ['where should we eat'], 'written at its own turn\'s end');
+  assert.equal(k.voice.memory.size, 1, 'the long one kept, to be written down');
+  assert.deepEqual(await errors(k), []);
+});
+
+// A last chance asks each line (final: its sound goes either way): Start fresh, with the model cut on the first line and hearing again for the second,
+// writes the second's words (write-pass-next's second opinion: a cut list shared across the pass wrote both as not transcribed).
+test('Start fresh with two lines not yet written down, the transcription model cut on the first and hearing again: the second line is written with its words', async (t) => {
+  useClock(t);
+  const { k, back, ledger } = await deafKit([say('I could not hear that.'), say('Nor that.')], FAILURES[1][1]);
+  await tapAndSay(k, 'where-eat');
+  await tapAndSay(k, 'gas-station');
+  assert.equal(k.voice.memory.size, 2);
+  const before = ledger.writes;
+  const asks = k.llm.transcribe;
+  let first = true;
+  k.llm.transcribe = async (/** @type {any} */ c) => {
+    if (first) first = false;
+    else back();
+    return asks(c);
+  };
+  assert.equal(await k.agent.startFresh(), 'done');
+  assert.equal(ledger.writes - before, 2, 'each line asked');
+  assert.deepEqual(await written(k), [NOT_TRANSCRIBED, 'where should we eat']);
+  assert.equal(k.voice.memory.size, 0);
+});
+
 // The count is of turns that worked (WRITE_TRIES): housekeeping's write-down, in the cold start's tidy-up and the warm timer, keeps the sound and counts nothing,
 // so a line is not given up after one turn that worked and a quiet spell (Haiku src-b F1 of the clip-route-next review).
 test("housekeeping's tries to write the heard line down keep its sound and count nothing: after one turn that worked, the cold tidy-up and the warm timer leave it, and the third turn that worked gives it up", async (t) => {
