@@ -510,8 +510,8 @@ export class LiveKoe {
     const settings = await this.c.voice?.settings().catch(() => null);
     // Spend per day reached: its own card says why, and the model isn't at fault. A refused read of the spend (#over) says nothing of it: the session opens, and its usage check asks again (#on).
     const over = await this.#over();
-    // One that can't open rests its model, as a failed call's does: Koe's next model answers meanwhile.
-    const s = over ? null : await this.#resume(id, this.#handle, why, asked).catch((e) => { this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
+    // One still wanted that can't open rests its model, as a failed call's does: Koe's next model answers meanwhile. One a close let go of rests nothing.
+    const s = over ? null : await this.#resume(id, this.#handle, why, asked).catch(() => { if (asked === this.#gen) this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
     if (s) await this.c.voiceOut?.(); // one that began while the socket connected finishes first too: the session hasn't let go of the speech pipeline yet
     if (asked !== this.#gen || !s) {
       this.#failed = !s && !over && asked === this.#gen;
