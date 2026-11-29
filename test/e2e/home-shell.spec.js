@@ -235,6 +235,7 @@ test("a reminder said aloud while she sleeps shows the bar on Settings until it 
     await expect(dock).toBeVisible();
     await page.getByRole('button', { name: 'Shiori' }).click();
     await expect.poll(speaking).toBe(false);
+    await expect(dock).toBeHidden({ timeout: 15_000 }); // the tap listens too, for up to its own 8 s: then she sleeps, and the bar goes
     await goToHash(page, '#/voice');
     await page.getByRole('button', { name: 'Test the voice' }).click();
     await expect.poll(() => server.bodies('/voice/audio/speech').length).toBe(3);
