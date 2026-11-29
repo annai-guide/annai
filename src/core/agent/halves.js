@@ -940,7 +940,8 @@ export class Halves {
         // Written here, in order; only the session may wait (for a reminder being said).
         await this.koe.opening.catch(() => {});
         const e = await this.live.write(text, o);
-        return this.#alongside(this.#live(() => this.live.send(e, text), { kind: 'user', text, logged: true }));
+        // It keeps the conversation it was written in: one opened meanwhile doesn't get it (#elsewhere), and it stays there, unanswered.
+        return this.#alongside(this.#live(() => this.live.send(e, text), { kind: 'user', text, logged: true, ...(e?.scope ? { scope: e.scope } : {}) }));
       }
       this.koe.send(text, o);
     }, (e) => {

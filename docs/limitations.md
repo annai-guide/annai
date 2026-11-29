@@ -1537,12 +1537,6 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** a session's waiting items stay for the next session at a tap, but an item `#go` still waits to hand in is placed by `#live` when the attempt fails. The fix: a tap's close hands what `#go` waits on back to the session's waiting list, and `#go` says so, so `#live` places nothing. The user's words: the floor pick (2026-11-12, spec §6.8 "One input at a time": one closed by the user's tap keeps it for the next session, annai neither shows nor says anything of it at the tap).
 - **Revisit when:** its row in docs/progress.md, in the next version.
 
-### A line typed as another conversation opens while the live session connects can be answered there
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Realtime, the traveller types a line while the live session connects and opens another conversation before it goes in: the line is logged in its own conversation but goes to Koe (her text queue or the session) in the conversation opened, so her answer about the trip left comes in the trip opened. On main too. Found by voice-off-next's second opinion (2026-11-25, by reading, not probed).
-- **Why:** a typed line carries no conversation (`Halves.send` passes none to `#live`), so `#elsewhere` can't see it has left; the entry `live.write` returns has its `scope`, so the stamp is one line. The fix: stamp it and keep it in its own conversation (unanswered there), as a note is.
-- **Revisit when:** its row in docs/progress.md, in the next version.
-
 ### With OpenAI Realtime, a tap while her reply is still being made with no sound yet cancels nothing there
 - **Kind:** deferred.
 - **What the traveller sees:** with Koe · Realtime on OpenAI's Realtime (not the user's), a tap that stops Koe while her reply is being made but before any of its sound has played sends OpenAI no cancel, so the reply runs on there (its tokens billed) and its calls still reach annai, and until that reply's `response.done` the plugin holds what Koe sends, the traveller's microphone included, so their next turn can wait behind the whole reply. Found by realtime-cut-next's reviews (2026-11-25, by reading: `interrupt()` in src/core/koe/live.js sends the cut only when her voice was sounding). Beside it, for the next change to the plugin: its header comment still states Gemini's order as fact (not measured on the real service).
