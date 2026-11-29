@@ -38,7 +38,7 @@ Handing Shiori a booking should be like handing it to a good travel agent. She r
      - her short recap of what the user had said about this trip before ("A long weekend in Testville with Sam").
    - **The no-trip conversation** keeps its own lines, plus one saying where they went.
    - **A booking for a trip that isn't open:** while the user is in another trip, she moves the file into that trip's Files and says so.
-     - That trip's Shiori reads it and puts it on that Plan the next time the trip is opened (if that turn of hers fails, at her next turn there: nothing wakes her for it again, spec §6.7). Its card on the Trips screen shows that a file is waiting to be read, counting what the trip's Files list shows as waiting: a file nothing was made from yet, with no turn of hers ended there since.
+     - That trip's Shiori reads it and puts it on that Plan the next time the trip is opened (if that turn of hers fails, at her next turn there: nothing wakes her for it again, the main spec's §6.7, "The model errors"). Its card on the Trips screen shows that a file is waiting to be read, counting what the trip's Files list shows as waiting: a file nothing was made from yet, with no turn of hers ended there since.
      - Trips stay walled off from each other. To choose a trip, she sees only the other trips' names, dates and places.
 5. **Each booking is on its day on the Plan:**
    - a flight on the day it leaves, with times in each airport's own time zone;
