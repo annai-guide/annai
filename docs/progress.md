@@ -14,7 +14,7 @@ the date. History and reasoning live in the project's notes, not here.
 - 2026-11-14, the words: "the japanese words seems bit 不自然 feels like english translated to japanese not native
   japanese from feedback. Can you help make it more natual and how people will actually say?"; then "yeah proof read
   two chinese ones they also show similar translated vibes".
-- 2026-11-29 (in the main session's tab, about 04:00 PST, from the trip; spellings corrected): "going to sleep, but wanting to let you know, from the trip, wanting to add feature for annai to pre-generate / pre-plan stuff for trips. using existing infrastructures I think can somewhat achieve this, just need some tooling to facilitate:" (the nine points, verbatim, are in the section "The user's asks from the trip" below).
+- 2026-11-29 (in the main session's tab, about 03:50 PST, from the trip; spellings corrected): "going to sleep, but wanting to let you know, from the trip, wanting to add feature for annai to pre-generate / pre-plan stuff for trips. using existing infrastructures I think can somewhat achieve this, just need some tooling to facilitate:" (the nine points, verbatim, are in the section "The user's asks from the trip" below).
 - Standing (2026-11-12 on): "what I prefer is simple and robust solutions. Again that is #1 in our agent rules. DO NOT
   miss that. Clever design sometimes also means accept known limitations early in design phase to avoid scope creeps
   and bring in more vectors".
@@ -143,7 +143,7 @@ The user's words (in chief's tab, Sat 2026-11-21 about 17:16 PST): "tell annai t
 
 ### The user's asks from the trip (2026-11-29)
 
-The user's words (in the main session's tab, 2026-11-29 about 04:00 PST, going to sleep; obvious spellings corrected, nothing else changed):
+The user's words (in the main session's tab, 2026-11-29 about 03:50 PST, going to sleep; obvious spellings corrected, nothing else changed):
 
 1. "plan for a drive / route / trip before hand, pre generate and download what shiori will say on what waypoint where (also maybe at what time) before we are out in the wild with maybe spotty internet. (deterministic or planned mode maybe we wanna call this)"
 2. "try to reduce request sizes as much as possible, one way is through this feature, another is optimizations against voice and image and smart self compress etc."
