@@ -1570,6 +1570,12 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** `Halves.send` hands the line to `Agent.send` after its route's refresh, and `Agent.send` takes the conversation open at that moment. The fix: the conversation taken at `Halves.send`'s start and handed on; a line for a conversation no longer open kept there as a wake is (`#keepFor`), its restart read as another conversation opened before she answered.
 - **Revisit when:** its row in docs/progress.md, in the next version.
 
+### A tap while a session with no microphone connects again opens no microphone
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Realtime, a session opened without the microphone (a typed line, a reminder) drops or is moved by the provider, and while annai connects again the traveller taps Shiori to talk: the tap says "listening", but no microphone opens once the session is back, and nothing says why; a second tap listens. On main too. Found by reconnect-gone-next's second opinion (2026-11-28, probed on main and the branch).
+- **Why:** `open()` sees the session as open while it connects again (only its connection is gone), so it starts nothing, and `#listen` returns when there is no connection. The fix: a tap's microphone waits for the connection being made, or `open()` waits for the reconnect.
+- **Revisit when:** its row in docs/progress.md, in the next version.
+
 ### With the app settings read refused as her turn starts, the turn fails and a heard line it carries isn't written
 - **Kind:** deferred.
 - **What the traveller sees:** when the phone refuses every read of annai's settings file (rare), a turn of Shiori's fails as it starts (whether voice is on, `Voice.refresh`; her first words' limit), so a heard line that turn would have saved isn't written and the traveller says it again; the turn's transcription reads the languages too (`Voice.languages`), so a refused read there leaves the line's words not written down. The reads made as a heard line is saved and written down by the loop no longer fail it (clip-read-next, 2026-11-26), and a line written after such a refused read is checked against the default languages, so one word in a language the traveller listed can be noted as stray. On main too.

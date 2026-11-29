@@ -4,22 +4,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until } from './agent-kit.js';
-import { liveKit, tone } from './koe-live-kit.js';
+import { liveKit, tone, texts } from './koe-live-kit.js';
 
-/** Every connection's setup from now on held until the returned function is called; asked() counts the setups asked for. @param {any} k */
-function holdSetups(k) {
+/** The next `held` connections' setups (every one's by default) held until release() is called; asked() counts the setups asked for. @param {any} k @param {number} [held] */
+function holdSetups(k, held = Infinity) {
   /** @type {() => void} */
   let release = () => {};
-  const held = new Promise((r) => { release = () => r(undefined); });
+  const gate = new Promise((r) => { release = () => r(undefined); });
   let asked = 0;
   const setup = k.agent.live.c.setup;
   k.agent.live.c.setup = async () => {
     asked += 1;
-    await held;
+    if (asked <= held) await gate;
     return setup();
   };
   return { release, asked: () => asked };
 }
+
+/** The link drops, as in a dead spot (the browser's 1006, a network kind: no model rests; 1011 would rest it, and Koe's next line would move to her text model). @param {any} k */
+const drop = (k) => k.server.close(1001, 'Connection lost.');
 
 /** The tap's own session is open and listens, the reconnect's connection let go: one session open at the stand-in. @param {any} k */
 const tapsSession = (k) => k.agent.live.state === 'open' && k.agent.live.listening && k.server.connections().length === 3 && k.server.openCount() === 1;
@@ -30,7 +33,7 @@ test('a dropped session connecting again: a tap that stops it and a tap that tal
     k.agent.tap();
     await until(() => k.agent.live.listening, 5000);
     const h = holdSetups(k);
-    k.server.close(1011, 'Internal error encountered.');
+    drop(k);
     await until(() => h.asked() === 1, 5000); // the drop's retry is connecting
     assert.equal(k.agent.tap(), 'stopped');
     assert.equal(k.agent.tap(), 'listening');
@@ -51,6 +54,46 @@ test('a session the provider moves (goAway) connecting again: a tap that stops i
     const h = holdSetups(k);
     k.agent.send('Hi');
     await until(() => h.asked() === 1, 5000); // the goAway's new connection
+    assert.equal(k.agent.tap(), 'stopped');
+    assert.equal(k.agent.tap(), 'listening');
+    await until(() => h.asked() === 2, 5000);
+    h.release();
+    await until(() => tapsSession(k), 5000);
+  } finally {
+    await k.done();
+  }
+});
+
+test('a dropped session\'s connection that comes after the tap\'s own session is up is let go: a typed line goes to the tap\'s session', async () => {
+  const k = await liveKit([{ said: 'Yes.', audio: tone(0.2) }]);
+  try {
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    const h = holdSetups(k, 1); // only the drop's retry
+    drop(k);
+    await until(() => h.asked() === 1, 5000);
+    assert.equal(k.agent.tap(), 'stopped');
+    assert.equal(k.agent.tap(), 'listening');
+    await until(() => k.agent.live.state === 'open' && k.agent.live.listening, 5000); // the tap's session first
+    h.release();
+    await until(() => k.server.connections().length === 3 && k.server.openCount() === 1, 5000);
+    k.agent.send('Is the museum open?');
+    await until(() => texts(k).some((t) => t.includes('Is the museum open?')), 5000);
+    assert.equal(k.server.connections().length, 3, 'the line went to the tap\'s session, not a new one');
+    assert.equal(k.server.openCount(), 1);
+  } finally {
+    await k.done();
+  }
+});
+
+test('a session that gave nothing back connecting again fresh: a tap that stops it and a tap that talks meanwhile: the second tap\'s session opens and listens', async () => {
+  const k = await liveKit([{ silent: true }, {}]);
+  try {
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    const h = holdSetups(k);
+    k.agent.send('Hi');
+    await until(() => h.asked() === 1, 5000); // nothing came back: the fresh connection
     assert.equal(k.agent.tap(), 'stopped');
     assert.equal(k.agent.tap(), 'listening');
     await until(() => h.asked() === 2, 5000);

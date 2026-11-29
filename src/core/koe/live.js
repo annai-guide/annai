@@ -511,7 +511,7 @@ export class LiveKoe {
     // Spend per day reached: its own card says why, and the model isn't at fault. A refused read of the spend (#over) says nothing of it: the session opens, and its usage check asks again (#on).
     const over = await this.#over();
     // One that can't open rests its model, as a failed call's does: Koe's next model answers meanwhile.
-    const s = over ? null : await this.#resume(id, this.#handle, why).catch((e) => { this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
+    const s = over ? null : await this.#resume(id, this.#handle, why, asked).catch((e) => { this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
     if (s) await this.c.voiceOut?.(); // one that began while the socket connected finishes first too: the session hasn't let go of the speech pipeline yet
     if (asked !== this.#gen || !s) {
       this.#failed = !s && !over && asked === this.#gen;
@@ -537,19 +537,19 @@ export class LiveKoe {
     return true;
   }
 
-  /** A connection with the handle, or a fresh one where the provider no longer keeps it (1008): never a rest. @param {string} id @param {string | undefined} handle @param {string} why */
-  async #resume(id, handle, why) {
+  /** A connection with the handle, or a fresh one where the provider no longer keeps it (1008): never a rest. @param {string} id @param {string | undefined} handle @param {string} why @param {number} gen */
+  async #resume(id, handle, why, gen) {
     try {
-      return await this.#connect(id, handle, why);
+      return await this.#connect(id, handle, why, gen);
     } catch (e) {
       if (!handle || /** @type {any} */ (e)?.kind !== 'not-found') throw e;
       this.#handle = undefined;
-      return this.#connect(id, undefined, why);
+      return this.#connect(id, undefined, why, gen);
     }
   }
 
-  /** One connection, ready, its events handled while it is the session's. @param {string} id @param {string | undefined} resume @param {string} why @returns {Promise<LiveSession>} */
-  async #connect(id, resume, why) {
+  /** One connection, ready, its events handled while it is the session's; none once a close let go of its generation. @param {string} id @param {string | undefined} resume @param {string} why @param {number} gen @returns {Promise<LiveSession | null>} */
+  async #connect(id, resume, why, gen) {
     const { instructions, context, languages, known } = await this.c.setup();
     this.#languages = known ?? null;
     const tools = definitions(await this.c.koe.liveTools());
@@ -575,6 +575,10 @@ export class LiveKoe {
     s.on((e) => this.#on(s, e));
     s.closed.then((c) => this.#closed(s, c, why));
     await s.ready;
+    if (gen !== this.#gen) {
+      s.close('closed');
+      return null;
+    }
     this.#s = s;
     this.#rate = s.audioOut.rate || 24_000; // never 0 or missing: her stall wait is worked out from it
     this.#makes = s.made === true;
@@ -1986,7 +1990,7 @@ export class LiveKoe {
     if (this.#t) this.#stop(this.#t, true);
     this.#t = null;
     if (this.#input?.active) this.#waiting.unshift((x) => x.activity('start'));
-    const s = await this.#resume(/** @type {string} */ (this.modelId), fresh ? undefined : old?.handle ?? this.#handle, why).catch(() => null);
+    const s = await this.#resume(/** @type {string} */ (this.modelId), fresh ? undefined : old?.handle ?? this.#handle, why, gen).catch(() => null);
     old?.close(why);
     this.#old = null;
     if (gen !== this.#gen) {
