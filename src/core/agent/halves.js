@@ -617,7 +617,8 @@ export class Halves {
     const ends = [...(way.why === 'resting' ? cfg.roles[KOE_REALTIME]?.models ?? [] : []), ...(cfg.roles[KOE_CLASSIC]?.models ?? [])].map(until);
     const back = Math.min(...[...ends, Date.now() + this.#downUntil - this.clock()].filter((t) => t > Date.now()));
     if (Number.isFinite(back)) {
-      this.#back = setTimeout(() => { this.#back = undefined; this.#route(() => this.#refresh()); }, back - Date.now() + 50);
+      // At most setTimeout's 32-bit delay (a provider's Retry-After can say more): a longer rest arms again at each refresh.
+      this.#back = setTimeout(() => { this.#back = undefined; this.#route(() => this.#refresh()); }, Math.min(back - Date.now() + 50, 2 ** 31 - 1));
       /** @type {any} */ (this.#back).unref?.();
     }
     // A text Koe whose list failed whole rests a while.
