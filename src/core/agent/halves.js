@@ -941,6 +941,7 @@ export class Halves {
         // Written here, in order; only the session may wait (for a reminder being said).
         await this.koe.opening.catch(() => {});
         const e = await this.live.write(text, own);
+        if (!e) return this.kokoro.send(text, own); // another conversation was loaded meanwhile
         return this.#alongside(this.#live(() => this.live.send(e, text), { kind: 'user', text, logged: true, ...(e?.scope ? { scope: e.scope } : {}) }));
       }
       this.koe.send(text, own);

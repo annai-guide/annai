@@ -944,7 +944,7 @@ export class LiveKoe {
   }
 
   /**
-   * What the user typed or sent, written (Kokoro has it at once): Halves waits for this, so lines are written in the order they were sent.
+   * What the user typed or sent, written (Kokoro has it at once): Halves waits for this, so lines are written in the order they were sent (null: see logUser).
    * @param {string} text @param {{ photos?: import('../agent/loop.js').SentPhoto[], chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string }} [o]
    */
   async write(text, { photos = [], chose = false, claim, handed = [], handover, scope } = {}) {

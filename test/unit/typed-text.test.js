@@ -106,8 +106,9 @@ test('Koe live: a line typed as another conversation opens, the switch landing b
   }
 });
 
-// The switch landing inside the live write itself (Start fresh's hold; a photo's copy is the same window): the line is written in the conversation it
-// was sent in (logUser's scope), and no session gets it (the second opinion's F1; on 339d6d864 it was written and given to the session opened).
+// The switch landing inside the live write itself (Start fresh's hold; a photo's copy and the write's lock are the same window): the line is written in
+// the conversation it was sent in, by Kokoro's keep, and no session gets it (the second opinion's F1; on 339d6d864 it was written and given to the
+// session opened); reopened, Kokoro takes it up told another conversation was opened (the re-read's F1: on 763ef8c5d, "annai restarted").
 test('Koe live: a line whose write waits while another conversation opens is written in its own and no session gets it', async () => {
   const k = await liveKit([{ said: 'The ferry leaves from pier 2.', audio: tone(1) }], { pace: 1 });
   try {
@@ -130,6 +131,11 @@ test('Koe live: a line whose write waits while another conversation opens is wri
     k.agent.send('What is the weather in Kyoto?', { typed: true });
     await until(() => texts(k).some((x) => x.includes('weather')), 30_000);
     assert.deepEqual(texts(k).filter((x) => x.includes('ferry')), [], 'no session was given it');
+    const before = k.requests.length;
+    await k.agent.open(k.trip);
+    await until(() => k.requests.slice(before).some((/** @type {any} */ r) => userTexts(r).some((x) => x.includes('ferry'))), 30_000);
+    const took = k.requests.slice(before).find((/** @type {any} */ r) => userTexts(r).some((x) => x.includes('ferry')));
+    assert.ok(userTexts(took).some((x) => x.includes('Another conversation was opened before you answered')), JSON.stringify(userTexts(took)));
   } finally {
     await k.done();
   }
