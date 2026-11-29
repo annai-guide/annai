@@ -573,13 +573,6 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Revisit when:** a real run shows a continuation later than 8 s, or the bound comes down (the real run records the delay with nothing going in).
 - **Approved:** 2026-11-12, the user picked "Known limitation (Recommended)".
 
-### With Koe on OpenAI Realtime, the plugin's clock-based end can split her continuation into two lines
-- **Kind:** known limitation.
-- **What the user sees:** with Koe on OpenAI Realtime (no OpenAI key is in use, so nobody has run it for real), she says a few words and calls a tool she speaks after; annai answers at once, and her continuation's sound begins before the first response's words would have finished playing. The plugin ends the first response's turn by its playback clock (`complete`), which then lands inside the continuation and ends that turn early: her line is written in two parts. All of it is played, and the note is passed on.
-- **Why:** OpenAI Realtime's server sends no turn end that follows playback, so the plugin times one; since annai ends the calling turn itself once it is all made and its call answered, that late end can only hit the next turn. No OpenAI key is in use, so neither the case nor a fix can be run for real, and nothing is lost: the line shows in two parts.
-- **Revisit when:** before an OpenAI key is in use, at the latest; the fix then: a fix at source of about three lines in the plugin (a response's first sound ends the turn before it).
-- **Approved:** 2026-11-13, the user picked "Approve all (Recommended)" for the backlog triage of the Deferred entries.
-
 ### One note said across two of her turns, the second cut, is neither said whole nor shown
 - **Kind:** known limitation.
 - **What the user sees:** in live voice, Kokoro's note goes in and she answers it in two turns: a whole first line ("Sure."), then the note in a second. If the user speaks or taps in the second, or a drop cuts it, the note is neither heard whole nor shown: the first line already passed it on. Not seen for real: 0 of the 7 real continuations with nothing else going in were split in two.
@@ -1575,12 +1568,6 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **What the traveller sees:** a third-party live voice plugin (no official one) switched off for crashing while one of its sessions is open: the card says it was turned off, and its open session goes on talking until it closes, every message still handled by the plugin's driver. Found by the plugin-failure design check (2026-11-26, measured: 50 crashes in one session all handled by the same driver after the switch-off at the third).
 - **Why:** the registry stops the plugin and takes its type out, but the session holds the type. The fix: the live service closes a session whose plugin is switched off.
 - **Revisit when:** its row in docs/progress.md, in the next version.
-
-### A reply's late call, end or sound that crosses an input ends that input's wait
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Realtime, an input goes in while her reply is still arriving (an urgent reminder or a note that cuts her in, or a line typed or a choice tapped while she talks), and then the link dies with its socket up. If a card's call of that reply (Gemini and OpenAI), its own turnComplete already on its way (Gemini only), or, for a typed line or tapped choice the page didn't cut her for, the late sound of her reply arrives after the input went in, the input is taken as answered: no fresh session gets it, and she never says it. A reminder comes late, at the quiet spell's close (or about 16 s after a call she speaks after), shown and, with voice on, said in annai's own voice (with Koe on text, Koe's text takes it): never lost. A typed line or tapped choice is left unanswered, with nothing that says so. On main a cut turn on a dead link held the session for ever instead. Found by cut-bound-next's reviews (2026-11-25 and 11-26; the call and end orders measured on main and on the branch by the final review, the sound order by re-review 2's probe).
-- **Why:** nothing on the page tells a late call, end or sound of a reply from one made for the input, so `#answers` (src/core/koe/live.js) counts it as the answer to a text wait. A third carve-out in `#answers` would miss the next order (each review found one); the fix starts with a design check of one rule, "a wait is answered only by a turn of hers that began after its input went in" (`#passes` and `#settle` already use it for notes), weighing `due.alive` (a slow session would get a fresh one rather than be asked again), the tails of turns Koe ended early, and OpenAI, where a typed line doesn't cut her.
-- **Revisit when:** its row in docs/progress.md, in the next version, its design check first.
 
 ### A hanging transcription model keeps her busy longer with each line not yet written down
 - **Kind:** known limitation.
