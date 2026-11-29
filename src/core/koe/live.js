@@ -321,6 +321,8 @@ export class LiveKoe {
   #gen = 0;
   /** @type {Promise<boolean> | null} */
   #opening = null;
+  /** The opening a close let go of, while its connection still runs. @type {Promise<boolean> | null} */
+  #letGo = null;
   /** @type {Promise<void> | null} */
   #listening = null;
   /** What it writes, in order. @type {Promise<unknown>} */
@@ -399,6 +401,10 @@ export class LiveKoe {
    * @param {string} why @param {{ mic?: boolean }} [o] @returns {Promise<boolean>} whether one is open
    */
   async open(why, { mic = false } = {}) {
+    // One a close let go of may still be connecting (a tap, a tap to stop, a tap again): this waits for it to end, then starts its own; a close meanwhile wins.
+    const asked = this.#gen;
+    while (this.#opening && this.#opening === this.#letGo) await this.#opening.catch(() => false);
+    if (asked !== this.#gen) return false;
     if (this.state !== 'open') {
       // Nobody asked to talk (a trigger, a note): it listens for an answer, not the quiet spell.
       if (this.state === 'closed' && !this.#opening) this.#brief = !ASKED.includes(why);
@@ -778,6 +784,7 @@ export class LiveKoe {
     input?.stop();
     this.#old?.close(why); // one being left for a new connection
     this.#old = null;
+    this.#letGo = this.#opening;
     if (was === 'closed') {
       if (this.#opening) this.#gen++; // one waiting for Start fresh to end
       return this.#changed();
@@ -851,8 +858,8 @@ export class LiveKoe {
       this.#poke();
       return 'listening';
     }
-    // Listening, its microphone starting, or a session a tap opens still connecting ("One moment…"): a tap stops it.
-    if (this.listening || this.#input || (this.#readying && this.state === 'opening')) {
+    // Listening, its microphone starting, or a session a tap opens still connecting or waiting to ("One moment…"): a tap stops it.
+    if (this.listening || this.#input || (this.#readying && this.state !== 'open')) {
       // An urgent note she has not begun: a tap means stop and the card stands, not kept for the next session (close would hand it back to wait).
       if (urgent && this.#owed.sent.length) {
         this.c.left?.(this.#owed.sent.splice(0), true);
