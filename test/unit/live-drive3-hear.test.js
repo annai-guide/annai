@@ -3,7 +3,7 @@
 // opened to speak (a note) shows her thinking; and a tap while it opens stops it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { until, agentKit } from './agent-kit.js';
+import { until, agentKit, inTime } from './agent-kit.js';
 import { liveKit, soon, tone } from './koe-live-kit.js';
 import { LABELS } from '../../src/core/agent/loop.js';
 import { updateAppSettings } from '../../src/core/settings.js';
@@ -127,6 +127,66 @@ test('D5: a tap while a tap\'s session is still connecting stops it: it never op
     await new Promise((r) => setTimeout(r, 300));
     assert.equal(k.agent.live.state, 'closed', 'the connection that finished afterwards is let go');
     assert.ok(!k.platform.log.includes('mic open'));
+  } finally {
+    await k.done();
+  }
+});
+
+test('a tap after a tap that stopped a connecting session, while that connection still runs, opens its own session once it is let go, and listens', async () => {
+  const k = await liveKit([]);
+  try {
+    const connected = slowSession(k);
+    k.agent.tap();
+    await until(() => k.agent.live.state === 'opening', 5000);
+    assert.equal(k.agent.tap(), 'stopped');
+    assert.equal(k.agent.tap(), 'listening', 'a third tap while the stopped one still connects');
+    assert.deepEqual(k.agent.live.view, { name: 'opening', label: 'One moment…' });
+    connected();
+    await until(() => k.agent.live.listening, 5000);
+    assert.equal(k.agent.live.state, 'open');
+    assert.equal(k.platform.log.filter((/** @type {string} */ l) => l === 'mic open').length, 1, 'one microphone, the third tap\'s');
+  } finally {
+    await k.done();
+  }
+});
+
+test('a tap while a tap waits for a stopped connection to end ("One moment…") stops it: nothing opens', async () => {
+  const k = await liveKit([]);
+  try {
+    const connected = slowSession(k);
+    k.agent.tap();
+    await until(() => k.agent.live.state === 'opening', 5000);
+    assert.equal(k.agent.tap(), 'stopped');
+    assert.equal(k.agent.tap(), 'listening');
+    const third = k.agent.live.tapping;
+    assert.equal(k.agent.tap(), 'stopped', 'the fourth tap stops the third');
+    assert.equal(k.agent.live.view.name, 'sleeping');
+    connected();
+    await inTime(third, 'the third tap\'s open never ended', 5000);
+    assert.equal(await third, 'ok', 'the third tap\'s open ended, after the stopped connection');
+    assert.equal(k.agent.live.state, 'closed');
+    assert.ok(!k.platform.log.includes('mic open'));
+  } finally {
+    await k.done();
+  }
+});
+
+test('a tap and two opens that each come while a stopped connection still runs all take one session once it is let go', async () => {
+  const k = await liveKit([]);
+  try {
+    const connected = slowSession(k);
+    k.agent.tap();
+    await until(() => k.agent.live.state === 'opening', 5000);
+    assert.equal(k.agent.tap(), 'stopped');
+    assert.equal(k.agent.tap(), 'listening');
+    const third = k.agent.live.tapping;
+    const opens = [k.agent.live.open('typed'), k.agent.live.open('shown')];
+    connected();
+    const all = Promise.all([third, ...opens]);
+    await inTime(all, 'an open never ended', 5000);
+    assert.deepEqual(await all, ['ok', true, true]);
+    await until(() => k.agent.live.listening, 5000);
+    assert.equal(k.platform.log.filter((/** @type {string} */ l) => l === 'mic open').length, 1, 'one microphone, the tap\'s');
   } finally {
     await k.done();
   }
