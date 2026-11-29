@@ -2757,7 +2757,7 @@ for (const [what, tool] of /** @type {[string, any][]} */ ([['a call alone (alre
 // new connection with the handle, as on an ordinary dead link), not the third. Two orders of the late messages. 'dead': her call alone, and the link dies after it; before F1's fix
 // the call reset the count, the second turn was let go too, and the quiet spell closed the session at the third. 'cut': her call and its all-made come, the page answers the call
 // and so ends her turn itself (#endNow: the provider's own end is swallowed, #endedEarly), the provider's cut of that turn comes after that, and the link dies; with no turn open
-// the cut is no marked turn's message, so before N1's fix it reset the count too, as it would on an ordinary healthy link.
+// the cut is no marked turn's message, so before N1's fix it reset the count too.
 for (const [what, order] of /** @type {[string, 'dead' | 'cut'][]} */ ([
   ['the link dead from then on', 'dead'],
   ["the page answers it and so ends her turn, then the provider's cut of that turn comes, and the link is dead from then on", 'cut'],
