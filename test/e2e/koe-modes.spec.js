@@ -59,30 +59,28 @@ test("the Live chip: one tap switches which of Koe's lists talks, kept across a 
     await setUp(page, llm.origin, s.origin);
     const chip = page.locator('.voice-chip');
     const live = page.locator('.koe-live-chip');
-    // Live, as the lists imply (a live model in its list, nothing chosen yet), with voice off too.
+    // Chat until one is chosen, though a live model is in its list (the user, 2026-11-29: "Chat by default (Recommended)"), with voice off too.
     await expect(chip).toHaveText('Voice off');
+    await expect(live).toHaveText('Live off');
+    await expect(live).toHaveAttribute('aria-pressed', 'false');
+    // Live off, voice off: a tap opens Classic's microphone, and no session.
+    await page.getByRole('button', { name: 'Shiori' }).click();
+    await expect(page.locator('.talk-label')).not.toHaveText('Tap to talk');
+    expect(s.connections().length).toBe(0);
+    await page.getByRole('button', { name: 'Shiori' }).click();
+    // The switch, at once, and kept.
+    await live.click();
     await expect(live).toHaveText('Live');
     await expect(live).toHaveAttribute('aria-pressed', 'true');
-    // A tap on Shiori with voice off talks: live, for that exchange.
+    await page.reload();
+    await expect(page.locator('.koe-live-chip')).toHaveText('Live', { timeout: 15_000 });
+    // A tap on Shiori with voice off and Live on talks: live, for that exchange.
+    await expect(chip).toHaveText('Voice off');
     await page.getByRole('button', { name: 'Shiori' }).click();
     await expect(chip).toHaveText('Listening live');
     expect(s.connections().length).toBe(1);
     await page.getByRole('button', { name: 'Shiori' }).click(); // a tap while she listens closes it, and voice is off again
     await expect(chip).toHaveText('Voice off');
-    // The switch, at once, and kept.
-    await live.click();
-    await expect(live).toHaveText('Live off');
-    await expect(live).toHaveAttribute('aria-pressed', 'false');
-    await page.reload();
-    await expect(page.locator('.koe-live-chip')).toHaveText('Live off', { timeout: 15_000 });
-    // Live off, voice off: a tap opens Classic's microphone, and no session.
-    const before = s.connections().length;
-    await page.getByRole('button', { name: 'Shiori' }).click();
-    await expect(page.locator('.talk-label')).not.toHaveText('Tap to talk');
-    expect(s.connections().length).toBe(before);
-    await page.getByRole('button', { name: 'Shiori' }).click();
-    await page.locator('.koe-live-chip').click();
-    await expect(page.locator('.koe-live-chip')).toHaveText('Live');
     // The live voice switched off on Gemini's page: no live model, no chip.
     await page.goto('/#/models');
     await page.getByRole('button', { name: 'Remove Google Gemini / Gemini 3.8 Live from Koe · Live' }).click();
@@ -108,6 +106,8 @@ test("voice off with Realtime chosen and Gemini Live in its list: a typed messag
   try {
     await setUp(page, llm.origin, s.origin);
     await expect(page.locator('.voice-chip')).toHaveText('Voice off');
+    await page.locator('.koe-live-chip').click(); // Realtime chosen: Chat is the default until then
+    await expect(page.locator('.koe-live-chip')).toHaveText('Live');
     await page.getByRole('button', { name: 'Type', exact: true }).click();
     await page.getByLabel('Message to Shiori').fill('Where can we eat?');
     await page.getByRole('button', { name: 'Send', exact: true }).click();

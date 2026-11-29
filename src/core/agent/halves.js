@@ -221,7 +221,7 @@ export class Halves {
   /** The realtime model of Koe's pathway now, and whether voice was on when it was worked out. @type {string | null} */
   #liveId = null;
   #voiceWas = false;
-  /** Koe's way now (the Live chip's switch): the mode chosen, the list in use, and why Classic stands in. @type {import('../llm/fallback.js').KoeWay | null} */
+  /** Koe's way now (the Live chip's switch): the mode chosen (else Classic's default), the list in use, and why Classic stands in. @type {import('../llm/fallback.js').KoeWay | null} */
   #way = null;
   /** A tap with voice off holds voice on for its exchange (tap), and is still being carried out. */
   #tapHeld = false;

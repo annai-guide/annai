@@ -104,12 +104,21 @@ test("Koe's two lists from before 2026-10-19 (for talking, for typing) still rea
   assert.ok(!('koe-talk' in cfg.roles) && !('koe-type' in cfg.roles));
 });
 
-test("the mode: chosen, it is kept by every save of the roles (a model removed too); not chosen, it follows the lists: Realtime when its list holds a model", async () => {
-  const { ws, big, small, live } = await setup();
+test("the mode: chosen, it is kept by every save of the roles (a model removed too); not chosen, it is Classic, unless only Realtime's list holds a model (the user, 2026-11-29)", async () => {
+  const { ws, pid, big, small, live } = await setup();
   await saveRoles(ws, { ...(await readConfig(ws)).roles, [KOE_CLASSIC]: { models: [small], level: 'low' } });
   assert.deepEqual([(await readConfig(ws)).koeMode, (await readConfig(ws)).koeChosen], ['classic', null]);
   await saveRoles(ws, { ...(await readConfig(ws)).roles, [KOE_REALTIME]: { models: [live], level: 'off' } });
-  assert.deepEqual([(await readConfig(ws)).koeMode, (await readConfig(ws)).koeChosen], ['realtime', null], 'a realtime model added: Realtime, until the user chooses');
+  assert.deepEqual([(await readConfig(ws)).koeMode, (await readConfig(ws)).koeChosen], ['classic', null], 'a realtime model added beside Classic\'s: still Classic, until the user chooses Live on the chip');
+  await saveRoles(ws, { ...(await readConfig(ws)).roles, [KOE_CLASSIC]: { models: [], level: 'low' } });
+  assert.deepEqual([(await readConfig(ws)).koeMode, (await readConfig(ws)).koeChosen], ['realtime', null], 'only Realtime\'s list holds a model: Realtime');
+  await saveRoles(ws, { ...(await readConfig(ws)).roles, [KOE_CLASSIC]: { models: [small], level: 'low' } });
+  // Classic's model can't answer (its chat ability switched off, the model left in the list): only Realtime's can, so Realtime, not a Koe that is down.
+  const rec = (await readConfig(ws)).providers[pid];
+  await ws.write(SYS_SETTINGS, `/llm/providers/${pid}.json`, { ...rec, user: { ...rec.user, abilities: { ...rec.user?.abilities, chat: { on: false } } } }, { author: 'user' });
+  assert.deepEqual([(await readConfig(ws)).koeMode, (await readConfig(ws)).koeChosen], ['realtime', null], 'Classic\'s model switched off: Realtime');
+  await ws.write(SYS_SETTINGS, `/llm/providers/${pid}.json`, rec, { author: 'user' });
+  assert.deepEqual([(await readConfig(ws)).koeMode, (await readConfig(ws)).koeChosen], ['classic', null], 'and back on: Classic');
   await saveKoeMode(ws, 'classic');
   let cfg = await readConfig(ws);
   assert.deepEqual([cfg.koeMode, cfg.koeChosen], ['classic', 'classic']);
@@ -180,9 +189,10 @@ test("Koe's way passes over a model it can't call: an ability off, its protocol 
   // A text Koe's models: Classic's chat models (to hear, to upload to), those of an ability switched on.
   assert.deepEqual(chatCandidates(cfg, KOE_CLASSIC), ['fast']);
   assert.deepEqual(chatCandidates(chatOff, KOE_CLASSIC), []);
-  // A config read without a mode (a test's, or one built by hand) follows the lists.
+  // A config read without a mode (a test's, or one built by hand) follows the lists: Classic, unless only Realtime's holds a model.
   const { koeMode: _, ...bare } = cfg;
-  assert.equal(koeWay(/** @type {any} */ (bare), on).mode, 'realtime');
+  assert.equal(koeWay(/** @type {any} */ (bare), on).mode, 'classic');
+  assert.equal(koeWay(/** @type {any} */ ({ ...bare, roles: { ...bare.roles, [KOE_CLASSIC]: { models: [], level: 'low' } } }), on).mode, 'realtime');
   assert.equal(koeWay(/** @type {any} */ ({ ...bare, roles: { ...bare.roles, [KOE_REALTIME]: { models: [], level: 'off' } } }), on).mode, 'classic');
 });
 
@@ -210,7 +220,7 @@ test("Classic's wait for the first words is 8 seconds unless the user set one (K
   assert.ok(waits.includes(3000), 'its own setting');
 });
 
-test('adding a provider never fills Koe; "Use the recommended models" fills Realtime and Classic, and chooses Realtime when its live model is on', async () => {
+test('adding a provider never fills Koe; "Use the recommended models" fills Realtime and Classic and leaves Koe\'s mode as it is: Live only on the chip (the user, 2026-11-29)', async () => {
   const src = withLive();
   src.provider.roles = { recommended: { main: ['big'], [KOE_REALTIME]: ['live-1'], [KOE_CLASSIC]: ['small:free'] } };
   assert.deepEqual(checkProviderDesc(src.provider), []);
@@ -226,9 +236,9 @@ test('adding a provider never fills Koe; "Use the recommended models" fills Real
   await saveKoeMode(ws, 'classic');
   await useSuggestion({ ws }, id, src, 'recommended');
   cfg = await readConfig(ws);
-  assert.deepEqual([name(KOE_REALTIME), name(KOE_CLASSIC), cfg.koeMode], [['Live One'], ['Small (free)'], 'realtime']);
-  // Tapped again after Classic was chosen: the tap asks for the recommended way, Realtime.
-  await saveKoeMode(ws, 'classic');
+  assert.deepEqual([name(KOE_REALTIME), name(KOE_CLASSIC), cfg.koeMode], [['Live One'], ['Small (free)'], 'classic'], 'Classic was chosen: it stays');
+  // Live chosen on the chip, then the tap again: Live stays.
+  await saveKoeMode(ws, 'realtime');
   await useSuggestion({ ws }, id, src, 'recommended');
   assert.equal((await readConfig(ws)).koeMode, 'realtime');
 });
@@ -260,7 +270,7 @@ test("an older description that recommends the one Koe list: its realtime models
   await useSuggestion({ ws }, id, src, 'recommended');
   const cfg = await readConfig(ws);
   const name = (/** @type {string} */ role) => cfg.roles[role].models.map((m) => modelOf(cfg.models[m]).name);
-  assert.deepEqual([name(KOE_REALTIME), name(KOE_CLASSIC), cfg.koeMode], [['Live One'], ['Small (free)'], 'realtime']);
+  assert.deepEqual([name(KOE_REALTIME), name(KOE_CLASSIC), cfg.koeMode], [['Live One'], ['Small (free)'], 'classic'], 'no mode chosen, both lists hold a model: Classic');
   const file = await ws.readJSON(SYS_SETTINGS, '/llm/roles.json');
   assert.ok(!('koe' in file) && !('koe-talk' in file) && !('koe-type' in file) && !('koe-later' in file), 'an unknown role is skipped');
 });
