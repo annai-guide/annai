@@ -333,16 +333,17 @@ export async function readConfig(ws) {
   const { roles, chosen } = rolesFrom(await ws.readJSON(SYS_SETTINGS, ROLES_PATH).catch(() => null), cfg);
   cfg.roles = roles;
   cfg.koeChosen = chosen;
-  cfg.koeMode = chosen ?? koeModeOf(roles);
+  cfg.koeMode = chosen ?? koeModeOf(cfg);
   return cfg;
 }
 
 /**
- * Koe's mode until the user chooses one on the Live chip: Classic (Koe · Chat), unless only Realtime's list holds a model (the user, 2026-11-29, from the
- * trip: Classic is the more reliable on a weak connection; "Chat by default (Recommended)"). @param {Roles} roles @returns {KoeMode}
+ * Koe's mode until the user chooses one on the Live chip: Classic (Koe · Chat), unless only Realtime's list holds a model that can answer, its ability on
+ * (the user, 2026-11-29, from the trip: Classic is the more reliable on a weak connection; "Chat by default (Recommended)"). @param {ModelConfig} cfg @returns {KoeMode}
  */
-export function koeModeOf(roles) {
-  return roles[KOE_REALTIME]?.models.length && !roles[KOE_CLASSIC]?.models.length ? 'realtime' : 'classic';
+export function koeModeOf(cfg) {
+  const holds = (/** @type {string} */ role) => (cfg.roles[role]?.models ?? []).some((id) => Boolean(cfg.models[id] && abilityOf(cfg, id)?.on));
+  return holds(KOE_REALTIME) && !holds(KOE_CLASSIC) ? 'realtime' : 'classic';
 }
 
 /**

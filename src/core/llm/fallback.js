@@ -264,7 +264,7 @@ export const chatCandidates = (cfg, role) => candidates(cfg, role).filter((id) =
 /**
  * @typedef {{ mode: import('./config.js').KoeMode, why: '' | 'voice off' | 'none' | 'resting' | 'off',
  *   live: boolean, split: boolean, path: { kind: 'live', modelId: string } | { kind: 'text' } | null }} KoeWay
- *   mode: the one chosen; why: why Classic stands in for a chosen Realtime ('none': its list is empty;
+ *   mode: the one chosen, else Classic's default (koeModeOf); why: why Classic stands in for a chosen Realtime ('none': its list is empty;
  *   'resting': a model of it rests after a failure, and will answer again; 'off': none can, switched off or without its protocol running); split: Shiori is two halves; path: Koe's
  *   pathway (a live session, or the loop), null when Koe is down
  */
@@ -279,7 +279,7 @@ export const chatCandidates = (cfg, role) => candidates(cfg, role).filter((id) =
 export function koeWay(cfg, { voiceOn, types, until, now }) {
   const realtime = candidates(cfg, KOE_REALTIME);
   const classic = candidates(cfg, KOE_CLASSIC);
-  const mode = cfg.koeMode ?? koeModeOf(cfg.roles);
+  const mode = cfg.koeMode ?? koeModeOf(cfg);
   /** Its ability, when the model can answer now. @param {string} id */
   const can = (id) => {
     const a = abilityOf(cfg, id);

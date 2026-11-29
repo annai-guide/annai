@@ -6,7 +6,7 @@ Each item says what to do, what should happen, and the Trace lines to look at. T
 
 The areas run from quick and important to slow: pops and languages need ten minutes at a desk; Doze needs an idle hour, and the car needs a drive.
 
-**Before you start:** open Settings → Updates and take every update offered. Set up as for `device-checklist-koe.md`'s "Koe's two lists" section: your Gemini key, Gemini 3.8 Live first in Koe · Live, gemini-3.5-flash-lite in Koe · Chat, a model in Main, a trip open. Keep the Mac's Web Inspector open if you can; Claude can read the Trace through it afterwards.
+**Before you start:** open Settings → Updates and take every update offered. Set up as for `device-checklist-koe.md`'s "Voice and Live, each one tap" section, then tap the Live chip once so it reads **Live** (Chat is the default until one is chosen, since 2026-11-29): your Gemini key, Gemini 3.8 Live first in Koe · Live, gemini-3.5-flash-lite in Koe · Chat, a model in Main, a trip open. Keep the Mac's Web Inspector open if you can; Claude can read the Trace through it afterwards.
 
 **If you only have 20 minutes:** P1, P2, P3, P4, L3, S1, S3, W1, F1.
 

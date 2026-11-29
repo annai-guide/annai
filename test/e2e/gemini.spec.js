@@ -69,7 +69,7 @@ test('Google Gemini from the catalog speaks Gemini\'s own API: Fetch model list,
     await expect(page.getByRole('heading', { level: 1, name: 'Google Gemini' })).toBeVisible();
     await free.check();
     await expect(savedBy(free)).toHaveText('Saved');
-    // "Use the recommended models" switches Live on for Koe, and says so.
+    // "Use the recommended models" switches Live voice on and puts its model in Koe · Live, and says so; Chat stays Koe's mode until Live is picked on the chip.
     await page.getByRole('button', { name: 'Use the recommended models' }).click();
     await expect(page.locator('.toast', { hasText: 'Roles updated. Live voice switched on.' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('region', { name: 'Live voice', exact: true }).getByLabel('Use Live voice')).toBeChecked();

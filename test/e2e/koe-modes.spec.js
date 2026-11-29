@@ -106,6 +106,8 @@ test("voice off with Realtime chosen and Gemini Live in its list: a typed messag
   try {
     await setUp(page, llm.origin, s.origin);
     await expect(page.locator('.voice-chip')).toHaveText('Voice off');
+    await page.locator('.koe-live-chip').click(); // Realtime chosen: Chat is the default until then
+    await expect(page.locator('.koe-live-chip')).toHaveText('Live');
     await page.getByRole('button', { name: 'Type', exact: true }).click();
     await page.getByLabel('Message to Shiori').fill('Where can we eat?');
     await page.getByRole('button', { name: 'Send', exact: true }).click();

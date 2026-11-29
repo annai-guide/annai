@@ -105,7 +105,7 @@ test("Koe's two lists from before 2026-10-19 (for talking, for typing) still rea
 });
 
 test("the mode: chosen, it is kept by every save of the roles (a model removed too); not chosen, it is Classic, unless only Realtime's list holds a model (the user, 2026-11-29)", async () => {
-  const { ws, big, small, live } = await setup();
+  const { ws, pid, big, small, live } = await setup();
   await saveRoles(ws, { ...(await readConfig(ws)).roles, [KOE_CLASSIC]: { models: [small], level: 'low' } });
   assert.deepEqual([(await readConfig(ws)).koeMode, (await readConfig(ws)).koeChosen], ['classic', null]);
   await saveRoles(ws, { ...(await readConfig(ws)).roles, [KOE_REALTIME]: { models: [live], level: 'off' } });
@@ -113,6 +113,12 @@ test("the mode: chosen, it is kept by every save of the roles (a model removed t
   await saveRoles(ws, { ...(await readConfig(ws)).roles, [KOE_CLASSIC]: { models: [], level: 'low' } });
   assert.deepEqual([(await readConfig(ws)).koeMode, (await readConfig(ws)).koeChosen], ['realtime', null], 'only Realtime\'s list holds a model: Realtime');
   await saveRoles(ws, { ...(await readConfig(ws)).roles, [KOE_CLASSIC]: { models: [small], level: 'low' } });
+  // Classic's model can't answer (its chat ability switched off, the model left in the list): only Realtime's can, so Realtime, not a Koe that is down.
+  const rec = (await readConfig(ws)).providers[pid];
+  await ws.write(SYS_SETTINGS, `/llm/providers/${pid}.json`, { ...rec, user: { ...rec.user, abilities: { ...rec.user?.abilities, chat: { on: false } } } }, { author: 'user' });
+  assert.deepEqual([(await readConfig(ws)).koeMode, (await readConfig(ws)).koeChosen], ['realtime', null], 'Classic\'s model switched off: Realtime');
+  await ws.write(SYS_SETTINGS, `/llm/providers/${pid}.json`, rec, { author: 'user' });
+  assert.deepEqual([(await readConfig(ws)).koeMode, (await readConfig(ws)).koeChosen], ['classic', null], 'and back on: Classic');
   await saveKoeMode(ws, 'classic');
   let cfg = await readConfig(ws);
   assert.deepEqual([cfg.koeMode, cfg.koeChosen], ['classic', 'classic']);

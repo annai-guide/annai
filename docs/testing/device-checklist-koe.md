@@ -126,7 +126,7 @@ Auto is gone: voice is on or off, and Live is its own switch. Koe's two lists ar
 - [ ] **The Live switch.** **Live** and voice on: a tap on Shiori gives **Listening live**. Tap **Live**: **Live off** at once, and a tap talks through Shiori's usual voice. Close annai and open it again: the choice is kept.
 - [ ] **No live model.** Remove the live models from Koe · Live, or switch Live voice off on Google Gemini's page: the Live chip goes. Put them back: it comes back with nothing else tapped.
 - [ ] **Voice off types through Koe · Chat.** Live on, voice off. Type a question: flash-lite answers as a bubble, and Trace → Type contains `live.session` shows no new session.
-- [ ] **The recommended models.** On a fresh install (or after emptying both Koe lists and turning Live off), Google Gemini's page → **Use the recommended models**: Live voice is switched on, Gemini 3.8 Live goes into Koe · Live, gemini-3.5-flash-lite into Koe · Chat, and the chip says **Live**.
+- [ ] **The recommended models.** On a fresh install (or after emptying both Koe lists and turning Live off), Google Gemini's page → **Use the recommended models**: the Live chip stays **Live off** until you tap it (Chat is the default since 2026-11-29); Live voice is switched on, Gemini 3.8 Live goes into Koe · Live, gemini-3.5-flash-lite into Koe · Chat, and the chip says **Live**.
 
 ## A tap always talks (the second drive, 2026-11-04)
 
