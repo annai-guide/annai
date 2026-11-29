@@ -284,6 +284,20 @@ test("a protocol may open again, twice at most, before the session is ready, wit
   session.close();
 });
 
+test("a session annai closes before it is ready rejects ready at once, as cancelled, though its socket's close comes later (a silent peer: WebKit fired it 4.8 s after close(), 2026-11-28)", async () => {
+  FakeSocket.made = [];
+  const a = open();
+  await tick(); // the socket is open, the protocol's ready not yet come
+  const ws = a.ws();
+  ws.close = (code = 1005, reason = '') => { ws.closedWith = { code, reason }; }; // no close event while the peer is silent
+  a.session.close('tap');
+  const late = new Promise((r) => setTimeout(() => r('still waiting'), 500));
+  const got = await Promise.race([a.session.ready.then(() => 'ready', (e) => (e instanceof ProviderError ? e.kind : String(e))), late]);
+  assert.equal(got, 'cancelled');
+  ws.emit('close', { code: 1006, reason: '' }); // the browser gives up on the peer
+  assert.equal((await a.session.closed).kind, 'cancelled');
+});
+
 test('a session that is never ready in time is closed, as a timeout', async () => {
   FakeSocket.made = [];
   const { session, ws } = open({ readyMs: 30 });

@@ -157,7 +157,10 @@ export function openLive(c) {
     }
   };
   log('open');
+  /** @type {(e: ProviderError) => void} */
+  let refuse = () => {};
   const ready = new Promise((resolve, reject) => {
+    refuse = reject;
     /** One connection. @param {{ url: string, protocols?: string[] }} r @param {Record<string, any>} tunables @param {number} tries the reopens so far */
     const attempt = (r, tunables, tries) => {
       const st = { opened: false, up: false, late: false, broken: false };
@@ -282,6 +285,8 @@ export function openLive(c) {
     close(why = 'closed') {
       if (done || asked) return;
       asked = why;
+      // One not yet ready is let go now: its socket's close can wait seconds on a silent peer (WebKit, 4.8 s), and nothing should wait for it.
+      refuse(new ProviderError('cancelled', /* en */ 'The live session was closed before it was ready.'));
       letGo();
       ws?.close(1000);
     },
