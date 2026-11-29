@@ -168,7 +168,7 @@ The user's words (in the main session's tab, 2026-11-29; obvious spellings corre
 ### The next version: the Deferred entries, in builds
 
 The current scope is released (b6db88d4), so the next version starts (RULES: a deferral is planned work, built in the next version).
-Where it stands (2026-11-29 08:58 PST): released b32a3d090 (Closed); bar-trip-next merged e961ff69e (Closed), its push with the next gathered request; the user's trip asks wait for their design session (U166, the plan-ahead draft ready); the Deferred builds go on one at a time.
+Where it stands (2026-11-29 08:58 PST): released b32a3d090 (Closed); bar-trip-next merged e961ff69e (Closed), its push with the next gathered request (from about 10:37 PST, C270's 6 hours after the last); the user's trip asks wait for their design session (U166, the plan-ahead draft ready); the Deferred builds go on one at a time.
 The entries are grouped into builds by the code they share; each build's entries are named in docs/limitations.md by their headings.
 
 | Part | State | Where it stands | Entries |
