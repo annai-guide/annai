@@ -326,7 +326,7 @@ export function createDock(ctx) {
     halves.classList.toggle('idle', !ctx.agent.kokoroWorking);
     offs.push(ctx.agent.on('halves', (/** @type {{ kokoroWorking: boolean }} */ x) => { halves.classList.toggle('idle', !x.kokoroWorking); }));
   }
-  // On home, while she isn't asleep or offline, the whole dock shows and says which conversation it is in (shiori.css: body.home.dock-busy).
+  // On home, while she isn't asleep or offline or annai's voice speaks, the whole dock shows and says which conversation it is in (shiori.css: body.home.dock-busy).
   const inConvo = h('a', { class: 'in-convo', href: '#/trips' });
   let naming = 0;
   /** The open conversation's name, as trip.json says it (the record's mirror of it comes a moment later, so the two could disagree); the record says whether it is there. */

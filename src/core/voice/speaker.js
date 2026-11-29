@@ -176,10 +176,22 @@ export class Speaker {
   #last = Promise.resolve();
   /** Her reply under way: its key, and each of its utterances' sentences. @type {{ key: string, sentences: string[][] }} */
   #reply = { key: '', sentences: [] };
+  /** @type {Set<(speaking: boolean) => void>} */
+  #watch = new Set();
 
   /** @param {SpeakerDeps} deps */
   constructor(deps) {
     this.deps = deps;
+  }
+
+  /** fn hears `speaking` each time it changes (the shell's bar: a tap stops what is said). @param {(speaking: boolean) => void} fn @returns {() => void} what lets it go */
+  onSpeaking(fn) {
+    this.#watch.add(fn);
+    return () => { this.#watch.delete(fn); };
+  }
+
+  #told() {
+    for (const fn of this.#watch) fn(this.speaking);
   }
 
   /**
@@ -191,8 +203,11 @@ export class Speaker {
     if (reply && reply !== this.#reply.key) this.#reply = { key: reply, sentences: [] };
     const u = new Utterance(this.deps, this.#last, reply ? this.#reply.sentences : []);
     this.#live.add(u);
+    if (this.#live.size === 1) this.#told();
     this.#last = u.done;
-    const gone = () => this.#live.delete(u);
+    const gone = () => {
+      if (this.#live.delete(u) && !this.#live.size) this.#told();
+    };
     u.done.then(gone, gone); // however it ends, it is no longer being said
     return u;
   }

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { openApp, goToHash, goHome, startTrip, happeningTrip, atConversation, openTalk, modelSetUp, startModelServer, anthropicToolReply, writeEvent, writeRecords, pickFile, fixtureFiles, zipOf, FIRST_DRAW } from './helpers.js';
+import { openApp, goToHash, goHome, startTrip, happeningTrip, atConversation, openTalk, modelSetUp, startModelServer, addProvider, waitForServiceWorker, anthropicToolReply, writeEvent, writeRecords, pickFile, fixtureFiles, zipOf, FIRST_DRAW } from './helpers.js';
+import { encodeWav } from '../../src/core/voice/pcm.js';
 import { fileTrip } from './file-details-fixture.js';
 
 // Timeline stage 8: the top bar goes. Home holds the gear and Trace, every screen the bar reached has its own way back, `#/now` opens today's
@@ -166,6 +167,64 @@ test("her question waits for the traveller: Settings, Trace and home show the ba
     await expect(page.locator('.dock .dock-row')).toBeVisible();
   } finally {
     await llm.stop();
+  }
+});
+
+// A reminder annai says aloud while she sleeps is said by annai's voice, not in a state of hers: off a trip's screens the bar shows while it is said, so a
+// tap on her can stop it there (tap() stops whatever the speaker says), and goes once it has been said. The speech stand-in holds each sentence's answer,
+// so the voice is mid-sentence for as long as the test needs.
+test("a reminder said aloud while she sleeps shows the bar on Settings until it has been said, and a tap on her stops it", async ({ page }) => {
+  /** @type {(() => void)[]} */
+  const release = [];
+  const held = () => ({ status: 200, type: 'audio/wav', body: Buffer.from(encodeWav(Float32Array.from({ length: 1600 }, (_, i) => 0.3 * Math.sin(i / 3)), 16000)), until: new Promise((r) => { release.push(() => r(undefined)); }) });
+  const server = await startModelServer({ '/voice/audio/speech': [held(), held()] });
+  try {
+    await openApp(page, '#/models');
+    await waitForServiceWorker(page);
+    await addProvider(page, 'Custom provider', { ability: 'Voice', name: 'Voice', url: `${server.origin}/voice`, key: 'sk-voice-test', model: 'voice' });
+    await page.getByLabel('Add a model to speech-out').selectOption({ label: 'Voice / voice' });
+    await page.getByRole('button', { name: 'Add to speech-out' }).click();
+    await expect(page.getByText('1. Voice / voice')).toBeVisible();
+    await page.goto('/#/voice');
+    await page.getByRole('radio', { name: 'On', exact: true }).check();
+    await expect(page.getByText('Voice is on.')).toBeVisible();
+    await page.goto('/#/trips');
+    await startTrip(page, 'Testville');
+    await page.evaluate(async () => {
+      const { Halves } = await import(/** @type {string} */ ('/src/core/agent/halves.js'));
+      const typing = Halves.prototype.typing;
+      Halves.prototype.typing = function (/** @type {any[]} */ ...a) {
+        /** @type {any} */ (window).agent = this;
+        return typing.apply(this, a);
+      };
+    });
+    await page.getByRole('button', { name: 'Type', exact: true }).click();
+    await page.waitForFunction(() => Boolean(/** @type {any} */ (window).agent));
+    await page.getByLabel('Message to Shiori').press('Escape');
+    const dock = page.getByRole('navigation', { name: 'Shiori' });
+    const label = page.locator('.talk-label');
+    await goToHash(page, '#/settings');
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
+    await expect(dock).toBeHidden();
+    const remind = (/** @type {string} */ text) => page.evaluate((text) => { /** @type {any} */ (window).agent.kokoro.remind([{ watch: 'w1', text }]); }, text);
+    const speaking = () => page.evaluate(() => /** @type {any} */ (window).agent.voice.speaker.speaking);
+    await remind('Leave for the pier by 14:10');
+    await expect(page.locator('.notices .notice').filter({ hasText: 'Leave for the pier by 14:10' })).toBeVisible();
+    await expect.poll(() => server.bodies('/voice/audio/speech').length).toBe(1);
+    await expect(dock).toBeVisible();
+    await expect(page.locator('.dock .dock-row')).toBeVisible();
+    await expect(label).toHaveText('Tap to talk'); // annai's voice, not hers: she still sleeps, and a tap stops it and listens
+    release[0]();
+    await expect.poll(speaking).toBe(false);
+    await expect(dock).toBeHidden();
+    await remind('Check out by 11');
+    await expect.poll(() => server.bodies('/voice/audio/speech').length).toBe(2);
+    await expect(dock).toBeVisible();
+    await page.getByRole('button', { name: 'Shiori' }).click();
+    await expect.poll(speaking).toBe(false);
+  } finally {
+    for (const r of release) r();
+    await server.stop();
   }
 });
 

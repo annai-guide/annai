@@ -263,3 +263,33 @@ test('the speech-out entries that can speak now, in their order (spec §9.6)', (
   assert.deepEqual(ids({ browser: false }), ['api:Marin']);
   assert.deepEqual(speechOutEntries({ ...cfg, roles: {} }, { types, until: () => 0, now: 1, browser: true }).map((e) => e.id), ['browser-voice']);
 });
+
+// The shell's bar off a trip's screens follows this (a reminder said while she sleeps can be stopped by a tap there): told once as the first utterance
+// begins, not again while a second queues behind it, and once as the last ends, however it ends (spoken to its end, or stopped).
+test('onSpeaking tells each change of speaking: on as the first begins, off once the last has ended or been stopped', async (t) => {
+  useClock(t);
+  const p = fakePlatform({ playMs: 10 });
+  const v = fakeVoices(['v1']);
+  const s = speaker(v, p);
+  /** @type {boolean[]} */
+  const told = [];
+  const off = s.onSpeaking((x) => told.push(x));
+  const a = s.begin();
+  const b = s.begin();
+  assert.deepEqual(told, [true], 'one change for two utterances');
+  a.end('Leave for the pier by 14:10.');
+  await a.done;
+  assert.deepEqual(told, [true], 'the second still waits to be said');
+  b.end('Check out by 11.');
+  await b.done;
+  assert.deepEqual(told, [true, false]);
+  const c = s.begin();
+  assert.equal(s.stop(), true);
+  await c.done;
+  assert.deepEqual(told, [true, false, true, false], 'a stop ends it too');
+  off();
+  const d = s.begin();
+  d.end('Gone.');
+  await d.done;
+  assert.deepEqual(told, [true, false, true, false], 'let go: told nothing');
+});
