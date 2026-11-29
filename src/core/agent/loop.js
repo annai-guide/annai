@@ -4428,27 +4428,14 @@ export class Agent {
     const hearer = await this.#hearer(role);
     /** @type {string[]} */
     const left = [];
-    /** A line's write-down found its transcription model cut or unreachable, and nothing wrote it: the link as likely as the model, so the lines after it wait for
-     * the next pass, unasked and uncounted (a hang costs one wait a pass, and a try is still a request); a last chance (final) asks each line. A turn's pass
-     * asks the shortest first: on a slow link a recording cut at its send time means a longer one would be too (its bytes outgrow its time), and a short
-     * line heard in time doesn't wait behind a long one (the re-read's F4). */
-    let stalled = false;
-    const seconds = (/** @type {string} */ id) => voice.memory.get(id)?.audio?.seconds ?? 0;
-    for (const id of final ? ids : [...ids].sort((a, b) => seconds(a) - seconds(b))) {
+    for (const id of ids) {
       if (!voice.memory.get(id)) {
         // Its sound went with an earlier start, and no clip was kept: it can never be written down (its bubble says so).
         const clip = this.transcript.messages.some((m) => m.parts.some((p) => p.type === 'speech' && p.id === id && p.clip));
         if (!clip) await this.#log({ type: 'heard.text', actor: 'system', data: { of: id, wake: wakeId, text: NOT_TRANSCRIBED, by: null } });
         continue;
       }
-      if (stalled) {
-        left.push(id);
-        continue;
-      }
-      /** @type {Set<string>} */
-      const cut = new Set();
-      const r = await voice.writeDown(id, { scope: this.scope, wake: wakeId, cut, ...(hearer ? { hearer } : {}), ...(role === 'main' ? {} : { role }) }).catch(() => null);
-      stalled = !r && !final && cut.size > 0;
+      const r = await voice.writeDown(id, { scope: this.scope, wake: wakeId, ...(hearer ? { hearer } : {}), ...(role === 'main' ? {} : { role }) }).catch(() => null);
       if (!r && !final) {
         // Nothing wrote it down this time (a rate limit, say): the sound stays, and the next turn that works tries again. Only a turn's own try counts:
         // housekeeping's (the cold start's tidy-up, the warm timer) comes between turns and may come after a single one.

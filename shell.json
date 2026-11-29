@@ -1,5 +1,5 @@
 {
-  "build": "bba0e7f0a1b1",
+  "build": "0dfa0e24057b",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -43,7 +43,7 @@
     "/src/core/agent/instructions.js": "dc44316f3b47",
     "/src/core/agent/listen.js": "41cbb9219102",
     "/src/core/agent/log.js": "58b0e11f6639",
-    "/src/core/agent/loop.js": "f0d7ac20d795",
+    "/src/core/agent/loop.js": "384ac8042e57",
     "/src/core/agent/reading.js": "507fc007eb79",
     "/src/core/agent/personalities.js": "20c2b7d8981a",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
@@ -183,7 +183,7 @@
     "/src/core/voice/settings.js": "246513dfd036",
     "/src/core/voice/speaker.js": "ce1ba5cfd9e9",
     "/src/core/voice/stream-start.js": "824d34b902ff",
-    "/src/core/voice/voice.js": "bb37e5b9ff13",
+    "/src/core/voice/voice.js": "4981d2792253",
     "/src/core/voice/where.js": "91b1deb9d78f",
     "/src/core/types.js": "34ef03fe15fb",
     "/src/core/ui-slots.js": "355a32f019cb",

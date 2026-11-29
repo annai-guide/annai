@@ -155,35 +155,8 @@ for (const [how, fail, rests, askedBefore] of FAILURES) {
   });
 }
 
-// A turn's write-down pass ends at the first line whose transcription model was cut or couldn't be reached (clip-route-next's final review, F3): the link as
-// likely as the model, so a hang costs one wait a pass, not one a line, and the lines after it wait for the next turn, unasked and uncounted (a try is a
-// request: write-pass-next's second opinion, F1 and F2).
-for (const [how, fail] of FAILURES.slice(0, 2)) {
-  test(`the transcription model ${how}: a turn's write-down pass with two lines not yet written down asks it once, and the line after the first counts no try until it is asked`, async (t) => {
-    useClock(t);
-    const { k, ledger } = await deafKit([say('I could not hear that.'), say('Nor that.'), say('Hello there.'), say('Hi again.')], fail);
-    await tapAndSay(k, 'where-eat');
-    assert.equal(ledger.writes, 1, "the first line's own pass asked it once");
-    await tapAndSay(k, 'gas-station');
-    assert.deepEqual(heardAs(k.requests[1]), [STAND_IN, STAND_IN], 'both lines, as not transcribed');
-    assert.equal(k.voice.memory.size, 2, 'both sounds are kept, to be written down');
-    assert.equal(ledger.writes, 2, "the second turn's pass, with both lines waiting, asked it once: for the first");
-    k.agent.send('Hello');
-    await idleAtOnce(k);
-    assert.equal(ledger.writes, 3, 'the next turn asked it again, once');
-    assert.deepEqual(await written(k), [NOT_TRANSCRIBED], 'the first line given up at its third turn that worked');
-    assert.equal(k.voice.memory.size, 1, 'the second kept: it has been asked for no turn yet');
-    k.agent.send('Hi');
-    await idleAtOnce(k);
-    assert.equal(ledger.writes, 4, 'now first, the second line is asked');
-    assert.deepEqual(await written(k), [NOT_TRANSCRIBED], 'and kept after its first try');
-    assert.equal(k.voice.memory.size, 1);
-    assert.deepEqual(await errors(k), []);
-  });
-}
-
-// A turn's pass asks the shortest line first (the re-read's F4): a long line cut at its send time every time (a slow uplink) doesn't hold a short one the model
-// hears in time; the pass then ends at the long one.
+// Each line is asked on its own in a write-down (write-pass-next, 2026-11-28: a pass that stopped at a cut line held a short one behind it, its re-read's F4): a
+// long line cut at its send time every time (a slow uplink) doesn't hold a short one the model hears in time.
 test('a long line cut at its send time every time, then a short one the model hears: the short line is written at its own turn\'s end, the long one kept', async (t) => {
   useClock(t);
   const { k, back, ledger } = await deafKit([say('I could not hear that.'), say('Got it.')], FAILURES[1][1]);
@@ -200,13 +173,13 @@ test('a long line cut at its send time every time, then a short one the model he
   await tapAndSay(k, 'where-eat'); // about 1.4 s
   // In the turn's own call the short line is not asked after the long one was cut (one ask a call, as on main), so it goes as not transcribed there.
   assert.deepEqual(heardAs(k.requests[1]), [STAND_IN, STAND_IN]);
-  assert.deepEqual(await written(k), ['where should we eat'], 'written at its own turn\'s end, before the long one ends the pass');
+  assert.deepEqual(await written(k), ['where should we eat'], 'written at its own turn\'s end');
   assert.equal(k.voice.memory.size, 1, 'the long one kept, to be written down');
   assert.deepEqual(await errors(k), []);
 });
 
 // A last chance asks each line (final: its sound goes either way): Start fresh, with the model cut on the first line and hearing again for the second,
-// writes the second's words (the second opinion's probe: a shared cut wrote both as not transcribed).
+// writes the second's words (write-pass-next's second opinion: a cut list shared across the pass wrote both as not transcribed).
 test('Start fresh with two lines not yet written down, the transcription model cut on the first and hearing again: the second line is written with its words', async (t) => {
   useClock(t);
   const { k, back, ledger } = await deafKit([say('I could not hear that.'), say('Nor that.')], FAILURES[1][1]);
