@@ -4435,7 +4435,10 @@ export class Agent {
     const hearer = await this.#hearer(role);
     /** @type {string[]} */
     const left = [];
+    // One written since its caller's list was made (housekeeping's, from the log before its cut) keeps that record: the last one is read.
+    const open = new Set(this.transcript.unwritten());
     for (const id of ids) {
+      if (!open.has(id)) continue;
       if (!voice.memory.get(id)) {
         // Its sound went with an earlier start, and no clip was kept: it can never be written down (its bubble says so).
         const clip = this.transcript.messages.some((m) => m.parts.some((p) => p.type === 'speech' && p.id === id && p.clip));
