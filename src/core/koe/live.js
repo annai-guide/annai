@@ -2005,8 +2005,8 @@ export class LiveKoe {
     this.#rotate = false;
     this.#s = null; // what is said meanwhile waits for the new one, speech going on starting again there first
     // The left connection's turn goes with it, as at a close (#closed), and its mark (before) with it: what the next one says is a turn of its own, the rest of the answer
-    // Gemini first finishes on a resume (its protocol's header) included, which so answers an input still due (spec §10.8, what no rule on the page can reach). One cut off
-    // was stopped at its cut already; one still being made is cut where it was heard.
+    // Gemini may first finish on a resume (its protocol's header, 2026-10-19; not measured here with a line in flight) included, which answers an input still due (spec §10.8,
+    // what no rule on the page can reach). One cut off was stopped at its cut already; one still being made is cut where it was heard.
     if (this.#t) this.#stop(this.#t, true);
     this.#t = null;
     if (this.#input?.active) this.#waiting.unshift((x) => x.activity('start'));
