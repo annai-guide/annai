@@ -848,12 +848,14 @@ export class LiveKoe {
 
   /**
    * A tap on Shiori (§10.4): while she speaks, or a turn of hers is being made (the dock says Thinking), or what she says after a call is due
-   * (#due.more: she isn't done) and no tap stopped her yet, stops her and listens; while she listens, closes; else, with voice on, opens and listens.
+   * (#due.more: she isn't done) and no tap stopped her yet, stops her and listens; while she listens, or before she has begun what annai sent her,
+   * closes; else, with voice on, opens and listens.
    */
   tap() {
     this.tapping = null;
     this.#exchanged();
     const urgent = Boolean(this.#urgent); // the dock says "Thinking · tap to stop" from the moment an urgent note is sent
+    const unbegun = Boolean(this.#urgent?.sent && !this.#urgent.spoke); // what annai sent her to say, gone in and not begun, microphone or none
     this.#unmark();
     if (this.#sounding || (this.#t && !this.#t.cut) || (this.#due?.more && !this.#stopped)) {
       this.#lift();
@@ -868,8 +870,8 @@ export class LiveKoe {
       this.#poke();
       return 'listening';
     }
-    // Listening, its microphone starting, or a session a tap opens still connecting or waiting to ("One moment…"): a tap stops it.
-    if (this.listening || this.#input || (this.#readying && this.state !== 'open')) {
+    // Listening, its microphone starting, a session a tap opens still connecting or waiting to ("One moment…"), or what annai sent not begun: a tap stops it.
+    if (this.listening || this.#input || (this.#readying && this.state !== 'open') || unbegun) {
       // An urgent note she has not begun: a tap means stop and the card stands, not kept for the next session (close would hand it back to wait).
       if (urgent && this.#owed.sent.length) {
         this.c.left?.(this.#owed.sent.splice(0), true);
