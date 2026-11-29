@@ -4,7 +4,7 @@ import { when, sentences, asSentence } from '../intl.js';
 import { dayIn, timeIn, deviceZone } from '../time.js';
 import { ProviderError, portable, nativeExtra, explain, explainPlain, saidWords } from './contract.js';
 import { NO_USAGE, addUsage, addCost } from './cost.js';
-import { modelOf, endpointOf, providerOf, sendKey, abilityOf, CHAT_ROLES, KOE_REALTIME, KOE_CLASSIC } from './config.js';
+import { modelOf, endpointOf, providerOf, sendKey, abilityOf, koeModeOf, CHAT_ROLES, KOE_REALTIME, KOE_CLASSIC } from './config.js';
 import { ROLE_LEVELS } from './reasoning.js';
 import { adjusted } from './setup.js';
 import { formatRefused } from '../voice/formats.js';
@@ -279,7 +279,7 @@ export const chatCandidates = (cfg, role) => candidates(cfg, role).filter((id) =
 export function koeWay(cfg, { voiceOn, types, until, now }) {
   const realtime = candidates(cfg, KOE_REALTIME);
   const classic = candidates(cfg, KOE_CLASSIC);
-  const mode = cfg.koeMode ?? (realtime.length ? 'realtime' : 'classic');
+  const mode = cfg.koeMode ?? koeModeOf(cfg.roles);
   /** Its ability, when the model can answer now. @param {string} id */
   const can = (id) => {
     const a = abilityOf(cfg, id);

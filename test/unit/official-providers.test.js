@@ -379,8 +379,8 @@ test("Gemini's Live voice: off until switched on; Test opens a session that answ
     await llm.useSuggestion(id, 'recommended');
     const lite = Object.values((await readConfig(k.ws)).models).find((m) => m.ability === 'chat' && modelOf(m).providerId === 'gemini-3.5-flash-lite')?.id;
     const after = await readConfig(k.ws);
-    assert.deepEqual([after.roles['koe-realtime'].models, after.roles['koe-classic'].models, after.koeMode], [[liveId], [lite], 'realtime'],
-      '"Use the recommended models" puts Live in Koe · Realtime and flash-lite in Koe · Classic, and Realtime is chosen');
+    assert.deepEqual([after.roles['koe-realtime'].models, after.roles['koe-classic'].models, after.koeMode], [[liveId], [lite], 'classic'],
+      '"Use the recommended models" puts Live in Koe · Realtime and flash-lite in Koe · Classic; Chat stays the mode until Live is picked on the chip (the user, 2026-11-29)');
   } finally {
     await s.stop();
   }
@@ -725,7 +725,7 @@ test('"Use the recommended models" switches on every ability whose models it nam
   const after = await readConfig(k.ws);
   assert.equal(providerOf(after.providers[id]).abilities.live.on, true);
   assert.ok((await k.host.installed())['gemini-live'], 'switched on through setAbility, which installs its protocol');
-  assert.deepEqual([after.roles['koe-realtime'].models, after.roles['koe-classic'].models, after.koeMode], [[byId('gemini-3.8-live')], [byId('gemini-3.5-flash-lite')], 'realtime'], 'Live switched on: Realtime chosen');
+  assert.deepEqual([after.roles['koe-realtime'].models, after.roles['koe-classic'].models, after.koeMode], [[byId('gemini-3.8-live')], [byId('gemini-3.5-flash-lite')], 'classic'], 'Live switched on: its model in Realtime\'s list; Chat stays the mode until Live is picked on the chip (the user, 2026-11-29)');
 });
 
 /** A model service on a fresh host that installs annai's own plugins from this repository. */

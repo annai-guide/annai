@@ -291,16 +291,14 @@ export async function syncProviders({ ws }, sources) {
 }
 
 /**
- * A suggestion ("free", "recommended") put in its roles on the user's tap, speech models ahead of the stand-ins. A live model it
- * puts in Koe · Realtime makes Realtime Koe's mode (its ability is on: models come only from abilities switched on).
+ * A suggestion ("free", "recommended") put in its roles on the user's tap, speech models ahead of the stand-ins. Koe's mode stays as it was: Live
+ * only when the user picks it on the Live chip (the user, 2026-11-29: "Chat by default (Recommended)"; koeModeOf).
  * @param {{ ws: Workspace }} c @param {string} providerId @param {ProviderSource} src @param {string} which
  */
 export async function useSuggestion({ ws }, providerId, src, which) {
   const cfg = await readConfig(ws);
   const o = { onlyEmpty: false, behind: false, speech: true, chat: true, koe: true };
-  const pick = picker(cfg, providerId);
-  const live = Boolean(suggested({}, pick, src.provider.roles?.[which], o)[KOE_REALTIME]?.models.length);
-  await saveRoles(ws, suggested(cfg.roles, pick, src.provider.roles?.[which], o), live ? { koeMode: 'realtime' } : {});
+  await saveRoles(ws, suggested(cfg.roles, picker(cfg, providerId), src.provider.roles?.[which], o));
 }
 
 /** What a model added by id or from a list starts with: its ability's modelDefaults. @param {import('./config.js').ModelConfig} cfg @param {string} providerId @param {string} abilityId */
