@@ -101,7 +101,7 @@ test("home with no bar: scrolled to its end, the last row is clear of the +, and
   expect(g.lastBottom, "home's last row ends above the +").toBeLessThanOrEqual(g.plusTop);
 });
 
-// Off a trip's screens the bar is not there, but her last words linger in it for a moment after she stops, and Kokoro's sign shows alone while he works behind
+// Off a trip's screens the bar is not there, but her last words linger in it for a moment after she stops, and Kokoro's sign shows alone while she works behind
 // a Koe that sleeps or is offline (koe.spec.js has that with a real Kokoro): the two cases of shiori.css that need her state, read here from the bar's own parts. The caption is
 // shown and hidden by hand: this checks the CSS state a caption on screen brings, not the 2.5 s timer that hides it (dock.js).
 test("on Settings the whole bar shows while a caption is up, and Kokoro's sign shows alone; with neither, there is no bar", async ({ page }) => {
@@ -128,7 +128,8 @@ test("on Settings the whole bar shows while a caption is up, and Kokoro's sign s
   await expect(dock).toBeHidden();
 });
 
-// Waiting for the traveller isn't rest: annai's own card says its question aloud in that state, so off a trip's screens the bar shows while she waits, saying so.
+// Waiting for the traveller isn't rest: with voice off her wait is seen, and with voice on annai's own card says its question aloud in that state (this test runs
+// with voice off), so off a trip's screens the whole bar shows while she waits, saying so.
 test("her question waits for the traveller: Settings, Trace and home show the bar, saying Waiting for your OK", async ({ page }) => {
   const llm = await startModelServer({ '/b/v1/messages': [{ status: 200, type: 'text/event-stream', body: anthropicToolReply([
     { name: 'ask', input: { question: 'Window seat?', options: ['Yes', 'No'] } },
@@ -148,17 +149,21 @@ test("her question waits for the traveller: Settings, Trace and home show the ba
     await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
     await expect(dock).toBeVisible();
     await expect(label).toHaveText('Waiting for your OK');
+    await expect(page.locator('.dock .dock-row')).toBeVisible();
     await goToHash(page, '#/trace');
     await expect(page.getByRole('heading', { level: 1, name: 'Trace', exact: true })).toBeVisible();
     await expect(dock).toBeVisible();
     await expect(label).toHaveText('Waiting for your OK');
+    await expect(page.locator('.dock .dock-row')).toBeVisible();
     await goToHash(page, '#/trips');
     await expect(page.getByRole('heading', { level: 1, name: 'Trips', exact: true })).toBeVisible();
     await expect(dock).toBeVisible();
     await expect(label).toHaveText('Waiting for your OK');
+    await expect(page.locator('.dock .dock-row')).toBeVisible();
     await openTalk(page);
     await expect(dock).toBeVisible();
     await expect(label).toHaveText('Waiting for your OK');
+    await expect(page.locator('.dock .dock-row')).toBeVisible();
   } finally {
     await llm.stop();
   }

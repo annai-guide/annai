@@ -108,7 +108,7 @@ test("while Kokoro works behind a Koe waiting for the user's turn, the dock says
     await expect(page.locator('.convo .shiori p').first()).toHaveText('Let me look.');
     await expect(page.getByRole('status').filter({ hasText: 'Kokoro is working' })).toBeVisible();
     await expect(label).toHaveText('Thinking');
-    // Koe's wait for the traveller isn't rest: on home the whole bar shows, with the sign (her wait is seen, and a spoken question can be stopped).
+    // Koe's wait for the traveller isn't rest: on home the whole bar shows, with the sign (her wait is seen; with voice on, a question said aloud can be stopped).
     await goToHash(page, '#/trips');
     await expect(page.getByRole('heading', { level: 1, name: 'Trips', exact: true })).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: 'Kokoro is working' })).toBeVisible();
@@ -124,7 +124,7 @@ test("while Kokoro works behind a Koe waiting for the user's turn, the dock says
   }
 });
 
-// Home shows its whole dock while she speaks, listens, works or waits; Kokoro's work behind a Koe that sleeps or is offline shows on
+// Home shows its whole dock while she isn't asleep or offline; Kokoro's work behind a Koe that sleeps or is offline shows on
 // home as the sign alone, where the dock's words, Thinking now, are the conversation's (the main session told the user, 2026-11-16).
 test("on home, while Kokoro works behind a Koe that has gone to sleep, only the sign shows: the dock's words say Thinking in the conversation, and home's dock stays at rest", async ({ page }) => {
   const llm = await startModelServer(halves(8000));
