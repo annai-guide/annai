@@ -21,16 +21,16 @@ import { t } from '../l10n.js';
  * @typedef {import('../agent/loop.js').Wake} Wake
  * @typedef {{ said: string, bytes: number, held: Uint8Array[], stream: import('../voice/platform.js').PlayerStream | null, spoken: boolean, wordAt: number, soundAt: number,
  *   tools: boolean, cut: boolean, whole: boolean, logged: boolean, goesOn: boolean, calls: number, done: boolean, loud: import('./loud.js').Loud, made?: boolean, playedMs?: number, stalled?: boolean, audible?: boolean, playAt?: number, endBy?: any, first?: Wake,
- *   before?: boolean, input?: number }} Turn  one of Koe's; held: its sound until a real word;
+ *   before?: boolean }} Turn  one of Koe's; held: its sound until a real word;
  *   stalled: its sound stopped coming out, so its stream was let go, and its words are said by the speech voice;
  *   goesOn: it called a tool it speaks after; calls: its tool calls not answered yet; done: the provider ended it; made: the provider said all of it is made
  *   (its `made`), so no more of it comes (what a call answered without `silent` brings is the next turn, #endNow); loud: where its last loud frame of sound ends (#whole);
  *   playedMs: how much was heard, once its stream was stopped (#heardMs); whole: cut, but all of it was heard (#whole); audible: its sound has started playing, so its words may show; endBy: the timer that ends it if no turnComplete comes (#endLater);
  *   soundAt: when its sound began to arrive; playAt: when its voice began, its stream made (#play), later when it waited for her first word or another voice; first: the first of Kokoro's notes in flight as it began (#settle);
- *   before: an input went in while it was open (#answer), so it began before that input: nothing of it answers a wait (#answers); input: the inputs gone in when it began (#inputs)
+ *   before: an input went in while it was open (#answer), so it began before that input: nothing of it answers a wait (#answers)
  * @typedef {{ sent: number, spoke: boolean, timer: any, idle?: boolean }} Mark  an urgent note's (LiveKoe's #urgent); idle: what waited, going in with nothing before it, so its turn is the next to end
- * @typedef {{ text: string, told?: boolean, kokoro?: boolean, wake?: Wake, input?: number }} Waiting  what waits to go in (LiveKoe's #notes); told: annai's own line, which the log holds none of; kokoro: Kokoro's own note, which its immediate note replaces;
- *   wake: a wake with nothing owed (#say), which a close hands on until she has said it (#given); input: the input it went in with (#given)
+ * @typedef {{ text: string, told?: boolean, kokoro?: boolean, wake?: Wake }} Waiting  what waits to go in (LiveKoe's #notes); told: annai's own line, which the log holds none of; kokoro: Kokoro's own note, which its immediate note replaces;
+ *   wake: a wake with nothing owed (#say), which a close hands on until the session is at rest (#given)
  * @typedef {{ text: string, of: object, by: number, more: boolean, timer: any }} Late  the stretch's note waiting (LiveKoe's #late)
  * @typedef {{ id: string, text: string, at: number, ms: number, pcm: Int16Array[], logged: string | null, answered?: boolean, dismissed?: boolean, late?: boolean, own?: boolean, peak?: number, tapped?: boolean,
  *   her?: boolean }} Hearing
@@ -246,10 +246,8 @@ export class LiveKoe {
   #trail = null;
   /** What waits for Koe's turn and voice to end, or for the page to be in view: Kokoro's other notes, wrapped, and triggers. @type {Waiting[]} */
   #notes = [];
-  /** The wakes with nothing owed (#say's; one whose cues a model has now, #went) that went in, until her answer to them ends (#said, #idle), or a close cuts it. @type {Waiting[]} */
+  /** The wakes with nothing owed (#say's; one whose cues a model has now, #went) that went in: let go when the session is at rest (#rest), handed on at a close before that. @type {Waiting[]} */
   #given = [];
-  /** The inputs that went into the session (a text, the end of the user's turn): a wake of #given carries the number of the one it went in with (the next), a turn of hers the count when it began. */
-  #inputs = 0;
   /**
    * Kokoro's note for the stretch of non-stop sound (its sleep), waiting to go in (#sleepy): of: that stretch, nothing once it is over;
    * by: the latest it waits for her verdict (0: not known yet, the user's turn goes on); more: the one wait past it was given.
@@ -760,7 +758,7 @@ export class LiveKoe {
     const t = this.#sounding;
     const whole = Boolean(t && !t.cut && this.#whole(t));
     if (t && whole && this.#passes(t, true)) this.#passed();
-    if (t && whole) this.#answersGiven(t); // in her quiet tail, before #said
+    if (whole && this.#rest(t)) this.#given = []; // her last line, heard whole, in its quiet tail: at rest
     // Start fresh shows Kokoro's notes now, what a part of Halves waits to place included: Halves reads what is shown above the divider (#startFresh) right after
     // this, and a note it placed itself would come too late for that. Out of their lists, #go finds nothing to place.
     if (forget && why === 'fresh') {
@@ -775,8 +773,8 @@ export class LiveKoe {
     // Another conversation, or a fresh start: Kokoro's notes it owed are shown in the one left, never lost.
     const owed = [...this.#owed.sent, ...this.#owed.waiting];
     if (forget && (why === 'switch' || why === 'fresh') && owed.length) this.c.left?.(owed);
-    // A wake with nothing owed, its answer cut (#given) or still waiting (#say): a tap, her sleep and Start fresh let go of what went in; the page out of view has it go in again
-    // once back (shown()); Erase forgets both; a tap, her sleep and the page keep what waits; any other close hands both on with the reminders (Halves answers them; #go's is let go above).
+    // A wake with nothing owed, given since the last rest (#given) or still waiting (#say): a tap, her sleep and Start fresh let go of what went in; the page out of view has it go
+    // in again once back (shown()); Erase forgets both; a tap, her sleep and the page keep what waits; any other close hands both on with the reminders (#go's is let go above).
     const given = this.#given;
     this.#given = [];
     if (why === 'away') this.#notes.unshift(...given);
@@ -805,7 +803,7 @@ export class LiveKoe {
     this.#liftBy = 0;
     this.#notIgnoring();
     // Kokoro's notes it owes: a page out of view has them go in once back (shown()), and the user's tap with the next session (handed
-    // on, a tap had annai read one aloud); any other close, a sleep too, hands them on (Halves), and the wakes she was to say (above) after them.
+    // on, a tap had annai read one aloud); any other close, a sleep too, hands them on (Halves), and the wakes the rule above hands on after them.
     if (why !== 'away' && why !== 'tap' && (this.#owed.waiting.length || handed.length)) this.c.owed([...this.#owed.waiting.splice(0), ...handed.flatMap((n) => (n.wake ? [n.wake] : []))]);
     const was = this.state;
     // The user's turn going on ends first: no session is left waiting for its end.
@@ -1151,7 +1149,7 @@ export class LiveKoe {
   #went(notes) {
     for (const w of notes) if (w.kind !== 'note') w.fallbacks = w.fallbacks?.filter((r) => !r.cue);
     const owed = notes.filter((w) => w.kind === 'note' || w.fallbacks?.length);
-    this.#given.push(...notes.filter((w) => !owed.includes(w)).map((w) => ({ text: w.line ?? '', told: true, wake: w, input: this.#inputs + 1 })));
+    this.#given.push(...notes.filter((w) => !owed.includes(w)).map((w) => ({ text: w.line ?? '', told: true, wake: w })));
     if (!owed.length) return;
     this.#owed.sent.push(...owed);
     this.#owed.cued = this.#owed.cue = false;
@@ -1284,7 +1282,6 @@ export class LiveKoe {
    */
   #answer(text, strict = text === null, told = []) {
     clearTimeout(this.#due?.timer);
-    if (text !== undefined && text !== '') this.#inputs++;
     this.#due = text === undefined || this.state === 'closed' ? null : { text, timer: null, strict, tools: false, told };
     if (this.#due && text !== '' && this.#t) this.#t.before = true;
     this.#arm();
@@ -1512,7 +1509,6 @@ export class LiveKoe {
   #begin() {
     const t = newTurn();
     t.first = this.#owed.sent[0];
-    t.input = this.#inputs;
     if (this.#stopped) t.cut = true;
     return t;
   }
@@ -1772,14 +1768,6 @@ export class LiveKoe {
   }
 
   /**
-   * Her line, heard whole, lets go of the wakes of #given it answers: those that went in with the input it began after, and no newer (a line begun before one went in, or after
-   * a newer input, was no answer to it). A line she goes on from after a call, or that is only one of annai's own words (bare), answers none. @param {Turn} t
-   */
-  #answersGiven(t) {
-    if (!t.goesOn && !bare(t.said)) this.#given = this.#given.filter((g) => g.input !== t.input);
-  }
-
-  /**
    * Koe cut off: its voice stops, its words kept up to where they were heard; one heard whole (#whole) is whole. One still
    * waiting was never heard: let go by the user going on, or, shown, written as her answer (a close or a drop: never an answer lost).
    * @param {Turn} t @param {boolean} [shown] @returns {number | undefined} ms heard
@@ -1843,7 +1831,6 @@ export class LiveKoe {
     // for what she says after the answer, and are shown if the user speaks first.
     // A line that is only one of annai's own words to her (bare) is no answer (#passes): #settle asks once more.
     if (text && this.#passes(t, !cut) && this.#owed.sent.length) this.#passed();
-    if (text && !cut) this.#answersGiven(t);
     const v = this.c.voice;
     const aloud = Boolean(text && !cut && !t.cut && v?.on && (t.stalled || v.stuck)); // a turn the user stopped is never read aloud
     const voiced = Boolean(t.stream || aloud);
@@ -1996,6 +1983,15 @@ export class LiveKoe {
   }
 
   /**
+   * The session is at rest: nothing of hers goes on or waits, the user isn't speaking, and no answer is due (what she says after a call included). What was given since
+   * the last rest has had its answer; until then a close hands it on (#given). t: her line a close finds heard whole, which doesn't count. @param {Turn | null} [t]
+   */
+  #rest(t = null) {
+    const hers = this.#opening || this.#pending || this.#queue.length || this.#tools || [this.#t, this.#sounding].some((x) => x && x !== t);
+    return Boolean(this.#s && !hers && !this.#input?.active && !this.#due);
+  }
+
+  /**
    * Between turns: what waits goes in, the ask once more among it; a session told to go (GoAway) reconnects with its handle first, as what goes
    * into it now would be answered there and lost. One input at a time (spec §7.1): while a note for the user that went in is not passed on, or an
    * answer is due (to a text annai or the user put in, or to the user's spoken turn until she answers it, a tool call included), only the ask once
@@ -2004,8 +2000,7 @@ export class LiveKoe {
    */
   #idle() {
     this.#sleepy();
-    // Her answer to what was given has ended: nothing goes on (hers, the user's turn) and no answer is due, what she says after a call included.
-    if (this.#s && !this.busy && !this.#due) this.#given = [];
+    if (this.#rest()) this.#given = [];
     // An urgent answer first, and what she says after a call (its 8 s run in #silent): what waits goes in after it.
     if (this.busy || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
     const gen = this.#gen;
@@ -2022,7 +2017,7 @@ export class LiveKoe {
     const told = [...notes.filter((n) => n.told).map((n) => n.text), ...kept.flatMap((w) => (w.line ? [w.line] : [])), ...cue];
     o.cue = false;
     if (kept.length) this.#went(o.waiting.splice(0, 1));
-    this.#given.push(...notes.filter((n) => n.wake).map((n) => ({ ...n, input: this.#inputs + 1 })));
+    this.#given.push(...notes.filter((n) => n.wake));
     this.#text(text.join('\n'), undefined, false, told);
     if (cue.length && this.#due) this.#due.cue = true; // its silence has annai say them (#silent)
     // Nobody is in a session a note or a trigger opened: sound at the microphone until she has said it is music, which would cut her.
@@ -2132,9 +2127,8 @@ export class LiveKoe {
   /** Only in its caller's generation: a close since did it all (a tap may have opened another). @param {boolean} cut @param {number} [gen] */
   #gone(cut, gen = this.#gen) {
     if (this.state === 'closed' || gen !== this.#gen) return;
-    const handed = this.#given.some((g) => g.input === this.#inputs); // the wake her cut turn answered is handed on: that turn is the finish, no cue to finish it too
     this.close('dropped');
-    this.c.dropped(cut && !handed);
+    this.c.dropped(cut);
   }
 
   /**
