@@ -1001,18 +1001,23 @@ export class LiveKoe {
   /**
    * annai tells her what it has just said or shown the user itself (a piece Shiori wrote ahead: plan ahead, §6.2), as a text turn of its own, at once
    * or never: a notice of something done has a use only now, and held it would need a rule at every door it passes (a close, a hand-on, a fresh
-   * session, the microphone's open, the quiet spell). It goes in when #idle would let a waiting text of annai's in now (one input at a time, spec
-   * §7.1: the same holds, read here one for one; any answer due holds it), except that a turn of hers that was cut off doesn't hold it: the text is
-   * what ends that turn at a provider with no cut (Gemini), and nothing of the cut turn answers it (#answer marks it before); so neither does an urgent
-   * mark whose answer has begun (spoke: her answer to what a trigger or a note opened the session for, #idle's idle mark), which #heardOut would let go
-   * at that turn's end, with only the cut turn left before it (the e2e's drive: GPS on opens the session, a piece cuts her answer). Alone in its turn and
-   * with no note in flight, her already_told for it settles no note of Kokoro's (#tool); its wait holds what else waits until she answers (#idle).
+   * session, the microphone's open, the quiet spell). It goes in when the session is open and at rest and the user has the floor (one input at a time,
+   * spec §7.1): nothing of hers going on (#hers); no answer due (any input's, a note in flight's included: it is due until her answer begins, and her
+   * answer is hers); the user not speaking, nor in the floor a tap gives them first (#hearFirst, the user's pick, 2026-11-12, "Wait for you, briefly");
+   * and no urgent note that no answer has begun to (it goes first). Two turns of hers don't hold it: one that was cut off, since the text is what ends it
+   * at a provider with no cut (Gemini) and nothing of it answers the text (#answer marks it before); and the urgent mark on her answer once that answer
+   * has begun (a session a trigger or a note opened marks her answer so, which #heardOut would let go at that turn's end, with only the cut turn left
+   * before it: the e2e's drive, GPS on opening the session and a piece cutting her answer). #idle's other holds (#closing, #rotate, #placing, #owed.sent,
+   * !#s) keep what waits in its order; this text waits for nothing, and #hers and #due stop what they would (a reconnecting session is #hers; giveWay's
+   * #cutIn settled the notes in flight of a turn it cut): a session about to close or go away (GoAway) answers it or doesn't, and a close drops its wait.
+   * Alone in its turn and with no note in flight, her already_told for it settles no note of Kokoro's (#tool); its wait holds what else waits until she
+   * answers (#idle).
    * Silence is an answer to it (fyi, #silent). Several pieces go in as one turn, a line each. @param {string[]} lines @returns {boolean} whether it went in
    */
   told(lines) {
     const s = this.#sounding;
-    if (!lines.length || this.state !== 'open' || !this.#s || this.#hers(false, s?.cut ? s : null) || this.#input?.active || this.#due || this.#owed.sent.length
-      || (this.#urgent && !this.#urgent.spoke) || this.#closing || this.#rotate || this.#placing.size || this.#hearFirst) return false;
+    if (!lines.length || this.state !== 'open' || this.#hers(false, s?.cut ? s : null) || this.#input?.active || this.#due
+      || (this.#urgent && !this.#urgent.spoke) || this.#hearFirst) return false;
     const text = lines.map((l) => `[annai] ${escapeTags(JSON.stringify(String(l)))}`); // as wake() wraps a line
     this.#text(text.join('\n'), undefined, false, text);
     const due = /** @type {{ fyi?: boolean } | null} */ (this.#due); // #text's wait (the gate's narrowing of #due doesn't see it)
@@ -1348,7 +1353,7 @@ export class LiveKoe {
   /**
    * No answer in SILENT_S: while Kokoro works on Koe's question, or a tool call runs, the wait goes on. Else traced, and once, the session
    * is asked again where the user's turn got calls alone, or a fresh session gets the words of a text with no answer; silent again, Koe's next model
-   * answers. @param {LiveSession} s
+   * answers. The wait for annai's told text (fyi, told) is answered by silence: traced, nothing asked, no fresh session. @param {LiveSession} s
    */
   async #silent(s) {
     const due = this.#due;
