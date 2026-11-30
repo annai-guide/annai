@@ -9,6 +9,7 @@
 // page are no kill: those tests check what that page itself shows, and most then what a next start shows; the read rows read logs written by hand.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ProviderError } from '../../src/core/llm/contract.js';
 import { agentKit, until, idleAtOnce, inTime, holdAtDoor, holdReminders, raw } from './agent-kit.js';
 import { liveKit, soon, tone, texts, got, lives, say as sayClip } from './koe-live-kit.js';
 import { codePlugin, storedModules } from './package-kit.js';
@@ -1194,7 +1195,7 @@ test("Koe live: an urgent watch's wake whose first live model refused and whose 
       reached = id;
       if (id === 'm-live') {
         await doors[0];
-        throw new Error('the connection was refused');
+        throw new ProviderError('server', 'The live service refused the session.');
       }
       await doors[1];
       return /** @type {any} */ (live)(id, ...rest);

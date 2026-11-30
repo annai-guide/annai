@@ -7,6 +7,7 @@ import { resolveEvent } from '../agent/transcript.js';
 import { spentToday, budgetStop } from '../agent/budgets.js';
 import { definitions } from '../agent/tools.js';
 import { modelOf } from '../llm/config.js';
+import { ProviderError } from '../llm/contract.js';
 import { COOLDOWN_MS } from '../llm/fallback.js';
 import { strayLanguage } from '../languages.js';
 import { joinPcm } from '../voice/pcm.js';
@@ -73,6 +74,8 @@ const BARE = [...SILENT, 'silent'].map((w) => w.replace(/_/g, ' '));
 const HINTS = '/voice-hints.json';
 /** Where her voice doesn't reach the microphone, so speaking may cut her off (spec §10.4): elsewhere, half-duplex. */
 const DUPLEX = ['headphones', 'car'];
+/** The link's failures at an open: no reason to rest the live model (the user's pick, 2026-11-30: only a provider's refusals rest it). */
+const LINK = new Set(['unreachable', 'timeout', 'network', 'cancelled']);
 /** A turn ends once its streamed transcript (heardLive) stops growing this long past the pause, STALL_MIN_MS at least, if the microphone agrees. */
 const STALL_MS = 1500;
 const HEARD_AFTER_MS = 1000;
@@ -515,8 +518,9 @@ export class LiveKoe {
     const settings = await this.c.voice?.settings().catch(() => null);
     // Spend per day reached: its own card says why, and the model isn't at fault. A refused read of the spend (#over) says nothing of it: the session opens, and its usage check asks again (#on).
     const over = await this.#over();
-    // One still wanted that can't open rests its model, as a failed call's does: Koe's next model answers meanwhile. One a close let go of rests nothing.
-    const s = over ? null : await this.#resume(id, this.#handle, why, asked).catch(() => { if (asked === this.#gen) this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
+    // One still wanted that can't open rests its model (Koe's next model answers meanwhile), but never for the link's failure or annai's own refused read, which
+    // aren't the model's (the user's pick, 2026-11-30): a dead spot no longer puts live voice off. One a close let go of rests nothing.
+    const s = over ? null : await this.#resume(id, this.#handle, why, asked).catch((e) => { if (asked === this.#gen && e instanceof ProviderError && !LINK.has(e.kind)) this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
     if (s) await this.c.voiceOut?.(); // one that began while the socket connected finishes first too: the session hasn't let go of the speech pipeline yet
     if (asked !== this.#gen || !s) {
       this.#failed = !s && !over && asked === this.#gen;
@@ -1306,8 +1310,12 @@ export class LiveKoe {
     const again = !this.#rescued;
     /* en */ const how = !again ? '' : due.tools ? ': it is asked again' : ': a fresh one gets it again';
     /* en */ this.#write({ type: 'error', actor: 'system', data: { kind: 'live-silent', message: `The live session gave no answer within ${SILENT_S} seconds${how}.`, quiet: true } }, true);
-    // Twice in a row: not a session to keep (its cut flag has Halves give the answer to Koe's next model, or Kokoro).
-    if (!again) return this.#gone(true);
+    // Twice in a row: not a session to keep (its cut flag has Halves give the answer to Koe's next model, or Kokoro). A session that is up and answers nothing
+    // is the model's failure, not the link's, so it rests (a drop alone never does): Koe's next model has the answer.
+    if (!again) {
+      this.c.llm.bench?.bench(/** @type {string} */ (this.modelId), COOLDOWN_MS);
+      return this.#gone(true);
+    }
     this.#rescued = true;
     if (due.tools) return this.#text(UNANSWERED, undefined, true, [UNANSWERED]);
     // The words go once more, into a fresh session, and nothing else before them: a note among them stays the one in flight (#reconnect). A line the

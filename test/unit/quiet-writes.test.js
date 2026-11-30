@@ -3,6 +3,7 @@
 // the error (main.js shows the storage card in its place); a refusal of annai's own record of itself shows nothing of its own; with room, nothing new.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ProviderError } from '../../src/core/llm/contract.js';
 import { agentKit, refusing, until, hear, raw, idleAtOnce } from './agent-kit.js';
 import { liveKit, soon, tone, blocks, say as sayClip } from './koe-live-kit.js';
 import { hum, quiet, cat } from './voice-kit.js';
@@ -538,7 +539,7 @@ for (const full of [false, true]) {
     const k = await liveKit([], { kokoro: [{ rules: [{ match: "Koe can't speak", reply: say('Nepenthe is open till 10.') }, { match: '.', reply: sleep }] }], koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
     try {
       k.llm.bench.bench('m-koe', 60_000);
-      k.llm.live = async () => { throw new Error('the connection was refused'); };
+      k.llm.live = async () => { throw new ProviderError('server', 'The live service refused the session.'); };
       const cards = raw(k);
       const store = refusing(k);
       if (full) store.full((ev) => ev.type === 'halves');
@@ -564,7 +565,7 @@ for (const reads of [false, true]) {
       k.llm.bench.bench('m-koe', 60_000);
       const cards = raw(k);
       const store = refusing(k);
-      k.llm.live = async () => { store.full(reads ? 'reads' : (ev) => ev.type === 'halves'); throw new Error('the connection was refused'); };
+      k.llm.live = async () => { store.full(reads ? 'reads' : (ev) => ev.type === 'halves'); throw new ProviderError('server', 'The live service refused the session.'); };
       assert.equal(k.agent.tap(), 'listening');
       if (reads) await soon(async () => told(cards).length > 0, 10_000);
       else await soon(async () => k.notices.some((n) => n.title === "Koe's live voice couldn't start"), 10_000);
@@ -591,7 +592,7 @@ for (const reads of [false, true]) {
       k.llm.bench.bench('m-koe', 60_000);
       const cards = raw(k);
       const store = refusing(k);
-      k.llm.live = async () => { store.full(reads ? 'reads' : (ev) => ev.type === 'halves'); throw new Error('the connection was refused'); };
+      k.llm.live = async () => { store.full(reads ? 'reads' : (ev) => ev.type === 'halves'); throw new ProviderError('server', 'The live service refused the session.'); };
       await k.agent.channel.send('kokoro', 'Say: Nepenthe is open until 10 PM tonight.', 'append', 'tool', undefined, undefined, false, 'Nepenthe is open until 10 tonight.');
       if (reads) await soon(async () => told(cards).length > 0, 10_000);
       else await soon(async () => k.agent.koeState === 'down', 10_000);
@@ -758,6 +759,7 @@ for (const cut of [true, false]) {
       const k = await liveKit([], { kokoro: [{ rules: [{ match: "Koe can't speak", reply: finish, then: finish }, { match: '.', reply: sleep }] }], koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
       try {
         k.llm.bench.bench('m-koe', 60_000);
+        k.llm.bench.bench('m-live', 60_000); // the provider's refusal as it dropped rests it (the service, at its close): a drop alone rests nothing
         const cards = raw(k);
         const store = refusing(k);
         store.full(reads ? 'reads' : (ev) => ev.type === 'halves');

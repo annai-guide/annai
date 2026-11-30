@@ -901,7 +901,7 @@ test('a drop while the user speaks: their half-line is kept, marked ✂, and the
   }
 });
 
-test("a drop that can't resume: its model rests, Kokoro is told, and the next model down Koe's list finishes the answer through the speech pipeline (the design, \"Failures\")", async () => {
+test("a drop that can't resume after the provider's server error: its model rests, Kokoro is told, and the next model down Koe's list finishes the answer through the speech pipeline (the design, \"Failures\")", async () => {
   const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5) }], {
     pace: 1,
     koe: { talk: { rules: [{ match: 'the live session dropped', reply: { toolCalls: [{ name: 'speak', input: { text: 'Sorry, we got cut off: it has a view south along the coast.' } }, { name: 'sleep', input: {} }] } }] } },
@@ -912,6 +912,7 @@ test("a drop that can't resume: its model rests, Kokoro is told, and the next mo
     k.agent.send('What is Nepenthe?');
     await until(() => k.agent.live.view.name === 'speaking');
     await new Promise((r) => setTimeout(r, 500));
+    k.server.close(1011, 'Internal error.'); // the provider's own failure, which rests the model (U161)
     await k.server.stop(); // gone: no resuming
     await soon(async () => (await k.events(['out.speak'])).length === 2, 5000);
     await idleAtOnce(k);
@@ -929,7 +930,7 @@ test("a drop that can't resume: its model rests, Kokoro is told, and the next mo
   }
 });
 
-test("a drop that can't resume, with no model after it: Koe is down, and Kokoro finishes the answer", async () => {
+test("a drop that can't resume after the provider's server error, with no model after it: Koe is down, and Kokoro finishes the answer", async () => {
   const k = await liveKit([{ said: 'The drive to Carmel takes about an hour along the coast road, with views all the way.', audio: tone(5) }], {
     pace: 1,
     kokoro: [{ rules: [{ match: "Koe can't speak", reply: { toolCalls: [{ name: 'speak', input: { text: 'We lost the line: about an hour.' } }, { name: 'sleep', input: {} }] } }, { match: '.', reply: sleep }] }],
@@ -940,12 +941,41 @@ test("a drop that can't resume, with no model after it: Koe is down, and Kokoro 
     k.agent.send('How far is Carmel?');
     await until(() => k.agent.live.view.name === 'speaking');
     await new Promise((r) => setTimeout(r, 400));
+    k.server.close(1011, 'Internal error.');
     await k.server.stop();
     await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.half === 'kokoro'), 5000);
     await idleAtOnce(k);
     assert.equal(k.agent.koeState, 'down');
     const states = (await k.events(['halves'])).map((/** @type {any} */ e) => e.data.state);
     assert.ok(states.includes('live-dropped') && states.includes('koe-down'), states.join());
+  } finally {
+    await k.done();
+  }
+});
+
+// U161 (the user's pick, 2026-11-30: "Only provider refusals"): a link that can't come back rests nothing, so live voice isn't off for 3 minutes after a dead spot.
+test("a drop the link can't come back from rests nothing: Kokoro is told, Koe stays live, her cut words are written, and no other model finishes them", async () => {
+  const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5) }], {
+    pace: 1,
+    koe: { talk: { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Sorry, we got cut off.' } }, { name: 'sleep', input: {} }] } }] } },
+  });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send('What is Nepenthe?');
+    await until(() => k.agent.live.view.name === 'speaking');
+    await new Promise((r) => setTimeout(r, 500));
+    await k.server.stop(); // gone: no resuming, and no word from the provider
+    await soon(async () => (await k.events(['halves'])).some((/** @type {any} */ e) => e.data.state === 'live-dropped'), 5000);
+    await idleAtOnce(k);
+    await new Promise((r) => setTimeout(r, 300));
+    await idleAtOnce(k);
+    assert.equal(k.llm.bench.until('m-live'), 0, 'the live model doesn\'t rest');
+    assert.equal(k.agent.koeState, 'live');
+    assert.equal(k.agent.live.state, 'closed');
+    const said = (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text.replace(/^(.{12}).*✂$/, '$1…✂'));
+    assert.deepEqual(said, ['Nepenthe is …✂'], 'her cut words, and nothing after them');
+    assert.equal(k.sent['model-koet'], undefined, "Koe's text model was never asked");
   } finally {
     await k.done();
   }
