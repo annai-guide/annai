@@ -325,6 +325,8 @@ export class LiveKoe {
   #old = null;
   /** Each close that lets something go: an opening or a reconnect begun before it is let go. */
   #gen = 0;
+  /** The generation the traveller's last tap closed: a session it ended as it connected places nothing more (#go, #now). */
+  #tapClosed = -1;
   /** @type {Promise<boolean> | null} */
   #opening = null;
   /** The opening a close let go of, while its connection still runs. @type {Promise<boolean> | null} */
@@ -775,6 +777,14 @@ export class LiveKoe {
       this.#owed = { waiting: [], sent: [], cued: false, cue: false, at: 0 };
     }
     this.#again();
+    // The traveller's tap: a reminder still owed (one the session didn't say, or hadn't taken yet) shows at once on a silent card, and Kokoro's notes stay for the
+    // next session (the user's pick, 2026-11-30); a session the tap ended as it connected places nothing more (#go, #now).
+    if (why === 'tap') {
+      this.#tapClosed = this.#gen;
+      const due = this.#owed.waiting.filter((w) => w.kind !== 'note');
+      for (const w of due) takeOut(this.#owed.waiting, w);
+      if (due.length) this.c.left?.(due);
+    }
     this.#liftBy = 0;
     this.#notIgnoring();
     // Kokoro's notes it owes: a page out of view has them go in once back (shown()), and the user's tap with the next session (handed
@@ -993,7 +1003,7 @@ export class LiveKoe {
     if (w.urgent && this.c.visible()) return this.#now(text, w.kind, owed, true);
     if (!owed) return this.#say(text, w.kind);
     this.#owed.waiting.push(owed);
-    return this.#go(w.kind, () => takeOut(this.#owed.waiting, owed));
+    return this.#go(w.kind, () => takeOut(this.#owed.waiting, owed), true);
   }
 
   /**
@@ -1015,7 +1025,7 @@ export class LiveKoe {
       const n = { text: note, kokoro: true };
       if (owed) this.#owed.waiting.push(owed);
       else this.#notes.push(n);
-      return this.#go('note', () => (owed ? takeOut(this.#owed.waiting, owed) : takeOut(this.#notes, n)));
+      return this.#go('note', () => (owed ? takeOut(this.#owed.waiting, owed) : takeOut(this.#notes, n)), Boolean(owed));
     }
     return this.#now(note, 'note', owed, false, true);
   }
@@ -1030,6 +1040,7 @@ export class LiveKoe {
     const older = replaces ? new Set([...this.#owed.waiting, ...this.#notes]) : null; // what waits as it is sent: a note sent after it is newer, and stays
     clearTimeout(this.#urgent?.timer);
     const mark = (this.#urgent = { sent: 0, spoke: false, timer: null });
+    const gen = this.#gen;
     this.#changed();
     // No session to take it (none opened, the open failed, or it closed while the microphone opened): no mark is left, and Halves
     // hands it on, as #go does. An open that throws (none is known to: a refused read doesn't, #start) leaves no mark either; its caller shows a note for the user and
@@ -1040,7 +1051,14 @@ export class LiveKoe {
     } finally {
       if (!ok) this.#unmark(mark);
     }
-    if (!ok) return false;
+    if (!ok) {
+      // A tap stopped the session as it connected: what it was for stands on a silent card, as at a tap before she has begun it (tap()).
+      if (owed && this.#tapClosed === gen) {
+        this.c.left?.([owed], true);
+        return true;
+      }
+      return false;
+    }
     this.#input?.cut('voice'); // the user's turn going on ends here
     // It cuts in on what is in flight as the user does, before it goes in itself (#went): a silent card where she hadn't said it whole. Kokoro's own
     // immediate note replaces Kokoro's note in flight instead (the user's pick, 2026-11-12), only now that it goes in: a close meanwhile hands that one on.
@@ -1175,10 +1193,13 @@ export class LiveKoe {
    * One already out of its list (Start fresh showed it, close; a newer urgent note replaced it) is never placed again. If open() throws (by no cause known now: a read
    * the phone refuses doesn't throw, #start: the setup's fails the open, the spend's opens it as under the cap, the settings' keep the last quiet spell and clips switch, the pause's the last pause),
    * it is taken back too, and no later session gets it as well: its caller places what it carried (the catch below).
-   * @param {string} why @param {() => boolean} undo whether it was still waiting @returns {Promise<boolean>} false: Halves places it
+   * One owed (in the owed list) whose session the traveller's tap stopped as it connected stays owed, placed by nobody here (close shows a reminder).
+   * @param {string} why @param {() => boolean} undo whether it was still waiting @param {boolean} [owed] it waits in the owed list
+   * @returns {Promise<boolean>} false: Halves places it
    */
-  async #go(why, undo) {
+  async #go(why, undo, owed = false) {
     if (!this.c.visible()) return true;
+    const gen = this.#gen;
     let took = false; // whether undo found it still waiting, when the close let it go or the wait ended: only then is it Halves' to place
     /** @type {() => void} */
     let leave = () => {};
@@ -1199,6 +1220,7 @@ export class LiveKoe {
       this.#idle();
       return true;
     }
+    if (owed && this.#tapClosed === gen) return true; // a tap stopped the session as it connected: it stays owed, a reminder shown there (close)
     took ||= undo();
     return !took;
   }
