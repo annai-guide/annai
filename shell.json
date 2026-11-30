@@ -1,5 +1,5 @@
 {
-  "build": "2d6556b224e3",
+  "build": "29421829550d",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -40,7 +40,7 @@
     "/src/core/agent/budgets.js": "a7804d7ea6b2",
     "/src/core/agent/compaction.js": "a27dec310ee4",
     "/src/core/agent/context.js": "b062b6fbd2cd",
-    "/src/core/agent/halves.js": "514a765b6ad7",
+    "/src/core/agent/halves.js": "7d0c7c82a6da",
     "/src/core/agent/instructions.js": "d3454c06ea51",
     "/src/core/agent/listen.js": "41cbb9219102",
     "/src/core/agent/log.js": "58b0e11f6639",
@@ -112,7 +112,7 @@
     "/src/core/intl.js": "02d97f7ff33b",
     "/src/core/koe/context.js": "c3e28d772715",
     "/src/core/koe/instructions.js": "93a040fcef00",
-    "/src/core/koe/live.js": "0329a180751a",
+    "/src/core/koe/live.js": "925a7a2073a9",
     "/src/core/koe/loud.js": "5ef2922e048e",
     "/src/core/koe/tools.js": "10d338376454",
     "/src/core/l10n-list.js": "98de5dc21171",
