@@ -52,7 +52,8 @@ test("the prepare-a-day skill (plan ahead): its kind words are words of the remi
   // What the real check on two real models needed said (2026-11-30): a length in words and characters (asked in seconds, pieces came a third to half too
   // short), a file name like the other items' and never the item's time, a patch and never a write or an edit for an item already there, the spacing as
   // a check made before writing, the writing as the point of preparing, and a closing that names what was written.
-  assert.match(skill.text, /Four or five sentences, about 60 to 90 words \(Japanese about 150 to 250 characters\)/);
+  assert.match(skill.text, /Four or five sentences, about 60 to 90 words \(Japanese about 150 to 250 characters, five or six sentences\)/);
+  assert.match(skill.text, /No opening hours or prices/);
   assert.doesNotMatch(skill.text, /seconds spoken/);
   assert.match(skill.text, /one per file: `\/trip\/plan\/<short-name>\.json`, a name like the other items' \(never its time\)/);
   assert.match(skill.text, /1\. `list` \/trip\/plan\/ and read the day's plan items in time order, their file names too\./);
