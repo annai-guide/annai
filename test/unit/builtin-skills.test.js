@@ -30,7 +30,7 @@ test("the plan-a-trip skill's line on a plan item's kind is pinned, and each kin
   for (const w of [...String(line).matchAll(/"([^"]+)"/g)].map((m) => m[1])) assert.ok(KINDS.has(w), w);
 });
 
-test("the prepare-a-day skill (plan ahead): its kind words are words of the reminders' table, and its \"about 1 km\", like her instructions' line on a piece, is the spot's circle (SPOT_M), so the three can't drift apart", async () => {
+test("the prepare-a-day skill (plan ahead): its kind words are words of the reminders' table, and its \"about 1 km\", like her instructions' line on a piece, is the spot's circle (SPOT_M), so the three can't drift apart; the arriving line is for a stop, which a spot is not; and the words the real check showed it needs are pinned", async () => {
   const { KINDS } = await import('../../src/core/plan.js');
   const { SPOT_M } = await import('../../src/core/live/plan-watches.js');
   const { CORE } = await import('../../src/core/agent/instructions.js');

@@ -203,7 +203,7 @@ const SPOTS = planRows([
   { path: '/plan/diner.json', item: { id: 'diner', title: 'Lunch at Cliffside Diner', fixed: true, start: { at: iso('12:00'), tz: LA }, end: { at: iso('13:00'), tz: LA }, place: { name: 'Cliffside Diner', ...NEPENTHE } } },
 ], [], { fallbackTz: LA });
 
-test("a spot is over as any item is (its end, or half an hour after its start: its time is a guess, a few minutes early or late the usual case), and at once when its circle fired (the passed set from live mode) (plan ahead, §3)", () => {
+test("a spot is over as any item is (its end, or half an hour after its start: its time is a guess, a few minutes early or late the usual case), and at once when its circle fired (the passed set from live mode); a row with no moment to pass is never over, a piece on it or not (plan ahead, §3)", () => {
   const [kestrel, gull, , diner] = SPOTS;
   const passed = new Set(['/trip/plan/kestrel.json']);
   assert.equal(over(kestrel), at('09:50')); // 09:20 and half an hour: not over at its start
@@ -249,7 +249,7 @@ test("rows with the same start time come in the Itinerary's order, by title: the
   assert.equal(nextStop(rows, BIXBY, at('09:00'), 'moving-fast')?.row.item.id, 'lunch');
 });
 
-test("a prepared day's strip: rows that are over are behind, the stops the road keeps are ahead, and a row that is neither (a stop a flight away, an all-day item with a place) goes after them with no distance (plan ahead, §7.3)", () => {
+test("a prepared day's strip: rows that are over are behind, the stops the road keeps are ahead, and a row that is neither (a stop a flight away, an all-day item with a place) goes after them with no distance; a stop is still ahead until half an hour after its time (the 10:00 case), and another day's row, however near, is not on today's strip (plan ahead, §7.3)", () => {
   const far = { name: 'Harbor Hotel, Test Island', lat: 21.3, lng: -157.85 }; // far across the water: more than a day's drive from the coast
   const rows = planRows([
     { path: '/plan/gull.json', item: { id: 'gull', title: 'Gull Point', kind: 'spot', fixed: false, start: { at: iso('09:35'), tz: LA }, place: { name: 'Gull Point', ...off(BIXBY, 0, -6000) }, piece: 'The seals haul out below.' } },
@@ -298,7 +298,7 @@ test("a prepared day's strip: a flight, train or ride under way is not behind: a
     const x = dayStrip(rows, numbered, BIXBY, when, 'moving-fast');
     return { behind: x.behind.map((r) => r.item.title), ahead: x.ahead.map((s) => s.row.item.title), other: x.other.map((r) => r.item.title) };
   };
-  // Before it leaves, the flight is ahead; under way, it is with the rest, not behind, an hour and three hours after its departure; landed, it is behind.
+  // Before it leaves, the flight is ahead; under way, it is with the rest, not behind, 45 minutes and three hours after its departure; landed, it is behind.
   assert.deepEqual(strip(at('05:30')), { behind: [], ahead: ['Coffee at the airport', 'Morning flight', 'Night train'], other: [] });
   assert.deepEqual(strip(at('06:45')), { behind: ['Coffee at the airport'], ahead: ['Night train'], other: ['Morning flight'] });
   assert.deepEqual(strip(at('09:00')), { behind: ['Coffee at the airport'], ahead: ['Night train'], other: ['Morning flight'] });

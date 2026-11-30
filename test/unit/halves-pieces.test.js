@@ -14,7 +14,9 @@ const TOLD = /annai has just said this to the user itself, word for word, writte
 const voiced = (k) => k.said.join(' ');
 /**
  * Her second turn waits behind the first, which is still sounding: the stand-in has sent both whole, and the page, on a local socket in this process, has them
- * a moment later (50 ms is generous for it). @param {any} k
+ * a moment later. 50 ms, because the page held the second turn 0.2 to 0.5 ms after the stand-in sent it (5 runs at a load average of about 25, a probe of fix
+ * round 2's second opinion), and the nearest measure of a socket's delay under load is koe-live-kit.js's first wait, 2.3 ms at light load and 47.8 ms at a load
+ * average of about 155. If the page were slower still, the close test would fail at its timeout rather than pass. @param {any} k
  */
 const secondWaits = async (k) => {
   await soon(async () => k.server.ended() >= 2);
@@ -53,6 +55,19 @@ test('with sound not unlocked (no tap in annai since it started), a piece shows 
   // Another reminder (not a piece) keeps today's rule: written aloud with voice on, whatever the speaker does.
   await k.agent.remind([{ watch: 'w', text: 'Tea time.' }], k.trip);
   assert.equal((await k.events(['reminder'])).at(-1).data.aloud, true);
+});
+
+test("a piece is not held for what is being said first: remind returns while the line before it is still sounding, with its card out and its entry aloud (plan ahead, §5; the wait taken out in fix round 2)", async () => {
+  const k = await agentKit([[sleep]], { voice: { playMs: 3000 } }); // the earlier line sounds for 3 s, long beside remind's own work (the card and the entry, in memory)
+  await k.voice.unlock();
+  let sounding = true;
+  k.voice.say('The weather for tomorrow is fine, with a little cloud in the morning.').then(() => { sounding = false; }, () => { sounding = false; });
+  await until(() => voiced(k).includes('The weather')); // its clip is made: the sound is under way
+  assert.equal(await k.agent.remind([piece()], k.trip, { aloud: true }), true);
+  assert.equal(sounding, true, 'remind returned with the earlier line still being said');
+  assert.ok(k.notices.some((n) => n.title === 'Prepared by Shiori' && n.body === PIECE));
+  assert.equal((await k.events(['reminder']))[0].data.aloud, true);
+  k.voice.speaker.stop(); // the piece waits behind that line in the speaker's queue: nothing more to hear
 });
 
 test('with voice off a piece is the card and the line, nothing said (plan ahead, §6.3)', async () => {
