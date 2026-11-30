@@ -67,7 +67,7 @@ memories afterwards.
 ## After the trip
 
 - Stamps: each place you arrived at on the itinerary, or a named place the offline pack knows, earns a station stamp, shown on the trip's card. They come from the trip's log; nothing extra is stored.
-- Recap: your utility model writes `/trip/recap.md` from where you stayed and went (in words: never the GPS track itself), the stamps, what you and Shiori said, your notes and up to six photos. Shiori can tell it aloud.
+- Recap: your utility model writes `/trip/recap.md` from where you stayed and went (in words: never the GPS track itself), the stamps, what you and Shiori said, your notes and up to six photos. Shiori can tell it aloud. With Live voice, a recap she was telling when voice goes off is told once more in text; it can come a second time if the session closes just as she finishes, and isn't told if you speak before her first word (tap "Hear Shiori tell it" again): see docs/limitations.md.
 - Replay: the trip's timeline, the route drawn on a flat map with no map tiles, playback at a minute, ten minutes or an hour a second, a scrubber, and a day at a time.
 - Settings → Developer → Simulate a trip: the Big Sur sample, an itinerary file, or a trip's recorded track, played through live mode and Shiori in a new trip of its own, so the replay and the recap can be tried before a real trip.
 
