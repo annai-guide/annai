@@ -1187,7 +1187,7 @@ test('a handle Gemini no longer keeps (1008 "session not found or expired") is l
   }
 });
 
-test('no answer within 8 s of a typed line: traced, and a fresh session gets it, once; silent again, Koe\'s next model answers', async () => {
+test('no answer within 8 s of a typed line: traced, and a fresh session gets it, once; silent again, the live model rests and Koe\'s next model (Koe · Chat) answers', async () => {
   // Review S2: silent twice in a row, the session is let go, and Koe's next model answers the user.
   const k2 = await liveKit([{ silent: true }], { koe: { talk: { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Hello! Yes, I am here.' } }, { name: 'sleep', input: {} }] } }] } } });
   try {

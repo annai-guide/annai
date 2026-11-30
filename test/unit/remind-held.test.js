@@ -2170,15 +2170,12 @@ test("Koe live: the recap asked to be told aloud when no session can open (today
   }
 });
 
-// The live model can't connect and Koe has no other way (no chat model): Koe is down, a card says so, and Kokoro talks directly. The recap asked aloud, which
+// The provider refuses the live session (which rests the model) and Koe has no other way (no chat model): Koe is down, a card says so, and Kokoro talks directly. The recap asked aloud, which
 // Kokoro was never given, is hers with the koe-down wake (#live's down branch), not written nowhere.
-test("Koe live: the recap asked to be told aloud when the live model can't connect and Koe has no other way (Koe down): Kokoro has it", async () => {
+test("Koe live: the recap asked to be told aloud when the provider refuses the live session and Koe has no other way (Koe down): Kokoro has it", async () => {
   const k = await liveKit([{ said: 'Sure.', audio: tone(0.1) }], { pace: 1 });
   try {
-    k.llm.live = async () => {
-      k.llm.bench.bench('m-live', 60_000); // the live model rests, as a refused connection leaves it
-      throw new Error('the connection was refused');
-    };
+    k.llm.live = async () => { throw new ProviderError('server', 'The live service refused the session.'); }; // the provider's refusal rests it (U161)
     k.agent.wake({ kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' });
     await soon(async () => k.agent.koeState === 'down' && (await recordsIn(k, k.trip, 'wake')).length > 0);
     await settled();
