@@ -28,6 +28,22 @@ const quickAsks = (speaks, next) => [
 /** How far and how long to a stop, for the road ahead: "≈ 26 mi · about 1 hr, 12 min"; a minute at least, even standing at it. @param {{ km: number | null, minutes: number | null }} s */
 export const roadText = (s) => (s.km === null ? '' : `≈ ${distance(s.km)} · ${t`about ${duration(Math.max(1, s.minutes ?? 0) * 60_000)}`}`);
 
+/**
+ * Scrolls a prepared day's strip to its You row (plan ahead, §7.3), once the strip is on the page and laid out: the first draw is made before the
+ * screen is. It looks at each frame for up to 60 (about a second, more than a screen takes to go on the page), then gives up.
+ * @param {HTMLElement} strip @param {number} [tries]
+ */
+function toYou(strip, tries = 60) {
+  requestAnimationFrame(() => {
+    if (!strip.isConnected) {
+      if (tries > 1) toYou(strip, tries - 1);
+      return;
+    }
+    const row = strip.querySelector('.you');
+    if (row) strip.scrollTop += row.getBoundingClientRect().top - strip.getBoundingClientRect().top;
+  });
+}
+
 /** The trip's plan places, for "Where are you?": stops, never a spot passed on the road (plan ahead). @param {any} ctx @param {string} trip @returns {Promise<{ name: string, lat: number, lng: number }[]>} */
 async function planPlaces(ctx, trip) {
   /** @type {{ name: string, lat: number, lng: number }[]} */
@@ -105,7 +121,9 @@ export async function renderDrive(ctx) {
         ...behind.map((r) => h('li', { class: 'behind' }, h('span', { class: 'name' }, ...numbered(r), name(r)), h('span', { class: 'sub', text: at(r) }), piece(r))),
         you,
         ...[...ahead.values()].map((s) => h('li', {}, h('span', { class: 'name' }, ...numbered(s.row), s.name), h('span', { class: 'sub', text: [at(s.row), roadText(s)].filter(Boolean).join(' · ') }), piece(s.row))));
-      if (youAt !== behind.length) requestAnimationFrame(() => { strip.scrollTop = you.offsetTop - strip.offsetTop; });
+      // To You as it opens and as a stop passes, once the strip is laid out (the first draw is before the screen is on the page): the You row then on it, as
+      // a draw in between replaces the rows; else where the traveller left it.
+      if (youAt !== behind.length) toYou(strip);
       else strip.scrollTop = held;
       youAt = behind.length;
     } else {
