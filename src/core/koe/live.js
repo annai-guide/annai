@@ -1375,12 +1375,15 @@ export class LiveKoe {
     if (!ok) return this.#gone(false, gen);
     const text = /** @type {string} */ (due.text); // never null or '' here: both were answered above
     if (!this.#due) this.#text(text, undefined, false, due.told);
-    else if (held) {
-      // The user's line or annai's, not lost: it goes in once the new input is answered. A wake she was given with it (#given) goes back with it, out of #given, so the rest
-      // at that answer lets go of nothing and a close hands it on until it is in again (#idle). Two wakes that went in as one text: the first rides, the other stays in #given.
-      const back = this.#given.find((g) => text.includes(g.text));
-      if (back) this.#given = this.#given.filter((g) => g !== back);
-      this.#notes.unshift({ text, told: due.told.length > 0, ...(back ? { wake: back.wake } : {}) });
+    else {
+      // The new input is answered first. What went in goes back to wait behind it, as the entries it was: each wake she was given in it (#given; its line is a line of the text) as
+      // its own, with its wake, out of #given, so the rest at that answer lets go of nothing and a close hands it on until it is in again (#idle); the rest of the text, the user's
+      // line or annai's, as one entry with no wake, unless a note was in flight (the new input shows it: #cutIn). Each is in one place, so none goes in twice.
+      const lines = text.split('\n');
+      const back = this.#given.filter((g) => lines.includes(g.text));
+      this.#given = this.#given.filter((g) => !back.includes(g));
+      const rest = lines.filter((l) => !back.some((g) => g.text === l)).join('\n');
+      this.#notes.unshift(...back, ...(held && rest ? [{ text: rest, told: due.told.some((l) => rest.includes(l)) }] : []));
     }
   }
 

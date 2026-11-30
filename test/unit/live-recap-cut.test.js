@@ -800,30 +800,48 @@ test('Koe live: a tap stops the session another tap opened while an urgent watch
   }
 });
 
+/**
+ * The stand-in's second connection (the fresh session a silent spell opens) waits at a door: a line typed meanwhile is the new input, and what went in the first time is
+ * put back behind it (live.js #silent). `server.holdSetup` goes into liveKit's options.
+ */
+function door() {
+  let reached = false;
+  let open = () => {};
+  const held = new Promise((r) => { open = () => r(undefined); });
+  return { reached: () => reached, open, server: { holdSetup: (/** @type {number} */ n) => (n === 1 ? ((reached = true), held) : undefined) } };
+}
+const TYPED = 'When does the museum open?';
+/** How often these words went into the session, in every text it got together. @param {any} k @param {string} words */
+const times = (k, words) => texts(k).join('\n').split(words).length - 1;
+/**
+ * What went in once as one text with nothing back; a line is typed as the fresh session connects, and the door opens: the held window, her answer to the line begun and not
+ * over, what went in the first time waiting behind it. @param {any} k @param {ReturnType<typeof door>} d
+ */
+async function typedInTheConnect(k, d) {
+  await until(() => d.reached(), 30_000); // the silent spell: a fresh session connects, and its setup waits
+  k.agent.send(TYPED);
+  await wait(300);
+  d.open();
+  await soon(async () => given(k, TYPED) === 1, 10_000); // the line is in the fresh session
+}
+
 // A silent spell, a line typed while the fresh session connects, and voice off in the recap that follows (probe Q2): the recap's words go back to wait behind the new input
 // as the wake they are, so the rest at the line's answer lets go of nothing, and the close in the recap hands it on, once. On main and on every branch head before this fix
 // the words went back as plain text: the rest let go of the wake, and the close had nothing.
 test('Gemini Live: the session answers the recap asked aloud with nothing, a line is typed as the fresh one connects, and voice goes off in the recap: it is handed on, once', async () => {
-  let reached = false;
-  let open = () => {};
-  const door = new Promise((r) => { open = () => r(undefined); });
-  const answer = 'The museum opens at ten tonight, and the line is short.';
-  const k = await liveKit([{ silent: true }, { said: answer, audio: tone(1) }, { said: SAID, audio: tone(5) }], {
-    pace: 1,
-    koe: { type: [speaks, asleep, asleep] },
-    server: { holdSetup: (/** @type {number} */ n) => (n === 1 ? ((reached = true), door) : undefined) },
-  });
+  const d = door();
+  const k = await liveKit([{ silent: true }, { said: ANSWER, audio: tone(2) }, { said: SAID, audio: tone(5) }], { pace: 1, koe: { type: [speaks, asleep, asleep] }, server: d.server });
   try {
     const seen = handedOn(k);
     k.platform.streamSpeed = 1;
     await k.voice.unlock();
     k.agent.wake(RECAP);
     await soon(async () => given(k, 'Tell the recap') === 1);
-    await until(() => reached, 30_000); // the silent spell: a fresh session connects, and its setup waits
-    k.agent.send('When does the museum open?');
-    await wait(300);
-    open();
-    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.live && e.data.text === answer), 10_000); // her answer to the line, whole
+    await typedInTheConnect(k, d);
+    // The line landed in the connect (not after it: the recap would be sent again first, and be hers to say): what went in waits behind it as a wake.
+    assert.equal(k.agent.live.owing, true, 'the recap waits behind the line');
+    assert.equal(texts(k)[1], `[typed] ${TYPED}`, 'the line was the fresh session\'s first input');
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.live && e.data.text === ANSWER), 10_000); // her answer to the line, whole
     await until(() => k.platform.streams.length === 2, 30_000); // the recap, on the fresh session
     await wait(800);
     assert.equal(k.agent.live.view.name, 'speaking', 'she is saying the recap');
@@ -832,6 +850,134 @@ test('Gemini Live: the session answers the recap asked aloud with nothing, a lin
     await quiet(k);
     assert.equal(of(seen, 'Tell the recap').length, 1, 'the close handed it on, once');
     assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), ['koe'], 'Koe · Chat has it, once');
+  } finally {
+    await k.done();
+  }
+});
+
+// Two wakes that went in as one text, then the same (probe B, the watch first, the recap second): each goes back to wait as its own entry, so a close in the recap hands on both.
+// The one entry with one wake before this fix handed on whichever came first, and the other was lost.
+test('Gemini Live: a watch with no reminder and the recap asked aloud went in as one text, a line is typed as the fresh session connects, and voice goes off in the recap: both are handed on, once', async () => {
+  const d = door();
+  const k = await liveKit([{ silent: true }, { said: ANSWER, audio: tone(2) }, { said: SAID, audio: tone(5) }], { pace: 1, koe: { type: [speaks, asleep, asleep] }, server: d.server });
+  try {
+    const seen = handedOn(k);
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.wake(MUSEUM);
+    k.agent.wake(RECAP);
+    await soon(async () => given(k, 'Tell the recap') === 1);
+    assert.ok(texts(k)[0].includes('museum opens') && texts(k)[0].includes('Tell the recap'), 'one text');
+    await typedInTheConnect(k, d);
+    assert.equal(k.agent.live.owing, true, 'they wait behind the line');
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.live && e.data.text === ANSWER), 10_000);
+    await until(() => k.platform.streams.length === 2, 30_000);
+    await wait(800);
+    assert.equal(k.agent.live.view.name, 'speaking', 'she is saying them');
+    assert.equal(times(k, 'Tell the recap'), 2, 'the recap went in again once');
+    assert.equal(times(k, 'museum opens'), 2, 'the watch went in again once');
+    await k.voice.choose('off');
+    await until(() => k.agent.live.state === 'closed', 30_000);
+    await quiet(k);
+    assert.equal(of(seen, 'Tell the recap').length, 1, 'the close handed the recap on, once');
+    assert.equal(of(seen, 'museum opens').length, 1, 'and the watch, once');
+    assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), ['koe'], 'Koe · Chat has the recap, once');
+    assert.deepEqual(await wokeIn(k, k.trip, 'museum opens'), ['kokoro', 'koe'], 'Kokoro had the watch as it came, Koe · Chat has it, once');
+  } finally {
+    await k.done();
+  }
+});
+
+// The same two wakes, and the page goes out of view in the held window (probe H): each goes in again once the page is back, once, never a line twice in one text.
+test('Gemini Live: a watch with no reminder and the recap asked aloud went in as one text, a line is typed as the fresh session connects, and the page goes out of view: each goes in again once, when it is back', async () => {
+  const d = door();
+  const k = await liveKit([{ silent: true }, { said: ANSWER, audio: tone(2) }, { said: SAID, audio: tone(0.5) }], { pace: 1, koe: { type: [asleep, asleep, asleep] }, server: d.server });
+  try {
+    const seen = handedOn(k);
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.wake(MUSEUM);
+    k.agent.wake(RECAP);
+    await soon(async () => given(k, 'Tell the recap') === 1);
+    await typedInTheConnect(k, d);
+    k.agent.hush('away');
+    await until(() => k.agent.live.state === 'closed', 30_000);
+    await quiet(k);
+    assert.deepEqual(seen, [], 'the page out of view hands nothing on');
+    k.platform.streamSpeed = 20; // what she says once back plays quickly
+    k.agent.shown();
+    await quiet(k);
+    assert.equal(times(k, 'Tell the recap'), 2, 'the recap went in again once');
+    assert.equal(times(k, 'museum opens'), 2, 'the watch went in again once');
+    assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), [], 'no other half has the recap');
+  } finally {
+    await k.done();
+  }
+});
+
+// A recap that went in with something owed in flight (probe F: a watch's reminder; Haiku's F3: a note of Kokoro for the user): the typed line shows it at once, on a silent card, and
+// the recap, nothing of whose is owed, waits behind the line and is said after it. It was dropped with the owed one's text, and never told.
+for (const [what, owe, words] of /** @type {[string, (k: any) => unknown, string][]} */ ([
+  ['a watch whose reminder is owed', (k) => k.agent.wake({ kind: 'trigger', text: 'Your watch fired: the old bridge is near.', fallbacks: [{ watch: 'bridge', text: 'The old bridge is near.' }] }), 'old bridge is near'],
+  ['a note of Kokoro for the user', (k) => k.agent.live.note('Fuel is low.', 'append', { kind: 'note', text: 'a note from Kokoro', note: 'Fuel is low.', from: 'kokoro', mode: 'append', why: 'tell_koe' }), 'Fuel is low'],
+])) {
+  test(`Gemini Live: the recap asked aloud went in with ${what}, the session says nothing, a line is typed as the fresh one connects, and voice goes off in the recap: it is handed on, once`, async () => {
+    const d = door();
+    const k = await liveKit([{ silent: true }, { said: ANSWER, audio: tone(2) }, { said: SAID, audio: tone(5) }], { pace: 1, koe: { type: [speaks, asleep, asleep] }, server: d.server });
+    try {
+      const seen = handedOn(k);
+      k.platform.streamSpeed = 1;
+      await k.voice.unlock();
+      k.agent.wake(RECAP);
+      owe(k);
+      await soon(async () => given(k, 'Tell the recap') === 1);
+      assert.ok(texts(k)[0].includes(words), 'one text, the owed one in flight');
+      await typedInTheConnect(k, d);
+      assert.equal(k.agent.live.owing, true, 'the recap waits behind the line');
+      await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.live && e.data.text === ANSWER), 10_000);
+      await until(() => k.platform.streams.length === 2, 30_000);
+      await wait(800);
+      assert.equal(k.agent.live.view.name, 'speaking', 'she is saying the recap');
+      assert.equal(times(k, 'Tell the recap'), 2, 'the recap went in again once');
+      assert.equal(times(k, words), 1, 'the owed one did not: its card stands');
+      await k.voice.choose('off');
+      await until(() => k.agent.live.state === 'closed', 30_000);
+      await quiet(k);
+      assert.equal(of(seen, 'Tell the recap').length, 1, 'the close handed it on, once');
+      assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), ['koe'], 'Koe · Chat has it, once');
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+// A Kokoro note that went in with the recap, in one text (Haiku's F1): voice goes off in the held window. The close hands the recap on (it is a wake), and the note, which no
+// close hands on, is sent in the next session: with the whole text as one entry carrying the recap's wake, the close handed that entry on as a wake and the note went with it.
+test('Gemini Live: a note of Kokoro and the recap asked aloud went in as one text, a line is typed as the fresh session connects, and voice goes off in the held window: the recap is handed on, once, and the note goes in the next session', async () => {
+  const d = door();
+  const k = await liveKit([{ silent: true }, { said: ANSWER, audio: tone(2) }, { said: 'Fine.', audio: tone(0.3) }, { said: 'Fine.', audio: tone(0.3) }], { pace: 1, koe: { type: [speaks, asleep, asleep] }, server: d.server });
+  try {
+    const seen = handedOn(k);
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.live.note('Fuel is low.', 'append');
+    k.agent.wake(RECAP);
+    await soon(async () => given(k, 'Tell the recap') === 1);
+    assert.ok(texts(k)[0].includes('Fuel is low'), 'one text');
+    await typedInTheConnect(k, d);
+    await k.voice.choose('off');
+    await until(() => k.agent.live.state === 'closed', 30_000);
+    await quiet(k);
+    assert.equal(of(seen, 'Tell the recap').length, 1, 'the close handed the recap on, once');
+    assert.equal(of(seen, 'Fuel is low').length, 0, 'and not the note');
+    await k.voice.choose('on');
+    k.platform.streamSpeed = 20;
+    k.agent.send('Where are we?');
+    await soon(async () => given(k, 'Where are we?') === 1, 30_000);
+    await quiet(k);
+    assert.equal(times(k, 'Fuel is low'), 2, 'the note went in the next session');
+    assert.equal(times(k, 'Tell the recap'), 1, 'the recap did not');
+    assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), ['koe'], 'Koe · Chat has the recap, once');
   } finally {
     await k.done();
   }
