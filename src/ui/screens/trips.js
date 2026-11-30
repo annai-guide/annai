@@ -162,6 +162,8 @@ function followClock(ctx, screen, o, places, follow, stop) {
   const front = () => { if (document.visibilityState === 'visible') redraw(); };
   document.addEventListener('visibilitychange', front);
   const swapped = ctx.sim?.onChange?.(() => { if ((ctx.live?.clock ?? clock) !== clock) redraw(); });
+  // A reminder made (urgent): a spot whose piece was made is passed, and its card's Next goes on to the next (as the conversation's Next line does).
+  const reminded = ctx.live?.onReminders?.((/** @type {string} */ level) => { if (level === 'urgent') redraw(); });
   // A backup that ended: no place is running one (its progress emits too).
   const backedUp = ctx.backups?.on?.(() => { if (!places.some((p) => ctx.backups.progress(p.id))) redraw(); });
   whenGone(screen, () => {
@@ -169,6 +171,7 @@ function followClock(ctx, screen, o, places, follow, stop) {
     real.clear(tick);
     document.removeEventListener('visibilitychange', front);
     swapped?.();
+    reminded?.();
     backedUp?.();
     stop?.();
   });
@@ -218,7 +221,7 @@ async function tripCard(ctx, s, r, o) {
   if (r?.phase === 'happening') {
     const d = dayOfTrip(s, now, zone);
     if (d) more.push(h('span', { class: 'sub day-of', text: t`Day ${d.day} of ${d.of}` }));
-    const [next] = upcoming((await tripRows(ctx, s.id).catch(() => ({ rows: [] }))).rows, now, 1);
+    const [next] = upcoming((await tripRows(ctx, s.id).catch(() => ({ rows: [] }))).rows, now, 1, { passed: ctx.live?.passed?.(s.id) });
     if (next) due.push(over(next));
     if (next) more.push(h('span', { class: 'sub next', dir: 'auto', text: next.day && next.day !== dayIn(now, zone) ? t`Next: ${day(next.day, true)} ${next.time} ${rowName(next)}` : t`Next: ${next.time} ${rowName(next)}` }));
   } else if (r?.phase === 'future') {

@@ -119,11 +119,11 @@ test("a plan's reminder: Shiori reads annai's English, the user's words are made
   // The Conversation's line: from the data; an older entry's English as stored, marked as English.
   const mine = () => ({});
   const make = (/** @type {string} */ _tag, /** @type {any} */ a) => `${a.lang ?? ''}|${a.text}`;
-  const shown = reminderParts({ watch: 'plan:tea:coming-up', text: w.fallback, plan: w.say }, mine, make);
+  const shown = reminderParts({ watch: 'plan:tea:coming-up', text: w.fallback, plan: w.say }, mine, mine, make);
   assert.deepEqual(shown, ['リマインダー：', '|あと15分：Tea at the inn（12:00）。', '']);
-  assert.deepEqual(reminderParts({ watch: 'plan:tea:coming-up', text: w.fallback }, mine, make), ['リマインダー：', 'en|In 15 min: Tea at the inn at 12:00.', '']);
+  assert.deepEqual(reminderParts({ watch: 'plan:tea:coming-up', text: w.fallback }, mine, mine, make), ['リマインダー：', 'en|In 15 min: Tea at the inn at 12:00.', '']);
   // Her answer annai shows for her is called so from its data, as an older entry's title called it.
-  assert.equal(reminderParts({ watch: '', text: 'Tea.', answer: true }, mine, make)[0], 'Shioriの答え：');
+  assert.equal(reminderParts({ watch: '', text: 'Tea.', answer: true }, mine, mine, make)[0], 'Shioriの答え：');
   // What Shiori is told of it stays annai's English.
   assert.equal(lastLine({ type: 'reminder', data: { watch: 'plan:tea:coming-up', text: w.fallback, plan: w.say } }),
     `[annai] Shown by annai itself, since you couldn't be reached: "${w.fallback}"`);

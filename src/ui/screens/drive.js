@@ -1,5 +1,5 @@
 import { h, crumb, t, tc, asUser, messageOf } from '../dom.js';
-import { reminderParts, wordsOf } from './talk.js';
+import { reminderParts } from './talk.js';
 import { storedTexts } from '../../core/agent/log.js';
 import { shownSettings } from '../../core/shown.js';
 import { shownCard, cardWho } from '../cards.js';
@@ -224,7 +224,7 @@ export async function renderDrive(ctx) {
 async function eventCard(ctx, e) {
   const d = e.data ?? {};
   const app = await readAppSettings(ctx.ws);
-  if (e.type === 'reminder') return h('p', { class: 'system-line' }, ...reminderParts(d, wordsOf(d, wording(app), wording(app, true))));
+  if (e.type === 'reminder') return h('p', { class: 'system-line' }, ...reminderParts(d, wording(app), wording(app, true)));
   const before = await replyBefore(ctx.store, e.scope, e).catch(() => []);
   const say = wording(app, true);
   const hers = (/** @type {string} */ x) => say(x, { before });

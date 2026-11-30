@@ -45,9 +45,8 @@ export async function renderPlan(ctx, route) {
   const { days, untimed, notOnDay } = planDays(rows, trip);
   // Plan files Shiori changed last, and what Undo does, from one read of the log.
   const undo = await shioriUndos(ctx.ws, id, plan.list);
-  // What the piece lines need (plan ahead; Q-BF 2: pending the user's or chief's answer; the recommended form is written here): the pieces the traveller
-  // heard (the trip's reminder entries, where annai writes what it said; nothing new stored), the spots passed and the time, read each time a day is drawn
-  // and when a reminder comes (below), so a mark is as true as the day's drawing.
+  // What the piece lines read (plan ahead; Q-BF 2: pending the user's or chief's answer; the recommended form is written here): the pieces heard, from the
+  // trip's reminder entries (nothing new stored), the spots passed and the time.
   /** @type {Pieces} */
   const pieces = { heard: new Set(), passed: undefined, now: 0, mine: wording(await readAppSettings(ctx.ws), true), lines: new Map() };
   const readPieces = async () => {
@@ -78,8 +77,7 @@ export async function renderPlan(ctx, route) {
     else top.hidden = !on;
   };
   link();
-  // A reminder (annai said a piece, or showed it) draws the piece lines again in place, with the heard set read anew: a mark on a piece still to come clears
-  // when it is said, and one on a piece that wasn't comes on. Only an urgent change is one that said something; a fix moving the clock is calm and costs no read.
+  // An urgent reminder (annai said or showed a piece) reads the heard set anew and draws the piece lines again in place; a calm one (a fix) costs no read.
   const off = ctx.live?.onReminders((level) => {
     if (!drive.isConnected) {
       off?.();
@@ -90,10 +88,7 @@ export async function renderPlan(ctx, route) {
   });
   /** @type {HTMLButtonElement[]} */
   const buttons = tabs.map((x) => h('button', { type: 'button', role: 'tab', class: 'tab', onclick: () => { kept.set(picked, x.key); if (todayOf(ctx.live) === today) show(x); else ctx.render(); } }, x.label));
-  /**
-   * Draws a day, with the time and the spots passed read as it is drawn (the heard set is kept as of the last reminder: readPieces and redraw, each
-   * time one came, and it changes at no other). @param {typeof tabs[number]} tab
-   */
+  /** Draws a day, reading the time and the spots passed (the heard set is as of the last reminder). @param {typeof tabs[number]} tab */
   function show(tab) {
     pieces.now = nowOf(ctx.live);
     pieces.passed = ctx.live?.passed?.(id);
