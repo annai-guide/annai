@@ -415,8 +415,63 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Kind:** known limitation.
 - **What the user sees:** with one Shiori (no Koe model, or Koe unable to speak) and voice on, annai's card ("Read <trip>?", "Carry on in <trip>?") or a question of hers with buttons waits unanswered (the card once its question has been said; her question once its own listening is over). A reminder that comes due then is shown and said by annai itself. If the user has tapped Shiori to talk and that microphone is still open when the reminder comes due, annai says it over the open microphone: it can talk over what they were about to say, and if the phone hears her voice, the reminder's words are written down as a line of theirs: begun while she plays, they no longer end the card (since 2026-11-12 a line begun over her voice arms nothing), but they are passed on to Shiori as the user's words, and with phone dictation, whose words are timed by when they arrive, an echo whose words arrive after her voice stops can still end the card unanswered ("Not read"; she asks again or they tap). Nothing is granted by it. The reminders annai already says by itself (quiet hours, the hourly limit, another conversation's, offline) can be said into an open microphone the same way.
 - **Why:** annai takes a reminder from behind a question once nothing listens for its answer by itself (a mark set once: when annai's card's question has been said, which since 2026-11-13 opens no listening; when the 8 seconds after her question end), and a tap on Shiori afterwards opens a microphone that hears for the card again. Holding the reminder while any microphone is open would bring back reading the microphone's state at the moment a reminder happens to arrive, which showed reminders silently in two earlier builds.
+- **Pieces written ahead (since plan ahead, 2026-11-30):** a piece is said the same way when its time or place comes while a microphone the traveller opened by a tap listens, and pieces come several times a drive, so this is more common: a traveller who taps Shiori as a spot comes up is talked over for the whole piece (20 to 40 seconds), and if the phone hears its own speaker the piece may be written down as their words and sent to her. Holding a piece until the tapped microphone closes would be new state in the voice path for an overlap the tests can't show.
 - **Revisit when:** a phone test shows annai's own voice written down as a heard line, or a user is talked over by a reminder.
-- **Approved:** 2026-11-11, the user picked "Keep it; accept the gap (Recommended)".
+- **Approved:** 2026-11-11, the user picked "Keep it; accept the gap (Recommended)". Widened to pieces 2026-11-30, chief's decision C336 (not the user's words), Q-BH 1 option (a); undo: "annai holds a piece until a microphone the traveller opened closes".
+
+### A prepared piece is said only while annai is on screen, and one passed while it was away waits in the Itinerary
+- **Kind:** known limitation.
+- **What the traveller sees:** annai says or shows a piece only while it is on the phone's screen, with GPS on for a piece at a place. With another app in front (Maps on the phone) or the phone locked, nothing is said or shown then, and the pieces passed meanwhile are not said later: they wait in the Itinerary, where an item's details say one. Navigation goes on the car's screen (CarPlay; Android Auto is unverified) with annai in front on the phone, or a passenger holds the phone. Until her voice is made ahead (plan ahead's part 5), a piece due with no connection is said in the phone's own voice where it speaks offline, else shown on its card alone.
+- **Why:** an iPhone web app gets no position in the background and annai is silent off screen (the entry "With another app in front, annai only sends its time reminders, as notifications"); reading out places already behind the traveller is what other guide apps' users complain of; only a native app could do more.
+- **Revisit when:** WebKit gives an installed web app its position in the background, a native shell is built, or a real drive shows many pieces missed this way.
+- **Approved:** 2026-11-30, the user's pick in the plan-ahead design session (Q-BD, U166), limit (a) accepted as recommended: "pieces, GPS and her voice only with annai in front, passed pieces waiting in the list"; for the car's screen, "Yes, that worked" (Maps on the car's screen with annai in front on the phone, a CarPlay car); for the voice with no connection, "Text, then clips (Recommended)".
+
+### annai gives no turn by turn: Directions open Apple Maps or Google Maps
+- **Kind:** known limitation.
+- **What the traveller sees:** no spoken turns and no route in annai. Directions (the Itinerary's legs, Driving's maps card, an item's Open in Maps) open Apple Maps or Google Maps to one stop; the Itinerary's legs and Driving's go from stop to stop, past the spots between. With no connection, they navigate with the offline maps downloaded in that app, which annai can't download or fill.
+- **Why:** turn by turn needs a road graph, a router, spoken turns and re-routing, with annai in front the whole drive, and nothing ready-made does it offline in a web app; the vision: "annai does not replace navigation".
+- **Revisit when:** a maintained router runs in the browser on offline data, or the user asks again.
+- **Approved:** 2026-11-30, the user's pick in the plan-ahead design session (Q-BD, U166), limit (b) accepted as recommended: "no turn by turn in annai, it hands off to Apple or Google Maps". It answers their "also maybe have turn by turn navigations?" (2026-11-29).
+
+### annai draws no map for now: the day is a numbered list
+- **Kind:** known limitation.
+- **What the traveller sees:** a prepared day is a numbered list of its stops and spots, with the distance from stop to stop, Directions and Open in Maps; no map of the stops or the road.
+- **Why:** a map needs a map library, a tile source and offline storage nobody has measured for a drive; OpenStreetMap's own tiles may not be kept offline.
+- **Revisit when:** the user asks for a map; the first step would be the day's stops as numbered dots drawn the way Replay draws a route, with no tiles.
+- **Approved:** 2026-11-30, the user's pick in the plan-ahead design session (Q-BD, U166): "No map for now (Recommended)". It answers their "which I assume we will need a map in the app for that?" (2026-11-29).
+
+### annai knows no road: spots are places Shiori picks
+- **Kind:** known limitation.
+- **What the traveller sees:** annai knows straight lines between stops, not the road. A spot along a drive is a place Shiori picked and wrote as its own plan item, and its piece is said on coming within 1 km of it; a spot the road passes farther from is never said by itself (it waits in the Itinerary). Distances are straight lines, and the offline pack follows the straight line between stops, 3 km either side; spots are not pack stops.
+- **Why:** a road needs a routing source (an online call at plan time, or a router).
+- **Revisit when:** a real drive shows spots missed, or the pack short along the road.
+- **Approved:** 2026-11-30, the user's pick in the plan-ahead design session (Q-BD, U166), limit (d) accepted as recommended: "no road route, spots are places".
+
+### Spots go by the times Shiori guessed for them
+- **Kind:** known limitation.
+- **What the traveller sees:** until a spot's circle fires (within 1 km with annai on screen and GPS on), Driving and the conversation's Next line keep it ahead until 30 minutes past the time Shiori guessed for it, then show it passed; the Itinerary then marks its piece "Not heard", and if they reach it later the piece is still said and the mark clears. A spot driven past with annai off screen stays "next" until then.
+- **Why:** a spot's time is a guess from straight lines (no road route: the entry "annai knows no road"); keeping a spot ahead until its circle's window closes (3 hours) would show a spot off the road ahead, with a growing distance, for hours.
+- **Revisit when:** a drive's trace shows the marks or the order wrong often.
+- **Approved:** 2026-11-30, chief's decision C337 (not the user's words), Q-BH 2 option (a); undo: "keep a spot ahead until its circle's window closes".
+
+### A piece the voice began but couldn't finish is recorded as said
+- **Kind:** known limitation.
+- **What the traveller sees:** the conversation says "said aloud", the Itinerary shows no "Not heard", and Shiori is told it was said, for a piece they didn't hear: a voice that refuses at once or begins and then dies partway; the phone's own voice taking the text and making no sound (offline on an iPhone is unverified); iOS stopping annai's sound after their tap; with Keep my music playing on, the silent switch muting it; their tap stopping it; a play the browser refuses at the first sentence; or a piece queued behind other speech whose voices all fail.
+- **Why:** the record is written as annai starts saying it (voice on and sound unlocked); waiting for the voice to begin was built and taken out again: it settled before the phone's own voice was asked, so on the user's phone it almost never changed the record, while it held the reminder queue up to 10 s per stalled voice.
+- **Revisit when:** a phone check shows the phone's own voice silent offline, or a drive shows it.
+- **Approved:** 2026-11-30, chief's decision C338 (not the user's words), Q-BH 3 option (a); undo: "write the record when the voice ends".
+
+### A piece said again once when its item gains or loses a place
+- **Kind:** deferred.
+- **What the traveller sees:** a piece already said is said once more if its item is later given a place or has it taken away, or a spot becomes a stop or a stop a spot, that day. Moving it in time or to another place keeps it said.
+- **Why:** a piece's said state is its watch's, and the watch's id carries the event that says it (`plan:<item>:<event>`); reading it by the piece's path touches the engine's memory of fired watches in four places.
+- **Revisit when:** plan ahead's part 2 (the moments), which touches the same watch ids.
+
+### On a prepared day, Shiori's own "next in the plan" can be all spots, and keeps a spot already passed
+- **Kind:** deferred.
+- **What the traveller sees:** nothing on screen; Shiori's context lists the next five plan items by time, so with five spots before the next stop she isn't shown that stop, and a spot already passed stays listed until its time.
+- **Why:** her context's list predates spots; the user asked to measure request sizes and change her context after plan ahead ("measure after the plan ahead is done. and I expect the context for llm also probably need some change", 2026-11-30).
+- **Revisit when:** that measurement (its row in docs/progress.md, "Smaller requests").
 
 ### A line can still be said aloud when voice goes off in the instant before she starts it
 - **Kind:** known limitation.
