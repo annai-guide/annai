@@ -195,7 +195,9 @@ export class Live {
   #readTried = () => {};
   /**
    * Settles once start() has tried its first read of the trips, or failed before it: from then the trip in play (play) is chosen from them, where until
-   * then the open conversation stands in for it. A cold load at "#/now" waits for it (shell.js). @type {Promise<void>}
+   * then the open conversation stands in for it, and passed() holds the spots whose piece was made before this start (the log's firings recalled). A cold
+   * load at "#/now" waits for it (shell.js), and so do the screens that read passed(): home's card, the conversation's Next line and the Itinerary's piece
+   * lines (start is not awaited at boot). @type {Promise<void>}
    */
   tripsRead = new Promise((done) => { this.#readTried = () => done(undefined); });
   /** start() is starting the sensors: what they say at once is so before its catch-up. */
@@ -270,10 +272,7 @@ export class Live {
       await ensureDeviceScope(this.store, this.clock.now());
       await this.#follow();
       this.#loaded = true;
-      this.#readTried();
-      // The plan is loaded and the log's firings recalled: what passed() says (the spots whose piece was made before this start) is now so. The screens drew
-      // before this (start is not awaited at boot) with none, and hear only urgent tells (a calm one is every fix), so one more for them (f2-src-ui C1).
-      this.#tellReminders('urgent');
+      this.#readTried(); // the plan loaded and the log's firings recalled: what passed() says is so from here, and the screens that read it wait for this (tripsRead)
       const last = await this.#lastSeen().catch((e) => { this.#missed(e); return { since: null, from: null }; });
       this.#starting = true;
       try {
@@ -842,7 +841,7 @@ export class Live {
 
   /**
    * Tells what may have changed in reminders(): calm, times may have moved; prompt, a reminder came or
-   * changed; urgent, one went (said, cancelled, its trip removed), or what was said before this start was read (the spots passed). @param {'calm' | 'prompt' | 'urgent'} level
+   * changed; urgent, one went (said, cancelled, its trip removed). @param {'calm' | 'prompt' | 'urgent'} level
    */
   #tellReminders(level) {
     for (const fn of this.#reminderChanges) {

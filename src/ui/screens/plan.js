@@ -50,6 +50,7 @@ export async function renderPlan(ctx, route) {
   /** @type {Pieces} */
   const pieces = { heard: new Set(), passed: undefined, now: 0, mine: wording(await readAppSettings(ctx.ws), true), lines: new Map() };
   const readPieces = async () => {
+    await ctx.live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
     pieces.heard = heardPieces(await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { types: ['reminder'] })));
     pieces.passed = ctx.live?.passed?.(id);
     pieces.now = nowOf(ctx.live);
@@ -77,7 +78,7 @@ export async function renderPlan(ctx, route) {
     else top.hidden = !on;
   };
   link();
-  // An urgent reminder (any made, a piece among them, or live mode's start once it has loaded the plan) reads the heard set anew and draws the piece lines again in place; a calm one (a fix) costs no read.
+  // An urgent reminder (any made, a piece among them) reads the heard set anew and draws the piece lines again in place; a calm one (a fix) costs no read.
   const off = ctx.live?.onReminders((level) => {
     if (!drive.isConnected) {
       off?.();

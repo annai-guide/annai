@@ -728,6 +728,7 @@ export async function nextLine(ctx, id) {
   let timer = null;
   const fill = async () => {
     const { rows } = await tripRows(ctx, id);
+    await ctx.live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
     const now = nowOf(ctx.live);
     const [r] = upcoming(rows, now, 1, { passed: ctx.live?.passed?.(id) });
     // Once drawn, the line keeps its place when nothing more is planned, so the conversation under it doesn't move.

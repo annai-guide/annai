@@ -211,22 +211,20 @@ test("a catch-up tells the screens once more after its pieces are delivered, whe
   k.live.dispose();
 });
 
-test("a cold start tells the screens once its plan has loaded and the log's firings are recalled, so a spot passed before the restart is not Next on home's card or the conversation's line (plan ahead, §3, f2-src-ui C1)", async () => {
+test("a cold start: tripsRead settles once the plan is loaded and the log's firings are recalled, so a screen that waits for it (home's card, the conversation's Next line, the Itinerary's piece lines) reads a spot passed before the restart, with no tell (plan ahead, §3, f2-src-ui C1)", async () => {
   const k = await liveKit({ plan: PLAN });
   await k.drive(MONTEREY, off(KESTREL, 0, -2000), at('09:00'), at('09:12'));
   assert.deepEqual([...k.live.passed(k.trip)], ['/trip/plan/kestrel.json']);
   k.sensors.visible(false);
   await k.settle();
   k.live.dispose();
-  // The page starts again: a screen listens before live mode has read anything (it is not awaited at boot), as home and the conversation do, and reads passed() when told.
+  // The page starts again: a screen draws before live mode has read anything (start is not awaited at boot), and waits for tripsRead before it reads passed().
   const next = new Live({ store: k.store, ws: k.ws, registry: k.registry, agent: k.agent, clock: k.clock, keep: k.keep, timeZone: () => LA });
-  /** @type {[string, string[]][]} each tell's level, and the spots passed as the screen reads them then */
-  const told = [];
-  next.onReminders((level) => told.push([level, [...next.passed(k.trip)]]));
   assert.equal(next.passed(k.trip).size, 0, 'nothing is known before the start has read the plan');
+  const read = next.tripsRead.then(() => [...next.passed(k.trip)]);
   await next.start();
   await next.settled();
-  assert.deepEqual(told.filter(([level]) => level === 'urgent').map(([, passed]) => passed), [['/trip/plan/kestrel.json']], 'one urgent tell, with the spot passed already');
+  assert.deepEqual(await read, ['/trip/plan/kestrel.json'], 'read as tripsRead settles: the spot passed already');
   next.dispose();
 });
 

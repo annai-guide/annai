@@ -120,7 +120,7 @@ function since(o, node, at, words) {
  * in place, at the earliest moment one of them changes (a Next item ends, or midnight; the 1 s is for a timer a hair early), on live mode's own timer, so a
  * simulation played faster is drawn at its own moments (and again when one starts or ends: live mode's clock is another then); and when annai comes back to
  * the front, which a phone's timers may have slept through and where the phone's zone may be another (a flight); when live mode tells of a reminder made
- * (urgent: a spot's piece made, so its card's Next goes on from the spot, and once when live mode's start has loaded the plan, for a spot passed before a restart); and when a backup has run, which its
+ * (urgent: a spot's piece made, so its card's Next goes on from the spot; a spot passed before a restart is read once live mode's start has read the plan, tripsRead); and when a backup has run, which its
  * card and the footer tell. Only while it is the screen shown and its address. Its folds and the place stay (`fold`). How long ago a backup was changes
  * its words in place (since), the rows in view kept where they were, as does a trip changed while home shows (through the dock): "changed since".
  * @param {any} ctx @param {HTMLElement} screen @param {{ now: number, zone: string, due: number[], since: Since[], backups: Backups }} o @param {{ id: string }[]} places backups'
@@ -222,7 +222,9 @@ async function tripCard(ctx, s, r, o) {
   if (r?.phase === 'happening') {
     const d = dayOfTrip(s, now, zone);
     if (d) more.push(h('span', { class: 'sub day-of', text: t`Day ${d.day} of ${d.of}` }));
-    const [next] = upcoming((await tripRows(ctx, s.id).catch(() => ({ rows: [] }))).rows, now, 1, { passed: ctx.live?.passed?.(s.id) });
+    const { rows } = await tripRows(ctx, s.id).catch(() => ({ rows: [] }));
+    await ctx.live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
+    const [next] = upcoming(rows, now, 1, { passed: ctx.live?.passed?.(s.id) });
     if (next) due.push(over(next));
     if (next) more.push(h('span', { class: 'sub next', dir: 'auto', text: next.day && next.day !== dayIn(now, zone) ? t`Next: ${day(next.day, true)} ${next.time} ${rowName(next)}` : t`Next: ${next.time} ${rowName(next)}` }));
   } else if (r?.phase === 'future') {
