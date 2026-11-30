@@ -212,32 +212,29 @@ test("the halves' notes are notes of their own, set apart from her reminders; an
 });
 
 test("the sign's Stop ends Kokoro's turn and leaves Koe", async ({ page }) => {
-  const llm = await startModelServer(halves(20_000));
+  // After the Stop, Koe hears "Kokoro was stopped" in a turn of its own, waiting or not (spec §6.8, Notes), and the stand-in answers Koe by turn,
+  // not by what it is asked: its second reply is that turn's, its third the one for "Thanks". With the replies of the tests above, that turn
+  // got the second ("Good news…"), shown about half a second after the sign went (median of 96 WebKit runs, 2026-11-30): a check of the
+  // bubbles in that gap failed whenever the bubble came first.
+  const reply = (/** @type {string} */ text) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply([{ name: 'speak', input: { text } }, { name: 'sleep', input: {} }]) });
+  const routes = halves(20_000);
+  const llm = await startModelServer({ ...routes, '/koe/v1/messages': [routes['/koe/v1/messages'][0], reply("Okay, I've stopped checking."), reply("You're welcome.")] });
   try {
     await koeSetUp(page, llm.origin);
-    // The page's agent, from its next send on (catchAgent's way): to know when Koe's own turn is over.
-    await page.evaluate(async () => {
-      const { Halves } = await import(/** @type {string} */ ('/src/core/agent/halves.js'));
-      const send = Halves.prototype.send;
-      Halves.prototype.send = function (/** @type {any[]} */ ...a) {
-        /** @type {any} */ (window).agent = this;
-        return send.apply(this, a);
-      };
-    });
     await type(page, 'Is Nepenthe open?');
-    await expect(page.locator('.convo .shiori p').first()).toHaveText("I'm checking.");
+    const said = page.locator('.convo .shiori p');
+    await expect(said.first()).toHaveText("I'm checking.");
     const sign = page.getByRole('status').filter({ hasText: 'Kokoro is working' });
     await expect(sign).toBeVisible();
-    // Koe's own turn over first: the stand-in answers Koe by turn, not by what it is asked, so a Stop whose note joined that turn
-    // still running got the reply scripted for "Thanks" (seen on WebKit under load).
-    await page.waitForFunction(() => !(/** @type {any} */ (window).agent.koe.busy));
     await page.getByRole('button', { name: 'Stop Kokoro' }).click();
     await expect(sign).toBeHidden();
-    await expect(page.locator('.convo .shiori p')).toHaveText(["I'm checking."]);
+    // Koe's answer to the Stop, and nothing of Kokoro's.
+    await expect(said).toHaveText(["I'm checking.", "Okay, I've stopped checking."]);
+    expect(JSON.stringify(llm.bodies('/koe/v1/messages')[1].messages)).toContain('Kokoro was stopped.');
     await expect(page.getByText("Shiori can't reach her model")).toHaveCount(0);
     // Koe still talks.
     await type(page, 'Thanks');
-    await expect(page.locator('.convo .shiori p').last()).toHaveText("Good news: it's open till 10 tonight.");
+    await expect(said.last()).toHaveText("You're welcome.");
   } finally {
     await llm.stop();
   }
