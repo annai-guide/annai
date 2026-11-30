@@ -84,7 +84,7 @@ async function kit({ late = false, hold } = {}) {
     render: () => { redraws++; },
   };
   return {
-    ctx, store, trip, release, read, let: let_, redraws: () => redraws,
+    ctx, store, trip, release, read, let: let_, redraws: () => redraws, listening: () => listeners.size,
     /** Live mode has passed the spot (its piece made) and is of that: before this, passed() doesn't have it. @param {'kestrel' | 'gull'} id */
     pass: (id) => { passed.add(PATH[id]); },
     /** The spot's piece is said (its entry) and passed, and live mode tells it. @param {'kestrel' | 'gull'} id */
@@ -140,6 +140,20 @@ export default function (test, assert) {
     const behind = [...screen.querySelectorAll('.route-strip li.behind .name')].map((n) => n.textContent);
     assert.deepEqual(behind, ['1 Kestrel Bridge']);
     screen.remove();
+  });
+
+  test('Driving draws again when a piece is said: the spot goes behind You at once, with no fix and no change of live mode to say so (urgent reminders)', async () => {
+    const k = await kit();
+    const screen = await renderDrive(k.ctx);
+    document.body.append(screen);
+    const behind = () => [...screen.querySelectorAll('.route-strip li.behind .name')].map((n) => n.textContent);
+    assert.deepEqual(behind(), [], 'both spots ahead before the piece');
+    await k.tell('kestrel'); // live mode's onChange (the stand-in's never fires) is not what tells it: only a reminder is
+    assert.deepEqual(behind(), ['1 Kestrel Bridge']);
+    screen.remove();
+    assert.equal(k.listening(), 1, 'Driving hears live mode\'s reminders');
+    await k.tell('gull'); // a screen that is gone is not drawn, and stops listening
+    assert.equal(k.listening(), 0);
   });
 
   test('a reminder told while the Itinerary reads the pieces heard is not missed: the piece said then is not "Not heard"', async () => {

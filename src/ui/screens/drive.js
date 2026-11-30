@@ -205,6 +205,12 @@ export async function renderDrive(ctx) {
     }
     draw();
   });
+  // A piece said or shown (an urgent reminder) passes its spot with no fix to say so, and live mode's change is not told of it: the strip draws again, as
+  // the Itinerary, home's card and the Next line do. Gone from the page, it stops listening.
+  const offReminders = live?.onReminders?.((/** @type {string} */ level) => {
+    if (!strip.isConnected) offReminders?.();
+    else if (level === 'urgent') draw();
+  });
   // The big dock while Driving is on screen.
   ctx.dock?.setLarge(true);
   const leave = () => {

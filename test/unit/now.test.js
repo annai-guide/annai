@@ -255,7 +255,7 @@ test("rows with the same start time come in the Itinerary's order, by title: the
   assert.equal(nextStop(rows, BIXBY, at('09:00'), 'moving-fast')?.row.item.id, 'lunch');
 });
 
-test("a prepared day's strip: rows that are over are behind, the rows the road keeps are ahead, and a row that is neither (a stop a flight away, an all-day item with a place) goes after them with no distance; a row, a spot too, is still ahead until half an hour after its time (the 10:00 case), and another day's row, however near, is not on today's strip (plan ahead, §7.3)", () => {
+test("a prepared day's strip: rows that are over are behind, the rows the road keeps are ahead, and a row that is neither (a stop a flight away, an all-day item with a place) goes after them with no distance; a spot is still ahead until half an hour after its time (the 10:00 case), and another day's row, however near, is not on today's strip (plan ahead, §7.3)", () => {
   const far = { name: 'Harbor Hotel, Test Island', lat: 21.3, lng: -157.85 }; // far across the water: more than a day's drive from the coast
   const rows = planRows([
     { path: '/plan/gull.json', item: { id: 'gull', title: 'Gull Point', kind: 'spot', fixed: false, start: { at: iso('09:35'), tz: LA }, place: { name: 'Gull Point', ...off(BIXBY, 0, -6000) }, piece: 'The seals haul out below.' } },

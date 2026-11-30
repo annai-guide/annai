@@ -1362,7 +1362,7 @@ export class Halves {
 
   /**
    * Pieces Shiori wrote ahead (plan ahead, §6.2): annai says them as written, with Live open too (the user's pick, "annai, as written"). With Live
-   * voiced, her turn sounding or waiting to sound is cut first, at once, as annai's urgent reminder cuts it (no wait for it to end: a wait would be
+   * voiced and voice on (annai says it: Agent.remind), her turn sounding or waiting to sound is cut first, at once, as annai's urgent reminder cuts it (no wait for it to end: a wait would be
    * new state in the live session for a rare overlap); then the card, the voice and the entry go as for any reminder (Agent.remind, with the
    * options given: aloud). An open session is then told of them at once, in one text turn of its own with no reminders, so nothing is owed: Koe
    * says them no second time and can answer about them at once (LiveKoe.told). Told now or never: a session busy with something else, or none,
@@ -1370,7 +1370,9 @@ export class Halves {
    * @param {import('./loop.js').Reminder[]} list @param {string | undefined} scope @param {{ aloud?: boolean }} o
    */
   async #pieces(list, scope, o) {
-    if (this.koeState === 'live' && this.live.voiced) this.live.giveWay();
+    // Her turn gives way only where annai will say the piece, as Agent.remind does: with voice on. Voice just turned off (a drive's end), before the route has
+    // worked Koe's way out again, it will not, and her sentence ends whole (closeSoon).
+    if (this.koeState === 'live' && this.live.voiced && this.voice?.on) this.live.giveWay();
     const said = await this.kokoro.remind(list, scope, o);
     this.live.told(list.map((r) => pieceTold(r, said)));
   }
