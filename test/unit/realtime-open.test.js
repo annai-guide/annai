@@ -357,8 +357,9 @@ test('callRole skips a realtime model as not-chat; a chat role never sends it a 
   assert.ok(!JSON.stringify(await events(store)).includes(KEY));
 });
 
-// U161 (the user's pick, 2026-11-30, "Only provider refusals"): a session that drops once ready rests its model only for the provider's refusal (a server error,
-// 1011), which since then is the only rest a drop gets (Halves' #dropped rests nothing); a close with no frame (1006, the link) rests nothing.
+// U161 (the user's pick, 2026-11-30, "Only provider refusals"): a session that drops once ready rests its model only for the provider's refusal (here a
+// server error, 1011; a refused key, a rate limit or a model not found rest too), the only rest a drop gets since then (Halves' #dropped rests nothing); a close
+// with no frame (1006, the link) rests nothing.
 for (const [code, kind, rests] of /** @type {const} */ ([[1011, 'server', true], [1006, 'network', false]])) {
   test(`live(): a ready session that closes with ${code} ends as ${kind}, and ${rests ? 'rests' : "doesn't rest"} the model`, async () => {
     const registry = new Registry();

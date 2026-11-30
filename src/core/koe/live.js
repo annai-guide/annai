@@ -1204,7 +1204,8 @@ export class LiveKoe {
     let took = false; // whether undo found it still waiting, when the close let it go or the wait ended: only then is it Halves' to place
     /** @type {() => void} */
     let leave = () => {};
-    const left = new Promise((/** @type {(v: false) => void} */ r) => { leave = () => { took ||= undo(); r(false); }; });
+    // After a tap stopped it as it connected, a later close lets go of the wait but not of what is owed: the close keeps or hands that on by its own rule.
+    const left = new Promise((/** @type {(v: false) => void} */ r) => { leave = () => { if (!(owed && this.#tapClosed >= gen)) took ||= undo(); r(false); }; });
     this.#placing.add(leave);
     let open = false;
     try {
@@ -1333,7 +1334,7 @@ export class LiveKoe {
     const again = !this.#rescued;
     /* en */ const how = !again ? '' : due.tools ? ': it is asked again' : ': a fresh one gets it again';
     /* en */ this.#write({ type: 'error', actor: 'system', data: { kind: 'live-silent', message: `The live session gave no answer within ${SILENT_S} seconds${how}.`, quiet: true } }, true);
-    // Twice in a row: not a session to keep (its cut flag has Halves give the answer to Koe's next model, or Kokoro). A session that is up and answers nothing
+    // Twice in a row: not a session to keep (its cut flag has Halves give the answer to Koe · Chat, or Kokoro while Koe is down). A session that is up and answers nothing
     // is the model's failure, not the link's, so it rests (a drop alone never does): Koe's next model has the answer.
     if (!again) {
       this.c.llm.bench?.bench(/** @type {string} */ (this.modelId), COOLDOWN_MS);

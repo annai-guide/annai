@@ -733,7 +733,7 @@ export class Halves {
     if (this.koeState === 'live' && this.#liveId !== failed && (await fn())) return;
     if (this.#elsewhere(w)) return; // after every wait: the one the second model's connection was
     if (this.koeState !== 'down') {
-      this.#koeSaid(); // no session can answer a typed line now (today's spend reached): Kokoro waits no longer
+      this.#koeSaid(); // no session can answer a typed line now (today's spend reached, or the link failed, which rests nothing): Kokoro waits no longer
       // No session could take Kokoro's note for the user, and Koe stays live (today's spend reached): annai shows it.
       if (isForUser(w)) await this.#backstop([w]);
       this.#annai(w); // in the open conversation, which is the wake's: #elsewhere has just asked
