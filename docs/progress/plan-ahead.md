@@ -46,5 +46,17 @@ Fixes the build makes (claims checked against the code by the checks):
 - "CarPlay or Android Auto": the user confirmed CarPlay only; the entry says CarPlay (Android Auto unverified).
 - Offline before part 5, a piece is said in the phone's own voice or shown on a card: the entry says so.
 
-The four limits the user accepted (2026-11-30) are written into docs/limitations.md with the spec's revision, in
-the words they approved.
+The four limits the user accepted (2026-11-30) are written into docs/limitations.md with part 1's merge, in the words
+they approved (changed after the revision from "with the spec's revision": an entry says what the traveller sees, and
+until part 1 ships they see none of it; the approvals are kept in docs/progress.md, Q-BD, and the spec's drafts).
+
+## The revision (2026-11-30)
+
+Done by an Opus xhigh agent from the calls above, each Q-BF item written in its recommended form and marked pending
+(its report, machine-only: plan-ahead-spec-rev-report.md). Every call landed; where a call left a choice it took the
+simpler (spots are no offline-pack stops; a booked stop's piece shows on its booking's details), and the catch-up's
+page-away drop reads `this.shown` rather than a reason passed in (it also covers a catch-up that ends hidden). Its
+Calls to confirm are the spec's last section, taken as written but one: a piece due while Live's sound plays cuts in
+at once by the urgent reminder's path, where the revision waited up to 5 s first (the main session's call: a wait is
+new state in the live session, the module most fix rounds landed in, for a rare overlap; no number needed). Read whole
+by the main session before any push.
