@@ -3,6 +3,7 @@
 // the error (main.js shows the storage card in its place); a refusal of annai's own record of itself shows nothing of its own; with room, nothing new.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ProviderError } from '../../src/core/llm/contract.js';
 import { agentKit, refusing, until, hear, raw, idleAtOnce } from './agent-kit.js';
 import { liveKit, soon, tone, blocks, say as sayClip } from './koe-live-kit.js';
 import { hum, quiet, cat } from './voice-kit.js';
@@ -517,7 +518,7 @@ test("a watch's wake with a reminder while Koe is live, when its session can't o
   try {
     const cards = raw(k);
     const store = refusing(k);
-    k.llm.live = async () => { store.full('reads'); throw new Error('the connection was refused'); };
+    k.llm.live = async () => { store.full('reads'); throw new Error('a failure of the open'); }; // the store refuses reads from here: the failed open's own reads
     k.agent.wake({ kind: 'trigger', text: 'Your watch fired.', fallbacks: [{ watch: 'w1', text: LEAVE }] });
     await soon(async () => told(cards).length > 0, 10_000);
     store.full(null);
@@ -530,15 +531,15 @@ test("a watch's wake with a reminder while Koe is live, when its session can't o
   }
 });
 
-// halves.js #alongside, a typed line's way to a live session that can't open, with Classic resting: Koe is down, and Kokoro's block says so before she
+// halves.js #alongside, a typed line's way to a live session the provider refuses (which rests it), with Classic resting: Koe is down, and Kokoro's block says so before she
 // is told to answer it. The block is annai's own record (Kokoro's request tail says so on every request): refused, nothing shows of its own, and she answers
 // the line (written already) all the same.
 for (const full of [false, true]) {
-  test(`a typed line to a live Koe when no session can open and Classic rests: ${full ? "Kokoro's block refused: she answers it all the same, no card" : 'Kokoro answers it, no card'}`, async () => {
+  test(`a typed line to a live Koe whose session the provider refuses, with Classic resting: ${full ? "Kokoro's block refused: she answers it all the same, no card" : 'Kokoro answers it, no card'}`, async () => {
     const k = await liveKit([], { kokoro: [{ rules: [{ match: "Koe can't speak", reply: say('Nepenthe is open till 10.') }, { match: '.', reply: sleep }] }], koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
     try {
       k.llm.bench.bench('m-koe', 60_000);
-      k.llm.live = async () => { throw new Error('the connection was refused'); };
+      k.llm.live = async () => { throw new ProviderError('server', 'The live service refused the session.'); };
       const cards = raw(k);
       const store = refusing(k);
       if (full) store.full((ev) => ev.type === 'halves');
@@ -558,13 +559,13 @@ for (const full of [false, true]) {
 // halves.js #tapFollow: a tap whose live session couldn't open is handed on (#liveTapFailed: Koe's way read again, Kokoro's block). The block is annai's own
 // record: refused, the tap goes on to Kokoro with nothing shown of its own. A refused read (Chromium at no byte free) can't read Koe's way: the tap is gone, said.
 for (const reads of [false, true]) {
-  test(`a tap whose live session can't open, with Classic resting, ${reads ? 'the store then refusing reads: a card says the tap is gone' : "Kokoro's block refused: the tap goes on, no card"}`, async () => {
+  test(`a tap whose live session the provider refuses, with Classic resting, ${reads ? 'the store then refusing reads: a card says the tap is gone' : "Kokoro's block refused: the tap goes on, no card"}`, async () => {
     const k = await liveKit([], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
     try {
       k.llm.bench.bench('m-koe', 60_000);
       const cards = raw(k);
       const store = refusing(k);
-      k.llm.live = async () => { store.full(reads ? 'reads' : (ev) => ev.type === 'halves'); throw new Error('the connection was refused'); };
+      k.llm.live = async () => { store.full(reads ? 'reads' : (ev) => ev.type === 'halves'); throw new ProviderError('server', 'The live service refused the session.'); };
       assert.equal(k.agent.tap(), 'listening');
       if (reads) await soon(async () => told(cards).length > 0, 10_000);
       else await soon(async () => k.notices.some((n) => n.title === "Koe's live voice couldn't start"), 10_000);
@@ -581,17 +582,17 @@ for (const reads of [false, true]) {
   });
 }
 
-// halves.js deliver.koe: a note of Kokoro's to a live Koe whose session can't open (no catch at all before: a rejection nobody handled). With Kokoro's block
+// halves.js deliver.koe: a note of Kokoro's to a live Koe whose session the provider refuses (no catch at all before: a rejection nobody handled). With Kokoro's block
 // refused (annai's own record, quiet) she is woken to talk directly all the same, and the block is written by the next refresh with what she owed
 // ("What you last told Koe didn't reach the user"); a refused read is told.
 for (const reads of [false, true]) {
-  test(`Kokoro's note to a live Koe when no session can open and Classic rests: ${reads ? 'the store then refusing reads: a card says so' : 'its block refused: nothing of its own, written by the next refresh with what she owed'}`, async () => {
+  test(`Kokoro's note to a live Koe whose session the provider refuses, with Classic resting: ${reads ? 'the store then refusing reads: a card says so' : 'its block refused: nothing of its own, written by the next refresh with what she owed'}`, async () => {
     const k = await liveKit([], { kokoro: [{ rules: [{ match: "Koe can't speak", reply: say('Nepenthe is open till 10.') }, { match: '.', reply: sleep }] }], koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
     try {
       k.llm.bench.bench('m-koe', 60_000);
       const cards = raw(k);
       const store = refusing(k);
-      k.llm.live = async () => { store.full(reads ? 'reads' : (ev) => ev.type === 'halves'); throw new Error('the connection was refused'); };
+      k.llm.live = async () => { store.full(reads ? 'reads' : (ev) => ev.type === 'halves'); throw new ProviderError('server', 'The live service refused the session.'); };
       await k.agent.channel.send('kokoro', 'Say: Nepenthe is open until 10 PM tonight.', 'append', 'tool', undefined, undefined, false, 'Nepenthe is open until 10 tonight.');
       if (reads) await soon(async () => told(cards).length > 0, 10_000);
       else await soon(async () => k.agent.koeState === 'down', 10_000);
@@ -748,7 +749,8 @@ test("Kokoro's gated card a closing session hands on, the store refusing reads: 
   }
 });
 
-// halves.js #dropped's route: a session dropped and couldn't resume, Classic resting: Koe is down (Kokoro's block). Cut mid-answer, Kokoro finishes it
+// halves.js #dropped's route: a session dropped and couldn't resume, its close the provider's refusal (the live model rested by hand, as the service does at
+// such a close; a drop alone rests nothing since U161), Classic resting: Koe is down (Kokoro's block). Cut mid-answer, Kokoro finishes it
 // (#talkDirectly), so a route that fails there is told; not cut, the route only reads Koe's way again and carries nothing, so it stays quiet. Kokoro's
 // block refused is annai's own record, quiet either way: the route goes on, and Kokoro finishes a cut answer all the same.
 for (const cut of [true, false]) {
@@ -758,6 +760,7 @@ for (const cut of [true, false]) {
       const k = await liveKit([], { kokoro: [{ rules: [{ match: "Koe can't speak", reply: finish, then: finish }, { match: '.', reply: sleep }] }], koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
       try {
         k.llm.bench.bench('m-koe', 60_000);
+        k.llm.bench.bench('m-live', 60_000); // the provider's refusal as it dropped rests it (the service, at its close): a drop alone rests nothing
         const cards = raw(k);
         const store = refusing(k);
         store.full(reads ? 'reads' : (ev) => ev.type === 'halves');
