@@ -2,7 +2,7 @@ import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setWords, plural, key } from '../../src/core/l10n.js';
 import {
-  locale, sentences, sentenceGap, asSentence, num, numField, parseNum, money, size, distance, setDistances, duration, seconds, relTime, relChange, day, dateRange, when, zone, list, languageName, sortWords, formatCost, BOOKING_KINDS, kindName,
+  locale, brief, sentences, sentenceGap, asSentence, num, numField, parseNum, money, size, distance, setDistances, duration, seconds, relTime, relChange, day, dateRange, when, zone, list, languageName, sortWords, formatCost, BOOKING_KINDS, kindName,
 } from '../../src/ui/format.js';
 
 // The helpers speak the interface language with the phone's region: `as('en', 'de-DE')` is English screens on a German phone.
@@ -415,4 +415,20 @@ test("kindName reads an item's kind as the reminders do, trimmed and in any case
   assert.equal(kindName('COACH'), BOOKING_KINDS.coach);
   assert.equal(kindName(' Plane\t'), BOOKING_KINDS.flight);
   for (const word of ['inn', 'transport', '', '  ', 'toString', '__proto__']) assert.equal(kindName(word), undefined, JSON.stringify(word));
+});
+
+test("brief: a piece's first sentence for its line, about 80 characters, whole at an abbreviation (St. Olaf's, Mt. Fuji), cut at a stop of any script, never in the middle of an emoji (plan ahead, §7.1)", () => {
+  assert.equal(brief("St. Olaf's church is the white one on the hill. Look for the bell."), "St. Olaf's church is the white one on the hill");
+  assert.equal(brief('Mt. Fuji shows itself on the right! Have the camera ready.'), 'Mt. Fuji shows itself on the right');
+  assert.equal(brief('Coming up is Kestrel Bridge. Look left as you cross.'), 'Coming up is Kestrel Bridge');
+  assert.equal(brief('  The bridge is 3.5 km long, and the creek below is 40 m deep? Mind the wind.'), 'The bridge is 3.5 km long, and the creek below is 40 m deep');
+  assert.equal(brief('右手に橋が見えます。景色をどうぞ。'), '右手に橋が見えます');
+  assert.equal(brief('No full stop at all here'), 'No full stop at all here');
+  assert.equal(brief(''), '');
+  const long = `${'word '.repeat(30)}end.`;
+  assert.equal(Array.from(brief(long)).length, 80);
+  assert.ok(brief(long).endsWith('…'));
+  // 78 characters, then a flag (the 79th character, two code points): kept whole, never half of it.
+  const flag = `${'a'.repeat(78)}🇯🇵 and then more words follow.`;
+  assert.equal(brief(flag), `${'a'.repeat(78)}🇯🇵…`);
 });

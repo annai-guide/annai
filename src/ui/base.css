@@ -245,6 +245,10 @@ button.chip.filter[aria-pressed='true'] { background: var(--ai); color: var(--ai
 /* The Add screen's and the Plugins page's search, chips and what they find (spec §16.2) */
 .finder, .found, .found .kind { display: flex; flex-direction: column; gap: 12px; }
 .leg { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0 6px calc(6.5em + 1.2em + 16px); color: var(--ink-2); font-size: 14px; border-bottom: 1px dashed var(--line); }
+/* A prepared day (plan ahead): its stops' numbers, the Itinerary's and Driving's alike; a piece's first sentence under its row; a passed piece not heard. */
+.stop-n { display: inline-block; min-width: 1.5em; padding: 0 5px; border-radius: 999px; background: var(--ai-wash); color: var(--ai); font-family: var(--f-mono); font-size: .8em; font-weight: 700; text-align: center; }
+.plan-row .piece-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 2px; font-size: 14px; color: var(--ink-2); }
+.not-heard { font-size: 12px; color: var(--amber); white-space: nowrap; }
 /* The top of the Itinerary's today, and Driving (spec §16.2) */
 .now-place { font-family: var(--f-display); font-weight: 700; font-size: 20px; overflow-wrap: anywhere; }
 .now-place.one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* a name, or "No GPS signal": one line, so a fix coming or going never changes the block's height, and a long name ends in … (the sentences that change only when the user acts wrap) */
@@ -256,6 +260,12 @@ button.chip.filter[aria-pressed='true'] { background: var(--ai); color: var(--ai
 .route-strip li { display: flex; flex-direction: column; }
 .route-strip .name { font-family: var(--f-display); font-weight: 700; font-size: 18px; }
 .route-strip .you { color: var(--ai); font-weight: 700; }
+/* A prepared day's strip is the whole day: a box about three stops high (each about 72 px: its name, its line, its piece's line and the gap), the next three of
+   a day that isn't prepared, so the maps card and the quick asks stay on the first screen; it scrolls in itself, to "You" as it opens. */
+.route-strip.prepared { max-height: 216px; overflow-y: auto; overscroll-behavior: contain; }
+.route-strip .behind { color: var(--ink-2); }
+.route-strip .behind .name { font-size: 15px; }
+.route-strip .piece { font-size: 14px; color: var(--ink-2); }
 .maps-card { display: flex; flex-direction: column; gap: 8px; }
 .maps-card:empty, .drive-latest:empty { display: none; }
 .quick-ask { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

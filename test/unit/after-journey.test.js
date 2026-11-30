@@ -110,3 +110,15 @@ test('the journey: words claimed with "This was for Shiori" were spoken; typed w
   const j = await readJourney({ store: k.store, ws: k.ws, trip: k.trip, namer: () => null });
   assert.deepEqual(j.entries.filter((x) => x.kind === 'said').map((x) => [x.text, x.spoken]), [['Typed words', false], ['Claimed words', true]]);
 });
+
+
+test("the recap's plan counts a spot whose circle fired as visited: a spot is passed, never arrived at (plan ahead, §3); one never passed is not", async () => {
+  const k = await liveKit({ live: false, plan: {
+    kestrel: { title: 'Kestrel Bridge', kind: 'spot', fixed: false, start: { at: iso('09:20'), tz: LA }, place: { name: 'Kestrel Bridge', ...off(BIXBY, 0, -2000) }, piece: 'Look left.' },
+    gull: { title: 'Gull Point', kind: 'spot', fixed: false, start: { at: iso('09:35'), tz: LA }, place: { name: 'Gull Point', ...off(BIXBY, 0, -6000) }, piece: 'Seals.' },
+  } });
+  await logEvent(k.store, k.trip, { type: 'trigger.fired', data: { watch: 'plan:kestrel:near', type: 'plan', event: 'near', prepared: true, place: { name: 'Kestrel Bridge', ...off(BIXBY, 0, -2000) } } }, at('09:19'));
+  const j = await readJourney({ store: k.store, ws: k.ws, trip: k.trip });
+  assert.deepEqual(j.plan.map((p) => [p.title, p.visited, p.kind]), [['Kestrel Bridge', true, 'spot'], ['Gull Point', false, 'spot']]);
+  assert.deepEqual(j.stamps, []); // a passed spot earns no stamp: only an arrival does
+});

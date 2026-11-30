@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bookingRef, planRows, planDays, legKm, PLAN_FILE, BOOKING_FILE, beforeShiori, shioriUndos, NIGHTS_MAX, fixedWords, timeUnsure } from '../../src/core/plan.js';
+import { bookingRef, planRows, planDays, legKm, PLAN_FILE, BOOKING_FILE, beforeShiori, shioriUndos, NIGHTS_MAX, fixedWords, timeUnsure, KINDS, kindOf, isSpot, pieceOf, pieceWords, pieceMoment, stopNumbers, heardPieces } from '../../src/core/plan.js';
 import { upcoming } from '../../src/core/now.js';
 import { detailsHref } from '../../src/ui/format.js';
 import { tripRows } from '../../src/ui/trip-rows.js';
@@ -1013,4 +1013,88 @@ test("the second opinion's F2: a same-day flight booking across zones (the 25th,
   const fly = { path: '/plan/fly.json', item: { id: 'fly', title: 'Fly', kind: 'flight', fixed: true, booking: '/trip/bookings/ua2.json', start: { at: '2026-11-25T11:00:00-08:00', tz: LA } } };
   const taxi = { path: '/plan/taxi.json', item: { id: 'taxi', title: 'Taxi', fixed: true, booking: '/trip/bookings/ua2.json', start: { at: '2026-11-25T20:00:00-05:00', tz: NY } } };
   assert.deepEqual(shown(planRows([fly, taxi], [east], { fallbackTz: 'UTC' })), ['item@2026-11-25 11:00 Fly', 'item@2026-11-25 20:00 Taxi']);
+});
+
+
+// Plan ahead, part 1 (docs/superpowers/specs/2026-11-30-plan-ahead-design.md). Made-up places.
+const PA = 'America/Los_Angeles';
+const pt = (/** @type {number} */ lat, /** @type {number} */ lng, /** @type {string} */ name) => ({ name, lat, lng });
+
+test('a spot is a kind of the table, read by isSpot in any case; fixedWords names it, so neither half reads a spot as a stop (plan ahead, §3, §9)', () => {
+  assert.equal(KINDS.get('spot'), 'spot');
+  assert.equal(kindOf({ kind: ' Spot ' }, null), 'spot');
+  assert.equal(isSpot({ kind: 'spot' }), true);
+  assert.equal(isSpot({ kind: 'SPOT' }), true);
+  assert.equal(isSpot({ kind: 'meal' }), false);
+  assert.equal(isSpot({}), false);
+  assert.equal(isSpot(null), false);
+  assert.equal(fixedWords(false, { unsure: false, kind: 'spot' }), 'spot, passed on the road');
+  assert.equal(fixedWords(true, { unsure: true, kind: 'Spot' }), "spot, passed on the road; can't be moved; not sure the time was read right");
+  assert.equal(fixedWords(true, { unsure: false, kind: 'meal' }), "can't be moved");
+  assert.equal(fixedWords(false, { unsure: false }), '');
+});
+
+test("pieceWords is the piece as the plain words annai says and shows on a card: a link by its name, no marks; none for no piece (plan ahead, §5)", () => {
+  assert.equal(pieceWords({ piece: 'Coming up is **Kestrel Bridge**: look left, at [the gorge](https://example.org/gorge).' }), 'Coming up is Kestrel Bridge: look left, at the gorge.');
+  assert.equal(pieceWords({ piece: '  Look left.  ' }), 'Look left.');
+  assert.equal(pieceWords({ title: 'No piece' }), '');
+  assert.equal(pieceWords({ piece: ' \n ' }), '');
+});
+
+test("pieceOf is the piece trimmed, and a piece of only spaces is none; pieceMoment is each row of §4's table (plan ahead)", () => {
+  assert.equal(pieceOf({ piece: '  Look left.  ' }), 'Look left.');
+  assert.equal(pieceOf({ piece: ' \n\t ' }), '');
+  assert.equal(pieceOf({ piece: 3 }), '');
+  assert.equal(pieceOf({}), '');
+  assert.equal(pieceOf(null), '');
+  const o = { fallbackTz: PA };
+  const start = { at: '2027-04-02T10:20:00', tz: PA };
+  const place = pt(12.3456, 98.7654, 'Kestrel Bridge');
+  assert.equal(pieceMoment({ kind: 'spot', start, place }, o), 'near');
+  assert.equal(pieceMoment({ kind: 'meal', start, place }, o), 'arrived');
+  assert.equal(pieceMoment({ start, place }, o), 'arrived');
+  // A place with no position is no place for a watch: its piece is said at its start.
+  assert.equal(pieceMoment({ start, place: { name: 'Somewhere' } }, o), 'start');
+  assert.equal(pieceMoment({ kind: 'spot', start }, o), 'start');
+  assert.equal(pieceMoment({ start }, o), 'start');
+  assert.equal(pieceMoment({ start: { at: 'soon' }, place }, o), null);
+  assert.equal(pieceMoment({ place }, o), null);
+  assert.equal(pieceMoment({ kind: 'all-day', start, place }, o), null);
+  assert.equal(pieceMoment(null, o), null);
+});
+
+test('stopNumbers numbers the rows with a place of a prepared day only, spots and bookings too, never a quiet line (plan ahead, §7.1)', () => {
+  const t = (/** @type {string} */ hhmm, day = '2027-04-02') => ({ at: `${day}T${hhmm}:00-07:00`, tz: PA });
+  const items = [
+    { path: '/plan/inn.json', item: { id: 'inn', title: 'Harbor Test Inn', fixed: true, start: t('09:00'), place: pt(36.37, -121.9, 'Harbor Test Inn') } },
+    { path: '/plan/kestrel.json', item: { id: 'kestrel', title: 'Kestrel Bridge', kind: 'spot', fixed: false, start: t('09:20'), place: pt(36.35, -121.9, 'Kestrel Bridge'), piece: 'Look left.' } },
+    { path: '/plan/call.json', item: { id: 'call', title: 'Call home', fixed: true, start: t('10:00') } },
+    { path: '/plan/next-day.json', item: { id: 'next-day', title: 'Gull Point', kind: 'spot', fixed: false, start: t('09:00', '2027-04-03'), place: pt(36.3, -121.8, 'Gull Point') } },
+  ];
+  const bookings = [{ path: '/bookings/stay.json', booking: { id: 'stay', kind: 'lodging', status: 'confirmed', source: '/files/s.pdf', title: 'Cliffside Test Lodge', start: t('17:00'), end: t('11:00', '2027-04-05'), place: pt(36.2, -121.7, 'Cliffside Test Lodge') } }];
+  const { days } = planDays(planRows(items, bookings, { fallbackTz: PA }), { start: '2027-04-02', end: '2027-04-05' });
+  const day = (/** @type {string} */ key) => /** @type {any} */ (days.find((d) => d.key === key)).rows;
+  const first = stopNumbers(day('2027-04-02'));
+  assert.deepEqual(day('2027-04-02').map((/** @type {any} */ r) => [r.item.title, first.get(r) ?? null]), [
+    ['Harbor Test Inn', 1], ['Kestrel Bridge', 2], ['Call home', null], ['Cliffside Test Lodge', 3],
+  ]);
+  // A day where no item carries a piece is drawn as today: no numbers. The stay's quiet line is never numbered.
+  assert.equal(stopNumbers(day('2027-04-03')).size, 0);
+  const withPiece = planDays(planRows([...items, { path: '/plan/p.json', item: { id: 'p', title: 'Tide pools', fixed: false, start: t('12:00', '2027-04-03'), piece: 'Low tide is at noon.' } }], bookings, { fallbackTz: PA }), { start: '2027-04-02', end: '2027-04-05' });
+  const third = /** @type {any} */ (withPiece.days.find((d) => d.key === '2027-04-03')).rows;
+  assert.deepEqual(third.map((/** @type {any} */ r) => [r.from, r.item.title, stopNumbers(third).get(r) ?? null]), [
+    ['line', 'Cliffside Test Lodge', null], ['item', 'Gull Point', 1], ['item', 'Tide pools', null],
+  ]);
+});
+
+test('heardPieces reads the conversation\'s reminder entries: the paths of pieces said aloud, never one shown silently or a reminder that is no piece (plan ahead, §7.1; Q-BF 2)', () => {
+  const entries = [
+    { data: { watch: 'plan:kestrel:near', text: 'Look left.', prepared: { path: '/trip/plan/kestrel.json', title: 'Kestrel Bridge' }, aloud: true } },
+    { data: { watch: 'plan:gull:near', text: 'Seals.', prepared: { path: '/trip/plan/gull.json', title: 'Gull Point' } } },
+    { data: { watch: 'plan:inn:leave', text: 'Leave soon.', aloud: true } },
+    { data: { watch: 'x', text: 'odd', prepared: { title: 'no path' }, aloud: true } },
+    {},
+  ];
+  assert.deepEqual([...heardPieces(entries)], ['/trip/plan/kestrel.json']);
+  assert.equal(heardPieces([]).size, 0);
 });

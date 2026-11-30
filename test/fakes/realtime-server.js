@@ -141,7 +141,7 @@ export async function startRealtimeServer(o) {
   const connections = [];
   /** @type {Set<{ close(code: number, reason: string): void }>} */
   const open = new Set();
-  const counter = { next: 0, calls: 0, ids: 0 };
+  const counter = { next: 0, calls: 0, ids: 0, ended: 0 };
   /** Turns whose words heard first were sent: once, whatever connection. @type {Set<Turn>} */
   const early = new Set();
   const turnAt = () => turns[Math.min(counter.next, turns.length - 1)];
@@ -221,6 +221,8 @@ export async function startRealtimeServer(o) {
     received: () => received.slice(),
     /** How many sessions are open now. */
     openCount: () => open.size,
+    /** How many turns (Gemini's) it has sent whole, up to their turnComplete: on a local socket the page has them a moment later. */
+    ended: () => counter.ended,
     /** Each connection: its API version (Gemini), path, model (OpenAI), the key it gave, its Origin and subprotocols. */
     connections: () => connections.slice(),
     /** Closes every open session with this code and reason, as a dropped or failing server does. @param {number} code @param {string} reason */
@@ -236,7 +238,7 @@ export async function startRealtimeServer(o) {
 }
 
 /**
- * @typedef {{ conn: ReturnType<typeof link>, received: any[], turns: Turn[], turnAt: () => Turn | undefined, counter: { next: number, calls: number, ids: number }, early: Set<Turn>,
+ * @typedef {{ conn: ReturnType<typeof link>, received: any[], turns: Turn[], turnAt: () => Turn | undefined, counter: { next: number, calls: number, ids: number, ended: number }, early: Set<Turn>,
  *   key?: string, given: string | null, models?: string[], closeWith?: { code: number, reason: string }, pace: number, chunkBytes: number, url: URL, version: string, expired?: boolean, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn }, hold?: Promise<unknown> }} Ctx
  */
 
@@ -325,6 +327,7 @@ function geminiSession(c) {
     const done = (ended = false) => {
       open = null;
       if (!ended) playing = null;
+      counter.ended++;
       send({ serverContent: { turnComplete: true }, ...(turn.usage ? { usageMetadata: turn.usage } : {}) });
       if (turn.heardAfter) send({ serverContent: { inputTranscription: { text: turn.heardAfter } } });
       if (turn.saidAfter) send({ serverContent: { outputTranscription: { text: turn.saidAfter } } });

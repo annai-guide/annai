@@ -163,3 +163,18 @@ test("newFilesText: a file's name and type are quoted data, never words of annai
   const long = newFilesText([{ path: `/files/${'n'.repeat(300)}.pdf`, type: 'application/pdf' }], []);
   assert.match(long, /"\/trip\/files\/n{100}…" \(application\/pdf\)/);
 });
+
+
+test('planToIcs leaves a spot out (plan ahead): its time is a guess of when the car passes, not an appointment, and it is not counted as an item with no time', () => {
+  const items = [
+    { id: 'lunch', title: 'Lunch at Cliffside Diner', fixed: true, start: { at: '2026-11-26T12:00:00-05:00', tz: NY } },
+    { id: 'kestrel', title: 'Kestrel Bridge', kind: 'spot', fixed: false, start: { at: '2026-11-26T10:20:00-05:00', tz: NY }, place: { name: 'Kestrel Bridge', lat: 40.7, lng: -74 }, piece: 'Look left.' },
+    { id: 'gull', title: 'Gull Point', kind: 'Spot', fixed: false },
+    { id: 'later', title: 'Someday', fixed: false },
+  ];
+  const { text, left } = planToIcs(items, { name: 'Test drive', tripId: 't-1', now: Date.UTC(2026, 10, 1) });
+  assert.equal(left, 1); // "Someday" alone
+  assert.match(text, /SUMMARY:Lunch at Cliffside Diner/);
+  assert.doesNotMatch(text, /Kestrel|Gull/);
+  assert.equal(text.split('BEGIN:VEVENT').length - 1, 1);
+});

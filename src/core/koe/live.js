@@ -220,8 +220,9 @@ export class LiveKoe {
    * turn of hers begun after the input went in answers it (#answers). strict: only sound, a word, or a card or question shown
    * answers (the user's turn, and annai's ask again); tools: tool calls came, and nothing else yet (the user's turn is then asked again at SILENT_S);
    * told: annai's own lines in that text, sent again where a fresh session gets it again; more: what she says after a call she speaks after,
-   * answered aloud (#tool): nothing new goes in until it comes (#idle); cue: the text is annai's ask once more, so silence on it ends in annai saying them.
-   * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, told: string[], more?: boolean, cue?: boolean } | null}
+   * answered aloud (#tool): nothing new goes in until it comes (#idle); cue: the text is annai's ask once more, so silence on it ends in annai saying them;
+   * fyi: the text tells her of what annai said itself (told), which asks for nothing, so silence on it is an answer (#silent).
+   * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, told: string[], more?: boolean, cue?: boolean, fyi?: boolean } | null}
    */
   #due = null;
   /** A silent session was replaced already, with no answer since: the next silence is only traced. */
@@ -983,6 +984,48 @@ export class LiveKoe {
   }
 
   /**
+   * annai's own voice is about to say a piece Shiori wrote ahead (plan ahead, §6.2): a turn of hers sounding, or waiting to sound, is cut at once
+   * as annai's urgent reminder cuts it (#cutIn: her voice stops, a note in flight is passed on if heard whole, else shown silently), and the
+   * provider is told where her voice stopped, as at a tap (cut). Nothing else: what she was answering stays answered, those waiting to sound too,
+   * which are written as a close writes them (#cut(true)), and her next turn plays once annai's voice is done (#otherVoice). Nothing with no turn
+   * of hers sounding or waiting. @returns {boolean} whether one was cut
+   */
+  giveWay() {
+    if (!this.#sounding && !this.#pending && !this.#queue.length) return false;
+    const cut = this.#cutIn(false, false, true);
+    if ('playedMs' in cut) this.#send((s) => s.cut?.(cut.playedMs));
+    this.#changed();
+    return true;
+  }
+
+  /**
+   * annai tells her what it has just said or shown the user itself (a piece Shiori wrote ahead: plan ahead, §6.2), as a text turn of its own, at once
+   * or never: a notice of something done has a use only now, and held it would need a rule at every door it passes (a close, a hand-on, a fresh
+   * session, the microphone's open, the quiet spell). It goes in when the session is open and at rest and the user has the floor (one input at a time,
+   * spec §7.1): nothing of hers going on (#hers); no answer due (any input's, a note in flight's included: it is due until her answer begins, and her
+   * answer is hers); the user not speaking, nor in the floor a tap gives them first (#hearFirst, the user's pick, 2026-11-12, "Wait for you, briefly");
+   * and no urgent note that no answer has begun to (it goes first). Two turns of hers don't hold it: one that was cut off, since the text is what ends it
+   * at a provider with no cut (Gemini) and nothing of it answers the text (#answer marks it before); and the urgent mark on her answer once that answer
+   * has begun (a session a trigger or a note opened marks her answer so, which #heardOut would let go at that turn's end, with only the cut turn left
+   * before it: the e2e's drive, GPS on opening the session and a piece cutting her answer). #idle's other holds (#closing, #rotate, #placing, #owed.sent,
+   * !#s) keep what waits in its order; this text waits for nothing, and #hers and #due stop what they would (a reconnecting session is #hers; giveWay's
+   * #cutIn settled the notes in flight of a turn it cut): a session about to close or go away (GoAway) answers it or doesn't, and a close drops its wait.
+   * Alone in its turn and with no note in flight, her already_told for it settles no note of Kokoro's (#tool); its wait holds what else waits until she
+   * answers (#idle).
+   * Silence is an answer to it (fyi, #silent). Several pieces go in as one turn, a line each. @param {string[]} lines @returns {boolean} whether it went in
+   */
+  told(lines) {
+    const s = this.#sounding;
+    if (!lines.length || this.state !== 'open' || this.#hers(false, s?.cut ? s : null) || this.#input?.active || this.#due
+      || (this.#urgent && !this.#urgent.spoke) || this.#hearFirst) return false;
+    const text = lines.map((l) => `[annai] ${escapeTags(JSON.stringify(String(l)))}`); // as wake() wraps a line
+    this.#text(text.join('\n'), undefined, false, text);
+    const due = /** @type {{ fyi?: boolean } | null} */ (this.#due); // #text's wait (the gate's narrowing of #due doesn't see it)
+    if (due) due.fyi = true;
+    return true;
+  }
+
+  /**
    * What the user typed or sent, written (Kokoro has it at once): Halves waits for this, so lines are written in the order they were sent (null: see logUser).
    * @param {string} text @param {{ photos?: import('../agent/loop.js').SentPhoto[], chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string }} [o]
    */
@@ -1132,9 +1175,10 @@ export class LiveKoe {
    * about to say, or saying, so it is passed on if her turn was heard whole (#passes), else shown at once, silently, as at a tap (interrupt); her
    * voice stops, and the provider cuts its turn, one with no word yet too, so it never starts over what comes. @param {boolean} [begins] the
    * user's spoken start (#whole) @param {boolean} [replaces] Kokoro's immediate note: Kokoro's own note in flight is neither finished nor shown (the
-   * user's pick; tell_koe tells Kokoro so), and only that: annai's reminder in flight is shown as for any cut @returns {{ playedMs?: number }}
+   * user's pick; tell_koe tells Kokoro so), and only that: annai's reminder in flight is shown as for any cut @param {boolean} [keep] what waits to sound
+   * is written, not let go (annai's own voice gives way: giveWay) @returns {{ playedMs?: number }}
    */
-  #cutIn(begins = false, replaces = false) {
+  #cutIn(begins = false, replaces = false, keep = false) {
     if (this.#owed.sent.length) {
       const shown = replaces ? this.#owed.sent.filter((w) => w.kind !== 'note') : this.#owed.sent;
       if (shown.length && !this.#passes(this.#sounding, this.#whole(this.#sounding, begins))) {
@@ -1143,7 +1187,7 @@ export class LiveKoe {
       }
       this.#passed();
     }
-    return this.#sounding || this.#t || this.#pending || this.#queue.length ? this.#cut() : {};
+    return this.#sounding || this.#t || this.#pending || this.#queue.length ? this.#cut(keep) : {};
   }
 
   /**
@@ -1309,7 +1353,7 @@ export class LiveKoe {
   /**
    * No answer in SILENT_S: while Kokoro works on Koe's question, or a tool call runs, the wait goes on. Else traced, and once, the session
    * is asked again where the user's turn got calls alone, or a fresh session gets the words of a text with no answer; silent again, Koe's next model
-   * answers. @param {LiveSession} s
+   * answers. The wait for annai's told text (fyi, told) is answered by silence: traced, nothing asked, no fresh session. @param {LiveSession} s
    */
   async #silent(s) {
     const due = this.#due;
@@ -1350,6 +1394,11 @@ export class LiveKoe {
       this.#rescued = true;
       const gen = this.#gen;
       return this.#reconnect('silent', { spell: false }).then((ok) => { if (!ok) this.#gone(false, gen); });
+    }
+    // annai told her of what it said itself (told): that asks for nothing, so silence is an answer; no fresh session gets the words, and what waits goes in (#idle).
+    if (due.fyi) {
+      /* en */ this.#write({ type: 'error', actor: 'system', data: { kind: 'live-silent', message: `The live session said nothing within ${SILENT_S} seconds of being told what annai said: nothing is asked.`, quiet: true } }, true);
+      return this.#idle();
     }
     // A tap stopped her: nothing is asked aloud (the ask again says "answer them aloud") and no fresh session gets the words; what waits goes in (#idle).
     if (this.#stopped) {

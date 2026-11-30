@@ -10,6 +10,8 @@ import { Sentences } from '../core/voice/sentences.js';
 import { t, tc, plural, lang as screensLang, sameLanguage } from '../core/l10n.js';
 import { h, linkIn } from './dom.js';
 import { madeByOf } from '../core/scopes.js';
+import { sentenceEnd } from '../core/chats.js';
+import { graphemes } from '../core/web-search.js';
 import { num, money, size, when, relTime, zone, parseNum, numField, sentences, list, day } from '../core/intl.js';
 
 export * from '../core/intl.js';
@@ -124,6 +126,8 @@ export function lineName(r) {
 export const BOOKING_KINDS = /** @type {Record<string, string>} */ ({
   flight: t`Flight`, lodging: t`Stay`, car: t`Car`, rail: t`Train`, event: t`Event`, restaurant: t`Restaurant`, other: t`Other`,
   ferry: t`Ferry`, bus: t`Bus`, coach: t`Coach`, meal: t`Meal`,
+  // A spot (plan ahead): a place passed on the road, not stopped at.
+  spot: t`Along the way`,
 });
 
 /**
@@ -455,6 +459,18 @@ export function limitText(limit) {
 
 /** Whether the user speaks the screens' language (their Languages, else the phone's): asUser's choice. @param {Record<string, any>} app */
 export const speaksScreens = (app) => languageSettings(app, navigator.language).spoken.some((l) => sameLanguage(l.locale, screensLang()));
+
+/**
+ * A text's first sentence, about 80 characters at most, with no full stop: a watch's name in a line, and a piece's line under its row on the Itinerary
+ * and Driving's strip (plan ahead). The sentence rule is the chats' own (chats.js sentenceEnd: not after Mt. or St., never inside 3.5 or U.S.).
+ * @param {string} text
+ */
+export const brief = (text) => {
+  const s = String(text).trim();
+  const first = s.slice(0, sentenceEnd(s, 0)).trim().replace(/[.!?。！？]+$/u, '');
+  const chars = graphemes ? Array.from(graphemes.segment(first), (g) => g.segment) : Array.from(first); // whole characters: an emoji (a flag, a family) is never cut apart
+  return chars.length > 80 ? `${chars.slice(0, 79).join('')}…` : first;
+};
 
 /**
  * The attributes of someone's own words (the user's, or Shiori's) among annai's: `lang` from the text (none when unsure, so it takes the

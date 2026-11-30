@@ -13,7 +13,7 @@ import { blobBytes } from '../../core/reach.js';
 import { herDatings, undoDating } from '../../core/chats.js';
 import { openPhotoViewer } from '../photo-viewer.js';
 import { undoTuning } from '../../core/agent/personalities.js';
-import { formatCost, wording, replies, spokenSentences, mark, sentences, sentenceGap, asSentence, list as listed, recordHref, rowName, talkHref } from '../format.js';
+import { formatCost, brief, wording, replies, spokenSentences, mark, sentences, sentenceGap, asSentence, list as listed, recordHref, rowName, talkHref } from '../format.js';
 import { day } from '../../core/intl.js';
 import { upcoming, over } from '../../core/now.js';
 import { tripRows } from '../trip-rows.js';
@@ -186,13 +186,26 @@ export async function settled(agent) {
 export const wokeTitles = (reasons) => reasons.flatMap((r) => (r.kind === 'trigger' && r.titles) || []).map((s) => s.replace(/[.!?。！？]+$/u, ''));
 
 /**
- * A reminder annai showed by itself, for the Conversation and Driving's latest card, from its data. Her note shown for her (halves.js) is "Shiori's answer", anything else a reminder.
- * A plan watch's words are made from its data, in the screens' language (an older one's are annai's English as stored, so marked). @param {any} d the event's data
- * @param {(text: string) => Record<string, any>} mine @param {(tag: string, attrs: Record<string, any>) => Node | string} [make] a test's own; else drawn
+ * Whose words a reminder's are, for the language mark they carry (the screen reader's voice and the font): Shiori's, by the language she is set to answer in, for a
+ * piece she wrote ahead and for her note Kokoro showed; any other reminder's the user's, but a plan watch's, which reminderWords marks itself. Chosen inside
+ * reminderParts and reminderWords from the two wordings they are given; each call site (drive.js, talk.js's two draws) passes them (mine, hers) by position,
+ * which only reading it checks: a swapped pair would pass every test.
+ * @param {any} d the event's data @param {(text: string) => Record<string, any>} mine @param {(text: string) => Record<string, any>} hers
  */
-export function reminderParts(d, mine, make) {
-  const message = kokorosWords(d) ? (d.aloud ? t`Shiori's answer, said aloud: ${WORDS}` : t`Shiori's answer: ${WORDS}`) : d.aloud ? t`Reminder, said aloud: ${WORDS}` : t`Reminder: ${WORDS}`;
-  return around(message, reminderWords(d, mine, make));
+const wordsOf = (d, mine, hers) => (d.prepared || kokorosWords(d) ? hers : mine);
+
+/**
+ * A reminder annai showed by itself, for the Conversation and Driving's latest card, from its data. Her note shown for her (halves.js) is "Shiori's answer", a piece
+ * she wrote ahead (plan ahead) "Prepared by Shiori for" its item, anything else a reminder. A plan watch's words are made from its data, in the screens' language (an older
+ * one's are annai's English as stored, so marked). @param {any} d the event's data
+ * @param {(text: string) => Record<string, any>} mine the user's words' marks @param {(text: string) => Record<string, any>} hers Shiori's
+ * @param {(tag: string, attrs: Record<string, any>) => Node | string} [make] a test's own; else drawn
+ */
+export function reminderParts(d, mine, hers, make) {
+  const title = String(d.prepared?.title ?? '');
+  const message = d.prepared ? (d.aloud ? t`Prepared by Shiori for ${title}, said aloud: ${WORDS}` : t`Prepared by Shiori for ${title}: ${WORDS}`)
+    : kokorosWords(d) ? (d.aloud ? t`Shiori's answer, said aloud: ${WORDS}` : t`Shiori's answer: ${WORDS}`) : d.aloud ? t`Reminder, said aloud: ${WORDS}` : t`Reminder: ${WORDS}`;
+  return around(message, reminderWords(d, mine, hers, make));
 }
 
 /** A model's words in a reminder, their links and emphasis drawn as her cards' are (markdown.js); Kokoro's showed them as written (the user, 2026-11-23). @param {string} tag @param {Record<string, any>} attrs */
@@ -200,23 +213,15 @@ const drawn = (tag, { text, ...attrs }) => h(tag, attrs, ...inlineMarkdown(Strin
 
 /**
  * A reminder's words alone, marked with their language. A plan watch's are annai's own, made from the plan's data, not a model's: they stay plain, so a
- * gate's `*1234*` keeps its stars. @param {any} d the event's data @param {(text: string) => Record<string, any>} mine @param {(tag: string, attrs: Record<string, any>) => Node | string} [make]
+ * gate's `*1234*` keeps its stars. @param {any} d the event's data @param {(text: string) => Record<string, any>} mine @param {(text: string) => Record<string, any>} hers
+ * @param {(tag: string, attrs: Record<string, any>) => Node | string} [make]
  */
-function reminderWords(d, mine, make) {
+function reminderWords(d, mine, hers, make) {
   const words = d.plan ? planWords(d.plan) : String(d.text ?? '');
   const plans = planned(d);
-  const marked = d.plan ? {} : plans ? { lang: 'en' } : mine(words);
+  const marked = d.plan ? {} : plans ? { lang: 'en' } : wordsOf(d, mine, hers)(words);
   return (make ?? (plans ? h : drawn))('span', { ...marked, text: words });
 }
-
-const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-
-/** A reminder's first sentence, about 80 characters at most, with no full stop: a watch's name in a line. @param {string} text */
-const brief = (text) => {
-  const first = (/^.+?(?:[.!?](?=\s|$)|[。！？])/su.exec(text.trim())?.[0] ?? text.trim()).replace(/[.!?。！？]+$/u, '');
-  const chars = Array.from(graphemes.segment(first), (g) => g.segment); // whole characters: an emoji (a flag, a family) is never cut apart
-  return chars.length > 80 ? `${chars.slice(0, 79).join('')}…` : first;
-};
 
 /**
  * An error's line in the Conversation, made from its data in the screens' language; null for one stored before it had any, which
@@ -523,7 +528,7 @@ export async function renderTalk(ctx, route) {
     }
     if (e.type === 'reminder') {
       const line = /** @type {import('../line-kind.js').Line} */ (lineKind({ type: e.type, data: d }, { names }));
-      return h('li', { class: lineClass(line, 'note') }, h('p', {}, reminderWords(d, mine)), lineLabel(line));
+      return h('li', { class: lineClass(line, 'note') }, h('p', {}, reminderWords(d, mine, hers)), lineLabel(line));
     }
     // What the halves tell each other, set apart from her reminders; annai's own blocks to them stay in the Trace.
     if (e.type === 'note') return halves ? h('li', { class: 'halves-note' }, h('strong', { text: d.from === 'koe' ? t`Koe to Kokoro:` : t`Kokoro to Koe:` }), sentenceGap(), h('span', { ...hers(String(texts.text ?? '')), text: String(texts.text ?? '') })) : null;
@@ -640,7 +645,7 @@ export async function renderTalk(ctx, route) {
           const pick = Array.isArray(choices) ? choices.slice(0, 6).map(String) : [];
           let words = plain(node);
           // A reminder reads as it says itself, not its words run into its label: its links by their names, as they are drawn.
-          if (e.type === 'reminder') words = reminderParts(e.data ?? {}, mine).map((p) => (typeof p === 'string' ? p : p.textContent)).join('');
+          if (e.type === 'reminder') words = reminderParts(e.data ?? {}, mine, hers).map((p) => (typeof p === 'string' ? p : p.textContent)).join('');
           else if (e.type === 'out.speak') words = node.querySelector('p')?.textContent ?? '';
           else if (e.type === 'out.ask') words = String(e.data?.question ?? '');
           else if (e.type === 'out.show') {
@@ -683,6 +688,8 @@ export async function renderTalk(ctx, route) {
     h('div', { class: 'talk-head' },
       h('a', { class: 'btn ghost talk-back', href: '#/trips', 'aria-label': t`Back to Trips`, text: '←' }),
       h('h1', { class: 'talk-title' }, name),
+      // The day one tap away (plan ahead, the user's pick "One tap away"): the trip's Itinerary, the sheet the Next line opens; `me`'s has none.
+      trip ? h('a', { class: 'btn ghost talk-plan', href: `#/trip/${encodeURIComponent(trip)}/plan`, text: t`Itinerary` }) : null,
       ...(tidy ? [tidy.el, tidy.status] : [])),
     trip ? await nextLine(ctx, trip) : null,
     cost,
@@ -711,15 +718,19 @@ export async function renderTalk(ctx, route) {
 
 /**
  * The conversation's Next line, "Next: 13:00 Lunch" (a day first when it isn't today), opening the trip's Itinerary; null when nothing more
- * is planned. When its row is over it draws the next one, by its own timer: live mode may never change with GPS off.
+ * is planned. When its row is over it draws the next one, by its own timer: live mode may never change with GPS off. A spot whose piece was
+ * made (said, or shown on its card) is passed (plan ahead): live mode tells of its reminders, and the line draws again then.
  * @param {any} ctx @param {string} id the trip @returns {Promise<HTMLElement | null>}
  */
 export async function nextLine(ctx, id) {
   const line = h('p', { class: 'next-line' });
+  /** The timer of the row drawn: a draw for a reminder replaces it. @type {any} */
+  let timer = null;
   const fill = async () => {
     const { rows } = await tripRows(ctx, id);
+    await ctx.live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
     const now = nowOf(ctx.live);
-    const [r] = upcoming(rows, now, 1);
+    const [r] = upcoming(rows, now, 1, { passed: ctx.live?.passed?.(id) });
     // Once drawn, the line keeps its place when nothing more is planned, so the conversation under it doesn't move.
     line.style.visibility = r ? '' : 'hidden';
     if (!r) return false;
@@ -728,10 +739,17 @@ export async function nextLine(ctx, id) {
       r.day && r.day !== todayOf(ctx.live) ? t`Next: ${day(r.day, true)} ${r.time} ${name}` : t`Next: ${r.time} ${name}`));
     // A timer holds at most about 24 days; a longer wait draws the same row again then, and waits on.
     // Gone from the page, it stops.
-    setTimeout(() => { if (line.isConnected) fill().catch(() => {}); }, Math.min(Math.max(over(r) - now, 0) + 1000, 2 ** 31 - 1));
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (line.isConnected) fill().catch(() => {}); }, Math.min(Math.max(over(r) - now, 0) + 1000, 2 ** 31 - 1));
     return true;
   };
-  return (await fill()) ? line : null;
+  if (!(await fill())) return null;
+  // A reminder made (urgent), not every fix's look (calm): a spot is passed only when its piece is made (said, or shown on its card).
+  const off = ctx.live?.onReminders?.((/** @type {string} */ level) => {
+    if (!line.isConnected) off?.();
+    else if (level === 'urgent') fill().catch(() => {});
+  });
+  return line;
 }
 
 /**

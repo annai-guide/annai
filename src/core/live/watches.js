@@ -7,9 +7,10 @@ import { notJSON } from '../workspace.js';
  * watches (§4.9). The plan's own watches aren't stored: they come from the plan.
  * @typedef {import('../workspace.js').Workspace} Workspace
  * @typedef {{ id: string, owner: string, when: { type: string, [k: string]: any }, repeat?: boolean, urgent?: boolean, fallback: string, expires?: string, created?: string, setAt?: { lat?: number, lng?: number, km?: number }, path?: string,
- *   say?: import('./plan-watches.js').PlanSay }} Watch
+ *   say?: import('./plan-watches.js').PlanSay, prepared?: { path: string, title: string } }} Watch
  *   owner: shiori, system or plugin:<id>; setAt: where the user was, and the odometer's km, when a moved watch was set (read tolerantly: anything else is no place, and no km); path: where it is stored (not part of the record); urgent: its alert loses its point if late, so
- *   live Koe says it at once (drive-test design §7)
+ *   live Koe says it at once (drive-test design §7); prepared: a plan watch that carries its item's piece (plan ahead): the item's path, as her tools write it,
+ *   and its title; never stored (readWatches drops it from a file: the plan makes these, a file may say anything)
  */
 
 export const WATCH_DIR = '/watches/';
@@ -45,7 +46,8 @@ export async function readWatches(ws, scope) {
     if (!WATCH_FILE.test(f.path)) continue;
     const w = await ws.readJSON(scope, f.path).catch(notJSON);
     if (w && typeof w === 'object' && typeof w.id === 'string' && typeof w.when?.type === 'string' && typeof w.fallback === 'string' && w.fallback.trim()) {
-      watches.push({ ...w, path: f.path });
+      const { prepared: _, ...stored } = w; // only the plan's own watches carry a piece: a file that says so is no piece (it would be said as written, with no wake)
+      watches.push({ ...stored, path: f.path });
     } else broken++;
   }
   // In the order they were set (ties by id): simultaneous firings keep one order.

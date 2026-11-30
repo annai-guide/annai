@@ -2,6 +2,7 @@ import { dayIn, timeIn, validZone, offsetMinutes, instantAt } from './time.js';
 import { checkOf, dropsAtPlace, there } from './bookings.js';
 import { zone, sortWords } from './intl.js';
 import { t } from './l10n.js';
+import { plainWords } from './markdown.js';
 
 /**
  * The Plan screen's timetable (spec §16.2): rows by local day with ● fixed and ○ flexible, the legs between stops, and each booking on
@@ -41,9 +42,10 @@ export const BOOKING_FILE = /^\/bookings\/[^/]+\.json$/;
  * pick, 2026-11-14: only say what can't move). A time Shiori isn't sure of says so, beside "can't be moved" or alone. Only a plan item
  * Shiori stored as fixed can't be moved (planRows): a booking's own rows say nothing of it (asked a hotel's check-out with nothing marked,
  * Koe said it couldn't be moved and Kokoro corrected her; the user's answer, 2026-11-15: only what was said fixed). The stored field keeps
- * its name. @param {unknown} fixed @param {{ unsure: boolean }} o unsure: timeUnsure's, for the row's item
+ * its name. A spot (isSpot) says it is one, so neither half reads a place passed on the road as a stop (plan ahead, §9).
+ * @param {unknown} fixed @param {{ unsure: boolean, kind?: unknown }} o unsure: timeUnsure's, for the row's item; kind: the item's own
  */
-export const fixedWords = (fixed, { unsure }) => /* en */ [fixed ? "can't be moved" : '', unsure ? 'not sure the time was read right' : ''].filter(Boolean).join('; ');
+export const fixedWords = (fixed, { unsure, kind }) => /* en */ [isSpot({ kind }) ? 'spot, passed on the road' : '', fixed ? "can't be moved" : '', unsure ? 'not sure the time was read right' : ''].filter(Boolean).join('; ');
 
 /** A stored time as an instant: in its own zone when annai knows it, else the fallback's. @param {any} t @param {string} fallbackTz */
 const momentOf = (t, fallbackTz) => instantAt(t?.at, validZone(t?.tz) ? t.tz : fallbackTz);
@@ -85,12 +87,14 @@ export const record = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? 
  * read by the Plan's sets, Kokoro's view of today, the reminders and an item's details alike. The booking format's kinds, as the
  * instructions name them and an item may carry its booking's, the rides that carry the traveller as a train does among them (a booking of
  * its own kind since booking-next; before, a ferry's was "other"); their everyday words (an item "hotel" on a stay's booking stays a stay:
- * the plan check's); and "meal", the plan-a-trip skill's own example.
+ * the plan check's); "meal", the plan-a-trip skill's own example; and "spot", a place passed on the road, not stopped at (plan ahead: the
+ * prepare-a-day skill's word, which her instructions name).
  */
 export const KINDS = new Map(Object.entries({
   flight: 'flight', lodging: 'lodging', car: 'car', rail: 'rail', ferry: 'ferry', bus: 'bus', coach: 'coach', event: 'event', restaurant: 'restaurant', other: 'other',
   plane: 'flight', hotel: 'lodging', stay: 'lodging', train: 'rail',
   meal: 'meal',
+  spot: 'spot',
 }));
 /** A kind word as the table reads it: "Train" and " hotel " too; undefined for a word it doesn't have. @param {unknown} k */
 export const kindWord = (k) => (typeof k === 'string' ? KINDS.get(k.trim().toLowerCase()) : undefined);
@@ -101,6 +105,75 @@ export const kindWord = (k) => (typeof k === 'string' ? KINDS.get(k.trim().toLow
  * @param {any} it @param {any} booking @returns {string}
  */
 export const kindOf = (it, booking) => kindWord(it?.kind) ?? kindWord(booking?.kind) ?? '';
+
+/**
+ * Whether a plan item is a spot (plan ahead, §3): a place passed on the road, not stopped at, by its own kind word. Every reader asks here
+ * where a stop is meant: the plan's reminders leave a spot alone but for its piece, and it has no leg, no directions, no offline-pack stop, no
+ * calendar event, and is no "next" stop once passed. @param {unknown} it a plan item, or a row's item
+ */
+export const isSpot = (it) => kindWord(/** @type {any} */ (it)?.kind) === 'spot';
+
+/** @param {any} p @returns {p is { lat: number, lng: number }} */
+const hasPoint = (p) => Boolean(p) && typeof p.lat === 'number' && typeof p.lng === 'number' && Number.isFinite(p.lat) && Number.isFinite(p.lng);
+
+/**
+ * A plan item's piece (plan ahead, §2): the words annai says there by itself, as Shiori wrote them, trimmed; '' for none. The schema
+ * refuses a piece of only spaces, and this reads one as none, so the two agree. @param {unknown} it
+ */
+export const pieceOf = (it) => {
+  const p = /** @type {any} */ (it)?.piece;
+  return typeof p === 'string' ? p.trim() : '';
+};
+
+/**
+ * An item's piece as plain words (markdown.js): what annai says and shows on its card (a link by its name, no marks), and so what every screen draws
+ * of it: the Itinerary, an item's and a booking's details, Say it and Driving's strip; the conversation draws it as her words, as every line of hers.
+ * '' for none. @param {unknown} it
+ */
+export const pieceWords = (it) => plainWords(pieceOf(it));
+
+/**
+ * When an item's piece is said (plan ahead, §4), one answer for the reminders' watches and the screens: on coming within SPOT_M of a spot
+ * with a place ('near'); on arriving at any other item with a place ('arrived', the plan's arrival rule); at the start of an item with no
+ * place ('start'); and never by itself (null) with no good start or all day: only timed items have plan watches. Whether the item has a
+ * piece is pieceOf's. @param {unknown} it @param {{ fallbackTz: string }} o the zone for a start whose own zone annai doesn't know
+ * @returns {'near' | 'arrived' | 'start' | null}
+ */
+export function pieceMoment(it, { fallbackTz }) {
+  const x = record(it);
+  if (!x || x.kind === 'all-day') return null;
+  if (!Number.isFinite(momentOf(x.start, fallbackTz))) return null;
+  if (!hasPoint(x.place)) return 'start';
+  return isSpot(x) ? 'near' : 'arrived';
+}
+
+/**
+ * The numbers of a prepared day (plan ahead, §7.1): when any plan item of the day carries a piece, its rows with a place (plan items and
+ * bookings, spots too, never a set's quiet line) are numbered 1 to N in the order given; on any other day, none. The Itinerary and
+ * Driving show the same ones. @param {PlanRow[]} rows a day's rows, as drawn @returns {Map<PlanRow, number>}
+ */
+export function stopNumbers(rows) {
+  /** @type {Map<PlanRow, number>} */
+  const out = new Map();
+  if (!rows.some((r) => r.from === 'item' && pieceOf(r.item))) return out;
+  for (const r of rows) if (r.from !== 'line' && hasPoint(r.item.place)) out.set(r, out.size + 1);
+  return out;
+}
+
+/**
+ * The pieces the traveller heard (plan ahead, §7.1; Q-BF 2: pending the user's or chief's answer; the recommended form is written here): the
+ * item paths ("/trip/plan/x.json") of the conversation's `reminder` entries that carry a prepared piece said aloud. Read from the record
+ * the conversation keeps, nothing new stored. @param {{ data?: any }[]} entries the trip's reminder entries @returns {Set<string>}
+ */
+export function heardPieces(entries) {
+  /** @type {Set<string>} */
+  const out = new Set();
+  for (const e of entries) {
+    const path = e?.data?.prepared?.path;
+    if (e?.data?.aloud === true && typeof path === 'string') out.add(path);
+  }
+  return out;
+}
 /**
  * The kinds that carry the traveller, so one ends somewhere else than it starts, whatever the day: the Plan and Kokoro's view draw a booking
  * of one, and an item of one that spans days, as its departure at its place and an "Arrive" with no place (planRows), Driving's strip
@@ -324,16 +397,18 @@ function tripDays(start, end) {
   return out;
 }
 
+/** The order of rows with the same time: by title, as the language sorts words. One tie-break for the Itinerary, its numbers, Driving's strip and Directions. @param {PlanRow} a @param {PlanRow} b */
+export const byTitle = (a, b) => sortWords(String(a.item.title ?? ''), String(b.item.title ?? ''));
+
 /**
  * Rows by day: every day of the trip (even empty), then any other day with something on it, in order; each day's quiet lines first, then
- * its rows by time. Plan items without a time are apart (untimed), and so are bookings without one ("Not on a day", notOnDay).
+ * its rows by time (and by title for the same time). Plan items without a time are apart (untimed), and so are bookings without one ("Not on a day", notOnDay).
  * @param {PlanRow[]} rows @param {{ start?: unknown, end?: unknown }} trip
  * @returns {{ days: { key: string, rows: PlanRow[] }[], untimed: PlanRow[], notOnDay: PlanRow[] }}
  */
 export function planDays(rows, trip) {
   const keys = new Set(tripDays(trip.start, trip.end));
   for (const r of rows) if (r.day) keys.add(r.day);
-  const byTitle = (/** @type {PlanRow} */ a, /** @type {PlanRow} */ b) => sortWords(String(a.item.title ?? ''), String(b.item.title ?? ''));
   return {
     days: [...keys].sort().map((key) => ({ key, rows: rows.filter((r) => r.day === key).sort((a, b) => Number(b.from === 'line') - Number(a.from === 'line') || (a.at ?? 0) - (b.at ?? 0) || byTitle(a, b)) })),
     untimed: rows.filter((r) => !r.day && r.from === 'item').sort(byTitle),

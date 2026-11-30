@@ -41,7 +41,7 @@ test('a wake is shown from its kind in the screens\' words, each kind once; the 
 });
 
 test('a reminder line is made from its data, said aloud or not, a reminder or her answer; the model is told in English', () => {
-  const line = (/** @type {any} */ d) => reminderParts({ text: 'Tea.', ...d }, () => ({}), (_, a) => a.text);
+  const line = (/** @type {any} */ d) => reminderParts({ text: 'Tea.', ...d }, () => ({}), () => ({}), (_, a) => a.text);
   assert.deepEqual(line({}), ['リマインダー：', 'Tea.', '']);
   assert.deepEqual(line({ aloud: true }), ['リマインダー（読み上げ）：', 'Tea.', '']);
   assert.deepEqual(line({ title: "Shiori's answer" }), ['Shioriの答え：', 'Tea.', '']);

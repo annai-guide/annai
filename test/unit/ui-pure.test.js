@@ -1323,7 +1323,7 @@ test('the announcer reads her lines as "Shiori: …": a spoken line, a card (a p
   assert.equal(announcement('note', '', 'Koe to Kokoro: …'), '');
 });
 
-test('a wake in the conversation says why from its kinds, never the words the model was given; a reminder line says what it is', () => {
+test("a wake in the conversation says why from its kinds, never the words the model was given; a reminder line says what it is, and whose words (Shiori's or the user's) its language mark follows", () => {
   assert.equal(wokeText([{ kind: 'trigger', text: 'Your watch w1 (at 17:00) fired: it is 17:00.' }]), 'Shiori woke for a reminder, or something she watches for.');
   // What fired and which files, from the wake's data; an older wake has none and is said by its kind.
   assert.equal(wokeText([{ kind: 'trigger', text: 'x', titles: ['Tea time.'] }]), 'Shiori woke for a reminder, or something she watches for: Tea time.');
@@ -1334,12 +1334,20 @@ test('a wake in the conversation says why from its kinds, never the words the mo
   assert.equal(wokeText([{ kind: 'file', text: 'x' }]), 'Shiori woke to look at the files you added.');
   assert.equal(wokeText([{ kind: 'recap', text: 'x' }, { kind: 'plugin', plugin: 'trail', text: 'y' }], (id) => `${id}!`), 'Shiori woke to tell you the recap. Shiori woke for the plugin trail!.');
   /** The line's parts, its words as the attributes they get. @param {any} d */
-  const line = (d) => reminderParts({ text: 'Tea.', ...d }, () => ({ lang: 'mine' }), (_, a) => `${a.text}@${a.lang}`);
+  const line = (d) => reminderParts({ text: 'Tea.', ...d }, () => ({ lang: 'mine' }), () => ({ lang: 'mine' }), (_, a) => `${a.text}@${a.lang}`);
   assert.deepEqual(line({}), ['Reminder: ', 'Tea.@mine', '']);
   assert.deepEqual(line({ aloud: true }), ['Reminder, said aloud: ', 'Tea.@mine', '']);
   assert.deepEqual(line({ title: "Shiori's answer", aloud: false }), ["Shiori's answer: ", 'Tea.@mine', '']);
   assert.deepEqual(line({ title: 'Reminder', aloud: true }), ['Reminder, said aloud: ', 'Tea.@mine', ''], 'any other title is a reminder');
   assert.deepEqual(line({ watch: 'plan:hearst:leave' }), ['Reminder: ', 'Tea.@en', ''], "a plan watch's words are annai's English, as stored");
+  // Whose words they are, for their language mark: Shiori's (a piece she wrote ahead, Kokoro's answer) by the language she answers in, any other reminder's the user's.
+  const mine = () => /** @type {const} */ ({ lang: 'mine', dir: 'auto' });
+  const hers = () => /** @type {const} */ ({ lang: 'hers', dir: 'auto' });
+  const marked = (/** @type {any} */ d) => reminderParts({ text: 'Tea.', ...d }, mine, hers, (_, a) => `${a.text}@${a.lang}`);
+  assert.deepEqual(marked({}), ['Reminder: ', 'Tea.@mine', '']);
+  assert.deepEqual(marked({ prepared: { path: '/trip/plan/kestrel.json', title: 'Kestrel Bridge' }, watch: 'plan:kestrel:near' }), ['Prepared by Shiori for Kestrel Bridge: ', 'Tea.@hers', '']);
+  assert.deepEqual(marked({ answer: true, aloud: true }), ["Shiori's answer, said aloud: ", 'Tea.@hers', '']);
+  assert.deepEqual(marked({ title: "Shiori's answer" }), ["Shiori's answer: ", 'Tea.@hers', '']);
 });
 
 test("the price line says a change that is coming: from its date, the price then", () => {

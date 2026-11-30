@@ -249,7 +249,8 @@ export function traceSummary(e, { costs: perWake, names = (n) => n } = {}) {
   if (e.type === 'conversation.moved') return line(t`moved to ${d.title}`, d.to);
   if (e.type === 'compaction') return d.mode === 'fresh' ? t`started fresh after event ${d.to}` : t`events ${d.from}–${d.to} summarized (${d.mode})`;
   if (e.type === 'location') return /* en */ `${d.lat}, ${d.lng} ±${d.accuracy} m${typeof d.speed === 'number' && d.speed > 0 ? ` · ${Math.round(d.speed * 3.6)} km/h` : ''}${d.source ? ` · ${d.source}` : ''}`;
-  if (e.type === 'trigger.fired') return line(d.watch, cut(d.text), d.late ? t`late by ${d.late} min` : null, d.offline ? t`no connection` : null);
+  // A piece Shiori wrote ahead (plan ahead) is said as written, by annai, with no model.
+  if (e.type === 'trigger.fired') return line(d.watch, cut(d.text), d.prepared ? t`as written` : null, d.late ? t`late by ${d.late} min` : null, d.offline ? t`no connection` : null);
   if (e.type === 'reminder') return line(d.aloud ? t`said aloud` : t`shown`, cut(d.text));
   // annai holds them to say (Agent.hold), or Koe's live session passed them on (LiveKoe#passed)
   if (e.type === 'reminder.held' || e.type === 'reminder.told') return line(...(d.reminders ?? []).map((/** @type {any} */ r) => cut(r?.text)));

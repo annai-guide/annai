@@ -100,7 +100,7 @@ const clip = (s) => (graphemes ? [...graphemes.segment(s)].map((g) => g.segment)
 const shortWordStop = (s, end) => /(?:^|[^\p{L}\p{N}'’-])\p{L}{1,2}\.[\p{Zs}\t]*$/u.test(s.slice(0, end));
 
 /** Where the sentence holding index i ends: as the browser breaks sentences (never inside 3.5, 7.30, U.S. or booking.com), else at . ! ? 。！？ or a new line; but not after Mt. @param {string} s @param {number} i */
-function sentenceEnd(s, i) {
+export function sentenceEnd(s, i) {
   if (sentences) {
     for (const x of sentences.segment(s)) {
       const end = x.index + x.segment.length;

@@ -1,6 +1,8 @@
 import { h, crumb, t, tc, twoStep } from '../dom.js';
-import { bookingFacts, BOOKING_KINDS, fileHref, bookingHref, itemHref, day, fileLine } from '../format.js';
+import { bookingFacts, BOOKING_KINDS, fileHref, bookingHref, itemHref, day, fileLine, wording } from '../format.js';
 import { checkOf } from '../../core/bookings.js';
+import { pieceWords } from '../../core/plan.js';
+import { readAppSettings } from '../../core/settings.js';
 import { normPath, inTrip, isGivenFile } from '../../core/paths.js';
 import { readTripFiles, fileDetails } from '../../core/trip-files.js';
 import { readNames, shortName } from '../../core/names.js';
@@ -44,6 +46,11 @@ export async function renderBooking(ctx, route) {
   /** @param {import('../../core/trip-files.js').Block} b */
   const kindDay = (b) => [kindOf(b), b.day ? day(b.day, true) : null].filter(Boolean).join(' · ');
   const heading = file?.name ?? (titleOf(blocks[0]) || kindOf(blocks[0])); // no file means the one booking it is
+  /** Her words, marked with their language: a piece on an item (plan ahead). */
+  const mine = wording(await readAppSettings(ctx.ws), true);
+
+  /** A plan item's piece as plain words, her words marked with their language; none when it has none. @param {Record<string, any>} item */
+  const pieceNode = (item) => { const words = pieceWords(item); return words ? h('p', { ...mine(words), class: 'sub notes piece', text: words }) : null; };
 
   /**
    * @param {import('../../core/trip-files.js').Planned[]} items @param {string} level h2 or h3 @param {string} heading
@@ -53,7 +60,9 @@ export async function renderBooking(ctx, route) {
     h(level, { class: 'section', text: heading }),
     h('ul', { class: 'plan-items' }, ...items.map((i) => h('li', {},
       h('a', { href: itemHref(id, i.path, here), dir: 'auto', text: [typeof i.item.title === 'string' && i.item.title.trim() ? i.item.title : t`Itinerary item`, i.day ? day(i.day, true) : null].filter(Boolean).join(' · ') }),
-      typeof i.item.notes === 'string' && i.item.notes.trim() ? h('p', { class: 'sub notes', dir: 'auto', text: i.item.notes }) : null))));
+      typeof i.item.notes === 'string' && i.item.notes.trim() ? h('p', { class: 'sub notes', dir: 'auto', text: i.item.notes }) : null,
+      // A booked stop's row opens its booking: the piece Shiori wrote ahead for its item shows here too, in full (plan ahead, §7.2); Say it is in the item's details.
+      pieceNode(i.item)))));
 
   const blockViews = blocks.map((b, i) => {
     const facts = bookingFacts(b.booking, { fallbackTz: all.fallbackTz });

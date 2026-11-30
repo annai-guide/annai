@@ -1442,3 +1442,26 @@ test('the importer takes a Share whose record says who made it, as a name or in 
     assert.equal((await listTrips(b.store)).active.find((s) => s.id === copy)?.title, '京都 in spring');
   }
 });
+
+test('a prepared day goes with a backup (plan ahead, §2): a spot with its piece and a stop with one come back whole, and a piece that was said stays said, its firing and its entry with it', async () => {
+  const a = await device();
+  const trip = await createTrip(a.ws, { title: 'Test coast drive', start: '2027-04-02', end: '2027-04-03' });
+  const spot = { id: 'kestrel', title: 'Kestrel Bridge', kind: 'spot', fixed: false, start: { at: '2027-04-02T10:20:00+02:00', tz: 'Europe/Oslo' }, place: { name: 'Kestrel Bridge', lat: 12.3456, lng: 98.7654 }, piece: 'Coming up is Kestrel Bridge, the long white arch over the gorge. Look left as you cross.' };
+  const lunch = { id: 'lunch', title: 'Lunch at Cliffside Diner', fixed: true, start: { at: '2027-04-02T12:00:00+02:00', tz: 'Europe/Oslo' }, place: { name: 'Cliffside Diner', lat: 12.4012, lng: 98.8123 }, piece: 'Ask for the window seats.' };
+  await a.ws.write(trip, '/plan/kestrel.json', spot, { author: 'shiori' });
+  await a.ws.write(trip, '/plan/lunch.json', lunch, { author: 'shiori' });
+  await logEvent(a.store, trip, { type: 'trigger.fired', actor: 'system', data: { watch: 'plan:kestrel:near', type: 'plan', event: 'near', owner: 'system', text: 'Plan: within 1.0 km of Kestrel Bridge', fallback: spot.piece, prepared: true } });
+  await logEvent(a.store, trip, { type: 'reminder', actor: 'system', data: { watch: 'plan:kestrel:near', text: spot.piece, prepared: { path: '/trip/plan/kestrel.json', title: 'Kestrel Bridge' }, aloud: true } });
+  const { blob } = await exportArchive(a.store, { kind: 'everything', include: PRESETS.backup, app: '0.1.0' });
+  const b = await device();
+  const result = await importArchive(b.store, await peekArchive(await bytesOf(blob)), { me: 'replace', settings: 'replace' });
+  const copy = /** @type {string} */ (result.trips.find((t) => t !== undefined));
+  assert.deepEqual(await b.ws.readJSON(copy, '/plan/kestrel.json'), spot);
+  assert.deepEqual(await b.ws.readJSON(copy, '/plan/lunch.json'), lunch);
+  const fired = await b.store.tx(['events'], 'readonly', (t) => t.listEvents(copy, { types: ['trigger.fired', 'reminder'] }));
+  // `aloud` is what the Itinerary's "Not heard" reads: it comes back with the entry.
+  assert.deepEqual(fired.map((e) => [e.type, e.data.watch, e.data.prepared, e.data.aloud]), [
+    ['trigger.fired', 'plan:kestrel:near', true, undefined],
+    ['reminder', 'plan:kestrel:near', { path: '/trip/plan/kestrel.json', title: 'Kestrel Bridge' }, true],
+  ]);
+});

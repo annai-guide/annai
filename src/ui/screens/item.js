@@ -1,7 +1,9 @@
-import { h, t, tc } from '../dom.js';
-import { BOOKING_KINDS, kindName, fileHref, itemHref, bookingHref, when } from '../format.js';
-import { PLAN_FILE, bookingRef } from '../../core/plan.js';
-import { validZone, instantAt } from '../../core/time.js';
+import { h, t, tc, messageOf } from '../dom.js';
+import { BOOKING_KINDS, kindName, fileHref, itemHref, bookingHref, when, distance, wording } from '../format.js';
+import { PLAN_FILE, bookingRef, pieceWords, pieceMoment } from '../../core/plan.js';
+import { SPOT_M } from '../../core/live/plan-watches.js';
+import { readAppSettings } from '../../core/settings.js';
+import { validZone, instantAt, timeIn } from '../../core/time.js';
 import { zone } from '../../core/intl.js';
 import { mapsUrl } from '../cards.js';
 import { platform } from '../platform.js';
@@ -11,8 +13,9 @@ import { tripZoneOf } from '../../core/trip-files.js';
 
 /**
  * A plan item's details (the bookings-and-trips design, goal 6): its title and kind, when (each end in its own zone, or All day), where,
- * its notes as written, the booking it stands for, the file it came from with Open the original, then Ask Shiori about this and Change
- * it (the raw form). Never the raw JSON first. @param {any} ctx @param {{ parts: string[], params: Record<string, string> }} route
+ * its notes as written, what Shiori says there (plan ahead: its piece, when annai says it, and Say it), the booking it stands for, the file it
+ * came from with Open the original, then Ask Shiori about this and Change it (the raw form). Never the raw JSON first.
+ * @param {any} ctx @param {{ parts: string[], params: Record<string, string> }} route
  */
 export async function renderItem(ctx, route) {
   const id = route.parts[1];
@@ -47,6 +50,7 @@ export async function renderItem(ctx, route) {
     kind ? h('p', { class: 'sub' }, kindName(kind) ?? h('span', { lang: 'en', text: kind })) : null,
     facts.length ? h('dl', { class: 'facts' }, ...facts.flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { dir: 'auto', text: v })])) : null,
     typeof item.notes === 'string' && item.notes.trim() ? h('section', { 'aria-label': t`Notes` }, h('h2', { class: 'section', text: t`Notes` }), h('p', { class: 'notes', dir: 'auto', text: item.notes })) : null,
+    await pieceSection(ctx, item, tz),
     has ? h('p', {}, h('a', { href: bookingHref(id, /** @type {string} */ (ref), here) }, t`Booked: ${String(booking.title || BOOKING_KINDS[booking.kind] || t`Booking`)}`)) : null,
     await original(ctx, id, source, here),
     h('div', { class: 'acts' },
@@ -62,4 +66,45 @@ function timeText(time, tz, dayOnly) {
   if (!Number.isFinite(ms)) return null;
   if (dayOnly) return when(ms, own, { weekday: 'short', month: 'short', day: 'numeric' });
   return t`${when(ms, own, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} (${zone(ms, own)})`;
+}
+
+
+/**
+ * What Shiori says here (plan ahead, §7.2): the piece in full, as the plain words annai says; when annai says it, from pieceMoment (the one answer the
+ * reminders' watches take); and Say it, which says it now through the voice, with voice on or off (a direct ask), and writes nothing. Its tap
+ * unlocks sound as any tap does. Null for an item with no piece. @param {any} ctx @param {Record<string, any>} item @param {string} tz the trip's zone
+ */
+async function pieceSection(ctx, item, tz) {
+  const piece = pieceWords(item);
+  if (!piece) return null;
+  const moment = pieceMoment(item, { fallbackTz: tz });
+  const own = validZone(item.start?.tz) ? item.start.tz : tz;
+  const whenSaid = moment === 'arrived' ? t`When you arrive` : moment === 'near' ? t`When you come within ${distance(SPOT_M / 1000)}`
+    : moment === 'start' ? tc('a time of day')`At ${timeIn(instantAt(item.start?.at, own), own) ?? ''}` : t`Not said by itself: it has no time.`;
+  const how = moment === 'start' ? t`annai says it by itself while it is on screen.` : moment ? t`annai says it by itself while it is on screen, with GPS on.` : null;
+  const mine = wording(await readAppSettings(ctx.ws), true);
+  const status = h('p', { class: 'sub', role: 'status' });
+  const say = h('button', {
+    class: 'btn', type: 'button',
+    onclick: async () => {
+      say.disabled = true;
+      status.textContent = '';
+      try {
+        // Not the voice's Test (test): the speaking bar follows it, and a tap stops it. A failure is told as the Test's is.
+        const r = await ctx.voice.say(piece);
+        if (r.failed === 'blocked') status.textContent = t`This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.`;
+        else if (r.failed) status.textContent = t`No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.`;
+      } catch (e) {
+        status.textContent = messageOf(e);
+      } finally {
+        say.disabled = false;
+      }
+    },
+  }, t`Say it`);
+  return h('section', { class: 'piece-section', 'aria-label': t`What Shiori says here` },
+    h('h2', { class: 'section', text: t`What Shiori says here` }),
+    h('p', { ...mine(piece), class: 'notes piece', text: piece }),
+    h('p', { class: 'sub', text: how ? `${whenSaid} · ${how}` : whenSaid }),
+    h('div', { class: 'acts' }, say),
+    status);
 }

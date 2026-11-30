@@ -57,6 +57,11 @@ export function lineKind(e, { names } = {}) {
   }
   if (e.type === 'reminder') {
     if (kokorosWords(d)) return line('kokoros-words', 'violet', '', d.aloud ? t`Kokoro's words · said aloud` : t`Kokoro's words · shown`);
+    // A piece Shiori wrote ahead for an item (plan ahead, §7.4): hers, said by annai as written, for that item by its title as it stood.
+    if (d.prepared) {
+      const title = String(d.prepared.title ?? '');
+      return line('piece', 'amber', '', d.aloud ? t`Prepared by Shiori for ${title} · said aloud` : t`Prepared by Shiori for ${title} · shown`);
+    }
     return line('reminder', 'amber', '', d.aloud ? t`annai · said aloud` : t`annai · shown`);
   }
   return null;

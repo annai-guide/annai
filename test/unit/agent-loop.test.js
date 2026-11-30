@@ -51,7 +51,7 @@ test("the now block's plan reads a restored time with no offset on the phone's z
   await k.ws.write(k.trip, '/plan/out.json', { id: 'out', title: 'Check out', fixed: true, booking: '/trip/bookings/inn.json', start: { at: '2026-11-27T11:00:00' } }, { author: 'user', type: 'text/plain' });
   k.agent.send('Hello');
   await idleAtOnce(k);
-  assert.match(k.requests[0].tail, /\ttitle\tconstraint\tplace\n[^\n]*\tCheck out\tcan't be moved; not sure the time was read right\t\n/);
+  assert.match(k.requests[0].tail, /\ttitle\tconstraint\tplace\tpiece\n[^\n]*\tCheck out\tcan't be moved; not sure the time was read right\t\t\n/);
 });
 
 test('tool calls run in order, sleep last, and every call gets a result', async (t) => {

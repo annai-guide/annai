@@ -30,22 +30,27 @@ import { slotEntries } from '../slots.js';
  */
 export async function renderTrips(ctx) {
   // The trips followed from before the cards read their backups (tripCard), so an entry that lands while home is drawn is kept for followClock: a card
-  // that read "backed up" just before it says "changed since" all the same.
-  /** @type {{ touched: Set<string>, mark: () => void }} */
-  const follow = { touched: new Set(), mark: () => {} };
-  const stop = ctx.appended?.((/** @type {import('../../core/types.js').EventRecord[]} */ evs) => {
-    for (const e of evs) if (changesTrip(e.type)) follow.touched.add(e.scope);
-    follow.mark();
-  });
+  // that read "backed up" just before it says "changed since" all the same. So are live mode's urgent reminders from before its cards read passed() (a spot's
+  // piece made while home is drawn): followClock draws once more for one.
+  /** @type {{ touched: Set<string>, mark: () => void, told: boolean, tell: () => void }} */
+  const follow = { touched: new Set(), mark: () => {}, told: false, tell: () => { follow.told = true; } };
+  const offs = [
+    ctx.appended?.((/** @type {import('../../core/types.js').EventRecord[]} */ evs) => {
+      for (const e of evs) if (changesTrip(e.type)) follow.touched.add(e.scope);
+      follow.mark();
+    }),
+    ctx.live?.onReminders?.((/** @type {string} */ level) => { if (level === 'urgent') follow.tell(); }),
+  ];
+  const stop = () => { for (const off of offs) off?.(); };
   try {
     return await drawTrips(ctx, follow, stop);
   } catch (e) {
-    stop?.();
+    stop();
     throw e;
   }
 }
 
-/** @param {any} ctx @param {{ touched: Set<string>, mark: () => void }} follow @param {(() => void) | undefined} stop */
+/** @param {any} ctx @param {{ touched: Set<string>, mark: () => void, told: boolean, tell: () => void }} follow @param {() => void} stop */
 async function drawTrips(ctx, follow, stop) {
   const { active, archived } = await listTrips(ctx.store);
   const settings = await readAppSettings(ctx.ws);
@@ -119,11 +124,13 @@ function since(o, node, at, words) {
  * Home is drawn for an instant: its Next, "Day 3 of 8", which trips are happening and the "tomorrow" it says go stale as time passes. It draws itself again,
  * in place, at the earliest moment one of them changes (a Next item ends, or midnight; the 1 s is for a timer a hair early), on live mode's own timer, so a
  * simulation played faster is drawn at its own moments (and again when one starts or ends: live mode's clock is another then); and when annai comes back to
- * the front, which a phone's timers may have slept through and where the phone's zone may be another (a flight); and when a backup has run, which its
+ * the front, which a phone's timers may have slept through and where the phone's zone may be another (a flight); when live mode tells of a reminder made
+ * (urgent: a spot's piece made, so its card's Next goes on from the spot; a spot passed before a restart is read once live mode's start has read the plan, tripsRead); and when a backup has run, which its
  * card and the footer tell. Only while it is the screen shown and its address. Its folds and the place stay (`fold`). How long ago a backup was changes
  * its words in place (since), the rows in view kept where they were, as does a trip changed while home shows (through the dock): "changed since".
  * @param {any} ctx @param {HTMLElement} screen @param {{ now: number, zone: string, due: number[], since: Since[], backups: Backups }} o @param {{ id: string }[]} places backups'
- * @param {{ touched: Set<string>, mark: () => void }} follow the trips with entries since home began drawing (renderTrips) @param {(() => void) | undefined} stop
+ * @param {{ touched: Set<string>, mark: () => void, told: boolean, tell: () => void }} follow the trips with entries, and the urgent reminders, since home began drawing (renderTrips)
+ * @param {() => void} stop
  */
 function followClock(ctx, screen, o, places, follow, stop) {
   const at = location.hash;
@@ -162,6 +169,10 @@ function followClock(ctx, screen, o, places, follow, stop) {
   const front = () => { if (document.visibilityState === 'visible') redraw(); };
   document.addEventListener('visibilitychange', front);
   const swapped = ctx.sim?.onChange?.(() => { if ((ctx.live?.clock ?? clock) !== clock) redraw(); });
+  // A reminder made (urgent): a spot whose piece was made is passed, and its card's Next goes on to the next (as the conversation's Next line does). One made
+  // while home was drawn may be after its cards read passed(): drawn once more, when the screen is on the page (the shell puts it there as this returns).
+  follow.tell = redraw;
+  if (follow.told) requestAnimationFrame(redraw);
   // A backup that ended: no place is running one (its progress emits too).
   const backedUp = ctx.backups?.on?.(() => { if (!places.some((p) => ctx.backups.progress(p.id))) redraw(); });
   whenGone(screen, () => {
@@ -170,7 +181,7 @@ function followClock(ctx, screen, o, places, follow, stop) {
     document.removeEventListener('visibilitychange', front);
     swapped?.();
     backedUp?.();
-    stop?.();
+    stop();
   });
 }
 
@@ -218,7 +229,9 @@ async function tripCard(ctx, s, r, o) {
   if (r?.phase === 'happening') {
     const d = dayOfTrip(s, now, zone);
     if (d) more.push(h('span', { class: 'sub day-of', text: t`Day ${d.day} of ${d.of}` }));
-    const [next] = upcoming((await tripRows(ctx, s.id).catch(() => ({ rows: [] }))).rows, now, 1);
+    const { rows } = await tripRows(ctx, s.id).catch(() => ({ rows: [] }));
+    await ctx.live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
+    const [next] = upcoming(rows, now, 1, { passed: ctx.live?.passed?.(s.id) });
     if (next) due.push(over(next));
     if (next) more.push(h('span', { class: 'sub next', dir: 'auto', text: next.day && next.day !== dayIn(now, zone) ? t`Next: ${day(next.day, true)} ${next.time} ${rowName(next)}` : t`Next: ${next.time} ${rowName(next)}` }));
   } else if (r?.phase === 'future') {
