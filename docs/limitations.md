@@ -1560,11 +1560,19 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Revisit when:** a new way for a turn to end is added (it must come through `turn.end`, which both read), or a traveller sees an old file waiting.
 - **Approved:** 2026-11-28, chief's decision C278 (not the user's words), Q-AU option (1): both rules stay; to undo: "merge them with Transcript's rule". The user didn't ask for it.
 
-### A live session that can't open or come back for a reason not the model's rests the live model for 3 minutes
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Realtime, live voice is off for 3 minutes (Koe's next model or Kokoro answers meanwhile, so nothing is lost) after: the phone refusing a read of annai's own store as the session is set up (rare); an open that fails with the phone offline; a drop whose three reconnects fail (a dead spot of more than about two seconds, or a refused read during them). After a refused read, the card "Koe's live voice couldn't start… Shiori answers you directly for now… Koe tries again in a few minutes" is true only because of that rest. On main too. Found by open-reads-next's final review (2026-11-25, probed) and live-rest-next's second opinion (2026-11-28, probed). A connection that fails after the traveller's tap or the page going out of view let its open go rests nothing for that since live-rest-next (the provider's own refusal, a server error, a rate limit or a refused key, still rests it, src/core/llm/service.js `live`, as it would any open).
-- **Why:** `#start`'s catch around `#resume` (src/core/koe/live.js) rests the model for any failure of an open still wanted, and Halves' `#dropped` for any drop not recovered; chat and transcriptions rest by `restOf` (src/core/llm/fallback.js), nothing while the phone is offline, and a transcription model that can't be reached rests only once another model heard the line ("resting on a dip took voice away after every dead spot"). Which failures rest the live model, and what the card says when none does, is the question Q-AZ in docs/progress.md.
-- **Revisit when:** its row in docs/progress.md, on Q-AZ's answer, or when a trace shows a refused read beside a live open.
+### An answer of Koe's that a dropped link cut stays cut
+- **Kind:** known limitation.
+- **What the traveller sees:** with Koe · Realtime, a live session drops while she is answering and annai can't connect again (three tries fail: a dead spot, a tunnel): her words stop where the link died (written, marked ✂), Koe stays live, and nothing finishes the answer; the traveller taps and asks again. Until 2026-11-30 the drop rested the live model for 3 minutes and Koe · Chat (or Kokoro) finished it briefly. A drop the provider closes with its own refusal (a server error, a rate limit, a refused key) still rests the model, and Koe · Chat finishes the answer; so does a session that is up and answers a text with nothing twice (the model's failure, not the link's).
+- **Why:** the user's pick U161 (2026-11-30, "Only provider refusals (Recommended)"): a link that fails never rests the live model, so a dead spot no longer puts live voice off for 3 minutes. With Koe staying live there is no other model to give the cut answer to, and a fresh live session sent to finish it would wait on the same dead link (up to its 15 s connect limit) and give up.
+- **Revisit when:** a trace shows answers cut by drops often, or the traveller asks for them finished.
+- **Approved:** 2026-11-30, the user: "Accept it (Recommended)" (in the main session's tab, found by the U161 build).
+
+### In a dead spot each reminder waits for Live's connect limit
+- **Kind:** known limitation.
+- **What the traveller sees:** with Koe · Realtime, where the phone still counts as online but no link gets through (a tunnel, no bars), each reminder, urgent watch or note of Kokoro's that comes tries a live session first and waits up to its 15-second connect limit before annai shows it (and says it with voice on); none is lost. In airplane mode the connect fails at once. Until 2026-11-30 only the first waited 15 s: the live model then rested for 3 minutes and the next went to Koe · Chat, which on a dead link gives up after about 8 s. Found by a side note on the U161 build (by reading `READY_MS` in src/core/realtime/open.js and `#live` in src/core/agent/halves.js; not measured on a phone).
+- **Why:** the user's pick U161 (2026-11-30): a link that fails never rests the live model, so each wake tries Live again rather than waiting out a rest.
+- **Revisit when:** a trace shows reminders late by the connect limit in a dead spot.
+- **Approved:** 2026-11-30, the user: "Accept it (Recommended)" (in the main session's tab).
 
 ### While a session Live opened by itself still connects, a tap listens instead of stopping her
 - **Kind:** deferred.

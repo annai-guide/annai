@@ -146,7 +146,7 @@ In code and the spec they're Koe and Kokoro.
 - **Kokoro's speak, show and ask while Koe works:** annai doesn't run them. It turns them into a `tell_koe` append, so nothing is lost, and the tool result says "Koe is speaking for you; use tell_koe." This is enforced in code, because instructions alone leak.
 - **When every model in the Koe list in use has failed** (Realtime's fall to Classic first), annai adds a message block, "Koe can't speak right now; talk to the user directly", and lets Kokoro's output tools run. The user still gets an answer, as Shiori answers today. When Koe works again, a block says so.
 - **When Kokoro's models all fail,** Koe tells the user it couldn't check, in plain words, and offers to try again.
-- **A realtime session that drops** (a connection limit, a network change) resumes with its handle. If it can't, Koe goes on with the next model in Realtime, or else Classic (a text model through the speech pipeline), for that turn, and says so only if the user would notice.
+- **A realtime session that drops** (a connection limit, a network change) resumes with its handle. If it can't because the provider refused, Koe goes on with the next model in Realtime, or else Classic (a text model through the speech pipeline), for that turn, and says so only if the user would notice; a link that can't come back rests nothing, and Koe stays live (spec §10.8, "Going on").
 
 ### Triggers and wakes (§6.1)
 - **Kokoro hears all, and wakes on cue** (the user's choice). Every heard sentence, everything Koe says, and every typed message and photo goes into Kokoro's transcript at once.
