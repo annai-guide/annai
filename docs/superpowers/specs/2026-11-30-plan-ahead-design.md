@@ -140,7 +140,8 @@ traveller's language, as Shiori wrote them. Example:
   removes it: patches are RFC 7396, src/core/patch.js:1-30, checked). The traveller, through Change it (the raw form). Koe sets none: its
   light changes on a plan item allow only start, end, notes and priority (src/core/koe/tools.js:7, 34, checked), and a new flexible item
   it writes, allowed today (tools.js:33, checked), is refused as "a bigger change" when it carries a `piece`: one more test in
-  `lightChange` (tools.js:26-37).
+  `lightChange` (tools.js:26-37). So is moving an item that has a piece: a patch of its start or end is a bigger change, as the words were
+  written for its time, and Kokoro checks them (replanning step 6); its notes and priority stay light (the final review's s4-koe-context 2).
 - **Readers (new):** the plan's watches (§4), the Itinerary, an item's details, a booking's details (§7.2), Driving's strip (§7.3),
   Kokoro's now block and Koe's view (§9). One helper in src/core/plan.js answers "what is this item's piece and when is it said" for all
   of them (`pieceOf`, `pieceMoment`, §4): a shared answer goes in the module every reader already imports (docs/lessons.md, 2026-11-17
@@ -186,10 +187,12 @@ place, and the time Shiori expects to pass it.
   "somewhere that isn't on the plan".
 - **A passed spot stops being "next".** Today a row is "next" until its end, or 30 minutes after its start (`over`,
   src/core/now.js:15-22, checked), and Driving's strip, the conversation's Next line and home's trip card read that (`upcoming`,
-  now.js:24-29; `routeStrip`, :39-47; talk.js:722; trips.js:221, checked). A spot has no stay: `over` of a spot is its start, or the
-  moment its `near` fired if that is sooner (the main session's call; the rule is the revision's). Which spots fired, the screens learn
-  from live mode (`Live.passed()`: the play's spots whose `near` is in its fired state, which it recalls from the log, live.js:1264-1268);
-  `upcoming` and `routeStrip` take that set as an optional argument, so a reader without it (home's card) goes by the time alone.
+  now.js:24-29; `routeStrip`, :39-47; talk.js:722; trips.js:221, checked). A spot is over as any item
+  is (its end, or 30 minutes after its start): its time is a guess from straight lines, so a few minutes early or late is the usual case, and a
+  spot over at its start was drawn behind, dropped from the Next line and marked "Not heard" while still ahead (the final review's F2). Once its
+  `near` fired it is over at once. Which spots fired, the screens learn from live mode (`Live.passed(trip)`: the play's spots whose `near` is in
+  its fired state, which it recalls from the log, live.js:1264-1268); `over`, `upcoming` and `routeStrip` take that set in an options object,
+  `{ passed }`, so a reader without it (home's card) goes by the time alone.
 - **On the screens** a spot is an ordinary row ○ (flexible); its details name its kind "Along the way" (`BOOKING_KINDS`,
   src/ui/format.js:124-127, checked, as `meal` has a word).
 - **In her context** a spot's row says it is one (§9).
@@ -207,7 +210,7 @@ place, and the time Shiori expects to pass it.
 |---|---|---|
 | `kind: "spot"` with a place | on coming within `SPOT_M` (1000 m) of it | `near` (new) |
 | any other item with a place | on arriving, by the plan's existing arrival rule (within 300 m, an airport 2 km; stopped there 2 min, or inside 5 min) | `arrived` (existing) |
-| an item with no place | at its start; a fixed one gets no "In 15 min" line then (below) | `start` (new) |
+| an item with no place | at its start (a fixed one keeps its "In 15 min" line too: below) | `start` (new) |
 | no valid start, or `kind: "all-day"` | never by itself: it waits in the list | none |
 
 Only timed items have plan watches at all (plan-watches.js:79-84, checked: untimed and all-day items are filtered out), so a piece
@@ -218,7 +221,9 @@ arrived is today (`forAt` binds only leave, late and coming-up to a time: live.j
 and it is marked `prepared` (§5). So the arrival still does everything it does today (running late and off-plan stop at it:
 plan-watches.js:374, 389 `m.fired(…arrived)`; a catch-up drops the item's leave line when it fires: live.js:1153-1158; it still earns a
 stamp), but it wakes nobody: the piece is what she prepared to say there. Today an arrival's offline words are "place: title. notes"
-(plan-watches.js:154, checked); with a piece, the piece replaces them.
+(plan-watches.js:154, checked); with a piece they are the piece, then the item's notes as the arrival said them (no place or title before
+them): a booking code or where to park reached the traveller at arrival before, and a piece takes none of it away (the main session's call,
+on the review's s1-watches 3). The card shows the same, and the prepare-a-day skill says the notes follow her piece, so she doesn't repeat them.
 
 **`near`, a spot's circle: a flag on arrived's inside test.** arrived's first half, "the traveller is inside the place now"
 (plan-watches.js:355-357, checked: a fix of now, not a catch-up's first look, `now(m)`, :289; inside the arrival window, :356; accurate
@@ -232,11 +237,12 @@ them, never fires. Its event stays `near`, not `arrived`, so it earns no stamp a
 **`start`, a time.** Fires from the item's start until `WINDOW_MIN` after it, and returns `at: w.at` as coming-up does
 (plan-watches.js:352, checked), so a catch-up can tell it is late (live.js:1621, checked: `late` is set only for a firing with `at`).
 `NEXT.start` is its start. With no place it needs no GPS: plan watches are looked at with GPS on or off (live.js:1611-1615, checked).
-**A fixed item with no place gets one line** (the main session's call): with a piece, its `start` watch takes the place of its
-coming-up ("In 15 min: …", plan-watches.js:166, checked), so the piece is said at its start and there is no line 15 minutes before; a
-flight's leave reminder (:165) stays. Why not the piece on coming-up's moment instead: coming-up's copy goes to the push relay
-(live.js:607-618, checked), which would then carry Shiori's words, and the skill would need a second rule for when such a piece is said.
-The cost: the relay holds no "In 15 min" for that item (listed in Calls to confirm).
+**A fixed item with no place keeps its "In 15 min" line** (the main session reversed its first call, on the final review's F1): with a
+piece, its `start` watch comes beside its coming-up ("In 15 min: …"), so there is the line 15 minutes before and the piece at the start;
+a flight's leave reminder stays too. The coming-up line is the one that reaches the traveller with the phone locked (the push relay copies
+it, live.js:607-618, checked; a piece is said on screen only), and taking it away from the items that can't be moved was the worse trade.
+Why not the piece on coming-up's moment instead: its copy goes to the relay, which would then carry Shiori's words, and the skill would need
+a second rule for when such a piece is said.
 
 **`SPOT_M` = 1000 m.** No source gives how far ahead a drive-by guide should speak (Shaka publishes no distances; its users complain of
 cues "right on top of the stop": inventory §4). The number: at 80 km/h (`HIGHWAY_KMH`, src/core/live/geo.js:58, checked, the user's pick
@@ -269,9 +275,11 @@ prepared firing, `#deliver` takes the offline branch's `remind` online too, and 
 - The reminder carries `{ watch, text, prepared }`: `reminderData` keeps `prepared` (src/core/agent/loop.js:273-276, checked); the
   `Reminder` type gains it (loop.js:48).
 - **`planned()` is false for it** (a fix: today `planned` is true for any watch id starting `plan:`, plan-watches.js:257, checked, and
-  these watches are `plan:<item>:arrived|near|start`): `planned(r)` returns false when `r.prepared` is set. Then the card, the voice and the
-  conversation's line read the piece as a model's words, plain (`plainWords`: a link by its name, no marks), and the conversation marks
-  its language by its words, not `lang="en"` (talk.js:206-210, checked: a planned reminder is marked English). `planned` is the one test for
+  these watches are `plan:<item>:arrived|near|start`): `planned(r)` returns false when `r.prepared` is set. Then the card, the voice, Say it and the
+  screens that show the piece (the Itinerary, an item's and a booking's details, Driving's strip) read it as a model's words, plain
+  (`plainWords`: a link by its name, no marks); the conversation's line draws it as her words, as every line of hers, links and emphasis
+  drawn, and marks its language by her words' (`wordsOf`: the language she answers in), not `lang="en"` (talk.js:206-210, checked: a planned
+  reminder is marked English). `planned` is the one test for
   the card, the voice, the notification, the wake line and the conversation's line (plan-watches.js:251-256). Its three callers that pass
   only a watch id (live.js:889, 1388, 1707, checked) sit where a prepared piece goes as any plan watch should: 889 reads the push relay's
   news (a piece never goes to the relay), 1388 names a plan watch whose check threw by its item's title, 1707 builds the wake's titles
@@ -284,8 +292,13 @@ prepared firing, `#deliver` takes the offline branch's `remind` online too, and 
   stopped since: src/core/voice/voice.js:108-114, 368-385, checked); otherwise the card shows, silent, and the entry has no `aloud`. Today
   such a reminder's entry is written `aloud: true` while the speaker fails it with "blocked" (loop.js:2167, 2177; speaker.js:389-391,
   checked), so the record would say it was heard. With this, the entry's `aloud` is the record Q-BF 2's mark reads (§7.1), and her line
-  says "Shown by annai itself" (§5, below), not "said aloud". A piece whose voices all fail after the speaker started it is still
-  recorded `aloud` (the entry is written before the voice ends: loop.js:2177-2178; my reading).
+  says "Shown by annai itself" (§5, below), not "said aloud". The entry's `aloud` also follows what the voice
+  answers at once (the final review's F4): `Agent.remind` starts the piece's utterance and waits for `Utterance.started`, which settles true
+  when a voice begins it and false when it ends with none having (no voice in the list can speak, as offline with only API voices in it); a
+  card is then silent, with no `aloud`, and the told turn says "shown". An utterance behind other speech is not waited for (it was assumed
+  to work: one is speaking). What can still fail after a voice begins stays recorded `aloud`: a voice that dies in the middle of a piece, the
+  phone's own voice taking the text and giving no sound (unverified offline on an iPhone), sound stopped by the phone after the tap, the
+  silent switch with Keep my music playing on, and one the user stops.
 - `Halves.remind` (src/core/agent/halves.js:1338-1346, checked) today drops the options when it hands to Kokoro's `remind`; it passes them
   through for prepared reminders, waits for Live's sound and tells an open Live session (§6.2), and **leaves prepared reminders out of
   the "Reminders for the user, from another of their conversations" line it sends a voiced Live session** (halves.js:1340-1343, checked:
@@ -323,7 +336,8 @@ time watches and the plan's leave and coming-up only: live.js:607-618, checked),
   where nobody heard it. So a prepared firing is made only with the page in view (`this.shown`, live.js:103):
   - `#look` passes over prepared watches while hidden (the plan loop, live.js:1611-1615);
   - `#endCatchUp` (live.js:1146-1160) drops the prepared firings it collected, before `#made` (:1152), when the page is out of view, so
-    they stay unmade and the next look finds them again (a catch-up only collects until it ends: Spec §11.4). The reason is read in
+    they stay unmade and the next look finds them again (a catch-up only collects until it ends: Spec §11.4); the items it found reached are
+    those of everything it collected, not only of what it made, so an arrival left unmade still drops its item's "Leave soon". The reason is read in
     `#endCatchUp` as `!this.shown`, with no parameter at its five callers (:1062, 1074, 1126, 1138, 1142, checked): the page-away caller
     sets `this.shown = false` before it calls (:1068, 1074), the first fix and the timer come only with the page in view (GPS and the
     timers stop off screen, :1072-1073), and the fifth (:1142) can end a catch-up that began hidden, which must drop them too (the
@@ -332,10 +346,11 @@ time watches and the plan's leave and coming-up only: live.js:607-618, checked),
   - A spot: its `near` fires only from a fix of now, never from the catch-up's first look from where they were (§4), so only a spot
     they are inside now speaks; one passed while away never fires.
   - A stop: `arrived` is inferred on coming back only when they are there now (plan-watches.js:368-369), as today.
-  - A time piece the catch-up finds due: said when it is under `LATE_MS` late; at `LATE_MS` or more it is made (logged as fired, so it
-    never comes again) and not said, as `#endCatchUp` already drops a leave line made in the same catch-up as its arrival
-    (live.js:1153-1158). The words of a moment ("in ten minutes the sun sets behind the point") are wrong said late (the main session's
-    call; that one under 2 minutes late is still said is the spec's, in Calls to confirm).
+  - A time piece found due: said when it is under `LATE_MS` late; at `LATE_MS` or more it is made (logged as fired, so it never comes again)
+    and not said, in any look, not only a catch-up's (a piece patched onto an item that has begun, a trip opened that isn't happening today):
+    `#firedOf` counts it late, and `#deliver`, where every path passes, leaves it out. The words of a moment ("in ten minutes the sun sets
+    behind the point") are wrong said late (the main session's call; the final review's F7; that one under 2 minutes late is still said is the
+    spec's, in Calls to confirm).
   - Passed pieces wait in the Itinerary, marked "Not heard" (Q-BF 2: pending the user's or chief's answer; the recommended form is
     written here), and an item's details say one (§7).
 - **GPS off:** no piece at a place is said (no fix); a time piece still is.
@@ -355,7 +370,8 @@ The user's pick: annai says it as written; Live is told it was said.
   the entry go as above. Why not wait for her turn to end: a wait needs new state in the live session (when her sound is over, a bound, a
   turn that starts during the wait) for an overlap that needs Live open, her talking and a piece due in the same seconds; the cut is a
   path that exists and is tested, and a piece is time-bound, as an urgent reminder is. Her cut line keeps ✂ where it was cut, as after an
-  urgent reminder.
+  urgent reminder. What she was answering stays answered: a turn of hers waiting behind the one sounding (`#pending`, `#queue`) is written as a
+  close writes it (`#cut(true)`), whole and cut, after the line that was sounding, not let go unwritten (the final review's s4-koe-context 1).
 - **Live is told:** once annai has said it, Halves sends the session a text turn by the trigger path (`live.wake` with no fallbacks,
   koe/live.js:998-1008, checked, so nothing is owed), only while a session is open (`live.state === 'open'`): `wake` would otherwise open
   one (`#say` → `#go` → `open`, koe/live.js:1184-1188, 1201-1218, checked). It carries the words, so Koe can answer about it at once
@@ -400,8 +416,9 @@ loop.js:2165-2181 and the voice spec, Spec §10):
 - **The legs skip spots** (the main session's call), as Driving's directions do: a spot has no leg to or from it, and the leg before the
   next stop that isn't a spot goes from the last row before it that is neither a spot nor a quiet line (today each leg joins two
   neighbouring rows, ui plan.js:164-169, `legKm`, core plan.js:345, checked). The question "is this row a stop?" is `isSpot`'s (§3).
-- **The piece under its row:** its first sentence, at most about 80 characters (`brief`, src/ui/screens/talk.js:215-219, checked,
-  exported for this: the length the conversation already gives "a watch's name in a line"), with `dir` and `lang` as her words get. No
+- **The piece under its row:** the first sentence of its plain words (`pieceWords`), at most about 80 characters (`brief`, now in
+  src/ui/format.js and cutting sentences by the chats' rule, so "St. Olaf's" stays whole: the length the conversation already gives "a
+  watch's name in a line"), with `dir` and `lang` as her words get. No
   Say it on the row (the main session's call: Say it only in an item's details). The row stays a link to its details (ui plan.js:187).
   Rows of items Shiori changed keep their Undo chips (ui plan.js:191-196): a prepared day may show many, which is today's rule for her
   changes.
@@ -411,19 +428,23 @@ loop.js:2165-2181 and the voice spec, Spec §10):
   reminded in the trip that is playing, live.js:1438, 1646-1664, and `remind` writes its entry there, loop.js:2178, checked), read once
   with `listEvents(trip, { types: ['reminder'] })`, as the Itinerary already reads the log once for its Undo chips (`shioriUndos`, ui
   plan.js:44-45; core plan.js:377, checked) and live mode reads `trigger.fired` (live.js:1265, checked). One core helper,
-  `heardPieces(entries)` in plan.js, gives the item paths whose entry has `prepared` and `aloud`. A row is marked when it has a piece, it
-  is over (`over`, now.js, with the passed set: §3), and its path isn't in that set. So a piece passed while away, a time piece made late
+  `heardPieces(entries)` in plan.js, gives the item paths whose entry has `prepared` and `aloud`. A row is marked when it has a piece that annai says by itself (not an
+  all-day or untimed item's: `pieceMoment` is null there, and `isOver`, now.js, is false for a row with no moment), it is over (`isOver`, with the
+  passed set: §3: by the time as planned, not the piece's own window of 3 hours, so a mark can show on a piece still to come and clears when it is
+  said), and its path isn't in that set. The screen reads the time, the heard set and the passed set each time it draws a day (a tab tapped),
+  and draws its piece lines again in place when live mode tells of a reminder (urgent only: a fix's look is calm). So a piece passed while away, a time piece made late
   and not said, one shown silently before the first tap (Q-BF 3) and, with voice off, every passed piece are "Not heard" (Calls to
   confirm).
 
 ### 7.2 An item's details (src/ui/screens/item.js), and a booking's
 
-A section "What Shiori says here", after Notes: the piece in full, a line on when (from `pieceMoment`): "When you arrive", "When you
-come within 1 km" (the Distances setting's unit, `distance()` in format.js), "At 17:10", or "Not said by itself: it has no time";
-under it "annai says it by itself while it is on screen, with GPS on." (no GPS words for a time piece); and **Say it**. Ask Shiori
+A section "What Shiori says here", after Notes: the piece in full (its plain words, §5), then one line, the when and the how joined with " · ":
+the when from `pieceMoment` ("When you arrive", "When you come within 1 km" (the Distances setting's unit, `distance()` in format.js), "At
+17:10", or "Not said by itself: it has no time"), and the how, "annai says it by itself while it is on screen, with GPS on." (no GPS words for
+a time piece; none for an item that has no time); and **Say it**. Ask Shiori
 about this and Change it stay as they are (item.js:54-55, checked): tuning is asking her, or Change it.
 
-**Say it** calls `Voice.say(piece)` (src/core/voice/voice.js:439, checked) without `{ test: true }`, so the speaking bar follows it and a
+**Say it** calls `Voice.say` with the piece's plain words (src/core/voice/voice.js:439, checked) without `{ test: true }`, so the speaking bar follows it and a
 tap stops it (the Test passes `test`, which the bar doesn't follow: src/ui/screens/voice.js:75, speaker.js:200-224, checked). It says it
 with voice on or off (a direct ask), and writes nothing. A failure is told as the Test's is. Its tap unlocks sound as any tap does
 (src/app/main.js:171, src/ui/unlock.js, checked).
@@ -438,14 +459,18 @@ on the link.
 
 - **The strip on a prepared day** (Q-BF 1: pending the user's or chief's answer; the recommended form is written here): the whole day's
   numbered list, the Itinerary's today tab's rows with a place and their numbers from `stopNumbers`, each stop's piece's first sentence
-  under it (`brief`, as in §7.1; the whole piece is in the details). Stops ahead (`routeStrip` with no limit and the passed set,
-  now.js:39-47) show their distance and time as today ("≈ 4 km · about 4 min", drive.js:84); stops behind show their number, name and
-  time, quieter. The "You" row (drive.js:81) sits before the first stop ahead, and the strip opens scrolled to it. The strip's box keeps
+  under it (`brief`, as in §7.1; the whole piece is in the details). Which row is where is now.js's one answer (`dayStrip`): **behind** is the rows that are over (`isOver`, §3: by the planned time, or once a
+  spot's circle fired), shown with their number, name and time, quieter; **ahead** the stops the strip keeps (`routeStrip` with no limit and the
+  passed set: a place within a day's drive, a flight, train or ride not yet left), soonest first, with their distance and time as today
+  ("≈ 4 km · about 4 min", drive.js:84); and a numbered row that is neither (a stop farther than a day's drive, an all-day item with a place, a
+  ride under way) comes after the rows ahead with its time and no distance. Rows with the same start time come in the Itinerary's order, by title
+  (`upcoming` breaks the tie as `planDays` does), so the strip, Directions and the numbers agree. The "You" row (drive.js:81) sits before the
+  first stop ahead, and the strip opens scrolled to it. The strip's box keeps
   about three stops' height and scrolls within itself, so the maps card and the big quick-ask buttons stay on the first screen (today's
   reason for three: now.js `limit = 3`). No Say it and no tappable names on the strip (the main session's call: a screen used while
   moving). On a day that isn't prepared, the strip is as today: the next three stops.
 - **Directions skip spots** (the main session's call). The maps card and "How long?" (drive.js:25, 86-95, checked: today `stops[0]`)
-  take `nextStop(…)`, a new helper in now.js: the first of `routeStrip(rows, here, now, activity, Infinity, passed)` that isn't a spot,
+  take `nextStop(…)`, a new helper in now.js: the first of `routeStrip(rows, here, now, activity, Infinity)` that isn't a spot (a passed spot changes nothing: it is never the answer),
   so it is found past the strip's own length (the check's finding: three spots ahead left no stop for directions).
 - **"Where are you?"** lists no spots (§3).
 - **The latest card** shows a said piece as its conversation line, since Driving draws `reminder` entries already (drive.js:17).
@@ -458,8 +483,11 @@ on the link.
 - **The Next line** (`nextLine`, talk.js:717-737) passes the passed set (§3), and draws again when live mode tells of a reminder
   (`ctx.live.onReminders`, as the Itinerary's Driving link listens: ui plan.js:68, checked), so a spot drops from it once its piece is
   said; its own timer stays for the rest.
-- **A said piece's line:** "Prepared by Shiori for Kestrel Bridge, said aloud: …" ("Prepared by Shiori for Kestrel Bridge: …" when
-  shown only), its words drawn as her cards' are (`reminderParts` and `reminderWords`, talk.js:193-210).
+- **A said piece's line:** its words drawn as her cards' are (`reminderParts` and `reminderWords`, talk.js:193-210: her links and
+  emphasis drawn, as every line of hers; Driving's latest card draws it so), with a label of its own under them, "Prepared by Shiori for
+  Kestrel Bridge · said aloud" ("· shown" when shown only), as every reminder line there is labelled ("annai · said aloud"); the builder's
+  Call 1, agreed on the final review. `reminderParts` carries the same words as "Prepared by Shiori for Kestrel Bridge, said aloud: …" where
+  the announcer and Driving's latest card read them.
 - **Its card:** "Prepared by Shiori", the piece as plain words (§5).
 
 ## 8. How Shiori writes pieces
@@ -472,7 +500,7 @@ history, undone from the Itinerary's chips. A dedicated tool would be a second w
 **Her instructions** (src/core/agent/instructions.js, `CORE`), one line after the plan item's kind line (:31-32, checked) (one restart of
 every provider's cache at the release: the file's own warning, instructions.js:1-4):
 
-`- A plan item may carry "piece": words you wrote ahead that annai says there by itself, word for word, with no model: on arriving, for kind "spot" (a place passed on the road) on coming within about 1 km, or at its start when it has no place. You aren't woken for it. The prepare-a-day skill says how to write them.`
+`- A plan item may carry "piece": words you wrote ahead that annai says there by itself, word for word, with no model: on arriving at a stop; for kind "spot" (a place passed on the road), on coming within about 1 km of it; at its start when it has no place. You aren't woken for it. The prepare-a-day skill says how to write them.`
 
 ### 8.2 The new skill: skills/prepare-a-day/SKILL.md
 
@@ -490,7 +518,7 @@ A plan item can carry a piece: words you write now that annai says by itself on 
 - on arriving, for an item with a place;
 - on coming within about 1 km of it, for a spot: kind "spot", a place passed on the road, not stopped at;
 - at its start, for an item with no place.
-It says them only while annai is on screen, with GPS on for those at a place. A piece passed while annai was away is not said later: the user can read every piece in the Itinerary, and hear it from the item's details. You are not woken for a piece; the conversation shows you what annai said.
+It says them only while annai is on screen, with GPS on for those at a place. A piece passed while annai was away is not said later, and one is said once: writing it again after it was said does not say it again. An item with no start time, or all day, never says its piece by itself: write none there. With voice off, or before the user's first tap in annai, a piece shows on its card and is not said. The user can read every piece in the Itinerary, and hear it from the item's details. You are not woken for a piece; the conversation shows you what annai said.
 
 ## When
 When the user asks, before the day or the drive, while there is a connection: the evening before, or days ahead. For several days, one day after another.
@@ -499,7 +527,7 @@ When the user asks, before the day or the drive, while there is a connection: th
 1. Read the day's plan items (/trip/plan/) in time order.
 2. For each drive between two stops, look along the way: nearby at points every 10 to 20 km on the line between them (sights; food when a meal falls on the drive), guide for the area, web_search for what you need to be sure of. Keep the few things worth a word: a view, a story, a stop that fits. Fewer and good beats many.
 3. Add each as its own plan item: kind "spot", fixed false, its place with lat and lng, and the time you expect to pass it as its start, so the day stays in order. Keep spots at least 2 km apart and 1 km from a stop: closer, their pieces run into each other; say both in one piece. Somewhere they will stop and spend time is an ordinary item, not a spot.
-4. Write a piece on each spot, and on each stop where something is worth saying on arriving: what to look at, what to order, how long to allow, what comes next and when to leave.
+4. Write a piece on each spot, and on each stop where something is worth saying on arriving: what to look at, what to order, how long to allow, what comes next and when to leave. annai says the item's notes after its piece on arriving, so don't repeat them (a booking code, where to park).
 5. A new spot is one write. A piece on an item already there is one patch: patch({ path: "/trip/plan/<item>.json", changes: { piece: "…" } }); piece: null takes one off.
 
 ## Writing a piece
@@ -706,7 +734,8 @@ instructions are English; her words come in the user's language: docs/lessons.md
 - README, "Itinerary and bookings": a prepared day, and one line for each accepted limit (and the fifth once Q-BF 3 is answered).
 - docs/limitations.md: the four entries above, and the fifth on Q-BF 3's answer (the main session). docs/progress.md: part 1's row
   (the main session).
-- No lessons entry: nothing that exists changes its meaning; the new field and kind are listed in the hand-back's Calls to confirm.
+- A lessons entry (2026-11-30, the final review's F6): whose words a record carries was read from its id's prefix (`planned()` on a `plan:` watch
+  id); a second kind of words under the prefix needed a field of its own (`prepared`). The module APIs that changed are in its "Changed".
 
 ---
 
@@ -828,21 +857,25 @@ Each place where this revision went beyond the user's words and picks, or beyond
    live session for a rare overlap.
 3. **The told turn goes in alone** (no note of Kokoro's beside it), the mechanism for "its `already_told` never settles a note" (§6.2).
 4. **`NEAR_FIX_M` = 200 m**, arrived's floor (§4, §10).
-5. **A passed spot:** over at its start, or once its `near` fired, from live mode's fired state (`Live.passed()`); the Next line draws
-   again on live mode's reminders (§3, §7.4).
+5. **A passed spot:** over as any item is, or at once when its `near` fired, from live mode's fired state (`Live.passed(trip)`); the Next line
+   draws again on live mode's reminders (§3, §7.4). The first text had it over at its start; the final review's F2 showed it behind, gone from
+   the Next line and marked "Not heard" while still ahead.
 6. **Spots are no pack stops** (§3): the call's choice, taken as the simpler; limit (d)'s Why loses the draft's "spots every few
    kilometres keep the straight lines near the road", which no longer holds (spots shape neither the pack nor the legs).
 7. **A booked stop's piece shows on its booking's details** under its item, as its notes do (§7.2): the call's choice.
-8. **A fixed item with no place and a piece:** its piece at its start takes the place of its "In 15 min" line, so the push relay holds no
-   copy of that line for it (§4).
+8. **A fixed item with no place and a piece:** keeps its "In 15 min" line, and its piece is said at its start beside it (§4). The first text
+   dropped the line for one line, not two; the main session reversed it on the final review's F1: it is the line that reaches the traveller
+   with the phone locked.
 9. **A prepared piece is said only with `voice.unlocked`**, so its entry's `aloud` is true only when sound may play (§5): what Q-BF 2's
-   record needs, and Q-BF 3's silent card made explicit. A piece whose voices all fail is still recorded `aloud`.
+   record needs, and Q-BF 3's silent card made explicit. `aloud` also follows what the voice answers at once (no voice can speak: a silent
+   card, no `aloud`); what can fail after a voice begins stays recorded `aloud` (§5): proposed to the user as a known limitation.
 10. **"Not heard" is literal** (Q-BF 2): with voice off, every passed piece is marked. The other reading, marking only pieces never
     shown, would leave a silent card unmarked.
 11. **Spots named through `fixedWords`** in both halves' views, so the recap says the same (§9); and **the recap counts a spot whose
     `near` fired as visited** (journey.js:146), a reader the first text missed.
 12. **Say it calls `Voice.say` without `test`**, so the bar follows it and a tap stops it (§7.2).
-13. **Koe refuses a new flexible item with a piece** as a bigger change (§2), the form of the call "Koe sets no piece".
+13. **Koe refuses a new flexible item with a piece** as a bigger change (§2), the form of the call "Koe sets no piece"; and so is moving one
+    that has a piece (its start or end): Koe loses voice moves of an item with a piece, which Kokoro makes, checking the words.
 14. **Her line for a said piece** is today's reminder line with the piece's reason and the "The user has it" sentence (§5).
 15. **Driving's prepared strip, in Q-BF 1's recommended form:** passed stops drawn quieter above "You", the box about three stops high
     and scrolling (§7.3); the pick names the list, not these.

@@ -30,7 +30,7 @@ test("the plan-a-trip skill's line on a plan item's kind is pinned, and each kin
   for (const w of [...String(line).matchAll(/"([^"]+)"/g)].map((m) => m[1])) assert.ok(KINDS.has(w), w);
 });
 
-test("the prepare-a-day skill (plan ahead): its kind word is a word of the reminders' table, and its \"about 1 km\", like her instructions' line on a piece, is the spot's circle (SPOT_M), so the three can't drift apart", async () => {
+test("the prepare-a-day skill (plan ahead): its kind words are words of the reminders' table, and its \"about 1 km\", like her instructions' line on a piece, is the spot's circle (SPOT_M), so the three can't drift apart", async () => {
   const { KINDS } = await import('../../src/core/plan.js');
   const { SPOT_M } = await import('../../src/core/live/plan-watches.js');
   const { CORE } = await import('../../src/core/agent/instructions.js');
@@ -38,12 +38,15 @@ test("the prepare-a-day skill (plan ahead): its kind word is a word of the remin
   assert.ok(skill);
   assert.match(skill.description, /prepare a day or a drive ahead/);
   assert.match(skill.text, /^# Preparing a day\n/);
-  for (const w of ['spot']) assert.ok(KINDS.has(w) && skill.text.includes(`kind "${w}"`), w);
+  // Every kind word the skill writes is a word of the table, so a later edit can't have her write a kind the reminders don't read.
+  const kinds = [...skill.text.matchAll(/kind "([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(kinds.includes('spot'));
+  for (const w of kinds) assert.ok(KINDS.has(w), w);
   const km = SPOT_M / 1000;
   assert.match(skill.text, new RegExp(`on coming within about ${km} km of it, for a spot`));
   assert.match(skill.text, new RegExp(`A spot's piece starts about ${km} km before it`));
   const line = CORE.split('\n').find((l) => l.startsWith('- A plan item may carry "piece"'));
-  assert.equal(line, `- A plan item may carry "piece": words you wrote ahead that annai says there by itself, word for word, with no model: on arriving, for kind "spot" (a place passed on the road) on coming within about ${km} km, or at its start when it has no place. You aren't woken for it. The prepare-a-day skill says how to write them.`);
+  assert.equal(line, `- A plan item may carry "piece": words you wrote ahead that annai says there by itself, word for word, with no model: on arriving at a stop; for kind "spot" (a place passed on the road), on coming within about ${km} km of it; at its start when it has no place. You aren't woken for it. The prepare-a-day skill says how to write them.`);
   // The replanning skill keeps pieces in step with a moved item.
   const replanning = (await loadBuiltinSkills(read)).find((s) => s.name === 'replanning');
   assert.match(String(replanning?.text), /\n6\. A moved or swapped item's piece may no longer fit \(a time it names, what comes next\): patch it, or take it off with piece: null\.$/);
