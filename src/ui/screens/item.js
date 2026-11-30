@@ -1,6 +1,6 @@
 import { h, t, tc, messageOf } from '../dom.js';
 import { BOOKING_KINDS, kindName, fileHref, itemHref, bookingHref, when, distance, wording } from '../format.js';
-import { PLAN_FILE, bookingRef, pieceOf, pieceMoment } from '../../core/plan.js';
+import { PLAN_FILE, bookingRef, pieceWords, pieceMoment } from '../../core/plan.js';
 import { SPOT_M } from '../../core/live/plan-watches.js';
 import { readAppSettings } from '../../core/settings.js';
 import { validZone, instantAt, timeIn } from '../../core/time.js';
@@ -70,12 +70,12 @@ function timeText(time, tz, dayOnly) {
 
 
 /**
- * What Shiori says here (plan ahead, §7.2): the piece in full, as her words are drawn; when annai says it, from pieceMoment (the one answer the
+ * What Shiori says here (plan ahead, §7.2): the piece in full, as the plain words annai says; when annai says it, from pieceMoment (the one answer the
  * reminders' watches take); and Say it, which says it now through the voice, with voice on or off (a direct ask), and writes nothing. Its tap
  * unlocks sound as any tap does. Null for an item with no piece. @param {any} ctx @param {Record<string, any>} item @param {string} tz the trip's zone
  */
 async function pieceSection(ctx, item, tz) {
-  const piece = pieceOf(item);
+  const piece = pieceWords(item);
   if (!piece) return null;
   const moment = pieceMoment(item, { fallbackTz: tz });
   const own = validZone(item.start?.tz) ? item.start.tz : tz;

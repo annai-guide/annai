@@ -1,8 +1,8 @@
 import { h, crumb, t, plural } from '../dom.js';
 import { component, mount } from '../slots.js';
 import { packLine } from '../offline-pack.js';
-import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNumbers, heardPieces, isSpot, pieceOf } from '../../core/plan.js';
-import { over } from '../../core/now.js';
+import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNumbers, heardPieces, isSpot, pieceWords } from '../../core/plan.js';
+import { isOver } from '../../core/now.js';
 import { planToIcs } from '../../core/ics.js';
 import { loadLinks, expandLink } from '../../core/links.js';
 import { readAppSettings } from '../../core/settings.js';
@@ -11,10 +11,9 @@ import { tripMirror } from '../../core/scopes.js';
 import { platform } from '../platform.js';
 import { saveFile } from '../save.js';
 import { todayOf, todayTop, drivingTrip, nowOf } from '../today.js';
-import { brief } from './talk.js';
 import { ask } from '../ask.js';
 import { openTrip } from '../open-trip.js';
-import { detailsHref, rowName, lineName, constraintOf, checkCount, dateRange, day, distance, num, list, sentences, sentenceGap, talkHref, wording } from '../format.js';
+import { detailsHref, brief, rowName, lineName, constraintOf, checkCount, dateRange, day, distance, num, list, sentences, sentenceGap, talkHref, wording } from '../format.js';
 
 /** The tab picked on each history entry, per trip: a redraw or coming back keeps it, a new entry opens today's. @type {Map<string, string>} */
 const kept = new Map();
@@ -46,12 +45,17 @@ export async function renderPlan(ctx, route) {
   const { days, untimed, notOnDay } = planDays(rows, trip);
   // Plan files Shiori changed last, and what Undo does, from one read of the log.
   const undo = await shioriUndos(ctx.ws, id, plan.list);
-  // The pieces the traveller heard, read once from the conversation's record (plan ahead; Q-BF 2: pending the user's or chief's answer; the recommended
-  // form is written here): the trip's reminder entries, where annai writes what it said. Nothing new stored.
-  const pieces = {
-    heard: heardPieces(await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { types: ['reminder'] }))),
-    passed: ctx.live?.passed?.(id), now: nowOf(ctx.live), mine: wording(await readAppSettings(ctx.ws), true),
+  // What the piece lines need (plan ahead; Q-BF 2: pending the user's or chief's answer; the recommended form is written here): the pieces the traveller
+  // heard (the trip's reminder entries, where annai writes what it said; nothing new stored), the spots passed and the time, read each time a day is drawn
+  // and when a reminder comes (below), so a mark is as true as the day's drawing.
+  /** @type {Pieces} */
+  const pieces = { heard: new Set(), passed: undefined, now: 0, mine: wording(await readAppSettings(ctx.ws), true), lines: new Map() };
+  const readPieces = async () => {
+    pieces.heard = heardPieces(await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { types: ['reminder'] })));
+    pieces.passed = ctx.live?.passed?.(id);
+    pieces.now = nowOf(ctx.live);
   };
+  await readPieces();
   const links = await loadLinks({ ws: ctx.ws }).catch(() => null);
   const pack = await packLine(ctx, id);
 
@@ -74,19 +78,42 @@ export async function renderPlan(ctx, route) {
     else top.hidden = !on;
   };
   link();
-  const off = ctx.live?.onReminders(() => { if (drive.isConnected) link(); else off?.(); });
+  // A reminder (annai said a piece, or showed it) redraws the piece lines in place: a mark on a piece still to come clears when it is said, and one on a
+  // piece that wasn't comes on. Only an urgent change is one that said something; a fix moving the clock is calm and costs no read.
+  const off = ctx.live?.onReminders(async (level) => {
+    if (!drive.isConnected) {
+      off?.();
+      return;
+    }
+    link();
+    if (level === 'urgent') await redraw().catch(() => {});
+  });
   /** @type {HTMLButtonElement[]} */
   const buttons = tabs.map((x) => h('button', { type: 'button', role: 'tab', class: 'tab', onclick: () => { kept.set(picked, x.key); if (todayOf(ctx.live) === today) show(x); else ctx.render(); } }, x.label));
-  /** @param {typeof tabs[number]} tab */
-  function show(tab) {
+  /** The tab on the page, or the last one asked for. @type {typeof tabs[number] | undefined} */
+  let current;
+  /** Draws a day, with the time and the pieces heard and passed read as it is drawn; a later tab asked for in the meantime wins. @param {typeof tabs[number]} tab */
+  async function show(tab) {
+    current = tab;
+    await readPieces().catch(() => {}); // a read that fails leaves the last one
+    if (current !== tab) return;
     buttons.forEach((b, i) => b.setAttribute('aria-selected', String(tabs[i] === tab)));
     panel.setAttribute('aria-label', tab.label);
     if (hasToday) top.hidden = tab.key !== today;
     // Only a day is numbered, never "No time yet".
     panel.replaceChildren(tab.rows.length ? timetable(ctx, id, tab.rows, links, undo, here, fallbackTz, pieces, tab.key !== '') : h('p', { class: 'empty', text: t`Nothing planned this day.` }));
   }
+  /** The piece lines again, in place (Pieces.lines): read anew, and those no longer on the page forgotten. */
+  async function redraw() {
+    await readPieces();
+    for (const [el, r] of [...pieces.lines]) {
+      pieces.lines.delete(el);
+      const line = el.isConnected ? pieceLine(r, pieces) : null;
+      if (line) el.replaceWith(line);
+    }
+  }
   if (first) {
-    show(first);
+    await show(first);
     // Drawn anew, the strip is back at its start: a redraw holds it where it was, anything else brings the tab shown into view.
     const b = buttons[tabs.indexOf(first)];
     const held = ctx.moved ? null : document.querySelector('.tabs')?.scrollLeft;
@@ -168,18 +195,19 @@ async function records(ctx, id, prefix, shape) {
 }
 
 /**
- * @typedef {{ heard: Set<string>, passed: Set<string> | undefined, now: number, mine: (text: string) => Record<string, any> }} Pieces  what a row needs of
- *   the pieces (plan ahead): the paths of those heard (heardPieces), the spots passed (Live.passed), now, and her words' language
+ * @typedef {{ heard: Set<string>, passed: Set<string> | undefined, now: number, mine: (text: string) => Record<string, any>,
+ *   lines: Map<HTMLElement, import('../../core/plan.js').PlanRow> }} Pieces  what a row needs of the pieces (plan ahead): the paths of those heard
+ *   (heardPieces), the spots passed (Live.passed), now, her words' language, and the piece lines on the page with their rows, to be drawn again
  */
 
 /**
  * @param {any} ctx @param {string} id @param {import('../../core/plan.js').PlanRow[]} rows @param {any} links @param {Map<string, { restore: string } | { remove: true }>} undo
- * @param {string} here @param {string} fallbackTz @param {Pieces} pieces @param {boolean} day a day's tab, which a piece numbers (stopNumbers)
+ * @param {string} here @param {string} fallbackTz @param {Pieces} pieces @param {boolean} onDay a day's tab, which a piece numbers (stopNumbers)
  */
-function timetable(ctx, id, rows, links, undo, here, fallbackTz, pieces, day) {
+function timetable(ctx, id, rows, links, undo, here, fallbackTz, pieces, onDay) {
   /** @type {HTMLElement[]} */
   const out = [];
-  const numbers = day ? stopNumbers(rows) : new Map();
+  const numbers = onDay ? stopNumbers(rows) : new Map();
   /** The last row that is neither a spot nor a quiet line: a leg goes from it. @type {import('../../core/plan.js').PlanRow | null} */
   let from = null;
   for (const r of rows) {
@@ -224,16 +252,19 @@ function row(ctx, id, r, undo, here, fallbackTz, pieces, n) {
 }
 
 /**
- * A piece's line under its row (plan ahead, §7.1): its first sentence (brief), as her words are drawn, and "Not heard" beside it once the row is
+ * A piece's line under its row (plan ahead, §7.1): its first sentence (brief) of its plain words, and "Not heard" beside it once the row is
  * over (a spot once passed) and the conversation's record has no entry of it said aloud (Q-BF 2: pending the user's or chief's answer; the
  * recommended form is written here). Only the plan item's own row carries it, never a set's end. @param {import('../../core/plan.js').PlanRow} r @param {Pieces} pieces
  */
 function pieceLine(r, pieces) {
-  const piece = r.from === 'item' ? pieceOf(r.item) : '';
+  const piece = r.from === 'item' ? pieceWords(r.item) : '';
   if (!piece) return null;
   const words = brief(piece);
-  const missed = r.at !== null && over(r, pieces.passed) < pieces.now && !pieces.heard.has(`/trip${r.path}`);
-  return h('span', { class: 'piece-line' }, h('span', { ...pieces.mine(words), class: 'piece', text: words }), missed ? h('span', { class: 'not-heard', text: t`Not heard` }) : null);
+  // isOver is false for a row with no time or all day: a piece annai never says by itself (pieceMoment) is never missed.
+  const missed = isOver(r, pieces.now, { passed: pieces.passed }) && !pieces.heard.has(`/trip${r.path}`);
+  const line = h('span', { class: 'piece-line' }, h('span', { ...pieces.mine(words), class: 'piece', text: words }), missed ? h('span', { class: 'not-heard', text: t`Not heard` }) : null);
+  pieces.lines.set(line, r);
+  return line;
 }
 
 /**

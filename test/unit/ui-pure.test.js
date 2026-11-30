@@ -11,7 +11,7 @@ import { StorageFullError } from '../../src/core/errors.js';
 import { nextBlinkMs } from '../../src/ui/avatar.js';
 import { parseMarkdown, parseInline, MD_MAX } from '../../src/core/markdown.js';
 import { mapsUrl, tripPath } from '../../src/ui/cards.js';
-import { follow, announced, wokeText, wokeTitles, reminderParts, movedWords, wentWords, settled, undoneWords } from '../../src/ui/screens/talk.js';
+import { follow, announced, wokeText, wokeTitles, reminderParts, wordsOf, movedWords, wentWords, settled, undoneWords } from '../../src/ui/screens/talk.js';
 import { visibleRegion } from '../../src/ui/photo-viewer.js';
 import { traceSummary, newestFirst } from '../../src/ui/screens/trace.js';
 import { micProblem } from '../../src/ui/mic-help.js';
@@ -1340,6 +1340,14 @@ test('a wake in the conversation says why from its kinds, never the words the mo
   assert.deepEqual(line({ title: "Shiori's answer", aloud: false }), ["Shiori's answer: ", 'Tea.@mine', '']);
   assert.deepEqual(line({ title: 'Reminder', aloud: true }), ['Reminder, said aloud: ', 'Tea.@mine', ''], 'any other title is a reminder');
   assert.deepEqual(line({ watch: 'plan:hearst:leave' }), ['Reminder: ', 'Tea.@en', ''], "a plan watch's words are annai's English, as stored");
+  // Whose words they are, for their language mark: Shiori's (a piece she wrote ahead, Kokoro's answer) by the language she answers in, any other reminder's the user's.
+  const mine = () => /** @type {const} */ ({ lang: 'mine', dir: 'auto' });
+  const hers = () => /** @type {const} */ ({ lang: 'hers', dir: 'auto' });
+  const marked = (/** @type {any} */ d) => reminderParts({ text: 'Tea.', ...d }, wordsOf({ text: 'Tea.', ...d }, mine, hers), (_, a) => `${a.text}@${a.lang}`);
+  assert.deepEqual(marked({}), ['Reminder: ', 'Tea.@mine', '']);
+  assert.deepEqual(marked({ prepared: { path: '/trip/plan/kestrel.json', title: 'Kestrel Bridge' }, watch: 'plan:kestrel:near' }), ['Prepared by Shiori for Kestrel Bridge: ', 'Tea.@hers', '']);
+  assert.deepEqual(marked({ answer: true, aloud: true }), ["Shiori's answer, said aloud: ", 'Tea.@hers', '']);
+  assert.deepEqual(marked({ title: "Shiori's answer" }), ["Shiori's answer: ", 'Tea.@hers', '']);
 });
 
 test("the price line says a change that is coming: from its date, the price then", () => {
