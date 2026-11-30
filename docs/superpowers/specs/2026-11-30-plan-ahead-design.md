@@ -389,9 +389,9 @@ The user's pick: annai says it as written; Live is told it was said.
   a session opening or reconnecting included), no answer due (a note in flight's included), the user not speaking nor in the floor a tap gives
   them first (the user's pick, 2026-11-12, "Wait for you, briefly"), and no urgent note that no answer has begun to (it goes first). Fix round 4:
   `#idle`'s other holds (`#closing`, `#rotate`, `#placing`, `#owed.sent`, no session) are not read here: they keep what waits in its order,
-  this text waits for nothing, and `#hers` and `#due` stop the rest; each was taken out alone and no test failed, and none has a failure of a
-  traveller's behind it for this text (a closing or a going-away session answers it or doesn't, and a close drops its wait). The six that stand (the
-  session open, `#hers`, the user speaking, an answer due, an urgent note not begun, the tap's floor) each have a test that fails without it. A turn of hers that was cut off doesn't hold it, nor the urgent mark on her
+  this text waits for nothing, and `#hers` and `#due` stop the rest. None has a failure of a traveller's behind it for this text (a closing or a
+  going-away session answers it or doesn't, and a close drops its wait), and with all five out every test of the route passes. The six that stand
+  (the session open, `#hers`, the user speaking, an answer due, an urgent note not begun, the tap's floor) each have a test that fails without it. A turn of hers that was cut off doesn't hold it, nor the urgent mark on her
   answer once that answer has begun (a session a trigger or a note opened marks her answer to it so; fix round 3b: without this a piece in
   a drive's common shape, GPS on opening the session and her answer sounding, told nothing and waited for the cut turn): on Gemini, which has no
   message that cancels a reply, this text is what ends the cut turn at the provider (the gemini-live plugin's `text`); waited for, the
