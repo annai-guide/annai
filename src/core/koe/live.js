@@ -1003,14 +1003,16 @@ export class LiveKoe {
    * or never: a notice of something done has a use only now, and held it would need a rule at every door it passes (a close, a hand-on, a fresh
    * session, the microphone's open, the quiet spell). It goes in when #idle would let a waiting text of annai's in now (one input at a time, spec
    * §7.1: the same holds, read here one for one; any answer due holds it), except that a turn of hers that was cut off doesn't hold it: the text is
-   * what ends that turn at a provider with no cut (Gemini), and nothing of the cut turn answers it (#answer marks it before). Alone in its turn and
+   * what ends that turn at a provider with no cut (Gemini), and nothing of the cut turn answers it (#answer marks it before); so neither does an urgent
+   * mark whose answer has begun (spoke: her answer to what a trigger or a note opened the session for, #idle's idle mark), which #heardOut would let go
+   * at that turn's end, with only the cut turn left before it (the e2e's drive: GPS on opens the session, a piece cuts her answer). Alone in its turn and
    * with no note in flight, her already_told for it settles no note of Kokoro's (#tool); its wait holds what else waits until she answers (#idle).
    * Silence is an answer to it (fyi, #silent). Several pieces go in as one turn, a line each. @param {string[]} lines @returns {boolean} whether it went in
    */
   told(lines) {
     const s = this.#sounding;
     if (!lines.length || this.state !== 'open' || !this.#s || this.#hers(false, s?.cut ? s : null) || this.#input?.active || this.#due || this.#owed.sent.length
-      || this.#urgent || this.#closing || this.#rotate || this.#placing.size || this.#hearFirst) return false;
+      || (this.#urgent && !this.#urgent.spoke) || this.#closing || this.#rotate || this.#placing.size || this.#hearFirst) return false;
     const text = lines.map((l) => `[annai] ${escapeTags(JSON.stringify(String(l)))}`); // as wake() wraps a line
     this.#text(text.join('\n'), undefined, false, text);
     const due = /** @type {{ fyi?: boolean } | null} */ (this.#due); // #text's wait (the gate's narrowing of #due doesn't see it)

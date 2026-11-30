@@ -146,6 +146,26 @@ test("with a live session open and her turn sounding, a piece cuts her turn at o
   }
 });
 
+test("a session a trigger opened (no one asked to talk), her answer to it sounding: a piece cuts her and the session is told at once, though the urgent mark on her answer stands until the provider ends the cut turn (plan ahead, §6.2; the end-to-end test's drive)", async () => {
+  const k = await liveKit([{ said: 'The lighthouse on the point was built in eighteen seventy, and its keeper lived there with his family for forty years.', audio: tone(6) }], { pace: 1, server: answersTold });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    void k.agent.wake({ kind: 'trigger', text: 'Your watch fired: the lighthouse is near.', fallbacks: [] });
+    await until(() => k.agent.live.view.name === 'speaking');
+    await new Promise((r) => setTimeout(r, 400));
+    const at = Date.now();
+    await k.agent.remind([piece()], k.trip, { aloud: true });
+    await soon(async () => toldTurns(k) === 1, 10_000);
+    assert.ok(Date.now() - at < 2000, String(Date.now() - at));
+    await soon(async () => (await alreadyTold(k)) === 1);
+    const [line] = await k.events(['out.speak']);
+    assert.match(line.data.text, /✂$/);
+  } finally {
+    await k.done();
+  }
+});
+
 test("a piece gives way without letting go of what she was answering: a turn of hers waiting behind the one sounding is written too, whole, as a close writes it, and the one that sounded is cut where it was heard (plan ahead, §6.2)", async () => {
   const k = await liveKit([
     { said: 'The lighthouse on the point was built in eighteen seventy.', audio: tone(6), andThen: true },
