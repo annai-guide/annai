@@ -1343,8 +1343,10 @@ p9cdy0	ok	Kokoro directly	Kokoroから直接	src/ui/line-kind.js:53
 u35e3n	ok	said aloud	読み上げ	src/ui/line-kind.js:55	Note: the mark on a line of hers that was said aloud.
 eivwvh	ok	Kokoro's words · shown	Kokoroの言葉 · 表示	src/ui/line-kind.js:59	
 r9j2ry	ok	Kokoro's words · said aloud	Kokoroの言葉 · 読み上げ	src/ui/line-kind.js:59	
-1nbcw78	ok	annai · shown	annai · 表示	src/ui/line-kind.js:60	
-1t160od	ok	annai · said aloud	annai · 読み上げ	src/ui/line-kind.js:60	
+175zvga	ok	Prepared by Shiori for {0} · shown	Shioriが用意した{0}の案内 · 表示	src/ui/line-kind.js:63	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
+phurpb	ok	Prepared by Shiori for {0} · said aloud	Shioriが用意した{0}の案内 · 読み上げ	src/ui/line-kind.js:63	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
+1nbcw78	ok	annai · shown	annai · 表示	src/ui/line-kind.js:65	
+1t160od	ok	annai · said aloud	annai · 読み上げ	src/ui/line-kind.js:65	
 15kmah9	ok	Simulation · moving fast	シミュレーション · 高速で移動中	src/ui/live-chip.js:20	
 17gqu8c	ok	Simulation · stopped	シミュレーション · 静止中	src/ui/live-chip.js:20	
 he6p5i	ok	Simulation · walking	シミュレーション · 歩行中	src/ui/live-chip.js:20	

@@ -1343,8 +1343,10 @@ p9cdy0	ok	Kokoro directly	Kokoro 直接回答	src/ui/line-kind.js:53
 u35e3n	ok	said aloud	已朗讀	src/ui/line-kind.js:55	Note: the mark on a line of hers that was said aloud.
 eivwvh	ok	Kokoro's words · shown	Kokoro 的話 · 已顯示	src/ui/line-kind.js:59	
 r9j2ry	ok	Kokoro's words · said aloud	Kokoro 的話 · 已朗讀	src/ui/line-kind.js:59	
-1nbcw78	ok	annai · shown	annai · 已顯示	src/ui/line-kind.js:60	
-1t160od	ok	annai · said aloud	annai · 已朗讀	src/ui/line-kind.js:60	
+175zvga	ok	Prepared by Shiori for {0} · shown	Shiori 為「{0}」預先準備的導覽 · 已顯示	src/ui/line-kind.js:63	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
+phurpb	ok	Prepared by Shiori for {0} · said aloud	Shiori 為「{0}」預先準備的導覽 · 已朗讀	src/ui/line-kind.js:63	{0} = title; Note: the label under a piece's words in the conversation: a piece Shiori wrote ahead for an itinerary item ({0}, its title), which annai said aloud by itself or only showed (no tap in annai yet, voice off); as "annai · said aloud" and "annai · shown" are for a reminder.
+1nbcw78	ok	annai · shown	annai · 已顯示	src/ui/line-kind.js:65	
+1t160od	ok	annai · said aloud	annai · 已朗讀	src/ui/line-kind.js:65	
 15kmah9	ok	Simulation · moving fast	模擬 · 快速移動中	src/ui/live-chip.js:20	
 17gqu8c	ok	Simulation · stopped	模擬 · 已停下	src/ui/live-chip.js:20	
 he6p5i	ok	Simulation · walking	模擬 · 步行中	src/ui/live-chip.js:20	
