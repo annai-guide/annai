@@ -1,5 +1,5 @@
 {
-  "build": "7cfed974a127",
+  "build": "16e8b71ab5bf",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -40,7 +40,7 @@
     "/src/core/agent/budgets.js": "a7804d7ea6b2",
     "/src/core/agent/compaction.js": "a27dec310ee4",
     "/src/core/agent/context.js": "b062b6fbd2cd",
-    "/src/core/agent/halves.js": "226fc16a02db",
+    "/src/core/agent/halves.js": "069629a07995",
     "/src/core/agent/instructions.js": "d3454c06ea51",
     "/src/core/agent/listen.js": "41cbb9219102",
     "/src/core/agent/log.js": "58b0e11f6639",
@@ -255,7 +255,7 @@
     "/src/ui/screens/add.js": "f0e0da9cc82b",
     "/src/ui/screens/backups.js": "a024dc2772e2",
     "/src/ui/screens/booking.js": "39b1b3507f7c",
-    "/src/ui/screens/drive.js": "1d0f377535ef",
+    "/src/ui/screens/drive.js": "ada65c041171",
     "/src/ui/screens/experimental.js": "48f75a37ecf3",
     "/src/ui/screens/ext.js": "2bf551b1f41f",
     "/src/ui/screens/file.js": "cb4262eb5bd0",
