@@ -357,6 +357,33 @@ test('callRole skips a realtime model as not-chat; a chat role never sends it a 
   assert.ok(!JSON.stringify(await events(store)).includes(KEY));
 });
 
+// U161 (the user's pick, 2026-11-30, "Only provider refusals"): a session that drops once ready rests its model only for the provider's refusal (here a
+// server error, 1011; a refused key, a rate limit or a model not found rest too), the only rest a drop gets since then (Halves' #dropped rests nothing); a close
+// with no frame (1006, the link) rests nothing.
+for (const [code, kind, rests] of /** @type {const} */ ([[1011, 'server', true], [1006, 'network', false]])) {
+  test(`live(): a ready session that closes with ${code} ends as ${kind}, and ${rests ? 'rests' : "doesn't rest"} the model`, async () => {
+    const registry = new Registry();
+    const store = createMemoryStore();
+    const ws = new Workspace(store, { schemaFor: makeSchemaFor(registry, kindOf) });
+    await ensureBaseScopes(ws);
+    registry.add('echo', 'endpoint-type', ECHO);
+    const p = newProvider('provider-test', { user: { name: 'Gemini', baseUrl: 'https://live.test', abilities: { live: { kind: 'realtime', type: 'echo-live' } } } });
+    const m = newModel(p.id, 'live', { user: { providerId: 'live-1' } });
+    await saveProvider(ws, p, [m]);
+    await setKey(store, p.id, KEY);
+    FakeSocket.made = [];
+    const llm = createLlm({ store, ws, plugins: new PluginHost({ registry, workspace: ws }), fetch: async () => { throw new Error('no request'); }, openSocket: socket });
+    const session = await llm.live(m.id, { instructions: 'You are Koe.', context: '', tools: [] }, { scope: SYS, wake: 'w-drop' });
+    await tick();
+    FakeSocket.made[0].receive({ ready: true });
+    await session.ready;
+    FakeSocket.made[0].drop(code, code === 1011 ? 'Internal error.' : '');
+    assert.equal((await session.closed).kind, kind);
+    await tick();
+    assert.equal(llm.bench.until(m.id) > Date.now(), rests);
+  });
+}
+
 test('what a refusal taught the protocol is remembered for the model even when the reopened attempt fails, so the next session does not pay a refused socket again (Step S4)', async () => {
   const registry = new Registry();
   const store = createMemoryStore();

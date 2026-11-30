@@ -9,6 +9,7 @@
 // page are no kill: those tests check what that page itself shows, and most then what a next start shows; the read rows read logs written by hand.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ProviderError } from '../../src/core/llm/contract.js';
 import { agentKit, until, idleAtOnce, inTime, holdAtDoor, holdReminders, raw } from './agent-kit.js';
 import { liveKit, soon, tone, texts, got, lives, say as sayClip } from './koe-live-kit.js';
 import { codePlugin, storedModules } from './package-kit.js';
@@ -1142,7 +1143,7 @@ test("Koe live: the recap asked to be told aloud, waiting for Koe's own open whe
 });
 
 // The wake is with the session, whose connection is slow, when another conversation opens, and the live model then rests (the test benches it as the switch
-// abandons the connection, the state a refused connection leaves), so Koe's own list answers as text: the wake is not queued for Koe in the conversation opened; #live asks after the
+// abandons the connection, as the provider's refusal leaves it), so Koe's own list answers as text: the wake is not queued for Koe in the conversation opened; #live asks after the
 // refresh that finds it so (#elsewhere), and shows the reminder in its own.
 test("Koe live: an urgent watch's wake while the session is connecting when another conversation opens and the live model then rests: its reminder is shown in its own conversation, and Koe's text turn never takes it in the one opened", async () => {
   const k = await liveKit([{ said: 'Your train leaves in twenty minutes, from platform 4.', audio: tone(1) }], { pace: 1, koe: { type: [asleep] } });
@@ -1160,7 +1161,7 @@ test("Koe live: an urgent watch's wake while the session is connecting when anot
     await until(() => reached, 30_000);
     const opening = k.agent.open(other);
     await settled();
-    k.llm.bench.bench('m-live', 60_000); // the live model rests, as when its connection fails, and the refresh finds Koe's text list
+    k.llm.bench.bench('m-live', 60_000); // the live model rests, as after the provider's refusal, and the refresh finds Koe's text list
     open();
     await inTime(opening, 'the open did not finish', 5000);
     await soon(async () => reminders(cards).length > 0 || (await recordsIn(k, other, 'wake')).length > 0);
@@ -1194,7 +1195,7 @@ test("Koe live: an urgent watch's wake whose first live model refused and whose 
       reached = id;
       if (id === 'm-live') {
         await doors[0];
-        throw new Error('the connection was refused');
+        throw new ProviderError('server', 'The live service refused the session.');
       }
       await doors[1];
       return /** @type {any} */ (live)(id, ...rest);
@@ -1508,10 +1509,9 @@ test("Koe live: open() throws while a watch's wake waits on it: its reminder is 
   }
 });
 
-// The traveller's tap stops the session a first tap opened while a watch's wake waits on it (the review's second opinions, F8; the user's floor pick, "annai neither
-// shows nor says anything of it at the tap", is older than this branch and the main session's own entry): the close for a tap lets go of nothing, so the wake's wait
-// goes on until the connection attempt ends, as on 4fb14e7d2; on fea9ac9d9 annai showed (and said) it at the tap itself.
-test("Koe live: a tap stops the session another tap opened while a watch's wake waits on it: nothing is said or shown at the tap, and once the attempt ends it is shown once", async () => {
+// U160 (the user's pick, 2026-11-30, "A silent card at the tap"): the traveller's tap stops the session a first tap opened while a watch's wake waits on it: the
+// reminder shows at once on a silent card, and nothing more comes once the attempt ends (before, nothing at the tap, then it was shown and said when the attempt ended).
+test("Koe live: a tap stops the session another tap opened while a watch's wake waits on it: the reminder shows at once on a silent card, once, and is never said", async () => {
   const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
   try {
     await k.voice.unlock();
@@ -1522,15 +1522,74 @@ test("Koe live: a tap stops the session another tap opened while a watch's wake 
     k.agent.wake(train());
     await until(() => k.agent.live.owing, 30_000);
     assert.equal(k.agent.tap(), 'stopped');
+    await soon(async () => reminders(cards).length === 1 && (await entries(k)).length === 1);
+    assert.equal(k.agent.live.owing, false, 'not kept for the next session');
+    conn.open(); // the attempt ends
     await until(() => k.agent.live.state === 'closed', 30_000);
     await new Promise((r) => setTimeout(r, 300));
-    assert.deepEqual([reminders(cards), await entries(k), k.said.filter((/** @type {string} */ x) => x.includes(TRAIN))], [[], [], []], 'nothing shown or said at the tap');
-    conn.open(); // the attempt ends
-    await soon(async () => (await entries(k)).length > 0);
     await settled();
     await idleAtOnce(k);
-    assert.deepEqual(await entries(k), [TRAIN], 'then one entry');
     assert.deepEqual(reminders(cards), [TRAIN], 'one card');
+    assert.deepEqual(await entries(k), [TRAIN], 'one entry');
+    assert.deepEqual(k.said.filter((/** @type {string} */ x) => x.includes(TRAIN)), [], 'never said');
+  } finally {
+    await k.done();
+  }
+});
+
+// The same with an urgent watch (#now, which waits on the open in no list): its reminder shows on a silent card once the attempt the tap stopped ends (on a phone at
+// the tap, which ends a connection not yet ready), never said.
+test("Koe live: a tap stops the session another tap opened while an urgent watch's wake waits on it: the reminder shows on a silent card, once, and is never said", async () => {
+  const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
+  try {
+    await k.voice.unlock();
+    const cards = raw(k);
+    const conn = slowConnection(k);
+    k.agent.tap();
+    await until(conn.reached, 30_000);
+    const wake = k.agent.live.wake.bind(k.agent.live);
+    let woke = false;
+    k.agent.live.wake = (/** @type {any} */ w) => { woke = true; return wake(w); }; // the urgent mark is set as it is called
+    k.agent.wake({ ...train(), urgent: true });
+    await until(() => woke, 30_000); // it waits on the held connection, so nothing is idle yet
+    assert.equal(k.agent.tap(), 'stopped');
+    conn.open(); // the attempt ends
+    await soon(async () => reminders(cards).length === 1 && (await entries(k)).length === 1);
+    await new Promise((r) => setTimeout(r, 300));
+    await settled();
+    await idleAtOnce(k);
+    assert.deepEqual(reminders(cards), [TRAIN], 'one card');
+    assert.deepEqual(await entries(k), [TRAIN], 'one entry');
+    assert.deepEqual(k.said.filter((/** @type {string} */ x) => x.includes(TRAIN)), [], 'never said');
+  } finally {
+    await k.done();
+  }
+});
+
+// U160, the open shape: a reminder waiting to go into an open session (the traveller still speaking) when their tap closes it shows at once on a silent card;
+// before, it was kept for the next session with nothing shown or said, and could go untold while annai stayed open (probed on main, 2026-11-28).
+test("Koe live: a tap closes an open session while a watch's reminder waits to go in: the reminder shows at once on a silent card, once, never said, and no later session gets it", async () => {
+  const k = await liveKit([{ heard: 'Where should we eat?', said, audio: tone(1) }], { pace: 1 });
+  try {
+    await k.voice.unlock();
+    const cards = raw(k);
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 30_000);
+    const { clip, quiet, cat } = await import('./voice-kit.js');
+    const words = await clip('where-eat');
+    k.platform.mic.feed(cat(quiet(0.5), words.subarray(0, words.length >> 1)), 16_000); // still speaking: nothing goes in
+    await until(() => k.agent.live.view.name === 'hearing', 30_000);
+    k.agent.wake(train());
+    await until(() => k.agent.live.owing, 30_000);
+    assert.equal(k.agent.tap(), 'stopped');
+    await soon(async () => reminders(cards).length === 1 && (await entries(k)).length === 1);
+    await new Promise((r) => setTimeout(r, 300));
+    await settled();
+    await idleAtOnce(k);
+    assert.equal(k.agent.live.owing, false, 'not kept for the next session');
+    assert.deepEqual(reminders(cards), [TRAIN], 'one card');
+    assert.deepEqual(k.said.filter((/** @type {string} */ x) => x.includes(TRAIN)), [], 'never said');
+    assert.ok(!texts(k).some((/** @type {string} */ t) => t.includes(TRAIN)), 'it never went into the session');
   } finally {
     await k.done();
   }
@@ -1546,6 +1605,90 @@ const tellKoe = (k) => k.agent.channel.send('kokoro', ANSWER, 'append', 'tool', 
  * by what Koe's chat model was asked (koeAsked) and what was said (k.said). @param {any} k @param {string} scope
  */
 const answerIn = async (k, scope) => (await entries(k, scope)).filter((/** @type {string} */ x) => x === ANSWER);
+
+// U160: Kokoro's note for the traveller, waiting on the session a tap stops as it connects, stays for the next session (the user's pick, 2026-11-30): nothing
+// of it is shown or said at the tap or when the attempt ends (before, annai placed it then, shown and said), and the next session the traveller opens gets it.
+test("Koe live: a tap stops the session another tap opened while Kokoro's note for the traveller waits on it: nothing of it is shown or said, and the next session gets it", async () => {
+  const k = await liveKit([{ said, audio: tone(1) }, { said: 'Sure.', audio: tone(0.2) }], { pace: 1 });
+  try {
+    await k.voice.unlock();
+    const cards = raw(k);
+    const conn = slowConnection(k);
+    k.agent.tap();
+    await until(conn.reached, 30_000);
+    await tellKoe(k);
+    await until(() => k.agent.live.owing, 30_000);
+    assert.equal(k.agent.tap(), 'stopped');
+    conn.open(); // the attempt ends
+    await until(() => k.agent.live.state === 'closed', 30_000);
+    await new Promise((r) => setTimeout(r, 300));
+    await settled();
+    await idleAtOnce(k);
+    assert.deepEqual(answers(cards), [], 'not shown');
+    assert.deepEqual(k.said.filter((/** @type {string} */ x) => x.includes(ANSWER)), [], 'not said');
+    assert.equal(k.agent.live.owing, true, 'kept for the next session');
+    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } }); // past the 1 s a tap's session holds kept notes for
+    k.agent.tap();
+    await soon(async () => texts(k).some((/** @type {string} */ t) => t.includes(ANSWER)), 10_000);
+  } finally {
+    await k.done();
+  }
+});
+
+// U160, a second stop (tap-card-next's second opinion, F1; on its base too): the traveller stops the session as it connects, taps again and stops that one too,
+// all before the first attempt ends: Kokoro's note stays kept, and nothing of it is shown or said when that attempt ends.
+test("Koe live: two stops while the first attempt still connects, Kokoro's note for the traveller waiting on it: nothing of it is shown or said when the attempt ends, and it stays for the next session", async () => {
+  const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
+  try {
+    await k.voice.unlock();
+    const cards = raw(k);
+    const conn = slowConnection(k);
+    k.agent.tap();
+    await until(conn.reached, 30_000);
+    await tellKoe(k);
+    await until(() => k.agent.live.owing, 30_000);
+    assert.equal(k.agent.tap(), 'stopped');
+    assert.equal(k.agent.tap(), 'listening'); // it waits for the stopped attempt to end ("One moment…")
+    assert.equal(k.agent.tap(), 'stopped');
+    conn.open(); // the first attempt ends
+    await until(() => k.agent.live.state === 'closed' && !k.agent.live.busy, 30_000);
+    await new Promise((r) => setTimeout(r, 300));
+    await settled();
+    await idleAtOnce(k);
+    assert.deepEqual(answers(cards), [], 'not shown');
+    assert.deepEqual(k.said.filter((/** @type {string} */ x) => x.includes(ANSWER)), [], 'not said');
+    assert.equal(k.agent.live.owing, true, 'kept for the next session');
+  } finally {
+    await k.done();
+  }
+});
+
+// U160's re-read (F1): a tap stops the session as it connects while Kokoro's note for the traveller waits on it, then the page goes out of view before the
+// attempt ends: the close lets go of the wait but the note stays owed (for when the page is back, the close's own rule), never lost.
+test("Koe live: a tap stops the session another tap opened while Kokoro's note waits on it, then the page goes out of view: the note stays owed, nothing shown or said", async () => {
+  const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
+  try {
+    await k.voice.unlock();
+    const cards = raw(k);
+    const conn = slowConnection(k);
+    k.agent.tap();
+    await until(conn.reached, 30_000);
+    await tellKoe(k);
+    await until(() => k.agent.live.owing, 30_000);
+    assert.equal(k.agent.tap(), 'stopped');
+    k.agent.live.close('away');
+    conn.open(); // the attempt ends
+    await until(() => k.agent.live.state === 'closed' && !k.agent.live.busy, 30_000);
+    await new Promise((r) => setTimeout(r, 300));
+    await settled();
+    await idleAtOnce(k);
+    assert.deepEqual(answers(cards), [], 'not shown');
+    assert.deepEqual(k.said.filter((/** @type {string} */ x) => x.includes(ANSWER)), [], 'not said');
+    assert.equal(k.agent.live.owing, true, 'still owed, for when the page is back');
+  } finally {
+    await k.done();
+  }
+});
 
 // open() throws while something of Kokoro's waits on it (the re-review of fix round 2, Opus P-a, Haiku F-A, F-B, F-D; found with a read refused as the session opens,
 // which no longer fails it, the tests of the reads below: the open is stubbed to throw, by no cause known now): live.js #go takes what it waited with out of its list and rethrows, so no later session gets it, and what its route carried is placed by Halves' catch, which showed
@@ -2169,15 +2312,12 @@ test("Koe live: the recap asked to be told aloud when no session can open (today
   }
 });
 
-// The live model can't connect and Koe has no other way (no chat model): Koe is down, a card says so, and Kokoro talks directly. The recap asked aloud, which
+// The provider refuses the live session (which rests the model) and Koe has no other way (no chat model): Koe is down, a card says so, and Kokoro talks directly. The recap asked aloud, which
 // Kokoro was never given, is hers with the koe-down wake (#live's down branch), not written nowhere.
-test("Koe live: the recap asked to be told aloud when the live model can't connect and Koe has no other way (Koe down): Kokoro has it", async () => {
+test("Koe live: the recap asked to be told aloud when the provider refuses the live session and Koe has no other way (Koe down): Kokoro has it", async () => {
   const k = await liveKit([{ said: 'Sure.', audio: tone(0.1) }], { pace: 1 });
   try {
-    k.llm.live = async () => {
-      k.llm.bench.bench('m-live', 60_000); // the live model rests, as a refused connection leaves it
-      throw new Error('the connection was refused');
-    };
+    k.llm.live = async () => { throw new ProviderError('server', 'The live service refused the session.'); }; // the provider's refusal rests it (U161)
     k.agent.wake({ kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' });
     await soon(async () => k.agent.koeState === 'down' && (await recordsIn(k, k.trip, 'wake')).length > 0);
     await settled();

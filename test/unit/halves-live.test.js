@@ -1,6 +1,7 @@
 // K5: Koe live (the Koe and Kokoro design, "Realtime sessions"; plan K5), against the stand-in realtime server.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ProviderError } from '../../src/core/llm/contract.js';
 import { until, rescript, slowEntry, settlesOnlyAfter, raw, watchShared, idleAtOnce } from './agent-kit.js';
 import { tripTools } from '../../src/core/agent/trip-tools.js';
 import { updateAppSettings } from '../../src/core/settings.js';
@@ -1079,7 +1080,7 @@ test('L3: no live session could open for the note: the text Koe has it, and a la
   const k = await liveKit([{ said: "You're welcome.", audio: tone(0.2) }], { koe: { type: [sleep] } });
   try {
     const live = k.llm.live;
-    k.llm.live = async () => { k.llm.live = live; throw new Error('no connection'); };
+    k.llm.live = async () => { k.llm.live = live; throw new ProviderError('server', 'The live service refused the session.'); };
     await k.agent.channel.send('kokoro', 'Say: Nepenthe is open until 10 PM tonight.', 'append', 'tool', undefined, undefined, false, FOR_USER);
     await soon(async () => (await answers(k)).length === 1, 5000);
     await idleAtOnce(k);
@@ -1613,16 +1614,16 @@ test('a claim in a live session goes in as a text turn that says it was for her,
   }
 });
 
-// Fix pass 1, finding 4: a tap whose live session can't open did nothing the user could see.
+// Fix pass 1, finding 4: a tap whose live session can't open did nothing the user could see. A provider's refusal rests the live model (U161, 2026-11-30).
 for (const mode of /** @type {const} */ (['auto', 'on'])) {
-  test(`${mode}: a tap whose live session can't open falls back to Classic's microphone, and voice stays on`, async () => {
+  test(`${mode}: a tap whose live session the provider refuses falls back to Classic's microphone, and voice stays on`, async () => {
     const k = await liveKit([], { koe: { type: { rules: [{ match: '.', reply: sleep }] } }, voice: { mode: mode === 'on' ? 'on' : 'auto' } });
     try {
       if (mode === 'auto') {
         await k.voice.refresh();
         await idleAtOnce(k);
       }
-      k.llm.live = async () => { throw new Error('the connection was refused'); };
+      k.llm.live = async () => { throw new ProviderError('server', 'The live service refused the session.'); };
       assert.equal(k.agent.tap(), 'listening');
       await soon(async () => k.agent.koeState === 'text');
       await soon(async () => k.agent.state.name === 'listening');
@@ -1634,23 +1635,68 @@ for (const mode of /** @type {const} */ (['auto', 'on'])) {
   });
 }
 
-test("a tap whose live session can't open, with Classic resting too, says so in the card that sends use", async () => {
+test("a tap whose live session the provider refuses, with Classic resting too, says so in the card that sends use", async () => {
   const k = await liveKit([], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   try {
     k.llm.bench.bench('m-koe', 60_000);
-    k.llm.live = async () => { throw new Error('the connection was refused'); };
+    k.llm.live = async () => { throw new ProviderError('server', 'The live service refused the session.'); };
     assert.equal(k.agent.tap(), 'listening');
-    await soon(async () => k.notices.some((/** @type {any} */ n) => n.title === "Koe's live voice couldn't start"));
+    await soon(async () => k.notices.some((/** @type {any} */ n) => n.title === "Koe's live voice couldn't start" && /Shiori answers you directly/.test(n.body)));
+  } finally {
+    await k.done();
+  }
+});
+
+// U161 (the user's pick, 2026-11-30, "Only provider refusals"): a tap whose session the link couldn't open, or that failed for anything not the provider's
+// (no ProviderError: annai's own code or reads), rests nothing: Koe stays live, the card says to tap again, and the next tap opens a session.
+for (const [what, fail] of /** @type {const} */ ([
+  ['the service unreachable', () => new ProviderError('unreachable', "annai couldn't reach the live service.")],
+  ['a connection that timed out', () => new ProviderError('timeout', "The live session didn't start in time.")],
+  ['a failure that is not the provider\'s', () => new Error('Something of annai\'s own failed.')],
+])) {
+  test(`a tap whose live session can't open (${what}): the live model doesn't rest, Koe stays live, the card says to tap again, and the next tap listens`, async () => {
+    const k = await liveKit([], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+    try {
+      const live = k.llm.live;
+      k.llm.live = async () => { k.llm.live = live; throw fail(); };
+      assert.equal(k.agent.tap(), 'listening');
+      await soon(async () => k.notices.some((/** @type {any} */ n) => n.title === "Koe's live voice couldn't start"));
+      await idleAtOnce(k);
+      assert.deepEqual(k.notices.filter((/** @type {any} */ n) => /couldn't start/.test(n.title)).map((/** @type {any} */ n) => n.body), ['Tap to try again.']);
+      assert.equal(k.llm.bench.until('m-live'), 0, "the live model doesn't rest");
+      assert.equal(k.agent.koeState, 'live');
+      assert.equal(k.platform.log.some((/** @type {string} */ l) => l.startsWith('mic open')), false, "Classic's microphone never opened");
+      assert.equal(k.agent.tap(), 'listening');
+      await soon(async () => k.agent.live.state === 'open' && k.agent.live.listening);
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+// U161, a typed line: its session the link couldn't open rests nothing, so Koe stays live and Koe · Chat doesn't take it; Kokoro, woken by every typed line,
+// answers it, and with no session to take her answer annai shows it ("Shiori's answer"), as when the day's spend is reached (halves.js #live).
+test("a typed line to a live Koe whose session the link can't open: the live model doesn't rest, and Kokoro's answer shows on a card", async () => {
+  const k = await liveKit([], { kokoro: [{ rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Nepenthe is open till 10.' } }, { name: 'sleep', input: {} }] } }] }], koe: { type: { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Koe: open till ten.' } }, { name: 'sleep', input: {} }] } }] } } });
+  try {
+    k.llm.live = async () => { throw new ProviderError('unreachable', "annai couldn't reach the live service."); };
+    k.agent.send('Is Nepenthe open?');
+    await soon(async () => k.notices.some((/** @type {any} */ n) => n.title === "Shiori's answer"), 10_000);
+    await idleAtOnce(k);
+    assert.deepEqual(k.notices.filter((/** @type {any} */ n) => n.title === "Shiori's answer").map((/** @type {any} */ n) => n.body), ['Nepenthe is open till 10.']);
+    assert.equal(k.llm.bench.until('m-live'), 0, "the live model doesn't rest");
+    assert.equal(k.agent.koeState, 'live');
+    assert.equal(k.sent['model-koe'], undefined, "Koe's chat model was never asked");
   } finally {
     await k.done();
   }
 });
 
 // Fix pass 2.
-/** The second tap's fallback tests: live fails to open. @param {any} k */
+/** The second tap's fallback tests: the provider refuses live's open, which rests it. @param {any} k */
 const refuse = (k, only = null) => {
   const real = k.llm.live;
-  k.llm.live = async (/** @type {string} */ id, /** @type {any} */ ...rest) => { if (only && id !== only) return real(id, ...rest); throw new Error('the connection was refused'); };
+  k.llm.live = async (/** @type {string} */ id, /** @type {any} */ ...rest) => { if (only && id !== only) return real(id, ...rest); throw new ProviderError('server', 'The live service refused the session.'); };
 };
 
 test("Koe live: Kokoro's turn is shared, as beside Koe's text turns: a live session sends the photo on the same link (photo-wait's follow-ups, 5)", async () => {
@@ -1668,7 +1714,7 @@ test("Koe live: Kokoro's turn is shared, as beside Koe's text turns: a live sess
   }
 });
 
-test("fix pass 2, finding 2: a tap whose live session can't open leaves a Kokoro turn that is working alone (no Stopped by the user), and says so", async () => {
+test("fix pass 2, finding 2: a tap whose live session the provider refuses leaves a Kokoro turn that is working alone (no Stopped by the user), and says so", async () => {
   const k = await liveKit([], { kokoro: [[{ delayMs: 400, toolCalls: [{ name: 'speak', input: { text: 'Here is the note.' } }] }, sleep]], koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   try {
     k.llm.bench.bench('m-koe', 60_000);
@@ -1688,12 +1734,12 @@ test("fix pass 2, finding 2: a tap whose live session can't open leaves a Kokoro
   }
 });
 
-test("fix pass 2, finding 2: On, tapped then typed while the open fails: the typed message's fallback is not stopped by the tap's", async () => {
+test("fix pass 2, finding 2: On, tapped then typed while the provider refuses the open: the typed message's fallback is not stopped by the tap's", async () => {
   const k = await liveKit([], { kokoro: [[{ delayMs: 300, toolCalls: [{ name: 'speak', input: { text: 'Typed answer.' } }] }, sleep]], koe: { type: { rules: [{ match: '.', reply: sleep }] } }, voice: { mode: 'on' } });
   try {
     k.llm.bench.bench('m-koe', 60_000);
     assert.equal(await k.agent.split(), true);
-    k.llm.live = async () => { await new Promise((r) => setTimeout(r, 150)); throw new Error('the connection was refused'); };
+    k.llm.live = async () => { await new Promise((r) => setTimeout(r, 150)); throw new ProviderError('server', 'The live service refused the session.'); };
     assert.equal(k.agent.tap(), 'listening'); // the open is under way
     k.agent.send('Where are we?');
     await idleAtOnce(k);

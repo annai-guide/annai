@@ -6,7 +6,7 @@ import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { systemText, nowBlock, takeSnapshot } from './context.js';
 import { ME, SYS_SETTINGS, newId } from '../scopes.js';
 import { storedTexts, inputText } from './log.js';
-import { chatCandidates, koeWay, AllFailedError, COOLDOWN_MS, whyWords } from '../llm/fallback.js';
+import { chatCandidates, koeWay, AllFailedError, whyWords } from '../llm/fallback.js';
 import { LiveKoe, SILENT_S } from '../koe/live.js';
 import { ProviderError, explainPlain } from '../llm/contract.js';
 import { t } from '../l10n.js';
@@ -735,7 +735,7 @@ export class Halves {
     if (this.koeState === 'live' && this.#liveId !== failed && (await fn())) return;
     if (this.#elsewhere(w)) return; // after every wait: the one the second model's connection was
     if (this.koeState !== 'down') {
-      this.#koeSaid(); // no session can answer a typed line now (today's spend reached): Kokoro waits no longer
+      this.#koeSaid(); // no session can answer a typed line now (today's spend reached, or the link failed, which rests nothing): Kokoro waits no longer
       // No session could take Kokoro's note for the user, and Koe stays live (today's spend reached): annai shows it.
       if (isForUser(w)) await this.#backstop([w]);
       this.#annai(w); // in the open conversation, which is the wake's: #elsewhere has just asked
@@ -800,12 +800,13 @@ export class Halves {
   }
 
   /**
-   * A live session dropped and couldn't resume: its model rests, Kokoro is told, and when Koe was cut off
-   * mid-sentence, its next model finishes the answer (through the speech pipeline), or Kokoro does while Koe is down.
+   * A live session dropped and couldn't resume: Kokoro is told, and when Koe was cut off mid-sentence and is now on Classic (her live model
+   * resting for a provider's refusal, which the service rests at its close), Koe finishes the answer through the speech pipeline, or Kokoro
+   * does while Koe is down. The drop itself rests nothing (the user's pick, 2026-11-30: a link that fails never rests the live model), so
+   * Koe stays live and the cut answer is left as heard (✂): the next tap asks again.
    * @param {boolean} cut
    */
   #dropped(cut) {
-    if (this.#liveId) this.llm.bench?.bench(this.#liveId, COOLDOWN_MS);
     this.#block('live-dropped');
     this.#route(async () => {
       await this.#refresh();
@@ -1071,7 +1072,7 @@ export class Halves {
   /**
    * A tap's live session could not open: Koe's way is worked out again. If another Realtime model now answers, the tap goes to it;
    * if Classic (or Kokoro) can answer and is idle, the tap goes to it (a half already working is never tapped: a tap stops a turn);
-   * else the user is told, as for a send.
+   * else the user is told: with Koe still live (the link failed, which rests nothing), to tap again; with Koe down, that Shiori answers.
    */
   async #liveTapFailed() {
     const was = this.#liveId;
@@ -1081,7 +1082,8 @@ export class Halves {
       this.#tapNow();
       if (again) return this.#tapFollow; // the next model may fail too
     }
-    if (this.koeState === 'live' || this.koeState === 'down') this.#notice({ tone: 'warn', title: t`Koe's live voice couldn't start`, body: t`Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.` });
+    if (this.koeState === 'live') this.#notice({ tone: 'warn', title: t`Koe's live voice couldn't start`, body: t`Tap to try again.` });
+    else if (this.koeState === 'down') this.#notice({ tone: 'warn', title: t`Koe's live voice couldn't start`, body: t`Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.` });
   }
 
   /** Nothing is listening, speaking or working on this half, so a tap on it would start something and stop nothing. @param {Agent} a */
