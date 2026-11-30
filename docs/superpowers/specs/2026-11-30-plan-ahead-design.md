@@ -129,8 +129,8 @@ traveller's language, as Shiori wrote them. Example:
 
 - **Schema:** `piece: { type: 'string', pattern: '\\S' }` in `PLAN_ITEM_SCHEMA` (src/plugins/core-schemas/schemas.js:44-58, checked;
   the schema checker takes `pattern`: src/core/schema.js:39, checked): a piece of only spaces is no piece, refused like any bad field,
-  and `pieceOf` trims, so the two agree. No maximum length (RULES #11: no cap until a real need; the skill asks for 20 to 40 seconds
-  spoken). Every write and patch of a plan item is checked against the schema already (src/core/workspace.js:199, 291, 308-315,
+  and `pieceOf` trims, so the two agree. No maximum length (RULES #11: no cap until a real need; the skill asks for about 60 to 90 words,
+  which is 20 to 40 seconds spoken). Every write and patch of a plan item is checked against the schema already (src/core/workspace.js:199, 291, 308-315,
   checked).
 - **Why a string, and why on the plan item:** one field, one meaning (LESSONS.md); its moment comes from the item itself (§4), so no
   second field can disagree with it. On the item, everything that already follows the plan follows the pieces too: the reminders'
@@ -187,12 +187,14 @@ place, and the time Shiori expects to pass it.
   "somewhere that isn't on the plan".
 - **A passed spot stops being "next".** Today a row is "next" until its end, or 30 minutes after its start (`over`,
   src/core/now.js:15-22, checked), and Driving's strip, the conversation's Next line and home's trip card read that (`upcoming`,
-  now.js:24-29; `routeStrip`, :39-47; talk.js:722; trips.js:221, checked). A spot is over as any item
+  now.js:24-29; `routeStrip`, :39-47; talk.js:722; trips.js:224, checked). A spot is over as any item
   is (its end, or 30 minutes after its start): its time is a guess from straight lines, so a few minutes early or late is the usual case, and a
   spot over at its start was drawn behind, dropped from the Next line and marked "Not heard" while still ahead (the final review's F2). Once its
   `near` fired it is over at once. Which spots fired, the screens learn from live mode (`Live.passed(trip)`: the play's spots whose `near` is in
   its fired state, which it recalls from the log, live.js:1264-1268); `over`, `upcoming` and `routeStrip` take that set in an options object,
-  `{ passed }`, so a reader without it (home's card) goes by the time alone.
+  `{ passed }`, and every screen that shows them passes it (Driving's strip, the conversation's Next line, home's card and the Itinerary); a
+  reader that passes none goes by the time alone. Each draws again when live mode tells of an urgent reminder, and once more when live mode's
+  start has loaded the plan and recalled the log (live.js `#start`), so a spot passed before a restart is not "Next" after it.
 - **On the screens** a spot is an ordinary row ○ (flexible); its details name its kind "Along the way" (`BOOKING_KINDS`,
   src/ui/format.js:124-127, checked, as `meal` has a word).
 - **In her context** a spot's row says it is one (§9).
@@ -214,8 +216,10 @@ place, and the time Shiori expects to pass it.
 | no valid start, or `kind: "all-day"` | never by itself: it waits in the list | none |
 
 Only timed items have plan watches at all (plan-watches.js:79-84, checked: untimed and all-day items are filtered out), so a piece
-needs its item's start. Each piece is said at most once: these watches are spent once fired, whatever later moves the item, as
-arrived is today (`forAt` binds only leave, late and coming-up to a time: live.js:1883-1886, checked).
+needs its item's start. A piece is said once: these watches are spent once fired, and moving the item in time or to another place keeps
+them spent, as arrived is today (`forAt` binds only leave, late and coming-up to a time: live.js:1883-1886, checked). An item that
+gains or loses a place, or a spot that becomes a stop or a stop a spot (a place with no lat and lng counts as none), has another watch id
+(`plan:<item>:arrived`, `:near` or `:start`) and its piece is said once more.
 
 **`arrived` carries the piece of a stop.** An item with a place and a piece keeps its `arrived` watch; its fallback becomes the piece
 and it is marked `prepared` (§5). So the arrival still does everything it does today (running late and off-plan stop at it:
@@ -295,8 +299,8 @@ prepared firing, `#deliver` takes the offline branch's `remind` online too, and 
   says "Shown by annai itself" (§5, below), not "said aloud". The entry's `aloud` is that, written as annai starts to say it: what a voice then
   does with the text is not known. A wait for a voice to begin (`Utterance.started`, the final review's F4) was tried and taken out again in fix
   round 2: it settled before the phone's own voice was asked, and the API voices sit before it, so on the phone it almost never changed the
-  record, while it held the engine's queue up to 10 s for each stalled voice. What stays recorded `aloud` while not heard (Q-BH 3, proposed to
-  the user as a known limitation): no voice in the list can speak (offline with only API voices in it), the phone's own voice refusing or
+  record, while it held the engine's queue up to 10 s for each stalled voice. What stays recorded `aloud` while not heard (Q-BH 3, chief's decision
+  C338: accept it, written as a known limitation with the merge): no voice in the list can speak (offline with only API voices in it), the phone's own voice refusing or
   taking the text and giving no sound (unverified offline on an iPhone), a voice that dies in the middle of a piece, sound stopped by the
   phone after the tap, the silent switch with Keep my music playing on, and one the user stops.
 - `Halves.remind` (src/core/agent/halves.js:1338-1346, checked) today drops the options when it hands to Kokoro's `remind`; it passes them
@@ -519,32 +523,38 @@ A plan item can carry a piece: words you write now that annai says by itself on 
 - on arriving, for a stop (an item with a place that isn't a spot);
 - on coming within about 1 km of it, for a spot: kind "spot", a place passed on the road, not stopped at;
 - at its start, for an item with no place.
-It says them only while annai is on screen, with GPS on for those at a place. A piece passed while annai was away is not said later, and one is said once: writing it again after it was said does not say it again. An item with no start time, or all day, never says its piece by itself: write none there. With voice off, or before the user's first tap in annai, a piece shows on its card and is not said. The Itinerary shows the first sentence of each piece, and the item's details all of it, with Say it. You are not woken for a piece; the conversation shows you what annai said.
+It says them only while annai is on screen, with GPS on for those at a place. A piece passed while annai was away is not said later. A piece is said once: writing it again after it was said does not say it again, but giving its item a place, taking its place away, or turning a spot into a stop or a stop into a spot says it once more. An item with no start time, or all day, never says its piece by itself: write none there. With voice off, or before the user's first tap in annai, a piece shows on its card and is not said. The Itinerary shows the first sentence of each piece, and the item's details all of it, with Say it. You are not woken for a piece; the conversation shows you what annai said.
 
 ## When
 When the user asks, before the day or the drive, while there is a connection: the evening before, or days ahead. For several days, one day after another.
 
 ## Walking the day
-1. Read the day's plan items (/trip/plan/) in time order.
+Preparing a day means writing plan items and pieces; talking about the day is not preparing it.
+1. `list` /trip/plan/ and read the day's plan items in time order, their file names too.
 2. For each drive between two stops, look along the way: nearby at points every 10 to 20 km on the line between them (sights; food when a meal falls on the drive), guide for the area, web_search for what you need to be sure of. Keep the few things worth a word: a view, a story, a stop that fits. Fewer and good beats many.
-3. Add each as its own plan item: kind "spot", fixed false, its place with lat and lng, and the time you expect to pass it as its start, so the day stays in order. Keep spots at least 2 km apart and 1 km from a stop: closer, their pieces run into each other; say both in one piece. Somewhere they will stop and spend time is an ordinary item, not a spot.
+3. Before you write, check what you kept: two spots within 2 km of each other, or one within 1 km of a stop, become one piece on the stop or the first spot (closer, their pieces run into each other). Somewhere they will stop and spend time is an ordinary item, not a spot. Write each spot left as its own plan item, one per file: `/trip/plan/<short-name>.json`, a name like the other items' (never its time). Kind "spot", fixed false, its place with lat and lng, and the time you expect to pass it as its start, so the day stays in order.
 4. Write a piece on each spot, and on each stop where something is worth saying on arriving: what to look at, what to order, how long to allow, what comes next and when to leave. annai says the item's notes after its piece on arriving, so don't repeat them (a booking code, where to park).
-5. A new spot is one write. A piece on an item already there is one patch: patch({ path: "/trip/plan/<item>.json", changes: { piece: "…" } }); piece: null takes one off.
+5. An item already there gets one `patch`, never a `write` or an `edit`: patch({ path: "/trip/plan/<item>.json", changes: { piece: "…" } }); piece: null takes one off.
 
 ## Writing a piece
 - In the user's language (the Languages section), as you would say it aloud: plain sentences, no lists, links or marks.
-- Short: 20 to 40 seconds spoken. A spot's piece starts about 1 km before it: say first what it is and where to look, then the story.
+- Four or five sentences, about 60 to 90 words (Japanese about 150 to 250 characters): two or three sentences is too short. A spot's piece starts about 1 km before it: it says where to look first (which side, ahead, what it looks like), then what it is, then the story.
 - It is said with nothing checked on the day: no "now", "currently" or "open today"; hours you checked say the day you checked them. No questions and no promises: nothing that needs an answer.
 - Each piece stands alone: it may be heard alone, or read later in the list.
 - Don't invent facts, hours or prices: only what you found or are sure of.
 
 ## After
-Tell the user in a sentence or two what you prepared, and where to read it: the Itinerary, and each item's details. When the plan changes later, patch a piece that no longer fits (a time it names, what comes next), or take it off.
+Tell the user in a sentence or two what you wrote: name each spot you added, and say where to read the pieces, the Itinerary by the name the app shows in their language (Japanese 旅程, Chinese 行程) and each item's details. If you wrote nothing, say so. When the plan changes later, patch a piece that no longer fits (a time it names, what comes next), or take it off.
 ```
 
-The numbers in it: 1 km is `SPOT_M` (a test pins the two together, as builtin-skills.test.js:25-28 pins plan-a-trip's kind line); 20
-to 40 s and 2 km apart, 1 km from a stop, rest on `SPOT_M` (§4, §10) and are measured on one real drive before they are relied on;
-10 to 20 km is the driving companion's narration spacing (skills/driving-companion/SKILL.md, its line 14). "Before the day or the drive
+The numbers in it: 1 km is `SPOT_M` (a test pins the two together, as builtin-skills.test.js:25-28 pins plan-a-trip's kind line); a
+piece's length is asked in words and characters because a model writes to those, not to seconds (the real check, 2026-11-30: with "20 to
+40 seconds spoken", 3 of 36 pieces of a Flash-class model and 0 of 31 of a small one were in 50 to 100 words, writing 17 to 54): 60 to 90
+words is 20 to 40 s at about 150 words a minute, and 150 to 250 Japanese characters the same span at about 6 a second (my estimates of
+speech, not measured on the phone's voices); 2 km apart and 1 km from a stop rest on `SPOT_M` (§4, §10), and the skill gives them as a
+check she makes before writing, since models that wrote 4 to 6 spots in 46 km broke them in 3 of 6 runs; all are measured on one real drive
+before they are relied on; the Itinerary's name is the app's own word in each language (a test pins Japanese 旅程 and Chinese 行程 to the
+words' files); 10 to 20 km is the driving companion's narration spacing (skills/driving-companion/SKILL.md, its line 14). "Before the day or the drive
 … days ahead" is the user's "before hand" (the main session's call; the first text said "the day before. One day at a time").
 
 ### 8.3 One skill changes
@@ -582,7 +592,7 @@ What a request carries of a prepared day:
 | Number | Value | Reason | Revisit |
 |---|---|---|---|
 | `SPOT_M` | 1000 m | 45 s of road at 80 km/h (`HIGHWAY_KMH`, geo.js:58, the user's pick 2026-11-16): a piece and a fix and a voice's start end near the spot; reaches a spot about 1 km off the road. No published distance exists (inventory §4) | measured on one real drive before it is relied on |
-| a piece's length | 20 to 40 s spoken (skill) | rests on `SPOT_M`: started 45 s ahead at 80 km/h, it ends near the spot | the same drive |
+| a piece's length | 20 to 40 s spoken, asked as about 60 to 90 words, four or five sentences (Japanese about 150 to 250 characters) (skill) | rests on `SPOT_M`: started 45 s ahead at 80 km/h, it ends near the spot; words, because a model writes to words (§8.2) | the same drive |
 | spots apart | 2 km, and 1 km from a stop (skill) | rests on `SPOT_M`: a circle plus a 40 s piece at 80 km/h (890 m), rounded up | the same drive |
 | `NEAR_FIX_M` | 200 m | the floor of arrived's accuracy gate (plan-watches.js:357), the accuracy the plan's arrival already takes; a fix 200 m off moves a piece about 9 s at 80 km/h | the same drive |
 | a spot's window | `WINDOW_MIN`, 180 min either side of its start (or to its end) | the plan's arrival window (plan-watches.js:49), one rule for when a place on the plan counts | the real drive |
@@ -799,6 +809,10 @@ driving a made-up itinerary with an offline stretch and a locked stretch, as the
 - Passing a spot online: the "Prepared by Shiori" card, the words said, the conversation line, and **no model request** (the stand-in's
   count). The same offline. Locked past one spot and back inside the next: only the next is said. Before any tap after the page starts:
   the card, nothing said (Q-BF 3: pending the user's or chief's answer; the recommended form is written here).
+- With the Itinerary or home's trip card open (fix rounds 1 and 2): a spot passed with voice off is "Not heard" at once, with no hand redraw
+  (§7.1); home's card for a happening trip goes on from a spot as its piece is made (§3); the Itinerary open while the phone is locked and
+  unlocked inside a spot's circle shows no "Not heard" on the piece annai says in the catch-up, whether read as it is said or on a tap of
+  today's tab once its time is over, while a spot whose time is over and that wasn't said is marked (§6.1, §7.1).
 - With Live open (the realtime stand-in): with her turn sounding, annai cuts it (✂) and says the piece; the session gets the told turn;
   nothing of the session plays over it.
 - In each language, the new words.
@@ -871,7 +885,7 @@ Each place where this revision went beyond the user's words and picks, or beyond
    with the phone locked.
 9. **A prepared piece is said only with `voice.unlocked`**, so its entry's `aloud` is true only when sound may play (§5): what Q-BF 2's
    record needs, and Q-BF 3's silent card made explicit. What a voice then does with it is not known when the entry is written (the wait
-   for a voice to begin was taken out again, §5); a piece recorded `aloud` and not heard is proposed to the user as a known limitation (Q-BH 3).
+   for a voice to begin was taken out again, §5); a piece recorded `aloud` and not heard is a known limitation, chief's decision C338 (Q-BH 3).
 10. **"Not heard" is literal** (Q-BF 2): with voice off, every passed piece is marked. The other reading, marking only pieces never
     shown, would leave a silent card unmarked.
 11. **Spots named through `fixedWords`** in both halves' views, so the recap says the same (§9); and **the recap counts a spot whose

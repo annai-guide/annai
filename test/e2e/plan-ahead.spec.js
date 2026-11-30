@@ -363,7 +363,7 @@ test("the Itinerary open while the car drives draws its marks as pieces are made
 });
 
 
-test("Trips' card for a happening trip goes on from a spot as its piece is made, as the conversation's Next line does, with no hand redraw (plan ahead, §7.4)", async ({ page, context }) => {
+test("Trips' card for a happening trip goes on from a spot as its piece is made, as the conversation's Next line does, with no hand redraw (plan ahead, §3)", async ({ page, context }) => {
   const server = await startModelServer({ '/b/v1/messages': sse(anthropicToolReply([sleep])) });
   try {
     await context.grantPermissions(['geolocation']);
@@ -411,7 +411,7 @@ async function locked(page, hidden) {
   }, hidden);
 }
 
-test("the Itinerary open while the phone is locked and unlocked inside a spot's circle: the piece annai says in the catch-up is not marked Not heard, as it is said or on a tap of today's tab once its time is over; a spot ahead of its time that wasn't said is (plan ahead, §6.1, §7.1)", async ({ page, context }) => {
+test("the Itinerary open while the phone is locked and unlocked inside a spot's circle: the piece annai says in the catch-up is not marked Not heard, as it is said or on a tap of today's tab once its time is over; a spot whose time is over and that wasn't said is (plan ahead, §6.1, §7.1)", async ({ page, context }) => {
   const server = await startModelServer({ '/b/v1/messages': sse(anthropicToolReply([sleep])), '/voice/audio/speech': wav });
   try {
     await context.grantPermissions(['geolocation']);

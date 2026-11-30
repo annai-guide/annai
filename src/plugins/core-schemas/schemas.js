@@ -55,7 +55,7 @@ export const PLAN_ITEM_SCHEMA = {
     booking: { type: 'string' },
     notes: { type: 'string' },
     // The words annai says there by itself, as Shiori wrote them (plan ahead): one of only spaces is none, refused like any bad field. No
-    // maximum: no cap until a real need (the prepare-a-day skill asks for 20 to 40 seconds spoken).
+    // maximum: no cap until a real need (the prepare-a-day skill asks for about 60 to 90 words, which is 20 to 40 seconds spoken).
     piece: { type: 'string', pattern: '\\S' },
   },
 };

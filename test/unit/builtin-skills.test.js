@@ -49,6 +49,30 @@ test("the prepare-a-day skill (plan ahead): its kind words are words of the remi
   assert.match(skill.text, new RegExp(`A spot's piece starts about ${km} km before it`));
   const line = CORE.split('\n').find((l) => l.startsWith('- A plan item may carry "piece"'));
   assert.equal(line, `- A plan item may carry "piece": words you wrote ahead that annai says there by itself, word for word, with no model: on arriving at a stop; for kind "spot" (a place passed on the road), on coming within about ${km} km of it; at its start when it has no place. You aren't woken for it. The prepare-a-day skill says how to write them.`);
+  // What the real check on two real models needed said (2026-11-30): a length in words and characters (asked in seconds, pieces came a third to half too
+  // short), a file name like the other items' and never the item's time, a patch and never a write or an edit for an item already there, the spacing as
+  // a check made before writing, the writing as the point of preparing, and a closing that names what was written.
+  assert.match(skill.text, /Four or five sentences, about 60 to 90 words \(Japanese about 150 to 250 characters\)/);
+  assert.doesNotMatch(skill.text, /seconds spoken/);
+  assert.match(skill.text, /one per file: `\/trip\/plan\/<short-name>\.json`, a name like the other items' \(never its time\)/);
+  assert.match(skill.text, /1\. `list` \/trip\/plan\/ and read the day's plan items in time order, their file names too\./);
+  assert.match(skill.text, /An item already there gets one `patch`, never a `write` or an `edit`:/);
+  assert.match(skill.text, /Before you write, check what you kept: two spots within 2 km of each other, or one within 1 km of a stop, become one piece on the stop or the first spot/);
+  assert.match(skill.text, /Preparing a day means writing plan items and pieces; talking about the day is not preparing it\./);
+  assert.match(skill.text, /name each spot you added[^\n]*If you wrote nothing, say so\./);
+  // Where to look is said as an instruction, with no sentence for her to repeat (LESSONS, "Never quote words for a model to say").
+  assert.match(skill.text, /it says where to look first \(which side, ahead, what it looks like\), then what it is, then the story/);
+  // A piece is said again once when its item gains or loses a place or a spot becomes a stop, which the old "one is said once" left out (re-review 2's P4).
+  assert.match(skill.text, /giving its item a place, taking its place away, or turning a spot into a stop or a stop into a spot says it once more/);
+  // The Itinerary's name is the app's own word in each language: the rows of the three words' files, so a retranslation of that one word reaches the skill.
+  const ownWord = async (/** @type {string} */ lang) => {
+    const row = String(await read(`/l10n/${lang}.tsv`)).split('\n').map((l) => l.split('\t')).find((c) => c[2] === 'Itinerary');
+    return row?.[3];
+  };
+  assert.equal(await ownWord('ja'), '旅程');
+  assert.equal(await ownWord('zh-Hans'), '行程');
+  assert.equal(await ownWord('zh-Hant'), '行程');
+  assert.match(skill.text, new RegExp(`the Itinerary by the name the app shows in their language \\(Japanese ${await ownWord('ja')}, Chinese ${await ownWord('zh-Hans')}\\)`));
   // The replanning skill keeps pieces in step with a moved item.
   const replanning = (await loadBuiltinSkills(read)).find((s) => s.name === 'replanning');
   assert.match(String(replanning?.text), /\n6\. A moved or swapped item's piece may no longer fit \(a time it names, what comes next\): patch it, or take it off with piece: null\.$/);
