@@ -21,13 +21,14 @@ import { t } from '../l10n.js';
  * @typedef {import('../agent/loop.js').Wake} Wake
  * @typedef {{ said: string, bytes: number, held: Uint8Array[], stream: import('../voice/platform.js').PlayerStream | null, spoken: boolean, wordAt: number, soundAt: number,
  *   tools: boolean, cut: boolean, whole: boolean, logged: boolean, goesOn: boolean, calls: number, done: boolean, loud: import('./loud.js').Loud, made?: boolean, playedMs?: number, stalled?: boolean, audible?: boolean, playAt?: number, endBy?: any, first?: Wake,
- *   before?: boolean }} Turn  one of Koe's; held: its sound until a real word;
+ *   before?: boolean, modelId?: string | null }} Turn  one of Koe's; held: its sound until a real word;
  *   stalled: its sound stopped coming out, so its stream was let go, and its words are said by the speech voice;
  *   goesOn: it called a tool it speaks after; calls: its tool calls not answered yet; done: the provider ended it; made: the provider said all of it is made
  *   (its `made`), so no more of it comes (what a call answered without `silent` brings is the next turn, #endNow); loud: where its last loud frame of sound ends (#whole);
  *   playedMs: how much was heard, once its stream was stopped (#heardMs); whole: cut, but all of it was heard (#whole); audible: its sound has started playing, so its words may show; endBy: the timer that ends it if no turnComplete comes (#endLater);
  *   soundAt: when its sound began to arrive; playAt: when its voice began, its stream made (#play), later when it waited for her first word or another voice; first: the first of Kokoro's notes in flight as it began (#settle);
- *   before: an input went in while it was open (#answer), so it began before that input: nothing of it answers a wait (#answers)
+ *   before: an input went in while it was open (#answer), so it began before that input: nothing of it answers a wait (#answers);
+ *   modelId: the model that spoke it, taken when it is cut (a close clears the session's before its line is written)
  * @typedef {{ sent: number, spoke: boolean, timer: any, idle?: boolean }} Mark  an urgent note's (LiveKoe's #urgent); idle: what waited, going in with nothing before it, so its turn is the next to end
  * @typedef {{ text: string, told?: boolean, kokoro?: boolean, piece?: boolean }} Waiting  what waits to go in (LiveKoe's #notes); told: annai's own line, which the log holds none of; kokoro: Kokoro's own note, which its immediate note replaces;
  *   piece: the text telling her of a piece annai said (plan ahead), which goes in alone (#idle)
@@ -1774,6 +1775,7 @@ export class LiveKoe {
   #stop(t, shown = false) {
     if (t.stream && !t.cut) t.whole = this.#whole(t);
     t.cut = true;
+    t.modelId ??= this.modelId;
     if (t.stream) return this.#heardMs(t); // its done writes it
     if (this.#waits(t)) {
       this.#said(t, shown ? null : 0);
@@ -1798,7 +1800,10 @@ export class LiveKoe {
       playedMs = this.#stop(t) ?? playedMs;
       if (t.stream) first = t;
     }
-    for (const t of waiting) t.cut = true;
+    for (const t of waiting) {
+      t.cut = true;
+      t.modelId ??= this.modelId;
+    }
     const write = () => { for (const t of waiting) this.#said(t, shown ? null : 0); };
     if (shown && first?.stream) void first.stream.done.then(write, write);
     else write();
@@ -1843,7 +1848,7 @@ export class LiveKoe {
     const v = this.c.voice;
     const aloud = Boolean(text && !cut && !t.cut && v?.on && (t.stalled || v.stuck)); // a turn the user stopped is never read aloud
     const voiced = Boolean(t.stream || aloud);
-    const [modelId, wake] = [this.modelId, this.#wake]; // as they are now: a close clears the model before the write below runs
+    const [modelId, wake] = [t.modelId ?? this.modelId, this.#wake]; // as they are now (a turn's model as it was cut): a close clears the model before the write below runs
     if (text) this.#write(async () => {
       const rec = (await this.c.llm.config()).models[modelId ?? ''];
       const by = rec ? { name: modelOf(rec).name, first: null, tried: false } : null;

@@ -2176,26 +2176,16 @@ export class Agent {
       // A piece Shiori wrote ahead (plan ahead, §5) is said only when sound may play (a tap in annai since it started, and sound not stopped since):
       // otherwise its card shows, silent, and its entry has no `aloud`, the record of what was heard that the Itinerary's "Not heard" reads
       // (Q-BF 2 and 3: pending the user's or chief's answer; the recommended form is written here).
-      let loud = aloud && (!kept.prepared || Boolean(this.voice?.unlocked));
+      const loud = aloud && (!kept.prepared || Boolean(this.voice?.unlocked));
+      said ||= loud;
+      const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}) } };
       // A plan's reminder in the screens' words, made from its data; a model's words (Kokoro's answer, Shiori's watch, her piece) as plain words, a link by its
       // name: the card and the voice draw no link (the user saw the markdown itself, 2026-11-23). The voice says the card's words, blanked of keys once.
       const words = plainReminder(kept);
       // Every piece has one title, so a drive's cards fold into one stack (spec §16.1).
       const card = await this.#card({ tone: 'info', title: kept.prepared ? t`Prepared by Shiori` : r.answer ? t`Shiori's answer` : t`Reminder`, body: words }, { own: true });
       this.#emit('notice', card);
-      if (loud && kept.prepared && this.voice) {
-        // The entry says `aloud` only when a voice began the piece: with no voice that can speak (nothing offline but API voices, none in the list) the card is all
-        // the traveller gets, and the Itinerary marks it "Not heard". The answer is the voice's own, at once; one speaking already (an earlier piece, her reply)
-        // is no answer yet, and nothing here waits for it: it was assumed to work. What can fail after a voice begins (it dies mid-piece, the silent switch with
-        // Keep my music playing on) is not known here (Calls to confirm, plan ahead).
-        const busy = this.voice.speaker.speaking;
-        const u = this.voice.speaker.begin();
-        u.end(card.body);
-        u.done.catch(() => {});
-        loud = busy || (await u.started);
-      } else if (loud) this.voice?.say(card.body).catch(() => {});
-      said ||= loud;
-      const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}) } };
+      if (loud) this.voice?.say(card.body).catch(() => {});
       await this.#logIn(scope, ev).catch((e) => this.#notSaved(e));
     }
     return said;

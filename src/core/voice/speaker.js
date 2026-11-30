@@ -263,10 +263,6 @@ export class Utterance {
   #before;
   /** @type {Promise<Spoken>} */
   done;
-  /** Settles true when a voice begins to say it (the phone's, or an API voice that answered), or false when it ends with none having: no voice could, or it was stopped first. @type {Promise<boolean>} */
-  started;
-  /** @type {(began: boolean) => void} */
-  #began = () => {};
 
   /** @param {SpeakerDeps} deps @param {Promise<unknown>} after what is said first @param {string[][]} [reply] its reply's utterances' sentences, which its own join */
   constructor(deps, after, reply = []) {
@@ -274,9 +270,7 @@ export class Utterance {
     this.#before = [...reply];
     reply.push(this.#texts);
     this.#sentences = new Sentences(deps.locale);
-    this.started = new Promise((r) => { this.#began = r; });
     this.done = after.then(() => this.#run(), () => this.#run());
-    this.done.then(() => this.#began(false), () => this.#began(false)); // a no after a yes changes nothing
   }
 
   /** The text so far, as it streams in. @param {string} text */
@@ -412,7 +406,6 @@ export class Utterance {
 
   /** @param {VoiceEntry} entry @param {import('./platform.js').SystemVoice | null} [system] */
   #spoke(entry, system = null) {
-    this.#began(true);
     if (this.#voices.at(-1) === entry.name) return;
     this.#voices.push(entry.name);
     this.#deps.onVoice?.(entry, system);

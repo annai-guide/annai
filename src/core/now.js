@@ -13,10 +13,8 @@ const MIN = 60_000;
 /** @param {any} p @returns {p is Point} */
 const hasPoint = (p) => Boolean(p) && typeof p.lat === 'number' && typeof p.lng === 'number' && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 /**
- * When an item is over: its end, or half an hour after its start, for every item, a spot too (its time is a model's guess from straight lines, so a
- * spot a few minutes early or late is the usual case, not over at its start); a spot already passed (from live mode: Live.passed, by the item's path
- * as her tools write it) is over already (-Infinity), as its piece is said when the car comes by.
- * @param {PlanRow} r @param {{ passed?: Set<string> }} [o] passed: the spots passed
+ * When an item is over: its end, or half an hour after its start, a spot too (its time is a guess, so a few minutes early or late is the usual case); a spot
+ * already passed (Live.passed, by the item's path as her tools write it) is over already (-Infinity). @param {PlanRow} r @param {{ passed?: Set<string> }} [o] passed: the spots passed
  */
 export function over(r, { passed } = {}) {
   if (isSpot(r.item) && passed?.has(`/trip${r.path}`)) return -Infinity;
@@ -76,17 +74,30 @@ export function nextStop(rows, here, now, activity) {
 }
 
 /**
+ * When the ride a row starts lands: a flight, train or ride with no end of its own (a set's start row, or a booking's; `over` reads its start and half an
+ * hour). Its end row's moment, else its booking's end; null for any other row.
+ * @param {PlanRow[]} rows every row of the trip @param {PlanRow} r
+ */
+function lands(rows, r) {
+  if (!carries(r) || r.item.end || r.at === null) return null;
+  const end = rows.find((x) => x.set?.part === 'end' && x.at !== null && (x.path === r.path || (r.bookingPath !== null && x.bookingPath === r.bookingPath)))?.at;
+  const b = r.booking?.end;
+  const at = end ?? instantAt(b?.at, [b?.tz, r.item.start?.tz].find(validZone) ?? 'UTC');
+  return Number.isFinite(at) && at > r.at ? at : null;
+}
+
+/**
  * A prepared day's strip (plan ahead, §7.3; Q-BF 1's recommended form): the day's numbered rows (stopNumbers' keys, in the Itinerary's order) as the
- * road reads them. `behind`: the rows that are over (isOver). `ahead`: the stops the strip keeps (routeStrip's rules: a place within a day's drive,
- * a flight, train or ride not yet left), soonest first, each with how far it is. `other`: the rest, neither over nor ahead (a stop farther than a
- * day's drive, an all-day item, a ride under way), in the day's order with no distance. The one answer, so no row is drawn as passed that is not.
- * @param {PlanRow[]} rows every row of the trip @param {PlanRow[]} numbered @param {Point | null} here @param {number} now @param {string} activity
- * @param {{ passed?: Set<string> }} [o] passed: the spots passed
+ * road reads them. `behind`: the rows that are over (isOver), but not a ride still under way; `ahead`: the stops the strip keeps (routeStrip's rules),
+ * soonest first, each with how far it is; `other`: the rest, in the day's order with no distance (a stop farther than a day's drive, an all-day item,
+ * a ride under way until it lands). @param {PlanRow[]} rows every row of the trip @param {PlanRow[]} numbered @param {Point | null} here @param {number} now
+ * @param {string} activity @param {{ passed?: Set<string> }} [o] passed: the spots passed
  */
 export function dayStrip(rows, numbered, here, now, activity, { passed } = {}) {
   const ahead = routeStrip(rows, here, now, activity, Infinity, { passed }).filter((s) => numbered.includes(s.row));
   const kept = new Set(ahead.map((s) => s.row));
-  const behind = numbered.filter((r) => isOver(r, now, { passed }));
+  const underway = (/** @type {PlanRow} */ r) => (lands(rows, r) ?? -Infinity) >= now;
+  const behind = numbered.filter((r) => isOver(r, now, { passed }) && !underway(r));
   return { behind, ahead, other: numbered.filter((r) => !kept.has(r) && !behind.includes(r)) };
 }
 

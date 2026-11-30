@@ -110,7 +110,7 @@ test("a catch-up the page leaves before its fix leaves a time piece unmade, foun
   const t = await liveKit({ plan: PLAN, start: at('17:00') });
   t.sensors.visible(false);
   await t.settle();
-  const first = t.agent.wakes.length; // the sunset's own "In 15 min", on screen at 17:00
+  const first = t.agent.wakes.length; // the sunset's coming-up wake, made as annai starts at 17:00 (not a piece)
   await t.to(at('17:10:30'));
   t.sensors.visible(true);
   await t.settle();
@@ -164,7 +164,7 @@ test("a time piece a catch-up finds 2 min late or more is made, logged as fired,
   const late = await liveKit({ plan: PLAN, start: at('17:00') });
   late.sensors.visible(false);
   await late.settle();
-  const first = late.agent.wakes.length; // the sunset's own "In 15 min", on screen at 17:00
+  const first = late.agent.wakes.length; // the sunset's coming-up wake, made as annai starts at 17:00 (not a piece)
   await late.to(at('17:12'));
   late.sensors.visible(true);
   await late.settle();
@@ -184,6 +184,30 @@ test("a time piece a catch-up finds 2 min late or more is made, logged as fired,
   assert.deepEqual(said(soon), [['plan:sunset:start', true, '/trip/plan/sunset.json']]);
   late.live.dispose();
   soon.live.dispose();
+});
+
+test("a catch-up tells the screens once more after its pieces are delivered, when their entries are written: the Itinerary reads the heard set on that signal (plan ahead, §6.1, §7.1)", async () => {
+  const k = await liveKit({ plan: PLAN, start: at('17:00') });
+  /** What each tell found: its level, and the pieces delivered by then (the fake agent's remind has returned, as the real one's does once the entry is written). @type {[string, number][]} */
+  const tells = [];
+  let delivered = 0;
+  const remind = k.agent.remind;
+  k.agent.remind = async (/** @type {any[]} */ ...a) => {
+    await remind.apply(k.agent, /** @type {[any, any, any]} */ (a));
+    delivered = k.agent.reminders.length;
+  };
+  k.live.onReminders((level) => tells.push([level, delivered]));
+  k.sensors.visible(false);
+  await k.settle();
+  await k.to(at('17:10:30'));
+  k.sensors.visible(true);
+  await k.settle();
+  await k.fix(at('17:10:40'), DINER);
+  assert.deepEqual(said(k), [['plan:sunset:start', true, '/trip/plan/sunset.json']]);
+  const urgent = tells.filter(([level]) => level === 'urgent');
+  assert.ok(urgent.length >= 1);
+  assert.equal(urgent.at(-1)?.[1], 1, 'told after the piece was delivered, not only before');
+  k.live.dispose();
 });
 
 test("a time piece found late by any look, not only a catch-up's, is made and logged and not said: one patched onto an item that began 2 h 50 min ago; one under 2 min late is said (plan ahead, §6.1)", async () => {
@@ -208,14 +232,18 @@ test("a time piece found late by any look, not only a catch-up's, is made and lo
 });
 
 test("with GPS off a time piece is still said at its start (it needs no fix) and wakes nobody; a spot's circle needs a fix and never fires (plan ahead, §6.1)", async () => {
-  const k = await liveKit({ plan: PLAN, live: false, start: at('17:00') });
+  const k = await liveKit({ plan: PLAN, live: false, start: at('09:00') });
+  // Inside Kestrel Bridge's window (09:20, and three hours either side) with no fix: nothing is said, and no spot is passed.
+  await k.to(at('09:25'));
+  assert.deepEqual(said(k), []);
+  assert.deepEqual([...k.live.passed(k.trip)], [], 'no spot is passed without a fix');
+  assert.deepEqual((await k.events(['trigger.fired'])).filter((e) => e.data.watch === 'plan:kestrel:near'), []);
   await k.to(at('17:09'));
-  const before = k.agent.wakes.length; // the sunset's own "In 15 min", which is not a piece
+  const before = k.agent.wakes.length; // the sunset's coming-up wake, which is not a piece
   await k.to(at('17:10:05'));
   assert.deepEqual(said(k), [['plan:sunset:start', true, '/trip/plan/sunset.json']]);
   assert.equal(k.agent.wakes.length, before, 'the piece wakes nobody');
   assert.equal(k.live.on, false);
-  assert.deepEqual([...k.live.passed(k.trip)], [], 'no spot is passed without a fix');
   k.live.dispose();
 });
 

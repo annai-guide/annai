@@ -1166,7 +1166,7 @@ export class Live {
     // page-away caller sets `shown` first, and the first fix and the timer come only with the page in view.
     const collected = this.shown ? c.fired : c.fired.filter((x) => !x.watch.prepared);
     const made = await this.#made(collected, this.clock.now(), true); // made as they are delivered (#fire)
-    if (made.length) this.#tellReminders('urgent'); // the relay's copies of them are called off now, as when a look makes them at once
+    if (made.length) this.#tellReminders('urgent'); // the relay's copies of them are called off now, as when a look makes them at once (the screens hear it again below, once their entries are written)
     // An item's leave reminder is left out when the same catch-up fires its arrival: the traveller got there while annai was away, and
     // "Leave soon" beside "Nepenthe: Lunch at Nepenthe." was of no use. It fired and is logged, so it doesn't come again.
     const item = (/** @type {Fired} */ x, /** @type {string} */ event) => (x.watch.when.type === 'plan' && /** @type {any} */ (x.watch.when).event === event ? `${x.scope}\n${/** @type {any} */ (x.watch.when).item}` : null);
@@ -1174,6 +1174,8 @@ export class Live {
     const arrived = new Set(c.fired.map((x) => item(x, 'arrived')).filter(Boolean));
     const fired = made.filter((x) => !arrived.has(item(x, 'leave')));
     if (fired.length || opened.length) await this.#deliver(fired, 'catch-up', this.#catchUpHeader(c), opened);
+    // The Itinerary reads the heard set on this signal, and a piece's entry is written by #deliver: told once more, it sees them (as after a look, which tells at its end).
+    if (fired.some((x) => x.watch.prepared)) this.#tellReminders('urgent');
   }
 
   /** "Catch-up: annai was off screen for 47 min (since 15:18), and the user moved 17.0 km from near … to near …." @param {{ how: 'start' | 'shown', since: number | null, from: Fix | null }} c */
@@ -1637,8 +1639,8 @@ export class Live {
 
   /** @param {string} scope @param {Watch} watch @param {TriggerType} type @param {Firing} firing @param {number} now @returns {Fired} */
   #firedOf(scope, watch, type, firing, now) {
-    // A catch-up's firings are late by how long ago they came due. A piece is counted late in any look (#deliver says none that is): a time piece found hours
-    // after its moment (patched on to an item that has begun, a trip opened that isn't happening today) is wrong said then, as it is after a catch-up.
+    // A catch-up's firings are late by how long ago they came due. A piece is counted late in any look (#deliver says none that is): a time piece found well
+    // after its moment (patched on to an item that has begun, or a trip opened part-way through the item's first three hours) is wrong said then, as after a catch-up.
     const late = (this.#catch || watch.prepared) && firing.at !== undefined && now - firing.at >= LATE_MS ? Math.round((now - firing.at) / MIN) : 0;
     const say = firing.say ?? watch.say;
     return { scope, watch, type, firing, late, ...(this.#catch ? { away: this.#catch.how } : {}), fallback: firing.fallback ?? watch.fallback, ...(say ? { say } : {}) };

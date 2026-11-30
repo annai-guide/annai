@@ -12,6 +12,14 @@ const piece = (text = PIECE) => ({ watch: 'plan:kestrel:near', text, prepared: P
 const TOLD = /annai has just said this to the user itself, word for word, written ahead for \\"Kestrel Bridge\\": \\"Coming up is Kestrel Bridge/;
 /** What annai's voice said, whole: it says a text sentence by sentence. @param {any} k */
 const voiced = (k) => k.said.join(' ');
+/**
+ * Her second turn waits behind the first, which is still sounding: the stand-in has sent both whole, and the page, on a local socket in this process, has them
+ * a moment later (50 ms is generous for it). @param {any} k
+ */
+const secondWaits = async (k) => {
+  await soon(async () => k.server.ended() >= 2);
+  await new Promise((r) => setTimeout(r, 50));
+};
 /** Kokoro's words for the user with its note. */
 const FOR_USER = 'The diner closes at three today.';
 
@@ -45,35 +53,6 @@ test('with sound not unlocked (no tap in annai since it started), a piece shows 
   // Another reminder (not a piece) keeps today's rule: written aloud with voice on, whatever the speaker does.
   await k.agent.remind([{ watch: 'w', text: 'Tea time.' }], k.trip);
   assert.equal((await k.events(['reminder'])).at(-1).data.aloud, true);
-});
-
-test('a piece no voice can say (the one voice in the list is down: offline with API voices only) shows its card and has no aloud, and says so; a voice that answers keeps it (plan ahead, §5, F4)', async () => {
-  const k = await agentKit([[sleep]], { voice: { failing: ['m-say'] } });
-  await k.voice.unlock();
-  const said = await k.agent.remind([piece()], k.trip, { aloud: true });
-  assert.equal(said, false, 'remind says what was said');
-  assert.ok(k.notices.some((n) => n.title === 'Prepared by Shiori' && n.body === PIECE));
-  const [entry] = await k.events(['reminder']);
-  assert.equal(entry.data.aloud, undefined, 'the record says it was not heard');
-  // Another reminder keeps today's rule: written aloud with voice on, whatever the voice does.
-  await k.agent.remind([{ watch: 'w', text: 'Tea time.' }], k.trip);
-  assert.equal((await k.events(['reminder'])).at(-1).data.aloud, true);
-  // The phone's own voice in the list, which answers: aloud.
-  const ok = await agentKit([[sleep]], { voice: { failing: ['m-say'], speechOut: ['m-say', 'browser-voice'] } });
-  await ok.voice.unlock();
-  assert.equal(await ok.agent.remind([piece()], ok.trip, { aloud: true }), true);
-  assert.equal((await ok.events(['reminder']))[0].data.aloud, true);
-});
-
-test("a piece made while annai's voice is already speaking is recorded aloud without waiting for it: the voice that is speaking is the answer (plan ahead, §5)", async () => {
-  const k = await agentKit([[sleep]], { voice: { playMs: 400 } });
-  await k.voice.unlock();
-  k.voice.say('The weather for tomorrow is fine, with a little cloud in the morning.').catch(() => {});
-  const at = Date.now();
-  assert.equal(await k.agent.remind([piece()], k.trip, { aloud: true }), true);
-  assert.ok(Date.now() - at < 300, 'not held for what is being said first');
-  assert.equal((await k.events(['reminder']))[0].data.aloud, true);
-  await until(() => voiced(k).includes(PIECE));
 });
 
 test('with voice off a piece is the card and the line, nothing said (plan ahead, §6.3)', async () => {
@@ -129,7 +108,7 @@ test("with a live session open and her turn sounding, a piece cuts her turn at o
   }
 });
 
-test("a piece gives way without letting go of what she was answering: a turn of hers waiting behind the one sounding is written too, cut (plan ahead, §6.2)", async () => {
+test("a piece gives way without letting go of what she was answering: a turn of hers waiting behind the one sounding is written too, whole (plan ahead, §6.2)", async () => {
   const k = await liveKit([
     { said: 'The lighthouse on the point was built in eighteen seventy.', audio: tone(6), andThen: true },
     { said: 'Its keeper lived there with his family for forty years.', audio: tone(1) },
@@ -139,13 +118,38 @@ test("a piece gives way without letting go of what she was answering: a turn of 
     await k.voice.unlock();
     k.agent.send('Tell me about the lighthouse');
     await until(() => k.agent.live.view.name === 'speaking');
-    await new Promise((r) => setTimeout(r, 600)); // her second turn came, and waits behind the first, which is still sounding
+    await secondWaits(k);
     await k.agent.remind([piece()], k.trip, { aloud: true });
     await until(() => voiced(k).includes(PIECE));
     await soon(async () => (await k.events(['out.speak'])).length === 2);
     const [first, second] = await k.events(['out.speak']);
-    assert.match(first.data.text, /^The.*✂$/, 'hers, cut where it sounded, comes first');
-    assert.match(second.data.text, /^Its keeper lived there with his family for forty years\./, 'what she was answering stays answered');
+    // Hers, cut where it sounded, comes first: some words of her sentence, not all and not none.
+    assert.match(first.data.text, /✂$/);
+    const heard = first.data.text.slice(0, -1);
+    assert.ok(heard.length > 0 && 'The lighthouse on the point was built in eighteen seventy.'.startsWith(heard) && heard !== 'The lighthouse on the point was built in eighteen seventy.', first.data.text);
+    assert.match(second.data.text, /^Its keeper lived there with his family for forty years\.$/, 'what she was answering stays answered, whole');
+  } finally {
+    await k.done();
+  }
+});
+
+test("a close while one turn of hers sounds and another waits writes both lines, in order, each with the model's name: a close clears the session's model before the lines are written (plan ahead, §6.2)", async () => {
+  const k = await liveKit([
+    { said: 'The lighthouse on the point was built in eighteen seventy.', audio: tone(6), andThen: true },
+    { said: 'Its keeper lived there with his family for forty years.', audio: tone(1) },
+  ]);
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send('Tell me about the lighthouse');
+    await until(() => k.agent.live.view.name === 'speaking');
+    await secondWaits(k);
+    k.agent.live.close('away');
+    await soon(async () => (await k.events(['out.speak'])).length === 2);
+    const lines = await k.events(['out.speak']);
+    assert.deepEqual(lines.map((e) => e.data.by?.name), ['Gemini 3.8 Live', 'Gemini 3.8 Live']);
+    assert.match(lines[0].data.text, /^The.*✂$/, 'the line that sounded, cut, first');
+    assert.match(lines[1].data.text, /^Its keeper lived there with his family for forty years\.$/, 'the one that waited, whole, as a close writes it');
   } finally {
     await k.done();
   }
