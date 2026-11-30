@@ -238,6 +238,7 @@ a.attach-chip, .attach-chip.gone { padding-inline: 12px; text-decoration: none; 
 .next-line a { display: block; line-height: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tidy { position: relative; flex: none; }
 .btn.tidy-toggle, .btn.talk-back { flex: none; min-width: 44px; min-height: 44px; padding: 0 10px; font-size: 22px; line-height: 1; }
+.btn.talk-plan { flex: none; min-height: 44px; padding: 0 10px; } /* the trip's Itinerary, one tap away (plan ahead) */
 .tidy-menu { position: absolute; top: 100%; right: 0; z-index: 5; width: min(300px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 4px 16px rgb(0 0 0 / .12); }
 .tidy-menu[hidden] { display: none; }
 .tidy-menu .sub { margin: 4px 0 0; }

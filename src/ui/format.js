@@ -124,6 +124,8 @@ export function lineName(r) {
 export const BOOKING_KINDS = /** @type {Record<string, string>} */ ({
   flight: t`Flight`, lodging: t`Stay`, car: t`Car`, rail: t`Train`, event: t`Event`, restaurant: t`Restaurant`, other: t`Other`,
   ferry: t`Ferry`, bus: t`Bus`, coach: t`Coach`, meal: t`Meal`,
+  // A spot (plan ahead): a place passed on the road, not stopped at.
+  spot: t`Along the way`,
 });
 
 /**

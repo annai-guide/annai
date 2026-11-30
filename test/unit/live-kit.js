@@ -36,16 +36,17 @@ export function fakeAgent(target) {
     target,
     /** @type {any[]} */
     wakes: [],
-    /** @type {{ watch: string, text: string, scope: string, urgent?: boolean }[]} */
+    /** @type {{ watch: string, text: string, scope: string, urgent?: boolean, aloud?: boolean, prepared?: { path: string, title: string } }[]} */
     reminders: [],
     /** @param {any} w */
     wake(w) {
       agent.wakes.push(w);
       return Promise.resolve();
     },
-    /** @param {{ watch: string, text: string }[]} list @param {string} [scope] @param {{ urgent?: boolean }} [o] */
+    /** @param {{ watch: string, text: string }[]} list @param {string} [scope] @param {{ urgent?: boolean, aloud?: boolean }} [o] */
     async remind(list, scope, o = {}) {
-      for (const r of list) agent.reminders.push({ ...r, scope: scope ?? agent.target ?? 'me', ...(o.urgent ? { urgent: true } : {}) });
+      for (const r of list) agent.reminders.push({ ...r, scope: scope ?? agent.target ?? 'me', ...(o.urgent ? { urgent: true } : {}), ...(o.aloud ? { aloud: true } : {}) });
+      return Boolean(o.aloud);
     },
     /** @param {'event' | 'open'} kind @param {(e: any) => void} fn */
     on(kind, fn) {

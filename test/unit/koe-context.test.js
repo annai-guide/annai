@@ -267,3 +267,23 @@ test("Kokoro's view of a day with a same-day flight, train or ferry: a booking i
       'start\tend\ttitle\tconstraint\tplace\n2026-11-20 08:00\t2026-11-20 10:00\tMorning ride\tcan\'t be moved\tPort A\n2026-11-20 10:00\t\tArrive · Ride ticket\tcan\'t be moved\t\n2026-11-20 19:00\t\tDinner\tcan\'t be moved\tHarbor cafe', kind);
   }
 });
+
+test("plan ahead (§9): both halves' views say which items are spots, so neither reads a spot passed on the road as a stop; Kokoro's next in the plan says which coming items carry a piece, Koe's view doesn't", async () => {
+  const k = await agentKit([[{ toolCalls: [{ name: 'sleep', input: {} }] }]], { koe: { type: [{ toolCalls: [{ name: 'sleep', input: {} }] }] }, agent: { now: () => now, timeZone: () => LA } });
+  const plan = (/** @type {string} */ id, /** @type {any} */ item) => k.ws.write(k.trip, `/plan/${id}.json`, { id, fixed: false, ...item }, { author: 'user' });
+  await plan('kestrel', { title: 'Kestrel Bridge', kind: 'spot', start: at('2026-11-26T10:20:00'), place: { name: 'Kestrel Bridge', lat: 36.35, lng: -121.9 }, piece: 'Coming up is Kestrel Bridge. Look left.' });
+  await plan('diner', { title: 'Lunch at Cliffside Diner', fixed: true, start: at('2026-11-26T12:00:00'), place: { name: 'Cliffside Diner', lat: 36.2, lng: -121.7 }, piece: 'Ask for the window seats.' });
+  await plan('walk', { title: 'Walk on the beach', start: at('2026-11-26T14:00:00') });
+  const view = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null });
+  assert.match(view, /\nstart\tend\ttitle\tconstraint\tplace\n/);
+  assert.match(view, /\tKestrel Bridge\tspot, passed on the road\tKestrel Bridge\n/);
+  assert.match(view, /\tLunch at Cliffside Diner\tcan't be moved\tCliffside Diner\n/);
+  assert.doesNotMatch(view, /piece|Look left/); // Koe's view has no piece column, and no piece's words
+  const next = await nextPlanItems(k.ws, k.trip, now, { fallbackTz: LA });
+  assert.deepEqual(next.map((r) => r.slice(1)), [
+    ['Kestrel Bridge', 'spot, passed on the road', 'Kestrel Bridge', 'yes'],
+    ['Lunch at Cliffside Diner', "can't be moved", 'Cliffside Diner', 'yes'],
+    ['Walk on the beach', '', '', ''],
+  ]);
+
+});

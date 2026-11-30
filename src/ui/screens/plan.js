@@ -1,7 +1,8 @@
 import { h, crumb, t, plural } from '../dom.js';
 import { component, mount } from '../slots.js';
 import { packLine } from '../offline-pack.js';
-import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE } from '../../core/plan.js';
+import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNumbers, heardPieces, isSpot, pieceOf } from '../../core/plan.js';
+import { over } from '../../core/now.js';
 import { planToIcs } from '../../core/ics.js';
 import { loadLinks, expandLink } from '../../core/links.js';
 import { readAppSettings } from '../../core/settings.js';
@@ -9,10 +10,11 @@ import { tripZoneOf } from '../../core/trip-files.js';
 import { tripMirror } from '../../core/scopes.js';
 import { platform } from '../platform.js';
 import { saveFile } from '../save.js';
-import { todayOf, todayTop, drivingTrip } from '../today.js';
+import { todayOf, todayTop, drivingTrip, nowOf } from '../today.js';
+import { brief } from './talk.js';
 import { ask } from '../ask.js';
 import { openTrip } from '../open-trip.js';
-import { detailsHref, rowName, lineName, constraintOf, checkCount, dateRange, day, distance, num, list, sentences, sentenceGap, talkHref } from '../format.js';
+import { detailsHref, rowName, lineName, constraintOf, checkCount, dateRange, day, distance, num, list, sentences, sentenceGap, talkHref, wording } from '../format.js';
 
 /** The tab picked on each history entry, per trip: a redraw or coming back keeps it, a new entry opens today's. @type {Map<string, string>} */
 const kept = new Map();
@@ -22,7 +24,8 @@ export const startTab = (tabs, today, keep) => tabs.find((x) => x.key === keep) 
 /**
  * The Itinerary (spec §16.2): "Not on a day" (bookings with no time), day tabs, today's top, a timetable with ● fixed and ○ flexible, every booking on
  * its day with a quiet line for each night of a stay, the legs between stops, the check marks (§7.3), and "Add to calendar" (§8). A
- * tap on a row opens its details (the bookings-and-trips design, goal 6).
+ * tap on a row opens its details (the bookings-and-trips design, goal 6). A prepared day (plan ahead, §7.1) numbers its stops, shows each piece's
+ * first sentence under its row, and marks a passed one the traveller didn't hear "Not heard".
  * @param {any} ctx @param {{ parts: string[] }} route
  */
 export async function renderPlan(ctx, route) {
@@ -43,6 +46,12 @@ export async function renderPlan(ctx, route) {
   const { days, untimed, notOnDay } = planDays(rows, trip);
   // Plan files Shiori changed last, and what Undo does, from one read of the log.
   const undo = await shioriUndos(ctx.ws, id, plan.list);
+  // The pieces the traveller heard, read once from the conversation's record (plan ahead; Q-BF 2: pending the user's or chief's answer; the recommended
+  // form is written here): the trip's reminder entries, where annai writes what it said. Nothing new stored.
+  const pieces = {
+    heard: heardPieces(await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { types: ['reminder'] }))),
+    passed: ctx.live?.passed?.(id), now: nowOf(ctx.live), mine: wording(await readAppSettings(ctx.ws), true),
+  };
   const links = await loadLinks({ ws: ctx.ws }).catch(() => null);
   const pack = await packLine(ctx, id);
 
@@ -73,7 +82,8 @@ export async function renderPlan(ctx, route) {
     buttons.forEach((b, i) => b.setAttribute('aria-selected', String(tabs[i] === tab)));
     panel.setAttribute('aria-label', tab.label);
     if (hasToday) top.hidden = tab.key !== today;
-    panel.replaceChildren(tab.rows.length ? timetable(ctx, id, tab.rows, links, undo, here, fallbackTz) : h('p', { class: 'empty', text: t`Nothing planned this day.` }));
+    // Only a day is numbered, never "No time yet".
+    panel.replaceChildren(tab.rows.length ? timetable(ctx, id, tab.rows, links, undo, here, fallbackTz, pieces, tab.key !== '') : h('p', { class: 'empty', text: t`Nothing planned this day.` }));
   }
   if (first) {
     show(first);
@@ -103,7 +113,7 @@ export async function renderPlan(ctx, route) {
     pack,
     notOnDay.length ? h('section', { class: 'not-on-day', 'aria-label': t`Not on a day` },
       h('h2', { class: 'section', text: t`Not on a day` }),
-      h('ol', { class: 'timetable' }, ...notOnDay.map((r) => row(ctx, id, r, undo, here, fallbackTz)))) : null,
+      h('ol', { class: 'timetable' }, ...notOnDay.map((r) => row(ctx, id, r, undo, here, fallbackTz, pieces)))) : null,
     tabs.length && rows.length ? h('div', { class: 'tabs', role: 'tablist', 'aria-label': t`Days` }, ...buttons) : null,
     top,
     tabs.length && rows.length ? panel : null,
@@ -157,21 +167,37 @@ async function records(ctx, id, prefix, shape) {
   return { list, broken };
 }
 
-/** @param {any} ctx @param {string} id @param {import('../../core/plan.js').PlanRow[]} rows @param {any} links @param {Map<string, { restore: string } | { remove: true }>} undo @param {string} here @param {string} fallbackTz */
-function timetable(ctx, id, rows, links, undo, here, fallbackTz) {
+/**
+ * @typedef {{ heard: Set<string>, passed: Set<string> | undefined, now: number, mine: (text: string) => Record<string, any> }} Pieces  what a row needs of
+ *   the pieces (plan ahead): the paths of those heard (heardPieces), the spots passed (Live.passed), now, and her words' language
+ */
+
+/**
+ * @param {any} ctx @param {string} id @param {import('../../core/plan.js').PlanRow[]} rows @param {any} links @param {Map<string, { restore: string } | { remove: true }>} undo
+ * @param {string} here @param {string} fallbackTz @param {Pieces} pieces @param {boolean} day a day's tab, which a piece numbers (stopNumbers)
+ */
+function timetable(ctx, id, rows, links, undo, here, fallbackTz, pieces, day) {
   /** @type {HTMLElement[]} */
   const out = [];
-  rows.forEach((r, i) => {
-    // A quiet line: no legs to or from it.
-    const km = i && r.from !== 'line' && rows[i - 1].from !== 'line' ? legKm(rows[i - 1], r) : null;
-    if (km !== null) out.push(leg(rows[i - 1], r, km, links));
-    out.push(row(ctx, id, r, undo, here, fallbackTz));
-  });
+  const numbers = day ? stopNumbers(rows) : new Map();
+  /** The last row that is neither a spot nor a quiet line: a leg goes from it. @type {import('../../core/plan.js').PlanRow | null} */
+  let from = null;
+  for (const r of rows) {
+    // A quiet line has no legs to or from it; a spot neither (plan ahead, §7.1): the leg to the next stop goes from the stop before it, as Driving's directions do.
+    const stop = r.from !== 'line' && !isSpot(r.item);
+    const km = stop && from ? legKm(from, r) : null;
+    if (from && km !== null) out.push(leg(from, r, km, links));
+    out.push(row(ctx, id, r, undo, here, fallbackTz, pieces, numbers.get(r)));
+    if (stop) from = r;
+  }
   return h('ol', { class: 'timetable' }, ...out);
 }
 
-/** @param {any} ctx @param {string} id @param {import('../../core/plan.js').PlanRow} r @param {Map<string, { restore: string } | { remove: true }>} undo @param {string} here @param {string} fallbackTz */
-function row(ctx, id, r, undo, here, fallbackTz) {
+/**
+ * @param {any} ctx @param {string} id @param {import('../../core/plan.js').PlanRow} r @param {Map<string, { restore: string } | { remove: true }>} undo @param {string} here
+ * @param {string} fallbackTz @param {Pieces} pieces @param {number} [n] its number on a prepared day
+ */
+function row(ctx, id, r, undo, here, fallbackTz, pieces, n) {
   const it = r.item;
   // "Staying at Hotel Aurora Test · night 2 of 7", "Car · day 3 of 8": a quiet line, not a link.
   if (r.line) return h('li', { class: 'plan-row night' }, h('span', { class: 'stay', text: lineName(r) }));
@@ -186,14 +212,28 @@ function row(ctx, id, r, undo, here, fallbackTz) {
     h('span', { class: 'mark', 'aria-hidden': 'true', text: c.mark }),
     h('a', { class: 'what', href: detailsHref(id, r, here) },
       ...(c.word ? [h('span', { class: 'visually-hidden', text: c.word }), ' '] : []),
-      h('span', { class: 'name', dir: 'auto', text: rowName(r) }),
-      it.place?.name ? h('span', { class: 'sub', dir: 'auto', text: String(it.place.name) }) : null),
+      h('span', { class: 'name', dir: 'auto' }, ...(n ? [h('span', { class: 'stop-n', text: num(n) }), ' '] : []), rowName(r)),
+      it.place?.name ? h('span', { class: 'sub', dir: 'auto', text: String(it.place.name) }) : null,
+      pieceLine(r, pieces)),
     checks || r.missing || undo.has(r.path) ? h('span', { class: 'chips' },
       // The fields Shiori is unsure of (an old booking's: every part it has): the details mark which.
       checks ? h('a', { class: 'chip check', href: detailsHref(id, r, here) }, plural(checks, 'Check # detail', 'Check # details')) : null,
       r.missing ? h('span', { class: 'chip warn', text: t`Booking missing` }) : null,
       undoChip(ctx, id, r, undo.get(r.path))) : null,
     r.note ? h('span', { class: 'note sub warn', text: r.note }) : null));
+}
+
+/**
+ * A piece's line under its row (plan ahead, §7.1): its first sentence (brief), as her words are drawn, and "Not heard" beside it once the row is
+ * over (a spot once passed) and the conversation's record has no entry of it said aloud (Q-BF 2: pending the user's or chief's answer; the
+ * recommended form is written here). Only the plan item's own row carries it, never a set's end. @param {import('../../core/plan.js').PlanRow} r @param {Pieces} pieces
+ */
+function pieceLine(r, pieces) {
+  const piece = r.from === 'item' ? pieceOf(r.item) : '';
+  if (!piece) return null;
+  const words = brief(piece);
+  const missed = r.at !== null && over(r, pieces.passed) < pieces.now && !pieces.heard.has(`/trip${r.path}`);
+  return h('span', { class: 'piece-line' }, h('span', { ...pieces.mine(words), class: 'piece', text: words }), missed ? h('span', { class: 'not-heard', text: t`Not heard` }) : null);
 }
 
 /**

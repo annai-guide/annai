@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planWatches, planWords, PLAN } from '../../src/core/live/plan-watches.js';
+import { planWatches, planWords, PLAN, planned, plainReminder, SPOT_M, NEAR_FIX_M, WINDOW_MIN } from '../../src/core/live/plan-watches.js';
 import { MONTEREY, BIXBY, RIVER_INN, NEPENTHE, MCWAY, HEARST, CAMBRIA, off, at, iso, LA, liveKit } from './live-kit.js';
 
 /** @param {Partial<import('../../src/core/live/triggers.js').Moment>} o @returns {import('../../src/core/live/triggers.js').Moment} */
@@ -1030,4 +1030,124 @@ test("a car pick-up linked to a flight's booking is not unsure for the flight's 
   assert.equal(said('car'), 'Plan: "Car pick-up" (can\'t be moved) starts at 16:30, in 10 min');
   // With no kind it takes the flight's, and so its marks, as before.
   assert.ok(wakes(undefined).length > 0 && wakes(undefined).every((w) => /** @type {any} */ (w.when).unsure === true));
+});
+
+
+// Plan ahead, part 1: a piece on a plan item, said as written (docs/superpowers/specs/2026-11-30-plan-ahead-design.md, §3, §4). Made-up places.
+const GULL = { name: 'Gull Point', ...off(BIXBY, 0, -6000) };
+const KESTREL = { name: 'Kestrel Bridge', ...off(BIXBY, 0, -2000) };
+const DINER = { name: 'Cliffside Diner', ...off(BIXBY, 0, -15000) };
+const PIECE = 'Coming up is Kestrel Bridge, the long white arch over the gorge. Look left as you cross.';
+/** A plan file. @param {string} id @param {Record<string, any>} item */
+const file = (id, item) => ({ path: `/plan/${id}.json`, item: { id, title: id, fixed: false, ...item } });
+const PREPARED = [
+  file('inn', { title: 'Harbor Test Inn', fixed: true, start: { at: iso('09:00'), tz: LA }, place: { name: 'Harbor Test Inn', ...BIXBY } }),
+  file('kestrel', { title: 'Kestrel Bridge', kind: 'spot', start: { at: iso('09:20'), tz: LA }, place: KESTREL, piece: `  ${PIECE}  ` }),
+  file('gull', { title: 'Gull Point', kind: 'Spot', start: { at: iso('09:35'), tz: LA }, place: GULL }),
+  file('diner', { title: 'Lunch at Cliffside Diner', fixed: true, start: { at: iso('12:00'), tz: LA }, place: DINER, piece: 'Ask for the window seats; the chowder is the thing here.' }),
+  file('sunset', { title: 'Sunset', fixed: true, start: { at: iso('17:10'), tz: LA }, piece: 'In ten minutes the sun sets behind the point.' }),
+  file('story', { title: 'A story for the road', start: { at: iso('15:00'), tz: LA }, piece: 'Here is the story of the old lighthouse.' }),
+  file('later', { title: 'Someday', piece: 'No time yet, so never said by itself.' }),
+  file('beach', { title: 'Beach day', kind: 'all-day', start: { at: iso('00:00'), tz: LA }, place: { name: 'Beach', ...MCWAY }, piece: 'A whole day at the beach.' }),
+];
+const PW = planWatches(/** @type {any} */ (PREPARED), new Map(), { fallbackTz: LA });
+/** @param {string} id */
+const pw = (id) => /** @type {any} */ (PW.find((w) => w.id === id));
+
+test('a spot with a piece has only its circle (near): none of the plan\'s reminders; a spot with no piece has none; a stop with a piece keeps its arrival, which carries the piece; a placeless one says it at its start (plan ahead, §3, §4)', () => {
+  assert.deepEqual(PW.map((w) => w.id), [
+    'plan:inn:leave', 'plan:inn:late', 'plan:inn:arrived',
+    'plan:kestrel:near',
+    'plan:diner:leave', 'plan:diner:late', 'plan:diner:arrived',
+    'plan:story:start',
+    'plan:sunset:start',
+    'plan:linger',
+  ]);
+  const near = pw('plan:kestrel:near');
+  // The piece is its fallback, as written but trimmed; prepared names the item by the path her tools take; no say (annai's own words).
+  assert.equal(near.fallback, PIECE);
+  assert.deepEqual(near.prepared, { path: '/trip/plan/kestrel.json', title: 'Kestrel Bridge' });
+  assert.equal(near.say, undefined);
+  assert.equal(near.when.radius, SPOT_M);
+  assert.equal(SPOT_M, 1000);
+  assert.equal(NEAR_FIX_M, 200);
+  const arrived = pw('plan:diner:arrived');
+  assert.equal(arrived.fallback, 'Ask for the window seats; the chowder is the thing here.');
+  assert.deepEqual(arrived.prepared, { path: '/trip/plan/diner.json', title: 'Lunch at Cliffside Diner' });
+  assert.equal(arrived.say, undefined);
+  assert.equal(arrived.when.radius, 300); // the plan's arrival rule, as for any stop
+  // An item with a place and no piece is as before: annai's own words, made from its data.
+  assert.equal(pw('plan:inn:arrived').prepared, undefined);
+  assert.equal(pw('plan:inn:arrived').fallback, 'Harbor Test Inn: Harbor Test Inn.');
+  // A fixed one with no place says its piece at its start, in place of its "In 15 min" (one line, not two); a flexible one too.
+  assert.equal(PW.find((w) => w.id === 'plan:sunset:coming-up'), undefined);
+  assert.equal(pw('plan:sunset:start').fallback, 'In ten minutes the sun sets behind the point.');
+  assert.deepEqual(pw('plan:story:start').prepared, { path: '/trip/plan/story.json', title: 'A story for the road' });
+  // Untimed and all-day items have no watches, piece or not.
+  assert.ok(!PW.some((w) => /^plan:(later|beach):/.test(w.id)));
+  assert.equal(PLAN.describe(near.when), `on coming within 1.0 km of Kestrel Bridge for "Kestrel Bridge"`);
+  assert.equal(PLAN.describe(pw('plan:sunset:start').when), 'at the start of "Sunset" at 17:10');
+});
+
+test("a spot is no stop: the next item's leave counts from the stop before it, a spot is a plan place for linger but not its \"Next on the plan\" (plan ahead, §3)", () => {
+  // The diner's leave counts from the inn, the last place they stop at, not from Gull Point or Kestrel Bridge passed on the way.
+  assert.deepEqual(pw('plan:diner:leave').when.from, { name: 'Harbor Test Inn', ...BIXBY });
+  const linger = pw('plan:linger').when;
+  assert.deepEqual(linger.places.map((/** @type {any} */ p) => p.name), ['Harbor Test Inn', 'Kestrel Bridge', 'Gull Point', 'Cliffside Diner']);
+  assert.deepEqual(linger.upcoming.map((/** @type {any} */ u) => u.title), ['Harbor Test Inn', 'Lunch at Cliffside Diner', 'A story for the road', 'Sunset']);
+  // Stopped 25 min at a viewpoint the plan names: nothing is "off the plan".
+  const at25 = at('09:50');
+  const stop = { ...KESTREL, since: at('09:25') };
+  assert.equal(PLAN.check(linger, here(KESTREL, at25, { stop }), { home: BIXBY }), null);
+  // Stopped somewhere else at 09:55: what is next names the diner, not a spot.
+  const away = off(BIXBY, 4000, -9000);
+  const f = PLAN.check(linger, here(away, at('09:55'), { stop: { ...away, since: at('09:30') } }), { home: BIXBY });
+  assert.equal(f?.fallback, 'Next on the plan: Lunch at Cliffside Diner at 12:00.');
+  // A fixed flight after a spot with no place: no stop before from the spot either (it has none).
+  const fl = planWatches(/** @type {any} */ ([PREPARED[0], file('view', { kind: 'spot', start: { at: iso('09:30'), tz: LA }, place: KESTREL, piece: 'x' }), file('f', { title: 'Flight', kind: 'flight', fixed: true, start: { at: iso('14:00'), tz: LA }, place: { name: 'Test Field', ...MCWAY } })]), new Map(), { fallbackTz: LA });
+  assert.deepEqual(/** @type {any} */ (fl.find((w) => w.id === 'plan:f:leave')).when.from, { name: 'Harbor Test Inn', ...BIXBY });
+});
+
+test("near fires inside the spot's 1 km circle on a fix of now in its window, not on a catch-up's first look, not with a fix less accurate than 200 m, not outside the window; a 900 m fix inside the circle doesn't (plan ahead, §4)", () => {
+  const near = pw('plan:kestrel:near').when;
+  const inside = off(KESTREL, 0, 900);
+  const f = PLAN.check(near, here(inside, at('09:18')), {});
+  assert.equal(f?.text, 'Plan: within 1.0 km of Kestrel Bridge, for "Kestrel Bridge" (a spot passed on the road)');
+  assert.equal(f?.at, undefined); // a fix of now: never late
+  // Outside the circle.
+  assert.equal(PLAN.check(near, here(off(KESTREL, 0, 1100), at('09:18')), {}), null);
+  // A catch-up's first look sees where they were when annai went away: never the circle of a spot behind them.
+  assert.equal(PLAN.check(near, here(inside, at('09:18'), { past: true, newFix: false }), {}), null);
+  // A fix 201 m off, inside the circle: not accurate enough (arrived's gate would let 1 km through); one of 200 m is.
+  const fix = (/** @type {number} */ accuracy) => moment({ now: at('09:18'), fix: { ...inside, accuracy, at: at('09:18'), speed: null, heading: null, source: 'gps' }, newFix: true });
+  assert.equal(PLAN.check(near, fix(201), {}), null);
+  assert.equal(PLAN.check(near, fix(900), {}), null);
+  assert.ok(PLAN.check(near, fix(200), {}));
+  // The window: from WINDOW_MIN before its start until WINDOW_MIN after.
+  assert.equal(WINDOW_MIN, 180);
+  assert.equal(PLAN.check(near, here(inside, at('06:19')), {}), null);
+  assert.ok(PLAN.check(near, here(inside, at('06:20')), {}));
+  assert.ok(PLAN.check(near, here(inside, at('12:20')), {}));
+  assert.equal(PLAN.check(near, here(inside, at('12:21')), {}), null);
+  // No time to look at: it fires on a fix, and the clock looks every minute while live.
+  assert.equal(PLAN.next?.(near, here(inside, at('09:00')), {}), null);
+});
+
+test('start fires from its item\'s start until WINDOW_MIN after, and returns its time, so a catch-up can tell it is late (plan ahead, §4)', () => {
+  const start = pw('plan:sunset:start').when;
+  assert.equal(PLAN.next?.(start, moment({ now: at('12:00') }), {}), at('17:10'));
+  assert.equal(PLAN.check(start, moment({ now: at('17:09:59') }), {}), null);
+  assert.deepEqual(PLAN.check(start, moment({ now: at('17:10') }), {}), { text: 'Plan: "Sunset" (can\'t be moved) starts at 17:10', at: at('17:10') });
+  assert.ok(PLAN.check(start, moment({ now: at('20:10') }), {}));
+  assert.equal(PLAN.check(start, moment({ now: at('20:10:01') }), {}), null);
+  // With no GPS it still fires: it needs no fix.
+  assert.ok(PLAN.check(start, moment({ now: at('17:11'), live: false }), {}));
+});
+
+test("planned() is false for a prepared piece's reminder and true for the plan's others: the card, the voice and the line read her piece as a model's words (plan ahead, §5)", () => {
+  assert.equal(planned({ watch: 'plan:kestrel:near', prepared: { path: '/trip/plan/kestrel.json', title: 'Kestrel Bridge' } }), false);
+  assert.equal(planned({ watch: 'plan:diner:arrived' }), true);
+  assert.equal(planned({ watch: 'plan:inn:leave', plan: /** @type {any} */ ({ event: 'leave' }) }), true);
+  // Plain words: a link by its name, no marks.
+  assert.equal(plainReminder({ watch: 'plan:kestrel:near', text: 'Look **left**: [the gorge](https://example.org/gorge).', prepared: { path: '/trip/plan/kestrel.json', title: 'Kestrel Bridge' } }), 'Look left: the gorge.');
 });

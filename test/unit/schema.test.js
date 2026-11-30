@@ -70,3 +70,20 @@ test('inherited names like "constructor" are not mistaken for declared or presen
   assert.deepEqual(validate(strict, JSON.parse('{"id": "x", "__proto__": 1}')), ['$.__proto__: is not allowed']);
   assert.deepEqual(validate({ type: 'object', required: ['toString'] }, {}), ['$.toString: is required']);
 });
+
+
+test("a plan item's piece (plan ahead) is a string with something in it: one of only spaces is refused like any bad field, and a null patch takes it off", async () => {
+  const { PLAN_ITEM_SCHEMA } = await import('../../src/plugins/core-schemas/schemas.js');
+  const item = { id: 'kestrel', title: 'Kestrel Bridge', kind: 'spot', fixed: false };
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...item, piece: 'Coming up is Kestrel Bridge.' }), []);
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...item, piece: ' \n ' }), ['$.piece: does not match \\S']);
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...item, piece: 3 }), ['$.piece: expected string, got integer']);
+  // Every write and patch of a plan item is checked against it, as the app checks them (the core schemas as a plugin).
+  const { liveKit } = await import('./live-kit.js');
+  const { ws, trip, live } = await liveKit({ live: false });
+  live.dispose();
+  await ws.write(trip, '/plan/kestrel.json', { ...item, piece: 'Look left.' }, { author: 'shiori' });
+  await assert.rejects(ws.patch(trip, '/plan/kestrel.json', { piece: '   ' }, { author: 'shiori' }), /piece/);
+  await ws.patch(trip, '/plan/kestrel.json', { piece: null }, { author: 'shiori' });
+  assert.deepEqual(await ws.readJSON(trip, '/plan/kestrel.json'), item);
+});

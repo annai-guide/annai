@@ -137,3 +137,18 @@ test("planFor reads the trip's places and its plan folder, leaving out broken fi
   assert.deepEqual(plan.stops.map((s) => s.name), ['Nepenthe']);
   assert.deepEqual(plan.names, ['Big Sur', 'Nepenthe']);
 });
+
+
+test('a spot (plan ahead) is no pack stop: a day\'s parts are the same with and without its spots, so preparing a day adds no download of its own (plan ahead, §3)', () => {
+  const at = (/** @type {any} */ x) => x.item.start?.at ?? '';
+  const spots = [
+    { path: '/plan/kestrel.json', item: { id: 'kestrel', title: 'Kestrel Bridge', kind: 'spot', fixed: false, start: { at: '2026-11-27T10:20:00-08:00', tz: 'America/Los_Angeles' }, place: { name: 'Kestrel Bridge', lat: 36.3, lng: -121.83 }, piece: 'Look left.' } },
+    { path: '/plan/gull.json', item: { id: 'gull', title: 'Gull Point', kind: 'Spot', fixed: false, start: { at: '2026-11-27T13:10:00-08:00', tz: 'America/Los_Angeles' }, place: { name: 'Gull Point', lat: 35.9, lng: -121.47 } } },
+  ];
+  const withSpots = [...bigSur, ...spots].sort((a, b) => at(a).localeCompare(at(b)));
+  assert.deepEqual(planStops(withSpots).map((s) => s.name), planStops(bigSur).map((s) => s.name));
+  const a = packPlan({ trip: null, items: bigSur });
+  const b = packPlan({ trip: null, items: withSpots });
+  assert.deepEqual(b.parts, a.parts);
+  assert.equal(b.key, a.key);
+});

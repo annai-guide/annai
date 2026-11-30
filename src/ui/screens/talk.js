@@ -186,12 +186,15 @@ export async function settled(agent) {
 export const wokeTitles = (reasons) => reasons.flatMap((r) => (r.kind === 'trigger' && r.titles) || []).map((s) => s.replace(/[.!?。！？]+$/u, ''));
 
 /**
- * A reminder annai showed by itself, for the Conversation and Driving's latest card, from its data. Her note shown for her (halves.js) is "Shiori's answer", anything else a reminder.
- * A plan watch's words are made from its data, in the screens' language (an older one's are annai's English as stored, so marked). @param {any} d the event's data
+ * A reminder annai showed by itself, for the Conversation and Driving's latest card, from its data. Her note shown for her (halves.js) is "Shiori's answer", a piece
+ * she wrote ahead (plan ahead) "Prepared by Shiori for" its item, anything else a reminder. A plan watch's words are made from its data, in the screens' language (an older
+ * one's are annai's English as stored, so marked). @param {any} d the event's data
  * @param {(text: string) => Record<string, any>} mine @param {(tag: string, attrs: Record<string, any>) => Node | string} [make] a test's own; else drawn
  */
 export function reminderParts(d, mine, make) {
-  const message = kokorosWords(d) ? (d.aloud ? t`Shiori's answer, said aloud: ${WORDS}` : t`Shiori's answer: ${WORDS}`) : d.aloud ? t`Reminder, said aloud: ${WORDS}` : t`Reminder: ${WORDS}`;
+  const title = String(d.prepared?.title ?? '');
+  const message = d.prepared ? (d.aloud ? t`Prepared by Shiori for ${title}, said aloud: ${WORDS}` : t`Prepared by Shiori for ${title}: ${WORDS}`)
+    : kokorosWords(d) ? (d.aloud ? t`Shiori's answer, said aloud: ${WORDS}` : t`Shiori's answer: ${WORDS}`) : d.aloud ? t`Reminder, said aloud: ${WORDS}` : t`Reminder: ${WORDS}`;
   return around(message, reminderWords(d, mine, make));
 }
 
@@ -211,8 +214,11 @@ function reminderWords(d, mine, make) {
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
-/** A reminder's first sentence, about 80 characters at most, with no full stop: a watch's name in a line. @param {string} text */
-const brief = (text) => {
+/**
+ * A reminder's first sentence, about 80 characters at most, with no full stop: a watch's name in a line, and a piece's line under its row on the
+ * Itinerary and Driving's strip (plan ahead). @param {string} text
+ */
+export const brief = (text) => {
   const first = (/^.+?(?:[.!?](?=\s|$)|[。！？])/su.exec(text.trim())?.[0] ?? text.trim()).replace(/[.!?。！？]+$/u, '');
   const chars = Array.from(graphemes.segment(first), (g) => g.segment); // whole characters: an emoji (a flag, a family) is never cut apart
   return chars.length > 80 ? `${chars.slice(0, 79).join('')}…` : first;
@@ -683,6 +689,8 @@ export async function renderTalk(ctx, route) {
     h('div', { class: 'talk-head' },
       h('a', { class: 'btn ghost talk-back', href: '#/trips', 'aria-label': t`Back to Trips`, text: '←' }),
       h('h1', { class: 'talk-title' }, name),
+      // The day one tap away (plan ahead, the user's pick "One tap away"): the trip's Itinerary, the sheet the Next line opens; `me`'s has none.
+      trip ? h('a', { class: 'btn ghost talk-plan', href: `#/trip/${encodeURIComponent(trip)}/plan`, text: t`Itinerary` }) : null,
       ...(tidy ? [tidy.el, tidy.status] : [])),
     trip ? await nextLine(ctx, trip) : null,
     cost,
@@ -711,15 +719,18 @@ export async function renderTalk(ctx, route) {
 
 /**
  * The conversation's Next line, "Next: 13:00 Lunch" (a day first when it isn't today), opening the trip's Itinerary; null when nothing more
- * is planned. When its row is over it draws the next one, by its own timer: live mode may never change with GPS off.
+ * is planned. When its row is over it draws the next one, by its own timer: live mode may never change with GPS off. A spot whose piece was
+ * said is passed (plan ahead): live mode tells of its reminders, and the line draws again then.
  * @param {any} ctx @param {string} id the trip @returns {Promise<HTMLElement | null>}
  */
 export async function nextLine(ctx, id) {
   const line = h('p', { class: 'next-line' });
+  /** The timer of the row drawn: a draw for a reminder replaces it. @type {any} */
+  let timer = null;
   const fill = async () => {
     const { rows } = await tripRows(ctx, id);
     const now = nowOf(ctx.live);
-    const [r] = upcoming(rows, now, 1);
+    const [r] = upcoming(rows, now, 1, { passed: ctx.live?.passed?.(id) });
     // Once drawn, the line keeps its place when nothing more is planned, so the conversation under it doesn't move.
     line.style.visibility = r ? '' : 'hidden';
     if (!r) return false;
@@ -728,10 +739,17 @@ export async function nextLine(ctx, id) {
       r.day && r.day !== todayOf(ctx.live) ? t`Next: ${day(r.day, true)} ${r.time} ${name}` : t`Next: ${r.time} ${name}`));
     // A timer holds at most about 24 days; a longer wait draws the same row again then, and waits on.
     // Gone from the page, it stops.
-    setTimeout(() => { if (line.isConnected) fill().catch(() => {}); }, Math.min(Math.max(over(r) - now, 0) + 1000, 2 ** 31 - 1));
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (line.isConnected) fill().catch(() => {}); }, Math.min(Math.max(over(r) - now, 0) + 1000, 2 ** 31 - 1));
     return true;
   };
-  return (await fill()) ? line : null;
+  if (!(await fill())) return null;
+  // A reminder said (urgent), not every fix's look (calm): a spot passed only when its piece is said.
+  const off = ctx.live?.onReminders?.((/** @type {string} */ level) => {
+    if (!line.isConnected) off?.();
+    else if (level === 'urgent') fill().catch(() => {});
+  });
+  return line;
 }
 
 /**

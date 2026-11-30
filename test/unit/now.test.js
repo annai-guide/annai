@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planRows } from '../../src/core/plan.js';
-import { upcoming, routeStrip, sunPlace } from '../../src/core/now.js';
+import { upcoming, routeStrip, sunPlace, over, nextStop } from '../../src/core/now.js';
 import { todayOf, nowOf, takeover, driveBack, drivingTrip, askIn } from '../../src/ui/today.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
@@ -192,4 +192,35 @@ test("a trip that doesn't open leaves nothing asked: the failure reaches the cal
   ctx.agent.open = async () => { throw new Error('no'); };
   await assert.rejects(askIn(ctx, 'Fuel?'), /no/);
   assert.deepEqual(did, []);
+});
+
+
+// Plan ahead, part 1 (§3, §7.3): a spot has no stay, and directions go to the next stop that isn't one. Made-up places.
+const SPOTS = planRows([
+  { path: '/plan/kestrel.json', item: { id: 'kestrel', title: 'Kestrel Bridge', kind: 'spot', fixed: false, start: { at: iso('09:20'), tz: LA }, place: { name: 'Kestrel Bridge', ...off(BIXBY, 0, -2000) }, piece: 'Look left.' } },
+  { path: '/plan/gull.json', item: { id: 'gull', title: 'Gull Point', kind: 'spot', fixed: false, start: { at: iso('09:35'), tz: LA }, place: { name: 'Gull Point', ...off(BIXBY, 0, -6000) } } },
+  { path: '/plan/hollow.json', item: { id: 'hollow', title: 'Hollow Creek viewpoint', kind: 'spot', fixed: false, start: { at: iso('10:10'), tz: LA }, place: { name: 'Hollow Creek viewpoint', ...off(BIXBY, 0, -12000) }, piece: 'The creek.' } },
+  { path: '/plan/diner.json', item: { id: 'diner', title: 'Lunch at Cliffside Diner', fixed: true, start: { at: iso('12:00'), tz: LA }, end: { at: iso('13:00'), tz: LA }, place: { name: 'Cliffside Diner', ...NEPENTHE } } },
+], [], { fallbackTz: LA });
+
+test('a spot is over at its start, or once its circle fired (the passed set from live mode), whichever is sooner; other rows as before (plan ahead, §3)', () => {
+  const [kestrel, gull, , diner] = SPOTS;
+  assert.equal(over(kestrel), at('09:20')); // no half hour: a spot has no stay
+  assert.equal(over(kestrel, new Set(['/trip/plan/kestrel.json'])), -Infinity);
+  assert.equal(over(gull, new Set(['/trip/plan/kestrel.json'])), at('09:35'));
+  assert.equal(over(diner, new Set(['/trip/plan/diner.json'])), at('13:00')); // only a spot is passed
+  assert.deepEqual(ids(upcoming(SPOTS, at('09:10'))), ['kestrel', 'gull', 'hollow', 'diner']);
+  assert.deepEqual(ids(upcoming(SPOTS, at('09:10'), 4, { passed: new Set(['/trip/plan/kestrel.json']) })), ['gull', 'hollow', 'diner']);
+  assert.deepEqual(ids(upcoming(SPOTS, at('09:21'))), ['gull', 'hollow', 'diner']);
+  assert.deepEqual(routeStrip(SPOTS, BIXBY, at('09:10'), 'moving-fast', 3, { passed: new Set(['/trip/plan/kestrel.json']) }).map((x) => x.name), ['Gull Point', 'Hollow Creek viewpoint', 'Cliffside Diner']);
+});
+
+test("nextStop: the next stop ahead that isn't a spot, past the strip's own three, for directions and \"How long?\" (plan ahead, §7.3)", () => {
+  // Three spots ahead: the strip's three are all spots, and the directions still go to the diner.
+  assert.deepEqual(routeStrip(SPOTS, BIXBY, at('09:00'), 'moving-fast').map((x) => x.row.item.id), ['kestrel', 'gull', 'hollow']);
+  const next = nextStop(SPOTS, BIXBY, at('09:00'), 'moving-fast');
+  assert.equal(next?.name, 'Cliffside Diner');
+  assert.deepEqual(next?.place, NEPENTHE);
+  assert.equal(nextStop(SPOTS, BIXBY, at('13:01'), 'moving-fast'), null);
+  assert.equal(nextStop(ROWS, RIVER_INN, at('09:00'), 'moving-fast')?.name, 'Bixby Creek Bridge');
 });

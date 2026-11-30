@@ -1,17 +1,17 @@
 import { h, crumb, t, tc, asUser, messageOf } from '../dom.js';
-import { reminderParts } from './talk.js';
+import { reminderParts, brief } from './talk.js';
 import { storedTexts } from '../../core/agent/log.js';
 import { shownSettings } from '../../core/shown.js';
 import { shownCard, cardWho } from '../cards.js';
 import { explainStorageFull } from '../storage-full.js';
-import { routeStrip } from '../../core/now.js';
+import { routeStrip, nextStop } from '../../core/now.js';
 import { loadLinks, mapsLinks } from '../../core/links.js';
 import { tripRows } from '../trip-rows.js';
 import { readAppSettings } from '../../core/settings.js';
-import { distance, duration, sentenceGap, sentences, speaksScreens, wording, replyBefore } from '../format.js';
+import { distance, duration, sentenceGap, sentences, speaksScreens, wording, replyBefore, num } from '../format.js';
 import { knownFix } from '../live-chip.js';
-import { PLAN_FILE } from '../../core/plan.js';
-import { nowOf, driveBack, drivingTrip, askIn } from '../today.js';
+import { PLAN_FILE, planDays, stopNumbers, isSpot, pieceOf } from '../../core/plan.js';
+import { nowOf, todayOf, driveBack, drivingTrip, askIn } from '../today.js';
 
 /** What Driving shows as Shiori's latest card: her card or words, or a reminder annai showed. */
 const CARDS = ['out.show', 'out.speak', 'reminder'];
@@ -28,7 +28,7 @@ const quickAsks = (speaks, next) => [
 /** How far and how long to a stop, for the road ahead: "≈ 26 mi · about 1 hr, 12 min"; a minute at least, even standing at it. @param {{ km: number | null, minutes: number | null }} s */
 export const roadText = (s) => (s.km === null ? '' : `≈ ${distance(s.km)} · ${t`about ${duration(Math.max(1, s.minutes ?? 0) * 60_000)}`}`);
 
-/** The trip's plan places, for "Where are you?". @param {any} ctx @param {string} trip @returns {Promise<{ name: string, lat: number, lng: number }[]>} */
+/** The trip's plan places, for "Where are you?": stops, never a spot passed on the road (plan ahead). @param {any} ctx @param {string} trip @returns {Promise<{ name: string, lat: number, lng: number }[]>} */
 async function planPlaces(ctx, trip) {
   /** @type {{ name: string, lat: number, lng: number }[]} */
   const out = [];
@@ -36,7 +36,7 @@ async function planPlaces(ctx, trip) {
     if (!PLAN_FILE.test(f.path)) continue;
     const it = await ctx.ws.readJSON(trip, f.path).catch(() => null);
     const p = it?.place;
-    if (!p || typeof p.lat !== 'number' || typeof p.lng !== 'number') continue;
+    if (!p || typeof p.lat !== 'number' || typeof p.lng !== 'number' || isSpot(it)) continue;
     const name = String(p.name ?? it.title ?? t`An itinerary place`);
     if (!out.some((x) => x.name === name)) out.push({ name, lat: p.lat, lng: p.lng });
   }
@@ -46,7 +46,8 @@ async function planPlaces(ctx, trip) {
 /**
  * Driving (spec §16.2): the route strip, a maps card, big quick-ask buttons, and the big dock
  * ("voice layouts, such as driving, enlarge the dock"). Shiori's latest words or card show here, so
- * nothing needs the Conversation while driving.
+ * nothing needs the Conversation while driving. On a prepared day (plan ahead, §7.3) the strip is the day's numbered list (Q-BF 1: pending the
+ * user's or chief's answer; the recommended form is written here); directions go to the next stop that isn't a spot.
  * @param {any} ctx
  */
 export async function renderDrive(ctx) {
@@ -70,20 +71,55 @@ export async function renderDrive(ctx) {
   const latest = h('div', { class: 'drive-latest', 'aria-live': 'polite' });
   /** @type {string | null | undefined} */
   let asked; // the stop they're for: a fix moves their start, and rebuilds nothing under a finger
+  const mine = wording(await readAppSettings(ctx.ws), true);
+  /** Where "You" stood in the prepared strip at the last draw: the strip scrolls to it when it moves (and as it opens), and else stays where the traveller left it. */
+  let youAt = -1;
   const draw = () => {
     const here = live ? knownFix(live) : null; // not a position from before the GPS was lost
     const now = nowOf(live);
-    const stops = routeStrip(rows, here, now, live?.activity ?? 'unknown');
+    const activity = live?.activity ?? 'unknown';
+    const passed = live?.passed?.(id);
+    // A prepared day (plan ahead): today's rows on the Itinerary, numbered there (stopNumbers); any other day: none.
+    const today = planDays(rows, {}).days.find((d) => d.key === todayOf(live))?.rows ?? [];
+    const numbers = stopNumbers(today);
+    const stops = routeStrip(rows, here, now, activity, numbers.size ? Infinity : 3, { passed });
     // An empty strip says what is true: a stop farther than a day's drive is left out of the strip, so with one on the plan nothing is
     // planned within a day's drive, not nothing at all (a position mid-flight, or a manual one far from the trip).
     const farOnly = !stops.length && Boolean(here) && routeStrip(rows, null, now, 'unknown', 1).length > 0;
-    strip.replaceChildren(
-      h('li', { class: 'you' }, here ? tc('route strip')`You` : live?.on ? t`You (finding where)` : t`You (GPS off)`),
-      ...stops.map((s) => h('li', {},
-        h('span', { class: 'name', text: s.name }),
-        h('span', { class: 'sub', text: [s.row.time ? t`at ${s.row.time}` : '', roadText(s)].filter(Boolean).join(' · ') }))),
-      ...(stops.length ? [] : [h('li', { class: 'empty', text: farOnly ? t`Nothing more is planned within a day's drive.` : t`Nothing more is planned with a place.` })]));
-    const next = stops[0];
+    const you = h('li', { class: 'you' }, here ? tc('route strip')`You` : live?.on ? t`You (finding where)` : t`You (GPS off)`);
+    /** A stop's piece, its first sentence, under it (the whole piece is in the details). @param {import('../../core/plan.js').PlanRow} r */
+    const piece = (r) => (r.from === 'item' && pieceOf(r.item) ? h('span', { ...mine(brief(pieceOf(r.item))), class: 'piece', text: brief(pieceOf(r.item)) }) : null);
+    if (numbers.size) {
+      // The whole day's numbered list (Q-BF 1: pending the user's or chief's answer; the recommended form is written here): stops behind, quieter, then
+      // You, then the stops ahead with how far each is; in a box about three stops high that scrolls in itself, so the maps card and the quick asks stay
+      // on the first screen. No Say it and no tappable names: a screen used while moving.
+      // Today's stops only: what comes after the day (tomorrow's first stop) is no part of its list.
+      const ahead = new Map(stops.filter((s) => numbers.has(s.row)).map((s) => [s.row, s]));
+      const behind = [...numbers.keys()].filter((r) => !ahead.has(r));
+      const at = (/** @type {import('../../core/plan.js').PlanRow} */ r) => (r.time ? t`at ${r.time}` : '');
+      const name = (/** @type {import('../../core/plan.js').PlanRow} */ r) => String(r.item.place?.name ?? r.item.title ?? '');
+      const numbered = (/** @type {import('../../core/plan.js').PlanRow} */ r) => (numbers.has(r) ? [h('span', { class: 'stop-n', text: num(/** @type {number} */ (numbers.get(r))) }), ' '] : []);
+      const held = strip.scrollTop;
+      strip.classList.add('prepared');
+      strip.replaceChildren(
+        ...behind.map((r) => h('li', { class: 'behind' }, h('span', { class: 'name' }, ...numbered(r), name(r)), h('span', { class: 'sub', text: at(r) }), piece(r))),
+        you,
+        ...[...ahead.values()].map((s) => h('li', {}, h('span', { class: 'name' }, ...numbered(s.row), s.name), h('span', { class: 'sub', text: [at(s.row), roadText(s)].filter(Boolean).join(' · ') }), piece(s.row))));
+      if (youAt !== behind.length) requestAnimationFrame(() => { strip.scrollTop = you.offsetTop - strip.offsetTop; });
+      else strip.scrollTop = held;
+      youAt = behind.length;
+    } else {
+      strip.classList.remove('prepared');
+      youAt = -1;
+      strip.replaceChildren(
+        you,
+        ...stops.map((s) => h('li', {},
+          h('span', { class: 'name', text: s.name }),
+          h('span', { class: 'sub', text: [s.row.time ? t`at ${s.row.time}` : '', roadText(s)].filter(Boolean).join(' · ') }))),
+        ...(stops.length ? [] : [h('li', { class: 'empty', text: farOnly ? t`Nothing more is planned within a day's drive.` : t`Nothing more is planned with a place.` })]));
+    }
+    // Directions and "How long?" go to the next stop that isn't a spot (plan ahead, §7.3), found past the strip's own length.
+    const next = nextStop(rows, here, now, activity, { passed });
     const go = next && links ? mapsLinks(links, { destination: `${next.place.lat},${next.place.lng}`, ...(here ? { origin: `${here.lat},${here.lng}` } : {}), mode: 'drive' }) : [];
     if (asked === (asked = next ? next.name : null)) maps.querySelectorAll('a').forEach((a, i) => { a.href = go[i].url; });
     else {
@@ -91,7 +127,7 @@ export async function renderDrive(ctx) {
         h('strong', { class: 'card-title', text: t`Directions to ${next.name}` }),
         h('div', { class: 'acts' }, ...go.map((l) => h('a', { class: 'btn', href: l.url, target: '_blank', rel: 'noopener noreferrer', text: l.label }))),
       ] : [h('p', { class: 'sub', text: t`annai hasn't downloaded its maps links yet; it needs to be online once.` })]));
-      ask.replaceChildren(...quickAsks(speaks, next).map(([label, text]) => h('button', {
+      ask.replaceChildren(...quickAsks(speaks, next ?? undefined).map(([label, text]) => h('button', {
         class: 'btn big', type: 'button',
         onclick: async () => {
           try {

@@ -65,7 +65,7 @@ export const NOT_PLANNED_M = 500;
 /**
  * A spot's piece is said on coming within this many meters of it (plan ahead, §4): 45 s of road at 80 km/h (HIGHWAY_KMH, geo.js, the
  * user's pick 2026-11-16), so a piece of 20 to 40 s started there, plus a fix and a voice's start, ends near the spot, and it still reaches
- * a spot about 1 km off the road. No published distance exists for a drive-by guide; measured on one real drive before it is relied on.
+ * a spot about 1 km aside from the road. No published distance exists for a drive-by guide; measured on one real drive before it is relied on.
  * The prepare-a-day skill's "about 1 km" and its spacing rest on it (a test pins them together).
  */
 export const SPOT_M = 1000;
@@ -297,7 +297,7 @@ export const planned = (r) => !r.prepared && (Boolean(r.plan) || String(r.watch 
  * A reminder's words where nothing is drawn (the card annai shows, the voice, the phone's notification, a line of annai's own): a plan's made from
  * its data, in the screens' language (an older one's as stored); anyone else's, a model's (Shiori's watch, Kokoro's answer) or a plugin's, as plain
  * words (markdown.js): a link by its name, no marks, a star before a code's digits or `#` kept. The conversation's line draws those instead.
- * @param {{ watch?: unknown, text: string, plan?: PlanSay }} r
+ * @param {{ watch?: unknown, text: string, plan?: PlanSay, prepared?: unknown }} r
  */
 export const plainReminder = (r) => (r.plan ? planWords(r.plan) : planned(r) ? r.text : plainWords(r.text));
 
