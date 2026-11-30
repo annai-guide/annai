@@ -38,7 +38,7 @@ const BLOCKS = Object.freeze({
   'koe-up': /* en */ 'Koe is speaking again; use tell_koe.',
   'live-open': /* en */ 'A live voice session opened: Koe speaks natively, and its words reach you as [Koe said aloud].',
   'live-closed': /* en */ 'The live voice session closed.',
-  'live-dropped': /* en */ "The live voice session dropped and couldn't resume: Koe goes on through its next model.",
+  'live-dropped': /* en */ "The live voice session dropped and couldn't resume: Koe stays live, on its next model if the provider refused it.",
 });
 /** What Koe is told when it asks Kokoro after the user's Stop. */
 export const STOP_HELD = /* en */ "Not sent: the user stopped Kokoro, and hasn't written or spoken since. Don't ask Kokoro again until they do; say you can't check that now.";
