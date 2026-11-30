@@ -668,7 +668,7 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shiori 會用你對她
 1qt7a9v	ok	Shiori answers in	Shiori 的回答語言	src/core/languages.js:572	Note: A label, so a noun: "the language Shiori answers in".
 k4u05v	ok	The language you speak to her	你對她說的語言	src/core/languages.js:573	
 cc69cl	ok	None picked: annai uses the browser’s language.	未選擇時，annai 使用瀏覽器的語言。	src/core/languages.js:574	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
-1dyfzsg	ok	A simulation is already running.	已有模擬正在執行。	src/core/live/live.js:328	
+1dyfzsg	ok	A simulation is already running.	已有模擬正在執行。	src/core/live/live.js:330	
 157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 於 {1} 起飛（{2}）	src/core/live/plan-watches.js:258	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
 1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 於 {1} 起飛	src/core/live/plan-watches.js:258	{0} = w.flight; {1} = time
 1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:259	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
@@ -1706,23 +1706,23 @@ iw9ebk	ok	Restroom	洗手間	src/ui/screens/drive.js:24
 7quqpk	ok	Go to Trips	前往「旅行」	src/ui/screens/drive.js:74	
 ov2ou9	ok	Open a trip to see the road ahead.	開啟旅行後就能查看前方的路。	src/ui/screens/drive.js:74	
 sxc7mr	ok	The road ahead	前方的路	src/ui/screens/drive.js:80	
-1b4mdx5	ok	You (finding where)	我的位置（定位中）	src/ui/screens/drive.js:101	
-591tvw	ok	You (GPS off)	我的位置（GPS 已關閉）	src/ui/screens/drive.js:101	
-lawr3a	ok	You	我的位置	src/ui/screens/drive.js:101	context: route strip; Note: the first row of Driving's route strip, where you are now (with a GPS fix); the rows beside it are "You (finding where)" and "You (GPS off)". Replay's speaker tag "You" is its own row.
-ugf9pe	ok	at {0}	預定 {0}	src/ui/screens/drive.js:113	{0} = r.time; Note: A stop's time on the plan, on the road ahead ("at 14:00").
-102oezx	ok	Nothing more is planned with a place.	之後沒有帶地點的安排了。	src/ui/screens/drive.js:140	
-1mx989x	ok	Nothing more is planned within a day's drive.	一天車程內沒有後續安排了。	src/ui/screens/drive.js:140	
-l329ve	ok	Directions to {0}	前往 {0} 的路線	src/ui/screens/drive.js:148	{0} = next.name
-kb2apf	ok	annai hasn't downloaded its maps links yet; it needs to be online once.	還沒有下載地圖連結，需要先連網一次。	src/ui/screens/drive.js:150	
-1tuqp1	ok	Asked Shiori: {0}	已向 Shiori 提問：{0}	src/ui/screens/drive.js:156	{0} = text
-1imrexv	ok	Shiori wasn't asked	無法向 Shiori 提問	src/ui/screens/drive.js:158	
-bigbss	ok	Try again.	請重試。	src/ui/screens/drive.js:158	
-ah9gez	ok	Turn GPS on	開啟 GPS	src/ui/screens/drive.js:163	Note: 開啟, as "你開啟了 GPS" and the chip's GPS 開啟.
-14ltb7u	ok	The itinerary has no places to choose from yet.	行程裡還沒有可選的地點。	src/ui/screens/drive.js:166	
-1sedy1m	ok	Where are you?	你在哪裡？	src/ui/screens/drive.js:166	Note: the GPS chip's item; the location card names it as written here ("GPS ボタン → いまどこにいますか？").
-1w8zbso	ok	annai now knows you're at {0}.	已將你的位置設為 {0}。	src/ui/screens/drive.js:171	{0} = p.name
-16ocoht	ok	Show what she said	檢視她說的話	src/ui/screens/drive.js:238	
-1yj7glf	ok	Said aloud	已朗讀	src/ui/screens/drive.js:239	
+1b4mdx5	ok	You (finding where)	我的位置（定位中）	src/ui/screens/drive.js:102	
+591tvw	ok	You (GPS off)	我的位置（GPS 已關閉）	src/ui/screens/drive.js:102	
+lawr3a	ok	You	我的位置	src/ui/screens/drive.js:102	context: route strip; Note: the first row of Driving's route strip, where you are now (with a GPS fix); the rows beside it are "You (finding where)" and "You (GPS off)". Replay's speaker tag "You" is its own row.
+ugf9pe	ok	at {0}	預定 {0}	src/ui/screens/drive.js:114	{0} = r.time; Note: A stop's time on the plan, on the road ahead ("at 14:00").
+102oezx	ok	Nothing more is planned with a place.	之後沒有帶地點的安排了。	src/ui/screens/drive.js:141	
+1mx989x	ok	Nothing more is planned within a day's drive.	一天車程內沒有後續安排了。	src/ui/screens/drive.js:141	
+l329ve	ok	Directions to {0}	前往 {0} 的路線	src/ui/screens/drive.js:149	{0} = next.name
+kb2apf	ok	annai hasn't downloaded its maps links yet; it needs to be online once.	還沒有下載地圖連結，需要先連網一次。	src/ui/screens/drive.js:151	
+1tuqp1	ok	Asked Shiori: {0}	已向 Shiori 提問：{0}	src/ui/screens/drive.js:157	{0} = text
+1imrexv	ok	Shiori wasn't asked	無法向 Shiori 提問	src/ui/screens/drive.js:159	
+bigbss	ok	Try again.	請重試。	src/ui/screens/drive.js:159	
+ah9gez	ok	Turn GPS on	開啟 GPS	src/ui/screens/drive.js:164	Note: 開啟, as "你開啟了 GPS" and the chip's GPS 開啟.
+14ltb7u	ok	The itinerary has no places to choose from yet.	行程裡還沒有可選的地點。	src/ui/screens/drive.js:167	
+1sedy1m	ok	Where are you?	你在哪裡？	src/ui/screens/drive.js:167	Note: the GPS chip's item; the location card names it as written here ("GPS ボタン → いまどこにいますか？").
+1w8zbso	ok	annai now knows you're at {0}.	已將你的位置設為 {0}。	src/ui/screens/drive.js:172	{0} = p.name
+16ocoht	ok	Show what she said	檢視她說的話	src/ui/screens/drive.js:239	
+1yj7glf	ok	Said aloud	已朗讀	src/ui/screens/drive.js:240	
 1py6vf8	ok	Unfinished translations	未完成的翻譯	src/ui/screens/experimental.js:16	
 13a0vz9	ok	Features that are still being tried. They may have bugs, and their fixes may come slower than the rest of annai.	仍在試驗中的功能，可能有錯誤，修正速度也可能比 annai 的其他部分慢。	src/ui/screens/experimental.js:22	
 15b29xu	ok	Translations that nobody who reads the language has checked yet. On, you can choose them in Settings → Languages. Their wording may be wrong, and what isn't translated yet stays in English.	還沒有懂該語言的人檢查過的翻譯。開啟後，可以在設定 → 語言中選擇。用詞可能有誤，尚未翻譯的部分仍顯示英文。	src/ui/screens/experimental.js:25	Note: the place moved from 設定 → Shiori → 語言 to 設定 → 語言 (2026-10-28).
@@ -1991,28 +1991,28 @@ u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same s
 1iz3xsa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off: you never get it twice.	annai 在螢幕上開著時會直接說出提醒，並取消中繼傳送的那一則，所以不會重複收到。	src/ui/screens/notifications.js:167	
 qkddms	ok	Every request to the relay is in Trace, under System · This device.	送往中繼的每個請求都可以在「記錄」的「系統 · 這台裝置」下查看。	src/ui/screens/notifications.js:168	Note: The Trace's own list name, "System · {0}" with the scope "This device" (這台裝置).
 tctj7k	ok	Open a trip to see its itinerary.	開啟旅行後就能查看行程。	src/ui/screens/plan.js:36	
-ow5t4g	ok	No time yet ({0})	未定時間（{0}）	src/ui/screens/plan.js:62	{0} = num(untimed.length)
-u71m40	ok	Nothing planned this day.	這一天沒有安排。	src/ui/screens/plan.js:100	
-g3ei4k	ok	Saved the itinerary.	已儲存行程。	src/ui/screens/plan.js:125	
-g48b3l#other	ok	# items have no time yet, so they aren't in it.	有 # 項還沒定時間，所以沒有包含在內。	src/ui/screens/plan.js:125	plural; # = left; English: "# item has no time yet, so it isn't in it." (one), "# items have no time yet, so they aren't in it." (other)
-foy2yl	ok	Add to calendar	加入行事曆	src/ui/screens/plan.js:127	
-1ot147o#other	ok	# booking files	# 個預訂檔案	src/ui/screens/plan.js:130	plural; # = bookings.broken; English: "# booking file" (one), "# booking files" (other)
-3rvc64#other	ok	# itinerary files	# 個行程檔案	src/ui/screens/plan.js:130	plural; # = plan.broken; English: "# itinerary file" (one), "# itinerary files" (other)
-1rs1ez2	ok	Not on a day	不限日期	src/ui/screens/plan.js:137	Note: Taiwan wording; a heading above the day tabs, for bookings with no day of their own (a pass for the whole trip).
-pxfr8q	ok	Days	日期	src/ui/screens/plan.js:140	
-wk7g53	ok	No itinerary yet. Ask Shiori to plan with you, or add a calendar file (.ics) in Details.	還沒有行程。可以請 Shiori 跟你一起安排，或在「詳細資料」中新增行事曆檔案（.ics）。	src/ui/screens/plan.js:143	Note: "Ask" here is asking Shiori, not the permission setting's Ask.
-15yqwep	ok	{0} couldn't be read. Open the files in Details to fix them.	{0} 無法讀取。請在「詳細資料」中開啟這些檔案進行修復。	src/ui/screens/plan.js:144	{0} = unread
-1hvcdro	ok	{0} couldn't be read. Open the files in Details to fix it.	{0} 無法讀取。請在「詳細資料」中開啟該檔案進行修復。	src/ui/screens/plan.js:144	{0} = unread
-wioqt8#other	ok	Check # details	請核對 # 項	src/ui/screens/plan.js:244	plural; # = checks; English: "Check # detail" (one), "Check # details" (other); Note: Taiwan wording; how many checks the booking's details show, one beside each detail Shiori is unsure of (a flight's route is one); 請核對 as the glossary's Check this.
-1ropcog	ok	Booking missing	缺少預訂	src/ui/screens/plan.js:245	
-1wvtfne	ok	Not heard	沒聽到	src/ui/screens/plan.js:261	Note: a quiet mark beside a piece's line on the Itinerary: annai passed it while the traveller didn't hear it (the phone locked, annai away, voice off).
-1u7blsq	ok	Shiori added this to the itinerary. Remove it?	這一項是 Shiori 加進行程的。要移除嗎？	src/ui/screens/plan.js:278	
-kmmqyh	ok	Undone: {0} is off the itinerary.	已復原，「{0}」已從行程中移除。	src/ui/screens/plan.js:280	{0} = title
-19uog97	ok	Added by Shiori · Undo	Shiori 新增 · 復原	src/ui/screens/plan.js:283	
-1j6c9nb	ok	Undone: {0} is back as it was before Shiori changed it.	已復原，「{0}」已恢復成 Shiori 修改前的樣子。	src/ui/screens/plan.js:289	{0} = title
-1qeof2p	ok	Changed by Shiori · Undo	Shiori 修改 · 復原	src/ui/screens/plan.js:292	
-pgaz5s	ok	≈ {0} apart	相距 ≈ {0}	src/ui/screens/plan.js:303	{0} = distance(km)
-1gjwkfv	ok	Directions	路線	src/ui/screens/plan.js:304	
+ow5t4g	ok	No time yet ({0})	未定時間（{0}）	src/ui/screens/plan.js:61	{0} = num(untimed.length)
+u71m40	ok	Nothing planned this day.	這一天沒有安排。	src/ui/screens/plan.js:117	
+g3ei4k	ok	Saved the itinerary.	已儲存行程。	src/ui/screens/plan.js:142	
+g48b3l#other	ok	# items have no time yet, so they aren't in it.	有 # 項還沒定時間，所以沒有包含在內。	src/ui/screens/plan.js:142	plural; # = left; English: "# item has no time yet, so it isn't in it." (one), "# items have no time yet, so they aren't in it." (other)
+foy2yl	ok	Add to calendar	加入行事曆	src/ui/screens/plan.js:144	
+1ot147o#other	ok	# booking files	# 個預訂檔案	src/ui/screens/plan.js:147	plural; # = bookings.broken; English: "# booking file" (one), "# booking files" (other)
+3rvc64#other	ok	# itinerary files	# 個行程檔案	src/ui/screens/plan.js:147	plural; # = plan.broken; English: "# itinerary file" (one), "# itinerary files" (other)
+1rs1ez2	ok	Not on a day	不限日期	src/ui/screens/plan.js:154	Note: Taiwan wording; a heading above the day tabs, for bookings with no day of their own (a pass for the whole trip).
+pxfr8q	ok	Days	日期	src/ui/screens/plan.js:157	
+wk7g53	ok	No itinerary yet. Ask Shiori to plan with you, or add a calendar file (.ics) in Details.	還沒有行程。可以請 Shiori 跟你一起安排，或在「詳細資料」中新增行事曆檔案（.ics）。	src/ui/screens/plan.js:160	Note: "Ask" here is asking Shiori, not the permission setting's Ask.
+15yqwep	ok	{0} couldn't be read. Open the files in Details to fix them.	{0} 無法讀取。請在「詳細資料」中開啟這些檔案進行修復。	src/ui/screens/plan.js:161	{0} = unread
+1hvcdro	ok	{0} couldn't be read. Open the files in Details to fix it.	{0} 無法讀取。請在「詳細資料」中開啟該檔案進行修復。	src/ui/screens/plan.js:161	{0} = unread
+wioqt8#other	ok	Check # details	請核對 # 項	src/ui/screens/plan.js:261	plural; # = checks; English: "Check # detail" (one), "Check # details" (other); Note: Taiwan wording; how many checks the booking's details show, one beside each detail Shiori is unsure of (a flight's route is one); 請核對 as the glossary's Check this.
+1ropcog	ok	Booking missing	缺少預訂	src/ui/screens/plan.js:262	
+1wvtfne	ok	Not heard	沒聽到	src/ui/screens/plan.js:278	Note: a quiet mark beside a piece's line on the Itinerary: annai passed it while the traveller didn't hear it (the phone locked, annai away, voice off).
+1u7blsq	ok	Shiori added this to the itinerary. Remove it?	這一項是 Shiori 加進行程的。要移除嗎？	src/ui/screens/plan.js:295	
+kmmqyh	ok	Undone: {0} is off the itinerary.	已復原，「{0}」已從行程中移除。	src/ui/screens/plan.js:297	{0} = title
+19uog97	ok	Added by Shiori · Undo	Shiori 新增 · 復原	src/ui/screens/plan.js:300	
+1j6c9nb	ok	Undone: {0} is back as it was before Shiori changed it.	已復原，「{0}」已恢復成 Shiori 修改前的樣子。	src/ui/screens/plan.js:306	{0} = title
+1qeof2p	ok	Changed by Shiori · Undo	Shiori 修改 · 復原	src/ui/screens/plan.js:309	
+pgaz5s	ok	≈ {0} apart	相距 ≈ {0}	src/ui/screens/plan.js:320	{0} = distance(km)
+1gjwkfv	ok	Directions	路線	src/ui/screens/plan.js:321	
 1a9dl1b	ok	This plugin gets full access to your trips and API keys.	此外掛程式可以完整存取所有旅行和 API 金鑰。	src/ui/screens/plugin-install.js:17	
 h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	它能讀取 annai 中儲存的所有金鑰，並傳送到任何地方，包括目前已儲存的 {0} 金鑰。	src/ui/screens/plugin-install.js:44	{0} = list(names)
 7jgsq6	ok	It can read every key saved in annai and send it anywhere.	它能讀取 annai 中儲存的所有金鑰，並傳送到任何地方。	src/ui/screens/plugin-install.js:45	
@@ -2702,15 +2702,15 @@ knyqwh	ok	Add photos or files	新增照片或檔案	src/ui/screens/trip.js:325
 ecy82r	ok	Add a file	新增檔案	src/ui/screens/trip.js:356	
 1bmm5eq	ok	File path	檔案路徑	src/ui/screens/trip.js:357	
 16gte2l	ok	Create	建立	src/ui/screens/trip.js:359	
-aoc0k0#other	ok	{0}: # chats	{0}：# 個對話	src/ui/screens/trips.js:66	plural; # = e.fold.rows.length; {0} = monthName(e.fold.month); English: "{0}: # chat" (one), "{0}: # chats" (other)
-33pqd9	ok	Last backup {0}, to {1}.	上次備份：{0}，備份到 {1}。	src/ui/screens/trips.js:73	{0} = relTime(latest.last.at, now); {1} = latest.name; Note: {1} is the backup place's name.
-12mubvb	ok	Now	現在	src/ui/screens/trips.js:79	
-cvvz5z	ok	Tap + to talk to Shiori.	點一下 + 和 Shiori 聊聊。	src/ui/screens/trips.js:81	
-wfhszm	ok	Archived ({0})	已封存（{0}）	src/ui/screens/trips.js:83	{0} = archived.length
-in89ko	ok	No backup yet. Export everything from Settings, or set up automatic backups there.	還沒有備份。可以在設定中點「匯出全部」，或在那裡設定自動備份。	src/ui/screens/trips.js:86	
-1rrn1xn	ok	Day {0} of {1}	第 {0} 天，共 {1} 天	src/ui/screens/trips.js:224	{0} = d.day; {1} = d.of
-1q78pfk#other	ok	# files waiting to be read	# 個檔案待讀取	src/ui/screens/trips.js:243	plural; # = unread; English: "# file waiting to be read" (one), "# files waiting to be read" (other); Note: Taiwan wording: 個檔案; on a trip's card.
-152lnj5	ok	Use real dates for the start and end.	請填寫有效的開始和結束日期。	src/ui/screens/trips.js:305	
+aoc0k0#other	ok	{0}: # chats	{0}：# 個對話	src/ui/screens/trips.js:71	plural; # = e.fold.rows.length; {0} = monthName(e.fold.month); English: "{0}: # chat" (one), "{0}: # chats" (other)
+33pqd9	ok	Last backup {0}, to {1}.	上次備份：{0}，備份到 {1}。	src/ui/screens/trips.js:78	{0} = relTime(latest.last.at, now); {1} = latest.name; Note: {1} is the backup place's name.
+12mubvb	ok	Now	現在	src/ui/screens/trips.js:84	
+cvvz5z	ok	Tap + to talk to Shiori.	點一下 + 和 Shiori 聊聊。	src/ui/screens/trips.js:86	
+wfhszm	ok	Archived ({0})	已封存（{0}）	src/ui/screens/trips.js:88	{0} = archived.length
+in89ko	ok	No backup yet. Export everything from Settings, or set up automatic backups there.	還沒有備份。可以在設定中點「匯出全部」，或在那裡設定自動備份。	src/ui/screens/trips.js:91	
+1rrn1xn	ok	Day {0} of {1}	第 {0} 天，共 {1} 天	src/ui/screens/trips.js:231	{0} = d.day; {1} = d.of
+1q78pfk#other	ok	# files waiting to be read	# 個檔案待讀取	src/ui/screens/trips.js:250	plural; # = unread; English: "# file waiting to be read" (one), "# files waiting to be read" (other); Note: Taiwan wording: 個檔案; on a trip's card.
+152lnj5	ok	Use real dates for the start and end.	請填寫有效的開始和結束日期。	src/ui/screens/trips.js:312	
 ric74d	ok	Checking annai and its plugins…	正在檢查 annai 及其外掛程式…	src/ui/screens/updates.js:18	
 1mk4lgq	ok	annai hasn't checked since it started.	annai 啟動後還沒有檢查過。	src/ui/screens/updates.js:19	
 cmuwtk	ok	Last checked {0}.	上次檢查：{0}。	src/ui/screens/updates.js:19	{0} = relTime(checkedAt, now)
