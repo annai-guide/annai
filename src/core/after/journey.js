@@ -18,7 +18,8 @@ import { conversationLines, USER_LINES } from '../agent/blocks.js';
  *   | { kind: 'said', at: number, text: string, spoken: boolean }
  *   | { kind: 'photo', at: number, path: string, hash: string, type: string, size: number, width: number | null, height: number | null,
  *       place: { lat: number, lng: number } | null }} Entry  a card's tune: a personality tuning's, whose title the screens make; seq, wake: its entry's (replyBefore)
- * @typedef {{ title: string, at: number | null, place: { name: string, lat: number, lng: number } | null, fixed: boolean, unsure: boolean, visited: boolean }} PlanLine
+ * @typedef {{ title: string, at: number | null, place: { name: string, lat: number, lng: number } | null, fixed: boolean, unsure: boolean, visited: boolean, kind?: string }} PlanLine
+ *   visited: arrived at, or for a spot (plan ahead) its circle came: a spot is passed, never arrived at; kind: the item's own, for the recap's constraint (fixedWords)
  *   unsure: its start is a time Shiori isn't sure of (timeUnsure, from the booking it stands for)
  * @typedef {{ trip: string, title: string, tz: string, info: any, points: Point[], legs: Leg[], stamps: Stamp[], entries: Entry[],
  *   plan: PlanLine[], from: number | null, to: number | null, days: string[] }} Journey
@@ -143,7 +144,8 @@ export async function readJourney({ store, ws, trip, namer = () => null }) {
           title: String(item.title ?? slug), at: Number.isFinite(t) ? t : null, fixed: item.fixed === true,
           unsure: timeUnsure([item.start], bookings.get(bookingRef(item.booking) ?? ''), { fallbackTz: tz }),
           place: hasPoint(item.place) && item.place.name ? { name: String(item.place.name), lat: item.place.lat, lng: item.place.lng } : null,
-          visited: fired.some((e) => e.data?.watch === `plan:${slug}:arrived`),
+          visited: fired.some((e) => e.data?.watch === `plan:${slug}:arrived` || e.data?.watch === `plan:${slug}:near`),
+          ...(typeof item.kind === 'string' ? { kind: item.kind } : {}),
         };
       })
       .sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity)),

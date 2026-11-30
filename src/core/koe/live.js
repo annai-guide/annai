@@ -29,7 +29,8 @@ import { t } from '../l10n.js';
  *   soundAt: when its sound began to arrive; playAt: when its voice began, its stream made (#play), later when it waited for her first word or another voice; first: the first of Kokoro's notes in flight as it began (#settle);
  *   before: an input went in while it was open (#answer), so it began before that input: nothing of it answers a wait (#answers)
  * @typedef {{ sent: number, spoke: boolean, timer: any, idle?: boolean }} Mark  an urgent note's (LiveKoe's #urgent); idle: what waited, going in with nothing before it, so its turn is the next to end
- * @typedef {{ text: string, told?: boolean, kokoro?: boolean }} Waiting  what waits to go in (LiveKoe's #notes); told: annai's own line, which the log holds none of; kokoro: Kokoro's own note, which its immediate note replaces
+ * @typedef {{ text: string, told?: boolean, kokoro?: boolean, piece?: boolean }} Waiting  what waits to go in (LiveKoe's #notes); told: annai's own line, which the log holds none of; kokoro: Kokoro's own note, which its immediate note replaces;
+ *   piece: the text telling her of a piece annai said (plan ahead), which goes in alone (#idle)
  * @typedef {{ text: string, of: object, by: number, more: boolean, timer: any }} Late  the stretch's note waiting (LiveKoe's #late)
  * @typedef {{ id: string, text: string, at: number, ms: number, pcm: Int16Array[], logged: string | null, answered?: boolean, dismissed?: boolean, late?: boolean, own?: boolean, peak?: number, tapped?: boolean,
  *   her?: boolean }} Hearing
@@ -964,6 +965,20 @@ export class LiveKoe {
   }
 
   /**
+   * annai's own voice is about to say a piece Shiori wrote ahead (plan ahead, §6.2): a turn of hers sounding, or waiting to sound, is cut at once
+   * as annai's urgent reminder cuts it (#cutIn: her voice stops, a note in flight is passed on if heard whole, else shown silently), and the
+   * provider is told where her voice stopped, as at a tap (cut). Nothing else: what she was answering stays answered, and her next turn plays once
+   * annai's voice is done (#otherVoice). Nothing with no turn of hers sounding or waiting. @returns {boolean} whether one was cut
+   */
+  giveWay() {
+    if (!this.#sounding && !this.#pending && !this.#queue.length) return false;
+    const cut = this.#cutIn();
+    if ('playedMs' in cut) this.#send((s) => s.cut?.(cut.playedMs));
+    this.#changed();
+    return true;
+  }
+
+  /**
    * What the user typed or sent, written (Kokoro has it at once): Halves waits for this, so lines are written in the order they were sent (null: see logUser).
    * @param {string} text @param {{ photos?: import('../agent/loop.js').SentPhoto[], chose?: boolean, claim?: string, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string }} [o]
    */
@@ -1002,7 +1017,7 @@ export class LiveKoe {
     const owed = w.fallbacks?.length ? { ...w, line: text } : null;
     // An urgent watch fired (drive-test design §7): said now, as an urgent note is; out of view, it waits as any wake does.
     if (w.urgent && this.c.visible()) return this.#now(text, w.kind, owed, true);
-    if (!owed) return this.#say(text, w.kind);
+    if (!owed) return this.#say(text, w.kind, Boolean(w.piece));
     this.#owed.waiting.push(owed);
     return this.#go(w.kind, () => takeOut(this.#owed.waiting, owed), true);
   }
@@ -1180,9 +1195,12 @@ export class LiveKoe {
     o.cued = o.cue = false; // as #passed: an ask not yet gone in is stale, nothing is owed
   }
 
-  /** Words said once Koe's turn and voice end (#go). @param {string} text @param {string} why @returns {Promise<boolean>} */
-  #say(text, why) {
-    const n = { text, told: true };
+  /**
+   * Words said once Koe's turn and voice end (#go). @param {string} text @param {string} why @param {boolean} [piece] it tells her of a piece annai
+   * said (plan ahead): it goes in alone (#idle) @returns {Promise<boolean>}
+   */
+  #say(text, why, piece = false) {
+    const n = { text, told: true, ...(piece ? { piece: true } : {}) };
     this.#notes.push(n);
     return this.#go(why, () => takeOut(this.#notes, n));
   }
@@ -1978,9 +1996,13 @@ export class LiveKoe {
     const o = this.#owed;
     const free = !o.sent.length && !(this.#due && !this.#due.tools);
     const first = free && !this.#hearFirst; // after a tap the user has the floor first: nothing waiting goes in until #heardFirst
-    const kept = first ? o.waiting.slice(0, 1) : [];
-    const notes = first ? this.#notes.splice(0) : [];
-    const cue = o.cue ? [CUE] : [];
+    // The text telling her of a piece annai said goes in alone (plan ahead, §6.2): with no note of Kokoro's beside it, her already_told for it, which
+    // settles every note in flight as the call came (#tool), settles none; what else waits goes in once she has answered it (free).
+    const piece = first ? this.#notes.find((n) => n.piece) : undefined;
+    const kept = first && !piece ? o.waiting.slice(0, 1) : [];
+    if (piece) takeOut(this.#notes, piece);
+    const notes = piece ? [piece] : first ? this.#notes.splice(0) : [];
+    const cue = o.cue && !piece ? [CUE] : [];
     const text = [...notes.map((n) => n.text), ...kept.map((w) => w.line ?? wrapNote(String(w.note ?? ''), this.c.nonce, { forUser: w.forUser })), ...cue];
     if (!text.length) return;
     const told = [...notes.filter((n) => n.told).map((n) => n.text), ...kept.flatMap((w) => (w.line ? [w.line] : [])), ...cue];

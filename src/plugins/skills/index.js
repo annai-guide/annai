@@ -7,7 +7,7 @@ import { t } from '../../core/l10n.js';
  * SKILL.md each, cached by the service worker for offline use. Only their names and descriptions
  * sit in her context; she loads a text with the skill tool.
  */
-export const BUILT_IN = Object.freeze(['driving-companion', 'replanning', 'plan-a-trip']);
+export const BUILT_IN = Object.freeze(['driving-companion', 'replanning', 'plan-a-trip', 'prepare-a-day']);
 
 /** provides.skill: the names are annai's even when a file didn't load, so no package can take one. */
 export const manifest = {
@@ -15,7 +15,7 @@ export const manifest = {
   name: t`Built-in skills`,
   version: VERSION,
   api: 1,
-  description: t`Shiori's own skills: the driving companion, replanning, and planning a trip.`,
+  description: t`Shiori's own skills: the driving companion, replanning, planning a trip, and preparing a day ahead.`,
   provides: { skill: [...BUILT_IN] },
 };
 

@@ -11,7 +11,7 @@ import { readAppSettings } from '../settings.js';
 import { languageSettings, languagesText, screensText, distancesText } from '../languages.js';
 import { lang, glossary } from '../l10n.js';
 import { blobJSON } from '../reach.js';
-import { fixedWords, timeUnsure, bookingRef } from '../plan.js';
+import { fixedWords, timeUnsure, bookingRef, pieceOf } from '../plan.js';
 
 /**
  * The context, in the order that keeps provider caches warm (spec §6.3):
@@ -170,7 +170,9 @@ export async function planItems(ws, trip) {
 }
 
 /**
- * The next plan items, as TSV rows: start, title, constraint (fixedWords, with timeUnsure of the start it shows, from the booking the item stands for), place.
+ * The next plan items, as TSV rows: start, title, constraint (fixedWords, with timeUnsure of the start it shows, from the booking the item stands for,
+ * and a spot named as one), place, and piece: "yes" for an item that carries a piece annai says there by itself (plan ahead, §9), so she knows
+ * where those words are (read the item).
  * @param {import('../workspace.js').Workspace} ws @param {string | null} trip @param {number} now
  * @param {{ fallbackTz: string, limit?: number }} o fallbackTz: the zone for a time whose own zone annai doesn't know
  */
@@ -180,7 +182,7 @@ export async function nextPlanItems(ws, trip, now, { fallbackTz, limit = 5 }) {
   for (const { it } of (await planItems(ws, trip)).filter((x) => x.at >= now).slice(0, limit)) {
     const ref = bookingRef(it.booking);
     const booking = ref ? await ws.readJSON(trip, ref).catch(() => null) : null;
-    rows.push([it.start.at, it.title, fixedWords(it.fixed, { unsure: timeUnsure([it.start], booking, { fallbackTz }) }), it.place?.name ?? '']);
+    rows.push([it.start.at, it.title, fixedWords(it.fixed, { unsure: timeUnsure([it.start], booking, { fallbackTz }), kind: it.kind }), it.place?.name ?? '', pieceOf(it) ? 'yes' : '']);
   }
   return rows;
 }
@@ -225,7 +227,7 @@ export function nowBlock({ now, timeZone, voice, online, reasons, plan, place = 
     ...(koe ? [`koe: ${KOE[koe] ?? koe}`] : []),
     `connection: ${online ? 'online' : 'offline'}`,
     ...(reasons.length ? [`woke for: ${reasons.join('; ')}`] : []),
-    ...(plan === null ? [] : [plan.length ? `next in the plan:\n${tsv(['start', 'title', 'constraint', 'place'], plan)}` : 'next in the plan: nothing']),
+    ...(plan === null ? [] : [plan.length ? `next in the plan:\n${tsv(['start', 'title', 'constraint', 'place', 'piece'], plan)}` : 'next in the plan: nothing']),
     ...(list === undefined ? [] : [list === null ? `${TODO}: couldn't be read just now; read it before you change it` : list ? `${TODO}:\n${list}` : `${TODO}: nothing yet`]),
   ];
   /* en */ return `<now>\n${lines.join('\n')}\n</now>`;

@@ -7,7 +7,8 @@ import { notJSON } from '../workspace.js';
  * watches (§4.9). The plan's own watches aren't stored: they come from the plan.
  * @typedef {import('../workspace.js').Workspace} Workspace
  * @typedef {{ id: string, owner: string, when: { type: string, [k: string]: any }, repeat?: boolean, urgent?: boolean, fallback: string, expires?: string, created?: string, setAt?: { lat?: number, lng?: number, km?: number }, path?: string,
- *   say?: import('./plan-watches.js').PlanSay }} Watch
+ *   say?: import('./plan-watches.js').PlanSay, prepared?: { path: string, title: string } }} Watch
+ *   prepared: a plan watch that carries its item's piece (plan ahead): the item's path, as her tools write it, and its title; never stored;
  *   owner: shiori, system or plugin:<id>; setAt: where the user was, and the odometer's km, when a moved watch was set (read tolerantly: anything else is no place, and no km); path: where it is stored (not part of the record); urgent: its alert loses its point if late, so
  *   live Koe says it at once (drive-test design §7)
  */

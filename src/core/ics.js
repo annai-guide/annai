@@ -1,6 +1,7 @@
 import { validZone, instantOf, isoInZone, dayIn, instantAt } from './time.js';
 import { t } from './l10n.js';
 import { num } from './intl.js';
+import { isSpot } from './plan.js';
 
 /**
  * Calendar files (spec §8): importing .ics creates plan items, and the plan exports as .ics.
@@ -195,13 +196,15 @@ const utcStamp = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace
  * The plan as a calendar file, for the share sheet or a download (spec §8). Times are in UTC,
  * which every calendar shows in the phone's zone; an all-day item is a date in its own zone, and
  * one of several days ends on the day after its last, as calendars write it.
- * Items without a start are left out, and counted.
+ * Items without a start are left out, and counted. A spot (plan ahead) is left out and not counted: its time is a guess of when the car
+ * passes, not an appointment.
  * @param {Record<string, any>[]} items @param {{ name: string, tripId: string, now: number }} o
  */
 export function planToIcs(items, { name, tripId, now }) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//annai//annai.guide//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${escapeText(name)}`];
   let left = 0;
   for (const it of items) {
+    if (isSpot(it)) continue;
     // Read as every screen reads a stored time (instantAt): a time with no offset is on its zone's clock.
     const zoneOf = (/** @type {any} */ t) => (validZone(t?.tz) ? t.tz : validZone(it?.start?.tz) ? it.start.tz : 'UTC');
     const start = instantAt(it?.start?.at, zoneOf(it?.start));

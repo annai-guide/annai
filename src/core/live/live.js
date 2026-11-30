@@ -33,8 +33,9 @@ import { asSentence } from '../intl.js';
  * @typedef {import('./watches.js').Watch} Watch
  * @typedef {{ scope: string, watch: Watch, type: TriggerType, firing: Firing, late: number, away?: 'start' | 'shown', fallback: string, say?: import('./plan-watches.js').PlanSay }} Fired
  *   late: minutes after it came due, in a catch-up; away: how annai was away then
- * @typedef {{ watch: string, text: string, cue?: boolean, plan?: import('./plan-watches.js').PlanSay }} Reminder  plan: a plan watch's, its data for the user's words
- * @typedef {{ target: string | null, wake: (w: any) => Promise<void>, remind: (list: Reminder[], scope?: string, o?: { urgent?: boolean }) => Promise<void>,
+ * @typedef {{ watch: string, text: string, cue?: boolean, plan?: import('./plan-watches.js').PlanSay, prepared?: { path: string, title: string } }} Reminder  plan: a plan watch's, its data for the user's words;
+ *   prepared: a piece Shiori wrote ahead on a plan item, said as written (plan ahead): the item's path and title
+ * @typedef {{ target: string | null, wake: (w: any) => Promise<void>, remind: (list: Reminder[], scope?: string, o?: { urgent?: boolean, aloud?: boolean }) => Promise<unknown>,
  *   holdVoice?: () => void, on: (kind: 'event' | 'open', fn: (e: any) => void) => () => void }} AgentLike  the Agent, as live mode uses it
  * @typedef {{ kind: 'location' | 'visibility' | 'connectivity', start: (emit: (x: any) => void) => (() => void) | void }} Sensor
  *   location emits { lat, lng, accuracy, speed?, heading? }, or { error: 'denied' | 'unavailable', message };
@@ -621,6 +622,17 @@ export class Live {
     });
   }
 
+  /**
+   * The spots of the trip in play whose piece's circle has fired (plan ahead, §3): passed, so no longer "next" on Driving's strip or the
+   * conversation's Next line, by their item's path as her tools write it ("/trip/plan/x.json"). From live mode's fired state, which it recalls
+   * from the log; none for any other trip, whose plan it doesn't follow. @param {string | null} trip @returns {Set<string>}
+   */
+  passed(trip) {
+    const play = this.#trip;
+    if (!trip || trip !== play) return new Set();
+    return new Set(this.#plan.filter((w) => w.prepared && /** @type {any} */ (w.when).event === 'near' && this.#fired.has(this.#key(play, w.id))).map((w) => /** @type {{ path: string }} */ (w.prepared).path));
+  }
+
   /** The reminders annai said itself on screen, or in a catch-up that ended with the page in view, by key, with when: the push mirror writes them down for the service worker. @returns {[string, number][]} */
   given() {
     return [...this.#said];
@@ -1149,13 +1161,19 @@ export class Live {
     this.#catch = null;
     if (c.timer !== null) this.clock.clear(c.timer);
     const opened = this.#openedNews.splice(0);
-    const made = await this.#made(c.fired, this.clock.now(), true); // made as they are delivered (#fire)
+    // A piece is made only with the page in view (plan ahead, §6.1): a catch-up that ends with the page away (put away before its fix, or one
+    // begun hidden) leaves the pieces it collected unmade, so the next look finds them again. Read here, not passed in by its callers: the
+    // page-away caller sets `shown` first, and the first fix and the timer come only with the page in view.
+    const collected = this.shown ? c.fired : c.fired.filter((x) => !x.watch.prepared);
+    const made = await this.#made(collected, this.clock.now(), true); // made as they are delivered (#fire)
     if (made.length) this.#tellReminders('urgent'); // the relay's copies of them are called off now, as when a look makes them at once
     // An item's leave reminder is left out when the same catch-up fires its arrival: the traveller got there while annai was away, and
     // "Leave soon" beside "Nepenthe: Lunch at Nepenthe." was of no use. It fired and is logged, so it doesn't come again.
     const item = (/** @type {Fired} */ x, /** @type {string} */ event) => (x.watch.when.type === 'plan' && /** @type {any} */ (x.watch.when).event === event ? `${x.scope}\n${/** @type {any} */ (x.watch.when).item}` : null);
     const arrived = new Set(made.map((x) => item(x, 'arrived')).filter(Boolean));
-    const fired = made.filter((x) => !arrived.has(item(x, 'leave')));
+    // A time piece found LATE_MS late or more is made (logged, so it never comes again) and not said: the words of a moment ("in ten minutes the sun
+    // sets") are wrong said late (plan ahead, §6.1). Only a time piece has a lateness: the circle's and the arrival's fire from a fix of now.
+    const fired = made.filter((x) => !arrived.has(item(x, 'leave')) && !(x.watch.prepared && x.late));
     if (fired.length || opened.length) await this.#deliver(fired, 'catch-up', this.#catchUpHeader(c), opened);
   }
 
@@ -1610,6 +1628,8 @@ export class Live {
     }
     for (const w of this.#plan) {
       if (!w.repeat && this.#spent(play, w)) continue;
+      // A piece is made only with the page in view (plan ahead, §6.1): one made by a look that runs hidden (a plan file read again) would be spent where nobody heard it.
+      if (w.prepared && !this.shown) continue;
       const f = this.#try(PLAN, w, play, m);
       if (f) fired.push(this.#firedOf(play, w, PLAN, f, m.now));
     }
@@ -1660,7 +1680,7 @@ export class Live {
         type: 'trigger.fired', actor: 'system',
         data: {
           watch: x.watch.id, type: x.watch.when.type, ...(x.watch.when.event ? { event: x.watch.when.event } : {}), ...(forAt(x.watch) !== null ? { for: forAt(x.watch) } : {}), owner: x.watch.owner, text: f.text, fallback: x.fallback,
-          ...(x.late ? { late: x.late } : {}), ...(f.place ? { place: f.place } : {}), ...(x.watch.when.type === 'moved' ? { km: round3(this.odometer) } : {}), ...(tz ? { tz } : {}), ...(catchUp ? { catchUp: true } : {}), ...(this.online ? {} : { offline: true }),
+          ...(x.late ? { late: x.late } : {}), ...(f.place ? { place: f.place } : {}), ...(x.watch.when.type === 'moved' ? { km: round3(this.odometer) } : {}), ...(tz ? { tz } : {}), ...(catchUp ? { catchUp: true } : {}), ...(this.online ? {} : { offline: true }), ...(x.watch.prepared ? { prepared: true } : {}),
         },
       }, now).catch((e) => this.#fail(e));
       this.#fired.set(key, { at: now, place: f.place ?? null, ...(forAt(x.watch) !== null ? { for: /** @type {number} */ (forAt(x.watch)) } : {}), ...(x.watch.when.type === 'moved' ? { km: this.odometer } : {}) });
@@ -1697,7 +1717,14 @@ export class Live {
     const notes = new Map();
     for (const o of opened) notes.set(o.scope, [...(notes.get(o.scope) ?? []), o.text]);
     for (const scope of notes.keys()) if (!by.has(scope)) by.set(scope, []);
-    for (const [scope, xs] of by) {
+    for (const [scope, all] of by) {
+      // A piece Shiori wrote ahead (plan ahead, §5) is said by annai itself, as written, the same online and offline, and wakes nobody: no model
+      // request, no wake held for when the connection comes back. Said first: its moment is now, and nothing else waits on it.
+      const pieces = all.filter((x) => x.watch.prepared);
+      if (pieces.length) await this.agent.remind(pieces.map((x) => ({ watch: x.watch.id, text: x.fallback, prepared: /** @type {{ path: string, title: string }} */ (x.watch.prepared) })), scope, { aloud: true });
+      const xs = all.filter((x) => !x.watch.prepared);
+      // With nothing else fired and no notification opened, nobody is woken, a catch-up's conversation too.
+      if (!xs.length && !notes.has(scope)) continue;
       // A reminder whose notification the phone showed has reached the user: annai doesn't show it again. A reminder (see reminds) stays owed
       // until she tells the user; a cue (a place, the road, an arrival, a stop off the plan) only until a model answers.
       const fallbacks = xs.filter((x) => this.#shownFor(x) === undefined)

@@ -160,7 +160,8 @@ test('the now block: local time to the second and zone, voice, connection, why s
   assert.match(block, /\nwoke for: the user wrote\n/);
   // A later step of the turn with nothing new: no "woke for" (the fix pass, S2).
   assert.doesNotMatch(nowBlock({ now, timeZone: 'America/Los_Angeles', voice: 'off', online: true, reasons: [], plan }), /woke for/);
-  assert.match(block, /\nnext in the plan:\nstart\ttitle\tconstraint\tplace\n2026-11-26T16:53:00-08:00\tsunset\t\tsunset place\n2026-11-26T18:30:00-08:00\tdinner\tcan't be moved\tdinner place\n<\/now>$/);
+  // The piece column (plan ahead): empty for an item that carries none.
+  assert.match(block, /\nnext in the plan:\nstart\ttitle\tconstraint\tplace\tpiece\n2026-11-26T16:53:00-08:00\tsunset\t\tsunset place\t\n2026-11-26T18:30:00-08:00\tdinner\tcan't be moved\tdinner place\t\n<\/now>$/);
 });
 
 test("the now block's plan: an item at its booking's time Shiori isn't sure of says so beside \"can't be moved\"; one at a sure time doesn't (the 固定 re-review's L2)", async () => {

@@ -45,14 +45,16 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  * @typedef {'user' | 'choice' | 'plugin' | 'file' | 'restart' | 'personality' | 'heard' | 'trigger' | 'catch-up' | 'live' | 'recap' | 'note' | 'cue' | 'halves' | 'move'} WakeKind
  *   trigger and catch-up: live mode's watches fired (spec §11.3, §11.4); live: the user turned live mode on; recap: the user asked to hear the trip's recap (spec §13);
  *   note, cue, halves: from the other half, or Halves (the Koe and Kokoro design); move: annai's line for a move (open_trip) with no files, no one's act (the reader takes a kept cue as Try again's)
- * @typedef {{ watch: string, text: string, cue?: boolean, answer?: boolean, plan?: import('../live/plan-watches.js').PlanSay }} Reminder  a watch's fallback (spec §11.3), owed until she tells the user;
+ * @typedef {{ watch: string, text: string, cue?: boolean, answer?: boolean, plan?: import('../live/plan-watches.js').PlanSay, prepared?: { path: string, title: string } }} Reminder  a watch's fallback (spec §11.3), owed until she tells the user;
  *   cue: a cue's for her (a place, the road), not a reminder: owed only until a model answers; answer: her words annai shows for her, called "Shiori's
- *   answer" in place of "Reminder"; plan: a plan watch's, the data its words for the user are made from (text is the English a model reads)
+ *   answer" in place of "Reminder"; plan: a plan watch's, the data its words for the user are made from (text is the English a model reads);
+ *   prepared: a piece Shiori wrote ahead on a plan item (plan ahead), said as written: text is the piece, and this the item's path ("/trip/plan/x.json") and title
  * @typedef {{ path: string, region?: number[] }} SentPhoto a photo the user sends: a path, and a part of it
  * @typedef {{ kind: WakeKind, text: string, plugin?: string, scope?: string, photos?: SentPhoto[], heard?: import('../voice/resolve.js').Heard, gate?: string, fallbacks?: Reminder[], aloud?: boolean, window?: boolean,
  *   logged?: boolean, from?: 'koe' | 'kokoro', note?: string, mode?: 'append' | 'immediate', again?: boolean, at?: number, input?: boolean, why?: string,
  *   call?: { name: string, input: any }, seq?: number, watched?: boolean, forUser?: string, retold?: boolean, files?: string[], titles?: string[],
- *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean }} Wake
+ *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean, piece?: boolean }} Wake
+ *   piece: Halves' text turn telling a live session of a piece annai has just said (plan ahead): it goes in alone (LiveKoe #idle)
  *   shown: annai showed the user its reminders itself (#remindWaiting, #keepWakes, #open): her line for the wake says so; typed: in the type box;
  *   held: its reminders are in the log already (`reminder.held`, written as it first came: wake, Halves' wake), so the queue doesn't hold them again;
  *   by: a note's, the model that wrote it; turn: a note's, the sender's turn it came from (its wake id)
@@ -272,7 +274,8 @@ const SHOWN = /* en */ '(annai has already shown the user its reminder.)';
 /** A reminder as its entry and a wake's record keep it. @param {Reminder} r */
 export const reminderData = (r) => {
   const text = String(r?.text ?? '').trim();
-  return text ? { watch: String(r.watch ?? ''), text, ...(r.answer ? { answer: true } : {}), ...(r.plan ? { plan: r.plan } : {}) } : null;
+  const prepared = r?.prepared && typeof r.prepared === 'object' ? { path: String(r.prepared.path ?? ''), title: String(r.prepared.title ?? '') } : null;
+  return text ? { watch: String(r.watch ?? ''), text, ...(r.answer ? { answer: true } : {}), ...(r.plan ? { plan: r.plan } : {}), ...(prepared ? { prepared } : {}) } : null;
 };
 /** Her calls that talk to the user and then listen or wait for them. */
 const TALKS = ['speak', 'ask', 'wait'];
@@ -2161,22 +2164,31 @@ export class Agent {
    * @param {{ unsaid?: boolean, silent?: boolean, aloud?: boolean, waiting?: boolean }} [o] unsaid: she answered, but her turn ended without telling the user; waiting: it came due
    *   while a question to the user waited for their answer; silent: shown, never said;
    *   aloud: said even with a live session's voice in use, which holds back and doesn't listen meanwhile (what a session failed to say)
+   * @returns {Promise<boolean>} whether any was said aloud
    */
   async remind(list, scope = this.#target ?? ME, o = {}) {
     // Said with voice on, whichever conversation it is for (choice 3), after whatever is being said (the speaker queues), never over a live session.
     const aloud = Boolean(this.voice?.on) && (o.aloud || !this.#half.hushed?.()) && !o.silent;
+    let said = false;
     for (const r of list) {
       const kept = reminderData(r);
       if (!kept) continue;
-      const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(aloud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}) } };
-      // A plan's reminder in the screens' words, made from its data; a model's words (Kokoro's answer, Shiori's watch) as plain words, a link by its
+      // A piece Shiori wrote ahead (plan ahead, §5) is said only when sound may play (a tap in annai since it started, and sound not stopped since):
+      // otherwise its card shows, silent, and its entry has no `aloud`, the record of what was heard that the Itinerary's "Not heard" reads
+      // (Q-BF 2 and 3: pending the user's or chief's answer; the recommended form is written here).
+      const loud = aloud && (!kept.prepared || Boolean(this.voice?.unlocked));
+      said ||= loud;
+      const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}) } };
+      // A plan's reminder in the screens' words, made from its data; a model's words (Kokoro's answer, Shiori's watch, her piece) as plain words, a link by its
       // name: the card and the voice draw no link (the user saw the markdown itself, 2026-11-23). The voice says the card's words, blanked of keys once.
       const words = plainReminder(kept);
-      const card = await this.#card({ tone: 'info', title: r.answer ? t`Shiori's answer` : t`Reminder`, body: words }, { own: true });
+      // Every piece has one title, so a drive's cards fold into one stack (spec §16.1).
+      const card = await this.#card({ tone: 'info', title: kept.prepared ? t`Prepared by Shiori` : r.answer ? t`Shiori's answer` : t`Reminder`, body: words }, { own: true });
       this.#emit('notice', card);
-      if (aloud) this.voice?.say(card.body).catch(() => {});
+      if (loud) this.voice?.say(card.body).catch(() => {});
       await this.#logIn(scope, ev).catch((e) => this.#notSaved(e));
     }
+    return said;
   }
 
   /**

@@ -1,5 +1,5 @@
 import { meters } from '../live/geo.js';
-import { PLAN_FILE, LEG_MAX_KM } from '../plan.js';
+import { PLAN_FILE, LEG_MAX_KM, isSpot } from '../plan.js';
 import { GEOSEARCH_MAX_M } from '../wiki.js';
 
 /**
@@ -94,11 +94,13 @@ function wikiPart(at, place) {
 }
 
 /**
- * The plan's stops in time order (items without a time last), the same place twice in a row once.
+ * The plan's stops in time order (items without a time last), the same place twice in a row once. A spot (plan ahead) is no stop: nobody stops
+ * there, and its piece is in the plan file, which needs no pack; kept as a stop, each would add a part of its own and split the legs, about 9 to
+ * 14 minutes of Wi-Fi for a day of 15 (plan ahead, §3).
  * @param {{ path: string, item: any }[]} items @returns {Stop[]}
  */
 export function planStops(items) {
-  const placed = items.filter(({ item }) => item && typeof item === 'object' && isNum(item.place?.lat) && isNum(item.place?.lng)
+  const placed = items.filter(({ item }) => item && typeof item === 'object' && !isSpot(item) && isNum(item.place?.lat) && isNum(item.place?.lng)
     && Math.abs(item.place.lat) <= 90 && Math.abs(item.place.lng) <= 180);
   const at = (/** @type {any} */ it) => {
     const t = Date.parse(it.start?.at ?? '');

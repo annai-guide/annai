@@ -8,7 +8,7 @@ const read = async (/** @type {string} */ p) => readFile(new URL(`../..${p}`, im
 test("Shiori's own skills are SKILL.md files in skills/, in the format third parties use (spec §19, §5.1)", async () => {
   const skills = await loadBuiltinSkills(read);
   assert.deepEqual(skills.map((s) => s.name), BUILT_IN);
-  assert.deepEqual(BUILT_IN, ['driving-companion', 'replanning', 'plan-a-trip']);
+  assert.deepEqual(BUILT_IN, ['driving-companion', 'replanning', 'plan-a-trip', 'prepare-a-day']);
   for (const s of skills) {
     assert.ok(s.description.length > 20, s.name);
     assert.doesNotMatch(s.text, /^---/);
@@ -19,7 +19,7 @@ test("Shiori's own skills are SKILL.md files in skills/, in the format third par
 
 test('a built-in skill that is missing is left out; the others still load', async () => {
   const skills = await loadBuiltinSkills(async (p) => (p.includes('replanning') ? null : read(p)));
-  assert.deepEqual(skills.map((s) => s.name), ['driving-companion', 'plan-a-trip']);
+  assert.deepEqual(skills.map((s) => s.name), ['driving-companion', 'plan-a-trip', 'prepare-a-day']);
 });
 
 test("the plan-a-trip skill's line on a plan item's kind is pinned, and each kind it names is a word of the reminders' table (a stay with no place still gets \"coming up\", so it says no leave or running-late reminder, not none)", async () => {
