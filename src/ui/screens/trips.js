@@ -119,7 +119,8 @@ function since(o, node, at, words) {
  * Home is drawn for an instant: its Next, "Day 3 of 8", which trips are happening and the "tomorrow" it says go stale as time passes. It draws itself again,
  * in place, at the earliest moment one of them changes (a Next item ends, or midnight; the 1 s is for a timer a hair early), on live mode's own timer, so a
  * simulation played faster is drawn at its own moments (and again when one starts or ends: live mode's clock is another then); and when annai comes back to
- * the front, which a phone's timers may have slept through and where the phone's zone may be another (a flight); and when a backup has run, which its
+ * the front, which a phone's timers may have slept through and where the phone's zone may be another (a flight); when live mode tells of a reminder made
+ * (urgent: a spot's piece made, so its card's Next goes on from the spot, and once when live mode's start has loaded the plan, for a spot passed before a restart); and when a backup has run, which its
  * card and the footer tell. Only while it is the screen shown and its address. Its folds and the place stay (`fold`). How long ago a backup was changes
  * its words in place (since), the rows in view kept where they were, as does a trip changed while home shows (through the dock): "changed since".
  * @param {any} ctx @param {HTMLElement} screen @param {{ now: number, zone: string, due: number[], since: Since[], backups: Backups }} o @param {{ id: string }[]} places backups'

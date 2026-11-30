@@ -363,7 +363,7 @@ test("the Itinerary open while the car drives draws its marks as pieces are made
 });
 
 
-test("Trips' card for a happening trip goes on from a spot as its piece is made, as the conversation's Next line does, with no hand redraw (plan ahead, §3)", async ({ page, context }) => {
+test("Trips' card for a happening trip goes on from a spot as its piece is made, as the conversation's Next line does, with no hand redraw, and after a cold start (plan ahead, §3)", async ({ page, context }) => {
   const server = await startModelServer({ '/b/v1/messages': sse(anthropicToolReply([sleep])) });
   try {
     await context.grantPermissions(['geolocation']);
@@ -396,6 +396,9 @@ test("Trips' card for a happening trip goes on from a spot as its piece is made,
     // Inside Kestrel Bridge's circle (voice off: its card shows): the spot is passed, so the card's Next goes on to Gull Point, though its time is still ahead.
     await goTo(page, context, { ...south(9300) });
     await expect(page.locator('.notices .notice', { hasText: PIECES.kestrel })).toBeVisible();
+    await expect(next).toHaveText('Next: 12:15 Gull Point');
+    // A cold start: home is drawn before live mode (not awaited at boot) has read the plan and recalled that Kestrel Bridge's piece was made, and goes on from it once it has.
+    await page.reload();
     await expect(next).toHaveText('Next: 12:15 Gull Point');
   } finally {
     await server.stop();

@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { liveKit, at, iso, off, LA, MONTEREY } from './live-kit.js';
+import { Live } from '../../src/core/live/live.js';
 
 const KESTREL = { name: 'Kestrel Bridge', ...off(MONTEREY, 0, -10_000) };
 const GULL = { name: 'Gull Point', ...off(MONTEREY, 0, -20_000) };
@@ -208,6 +209,25 @@ test("a catch-up tells the screens once more after its pieces are delivered, whe
   assert.ok(urgent.length >= 1);
   assert.equal(urgent.at(-1)?.[1], 1, 'told after the piece was delivered, not only before');
   k.live.dispose();
+});
+
+test("a cold start tells the screens once its plan has loaded and the log's firings are recalled, so a spot passed before the restart is not Next on home's card or the conversation's line (plan ahead, §3, f2-src-ui C1)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await k.drive(MONTEREY, off(KESTREL, 0, -2000), at('09:00'), at('09:12'));
+  assert.deepEqual([...k.live.passed(k.trip)], ['/trip/plan/kestrel.json']);
+  k.sensors.visible(false);
+  await k.settle();
+  k.live.dispose();
+  // The page starts again: a screen listens before live mode has read anything (it is not awaited at boot), as home and the conversation do, and reads passed() when told.
+  const next = new Live({ store: k.store, ws: k.ws, registry: k.registry, agent: k.agent, clock: k.clock, keep: k.keep, timeZone: () => LA });
+  /** @type {[string, string[]][]} each tell's level, and the spots passed as the screen reads them then */
+  const told = [];
+  next.onReminders((level) => told.push([level, [...next.passed(k.trip)]]));
+  assert.equal(next.passed(k.trip).size, 0, 'nothing is known before the start has read the plan');
+  await next.start();
+  await next.settled();
+  assert.deepEqual(told.filter(([level]) => level === 'urgent').map(([, passed]) => passed), [['/trip/plan/kestrel.json']], 'one urgent tell, with the spot passed already');
+  next.dispose();
 });
 
 test("a time piece found late by any look, not only a catch-up's, is made and logged and not said: one patched onto an item that began 2 h 50 min ago; one under 2 min late is said (plan ahead, §6.1)", async () => {

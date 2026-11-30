@@ -271,6 +271,9 @@ export class Live {
       await this.#follow();
       this.#loaded = true;
       this.#readTried();
+      // The plan is loaded and the log's firings recalled: what passed() says (the spots whose piece was made before this start) is now so. The screens drew
+      // before this (start is not awaited at boot) with none, and hear only urgent tells (a calm one is every fix), so one more for them (f2-src-ui C1).
+      this.#tellReminders('urgent');
       const last = await this.#lastSeen().catch((e) => { this.#missed(e); return { since: null, from: null }; });
       this.#starting = true;
       try {
@@ -839,7 +842,7 @@ export class Live {
 
   /**
    * Tells what may have changed in reminders(): calm, times may have moved; prompt, a reminder came or
-   * changed; urgent, one went (said, cancelled, its trip removed). @param {'calm' | 'prompt' | 'urgent'} level
+   * changed; urgent, one went (said, cancelled, its trip removed), or what was said before this start was read (the spots passed). @param {'calm' | 'prompt' | 'urgent'} level
    */
   #tellReminders(level) {
     for (const fn of this.#reminderChanges) {
@@ -1174,7 +1177,7 @@ export class Live {
     const arrived = new Set(c.fired.map((x) => item(x, 'arrived')).filter(Boolean));
     const fired = made.filter((x) => !arrived.has(item(x, 'leave')));
     if (fired.length || opened.length) await this.#deliver(fired, 'catch-up', this.#catchUpHeader(c), opened);
-    // The Itinerary reads the heard set on this signal, and a piece's entry is written by #deliver: told once more, it sees them (as after a look, which tells at its end).
+    // The Itinerary reads the heard set on this signal, and a said piece's entry is written by #deliver: told once more, it sees them (as after a look, which tells at its end). A late piece is made and logged, not said, and has no entry: the tell is harmless for it.
     if (fired.some((x) => x.watch.prepared)) this.#tellReminders('urgent');
   }
 

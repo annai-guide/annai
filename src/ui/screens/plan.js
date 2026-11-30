@@ -77,7 +77,7 @@ export async function renderPlan(ctx, route) {
     else top.hidden = !on;
   };
   link();
-  // An urgent reminder (annai said or showed a piece) reads the heard set anew and draws the piece lines again in place; a calm one (a fix) costs no read.
+  // An urgent reminder (any made, a piece among them, or live mode's start once it has loaded the plan) reads the heard set anew and draws the piece lines again in place; a calm one (a fix) costs no read.
   const off = ctx.live?.onReminders((level) => {
     if (!drive.isConnected) {
       off?.();

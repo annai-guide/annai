@@ -188,7 +188,8 @@ export const wokeTitles = (reasons) => reasons.flatMap((r) => (r.kind === 'trigg
 /**
  * Whose words a reminder's are, for the language mark they carry (the screen reader's voice and the font): Shiori's, by the language she is set to answer in, for a
  * piece she wrote ahead and for her note Kokoro showed; any other reminder's the user's, but a plan watch's, which reminderWords marks itself. Chosen inside
- * reminderParts and reminderWords, so no caller can choose wrongly.
+ * reminderParts and reminderWords from the two wordings they are given; each call site (drive.js, talk.js's two draws) passes them (mine, hers) by position,
+ * which only reading it checks: a swapped pair would pass every test.
  * @param {any} d the event's data @param {(text: string) => Record<string, any>} mine @param {(text: string) => Record<string, any>} hers
  */
 const wordsOf = (d, mine, hers) => (d.prepared || kokorosWords(d) ? hers : mine);

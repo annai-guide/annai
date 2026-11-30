@@ -549,7 +549,8 @@ Tell the user in a sentence or two what you wrote: name each spot you added, and
 
 The numbers in it: 1 km is `SPOT_M` (a test pins the two together, as builtin-skills.test.js:25-28 pins plan-a-trip's kind line); a
 piece's length is asked in words and characters because a model writes to those, not to seconds (the real check, 2026-11-30: with "20 to
-40 seconds spoken", 3 of 36 pieces of a Flash-class model and 0 of 31 of a small one were in 50 to 100 words, writing 17 to 54): 60 to 90
+40 seconds spoken", 3 of 36 pieces of a Flash-class model and 0 of 31 of a small one were in range, 50 to 100 words or 120 to 250 Japanese
+characters, the English ones writing 17 to 54 words): 60 to 90
 words is 20 to 40 s at about 150 words a minute, and 150 to 250 Japanese characters the same span at about 6 a second (my estimates of
 speech, not measured on the phone's voices); 2 km apart and 1 km from a stop rest on `SPOT_M` (§4, §10), and the skill gives them as a
 check she makes before writing, since models that wrote 4 to 6 spots in 46 km broke them in 3 of 6 runs; all are measured on one real drive
