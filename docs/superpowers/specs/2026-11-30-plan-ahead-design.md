@@ -193,9 +193,13 @@ place, and the time Shiori expects to pass it.
   `near` fired it is over at once. Which spots fired, the screens learn from live mode (`Live.passed(trip)`: the play's spots whose `near` is in
   its fired state, which it recalls from the log, live.js:1264-1268); `over`, `upcoming` and `routeStrip` take that set in an options object,
   `{ passed }`, and every screen that shows them passes it (Driving's strip, the conversation's Next line, home's card and the Itinerary); a
-  reader that passes none goes by the time alone. Each draws again when live mode tells of an urgent reminder, and each waits for live mode's
-  first read (`tripsRead`, which settles once its start has loaded the plan and recalled the log) before it reads `passed()`, so a spot
-  passed before a restart is not "Next" after it (start is not awaited at boot).
+  reader that passes none goes by the time alone. All four wait for live mode's first read (`tripsRead`, which settles once its start has
+  loaded the plan and recalled the log, or has failed trying: then `passed()` may lack spots until the next read) before their first read of
+  `passed()`, so a spot passed before a restart is not "Next" after it (start is not awaited at boot); each waits for its whole first draw
+  (the Itinerary reads its pieces last). After that, home's card, the Next line and the Itinerary draw again when live mode tells of an urgent
+  reminder, and a tell made while one of them is being drawn is not missed (the Itinerary listens before its last read and reads again if one
+  came; home listens from the start of its draw and draws once more when the screen is on the page); Driving draws again on live mode's
+  changes (a fix, the activity, the switch), which are what it listens to.
 - **On the screens** a spot is an ordinary row ○ (flexible); its details name its kind "Along the way" (`BOOKING_KINDS`,
   src/ui/format.js:124-127, checked, as `meal` has a word).
 - **In her context** a spot's row says it is one (§9).
@@ -381,8 +385,13 @@ The user's pick: annai says it as written; Live is told it was said.
   runs later and reads the session's state then, which drew findings in two rounds (the design check of 2026-11-30; a known limitation proposed to chief, not yet approved).
 - **Live is told at once, or never** (the design check of 2026-11-30, taken by the main session): once annai has said it, Halves gives the
   session a text turn of its own (`LiveKoe.told`), wrapped as `wake` wraps a line, with no fallbacks, so nothing is owed. It goes in only when
-  the session is open and `#idle` would let a waiting text of annai's in now (one input at a time, §7.1 of the Koe design: the same holds,
-  read one for one, and any answer due holds it), except that a turn of hers that was cut off doesn't hold it, nor the urgent mark on her
+  the session is open and at rest and the user has the floor (one input at a time, §7.1 of the Koe design): nothing of hers going on (`#hers`,
+  a session opening or reconnecting included), no answer due (a note in flight's included), the user not speaking nor in the floor a tap gives
+  them first (the user's pick, 2026-11-12, "Wait for you, briefly"), and no urgent note that no answer has begun to (it goes first). Fix round 4:
+  `#idle`'s other holds (`#closing`, `#rotate`, `#placing`, `#owed.sent`, no session) are not read here: they keep what waits in its order,
+  this text waits for nothing, and `#hers` and `#due` stop the rest; each was taken out alone and no test failed, and none has a failure of a
+  traveller's behind it for this text (a closing or a going-away session answers it or doesn't, and a close drops its wait). The six that stand (the
+  session open, `#hers`, the user speaking, an answer due, an urgent note not begun, the tap's floor) each have a test that fails without it. A turn of hers that was cut off doesn't hold it, nor the urgent mark on her
   answer once that answer has begun (a session a trigger or a note opened marks her answer to it so; fix round 3b: without this a piece in
   a drive's common shape, GPS on opening the session and her answer sounding, told nothing and waited for the cut turn): on Gemini, which has no
   message that cancels a reply, this text is what ends the cut turn at the provider (the gemini-live plugin's `text`); waited for, the
@@ -568,7 +577,11 @@ Tell the user in a sentence or two what you wrote: name each spot you added, and
 The numbers in it: 1 km is `SPOT_M` (a test pins the two together, as builtin-skills.test.js:25-28 pins plan-a-trip's kind line); a
 piece's length is asked in words and characters because a model writes to those, not to seconds (the real check, 2026-11-30: with "20 to
 40 seconds spoken", 3 of 36 pieces of a Flash-class model and 0 of 31 of a small one were in range, 50 to 100 words or 120 to 250 Japanese
-characters, the English ones writing 17 to 54 words): 60 to 90
+characters, the English ones writing 17 to 54 words; the second real check, 2026-11-30, the reworded skill on the same model: English 17 of 17 in range,
+Japanese 88 to 145 characters, median 116, 0 of 15 in 150 to 250, in 3 or 4 sentences of about 30 characters, where the Opus-class model and the local
+model wrote 158 to 242 characters, 15 of 15 in range: so "four or five sentences" was met in sentences and missed in characters, and Japanese has a
+sentence count of its own, five or six, and a floor, under 150 characters is too short; a third real check says whether that reaches the Flash-class
+model): 60 to 90
 words is 20 to 40 s at about 150 words a minute, and 150 to 250 Japanese characters the same span at about 6 a second (my estimates of
 speech, not measured on the phone's voices); 2 km apart and 1 km from a stop rest on `SPOT_M` (§4, §10), and the skill gives them as a
 check she makes before writing, since models that wrote 4 to 6 spots in 46 km broke them in 3 of 6 runs; all are measured on one real drive
@@ -611,7 +624,7 @@ What a request carries of a prepared day:
 | Number | Value | Reason | Revisit |
 |---|---|---|---|
 | `SPOT_M` | 1000 m | 45 s of road at 80 km/h (`HIGHWAY_KMH`, geo.js:58, the user's pick 2026-11-16): a piece and a fix and a voice's start end near the spot; reaches a spot about 1 km off the road. No published distance exists (inventory §4) | measured on one real drive before it is relied on |
-| a piece's length | 20 to 40 s spoken, asked as about 60 to 90 words, four or five sentences (Japanese about 150 to 250 characters) (skill) | rests on `SPOT_M`: started 45 s ahead at 80 km/h, it ends near the spot; words, because a model writes to words (§8.2) | the same drive |
+| a piece's length | 20 to 40 s spoken, asked as about 60 to 90 words, four or five sentences (Japanese about 150 to 250 characters, five or six sentences, under 150 too short) (skill) | rests on `SPOT_M`: started 45 s ahead at 80 km/h, it ends near the spot; words, because a model writes to words (§8.2); Japanese's floor and sentence count, because the second real check had a Flash-class model write 88 to 145 characters in 3 or 4 sentences, 0 of 15 in range (§8.2) | the same drive, and the third real check for the Japanese floor |
 | spots apart | 2 km, and 1 km from a stop (skill) | rests on `SPOT_M`: a circle plus a 40 s piece at 80 km/h (890 m), rounded up | the same drive |
 | `NEAR_FIX_M` | 200 m | the floor of arrived's accuracy gate (plan-watches.js:357), the accuracy the plan's arrival already takes; a fix 200 m off moves a piece about 9 s at 80 km/h | the same drive |
 | a spot's window | `WINDOW_MIN`, 180 min either side of its start (or to its end) | the plan's arrival window (plan-watches.js:49), one rule for when a place on the plan counts | the real drive |
@@ -832,7 +845,7 @@ driving a made-up itinerary with an offline stretch and a locked stretch, as the
   count). The same offline. Locked past one spot and back inside the next: only the next is said. Before any tap after the page starts:
   the card, nothing said (Q-BF 3: pending the user's or chief's answer; the recommended form is written here).
 - With the Itinerary or home's trip card open (fix rounds 1 and 2): a spot passed with voice off is "Not heard" at once, with no hand redraw
-  (§7.1); home's card for a happening trip goes on from a spot as its piece is made (§3); the Itinerary open while the phone is locked and
+  (§7.1); home's card for a happening trip goes on from a spot as its piece is made, and after a reload (§3); the Itinerary open while the phone is locked and
   unlocked inside a spot's circle shows no "Not heard" on the piece annai says in the catch-up, whether read as it is said or on a tap of
   today's tab once its time is over, while a spot whose time is over and that wasn't said is marked (§6.1, §7.1).
 - With Live open (the realtime stand-in): with her turn sounding, annai cuts it (✂) and says the piece; the session gets the told turn;

@@ -196,8 +196,10 @@ export class Live {
   /**
    * Settles once start() has tried its first read of the trips, or failed before it: from then the trip in play (play) is chosen from them, where until
    * then the open conversation stands in for it, and passed() holds the spots whose piece was made before this start (the log's firings recalled). A cold
-   * load at "#/now" waits for it (shell.js), and so do the screens that read passed(): home's card, the conversation's Next line and the Itinerary's piece
-   * lines (start is not awaited at boot). @type {Promise<void>}
+   * load at "#/now" waits for it (shell.js), and so do the four screens that read passed(), each for its whole first draw: home's card, the conversation's
+   * Next line, the Itinerary (whose piece lines are read last) and Driving's strip (start is not awaited at boot). A first read that fails settles it too,
+   * with what was read (#follow catches it, #missed tells it): passed() may then lack spots until the next read of the trips, which tries again.
+   * @type {Promise<void>}
    */
   tripsRead = new Promise((done) => { this.#readTried = () => done(undefined); });
   /** start() is starting the sensors: what they say at once is so before its catch-up. */
