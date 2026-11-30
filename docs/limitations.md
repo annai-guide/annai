@@ -1561,6 +1561,13 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Revisit when:** a trace shows answers cut by drops often, or the traveller asks for them finished.
 - **Approved:** 2026-11-30, the user: "Accept it (Recommended)" (in the main session's tab, found by the U161 build).
 
+### A key refused at the live connection's handshake reads as a dead link
+- **Kind:** known limitation.
+- **What the traveller sees:** with Koe · Realtime, a server that refuses the WebSocket's upgrade itself (an HTTP 401 or 403 before the socket opens) reaches annai only as a close with code 1006 and no words, read as "unreachable"; since 2026-11-30 (U161) that rests nothing, so every tap says "Koe's live voice couldn't start. Tap to try again." at once, each reminder is shown and said by annai at once, and typed lines are answered by Kokoro on a card, until the key or address is fixed (Settings → Models' Test says why). Before, the live model rested 3 minutes and Koe · Chat answered meanwhile. Not the user's Gemini path as far as the trace shows (Gemini refuses a bad key after the socket opens, with words annai reads as a refused key, which still rests); OpenAI Realtime (not the user's) sends its key at the handshake. Found by live-rest2-next's second opinion (F1, probed with a stand-in socket).
+- **Why:** a browser gives no status for a refused upgrade, so telling it from a dead spot needs a probe request after each fast failed open: a part for a shape not seen in the trace.
+- **Revisit when:** a trace shows repeated fast unreachable opens while the link works.
+- **Approved:** 2026-11-30, chief's decision C298 (not the user's words), Q-BE option (1); to undo: "one HTTP request to the address after a fast unreachable open".
+
 ### In a dead spot each reminder waits for Live's connect limit
 - **Kind:** known limitation.
 - **What the traveller sees:** with Koe · Realtime, where the phone still counts as online but no link gets through (a tunnel, no bars), each reminder, urgent watch or note of Kokoro's that comes tries a live session first and waits up to its 15-second connect limit before annai shows it (and says it with voice on); none is lost. In airplane mode the connect fails at once. Until 2026-11-30 only the first waited 15 s: the live model then rested for 3 minutes and the next went to Koe · Chat, whose first words must come within 8 s (plus the send's time) before it fails on a dead link. Found by a side note on the U161 build (by reading `READY_MS` in src/core/realtime/open.js and `#live` in src/core/agent/halves.js; not measured on a phone).
