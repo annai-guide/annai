@@ -90,6 +90,7 @@ export async function renderDrive(ctx) {
   const mine = wording(await readAppSettings(ctx.ws), true);
   /** Where "You" stood in the prepared strip at the last draw: the strip scrolls to it when it moves (and as it opens), and else stays where the traveller left it. */
   let youAt = -1;
+  await live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
   const draw = () => {
     const here = live ? knownFix(live) : null; // not a position from before the GPS was lost
     const now = nowOf(live);

@@ -55,7 +55,6 @@ export async function renderPlan(ctx, route) {
     pieces.passed = ctx.live?.passed?.(id);
     pieces.now = nowOf(ctx.live);
   };
-  await readPieces();
   const links = await loadLinks({ ws: ctx.ws }).catch(() => null);
   const pack = await packLine(ctx, id);
 
@@ -69,6 +68,32 @@ export async function renderPlan(ctx, route) {
   // play's has it: where you are and the sun's times are today's, so no other day's tab shows them. Driving shows one trip, so only that trip links to it.
   const hasToday = tabs.some((x) => x.key === today);
   await ctx.agent?.opening.catch(() => {});
+  // The pieces' reads come last, after every other await, and live mode's urgent reminders are heard from before them: one made while they are read is noted
+  // (told), and they are read again, so no tell falls between the read and the listening (a piece said then would read "Not heard"). Not drawn yet, nothing
+  // else is done with a tell.
+  let drawn = false;
+  let told = false;
+  const off = ctx.live?.onReminders((level) => {
+    if (!drawn) {
+      if (level === 'urgent') told = true;
+      return;
+    }
+    if (!drive.isConnected) {
+      off?.();
+      return;
+    }
+    link();
+    if (level === 'urgent') redraw().catch(() => {});
+  });
+  try {
+    do {
+      told = false;
+      await readPieces();
+    } while (told);
+  } catch (e) {
+    off?.();
+    throw e;
+  }
   const drive = h('div', { class: 'acts' }, h('a', { class: 'btn', href: '#/drive' }, t`Driving`));
   const top = h('div', { class: 'today-top' }, ...(hasToday ? todayTop(ctx, { title: scope.title, rows, tz: fallbackTz }) : []), drive);
   // On today's tab the link's room stays, so nothing below moves; with no tab for today the row is all the top, and it takes no room where there is no link.
@@ -78,15 +103,7 @@ export async function renderPlan(ctx, route) {
     else top.hidden = !on;
   };
   link();
-  // An urgent reminder (any made, a piece among them) reads the heard set anew and draws the piece lines again in place; a calm one (a fix) costs no read.
-  const off = ctx.live?.onReminders((level) => {
-    if (!drive.isConnected) {
-      off?.();
-      return;
-    }
-    link();
-    if (level === 'urgent') redraw().catch(() => {});
-  });
+  drawn = true; // from here an urgent reminder (any made, a piece among them) reads the heard set anew and draws the piece lines again in place; a calm one (a fix) costs no read
   /** @type {HTMLButtonElement[]} */
   const buttons = tabs.map((x) => h('button', { type: 'button', role: 'tab', class: 'tab', onclick: () => { kept.set(picked, x.key); if (todayOf(ctx.live) === today) show(x); else ctx.render(); } }, x.label));
   /** Draws a day, reading the time and the spots passed (the heard set is as of the last reminder). @param {typeof tabs[number]} tab */

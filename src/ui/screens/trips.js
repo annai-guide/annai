@@ -30,22 +30,27 @@ import { slotEntries } from '../slots.js';
  */
 export async function renderTrips(ctx) {
   // The trips followed from before the cards read their backups (tripCard), so an entry that lands while home is drawn is kept for followClock: a card
-  // that read "backed up" just before it says "changed since" all the same.
-  /** @type {{ touched: Set<string>, mark: () => void }} */
-  const follow = { touched: new Set(), mark: () => {} };
-  const stop = ctx.appended?.((/** @type {import('../../core/types.js').EventRecord[]} */ evs) => {
-    for (const e of evs) if (changesTrip(e.type)) follow.touched.add(e.scope);
-    follow.mark();
-  });
+  // that read "backed up" just before it says "changed since" all the same. So are live mode's urgent reminders from before its cards read passed() (a spot's
+  // piece made while home is drawn): followClock draws once more for one.
+  /** @type {{ touched: Set<string>, mark: () => void, told: boolean, tell: () => void }} */
+  const follow = { touched: new Set(), mark: () => {}, told: false, tell: () => { follow.told = true; } };
+  const offs = [
+    ctx.appended?.((/** @type {import('../../core/types.js').EventRecord[]} */ evs) => {
+      for (const e of evs) if (changesTrip(e.type)) follow.touched.add(e.scope);
+      follow.mark();
+    }),
+    ctx.live?.onReminders?.((/** @type {string} */ level) => { if (level === 'urgent') follow.tell(); }),
+  ];
+  const stop = () => { for (const off of offs) off?.(); };
   try {
     return await drawTrips(ctx, follow, stop);
   } catch (e) {
-    stop?.();
+    stop();
     throw e;
   }
 }
 
-/** @param {any} ctx @param {{ touched: Set<string>, mark: () => void }} follow @param {(() => void) | undefined} stop */
+/** @param {any} ctx @param {{ touched: Set<string>, mark: () => void, told: boolean, tell: () => void }} follow @param {() => void} stop */
 async function drawTrips(ctx, follow, stop) {
   const { active, archived } = await listTrips(ctx.store);
   const settings = await readAppSettings(ctx.ws);
@@ -124,7 +129,8 @@ function since(o, node, at, words) {
  * card and the footer tell. Only while it is the screen shown and its address. Its folds and the place stay (`fold`). How long ago a backup was changes
  * its words in place (since), the rows in view kept where they were, as does a trip changed while home shows (through the dock): "changed since".
  * @param {any} ctx @param {HTMLElement} screen @param {{ now: number, zone: string, due: number[], since: Since[], backups: Backups }} o @param {{ id: string }[]} places backups'
- * @param {{ touched: Set<string>, mark: () => void }} follow the trips with entries since home began drawing (renderTrips) @param {(() => void) | undefined} stop
+ * @param {{ touched: Set<string>, mark: () => void, told: boolean, tell: () => void }} follow the trips with entries, and the urgent reminders, since home began drawing (renderTrips)
+ * @param {() => void} stop
  */
 function followClock(ctx, screen, o, places, follow, stop) {
   const at = location.hash;
@@ -163,8 +169,10 @@ function followClock(ctx, screen, o, places, follow, stop) {
   const front = () => { if (document.visibilityState === 'visible') redraw(); };
   document.addEventListener('visibilitychange', front);
   const swapped = ctx.sim?.onChange?.(() => { if ((ctx.live?.clock ?? clock) !== clock) redraw(); });
-  // A reminder made (urgent): a spot whose piece was made is passed, and its card's Next goes on to the next (as the conversation's Next line does).
-  const reminded = ctx.live?.onReminders?.((/** @type {string} */ level) => { if (level === 'urgent') redraw(); });
+  // A reminder made (urgent): a spot whose piece was made is passed, and its card's Next goes on to the next (as the conversation's Next line does). One made
+  // while home was drawn may be after its cards read passed(): drawn once more, when the screen is on the page (the shell puts it there as this returns).
+  follow.tell = redraw;
+  if (follow.told) requestAnimationFrame(redraw);
   // A backup that ended: no place is running one (its progress emits too).
   const backedUp = ctx.backups?.on?.(() => { if (!places.some((p) => ctx.backups.progress(p.id))) redraw(); });
   whenGone(screen, () => {
@@ -172,9 +180,8 @@ function followClock(ctx, screen, o, places, follow, stop) {
     real.clear(tick);
     document.removeEventListener('visibilitychange', front);
     swapped?.();
-    reminded?.();
     backedUp?.();
-    stop?.();
+    stop();
   });
 }
 
