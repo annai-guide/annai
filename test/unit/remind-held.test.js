@@ -1547,9 +1547,11 @@ test("Koe live: a tap stops the session another tap opened while an urgent watch
     const conn = slowConnection(k);
     k.agent.tap();
     await until(conn.reached, 30_000);
+    const wake = k.agent.live.wake.bind(k.agent.live);
+    let woke = false;
+    k.agent.live.wake = (/** @type {any} */ w) => { woke = true; return wake(w); }; // the urgent mark is set as it is called
     k.agent.wake({ ...train(), urgent: true });
-    await settled(); // the wake waits on the held connection, so nothing is idle yet
-    await new Promise((r) => setTimeout(r, 100));
+    await until(() => woke, 30_000); // it waits on the held connection, so nothing is idle yet
     assert.equal(k.agent.tap(), 'stopped');
     conn.open(); // the attempt ends
     await soon(async () => reminders(cards).length === 1 && (await entries(k)).length === 1);
@@ -1628,6 +1630,34 @@ test("Koe live: a tap stops the session another tap opened while Kokoro's note f
     await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } }); // past the 1 s a tap's session holds kept notes for
     k.agent.tap();
     await soon(async () => texts(k).some((/** @type {string} */ t) => t.includes(ANSWER)), 10_000);
+  } finally {
+    await k.done();
+  }
+});
+
+// U160, a second stop (tap-card-next's second opinion, F1; on its base too): the traveller stops the session as it connects, taps again and stops that one too,
+// all before the first attempt ends: Kokoro's note stays kept, and nothing of it is shown or said when that attempt ends.
+test("Koe live: two stops while the first attempt still connects, Kokoro's note for the traveller waiting on it: nothing of it is shown or said when the attempt ends, and it stays for the next session", async () => {
+  const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
+  try {
+    await k.voice.unlock();
+    const cards = raw(k);
+    const conn = slowConnection(k);
+    k.agent.tap();
+    await until(conn.reached, 30_000);
+    await tellKoe(k);
+    await until(() => k.agent.live.owing, 30_000);
+    assert.equal(k.agent.tap(), 'stopped');
+    assert.equal(k.agent.tap(), 'listening'); // it waits for the stopped attempt to end ("One moment…")
+    assert.equal(k.agent.tap(), 'stopped');
+    conn.open(); // the first attempt ends
+    await until(() => k.agent.live.state === 'closed' && !k.agent.live.busy, 30_000);
+    await new Promise((r) => setTimeout(r, 300));
+    await settled();
+    await idleAtOnce(k);
+    assert.deepEqual(answers(cards), [], 'not shown');
+    assert.deepEqual(k.said.filter((/** @type {string} */ x) => x.includes(ANSWER)), [], 'not said');
+    assert.equal(k.agent.live.owing, true, 'kept for the next session');
   } finally {
     await k.done();
   }

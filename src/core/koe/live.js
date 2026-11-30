@@ -325,7 +325,8 @@ export class LiveKoe {
   #old = null;
   /** Each close that lets something go: an opening or a reconnect begun before it is let go. */
   #gen = 0;
-  /** The generation the traveller's last tap closed: a session it ended as it connected places nothing more (#go, #now). */
+  /** The generation the traveller's last tap closed: a session a tap ended as it connected (that tap or a later one, a second stop before the first attempt
+   * ended) places nothing more (#go, #now). */
   #tapClosed = -1;
   /** @type {Promise<boolean> | null} */
   #opening = null;
@@ -1053,7 +1054,7 @@ export class LiveKoe {
     }
     if (!ok) {
       // A tap stopped the session as it connected: what it was for stands on a silent card, as at a tap before she has begun it (tap()).
-      if (owed && this.#tapClosed === gen) {
+      if (owed && this.#tapClosed >= gen) {
         this.c.left?.([owed], true);
         return true;
       }
@@ -1220,7 +1221,7 @@ export class LiveKoe {
       this.#idle();
       return true;
     }
-    if (owed && this.#tapClosed === gen) return true; // a tap stopped the session as it connected: it stays owed, a reminder shown there (close)
+    if (owed && this.#tapClosed >= gen) return true; // a tap stopped the session as it connected: it stays owed, a reminder shown there (close)
     took ||= undo();
     return !took;
   }
