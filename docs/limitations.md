@@ -474,6 +474,34 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Revisit when:** a phone check shows the phone's own voice silent offline, or a drive shows it.
 - **Approved:** 2026-11-30, chief's decision C338 (not the user's words), Q-BH 3 option (a); undo: "write the record when the voice ends".
 
+### With Koe · Realtime, a live session that is busy when annai says a piece is not told of it
+- **Kind:** known limitation.
+- **What the traveller sees:** if she was answering them, they were speaking, a note of Kokoro's was on its way or a lookup was running when a piece came, the live session never learns the piece was said; asked about it right after, Koe says she is checking and asks Kokoro, who has it, so the answer comes a few seconds later. The same when her answer is waiting to sound and a note of Kokoro's waits too: the cut lets the note go in first, and the piece's told text is then not sent. A live session opened later doesn't know of it either (as of any reminder annai says itself).
+- **Why:** holding the told text until the session is free is the state every review round and the first real check found a hole in (a second session opened for it, a hand-on, half a minute's delay, an unasked microphone); the design check of 2026-11-30 took it out: the told text goes in at once or not at all. Kokoro's transcript has the piece.
+- **Revisit when:** a trace shows a question about a piece answered late or wrong with Live open; or the user says Live should always know what annai said.
+- **Approved:** 2026-11-30, chief's decision C350 (not the user's words), Q-BI 1 and 1b option (a); undo: "hold the told text".
+
+### With Koe · Realtime, a piece that cuts her in a moment the session can't be told leaves Gemini making the cut answer to its end
+- **Kind:** known limitation.
+- **What the traveller sees:** rarely (an urgent note not yet answered, a lookup of that turn running, or what she says after a lookup still due), a note of Kokoro's waits until Gemini has finished making the answer nobody hears, up to its length.
+- **Why:** Gemini Live has no message that stops a reply except a new input, and the told text is the only input annai has for it.
+- **Revisit when:** Gemini Live gets a cancel (then its plugin gets a `cut`, for a tap's stop too), or a trace shows it.
+- **Approved:** 2026-11-30, chief's decision C351 (not the user's words), Q-BI 3 option (a).
+
+### When a piece cuts her while a second answer of hers waits to sound, the waiting answer's line stands above the cut one
+- **Kind:** known limitation.
+- **What the traveller sees:** two lines of hers in the conversation in the wrong order, both there; the second was never spoken.
+- **Why:** writing them in order means writing the waiting line later, after the session may have changed; that write drew findings in two review rounds of plan ahead. A close and a drop already write them this way.
+- **Revisit when:** the traveller notices it; or her lines are written by one path that carries what each line needs.
+- **Approved:** 2026-11-30, chief's decision C352 (not the user's words), Q-BI 4 option (a).
+
+### With Koe · Realtime, a live session that says nothing back when told of a piece keeps a waiting note for 8 seconds
+- **Kind:** known limitation.
+- **What the traveller sees:** rarely (0 of 16 told turns in the first real runs, none in the third), a note of Kokoro's that waited is said up to 8 s late. Nothing else happens: no new session, nothing asked again.
+- **Why:** the wait keeps her `already_told` from settling that note; 8 s is every text turn's.
+- **Revisit when:** a trace shows `live-silent` after a told text more than now and then.
+- **Approved:** 2026-11-30, chief's decision C353 (not the user's words), Q-BI 5 option (a).
+
 ### A piece said again once when its item gains or loses a place
 - **Kind:** deferred.
 - **What the traveller sees:** a piece already said is said once more if its item is later given a place or has it taken away, or a spot becomes a stop or a stop a spot, that day. Moving it in time or to another place keeps it said.
@@ -1172,10 +1200,10 @@ Each entry here was approved by the user. Reviewers read this file first and don
 
 ### With Koe · Realtime, an urgent reminder can count as told by a card already on its way
 - **Kind:** known limitation.
-- **What the traveller sees:** with Koe · Realtime (Gemini Live, and OpenAI Realtime, not used yet), an urgent reminder (or, by the code's reading, Kokoro's immediate note for the traveller, which goes in the same way) that fires within about one network round trip of a card or question of Koe's already on its way, where that call is the first thing of her turn to arrive, counts as passed on; if her answer is then only a bare word, or the session drops, it isn't shown, then or at the next open. Since 2026-11-29 (C291) also a whole spoken line of hers to something else, none of which had reached the phone when the reminder went in: on a link that then dies, the reminder is written as told, never said, no card.
+- **What the traveller sees:** with Koe · Realtime (Gemini Live, and OpenAI Realtime, not used yet), an urgent reminder (or, by the code's reading, Kokoro's immediate note for the traveller, which goes in the same way) that fires within about one network round trip of a card or question of Koe's already on its way, where that call is the first thing of her turn to arrive, counts as passed on; if her answer is then only a bare word, or the session drops, it isn't shown, then or at the next open. Since 2026-11-29 (C291) also a whole spoken line of hers to something else, none of which had reached the phone when the reminder went in: on a link that then dies, the reminder is written as told, never said, no card. The same after annai tells a live session of a piece written ahead (plan ahead, 2026-11-30): an urgent reminder that goes in before her `already_told` for the piece arrives is shown on a silent card instead of being said by her.
 - **Why:** found by remind-first-next's build and reviews (2026-11-23): nothing on the page tells that call from one she made for the reminder (Gemini's call carries no reply id; a time window would have no measured base). On OpenAI Realtime, realtime-cut-next (2026-11-25) ends a cut turn at the cancelled reply's `response.done`, so a call that arrives while her cut turn is still open is that turn's; a call that finds no open turn of hers (the first of the cut reply's events, or one after a silent card has ended her turn) is this shape. remind-first-next fixed the shape where the reminder cut her turn (a card from a cut turn passes nothing on). The one number-free fix, an urgent reminder passed on only by her words, would ask about her true card for it once more, on the common path.
 - **Revisit when:** a traveller reports it; a real session's trace shows Gemini's order for a call a text input cuts; or the user says "hold an urgent reminder until Koe says it". OpenAI's protocol can tell such a call (it arrives while its cancel is outstanding); revisit with the OpenAI Realtime run.
-- **Approved:** 2026-11-23, chief's decision C213 (not the user's words), Q-P option (1), with the README clause. Widened to OpenAI Realtime 2026-11-25, chief's decision C249 (not the user's words), Q-AF option (1); undo: "OpenAI's tool event says it came during a cancel". Widened to a whole spoken line 2026-11-29, chief's decision C291 (not the user's words), Q-BC-b option (1), from late-call-next's step back (a reply none of which had reached the page when the reminder went in can't carry the mark that says it began before it); undo: "don't widen C213".
+- **Approved:** 2026-11-23, chief's decision C213 (not the user's words), Q-P option (1), with the README clause. Widened to OpenAI Realtime 2026-11-25, chief's decision C249 (not the user's words), Q-AF option (1); undo: "OpenAI's tool event says it came during a cancel". Widened to a whole spoken line 2026-11-29, chief's decision C291 (not the user's words), Q-BC-b option (1), from late-call-next's step back (a reply none of which had reached the page when the reminder went in can't carry the mark that says it began before it); undo: "don't widen C213". The piece's sentence 2026-11-30, chief's decision C354 (not the user's words), Q-BI 6 option (a).
 
 ### With Koe · Realtime, a typed line can be left unanswered on a dead link when a reply of hers to something else was all still on its way
 - **Kind:** known limitation.
@@ -1600,10 +1628,10 @@ Each entry here was approved by the user. Reviewers read this file first and don
 
 ### With Koe · Realtime, a recap asked aloud that the live session takes as answered is not told
 - **Kind:** known limitation.
-- **What the traveller sees:** they tap "Hear Shiori tell it" and the recap isn't told, and nothing says so, in two shapes. In a live session already open for talk (a tap or a typed line opened it; one the recap opened itself doesn't listen until she has said it), they or someone near the phone speak before her first word: she answers what she heard, and tells the recap only if Gemini tells it in that answer (measured on real Gemini 3.8 Live, 2026-11-30, speech within about 0.3 to 0.4 s of the tap, 22 runs: told in 10, lost in 12; never told after a question, 0 of 11, told 10 of 11 otherwise). Or she says her lookup line ("Let me pull up your recap.") and nothing follows (2 of 124 real lookups had no continuation; 0 of 63 in that check): 8 s later annai takes her turn as over. The same for a watch with no reminder. On main too. The recap stays on its screen, and "Hear Shiori tell it" asks again.
+- **What the traveller sees:** they tap "Hear Shiori tell it" and the recap isn't told, and nothing says so, in two shapes. In a live session already open for talk (a tap or a typed line opened it; one the recap opened itself doesn't listen until she has said it), they or someone near the phone speak before her first word: she answers what she heard, and tells the recap only if Gemini tells it in that answer (measured on real Gemini 3.8 Live, 2026-11-30, speech within about 0.3 to 0.4 s of the tap, 22 runs: told in 10, lost in 12; never told after a question, 0 of 11, told 10 of 11 otherwise). Or she says her lookup line ("Let me pull up your recap.") and nothing follows (2 of 124 real lookups had no continuation; 0 of 63 in that check): 8 s later annai takes her turn as over. The same for a watch with no reminder. On main too. The recap stays on its screen, and "Hear Shiori tell it" asks again. A recap a piece written ahead cuts (plan ahead) is not taken up again: its line stays, cut.
 - **Why:** annai lets go of what it gave her once the session is at rest, which is the session's own verdict that her answer is over: no provider says which input a reply answers (the same missing fact as C290's entry). A hand-on at that verdict would have Koe · Chat or Shiori tell the recap while the live session stays open (a second voice), and tell it twice whenever Gemini did; Gemini's `interrupted` came in 15 of the 22 runs, so a rule built on it would be partial.
 - **Revisit when:** a drive's trace shows a recap wake with no line of hers after it.
-- **Approved:** 2026-11-30, chief's decision C335 (not the user's words), Q-BG 4 option (a); undo: "hand it on at that verdict too".
+- **Approved:** 2026-11-30, chief's decision C335 (not the user's words), Q-BG 4 option (a); undo: "hand it on at that verdict too"; the piece's sentence 2026-11-30, chief's decision C355 (not the user's words), Q-BI 7 option (a).
 
 ### A microphone start that never settles holds what waits for the live session
 - **Kind:** deferred.
