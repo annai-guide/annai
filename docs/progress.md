@@ -168,7 +168,7 @@ The user's words (in the main session's tab, 2026-11-29; obvious spellings corre
 ### The next version: the Deferred entries, in builds
 
 The current scope is released (b6db88d4), so the next version starts (RULES: a deferral is planned work, built in the next version).
-Where it stands (2026-11-30 01:20 PST): the user answered U160 and U161 (2026-11-30 01:11 PST, through chief); chief's order (inside C270): build both now within d's reserve, U161 first, small committed steps, their push with the next gathered request. Before: released 3fd0c2c6f with live-tap-next (Closed); account d read 86% at 16:38, so from here only fixes to the user's phone reports (C270); recap-cut-next paused on its design check (its row), which waits for chief's word on d's reserve (chief, 16:40: looked at Monday soon after 07:00 PST); the user's trip asks wait for their design session (U166, the plan-ahead draft ready).
+Where it stands (2026-11-30 01:16 PST): the user answered U160 and U161 (2026-11-30 01:11 PST, through chief); chief's order (inside C270): build both now within d's reserve, U161 first, small committed steps, their push with the next gathered request. Before: released 3fd0c2c6f with live-tap-next (Closed); account d read 86% at 16:38, so from here only fixes to the user's phone reports (C270); recap-cut-next paused on its design check (its row), which waits for chief's word on d's reserve (chief, 16:40: looked at Monday soon after 07:00 PST); the user's trip asks wait for their design session (U166, the plan-ahead draft ready).
 The entries are grouped into builds by the code they share; each build's entries are named in docs/limitations.md by their headings.
 
 | Part | State | Where it stands | Entries |
