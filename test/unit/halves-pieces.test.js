@@ -16,7 +16,7 @@ const voiced = (k) => k.said.join(' ');
  * Her second turn waits behind the first, which is still sounding: the stand-in has sent both whole, and the page, on a local socket in this process, has them
  * a moment later. 50 ms, because the page held the second turn 0.2 to 0.5 ms after the stand-in sent it (5 runs at a load average of about 25, a probe of fix
  * round 2's second opinion), and the nearest measure of a socket's delay under load is koe-live-kit.js's first wait, 2.3 ms at light load and 47.8 ms at a load
- * average of about 155. If the page were slower still, the close test would fail at its timeout rather than pass. @param {any} k
+ * average of about 155. If the page were slower still, the second turn would not yet wait when the piece comes, and the test would check less than it says. @param {any} k
  */
 const secondWaits = async (k) => {
   await soon(async () => k.server.ended() >= 2);
@@ -24,6 +24,24 @@ const secondWaits = async (k) => {
 };
 /** Kokoro's words for the user with its note. */
 const FOR_USER = 'The diner closes at three today.';
+/** A second piece, of another item, due in the same look. */
+const GULL = { watch: 'plan:gull:near', text: 'Gull Point: the seals haul out on the rocks below.', prepared: { path: '/trip/plan/gull.json', title: 'Gull Point' } };
+/** The stand-in answers the told text as a real Gemini did (12 of 12 and 4 of 4, the real check): already_told. */
+const answersTold = { onText: { match: /written ahead for/, turn: { tool: { name: 'already_told', args: {} } } } };
+/** The text turns that told the session of a piece. @param {any} k */
+const toldTurns = (k) => got(k, 'clientContent').filter((/** @type {any} */ m) => JSON.stringify(m).includes('written ahead for')).length;
+/** Her already_told calls answered. @param {any} k */
+const alreadyTold = async (k) => (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'already_told').length;
+/** Everything settled, twice: a close's hand-on is a route, and the turn it starts. @param {any} k */
+const quiet = async (k) => {
+  for (let i = 0; i < 2; i++) {
+    await new Promise((r) => setTimeout(r, 30));
+    await idleAtOnce(k);
+  }
+};
+/** The halves whose wake records in the trip's conversation carry these words ('one': Shiori as one). @param {any} k @param {string} words */
+const wokeIn = async (k, words) => (await k.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(k.trip, { types: ['wake'] })))
+  .filter((/** @type {any} */ e) => JSON.stringify(e.data).includes(words)).map((/** @type {any} */ e) => e.data.half ?? 'one');
 
 test('a prepared piece: a "Prepared by Shiori" card with the piece as plain words, said aloud once sound is unlocked, and an entry that keeps it as a piece (plan ahead, §5)', async () => {
   const k = await agentKit([[sleep]], { voice: {} });
@@ -81,9 +99,10 @@ test('with voice off a piece is the card and the line, nothing said (plan ahead,
   assert.equal(entry.data.aloud, undefined);
 });
 
-test("with a live session open and her turn sounding, a piece cuts her turn at once, annai's voice says it, and the session is told of it by a text turn of its own with no reminders, which she answers with already_told (plan ahead, §6.2)", async () => {
+test("with a live session open and her turn sounding, a piece cuts her turn at once, annai's voice says it, and the session is told of it at once, while the provider still makes her cut turn, by a text turn of its own with no reminders, which she answers with already_told (plan ahead, §6.2)", async () => {
+  // Gemini's pace (pace 1): her turn's end comes only when playing it would end, 6 s on; the told text is what ends it at once (the design check, 3.5 item 1).
   const k = await liveKit([{ said: 'The lighthouse on the point was built in eighteen seventy, and its keeper lived there with his family for forty years.', audio: tone(6) }], {
-    server: { onText: { match: /written ahead for/, turn: { tool: { name: 'already_told', args: {} } } } },
+    pace: 1, server: { onText: { match: /written ahead for/, turn: { tool: { name: 'already_told', args: {} } } } },
   });
   try {
     k.platform.streamSpeed = 1;
@@ -96,6 +115,7 @@ test("with a live session open and her turn sounding, a piece cuts her turn at o
     const cuts = [];
     const cut = s.cut;
     s.cut = (/** @type {any} */ ms) => { cuts.push(ms); return cut(ms); };
+    const at = Date.now();
     const done = k.agent.remind([piece()], k.trip, { aloud: true });
     // At once: before its card, its voice and its entry are made, not after them (nothing has been awaited).
     assert.ok(k.platform.streams[0].stopped, 'her voice stopped');
@@ -103,8 +123,11 @@ test("with a live session open and her turn sounding, a piece cuts her turn at o
     assert.equal(cuts.length, 1);
     assert.ok(cuts[0] > 0 && cuts[0] < 6000, String(cuts[0]));
     await done;
+    // Told within 2 s of the piece (measured 6 to 15 ms with the route), not when the provider ends her cut turn (5.6 s on, as the told text waited for
+    // that before; at Gemini's own pace 32 to 41 s, the real check).
+    await soon(async () => texts(k).some((x) => TOLD.test(x)), 2000);
+    assert.ok(Date.now() - at < 2000, String(Date.now() - at));
     await until(() => voiced(k).includes(PIECE));
-    await soon(async () => texts(k).some((x) => TOLD.test(x)));
     const told = /** @type {string} */ (texts(k).find((x) => TOLD.test(x)));
     assert.match(told, /It is said: call already_told and say nothing more; if they ask about it, answer\./);
     assert.ok(!told.includes('Reminders for the user'));
@@ -123,11 +146,11 @@ test("with a live session open and her turn sounding, a piece cuts her turn at o
   }
 });
 
-test("a piece gives way without letting go of what she was answering: a turn of hers waiting behind the one sounding is written too, whole (plan ahead, §6.2)", async () => {
+test("a piece gives way without letting go of what she was answering: a turn of hers waiting behind the one sounding is written too, whole, as a close writes it, and the one that sounded is cut where it was heard (plan ahead, §6.2)", async () => {
   const k = await liveKit([
     { said: 'The lighthouse on the point was built in eighteen seventy.', audio: tone(6), andThen: true },
     { said: 'Its keeper lived there with his family for forty years.', audio: tone(1) },
-  ], { server: { onText: { match: /written ahead for/, turn: { tool: { name: 'already_told', args: {} } } } } });
+  ], { server: answersTold });
   try {
     k.platform.streamSpeed = 1;
     await k.voice.unlock();
@@ -137,66 +160,193 @@ test("a piece gives way without letting go of what she was answering: a turn of 
     await k.agent.remind([piece()], k.trip, { aloud: true });
     await until(() => voiced(k).includes(PIECE));
     await soon(async () => (await k.events(['out.speak'])).length === 2);
-    const [first, second] = await k.events(['out.speak']);
-    // Hers, cut where it sounded, comes first: some words of her sentence, not all and not none.
-    assert.match(first.data.text, /✂$/);
-    const heard = first.data.text.slice(0, -1);
-    assert.ok(heard.length > 0 && 'The lighthouse on the point was built in eighteen seventy.'.startsWith(heard) && heard !== 'The lighthouse on the point was built in eighteen seventy.', first.data.text);
-    assert.match(second.data.text, /^Its keeper lived there with his family for forty years\.$/, 'what she was answering stays answered, whole');
+    // As a close writes them (#cut(true), main's order): the one that waited, whole, at the cut; the one that sounded once its sound has stopped.
+    const [waited, sounded] = await k.events(['out.speak']);
+    assert.equal(waited.data.text, 'Its keeper lived there with his family for forty years.', 'what she was answering stays answered, whole');
+    // Hers, cut where it sounded: some words of her sentence, not all and not none.
+    assert.match(sounded.data.text, /✂$/);
+    const heard = sounded.data.text.slice(0, -1);
+    assert.ok(heard.length > 0 && 'The lighthouse on the point was built in eighteen seventy.'.startsWith(heard) && heard !== 'The lighthouse on the point was built in eighteen seventy.', sounded.data.text);
   } finally {
     await k.done();
   }
 });
 
-test("a close while one turn of hers sounds and another waits writes both lines, in order, each with the model's name: a close clears the session's model before the lines are written (plan ahead, §6.2)", async () => {
+test("a note of Kokoro's for the user waits while she speaks; a piece cuts her: the told text goes in at once and alone, and the note goes in after her already_told and is said, no silent card, within 2 s of the piece (plan ahead, §6.2)", async () => {
   const k = await liveKit([
-    { said: 'The lighthouse on the point was built in eighteen seventy.', audio: tone(6), andThen: true },
-    { said: 'Its keeper lived there with his family for forty years.', audio: tone(1) },
-  ]);
-  try {
-    k.platform.streamSpeed = 1;
-    await k.voice.unlock();
-    k.agent.send('Tell me about the lighthouse');
-    await until(() => k.agent.live.view.name === 'speaking');
-    await secondWaits(k);
-    k.agent.live.close('away');
-    await soon(async () => (await k.events(['out.speak'])).length === 2);
-    const lines = await k.events(['out.speak']);
-    assert.deepEqual(lines.map((e) => e.data.by?.name), ['Gemini 3.8 Live', 'Gemini 3.8 Live']);
-    assert.match(lines[0].data.text, /^The.*✂$/, 'the line that sounded, cut, first');
-    assert.match(lines[1].data.text, /^Its keeper lived there with his family for forty years\.$/, 'the one that waited, whole, as a close writes it');
-  } finally {
-    await k.done();
-  }
-});
-
-test('the told turn goes in alone, with a note of Kokoro\'s for the user waiting beside it: her already_told for it settles no note, which goes in after it and is said (plan ahead, §6.2)', async () => {
-  const k = await liveKit([
-    { said: 'The lighthouse on the point was built in eighteen seventy.', audio: tone(1.5) },
+    { said: 'The lighthouse on the point was built in eighteen seventy.', audio: tone(6) },
     { said: FOR_USER, audio: tone(0.3) },
-  ], { server: { onText: { match: /written ahead for/, turn: { tool: { name: 'already_told', args: {} } } } } });
+  ], { pace: 1, server: answersTold });
   try {
     k.platform.streamSpeed = 1;
     await k.voice.unlock();
     k.agent.send('Tell me about the lighthouse');
     await until(() => k.agent.live.view.name === 'speaking');
-    // Kokoro's note for the user, and the text telling her of a piece annai said, both wait for her turn to end.
     await k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, false, FOR_USER);
-    void k.agent.live.wake({ kind: 'trigger', text: `annai has just said this to the user itself, word for word, written ahead for ${JSON.stringify('Kestrel Bridge')}: ${JSON.stringify(PIECE)}. It is said: call already_told and say nothing more; if they ask about it, answer.`, piece: true });
-    // Both wait until her turn has ended (her line is written), not only at one instant of it: polled up to it, with a limit that only a failing test reaches.
-    for (const end = Date.now() + 10_000; (await k.events(['out.speak'])).length === 0 && Date.now() < end;) {
-      assert.equal(texts(k).length, 1, 'both wait while she speaks');
-      await new Promise((r) => setTimeout(r, 5));
-    }
-    await soon(async () => texts(k).length >= 3);
+    await new Promise((r) => setTimeout(r, 400));
+    assert.equal(texts(k).length, 1, 'the note waits while she speaks');
+    const at = Date.now();
+    await k.agent.remind([piece()], k.trip, { aloud: true });
+    // Measured 0.36 s with the route; 5.9 s when the told text waited for the provider's end of her cut turn.
+    await soon(async () => (await k.events(['out.speak'])).some((e) => e.data.text === FOR_USER), 10_000);
+    assert.ok(Date.now() - at < 2000, String(Date.now() - at));
     const [, told, note] = texts(k);
     assert.match(told, TOLD);
     assert.ok(!told.includes('diner closes'), 'alone');
     assert.match(note, /diner closes early/);
-    await soon(async () => (await k.events(['out.speak'])).some((e) => e.data.text === FOR_USER));
-    await idleAtOnce(k);
-    // Her already_told answered the piece's turn alone: the note was passed on by her words, never shown on a silent card for her.
+    await quiet(k);
+    // Her already_told answered the told text alone: the note was passed on by her words, never shown on a silent card for her.
     assert.ok(!k.notices.some((n) => n.body === FOR_USER), 'the note was not settled by the already_told');
+    assert.equal(await alreadyTold(k), 1);
+  } finally {
+    await k.done();
+  }
+});
+
+test('nothing of a piece waits past a close: the microphone open (a tap), her turn sounding, a piece, and the page away 100 ms later and back: the session was told once, and no second one opens (plan ahead, §6.2; P1)', async () => {
+  const k = await liveKit([{ said: 'The lighthouse on the point was built in eighteen seventy.', audio: tone(5) }, { said: 'Hello again.', audio: tone(0.3) }], { pace: 1, server: answersTold });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    assert.equal(k.agent.tap(), 'listening');
+    await until(() => k.agent.live.listening);
+    const tapped = Date.now();
+    k.agent.send('Tell me about the lighthouse');
+    await until(() => k.agent.live.view.name === 'speaking');
+    // The tap's first 2 s of the agent's second (1 s at the kit's 10 ms) are the user's (#hearFirst): the piece comes after them.
+    await new Promise((r) => setTimeout(r, Math.max(400, 1200 - (Date.now() - tapped))));
+    await k.agent.remind([piece()], k.trip, { aloud: true });
+    await new Promise((r) => setTimeout(r, 100));
+    k.agent.hush('away');
+    await until(() => k.agent.live.state === 'closed', 30_000);
+    await quiet(k);
+    k.agent.shown();
+    await quiet(k);
+    assert.equal(toldTurns(k), 1, 'told once, before the page went away');
+    assert.equal(k.server.connections().length, 1, 'no second session opens for it');
+  } finally {
+    await k.done();
+  }
+});
+
+test("nothing of a piece is handed on: Koe on a chat model after the live one, her turn sounding, a piece, then voice off: the close hands nothing of it on, and Koe · Chat is not woken for it (plan ahead, §6.2; P2)", async () => {
+  const k = await liveKit([{ said: 'The lighthouse on the point was built in eighteen seventy.', audio: tone(5) }], { pace: 1, koe: { type: [sleep, sleep, sleep] }, server: answersTold });
+  try {
+    const seen = /** @type {any[]} */ ([]);
+    const owed = k.agent.live.c.owed;
+    k.agent.live.c.owed = (/** @type {any[]} */ notes) => { seen.push(...notes); return owed(notes); };
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send('Tell me about the lighthouse');
+    await until(() => k.agent.live.view.name === 'speaking');
+    await new Promise((r) => setTimeout(r, 400));
+    await k.agent.remind([piece()], k.trip, { aloud: true });
+    await k.voice.choose('off');
+    await until(() => k.agent.live.state === 'closed', 30_000);
+    await quiet(k);
+    assert.deepEqual(seen.filter((w) => /written ahead for/.test(String(w.text))), [], 'the close hands nothing of it on');
+    assert.deepEqual(await wokeIn(k, 'written ahead for'), [], 'no half is woken for it');
+  } finally {
+    await k.done();
+  }
+});
+
+test("nowhere while she answers: a piece that comes while her answer to a typed line is still being made doesn't tell the session, and her answer is written whole (plan ahead, §6.2)", async () => {
+  const ANSWER = 'The lighthouse on the point was built in eighteen seventy.';
+  const k = await liveKit([{ said: ANSWER, audio: tone(1), delayMs: 600 }], { server: answersTold });
+  try {
+    await k.voice.unlock();
+    k.agent.send('Tell me about the lighthouse');
+    await soon(async () => texts(k).length === 1);
+    await new Promise((r) => setTimeout(r, 150));
+    await k.agent.remind([piece()], k.trip, { aloud: true });
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await quiet(k);
+    assert.equal((await k.events(['out.speak']))[0].data.text, ANSWER, 'her answer, whole');
+    assert.equal(toldTurns(k), 0, 'the session is not told');
+  } finally {
+    await k.done();
+  }
+});
+
+test("nowhere with a note in flight: a note of Kokoro's for the user gone in, her answer still to come, and a piece: she says the note, no silent card, and the session is not told (plan ahead, §6.2)", async () => {
+  const k = await liveKit([{ said: FOR_USER, audio: tone(0.3), delayMs: 600 }], { server: answersTold });
+  try {
+    await k.voice.unlock();
+    await k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, false, FOR_USER);
+    await soon(async () => texts(k).some((x) => /diner closes early/.test(x)));
+    await new Promise((r) => setTimeout(r, 150));
+    await k.agent.remind([piece()], k.trip, { aloud: true });
+    await soon(async () => (await k.events(['out.speak'])).some((e) => e.data.text === FOR_USER));
+    await quiet(k);
+    assert.ok(!k.notices.some((n) => n.body === FOR_USER), 'no silent card: she said it');
+    assert.equal(toldTurns(k), 0, 'the session is not told');
+  } finally {
+    await k.done();
+  }
+});
+
+test("no microphone opens for it: a session a typed line opened has no microphone, and a piece tells it at once and opens none (plan ahead, §6.2)", async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }], { server: answersTold });
+  try {
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    assert.ok(!k.platform.log.includes('mic open'), 'no microphone before it');
+    await k.agent.remind([piece()], k.trip, { aloud: true });
+    await soon(async () => toldTurns(k) === 1);
+    await soon(async () => (await alreadyTold(k)) === 1);
+    await quiet(k);
+    assert.ok(!k.platform.log.includes('mic open'), 'no microphone');
+    assert.equal(k.agent.live.listening, false);
+  } finally {
+    await k.done();
+  }
+});
+
+test('two pieces of one look go in as one text turn, a line each, which she answers with one already_told (plan ahead, §6.2)', async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }], { server: answersTold });
+  try {
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    await k.agent.remind([piece(), GULL], k.trip, { aloud: true });
+    await soon(async () => (await alreadyTold(k)) === 1);
+    await quiet(k);
+    assert.equal(toldTurns(k), 1);
+    const told = /** @type {string} */ (texts(k).find((x) => /written ahead for/.test(x)));
+    const lines = told.split('\n');
+    assert.equal(lines.length, 2);
+    assert.match(lines[0], /^\[annai\] ".*Kestrel Bridge/);
+    assert.match(lines[1], /^\[annai\] ".*Gull Point/);
+    assert.equal(await alreadyTold(k), 1);
+  } finally {
+    await k.done();
+  }
+});
+
+test("silence asks nothing: a session that says nothing back to the told text is left alone (one session, still open, Koe still live, the text not sent again), the Trace has one line, and a note that waited then goes in (plan ahead, §6.2)", async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2) }, { said: FOR_USER, audio: tone(0.3) }], { server: { onText: { match: /written ahead for/, turn: { silent: true } } } });
+  try {
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    await k.agent.remind([piece()], k.trip, { aloud: true });
+    await soon(async () => toldTurns(k) === 1);
+    // A note for the user waits for her answer to the told text, which never comes: it goes in once its wait has run out (SILENT_S).
+    await k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, false, FOR_USER);
+    await soon(async () => (await k.events(['out.speak'])).some((e) => e.data.text === FOR_USER));
+    await quiet(k);
+    assert.equal(k.server.connections().length, 1, 'no fresh session');
+    assert.equal(k.agent.live.state, 'open');
+    assert.equal(k.agent.koeState, 'live');
+    assert.equal(toldTurns(k), 1, 'not sent again');
+    const silent = (await k.events(['error'])).filter((e) => e.data.kind === 'live-silent');
+    assert.equal(silent.length, 1);
+    assert.match(silent[0].data.message, /being told what annai said: nothing is asked/);
   } finally {
     await k.done();
   }
