@@ -46,7 +46,6 @@ export function fakeAgent(target) {
     /** @param {{ watch: string, text: string }[]} list @param {string} [scope] @param {{ urgent?: boolean, aloud?: boolean }} [o] */
     async remind(list, scope, o = {}) {
       for (const r of list) agent.reminders.push({ ...r, scope: scope ?? agent.target ?? 'me', ...(o.urgent ? { urgent: true } : {}), ...(o.aloud ? { aloud: true } : {}) });
-      return Boolean(o.aloud);
     },
     /** @param {'event' | 'open'} kind @param {(e: any) => void} fn */
     on(kind, fn) {

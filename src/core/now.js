@@ -1,6 +1,6 @@
 import { meters, travelMinutes, modeFor } from './live/geo.js';
 import { instantAt, validZone } from './time.js';
-import { LEG_MAX_KM, carries, isSpot } from './plan.js';
+import { LEG_MAX_KM, carries, isSpot, byTitle } from './plan.js';
 
 /**
  * What the Itinerary's today, Driving and the conversation's Next line show (spec §16.2), from the Itinerary's rows: what is next,
@@ -13,26 +13,37 @@ const MIN = 60_000;
 /** @param {any} p @returns {p is Point} */
 const hasPoint = (p) => Boolean(p) && typeof p.lat === 'number' && typeof p.lng === 'number' && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 /**
- * When an item is over: its end, or half an hour after its start. A spot (plan ahead) has no stay: it is over at its start, or as its piece's circle
- * fired if that came sooner (passed, from live mode: Live.passed, by the item's path as her tools write it), when it is over already (-Infinity).
- * @param {PlanRow} r @param {Set<string>} [passed]
+ * When an item is over: its end, or half an hour after its start, for every item, a spot too (its time is a model's guess from straight lines, so a
+ * spot a few minutes early or late is the usual case, not over at its start); a spot already passed (from live mode: Live.passed, by the item's path
+ * as her tools write it) is over already (-Infinity), as its piece is said when the car comes by.
+ * @param {PlanRow} r @param {{ passed?: Set<string> }} [o] passed: the spots passed
  */
-export function over(r, passed) {
+export function over(r, { passed } = {}) {
+  if (isSpot(r.item) && passed?.has(`/trip${r.path}`)) return -Infinity;
   const start = /** @type {number} */ (r.at);
-  if (isSpot(r.item)) return passed?.has(`/trip${r.path}`) ? -Infinity : start;
   // An end with no zone of its own is on the start's clock, as the Plan and the reminders read it.
   const zone = [r.item.end?.tz, r.item.start?.tz].find(validZone) ?? 'UTC';
   const end = instantAt(r.item.end?.at, zone);
   return Number.isFinite(end) && end > start ? end : start + 30 * MIN;
 }
 
+/** A row with a moment to pass: timed, and not all day. @param {PlanRow} r */
+const timed = (r) => r.at !== null && r.item.kind !== 'all-day';
+
 /**
- * The plan's next items: those not over yet, soonest first; all-day and untimed items aren't "next". @param {PlanRow[]} rows @param {number} now
+ * Whether a row is over at now: it has a moment (timed, not all day) and `over` is before it. The one answer for the rows Driving draws behind You
+ * and the ones the Itinerary marks "Not heard". @param {PlanRow} r @param {number} now @param {{ passed?: Set<string> }} [o]
+ */
+export const isOver = (r, now, { passed } = {}) => timed(r) && over(r, { passed }) < now;
+
+/**
+ * The plan's next items: those not over yet, soonest first (the same time: by title, as the Itinerary orders them, so its numbers, the strip and
+ * Directions agree); all-day and untimed items aren't "next". @param {PlanRow[]} rows @param {number} now
  * @param {number} [limit] @param {{ passed?: Set<string> }} [o] passed: the spots passed (over)
  */
 export function upcoming(rows, now, limit = 4, { passed } = {}) {
-  return rows.filter((r) => r.at !== null && r.item.kind !== 'all-day' && over(r, passed) >= now)
-    .sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at))
+  return rows.filter((r) => timed(r) && over(r, { passed }) >= now)
+    .sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at) || byTitle(a, b))
     .slice(0, limit);
 }
 
@@ -57,11 +68,26 @@ export function routeStrip(rows, here, now, activity, limit = 3, { passed } = {}
 
 /**
  * The next stop ahead that isn't a spot (plan ahead, §7.3): what directions go to, and "How long?" asks of. Found past the strip's own length, so
- * three spots ahead still leave a stop. @param {PlanRow[]} rows @param {Point | null} here @param {number} now @param {string} activity
+ * three spots ahead still leave a stop (a spot is never the answer, so a passed one changes nothing: no `passed`).
+ * @param {PlanRow[]} rows @param {Point | null} here @param {number} now @param {string} activity
+ */
+export function nextStop(rows, here, now, activity) {
+  return routeStrip(rows, here, now, activity, Infinity).find((s) => !isSpot(s.row.item)) ?? null;
+}
+
+/**
+ * A prepared day's strip (plan ahead, §7.3; Q-BF 1's recommended form): the day's numbered rows (stopNumbers' keys, in the Itinerary's order) as the
+ * road reads them. `behind`: the rows that are over (isOver). `ahead`: the stops the strip keeps (routeStrip's rules: a place within a day's drive,
+ * a flight, train or ride not yet left), soonest first, each with how far it is. `other`: the rest, neither over nor ahead (a stop farther than a
+ * day's drive, an all-day item, a ride under way), in the day's order with no distance. The one answer, so no row is drawn as passed that is not.
+ * @param {PlanRow[]} rows every row of the trip @param {PlanRow[]} numbered @param {Point | null} here @param {number} now @param {string} activity
  * @param {{ passed?: Set<string> }} [o] passed: the spots passed
  */
-export function nextStop(rows, here, now, activity, { passed } = {}) {
-  return routeStrip(rows, here, now, activity, Infinity, { passed }).find((s) => !isSpot(s.row.item)) ?? null;
+export function dayStrip(rows, numbered, here, now, activity, { passed } = {}) {
+  const ahead = routeStrip(rows, here, now, activity, Infinity, { passed }).filter((s) => numbered.includes(s.row));
+  const kept = new Set(ahead.map((s) => s.row));
+  const behind = numbered.filter((r) => isOver(r, now, { passed }));
+  return { behind, ahead, other: numbered.filter((r) => !kept.has(r) && !behind.includes(r)) };
 }
 
 /** Where the sun chips are worked out: where the user is, else the next stop with a place. @param {Point | null} here @param {PlanRow[]} rows @param {number} now */

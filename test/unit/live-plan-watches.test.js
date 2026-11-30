@@ -1060,7 +1060,7 @@ test('a spot with a piece has only its circle (near): none of the plan\'s remind
     'plan:kestrel:near',
     'plan:diner:leave', 'plan:diner:late', 'plan:diner:arrived',
     'plan:story:start',
-    'plan:sunset:start',
+    'plan:sunset:start', 'plan:sunset:coming-up',
     'plan:linger',
   ]);
   const near = pw('plan:kestrel:near');
@@ -1079,9 +1079,12 @@ test('a spot with a piece has only its circle (near): none of the plan\'s remind
   // An item with a place and no piece is as before: annai's own words, made from its data.
   assert.equal(pw('plan:inn:arrived').prepared, undefined);
   assert.equal(pw('plan:inn:arrived').fallback, 'Harbor Test Inn: Harbor Test Inn.');
-  // A fixed one with no place says its piece at its start, in place of its "In 15 min" (one line, not two); a flexible one too.
-  assert.equal(PW.find((w) => w.id === 'plan:sunset:coming-up'), undefined);
+  // A fixed one with no place says its piece at its start and keeps its "In 15 min" 15 minutes before (the line that reaches the traveller
+  // with the phone locked: the push relay copies it, a piece is never sent there); a flexible one has the piece alone.
+  assert.equal(pw('plan:sunset:coming-up').fallback, 'In 15 min: Sunset at 17:10.');
+  assert.equal(pw('plan:sunset:coming-up').prepared, undefined);
   assert.equal(pw('plan:sunset:start').fallback, 'In ten minutes the sun sets behind the point.');
+  assert.equal(PW.find((w) => w.id === 'plan:story:coming-up'), undefined);
   assert.deepEqual(pw('plan:story:start').prepared, { path: '/trip/plan/story.json', title: 'A story for the road' });
   // Untimed and all-day items have no watches, piece or not.
   assert.ok(!PW.some((w) => /^plan:(later|beach):/.test(w.id)));
@@ -1103,12 +1106,12 @@ test("a spot is no stop: the next item's leave counts from the stop before it, a
   const away = off(BIXBY, 4000, -9000);
   const f = PLAN.check(linger, here(away, at('09:55'), { stop: { ...away, since: at('09:30') } }), { home: BIXBY });
   assert.equal(f?.fallback, 'Next on the plan: Lunch at Cliffside Diner at 12:00.');
-  // A fixed flight after a spot with no place: no stop before from the spot either (it has none).
+  // A fixed flight after a spot: the spot is no stop before it, so the leave still counts from the inn.
   const fl = planWatches(/** @type {any} */ ([PREPARED[0], file('view', { kind: 'spot', start: { at: iso('09:30'), tz: LA }, place: KESTREL, piece: 'x' }), file('f', { title: 'Flight', kind: 'flight', fixed: true, start: { at: iso('14:00'), tz: LA }, place: { name: 'Test Field', ...MCWAY } })]), new Map(), { fallbackTz: LA });
   assert.deepEqual(/** @type {any} */ (fl.find((w) => w.id === 'plan:f:leave')).when.from, { name: 'Harbor Test Inn', ...BIXBY });
 });
 
-test("near fires inside the spot's 1 km circle on a fix of now in its window, not on a catch-up's first look, not with a fix less accurate than 200 m, not outside the window; a 900 m fix inside the circle doesn't (plan ahead, §4)", () => {
+test("near fires inside the spot's 1 km circle on a fix of now in its window, not on a catch-up's first look, not with a fix less accurate than 200 m (an accuracy of 900 m inside the circle doesn't fire it), not outside the window (plan ahead, §4)", () => {
   const near = pw('plan:kestrel:near').when;
   const inside = off(KESTREL, 0, 900);
   const f = PLAN.check(near, here(inside, at('09:18')), {});
@@ -1118,7 +1121,7 @@ test("near fires inside the spot's 1 km circle on a fix of now in its window, no
   assert.equal(PLAN.check(near, here(off(KESTREL, 0, 1100), at('09:18')), {}), null);
   // A catch-up's first look sees where they were when annai went away: never the circle of a spot behind them.
   assert.equal(PLAN.check(near, here(inside, at('09:18'), { past: true, newFix: false }), {}), null);
-  // A fix 201 m off, inside the circle: not accurate enough (arrived's gate would let 1 km through); one of 200 m is.
+  // A fix inside the circle with an accuracy of 201 m: not accurate enough (arrived's gate, max(radius, 200), would let 1 km through); 200 m is.
   const fix = (/** @type {number} */ accuracy) => moment({ now: at('09:18'), fix: { ...inside, accuracy, at: at('09:18'), speed: null, heading: null, source: 'gps' }, newFix: true });
   assert.equal(PLAN.check(near, fix(201), {}), null);
   assert.equal(PLAN.check(near, fix(900), {}), null);
@@ -1142,6 +1145,38 @@ test('start fires from its item\'s start until WINDOW_MIN after, and returns its
   assert.equal(PLAN.check(start, moment({ now: at('20:10:01') }), {}), null);
   // With no GPS it still fires: it needs no fix.
   assert.ok(PLAN.check(start, moment({ now: at('17:11'), live: false }), {}));
+});
+
+test("an arrival with a piece says the item's notes after it, as the arrival said them, with no place or title before (plan ahead, §4)", () => {
+  const booked = file('inn', { title: 'Harbor Test Inn', fixed: true, start: { at: iso('16:00'), tz: LA }, place: { name: 'Harbor Test Inn', ...BIXBY }, notes: 'Booked under Kim, room 12. Park behind the building.', piece: 'The inn was a cannery once.' });
+  const [arrived] = planWatches(/** @type {any} */ ([booked]), new Map(), { fallbackTz: LA }).filter((w) => w.id === 'plan:inn:arrived');
+  assert.equal(arrived.fallback, 'The inn was a cannery once. Booked under Kim, room 12. Park behind the building.');
+  assert.deepEqual(arrived.prepared, { path: '/trip/plan/inn.json', title: 'Harbor Test Inn' });
+  assert.equal(arrived.say, undefined);
+  // Without notes it is the piece alone, as before; a piece that ends with no full stop is ended before the notes.
+  const bare = planWatches(/** @type {any} */ ([{ ...booked, item: { ...booked.item, notes: undefined } }]), new Map(), { fallbackTz: LA }).find((w) => w.id === 'plan:inn:arrived');
+  assert.equal(bare?.fallback, 'The inn was a cannery once.');
+  const open = planWatches(/** @type {any} */ ([{ ...booked, item: { ...booked.item, piece: 'Look for the old cannery sign' } }]), new Map(), { fallbackTz: LA }).find((w) => w.id === 'plan:inn:arrived');
+  assert.equal(open?.fallback, 'Look for the old cannery sign. Booked under Kim, room 12. Park behind the building.');
+  // No piece: the arrival is annai's own words, as ever.
+  const plain = planWatches(/** @type {any} */ ([{ ...booked, item: { ...booked.item, piece: undefined } }]), new Map(), { fallbackTz: LA }).find((w) => w.id === 'plan:inn:arrived');
+  assert.equal(plain?.fallback, 'Harbor Test Inn: Harbor Test Inn. Booked under Kim, room 12. Park behind the building.');
+});
+
+test("a fixed flight with no place and a piece keeps its leave beside the piece's start and its coming-up; a spot with no place but a piece gets start alone (plan ahead, §4)", () => {
+  const flight = file('home', { title: 'Flight home', kind: 'flight', fixed: true, start: { at: iso('16:00'), tz: LA }, piece: 'A last look at the coast before you go.' });
+  const ws = planWatches(/** @type {any} */ ([flight]), new Map(), { fallbackTz: LA });
+  assert.deepEqual(ws.map((w) => w.id), ['plan:home:leave', 'plan:home:start', 'plan:home:coming-up']);
+  const leave = /** @type {any} */ (ws[0]);
+  assert.equal(leave.when.by, at('14:00')); // two hours before it departs, as without a piece
+  assert.equal(leave.prepared, undefined);
+  assert.equal(/** @type {any} */ (ws[1]).fallback, 'A last look at the coast before you go.');
+  // A spot with no coordinates is said by the clock at its guessed time: start, and nothing else (it is no stop).
+  const bare = planWatches(/** @type {any} */ ([file('mist', { title: 'Mist Hollow', kind: 'spot', start: { at: iso('10:10'), tz: LA }, piece: 'The mist pools in the hollow below the road.' })]), new Map(), { fallbackTz: LA });
+  assert.deepEqual(bare.map((w) => w.id), ['plan:mist:start']);
+  assert.deepEqual(/** @type {any} */ (bare[0]).prepared, { path: '/trip/plan/mist.json', title: 'Mist Hollow' });
+  // No piece: nothing at all for it.
+  assert.deepEqual(planWatches(/** @type {any} */ ([file('mist', { title: 'Mist Hollow', kind: 'spot', start: { at: iso('10:10'), tz: LA } })]), new Map(), { fallbackTz: LA }), []);
 });
 
 test("planned() is false for a prepared piece's reminder and true for the plan's others: the card, the voice and the line read her piece as a model's words (plan ahead, §5)", () => {

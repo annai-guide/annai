@@ -110,13 +110,14 @@ test("a catch-up the page leaves before its fix leaves a time piece unmade, foun
   const t = await liveKit({ plan: PLAN, start: at('17:00') });
   t.sensors.visible(false);
   await t.settle();
+  const first = t.agent.wakes.length; // the sunset's own "In 15 min", on screen at 17:00
   await t.to(at('17:10:30'));
   t.sensors.visible(true);
   await t.settle();
   assert.deepEqual(said(t), []);
   await t.to(at('17:10:46'));
   assert.deepEqual(said(t), [['plan:sunset:start', true, '/trip/plan/sunset.json']]);
-  assert.equal(t.agent.wakes.length, 0);
+  assert.equal(t.agent.wakes.length, first);
   k.live.dispose();
   t.live.dispose();
 });
@@ -126,7 +127,8 @@ test('a catch-up that begins with the page hidden (annai started out of view) ma
   k.sensors.visible(false);
   await k.settle();
   await k.to(at('17:10:20'));
-  // annai starts again out of view: its visibility says so as it starts, so the start's catch-up ends at once, hidden (its fifth caller).
+  // annai starts again out of view: its visibility says so as it starts, so the start's catch-up ends at once, hidden (the look makes no piece while the
+  // page is hidden, whatever the catch-up does at its end).
   k.registry.add('test-hidden', 'sensor', { kind: 'visibility', start: (/** @type {(v: boolean) => void} */ emit) => { emit(false); } });
   await k.restart();
   assert.equal(k.live.shown, false);
@@ -162,13 +164,14 @@ test("a time piece a catch-up finds 2 min late or more is made, logged as fired,
   const late = await liveKit({ plan: PLAN, start: at('17:00') });
   late.sensors.visible(false);
   await late.settle();
+  const first = late.agent.wakes.length; // the sunset's own "In 15 min", on screen at 17:00
   await late.to(at('17:12'));
   late.sensors.visible(true);
   await late.settle();
   await late.fix(at('17:12:05'), DINER);
   assert.deepEqual(said(late), []);
   assert.deepEqual(await made(late), [['plan:sunset:start', 2]], 'made, so it never comes again');
-  assert.equal(late.agent.wakes.length, 0);
+  assert.equal(late.agent.wakes.length, first);
   await late.to(at('17:20'));
   assert.deepEqual(said(late), []);
   const soon = await liveKit({ plan: PLAN, start: at('17:00') });
@@ -181,6 +184,39 @@ test("a time piece a catch-up finds 2 min late or more is made, logged as fired,
   assert.deepEqual(said(soon), [['plan:sunset:start', true, '/trip/plan/sunset.json']]);
   late.live.dispose();
   soon.live.dispose();
+});
+
+test("a time piece found late by any look, not only a catch-up's, is made and logged and not said: one patched onto an item that began 2 h 50 min ago; one under 2 min late is said (plan ahead, §6.1)", async () => {
+  const { sunset, ...rest } = PLAN;
+  const bare = { ...rest, sunset: { ...sunset, piece: undefined } };
+  const late = await liveKit({ plan: bare, start: at('17:00') });
+  await late.to(at('20:00'));
+  await late.ws.patch(late.trip, '/plan/sunset.json', { piece: PIECES.sunset }, { author: 'shiori' });
+  await late.settle();
+  assert.deepEqual(said(late), []);
+  assert.deepEqual(await made(late), [['plan:sunset:start', 170]], 'made, so it never comes again');
+  await late.to(at('20:05'));
+  assert.deepEqual(said(late), []);
+  const soon = await liveKit({ plan: bare, start: at('17:00') });
+  await soon.to(at('17:10:30'));
+  await soon.ws.patch(soon.trip, '/plan/sunset.json', { piece: PIECES.sunset }, { author: 'shiori' });
+  await soon.settle();
+  assert.deepEqual(said(soon), [['plan:sunset:start', true, '/trip/plan/sunset.json']]);
+  assert.deepEqual(await made(soon), [['plan:sunset:start', 0]]);
+  late.live.dispose();
+  soon.live.dispose();
+});
+
+test("with GPS off a time piece is still said at its start (it needs no fix) and wakes nobody; a spot's circle needs a fix and never fires (plan ahead, §6.1)", async () => {
+  const k = await liveKit({ plan: PLAN, live: false, start: at('17:00') });
+  await k.to(at('17:09'));
+  const before = k.agent.wakes.length; // the sunset's own "In 15 min", which is not a piece
+  await k.to(at('17:10:05'));
+  assert.deepEqual(said(k), [['plan:sunset:start', true, '/trip/plan/sunset.json']]);
+  assert.equal(k.agent.wakes.length, before, 'the piece wakes nobody');
+  assert.equal(k.live.on, false);
+  assert.deepEqual([...k.live.passed(k.trip)], [], 'no spot is passed without a fix');
+  k.live.dispose();
 });
 
 test("a stop's piece rides on its arrival: said as written in place of \"place: title\", and the arrival still stops its running late (plan ahead, §4)", async () => {
@@ -198,9 +234,9 @@ test("a stop's piece rides on its arrival: said as written in place of \"place: 
   k.live.dispose();
 });
 
-test("a piece is never mirrored to the push relay: its watches are no reminders there, and a fixed item's coming-up it replaces is gone from it too (plan ahead, §5)", async () => {
+test("a piece is never mirrored to the push relay: its watches are no reminders there, and a fixed item's coming-up beside its piece is still there (plan ahead, §5)", async () => {
   const k = await liveKit({ plan: PLAN, live: false });
   const list = await k.live.reminders();
-  assert.deepEqual(list?.map((r) => r.watch), ['plan:diner:leave']);
+  assert.deepEqual(list?.map((r) => r.watch), ['plan:diner:leave', 'plan:sunset:coming-up']);
   k.live.dispose();
 });

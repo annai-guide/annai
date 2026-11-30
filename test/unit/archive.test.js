@@ -1447,7 +1447,7 @@ test('a prepared day goes with a backup (plan ahead, §2): a spot with its piece
   const a = await device();
   const trip = await createTrip(a.ws, { title: 'Test coast drive', start: '2027-04-02', end: '2027-04-03' });
   const spot = { id: 'kestrel', title: 'Kestrel Bridge', kind: 'spot', fixed: false, start: { at: '2027-04-02T10:20:00+02:00', tz: 'Europe/Oslo' }, place: { name: 'Kestrel Bridge', lat: 12.3456, lng: 98.7654 }, piece: 'Coming up is Kestrel Bridge, the long white arch over the gorge. Look left as you cross.' };
-  const lunch = { id: 'lunch', title: 'Lunch at Cliffside Diner', fixed: true, start: { at: '2027-04-02T12:00:00+02:00', tz: 'Europe/Oslo' }, piece: 'Ask for the window seats.' };
+  const lunch = { id: 'lunch', title: 'Lunch at Cliffside Diner', fixed: true, start: { at: '2027-04-02T12:00:00+02:00', tz: 'Europe/Oslo' }, place: { name: 'Cliffside Diner', lat: 12.4012, lng: 98.8123 }, piece: 'Ask for the window seats.' };
   await a.ws.write(trip, '/plan/kestrel.json', spot, { author: 'shiori' });
   await a.ws.write(trip, '/plan/lunch.json', lunch, { author: 'shiori' });
   await logEvent(a.store, trip, { type: 'trigger.fired', actor: 'system', data: { watch: 'plan:kestrel:near', type: 'plan', event: 'near', owner: 'system', text: 'Plan: within 1.0 km of Kestrel Bridge', fallback: spot.piece, prepared: true } });
@@ -1459,8 +1459,9 @@ test('a prepared day goes with a backup (plan ahead, §2): a spot with its piece
   assert.deepEqual(await b.ws.readJSON(copy, '/plan/kestrel.json'), spot);
   assert.deepEqual(await b.ws.readJSON(copy, '/plan/lunch.json'), lunch);
   const fired = await b.store.tx(['events'], 'readonly', (t) => t.listEvents(copy, { types: ['trigger.fired', 'reminder'] }));
-  assert.deepEqual(fired.map((e) => [e.type, e.data.watch, e.data.prepared]), [
-    ['trigger.fired', 'plan:kestrel:near', true],
-    ['reminder', 'plan:kestrel:near', { path: '/trip/plan/kestrel.json', title: 'Kestrel Bridge' }],
+  // `aloud` is what the Itinerary's "Not heard" reads: it comes back with the entry.
+  assert.deepEqual(fired.map((e) => [e.type, e.data.watch, e.data.prepared, e.data.aloud]), [
+    ['trigger.fired', 'plan:kestrel:near', true, undefined],
+    ['reminder', 'plan:kestrel:near', { path: '/trip/plan/kestrel.json', title: 'Kestrel Bridge' }, true],
   ]);
 });

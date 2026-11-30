@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bookingRef, planRows, planDays, legKm, PLAN_FILE, BOOKING_FILE, beforeShiori, shioriUndos, NIGHTS_MAX, fixedWords, timeUnsure, KINDS, kindOf, isSpot, pieceOf, pieceMoment, stopNumbers, heardPieces } from '../../src/core/plan.js';
+import { bookingRef, planRows, planDays, legKm, PLAN_FILE, BOOKING_FILE, beforeShiori, shioriUndos, NIGHTS_MAX, fixedWords, timeUnsure, KINDS, kindOf, isSpot, pieceOf, pieceWords, pieceMoment, stopNumbers, heardPieces } from '../../src/core/plan.js';
 import { upcoming } from '../../src/core/now.js';
 import { detailsHref } from '../../src/ui/format.js';
 import { tripRows } from '../../src/ui/trip-rows.js';
@@ -1032,6 +1032,13 @@ test('a spot is a kind of the table, read by isSpot in any case; fixedWords name
   assert.equal(fixedWords(true, { unsure: true, kind: 'Spot' }), "spot, passed on the road; can't be moved; not sure the time was read right");
   assert.equal(fixedWords(true, { unsure: false, kind: 'meal' }), "can't be moved");
   assert.equal(fixedWords(false, { unsure: false }), '');
+});
+
+test("pieceWords is the piece as the plain words annai says and shows on a card: a link by its name, no marks; none for no piece (plan ahead, §5)", () => {
+  assert.equal(pieceWords({ piece: 'Coming up is **Kestrel Bridge**: look left, at [the gorge](https://example.org/gorge).' }), 'Coming up is Kestrel Bridge: look left, at the gorge.');
+  assert.equal(pieceWords({ piece: '  Look left.  ' }), 'Look left.');
+  assert.equal(pieceWords({ title: 'No piece' }), '');
+  assert.equal(pieceWords({ piece: ' \n ' }), '');
 });
 
 test("pieceOf is the piece trimmed, and a piece of only spaces is none; pieceMoment is each row of §4's table (plan ahead)", () => {

@@ -1341,20 +1341,19 @@ export class Halves {
    * annai's reminders, shown and logged in their conversation; another's, while a session's voice plays, also go into it as a trigger does: annai doesn't play over her.
    * A piece Shiori wrote ahead is annai's to say as written, Live or not (#pieces), and never goes into that line: the session is told of it instead.
    * @param {import('./loop.js').Reminder[]} list @param {string} [scope] @param {{ urgent?: boolean, aloud?: boolean }} [o] urgent: said at once; aloud: a piece's (live.js #deliver)
-   * @returns {Promise<boolean>} whether any was said aloud
    */
   async remind(list, scope, o = {}) {
     const pieces = list.filter((r) => r.prepared);
     const rest = list.filter((r) => !r.prepared);
-    const said = pieces.length ? await this.#pieces(pieces, scope, o) : false;
-    if (!rest.length) return said;
+    if (pieces.length) await this.#pieces(pieces, scope, o);
+    if (!rest.length) return;
     const shown = this.kokoro.remind(rest, scope);
     const owed = rest.filter((r) => !(r.cue && r.plan)); // a plan cue is hers to let pass: "Reminders" would make her say it
     if (scope && scope !== (this.kokoro.target ?? ME) && this.koeState === 'live' && this.live.voiced && owed.length) {
       const w = /** @type {Wake} */ ({ kind: 'trigger', text: /* en */ `Reminders for the user, from another of their conversations: ${owed.map((r) => `"${r.text}"`).join(', ')}`, ...(o.urgent ? { urgent: true } : {}) });
       this.#alongside(this.#live(() => this.live.wake(w), w));
     }
-    return (await shown) || said;
+    await shown;
   }
 
   /**
@@ -1363,13 +1362,12 @@ export class Halves {
    * new state in the live session for a rare overlap); then the card, the voice and the entry go as for any reminder (Agent.remind, with the
    * options given: aloud). An open session is then told, each piece by a text turn of its own with no reminders, so nothing is owed: Koe says it
    * no second time and can answer about it at once. None is opened for it (wake would open one), and with none open a later one reads the entry.
-   * @param {import('./loop.js').Reminder[]} list @param {string | undefined} scope @param {{ aloud?: boolean }} o @returns {Promise<boolean>}
+   * @param {import('./loop.js').Reminder[]} list @param {string | undefined} scope @param {{ aloud?: boolean }} o
    */
   async #pieces(list, scope, o) {
     if (this.koeState === 'live' && this.live.voiced) this.live.giveWay();
     const said = await this.kokoro.remind(list, scope, o);
     if (this.live.state === 'open') for (const r of list) this.#alongside(this.live.wake({ kind: 'trigger', text: pieceTold(r, said), piece: true }));
-    return said;
   }
 
   /** The now block, the trip's view, and the nonce (never in Koe's cached prefix). @param {Parameters<NonNullable<import('./loop.js').Half['tail']>>[0]} now */

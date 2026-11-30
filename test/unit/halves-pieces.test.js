@@ -33,8 +33,12 @@ test('with sound not unlocked (no tap in annai since it started), a piece shows 
   const said = await k.agent.remind([piece()], k.trip, { aloud: true });
   assert.equal(said, false);
   assert.ok(k.notices.some((n) => n.title === 'Prepared by Shiori' && n.body === PIECE));
-  await new Promise((r) => setTimeout(r, 50));
-  assert.ok(!voiced(k).includes('Kestrel'), 'not said, then or later');
+  await idleAtOnce(k);
+  assert.ok(!voiced(k).includes('Kestrel'), 'not said');
+  // Nor later: the tap that unlocks sound says nothing of a piece that came before it.
+  await k.voice.unlock();
+  await idleAtOnce(k);
+  assert.ok(!voiced(k).includes('Kestrel'), 'not said after the tap either');
   const [entry] = await k.events(['reminder']);
   assert.equal(entry.data.aloud, undefined);
   assert.deepEqual(entry.data.prepared, PREPARED);
@@ -43,11 +47,42 @@ test('with sound not unlocked (no tap in annai since it started), a piece shows 
   assert.equal((await k.events(['reminder'])).at(-1).data.aloud, true);
 });
 
+test('a piece no voice can say (the one voice in the list is down: offline with API voices only) shows its card and has no aloud, and says so; a voice that answers keeps it (plan ahead, §5, F4)', async () => {
+  const k = await agentKit([[sleep]], { voice: { failing: ['m-say'] } });
+  await k.voice.unlock();
+  const said = await k.agent.remind([piece()], k.trip, { aloud: true });
+  assert.equal(said, false, 'remind says what was said');
+  assert.ok(k.notices.some((n) => n.title === 'Prepared by Shiori' && n.body === PIECE));
+  const [entry] = await k.events(['reminder']);
+  assert.equal(entry.data.aloud, undefined, 'the record says it was not heard');
+  // Another reminder keeps today's rule: written aloud with voice on, whatever the voice does.
+  await k.agent.remind([{ watch: 'w', text: 'Tea time.' }], k.trip);
+  assert.equal((await k.events(['reminder'])).at(-1).data.aloud, true);
+  // The phone's own voice in the list, which answers: aloud.
+  const ok = await agentKit([[sleep]], { voice: { failing: ['m-say'], speechOut: ['m-say', 'browser-voice'] } });
+  await ok.voice.unlock();
+  assert.equal(await ok.agent.remind([piece()], ok.trip, { aloud: true }), true);
+  assert.equal((await ok.events(['reminder']))[0].data.aloud, true);
+});
+
+test("a piece made while annai's voice is already speaking is recorded aloud without waiting for it: the voice that is speaking is the answer (plan ahead, §5)", async () => {
+  const k = await agentKit([[sleep]], { voice: { playMs: 400 } });
+  await k.voice.unlock();
+  k.voice.say('The weather for tomorrow is fine, with a little cloud in the morning.').catch(() => {});
+  const at = Date.now();
+  assert.equal(await k.agent.remind([piece()], k.trip, { aloud: true }), true);
+  assert.ok(Date.now() - at < 300, 'not held for what is being said first');
+  assert.equal((await k.events(['reminder']))[0].data.aloud, true);
+  await until(() => voiced(k).includes(PIECE));
+});
+
 test('with voice off a piece is the card and the line, nothing said (plan ahead, §6.3)', async () => {
   const k = await agentKit([[sleep]], { voice: { mode: 'off' } });
   await k.voice.unlock();
   assert.equal(await k.agent.remind([piece()], k.trip, { aloud: true }), false);
   assert.ok(k.notices.some((n) => n.title === 'Prepared by Shiori'));
+  await idleAtOnce(k);
+  assert.ok(!voiced(k).includes('Kestrel'), 'nothing said');
   const [entry] = await k.events(['reminder']);
   assert.equal(entry.data.aloud, undefined);
 });
@@ -61,19 +96,19 @@ test("with a live session open and her turn sounding, a piece cuts her turn at o
     await k.voice.unlock();
     k.agent.send('Tell me about the lighthouse');
     await until(() => k.agent.live.view.name === 'speaking');
-    await new Promise((r) => setTimeout(r, 400));
+    await new Promise((r) => setTimeout(r, 400)); // some of her sound has played, so the provider has a position to be told
     const s = k.sessions.at(-1);
     /** @type {any[]} */
     const cuts = [];
     const cut = s.cut;
     s.cut = (/** @type {any} */ ms) => { cuts.push(ms); return cut(ms); };
-    const at = Date.now();
-    assert.equal(await k.agent.remind([piece()], k.trip, { aloud: true }), true);
+    const done = k.agent.remind([piece()], k.trip, { aloud: true });
+    // At once: before its card, its voice and its entry are made, not after them (nothing has been awaited).
     assert.ok(k.platform.streams[0].stopped, 'her voice stopped');
-    assert.ok(Date.now() - at < 300, 'at once');
-    // The provider is told where her voice stopped, as at a tap (a protocol that cuts its record there: OpenAI's truncate).
+    // The provider is told where her voice stopped, as at a tap (a protocol that cuts its record there: OpenAI's truncate): some, not all, of her 6 s.
     assert.equal(cuts.length, 1);
-    assert.ok(cuts[0] >= 300 && cuts[0] < 3000, String(cuts[0]));
+    assert.ok(cuts[0] > 0 && cuts[0] < 6000, String(cuts[0]));
+    await done;
     await until(() => voiced(k).includes(PIECE));
     await soon(async () => texts(k).some((x) => TOLD.test(x)));
     const told = /** @type {string} */ (texts(k).find((x) => TOLD.test(x)));
@@ -94,6 +129,28 @@ test("with a live session open and her turn sounding, a piece cuts her turn at o
   }
 });
 
+test("a piece gives way without letting go of what she was answering: a turn of hers waiting behind the one sounding is written too, cut (plan ahead, §6.2)", async () => {
+  const k = await liveKit([
+    { said: 'The lighthouse on the point was built in eighteen seventy.', audio: tone(6), andThen: true },
+    { said: 'Its keeper lived there with his family for forty years.', audio: tone(1) },
+  ], { server: { onText: { match: /written ahead for/, turn: { tool: { name: 'already_told', args: {} } } } } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send('Tell me about the lighthouse');
+    await until(() => k.agent.live.view.name === 'speaking');
+    await new Promise((r) => setTimeout(r, 600)); // her second turn came, and waits behind the first, which is still sounding
+    await k.agent.remind([piece()], k.trip, { aloud: true });
+    await until(() => voiced(k).includes(PIECE));
+    await soon(async () => (await k.events(['out.speak'])).length === 2);
+    const [first, second] = await k.events(['out.speak']);
+    assert.match(first.data.text, /^The.*✂$/, 'hers, cut where it sounded, comes first');
+    assert.match(second.data.text, /^Its keeper lived there with his family for forty years\./, 'what she was answering stays answered');
+  } finally {
+    await k.done();
+  }
+});
+
 test('the told turn goes in alone, with a note of Kokoro\'s for the user waiting beside it: her already_told for it settles no note, which goes in after it and is said (plan ahead, §6.2)', async () => {
   const k = await liveKit([
     { said: 'The lighthouse on the point was built in eighteen seventy.', audio: tone(1.5) },
@@ -107,8 +164,11 @@ test('the told turn goes in alone, with a note of Kokoro\'s for the user waiting
     // Kokoro's note for the user, and the text telling her of a piece annai said, both wait for her turn to end.
     await k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, false, FOR_USER);
     void k.agent.live.wake({ kind: 'trigger', text: `annai has just said this to the user itself, word for word, written ahead for ${JSON.stringify('Kestrel Bridge')}: ${JSON.stringify(PIECE)}. It is said: call already_told and say nothing more; if they ask about it, answer.`, piece: true });
-    await new Promise((r) => setTimeout(r, 200));
-    assert.equal(texts(k).length, 1, 'both wait');
+    // Both wait until her turn has ended (her line is written), not only at one instant of it: polled up to it, with a limit that only a failing test reaches.
+    for (const end = Date.now() + 10_000; (await k.events(['out.speak'])).length === 0 && Date.now() < end;) {
+      assert.equal(texts(k).length, 1, 'both wait while she speaks');
+      await new Promise((r) => setTimeout(r, 5));
+    }
     await soon(async () => texts(k).length >= 3);
     const [, told, note] = texts(k);
     assert.match(told, TOLD);
@@ -143,13 +203,18 @@ test('with Live chosen and no session open, a piece is said by annai, nothing is
     await until(() => voiced(k).includes('Gull Point: the seals haul out on the rocks below.'));
     await soon(async () => texts(k).some((x) => /written ahead for/.test(x)));
     assert.ok(!texts(k).some((x) => /Reminders for the user/.test(x)));
+    // A line the piece had gone into for her next turn would reach her only with it: one more user turn, then nothing about it but the told text.
+    k.agent.send('Thanks');
+    await soon(async () => (await k.events(['out.speak'])).length === 2);
+    await idleAtOnce(k);
+    assert.ok(!texts(k).some((x) => /Reminders for the user/.test(x)));
     assert.equal(texts(k).filter((x) => /Gull Point: the seals/.test(x)).length, 1);
   } finally {
     await k.done();
   }
 });
 
-test("a piece said by annai starts no 3-minute review: Kokoro's review counts Koe's own lines, and a piece is annai's (plan ahead, §5)", async () => {
+test("a piece said by annai starts no 3-minute review: the count begins at the traveller's first heard line, not at the piece's entry (plan ahead, §5)", async () => {
   let clock = Date.parse('2026-11-27T09:00:00-08:00');
   const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: [sleep] }, voice: { speechIn: ['m-hear'] }, agent: { now: () => clock } });
   await k.voice.unlock();
@@ -159,7 +224,7 @@ test("a piece said by annai starts no 3-minute review: Kokoro's review counts Ko
   await k.agent.remind([piece()], k.trip, { aloud: true });
   await idleAtOnce(k);
   clock += 4 * 60_000;
-  // A line of Koe's that the review counts: chatter, dismissed. Had the piece started the count, this one would be past 3 minutes.
+  // A heard line, which the review counts (dismissed chatter). Had the piece started the count, this one would be past 3 minutes.
   await k.agent.koe.log({ type: 'heard', actor: 'user', data: { id: 'h1', dismissed: true, source: 'mic', text: 'chatter' } });
   await idleAtOnce(k);
   assert.equal(reviews().length, 0);

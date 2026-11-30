@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planRows } from '../../src/core/plan.js';
-import { upcoming, routeStrip, sunPlace, over, nextStop } from '../../src/core/now.js';
+import { planRows, planDays, stopNumbers } from '../../src/core/plan.js';
+import { upcoming, routeStrip, sunPlace, over, isOver, nextStop, dayStrip } from '../../src/core/now.js';
 import { todayOf, nowOf, takeover, driveBack, drivingTrip, askIn } from '../../src/ui/today.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
@@ -203,16 +203,23 @@ const SPOTS = planRows([
   { path: '/plan/diner.json', item: { id: 'diner', title: 'Lunch at Cliffside Diner', fixed: true, start: { at: iso('12:00'), tz: LA }, end: { at: iso('13:00'), tz: LA }, place: { name: 'Cliffside Diner', ...NEPENTHE } } },
 ], [], { fallbackTz: LA });
 
-test('a spot is over at its start, or once its circle fired (the passed set from live mode), whichever is sooner; other rows as before (plan ahead, §3)', () => {
+test("a spot is over as any item is (its end, or half an hour after its start: its time is a guess, a few minutes early or late the usual case), and at once when its circle fired (the passed set from live mode) (plan ahead, §3)", () => {
   const [kestrel, gull, , diner] = SPOTS;
-  assert.equal(over(kestrel), at('09:20')); // no half hour: a spot has no stay
-  assert.equal(over(kestrel, new Set(['/trip/plan/kestrel.json'])), -Infinity);
-  assert.equal(over(gull, new Set(['/trip/plan/kestrel.json'])), at('09:35'));
-  assert.equal(over(diner, new Set(['/trip/plan/diner.json'])), at('13:00')); // only a spot is passed
+  const passed = new Set(['/trip/plan/kestrel.json']);
+  assert.equal(over(kestrel), at('09:50')); // 09:20 and half an hour: not over at its start
+  assert.equal(over(kestrel, { passed }), -Infinity);
+  assert.equal(over(gull, { passed }), at('10:05')); // another spot's circle fired, not this one's
+  assert.equal(over(diner, { passed: new Set(['/trip/plan/diner.json']) }), at('13:00')); // only a spot is passed
   assert.deepEqual(ids(upcoming(SPOTS, at('09:10'))), ['kestrel', 'gull', 'hollow', 'diner']);
-  assert.deepEqual(ids(upcoming(SPOTS, at('09:10'), 4, { passed: new Set(['/trip/plan/kestrel.json']) })), ['gull', 'hollow', 'diner']);
-  assert.deepEqual(ids(upcoming(SPOTS, at('09:21'))), ['gull', 'hollow', 'diner']);
-  assert.deepEqual(routeStrip(SPOTS, BIXBY, at('09:10'), 'moving-fast', 3, { passed: new Set(['/trip/plan/kestrel.json']) }).map((x) => x.name), ['Gull Point', 'Hollow Creek viewpoint', 'Cliffside Diner']);
+  assert.deepEqual(ids(upcoming(SPOTS, at('09:10'), 4, { passed })), ['gull', 'hollow', 'diner']);
+  // 25 minutes behind the times written: the spot is still ahead until its circle fires, or half an hour after its time.
+  assert.deepEqual(ids(upcoming(SPOTS, at('09:21'))), ['kestrel', 'gull', 'hollow', 'diner']);
+  assert.deepEqual(ids(upcoming(SPOTS, at('09:51'))), ['gull', 'hollow', 'diner']);
+  assert.deepEqual(routeStrip(SPOTS, BIXBY, at('09:10'), 'moving-fast', 3, { passed }).map((x) => x.name), ['Gull Point', 'Hollow Creek viewpoint', 'Cliffside Diner']);
+  // isOver: the one answer for the rows Driving draws behind You and the Itinerary marks "Not heard": a row with a moment, and over it.
+  assert.equal(isOver(kestrel, at('09:49')), false);
+  assert.equal(isOver(kestrel, at('09:51')), true);
+  assert.equal(isOver(kestrel, at('09:15'), { passed }), true);
 });
 
 test("nextStop: the next stop ahead that isn't a spot, past the strip's own three, for directions and \"How long?\" (plan ahead, §7.3)", () => {
@@ -223,4 +230,46 @@ test("nextStop: the next stop ahead that isn't a spot, past the strip's own thre
   assert.deepEqual(next?.place, NEPENTHE);
   assert.equal(nextStop(SPOTS, BIXBY, at('13:01'), 'moving-fast'), null);
   assert.equal(nextStop(ROWS, RIVER_INN, at('09:00'), 'moving-fast')?.name, 'Bixby Creek Bridge');
+});
+
+test("rows with the same start time come in the Itinerary's order, by title: the strip, Directions and its numbers agree (plan ahead, §7.3)", () => {
+  const rows = planRows([
+    { path: '/plan/museum.json', item: { id: 'museum', title: 'Museum', fixed: false, start: { at: iso('12:00'), tz: LA }, place: { name: 'Museum', ...off(BIXBY, 0, -3000) }, piece: 'The bones are on the first floor.' } },
+    { path: '/plan/lunch.json', item: { id: 'lunch', title: 'Lunch', fixed: false, start: { at: iso('12:00'), tz: LA }, place: { name: 'Lunch spot', ...off(BIXBY, 0, -4000) } } },
+  ], [], { fallbackTz: LA });
+  const today = planDays(rows, {}).days[0].rows;
+  assert.deepEqual([...stopNumbers(today)].map(([r, n]) => [r.item.id, n]), [['lunch', 1], ['museum', 2]]);
+  assert.deepEqual(ids(upcoming(rows, at('09:00'))), ['lunch', 'museum']);
+  assert.deepEqual(routeStrip(rows, BIXBY, at('09:00'), 'moving-fast').map((x) => x.row.item.id), ['lunch', 'museum']);
+  assert.equal(nextStop(rows, BIXBY, at('09:00'), 'moving-fast')?.row.item.id, 'lunch');
+});
+
+test("a prepared day's strip: rows that are over are behind, the stops the road keeps are ahead, and a row that is neither (a stop a flight away, an all-day item with a place) goes after them with no distance (plan ahead, §7.3)", () => {
+  const far = { name: 'Harbor Hotel, Test Island', lat: 21.3, lng: -157.85 }; // far across the water: more than a day's drive from the coast
+  const rows = planRows([
+    { path: '/plan/gull.json', item: { id: 'gull', title: 'Gull Point', kind: 'spot', fixed: false, start: { at: iso('09:35'), tz: LA }, place: { name: 'Gull Point', ...off(BIXBY, 0, -6000) }, piece: 'The seals haul out below.' } },
+    { path: '/plan/park.json', item: { id: 'park', title: 'Theme park', kind: 'all-day', fixed: false, start: { at: iso('00:00'), tz: LA }, place: { name: 'Theme Park', ...off(BIXBY, 0, -9000) } } },
+    { path: '/plan/diner.json', item: { id: 'diner', title: 'Lunch at Cliffside Diner', fixed: true, start: { at: iso('12:00'), tz: LA }, end: { at: iso('13:00'), tz: LA }, place: { name: 'Cliffside Diner', ...NEPENTHE } } },
+    { path: '/plan/hotel.json', item: { id: 'hotel', title: 'Hotel', fixed: true, start: { at: iso('17:00'), tz: LA }, place: far } },
+  ], [], { fallbackTz: LA });
+  const numbered = [...stopNumbers(planDays(rows, {}).days[0].rows).keys()];
+  assert.deepEqual(numbered.map((r) => r.item.id), ['park', 'gull', 'diner', 'hotel']);
+  /** @param {number} hhmm @param {any} [o] */
+  const strip = (hhmm, o) => {
+    const x = dayStrip(rows, numbered, BIXBY, hhmm, 'moving-fast', o);
+    return { behind: ids(x.behind), ahead: x.ahead.map((s) => s.row.item.id), other: ids(x.other) };
+  };
+  // Mid-morning: nothing is over; the all-day item and the hotel across the water are neither over nor ahead.
+  assert.deepEqual(strip(at('09:00')), { behind: [], ahead: ['gull', 'diner'], other: ['park', 'hotel'] });
+  // 25 minutes behind the times written: Gull Point is still ahead until its circle fires or half an hour after its time.
+  assert.deepEqual(strip(at('09:50')), { behind: [], ahead: ['gull', 'diner'], other: ['park', 'hotel'] });
+  assert.deepEqual(strip(at('10:06')), { behind: ['gull'], ahead: ['diner'], other: ['park', 'hotel'] });
+  assert.deepEqual(strip(at('09:00'), { passed: new Set(['/trip/plan/gull.json']) }), { behind: ['gull'], ahead: ['diner'], other: ['park', 'hotel'] });
+  // Afternoon: the diner is over (an hour long); the all-day item is never behind.
+  assert.deepEqual(strip(at('13:01')), { behind: ['gull', 'diner'], ahead: [], other: ['park', 'hotel'] });
+  // The rows ahead carry their distance; the others none.
+  assert.ok(dayStrip(rows, numbered, BIXBY, at('09:00'), 'moving-fast').ahead.every((s) => s.km !== null));
+  // With no position, every stop that is ahead is ahead (no day's drive to measure from), and an all-day item is still neither.
+  const lost = dayStrip(rows, numbered, null, at('09:00'), 'unknown');
+  assert.deepEqual([ids(lost.behind), lost.ahead.map((s) => s.row.item.id), ids(lost.other)], [[], ['gull', 'diner', 'hotel'], ['park']]);
 });

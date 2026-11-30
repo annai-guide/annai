@@ -135,6 +135,19 @@ test('moving fast starting again under 5 minutes after it ended (Live says when)
   assert.ok(T.activity.check({ activity: 'walking' }, moment({ now: T0 + MIN, change: walked, fastEnded: T0 }), {}), 'only moving fast has the rule');
 });
 
+test("a stored watch file never carries `prepared`: a file that says it is a piece is read as an ordinary watch (plan ahead: only the plan's own watches say a piece as written)", async () => {
+  const registry = new Registry();
+  const store = createMemoryStore();
+  const ws = new Workspace(store, { schemaFor: makeSchemaFor(registry, kindOf) });
+  await ensureBaseScopes(ws);
+  const host = new PluginHost({ registry, workspace: ws, importModule: (/** @type {string} */ u) => import(u) });
+  await host.addBuiltin(new URL('../../src/plugins/core-schemas/index.js', import.meta.url).href);
+  const trip = await createTrip(ws, { title: 'Big Sur' });
+  const w = { id: 'w-forged', owner: 'shiori', when: { type: 'moved', km: 15 }, repeat: true, fallback: 'Look out for Point Sur on the right.', created: '2026-11-27T17:00:00.000Z' };
+  await ws.write(trip, '/watches/w-forged.json', { ...w, prepared: { path: '/trip/plan/point-sur.json', title: 'Point Sur' } }, { author: 'shiori' });
+  assert.deepEqual((await readWatches(ws, trip)).watches, [{ ...w, path: '/watches/w-forged.json' }]);
+});
+
 test('watch records: kept as /watches/<id>.json with a format check; broken ones are counted, not read', async () => {
   const registry = new Registry();
   const store = createMemoryStore();

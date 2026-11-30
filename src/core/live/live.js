@@ -1170,10 +1170,9 @@ export class Live {
     // An item's leave reminder is left out when the same catch-up fires its arrival: the traveller got there while annai was away, and
     // "Leave soon" beside "Nepenthe: Lunch at Nepenthe." was of no use. It fired and is logged, so it doesn't come again.
     const item = (/** @type {Fired} */ x, /** @type {string} */ event) => (x.watch.when.type === 'plan' && /** @type {any} */ (x.watch.when).event === event ? `${x.scope}\n${/** @type {any} */ (x.watch.when).item}` : null);
-    const arrived = new Set(made.map((x) => item(x, 'arrived')).filter(Boolean));
-    // A time piece found LATE_MS late or more is made (logged, so it never comes again) and not said: the words of a moment ("in ten minutes the sun
-    // sets") are wrong said late (plan ahead, §6.1). Only a time piece has a lateness: the circle's and the arrival's fire from a fix of now.
-    const fired = made.filter((x) => !arrived.has(item(x, 'leave')) && !(x.watch.prepared && x.late));
+    // Of what the catch-up collected, not of what it made: an arrival whose piece was left unmade (the page went away) was still reached.
+    const arrived = new Set(c.fired.map((x) => item(x, 'arrived')).filter(Boolean));
+    const fired = made.filter((x) => !arrived.has(item(x, 'leave')));
     if (fired.length || opened.length) await this.#deliver(fired, 'catch-up', this.#catchUpHeader(c), opened);
   }
 
@@ -1638,7 +1637,9 @@ export class Live {
 
   /** @param {string} scope @param {Watch} watch @param {TriggerType} type @param {Firing} firing @param {number} now @returns {Fired} */
   #firedOf(scope, watch, type, firing, now) {
-    const late = this.#catch && firing.at !== undefined && now - firing.at >= LATE_MS ? Math.round((now - firing.at) / MIN) : 0;
+    // A catch-up's firings are late by how long ago they came due. A piece is counted late in any look (#deliver says none that is): a time piece found hours
+    // after its moment (patched on to an item that has begun, a trip opened that isn't happening today) is wrong said then, as it is after a catch-up.
+    const late = (this.#catch || watch.prepared) && firing.at !== undefined && now - firing.at >= LATE_MS ? Math.round((now - firing.at) / MIN) : 0;
     const say = firing.say ?? watch.say;
     return { scope, watch, type, firing, late, ...(this.#catch ? { away: this.#catch.how } : {}), fallback: firing.fallback ?? watch.fallback, ...(say ? { say } : {}) };
   }
@@ -1719,8 +1720,10 @@ export class Live {
     for (const scope of notes.keys()) if (!by.has(scope)) by.set(scope, []);
     for (const [scope, all] of by) {
       // A piece Shiori wrote ahead (plan ahead, §5) is said by annai itself, as written, the same online and offline, and wakes nobody: no model
-      // request, no wake held for when the connection comes back. Said first: its moment is now, and nothing else waits on it.
-      const pieces = all.filter((x) => x.watch.prepared);
+      // request, no wake held for when the connection comes back. Said first: its moment is now, and nothing else waits on it. A time piece found LATE_MS late
+      // or more (a catch-up's, or any look's: #firedOf) was made and logged, and is not said: the words of a moment ("in ten minutes the sun sets") are wrong
+      // said late (§6.1). Only a time piece has a lateness: the circle's and the arrival's fire from a fix of now.
+      const pieces = all.filter((x) => x.watch.prepared && !x.late);
       if (pieces.length) await this.agent.remind(pieces.map((x) => ({ watch: x.watch.id, text: x.fallback, prepared: /** @type {{ path: string, title: string }} */ (x.watch.prepared) })), scope, { aloud: true });
       const xs = all.filter((x) => !x.watch.prepared);
       // With nothing else fired and no notification opened, nobody is woken, a catch-up's conversation too.

@@ -192,6 +192,7 @@ export async function agentKit(scripts, { models = [], open = true, agent: agent
     types: () => types,
     /** @param {{ modelId: string, text: string }} c */
     synthesize: async (c) => {
+      if (v?.failing?.includes(c.modelId)) throw new ProviderError('server', `${c.modelId} is down`);
       said.push(c.text);
       return { clip: { data: utf8(`${c.modelId}:${c.text}`), mediaType: 'audio/mpeg' }, cost: 0, ms: 1 };
     },

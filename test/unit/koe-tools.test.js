@@ -164,3 +164,16 @@ test('a new flexible plan item that carries a piece is a bigger change for Koe: 
   assert.equal(await lightChange('patch', { path: '/trip/plan/lunch.json', changes: { piece: 'Try the chowder.' } }, ctx), BIGGER);
   assert.equal(await lightChange('patch', { path: '/trip/plan/lunch.json', changes: { piece: null } }, ctx), BIGGER);
 });
+
+test("moving an item that has a piece is a bigger change for Koe, so Kokoro checks the piece's words (replanning step 6); its notes and priority stay light, and an item with no piece moves as before (plan ahead, §2)", async () => {
+  const k = await agentKit([[sleep]], { koe: { type: [sleep] } });
+  const start = { at: '2026-11-27T12:00:00-08:00', tz: 'America/Los_Angeles' };
+  await k.ws.write(k.trip, '/plan/lunch.json', { id: 'lunch', title: 'Lunch', fixed: false, start, piece: 'Ask for the window seats.' }, { author: 'shiori' });
+  await k.ws.write(k.trip, '/plan/walk.json', { id: 'walk', title: 'Walk', fixed: false, start }, { author: 'user' });
+  const ctx = { ws: k.ws, trip: k.trip };
+  const move = { start: { at: '2026-11-27T13:30:00-08:00', tz: 'America/Los_Angeles' } };
+  assert.equal(await lightChange('patch', { path: '/trip/plan/lunch.json', changes: move }, ctx), BIGGER);
+  assert.equal(await lightChange('patch', { path: '/trip/plan/lunch.json', changes: { end: move.start } }, ctx), BIGGER);
+  assert.equal(await lightChange('patch', { path: '/trip/plan/lunch.json', changes: { notes: 'Booked under Kim.', priority: 'high' } }, ctx), null);
+  assert.equal(await lightChange('patch', { path: '/trip/plan/walk.json', changes: move }, ctx), null);
+});

@@ -967,12 +967,13 @@ export class LiveKoe {
   /**
    * annai's own voice is about to say a piece Shiori wrote ahead (plan ahead, §6.2): a turn of hers sounding, or waiting to sound, is cut at once
    * as annai's urgent reminder cuts it (#cutIn: her voice stops, a note in flight is passed on if heard whole, else shown silently), and the
-   * provider is told where her voice stopped, as at a tap (cut). Nothing else: what she was answering stays answered, and her next turn plays once
-   * annai's voice is done (#otherVoice). Nothing with no turn of hers sounding or waiting. @returns {boolean} whether one was cut
+   * provider is told where her voice stopped, as at a tap (cut). Nothing else: what she was answering stays answered, those waiting to sound too,
+   * which are written as a close writes them (#cut(true)), and her next turn plays once annai's voice is done (#otherVoice). Nothing with no turn
+   * of hers sounding or waiting. @returns {boolean} whether one was cut
    */
   giveWay() {
     if (!this.#sounding && !this.#pending && !this.#queue.length) return false;
-    const cut = this.#cutIn();
+    const cut = this.#cutIn(false, false, true);
     if ('playedMs' in cut) this.#send((s) => s.cut?.(cut.playedMs));
     this.#changed();
     return true;
@@ -1126,9 +1127,10 @@ export class LiveKoe {
    * about to say, or saying, so it is passed on if her turn was heard whole (#passes), else shown at once, silently, as at a tap (interrupt); her
    * voice stops, and the provider cuts its turn, one with no word yet too, so it never starts over what comes. @param {boolean} [begins] the
    * user's spoken start (#whole) @param {boolean} [replaces] Kokoro's immediate note: Kokoro's own note in flight is neither finished nor shown (the
-   * user's pick; tell_koe tells Kokoro so), and only that: annai's reminder in flight is shown as for any cut @returns {{ playedMs?: number }}
+   * user's pick; tell_koe tells Kokoro so), and only that: annai's reminder in flight is shown as for any cut @param {boolean} [keep] what waits to sound
+   * is written, not let go (annai's own voice gives way: giveWay) @returns {{ playedMs?: number }}
    */
-  #cutIn(begins = false, replaces = false) {
+  #cutIn(begins = false, replaces = false, keep = false) {
     if (this.#owed.sent.length) {
       const shown = replaces ? this.#owed.sent.filter((w) => w.kind !== 'note') : this.#owed.sent;
       if (shown.length && !this.#passes(this.#sounding, this.#whole(this.#sounding, begins))) {
@@ -1137,7 +1139,7 @@ export class LiveKoe {
       }
       this.#passed();
     }
-    return this.#sounding || this.#t || this.#pending || this.#queue.length ? this.#cut() : {};
+    return this.#sounding || this.#t || this.#pending || this.#queue.length ? this.#cut(keep) : {};
   }
 
   /** Kokoro's notes for the user went in: Koe's next turns are watched for them. A trigger's cues are let go: a model has them, as classic voice's. @param {Wake[]} notes */
@@ -1781,15 +1783,25 @@ export class LiveKoe {
     return undefined;
   }
 
-  /** Koe's voice stops wherever it is; how much of its turn was heard, for a protocol that cuts its record there (OpenAI's truncate). @param {boolean} [shown] what waited is written */
+  /**
+   * Koe's voice stops wherever it is; how much of its turn was heard, for a protocol that cuts its record there (OpenAI's truncate). What waited is let go
+   * unwritten, or, shown, written whole, cut: after the line of hers that was sounding, which is written as its sound ends (as the lines read in order).
+   * @param {boolean} [shown]
+   */
   #cut(shown = false) {
     const waiting = this.#unwait();
     let playedMs = waiting.length ? 0 : undefined;
-    for (const t of [this.#t, this.#sounding]) if (t && !waiting.includes(t)) playedMs = this.#stop(t) ?? playedMs;
-    for (const t of waiting) {
-      t.cut = true;
-      this.#said(t, shown ? null : 0);
+    /** @type {Turn | null} */
+    let first = null;
+    for (const t of [this.#t, this.#sounding]) {
+      if (!t || waiting.includes(t)) continue;
+      playedMs = this.#stop(t) ?? playedMs;
+      if (t.stream) first = t;
     }
+    for (const t of waiting) t.cut = true;
+    const write = () => { for (const t of waiting) this.#said(t, shown ? null : 0); };
+    if (shown && first?.stream) void first.stream.done.then(write, write);
+    else write();
     return playedMs === undefined ? {} : { playedMs };
   }
 

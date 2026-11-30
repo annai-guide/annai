@@ -1,6 +1,6 @@
 import { meters, travelMinutes, modeFor, kmText, TRAVEL } from './geo.js';
 import { timeIn, validZone, instantAt, dayIn, dueWords, isoInZone } from '../time.js';
-import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, kindOf, kindWord, anotherThing, CARRIERS, isSpot, pieceOf } from '../plan.js';
+import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, kindOf, kindWord, anotherThing, CARRIERS, isSpot, pieceOf, pieceMoment } from '../plan.js';
 import { t } from '../l10n.js';
 import { sentences, num, when as clockAt, dayClock } from '../intl.js';
 import { plainWords } from '../markdown.js';
@@ -139,18 +139,17 @@ export function planWatches(items, bookings, { fallbackTz }) {
     const add = (event, fallback, say, extra = {}) => out.push({ id: `plan:${base.item}:${event}`, owner: 'system', repeat: false, fallback, say, when: { ...base, event, ...extra } });
     // The item's piece (plan ahead, §4, §5): annai says it as written at its moment (pieceMoment's), and wakes nobody (live.js #deliver). Its watch
     // carries the piece as its fallback and `prepared` (the item's path in the form her tools take, and its title), and no `say`, which would make
-    // annai's own words from the plan's data instead.
+    // annai's own words from the plan's data instead. Which event says it is pieceMoment's (the one answer the screens read too); its parameters are here.
     const piece = pieceOf(it);
-    /** @param {string} event @param {Record<string, any>} [extra] */
-    const addPiece = (event, extra = {}) => out.push({ id: `plan:${base.item}:${event}`, owner: 'system', repeat: false, fallback: piece, prepared: { path: `/trip${x.path}`, title }, when: { ...base, event, ...extra } });
+    const moment = piece ? pieceMoment(it, { fallbackTz }) : null;
+    /** @param {string} event @param {Record<string, any>} [extra] @param {string} [words] what is said: the piece, unless an arrival adds the item's notes after it */
+    const addPiece = (event, extra = {}, words = piece) => out.push({ id: `plan:${base.item}:${event}`, owner: 'system', repeat: false, fallback: words, prepared: { path: `/trip${x.path}`, title }, when: { ...base, event, ...extra } });
     if (isSpot(it)) {
       // A spot is no stop (plan ahead, §3): none of the plan's reminders, and never the stop before the next item (a leave counted from a
       // viewpoint passed on the way would come late); only its piece's watch, when it has one: a spot with no piece fires nothing. It is still a
       // plan place for linger: stopping at a viewpoint the plan names isn't "somewhere that isn't on the plan".
-      if (place) {
-        if (piece) addPiece('near', { place, radius: SPOT_M });
-        places.push(place);
-      } else if (piece) addPiece('start');
+      if (moment) addPiece(moment, moment === 'near' ? { place: /** @type {Place} */ (place), radius: SPOT_M } : {});
+      if (place) places.push(place);
       continue;
     }
     // by: the time to be there, a flight's AIRPORT_EARLY_MIN before it departs; late: the time after which arriving is late, a flight's
@@ -181,8 +180,9 @@ export function planWatches(items, bookings, { fallbackTz }) {
       const checkOut = kind === 'lodging' && base.end === null && kindWord(booking?.kind) === 'lodging' ? instant(booking.end) : NaN;
       const arriving = checkOut > x.at ? { ...there, end: checkOut } : there;
       // With a piece, the arrival still does all it does (running late and off plan stop at it, a catch-up drops the leave line, a stamp), but
-      // what annai says there is the piece, in place of "place: title. notes", and it wakes nobody.
-      if (piece) addPiece('arrived', arriving);
+      // what annai says there is the piece, then the item's notes as the arrival said them (a booking code, where to park reached the traveller at arrival
+      // before, and a piece takes none of it away), in place of "place: title. notes"; and it wakes nobody.
+      if (moment) addPiece(moment, arriving, sentences(piece, notes));
       else add('arrived', `${place.name}: ${title}.${notes ? ` ${notes}` : ''}`, { event: 'arrived', title, place: place.name, ...(notes ? { notes } : {}) }, arriving);
       // Every place is the stop before the next item, a stay's too: with no position, it is the best guess of where the traveller is (the
       // flight home after a stay 100 km from the airport counts from the stay; with the stay left out it said "Leave soon" 1 h 44 min late).
@@ -195,10 +195,10 @@ export function planWatches(items, bookings, { fallbackTz }) {
       // A flight with no place still has a time to be at the airport: its leave reminder comes as for a flight with no position, half an
       // hour before it (it got only "In 15 min" as it departed). There is no airport to count a drive to, or to be late for or arrive at.
       if (base.fixed && flight && !carried) add('leave', `Leave soon: ${base.what}.`, { event: 'leave', what: short }, { by, after: landed, from: null });
-      // An item with no place and a piece: the piece at its start, in place of a fixed one's "In 15 min" (one line for it, not two; the push
-      // relay then holds no copy of that line: plan ahead, Calls to confirm).
-      if (piece) addPiece('start');
-      else if (base.fixed) add('coming-up', `In ${COMING_UP_MIN} min: ${base.what}.`, { event: 'coming-up', what: short });
+      // An item with no place and a piece: the piece at its start, beside a fixed one's "In 15 min", which stays: it is the line that reaches the
+      // traveller with the phone locked (the push relay copies it; a piece is said on screen only), and it comes 15 minutes before the piece.
+      if (moment) addPiece(moment);
+      if (base.fixed) add('coming-up', `In ${COMING_UP_MIN} min: ${base.what}.`, { event: 'coming-up', what: short });
     }
     // A flight, a train or a ride (CARRIERS) carries the traveller: what comes after it doesn't count from its place, where it leaves from,
     // and a fixed one waits for it to arrive (its end, else its start). A flexible one may move: it holds nothing back (the second opinion's N2).
@@ -289,7 +289,8 @@ export const planItemWords = (say) => (say.what ? whatWords(say.what) : '');
  * stored), not a model's: it carries the plan's data, or its watch is one of the plan's (`plan:`; no other watch's id starts so). A prepared piece
  * (plan ahead) is Shiori's words, written ahead, though its watch is the plan's: never planned. The one test for the card, the voice, the notification,
  * the wake line, the error line and the conversation's line. @param {{ watch?: unknown, plan?: PlanSay, prepared?: unknown }} r
- *   a reminder, an entry's data, or a watch by its id (a prepared piece never goes to the relay or into a wake, so a watch's id alone is never one)
+ *   a reminder, an entry's data, or a watch by its id (a piece's watch id starts `plan:` too, so by its id alone it reads as planned: the callers that ask so
+ *   never hold a piece's reminder, as a piece never goes to the relay or into a wake, and an error line names its item's title either way)
  */
 export const planned = (r) => !r.prepared && (Boolean(r.plan) || String(r.watch ?? '').startsWith('plan:'));
 

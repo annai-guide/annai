@@ -2,6 +2,7 @@ import { dayIn, timeIn, validZone, offsetMinutes, instantAt } from './time.js';
 import { checkOf, dropsAtPlace, there } from './bookings.js';
 import { zone, sortWords } from './intl.js';
 import { t } from './l10n.js';
+import { plainWords } from './markdown.js';
 
 /**
  * The Plan screen's timetable (spec §16.2): rows by local day with ● fixed and ○ flexible, the legs between stops, and each booking on
@@ -123,6 +124,13 @@ export const pieceOf = (it) => {
   const p = /** @type {any} */ (it)?.piece;
   return typeof p === 'string' ? p.trim() : '';
 };
+
+/**
+ * An item's piece as plain words (markdown.js): what annai says and shows on its card (a link by its name, no marks), and so what every screen draws
+ * of it: the Itinerary, an item's and a booking's details, Say it and Driving's strip; the conversation draws it as her words, as every line of hers.
+ * '' for none. @param {unknown} it
+ */
+export const pieceWords = (it) => plainWords(pieceOf(it));
 
 /**
  * When an item's piece is said (plan ahead, §4), one answer for the reminders' watches and the screens: on coming within SPOT_M of a spot
@@ -389,16 +397,18 @@ function tripDays(start, end) {
   return out;
 }
 
+/** The order of rows with the same time: by title, as the language sorts words. One tie-break for the Itinerary, its numbers, Driving's strip and Directions. @param {PlanRow} a @param {PlanRow} b */
+export const byTitle = (a, b) => sortWords(String(a.item.title ?? ''), String(b.item.title ?? ''));
+
 /**
  * Rows by day: every day of the trip (even empty), then any other day with something on it, in order; each day's quiet lines first, then
- * its rows by time. Plan items without a time are apart (untimed), and so are bookings without one ("Not on a day", notOnDay).
+ * its rows by time (and by title for the same time). Plan items without a time are apart (untimed), and so are bookings without one ("Not on a day", notOnDay).
  * @param {PlanRow[]} rows @param {{ start?: unknown, end?: unknown }} trip
  * @returns {{ days: { key: string, rows: PlanRow[] }[], untimed: PlanRow[], notOnDay: PlanRow[] }}
  */
 export function planDays(rows, trip) {
   const keys = new Set(tripDays(trip.start, trip.end));
   for (const r of rows) if (r.day) keys.add(r.day);
-  const byTitle = (/** @type {PlanRow} */ a, /** @type {PlanRow} */ b) => sortWords(String(a.item.title ?? ''), String(b.item.title ?? ''));
   return {
     days: [...keys].sort().map((key) => ({ key, rows: rows.filter((r) => r.day === key).sort((a, b) => Number(b.from === 'line') - Number(a.from === 'line') || (a.at ?? 0) - (b.at ?? 0) || byTitle(a, b)) })),
     untimed: rows.filter((r) => !r.day && r.from === 'item').sort(byTitle),
