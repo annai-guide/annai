@@ -193,8 +193,9 @@ place, and the time Shiori expects to pass it.
   `near` fired it is over at once. Which spots fired, the screens learn from live mode (`Live.passed(trip)`: the play's spots whose `near` is in
   its fired state, which it recalls from the log, live.js:1264-1268); `over`, `upcoming` and `routeStrip` take that set in an options object,
   `{ passed }`, and every screen that shows them passes it (Driving's strip, the conversation's Next line, home's card and the Itinerary); a
-  reader that passes none goes by the time alone. Each draws again when live mode tells of an urgent reminder, and once more when live mode's
-  start has loaded the plan and recalled the log (live.js `#start`), so a spot passed before a restart is not "Next" after it.
+  reader that passes none goes by the time alone. Each draws again when live mode tells of an urgent reminder, and each waits for live mode's
+  first read (`tripsRead`, which settles once its start has loaded the plan and recalled the log) before it reads `passed()`, so a spot
+  passed before a restart is not "Next" after it (start is not awaited at boot).
 - **On the screens** a spot is an ordinary row ○ (flexible); its details name its kind "Along the way" (`BOOKING_KINDS`,
   src/ui/format.js:124-127, checked, as `meal` has a word).
 - **In her context** a spot's row says it is one (§9).
@@ -304,7 +305,7 @@ prepared firing, `#deliver` takes the offline branch's `remind` online too, and 
   taking the text and giving no sound (unverified offline on an iPhone), a voice that dies in the middle of a piece, sound stopped by the
   phone after the tap, the silent switch with Keep my music playing on, and one the user stops.
 - `Halves.remind` (src/core/agent/halves.js:1338-1346, checked) today drops the options when it hands to Kokoro's `remind`; it passes them
-  through for prepared reminders, waits for Live's sound and tells an open Live session (§6.2), and **leaves prepared reminders out of
+  through for prepared reminders, cuts Live's sounding turn first and tells an open Live session at once or never (§6.2), and **leaves prepared reminders out of
   the "Reminders for the user, from another of their conversations" line it sends a voiced Live session** (halves.js:1340-1343, checked:
   it leaves out only reminders with both `cue` and `plan`, and a prepared one has no `plan`, so Live would say the piece a second time):
   its told turn (§6.2) takes that line's place, so a piece is said once (the main session's call).
@@ -375,22 +376,39 @@ The user's pick: annai says it as written; Live is told it was said.
   turn that starts during the wait) for an overlap that needs Live open, her talking and a piece due in the same seconds; the cut is a
   path that exists and is tested, and a piece is time-bound, as an urgent reminder is. Her cut line keeps ✂ where it was cut, as after an
   urgent reminder. What she was answering stays answered: a turn of hers waiting behind the one sounding (`#pending`, `#queue`) is written as a
-  close writes it (`#cut(true)`), whole and cut, after the line that was sounding, not let go unwritten (the final review's s4-koe-context 1).
-- **Live is told:** once annai has said it, Halves sends the session a text turn by the trigger path (`live.wake` with no fallbacks,
-  koe/live.js:998-1008, checked, so nothing is owed), only while a session is open (`live.state === 'open'`): `wake` would otherwise open
-  one (`#say` → `#go` → `open`, koe/live.js:1184-1188, 1201-1218, checked). It carries the words, so Koe can answer about it at once
-  without reading the file mid-conversation:
+  close writes it (`#cut(true)`), whole and cut, not let go unwritten (the final review's s4-koe-context 1). As a close writes them, that line
+  stands above the cut one (its line is written at the cut, the sounding one's as its sound stops); writing it after would mean a write that
+  runs later and reads the session's state then, which drew findings in two rounds (the design check of 2026-11-30; a known limitation proposed to chief, not yet approved).
+- **Live is told at once, or never** (the design check of 2026-11-30, taken by the main session): once annai has said it, Halves gives the
+  session a text turn of its own (`LiveKoe.told`), wrapped as `wake` wraps a line, with no fallbacks, so nothing is owed. It goes in only when
+  the session is open and `#idle` would let a waiting text of annai's in now (one input at a time, §7.1 of the Koe design: the same holds,
+  read one for one, and any answer due holds it), except that a turn of hers that was cut off doesn't hold it, nor the urgent mark on her
+  answer once that answer has begun (a session a trigger or a note opened marks her answer to it so; fix round 3b: without this a piece in
+  a drive's common shape, GPS on opening the session and her answer sounding, told nothing and waited for the cut turn): on Gemini, which has no
+  message that cancels a reply, this text is what ends the cut turn at the provider (the gemini-live plugin's `text`); waited for, the
+  real check measured 32 to 41 s before it went in. Otherwise it is dropped and nothing remembers it: no session is opened for it, nothing
+  waits for a free moment, a close hands nothing on, a fresh session never gets it. A notice of something already done has a use only now;
+  held, it needed a rule at every door it passed (a second session opened for it, a hand-on, the microphone opened, the quiet spell closing
+  the session behind it), the findings of three rounds. It carries the words, so Koe can answer about it at once without reading the file
+  mid-conversation:
   `[annai] annai has just said this to the user itself, word for word, written ahead for "Kestrel Bridge": "…". It is said: call
   already_told and say nothing more; if they ask about it, answer.` (`already_told` is the live tool for "nothing to add":
-  src/core/koe/instructions.js:22, 54, checked; it answers a text turn, so the session's silence rescue doesn't fire: koe/live.js:1505-1517,
-  checked.)
+  src/core/koe/instructions.js:22, 54, checked; it answers a text turn, so the session's silence rescue doesn't fire.) Several pieces of
+  one look go in as one text turn, a line each, answered by one `already_told` (one input at a time: a second turn would find the first's
+  answer due). **Silence is an answer to it:** its wait is marked (`fyi`), so a session that says nothing back within the wait is left
+  alone, one Trace line, and what waits goes in, where any other text with no answer has a fresh session get it again and, silent twice,
+  Koe · Realtime rest.
 - **Its `already_told` never settles a note of Kokoro's** (the main session's call). An `already_told` settles every note in flight as
-  the call came (`flight`, koe/live.js:1882; :1896-1899, checked). So the piece's told text goes in alone: `wake` marks it as a piece's in
-  `#notes` (`#say`, :1184-1188), and `#idle` sends it with no note of Kokoro's beside it (today it may send one waiting note with the
-  texts in `#notes`, :1981-1982, checked; the note goes in at the next idle), and a told text goes in only with no note in flight and nothing else goes in while its answer is due (`free`, :1979, checked).
-  So the turn that answers it has nothing in flight to settle (my reading of :1971-1993; the real-Gemini check covers a note waiting,
-  §12.3).
-- With no session open, nothing is told: a later session reads the conversation's entry, as it reads the log (my reading).
+  the call came (`#tool`'s `flight`). The told text keeps it by its shape, with no flag: it is always a text turn of its own, never shared
+  with a note; it goes in only with no note in flight (after the cut, `#cutIn` has settled what was in flight: passed on if heard whole,
+  else on a silent card); and while its answer is due nothing else goes in (`#idle`'s `free`), so a note that waits goes in after her
+  `already_told`, alone, and is said as the piece ends (the stand-in at Gemini's pace: 0.36 s after the piece; the real check: 3.5 to
+  3.6 s after `already_told`, 2 of 2). What neither can stop: a reply of hers all still on its way when the told text goes in, or an
+  urgent note between the told text and her `already_told`, can leave a note on a silent card (C213's shape; not lost).
+- **A session busy with something else, or none, is not told** (a known limitation proposed to chief, not yet approved): a live session reads the
+  conversation only as lines when it opens without a handle (heard, said, shown, asked), never a `reminder` entry, so a later session
+  doesn't know of the piece either. Asked about it, Koe says she is checking and asks Kokoro (`tell_kokoro`), whose transcript has the
+  entry: a few seconds slower than a session that was told.
 
 ### 6.3 Voice modes, music, no voice, no connection
 
@@ -701,8 +719,8 @@ Each also gets a line in the README's Itinerary section (RULES, "Known limitatio
   `voice.unlocked` (Q-BF 2 and 3: pending the user's or chief's answer; the recommended form is written here).
 - src/core/agent/halves.js: `remind` passes the options for prepared ones, cuts her sounding turn first with Live voiced (§6.2),
   leaves them out of the "Reminders for the user, from another of their conversations" line, and tells an open session.
-- src/core/koe/live.js: one public method that cuts her sounding turn by `#cutIn` (§6.2); `#idle` sends a piece's told text with no note
-  beside it.
+- src/core/koe/live.js: one public method that cuts her sounding turn by `#cutIn` (`giveWay`, its waiting turns written: `#cutIn`'s `keep`),
+  and one that tells an open session of the pieces at once or never (`told`), whose wait is marked so silence asks nothing (`#silent`) (§6.2).
 - src/core/koe/tools.js: `lightChange` refuses a new flexible item that carries a `piece`.
 - src/core/agent/transcript.js: the prepared reason in the reminder line (§5), every half.
 - src/core/agent/context.js: `nextPlanItems` and `nowBlock`'s `piece` column; the spot's constraint through `fixedWords`.
@@ -778,7 +796,10 @@ instructions are English; her words come in the user's language: docs/lessons.md
   the told turn with no fallbacks; with no session open, nothing is told and none opens; a piece for another conversation sends no
   "Reminders for the user" line; a piece starts no 3-minute review.
 - **koe live** (test/unit/koe-live-kit.js): the cut method stops her sound and tells the provider as an urgent reminder's cut does, and
-  does nothing with no turn of hers sounding; a told text goes in alone with a note waiting, and its `already_told` settles no note.
+  does nothing with no turn of hers sounding; at Gemini's pace (the stand-in's `pace: 1`) the told text goes in within 2 s of the piece,
+  not when the provider ends her cut turn; with a note waiting it goes in alone, and the note after her `already_told`, said; nothing of
+  it waits past a close or is handed on; it goes nowhere while she answers or a note is in flight; it opens no microphone; two pieces go
+  in one turn; a session silent to it is left alone.
 - **transcript** (agent-transcript, halves-transcript): the prepared line for Kokoro, one Shiori and Koe carries the words, the title and
   the path, and "Shown by" without `aloud`.
 - **context** (agent-context, koe-context): `nowBlock`'s `piece` column; a spot's constraint in both views.
@@ -828,7 +849,11 @@ file-details.spec.js, l10n.spec.js, trace.spec.js.
   times, writes pieces in the user's language within the length, uses no "now" words, and keeps the spacing. In Japanese too
   (docs/lessons.md, 2026-11-14: instructions in English for answers in another language).
 - **The told turn on real Gemini Live** before merge: Koe says nothing to it (calls `already_told`), answers a question about it, and,
-  with a note of Kokoro's waiting, the note is still said after it.
+  with a note of Kokoro's waiting, the note is still said after it. Again after fix round 3b (told at once or never), with the default
+  quiet spell (30 s), not 300 s: her turn cut (English and Japanese), a note waiting, a question 10 s after, two pieces in one look, a piece
+  while her answer is being made (she answers after the piece and is not told), and a piece into a session with no microphone. Look for
+  `already_told` within about 2 s, nothing of hers over the piece, the note's line right after the piece ends, no `live-silent`, one
+  connection.
 - **One real drive** after release, the user's: the circle's size, the piece length and spacing (§4), `NEAR_FIX_M`, and whether pieces
   were missed off screen.
 
@@ -873,7 +898,9 @@ Each place where this revision went beyond the user's words and picks, or beyond
 2. **A piece cuts in on Live's sounding turn at once** as annai's urgent reminder does (`#cutIn`), then is said (§6.2): her answer can be
    cut mid-sentence (✂) by a piece. The main session's call over the revision's 5 s wait (`PIECE_WAIT_S`, taken out): no new state in the
    live session for a rare overlap.
-3. **The told turn goes in alone** (no note of Kokoro's beside it), the mechanism for "its `already_told` never settles a note" (§6.2).
+3. **The told turn goes in at once, as a text turn of its own, or nowhere** (§6.2; the design check of 2026-11-30, taken by the main
+   session, replacing round 1's piece mark in `#notes`): alone by its shape, which is the mechanism for "its `already_told` never settles a
+   note"; nothing of it waits. Its wait's mark (`fyi`: silence is an answer) is the check's addition.
 4. **`NEAR_FIX_M` = 200 m**, arrived's floor (§4, §10).
 5. **A passed spot:** over as any item is, or at once when its `near` fired, from live mode's fired state (`Live.passed(trip)`); the Next line
    draws again on live mode's reminders (§3, §7.4). The first text had it over at its start; the final review's F2 showed it behind, gone from
