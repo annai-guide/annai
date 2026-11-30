@@ -78,25 +78,25 @@ export async function renderPlan(ctx, route) {
     else top.hidden = !on;
   };
   link();
-  // A reminder (annai said a piece, or showed it) redraws the piece lines in place: a mark on a piece still to come clears when it is said, and one on a
-  // piece that wasn't comes on. Only an urgent change is one that said something; a fix moving the clock is calm and costs no read.
-  const off = ctx.live?.onReminders(async (level) => {
+  // A reminder (annai said a piece, or showed it) draws the piece lines again in place, with the heard set read anew: a mark on a piece still to come clears
+  // when it is said, and one on a piece that wasn't comes on. Only an urgent change is one that said something; a fix moving the clock is calm and costs no read.
+  const off = ctx.live?.onReminders((level) => {
     if (!drive.isConnected) {
       off?.();
       return;
     }
     link();
-    if (level === 'urgent') await redraw().catch(() => {});
+    if (level === 'urgent') redraw().catch(() => {});
   });
   /** @type {HTMLButtonElement[]} */
   const buttons = tabs.map((x) => h('button', { type: 'button', role: 'tab', class: 'tab', onclick: () => { kept.set(picked, x.key); if (todayOf(ctx.live) === today) show(x); else ctx.render(); } }, x.label));
-  /** The tab on the page, or the last one asked for. @type {typeof tabs[number] | undefined} */
-  let current;
-  /** Draws a day, with the time and the pieces heard and passed read as it is drawn; a later tab asked for in the meantime wins. @param {typeof tabs[number]} tab */
-  async function show(tab) {
-    current = tab;
-    await readPieces().catch(() => {}); // a read that fails leaves the last one
-    if (current !== tab) return;
+  /**
+   * Draws a day, with the time and the spots passed read as it is drawn (the heard set is kept as of the last reminder: readPieces and redraw, each
+   * time one came, and it changes at no other). @param {typeof tabs[number]} tab
+   */
+  function show(tab) {
+    pieces.now = nowOf(ctx.live);
+    pieces.passed = ctx.live?.passed?.(id);
     buttons.forEach((b, i) => b.setAttribute('aria-selected', String(tabs[i] === tab)));
     panel.setAttribute('aria-label', tab.label);
     if (hasToday) top.hidden = tab.key !== today;
@@ -113,7 +113,7 @@ export async function renderPlan(ctx, route) {
     }
   }
   if (first) {
-    await show(first);
+    show(first);
     // Drawn anew, the strip is back at its start: a redraw holds it where it was, anything else brings the tab shown into view.
     const b = buttons[tabs.indexOf(first)];
     const held = ctx.moved ? null : document.querySelector('.tabs')?.scrollLeft;

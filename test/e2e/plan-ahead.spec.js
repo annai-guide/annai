@@ -27,6 +27,7 @@ const PIECES = {
   hollow: 'Hollow Creek runs under the road here. The viewpoint is just after the bend.',
   diner: 'Ask for the window seats. The chowder is the thing here.',
   sunset: 'In ten minutes the sun sets behind the point. Pull over at the next turnout.',
+  market: 'The harbor market sells smoked fish and fresh bread all day. Go early for the bread.',
 };
 /** The first sentence, as a list shows it. @param {string} s */
 const first = (s) => s.split('. ')[0].replace(/\.$/, '');
@@ -42,6 +43,8 @@ const PLAN = {
   '/plan/hollow.json': { id: 'hollow', title: 'Hollow Creek viewpoint', kind: 'spot', fixed: false, start: at('12:30'), place: HOLLOW, piece: PIECES.hollow },
   '/plan/diner.json': { id: 'diner', title: 'Lunch at Cliffside Diner', kind: 'meal', fixed: true, start: at('13:00'), end: at('14:00'), place: DINER, booking: '/trip/bookings/diner.json', piece: PIECES.diner },
   '/plan/sunset.json': { id: 'sunset', title: 'Sunset', fixed: true, start: at('18:10'), piece: PIECES.sunset },
+  // An all-day item: its piece is never said by itself (it has no moment), so it is never "Not heard".
+  '/plan/market.json': { id: 'market', title: 'Harbor market day', kind: 'all-day', fixed: false, start: at('00:00'), piece: PIECES.market },
   '/plan/ferry.json': { id: 'ferry', title: 'Ferry to Test Island', fixed: true, start: at('09:00', '2027-04-03'), place: { name: 'Test Pier', ...south(50_000) } },
   '/bookings/diner.json': { id: 'diner', kind: 'restaurant', status: 'confirmed', source: '/files/diner.pdf', title: 'Cliffside Diner', start: at('13:00'), place: DINER },
 };
@@ -69,14 +72,15 @@ test("a prepared day on the screens: the Itinerary numbers it, with each piece's
     // Today is prepared: its rows with a place are numbered 1 to 5, spots too; the sunset (no place) has its piece's line and no number.
     await expect(day.locator('.plan-row .stop-n')).toHaveText(['1', '2', '3', '4', '5']);
     await expect(day.getByRole('link', { name: /2 Kestrel Bridge/ })).toBeVisible();
-    await expect(day.locator('.piece-line .piece')).toHaveText([first(PIECES.harbor), first(PIECES.kestrel), first(PIECES.gull), first(PIECES.hollow), first(PIECES.diner), first(PIECES.sunset)]);
+    await expect(day.locator('.piece-line .piece')).toHaveText([first(PIECES.market), first(PIECES.harbor), first(PIECES.kestrel), first(PIECES.gull), first(PIECES.hollow), first(PIECES.diner), first(PIECES.sunset)]);
     await expect(day.getByRole('button', { name: 'Say it' })).toHaveCount(0);
     // One leg, from the inn to the diner, past the spots between them.
     await expect(day.locator('.leg')).toHaveCount(1);
-    await expect(day.locator('.timetable > li').nth(4)).toHaveClass(/\bleg\b/);
-    await expect(day.locator('.timetable > li').nth(5)).toContainText('Lunch at Cliffside Diner');
-    // The harbor's row is over and its piece was never said: Not heard. The spots ahead are not.
+    await expect(day.locator('.timetable > li').nth(5)).toHaveClass(/\bleg\b/);
+    await expect(day.locator('.timetable > li').nth(6)).toContainText('Lunch at Cliffside Diner');
+    // The harbor's row is over and its piece was never said: Not heard. The spots ahead are not, nor is the all-day item's, which annai never says by itself.
     await expect(day.locator('.not-heard')).toHaveText(['Not heard']);
+    await expect(day.locator('.plan-row', { hasText: 'Harbor market day' }).locator('.not-heard')).toHaveCount(0);
     await expect(day.locator('.plan-row', { hasText: 'Harbor Test Inn' }).locator('.not-heard')).toBeVisible();
     // Another day: no numbers.
     await page.getByRole('tab', { name: /Apr 3/ }).click();
@@ -96,6 +100,7 @@ test("a prepared day on the screens: the Itinerary numbers it, with each piece's
     // A time piece: at its start, with no GPS words.
     await day.getByRole('link', { name: /Sunset/ }).click();
     await expect(page.getByRole('region', { name: 'What Shiori says here' })).toContainText(/At 18:10 · annai says it by itself while it is on screen\.Say it/);
+    await expect(page.getByRole('region', { name: 'What Shiori says here' }).locator('.piece')).toHaveText(PIECES.sunset);
     await page.goBack();
     // A booked stop's row opens its booking: its item's piece shows under it; the item's own details say "When you arrive".
     await day.getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
@@ -104,6 +109,7 @@ test("a prepared day on the screens: the Itinerary numbers it, with each piece's
     await expect(listed.locator('.piece')).toHaveText(PIECES.diner);
     await listed.getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
     await expect(page.getByRole('region', { name: 'What Shiori says here' })).toContainText(/When you arrive · annai says it by itself while it is on screen, with GPS on\./);
+    await expect(page.getByRole('region', { name: 'What Shiori says here' }).locator('.piece')).toHaveText(PIECES.diner);
 
     // Driving: the whole day, numbered, the inn behind, You, then the stops ahead with each piece's line; no Say it; directions to the diner past three spots.
     await page.goto('/#/drive');
@@ -112,7 +118,7 @@ test("a prepared day on the screens: the Itinerary numbers it, with each piece's
     await expect(strip.locator('li.behind')).toHaveCount(1);
     await expect(strip.locator('.piece')).toHaveText([first(PIECES.harbor), first(PIECES.kestrel), first(PIECES.gull), first(PIECES.hollow), first(PIECES.diner)]);
     await expect(page.getByRole('button', { name: 'Say it' })).toHaveCount(0);
-    await expect.poll(() => strip.evaluate((el) => el.scrollTop)).toBeGreaterThan(0); // opened scrolled to You
+    await expect(strip.locator('li.you')).toBeInViewport({ ratio: 0.99 }); // opened scrolled to You, which is whole in the box (the last pixel's fraction at its edge is rounding)
     await expect(page.locator('.maps-card')).toContainText('Directions to Cliffside Diner');
 
     // The conversation's top bar: Itinerary opens the sheet, and phone Back closes it.
@@ -169,8 +175,11 @@ test("passing spots on a simulated drive: each piece said as written on a card, 
     await page.getByLabel('Speed').selectOption('fast');
     await page.getByRole('button', { name: 'Start the simulation' }).click(); // a tap: annai may play sound
     await expect(page.getByText('The simulation has ended.')).toBeVisible({ timeout: 180_000 });
-    // Only live mode coming on reached Shiori: no piece woke her, online or off.
+    // Only live mode coming on reached Shiori: no piece woke her, online or off, and the one request is that wake, with none of the pieces in it.
     expect(server.bodies('/b/v1/messages')).toHaveLength(1);
+    const request = JSON.stringify(server.bodies('/b/v1/messages')[0]);
+    expect(request).toContain('The user turned GPS on');
+    for (const piece of [PIECES.harbor, PIECES.kestrel, PIECES.gull, PIECES.hollow, DRIVE.plan.osprey.piece, PIECES.diner]) expect(request).not.toContain(piece);
     const trip = await page.evaluate(async () => {
       const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
       const { listTrips } = await import(/** @type {string} */ ('/src/core/scopes.js'));
@@ -194,14 +203,17 @@ test("passing spots on a simulated drive: each piece said as written on a card, 
       ['plan:osprey:near', true, '/trip/plan/osprey.json'],
       ['plan:diner:arrived', true, '/trip/plan/diner.json'],
     ]);
-    expect(said[1].text).toBe(PIECES.kestrel);
+    // Each as written, in the plan's order.
+    const written = [DRIVE.plan.harbor, DRIVE.plan.kestrel, DRIVE.plan.gull, DRIVE.plan.osprey, DRIVE.plan.diner].map((i) => i.piece);
+    expect(said.map((e) => e.text)).toEqual(written);
     // Gull Point's was said with no connection, as written.
     expect(logged.find((e) => e.entry === 'trigger.fired' && e.watch === 'plan:gull:near')).toMatchObject({ offline: true, prepared: true });
     expect(logged.some((e) => e.watch === 'plan:hollow:near')).toBe(false);
     // As fast as the simulation goes, the voice says the first piece before the next ones come (the rest queue behind it, and the trip open before opens
-    // again at the end, which stops them); the passed spot's words were never asked for.
+    // again at the end, which stops them): what it was asked to say is the start of the five pieces' words, in order, as written. That the passed
+    // spot was never said is the record above (no entry, no firing).
     await expect.poll(() => server.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input).join(' ')).toContain(PIECES.harbor);
-    expect(server.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input).join(' ')).not.toContain('Hollow Creek');
+    expect(written.join(' ').startsWith(server.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input).join(' '))).toBe(true);
     // Its cards: one stack, "Prepared by Shiori".
     await expect(page.locator('.notices .notice-stack', { hasText: /^Prepared by Shiori \(5\)/ })).toHaveCount(1);
     // The conversation keeps each, its words under "Prepared by Shiori for …, said aloud".
@@ -279,12 +291,62 @@ test("before any tap after annai starts, a spot's piece shows on its card, silen
     await expect(page.locator('.convo li.line-piece .line-label')).toHaveText(['Prepared by Shiori for Kestrel Bridge · shown', 'Prepared by Shiori for Gull Point · said aloud']);
     await expect.poll(() => server.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input).join(' '), { timeout: 20_000 }).toBe(PIECES.gull);
     await expect(page.locator('.next-line')).toHaveText('Next: 13:00 Lunch at Cliffside Diner');
-    expect(server.bodies('/b/v1/messages')).toHaveLength(0);
     // The Itinerary: Kestrel Bridge's piece was shown, never heard.
     await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
     const day = page.getByRole('tabpanel');
     await expect(day.locator('.not-heard')).toHaveCount(1);
     await expect(day.locator('.plan-row', { hasText: 'Kestrel Bridge' }).locator('.not-heard')).toHaveText('Not heard');
+    // No piece reached a model: a wake sent behind the speaker would have gone out by now.
+    expect(server.bodies('/b/v1/messages')).toHaveLength(0);
+  } finally {
+    await server.stop();
+  }
+});
+
+
+test("the Itinerary open while the car drives draws its marks as pieces are made: a spot passed with voice off is Not heard at once, without drawing the page again by hand; a spot ahead and an all-day item are not (plan ahead, §7.1)", async ({ page, context }) => {
+  const server = await startModelServer({ '/b/v1/messages': sse(anthropicToolReply([sleep])), '/voice/audio/speech': wav });
+  try {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: HARBOR.lat, longitude: HARBOR.lng, accuracy: 10 });
+    await page.clock.install({ time: new Date(iso('12:00')) });
+    await openApp(page, '#/models');
+    await waitForServiceWorker(page);
+    await addProvider(page, 'Custom provider', { ability: 'Anthropic Messages', name: 'Stand-in', url: `${server.origin}/b`, key: 'sk-test-b', model: 'b-model' });
+    await page.getByLabel('Add a model to main').selectOption({ label: 'Stand-in / b-model' });
+    await page.getByRole('button', { name: 'Add to main' }).click();
+    await expect(page.getByText('1. Stand-in / b-model')).toBeVisible();
+    await page.goto('/#/trips');
+    const trip = await happeningTrip(page, 'Test coast');
+    await writeRecords(page, trip, { write: {
+      '/plan/kestrel.json': { ...PLAN['/plan/kestrel.json'], start: at('12:05') },
+      '/plan/gull.json': { ...PLAN['/plan/gull.json'], start: at('12:15') },
+      '/plan/market.json': PLAN['/plan/market.json'],
+    } });
+    await page.evaluate(async () => {
+      const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
+      const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
+      const { updateAppSettings } = await import(/** @type {string} */ ('/src/core/settings.js'));
+      const store = await createIdbStore();
+      await updateAppSettings(new Workspace(store), { live: { on: true } });
+      store.close();
+    });
+    await page.goto(`/#/trip/${encodeURIComponent(trip)}/plan`);
+    await page.reload();
+    await expect(page.locator('.live-chip')).toHaveText(/^GPS on/);
+    const day = page.getByRole('tabpanel');
+    await expect(day.locator('.piece-line')).toHaveCount(3);
+    await expect(day.locator('.not-heard')).toHaveCount(0);
+    // Inside Kestrel Bridge's circle with voice off: its card, never heard. The page is not drawn again by hand: the mark comes with the reminder.
+    await goTo(page, context, { ...south(9300) });
+    await expect(page.locator('.notices .notice', { hasText: PIECES.kestrel })).toBeVisible();
+    await expect(day.locator('.plan-row', { hasText: 'Kestrel Bridge' }).locator('.not-heard')).toHaveText('Not heard');
+    // Gull Point, ahead by its time, is not marked; the all-day item never is.
+    await expect(day.locator('.not-heard')).toHaveCount(1);
+    await goTo(page, context, { ...south(19_500) });
+    await expect(day.locator('.plan-row', { hasText: 'Gull Point' }).locator('.not-heard')).toHaveText('Not heard');
+    await expect(day.locator('.plan-row', { hasText: 'Harbor market day' }).locator('.not-heard')).toHaveCount(0);
+    expect(server.bodies('/b/v1/messages')).toHaveLength(0);
   } finally {
     await server.stop();
   }
@@ -341,6 +403,7 @@ test("with Live open and her turn sounding, a spot's piece cuts her (✂), annai
     await expect(page.locator('.live-chip')).toHaveText(/^GPS on/);
     await expect(page.locator('.dock .talk-label')).toHaveText('Tap to interrupt', { timeout: 20_000 });
     await page.waitForTimeout(800);
+    const before = kokoro.bodies('/kokoro/v1/messages').length; // GPS coming on may have reached Kokoro already: the piece adds none to it
     await context.setGeolocation({ latitude: south(9300).lat, longitude: south(9300).lng, accuracy: 10 });
     await expect.poll(() => kokoro.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input).join(' '), { timeout: 20_000 }).toBe(PIECES.kestrel);
     // Her line was cut where her voice stopped.
@@ -352,8 +415,12 @@ test("with Live open and her turn sounding, a spot's piece cuts her (✂), annai
     const texts = () => s.received().filter((/** @type {any} */ m) => m.clientContent).map((/** @type {any} */ m) => m.clientContent.turns[0].parts[0].text);
     await expect.poll(texts, { timeout: 20_000 }).toContainEqual(expect.stringMatching(/annai has just said this to the user itself, word for word, written ahead for \\"Kestrel Bridge\\": \\"Coming up is Kestrel Bridge/));
     await expect.poll(() => s.received().filter((/** @type {any} */ m) => m.toolResponse).map((/** @type {any} */ m) => m.toolResponse.functionResponses[0].name), { timeout: 20_000 }).toContain('already_told');
-    await page.waitForTimeout(1000);
+    // Past the silence rescue's 8 s (SILENT_S, koe/live.js): were the told turn left unanswered, it would be sent again into a fresh session and she could speak
+    // about the piece. Nothing more is said, the piece is told once, and no model request came of it.
+    await page.waitForTimeout(9000);
     await expect(page.locator('.convo .shiori.said')).toHaveCount(1);
+    expect(texts().filter((/** @type {string} */ x) => /written ahead for/.test(x))).toHaveLength(1);
+    expect(kokoro.bodies('/kokoro/v1/messages')).toHaveLength(before);
   } finally {
     await s.stop();
     await kokoro.stop();

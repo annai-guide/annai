@@ -431,8 +431,9 @@ loop.js:2165-2181 and the voice spec, Spec §10):
   `heardPieces(entries)` in plan.js, gives the item paths whose entry has `prepared` and `aloud`. A row is marked when it has a piece that annai says by itself (not an
   all-day or untimed item's: `pieceMoment` is null there, and `isOver`, now.js, is false for a row with no moment), it is over (`isOver`, with the
   passed set: §3: by the time as planned, not the piece's own window of 3 hours, so a mark can show on a piece still to come and clears when it is
-  said), and its path isn't in that set. The screen reads the time, the heard set and the passed set each time it draws a day (a tab tapped),
-  and draws its piece lines again in place when live mode tells of a reminder (urgent only: a fix's look is calm). So a piece passed while away, a time piece made late
+  said), and its path isn't in that set. The screen reads the time and the passed set each time it draws a day (a tab tapped, drawn at once),
+  and the heard set when it opens and each time live mode tells of a reminder (urgent only: a fix's look is calm), which also draws its piece
+  lines again in place: the heard set changes at no other time. So a piece passed while away, a time piece made late
   and not said, one shown silently before the first tap (Q-BF 3) and, with voice off, every passed piece are "Not heard" (Calls to
   confirm).
 
