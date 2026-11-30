@@ -1647,12 +1647,12 @@ test("a tap whose live session the provider refuses, with Classic resting too, s
   }
 });
 
-// U161 (the user's pick, 2026-11-30, "Only provider refusals"): a tap whose session the link couldn't open, or whose setup annai's own read refused, rests
-// nothing: Koe stays live, the card says to tap again, and the next tap opens a session.
+// U161 (the user's pick, 2026-11-30, "Only provider refusals"): a tap whose session the link couldn't open, or that failed for anything not the provider's
+// (no ProviderError: annai's own code or reads), rests nothing: Koe stays live, the card says to tap again, and the next tap opens a session.
 for (const [what, fail] of /** @type {const} */ ([
   ['the service unreachable', () => new ProviderError('unreachable', "annai couldn't reach the live service.")],
   ['a connection that timed out', () => new ProviderError('timeout', "The live session didn't start in time.")],
-  ["annai's own read refused", () => new Error('The store refused the read.')],
+  ['a failure that is not the provider\'s', () => new Error('Something of annai\'s own failed.')],
 ])) {
   test(`a tap whose live session can't open (${what}): the live model doesn't rest, Koe stays live, the card says to tap again, and the next tap listens`, async () => {
     const k = await liveKit([], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
@@ -1673,6 +1673,24 @@ for (const [what, fail] of /** @type {const} */ ([
     }
   });
 }
+
+// U161, a typed line: its session the link couldn't open rests nothing, so Koe stays live and Koe · Chat doesn't take it; Kokoro, woken by every typed line,
+// answers it, and with no session to take her answer annai shows it ("Shiori's answer"), as when the day's spend is reached (halves.js #live).
+test("a typed line to a live Koe whose session the link can't open: the live model doesn't rest, and Kokoro's answer shows on a card", async () => {
+  const k = await liveKit([], { kokoro: [{ rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Nepenthe is open till 10.' } }, { name: 'sleep', input: {} }] } }] }], koe: { type: { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Koe: open till ten.' } }, { name: 'sleep', input: {} }] } }] } } });
+  try {
+    k.llm.live = async () => { throw new ProviderError('unreachable', "annai couldn't reach the live service."); };
+    k.agent.send('Is Nepenthe open?');
+    await soon(async () => k.notices.some((/** @type {any} */ n) => n.title === "Shiori's answer"), 10_000);
+    await idleAtOnce(k);
+    assert.deepEqual(k.notices.filter((/** @type {any} */ n) => n.title === "Shiori's answer").map((/** @type {any} */ n) => n.body), ['Nepenthe is open till 10.']);
+    assert.equal(k.llm.bench.until('m-live'), 0, "the live model doesn't rest");
+    assert.equal(k.agent.koeState, 'live');
+    assert.equal(k.sent['model-koe'], undefined, "Koe's chat model was never asked");
+  } finally {
+    await k.done();
+  }
+});
 
 // Fix pass 2.
 /** The second tap's fallback tests: the provider refuses live's open, which rests it. @param {any} k */
@@ -1696,7 +1714,7 @@ test("Koe live: Kokoro's turn is shared, as beside Koe's text turns: a live sess
   }
 });
 
-test("fix pass 2, finding 2: a tap whose live session can't open leaves a Kokoro turn that is working alone (no Stopped by the user), and says so", async () => {
+test("fix pass 2, finding 2: a tap whose live session the provider refuses leaves a Kokoro turn that is working alone (no Stopped by the user), and says so", async () => {
   const k = await liveKit([], { kokoro: [[{ delayMs: 400, toolCalls: [{ name: 'speak', input: { text: 'Here is the note.' } }] }, sleep]], koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   try {
     k.llm.bench.bench('m-koe', 60_000);
@@ -1716,7 +1734,7 @@ test("fix pass 2, finding 2: a tap whose live session can't open leaves a Kokoro
   }
 });
 
-test("fix pass 2, finding 2: On, tapped then typed while the open fails: the typed message's fallback is not stopped by the tap's", async () => {
+test("fix pass 2, finding 2: On, tapped then typed while the provider refuses the open: the typed message's fallback is not stopped by the tap's", async () => {
   const k = await liveKit([], { kokoro: [[{ delayMs: 300, toolCalls: [{ name: 'speak', input: { text: 'Typed answer.' } }] }, sleep]], koe: { type: { rules: [{ match: '.', reply: sleep }] } }, voice: { mode: 'on' } });
   try {
     k.llm.bench.bench('m-koe', 60_000);
