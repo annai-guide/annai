@@ -53,8 +53,7 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  * @typedef {{ kind: WakeKind, text: string, plugin?: string, scope?: string, photos?: SentPhoto[], heard?: import('../voice/resolve.js').Heard, gate?: string, fallbacks?: Reminder[], aloud?: boolean, window?: boolean,
  *   logged?: boolean, from?: 'koe' | 'kokoro', note?: string, mode?: 'append' | 'immediate', again?: boolean, at?: number, input?: boolean, why?: string,
  *   call?: { name: string, input: any }, seq?: number, watched?: boolean, forUser?: string, retold?: boolean, files?: string[], titles?: string[],
- *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean, piece?: boolean }} Wake
- *   piece: Halves' text turn telling a live session of a piece annai has just said (plan ahead): it goes in alone (LiveKoe #idle)
+ *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean }} Wake
  *   shown: annai showed the user its reminders itself (#remindWaiting, #keepWakes, #open): her line for the wake says so; typed: in the type box;
  *   held: its reminders are in the log already (`reminder.held`, written as it first came: wake, Halves' wake), so the queue doesn't hold them again;
  *   by: a note's, the model that wrote it; turn: a note's, the sender's turn it came from (its wake id)

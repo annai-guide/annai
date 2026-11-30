@@ -1364,14 +1364,15 @@ export class Halves {
    * Pieces Shiori wrote ahead (plan ahead, §6.2): annai says them as written, with Live open too (the user's pick, "annai, as written"). With Live
    * voiced, her turn sounding or waiting to sound is cut first, at once, as annai's urgent reminder cuts it (no wait for it to end: a wait would be
    * new state in the live session for a rare overlap); then the card, the voice and the entry go as for any reminder (Agent.remind, with the
-   * options given: aloud). An open session is then told, each piece by a text turn of its own with no reminders, so nothing is owed: Koe says it
-   * no second time and can answer about it at once. None is opened for it (wake would open one), and with none open a later one reads the entry.
+   * options given: aloud). An open session is then told of them at once, in one text turn of its own with no reminders, so nothing is owed: Koe
+   * says them no second time and can answer about them at once (LiveKoe.told). Told now or never: a session busy with something else, or none,
+   * is not told, and none is opened for it; asked, Koe asks Kokoro, whose transcript has the entry (a live session never reads a reminder entry).
    * @param {import('./loop.js').Reminder[]} list @param {string | undefined} scope @param {{ aloud?: boolean }} o
    */
   async #pieces(list, scope, o) {
     if (this.koeState === 'live' && this.live.voiced) this.live.giveWay();
     const said = await this.kokoro.remind(list, scope, o);
-    if (this.live.state === 'open') for (const r of list) this.#alongside(this.live.wake({ kind: 'trigger', text: pieceTold(r, said), piece: true }));
+    this.live.told(list.map((r) => pieceTold(r, said)));
   }
 
   /** The now block, the trip's view, and the nonce (never in Koe's cached prefix). @param {Parameters<NonNullable<import('./loop.js').Half['tail']>>[0]} now */
