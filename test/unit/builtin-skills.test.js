@@ -39,10 +39,12 @@ test("the prepare-a-day skill (plan ahead): its kind words are words of the remi
   assert.match(skill.description, /prepare a day or a drive ahead/);
   assert.match(skill.text, /^# Preparing a day\n/);
   // Every kind word the skill writes is a word of the table, so a later edit can't have her write a kind the reminders don't read.
-  const kinds = [...skill.text.matchAll(/kind "([^"]+)"/g)].map((m) => m[1]);
+  const kinds = [...skill.text.matchAll(/"?kind"?:? *"([^"]+)"/g)].map((m) => m[1]);
   assert.ok(kinds.includes('spot'));
   for (const w of kinds) assert.ok(KINDS.has(w), w);
   const km = SPOT_M / 1000;
+  // A spot's piece is said within its circle, never "on arriving": the skill says arriving is for a stop, which a spot is not.
+  assert.match(skill.text, /- on arriving, for a stop \(an item with a place that isn't a spot\);/);
   assert.match(skill.text, new RegExp(`on coming within about ${km} km of it, for a spot`));
   assert.match(skill.text, new RegExp(`A spot's piece starts about ${km} km before it`));
   const line = CORE.split('\n').find((l) => l.startsWith('- A plan item may carry "piece"'));

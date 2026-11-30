@@ -5,10 +5,10 @@ description: "When the user asks you to prepare a day or a drive ahead (\"prepar
 # Preparing a day
 
 A plan item can carry a piece: words you write now that annai says by itself on the day, word for word, with no model and no connection. annai says an item's piece:
-- on arriving, for an item with a place;
+- on arriving, for a stop (an item with a place that isn't a spot);
 - on coming within about 1 km of it, for a spot: kind "spot", a place passed on the road, not stopped at;
 - at its start, for an item with no place.
-It says them only while annai is on screen, with GPS on for those at a place. A piece passed while annai was away is not said later, and one is said once: writing it again after it was said does not say it again. An item with no start time, or all day, never says its piece by itself: write none there. With voice off, or before the user's first tap in annai, a piece shows on its card and is not said. The user can read every piece in the Itinerary, and hear it from the item's details. You are not woken for a piece; the conversation shows you what annai said.
+It says them only while annai is on screen, with GPS on for those at a place. A piece passed while annai was away is not said later, and one is said once: writing it again after it was said does not say it again. An item with no start time, or all day, never says its piece by itself: write none there. With voice off, or before the user's first tap in annai, a piece shows on its card and is not said. The Itinerary shows the first sentence of each piece, and the item's details all of it, with Say it. You are not woken for a piece; the conversation shows you what annai said.
 
 ## When
 When the user asks, before the day or the drive, while there is a connection: the evening before, or days ahead. For several days, one day after another.
@@ -28,4 +28,4 @@ When the user asks, before the day or the drive, while there is a connection: th
 - Don't invent facts, hours or prices: only what you found or are sure of.
 
 ## After
-Tell the user in a sentence or two what you prepared, and that the Itinerary shows every piece to read or change, and each item's details say it. When the plan changes later, patch a piece that no longer fits (a time it names, what comes next), or take it off.
+Tell the user in a sentence or two what you prepared, and where to read it: the Itinerary, and each item's details. When the plan changes later, patch a piece that no longer fits (a time it names, what comes next), or take it off.

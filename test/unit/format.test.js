@@ -428,7 +428,7 @@ test("brief: a piece's first sentence for its line, about 80 characters, whole a
   const long = `${'word '.repeat(30)}end.`;
   assert.equal(Array.from(brief(long)).length, 80);
   assert.ok(brief(long).endsWith('…'));
-  // 79 characters, then a flag, which is two code points: kept whole or cut before, never half.
+  // 78 characters, then a flag (the 79th character, two code points): kept whole, never half of it.
   const flag = `${'a'.repeat(78)}🇯🇵 and then more words follow.`;
-  assert.ok(!/[\uD83C]$/.test(brief(flag).replace('…', '')), brief(flag));
+  assert.equal(brief(flag), `${'a'.repeat(78)}🇯🇵…`);
 });
