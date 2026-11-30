@@ -447,6 +447,19 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Revisit when:** a real drive shows spots missed, or the pack short along the road.
 - **Approved:** 2026-11-30, the user's pick in the plan-ahead design session (Q-BD, U166), limit (d) accepted as recommended: "no road route, spots are places".
 
+### A piece due before annai may play sound is shown on a silent card and not said later
+- **Kind:** known limitation.
+- **What the traveller sees:** an iPhone lets a web app play sound only after a tap in it, and annai's unlock lasts as long as the
+  page: it is needed again after each start of annai, so also after iOS closed the installed app in the background (likely after a long
+  lock) or an update restarted it, and after iOS stopped its sound. Unlocking the phone or tapping annai's icon is not a tap in the page.
+  Until that tap, a piece shows on its own "Prepared by Shiori" card, silent, and is not said later, as a reminder does today. Any tap in
+  annai after it starts, such as dismissing a card, brings sound back for the rest of that start, and the piece stays in the Itinerary
+  to read and to hear from its details.
+- **Why:** the browser's rule, which no page can lift; saying a missed piece at the next tap would need annai to keep it in memory
+  until then, one more part for a case a tap ends.
+- **Revisit when:** a real drive shows pieces missed this way.
+- **Approved:** 2026-11-30, the user's pick (Q-BF 3, U181): "Accept it (Recommended)" ("Any tap in annai after it starts brings sound back, and the piece stays in the Itinerary to read; revisit if a real drive shows pieces missed this way.").
+
 ### Spots go by the times Shiori guessed for them
 - **Kind:** known limitation.
 - **What the traveller sees:** until a spot's circle fires (within 1 km with annai on screen and GPS on), Driving and the conversation's Next line keep it ahead until 30 minutes past the time Shiori guessed for it, then show it passed; the Itinerary then marks its piece "Not heard", and if they reach it later the piece is still said and the mark clears. A spot driven past with annai off screen stays "next" until then.

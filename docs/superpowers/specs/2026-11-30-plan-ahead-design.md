@@ -9,7 +9,7 @@ one it relies on); **(my reading)** marks an inference, and "per the inventory" 
 user answered (kept on the build machine, not in the repo).
 
 Revised 2026-11-30 after its spec check, with the main session's calls (docs/progress/plan-ahead.md) and the three questions of Q-BF
-(docs/progress.md, "Waiting for the user"). Each Q-BF item is written in its recommended form and marked "(Q-BF n: pending the user's or
+(docs/progress.md, "Waiting for the user"). (All three were answered on 2026-11-30, each with its recommended form: Q-BF 1 by chief's decision C339, Q-BF 2 and 3 by the user's picks.) Each Q-BF item was written in its recommended form and marked "(Q-BF n: pending the user's or
 chief's answer; the recommended form is written here)" at every place it touches, so another answer is a small edit. What the revision
 decided beyond the user's words and the calls is in "Calls to confirm" at the end.
 
@@ -103,17 +103,16 @@ Shiori about this, and Change it. Tuning is asking her, or Change it.
 
 On the day, the phone is on the dashboard with annai in front and GPS on; Maps runs on the car's screen. Driving's strip is the day's
 numbered list, scrolled to where they are, "2 · Kestrel Bridge ≈ 4 km · about 4 min", the first sentence of each piece under it
-(Q-BF 1: pending the user's or chief's answer; the recommended form is written here). About a kilometre before the bridge annai says its
+(Q-BF 1: chief's decision C339, 2026-11-30, the recommended form). About a kilometre before the bridge annai says its
 piece, word for word, in Koe's voice (with no connection, in the phone's own voice, or on the card alone), and a "Prepared by Shiori"
 card shows it. The conversation keeps it as "Prepared by Shiori for Kestrel Bridge, said aloud: …". Nobody was woken: no model request
 was made. A couple of minutes after they stop at Cliffside Diner (the arrival rule: plan-watches.js:46-47, 364-365), annai says its piece.
 
 They lock the phone past Gull Point. Nothing is said. Back on screen inside Hollow Creek's circle, annai says only Hollow Creek's
-piece; Gull Point's waits in the Itinerary, marked "Not heard" (Q-BF 2: pending the user's or chief's answer; the recommended form is
-written here), and its details say it.
+piece; Gull Point's waits in the Itinerary, marked "Not heard" (Q-BF 2: the user's pick 2026-11-30, "Keep the mark (Recommended)"), and its details say it.
 
 Sound needs a tap in annai after each start of annai (an iPhone's rule): a piece due before that tap shows on its card, silent, and
-is not said later (Q-BF 3: pending the user's or chief's answer; the recommended form is written here).
+is not said later (Q-BF 3: the user's pick 2026-11-30, "Accept it (Recommended)").
 
 ## 2. The stored field: `piece`
 
@@ -296,8 +295,7 @@ prepared firing, `#deliver` takes the offline branch's `remind` online too, and 
 - `Agent.remind` (loop.js:2165-2181, checked) titles its card "Prepared by Shiori" for a prepared reminder (one title for every piece, so
   a drive's cards fold into one stack, Spec §16.1), says the words aloud with voice on, and writes the `reminder` entry with `prepared`.
   It opens no microphone (it calls `voice.say`, which says and doesn't listen: my reading of loop.js:2177 and voice.js:439-443).
-- **A piece is said only when sound may play** (Q-BF 2 and 3: pending the user's or chief's answer; the recommended form is written
-  here): for a prepared reminder `Agent.remind` says it aloud only when `voice.unlocked` (a tap in annai since it started, and sound not
+- **A piece is said only when sound may play** (Q-BF 2 and 3: the user's picks 2026-11-30, "Keep the mark (Recommended)" and "Accept it (Recommended)"): for a prepared reminder `Agent.remind` says it aloud only when `voice.unlocked` (a tap in annai since it started, and sound not
   stopped since: src/core/voice/voice.js:108-114, 368-385, checked); otherwise the card shows, silent, and the entry has no `aloud`. Today
   such a reminder's entry is written `aloud: true` while the speaker fails it with "blocked" (loop.js:2167, 2177; speaker.js:389-391,
   checked), so the record would say it was heard. With this, the entry's `aloud` is the record Q-BF 2's mark reads (§7.1), and her line
@@ -360,8 +358,7 @@ time watches and the plan's leave and coming-up only: live.js:607-618, checked),
     `#firedOf` counts it late, and `#deliver`, where every path passes, leaves it out. The words of a moment ("in ten minutes the sun sets
     behind the point") are wrong said late (the main session's call; the final review's F7; that one under 2 minutes late is still said is the
     spec's, in Calls to confirm).
-  - Passed pieces wait in the Itinerary, marked "Not heard" (Q-BF 2: pending the user's or chief's answer; the recommended form is
-    written here), and an item's details say one (§7).
+  - Passed pieces wait in the Itinerary, marked "Not heard" (Q-BF 2: the user's pick 2026-11-30, "Keep the mark (Recommended)"), and an item's details say one (§7).
 - **GPS off:** no piece at a place is said (no fix); a time piece still is.
 
 ### 6.2 With Live open (Koe · Realtime)
@@ -431,7 +428,7 @@ loop.js:2165-2181 and the voice spec, Spec §10):
 | Live open | §6.2 |
 | Keep my music playing on | said as `ambient`: over the traveller's music at its full volume, not lowered, and silent in silent mode (Spec §10.1) |
 | Keep my music playing off | said as `playback`: it pauses their music, which doesn't come back by itself (Spec §10.1, the user's report of 2026-11-21) |
-| Sound not unlocked: no tap in annai since it started, or iOS stopped its sound | the card alone, silent, and not said later; the entry has no `aloud` (§5; Q-BF 3: pending the user's or chief's answer; the recommended form is written here) |
+| Sound not unlocked: no tap in annai since it started, or iOS stopped its sound | the card alone, silent, and not said later; the entry has no `aloud` (§5; Q-BF 3: the user's pick 2026-11-30, "Accept it (Recommended)") |
 | No voice that can speak (none set, all failing) | the card and the line; the entry says `aloud` (§5) |
 | No connection | the same as online: that is the rule |
 
@@ -453,7 +450,7 @@ loop.js:2165-2181 and the voice spec, Spec §10):
   Say it on the row (the main session's call: Say it only in an item's details). The row stays a link to its details (ui plan.js:187).
   Rows of items Shiori changed keep their Undo chips (ui plan.js:191-196): a prepared day may show many, which is today's rule for her
   changes.
-- **"Not heard"** (Q-BF 2: pending the user's or chief's answer; the recommended form is written here): a row whose piece wasn't said
+- **"Not heard"** (Q-BF 2: the user's pick 2026-11-30, "Keep the mark (Recommended)"): a row whose piece wasn't said
   shows a quiet "Not heard" beside its piece line, so after a stretch with the phone locked the traveller sees which they missed. Read
   from the conversation's record, nothing new stored: the trip conversation's `reminder` entries (the plan's firings are logged and
   reminded in the trip that is playing, live.js:1438, 1646-1664, and `remind` writes its entry there, loop.js:2178, checked), read once
@@ -489,7 +486,7 @@ on the link.
 
 ### 7.3 Driving (src/ui/screens/drive.js)
 
-- **The strip on a prepared day** (Q-BF 1: pending the user's or chief's answer; the recommended form is written here): the whole day's
+- **The strip on a prepared day** (Q-BF 1: chief's decision C339, 2026-11-30, the recommended form): the whole day's
   numbered list, the Itinerary's today tab's rows with a place and their numbers from `stopNumbers`, each stop's piece's first sentence
   under it (`brief`, as in §7.1; the whole piece is in the details). Which row is where is now.js's one answer (`dayStrip`): **behind** is the rows that are over (`isOver`, §3: by the planned time, or once a
   spot's circle fired), shown with their number, name and time, quieter; **ahead** the stops the strip keeps (`routeStrip` with no limit and the
@@ -631,7 +628,7 @@ What a request carries of a prepared day:
 | a time piece's window | its start to `WINDOW_MIN` after | the same window; an old trip's pieces never fire at a restart | with part 2 |
 | late, not said | `LATE_MS`, 2 min | the catch-up's own "late by" (live.js:71) | the real drive |
 | a spot is "next" | until its start, or until its `near` fired | a spot has no stay (an item with no end is next until 30 min after its start: now.js:15-22) | the real drive |
-| Driving's strip on a prepared day | the whole day, in a box about three stops high (Q-BF 1: pending the user's or chief's answer; the recommended form is written here) | three: the maps card and quick-ask buttons stay on the first screen (`routeStrip`'s `limit = 3`, now.js:39) | the user's answer |
+| Driving's strip on a prepared day | the whole day, in a box about three stops high (Q-BF 1: chief's decision C339, 2026-11-30, the recommended form) | three: the maps card and quick-ask buttons stay on the first screen (`routeStrip`'s `limit = 3`, now.js:39) | the user's answer |
 | a piece's line in a list | first sentence, about 80 characters | `brief` (talk.js:215-219) | — |
 
 ## 11. Not in part 1
@@ -697,7 +694,7 @@ Each also gets a line in the README's Itinerary section (RULES, "Known limitatio
 - **Approved:** 2026-11-30, the user's pick in the design session (Q-BD, U166), limit (d) accepted as recommended: "no road route,
   spots are places".
 
-### A piece due before annai may play sound is shown on a silent card and not said later (Q-BF 3: pending the user's or chief's answer; the recommended form is written here)
+### A piece due before annai may play sound is shown on a silent card and not said later (Q-BF 3: the user's pick 2026-11-30, "Accept it (Recommended)")
 - **Kind:** known limitation.
 - **What the traveller sees:** an iPhone lets a web app play sound only after a tap in it, and annai's unlock lasts as long as the
   page: it is needed again after each start of annai, so also after iOS closed the installed app in the background (likely after a long
@@ -708,7 +705,7 @@ Each also gets a line in the README's Itinerary section (RULES, "Known limitatio
 - **Why:** the browser's rule, which no page can lift; saying a missed piece at the next tap would need annai to keep it in memory
   until then, one more part for a case a tap ends.
 - **Revisit when:** a real drive shows pieces missed this way.
-- **Approved:** pending (Q-BF 3, docs/progress.md, "Waiting for the user").
+- **Approved:** 2026-11-30, the user's pick (Q-BF 3, U181): "Accept it (Recommended)" ("Any tap in annai after it starts brings sound back, and the piece stays in the Itinerary to read; revisit if a real drive shows pieces missed this way.").
 
 ---
 
@@ -717,8 +714,7 @@ Each also gets a line in the README's Itinerary section (RULES, "Known limitatio
 **Stored data and its readers**
 - src/plugins/core-schemas/schemas.js: `piece` (`pattern: '\\S'`) in `PLAN_ITEM_SCHEMA`.
 - src/core/plan.js: `spot` in `KINDS`; `isSpot(item)`; `pieceOf(item)` (the trimmed string, or ''), `pieceMoment(item)` (§4),
-  `stopNumbers(rows)` (§7.1), `heardPieces(entries)` (§7.1; Q-BF 2: pending the user's or chief's answer; the recommended form is
-  written here); `fixedWords` takes the kind and says `spot, passed on the road` for a spot (§9).
+  `stopNumbers(rows)` (§7.1), `heardPieces(entries)` (§7.1; Q-BF 2: the user's pick 2026-11-30, "Keep the mark (Recommended)"); `fixedWords` takes the kind and says `spot, passed on the road` for a spot (§9).
 - src/core/live/plan-watches.js: a spot's watches (none of the plan's reminders; `near` with a piece; no `prev`; still in linger's
   places, out of linger's "Next on the plan"); `arrived` carrying a stop's piece; `start` for a placeless item's piece, returning `at`,
   in place of a fixed one's coming-up; arrived's inside test as one function `near` shares; `prepared: { path, title }` on those watches
@@ -729,7 +725,7 @@ Each also gets a line in the README's Itinerary section (RULES, "Known limitatio
   drops prepared firings before `#made` when `!this.shown`, makes a late time piece without saying it, and delivers no empty wake;
   `passed()`, the play's spots whose `near` fired.
 - src/core/agent/loop.js: `Reminder.prepared`, `reminderData`, `remind`'s card title, and `aloud` for a prepared one only with
-  `voice.unlocked` (Q-BF 2 and 3: pending the user's or chief's answer; the recommended form is written here).
+  `voice.unlocked` (Q-BF 2 and 3: the user's picks 2026-11-30, "Keep the mark (Recommended)" and "Accept it (Recommended)").
 - src/core/agent/halves.js: `remind` passes the options for prepared ones, cuts her sounding turn first with Live voiced (§6.2),
   leaves them out of the "Reminders for the user, from another of their conversations" line, and tells an open session.
 - src/core/koe/live.js: one public method that cuts her sounding turn by `#cutIn` (`giveWay`, its waiting turns written: `#cutIn`'s `keep`),
@@ -750,9 +746,8 @@ Each also gets a line in the README's Itinerary section (RULES, "Known limitatio
   service worker keeps it for offline use (checked: shell.json lists each SKILL.md).
 
 **Screens**
-- src/ui/screens/plan.js (numbers, the piece line, "Not heard" (Q-BF 2: pending the user's or chief's answer; the recommended form is
-  written here), legs that skip spots), src/ui/screens/item.js (the section, Say it), src/ui/screens/booking.js (the piece under its item),
-  src/ui/screens/drive.js (the prepared day's strip (Q-BF 1: pending the user's or chief's answer; the recommended form is written here),
+- src/ui/screens/plan.js (numbers, the piece line, "Not heard" (Q-BF 2: the user's pick 2026-11-30, "Keep the mark (Recommended)"), legs that skip spots), src/ui/screens/item.js (the section, Say it), src/ui/screens/booking.js (the piece under its item),
+  src/ui/screens/drive.js (the prepared day's strip (Q-BF 1: chief's decision C339, 2026-11-30, the recommended form),
   directions by `nextStop`, the passed set, "Where are you?" without spots), src/ui/screens/talk.js (the top bar's Itinerary button; the
   Next line's passed set and redraw on reminders; the prepared line in `reminderParts`; `brief` exported), src/ui/format.js (`spot`'s
   word), src/ui/screens/trace.js ("as written"), src/ui/base.css (the numbers, the piece line, the strip's box, "Not heard").
@@ -760,8 +755,7 @@ Each also gets a line in the README's Itinerary section (RULES, "Known limitatio
 **Words, in the four languages** (English source; l10n/ja.json, l10n/zh-Hans.json, l10n/zh-Hant.json; the strings check passes): "Prepared
 by Shiori"; "Prepared by Shiori for {title}: {words}" and "…, said aloud: {words}"; "Along the way"; "What Shiori says here"; "When you
 arrive"; "When you come within {distance}"; "At {time}"; "Not said by itself: it has no time."; "annai says it by itself while it is on
-screen, with GPS on." and "…while it is on screen."; "Say it"; "Not heard" (Q-BF 2: pending the user's or chief's answer; the recommended
-form is written here); "as written"; the skills plugin's new description. The skill's and the model's lines stay English (Shiori's
+screen, with GPS on." and "…while it is on screen."; "Say it"; "Not heard" (Q-BF 2: the user's pick 2026-11-30, "Keep the mark (Recommended)"); "as written"; the skills plugin's new description. The skill's and the model's lines stay English (Shiori's
 instructions are English; her words come in the user's language: docs/lessons.md, 2026-11-14).
 
 **Backups, import, the Trace:** nothing to change beyond the Trace's label (§2); a test pins the round trip (below).
@@ -795,8 +789,7 @@ instructions are English; her words come in the user's language: docs/lessons.md
   and once; `start` fires from its start to `WINDOW_MIN` after; `planned()` is false for a prepared reminder and true for the plan's
   others.
 - **plan.test.js:** `KINDS` has `spot`; `isSpot`; `pieceOf` (a piece of spaces is none), `pieceMoment` for each row of §4's table;
-  `stopNumbers` numbers only prepared days; `heardPieces` (Q-BF 2: pending the user's or chief's answer; the recommended form is written
-  here) takes entries with `prepared` and `aloud` only; `fixedWords` names a spot.
+  `stopNumbers` numbers only prepared days; `heardPieces` (Q-BF 2: the user's pick 2026-11-30, "Keep the mark (Recommended)") takes entries with `prepared` and `aloud` only; `fixedWords` names a spot.
 - **live engine** (the kit in test/unit/live-kit.js): online, a piece calls `remind` with `aloud: true` and makes no wake and no model
   call; offline the same, and the connection coming back wakes nobody for it; a look while hidden doesn't make it; a catch-up the page
   leaves before its fix, and one that ends with the page hidden (the fifth caller), leave it unmade, found again at the next look, while
@@ -804,7 +797,7 @@ instructions are English; her words come in the user's language: docs/lessons.md
   (also after coming back), a time piece 2 min late or more is logged and not said, one under is said; a catch-up that made only pieces
   delivers no wake; the next item's arrival still stops its running late; `passed()` holds a spot once its `near` fired.
 - **agent and halves:** a prepared reminder's card title, plain words (marks gone, a link by its name), entry data with `prepared`; with
-  sound not unlocked a silent card and no `aloud` (Q-BF 3: pending the user's or chief's answer; the recommended form is written here);
+  sound not unlocked a silent card and no `aloud` (Q-BF 3: the user's pick 2026-11-30, "Accept it (Recommended)");
   Halves passes `aloud`; with a live session open and her turn sounding, it cuts her turn at once, annai's voice says it, the session gets
   the told turn with no fallbacks; with no session open, nothing is told and none opens; a piece for another conversation sends no
   "Reminders for the user" line; a piece starts no 3-minute review.
@@ -834,16 +827,14 @@ instructions are English; her words come in the user's language: docs/lessons.md
 A new **plan-ahead.spec.js**, with a trip of made-up places whose day carries pieces, and the trip simulation (src/core/live/simulate.js)
 driving a made-up itinerary with an offline stretch and a locked stretch, as the bundled simulation has:
 - The Itinerary numbers the prepared day (not another day), shows each piece's line with no Say it, draws no leg to or from a spot, and
-  after the locked stretch marks the missed piece "Not heard" (Q-BF 2: pending the user's or chief's answer; the recommended form is
-  written here).
+  after the locked stretch marks the missed piece "Not heard" (Q-BF 2: the user's pick 2026-11-30, "Keep the mark (Recommended)").
 - An item's details show the piece, the right when line for a spot, a stop and a time, and Say it, which speaks through the speech stub;
   a booked stop's booking shows its item's piece.
 - The conversation's top bar has Itinerary; it opens the sheet, and phone Back closes it. The Next line drops a spot once its piece is said.
-- Driving's strip is the whole prepared day, scrolled to "You", with each piece's line and no Say it (Q-BF 1: pending the user's or chief's
-  answer; the recommended form is written here); its directions go to the next stop that isn't a spot, also with three spots ahead.
+- Driving's strip is the whole prepared day, scrolled to "You", with each piece's line and no Say it (Q-BF 1: chief's decision C339, 2026-11-30, the recommended form); its directions go to the next stop that isn't a spot, also with three spots ahead.
 - Passing a spot online: the "Prepared by Shiori" card, the words said, the conversation line, and **no model request** (the stand-in's
   count). The same offline. Locked past one spot and back inside the next: only the next is said. Before any tap after the page starts:
-  the card, nothing said (Q-BF 3: pending the user's or chief's answer; the recommended form is written here).
+  the card, nothing said (Q-BF 3: the user's pick 2026-11-30, "Accept it (Recommended)").
 - With the Itinerary or home's trip card open (fix rounds 1 and 2): a spot passed with voice off is "Not heard" at once, with no hand redraw
   (§7.1); home's card for a happening trip goes on from a spot as its piece is made, and after a reload (§3); the Itinerary open while the phone is locked and
   unlocked inside a spot's circle shows no "Not heard" on the piece annai says in the catch-up, whether read as it is said or on a tap of
@@ -881,7 +872,7 @@ The spec's 11 open questions, settled.
 1. **A said piece's words** stay in the model's transcript, as an offline reminder's do; only the line's reason changes (§5). The
    main session's call.
 2. **Driving's strip on a prepared day** is the whole day's numbered list, scrolled to where they are, each stop's piece's first
-   sentence under it (§7.3). Q-BF 1: pending the user's or chief's answer; the recommended form is written here.
+   sentence under it (§7.3). Q-BF 1: chief's decision C339, 2026-11-30, the recommended form.
 3. **The Itinerary button** is built with part 1 (§7.4). The spec's recommendation, kept: its row puts it "with plan ahead's UI"
    (docs/progress.md), and part 1 is the first of that UI.
 4. **A spot with no piece** fires nothing (§3). The spec's recommendation, kept.

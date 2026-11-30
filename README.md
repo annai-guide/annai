@@ -53,6 +53,7 @@ memories afterwards.
   - annai knows no road: distances are straight lines, and a spot the road passes farther than about 1 km from is never said by itself ([docs/limitations.md](docs/limitations.md)).
   - A spot goes by the time Shiori guessed for it until its circle fires: running late, it can show as passed, and its piece as "Not heard", before you reach it; the piece is still said when you do ([docs/limitations.md](docs/limitations.md)).
   - A piece counts as said once annai starts saying it, so one a voice couldn't finish shows no "Not heard" ([docs/limitations.md](docs/limitations.md)).
+  - After annai starts, a piece due before your first tap in it shows on a silent card and isn't said later: an iPhone lets a web app play sound only after a tap in it; any tap brings sound back ([docs/limitations.md](docs/limitations.md)).
 - Shiori researches and hands you search links for flights, hotels and cars. You book; annai never books for you.
 - A trip removed somewhere other than its own screen (in a second annai tab, say), when annai opened on Trips and only Trips came before it, leaves one more Trips behind Back before annai closes.
 
