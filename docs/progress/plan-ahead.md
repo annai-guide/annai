@@ -236,7 +236,7 @@ Fix now (a fresh Sonnet xhigh fixer, plan-ahead-3-fix2-brief.md):
 5. The fixed request windows in agent-pdf-refused.test.js made relative to the request's own base (tests-2 F-C, its measured form: the base is the
    same request's estimate with its messages emptied, plus a constant for the conversation; the window set in a model's config read from the first
    request after a first turn; never calibrated from a run with no window), the 4,800 window too; the stale figures in their comments corrected
-   (F-A, F-B). Why now: round 2 changes swap_place's description again, which would be the fifth retune in five days. Test only.
+   (F-A, F-B). Why now: round 2 changes swap_place's description again, which would be a third retune that day (the commits show two on 2026-12-01, 53d08e8b4 and c3d1f5c8b, after the windows were set on 2026-11-22 and 11-23). Test only.
 6. Words, each checked against the code: the main spec's "swapped back ... arrives there again too" (docs-2 1, docs-1 F4); the part 3 spec's §2.4
    reason (docs-2 2), its summary and §2.6 still naming the tap's entry by index (docs-4 F1, docs-3 D6), line numbers replaced by function names
    (docs-3 D1), quoted words and a quoted comment the code doesn't hold (D3, D4), review labels out of the running text (D5, docs-1 F3 in
@@ -315,3 +315,10 @@ said at the start; after it, no piece (Q-BP 9).
 
 Outside part 3 (a lead, not probed): Shiori's own at-a-place watch keeps a crossing count by watch id (triggers.js `crossing`); whether an edit
 under its id carries a count is unchecked: its own row in docs/progress.md.
+
+Fix round 3 15:16 to 15:35 PST (a fresh Sonnet xhigh fixer, plan-ahead-3-fix3-handback.md; a2759a411..eb8e42850): C2 held as the design check's
+report says (one line in `#loadPlan` inside its `if (reminds)` block before `#prune`; `mem.point` gone; P1 and P3 fail on a2759a411, P2 pins the
+plan-load line against the variant with `mem.point` removed and no line; the file's twelve tests unchanged); calls 2 and 3 landed (swap_place's
+description 7 characters longer; the skills' end clause; every slice's words); unit 7189/7189, the five plan e2e specs 157 passed / 1 skipped,
+plan-alternatives three times over 60 of 60; size 3795.5 of 3779 KiB. Its re-review (Opus xhigh and six Haiku max slices, brief
+plan-ahead-3-rereview3-brief.md, slices pa3r3-*.diff, ready) waits for account a (chief's C378 mark on account c reached its edge at 15:36 PST).
