@@ -405,9 +405,12 @@ export class Transcript {
       const said = this.half === 'one' ? `"${texts.text}"` : quote(texts.text);
       // A piece she wrote ahead (plan ahead, §5): its words stay, as an offline reminder's do; only its reason is the piece's, with the item's title and path.
       const title = this.half === 'one' ? `"${String(d.prepared?.title ?? '')}"` : quote(String(d.prepared?.title ?? ''));
+      // annai's own line at a plan item's end (plan ahead, part 2, §3.4): said online too, so not "you couldn't be reached".
+      const ended = d.plan?.event === 'ended';
       /* en */ const why = d.prepared ? `it is the piece you wrote ahead for ${title} (${String(d.prepared.path ?? '')})`
-        : d.waiting ? 'it came due while a question to the user was waiting for their answer' : d.unsaid ? 'your turn ended without telling the user' : "you couldn't be reached";
-      const user = d.waiting || d.prepared ? ' The user has it; there is nothing more to tell them about it.' : '';
+        : ended ? "it is annai's own line at the end of a plan item"
+          : d.waiting ? 'it came due while a question to the user was waiting for their answer' : d.unsaid ? 'your turn ended without telling the user' : "you couldn't be reached";
+      const user = d.waiting || d.prepared || ended ? ' The user has it; there is nothing more to tell them about it.' : '';
       /* en */
       this.#line([{ type: 'text', text: `[annai] Shown${d.aloud ? ' and said aloud' : ''} by annai itself, since ${why}: ${said}${user}` }]);
     } else if (e.type === 'tool.result' && this.half === 'kokoro' && d.half === 'koe') {

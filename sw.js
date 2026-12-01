@@ -1,7 +1,7 @@
 /* annai service worker: offline app shell, installed plugin files, Android share target (spec §3). */
 const VERSION = '0.1.0';
 // A hash of the SHELL files, written by scripts/stamp.mjs: any change to them makes a new cache.
-const BUILD = '16e8b71ab5bf';
+const BUILD = '34c1a94bb8e7';
 const CACHE = `annai-shell-${VERSION}-${BUILD}`;
 const INBOX = 'annai-inbox';
 const PUSH_NEWS = 'annai-push';
@@ -34,6 +34,7 @@ const SHELL = [
   '/assets/shiori.svg',
   '/assets/simulations/big-sur.json',
   '/skills/driving-companion/SKILL.md',
+  '/skills/on-the-day/SKILL.md',
   '/skills/plan-a-trip/SKILL.md',
   '/skills/prepare-a-day/SKILL.md',
   '/skills/replanning/SKILL.md',

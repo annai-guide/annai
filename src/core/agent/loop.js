@@ -53,7 +53,7 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  * @typedef {{ kind: WakeKind, text: string, plugin?: string, scope?: string, photos?: SentPhoto[], heard?: import('../voice/resolve.js').Heard, gate?: string, fallbacks?: Reminder[], aloud?: boolean, window?: boolean,
  *   logged?: boolean, from?: 'koe' | 'kokoro', note?: string, mode?: 'append' | 'immediate', again?: boolean, at?: number, input?: boolean, why?: string,
  *   call?: { name: string, input: any }, seq?: number, watched?: boolean, forUser?: string, retold?: boolean, files?: string[], titles?: string[],
- *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean }} Wake
+ *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean, fleeting?: boolean }} Wake
  *   shown: annai showed the user its reminders itself (#remindWaiting, #keepWakes, #open): her line for the wake says so; typed: in the type box;
  *   held: its reminders are in the log already (`reminder.held`, written as it first came: wake, Halves' wake), so the queue doesn't hold them again;
  *   by: a note's, the model that wrote it; turn: a note's, the sender's turn it came from (its wake id)
@@ -67,6 +67,7 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  *   again: the user tapped Try again after a turn that said nothing to them: the turn is theirs; at: when it was queued (GATHER's cap counts from it);
  *   input: it comes from the user's input (Koe answering what was heard), so a turn gathers for it; why: a note's reason (NoteWhy);
  *   urgent: a trigger with an urgent watch, said at once in a live voice session (drive-test design §7);
+ *   fleeting: a trigger whose moment is over if it waits (only plan items' ends fired, plan ahead part 2, §3.4): quiet hours say its reminders and drop it (admit);
  *   call: the call of Kokoro's a gated note stands for (its show or ask); seq: a note's entry in the conversation;
  *   watched: Koe's note, or its "answered the user" cue, was made by a Koe turn the user is watching (isWatched); forUser: Kokoro's exact words
  *   for the user with its note (tell_koe's for_user), all annai ever shows of it (§7.1); retold: the note, never passed on, went to Koe's next turn again
@@ -1402,10 +1403,13 @@ export class Agent {
     const { budgets } = await this.settings();
     const now = this.now(); // quiet hours follow the day as lived, a simulation's too
     if (budgets.quietHours && inQuiet(now, budgets.quietHours, this.timeZone())) {
-      // Quiet hours hold Shiori, not the reminders (spec §11.3), which go to the wake's own conversation, whichever is open now.
-      const later = { ...w, fallbacks: [] };
-      const held = setTimeout(() => again(later), Math.max(1000, quietEnds(now, budgets.quietHours, this.timeZone()) - now));
-      /** @type {any} */ (held).unref?.(); // in Node (tests), a held wake must not keep the process alive
+      // Quiet hours hold Shiori, not the reminders (spec §11.3), which go to the wake's own conversation, whichever is open now. A fleeting wake (an item's
+      // end, plan ahead part 2, §3.4) isn't held: its moment is over when they end, and quiet hours mean silence, as offline holds nothing.
+      if (!w.fleeting) {
+        const later = { ...w, fallbacks: [] };
+        const held = setTimeout(() => again(later), Math.max(1000, quietEnds(now, budgets.quietHours, this.timeZone()) - now));
+        /** @type {any} */ (held).unref?.(); // in Node (tests), a held wake must not keep the process alive
+      }
       if (w.fallbacks?.length) await this.remind(w.fallbacks, w.scope).catch(() => {}); // waited for: whoever waits on the budgets' check (wake, the halves' route) waits for the entry
       return false;
     }
