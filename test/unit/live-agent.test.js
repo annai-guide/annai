@@ -412,7 +412,7 @@ test("a prepared item's end is annai's own line: its card in the screens' words,
   assert.ok(JSON.stringify(t.messages).includes(`[annai] Shown and said aloud by annai itself, since it is annai's own line at the end of a plan item: \\"Lunch at Cliffside Diner: its planned time is over. Nothing more is on the plan.\\" The user has it: don't say it again unless they ask.`), JSON.stringify(t.messages));
 });
 
-test("quiet hours, an item's end beside her own watch in one look: annai's line and the watch's reminder at once, with no request; as quiet hours end she is woken for the watch alone, with no end's words (plan ahead, part 2, §3.4; it woke her with the end's words: fix round 2's re-review)", async () => {
+test("quiet hours, an item's end beside her own watch in one look: annai's line and the watch's reminder at once, with no request; as quiet hours end she is woken for the watch alone, with no end's words, and told annai already showed its reminder, so she doesn't say the tea again (plan ahead, part 2, §3.4; it woke her with the end's words: fix round 2's re-review)", async () => {
   const k = await liveAgent([{ rules: [{ match: '.', reply: { toolCalls: [sleep] } }] }]);
   const CLIFF = off(NEPENTHE, 0, -40_000);
   // The lunch and her watch both at 12:59:59, a second before quiet hours end at 13:00: the held wake waits a second of real time (admit's floor).

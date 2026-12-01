@@ -372,16 +372,14 @@ const KEY = 'AIza-e2e-plan-moments-stand-in-0123456';
 const tone = (seconds) => new Uint8Array(Int16Array.from({ length: Math.round(24_000 * seconds) }, (_, i) => Math.round(6000 * Math.sin((2 * Math.PI * 220 * i) / 24_000) * (0.6 + 0.4 * Math.sin((2 * Math.PI * 4 * i) / 24_000)))).buffer);
 const usage = { promptTokenCount: 900, responseTokenCount: 40, promptTokensDetails: [{ modality: 'TEXT', tokenCount: 600 }, { modality: 'AUDIO', tokenCount: 300 }], responseTokensDetails: [{ modality: 'AUDIO', tokenCount: 40 }] };
 
-test("Koe · Realtime: annai's line at the end, said once by annai's voice, shown once and told to no second line; then her wake to add to it goes into the live session, which says her idea (plan ahead, part 2, §3.2, §3.4, §4)", async ({ page, context }) => {
+// The session is closed by 13:00 on the page's clock (it jumps 53 minutes since the session's last turn), so this run never has an open one to tell of the line (0 of 6
+// runs, both engines): the telling of an open, voiced session is pinned in test/unit/agent-moments.test.js.
+test("Koe · Realtime: annai's line at the end, said once by annai's voice and shown once, never in a \"Reminders\" line; then her wake to add to it goes into a live session opened for it, which says her idea (plan ahead, part 2, §3.2, §3.4, §4)", async ({ page, context }) => {
   const s = await startRealtimeServer({
     flavour: 'gemini', key: KEY,
     turns: [{ said: 'Here we are: the chowder is good.', audio: tone(1), usage }],
-    // The line told to an open session is answered as part 1's pieces' is (already_told); her wake to add to it gets its own answer, whatever turn is next
-    // (GPS coming on and the arrival may share one text turn).
-    onText: [
-      { match: /as its own line at the end of/, turn: { tool: { name: 'already_told', args: {} } } },
-      { match: /planned time of/, turn: { said: 'With an hour to spare, the harbour lookout is a few minutes up the road.', audio: tone(1), usage } },
-    ],
+    // Her wake to add to the line gets its own answer, whatever turn is next (GPS coming on and the arrival may share one text turn).
+    onText: { match: /planned time of/, turn: { said: 'With an hour to spare, the harbour lookout is a few minutes up the road.', audio: tone(1), usage } },
   });
   const kokoro = await startModelServer({ '/kokoro/v1/messages': sse(anthropicToolReply([sleep])), '/voice/audio/speech': wav });
   try {
@@ -428,16 +426,12 @@ test("Koe · Realtime: annai's line at the end, said once by annai's voice, show
     await expect.poll(() => voiced(kokoro), { timeout: 20_000 }).toContain(LINE); // said by annai's voice, as a piece is, whether or not a session was open and voiced then
     await expect.poll(texts, { timeout: 20_000 }).toContainEqual(expect.stringMatching(/the planned time of \\"Lunch at Cliffside Diner\\" \(12:00–13:00\) is over, .* annai itself has told them what is next and when: don't say it again unless they ask\./));
     await expect(page.locator('.convo .shiori.said', { hasText: 'the harbour lookout' })).toHaveCount(1, { timeout: 20_000 });
-    // annai's line once, in the conversation, on its card and in its voice: her turn added to it and owed nothing. An open session is told of it once, as a
-    // piece's is (an already_told answers it), and never in a "Reminders for the user" line.
+    // annai's line once, in the conversation, on its card and in its voice: her turn added to it and owed nothing, and never in a "Reminders for the user" line.
     await page.clock.fastForward(5000);
     await settled(page, AFTER_VOICE);
     await expect(page.locator('.convo li.line-reminder', { hasText: LINE })).toHaveCount(1);
     await expect(page.locator('.notices .notice', { hasText: 'its planned time is over' })).toHaveCount(1);
     expect(voiced(kokoro).split(LINE)).toHaveLength(2);
-    // At most once: in this run the page's clock has jumped 53 minutes since the session's last turn, so it is closed and none is told (measured: 0 in 6 runs,
-    // both engines); agent-moments.test.js pins the open, voiced session.
-    expect(texts().filter((/** @type {string} */ t) => /as its own line at the end of/.test(t)).length).toBeLessThanOrEqual(1);
     expect(texts().filter((/** @type {string} */ t) => /Reminders for the user/.test(t))).toHaveLength(0);
   } finally {
     await s.stop();

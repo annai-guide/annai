@@ -42,10 +42,10 @@ import { createHash } from 'node:crypto';
  *   the audio from the piece that holds byte at on, with its words, comes ms after the rest, then its tool call and generationComplete
  *   (which never came inside such a pause, 0 of 107); an activityStart in the pause cuts it with no generationComplete, as in 2 of 5 real cuts
  * @typedef {{ flavour: 'gemini' | 'openai', turns: Turn[], key?: string, models?: string[], closeWith?: { code: number, reason: string },
- *   pace?: number, chunkBytes?: number, expired?: boolean, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn } | { match: RegExp, turn: Turn }[],
+ *   pace?: number, chunkBytes?: number, expired?: boolean, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn },
  *   holdSetup?: (n: number) => Promise<unknown> | undefined }} Options
  *   holdSetup (Gemini's): given each connection's index from 0, a promise its setupComplete waits for, as a slow link's handshake does;
- *   onText (Gemini's): a text turn whose words match gets this answer (the first of a list that matches), whatever turn is next: a test's answer to a note doesn't depend on when the note lands among heard turns;
+ *   onText (Gemini's): a text turn whose words match gets this answer, whatever turn is next: a test's answer to a note doesn't depend on when the note lands among heard turns;
  *   key: the one key it takes (none: any); models: the ids it knows (none: any); closeWith: how it closes each session at its setup (openai: its session.update);
  *   pace: how long a turn stays open, as a share of its audio's real time (1, as Gemini; 0: at once); openai: how long generating it takes; chunkBytes: audio per message;
  *   expired: Gemini refuses every resumption handle as it does one it no longer keeps (1008, measured in the user's trace, 2026-10-22);
@@ -239,7 +239,7 @@ export async function startRealtimeServer(o) {
 
 /**
  * @typedef {{ conn: ReturnType<typeof link>, received: any[], turns: Turn[], turnAt: () => Turn | undefined, counter: { next: number, calls: number, ids: number, ended: number }, early: Set<Turn>,
- *   key?: string, given: string | null, models?: string[], closeWith?: { code: number, reason: string }, pace: number, chunkBytes: number, url: URL, version: string, expired?: boolean, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn } | { match: RegExp, turn: Turn }[], hold?: Promise<unknown> }} Ctx
+ *   key?: string, given: string | null, models?: string[], closeWith?: { code: number, reason: string }, pace: number, chunkBytes: number, url: URL, version: string, expired?: boolean, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn }, hold?: Promise<unknown> }} Ctx
  */
 
 /** Gemini Live, as measured. @param {Ctx} c @returns {{ handle(m: any): void, stop(): void }} */
@@ -402,7 +402,7 @@ function geminiSession(c) {
       else if (m?.clientContent) {
         const answerText = () => {
           cut('text');
-          if (m.clientContent.turnComplete) play([onText ?? []].flat().find((x) => x.match.test(JSON.stringify(m.clientContent.turns)))?.turn, true);
+          if (m.clientContent.turnComplete) play(onText?.match.test(JSON.stringify(m.clientContent.turns)) ? onText.turn : undefined, true);
         };
         if (open && m.clientContent.turnComplete) {
           // The turn it meets ends: interrupted, then its turnComplete 20 ms later, and only then the answer to the text.
