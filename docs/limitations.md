@@ -513,13 +513,46 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Kind:** deferred.
 - **What the traveller sees:** a piece already said is said once more if its item is later given a place or has it taken away, or a spot becomes a stop or a stop a spot, that day. Moving it in time or to another place keeps it said.
 - **Why:** a piece's said state is its watch's, and the watch's id carries the event that says it (`plan:<item>:<event>`); reading it by the piece's path touches the engine's memory of fired watches in four places.
-- **Revisit when:** plan ahead's part 2 (the moments), which touches the same watch ids.
+- **Revisit when:** its own small change right after plan ahead part 2 (merged 2026-12-01; part 2 touched no piece's watch id, and an item's end has one watch id of its own, `plan:<item>:ended`, so its line can't repeat this way).
 
 ### On a prepared day, Shiori's own "next in the plan" can be all spots, and keeps a spot already passed
 - **Kind:** deferred.
 - **What the traveller sees:** nothing on screen; Shiori's context lists the next five plan items by time, so with five spots before the next stop she isn't shown that stop, and a spot already passed stays listed until its time.
 - **Why:** her context's list predates spots; the user asked to measure request sizes and change her context after plan ahead ("measure after the plan ahead is done. and I expect the context for llm also probably need some change", 2026-11-30).
 - **Revisit when:** that measurement (its row in docs/progress.md, "Smaller requests").
+
+### At an item's end annai's line and Shiori's add-on come only while annai is in front and the traveller is still there
+- **Kind:** known limitation (an extension of the user's limit (a) for plan ahead, "pieces, GPS and her voice only with annai in front", to the moments of part 2).
+- **What the traveller sees:** at an item's planned end annai says what comes next, how far and when to leave, and Shiori may add an idea when there is time to fill (as built; the user's answer to Q-BN may change her add-on), only if annai is on screen while they are still at the item's place: then, or when they come back to annai there within an hour. With the phone away until they have left, or for longer than the hour, nothing is said for that end; a drive watch she set speaks as they set off, and the next item's reminders come as before.
+- **Why:** an iPhone web app gets no position and makes no sound off screen (limit (a)); words about an end said once they have moved on talk about a place behind them, and past an hour, being still there says they chose to stay.
+- **Revisit when:** a real drive shows ends missed often, or the user wants the moment on leaving the place.
+- **Approved:** 2026-12-01, chief's decision C366 (not the user's words), Q-BK 1 option (a); undo: "also an end moment on leaving the place".
+
+### An item with no end time has no end moment
+- **Kind:** known limitation.
+- **What the traveller sees:** a sight or anything planned with only a start gets no line from annai and no word from Shiori when it is done; a stay's check-out on a booking with no plan item for it neither.
+- **Why:** annai can't tell when such a visit is done; the screens' "half an hour after its start" would make a moment minutes after a late arrival. The planning skills ask Shiori to give meals and visits an end.
+- **Revisit when:** a real drive shows her plans leaving ends off, or the user misses a moment at such an item.
+- **Approved:** 2026-12-01, chief's decision C367 (not the user's words), Q-BK 3 option (a); undo: "an end guessed from the start".
+
+### With no connection, an item's end gets annai's own line, and Shiori isn't woken for it later
+- **Kind:** known limitation.
+- **What the traveller sees:** offline, at an item's end annai shows and says its own line (its planned time is over, what is next, how far, when to leave), with no suggestion of what to do; Shiori isn't woken for it when the connection comes back.
+- **Why:** she can't be reached; by the time she can, the moment is over, and a wake for it then is one she would sleep through (the user, 2026-11-16: "currently it looks like everytime auto wake shiori just choose to sleep again?").
+- **Revisit when:** a drive with long offline stretches shows the line of no use, or part 5's clips make more prepared words worth it.
+- **Approved:** 2026-12-01, chief's decision C368 (not the user's words), Q-BK 5 option (a); undo: "wake her once the connection is back".
+
+### Shiori's add-on at an item's end can be taken up late, after the page died or went away
+- **Kind:** deferred.
+- **What the traveller sees:** when annai's page dies (iOS closes it in the background, a crash) before Shiori has answered her add-on at an item's end, its wake record stays, and the next open takes it up with a restart turn ("You haven't answered this yet", loop.js), so an idea about a moment long past may be said hours late: the case `fleeting` exists to prevent. With Koe · Realtime, an add-on that reaches the live session just after the page went away (the phone locked as it was handed over) goes in when they come back to annai (probed on the stand-in, 2026-12-01). Why a turn of the add-on cut by opening another conversation wasn't taken up is not traced.
+- **Why:** the stored wake record has no field that tells the add-on from another trigger's wake; the fix is one new field in the stored `wake` record (a stored-format change), or the add-on left out of the stored record (not checked: what the conversation's record needs of it); the page-away case is one condition in `Halves.wake`'s route (drop a `fleeting` wake while the page is out of view). Each place a wake can wait has needed its own let-go for the add-on (the reviews' count in Q-BN, whose option (c) needs none), so these wait for Q-BN's answer.
+- **Revisit when:** Q-BN is answered (with (a) or (b), the next version after plan ahead part 2's merge; with (c) the entry closes).
+
+### Shiori is told a reminder annai showed in quiet hours was shown "since you couldn't be reached"
+- **Kind:** deferred.
+- **What the traveller sees:** nothing directly. A reminder annai shows itself during quiet hours (beside an item's end, or any watch's) is read back to Shiori as shown "since you couldn't be reached", though she was reachable and was held for quiet hours (her transcript, transcript.js's reminder line); what she makes of it, asked later why she said nothing, is not measured.
+- **Why:** the reminder's stored entry carries no field for why annai showed it itself; adding one is a stored-format change.
+- **Revisit when:** the next version after plan ahead part 2's merge, beside the add-on's stored-record change above if Q-BN keeps the add-on.
 
 ### A line can still be said aloud when voice goes off in the instant before she starts it
 - **Kind:** known limitation.
