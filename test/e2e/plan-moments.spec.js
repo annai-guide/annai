@@ -41,8 +41,11 @@ async function speechOut(page, origin) {
   await expect(page.getByText('1. Voice / voice')).toBeVisible();
 }
 
-/** The stand-in's Shiori: she says a short line and sleeps, for every wake. */
-const SHIORI = () => sse(anthropicToolReply([{ name: 'speak', input: { text: 'Noted.' } }, sleep]));
+/**
+ * The stand-in's Shiori: she sleeps, for every wake. Nothing of hers is voiced, so annai's own line is the only thing the voice says: a clip still
+ * playing when the page's clock jumps half an hour reads as a stalled voice, which rests, and the line after it would find no voice.
+ */
+const SHIORI = () => sse(anthropicToolReply([sleep]));
 
 /**
  * annai with the stand-in as Shiori, its speech-out voice, voice on, a trip happening today with the plan given, GPS on from the start (a switch left
@@ -271,6 +274,7 @@ for (const connected of [true, false]) {
       await goTo(page, context, CLIFF);
       await until(page, '12:05');
       await expect.poll(() => voiced(server), { timeout: 20_000 }).toContain(PIECE);
+      await page.waitForTimeout(1500); // its clip plays out before the page's clock jumps (above, SHIORI)
       await until(page, '12:58');
       await goTo(page, context, CLIFF);
       await until(page, '13:00:30');
