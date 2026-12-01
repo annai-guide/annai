@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planWatches, planWords, PLAN, planned, plainReminder, onScreen, SPOT_M, NEAR_FIX_M, WINDOW_MIN, FREE_MIN, ENDED_FOR_MIN, LEAVE_LEAD_MIN } from '../../src/core/live/plan-watches.js';
+import { planWatches, planWords, PLAN, planned, plainReminder, onScreen, SPOT_M, NEAR_FIX_M, WINDOW_MIN, FREE_MIN, ENDED_FOR_MIN, LEAVE_LEAD_MIN, LINGER_MIN } from '../../src/core/live/plan-watches.js';
 import { MONTEREY, BIXBY, RIVER_INN, NEPENTHE, MCWAY, HEARST, CAMBRIA, off, at, iso, LA, liveKit } from './live-kit.js';
 
 /** @param {Partial<import('../../src/core/live/triggers.js').Moment>} o @returns {import('../../src/core/live/triggers.js').Moment} */
-const moment = (o = {}) => ({ now: at('08:00'), fix: null, newFix: false, past: false, live: true, activity: 'still', change: null, odometer: 0, stop: null, gap: null, fastEnded: null, fired: () => false, ...o });
+const moment = (o = {}) => ({ now: at('08:00'), fix: null, newFix: false, past: false, live: true, activity: 'still', change: null, odometer: 0, stop: null, gap: null, fastEnded: null, fired: () => null, ...o });
 /** The user at p at now, with a new fix. @param {{ lat: number, lng: number }} p @param {number} now @param {Partial<import('../../src/core/live/triggers.js').Moment>} [o] */
 const here = (p, now, o = {}) => moment({ now, fix: { lat: p.lat, lng: p.lng, accuracy: 10, at: now, speed: null, heading: null, source: 'gps' }, newFix: true, ...o });
 const ITEMS = [
@@ -23,7 +23,7 @@ const find = (id) => /** @type {import('../../src/core/live/watches.js').Watch} 
 
 test("each timed item gets the plan's own watches; all-day and untimed items get none (spec §11.3)", () => {
   assert.deepEqual(WATCHES.map((w) => w.id), [
-    // An item with a place and an end gets its end (plan ahead, part 2, §2.1); the flight's end is an arrival somewhere else, so none.
+    // An item with a place and an end gets its end (plan ahead, part 2, §2.1); the flight has no end of its own (a carrier's is tested below).
     'plan:bixby:off-plan', 'plan:bixby:arrived', 'plan:bixby:ended',
     'plan:nepenthe:leave', 'plan:nepenthe:late', 'plan:nepenthe:arrived', 'plan:nepenthe:ended',
     'plan:call:coming-up',
@@ -95,7 +95,7 @@ test('running late: when the estimated arrival is more than 5 min past the start
   const f = PLAN.check(late, here(BIXBY, at('11:40')), {});
   assert.equal(f?.text, 'Plan: running late for "Lunch at Nepenthe" (can\'t be moved, 12:00): 21.2 km away, about 36 min by car, so about 16 min late');
   assert.equal(f?.fallback, 'Running late: Lunch at Nepenthe at 12:00. About 36 min away.');
-  assert.equal(PLAN.check(late, here(BIXBY, at('11:40'), { fired: (id) => id === 'plan:nepenthe:arrived' }), {}), null);
+  assert.equal(PLAN.check(late, here(BIXBY, at('11:40'), { fired: (id) => (id === 'plan:nepenthe:arrived' ? at('11:30') : null) }), {}), null);
   assert.equal(PLAN.check(late, here(off(NEPENTHE, 50, 0), at('12:20')), {}), null);
   assert.equal(PLAN.check(late, here(BIXBY, at('08:30')), {}), null); // more than 3 h before
   assert.equal(PLAN.next?.(late, here(BIXBY, at('08:30')), {}), at('11:29:01'));
@@ -109,7 +109,7 @@ test('off plan: far from a flexible item 10 min into its time; or stopped 20 min
   assert.equal(PLAN.check(offPlan, here(off(BIXBY, 0, -2000), at('09:56')), {}), null);
   assert.equal(PLAN.check(offPlan, here(RIVER_INN, at('09:56')), {})?.text,
     'Off plan: "Bixby Bridge photo stop" is planned for 09:45–10:05 at Bixby Creek Bridge, and the user is 14.1 km away. The replanning skill says what to do');
-  assert.equal(PLAN.check(offPlan, here(RIVER_INN, at('09:56'), { fired: (id) => id === 'plan:bixby:arrived' }), {}), null);
+  assert.equal(PLAN.check(offPlan, here(RIVER_INN, at('09:56'), { fired: (id) => (id === 'plan:bixby:arrived' ? at('09:50') : null) }), {}), null);
   const linger = find('plan:linger').when;
   const mem = /** @type {Record<string, any>} */ ({});
   assert.equal(PLAN.check(linger, here(MONTEREY, at('08:30')), mem), null); // where live mode first found the user
@@ -1197,13 +1197,13 @@ const GULLP = off(CLIFF, 0, -14_200);
 const LUNCH = file('lunch', { title: 'Lunch at Cliffside Diner', kind: 'meal', fixed: true, start: { at: iso('12:00'), tz: LA }, end: { at: iso('13:00'), tz: LA }, place: { name: 'Cliffside Diner', ...CLIFF } });
 const GULLI = file('gull', { title: 'Gull Point', start: { at: iso('14:30'), tz: LA }, end: { at: iso('15:00'), tz: LA }, place: { name: 'Gull Point', ...GULLP } });
 /** An item's end watch in a plan. @param {any[]} items @param {string} [id] */
-const endOf = (items, id = 'lunch') => /** @type {any} */ (planWatches(/** @type {any} */ (items), new Map(), { fallbackTz: LA }).find((w) => w.id === `plan:${id}:ended`));
-/** Its arrival was made. @param {string} [id] */
-const came = (id = 'lunch') => (/** @type {string} */ x) => x === `plan:${id}:arrived`;
+const endOf = (items, id = 'lunch', bookings = new Map()) => /** @type {any} */ (planWatches(/** @type {any} */ (items), bookings, { fallbackTz: LA }).find((w) => w.id === `plan:${id}:ended`));
+/** Its arrival was made, at 12:05 unless said. @param {string} [id] @param {number} [when] */
+const came = (id = 'lunch', when = at('12:05')) => (/** @type {string} */ x) => (x === `plan:${id}:arrived` ? when : null);
 /** The end's firing with the traveller at p at hhmm, its arrival made. @param {any[]} items @param {{ lat: number, lng: number }} p @param {string} hhmm @param {Record<string, any>} [o] */
-const endAt = (items, p, hhmm, o = {}) => PLAN.check(endOf(items, o.id).when, here(p, at(hhmm, o.day), { fired: came(o.id), ...o }), {});
+const endAt = (items, p, hhmm, o = {}) => PLAN.check(endOf(items, o.id, o.bookings).when, here(p, at(hhmm, o.day), { fired: came(o.id), ...o }), {});
 
-test("an item with a place and an end gets its end, marked when it has a piece; none with no end, no place, for a spot, a flight, train or ride, all day, or untimed; its next is linger's one list of stops (plan ahead, part 2, §2.1, §2.2)", () => {
+test("an item with a place and an end gets its end, marked when it has a piece; none with no end, no place, for a spot, a flight, train, ferry, bus or coach, all day, or untimed; its next is linger's one list of stops (plan ahead, part 2, §2.1, §2.2)", () => {
   const items = [
     LUNCH, GULLI,
     file('walk', { title: 'Harbor walk', start: { at: iso('16:00'), tz: LA }, place: { name: 'Harbor', ...MCWAY } }),
@@ -1211,6 +1211,9 @@ test("an item with a place and an end gets its end, marked when it has a piece; 
     file('view', { title: 'Seal view', kind: 'spot', start: { at: iso('14:10'), tz: LA }, end: { at: iso('14:15'), tz: LA }, place: { name: 'Seal view', ...off(CLIFF, 0, -7000) }, piece: 'Seals below.' }),
     file('flight', { title: 'Flight home', kind: 'flight', fixed: true, start: { at: iso('20:00'), tz: LA }, end: { at: iso('21:30'), tz: LA }, place: { name: 'Test Field', ...HEARST } }),
     file('train', { title: 'Coast train', kind: 'rail', fixed: true, start: { at: iso('18:00'), tz: LA }, end: { at: iso('19:00'), tz: LA }, place: { name: 'Station', ...CAMBRIA } }),
+    file('ferry', { title: 'Harbor ferry', kind: 'ferry', fixed: true, start: { at: iso('21:00'), tz: LA }, end: { at: iso('21:40'), tz: LA }, place: { name: 'Ferry dock', ...BIXBY } }),
+    file('bus', { title: 'Night bus', kind: 'bus', fixed: true, start: { at: iso('21:50'), tz: LA }, end: { at: iso('22:30'), tz: LA }, place: { name: 'Bus stop', ...RIVER_INN } }),
+    file('coach', { title: 'Late coach', kind: 'coach', fixed: true, start: { at: iso('22:40'), tz: LA }, end: { at: iso('23:20'), tz: LA }, place: { name: 'Coach bay', ...NEPENTHE } }),
     file('fair', { title: 'Harbor fair', kind: 'all-day', start: { at: iso('00:00'), tz: LA }, end: { at: iso('23:00'), tz: LA }, place: { name: 'Fairground', ...BIXBY } }),
     file('someday', { title: 'Someday', place: { name: 'Somewhere', ...RIVER_INN } }),
     file('tea', { title: 'Tea at Hollow Creek', start: { at: iso('16:30'), tz: LA }, end: { at: iso('17:00'), tz: LA }, place: { name: 'Hollow Creek', ...NEPENTHE }, piece: 'The scones are the thing here.' }),
@@ -1233,21 +1236,23 @@ test("an item with a place and an end gets its end, marked when it has a piece; 
   // One list of stops, linger's: every timed item but a spot, in start order, with what an end's next needs.
   const linger = /** @type {any} */ (ws.find((w) => w.id === 'plan:linger')).when;
   assert.equal(lunch.when.upcoming, linger.upcoming);
-  assert.deepEqual(linger.upcoming.map((/** @type {any} */ u) => u.item), ['lunch', 'gull', 'walk', 'tea', 'call', 'train', 'flight']);
-  assert.deepEqual(linger.upcoming[1], { item: 'gull', title: 'Gull Point', at: at('14:30'), tz: LA, by: at('14:30'), fixed: false, stay: false, place: { name: 'Gull Point', ...GULLP }, radius: 300, short: { title: 'Gull Point', at: at('14:30'), tz: LA } });
-  const flight = linger.upcoming.at(-1);
+  const stops = linger.upcoming.map((/** @type {any} */ u) => u.title);
+  assert.deepEqual(stops, ['Lunch at Cliffside Diner', 'Gull Point', 'Harbor walk', 'Tea at Hollow Creek', 'Call home', 'Coast train', 'Flight home', 'Harbor ferry', 'Night bus', 'Late coach']);
+  // A stop's fields are the ones an end's next is worked from: no more (an item's id and its words are nobody's here).
+  assert.deepEqual(linger.upcoming[1], { title: 'Gull Point', at: at('14:30'), tz: LA, by: at('14:30'), fixed: false, stay: false, unsure: false, place: { name: 'Gull Point', ...GULLP }, radius: 300 });
+  const flight = linger.upcoming[stops.indexOf('Flight home')];
   assert.deepEqual([flight.by, flight.radius, flight.fixed], [at('18:00'), 2000, true]); // a flight's time to be there is 2 h before it
-  assert.equal(linger.upcoming[4].place, null);
+  assert.equal(linger.upcoming[stops.indexOf('Call home')].place, null);
 });
 
-test("an end fires only once its arrival was made, on a fix of now inside its place, from its end until an hour after it: not for one who came after its end, not outside, not on a catch-up's first look, not with a fix less accurate than arrived's gate, not with no fix (plan ahead, part 2, §2.1)", () => {
+test("an end fires only once its arrival was made, and not within LINGER_MIN of it, on a GPS fix of now inside its place (not a typed place, nor the fix from before annai went away), from its end until an hour after it: not for one who came after its end, not outside, not on a catch-up's first look, not with a fix less accurate than arrived's gate, not with no fix (plan ahead, part 2, §2.1)", () => {
   const w = endOf([LUNCH, GULLI]).when;
   const fired = came();
   assert.equal(ENDED_FOR_MIN, 60);
   assert.equal(PLAN.check(w, here(CLIFF, at('12:59'), { fired }), {}), null);
-  const f = PLAN.check(w, here(CLIFF, at('13:00'), { fired }), {});
-  assert.ok(f);
-  assert.equal(f?.at, at('13:00')); // its end, so a catch-up can tell it is late
+  assert.ok(PLAN.check(w, here(CLIFF, at('13:00'), { fired }), {}));
+  // Found at 13:04, its `at` is still its end, so a catch-up can tell it is late.
+  assert.equal(PLAN.check(w, here(CLIFF, at('13:04'), { fired }), {})?.at, at('13:00'));
   assert.ok(PLAN.check(w, here(CLIFF, at('14:00'), { fired }), {}));
   assert.equal(PLAN.check(w, here(CLIFF, at('14:00:01'), { fired }), {}), null);
   // Its arrival never made (they came after 13:00, or annai was away when they came): nothing as they sit down.
@@ -1257,7 +1262,7 @@ test("an end fires only once its arrival was made, on a fix of now inside its pl
   assert.ok(PLAN.check(w, here(off(CLIFF, 0, -250), at('13:04'), { fired }), {}));
   // A catch-up's first look sees where they were, not where they are.
   assert.equal(PLAN.check(w, moment({ now: at('13:04'), past: true, fix: here(CLIFF, at('12:40')).fix, fired }), {}), null);
-  // arrived's accuracy gate, max(300, 200): a fix 400 m off inside the circle doesn't make it.
+  // arrived's accuracy gate, max(300, 200): a fix on the place with an accuracy of 400 m doesn't make it.
   const fuzzy = (/** @type {number} */ accuracy) => moment({ now: at('13:04'), fix: { ...CLIFF, accuracy, at: at('13:04'), speed: null, heading: null, source: 'gps' }, newFix: true, fired });
   assert.equal(PLAN.check(w, fuzzy(400), {}), null);
   assert.ok(PLAN.check(w, fuzzy(300), {}));
@@ -1269,6 +1274,17 @@ test("an end fires only once its arrival was made, on a fix of now inside its pl
   const gap = { since: at('12:57:30'), from: before };
   assert.equal(PLAN.check(w, moment({ now: at('13:04'), fix: before, gap, fired }), {}), null);
   assert.ok(PLAN.check(w, here(CLIFF, at('13:04:05'), { gap, fired }), {}));
+  // A place they typed ("I'm at the diner") is no GPS: no end from it, wherever they are; the Simulate screen's track is a fix like GPS's.
+  const typed = (/** @type {string} */ source) => moment({ now: at('13:04'), fix: { ...CLIFF, accuracy: 50, at: at('13:04'), speed: null, heading: null, source: /** @type {any} */ (source) }, newFix: true, fired });
+  assert.equal(PLAN.check(w, typed('manual'), {}), null);
+  assert.ok(PLAN.check(w, typed('gps'), {}));
+  assert.ok(PLAN.check(w, typed('sim'), {}));
+  // Not within LINGER_MIN of its arrival: one who sat down at 12:58 (the real check's 4 of 5 odd lines) isn't told at 13:00 that the time is over;
+  // one who came 20 min before is (what the plan already counts as a stop: linger).
+  assert.equal(LINGER_MIN, 20);
+  assert.equal(PLAN.check(w, here(CLIFF, at('13:00'), { fired: came('lunch', at('12:58')) }), {}), null);
+  assert.equal(PLAN.check(w, here(CLIFF, at('13:00'), { fired: came('lunch', at('12:40:01')) }), {}), null);
+  assert.ok(PLAN.check(w, here(CLIFF, at('13:00'), { fired: came('lunch', at('12:40')) }), {}));
 });
 
 test("an end's words: what is next, how far from where they are, when to leave, and from 45 min the free time; its English for Shiori, annai's English fallback and the user's line say the same (plan ahead, part 2, §2.2, §3.2, §3.4)", () => {
@@ -1299,8 +1315,9 @@ test("an end is quiet when a fixed next item's own reminder is under 15 min away
   assert.equal(LEAVE_LEAD_MIN, 15);
   // Leave by 14:06: its leave reminder comes at 13:51.
   assert.match(String(endAt(fixed, CLIFF, '13:50')?.text), /"Gull Point" \(can't be moved, 14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06, in 16 min\. /);
+  assert.equal(endAt(fixed, CLIFF, '13:51'), null, 'at 15 min exactly: its leave reminder fires then, inclusively');
   assert.equal(endAt(fixed, CLIFF, '13:52'), null);
-  assert.equal(endAt(fixed, CLIFF, '14:00'), null); // past its time to leave: running late says it
+  assert.equal(endAt(fixed, CLIFF, '14:00'), null); // inside the 15 min before its time to leave: its leave reminder came at 13:51
   assert.match(String(endAt([LUNCH, GULLI], CLIFF, '13:52')?.text), /, to leave by 14:06, in 14 min\. /); // a flexible one has no leave reminder
   // A stay gets no leave reminder: the end speaks for it.
   const inn = file('inn', { title: 'Check in: Gull Inn', kind: 'lodging', fixed: true, start: { at: iso('14:30'), tz: LA }, place: { name: 'Gull Inn', ...GULLP } });
@@ -1309,7 +1326,11 @@ test("an end is quiet when a fixed next item's own reminder is under 15 min away
   const call = file('call', { title: 'Call home', fixed: true, start: { at: iso('14:10'), tz: LA } });
   assert.match(String(endAt([LUNCH, call], CLIFF, '13:04')?.text), /next on the plan: "Call home" \(can't be moved, 14:10\): about 66 min free before it\. /);
   assert.match(String(endAt([LUNCH, call], CLIFF, '13:50')?.text), /next on the plan: "Call home" \(can't be moved, 14:10\), in 20 min\. /);
+  assert.equal(endAt([LUNCH, call], CLIFF, '13:55'), null, 'at 15 min exactly: its "In 15 min" fires then, inclusively');
   assert.equal(endAt([LUNCH, call], CLIFF, '13:56'), null);
+  // A fixed next at the place they are at has neither reminder (no trip to leave for; it has a place, so no "In 15 min"): the end speaks.
+  const spa = file('spa', { title: 'Spa at the diner', fixed: true, start: { at: iso('13:10'), tz: LA }, place: { name: 'Cliffside Diner', ...CLIFF } });
+  assert.match(String(endAt([LUNCH, spa], CLIFF, '13:00')?.text), /next on the plan: "Spa at the diner" \(can't be moved, 13:10\), in 10 min\. /);
 });
 
 test("no trip is counted to a next with no place, one a flight away or one where they already are: no time to leave, the next item's time says it (plan ahead, part 2, §2.2)", () => {
@@ -1334,22 +1355,68 @@ test("no trip is counted to a next with no place, one a flight away or one where
   assert.equal(planWords(/** @type {any} */ (walk?.say)), 'Lunch at Cliffside Diner: its planned time is over. Next on the itinerary: Book shop at 14:00. About 18 min on foot. Leave by 13:42.');
 });
 
-test("a next stay is said with its check-in, never a time to leave; a stay with its own end, at check-out, names the next morning's item, not the dinner it overlapped (plan ahead, part 2, §2.2)", () => {
+test("a next stay is said by its time as a check-in or a check-out, never a time to leave; a stay with its own end, at check-out, names the next morning's item, not the dinner it overlapped (plan ahead, part 2, §2.2)", () => {
   const inn = file('inn', { title: 'Check in: Gull Inn', kind: 'lodging', fixed: true, start: { at: iso('15:00'), tz: LA }, place: { name: 'Gull Inn', ...GULLP } });
   const f = endAt([LUNCH, inn], CLIFF, '13:04');
-  assert.match(String(f?.text), /next on the plan: "Check in: Gull Inn" \(a stay: check-in from 15:00, the earliest time to arrive\), 14\.2 km away in a straight line, about 24 min by car: about 92 min to spare before check-in, counting the trip\. /);
-  assert.doesNotMatch(String(f?.text), /leave/);
+  assert.match(String(f?.text), /next on the plan: "Check in: Gull Inn" \(a stay's check-in or check-out, 15:00: annai counts no time to leave for it\), 14\.2 km away in a straight line, about 24 min by car: about 92 min before then, counting the trip\. /);
+  assert.doesNotMatch(String(f?.text), /leave by/);
   assert.equal(f?.fallback, 'Lunch at Cliffside Diner: its planned time is over. Next on the plan: Check in: Gull Inn at 15:00. About 24 min by car.');
   assert.equal(/** @type {any} */ (f?.say).leave, undefined);
   assert.equal(planWords(/** @type {any} */ (f?.say)), 'Lunch at Cliffside Diner: its planned time is over. Next on the itinerary: Check in: Gull Inn at 15:00. About 24 min by car.');
   // Under 45 min to spare: no time words, the check-in's time says it.
-  assert.match(String(endAt([LUNCH, inn], CLIFF, '14:00')?.text), /the earliest time to arrive\), 14\.2 km away in a straight line, about 24 min by car\. The on-the-day skill/);
+  assert.match(String(endAt([LUNCH, inn], CLIFF, '14:00')?.text), /annai counts no time to leave for it\), 14\.2 km away in a straight line, about 24 min by car\. The on-the-day skill/);
   // A stay from 15:00 on the 27th to 11:00 on the 28th, a dinner on the 27th inside it, and a walk at 11:30 on the 28th: at check-out the next is the walk.
   const stay = file('stay', { title: 'Gull Inn', kind: 'lodging', fixed: true, start: { at: iso('15:00'), tz: LA }, end: { at: iso('11:00', '2026-11-28'), tz: LA }, place: { name: 'Gull Inn', ...GULLP } });
   const dinner = file('dinner', { title: 'Dinner at the pier', fixed: true, start: { at: iso('19:00'), tz: LA }, end: { at: iso('20:30'), tz: LA }, place: { name: 'Pier', ...off(GULLP, 0, -3000) } });
   const walkItem = file('walk', { title: 'Cliff walk', start: { at: iso('11:30', '2026-11-28'), tz: LA }, place: { name: 'Cliff path', ...off(GULLP, 0, -3000) } });
   const out = endAt([stay, dinner, walkItem], GULLP, '11:05', { id: 'stay', day: '2026-11-28' });
   assert.match(String(out?.text), /^Plan: the planned time of "Gull Inn" \(Fri 2026-11-27 15:00 \(GMT-8\) to Sat 2026-11-28 11:00 \(GMT-8\)\) is over, and the user is still there; next on the plan: "Cliff walk" \(11:30\), 3\.0 km away/);
+});
+
+test("a next that is a check-out is told as neither a check-in nor a check-out, with no time to leave and no \"before check-in\" (plan ahead, part 2, the final review's F1)", () => {
+  // Breakfast at the inn 08:00–09:00, then "Check out: Seaside Inn" at 11:00: kind lodging, the plan-a-trip skill's word for a check-out too.
+  const breakfast = file('breakfast', { title: 'Breakfast at the inn', start: { at: iso('08:00'), tz: LA }, end: { at: iso('09:00'), tz: LA }, place: { name: 'Seaside Inn', ...GULLP } });
+  const out = file('out', { title: 'Check out: Seaside Inn', kind: 'lodging', fixed: true, start: { at: iso('11:00'), tz: LA }, place: { name: 'Seaside Inn', ...GULLP } });
+  const there = endAt([breakfast, out], GULLP, '09:02', { id: 'breakfast', fired: came('breakfast', at('08:05')) });
+  assert.match(String(there?.text), /next on the plan: "Check out: Seaside Inn" \(a stay's check-in or check-out, 11:00: annai counts no time to leave for it\): about 118 min before then\. The on-the-day skill/);
+  assert.doesNotMatch(String(there?.text), /earliest time to arrive|before check-in|check-in from|leave by/);
+  // From a café 14.2 km away the trip is counted, and said so.
+  const cafe = file('cafe', { title: 'Coffee at the cafe', start: { at: iso('08:00'), tz: LA }, end: { at: iso('09:00'), tz: LA }, place: { name: 'Cafe', ...CLIFF } });
+  assert.match(String(endAt([cafe, out], CLIFF, '09:02', { id: 'cafe', fired: came('cafe', at('08:05')) })?.text), /\(a stay's check-in or check-out, 11:00: annai counts no time to leave for it\), 14\.2 km away in a straight line, about 24 min by car: about 94 min before then, counting the trip\. /);
+});
+
+test("a next flight: her wake gives the airport's two hours (\"to be there by\", as the leave reminder's does) and counts its free time or minutes to that same time (plan ahead, part 2, the final review's F2, the tests-watches slice's F3)", () => {
+  const airport = { name: 'Test Field', ...off(CLIFF, 0, -30_000) };
+  const flight = (/** @type {string} */ at, /** @type {any} */ o = {}) => file('flight', { title: 'Flight home', kind: 'flight', fixed: true, start: { at: iso(at), tz: LA }, ...o });
+  // With a trip: 46 min by car, its 14:00 aim for a flight at 16:00 less the trip.
+  const far = endAt([LUNCH, flight('18:00', { place: airport })], CLIFF, '13:04');
+  assert.match(String(far?.text), /next on the plan: "Flight home" \(can't be moved, 18:00\), 30\.0 km away in a straight line, about 46 min by car, to be there by 16:00, to leave by 15:14: about 130 min free before then\. /);
+  // With no place, no trip: "free before then" counts to the time to be there it names, and so do the minutes.
+  assert.match(String(endAt([LUNCH, flight('18:00')], CLIFF, '13:04')?.text), /next on the plan: "Flight home" \(can't be moved, 18:00\), to be there by 16:00: about 176 min free before then\. /);
+  assert.match(String(endAt([LUNCH, flight('16:30')], CLIFF, '14:00')?.text), /"Flight home" \(can't be moved, 16:30\), to be there by 14:30, in 30 min\. /);
+  // Past the time to be there and not yet begun: that time has passed (flexible, so its own reminder isn't about to speak).
+  assert.match(String(endAt([LUNCH, flight('15:00', { fixed: false })], CLIFF, '13:30')?.text), /"Flight home" \(15:00\), to be there by 13:00: that time has passed\. /);
+  // A next that is no flight says no "to be there by".
+  assert.doesNotMatch(String(endAt([LUNCH, GULLI], CLIFF, '13:04')?.text), /to be there/);
+});
+
+test("an unsure time keeps its caveat in the end's words: the ended item's own span, and the next's time, as off-plan and arrived mark it (plan ahead, part 2, the src-watches slice's 1 and the tests-watches slice's 1)", () => {
+  const table = { id: 'table', kind: 'restaurant', status: 'unverified', source: '/files/t.pdf', title: 'Cliffside Diner', unsure: ['end'], start: { at: iso('12:00'), tz: LA }, end: { at: iso('13:00'), tz: LA } };
+  const supper = { id: 'ferry', kind: 'restaurant', status: 'unverified', source: '/files/s.pdf', title: 'Gull Point', unsure: ['start'], start: { at: iso('14:30'), tz: LA } };
+  const withBooking = (/** @type {any} */ item, /** @type {string} */ name) => ({ ...item, item: { ...item.item, booking: `/trip/bookings/${name}.json` } });
+  const items = [withBooking(LUNCH, 'table'), withBooking(GULLI, 'supper')];
+  const bookings = (/** @type {any} */ a, /** @type {any} */ b) => new Map([['/bookings/table.json', a], ['/bookings/supper.json', b]]);
+  const said = endAt(items, CLIFF, '13:04', { bookings: bookings(table, supper) });
+  assert.match(String(said?.text), /the planned time of "Lunch at Cliffside Diner" \(not sure the time was read right, 12:00–13:00\) is over/);
+  assert.match(String(said?.text), /next on the plan: "Gull Point" \(not sure the time was read right, 14:30\), 14\.2 km/);
+  // Sure times: no caveat on either; the start's doubt marks the next alone, the end's the span alone.
+  const sure = endAt(items, CLIFF, '13:04', { bookings: bookings({ ...table, unsure: [] }, { ...supper, unsure: [] }) });
+  assert.match(String(sure?.text), /"Lunch at Cliffside Diner" \(12:00–13:00\) is over.*"Gull Point" \(14:30\), 14\.2 km/);
+  const endOnly = endAt(items, CLIFF, '13:04', { bookings: bookings(table, { ...supper, unsure: [] }) });
+  assert.match(String(endOnly?.text), /\(not sure the time was read right, 12:00–13:00\).*"Gull Point" \(14:30\), 14\.2 km/);
+  // A stay's time is marked too.
+  const inn = file('inn', { title: 'Check in: Gull Inn', kind: 'lodging', fixed: true, booking: '/trip/bookings/supper.json', start: { at: iso('14:30'), tz: LA }, place: { name: 'Gull Inn', ...GULLP } });
+  assert.match(String(endAt([LUNCH, inn], CLIFF, '13:04', { bookings: bookings(table, supper) })?.text), /\(a stay's check-in or check-out, 14:30; not sure the time was read right: annai counts no time to leave for it\)/);
 });
 
 test("an end with nothing more today names the next day's item with its day, or that nothing more is on the plan; in the user's words as linger says it (plan ahead, part 2, §2.2)", () => {

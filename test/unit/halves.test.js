@@ -331,6 +331,26 @@ test("the code gate: Kokoro's speak, show and ask while Koe works aren't run; ea
   ]);
 });
 
+test("the code gate carries a card's place into the note Koe reads, as show takes it, so the card she shows keeps its Open in Maps (plan ahead, part 2, the real check's row 2: 0 of 5 of Kokoro's cards with a place reached the traveller with it)", async (t) => {
+  useClock(t);
+  const card = { title: 'Seagull Cafe', text: 'Chowder in a bread bowl.', place: { name: 'Seagull Cafe', address: '1 Pier Rd', lat: 36.62, lng: -121.9, rating: 5 }, links: [{ label: 'Menu', url: 'https://example.org/menu' }] };
+  const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(['show', { card }], ['wait', { seconds: 30 }]) }] }], { koe: { type: { rules: [
+    { match: 'the user wrote', reply: calls(['speak', { text: "I'm looking." }]) },
+    { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Try the Seagull Cafe.' }]) },
+  ] } } });
+  k.agent.send('Where should we eat?');
+  await idleAtOnce(k);
+  const [note] = (await k.events(['note'])).filter((e) => e.data.why === 'gated:show');
+  // Only what show keeps of a place (name, address, lat, lng), after the card's words, whole: the words' cut at 300 is theirs alone.
+  assert.equal(note.data.text, 'Kokoro wants to show: Seagull Cafe: Chowder in a bread bowl. (place: {"name":"Seagull Cafe","address":"1 Pier Rd","lat":36.62,"lng":-121.9})');
+  // A card with no place, or a place with no name, reads as before.
+  const { cardText } = await import('../../src/core/agent/blocks.js');
+  assert.equal(cardText({ title: 'Fuel', text: 'Open until ten tonight.' }), 'Fuel: Open until ten tonight.');
+  assert.equal(cardText({ title: 'Fuel', place: { lat: 1, lng: 2 } }), 'Fuel');
+  assert.equal(cardText({ place: { name: 'Pier', lat: 1, lng: 2 } }), '{"place":{"name":"Pier","lat":1,"lng":2}}');
+  assert.equal(cardText({ title: 'T'.repeat(400), place: { name: 'Pier' } }), `${'T'.repeat(300)}… (place: {"name":"Pier"})`);
+});
+
 test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak runs; Koe answers again: a "speaking again" block', async (t) => {
   useClock(t);
   let clock = Date.parse('2026-11-26T12:00:00Z');

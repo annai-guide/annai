@@ -58,18 +58,19 @@ test("online, an item's end with no piece wakes her once, still there at its end
 });
 
 test("a wake with an end and another firing beside it isn't fleeting: both reasons, both fallbacks (plan ahead, part 2, §3.4)", async () => {
-  // A call at 13:15 with no place: its "In 15 min" comes at 13:00, in the same look as the end.
-  const k = await liveKit({ plan: { lunch: LUNCH, call: { title: 'Call home', fixed: true, start: { at: iso('13:15'), tz: LA } } } });
+  // Her own watch for 13:00 fires in the same look as the end.
+  const k = await liveKit({ plan: PLAN });
+  const watch = await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('13:00') }, fallback: 'Tea time.' });
   await arrive(k);
   await k.stay(CLIFF, at('12:59'), at('13:00'));
   const w = k.agent.wakes.at(-1);
-  assert.equal(w.text, 'Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is still there; next on the plan: "Call home" (can\'t be moved, 13:15), in 15 min. The on-the-day skill says what to say. Plan: "Call home" (can\'t be moved) starts at 13:15, in 15 min.');
-  assert.deepEqual(w.fallbacks.map((/** @type {any} */ r) => [r.watch, Boolean(r.cue)]), [['plan:lunch:ended', true], ['plan:call:coming-up', false]]);
+  assert.equal(w.text, `Your watch ${watch.id} (at Fri 2026-11-27 13:00 (GMT-8)) fired: the time came: Fri 2026-11-27 13:00 (GMT-8). Its reminder: "Tea time." ${endText(66)}.`);
+  assert.deepEqual(w.fallbacks.map((/** @type {any} */ r) => [r.watch, Boolean(r.cue)]), [[watch.id, false], ['plan:lunch:ended', true]]);
   assert.equal(w.fleeting, undefined);
   k.live.dispose();
 });
 
-test("an item with a piece: its end is annai's own line, said, with no wake and no model, online and offline (Q-BJ 1: pending the user's or chief's answer; the recommended form is written here)", async () => {
+test("an item with a piece: its end is annai's own line, said, with no wake and no model, online and offline", async () => {
   for (const online of [true, false]) {
     const k = await liveKit({ plan: { ...PLAN, lunch: { ...LUNCH, piece: PIECE } } });
     await arrive(k);
@@ -102,22 +103,23 @@ test("offline, any end is annai's own line and nothing is held: the connection c
   await k.settle();
   assert.equal(k.agent.wakes.length, wakes, 'reconnecting wakes nobody: the end was alone');
   k.live.dispose();
-  // With a call at 13:15: its "In 15 min" fires in the same look, and is held; the end is not.
-  const c = await liveKit({ plan: { lunch: LUNCH, call: { title: 'Call home', fixed: true, start: { at: iso('13:15'), tz: LA } } } });
+  // With her own watch for 13:00: it fires in the same look, and is held; the end is not.
+  const c = await liveKit({ plan: PLAN });
+  const watch = await c.live.setWatch(c.trip, { when: { type: 'time', at: iso('13:00') }, fallback: 'Tea time.' });
   await arrive(c);
   c.sensors.online(false);
   await c.settle();
   await c.stay(CLIFF, at('12:59'), at('13:00'));
-  assert.deepEqual(c.agent.reminders.map((/** @type {any} */ r) => r.watch), ['plan:lunch:ended', 'plan:call:coming-up']);
+  assert.deepEqual(c.agent.reminders.map((/** @type {any} */ r) => r.watch), ['plan:lunch:ended', watch.id]);
   c.sensors.online(true);
   await c.settle();
   const back = String(c.agent.wakes.at(-1)?.text);
-  assert.match(back, /^While there was no connection .*Plan: "Call home" \(can't be moved\) starts at 13:15, in 15 min\.$/);
+  assert.match(back, /^While there was no connection .*Your watch .* fired: the time came: .* Its reminder: "Tea time\."$/);
   assert.doesNotMatch(back, /planned time/);
   c.live.dispose();
 });
 
-test("an end is made only with annai in front: a hidden look doesn't make it; a catch-up's look before its fix (the fix from before annai went away) doesn't, and a catch-up the page leaves before its fix leaves it unmade; coming back still there within the hour, the catch-up delivers it late (plan ahead, part 2, §2.4; Q-BJ 3: pending the user's or chief's answer; the recommended form is written here)", async () => {
+test("an end is made only with annai in front: a hidden look doesn't make it; a catch-up's look before its fix (the fix from before annai went away) doesn't, the page leaving before the fix or not; coming back still there within the hour, the catch-up delivers it late (plan ahead, part 2, §2.4)", async () => {
   const k = await liveKit({ plan: PLAN });
   await arrive(k);
   await k.fix(at('12:58'), CLIFF);
@@ -129,7 +131,9 @@ test("an end is made only with annai in front: a hidden look doesn't make it; a 
   await k.settle();
   assert.deepEqual(await made(k), []);
   // Back on screen at 13:02: the catch-up waits for a fix; the plan read again meanwhile sees only the 12:58 fix, from before annai went away
-  // (where they were, not where they are), and makes nothing; the page goes away before the fix comes: nothing made.
+  // (where they were, not where they are), and makes nothing; the page goes away before the fix comes: nothing made. That is the newer-fix rule's
+  // (CHECK.ended): an end is only ever collected by the first fix, which ends the catch-up in the same task, so #endCatchUp's onScreen filter has no
+  // end to drop here (it is the filter a piece needs: live-pieces.test.js).
   await k.to(at('13:02'));
   k.sensors.visible(true);
   await k.settle();
@@ -174,12 +178,21 @@ test("coming back elsewhere, or after the hour, nothing: a moment never wakes he
   }
 });
 
-test("no end for one who arrives after it, or with GPS off (plan ahead, part 2, §2.1)", async () => {
+test("no end for one who arrives after it or only minutes before it, or with GPS off (plan ahead, part 2, §2.1)", async () => {
   // Arriving at 13:10: the arrival's window ended at 13:00, so no arrival, and no end as they sit down.
   const late = await liveKit({ plan: PLAN });
   await late.stay(CLIFF, at('13:10'), at('13:30'));
   assert.deepEqual(await made(late), []);
   late.live.dispose();
+  // Arriving at 12:56: the arrival is made at 12:58, two minutes before the end, and someone who just sat down isn't told the time is over (the
+  // real check's row 11: 4 of 5 odd lines). The arrival's own time is what counts: LINGER_MIN, 20 min, is the stop the plan already knows.
+  const just = await liveKit({ plan: PLAN });
+  await just.stay(CLIFF, at('12:54'), at('12:58'));
+  assert.ok((await just.events(['trigger.fired'])).some((/** @type {any} */ e) => e.data.watch === 'plan:lunch:arrived'), 'arrived');
+  await just.stay(CLIFF, at('12:59'), at('13:10'));
+  assert.deepEqual(await made(just), []);
+  assert.equal(endWakes(just).length, 0);
+  just.live.dispose();
   // GPS turned off after the arrival: no fix, no moment, at its end or after.
   const gps = await liveKit({ plan: PLAN });
   await arrive(gps);
@@ -189,4 +202,37 @@ test("no end for one who arrives after it, or with GPS off (plan ahead, part 2, 
   assert.deepEqual(await made(gps), []);
   assert.equal(endWakes(gps).length, 0);
   gps.live.dispose();
+});
+
+test("an end while another conversation is open is annai's own line in the trip's conversation and no wake kept there (plan ahead, part 2, the final review's F3)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await arrive(k);
+  const chat = await k.chat('A quick chat');
+  k.agent.opened(chat);
+  const wakes = k.agent.wakes.length;
+  await k.stay(CLIFF, at('12:59'), at('13:04'));
+  assert.deepEqual(k.agent.reminders, [line(k)], "annai's line, in the trip's own conversation");
+  assert.equal(k.agent.wakes.length, wakes, 'no wake written into it, to be answered when it opens, hours later');
+  assert.deepEqual(await made(k), [['plan:lunch:ended', 0, false]]);
+  k.live.dispose();
+});
+
+test("an end found with a note the user opened from a notification isn't fleeting: the note still reaches her (plan ahead, part 2, the tests-moments slice's 3)", async () => {
+  /** @type {any[]} */
+  const news = [];
+  const k = await liveKit({ plan: PLAN, news: async () => news.splice(0) });
+  await arrive(k);
+  await k.fix(at('12:58'), CLIFF);
+  k.sensors.visible(false);
+  await k.settle();
+  news.push({ kind: 'opened', key: `${k.trip}|w-1`, scope: k.trip, watch: 'w-1', title: 'Big Sur', body: 'Tea time.', t: at('13:03') });
+  await k.to(at('13:05'));
+  k.sensors.visible(true);
+  await k.settle();
+  await k.fix(at('13:05:05'), CLIFF);
+  const [w] = endWakes(k);
+  assert.equal(w.kind, 'catch-up');
+  assert.ok(String(w.text).includes('The user opened the reminder "Tea time." from its notification at 13:03.'), w.text);
+  assert.equal(w.fleeting, undefined, 'quiet hours would drop a fleeting wake, and the note with it');
+  k.live.dispose();
 });

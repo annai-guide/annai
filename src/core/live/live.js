@@ -1171,9 +1171,8 @@ export class Live {
     this.#catch = null;
     if (c.timer !== null) this.clock.clear(c.timer);
     const opened = this.#openedNews.splice(0);
-    // A piece, or an item's end, is made only with the page in view (plan ahead, §6.1; part 2, §2.4): a catch-up that ends with the page away (put away
-    // before its fix, or one begun hidden) leaves those it collected unmade, so the next look finds them again. Read here, not passed in by its callers:
-    // the page-away caller sets `shown` first, and the first fix and the timer come only with the page in view.
+    // A piece, or an item's end, is made only with the page in view: a catch-up that ends with the page away leaves those it collected unmade, for the next
+    // look. Read here, as the page-away caller sets `shown` first.
     const collected = this.shown ? c.fired : c.fired.filter((x) => !onScreen(x.watch));
     const made = await this.#made(collected, this.clock.now(), true); // made as they are delivered (#fire)
     if (made.length) this.#tellReminders('urgent'); // the relay's copies of them are called off now, as when a look makes them at once (the screens hear it again below, once their entries are written)
@@ -1379,7 +1378,7 @@ export class Live {
     return {
       now, fix, newFix: !past && Boolean(o.newFix) && Boolean(fix), past, live: this.on, activity: this.on ? this.activity : 'unknown', change: o.change ?? null,
       odometer: this.odometer, stop: this.on && !past ? this.stop : null, gap: c ? { since: c.since, from: c.from } : null, fastEnded: this.#fastEnded, near: (p) => this.near(p),
-      fired: (id) => this.#fired.has(this.#key(play, id)),
+      fired: (id) => this.#fired.get(this.#key(play, id))?.at ?? null,
     };
   }
 
@@ -1639,8 +1638,7 @@ export class Live {
     }
     for (const w of this.#plan) {
       if (!w.repeat && this.#spent(play, w)) continue;
-      // A piece, or an item's end, is made only with the page in view (plan ahead, §6.1; part 2, §2.4): one made by a look that runs hidden (a plan file read
-      // again, which can still see a fix up to FRESH_MS old) would be spent where nobody heard it.
+      // A piece, or an item's end, is made only with the page in view: a hidden look (a plan file read again) would spend it where nobody heard it.
       if (onScreen(w) && !this.shown) continue;
       const f = this.#try(PLAN, w, play, m);
       if (f) fired.push(this.#firedOf(play, w, PLAN, f, m.now));
@@ -1738,10 +1736,9 @@ export class Live {
       // said late (§6.1). Only a time piece has a lateness: the circle's and the arrival's fire from a fix of now.
       const pieces = all.filter((x) => x.watch.prepared && !x.late);
       if (pieces.length) await this.agent.remind(pieces.map((x) => ({ watch: x.watch.id, text: x.fallback, prepared: /** @type {{ path: string, title: string }} */ (x.watch.prepared) })), scope, { aloud: true });
-      // annai's own line at an item's end (plan ahead, part 2, §3.4), from the plan's data, with no model: a prepared item's, online too (Q-BJ 1: pending the
-      // user's or chief's answer; the recommended form is written here), and any end offline. Said now, as a reminder annai says itself (with a Live session
-      // voiced, its card only), and nothing held for when the connection comes back: the moment is over by then, and a wake then would be slept through.
-      const own = all.filter((x) => atEnd(x.watch) && (/** @type {any} */ (x.watch.when).piece === true || !this.online));
+      // annai's own line at an item's end, from the plan's data with no model: a prepared item's, and any end offline or while another conversation is open
+      // (a wake kept there would be answered when it opens, long after). Said now and held for nothing: the moment is over by then.
+      const own = all.filter((x) => atEnd(x.watch) && (/** @type {any} */ (x.watch.when).piece === true || !this.online || scope !== open));
       if (own.length) await this.agent.remind(own.map(fallbackOf), scope);
       const xs = all.filter((x) => !x.watch.prepared && !own.includes(x));
       // With nothing else fired and no notification opened, nobody is woken, a catch-up's conversation too.
@@ -1754,7 +1751,7 @@ export class Live {
       const lines = notes.get(scope) ?? [];
       // An urgent alert is said at once in a live voice session (drive-test design §7); a catch-up is late already.
       const urgent = kind === 'trigger' && xs.some((x) => x.watch.urgent === true);
-      // A wake of nothing but ends, with no notification opened (part 2, §3.4): quiet hours say annai's line and drop it, as offline holds nothing (loop.js admit).
+      // A wake of nothing but ends, with no notification opened: quiet hours say annai's line and drop it (part 2, §3.4; loop.js admit).
       const fleeting = xs.every((x) => atEnd(x.watch)) && !lines.length;
       if (scope !== open) {
         if (fallbacks.length) await this.agent.remind(fallbacks, scope, { urgent });

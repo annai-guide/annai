@@ -388,7 +388,7 @@ test("one reminder, one time: Kokoro's watch_set result and Koe's view name it i
   assert.match((await k.live.listWatches(k.trip)), /\tat Fri 2026-11-27 18:00 \(GMT-8\)\t/);
 });
 
-test("a prepared item's end is annai's own line: its card in the screens' words, said with voice on, no model request, and Shiori reads it as annai's own line, not \"you couldn't be reached\" (plan ahead, part 2, §3.4; Q-BJ 1: pending the user's or chief's answer; the recommended form is written here)", async () => {
+test("a prepared item's end is annai's own line: its card in the screens' words, said with voice on, no model request, and Shiori reads it as annai's own line, not \"you couldn't be reached\" (plan ahead, part 2, §3.4)", async () => {
   const k = await liveAgent([[say('Hi.')]], { voice: { mode: 'on' } });
   await k.voice.unlock();
   const CLIFF = off(NEPENTHE, 0, -40_000);

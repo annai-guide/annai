@@ -43,12 +43,19 @@ export function asksOrNotes(text) {
   return /\?\s*$/.test(String(text ?? '')) ? 'asks' : 'notes';
 }
 
-/** A card in a line: its title and text, else what it holds, cut. @param {any} card */
+/**
+ * A card in a line: its title and text, else what it holds, cut; and its place as show takes it, where the other half reads the card to pass it on, so the
+ * card the user sees keeps its place (Open in Maps). Only what show keeps of a place: a name, an address, lat and lng. @param {any} card
+ */
 export function cardText(card) {
   const c = card && typeof card === 'object' ? card : {};
   const words = [c.title, c.text].filter((x) => typeof x === 'string' && x.trim()).join(': ');
   const out = words || JSON.stringify(c);
-  return out.length > 300 ? `${out.slice(0, 300)}…` : out;
+  const text = out.length > 300 ? `${out.slice(0, 300)}…` : out;
+  const p = c.place;
+  if (!words || !p || typeof p !== 'object' || typeof p.name !== 'string' || !p.name.trim()) return text;
+  const place = { name: p.name, ...(typeof p.address === 'string' && p.address.trim() ? { address: p.address } : {}), ...(Number.isFinite(p.lat) && Number.isFinite(p.lng) ? { lat: p.lat, lng: p.lng } : {}) };
+  /* en */ return `${text} (place: ${JSON.stringify(place)})`;
 }
 
 /** Where the user's own lines are in the log, typed or heard, with the words written down for a heard line later: conversationLines makes them lines. */

@@ -8,6 +8,7 @@ import { useClock } from './clock.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 
 const asleep = { toolCalls: [{ name: 'sleep', input: {} }] };
+const speaks = { toolCalls: [{ name: 'speak', input: { text: 'Nothing more is on the plan; enjoy the evening.' } }, { name: 'sleep', input: {} }] };
 const KOE = { koe: { type: [asleep] } };
 const ALL = /** @type {[string, any][]} */ ([['', {}], [' (Koe and Kokoro, Koe on a chat model)', KOE], [' (two halves, Kokoro alone)', { halves: true }]]);
 const REASON = 'Plan: the planned time of "Supper at the pier" (21:00–22:30) is over, and the user is still there; nothing more is on the plan. The on-the-day skill says what to say.';
@@ -47,6 +48,26 @@ for (const [mode, o] of ALL) {
   });
 }
 
+// The real check's row A: with the Quiet personality Koe slept at an end and Kokoro, taking Koe to have said it, slept too, in 4 of 6 runs: nobody spoke, and
+// annai said nothing. The user, 2026-11-16: "currently it looks like everytime auto wake shiori just choose to sleep again?"
+for (const [mode, o] of ALL) {
+  for (const talks of [false, true]) {
+    test(`an end ${talks ? 'she speaks to: annai says nothing more' : 'her turn only sleeps through: annai says its own line, once'}${mode} (plan ahead, part 2, §3.3)`, async (t) => {
+      useClock(t);
+      const answer = talks ? speaks : asleep;
+      const k = await agentKit([[answer], [asleep], [asleep]], o.koe ? { koe: { type: [answer] } } : o);
+      await idleAtOnce(k);
+      const cards = raw(k);
+      k.agent.wake(ended());
+      await idleAtOnce(k);
+      await idleAtOnce(k);
+      const line = 'Supper at the pier: its planned time is over. Nothing more is on the itinerary.';
+      assert.deepEqual(reminders(cards), talks ? [] : [line], talks ? 'her words reached them' : "annai's line, in the screens' words, once");
+      assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => [e.data.text, e.data.plan?.event]), talks ? [] : [[LINE.text, 'ended']]);
+    });
+  }
+}
+
 test("admit: a fleeting wake in quiet hours is never woken again at their end; any other is (plan ahead, part 2, §3.4)", async (t) => {
   useClock(t);
   const k = await agentKit([[asleep]]);
@@ -60,10 +81,10 @@ test("admit: a fleeting wake in quiet hours is never woken again at their end; a
   assert.deepEqual(again.map((w) => w.text), ['Your watch fired: tea.']);
 });
 
-test("Koe and Kokoro: an end wakes both as a trigger, Koe on its words, Kokoro told what Koe says (plan ahead, part 2, §3.2)", async () => {
+test("Koe and Kokoro: an end's wake as live mode makes it (fleeting) goes to both as a trigger, Koe on its words, Kokoro told what Koe says: the trigger route, unchanged (plan ahead, part 2, §3.2)", async () => {
   const k = await agentKit([[asleep]], KOE);
   await idleAtOnce(k);
-  k.agent.wake(ended({ fleeting: undefined }));
+  k.agent.wake(ended());
   await idleAtOnce(k);
   await idleAtOnce(k);
   const [kokoro] = k.sent['model-0'] ?? [];
@@ -73,11 +94,11 @@ test("Koe and Kokoro: an end wakes both as a trigger, Koe on its words, Kokoro t
   assert.ok(koe.some((/** @type {any} */ r) => String(r.tail).includes(REASON)), 'Koe was woken with its words');
 });
 
-test("Koe · Realtime: an end's wake goes into the live session as any trigger: a session opens for it, and she says it (plan ahead, part 2, §4)", async () => {
+test("Koe · Realtime: an end's wake as live mode makes it (fleeting) goes into the live session as any trigger: a session opens for it, and she says it (plan ahead, part 2, §4)", async () => {
   const k = await liveKit([{ said: 'Lunch is over: Gull Point is next, at half past two, about twenty-five minutes away.', audio: tone() }]);
   try {
     await k.voice.unlock();
-    await k.agent.wake(ended({ text: 'Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is still there. The on-the-day skill says what to say.', fleeting: undefined }));
+    await k.agent.wake(ended({ text: 'Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is still there. The on-the-day skill says what to say.' }));
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     await idleAtOnce(k);
     assert.deepEqual(texts(k), ['[annai] "Plan: the planned time of \\"Lunch at Cliffside Diner\\" (12:00–13:00) is over, and the user is still there. The on-the-day skill says what to say."']);

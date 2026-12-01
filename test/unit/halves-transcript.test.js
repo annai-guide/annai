@@ -710,7 +710,7 @@ test("a piece annai said as written (plan ahead, §5) reads, for one Shiori, Kok
   assert.deepEqual((await Transcript.load(store, SCOPE)).messages, one.messages);
 });
 
-test("annai's own line at a plan item's end (plan ahead, part 2, §3.4) reads, for one Shiori, Kokoro and Koe, as annai's own line, online or off, not \"you couldn't be reached\"; she owes the user nothing for it", async () => {
+test("annai's own line at a plan item's end (plan ahead, part 2, §3.4) reads, for one Shiori, Kokoro and Koe, as annai's own line, not \"you couldn't be reached\", also after a turn that only slept; she owes the user nothing for it", async () => {
   const store = createMemoryStore();
   const one = new Transcript();
   const kokoro = new Transcript({ half: 'kokoro' });
@@ -724,10 +724,11 @@ test("annai's own line at a plan item's end (plan ahead, part 2, §3.4) reads, f
   const text = 'Lunch at Cliffside Diner: its planned time is over. Next on the plan: Gull Point at 14:30. About 24 min by car. Leave by 14:06.';
   const plan = { event: 'ended', title: 'Lunch at Cliffside Diner', next: { title: 'Gull Point', at: 1, tz: 'UTC' }, minutes: 24, mode: 'drive', leave: 0 };
   await log({ type: 'reminder', actor: 'system', data: { watch: 'plan:lunch:ended', text, plan, aloud: true } });
-  // Another plan reminder said offline keeps its own reason.
+  // The same line said because her turn only slept (the entry says `unsaid`) reads the same; another plan reminder keeps its own reason.
+  await log({ type: 'reminder', actor: 'system', data: { watch: 'plan:lunch:ended', text, plan, unsaid: true } });
   await log({ type: 'reminder', actor: 'system', data: { watch: 'plan:gull:leave', text: 'Leave soon: Gull Point at 14:30.', plan: { event: 'leave', what: { title: 'Gull Point', at: 1, tz: 'UTC' } } } });
   const own = (/** @type {string} */ said) => `[annai] Shown and said aloud by annai itself, since it is annai's own line at the end of a plan item: ${said} The user has it; there is nothing more to tell them about it.`;
-  assert.deepEqual(texts(one).flat().filter((x) => x.startsWith('[annai]')), [own(`"${text}"`), `[annai] Shown by annai itself, since you couldn't be reached: "Leave soon: Gull Point at 14:30."`]);
+  assert.deepEqual(texts(one).flat().filter((x) => x.startsWith('[annai]')), [own(`"${text}"`), own(`"${text}"`).replace('Shown and said aloud', 'Shown'), `[annai] Shown by annai itself, since you couldn't be reached: "Leave soon: Gull Point at 14:30."`]);
   for (const t of [kokoro, koe]) assert.equal(texts(t).flat().find((x) => x.startsWith('[annai]')), own(`"${text}"`));
   assert.deepEqual(one.owedReminders, []);
   assert.deepEqual((await Transcript.load(store, SCOPE)).messages, one.messages);

@@ -46,7 +46,7 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  *   trigger and catch-up: live mode's watches fired (spec §11.3, §11.4); live: the user turned live mode on; recap: the user asked to hear the trip's recap (spec §13);
  *   note, cue, halves: from the other half, or Halves (the Koe and Kokoro design); move: annai's line for a move (open_trip) with no files, no one's act (the reader takes a kept cue as Try again's)
  * @typedef {{ watch: string, text: string, cue?: boolean, answer?: boolean, plan?: import('../live/plan-watches.js').PlanSay, prepared?: { path: string, title: string } }} Reminder  a watch's fallback (spec §11.3), owed until she tells the user;
- *   cue: a cue's for her (a place, the road), not a reminder: owed only until a model answers; answer: her words annai shows for her, called "Shiori's
+ *   cue: a cue's for her (a place, the road), not a reminder: owed only until a model answers, but an item's end until she reaches the user; answer: her words annai shows for her, called "Shiori's
  *   answer" in place of "Reminder"; plan: a plan watch's, the data its words for the user are made from (text is the English a model reads);
  *   prepared: a piece Shiori wrote ahead on a plan item (plan ahead), said as written: text is the piece, and this the item's path ("/trip/plan/x.json") and title
  * @typedef {{ path: string, region?: number[] }} SentPhoto a photo the user sends: a path, and a part of it
@@ -1404,7 +1404,7 @@ export class Agent {
     const now = this.now(); // quiet hours follow the day as lived, a simulation's too
     if (budgets.quietHours && inQuiet(now, budgets.quietHours, this.timeZone())) {
       // Quiet hours hold Shiori, not the reminders (spec §11.3), which go to the wake's own conversation, whichever is open now. A fleeting wake (an item's
-      // end, plan ahead part 2, §3.4) isn't held: its moment is over when they end, and quiet hours mean silence, as offline holds nothing.
+      // end, plan ahead part 2, §3.4) isn't held, as its moment is over when they end: annai's line is said now, and she isn't woken then.
       if (!w.fleeting) {
         const later = { ...w, fallbacks: [] };
         const held = setTimeout(() => again(later), Math.max(1000, quietEnds(now, budgets.quietHours, this.timeZone()) - now));
@@ -2816,7 +2816,9 @@ export class Agent {
       steps++;
       this.#heardBy = result.modelId;
       answered = true;
-      owed = owed.filter((r) => !r.cue);
+      // A model's answer meets a cue; an item's end stays owed until she reaches the user, so annai says its line when her turn only slept (the user, 2026-11-16:
+      // "everytime auto wake shiori just choose to sleep again?").
+      owed = owed.filter((r) => !r.cue || r.plan?.event === 'ended');
       // The answering call's own prompt, not the turn's sum with calls that failed; none from one that ran the provider's own tools (replyPrompt).
       this.#lastPrompt = replyPrompt(result.reply.usage);
       spent += result.cost ?? 0;
