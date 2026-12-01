@@ -189,10 +189,26 @@ async function ready(page, context, server) {
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
   await page.reload();
   await expect(page.locator('.live-chip')).toHaveText(/^GPS on/);
+  // The agent as window.agent from its next reminder on (a piece and annai's line at an end come through one): `played` reads its speaker.
+  await page.evaluate(async () => {
+    const { Halves } = await import(/** @type {string} */ ('/src/core/agent/halves.js'));
+    const was = Halves.prototype.remind;
+    Halves.prototype.remind = function (/** @type {any[]} */ ...a) {
+      /** @type {any} */ (window).agent = this;
+      return /** @type {Function} */ (was).apply(this, a);
+    };
+  });
   await page.locator('.talk-head').click({ position: { x: 2, y: 2 } }); // a tap in annai: it may play sound
   await page.waitForTimeout(2000); // the unlock's silent clip starts (WebKit takes a moment)
   return trip;
 }
+
+/**
+ * Waits until annai's voice has played out what it was asked to say (the speaker's own flag, on the agent `ready` caught), as plan-moments.spec.js's
+ * `played`: a clip still playing when the page's clock jumps three quarters of an hour reads as a stalled voice, which rests, and a line after it finds no
+ * voice. Ask it after the line reached the voice (voiced). @param {import('@playwright/test').Page} page
+ */
+const played = (page) => expect.poll(() => page.evaluate(() => /** @type {any} */ (window).agent.voice.speaker.speaking), { timeout: 20_000 }).toBe(false);
 
 /** The page's clock moved on to hhmm (timers due on the way fire). @param {import('@playwright/test').Page} page @param {string} hhmm */
 async function until(page, hhmm) {
@@ -231,21 +247,24 @@ for (const connection of ['online', 'offline']) {
       await until(page, '12:05');
       await goTo(page, context, CLIFF);
       await expect.poll(() => voiced(server), { timeout: 20_000 }).toContain(PIECES.cliff);
+      await played(page);
       if (connection === 'offline') await online(page, false);
       // Full: the Itinerary from the conversation's top bar, lunch, Go here instead under Harbour Grill.
       await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
       await page.getByRole('tabpanel').getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
       await page.getByRole('region', { name: 'Other places' }).getByRole('listitem').nth(0).getByRole('button', { name: 'Go here instead' }).click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lunch at Harbour Grill');
-      // Parked at the harbour four minutes later: its piece, as written, on its card and in the voice.
-      await until(page, '12:08');
+      // At the harbour ten minutes later, walked there (2 km in 10 min is under moving fast's 5 m/s: a drive's end turns voice off, part 1's rule and no
+      // part of this test's): its piece, as written, on its card and in the voice.
+      await until(page, '12:15');
       await goTo(page, context, HARBOUR);
-      await until(page, '12:11');
+      await until(page, '12:18');
       await goTo(page, context, HARBOUR);
       // A card, not the stack the two pieces' cards make together.
       const card = (/** @type {string | RegExp} */ text) => page.locator('.notices .notice:not(.notice-stack)', { hasText: text });
       await expect(card(PIECES.harbour)).toContainText('Prepared by Shiori', { timeout: 20_000 });
       await expect.poll(() => voiced(server), { timeout: 20_000 }).toContain(PIECES.harbour);
+      await played(page);
       // Still there at 13:00: annai's own end line, for Harbour Grill.
       await until(page, '12:58');
       await goTo(page, context, HARBOUR);
