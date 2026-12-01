@@ -119,4 +119,8 @@ test("a plan item's why, hours and other places (plan ahead, part 3, §2.4): why
   await assert.rejects(ws.patch(trip, '/plan/lunch.json', { hours: { text: '11:30', checked: 'Thursday' } }, { author: 'shiori' }), /hours\.checked/);
   await assert.rejects(ws.patch(trip, '/plan/lunch.json', { alternatives: [{ title: 'Lunch at Harbour Grill' }] }, { author: 'shiori' }), /alternatives\[0\]\.place/);
   assert.deepEqual(await ws.readJSON(trip, '/plan/lunch.json'), lunch);
+  // Kept, not only accepted: a field annai doesn't know comes back as written, on the item and on an other place.
+  const open = { ...lunch, id: 'open', rating: 4, alternatives: [{ ...harbour, distance: 2 }] };
+  await ws.write(trip, '/plan/open.json', open, { author: 'shiori' });
+  assert.deepEqual(await ws.readJSON(trip, '/plan/open.json'), open);
 });

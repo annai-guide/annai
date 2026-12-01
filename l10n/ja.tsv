@@ -861,7 +861,7 @@ tqmba2	ok	an address your searches are sent to: {0}	検索内容の送信先（{
 d57q3n	ok	Flight	フライト	src/core/plan.js:72	
 jj8u9s	ok	Stay	宿泊	src/core/plan.js:72	Note: A kind of booking: a hotel or other lodging.
 sksosh	ok	Car	レンタカー	src/core/plan.js:72	Note: A kind of booking: a car, nearly always a rental.
-1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	タイムゾーン「{0}」を認識できないため、{1}で表示しています。	src/core/plan.js:330	{0} = String(own ?? ''); {1} = fallbackTz
+1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	タイムゾーン「{0}」を認識できないため、{1}で表示しています。	src/core/plan.js:332	{0} = String(own ?? ''); {1} = fallbackTz
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」はannaiの機能で使う名前なので、スキルには使えません。	src/core/plugins.js:179	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	annaiに組み込まれたプラグインと同じIDです。	src/core/plugins.js:180	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名前「{0}」は、annai自体かその機能の名前と同じです。作者に名前の変更を依頼してください。	src/core/plugins.js:184	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -1820,27 +1820,27 @@ odevmc	ok	Adding {0} of {1}…	追加中（{0}/{1}）…	src/ui/screens/import.j
 1ol4sj	draft	Adding {0} failed	{0}を追加できませんでした	src/ui/screens/import.js:428	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
 1cj3r6h	ok	Add only what you just shared yourself.	自分で共有したばかりのものだけを追加してください。	src/ui/screens/import.js:448	
 1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	{0}（annaiのバックアップまたはエクスポート）も含まれています。ほかのファイルと一緒には追加されないため、個別に開いてください。	src/ui/screens/import.js:452	{0} = a.file.name
-qqpumv	ok	This isn't on the itinerary	この項目は旅程にありません	src/ui/screens/item.js:30	Note: a heading where a link names no plan item.
-15biluu	ok	Go to the itinerary	旅程を開く	src/ui/screens/item.js:31	Note: a link to the trip's Itinerary (旅程).
-1wp3w0c	ok	All day, {0}	終日（{0}）	src/ui/screens/item.js:47	{0} = start; Note: {0} is the day.
-dqozwm	ok	All day	終日	src/ui/screens/item.js:47	
-13ktogn	ok	Booked: {0}	予約：{0}	src/ui/screens/item.js:60	{0} = String(booking.title || BOOKING_KINDS[booking.kind] || t`Booking`); Note: a link from a plan item to the booking it stands for; {0} its title.
-fy5l1z	ok	When you come within {0}	{0}以内に近づいたとき	src/ui/screens/item.js:89	{0} = distance(SPOT_M / 1000)
-o9jf29	ok	When you arrive	到着したとき	src/ui/screens/item.js:89	
-cuki22	ok	Not said by itself: it has no time.	時刻が決まっていないため、自動では読み上げません。	src/ui/screens/item.js:90	
-hil4uo	ok	At {0}	{0}になったとき	src/ui/screens/item.js:90	context: a time of day; {0} = timeIn(instantAt(item.start?.at, own), own) ?? ''
-1icks9w	ok	annai says it by itself while it is on screen.	annaiが画面に表示されている間に、自動で読み上げます。	src/ui/screens/item.js:91	
-1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annaiが画面に表示されていてGPSがオンのときに、自動で読み上げます。	src/ui/screens/item.js:91	
-1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	このブラウザでは、まだ音を再生できません。ページのどこかをタップしてから、もう一度お試しください。	src/ui/screens/item.js:101	
-39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	どの声も再生できませんでした。各声の応答は「記録」で確認できます。「設定 → モデル」で声を確認してください。	src/ui/screens/item.js:102	
-11trkwd	ok	Say it	読み上げる	src/ui/screens/item.js:109	
-kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/item.js:110	
-1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:128	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
-18duij8	ok	checked {0}	{0}に確認	src/ui/screens/item.js:130	{0} = day(hours.checked, true)
-1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:144	
-18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:155	{0} = nameOf(after); {1} = nameOf(before)
-rtatps	ok	That place isn't among this item's other places any more.	この場所は、もうほかの候補にありません。	src/ui/screens/item.js:157	
-p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:162	
+qqpumv	ok	This isn't on the itinerary	この項目は旅程にありません	src/ui/screens/item.js:31	Note: a heading where a link names no plan item.
+15biluu	ok	Go to the itinerary	旅程を開く	src/ui/screens/item.js:32	Note: a link to the trip's Itinerary (旅程).
+1wp3w0c	ok	All day, {0}	終日（{0}）	src/ui/screens/item.js:48	{0} = start; Note: {0} is the day.
+dqozwm	ok	All day	終日	src/ui/screens/item.js:48	
+13ktogn	ok	Booked: {0}	予約：{0}	src/ui/screens/item.js:61	{0} = String(booking.title || BOOKING_KINDS[booking.kind] || t`Booking`); Note: a link from a plan item to the booking it stands for; {0} its title.
+fy5l1z	ok	When you come within {0}	{0}以内に近づいたとき	src/ui/screens/item.js:90	{0} = distance(SPOT_M / 1000)
+o9jf29	ok	When you arrive	到着したとき	src/ui/screens/item.js:90	
+cuki22	ok	Not said by itself: it has no time.	時刻が決まっていないため、自動では読み上げません。	src/ui/screens/item.js:91	
+hil4uo	ok	At {0}	{0}になったとき	src/ui/screens/item.js:91	context: a time of day; {0} = timeIn(instantAt(item.start?.at, own), own) ?? ''
+1icks9w	ok	annai says it by itself while it is on screen.	annaiが画面に表示されている間に、自動で読み上げます。	src/ui/screens/item.js:92	
+1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annaiが画面に表示されていてGPSがオンのときに、自動で読み上げます。	src/ui/screens/item.js:92	
+1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	このブラウザでは、まだ音を再生できません。ページのどこかをタップしてから、もう一度お試しください。	src/ui/screens/item.js:102	
+39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	どの声も再生できませんでした。各声の応答は「記録」で確認できます。「設定 → モデル」で声を確認してください。	src/ui/screens/item.js:103	
+11trkwd	ok	Say it	読み上げる	src/ui/screens/item.js:110	
+kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/item.js:111	
+1bi4ul0	ok	Hours	営業時間	src/ui/screens/item.js:129	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
+18duij8	ok	checked {0}	{0}に確認	src/ui/screens/item.js:131	{0} = day(hours.checked, true)
+1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:146	
+18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:157	{0} = nameOf(after); {1} = nameOf(before)
+rtatps	ok	That place isn't among this item's other places any more.	この場所は、もうほかの候補にありません。	src/ui/screens/item.js:159	
+p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:165	
 1xtp0n4	ok	Headers, kept on this device	ヘッダー（この端末に保存）	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	キーなし	src/ui/screens/mcp.js:5	
 il2bb	ok	A bearer token, kept on this device	Bearerトークン（この端末に保存）	src/ui/screens/mcp.js:5	

@@ -64,8 +64,9 @@ test("the prepare-a-day skill (plan ahead): its kind words are words of the remi
   // Where to look is said as an instruction, with no sentence for her to repeat (LESSONS, "Never quote words for a model to say").
   assert.match(skill.text, /it says where to look first \(which side, ahead, what it looks like\), then what it is, then the story/);
   // A piece is said again once when its item gains or loses a place or a spot becomes a stop, which the old "one is said once" left out (re-review 2's P4);
-  // and, since plan ahead part 3, when its place moves (an arrival is spent for the place it was made at), on arriving there.
-  assert.match(skill.text, /giving its item a place, moving its place \(swap_place too\), taking its place away, or turning a spot into a stop or a stop into a spot says it once more, on arriving there\./);
+  // and, since plan ahead part 3, when its place moves or is renamed (an arrival is spent for the place it was made at), on arriving there. Each case
+  // names its own moment (the final review's finding 1): a spot's is within about 1 km, an item with no place's is its start; not all "on arriving there".
+  assert.match(skill.text, /but giving its item a place, moving or renaming a stop's place \(swap_place too\), or turning a spot into a stop says it once more, on arriving there; taking its place away says it at the item's start, and turning a stop into a spot, within about 1 km of it\./);
   // The Itinerary's name is the app's own word in each language: the skill's copy is checked against the rows of the three words' files, so a retranslation of that one word fails this until the skill is edited by hand (SKILL.md is static).
   const ownWord = async (/** @type {string} */ lang) => {
     const row = String(await read(`/l10n/${lang}.tsv`)).split('\n').map((l) => l.split('\t')).find((c) => c[2] === 'Itinerary');
@@ -135,8 +136,9 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   // Adding a place the traveller picks is her core instructions' (the ordinary ask loaded no skill: 0 of 6): a plan item with its place, a start and an end.
   assert.doesNotMatch(of('on-the-day'), /add it to the plan|Somewhere to go/);
   const add = CORE.split('\n').find((l) => l.startsWith('- When the user picks a place you suggested'));
-  // Plan ahead, part 3 (§5.4): one of a plan item's other places is swapped in, never added as a second item beside the old one.
-  assert.equal(add, "- When the user picks a place you suggested and is going there now, add it as its own plan item (an object, in /trip/plan/<short-name>.json, fixed false) with its place (lat and lng), the time they will get there as its start and an end you expect, and say you added it only once the write has gone through. annai then wakes you on arriving, and says what is next at its end. When it is one of a plan item's other places, use swap_place instead.");
+  // Plan ahead, part 3 (§5.4): one of the other places of the plan item for this time is swapped in, never added as a second item beside the old one;
+  // one of another time's item is a new item (a drink now, from the other places of tonight's dinner, is not a switch of dinner).
+  assert.equal(add, "- When the user picks a place you suggested and is going there now, add it as its own plan item (an object, in /trip/plan/<short-name>.json, fixed false) with its place (lat and lng), the time they will get there as its start and an end you expect, and say you added it only once the write has gone through. annai then wakes you on arriving, and says what is next at its end. When it is one of the other places of the plan item for this time, use swap_place instead (one of another time's item: add it as above).");
   // Her core instructions' card line: any place she suggests comes as a card with its place, unasked; no plugin's tool named (maps_link is the Go
   // plugin's, which she may not have) and no count with no reason.
   const card = CORE.split('\n').find((l) => l.startsWith('- When you suggest somewhere to go'));
@@ -161,11 +163,15 @@ test("other places' words (plan ahead, part 3, §5): prepare-a-day writes altern
   assert.match(of('prepare-a-day'), /"hours": \{ "text": "…", "checked": "YYYY-MM-DD" \}\. Found none: leave hours out\. Never write hours you didn't find\./);
   assert.match(of('prepare-a-day'), /- "why": one line in the user's language: /);
   assert.match(of('prepare-a-day'), /changes: \{ why: "…", hours: \{ … \}, alternatives: \[ \{ title, place, why, hours, piece \}, … \] \}/);
-  assert.match(of('prepare-a-day'), /- In any piece, call an item that has other places by what it is \(lunch, the afternoon walk\), not by its place's name: on the day it may be another\./);
+  // Whose piece: one that mentions another item with other places (the morning stop's "then on to Cliffside Diner"); a place's own piece names it (the
+  // final review's finding 1: "in any piece" read as barring Harbour Grill's own piece from naming Harbour Grill).
+  assert.match(of('prepare-a-day'), /- A piece that mentions another item that has other places calls that item by what it is \(lunch, the afternoon walk\), not by its place's name: on the day it may be another\. A piece names its own place, as any stop's does\./);
+  assert.doesNotMatch(of('prepare-a-day'), /In any piece, call an item/);
   assert.match(of('prepare-a-day'), /name the items that have other places and say they are in each item's details/);
   // Q-BP 2 (does she switch by herself): pending the user's or chief's answer; the recommended form is written here: told a place is closed or full, or a
   // clear "not this one", she switches and says which; replanning on her own, she proposes and asks.
-  assert.match(of('on-the-day'), /\n- They say it is closed or full, or a clear "not this one": if the item has other places \(read it\), switch to the one that fits best now with swap_place, and say which and why in a sentence; the others are one tap away in its details\. With none, suggest one or two near here\.\n/);
+  // Hours checked on another day are looked up first when she can (the final review's code-1 F6), so she doesn't send them to a place closed today.
+  assert.match(of('on-the-day'), /\n- They say it is closed or full, or a clear "not this one": if the item has other places \(read it\), switch to the one that fits best now with swap_place, looking its hours up first when they weren't checked today and you can \(web_search, or its own page\), and say which and why in a sentence; the others are one tap away in its details\. With none, suggest one or two near here\.\n/);
   assert.match(of('replanning'), /A flexible item with other places \(read it\): when one fits the new plan better \(nearer, open at the new time\), propose it and ask; on a yes, switch with swap_place\./);
   // swap_place is a tool Shiori has (the Files plugin's), and its definition, which is in every request, names the field and when to use it.
   /** @type {any[]} */
@@ -175,4 +181,7 @@ test("other places' words (plan ahead, part 3, §5): prepare-a-day writes altern
   const swap = registered.find((t) => t.name === 'swap_place');
   assert.ok(swap);
   assert.match(swap.description, /"alternatives"/);
+  // What follows the swap is told as it is: a place with coordinates gets its arrival and piece (one with a name only gets neither: the review's code-2 F1).
+  assert.match(swap.description, /A place with coordinates gets annai's arrival and its piece; the directions follow the new place\./);
+  assert.doesNotMatch(swap.description, /annai's arrival, its piece and the directions follow the new place/);
 });

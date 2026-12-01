@@ -1187,31 +1187,50 @@ test('swapping twice at the same index gives back the same values, for every ind
   }
 });
 
-test("swapPlace through a workspace: in the file's lock, the tap's entry is read again at its index (unchanged: swapped; changed or gone: not-among, nothing written); her name matching two is ambiguous, nothing written; the author is kept; a write the format refuses leaves the file as it was (part 3, §3.1)", async () => {
+test("swapPlace through a workspace: in the file's lock, the tap's entry is found again by what it holds, wherever the list now has it (found: swapped, even in a list reordered or added to; changed or gone: not-among, nothing written); her name matching two is ambiguous, nothing written; the write is recorded under the author who swapped; a write the format refuses leaves the file as it was (part 3, §3.1)", async () => {
   const { swapPlace, swapped, SwapRefused } = await part3();
   const { liveKit } = await import('./live-kit.js');
   const { ws, trip, live } = await liveKit({ live: false });
   live.dispose();
   const path = '/plan/lunch.json';
   await ws.write(trip, path, LUNCH, { author: 'shiori' });
-  // The tap: the entry as drawn, at its index.
-  const r = await swapPlace(ws, trip, path, { at: 0, entry: LUNCH.alternatives[0] }, { author: 'user' });
+  // The tap: the entry as drawn.
+  const r = await swapPlace(ws, trip, path, { entry: LUNCH.alternatives[0] }, { author: 'user' });
   assert.deepEqual(await ws.readJSON(trip, path), swapped(LUNCH, 0));
   assert.deepEqual(r, { before: LUNCH, after: swapped(LUNCH, 0) });
   assert.equal((await ws.read(trip, path))?.entry.author, 'user');
-  // Drawn before that swap, Harbour Grill's entry is no longer at index 0 (the diner is): refused, nothing written.
+  // Drawn before that swap, Harbour Grill's entry is no longer in the list (the diner is, where it was): refused, nothing written.
   const history = async () => (await ws.history(trip, path)).length;
   const n = await history();
-  await assert.rejects(swapPlace(ws, trip, path, { at: 0, entry: LUNCH.alternatives[0] }, { author: 'user' }), (e) => e instanceof SwapRefused && /** @type {any} */ (e).code === 'not-among');
-  await assert.rejects(swapPlace(ws, trip, path, { at: 9, entry: LUNCH.alternatives[0] }, { author: 'user' }), (e) => /** @type {any} */ (e).code === 'not-among');
+  await assert.rejects(swapPlace(ws, trip, path, { entry: LUNCH.alternatives[0] }, { author: 'user' }), (e) => e instanceof SwapRefused && /** @type {any} */ (e).code === 'not-among');
+  await assert.rejects(swapPlace(ws, trip, path, { entry: { title: 'Lunch at Nowhere Inn', place: { name: 'Nowhere Inn', lat: 1, lng: 1 } } }, { author: 'user' }), (e) => /** @type {any} */ (e).code === 'not-among');
   assert.equal(await history(), n);
   // Read in the lock: a write queued before the tap changes the entry, and the tap, drawn before it, is refused.
   await ws.write(trip, path, LUNCH, { author: 'user' });
   const changed = { ...LUNCH, alternatives: LUNCH.alternatives.map((a, k) => (k === 1 ? { ...a, why: 'Now with soup.' } : a)) };
-  const [, refused] = await Promise.allSettled([ws.write(trip, path, changed, { author: 'shiori' }), swapPlace(ws, trip, path, { at: 1, entry: LUNCH.alternatives[1] }, { author: 'user' })]);
+  const [, refused] = await Promise.allSettled([ws.write(trip, path, changed, { author: 'shiori' }), swapPlace(ws, trip, path, { entry: LUNCH.alternatives[1] }, { author: 'user' })]);
   assert.equal(refused.status, 'rejected');
   assert.equal(/** @type {any} */ (refused).reason.code, 'not-among');
   assert.deepEqual(await ws.readJSON(trip, path), changed);
+  // A list changed some other way keeps the tap working, and its toast true: Dune Café's entry, drawn at index 1, with another place added in front, a
+  // place taken away before it, the list in another order, or its keys written in another order.
+  const dune = LUNCH.alternatives[1];
+  const lists = {
+    'added in front': [{ title: 'Lunch at Fish Shack', place: { name: 'Fish Shack', lat: 12.3, lng: 98.7 } }, ...LUNCH.alternatives],
+    'one before it taken away': LUNCH.alternatives.slice(1),
+    'reordered': [...LUNCH.alternatives].reverse(),
+    'its keys in another order': LUNCH.alternatives.map((a) => (a === dune ? Object.fromEntries(Object.entries(a).reverse()) : a)),
+  };
+  for (const [what, alternatives] of Object.entries(lists)) {
+    const there = { ...LUNCH, alternatives };
+    await ws.write(trip, path, there, { author: 'shiori' });
+    const out = await swapPlace(ws, trip, path, { entry: dune }, { author: 'user' });
+    const k = alternatives.findIndex((a) => a.title === 'Lunch at Dune Café');
+    assert.deepEqual(out.after, swapped(there, k), what);
+    assert.deepEqual(await ws.readJSON(trip, path), swapped(there, k), what);
+    assert.equal(out.after.title, 'Lunch at Dune Café', what);
+  }
+  await ws.write(trip, path, changed, { author: 'shiori' });
   // Her name: two titled "Lunch" is ambiguous, with both places named; nothing written. One by its place's name is hers, as Shiori.
   const m = await history();
   await assert.rejects(swapPlace(ws, trip, path, { to: 'lunch' }, { author: 'shiori' }), (e) => {
@@ -1227,12 +1246,12 @@ test("swapPlace through a workspace: in the file's lock, the tap's entry is read
   // An item with no place can't be swapped: its own fields would be an entry with no place, which the format refuses; the file is as it was.
   const placeless = { id: 'walk', title: 'A walk', fixed: false, alternatives: [{ title: 'Walk at Gull Point', place: { name: 'Gull Point', lat: 12.2, lng: 98.7 } }] };
   await ws.write(trip, '/plan/walk.json', placeless, { author: 'user' });
-  await assert.rejects(swapPlace(ws, trip, '/plan/walk.json', { at: 0, entry: placeless.alternatives[0] }, { author: 'user' }), /alternatives\[0\]\.place: is required/);
+  await assert.rejects(swapPlace(ws, trip, '/plan/walk.json', { entry: placeless.alternatives[0] }, { author: 'user' }), /alternatives\[0\]\.place: is required/);
   assert.deepEqual(await ws.readJSON(trip, '/plan/walk.json'), placeless);
 });
 
 test("Undo after her swap on an item she prepared brings back the version from before the prepare; on one she added, it offers to remove it (part 3, §3.2: draft 5, Deferred; the chip as it is)", async () => {
-  const { swapPlace } = await part3();
+  const { swapPlace, swapped } = await part3();
   const { liveKit } = await import('./live-kit.js');
   const { ws, trip, live } = await liveKit({ live: false });
   live.dispose();
@@ -1241,10 +1260,13 @@ test("Undo after her swap on an item she prepared brings back the version from b
   await ws.write(trip, '/plan/lunch.json', plain, { author: 'user' });
   await ws.write(trip, '/plan/lunch.json', LUNCH, { author: 'shiori' });
   await swapPlace(ws, trip, '/plan/lunch.json', { to: 'Harbour Grill' }, { author: 'shiori' });
+  // Her swap is written (a swap that wrote nothing would leave these histories as they are, and the chip's answers the same).
+  assert.deepEqual(await ws.readJSON(trip, '/plan/lunch.json'), swapped(LUNCH, 0));
   const plainHash = (await ws.history(trip, '/plan/lunch.json'))[0].new;
   assert.deepEqual(beforeShiori(await ws.history(trip, '/plan/lunch.json')), { restore: plainHash });
   // A lunch she added and then switched: Undo offers to remove it.
   await ws.write(trip, '/plan/added.json', { ...LUNCH, id: 'added' }, { author: 'shiori' });
   await swapPlace(ws, trip, '/plan/added.json', { to: 'Dune Café' }, { author: 'shiori' });
+  assert.deepEqual(await ws.readJSON(trip, '/plan/added.json'), swapped({ ...LUNCH, id: 'added' }, 1));
   assert.deepEqual(beforeShiori(await ws.history(trip, '/plan/added.json')), { remove: true });
 });

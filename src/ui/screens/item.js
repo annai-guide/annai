@@ -2,6 +2,7 @@ import { h, t, tc, messageOf } from '../dom.js';
 import { BOOKING_KINDS, kindName, fileHref, itemHref, bookingHref, when, distance, wording, brief, day } from '../format.js';
 import { PLAN_FILE, bookingRef, pieceWords, pieceMoment, alternativesOf, swapPlace, SwapRefused } from '../../core/plan.js';
 import { isDate } from '../../core/schema.js';
+import { NotFoundError } from '../../core/workspace.js';
 import { explainStorageFull } from '../storage-full.js';
 import { SPOT_M } from '../../core/live/plan-watches.js';
 import { readAppSettings } from '../../core/settings.js';
@@ -133,8 +134,9 @@ function placeLines(x, mine) {
 
 /**
  * Other places (plan ahead, part 3, §4.1): each with its title and place, why, hours, its piece's first sentence ("preview it", without swapping it in),
- * then Go here instead and Open in Maps. Go here instead swaps it in by the entry as drawn (swapPlace): no question asked, since the same tap under
- * the old place, now in its place in the list, puts the item back. Told by a toast, which names the places (titles can repeat). Null with none.
+ * then Go here instead and Open in Maps. Go here instead swaps it in by the entry as drawn (swapPlace, which finds it by what it holds): no question
+ * asked, since the same tap under the old place, now in its place in the list, puts the item back. Told by a toast, which names the places (titles
+ * can repeat). Null with none.
  * @param {any} ctx @param {string} id @param {string} path @param {Record<string, any>} item @param {(text: string) => Record<string, any>} mine
  */
 function otherPlaces(ctx, id, path, item, mine) {
@@ -143,7 +145,7 @@ function otherPlaces(ctx, id, path, item, mine) {
   const nameOf = (/** @type {Record<string, any>} */ x) => String(x.place?.name ?? x.title);
   return h('section', { class: 'other-places', 'aria-label': t`Other places` },
     h('h2', { class: 'section', text: t`Other places` }),
-    h('ul', {}, ...list.map(({ at, entry }) => {
+    h('ul', {}, ...list.map(({ entry }) => {
       const piece = pieceWords(entry);
       const first = piece ? brief(piece) : '';
       const go = h('button', {
@@ -151,10 +153,11 @@ function otherPlaces(ctx, id, path, item, mine) {
         onclick: async () => {
           go.disabled = true;
           try {
-            const { before, after } = await swapPlace(ctx.ws, id, path, { at, entry }, { author: 'user' });
+            const { before, after } = await swapPlace(ctx.ws, id, path, { entry }, { author: 'user' });
             ctx.notices.toast(t`${nameOf(after)} is the plan now. ${nameOf(before)} is under Other places.`);
           } catch (e) {
             if (e instanceof SwapRefused) ctx.notices.toast(t`That place isn't among this item's other places any more.`);
+            else if (e instanceof NotFoundError) ctx.notices.toast(t`This isn't on the itinerary`); // deleted since the screen was drawn: the redraw says so too
             else if (!explainStorageFull(ctx, e)) ctx.notices.toast(messageOf(e));
           }
           ctx.render();

@@ -1,5 +1,5 @@
 import { dayIn, timeIn, validZone, offsetMinutes, instantAt } from './time.js';
-import { checkOf, dropsAtPlace, there } from './bookings.js';
+import { checkOf, dropsAtPlace, there, eq } from './bookings.js';
 import { zone, sortWords } from './intl.js';
 import { t } from './l10n.js';
 import { plainWords } from './markdown.js';
@@ -232,8 +232,8 @@ export function swapped(item, k) {
 }
 
 /**
- * Why a swap wasn't made (part 3, §3.1); nothing was written. `not-among`: the other place named isn't in the item's list (the tap's entry changed
- * since the screen was drawn, or her name is none of them); `ambiguous`: her name is more than one. others: the places the answer names, by
+ * Why a swap wasn't made (part 3, §3.1); nothing was written. `not-among`: the other place named isn't in the item's list (the tap's entry changed or
+ * went since the screen was drawn, or her name is none of them); `ambiguous`: her name is more than one. others: the places the answer names, by
  * title and place name (all of the list for not-among; those that match for ambiguous).
  */
 export class SwapRefused extends Error {
@@ -249,10 +249,10 @@ export class SwapRefused extends Error {
 /**
  * Swaps one of a plan item's other places in, by the traveller's tap or Shiori's tool (one function for both): in the file's lock, what is stored is
  * read, the entry found, and the swapped item written whole with opts (its author; her hand-over), through the format check as any write. pick: the tap
- * names the entry as the screen drew it, by its index and its content, and is refused when the stored one there differs; her tool names a title or a
- * place's name, refused when none or two match. A refusal writes nothing (SwapRefused).
+ * names the entry as the screen drew it, by its content (the first of that value in the list, wherever it now is), and is refused when none is;
+ * her tool names a title or a place's name, refused when none or two match. A refusal writes nothing (SwapRefused).
  * @param {import('./workspace.js').Workspace} ws @param {string} scope @param {string} path the item's, in the scope ("/plan/lunch.json")
- * @param {{ at: number, entry: Record<string, any> } | { to: string }} pick @param {import('./workspace.js').WriteOptions} opts
+ * @param {{ entry: Record<string, any> } | { to: string }} pick @param {import('./workspace.js').WriteOptions} opts
  * @returns {Promise<{ before: Record<string, any>, after: Record<string, any> }>} the item as it was and as written
  */
 export async function swapPlace(ws, scope, path, pick, opts) {
@@ -267,9 +267,11 @@ export async function swapPlace(ws, scope, path, pick, opts) {
       if (found.length !== 1) throw new SwapRefused(found.length ? 'ambiguous' : 'not-among', names(found.length ? list.filter((x) => found.includes(x.at)) : list));
       [k] = found;
     } else {
-      const there = list.find((x) => x.at === pick.at);
-      if (!there || JSON.stringify(there.entry) !== JSON.stringify(pick.entry)) throw new SwapRefused('not-among', names(list));
-      k = pick.at;
+      // By what it holds: the first entry of the same value (key order aside) anywhere in the list, so a list reordered or added to since the screen
+      // was drawn still swaps the place they tapped; refused only when none reads the same, and then the refusal is true.
+      const found = list.find((x) => eq(x.entry, pick.entry));
+      if (!found) throw new SwapRefused('not-among', names(list));
+      k = found.at;
     }
     before = item;
     return swapped(item, k);

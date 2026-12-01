@@ -861,7 +861,7 @@ tqmba2	ok	an address your searches are sent to: {0}	會接收搜尋內容的網�
 d57q3n	ok	Flight	航班	src/core/plan.js:72	
 jj8u9s	ok	Stay	住宿	src/core/plan.js:72	Note: A kind of booking: a hotel or other lodging.
 sksosh	ok	Car	租車	src/core/plan.js:72	Note: A kind of booking: a car, nearly always a rental.
-1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	無法辨識時區「{0}」，改以 {1} 顯示。	src/core/plan.js:330	{0} = String(own ?? ''); {1} = fallbackTz
+1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	無法辨識時區「{0}」，改以 {1} 顯示。	src/core/plan.js:332	{0} = String(own ?? ''); {1} = fallbackTz
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」已被 annai 自身的某個部分使用，不能用作技能名稱。	src/core/plugins.js:179	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	與 annai 內建外掛程式的 ID 相同。	src/core/plugins.js:180	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名稱「{0}」與 annai 或其某個部分的名稱相同。請聯絡作者改名。	src/core/plugins.js:184	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -1820,27 +1820,27 @@ odevmc	ok	Adding {0} of {1}…	正在新增（{0}/{1}）…	src/ui/screens/impor
 1ol4sj	draft	Adding {0} failed	未能新增 {0}	src/ui/screens/import.js:428	{0} = what; Note: a card's title when the share screen's add failed after the traveller left it; {0} is what was being added, as in "Add {0}" ("a file", "3 files", "2 photos"); worded as "{0} wasn't added".
 1cj3r6h	ok	Add only what you just shared yourself.	只新增你自己剛剛分享的內容。	src/ui/screens/import.js:448	
 1eim38p	ok	Also here: {0}, an annai backup or export. It isn't added with the rest; open it on its own.	這裡還有 {0}，是 annai 的備份或匯出檔案。它不會和其他內容一起新增，請單獨開啟。	src/ui/screens/import.js:452	{0} = a.file.name
-qqpumv	ok	This isn't on the itinerary	這不在行程中	src/ui/screens/item.js:30	Note: Taiwan wording; Plan is 行程.
-15biluu	ok	Go to the itinerary	前往行程	src/ui/screens/item.js:31	Note: Taiwan wording; Plan is 行程.
-1wp3w0c	ok	All day, {0}	全天（{0}）	src/ui/screens/item.js:47	{0} = start; Note: Taiwan wording; {0} is the day.
-dqozwm	ok	All day	全天	src/ui/screens/item.js:47	
-13ktogn	ok	Booked: {0}	預訂：{0}	src/ui/screens/item.js:60	{0} = String(booking.title || BOOKING_KINDS[booking.kind] || t`Booking`); Note: Taiwan wording; a link to the booking a plan item stands for.
-fy5l1z	ok	When you come within {0}	距離 {0} 以內時	src/ui/screens/item.js:89	{0} = distance(SPOT_M / 1000)
-o9jf29	ok	When you arrive	抵達時	src/ui/screens/item.js:89	
-cuki22	ok	Not said by itself: it has no time.	沒有設定時間，所以不會自動朗讀。	src/ui/screens/item.js:90	
-hil4uo	ok	At {0}	{0} 時	src/ui/screens/item.js:90	context: a time of day; {0} = timeIn(instantAt(item.start?.at, own), own) ?? ''
-1icks9w	ok	annai says it by itself while it is on screen.	annai 顯示在螢幕上時，會自動朗讀。	src/ui/screens/item.js:91	
-1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annai 顯示在螢幕上且 GPS 開啟時，會自動朗讀。	src/ui/screens/item.js:91	
-1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	瀏覽器暫時不允許播放聲音。請先點一下頁面任何地方，再試一次。	src/ui/screens/item.js:101	
-39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	所有聲音都無法朗讀。各聲音的回應見「記錄」，請在設定 → 模型中檢查。	src/ui/screens/item.js:102	
-11trkwd	ok	Say it	朗讀	src/ui/screens/item.js:109	
-kki4a5	ok	What Shiori says here	Shiori 在這裡會說的話	src/ui/screens/item.js:110	
-1bi4ul0	ok	Hours	營業時間	src/ui/screens/item.js:128	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
-18duij8	ok	checked {0}	查詢於{0}	src/ui/screens/item.js:130	{0} = day(hours.checked, true)
-1kthpo7	ok	Other places	備選地點	src/ui/screens/item.js:144	
-18lvyqy	ok	{0} is the plan now. {1} is under Other places.	已改為「{0}」。「{1}」已移到「備選地點」。	src/ui/screens/item.js:155	{0} = nameOf(after); {1} = nameOf(before)
-rtatps	ok	That place isn't among this item's other places any more.	這個地點已不在備選地點中。	src/ui/screens/item.js:157	
-p0ysy9	ok	Go here instead	改去這裡	src/ui/screens/item.js:162	
+qqpumv	ok	This isn't on the itinerary	這不在行程中	src/ui/screens/item.js:31	Note: Taiwan wording; Plan is 行程.
+15biluu	ok	Go to the itinerary	前往行程	src/ui/screens/item.js:32	Note: Taiwan wording; Plan is 行程.
+1wp3w0c	ok	All day, {0}	全天（{0}）	src/ui/screens/item.js:48	{0} = start; Note: Taiwan wording; {0} is the day.
+dqozwm	ok	All day	全天	src/ui/screens/item.js:48	
+13ktogn	ok	Booked: {0}	預訂：{0}	src/ui/screens/item.js:61	{0} = String(booking.title || BOOKING_KINDS[booking.kind] || t`Booking`); Note: Taiwan wording; a link to the booking a plan item stands for.
+fy5l1z	ok	When you come within {0}	距離 {0} 以內時	src/ui/screens/item.js:90	{0} = distance(SPOT_M / 1000)
+o9jf29	ok	When you arrive	抵達時	src/ui/screens/item.js:90	
+cuki22	ok	Not said by itself: it has no time.	沒有設定時間，所以不會自動朗讀。	src/ui/screens/item.js:91	
+hil4uo	ok	At {0}	{0} 時	src/ui/screens/item.js:91	context: a time of day; {0} = timeIn(instantAt(item.start?.at, own), own) ?? ''
+1icks9w	ok	annai says it by itself while it is on screen.	annai 顯示在螢幕上時，會自動朗讀。	src/ui/screens/item.js:92	
+1n74uhb	ok	annai says it by itself while it is on screen, with GPS on.	annai 顯示在螢幕上且 GPS 開啟時，會自動朗讀。	src/ui/screens/item.js:92	
+1rasxdf	ok	This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.	瀏覽器暫時不允許播放聲音。請先點一下頁面任何地方，再試一次。	src/ui/screens/item.js:102	
+39tqta	ok	No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.	所有聲音都無法朗讀。各聲音的回應見「記錄」，請在設定 → 模型中檢查。	src/ui/screens/item.js:103	
+11trkwd	ok	Say it	朗讀	src/ui/screens/item.js:110	
+kki4a5	ok	What Shiori says here	Shiori 在這裡會說的話	src/ui/screens/item.js:111	
+1bi4ul0	ok	Hours	營業時間	src/ui/screens/item.js:129	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
+18duij8	ok	checked {0}	查詢於{0}	src/ui/screens/item.js:131	{0} = day(hours.checked, true)
+1kthpo7	ok	Other places	備選地點	src/ui/screens/item.js:146	
+18lvyqy	ok	{0} is the plan now. {1} is under Other places.	已改為「{0}」。「{1}」已移到「備選地點」。	src/ui/screens/item.js:157	{0} = nameOf(after); {1} = nameOf(before)
+rtatps	ok	That place isn't among this item's other places any more.	這個地點已不在備選地點中。	src/ui/screens/item.js:159	
+p0ysy9	ok	Go here instead	改去這裡	src/ui/screens/item.js:165	
 1xtp0n4	ok	Headers, kept on this device	請求標頭（儲存在本裝置上）	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	無金鑰	src/ui/screens/mcp.js:5	
 il2bb	ok	A bearer token, kept on this device	Bearer 權杖（儲存在本裝置上）	src/ui/screens/mcp.js:5	

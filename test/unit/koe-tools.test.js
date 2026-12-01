@@ -165,7 +165,7 @@ test('a new flexible plan item that carries a piece is a bigger change for Koe: 
   assert.equal(await lightChange('patch', { path: '/trip/plan/lunch.json', changes: { piece: null } }, ctx), BIGGER);
 });
 
-test("a new flexible plan item with other places is a bigger change for Koe: they may carry pieces, which only Shiori writes; patching other places, a title or a place is bigger too: a swap is Kokoro's (plan ahead, part 3, §3.7)", async () => {
+test("a new flexible plan item with an alternatives key, even an empty one, is a bigger change for Koe: other places may carry pieces, which only Shiori writes; patching other places, a title or a place is bigger too: a swap is Kokoro's (plan ahead, part 3, §3.7)", async () => {
   const k = await agentKit([[sleep]], { koe: { type: [sleep] } });
   await k.ws.write(k.trip, '/plan/lunch.json', { id: 'lunch', title: 'Lunch at Cliffside Diner', fixed: false, place: { name: 'Cliffside Diner', lat: 12.3456, lng: 98.7654 } }, { author: 'user' });
   const ctx = { ws: k.ws, trip: k.trip };
@@ -182,6 +182,21 @@ test("a new flexible plan item with other places is a bigger change for Koe: the
   const names = (/** @type {string} */ m) => k.sent[m][0].tools.map((/** @type {any} */ t) => t.name);
   assert.ok(names('model-0').includes('swap_place'));
   assert.equal(names('model-koe').includes('swap_place'), false);
+});
+
+test("moving an item whose other place carries a piece is a bigger change for Koe too: a swap brings that piece in, written for the old time; with no piece among its other places, or its notes and priority, it stays light (plan ahead, part 3, the final review's code-1 F1)", async () => {
+  const k = await agentKit([[sleep]], { koe: { type: [sleep] } });
+  const start = { at: '2026-11-27T12:00:00-08:00', tz: 'America/Los_Angeles' };
+  const spot = (/** @type {string} */ n, /** @type {Record<string, any>} */ more = {}) => ({ title: `Lunch at ${n}`, place: { name: n, lat: 12.35, lng: 98.77 }, ...more });
+  const own = { id: 'lunch', title: 'Lunch at Cliffside Diner', fixed: false, start, place: { name: 'Cliffside Diner', lat: 12.3456, lng: 98.7654 } };
+  await k.ws.write(k.trip, '/plan/lunch.json', { ...own, alternatives: [spot('Dune Café'), spot('Harbour Grill', { piece: 'Get there before noon: the terrace fills up.' })] }, { author: 'shiori' });
+  await k.ws.write(k.trip, '/plan/dinner.json', { ...own, id: 'dinner', alternatives: [spot('Dune Café'), spot('Harbour Grill')] }, { author: 'user' });
+  const ctx = { ws: k.ws, trip: k.trip };
+  const move = { start: { at: '2026-11-27T13:30:00-08:00', tz: 'America/Los_Angeles' } };
+  assert.equal(await lightChange('patch', { path: '/trip/plan/lunch.json', changes: move }, ctx), BIGGER);
+  assert.equal(await lightChange('patch', { path: '/trip/plan/lunch.json', changes: { end: move.start } }, ctx), BIGGER);
+  assert.equal(await lightChange('patch', { path: '/trip/plan/lunch.json', changes: { notes: 'Booked under Kim.', priority: 'high' } }, ctx), null);
+  assert.equal(await lightChange('patch', { path: '/trip/plan/dinner.json', changes: move }, ctx), null, 'no piece anywhere in it');
 });
 
 test("moving an item that has a piece is a bigger change for Koe, so Kokoro checks the piece's words (replanning step 6); its notes and priority stay light, and an item with no piece moves as before (plan ahead, §2)", async () => {

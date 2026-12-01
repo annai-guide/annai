@@ -68,7 +68,8 @@ export const PLAN_ITEM_SCHEMA = {
   properties: {
     ...ITEM,
     // Other places for a meal or a stop (part 3, §2.4): each the item's where and what (PLACE_FIELDS), checked as the item's own; a title and a place
-    // always, so a swap never takes the item's place away. Open, as the item is, and no cap: no cap until a real need, as for a piece.
+    // always, so a swap never takes the item's place away (its point, lat and lng, is the skill's to ask for, not the format's: as for the item's own).
+    // Open, as the item is, and no cap: no cap until a real need, as for a piece.
     alternatives: { type: 'array', items: { type: 'object', required: ['title', 'place'], properties: Object.fromEntries(PLACE_FIELDS.map((f) => [f, ITEM[f]])) } },
   },
 };

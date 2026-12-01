@@ -1,12 +1,15 @@
 import { resolvePath } from '../agent/tools.js';
-import { pieceOf } from '../plan.js';
+import { pieceOf, alternativesOf } from '../plan.js';
 
 /** Koe's quick tools (the Koe and Kokoro design): Shiori's own, found by name, so switched off where Kokoro's are. */
 export const KOE_TOOLS = Object.freeze(['watch_set', 'watch_list', 'watch_cancel', 'recall', 'list', 'read', 'nearby', 'guide', 'write', 'edit', 'patch']);
 const LIGHT = ['write', 'edit', 'patch'];
 const OFFLINE = ['nearby', 'guide'];
 const MOVABLE = ['start', 'end', 'notes', 'priority'];
-/** What moves an item in time: its piece's words were written for the old time (plan ahead), so moving it is Kokoro's, who checks them (replanning step 6). */
+/**
+ * What moves an item in time: its piece's words were written for the old time (plan ahead), so moving it is Kokoro's, who checks them (replanning
+ * step 6); so are the pieces of its other places (part 3), which a swap brings in and which were written for that time too.
+ */
 const TIMING = ['start', 'end'];
 /* en */ export const BIGGER = "That's a bigger change: ask Kokoro with tell_kokoro.";
 /** Koe settles a note of Kokoro's it has told the user already (§6.8), text or live: annai doesn't show it for Koe. */
@@ -21,7 +24,7 @@ const ITEM = /^\/trip\/plan\/(?!\.\.?\.json$)[^/]+\.json$/;
 
 /**
  * Why a change is too big for Koe, or null: Koe may write or edit one note, move one
- * flexible plan item (its start, end, notes or priority; its start or end only if it has no piece: plan ahead), or add one new flexible one with no piece
+ * flexible plan item (its start, end, notes or priority; its start or end only if neither it nor one of its other places has a piece: plan ahead), or add one new flexible one with no piece
  * and no other places (plan ahead: Shiori's to write). Each is one
  * file, undone from its history (spec §4.2), and never touches a fixed commitment or money.
  * @param {string} name @param {any} input @param {{ ws: import('../workspace.js').Workspace, trip: string | null }} c
@@ -38,7 +41,7 @@ export async function lightChange(name, input, { ws, trip }) {
     const made = name === 'write' && !item ? recordOf(input?.content) : null;
     if (made?.fixed === false && made.piece === undefined && made.alternatives === undefined) return null;
     if (name === 'patch' && item?.fixed === false && input?.changes && Object.keys(input.changes).every((k) => MOVABLE.includes(k))
-      && !(pieceOf(item) && TIMING.some((k) => k in input.changes))) return null;
+      && !((pieceOf(item) || alternativesOf(item).some((x) => pieceOf(x.entry))) && TIMING.some((k) => k in input.changes))) return null;
   }
   return BIGGER;
 }
