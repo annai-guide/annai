@@ -105,7 +105,7 @@ The spec (docs/superpowers/specs/2026-12-01-plan-ahead-3-alternatives-design.md,
 agent; its check 11:29 to 11:43 PST by a fresh Opus xhigh agent and a Haiku max (machine-only: plan-ahead-3-spec-check-opus.md and -haiku.md).
 Both: the shape is the simple one (a list on the item, one swap, one condition on the arrival's spent state, one tool); three claims wrong
 against the code. Checked by the main session in the code before taking them: `mergePatch` recurses into objects (src/core/patch.js:27);
-`beforeShiori` brings back the version from before her whole run of writes (src/core/plan.js:436-447); the arrival window ends at the item's
+`beforeShiori` brings back the version from before her whole run of writes (src/core/plan.js, `beforeShiori`); the arrival window ends at the item's
 end (plan-watches.js:369-372); her core instructions say to add a picked place as its own plan item (src/core/agent/instructions.js:22).
 
 ## The main session's calls (for the revision)
@@ -266,3 +266,52 @@ can wait for the network voice's time limit, about 15 s, before it rests (tests-
 Step back: this round's one code finding (call 1) is in the arrival's place state, where the final review's code-1 F4 and tests-live F1 were. The
 re-review after fix round 2 says whether its findings land there too; if they do, no third round there: a design check of that part first (the
 reviewers' candidate: key the arrival by its place).
+
+## The re-review of fix round 2 and the design check (2026-12-01)
+
+Fix round 2 14:04 to 14:32 PST (a fresh Sonnet xhigh fixer, plan-ahead-3-fix2-handback.md; 10a669b01..a2759a411). Re-reviewed 14:33 to about 15:00 PST:
+an Opus xhigh agent (plan-ahead-3-rereview2-opus.md: merge as is; the six calls landed; one rare fault, probed, in the arrival's place state again:
+a count from before a spent stretch still standing when the place comes back to the one it last counted) and eight Haiku max slices
+(plan-ahead-3-rereview2-haiku-*.md, each merge after small fixes, words; code, docs-3 and docs-5 saved by the main session from their final
+messages; docs-4 reproduced Opus's fault independently; docs-1 and docs-2 found a name-only place swapped in after its item's start never says its
+piece). RULES' step back: every round's code findings sat in the arrival's place state, so no third fix round there: a design check by a fresh Fable
+high agent (plan-ahead-3-design-fable.md, 14:45 to 15:13 PST, read-only, probed): the part is needed (an arrival that comes again after a swap is
+what makes the swapped-in place speak); the state the findings need can go (every count finding needs a time-inside count that outlives the plan its
+watch was worked out from, and a place can change only at a plan load). Its design C2: at every plan load the plan's one-time watches start with no
+memory (one line in live.js `#loadPlan`), and `mem.point` goes from `CHECK.arrived`; the place's identity then lives only in `#spent`. Probed:
+1102 of 1102 live and plan units; Opus's route and a second (P2: a place changed before any arrival, then driving past the second) both pass, where
+Opus's own candidate (A) failed P2.
+
+### The main session's calls (for fix round 3)
+
+The design's answer, taken (C2 over Opus's (A), which leaves P2, and over the exact variant C, three more lines and a second compare of places): the
+step back's answer, not a third patch. Its cost, the main session's call, for chief's look (docs/progress.md, Q-BP): a walk-in arrival (no 2-minute
+stop) comes up to 5 minutes later when a plan or booking file of the trip, or trip.json, changes during its 5 minutes, and none in an item's last 5
+minutes then; a 2-minute stop still arrives at once.
+
+Fix now (a fresh Sonnet xhigh fixer, plan-ahead-3-fix3-brief.md):
+1. C2 as the design check gives it, with its tests: P1 with its control, P2, P3 (pinning the cost); the file's twelve tests unchanged; the words of
+   Call 23 widened to "at every change to the plan" (spec §3.3 and its table row, lessons-full, lessons, the main spec's arrived bullet,
+   `CHECK.arrived`'s comment), and §3.3's sentences on the count (docs-4 F-D) with it.
+2. A name-only place swapped in after its item's start says no piece (docs-1 F2, docs-2 F1, the design check; reproduced): the code stays; the words
+   stop over-claiming (spec §2.4, swap_place's description, kept short as it is in every request: a place with coordinates gets annai's arrival, its
+   piece and the directions; one with only a name gets its piece at the item's start only when it is in place before then; tests-2 F1's directions
+   scope in the same sentence); the known limitation is asked (docs/progress.md, Q-BP 9) and written at the merge.
+3. Words, each checked against the code: prepare-a-day line 11's end clause and plan-a-trip line 19 ("a stop with an end, once annai saw them arrive
+   there") (code F1); the spec's heardPieces and beforeShiori references by function name (docs-3 F1, F4), the stop's reason (F2), Replay's stamps
+   row "one per place a day" (F3); Q-BP 2 as chief's C373 in the spec, Calls 23's quote, "not yet decided by chief", the drink check at a time
+   before dinner's item starts, the windows' history as the commits show it (docs-5 1 to 5); the offline e2e's "no request to the main model"
+   (tests-1 W1); the limitations entry without the spot sentence, "with coordinates" for a meal's or a stop's moved place, lessons-full's rename
+   cost as pending chief, the start exception, the part 1 quote (docs-1 F3 to F6); the start piece "within 2 minutes of its start" (main spec, §2.4),
+   "none or two", "already given", "the time-inside way to arrive" (docs-2 F2 to F6); draft 2's title naming the switch back, "at once" with the
+   2-minute stop, the status line (docs-4 F-A to F-C); the two control comments (tests-2, optional).
+
+Not an issue: a spot's piece not said again when its pin moves (part 1's rule: a 50 m correction near the car would say it twice under a place rule,
+probed by the design check; only a meal or a stop carries other places), words only; her core instructions' piece line left as it is (pieceMoment sets
+the moment; a change restarts every provider's cache for a rare shape; Opus, tests-2, docs-5 6); a start piece found 2 minutes late is not said (part
+1's decided limit (a)), words only. The Japanese toast stays as built (Opus: reads as written in Japanese; docs-3's softer form noted); the native
+re-read is owed before the merge. The ruling on a name-only alternative (above, round 1) is narrowed: swapped in before its item's start, its piece is
+said at the start; after it, no piece (Q-BP 9).
+
+Outside part 3 (a lead, not probed): Shiori's own at-a-place watch keeps a crossing count by watch id (triggers.js `crossing`); whether an edit
+under its id carries a count is unchecked: its own row in docs/progress.md.
