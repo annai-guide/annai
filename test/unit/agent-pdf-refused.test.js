@@ -700,9 +700,10 @@ for (const [shape, lines] of /** @type {const} */ ([
   // Every request that carries the PDF is refused until the summary; then the models take it.
   ['a bigger window now', EARLIER],
   // A window of 7,800 tokens throughout, about the middle of the range that does it: bisected on 2026-12-01 (annai's estimates, with her instructions' plan ahead
-  // lines), any window from 7,500 to 8,180. From 8,190 up the request after the housekeeping fits and nothing is marked (the bound that decides it); from 7,499
-  // down the read's own request is refused too, and the earlier lines' as well a little lower. (Measured when the range was 7,172 to 7,865: the read's request
-  // without the PDF 7,263, with it 8,915, after its turn's housekeeping 7,866 (refused); with it as words 6,385; after Summarize now her read again, 5,785.)
+  // lines), any window from 7,497 to 8,190 (7,495 fails and 7,497 passes; 8,190 passes and 8,192 fails). From 8,192 up the request after the housekeeping fits and
+  // nothing is marked (the bound that decides it); from 7,495 down the read's own request is refused too, and the earlier lines' as well a little lower. (Measured when
+  // the range was 7,172 to 7,865: the read's request without the PDF 7,263, with it 8,915, after its turn's housekeeping 7,866 (refused); with it as words 6,385;
+  // after Summarize now her read again, 5,785.)
   ['the conversation was what was too long', EARLIER.map((l) => `${l} ${LONG}`)],
 ])) {
   test(`a PDF marked before a summary that fits after it (${shape}) goes whole, and she answers from it: the earlier mark sends no words`, async (t) => {
