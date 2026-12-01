@@ -1606,6 +1606,12 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** found by fail-owner-next's review (2026-11-23), narrowed by llm-rest-next and upload-rest-next (2026-11-25). What is left: once a phone trace shows how an iPhone ends a hanging upload (`trace.upload`'s `ms` near 60,000 with status 0), whether a failure is decided by its time rather than its place.
 - **Revisit when:** its row in docs/progress.md, with a phone trace of a hanging upload.
 
+### On Gemini Live, the resume a GoAway asks for is refused while the old connection is still open, so the session starts fresh
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Realtime on Gemini, when Gemini asks the session to move (GoAway, with 300 s left), annai opens the new connection with the session's handle while the old one is still open; Gemini refuses it (1008 "already connected", 3 of 3 on Gemini 3.8 Live, 2026-11-30), and annai goes on with a fresh session instead of the resumed one, so what the live model held of that session is gone. On main. Found by recap-drop-next's real check (2026-11-30, free keys, annai's own live code over a relay).
+- **Why:** `#reconnect('goaway')` connects before the old connection closes, and Gemini takes a resume only once the old connection is gone. The same refusal follows a drop when Google's side of the old connection lives on for about 5 s or more (26 of 26 there; gone within about 2 s, the resume is accepted).
+- **Revisit when:** the next version: close the old connection before the resume a GoAway asks for (it gives 300 s); a drop's old connection is not annai's to close, so that shape needs a look of its own (how long a phone's vanished connection lives on Google's side is unmeasured).
+
 ### A drop the live session comes back from loses the rest of a recap Koe was saying
 - **Kind:** deferred.
 - **What the traveller sees:** with Koe · Realtime on a spotty link, the session drops while Koe is saying a recap (or a watch with no reminder) and comes back: she was cut ("Recap: the✂"), the session resumes, and nothing says or shows the rest. On main too. Found by recap-cut-next's final review (2026-11-29, probed on the branch and main).
