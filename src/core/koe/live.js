@@ -249,7 +249,7 @@ export class LiveKoe {
   #notes = [];
   /**
    * The wakes with nothing owed (#say's; one whose cues a model has now, #went) that went in: let go when the session is at rest (#rest: the session's verdict, not a sure answer to them),
-   * handed on at a close before that, except where a tap, her sleep, Start fresh or Erase let go of them (the page out of view has them go in again). @type {Waiting[]}
+   * handed on at a close before that, except where a tap, her sleep, Start fresh or Erase let go of them (the page out of view, or a resume at rest, has them go in again). @type {Waiting[]}
    */
   #given = [];
   /**
@@ -372,7 +372,7 @@ export class LiveKoe {
   /**
    * What is going on that isn't the user's microphone turn: opening or reconnecting, Koe's turn or voice, a tool. cut: a turn of hers that was cut off
    * counts too, though nothing of it is heard any more: the provider's end of it lets it go, as Koe's own end of it after an answered call (#endNow, #endLater) or of
-   * the user's turn it was cut for that got nothing back (#silent) does, and a close or a new connection (#reconnect). leave: a turn that doesn't count (#rest's, at a close).
+   * the user's turn it was cut for that got nothing back (#silent) does, and a close or a new connection (#reconnect). leave: a turn that doesn't count (#rest's, at a close or a drop).
    * @param {boolean} [cut] @param {Turn | null} [leave]
    */
   #hers(cut = true, leave = null) {
@@ -761,9 +761,8 @@ export class LiveKoe {
     // A turn of hers that passes its notes on (#passes) did so, as at a tap (interrupt): they aren't kept, shown or sent again. One still being
     // made, in a pause of her sound, or whose words came before any sound, or that goes on after a call, is cut: its notes are kept, or shown at a switch.
     const t = this.#sounding;
-    const whole = Boolean(t && !t.cut && this.#whole(t));
+    const whole = this.#tail();
     if (t && whole && this.#passes(t, true)) this.#passed();
-    if (whole && this.#rest(t)) this.#given = []; // her last line, heard whole, in its quiet tail: at rest
     // Start fresh shows Kokoro's notes now, what a part of Halves waits to place included: Halves reads what is shown above the divider (#startFresh) right after
     // this, and a note it placed itself would come too late for that. Out of their lists, #go finds nothing to place.
     if (forget && why === 'fresh') {
@@ -866,6 +865,17 @@ export class LiveKoe {
     if (this.#toldOpen) this.c.told('live-closed');
     this.#toldOpen = false;
     this.#changed();
+  }
+
+  /**
+   * A close or a drop in the quiet tail of her last line, heard whole (#whole): if the session is at rest (that line left out of #rest), what she was given is let go.
+   * @returns {boolean} whether her line was heard whole
+   */
+  #tail() {
+    const t = this.#sounding;
+    const whole = Boolean(t && !t.cut && this.#whole(t));
+    if (whole && this.#rest(t)) this.#given = [];
+    return whole;
   }
 
   /**
@@ -2047,7 +2057,8 @@ export class LiveKoe {
   /**
    * The session is at rest: nothing of hers goes on or waits (#hers), the user isn't speaking, and no answer is due (what she says after a call included). That is the session's
    * own verdict that her answer is over: no provider says which input a reply answers, so it may not be the answer to what #given holds, which it lets go; a close before it
-   * hands that on, except where a tap, her sleep, Start fresh or Erase let go of it, and the page out of view has it go in again (close). t: her line a close finds heard whole, which doesn't count. @param {Turn | null} [t]
+   * hands that on, except where a tap, her sleep, Start fresh or Erase let go of it, and the page out of view has it go in again (close).
+   * t: her line a close or a drop finds heard whole, which doesn't count. @param {Turn | null} [t]
    */
   #rest(t = null) {
     return Boolean(this.#s && !this.#hers(true, t) && !this.#input?.active && !this.#due);
@@ -2130,9 +2141,8 @@ export class LiveKoe {
     const gen = this.#gen;
     this.#rotate = false;
     this.#s = null; // what is said meanwhile waits for the new one, speech going on starting again there first
-    // The left connection's turn goes with it, as at a close (#closed), and its mark (before) with it: what the next one says is a turn of its own, the rest of the answer
-    // Gemini may first finish on a resume (its protocol's header, 2026-10-19; not measured here with a line in flight) included, which answers an input still due (spec §10.8,
-    // what no rule on the page can reach). One cut off was stopped at its cut already; one still being made is cut where it was heard.
+    // The left connection's turn goes with it, as at a close (#closed), and its mark (before) with it: what the next one says is a turn of its own, which answers an input still
+    // due (spec §10.8, what no rule on the page can reach). One cut off was stopped at its cut already; one still being made is cut where it was heard.
     if (this.#t) this.#stop(this.#t, true);
     this.#t = null;
     if (this.#input?.active) this.#waiting.unshift((x) => x.activity('start'));
@@ -2146,7 +2156,11 @@ export class LiveKoe {
     if (spell) this.#poke();
     this.#changed();
     this.#arm();
-    if (!fresh) this.#idle();
+    if (!fresh) {
+      // The drop cut her answer, so a rest here is no verdict on what she was given (#given): it goes in again; anything else due decides, as with no drop.
+      if (this.#rest()) this.#notes.unshift(...this.#given.splice(0));
+      this.#idle();
+    }
     return Boolean(s);
   }
 
@@ -2158,6 +2172,7 @@ export class LiveKoe {
   async #closed(s, { kind }, why) {
     if (s !== this.#s || !kind) return;
     this.#hold();
+    this.#tail(); // as at a close
     const cut = Boolean(this.#sounding || this.#t?.spoken || this.#pending);
     this.#cut(true);
     this.#t = null;
