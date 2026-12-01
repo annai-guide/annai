@@ -249,8 +249,8 @@ export class LiveKoe {
   #notes = [];
   /**
    * The wakes with nothing owed (#say's; one whose cues a model has now, #went) that went in: let go when the session is at rest (#rest: the session's verdict, not a sure answer to them),
-   * handed on at a close before that, except where a tap, her sleep, Start fresh or Erase let go of them (the page out of view has them go in again, and so does a resume
-   * that comes back from a drop: #reconnect). @type {Waiting[]}
+   * handed on at a close before that, except where a tap, her sleep, Start fresh or Erase let go of them (the page out of view has them go in again, and so does a resume that
+   * finds the session at rest: #reconnect). @type {Waiting[]}
    */
   #given = [];
   /**
@@ -2058,7 +2058,7 @@ export class LiveKoe {
   /**
    * The session is at rest: nothing of hers goes on or waits (#hers), the user isn't speaking, and no answer is due (what she says after a call included). That is the session's
    * own verdict that her answer is over: no provider says which input a reply answers, so it may not be the answer to what #given holds, which it lets go; a close before it
-   * hands that on, except where a tap, her sleep, Start fresh or Erase let go of it, and the page out of view has it go in again (close), as a resume that comes back from a drop does
+   * hands that on, except where a tap, her sleep, Start fresh or Erase let go of it, and the page out of view has it go in again (close), as a resume that finds it at rest does
    * (#reconnect). t: her line a close or a drop finds heard whole (#tail), which doesn't count. @param {Turn | null} [t]
    */
   #rest(t = null) {
@@ -2159,16 +2159,10 @@ export class LiveKoe {
     this.#changed();
     this.#arm();
     if (!fresh) {
-      // The connection that went took her answer with it, and a resume after a drop in her spoken answer says nothing by itself (real Gemini 3.8 Live, 2026-11-30: 43 of 43): what she
-      // was given (#given) has had no verdict (#rest), so it goes back to wait, as after close('away'), and goes in again from its start behind any input due; the rest after its
-      // answer lets it go. Two shapes keep it in #given: the text still due is its own, which a fresh session gets again if nothing comes within 8 seconds (#silent), and a call
-      // running, or the wait for what she says after its answer, where a resumed Gemini goes on by herself (35 of 36): the rest after her decides, as with no drop.
-      if (s && !this.#tools && !this.#due?.more) {
-        const due = this.#due?.text?.split('\n') ?? [];
-        const back = this.#given.filter((g) => !due.includes(g.text));
-        this.#given = this.#given.filter((g) => !back.includes(g));
-        this.#notes.unshift(...back);
-      }
+      // The connection that went took her answer with it, and a resume after a drop in her spoken answer says nothing by itself (real Gemini 3.8 Live, 2026-11-30: 43 of 43). At rest at the
+      // resume, what she was given (#given) has had no verdict (#rest): it goes in again from its start, as after close('away') (35 of 35 went on from the cut behind an accepted resume, 17 of 17
+      // told it whole behind a refused one). Anything else due (an answer to an input, her call, the traveller's turn) decides as with no drop: the rest after it lets #given go.
+      if (this.#rest()) this.#notes.unshift(...this.#given.splice(0));
       this.#idle();
     }
     return Boolean(s);
