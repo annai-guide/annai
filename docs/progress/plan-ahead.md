@@ -206,3 +206,63 @@ Before the merge: the size budget raised by the feature's bytes (Fable: a trim s
 trips' plan files for the keys `why`, `hours` and `alternatives` in another shape (Fable 3: the format now checks them; counts only).
 For Q-BP's words when the limitations are written: a swap made before annai registered the first arrival, to a place over 3 km on, can bring
 the off-plan wake on the way (main's rule; Fable's note) goes into draft 6 or 1. For the user: Q-BP 8 (notes move with the place).
+
+## The re-review of fix round 1 (2026-12-01)
+
+Fix round 1 13:02 to 13:43 PST (a fresh Sonnet xhigh fixer, plan-ahead-3-fix1-handback.md; c3d1f5c8b..24cce7b37: the ten calls landed, each new
+test failing before its fix; unit 7184/7184; the five plan e2e specs 157 passed / 1 skipped; size 3794.9 KiB). Re-reviewed 13:45 to 14:05 PST: an
+Opus xhigh agent (plan-ahead-3-rereview1-opus.md: merge after small fixes; all ten calls landed and remove their causes, every caller read, every
+changed test fails on the control, 7184/7184 on a copy) and nine Haiku max slices (plan-ahead-3-rereview1-haiku-*.md, each merge after small fixes;
+code-1's saved by the main session from its final message).
+
+### The main session's calls (for fix round 2)
+
+Fix now (a fresh Sonnet xhigh fixer, plan-ahead-3-fix2-brief.md):
+1. The arrival's time-inside count kept for the same place as the spent rule: its lat, lng and name (tests-3 F1, probed: a rename, or a swap to
+   another place at the same point, made as the car drives back through a place it arrived at earlier, re-arms the spent arrival while the count
+   from the earlier visit stands, so the new piece is said with no stop). One notion of "the same place" for both; the spec's "a place only renamed
+   keeps its count" changes. Tests: the two probes, each with its no-change control.
+2. A refused tap's toast true for both causes, the entry gone or changed since the screen was drawn (code-2 F2, code-1 F1, Opus's note): one new
+   sentence in the four languages, as people there would say it; the e2e pin.
+3. A place with a name and no coordinates (tests-2 F-D, code-2 F1, docs-3 D2, docs-1 F5): the words follow the code, which stays (a piece at the
+   item's start where no arrival can fire): prepare-a-day's lines on when a piece is said (a stop is a place with lat and lng; no place, or no lat
+   and lng: at its start), swap_place's description (a place with coordinates gets annai's arrival and its piece then; one with only a name, its
+   piece at the item's start), the pin and its comment, pieceMoment's comment. The Not-an-issue ruling below gains the piece's clause.
+4. The offline e2e (tests-1 F1 and F2, Opus 1, probed: `context.setOffline` stops every request before the stand-in, and annai does try the network
+   voice first, failing at once): the voice count after the cut and "nothing asked of the network" go (title, comment, the spec's End-to-end words);
+   in their place the page's own requests to the model after the cut are counted (`page.on('request')`, which sees requests that fail) and must be
+   none, and navigator.onLine reads false after the cut; the card assertions stay. A comment in the reorder test names the list the swap drew
+   (tests-1 F3).
+5. The fixed request windows in agent-pdf-refused.test.js made relative to the request's own base (tests-2 F-C, its measured form: the base is the
+   same request's estimate with its messages emptied, plus a constant for the conversation; the window set in a model's config read from the first
+   request after a first turn; never calibrated from a run with no window), the 4,800 window too; the stale figures in their comments corrected
+   (F-A, F-B). Why now: round 2 changes swap_place's description again, which would be the fifth retune in five days. Test only.
+6. Words, each checked against the code: the main spec's "swapped back ... arrives there again too" (docs-2 1, docs-1 F4); the part 3 spec's §2.4
+   reason (docs-2 2), its summary and §2.6 still naming the tap's entry by index (docs-4 F1, docs-3 D6), line numbers replaced by function names
+   (docs-3 D1), quoted words and a quoted comment the code doesn't hold (D3, D4), review labels out of the running text (D5, docs-1 F3 in
+   lessons-full), the first wording's failure marked as a review's reading (docs-4 F4a), "decided on moves" as chief's C375 (F4b), two pointers
+   (F5); a spot's piece is not said again when its pin moves, by design (§5.1), so the four documents that say a moved place's piece comes again
+   say a meal's or a stop's (docs-1 F1); the limitations entry "A piece said again once when its item gains or loses a place" says only what it
+   defers, naming a meal's or a stop's moved place as the known limitation written at the merge, and "renaming" stays out until chief has seen the
+   wider words (docs-1 F2, docs-4 F3); prepare-a-day line 11 where it can say A to B to A in one clause (code-1 F3, F4: optional); the real check's
+   list gains the drink at another time's item's place (a new item, no swap) and the hours looked up before a switch (docs-4 F2, Opus 2); test
+   names (code-1 F7).
+
+Not an issue: the hand-back's empty-name worry (every arrival's name is a string, and '' equals ''; Opus, code-1 F5); A to B to A with B never
+reached keeps A spent (the piece was heard at A; code-1 F3); a spot given a place (the skill gives every spot one; code-1 F4); an entry identical
+in name and point with another piece (the skill never writes one; code-1 F6). The ruling on a name-only alternative stands, with its piece: swapped
+in, its piece is said at the item's start, the rule for any item without a point; the skill asks for coordinates and the real check counts the
+places without them.
+
+Deferred to the real check: whether she looks hours up when told "it's full" with on-the-day not loaded (Opus 2); if not, the clause moves into
+swap_place's description.
+
+For chief (Q-BP 4's widened words, in docs/progress.md): a name Shiori corrects during the visit says the piece again while they eat (code-1 F2);
+the other route, a swap re-arms the arrival and an edit of the place doesn't (one more check in the spent rule), is put beside it.
+
+Outside part 3 (its own row in docs/progress.md, a look first): on a link that reads online but doesn't answer, a spoken line's first sentence
+can wait for the network voice's time limit, about 15 s, before it rests (tests-1 F2, by reading; on main for every spoken line).
+
+Step back: this round's one code finding (call 1) is in the arrival's place state, where the final review's code-1 F4 and tests-live F1 were. The
+re-review after fix round 2 says whether its findings land there too; if they do, no third round there: a design check of that part first (the
+reviewers' candidate: key the arrival by its place).
