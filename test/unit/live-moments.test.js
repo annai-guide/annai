@@ -117,7 +117,7 @@ test("offline, any end is annai's own line and nothing is held: the connection c
   c.live.dispose();
 });
 
-test("an end is made only with annai in front: a hidden look doesn't make it; coming back still there within the hour, the catch-up delivers it late; a catch-up the page leaves before its fix leaves it unmade, found again (plan ahead, part 2, §2.4; Q-BJ 3: pending the user's or chief's answer; the recommended form is written here)", async () => {
+test("an end is made only with annai in front: a hidden look doesn't make it; a catch-up's look before its fix (the fix from before annai went away) doesn't, and a catch-up the page leaves before its fix leaves it unmade; coming back still there within the hour, the catch-up delivers it late (plan ahead, part 2, §2.4; Q-BJ 3: pending the user's or chief's answer; the recommended form is written here)", async () => {
   const k = await liveKit({ plan: PLAN });
   await arrive(k);
   await k.fix(at('12:58'), CLIFF);
@@ -128,8 +128,8 @@ test("an end is made only with annai in front: a hidden look doesn't make it; co
   await k.ws.patch(k.trip, '/plan/gull.json', { notes: 'Bring a jacket.' }, { author: 'user' });
   await k.settle();
   assert.deepEqual(await made(k), []);
-  // Back on screen at 13:02: the catch-up waits for a fix; the plan read again meanwhile finds the end (the 12:58 fix), and the page goes away
-  // before the fix comes: left unmade.
+  // Back on screen at 13:02: the catch-up waits for a fix; the plan read again meanwhile sees only the 12:58 fix, from before annai went away
+  // (where they were, not where they are), and makes nothing; the page goes away before the fix comes: nothing made.
   await k.to(at('13:02'));
   k.sensors.visible(true);
   await k.settle();
@@ -153,8 +153,8 @@ test("an end is made only with annai in front: a hidden look doesn't make it; co
   k.live.dispose();
 });
 
-test("coming back elsewhere, or after the hour, nothing: a moment never wakes her just because annai came back (plan ahead, part 2, §2.4)", async () => {
-  for (const [hhmm, where] of /** @type {[string, { lat: number, lng: number }][]} */ ([['13:20', off(CLIFF, 0, -2000)], ['14:05', CLIFF]])) {
+test("coming back elsewhere, or after the hour, nothing: a moment never wakes her just because annai came back, nor on the fix from before annai went away, which a look before the first fix still sees (the end-to-end test's shape: back 2 km away at 13:04) (plan ahead, part 2, §2.4)", async () => {
+  for (const [hhmm, where] of /** @type {[string, { lat: number, lng: number }][]} */ ([['13:04', off(CLIFF, 0, -2000)], ['13:20', off(CLIFF, 0, -2000)], ['14:05', CLIFF]])) {
     const k = await liveKit({ plan: PLAN });
     await arrive(k);
     await k.fix(at('12:58'), CLIFF);
@@ -162,6 +162,9 @@ test("coming back elsewhere, or after the hour, nothing: a moment never wakes he
     await k.settle();
     await k.to(at(hhmm));
     k.sensors.visible(true);
+    await k.settle();
+    // A look before the first fix (a plan file read again): the 12:58 fix is still fresh at 13:04, but it is where they were.
+    await k.ws.patch(k.trip, '/plan/gull.json', { notes: 'Bring a jacket.' }, { author: 'user' });
     await k.settle();
     await k.fix(at(hhmm) + 5000, where);
     await k.stay(where, at(hhmm) + 10_000, at(hhmm) + 120_000);

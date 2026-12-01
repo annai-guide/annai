@@ -476,10 +476,11 @@ const CHECK = {
   // ENDED_FOR_MIN after it, once annai saw them arrive: one who came after its end isn't told what is next as they sit down. What is next, how far
   // and when to leave are worked out now; free time is in its words, from FREE_MIN (Q-BJ 2: pending the user's or chief's answer; the recommended
   // form is written here). at: its end, so a catch-up can tell it is late (live.js #firedOf; Q-BJ 3: pending the user's or chief's answer; the
-  // recommended form is written here).
+  // recommended form is written here). A fix from before annai went away is where they were, not where they are: a catch-up's look before its first
+  // fix (its clock, a plan file read again) still sees it, as fresh as FRESH_MS allows, and it would say "still there" of someone gone.
   ended(w, m) {
     const fix = now(m);
-    if (!fix || !m.fired(`plan:${w.item}:arrived`) || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
+    if (!fix || (m.gap?.from && fix.at <= m.gap.from.at) || !m.fired(`plan:${w.item}:arrived`) || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
     return endWords(w, m, fix);
   },
   // A spot's piece (plan ahead, §4): being inside its circle now is "the piece for where they are now", with no crossing: annai opened inside it

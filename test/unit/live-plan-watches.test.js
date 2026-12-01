@@ -1263,6 +1263,12 @@ test("an end fires only once its arrival was made, on a fix of now inside its pl
   assert.ok(PLAN.check(w, fuzzy(300), {}));
   // No fix (GPS off, waiting, or stale): no moment.
   assert.equal(PLAN.check(w, moment({ now: at('13:04'), fired }), {}), null);
+  // A catch-up's look before its first fix: the fix it sees is the one from before annai went away (12:57, inside), where they were, not where they
+  // are; the first fix after it says where they are (the end-to-end test found the first shape: back 2 km away, the end said "still there").
+  const before = here(CLIFF, at('12:57')).fix;
+  const gap = { since: at('12:57:30'), from: before };
+  assert.equal(PLAN.check(w, moment({ now: at('13:04'), fix: before, gap, fired }), {}), null);
+  assert.ok(PLAN.check(w, here(CLIFF, at('13:04:05'), { gap, fired }), {}));
 });
 
 test("an end's words: what is next, how far from where they are, when to leave, and from 45 min the free time; its English for Shiori, annai's English fallback and the user's line say the same (plan ahead, part 2, §2.2, §3.2, §3.4)", () => {
