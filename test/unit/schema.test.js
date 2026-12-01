@@ -87,3 +87,36 @@ test("a plan item's piece (plan ahead) is a string with something in it: one of 
   await ws.patch(trip, '/plan/kestrel.json', { piece: null }, { author: 'shiori' });
   assert.deepEqual(await ws.readJSON(trip, '/plan/kestrel.json'), item);
 });
+
+test("a plan item's why, hours and other places (plan ahead, part 3, §2.4): why has something in it; hours needs its text and the day it was checked, a real date; each other place is an object with a title and a place, its fields checked as the item's own; fields annai doesn't know are kept", async () => {
+  const { PLAN_ITEM_SCHEMA } = await import('../../src/plugins/core-schemas/schemas.js');
+  const lunch = { id: 'lunch', title: 'Lunch at Cliffside Diner', kind: 'meal', fixed: false, place: { name: 'Cliffside Diner', lat: 12.3456, lng: 98.7654 } };
+  const harbour = { title: 'Lunch at Harbour Grill', place: { name: 'Harbour Grill', lat: 12.3511, lng: 98.7702 } };
+  const ok = (/** @type {any} */ v) => assert.deepEqual(validate(PLAN_ITEM_SCHEMA, v), []);
+  ok({ ...lunch, why: 'Chowder on the cliff edge.', hours: { text: '11:30–15:00, closed Wednesdays', checked: '2027-04-01' } });
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, why: '  ' }), ['$.why: does not match \\S']);
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, hours: { text: '11:30–15:00' } }), ['$.hours.checked: is required']);
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, hours: { checked: '2027-04-01' } }), ['$.hours.text: is required']);
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, hours: { text: '11:30–15:00', checked: '2027-02-31' } }), ['$.hours.checked: must be a date like 2026-11-26']);
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, hours: { text: '11:30–15:00', checked: '2027-04-01T09:00:00Z' } }), ['$.hours.checked: must be a date like 2026-11-26']);
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, hours: '11:30–15:00' }), ['$.hours: expected object, got string']);
+  // Other places.
+  ok({ ...lunch, alternatives: [] });
+  ok({ ...lunch, alternatives: [{ ...harbour, why: 'Fish soup.', hours: { text: 'Every day', checked: '2027-04-01' }, piece: 'It sits on the old pier.', notes: 'Cash only.' }] });
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, alternatives: { ...harbour } }), ['$.alternatives: expected array, got object']);
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, alternatives: ['Harbour Grill'] }), ['$.alternatives[0]: expected object, got string']);
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, alternatives: [{ title: 'Lunch at Harbour Grill' }, { place: harbour.place }] }), ['$.alternatives[0].place: is required', '$.alternatives[1].title: is required']);
+  // An other place's fields are checked as the item's are (one list: PLACE_FIELDS), and fields annai doesn't know are kept, on it and on the item.
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, alternatives: [{ ...harbour, piece: ' ', place: { name: '' }, hours: { text: 'x', checked: 'Friday' } }] }), [
+    '$.alternatives[0].place.name: must be at least 1 characters', '$.alternatives[0].piece: does not match \\S', '$.alternatives[0].hours.checked: must be a date like 2026-11-26',
+  ]);
+  ok({ ...lunch, rating: 4, alternatives: [{ ...harbour, distance: 2, kind: 'meal' }] });
+  // Every write and patch of a plan item is checked against it: a bad one is refused, nothing written.
+  const { liveKit } = await import('./live-kit.js');
+  const { ws, trip, live } = await liveKit({ live: false });
+  live.dispose();
+  await ws.write(trip, '/plan/lunch.json', lunch, { author: 'shiori' });
+  await assert.rejects(ws.patch(trip, '/plan/lunch.json', { hours: { text: '11:30', checked: 'Thursday' } }, { author: 'shiori' }), /hours\.checked/);
+  await assert.rejects(ws.patch(trip, '/plan/lunch.json', { alternatives: [{ title: 'Lunch at Harbour Grill' }] }, { author: 'shiori' }), /alternatives\[0\]\.place/);
+  assert.deepEqual(await ws.readJSON(trip, '/plan/lunch.json'), lunch);
+});

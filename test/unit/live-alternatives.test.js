@@ -1,0 +1,198 @@
+// Plan ahead, part 3: other places, on the live engine (docs/superpowers/specs/2026-12-01-plan-ahead-3-alternatives-design.md, §3.3). An arrival is
+// spent only for the place it was made at, so an item whose place is swapped for another arrives again there and says its piece; nothing else in the
+// watches changes. A made-up day: lunch 12:00–13:00 at Cliffside Diner, with Harbour Grill 4 km on (farther than off plan's 3 km) and Dune Café 150 m
+// away (inside the diner's 300 m circle) as its other places, then Gull Point at 14:30. The swap is written here as the file stands after it (swapPlace
+// writes the item whole), so the engine's side is tested on its own.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { liveKit, at, iso, off, LA, MONTEREY } from './live-kit.js';
+import { logEvent } from '../../src/core/events.js';
+
+const CLIFF = { name: 'Cliffside Diner', ...off(MONTEREY, 0, -40_000) };
+const HARBOUR = { name: 'Harbour Grill', ...off(CLIFF, 0, -4_000) };
+const DUNE = { name: 'Dune Café', ...off(CLIFF, 150, 0) };
+const GULL = { name: 'Gull Point', ...off(CLIFF, 0, -14_200) };
+const PIECES = {
+  cliff: 'Ask for the window seats; the chowder is the thing here.',
+  harbour: 'Harbour Grill sits on the old ferry pier; the fish soup is the thing here.',
+  dune: 'Dune Café is the blue hut behind the dunes; take the sandwiches to the beach.',
+};
+const T = (/** @type {string} */ hhmm) => ({ at: iso(hhmm), tz: LA });
+/** Each place as the item's where and what. */
+const AT = {
+  cliff: { title: 'Lunch at Cliffside Diner', place: CLIFF, piece: PIECES.cliff },
+  harbour: { title: 'Lunch at Harbour Grill', place: HARBOUR, piece: PIECES.harbour },
+  dune: { title: 'Lunch at Dune Café', place: DUNE, piece: PIECES.dune },
+};
+/** Lunch at one place, with the others as its other places. @param {Record<string, any>} here @param {Record<string, any>[]} others */
+const lunch = (here, ...others) => ({ kind: 'meal', fixed: false, start: T('12:00'), end: T('13:00'), ...here, alternatives: others });
+const GULL_ITEM = { title: 'Gull Point', fixed: false, start: T('14:30'), end: T('15:00'), place: GULL };
+const PLAN = { lunch: lunch(AT.cliff, AT.harbour, AT.dune), gull: GULL_ITEM };
+
+/** The traveller's swap, as the file stands after it. @param {any} k @param {Record<string, any>} item */
+const swapTo = async (k, item) => {
+  await k.ws.write(k.trip, '/plan/lunch.json', { id: 'lunch', ...item }, { author: 'user' });
+  await k.settle();
+};
+/** The lunch's arrivals logged as fired: when, and where each was made. @param {any} k */
+const arrivals = async (k) => (await k.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.watch === 'plan:lunch:arrived').map((/** @type {any} */ e) => e.data.place?.name ?? null);
+/** What annai was handed to say for the lunch's arrival: the text. @param {any} k */
+const said = (k) => k.agent.reminders.filter((/** @type {any} */ r) => r.watch === 'plan:lunch:arrived').map((/** @type {any} */ r) => r.text);
+/** Her wakes for an arrival. @param {any} k */
+const arrivalWakes = (k) => k.agent.wakes.filter((/** @type {any} */ w) => /you arrived at/.test(String(w.text)));
+/** At the diner from 11:58, stopped there: its arrival, and its piece. @param {any} k */
+const atCliff = async (k) => {
+  await k.stay(CLIFF, at('11:58'), at('12:02'));
+  assert.deepEqual(await arrivals(k), ['Cliffside Diner']);
+};
+
+test("after a swap made at the first place, arriving at the new one makes its arrival again: its piece said as written, with no wake (no model request), and a firing logged with the new place (part 3, §3.3)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await atCliff(k);
+  assert.deepEqual(said(k), [PIECES.cliff]);
+  const wakes = k.agent.wakes.length;
+  await swapTo(k, lunch(AT.harbour, AT.cliff, AT.dune)); // full: Harbour Grill instead
+  assert.deepEqual(said(k), [PIECES.cliff], 'nothing is said for the swap');
+  await k.drive(CLIFF, HARBOUR, at('12:03'), at('12:08'));
+  await k.stay(HARBOUR, at('12:08'), at('12:11'));
+  assert.deepEqual(said(k), [PIECES.cliff, PIECES.harbour]);
+  assert.deepEqual(k.agent.reminders.at(-1), { watch: 'plan:lunch:arrived', text: PIECES.harbour, prepared: { path: '/trip/plan/lunch.json', title: 'Lunch at Harbour Grill' }, scope: k.trip, aloud: true });
+  assert.equal(k.agent.wakes.length, wakes, 'nobody is woken: annai says the piece itself');
+  const fired = (await k.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.watch === 'plan:lunch:arrived');
+  assert.deepEqual(fired.map((/** @type {any} */ e) => e.data.place), [{ name: 'Cliffside Diner', lat: CLIFF.lat, lng: CLIFF.lng }, { name: 'Harbour Grill', lat: HARBOUR.lat, lng: HARBOUR.lng }]);
+  // Spent there: staying on says nothing more.
+  await k.stay(HARBOUR, at('12:20'), at('12:22'));
+  assert.equal(said(k).length, 2);
+  k.live.dispose();
+});
+
+test("online, a swapped-in place with no piece wakes her at its arrival, naming it; offline, annai says its own arrival line there (part 3, §3.3, §3.6)", async () => {
+  const bare = { title: 'Lunch at Harbour Grill', place: HARBOUR };
+  const on = await liveKit({ plan: PLAN });
+  await atCliff(on);
+  await swapTo(on, lunch(bare, AT.cliff, AT.dune));
+  await on.drive(CLIFF, HARBOUR, at('12:03'), at('12:08'));
+  await on.stay(HARBOUR, at('12:08'), at('12:11'));
+  assert.equal(arrivalWakes(on).length, 1);
+  assert.match(String(arrivalWakes(on)[0].text), /^Plan: you arrived at Harbour Grill for "Lunch at Harbour Grill" \(12:00\)\. The on-the-day skill says what to say\.$/);
+  on.live.dispose();
+  const off_ = await liveKit({ plan: PLAN });
+  await atCliff(off_);
+  await swapTo(off_, lunch(bare, AT.cliff, AT.dune));
+  off_.sensors.online(false);
+  await off_.settle();
+  await off_.drive(CLIFF, HARBOUR, at('12:03'), at('12:08'));
+  await off_.stay(HARBOUR, at('12:08'), at('12:11'));
+  assert.deepEqual(said(off_), [PIECES.cliff, 'Harbour Grill: Lunch at Harbour Grill.']);
+  assert.equal(arrivalWakes(off_).length, 0, 'no connection: held, not sent');
+  off_.live.dispose();
+});
+
+test("an arrival stays spent for the same lat and lng under a new name, and for a firing logged before firings kept their place (part 3, §3.3)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await atCliff(k);
+  await k.ws.patch(k.trip, '/plan/lunch.json', { place: { ...CLIFF, name: 'Cliffside Diner & Bar' } }, { author: 'shiori' });
+  await k.settle();
+  await k.stay(CLIFF, at('12:10'), at('12:16'));
+  assert.deepEqual(said(k), [PIECES.cliff]);
+  k.live.dispose();
+  // An old firing with no place, as a log may hold one: spent, wherever the item now is.
+  const old = await liveKit({ plan: { ...PLAN, lunch: lunch(AT.harbour, AT.cliff) } });
+  await logEvent(old.store, old.trip, { type: 'trigger.fired', actor: 'system', data: { watch: 'plan:lunch:arrived', type: 'plan', event: 'arrived', owner: 'system', text: 'Plan: you arrived' } }, at('08:40'));
+  await old.restart();
+  await old.stay(HARBOUR, at('12:00'), at('12:06'));
+  assert.deepEqual(said(old), []);
+  old.live.dispose();
+});
+
+test("a restart after both arrivals: spent for the second, as the log's last firing says (part 3, §3.3)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await atCliff(k);
+  await swapTo(k, lunch(AT.harbour, AT.cliff, AT.dune));
+  await k.drive(CLIFF, HARBOUR, at('12:03'), at('12:08'));
+  await k.stay(HARBOUR, at('12:08'), at('12:11'));
+  assert.deepEqual(said(k), [PIECES.cliff, PIECES.harbour]);
+  await k.restart();
+  await k.stay(HARBOUR, at('12:12'), at('12:18'));
+  assert.deepEqual(said(k), [PIECES.cliff, PIECES.harbour]);
+  assert.deepEqual(await arrivals(k), ['Cliffside Diner', 'Harbour Grill']);
+  k.live.dispose();
+});
+
+test("swapped to a place within 300 m of where they stand, stopped there: its arrival at the next look, so its piece is said as they choose it (part 3, §3.3)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await atCliff(k);
+  await k.stay(CLIFF, at('12:03'), at('12:06'));
+  await swapTo(k, lunch(AT.dune, AT.harbour, AT.cliff)); // the look the plan's change makes, with the last fix still fresh
+  assert.deepEqual(said(k), [PIECES.cliff, PIECES.dune]);
+  assert.deepEqual(await arrivals(k), ['Cliffside Diner', 'Dune Café']);
+  k.live.dispose();
+});
+
+test("a swapped-in place reached after the item's end gets no arrival and no piece; its end line comes there after a swap made at the first place, and none after a swap made before any arrival (part 3, §3.3: draft 1, as built)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await atCliff(k);
+  await k.stay(CLIFF, at('12:45'), at('12:50'));
+  await swapTo(k, lunch(AT.harbour, AT.cliff, AT.dune));
+  await k.drive(CLIFF, HARBOUR, at('13:02'), at('13:08'));
+  await k.stay(HARBOUR, at('13:08'), at('13:12'));
+  assert.deepEqual(said(k), [PIECES.cliff], 'no piece there: the arrival window ends at the item\'s end');
+  assert.deepEqual(await arrivals(k), ['Cliffside Diner']);
+  assert.deepEqual(k.agent.reminders.filter((/** @type {any} */ r) => r.watch === 'plan:lunch:ended').map((/** @type {any} */ r) => r.text), [
+    'Lunch at Harbour Grill: its planned time is over. Next on the plan: Gull Point at 14:30. About 18 min by car. Leave by 14:12.',
+  ]);
+  k.live.dispose();
+  // Swapped before any arrival, and reached after the end: nothing there.
+  const early = await liveKit({ plan: PLAN });
+  await swapTo(early, lunch(AT.harbour, AT.cliff, AT.dune));
+  await early.drive(CLIFF, HARBOUR, at('13:02'), at('13:08'));
+  await early.stay(HARBOUR, at('13:08'), at('13:12'));
+  assert.deepEqual(early.agent.reminders.filter((/** @type {any} */ r) => /^plan:lunch:/.test(r.watch)), []);
+  early.live.dispose();
+});
+
+test("off plan stays quiet after a swap made at the first place: its gate reads any arrival of the item; with none, the swapped-in place is the one it measures from (part 3, §3.3)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await atCliff(k);
+  await swapTo(k, lunch(AT.harbour, AT.cliff, AT.dune));
+  await k.stay(CLIFF, at('12:05'), at('12:40')); // 4 km from Harbour Grill, past 12:10
+  assert.equal(k.agent.wakes.filter((/** @type {any} */ w) => /^Off plan/.test(String(w.text))).length, 0);
+  k.live.dispose();
+  const none = await liveKit({ plan: PLAN });
+  await swapTo(none, lunch(AT.harbour, AT.cliff, AT.dune));
+  await none.drive(off(CLIFF, 0, 3000), CLIFF, at('12:05'), at('12:07')); // moving, not stopped: no arrival yet
+  await none.fix(at('12:15'), off(CLIFF, 0, 1500), { speed: 10 });
+  const offPlan = none.agent.wakes.filter((/** @type {any} */ w) => /^Off plan/.test(String(w.text)));
+  assert.equal(offPlan.length, 1);
+  assert.match(String(offPlan[0].text), /"Lunch at Harbour Grill" is planned for 12:00–13:00 at Harbour Grill/);
+  none.live.dispose();
+});
+
+test("swapped back to the first place before the second arrival: the first place's piece is not said again; after it, it is (part 3, §3.3: draft 2, pinned)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await atCliff(k);
+  await swapTo(k, lunch(AT.harbour, AT.cliff, AT.dune));
+  await swapTo(k, lunch(AT.cliff, AT.harbour, AT.dune));
+  await k.stay(CLIFF, at('12:03'), at('12:10'));
+  assert.deepEqual(said(k), [PIECES.cliff]);
+  k.live.dispose();
+  const back = await liveKit({ plan: PLAN });
+  await atCliff(back);
+  await swapTo(back, lunch(AT.harbour, AT.cliff, AT.dune));
+  await back.drive(CLIFF, HARBOUR, at('12:03'), at('12:08'));
+  await back.stay(HARBOUR, at('12:08'), at('12:11'));
+  await swapTo(back, lunch(AT.cliff, AT.harbour, AT.dune));
+  await back.drive(HARBOUR, CLIFF, at('12:12'), at('12:17'));
+  await back.stay(CLIFF, at('12:17'), at('12:20'));
+  assert.deepEqual(said(back), [PIECES.cliff, PIECES.harbour, PIECES.cliff]);
+  back.live.dispose();
+});
+
+test("a swap before any arrival resets nothing: the swapped-in place's arrival comes as any (part 3, §3.3)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await swapTo(k, lunch(AT.harbour, AT.cliff, AT.dune));
+  await k.stay(HARBOUR, at('11:58'), at('12:02'));
+  assert.deepEqual(said(k), [PIECES.harbour]);
+  assert.deepEqual(await arrivals(k), ['Harbour Grill']);
+  k.live.dispose();
+});

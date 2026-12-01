@@ -1,6 +1,6 @@
 ---
 name: prepare-a-day
-description: "When the user asks you to prepare a day or a drive ahead (\"prepare tomorrow\"): spots along the way, and the words annai says at each stop and spot by itself, with no model and no connection."
+description: "When the user asks you to prepare a day or a drive ahead (\"prepare tomorrow\"): spots along the way, other places for meals and stops, and the words annai says at each stop and spot by itself, with no model and no connection."
 ---
 # Preparing a day
 
@@ -8,7 +8,7 @@ A plan item can carry a piece: words you write now that annai says by itself on 
 - on arriving, for a stop (an item with a place that isn't a spot);
 - on coming within about 1 km of it, for a spot: kind "spot", a place passed on the road, not stopped at;
 - at its start, for an item with no place.
-It says them only while annai is on screen, with GPS on for those at a place. A piece passed while annai was away is not said later. A piece is said once: writing it again after it was said does not say it again, but giving its item a place, taking its place away, or turning a spot into a stop or a stop into a spot says it once more. An item with no start time, or all day, never says its piece by itself: write none there. With voice off, or before the user's first tap in annai, a piece shows on its card and is not said. The Itinerary shows the first sentence of each piece, and the item's details all of it, with Say it. You are not woken for a piece; the conversation shows you what annai said. At the end of an item with a piece, a place and an end (not a flight, train, ferry, bus or coach), annai says its own short line by itself; the on-the-day skill says what it holds.
+It says them only while annai is on screen, with GPS on for those at a place. A piece passed while annai was away is not said later. A piece is said once: writing it again after it was said does not say it again, but giving its item a place, moving its place (swap_place too), taking its place away, or turning a spot into a stop or a stop into a spot says it once more, on arriving there. An item with no start time, or all day, never says its piece by itself: write none there. With voice off, or before the user's first tap in annai, a piece shows on its card and is not said. The Itinerary shows the first sentence of each piece, and the item's details all of it, with Say it. You are not woken for a piece; the conversation shows you what annai said. At the end of an item with a piece, a place and an end (not a flight, train, ferry, bus or coach), annai says its own short line by itself; the on-the-day skill says what it holds.
 
 ## When
 When the user asks, before the day or the drive, while there is a connection: the evening before, or days ahead. For several days, one day after another.
@@ -28,5 +28,16 @@ Preparing a day means writing plan items and pieces; talking about the day is no
 - Each piece stands alone: it may be heard alone, or read later in the list.
 - Don't invent facts: only what you found or are sure of.
 
+## Other places for a meal or a stop
+On the day a place can be closed or full, or not what they want then. A meal, and a stop where they will spend time (a sight, a walk, a beach), keeps other places, so they can switch with one tap, with no connection.
+- Only on items with a place, fixed false and no booking: not a spot, a stay, a flight, train, ferry, bus or coach.
+- Up to five, fewer where fewer are worth going to: places you would be glad to send them to, open at the item's time that day as far as you can find, near the item's place or on the way, that differ from each other and from the plan (the kind of food, quick or sit-down, indoors when the plan is outdoors). Use nearby, guide and web_search.
+- For each, and for the item's own place: look up its opening hours now (web_search, or fetch its own page or listing), for the item's day of the week. Write what you found, short and in the user's language, with today's date where the trip is: "hours": { "text": "…", "checked": "YYYY-MM-DD" }. Found none: leave hours out. Never write hours you didn't find.
+- "why": one line in the user's language: what it is known for, and what it gives that the plan doesn't. Write one for the item's own place too.
+- "title": as the item's title would read with this place in it; "place" with name, lat and lng. A piece of its own where something is worth saying on arriving, by the rules for a stop's piece: annai says it there if they switch.
+- In any piece, call an item that has other places by what it is (lunch, the afternoon walk), not by its place's name: on the day it may be another.
+- One patch for each item, the list whole: patch({ path: "/trip/plan/<item>.json", changes: { why: "…", hours: { … }, alternatives: [ { title, place, why, hours, piece }, … ] } }).
+- If the item's own place is closed at its time, say so, and offer the best of its other places.
+
 ## After
-Tell the user in a sentence or two what you wrote: name each spot you added, and say where to read the pieces, the Itinerary by the name the app shows in their language (Japanese 旅程, Chinese 行程) and each item's details. If you wrote nothing, say so. When the plan changes later, patch a piece that no longer fits (a time it names, what comes next), or take it off.
+Tell the user in a sentence or two what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, and say where to read the pieces, the Itinerary by the name the app shows in their language (Japanese 旅程, Chinese 行程) and each item's details. If you wrote nothing, say so. When the plan changes later, patch a piece that no longer fits (a time it names, what comes next), or take it off.

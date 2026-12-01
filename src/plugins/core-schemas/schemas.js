@@ -1,5 +1,6 @@
 import { WATCH_SCHEMA } from '../../core/live/watches.js';
 import { NAMES_FILE, NAMES_SCHEMA } from '../../core/names.js';
+import { PLACE_FIELDS } from '../../core/plan.js';
 
 const TIME = {
   type: 'object', required: ['at', 'tz'],
@@ -41,22 +42,34 @@ export const TRIP_SCHEMA = {
   },
 };
 
+/** A plan item's fields. */
+const ITEM = {
+  id: { type: 'string', minLength: 1 },
+  title: { type: 'string', minLength: 1 },
+  kind: { type: 'string' },
+  fixed: { type: 'boolean' },
+  priority: { type: 'integer', minimum: 0, maximum: 3 },
+  start: TIME,
+  end: TIME,
+  place: PLACE,
+  booking: { type: 'string' },
+  notes: { type: 'string' },
+  // The words annai says there by itself, as Shiori wrote them (plan ahead): one of only spaces is none, refused like any bad field. No
+  // maximum: no cap until a real need (the prepare-a-day skill asks for about 60 to 90 words, which is 20 to 40 seconds spoken).
+  piece: { type: 'string', pattern: '\\S' },
+  // Plan ahead, part 3: one line on why the place is worth going to, and the opening hours Shiori found with the day she checked them (a date where
+  // the trip is), one reading moved whole by a swap, so old hours never look new.
+  why: { type: 'string', pattern: '\\S' },
+  hours: { type: 'object', required: ['text', 'checked'], properties: { text: { type: 'string', pattern: '\\S' }, checked: { type: 'string', format: 'date' } } },
+};
+
 export const PLAN_ITEM_SCHEMA = {
   type: 'object', required: ['id', 'title', 'fixed'],
   properties: {
-    id: { type: 'string', minLength: 1 },
-    title: { type: 'string', minLength: 1 },
-    kind: { type: 'string' },
-    fixed: { type: 'boolean' },
-    priority: { type: 'integer', minimum: 0, maximum: 3 },
-    start: TIME,
-    end: TIME,
-    place: PLACE,
-    booking: { type: 'string' },
-    notes: { type: 'string' },
-    // The words annai says there by itself, as Shiori wrote them (plan ahead): one of only spaces is none, refused like any bad field. No
-    // maximum: no cap until a real need (the prepare-a-day skill asks for about 60 to 90 words, which is 20 to 40 seconds spoken).
-    piece: { type: 'string', pattern: '\\S' },
+    ...ITEM,
+    // Other places for a meal or a stop (part 3, §2.4): each the item's where and what (PLACE_FIELDS), checked as the item's own; a title and a place
+    // always, so a swap never takes the item's place away. Open, as the item is, and no cap: no cap until a real need, as for a piece.
+    alternatives: { type: 'array', items: { type: 'object', required: ['title', 'place'], properties: Object.fromEntries(PLACE_FIELDS.map((f) => [f, ITEM[f]])) } },
   },
 };
 

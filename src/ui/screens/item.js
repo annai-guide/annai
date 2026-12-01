@@ -1,6 +1,8 @@
 import { h, t, tc, messageOf } from '../dom.js';
-import { BOOKING_KINDS, kindName, fileHref, itemHref, bookingHref, when, distance, wording } from '../format.js';
-import { PLAN_FILE, bookingRef, pieceWords, pieceMoment } from '../../core/plan.js';
+import { BOOKING_KINDS, kindName, fileHref, itemHref, bookingHref, when, distance, wording, brief, day } from '../format.js';
+import { PLAN_FILE, bookingRef, pieceWords, pieceMoment, alternativesOf, swapPlace, SwapRefused } from '../../core/plan.js';
+import { isDate } from '../../core/schema.js';
+import { explainStorageFull } from '../storage-full.js';
 import { SPOT_M } from '../../core/live/plan-watches.js';
 import { readAppSettings } from '../../core/settings.js';
 import { validZone, instantAt, timeIn } from '../../core/time.js';
@@ -13,7 +15,8 @@ import { tripZoneOf } from '../../core/trip-files.js';
 
 /**
  * A plan item's details (the bookings-and-trips design, goal 6): its title and kind, when (each end in its own zone, or All day), where,
- * its notes as written, what Shiori says there (plan ahead: its piece, when annai says it, and Say it), the booking it stands for, the file it
+ * her line on why and the hours she checked (plan ahead, part 3), its notes as written, what Shiori says there (plan ahead: its piece, when annai
+ * says it, and Say it), its other places with Go here instead (part 3), the booking it stands for, the file it
  * came from with Open the original, then Ask Shiori about this and Change it (the raw form). Never the raw JSON first.
  * @param {any} ctx @param {{ parts: string[], params: Record<string, string> }} route
  */
@@ -45,12 +48,15 @@ export async function renderItem(ctx, route) {
   else if (start) facts.push([end ? tc('booking')`Starts` : t`When`, start, undefined]);
   if (end) facts.push([tc('booking')`Ends`, end, undefined]);
   if (item.place?.name) facts.push([t`Place`, item.place.address ? tc('booking')`${String(item.place.name)}, ${String(item.place.address)}` : String(item.place.name), undefined]);
+  const mine = wording(await readAppSettings(ctx.ws), true);
   return h('div', { class: 'screen details' }, crumbs,
     h('h1', { class: 'title', dir: 'auto', text: title }),
     kind ? h('p', { class: 'sub' }, kindName(kind) ?? h('span', { lang: 'en', text: kind })) : null,
     facts.length ? h('dl', { class: 'facts' }, ...facts.flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { dir: 'auto', text: v })])) : null,
+    ...placeLines(item, mine),
     typeof item.notes === 'string' && item.notes.trim() ? h('section', { 'aria-label': t`Notes` }, h('h2', { class: 'section', text: t`Notes` }), h('p', { class: 'notes', dir: 'auto', text: item.notes })) : null,
-    await pieceSection(ctx, item, tz),
+    await pieceSection(ctx, item, tz, mine),
+    otherPlaces(ctx, id, path, item, mine),
     has ? h('p', {}, h('a', { href: bookingHref(id, /** @type {string} */ (ref), here) }, t`Booked: ${String(booking.title || BOOKING_KINDS[booking.kind] || t`Booking`)}`)) : null,
     await original(ctx, id, source, here),
     h('div', { class: 'acts' },
@@ -73,8 +79,9 @@ function timeText(time, tz, dayOnly) {
  * What Shiori says here (plan ahead, §7.2): the piece in full, as the plain words annai says; when annai says it, from pieceMoment (the one answer the
  * reminders' watches take); and Say it, which says it now through the voice, with voice on or off (a direct ask), and writes nothing. Its tap
  * unlocks sound as any tap does. Null for an item with no piece. @param {any} ctx @param {Record<string, any>} item @param {string} tz the trip's zone
+ * @param {(text: string) => Record<string, any>} mine her words' attributes (wording)
  */
-async function pieceSection(ctx, item, tz) {
+async function pieceSection(ctx, item, tz, mine) {
   const piece = pieceWords(item);
   if (!piece) return null;
   const moment = pieceMoment(item, { fallbackTz: tz });
@@ -82,7 +89,6 @@ async function pieceSection(ctx, item, tz) {
   const whenSaid = moment === 'arrived' ? t`When you arrive` : moment === 'near' ? t`When you come within ${distance(SPOT_M / 1000)}`
     : moment === 'start' ? tc('a time of day')`At ${timeIn(instantAt(item.start?.at, own), own) ?? ''}` : t`Not said by itself: it has no time.`;
   const how = moment === 'start' ? t`annai says it by itself while it is on screen.` : moment ? t`annai says it by itself while it is on screen, with GPS on.` : null;
-  const mine = wording(await readAppSettings(ctx.ws), true);
   const status = h('p', { class: 'sub', role: 'status' });
   const say = h('button', {
     class: 'btn', type: 'button',
@@ -107,4 +113,59 @@ async function pieceSection(ctx, item, tz) {
     h('p', { class: 'sub', text: how ? `${whenSaid} · ${how}` : whenSaid }),
     h('div', { class: 'acts' }, say),
     status);
+}
+
+/**
+ * A place's line on why and its hours (plan ahead, part 3, §4.1), the item's own and each other place's alike: her words, marked as hers, then
+ * "Hours · her text · checked Thu, Apr 1", the day she checked them where the trip is. Nothing for what isn't stored: no "checked, none".
+ * @param {Record<string, any>} x the item, or one of its other places @param {(text: string) => Record<string, any>} mine
+ */
+function placeLines(x, mine) {
+  const why = typeof x.why === 'string' ? x.why.trim() : '';
+  const hours = typeof x.hours?.text === 'string' && x.hours.text.trim() ? x.hours : null;
+  return [
+    why ? h('p', { ...mine(why), class: 'why', text: why }) : null,
+    hours ? h('p', { class: 'sub hours' }, t`Hours`, ' · ', h('span', { ...mine(hours.text), text: hours.text.trim() }),
+      // A date the format check refused (an imported file) shows no day rather than stop the screen.
+      ...(typeof hours.checked === 'string' && isDate(hours.checked) ? [' · ', t`checked ${day(hours.checked, true)}`] : [])) : null,
+  ];
+}
+
+/**
+ * Other places (plan ahead, part 3, §4.1): each with its title and place, why, hours, its piece's first sentence ("preview it", without swapping it in),
+ * then Go here instead and Open in Maps. Go here instead swaps it in by the entry as drawn (swapPlace): no question asked, since the same tap under
+ * the old place, now in its place in the list, puts the item back. Told by a toast, which names the places (titles can repeat). Null with none.
+ * @param {any} ctx @param {string} id @param {string} path @param {Record<string, any>} item @param {(text: string) => Record<string, any>} mine
+ */
+function otherPlaces(ctx, id, path, item, mine) {
+  const list = alternativesOf(item);
+  if (!list.length) return null;
+  const nameOf = (/** @type {Record<string, any>} */ x) => String(x.place?.name ?? x.title);
+  return h('section', { class: 'other-places', 'aria-label': t`Other places` },
+    h('h2', { class: 'section', text: t`Other places` }),
+    h('ul', {}, ...list.map(({ at, entry }) => {
+      const piece = pieceWords(entry);
+      const first = piece ? brief(piece) : '';
+      const go = h('button', {
+        class: 'btn', type: 'button',
+        onclick: async () => {
+          go.disabled = true;
+          try {
+            const { before, after } = await swapPlace(ctx.ws, id, path, { at, entry }, { author: 'user' });
+            ctx.notices.toast(t`${nameOf(after)} is the plan now. ${nameOf(before)} is under Other places.`);
+          } catch (e) {
+            if (e instanceof SwapRefused) ctx.notices.toast(t`That place isn't among this item's other places any more.`);
+            else if (!explainStorageFull(ctx, e)) ctx.notices.toast(messageOf(e));
+          }
+          ctx.render();
+        },
+      }, t`Go here instead`);
+      return h('li', {},
+        h('h3', { class: 'other-title', dir: 'auto', text: String(entry.title) }),
+        entry.place?.name ? h('p', { class: 'sub', dir: 'auto', text: String(entry.place.name) }) : null,
+        ...placeLines(entry, mine),
+        first ? h('p', { ...mine(first), class: 'piece', text: first }) : null,
+        h('div', { class: 'acts' }, go,
+          entry.place?.name ? h('a', { class: 'btn', href: mapsUrl(entry.place, platform()), target: '_blank', rel: 'noopener noreferrer' }, t`Open in Maps`) : null));
+    })));
 }

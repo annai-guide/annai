@@ -22,7 +22,7 @@ const ITEM = /^\/trip\/plan\/(?!\.\.?\.json$)[^/]+\.json$/;
 /**
  * Why a change is too big for Koe, or null: Koe may write or edit one note, move one
  * flexible plan item (its start, end, notes or priority; its start or end only if it has no piece: plan ahead), or add one new flexible one with no piece
- * (plan ahead: Shiori's to write). Each is one
+ * and no other places (plan ahead: Shiori's to write). Each is one
  * file, undone from its history (spec §4.2), and never touches a fixed commitment or money.
  * @param {string} name @param {any} input @param {{ ws: import('../workspace.js').Workspace, trip: string | null }} c
  * @returns {Promise<string | null>}
@@ -34,9 +34,9 @@ export async function lightChange(name, input, { ws, trip }) {
     const { scope, path: inner } = resolvePath(path, trip);
     const item = await ws.readJSON(scope, inner).catch(() => null);
     // A record may come as its JSON text (a model on Gemini writes it so), which write takes the same. One that carries a piece (plan ahead) is
-    // Kokoro's to write: only Shiori writes pieces, and Koe sets none.
+    // Kokoro's to write: only Shiori writes pieces, and Koe sets none; so is one with other places (part 3), which may carry pieces of their own.
     const made = name === 'write' && !item ? recordOf(input?.content) : null;
-    if (made?.fixed === false && made.piece === undefined) return null;
+    if (made?.fixed === false && made.piece === undefined && made.alternatives === undefined) return null;
     if (name === 'patch' && item?.fixed === false && input?.changes && Object.keys(input.changes).every((k) => MOVABLE.includes(k))
       && !(pieceOf(item) && TIMING.some((k) => k in input.changes))) return null;
   }

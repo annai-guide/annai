@@ -1829,12 +1829,16 @@ export class Live {
 
   /**
    * Whether a one-time watch has fired. The plan's leave, late and coming-up reminders are spent only
-   * for the time they fired for: an item moved later gets them again; arriving stays arrived.
+   * for the time they fired for: an item moved later gets them again. An arrival is spent only for the place it was made at, by its exact
+   * lat and lng (plan ahead, part 3, §3.3): an item whose place is swapped for another arrives again there, so its piece is said; a circle
+   * would not do, as a town's other places often sit within 300 m of each other. One made before firings kept their place stays spent.
    * @param {string} scope @param {Watch} w
    */
   #spent(scope, w) {
     const f = this.#fired.get(this.#key(scope, w.id));
     if (!f) return false;
+    const when = /** @type {any} */ (w.when);
+    if (when?.type === 'plan' && when.event === 'arrived') return !f.place || (f.place.lat === when.place?.lat && f.place.lng === when.place?.lng);
     const at = forAt(w);
     return at === null || f.for === undefined || f.for === at;
   }

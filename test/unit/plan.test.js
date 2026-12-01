@@ -1098,3 +1098,153 @@ test('heardPieces reads the conversation\'s reminder entries: the paths of piece
   assert.deepEqual([...heardPieces(entries)], ['/trip/plan/kestrel.json']);
   assert.equal(heardPieces([]).size, 0);
 });
+
+// Plan ahead, part 3: other places for a meal or a stop, and the swap (docs/superpowers/specs/2026-12-01-plan-ahead-3-alternatives-design.md, §2, §3).
+// Read through a dynamic import, so each test fails on its own where the module has none of it. Made-up places.
+const part3 = async () => /** @type {any} */ (await import('../../src/core/plan.js'));
+const CLIFF = { name: 'Cliffside Diner', lat: 12.3456, lng: 98.7654, address: '1 Cliff Road' };
+const HARBOUR = { name: 'Harbour Grill', lat: 12.3511, lng: 98.7702 };
+const DUNE = { name: 'Dune Café', lat: 12.3398, lng: 98.7611 };
+const PIER = { name: 'Old Pier Kiosk' }; // a place with no lat and lng: the format allows one
+const TIDE = { name: 'Tide Table', lat: 12.3401, lng: 98.7655 };
+const LUNCH = {
+  id: 'lunch', title: 'Lunch at Cliffside Diner', kind: 'meal', fixed: false, priority: 2,
+  start: { at: '2027-04-02T12:00:00+02:00', tz: 'Europe/Oslo' }, end: { at: '2027-04-02T13:00:00+02:00', tz: 'Europe/Oslo' },
+  place: CLIFF, booking: '/trip/bookings/none.json', why: 'Chowder on the cliff edge.', hours: { text: '11:30–15:00', checked: '2027-04-01' },
+  piece: 'On your left as you park is the lookout.', notes: 'Window table if they have one.', rating: 4,
+  alternatives: [
+    { title: 'Lunch at Harbour Grill', place: HARBOUR, why: 'Fish soup on a terrace.', hours: { text: '11:00–21:00', checked: '2027-04-01' }, piece: 'Harbour Grill sits on the old ferry pier.' },
+    { title: 'Lunch at Dune Café', place: DUNE, why: 'Sandwiches for the beach.' },
+    { title: 'Lunch', place: PIER, notes: 'Cash only.', distance: 2 },
+    { title: 'Lunch', place: TIDE, hours: { text: '12:00–14:00', checked: '2027-03-30' } },
+    { title: 'Lunch at  the  Pier Hut', place: { name: 'Pier Hut', lat: 12.35, lng: 98.77 } },
+  ],
+};
+
+test("PLACE_FIELDS is a plan item's where and what, the fields a swap exchanges: never booking, nor the item's time, kind or id (plan ahead, part 3, §2.1)", async () => {
+  const { PLACE_FIELDS } = await part3();
+  assert.deepEqual([...PLACE_FIELDS], ['title', 'place', 'why', 'hours', 'piece', 'notes']);
+  for (const f of ['booking', 'id', 'kind', 'fixed', 'priority', 'start', 'end', 'alternatives']) assert.equal(PLACE_FIELDS.includes(f), false, f);
+});
+
+test('alternativesOf reads the list for every reader: the entries that are objects with a title, each with its index in the stored list; anything else is none (part 3, §3.1)', async () => {
+  const { alternativesOf } = await part3();
+  assert.deepEqual(alternativesOf({ id: 'x' }), []);
+  assert.deepEqual(alternativesOf({ alternatives: 'Harbour Grill' }), []);
+  assert.deepEqual(alternativesOf({ alternatives: { title: 'Harbour Grill' } }), []);
+  assert.deepEqual(alternativesOf(null), []);
+  assert.deepEqual(alternativesOf({ alternatives: [null, 'x', { place: HARBOUR }, { title: '  ' }, ['a'], { title: 'Lunch at Dune Café', place: DUNE }] }), [{ at: 5, entry: { title: 'Lunch at Dune Café', place: DUNE } }]);
+  assert.deepEqual(alternativesOf(LUNCH).map((x) => x.at), [0, 1, 2, 3, 4]);
+});
+
+test("findAlternative: every index whose title or place's name is the name asked, case and runs of spaces aside; none when none is (part 3, §3.1)", async () => {
+  const { alternativesOf, findAlternative } = await part3();
+  const list = alternativesOf(LUNCH);
+  assert.deepEqual(findAlternative(list, 'Lunch at Harbour Grill'), [0]);
+  assert.deepEqual(findAlternative(list, 'Harbour Grill'), [0]); // by its place's name
+  assert.deepEqual(findAlternative(list, '  harbour   GRILL '), [0]);
+  assert.deepEqual(findAlternative(list, 'lunch at the pier hut'), [4]); // the stored title's own runs of spaces too
+  assert.deepEqual(findAlternative(list, 'dune café'), [1]);
+  assert.deepEqual(findAlternative(list, 'Lunch'), [2, 3]); // every match
+  assert.deepEqual(findAlternative(list, 'Cliffside Diner'), []); // the item's own place is no other place
+  assert.deepEqual(findAlternative(list, ''), []);
+  assert.deepEqual(findAlternative([], 'Harbour Grill'), []);
+});
+
+test("swapped, field by field: each place field the chosen one's, whole, or gone where it has none; the item's own at its index, the others as they were; id, kind, fixed, priority, start, end, booking and a field annai doesn't know stay (part 3, §3.1)", async () => {
+  const { swapped } = await part3();
+  const before = structuredClone(LUNCH);
+  const to = swapped(LUNCH, 1);
+  assert.deepEqual(LUNCH, before, 'pure: the item given is left as it was');
+  // Dune Café has no hours, piece or notes: they are gone, not the diner's kept; its place is its own whole, with no address left from the diner's.
+  assert.equal(to.title, 'Lunch at Dune Café');
+  assert.deepEqual(to.place, DUNE);
+  assert.equal(to.why, 'Sandwiches for the beach.');
+  for (const f of ['hours', 'piece', 'notes']) assert.equal(Object.hasOwn(to, f), false, f);
+  for (const f of ['id', 'kind', 'fixed', 'priority', 'start', 'end', 'booking', 'rating']) assert.deepEqual(to[f], /** @type {any} */ (LUNCH)[f], f);
+  // The item's own where and what, at index 1; the other entries untouched.
+  assert.deepEqual(to.alternatives[1], { title: LUNCH.title, place: CLIFF, why: LUNCH.why, hours: LUNCH.hours, piece: LUNCH.piece, notes: LUNCH.notes });
+  for (const k of [0, 2, 3, 4]) assert.deepEqual(to.alternatives[k], LUNCH.alternatives[k]);
+  // A place with no lat and lng on one side: swapped in whole, so the diner's lat and lng don't stay on it; hours on one side only.
+  const pier = swapped(LUNCH, 2);
+  assert.deepEqual(pier.place, PIER);
+  assert.equal(Object.hasOwn(pier, 'hours'), false);
+  assert.equal(pier.notes, 'Cash only.');
+  // A field annai doesn't know on an entry stays with the entry's slot: only the named fields change places.
+  assert.deepEqual(pier.alternatives[2], { title: LUNCH.title, place: CLIFF, why: LUNCH.why, hours: LUNCH.hours, piece: LUNCH.piece, notes: LUNCH.notes, distance: 2 });
+  assert.equal(Object.hasOwn(pier, 'distance'), false);
+  // An item with no hours gets the chosen one's, its date with it.
+  const { hours: _, ...noHours } = LUNCH;
+  assert.deepEqual(swapped(noHours, 3).hours, { text: '12:00–14:00', checked: '2027-03-30' });
+  assert.equal(Object.hasOwn(swapped(noHours, 3).alternatives[3], 'hours'), false);
+});
+
+test('swapping twice at the same index gives back the same values, for every index of a list of five, an address on the item\'s place only (part 3, §3.1: the swap is its own Undo)', async () => {
+  const { swapped } = await part3();
+  for (let k = 0; k < LUNCH.alternatives.length; k++) {
+    assert.notDeepEqual(swapped(LUNCH, k), LUNCH, `k=${k}: the swap changes the item`);
+    assert.deepEqual(swapped(swapped(LUNCH, k), k), LUNCH, `k=${k}`);
+  }
+});
+
+test("swapPlace through a workspace: in the file's lock, the tap's entry is read again at its index (unchanged: swapped; changed or gone: not-among, nothing written); her name matching two is ambiguous, nothing written; the author is kept; a write the format refuses leaves the file as it was (part 3, §3.1)", async () => {
+  const { swapPlace, swapped, SwapRefused } = await part3();
+  const { liveKit } = await import('./live-kit.js');
+  const { ws, trip, live } = await liveKit({ live: false });
+  live.dispose();
+  const path = '/plan/lunch.json';
+  await ws.write(trip, path, LUNCH, { author: 'shiori' });
+  // The tap: the entry as drawn, at its index.
+  const r = await swapPlace(ws, trip, path, { at: 0, entry: LUNCH.alternatives[0] }, { author: 'user' });
+  assert.deepEqual(await ws.readJSON(trip, path), swapped(LUNCH, 0));
+  assert.deepEqual(r, { before: LUNCH, after: swapped(LUNCH, 0) });
+  assert.equal((await ws.read(trip, path))?.entry.author, 'user');
+  // Drawn before that swap, Harbour Grill's entry is no longer at index 0 (the diner is): refused, nothing written.
+  const history = async () => (await ws.history(trip, path)).length;
+  const n = await history();
+  await assert.rejects(swapPlace(ws, trip, path, { at: 0, entry: LUNCH.alternatives[0] }, { author: 'user' }), (e) => e instanceof SwapRefused && /** @type {any} */ (e).code === 'not-among');
+  await assert.rejects(swapPlace(ws, trip, path, { at: 9, entry: LUNCH.alternatives[0] }, { author: 'user' }), (e) => /** @type {any} */ (e).code === 'not-among');
+  assert.equal(await history(), n);
+  // Read in the lock: a write queued before the tap changes the entry, and the tap, drawn before it, is refused.
+  await ws.write(trip, path, LUNCH, { author: 'user' });
+  const changed = { ...LUNCH, alternatives: LUNCH.alternatives.map((a, k) => (k === 1 ? { ...a, why: 'Now with soup.' } : a)) };
+  const [, refused] = await Promise.allSettled([ws.write(trip, path, changed, { author: 'shiori' }), swapPlace(ws, trip, path, { at: 1, entry: LUNCH.alternatives[1] }, { author: 'user' })]);
+  assert.equal(refused.status, 'rejected');
+  assert.equal(/** @type {any} */ (refused).reason.code, 'not-among');
+  assert.deepEqual(await ws.readJSON(trip, path), changed);
+  // Her name: two titled "Lunch" is ambiguous, with both places named; nothing written. One by its place's name is hers, as Shiori.
+  const m = await history();
+  await assert.rejects(swapPlace(ws, trip, path, { to: 'lunch' }, { author: 'shiori' }), (e) => {
+    assert.equal(/** @type {any} */ (e).code, 'ambiguous');
+    assert.deepEqual(/** @type {any} */ (e).others, [{ title: 'Lunch', place: 'Old Pier Kiosk' }, { title: 'Lunch', place: 'Tide Table' }]);
+    return true;
+  });
+  await assert.rejects(swapPlace(ws, trip, path, { to: 'Nowhere Inn' }, { author: 'shiori' }), (e) => /** @type {any} */ (e).code === 'not-among' && /** @type {any} */ (e).others.length === 5);
+  assert.equal(await history(), m);
+  await swapPlace(ws, trip, path, { to: 'Tide Table' }, { author: 'shiori', handover: 'h-1' });
+  assert.deepEqual(await ws.readJSON(trip, path), swapped(changed, 3));
+  assert.equal((await ws.read(trip, path))?.entry.author, 'shiori');
+  // An item with no place can't be swapped: its own fields would be an entry with no place, which the format refuses; the file is as it was.
+  const placeless = { id: 'walk', title: 'A walk', fixed: false, alternatives: [{ title: 'Walk at Gull Point', place: { name: 'Gull Point', lat: 12.2, lng: 98.7 } }] };
+  await ws.write(trip, '/plan/walk.json', placeless, { author: 'user' });
+  await assert.rejects(swapPlace(ws, trip, '/plan/walk.json', { at: 0, entry: placeless.alternatives[0] }, { author: 'user' }), /alternatives\[0\]\.place: is required/);
+  assert.deepEqual(await ws.readJSON(trip, '/plan/walk.json'), placeless);
+});
+
+test("Undo after her swap on an item she prepared brings back the version from before the prepare; on one she added, it offers to remove it (part 3, §3.2: draft 5, Deferred; the chip as it is)", async () => {
+  const { swapPlace } = await part3();
+  const { liveKit } = await import('./live-kit.js');
+  const { ws, trip, live } = await liveKit({ live: false });
+  live.dispose();
+  const { alternatives: _, why: __, hours: ___, piece: ____, ...plain } = LUNCH;
+  // The traveller's lunch; her prepare the evening before (piece, why, hours, other places); her swap on the day.
+  await ws.write(trip, '/plan/lunch.json', plain, { author: 'user' });
+  await ws.write(trip, '/plan/lunch.json', LUNCH, { author: 'shiori' });
+  await swapPlace(ws, trip, '/plan/lunch.json', { to: 'Harbour Grill' }, { author: 'shiori' });
+  const plainHash = (await ws.history(trip, '/plan/lunch.json'))[0].new;
+  assert.deepEqual(beforeShiori(await ws.history(trip, '/plan/lunch.json')), { restore: plainHash });
+  // A lunch she added and then switched: Undo offers to remove it.
+  await ws.write(trip, '/plan/added.json', { ...LUNCH, id: 'added' }, { author: 'shiori' });
+  await swapPlace(ws, trip, '/plan/added.json', { to: 'Dune Café' }, { author: 'shiori' });
+  assert.deepEqual(beforeShiori(await ws.history(trip, '/plan/added.json')), { remove: true });
+});

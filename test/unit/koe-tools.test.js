@@ -165,6 +165,25 @@ test('a new flexible plan item that carries a piece is a bigger change for Koe: 
   assert.equal(await lightChange('patch', { path: '/trip/plan/lunch.json', changes: { piece: null } }, ctx), BIGGER);
 });
 
+test("a new flexible plan item with other places is a bigger change for Koe: they may carry pieces, which only Shiori writes; patching other places, a title or a place is bigger too: a swap is Kokoro's (plan ahead, part 3, §3.7)", async () => {
+  const k = await agentKit([[sleep]], { koe: { type: [sleep] } });
+  await k.ws.write(k.trip, '/plan/lunch.json', { id: 'lunch', title: 'Lunch at Cliffside Diner', fixed: false, place: { name: 'Cliffside Diner', lat: 12.3456, lng: 98.7654 } }, { author: 'user' });
+  const ctx = { ws: k.ws, trip: k.trip };
+  const harbour = { title: 'Lunch at Harbour Grill', place: { name: 'Harbour Grill', lat: 12.3511, lng: 98.7702 } };
+  assert.equal(await lightChange('write', { path: '/trip/plan/dinner.json', content: { id: 'dinner', title: 'Dinner', fixed: false, alternatives: [harbour] } }, ctx), BIGGER);
+  assert.equal(await lightChange('write', { path: '/trip/plan/dinner.json', content: JSON.stringify({ id: 'dinner', title: 'Dinner', fixed: false, alternatives: [] }) }, ctx), BIGGER);
+  assert.equal(await lightChange('write', { path: '/trip/plan/dinner.json', content: { id: 'dinner', title: 'Dinner', fixed: false } }, ctx), null);
+  for (const changes of [{ alternatives: [harbour] }, { title: 'Lunch at Harbour Grill' }, { place: harbour.place }, { why: 'Fish soup.' }, { hours: { text: '11:00–21:00', checked: '2027-04-01' } }]) {
+    assert.equal(await lightChange('patch', { path: '/trip/plan/lunch.json', changes }, ctx), BIGGER, Object.keys(changes)[0]);
+  }
+  // swap_place is Kokoro's, never Koe's.
+  k.agent.send('Hi');
+  await idleAtOnce(k);
+  const names = (/** @type {string} */ m) => k.sent[m][0].tools.map((/** @type {any} */ t) => t.name);
+  assert.ok(names('model-0').includes('swap_place'));
+  assert.equal(names('model-koe').includes('swap_place'), false);
+});
+
 test("moving an item that has a piece is a bigger change for Koe, so Kokoro checks the piece's words (replanning step 6); its notes and priority stay light, and an item with no piece moves as before (plan ahead, §2)", async () => {
   const k = await agentKit([[sleep]], { koe: { type: [sleep] } });
   const start = { at: '2026-11-27T12:00:00-08:00', tz: 'America/Los_Angeles' };
