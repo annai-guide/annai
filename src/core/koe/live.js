@@ -779,7 +779,9 @@ export class LiveKoe {
     if (forget && (why === 'switch' || why === 'fresh') && owed.length) this.c.left?.(owed);
     // A wake with nothing owed, given since the last rest (#given) or still waiting (#say): a tap, her sleep and Start fresh let go of what went in; the page out of view has it go
     // in again once back (shown()); Erase forgets both; a tap, her sleep and the page keep what waits; any other close hands both on with the reminders, Start fresh only what waits (#go's is let go above).
-    // Except a fleeting wake (her add-on at an item's end): its moment is over once a session ends, so no later one gets it, hours on (plan ahead, part 2, §3.2).
+    // Except a fleeting wake (her add-on at an item's end), at a close that keeps what waits (the page away, a tap, her sleep, Erase): it is let go, given or waiting, so no later
+    // session gets it, hours on (plan ahead, part 2, §3.2). Any other close hands it on with the rest: where the close moves Koe to text (voice off, another pathway: Halves #handOn),
+    // Koe answers it at once; where Koe is not in text, Kokoro's backstop shows reminders only, so it is dropped with no card.
     const given = this.#given;
     this.#given = [];
     if (why === 'away') this.#notes.unshift(...given);

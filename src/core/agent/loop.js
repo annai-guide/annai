@@ -68,7 +68,7 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  *   input: it comes from the user's input (Koe answering what was heard), so a turn gathers for it; why: a note's reason (NoteWhy);
  *   urgent: a trigger with an urgent watch, said at once in a live voice session (drive-test design §7);
  *   fleeting: its moment is over if it waits (her add-on at an item's end, plan ahead part 2): quiet hours and the hourly limit drop it (admit), and so does
- *   a conversation that isn't open (#keepIn);
+ *   a conversation that isn't open (#keepIn), and a live session that closes at away, tap or sleep (LiveKoe.close);
  *   call: the call of Kokoro's a gated note stands for (its show or ask); seq: a note's entry in the conversation;
  *   watched: Koe's note, or its "answered the user" cue, was made by a Koe turn the user is watching (isWatched); forUser: Kokoro's exact words
  *   for the user with its note (tell_koe's for_user), all annai ever shows of it (§7.1); retold: the note, never passed on, went to Koe's next turn again
@@ -2192,8 +2192,9 @@ export class Agent {
       const kept = reminderData(r);
       if (!kept) continue;
       // annai's own line (a piece Shiori wrote ahead, plan ahead §5, or the line at an item's end, part 2 §3.4: asWritten) is said only when sound may play (a tap in
-      // annai since it started, and sound not stopped since): otherwise its card shows, silent, and its entry has no `aloud`, the record of what was heard that the
-      // Itinerary's "Not heard" reads (Q-BF 2 and 3: pending the user's or chief's answer; the recommended form is written here). Any other reminder is said with voice on.
+      // annai since it started, and sound not stopped since): otherwise its card shows, silent, and its entry has no `aloud`. For a piece that is the record of what was heard
+      // that the Itinerary's "Not heard" reads; for an end, her transcript says "Shown by annai itself", not "Shown and said aloud" (Q-BF 2 and 3: pending the user's or chief's
+      // answer; the recommended form is written here). Any other reminder is said with voice on.
       const loud = aloud && (!asWritten(kept) || Boolean(this.voice?.unlocked));
       said ||= loud;
       const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}) } };

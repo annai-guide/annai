@@ -1370,8 +1370,8 @@ export class Halves {
    * @param {import('./loop.js').Reminder[]} list @param {string | undefined} scope @param {{ aloud?: boolean }} o
    */
   async #pieces(list, scope, o) {
-    // Her turn gives way only where annai will say the piece, as Agent.remind does: with voice on. Voice just turned off (a drive's end), before the route has
-    // worked Koe's way out again, it will not, and her sentence ends whole (closeSoon).
+    // Her turn gives way only where annai will say the line, as Agent.remind does: with voice on and a voiced session, which needs sound unlocked (live.voiced, #maySound),
+    // as Agent.remind asks of a piece and an end. Voice just turned off (a drive's end), before the route has worked Koe's way out again, it will not, and her sentence ends whole (closeSoon).
     if (this.koeState === 'live' && this.live.voiced && this.voice?.on) this.live.giveWay();
     const said = await this.kokoro.remind(list, scope, o);
     this.live.told(list.map((r) => lineTold(r, said)));

@@ -125,8 +125,8 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   assert.match(of('on-the-day'), /\nA personality that speaks only when asked sleeps here, unless what is next isn't on\.\n?$/);
   assert.match(of('prepare-a-day'), /At the end of an item with a piece, a place and an end \(not a flight, train or ride\), annai says its own short line by itself; the on-the-day skill says what it holds\./);
   assert.match(of('plan-a-trip'), /- Give a meal or a visit with a place its end when you know how long it takes: at its end, while they are still there, annai says what comes next \(not for a flight, train or ride\)\./);
-  // The first paragraph says what each wake brings, and that an arrival gets a word.
-  assert.match(of('on-the-day'), /annai wakes you at an arrival with where they are \(what is next is in your block\), and after an item's end, which annai tells itself, when there is time to fill or nothing more is on the plan today \(below\)\. An arrival gets a word from you/);
+  // The first paragraph says what each wake brings, and that an arrival gets a word: annai tells every end itself, and only her add-on has conditions (no piece, time to fill or nothing more today).
+  assert.match(of('on-the-day'), /annai wakes you at an arrival with where they are \(what is next is in your block\)\. At an item's end annai tells them what is next itself, and wakes you only to add an idea, when the item has no piece and there is time to fill or nothing more is on the plan today \(below\)\. An arrival gets a word from you/);
   // What the real check found at an arrival (plan ahead, part 2, rows N to Q): no dish no tool returned, no seat or view; a line of history at a sight, always.
   assert.match(of('on-the-day'), /only from a menu or a review of the place itself that a look-up returned now; an article about its town is not one\. Found none: say what kind of place it is from its name, and name no dish, no view and no seat\./);
   assert.match(of('on-the-day'), /- A sight or a visit: always a line of its history or culture, from a look-up you make now/);
