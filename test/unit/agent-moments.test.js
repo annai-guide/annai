@@ -62,8 +62,11 @@ for (const [mode, o] of ALL) {
       await idleAtOnce(k);
       await idleAtOnce(k);
       const line = 'Supper at the pier: its planned time is over. Nothing more is on the itinerary.';
-      assert.deepEqual(reminders(cards), talks ? [] : [line], talks ? 'her words reached them' : "annai's line, in the screens' words, once");
+      assert.deepEqual(reminders(cards), talks ? [] : [line], talks ? 'annai says nothing after her words' : "annai's line, in the screens' words, once");
       assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => [e.data.text, e.data.plan?.event]), talks ? [] : [[LINE.text, 'ended']]);
+      // Her own words are what reached them (with Koe up its one scripted answer serves both its turns, so they are spoken twice there: the set-up, not the product).
+      const said = (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text);
+      assert.equal(said.includes('Nothing more is on the plan; enjoy the evening.'), talks, said.join(' | '));
     });
   }
 }
@@ -94,17 +97,36 @@ test("Koe and Kokoro: an end's wake as live mode makes it (fleeting) goes to bot
   assert.ok(koe.some((/** @type {any} */ r) => String(r.tail).includes(REASON)), 'Koe was woken with its words');
 });
 
-test("Koe · Realtime: an end's wake as live mode makes it (fleeting) goes into the live session as any trigger: a session opens for it, and she says it (plan ahead, part 2, §4)", async () => {
+const LUNCH = 'Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is still there. The on-the-day skill says what to say.';
+
+test("Koe · Realtime: an end's wake as live mode makes it (fleeting) goes into the live session as any trigger: a session opens for it, and she says it, so annai says nothing more (plan ahead, part 2, §4)", async () => {
   const k = await liveKit([{ said: 'Lunch is over: Gull Point is next, at half past two, about twenty-five minutes away.', audio: tone() }]);
   try {
     await k.voice.unlock();
-    await k.agent.wake(ended({ text: 'Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is still there. The on-the-day skill says what to say.' }));
+    await k.agent.wake(ended({ text: LUNCH }));
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     await idleAtOnce(k);
-    assert.deepEqual(texts(k), ['[annai] "Plan: the planned time of \\"Lunch at Cliffside Diner\\" (12:00–13:00) is over, and the user is still there. The on-the-day skill says what to say."']);
+    assert.deepEqual(texts(k), [`[annai] ${JSON.stringify(LUNCH)}`]);
     const [said] = await k.events(['out.speak']);
     assert.deepEqual([said.data.voice, said.data.live, said.data.half], [true, true, 'koe']);
-    assert.deepEqual(await k.events(['reminder']), [], "annai doesn't say its line too: a cue is owed only until a model answers");
+    assert.deepEqual(await k.events(['reminder']), [], 'she reached them: annai does not say its line too');
+  } finally {
+    await k.done();
+  }
+});
+
+// The same rule as the loop's (letGo): an end stays owed until she reaches the user, so a session that only sleeps leaves annai's line to say, once.
+test("Koe · Realtime: an end the live session only sleeps through is annai's own line, once (plan ahead, part 2, §3.3)", async () => {
+  const k = await liveKit([{ tool: { name: 'sleep', args: {} } }]);
+  try {
+    await k.voice.unlock();
+    const cards = raw(k);
+    await k.agent.wake(ended({ text: LUNCH }));
+    await soon(async () => (await k.events(['reminder'])).length >= 1);
+    await idleAtOnce(k);
+    assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => [e.data.text, e.data.plan?.event]), [[LINE.text, 'ended']]);
+    assert.deepEqual(reminders(cards), ['Supper at the pier: its planned time is over. Nothing more is on the itinerary.']);
+    assert.deepEqual(await k.events(['out.speak']), [], 'nothing was said but annai\'s line, which the card carries');
   } finally {
     await k.done();
   }

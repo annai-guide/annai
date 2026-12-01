@@ -4,6 +4,7 @@ import { LABELS, NOTE_UNSAID, isWatched, STALL_MIN_MS, reminderData } from '../a
 import { newId, SYS_DEVICE, ensureDeviceScope, ME } from '../scopes.js';
 import { forget } from '../forget.js';
 import { resolveEvent } from '../agent/transcript.js';
+import { letGo } from '../live/plan-watches.js';
 import { spentToday, budgetStop } from '../agent/budgets.js';
 import { definitions } from '../agent/tools.js';
 import { modelOf } from '../llm/config.js';
@@ -1191,11 +1192,11 @@ export class LiveKoe {
   }
 
   /**
-   * Kokoro's notes for the user went in: Koe's next turns are watched for them. A trigger's cues are let go: a model has them, as classic voice's; a wake left with
-   * nothing owed is hers to say (#given). @param {(Wake & { line?: string })[]} notes
+   * Kokoro's notes for the user went in: Koe's next turns are watched for them. A trigger's cues are let go (letGo), as classic voice's: a model has them; a wake
+   * left with nothing owed is hers to say (#given). @param {(Wake & { line?: string })[]} notes
    */
   #went(notes) {
-    for (const w of notes) if (w.kind !== 'note') w.fallbacks = w.fallbacks?.filter((r) => !r.cue);
+    for (const w of notes) if (w.kind !== 'note') w.fallbacks = w.fallbacks?.filter((r) => !letGo(r));
     const owed = notes.filter((w) => w.kind === 'note' || w.fallbacks?.length);
     this.#given.push(...notes.filter((w) => !owed.includes(w)).map((w) => ({ text: w.line ?? '', told: true, wake: w })));
     if (!owed.length) return;

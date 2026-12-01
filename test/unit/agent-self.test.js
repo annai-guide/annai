@@ -59,7 +59,7 @@ test('recall brings back the exact words from before a compaction, with photos a
   assert.match(text, /Shiori said: Nepenthe opens at 11:30\./);
 });
 
-test('skill: a file from the skill, as text or as an image; a missing one says what there is (choice 9)', async () => {
+test('skill: a file from the skill, as text or as an image; a missing one says so and gives the skill\'s text with its files (choice 9)', async () => {
   const k = await agentKit([[{ toolCalls: [
     { name: 'skill', input: { name: 'tide-pools' } },
     { name: 'skill', input: { name: 'tide-pools', file: 'references/safety.md' } },
@@ -82,7 +82,24 @@ test('skill: a file from the skill, as text or as an image; a missing one says w
   assert.equal(r[2].data.images.length, 1);
   assert.equal(r[3].data.content, 'print(1)');
   assert.equal(r[4].data.content, "assets/data.bin is application/octet-stream, 3 bytes: annai can't show this kind of file.");
-  assert.match(r[5].data.content, /^There is no file nope\.md in the skill tide-pools\. Its files: references\/safety\.md/);
+  assert.equal(r[5].data.content, `There is no file nope.md in the skill tide-pools; its text follows.\n\n${r[0].data.content}`);
+});
+
+test("skill: a file asked of a skill that has no files, or no reader, answers that it isn't there and then the skill's text (the second real check: 19 of 71 runs passed one and got only \"no files\")", async () => {
+  const k = await agentKit([[{ toolCalls: [
+    { name: 'skill', input: { name: 'plain', file: 'references/plain.md' } },
+    { name: 'skill', input: { name: 'listed', file: './references/plain.md' } },
+    { name: 'skill', input: { name: 'plain', file: '' } },
+    { name: 'sleep', input: {} },
+  ] }]]);
+  k.registry.add('plain', 'skill', { name: 'plain', description: 'No files.', text: '# Plain skill' });
+  k.registry.add('listed', 'skill', { name: 'listed', description: 'A file or two.', text: async () => '# Listed skill', files: async () => ['references/one.md'], read: async () => null });
+  k.agent.send('Go');
+  await idleAtOnce(k);
+  const r = (await k.events(['tool.result'])).filter((e) => e.data.name === 'skill').map((e) => e.data.content);
+  assert.equal(r[0], 'There is no file references/plain.md in the skill plain; its text follows.\n\n# Plain skill');
+  assert.equal(r[1], 'There is no file references/plain.md in the skill listed; its text follows.\n\n# Listed skill\n\nFiles in this skill (read one with skill({ name: "listed", file })): references/one.md');
+  assert.equal(r[2], '# Plain skill', 'no file asked: its text, as before');
 });
 
 /** A Shiori whose helper (the utility model) reads PDFs or not, and a PDF in the trip. @param {any[]} main @param {any[]} utility @param {{ helperPdf?: boolean, mainInput?: string[] }} o */

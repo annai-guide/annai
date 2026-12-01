@@ -119,7 +119,7 @@ test("offline, any end is annai's own line and nothing is held: the connection c
   c.live.dispose();
 });
 
-test("an end is made only with annai in front: a hidden look doesn't make it; a catch-up's look before its fix (the fix from before annai went away) doesn't, the page leaving before the fix or not; coming back still there within the hour, the catch-up delivers it late (plan ahead, part 2, §2.4)", async () => {
+test("an end is made only with annai in front: a hidden look doesn't make it; a catch-up's look before its fix (the fix from before annai went away) doesn't, and a page that leaves before the fix makes nothing; coming back still there within the hour, the catch-up delivers it late (plan ahead, part 2, §2.4)", async () => {
   const k = await liveKit({ plan: PLAN });
   await arrive(k);
   await k.fix(at('12:58'), CLIFF);
@@ -178,21 +178,40 @@ test("coming back elsewhere, or after the hour, nothing: a moment never wakes he
   }
 });
 
-test("no end for one who arrives after it or only minutes before it, or with GPS off (plan ahead, part 2, §2.1)", async () => {
+// The end reads no time of the arrival (Q-BM's recommended form: no rule). The 12:45 case is where most ends are heard: at the table since noon, the phone
+// pocketed before the arrival's 2 minutes, a glance at 12:45 (annai makes the arrival then), and the end at 13:00.
+test("an end comes however long after its arrival was made: two minutes, or 15 min when annai made the arrival on coming back (plan ahead, part 2, §2.1)", async () => {
+  // Arrived at 12:54 to 12:58, so the arrival is made two minutes before the end.
+  const just = await liveKit({ plan: PLAN });
+  await just.stay(CLIFF, at('12:54'), at('12:58'));
+  assert.ok((await just.events(['trigger.fired'])).some((/** @type {any} */ e) => e.data.watch === 'plan:lunch:arrived'), 'arrived');
+  await just.stay(CLIFF, at('12:59'), at('13:10'));
+  assert.deepEqual(await made(just), [['plan:lunch:ended', 0, false]]);
+  assert.equal(endWakes(just).length, 1);
+  just.live.dispose();
+  // Out of the page's sight from before they sat down, back on screen at 12:45 still there: the arrival is inferred then, and the end comes at 13:00.
+  const back = await liveKit({ plan: PLAN });
+  await back.fix(at('11:55'), off(CLIFF, 0, -5000));
+  back.sensors.visible(false);
+  await back.settle();
+  await back.to(at('12:45'));
+  back.sensors.visible(true);
+  await back.settle();
+  await back.stay(CLIFF, at('12:45:05'), at('12:59:50'));
+  assert.ok((await back.events(['trigger.fired'])).some((/** @type {any} */ e) => e.data.watch === 'plan:lunch:arrived'), 'arrived, on coming back');
+  assert.equal(endWakes(back).length, 0, 'not before its end');
+  await back.to(at('13:00'));
+  assert.deepEqual(await made(back), [['plan:lunch:ended', 0, false]]);
+  assert.equal(endWakes(back).length, 1);
+  back.live.dispose();
+});
+
+test("no end for one who arrives after it, or with GPS off (plan ahead, part 2, §2.1)", async () => {
   // Arriving at 13:10: the arrival's window ended at 13:00, so no arrival, and no end as they sit down.
   const late = await liveKit({ plan: PLAN });
   await late.stay(CLIFF, at('13:10'), at('13:30'));
   assert.deepEqual(await made(late), []);
   late.live.dispose();
-  // Arriving at 12:56: the arrival is made at 12:58, two minutes before the end, and someone who just sat down isn't told the time is over (the
-  // real check's row 11: 4 of 5 odd lines). The arrival's own time is what counts: LINGER_MIN, 20 min, is the stop the plan already knows.
-  const just = await liveKit({ plan: PLAN });
-  await just.stay(CLIFF, at('12:54'), at('12:58'));
-  assert.ok((await just.events(['trigger.fired'])).some((/** @type {any} */ e) => e.data.watch === 'plan:lunch:arrived'), 'arrived');
-  await just.stay(CLIFF, at('12:59'), at('13:10'));
-  assert.deepEqual(await made(just), []);
-  assert.equal(endWakes(just).length, 0);
-  just.live.dispose();
   // GPS turned off after the arrival: no fix, no moment, at its end or after.
   const gps = await liveKit({ plan: PLAN });
   await arrive(gps);
@@ -204,7 +223,7 @@ test("no end for one who arrives after it or only minutes before it, or with GPS
   gps.live.dispose();
 });
 
-test("an end while another conversation is open is annai's own line in the trip's conversation and no wake kept there (plan ahead, part 2, the final review's F3)", async () => {
+test("an end while another conversation is open is annai's own line in the trip's conversation and no wake kept there (plan ahead, part 2, §3.4)", async () => {
   const k = await liveKit({ plan: PLAN });
   await arrive(k);
   const chat = await k.chat('A quick chat');
@@ -217,7 +236,7 @@ test("an end while another conversation is open is annai's own line in the trip'
   k.live.dispose();
 });
 
-test("an end found with a note the user opened from a notification isn't fleeting: the note still reaches her (plan ahead, part 2, the tests-moments slice's 3)", async () => {
+test("an end found with a note the user opened from a notification isn't fleeting: the note still reaches her (plan ahead, part 2, §3.4)", async () => {
   /** @type {any[]} */
   const news = [];
   const k = await liveKit({ plan: PLAN, news: async () => news.splice(0) });

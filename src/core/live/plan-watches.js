@@ -82,7 +82,8 @@ export const NEAR_FIX_M = 200;
 export const ENDED_FOR_MIN = 60;
 /**
  * From this long before leaving for the next item, an end's wake calls the time free: a suggestion must fit before that item's leave reminder, LEAVE_LEAD_MIN
- * before the time to leave: 15 + about 5 min each way (2.5 km by car, geo.js) + LINGER_MIN there + 5. The skills' "45 minutes" stand for it (a test pins them).
+ * (15) before the time to leave, so: 5 min to somewhere near (2.5 km by car, geo.js) + LINGER_MIN (20, the shortest stay annai counts as a stop) there + 5 min
+ * back + 15 = 45. The skills' "45 minutes" stand for it (a test pins them).
  */
 export const FREE_MIN = 45;
 
@@ -329,6 +330,8 @@ export const plainReminder = (r) => (r.plan ? planWords(r.plan) : planned(r) ? r
 export const atEnd = (w) => w.when?.type === 'plan' && /** @type {any} */ (w.when).event === 'ended';
 /** Whether a plan watch is made only with annai in front: a piece's, or an item's end (live.js #look, #endCatchUp leave it for the next look). @param {Watch} w */
 export const onScreen = (w) => Boolean(w.prepared) || atEnd(w);
+/** Whether a model's answer lets go of a reminder: a cue's, not an item's end, which stays owed until she reaches the user (the loop and Koe live both ask this). @param {{ cue?: boolean, plan?: { event: string } }} r */
+export const letGo = (r) => Boolean(r.cue) && r.plan?.event !== 'ended';
 
 /** @param {any} w @param {number} [t] */
 const hhmm = (w, t = w.at) => timeIn(t, w.tz);
@@ -452,13 +455,12 @@ const CHECK = {
     if (!stopped && !long && !back) return null;
     return { text: `Plan: you arrived at ${w.place.name} for "${w.title}"${tag(w, hhmm(w))}${back && !stopped && !long ? ', inferred on coming back on screen' : ''}. The on-the-day skill says what to say`, place: w.place };
   },
-  // An item's end: still there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), once annai saw them arrive and not within
-  // LINGER_MIN of it (a stop, as linger counts one): one who just sat down isn't told the time is over. Not the fix from before annai went away, which a
-  // catch-up's look before its first fix still sees: it is where they were. at: its end, so a catch-up can tell it is late.
+  // An item's end: still there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), once annai saw them arrive: one who came
+  // after its end isn't told what is next as they sit down. Not the fix from before annai went away, which a catch-up's look before its first fix still
+  // sees: it is where they were. at: its end, so a catch-up can tell it is late.
   ended(w, m) {
     const fix = now(m);
-    const came = m.fired(`plan:${w.item}:arrived`);
-    if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || !came || w.end - came < LINGER_MIN * MIN || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
+    if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || !m.fired(`plan:${w.item}:arrived`) || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
     return endWords(w, m, fix);
   },
   // A spot's piece (plan ahead, §4): being inside its circle now is "the piece for where they are now", with no crossing: annai opened inside it

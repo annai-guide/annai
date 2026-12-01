@@ -86,8 +86,8 @@ const SHOWN_SLACK_MS = 60_000;
 const reminds = (w) => w.when.type === 'time' || w.when.type === 'every' || (w.when.type === 'plan' && ['leave', 'late', 'coming-up'].includes(String(w.when.event)));
 /**
  * What annai says by itself for a firing: its fallback (annai's English), a plan watch's data for the user's words, and, for any but a reminder (see
- * reminds), the cue mark: a reminder stays owed until she tells the user, a cue (a place, the road, an arrival, a stop off the plan, an item's end) only
- * until a model answers. @param {Fired} x @returns {Reminder}
+ * reminds), the cue mark: a reminder stays owed until she tells the user, a cue (a place, the road, an arrival, a stop off the plan, an item's end) until a
+ * model answers (an end until she reaches the user: letGo). @param {Fired} x @returns {Reminder}
  */
 const fallbackOf = (x) => ({ watch: x.watch.id, text: x.fallback, ...(x.say ? { plan: x.say } : {}), ...(reminds(x.watch) ? {} : { cue: true }) });
 
@@ -1378,7 +1378,7 @@ export class Live {
     return {
       now, fix, newFix: !past && Boolean(o.newFix) && Boolean(fix), past, live: this.on, activity: this.on ? this.activity : 'unknown', change: o.change ?? null,
       odometer: this.odometer, stop: this.on && !past ? this.stop : null, gap: c ? { since: c.since, from: c.from } : null, fastEnded: this.#fastEnded, near: (p) => this.near(p),
-      fired: (id) => this.#fired.get(this.#key(play, id))?.at ?? null,
+      fired: (id) => this.#fired.has(this.#key(play, id)),
     };
   }
 

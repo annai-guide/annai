@@ -31,7 +31,7 @@ import { validate } from '../schema.js';
 import { anySignal } from '../signals.js';
 import { t, plural } from '../l10n.js';
 import { sentences, list, num } from '../intl.js';
-import { plainReminder } from '../live/plan-watches.js';
+import { plainReminder, letGo } from '../live/plan-watches.js';
 import { scopeTitle } from '../scopes.js';
 import { readFile, readerRoles } from './reading.js';
 import { runningPdfPages } from '../pdf-pages.js';
@@ -2816,9 +2816,9 @@ export class Agent {
       steps++;
       this.#heardBy = result.modelId;
       answered = true;
-      // A model's answer meets a cue; an item's end stays owed until she reaches the user, so annai says its line when her turn only slept (the user, 2026-11-16:
-      // "everytime auto wake shiori just choose to sleep again?").
-      owed = owed.filter((r) => !r.cue || r.plan?.event === 'ended');
+      // A model's answer lets go of a cue, not of an item's end: annai says that line when her turn only slept (the user, 2026-11-16: "everytime auto wake shiori
+      // just choose to sleep again?").
+      owed = owed.filter((r) => !letGo(r));
       // The answering call's own prompt, not the turn's sum with calls that failed; none from one that ran the provider's own tools (replyPrompt).
       this.#lastPrompt = replyPrompt(result.reply.usage);
       spent += result.cost ?? 0;

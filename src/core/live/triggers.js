@@ -10,12 +10,12 @@ import { dueWords } from '../time.js';
  * @typedef {{ now: number, fix: Fix | null, newFix: boolean, past: boolean, live: boolean, activity: string,
  *   change: { from: string, to: string, at?: number } | null, odometer: number, stop: Stop | null,
  *   gap: { since: number | null, from: Fix | null } | null, fastEnded: number | null, near?: (p: { lat: number, lng: number }) => { name: string } | null,
- *   fired: (id: string) => number | null }} Moment
+ *   fired: (id: string) => boolean }} Moment
  *   fix: where the user is, when annai knows (live mode on, and not too old); newFix: this check came with that fix;
  *   past: a catch-up's first look, from where the user was when annai went off screen (spec §11.4): only what the clock makes due fires;
  *   change: the activity just changed; at: when, for one found late on a stale record; odometer: km travelled while live; stop: where the user has stayed, while live;
  *   gap: annai was off screen, or closed, and is catching up; fastEnded: when moving fast last ended (live mode's, one for all watches and voice);
- *   near: the place a point is near, when annai knows one; fired: when a watch of this conversation fired (the time it was made), or null
+ *   near: the place a point is near, when annai knows one; fired: whether a watch of this conversation has fired
  * @typedef {{ name?: string, lat: number, lng: number }} Place
  * @typedef {{ text: string, at?: number, place?: Place, fallback?: string, say?: import('./plan-watches.js').PlanSay }} Firing
  *   text: what happened, for Shiori; at: when it came due (for "late by"); fallback: this firing's own words for the user
