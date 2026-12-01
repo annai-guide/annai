@@ -199,8 +199,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
       // before, and a piece takes none of it away), in place of "place: title. notes"; and it wakes nobody.
       if (moment) addPiece(moment, arriving, sentences(piece, notes));
       else add('arrived', `${place.name}: ${title}.${notes ? ` ${notes}` : ''}`, { event: 'arrived', title, place: place.name, ...(notes ? { notes } : {}) }, arriving);
-      // Its end (part 2): annai's own line; with a piece, nobody is woken to add to it. Not for a flight, train or ride (its end is an arrival elsewhere).
-      // Its words come as it fires (CHECK.ended); these are watch_list's.
+      // Its end (part 2; with a piece, nobody is woken to add to annai's line), not a carrier's (it ends elsewhere). Its words come as it fires (CHECK.ended).
       if (base.end !== null && !carrier) add('ended', `${title}: its planned time is over.`, { event: 'ended', title }, { ...there, upcoming, unsure: timeUnsure([it.start, it.end], marked, { fallbackTz }), ...(moment ? { piece: true } : {}) });
       // Every place is the stop before the next item, a stay's too: with no position, it is the best guess of where the traveller is (the
       // flight home after a stay 100 km from the airport counts from the stay; with the stay left out it said "Leave soon" 1 h 44 min late).
@@ -517,14 +516,12 @@ const CHECK = {
 };
 
 /* en */
-/** How an end's words for her close: annai has said its line before she is woken (live.js #deliver), so she only adds to it. */
 const ADD = ". annai itself has told them what is next and when: don't say it again. The on-the-day skill says what you may add";
 /**
- * An end's words (part 2): annai's English fallback and the data of its own line (planWords): what is next, how far, when to leave; for Shiori the item's span,
- * the same and how long is free; spare: time to fill (FREE_MIN or more before leaving, or nothing more today), when live mode may wake her to add to the line.
- * The next is the first stop at or after the end (a stay with its own end would else name the evening before's dinner). A trip is counted where the leave
- * reminder counts one (drive). Null, quiet, for a fixed next that isn't a stay while its own reminder (leave with a trip, "In 15 min" with no place) is within
- * LEAVE_LEAD_MIN; with a place and no trip it has none, so the end speaks.
+ * An end's words (part 2): annai's line (fallback, say): what is next, how far, when to leave; hers (text) add the span and the free time, and close with ADD;
+ * spare: FREE_MIN or more free, or nothing more today (live.js wakes her to add then). The next is the first stop at or after the end (a stay with its own end
+ * would else name the evening before's dinner); a trip is counted where leave counts one (drive). Null, quiet, for a fixed next that isn't a stay while its
+ * own reminder (leave with a trip, "In 15 min" with no place) is within LEAVE_LEAD_MIN; with a place and no trip it has none, so the end speaks.
  * @param {any} w @param {Moment} m @param {import('./geo.js').Fix} fix @returns {Firing | null}
  */
 function endWords(w, m, fix) {

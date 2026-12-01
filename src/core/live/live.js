@@ -84,11 +84,7 @@ const round3 = (/** @type {number} */ x) => Math.round(x * 1e3) / 1e3;
 const SHOWN_SLACK_MS = 60_000;
 /** A watch that is a reminder, not a cue for Shiori: a time watch's, or the plan's leave, running late and coming up (spec §11.3). @param {Watch} w */
 const reminds = (w) => w.when.type === 'time' || w.when.type === 'every' || (w.when.type === 'plan' && ['leave', 'late', 'coming-up'].includes(String(w.when.event)));
-/**
- * What annai says by itself for a firing: its fallback (annai's English), a plan watch's data for the user's words, and, for any but a reminder (see
- * reminds), the cue mark: a reminder stays owed until she tells the user, a cue (a place, the road, an arrival, a stop off the plan) until a model answers;
- * an item's end, annai's own line, is said at once (#deliver). @param {Fired} x @returns {Reminder}
- */
+/** annai's words for a firing, with the cue mark for any but a reminder (reminds): a reminder is owed until she tells the user, a cue until a model answers. @param {Fired} x @returns {Reminder} */
 const fallbackOf = (x) => ({ watch: x.watch.id, text: x.fallback, ...(x.say ? { plan: x.say } : {}), ...(reminds(x.watch) ? {} : { cue: true }) });
 
 export class Live {
@@ -1736,12 +1732,12 @@ export class Live {
       // said late (§6.1). Only a time piece has a lateness: the circle's and the arrival's fire from a fix of now.
       const pieces = all.filter((x) => x.watch.prepared && !x.late);
       if (pieces.length) await this.agent.remind(pieces.map((x) => ({ watch: x.watch.id, text: x.fallback, prepared: /** @type {{ path: string, title: string }} */ (x.watch.prepared) })), scope, { aloud: true });
-      // An item's end is annai's own line, from the plan's data with no model, at once, in every mode (part 2, §3.4): it is in no wake, so nothing holds it.
+      // An item's end is annai's own line, at once, in every mode (part 2, §3.4): in no wake, nothing holds it.
       const ends = all.filter((x) => atEnd(x.watch));
       if (ends.length) await this.agent.remind(ends.map(fallbackOf), scope);
       const xs = all.filter((x) => !x.watch.prepared && !atEnd(x.watch));
-      // With nothing else fired and no notification opened, nobody is woken, a catch-up's conversation too; but an end alone, online, in the open conversation,
-      // with no piece and time to fill, wakes her to add to annai's line (§3.2), owing nothing: fleeting, so quiet hours and the hourly limit drop it.
+      // With nothing else fired and no notification opened, nobody is woken; but an end alone, online, open, with no piece and time to fill wakes her to
+      // add to the line (§3.2), owing nothing.
       if (!xs.length && !notes.has(scope)) {
         const [x] = all;
         if (all.length === 1 && ends.length && x.firing.spare && !(/** @type {any} */ (x.watch.when).piece) && this.online && scope === open)
