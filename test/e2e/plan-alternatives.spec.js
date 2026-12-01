@@ -129,18 +129,29 @@ test("the Itinerary's row says how many other places; the details show the item'
   expect(await stored(page, trip)).toEqual(LUNCH);
 });
 
-test("a list changed after the details were drawn (a write of Shiori's): the tap is refused with a toast, nothing is written, and the details are drawn again (part 3, §4.1)", async ({ page }) => {
+test("a list changed after the details were drawn (a write of Shiori's), the entry's words or the entry gone: the tap is refused with one toast, true for both, nothing is written, and the details are drawn again (part 3, §4.1)", async ({ page }) => {
   const trip = await itinerary(page);
   await page.getByRole('tabpanel').getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
   const others = page.getByRole('region', { name: 'Other places' });
   await expect(others.getByRole('listitem')).toHaveCount(3);
+  const toast = page.locator('.toast', { hasText: 'other places' });
+  const words = "That place has changed or isn't among this item's other places any more.";
+  // The entry's words changed (the entry is still in the list).
   const changed = { ...LUNCH, alternatives: LUNCH.alternatives.map((a, k) => (k === 0 ? { ...a, why: 'Fish soup, and the terrace opens at noon.' } : a)) };
   await writeRecords(page, trip, { author: 'shiori', write: { '/plan/lunch.json': changed } });
   await others.getByRole('listitem').nth(0).getByRole('button', { name: 'Go here instead' }).click();
-  await expect(page.locator('.toast', { hasText: 'other places' })).toHaveText("That place isn't among this item's other places any more.");
+  await expect(toast).toHaveText(words);
   expect(await stored(page, trip)).toEqual(changed);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lunch at Cliffside Diner');
   await expect(others.getByRole('listitem').nth(0).locator('.why')).toHaveText('Fish soup, and the terrace opens at noon.');
+  // The entry gone (the details drawn again hold the changed entry; it is taken away while they stay as drawn).
+  await expect(toast).toHaveCount(0, { timeout: 20_000 }); // the first toast has gone: the next one is the second tap's
+  const gone = { ...LUNCH, alternatives: LUNCH.alternatives.slice(1) };
+  await writeRecords(page, trip, { author: 'shiori', write: { '/plan/lunch.json': gone } });
+  await others.getByRole('listitem').nth(0).getByRole('button', { name: 'Go here instead' }).click();
+  await expect(toast).toHaveText(words);
+  expect(await stored(page, trip)).toEqual(gone);
+  await expect(others.getByRole('listitem')).toHaveCount(2);
 });
 
 test("a list reordered after the details were drawn: the tap still swaps the place they tapped, found by what it holds, and its toast is true; an item deleted meanwhile: the tap says \"This isn't on the itinerary\" and nothing is written (part 3, §4.1)", async ({ page }) => {
@@ -154,7 +165,7 @@ test("a list reordered after the details were drawn: the tap still swaps the pla
   await others.getByRole('listitem').nth(0).getByRole('button', { name: 'Go here instead' }).click();
   await expect(page.locator('.toast', { hasText: 'is the plan now' })).toHaveText('Harbour Grill is the plan now. Cliffside Diner is under Other places.');
   expect(await stored(page, trip)).toEqual(await swappedIn(page, reordered, 2));
-  // Deleted meanwhile (the details of the item as it was drawn): the screen's own words, the file still gone.
+  // Deleted meanwhile (the details the swap drew, Pier Kiosk's entry first now): the screen's own words, the file still gone.
   await page.evaluate(async (trip) => {
     const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
     const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
@@ -255,7 +266,7 @@ goTo.n = undefined;
 const voiced = (server) => server.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input).join(' ');
 
 for (const connection of ['online', 'offline']) {
-  test(`a day on the road, ${connection === 'online' ? 'online' : 'with the network cut after the swap'}: arriving at the diner, its piece; full, Go here instead under Harbour Grill; parked there, Harbour Grill's piece${connection === 'online' ? ', word for word,' : ' on its card, nothing asked of the network,'} at 13:00 still there, annai's end line; and no model request at all (part 3, §1, §3.3, §3.6)`, async ({ page, context }) => {
+  test(`a day on the road, ${connection === 'online' ? 'online' : 'with the network cut after the swap'}: arriving at the diner, its piece; full, Go here instead under Harbour Grill; parked there, Harbour Grill's piece${connection === 'online' ? ', word for word,' : ' on its card,'} at 13:00 still there, annai's end line; and no model request at all${connection === 'online' ? '' : ' after the cut'} (part 3, §1, §3.3, §3.6)`, async ({ page, context }) => {
     const server = await startModelServer({ '/b/v1/messages': sse(anthropicToolReply([sleep])), '/voice/audio/speech': wav });
     try {
       const trip = await ready(page, context, server);
@@ -270,9 +281,16 @@ for (const connection of ['online', 'offline']) {
       await page.getByRole('tabpanel').getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
       await page.getByRole('region', { name: 'Other places' }).getByRole('listitem').nth(0).getByRole('button', { name: 'Go here instead' }).click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lunch at Harbour Grill');
-      // The offline day: the network is cut now, after the swap. From here nothing may reach it: the stand-ins on loopback would otherwise still answer.
-      if (connection === 'offline') await context.setOffline(true);
-      const spoken = server.bodies('/voice/audio/speech').length;
+      // The offline day: the network is cut now, after the swap, so that the loopback stand-ins can't answer. The cut fails every request in the browser,
+      // before it reaches them, so what the page asks of a model after it is counted at the page (a request event comes for one that fails too), not at the
+      // stand-in; annai does try the voice first and falls over, so no count is made of that.
+      /** @type {string[]} */
+      const asked = [];
+      page.on('request', (r) => { if (r.url().includes('/b/v1/messages')) asked.push(r.url()); });
+      if (connection === 'offline') {
+        await context.setOffline(true);
+        expect(await page.evaluate(() => navigator.onLine), 'the cut is felt in the page').toBe(false);
+      }
       // At the harbour ten minutes later, walked there (2 km in 10 min is under moving fast's 5 m/s: a drive's end turns voice off, part 1's rule and no
       // part of this test's): its piece, as written, on its card and in the voice.
       await until(page, '12:15');
@@ -296,8 +314,7 @@ for (const connection of ['online', 'offline']) {
       // Nothing of it reached a model: the pieces are annai's, the swap was a tap, and the end with a piece wakes nobody.
       await page.waitForTimeout(1000); // a wake that was going to come goes out within a look; a second is past it (as plan-ahead.spec.js settles)
       expect(server.bodies('/b/v1/messages')).toHaveLength(0);
-      // With the network cut after the swap, the voice's server saw nothing more: the pieces and the end line were shown, not asked of it.
-      if (connection === 'offline') expect(server.bodies('/voice/audio/speech')).toHaveLength(spoken);
+      expect(asked, 'the page asked no model for anything after the swap').toEqual([]);
       // The conversation keeps each piece, the diner's and Harbour Grill's, and no line for the swap (a toast's words never reach it).
       await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
       await expect(page.locator('.convo li.line-piece')).toHaveCount(2);

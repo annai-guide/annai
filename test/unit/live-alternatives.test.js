@@ -172,6 +172,51 @@ test("a swap restarts the arrival's time inside: a car that sat at the first pla
   c.live.dispose();
 });
 
+/** Stopped at a place from 11:58 (its arrival, its piece), off 1 km east, and back through it at 25 m/s, the change (if any) made as the car is in it. @param {any} k @param {{ lat: number, lng: number }} here @param {(() => Promise<void>) | null} change */
+const passingThrough = async (k, here, change) => {
+  await k.stay(here, at('11:58'), at('12:02'));
+  await k.drive(here, off(here, 1000, 0), at('12:02:10'), at('12:05'));
+  await k.drive(off(here, 1000, 0), here, at('12:30'), at('12:30:40'));
+  if (change) await change();
+  await k.drive(here, off(here, -1000, 0), at('12:30:45'), at('12:31:25')); // on through, out of the circle
+};
+
+test("a rename made as the car drives back through the place it arrived at earlier: no arrival from the earlier visit's time inside; parked there later, the renamed place's arrival and piece (part 3, §3.3: one notion of the same place for the spent rule and the count; the re-review's tests-3 F1, probe 2)", async () => {
+  const renamed = { ...AT.cliff, place: { ...CLIFF, name: 'Cliffside Diner & Bar' } };
+  const k = await liveKit({ plan: PLAN });
+  await passingThrough(k, CLIFF, () => swapTo(k, lunch(renamed, AT.harbour, AT.dune)));
+  assert.deepEqual(said(k), [PIECES.cliff], 'driving through is no arrival, whatever the earlier visit counted');
+  assert.deepEqual(await arrivals(k), ['Cliffside Diner']);
+  await k.stay(CLIFF, at('12:40'), at('12:46'));
+  assert.deepEqual(await arrivals(k), ['Cliffside Diner', 'Cliffside Diner & Bar']);
+  assert.deepEqual(said(k), [PIECES.cliff, PIECES.cliff]);
+  k.live.dispose();
+  // The control: the same pass with no rename, parked there afterwards (it can't fail without the fix: the arrival stays spent).
+  const c = await liveKit({ plan: PLAN });
+  await passingThrough(c, CLIFF, null);
+  await c.stay(CLIFF, at('12:40'), at('12:46'));
+  assert.deepEqual(await arrivals(c), ['Cliffside Diner']);
+  c.live.dispose();
+});
+
+test("a swap to the other stall at the same point, made as the car drives back through the hall it arrived at earlier: no arrival from the earlier visit's time inside; parked there later, the second stall's arrival and piece (part 3, §3.3; the re-review's tests-3 F1, probe 4)", async () => {
+  const hall = { ...off(CLIFF, 0, -500) };
+  const stall = (/** @type {string} */ n) => ({ title: `Lunch at ${n}`, place: { name: n, ...hall }, piece: `${n} is the one by the stairs.` });
+  const plan = { ...PLAN, lunch: lunch(stall('Noodle Stall'), stall('Dumpling Stall')) };
+  const two = await liveKit({ plan });
+  await passingThrough(two, hall, () => swapTo(two, lunch(stall('Dumpling Stall'), stall('Noodle Stall'))));
+  assert.deepEqual(said(two), ['Noodle Stall is the one by the stairs.'], 'driving through is no arrival, whatever the earlier visit counted');
+  await two.stay(hall, at('12:40'), at('12:46'));
+  assert.deepEqual(said(two), ['Noodle Stall is the one by the stairs.', 'Dumpling Stall is the one by the stairs.']);
+  two.live.dispose();
+  // The control: the same pass with no swap (it can't fail without the fix: the arrival stays spent).
+  const c = await liveKit({ plan });
+  await passingThrough(c, hall, null);
+  await c.stay(hall, at('12:40'), at('12:46'));
+  assert.deepEqual(said(c), ['Noodle Stall is the one by the stairs.']);
+  c.live.dispose();
+});
+
 test("a swapped-in place reached after the item's end gets no arrival and no piece; its end line comes there after a swap made at the first place, and none after a swap made before any arrival (part 3, §3.3: draft 1, as built)", async () => {
   const k = await liveKit({ plan: PLAN });
   await atCliff(k);

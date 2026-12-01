@@ -134,9 +134,10 @@ export const pieceWords = (it) => plainWords(pieceOf(it));
 
 /**
  * When an item's piece is said (plan ahead, §4), one answer for the reminders' watches and the screens: on coming within SPOT_M of a spot
- * with a place ('near'); on arriving at any other item with a place ('arrived', the plan's arrival rule); at the start of an item with no
- * place ('start'); and never by itself (null) with no good start or all day: only timed items have plan watches. Whether the item has a
- * piece is pieceOf's. @param {unknown} it @param {{ fallbackTz: string }} o the zone for a start whose own zone annai doesn't know
+ * with a point ('near'); on arriving at any other item with a point ('arrived', the plan's arrival rule); at the start of an item with no
+ * point, no place or a place with a name only ('start': where no arrival can be seen); and never by itself (null) with no good start or all day:
+ * only timed items have plan watches. A point is a lat and lng (hasPoint). Whether the item has a piece is pieceOf's.
+ * @param {unknown} it @param {{ fallbackTz: string }} o the zone for a start whose own zone annai doesn't know
  * @returns {'near' | 'arrived' | 'start' | null}
  */
 export function pieceMoment(it, { fallbackTz }) {
