@@ -249,7 +249,8 @@ export class LiveKoe {
   #notes = [];
   /**
    * The wakes with nothing owed (#say's; one whose cues a model has now, #went) that went in: let go when the session is at rest (#rest: the session's verdict, not a sure answer to them),
-   * handed on at a close before that, except where a tap, her sleep, Start fresh or Erase let go of them (the page out of view has them go in again). @type {Waiting[]}
+   * handed on at a close before that, except where a tap, her sleep, Start fresh or Erase let go of them (the page out of view has them go in again, and so does a resume that finds
+   * the session at rest: #reconnect). @type {Waiting[]}
    */
   #given = [];
   /**
@@ -761,9 +762,8 @@ export class LiveKoe {
     // A turn of hers that passes its notes on (#passes) did so, as at a tap (interrupt): they aren't kept, shown or sent again. One still being
     // made, in a pause of her sound, or whose words came before any sound, or that goes on after a call, is cut: its notes are kept, or shown at a switch.
     const t = this.#sounding;
-    const whole = Boolean(t && !t.cut && this.#whole(t));
+    const whole = this.#tail();
     if (t && whole && this.#passes(t, true)) this.#passed();
-    if (whole && this.#rest(t)) this.#given = []; // her last line, heard whole, in its quiet tail: at rest
     // Start fresh shows Kokoro's notes now, what a part of Halves waits to place included: Halves reads what is shown above the divider (#startFresh) right after
     // this, and a note it placed itself would come too late for that. Out of their lists, #go finds nothing to place.
     if (forget && why === 'fresh') {
@@ -866,6 +866,17 @@ export class LiveKoe {
     if (this.#toldOpen) this.c.told('live-closed');
     this.#toldOpen = false;
     this.#changed();
+  }
+
+  /**
+   * A close, or a drop, in the quiet tail of her last line, heard whole (#whole): the session is at rest (that line left out of #rest), and what she was given is let go.
+   * @returns {boolean} whether her line sounding was heard whole
+   */
+  #tail() {
+    const t = this.#sounding;
+    const whole = Boolean(t && !t.cut && this.#whole(t));
+    if (whole && this.#rest(t)) this.#given = [];
+    return whole;
   }
 
   /**
@@ -2047,7 +2058,8 @@ export class LiveKoe {
   /**
    * The session is at rest: nothing of hers goes on or waits (#hers), the user isn't speaking, and no answer is due (what she says after a call included). That is the session's
    * own verdict that her answer is over: no provider says which input a reply answers, so it may not be the answer to what #given holds, which it lets go; a close before it
-   * hands that on, except where a tap, her sleep, Start fresh or Erase let go of it, and the page out of view has it go in again (close). t: her line a close finds heard whole, which doesn't count. @param {Turn | null} [t]
+   * hands that on, except where a tap, her sleep, Start fresh or Erase let go of it, and the page out of view has it go in again (close), as a resume that finds it at rest does
+   * (#reconnect). t: her line a close or a drop finds heard whole (#tail), which doesn't count. @param {Turn | null} [t]
    */
   #rest(t = null) {
     return Boolean(this.#s && !this.#hers(true, t) && !this.#input?.active && !this.#due);
@@ -2146,7 +2158,12 @@ export class LiveKoe {
     if (spell) this.#poke();
     this.#changed();
     this.#arm();
-    if (!fresh) this.#idle();
+    if (!fresh) {
+      // At rest only as the connection that went took her answer (or, #again, its wait) with it: no verdict on what she was given (#rest), which goes in again from its
+      // start, as after close('away'). An answer due, a call or the traveller's turn carries over, and the rest after it decides, as with no drop.
+      if (this.#rest()) this.#notes.unshift(...this.#given.splice(0));
+      this.#idle();
+    }
     return Boolean(s);
   }
 
@@ -2158,6 +2175,7 @@ export class LiveKoe {
   async #closed(s, { kind }, why) {
     if (s !== this.#s || !kind) return;
     this.#hold();
+    this.#tail(); // as at a close, whether the session comes back or not
     const cut = Boolean(this.#sounding || this.#t?.spoken || this.#pending);
     this.#cut(true);
     this.#t = null;

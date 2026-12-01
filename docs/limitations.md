@@ -1606,12 +1606,6 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** found by fail-owner-next's review (2026-11-23), narrowed by llm-rest-next and upload-rest-next (2026-11-25). What is left: once a phone trace shows how an iPhone ends a hanging upload (`trace.upload`'s `ms` near 60,000 with status 0), whether a failure is decided by its time rather than its place.
 - **Revisit when:** its row in docs/progress.md, with a phone trace of a hanging upload.
 
-### A drop the live session comes back from loses the rest of a recap Koe was saying
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Realtime on a spotty link, the session drops while Koe is saying a recap (or a watch with no reminder) and comes back: she was cut ("Recap: the✂"), the session resumes, and nothing says or shows the rest. On main too. Found by recap-cut-next's final review (2026-11-29, probed on the branch and main).
-- **Why:** a reminder in flight goes in again at the resume (`#again`), but a wake she was given to say with nothing owed (`#given`) is let go when the session is at rest (`#rest`), which it is at the resume, so the resume has nothing to give again. The fix: put `#given` back into `#notes` at the resume, as the page going out of view does at `close('away')`, so the recap is asked again from its start (the part already heard is heard twice) and is let go when the session is at rest after its answer.
-- **Revisit when:** the next version (its row in docs/progress.md).
-
 ### With Koe · Realtime, a recap Koe has just said can be told a second time when the live session closes before it has come to rest
 - **Kind:** known limitation.
 - **What the traveller sees:** she has said the recap asked aloud (or her line for a watch with no reminder) whole, and something else is already going on: with OpenAI Realtime a line typed during the recap that she answers next, the traveller speaking in her last breath, a lookup of hers still running, or the link dropping for good in that breath. If voice goes off, another conversation opens, the day's spend is reached or the link drops for good before that is over, the recap is told once more: in text with voice off, spoken with voice on. A recap the traveller cut by typing or speaking (not a tap) is told again from its start at such a close. Measured on real Gemini 3.8 Live (2026-11-30): voice off in her quiet tail after a recap said whole handed nothing on in 18 of 18 (the tail 280 ms at the median, 460 ms at most).
