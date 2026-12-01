@@ -212,14 +212,14 @@ async function loadSkill(agent, i) {
   const s = skills.find((x) => x.name === i.name);
   if (!s) /* en */ return `There is no skill called "${i.name}". Skills: ${skills.map((x) => x.name).join(', ') || 'none yet'}.`;
   const files = typeof s.files === 'function' ? /** @type {string[]} */ (await s.files()) : [];
-  if (i.file === undefined || i.file === '') {
+  const file = i.file === undefined || i.file === '' ? '' : String(i.file).replace(/^(\.\/)+/, '');
+  const got = file && typeof s.read === 'function' ? await s.read(file) : null;
+  if (!got) {
+    // A file that isn't there still gets her the skill: 18 of 19 real runs that passed one to a skill with none never read it.
     const body = String(typeof s.text === 'function' ? await s.text() : s.text ?? '');
-    /* en */ return files.length ? `${body}\n\nFiles in this skill (read one with skill({ name: "${s.name}", file })): ${files.join(', ')}` : body;
+    const all = files.length ? `${body}\n\nFiles in this skill (read one with skill({ name: "${s.name}", file })): ${files.join(', ')}` : body;
+    /* en */ return file ? `There is no file ${file} in the skill ${s.name}; its text follows.\n\n${all}` : all;
   }
-  if (typeof s.read !== 'function') /* en */ return `The skill ${s.name} has no files.`;
-  const file = String(i.file).replace(/^(\.\/)+/, '');
-  const got = await s.read(file);
-  if (!got) /* en */ return `There is no file ${file} in the skill ${s.name}. Its files: ${files.join(', ') || 'none'}.`;
   const type = String(got.type ?? 'application/octet-stream');
   if (isTextType(type) || TEXT_FILE.test(file)) return text(got.bytes);
   if (IMAGE_TYPES.includes(type) && got.bytes.byteLength <= SKILL_IMAGE_MAX) {

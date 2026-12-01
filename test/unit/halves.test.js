@@ -305,7 +305,7 @@ test("Koe sets a reminder itself: Kokoro's next request says so, so she sets no 
   assert.ok(lines.indexOf('[Koe\'s watch_set] "Set w-1: at Fri 2027-03-19 18:00 (GMT-7)."') < lines.indexOf('[Koe said] "Set for Friday at six."'), 'in the order they happened');
 });
 
-test("the code gate: Kokoro's speak, show and ask while Koe works aren't run; each is a tell_koe append; the result says use tell_koe; no out.* from Kokoro", async (t) => {
+test("the code gate: Kokoro's speak, show and ask while Koe works aren't run; each becomes an appended note to Koe; the result says Koe has it as a note and not to send it again; no out.* from Kokoro", async (t) => {
   useClock(t);
   const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(
     ['speak', { text: 'It is open till 10.' }], ['show', { card: { title: 'Nepenthe', text: 'Open till 10' } }], ['ask', { question: 'Book a table?', options: ['Yes', 'No'] }], ['wait', { seconds: 30 }],
@@ -324,11 +324,38 @@ test("the code gate: Kokoro's speak, show and ask while Koe works aren't run; ea
   ]);
   const results = (await k.events(['tool.result'])).filter((e) => e.data.half === 'kokoro').map((e) => [e.data.name, e.data.content]);
   assert.deepEqual(results.slice(0, 4), [
-    ['speak', 'Koe is speaking for you; use tell_koe.'],
-    ['show', 'Koe is speaking for you; use tell_koe.'],
-    ['ask', 'Koe is speaking for you; use tell_koe.'],
+    ['speak', 'Koe has this as a note and passes it on; don\'t send it again.'],
+    ['show', 'Koe has this as a note and passes it on; don\'t send it again.'],
+    ['ask', 'Koe has this as a note and passes it on; don\'t send it again.'],
     ['wait', "Koe is talking with the user; what they say reaches you. Call sleep when you're done."],
   ]);
+});
+
+test("a card's place goes into the note Koe reads, as show takes it and after the card's words or what it holds, so the 300-character cut never takes it (plan ahead, part 2, §3.3)", async (t) => {
+  useClock(t);
+  const card = { title: 'Seagull Cafe', text: 'Chowder in a bread bowl.', place: { name: 'Seagull Cafe', address: '1 Pier Rd', lat: 36.62, lng: -121.9, rating: 5 }, links: [{ label: 'Menu', url: 'https://example.org/menu' }] };
+  const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(['show', { card }], ['wait', { seconds: 30 }]) }] }], { koe: { type: { rules: [
+    { match: 'the user wrote', reply: calls(['speak', { text: "I'm looking." }]) },
+    { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Try the Seagull Cafe.' }]) },
+  ] } } });
+  k.agent.send('Where should we eat?');
+  await idleAtOnce(k);
+  const [note] = (await k.events(['note'])).filter((e) => e.data.why === 'gated:show');
+  // Only what show keeps of a place (name, address, lat, lng), after the card's words, whole: the words' cut at 300 is theirs alone.
+  assert.equal(note.data.text, 'Kokoro wants to show: Seagull Cafe: Chowder in a bread bowl. (place: {"name":"Seagull Cafe","address":"1 Pier Rd","lat":36.62,"lng":-121.9})');
+  // A card with no place, or a place with no name, reads as before.
+  const { cardText } = await import('../../src/core/agent/blocks.js');
+  assert.equal(cardText({ title: 'Fuel', text: 'Open until ten tonight.' }), 'Fuel: Open until ten tonight.');
+  assert.equal(cardText({ title: 'Fuel', place: { lat: 1, lng: 2 } }), 'Fuel');
+  assert.equal(cardText({ title: 'T'.repeat(400), place: { name: 'Pier' } }), `${'T'.repeat(300)}… (place: {"name":"Pier"})`);
+  // A card with no title or text keeps its place too: what it holds is cut without it (the place written last or first), and a place alone is only itself.
+  assert.equal(cardText({ place: { name: 'Pier', lat: 1, lng: 2 } }), '(place: {"name":"Pier","lat":1,"lng":2})');
+  const links = [{ label: 'Menu', url: `https://example.org/${'m'.repeat(400)}` }];
+  for (const long of [{ links, place: { name: 'Pier' } }, { place: { name: 'Pier' }, links }]) {
+    const text = cardText(long);
+    assert.ok(text.endsWith('… (place: {"name":"Pier"})') && text.length === 300 + '… (place: {"name":"Pier"})'.length, text);
+  }
+  assert.equal(cardText({ links: [{ label: 'Menu', url: 'https://example.org/m' }], place: { lat: 1, lng: 2 } }), '{"links":[{"label":"Menu","url":"https://example.org/m"}],"place":{"lat":1,"lng":2}}');
 });
 
 test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak runs; Koe answers again: a "speaking again" block', async (t) => {

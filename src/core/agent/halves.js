@@ -1,4 +1,4 @@
-import { Agent, GATHER, isTheirs, isForUser, checkCard, checkAsk, CAPS, capped, soundStuck } from './loop.js';
+import { Agent, GATHER, isTheirs, isForUser, checkCard, checkAsk, CAPS, capped, soundStuck, asWritten } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
 import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, wrapNote, theirs, conversationLines } from './blocks.js';
 import { linesOf, STOPPED } from './transcript.js';
@@ -48,11 +48,11 @@ export const STOP_HELD = /* en */ "Not sent: the user stopped Kokoro, and hasn't
  */
 const KOE_SAYING = (list) => /* en */ `Koe is saying these reminders to the user now: ${list.map((r) => `"${r.text}"`).join(', ')}. Don't pass them on.`;
 /**
- * What an open live session is told of a piece annai has just given the user (plan ahead, §6.2): its words, so Koe can answer about it without
+ * What an open live session is told of a line annai has just given the user (plan ahead, §6.2): its words, so Koe can answer about it without
  * reading the file, and that it is said (already_told, the live tool for "nothing to add", answers the text turn). @param {import('./loop.js').Reminder} r
  * @param {boolean} said whether annai said it aloud, else only showed it (sound not unlocked)
  */
-/* en */ const pieceTold = (r, said) => `annai has just ${said ? 'said this to the user itself' : 'shown this to the user itself, on a card'}, word for word, written ahead for ${JSON.stringify(String(r.prepared?.title ?? ''))}: ${JSON.stringify(r.text)}. It is ${said ? 'said' : 'shown'}: call already_told and say nothing more; if they ask about it, answer.`;
+/* en */ const lineTold = (r, said) => `annai has just ${said ? 'said this to the user itself' : 'shown this to the user itself, on a card'}, ${r.prepared ? `word for word, written ahead for ${JSON.stringify(String(r.prepared.title ?? ''))}` : `as its own line at the end of ${JSON.stringify(String(r.plan?.title ?? ''))}`}: ${JSON.stringify(r.text)}. It is ${said ? 'said' : 'shown'}: call already_told and say nothing more; if they ask about it, answer.`;
 /** The Trace's line for Koe's notes Kokoro doesn't take up, as she had told Koe already (#setAside). */
 const TOLD_ALREADY = /* en */ "Koe's note wasn't put to Kokoro: she had told Koe already, since the user's last words.";
 /** How long Koe rests after its whole list failed, at least. */
@@ -1343,12 +1343,12 @@ export class Halves {
   addLoopTools(tools) { this.kokoro.addLoopTools(tools); }
   /**
    * annai's reminders, shown and logged in their conversation; another's, while a session's voice plays, also go into it as a trigger does: annai doesn't play over her.
-   * A piece Shiori wrote ahead is annai's to say as written, Live or not (#pieces), and never goes into that line: the session is told of it instead.
-   * @param {import('./loop.js').Reminder[]} list @param {string} [scope] @param {{ urgent?: boolean, aloud?: boolean }} [o] urgent: said at once; aloud: a piece's (live.js #deliver)
+   * A piece Shiori wrote ahead and the line at a plan item's end are annai's to say as written, Live or not (#pieces), and never go into that line: the session is told of them instead.
+   * @param {import('./loop.js').Reminder[]} list @param {string} [scope] @param {{ urgent?: boolean, aloud?: boolean }} [o] urgent: said at once; aloud: a piece's or an end's (live.js #deliver)
    */
   async remind(list, scope, o = {}) {
-    const pieces = list.filter((r) => r.prepared);
-    const rest = list.filter((r) => !r.prepared);
+    const pieces = list.filter(asWritten);
+    const rest = list.filter((r) => !asWritten(r));
     if (pieces.length) await this.#pieces(pieces, scope, o);
     if (!rest.length) return;
     const shown = this.kokoro.remind(rest, scope);
@@ -1361,7 +1361,7 @@ export class Halves {
   }
 
   /**
-   * Pieces Shiori wrote ahead (plan ahead, §6.2): annai says them as written, with Live open too (the user's pick, "annai, as written"). With Live
+   * Pieces Shiori wrote ahead, and the line at a plan item's end (plan ahead, §6.2; part 2, §3.4): annai says them as written, with Live open too (the user's pick, "annai, as written"). With Live
    * voiced and voice on (annai says it: Agent.remind), her turn sounding or waiting to sound is cut first, at once, as annai's urgent reminder cuts it (no wait for it to end: a wait would be
    * new state in the live session for a rare overlap); then the card, the voice and the entry go as for any reminder (Agent.remind, with the
    * options given: aloud). An open session is then told of them at once, in one text turn of its own with no reminders, so nothing is owed: Koe
@@ -1370,11 +1370,11 @@ export class Halves {
    * @param {import('./loop.js').Reminder[]} list @param {string | undefined} scope @param {{ aloud?: boolean }} o
    */
   async #pieces(list, scope, o) {
-    // Her turn gives way only where annai will say the piece, as Agent.remind does: with voice on. Voice just turned off (a drive's end), before the route has
-    // worked Koe's way out again, it will not, and her sentence ends whole (closeSoon).
+    // Her turn gives way only where annai will say the line, as Agent.remind does: with voice on and a voiced session, which needs sound unlocked (live.voiced, #maySound),
+    // as Agent.remind asks of a piece and an end. Voice just turned off (a drive's end), before the route has worked Koe's way out again, it will not, and her sentence ends whole (closeSoon).
     if (this.koeState === 'live' && this.live.voiced && this.voice?.on) this.live.giveWay();
     const said = await this.kokoro.remind(list, scope, o);
-    this.live.told(list.map((r) => pieceTold(r, said)));
+    this.live.told(list.map((r) => lineTold(r, said)));
   }
 
   /** The now block, the trip's view, and the nonce (never in Koe's cached prefix). @param {Parameters<NonNullable<import('./loop.js').Half['tail']>>[0]} now */
@@ -1474,7 +1474,7 @@ export class Halves {
         : name === 'ask' ? /* en */ `Kokoro wants to ask: ${String(input?.question ?? '')} (${(Array.isArray(input?.options) ? input.options : []).join(', ')})` : null;
     if (text === null) return null;
     await this.channel.send('kokoro', text, 'append', /** @type {any} */ (`gated:${name}`), wake, { name, input });
-    return { content: /* en */ 'Koe is speaking for you; use tell_koe.', told: true };
+    return { content: /* en */ 'Koe has this as a note and passes it on; don\'t send it again.', told: true };
   }
 
   /**

@@ -1,7 +1,7 @@
 import { meters, keep, fixOf, kmText, span, KEEP_M } from './geo.js';
 import { ActivityTracker, STILL_BELOW, WALK_BELOW, FAST_FROM, SETTLE_MS, LEAVE_FAST_MS, waySpeed } from './activity.js';
 import { TRIGGERS, SAME_DRIVE_MS, sameDrive } from './triggers.js';
-import { PLAN, planWatches, planItemWords, planned, plainReminder } from './plan-watches.js';
+import { PLAN, planWatches, planItemWords, planned, plainReminder, onScreen, atEnd } from './plan-watches.js';
 import { readWatches, saveWatch, removeWatch, newWatchId, expired, watchPath, WATCH_FILE, WATCH_DIR } from './watches.js';
 import { realClock } from './clock.js';
 import { readAppSettings, updateAppSettings } from '../settings.js';
@@ -82,8 +82,10 @@ const round3 = (/** @type {number} */ x) => Math.round(x * 1e3) / 1e3;
 
 /** How long before its firing came due a notification may have been shown and still be for it. */
 const SHOWN_SLACK_MS = 60_000;
-/** A watch that is a reminder, not a cue for Shiori: a time watch's, or the plan's leave, running late and coming up (spec §11.3). @param {Watch} w */
-const reminds = (w) => w.when.type === 'time' || w.when.type === 'every' || (w.when.type === 'plan' && ['leave', 'late', 'coming-up'].includes(String(w.when.event)));
+/** A watch that is a reminder, not a cue for Shiori: a time watch's, or the plan's leave, running late, coming up and an item's end, which is annai's own line (spec §11.3). @param {Watch} w */
+const reminds = (w) => w.when.type === 'time' || w.when.type === 'every' || (w.when.type === 'plan' && ['leave', 'late', 'coming-up', 'ended'].includes(String(w.when.event)));
+/** annai's words for a firing, with the cue mark for any but a reminder (reminds): a reminder is owed until she tells the user, a cue until a model answers. @param {Fired} x @returns {Reminder} */
+const fallbackOf = (x) => ({ watch: x.watch.id, text: x.fallback, ...(x.say ? { plan: x.say } : {}), ...(reminds(x.watch) ? {} : { cue: true }) });
 
 export class Live {
   /** Live mode is on (spec §11.1). */
@@ -1165,10 +1167,9 @@ export class Live {
     this.#catch = null;
     if (c.timer !== null) this.clock.clear(c.timer);
     const opened = this.#openedNews.splice(0);
-    // A piece is made only with the page in view (plan ahead, §6.1): a catch-up that ends with the page away (put away before its fix, or one
-    // begun hidden) leaves the pieces it collected unmade, so the next look finds them again. Read here, not passed in by its callers: the
-    // page-away caller sets `shown` first, and the first fix and the timer come only with the page in view.
-    const collected = this.shown ? c.fired : c.fired.filter((x) => !x.watch.prepared);
+    // A piece, or an item's end, is made only with the page in view: a catch-up that ends with the page away leaves those it collected unmade, for the next
+    // look. Read here, as the page-away caller sets `shown` first.
+    const collected = this.shown ? c.fired : c.fired.filter((x) => !onScreen(x.watch));
     const made = await this.#made(collected, this.clock.now(), true); // made as they are delivered (#fire)
     if (made.length) this.#tellReminders('urgent'); // the relay's copies of them are called off now, as when a look makes them at once (the screens hear it again below, once their entries are written)
     // An item's leave reminder is left out when the same catch-up fires its arrival: the traveller got there while annai was away, and
@@ -1633,8 +1634,8 @@ export class Live {
     }
     for (const w of this.#plan) {
       if (!w.repeat && this.#spent(play, w)) continue;
-      // A piece is made only with the page in view (plan ahead, §6.1): one made by a look that runs hidden (a plan file read again) would be spent where nobody heard it.
-      if (w.prepared && !this.shown) continue;
+      // A piece, or an item's end, is made only with the page in view: a hidden look (a plan file read again) would spend it where nobody heard it.
+      if (onScreen(w) && !this.shown) continue;
       const f = this.#try(PLAN, w, play, m);
       if (f) fired.push(this.#firedOf(play, w, PLAN, f, m.now));
     }
@@ -1731,13 +1732,21 @@ export class Live {
       // said late (§6.1). Only a time piece has a lateness: the circle's and the arrival's fire from a fix of now.
       const pieces = all.filter((x) => x.watch.prepared && !x.late);
       if (pieces.length) await this.agent.remind(pieces.map((x) => ({ watch: x.watch.id, text: x.fallback, prepared: /** @type {{ path: string, title: string }} */ (x.watch.prepared) })), scope, { aloud: true });
-      const xs = all.filter((x) => !x.watch.prepared);
-      // With nothing else fired and no notification opened, nobody is woken, a catch-up's conversation too.
-      if (!xs.length && !notes.has(scope)) continue;
-      // A reminder whose notification the phone showed has reached the user: annai doesn't show it again. A reminder (see reminds) stays owed
-      // until she tells the user; a cue (a place, the road, an arrival, a stop off the plan) only until a model answers.
-      const fallbacks = xs.filter((x) => this.#shownFor(x) === undefined)
-        .map((x) => ({ watch: x.watch.id, text: x.fallback, ...(x.say ? { plan: x.say } : {}), ...(reminds(x.watch) ? {} : { cue: true }) }));
+      // An item's end is annai's own line, at once, in every mode (part 2, §3.4): said as a piece is, with Live open too (aloud; Halves #pieces), in no wake,
+      // and nothing holds it.
+      const ends = all.filter((x) => atEnd(x.watch));
+      if (ends.length) await this.agent.remind(ends.map(fallbackOf), scope, { aloud: true });
+      const xs = all.filter((x) => !x.watch.prepared && !atEnd(x.watch));
+      // With nothing else fired and no notification opened, nobody is woken; but an end alone, online, open, with no piece and time to fill wakes her to
+      // add to the line (§3.2), owing nothing.
+      if (!xs.length && !notes.has(scope)) {
+        const [x] = all;
+        if (all.length === 1 && ends.length && x.firing.spare && !(/** @type {any} */ (x.watch.when).piece) && this.online && scope === open)
+          await this.agent.wake({ kind, text: [header, this.#reason(x)].filter(Boolean).join(' '), fallbacks: [], titles: [String(x.watch.when.title)], scope, fleeting: true });
+        continue;
+      }
+      // A reminder whose notification the phone showed has reached the user: annai doesn't show it again.
+      const fallbacks = xs.filter((x) => this.#shownFor(x) === undefined).map(fallbackOf);
       const reasons = xs.map((x) => this.#reason(x));
       // What fired, for the wake's line, which draws no link: a plan item's title, or a watch's reminder as plain words; never annai's own English.
       const titles = xs.map((x) => (planned({ watch: x.watch.id }) ? x.watch.when.title : plainReminder({ watch: x.watch.id, text: x.watch.fallback }))).filter((s) => typeof s === 'string' && s);

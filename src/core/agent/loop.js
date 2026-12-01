@@ -53,7 +53,7 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  * @typedef {{ kind: WakeKind, text: string, plugin?: string, scope?: string, photos?: SentPhoto[], heard?: import('../voice/resolve.js').Heard, gate?: string, fallbacks?: Reminder[], aloud?: boolean, window?: boolean,
  *   logged?: boolean, from?: 'koe' | 'kokoro', note?: string, mode?: 'append' | 'immediate', again?: boolean, at?: number, input?: boolean, why?: string,
  *   call?: { name: string, input: any }, seq?: number, watched?: boolean, forUser?: string, retold?: boolean, files?: string[], titles?: string[],
- *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean }} Wake
+ *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean, fleeting?: boolean }} Wake
  *   shown: annai showed the user its reminders itself (#remindWaiting, #keepWakes, #open): her line for the wake says so; typed: in the type box;
  *   held: its reminders are in the log already (`reminder.held`, written as it first came: wake, Halves' wake), so the queue doesn't hold them again;
  *   by: a note's, the model that wrote it; turn: a note's, the sender's turn it came from (its wake id)
@@ -67,6 +67,8 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  *   again: the user tapped Try again after a turn that said nothing to them: the turn is theirs; at: when it was queued (GATHER's cap counts from it);
  *   input: it comes from the user's input (Koe answering what was heard), so a turn gathers for it; why: a note's reason (NoteWhy);
  *   urgent: a trigger with an urgent watch, said at once in a live voice session (drive-test design §7);
+ *   fleeting: its moment is over if it waits (her add-on at an item's end, plan ahead part 2): quiet hours and the hourly limit drop it (admit), and so does
+ *   a conversation that isn't open (#keepIn), and a live session that closes at away, tap or sleep (LiveKoe.close);
  *   call: the call of Kokoro's a gated note stands for (its show or ask); seq: a note's entry in the conversation;
  *   watched: Koe's note, or its "answered the user" cue, was made by a Koe turn the user is watching (isWatched); forUser: Kokoro's exact words
  *   for the user with its note (tell_koe's for_user), all annai ever shows of it (§7.1); retold: the note, never passed on, went to Koe's next turn again
@@ -267,8 +269,11 @@ export const isTheirs = (w) => w.kind === 'user' || w.kind === 'choice' || (w.ki
 const owesAnswer = (w) => isTheirs(w) && !w.window;
 /** A wake annai started by itself, no line or act of the user's: GPS turned on, a reminder or watch firing, a catch-up, a plugin's. @param {Wake} w */
 const byAnnai = (w) => w.kind === 'live' || w.kind === 'trigger' || w.kind === 'catch-up' || w.kind === 'plugin';
-/** What a wake tells her: its words, and that annai showed the user its reminder already, when it did (#remindWaiting, #keepWakes). @param {Wake} w */
-const told = (w) => (w.shown ? `${w.text} ${SHOWN}` : w.text);
+/**
+ * What a wake tells a model: its words, and that annai showed the user its reminder already, when it did (#remindWaiting, #keepWakes, admit's held copy). The one
+ * composition of the note: Shiori's request, her wake's record, and a live session's line for it (LiveKoe.wake) all read it. @param {Wake} w
+ */
+export const told = (w) => (w.shown ? `${w.text} ${SHOWN}` : w.text);
 const SHOWN = /* en */ '(annai has already shown the user its reminder.)';
 /** A reminder as its entry and a wake's record keep it. @param {Reminder} r */
 export const reminderData = (r) => {
@@ -276,6 +281,12 @@ export const reminderData = (r) => {
   const prepared = r?.prepared && typeof r.prepared === 'object' ? { path: String(r.prepared.path ?? ''), title: String(r.prepared.title ?? '') } : null;
   return text ? { watch: String(r.watch ?? ''), text, ...(r.answer ? { answer: true } : {}), ...(r.plan ? { plan: r.plan } : {}), ...(prepared ? { prepared } : {}) } : null;
 };
+/**
+ * annai's own line, said as written: a piece Shiori wrote ahead, or the line at a plan item's end (plan ahead, part 2, §3.4). The one rule for it: Halves.remind takes
+ * it through #pieces (the cut, the told text), and Agent.remind says it only when sound may play. Any other reminder keeps today's rule (said with voice on).
+ * @param {Reminder} r
+ */
+export const asWritten = (r) => Boolean(r.prepared) || r.plan?.event === 'ended';
 /** Her calls that talk to the user and then listen or wait for them. */
 const TALKS = ['speak', 'ask', 'wait'];
 
@@ -900,13 +911,16 @@ export class Agent {
 
   /**
    * Writes wakes into a conversation that isn't open (#keepWakes, #keepFor). A reminder among them is shown now, as one firing for a conversation that
-   * isn't open is (live.js), taken off its wake first, which says so; its entry settles what was held. Never rejects for a write.
+   * isn't open is (live.js), taken off its wake first, which says so; its entry settles what was held. A fleeting wake is let go: its moment is over once
+   * its conversation isn't open, and an idea answered hours later at its next open is the late news it was made not to be. Never rejects for a write.
    * @param {string} scope @param {Wake[]} wakes
    */
   async #keepIn(scope, wakes) {
     const owed = wakes.flatMap((w) => w.fallbacks ?? []);
     for (const w of wakes) if (w.fallbacks?.length) Object.assign(w, { fallbacks: [], shown: true });
     if (owed.length) await this.remind(owed, scope);
+    wakes = wakes.filter((w) => !w.fleeting);
+    if (!wakes.length) return;
     await this.#logWakes(wakes, newId('w'), false, { log: this.#keptIn(scope), trip: scope === ME ? null : scope }).then(() => this.#leftClosed(scope), (e) => this.#notSaved(e));
   }
 
@@ -1402,10 +1416,14 @@ export class Agent {
     const { budgets } = await this.settings();
     const now = this.now(); // quiet hours follow the day as lived, a simulation's too
     if (budgets.quietHours && inQuiet(now, budgets.quietHours, this.timeZone())) {
-      // Quiet hours hold Shiori, not the reminders (spec §11.3), which go to the wake's own conversation, whichever is open now.
-      const later = { ...w, fallbacks: [] };
-      const held = setTimeout(() => again(later), Math.max(1000, quietEnds(now, budgets.quietHours, this.timeZone()) - now));
-      /** @type {any} */ (held).unref?.(); // in Node (tests), a held wake must not keep the process alive
+      // Quiet hours hold Shiori, not the reminders (spec §11.3), which go to the wake's own conversation, whichever is open now. A fleeting wake isn't held:
+      // its moment is over when they end.
+      if (!w.fleeting) {
+        // Its reminders are said just below, so the wake held for their end says annai showed them (`shown`, as #keepIn and #takeQueued mark it).
+        const later = { ...w, fallbacks: [], ...(w.fallbacks?.length ? { shown: true } : {}) };
+        const held = setTimeout(() => again(later), Math.max(1000, quietEnds(now, budgets.quietHours, this.timeZone()) - now));
+        /** @type {any} */ (held).unref?.(); // in Node (tests), a held wake must not keep the process alive
+      }
       if (w.fallbacks?.length) await this.remind(w.fallbacks, w.scope).catch(() => {}); // waited for: whoever waits on the budgets' check (wake, the halves' route) waits for the entry
       return false;
     }
@@ -1413,7 +1431,8 @@ export class Agent {
     const real = this.#real.now();
     this.#recentWakes = this.#recentWakes.filter((t) => t > real - 3_600_000 && t <= real);
     if (budgets.wakesPerHour && this.#recentWakes.length >= budgets.wakesPerHour) {
-      this.#notice({ tone: 'info', title: t`Shiori skipped a wake`, body: skippedWords(w, budgets.wakesPerHour) });
+      // A fleeting wake (her add-on) owed nothing and its line was said: no card for the one dropped. One that wakes her counts, as any does (the push below).
+      if (!w.fleeting) this.#notice({ tone: 'info', title: t`Shiori skipped a wake`, body: skippedWords(w, budgets.wakesPerHour) });
       if (w.fallbacks?.length) await this.remind(w.fallbacks, w.scope).catch(() => {});
       return false;
     }
@@ -2172,10 +2191,11 @@ export class Agent {
     for (const r of list) {
       const kept = reminderData(r);
       if (!kept) continue;
-      // A piece Shiori wrote ahead (plan ahead, §5) is said only when sound may play (a tap in annai since it started, and sound not stopped since):
-      // otherwise its card shows, silent, and its entry has no `aloud`, the record of what was heard that the Itinerary's "Not heard" reads
-      // (Q-BF 2 and 3: pending the user's or chief's answer; the recommended form is written here).
-      const loud = aloud && (!kept.prepared || Boolean(this.voice?.unlocked));
+      // annai's own line (a piece Shiori wrote ahead, plan ahead §5, or the line at an item's end, part 2 §3.4: asWritten) is said only when sound may play (a tap in
+      // annai since it started, and sound not stopped since): otherwise its card shows, silent, and its entry has no `aloud`. For a piece that is the record of what was heard
+      // that the Itinerary's "Not heard" reads; for an end, her transcript says "Shown by annai itself", not "Shown and said aloud" (Q-BF 2 and 3: pending the user's or chief's
+      // answer; the recommended form is written here). Any other reminder is said with voice on.
+      const loud = aloud && (!asWritten(kept) || Boolean(this.voice?.unlocked));
       said ||= loud;
       const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}) } };
       // A plan's reminder in the screens' words, made from its data; a model's words (Kokoro's answer, Shiori's watch, her piece) as plain words, a link by its
