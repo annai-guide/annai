@@ -79,7 +79,7 @@ test("the prepare-a-day skill (plan ahead): its kind words are words of the remi
   assert.match(String(replanning?.text), /\n6\. A moved or swapped item's piece may no longer fit \(a time it names, what comes next\): patch it, or take it off with piece: null\.$/);
 });
 
-test("the on-the-day skill (plan ahead, part 2): the skill the plan's wakes name is a built-in one; each skill's \"45 minutes\" is FREE_MIN; her core instructions say how a place the user picks is added to the plan and that a place she suggests comes as a card; Koe names only what the wake says (plan ahead, part 2)", async () => {
+test("the moments' words (plan ahead, part 2): the skill the plan's wakes name is built in, and the skills say the end's conditions, what each wake brings, the arrival's meal and sight lines and the free time, where \"45 minutes\" is FREE_MIN; her core instructions say how a picked place is added to the plan and that a suggested one comes as a card; Koe names only what the wake and the plan say", async () => {
   const { PLAN, planWatches, FREE_MIN } = await import('../../src/core/live/plan-watches.js');
   const { CORE } = await import('../../src/core/agent/instructions.js');
   const { KOE_CORE, KOE_LIVE } = await import('../../src/core/koe/instructions.js');
@@ -96,7 +96,7 @@ test("the on-the-day skill (plan ahead, part 2): the skill the plan's wakes name
   const [arrived, ended] = ['arrived', 'ended'].map((event) => /** @type {any} */ (planWatches([{ path: '/plan/lunch.json', item: { title: 'Lunch', start: { at: '2026-11-27T12:00:00-08:00', tz: LA }, end: { at: '2026-11-27T13:00:00-08:00', tz: LA }, place } }], new Map(), { fallbackTz: LA }).find((w) => w.when.event === event)).when);
   const fix = { ...place, accuracy: 10, speed: null, heading: null, source: 'gps' };
   const t0 = Date.parse('2026-11-27T12:05:00-08:00');
-  const m = (/** @type {number} */ now, /** @type {any} */ o = {}) => ({ now, fix: { ...fix, at: now }, newFix: true, past: false, live: true, activity: 'still', change: null, odometer: 0, stop: null, gap: null, fastEnded: null, fired: () => t0 - 3_600_000, ...o });
+  const m = (/** @type {number} */ now, /** @type {any} */ o = {}) => ({ now, fix: { ...fix, at: now }, newFix: true, past: false, live: true, activity: 'still', change: null, odometer: 0, stop: null, gap: null, fastEnded: null, fired: () => true, ...o });
   const texts = [PLAN.check(arrived, /** @type {any} */ (m(t0, { stop: { ...place, since: t0 - 3 * 60_000 } })), {})?.text, PLAN.check(ended, /** @type {any} */ (m(Date.parse('2026-11-27T13:04:00-08:00'))), {})?.text];
   for (const text of texts) {
     const named = /The (\S+) skill says what to say$/.exec(String(text))?.[1];
@@ -104,7 +104,7 @@ test("the on-the-day skill (plan ahead, part 2): the skill the plan's wakes name
     assert.ok(BUILT_IN.includes(named), named);
   }
   // "45 minutes" in each skill that says it stands for FREE_MIN, the number the end's wake calls free time from. on-the-day says none: an arrival's
-  // free time was counted without the drive to the next stop (the words slice's F3), and free time is the end's, where annai says how long.
+  // free time was counted without the drive to the next stop, and free time is the end's, where annai says how long.
   assert.equal(FREE_MIN, 45);
   const of = (/** @type {string} */ name) => String(skills.find((s) => s.name === name)?.text);
   for (const name of ['prepare-a-day', 'driving-companion']) {
@@ -135,6 +135,8 @@ test("the on-the-day skill (plan ahead, part 2): the skill the plan's wakes name
   const card = CORE.split('\n').find((l) => l.startsWith('- When you suggest somewhere to go'));
   assert.equal(card, '- When you suggest somewhere to go (to eat, to see, to stop), show each in the same turn as a card with its place, without being asked, with a line on why.');
   assert.doesNotMatch(String(card), /maps_link|\d|at most/);
-  // Koe's line at a moment (6 of 9 first lines at an arrival invented a seat or a view): only what the wake and the plan say; the place itself waits for Kokoro.
-  for (const koe of [KOE_CORE, KOE_LIVE]) assert.match(koe, /- A reminder or trigger: say simple things at once, naming only what the wake and the plan say \(that they arrived, what is next and when\); anything about the place itself \(its food, seats, view, history\) or that needs judgement waits for Kokoro's note\./);
+  // Free time: a personality that speaks only when asked gives what is next and when to leave, and no suggestion (4 of 10 Quiet runs added one).
+  assert.match(of('on-the-day'), /- Free time \(annai says how long\): what is next and when to leave\. Then one thing worth doing with the time, near here or on the way \(not a spot with a piece: annai tells those\), unless your personality speaks only when asked: that one gives what is next and when to leave, and no suggestion\./);
+  // Koe's line at a moment (6 of 9 first lines at an arrival invented a seat or a view): at an arrival only that they arrived and what is next; the place waits for Kokoro.
+  for (const koe of [KOE_CORE, KOE_LIVE]) assert.match(koe, /- A reminder or trigger: say simple things at once, naming only what the wake and the plan say\. At an arrival that is that they arrived and what is next, and nothing about the place itself \(its food, seats, view, history\) beyond what the wake and the plan say: that, and anything that needs judgement, waits for Kokoro's note\./);
 });
