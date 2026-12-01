@@ -3,7 +3,7 @@
 // is at rest (live.js #given, #rest). The drop took her answer with it, and a resume after a drop in her answer says nothing by itself (real Gemini 3.8 Live, 2026-11-30), so a resume
 // that finds the session at rest has what she was given go in again from its start, as after the page was out of view; anything else due decides as with no drop (the entry's own
 // rule). What this file tests: what the branch changes: a drop in her answer (the recap, a watch with no reminder, two drops in a row, a watch she owes a reminder
-// for, a resume the provider refuses), a drop for good in the quiet tail of a line heard whole (it hands nothing on now: it narrows C332), and a GoAway; what stays as it was (the wake's
+// for with the recap in one text, a resume the provider refuses), a drop for good in the quiet tail of a line heard whole (it hands nothing on now: it narrows C332), and a GoAway; what stays as it was (an owed reminder alone, the wake's
 // own text still due, a call of hers running or the wait for what she says after its answer, the recap said whole and the session at rest, the quiet tail of a line heard whole at a
 // drop that comes back, the same with a line due, a tap during the reconnect); a line typed or spoken while the session connects again (answered, the recap not asked again; a tap or Start
 // fresh after it lets nothing come back); and, at a resume, the known limitation C332's kind (OpenAI Realtime).
@@ -370,7 +370,7 @@ test('OpenAI Realtime: the session says the recap asked aloud whole, a line type
 });
 
 // A line that comes while the session connects again: an answer is due at the resume, so the session is not at rest and nothing goes back (#reconnect). Her answer to the line is what
-// she says next, and the rest after it lets the recap go (#idle): its line stays cut (✂), as on main (an open question for an accepted limitation, Q-BL). The pins here are that it is not asked again, and that
+// she says next, and the rest after it lets the recap go (#idle): its line stays cut (✂), as on main (not yet a known limitation: an open question, Q-BL 2). The pins here are that it is not asked again, and that
 // nothing is left for a close to hand on.
 test('Koe live: the session drops while she says the recap asked aloud and a line is typed while it connects again: the line is answered, the recap is not asked again, and it was let go', async () => {
   const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: 'Ten, every day.', audio: tone(0.3) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
