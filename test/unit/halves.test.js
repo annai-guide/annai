@@ -305,7 +305,7 @@ test("Koe sets a reminder itself: Kokoro's next request says so, so she sets no 
   assert.ok(lines.indexOf('[Koe\'s watch_set] "Set w-1: at Fri 2027-03-19 18:00 (GMT-7)."') < lines.indexOf('[Koe said] "Set for Friday at six."'), 'in the order they happened');
 });
 
-test("the code gate: Kokoro's speak, show and ask while Koe works aren't run; each is a tell_koe append; the result says use tell_koe; no out.* from Kokoro", async (t) => {
+test("the code gate: Kokoro's speak, show and ask while Koe works aren't run; each becomes an appended note to Koe; the result says Koe has it as a note and not to send it again; no out.* from Kokoro", async (t) => {
   useClock(t);
   const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(
     ['speak', { text: 'It is open till 10.' }], ['show', { card: { title: 'Nepenthe', text: 'Open till 10' } }], ['ask', { question: 'Book a table?', options: ['Yes', 'No'] }], ['wait', { seconds: 30 }],
