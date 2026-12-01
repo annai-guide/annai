@@ -1281,7 +1281,7 @@ test("an end fires only once its arrival was made, on a GPS fix of now inside it
   assert.ok(PLAN.check(w, typed('sim'), {}));
 });
 
-test("an end's words: what is next, how far from where they are, when to leave, and from 45 min the free time; its English for Shiori (which says annai has told them its line, so she only adds), annai's English fallback and the user's line say the same (plan ahead, part 2, §2.2, §3.2, §3.4)", () => {
+test("an end's words: what is next, how far from where they are, when to leave (\"Leave by\" and her \"in N min\" only while that time is still ahead, one boolean for both, to the second), and from 45 min the free time; its English for Shiori (which says annai has told them its line, so she only adds), annai's English fallback and the user's line say the same (plan ahead, part 2, §2.2, §3.2, §3.4)", () => {
   const items = [LUNCH, GULLI];
   assert.equal(FREE_MIN, 45);
   const f = endAt(items, CLIFF, '13:04');
@@ -1306,6 +1306,13 @@ test("an end's words: what is next, how far from where they are, when to leave, 
   assert.match(String(endAt(near, CLIFF, '13:04')?.fallback), / Leave by 13:06\.$/);
   assert.match(String(endAt(near, CLIFF, '13:05')?.fallback), / Leave by 13:06\.$/);
   assert.doesNotMatch(String(endAt(near, CLIFF, '13:06')?.fallback), /Leave by/);
+  // In the last 30 s before it the words and annai's line agree (one boolean, `ahead`): "in 1 min" and "Leave by", where the words said "that time has passed" (13:05:31).
+  const last = endAt(near, CLIFF, '13:05:31');
+  assert.match(String(last?.text), /, to leave by 13:06, in 1 min\. /);
+  assert.match(String(last?.fallback), / Leave by 13:06\.$/);
+  assert.equal(/** @type {any} */ (last?.say).leave, at('13:06'));
+  // And at 13:06 itself both say it has passed.
+  assert.match(String(endAt(near, CLIFF, '13:06')?.text), /, to leave by 13:06: that time has passed\. /);
   // The next is the first stop at or after the end, not the next by start: a stop that began before the end (a walk 12:30) isn't it.
   const overlap = [LUNCH, file('walk', { title: 'Harbor walk', start: { at: iso('12:30'), tz: LA }, place: { name: 'Harbor', ...MCWAY } }), GULLI];
   assert.match(String(endAt(overlap, CLIFF, '13:04')?.text), /next on the plan: "Gull Point" \(14:30\)/);

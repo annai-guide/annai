@@ -1,6 +1,6 @@
 import { LiveInput } from '../realtime/input.js';
 import { escapeTags, wrapNote, theirs, koeLine } from '../agent/blocks.js';
-import { LABELS, NOTE_UNSAID, isWatched, STALL_MIN_MS, reminderData } from '../agent/loop.js';
+import { LABELS, NOTE_UNSAID, isWatched, STALL_MIN_MS, reminderData, told } from '../agent/loop.js';
 import { newId, SYS_DEVICE, ensureDeviceScope, ME } from '../scopes.js';
 import { forget } from '../forget.js';
 import { resolveEvent } from '../agent/transcript.js';
@@ -779,12 +779,13 @@ export class LiveKoe {
     if (forget && (why === 'switch' || why === 'fresh') && owed.length) this.c.left?.(owed);
     // A wake with nothing owed, given since the last rest (#given) or still waiting (#say): a tap, her sleep and Start fresh let go of what went in; the page out of view has it go
     // in again once back (shown()); Erase forgets both; a tap, her sleep and the page keep what waits; any other close hands both on with the reminders, Start fresh only what waits (#go's is let go above).
+    // Except a fleeting wake (her add-on at an item's end): its moment is over once a session ends, so no later one gets it, hours on (plan ahead, part 2, §3.2).
     const given = this.#given;
     this.#given = [];
     if (why === 'away') this.#notes.unshift(...given);
     const keeps = why === 'tap' || why === 'sleep' || why === 'away' || why === 'erase';
     const handed = [...(keeps || why === 'fresh' ? [] : given), ...(keeps ? [] : this.#notes.filter((n) => n.wake))];
-    this.#notes = this.#notes.filter((n) => !handed.includes(n));
+    this.#notes = this.#notes.filter((n) => !handed.includes(n) && !(keeps && n.wake?.fleeting));
     this.#closing = null;
     this.#readying = null;
     this.#stopped = false;
@@ -1069,7 +1070,8 @@ export class LiveKoe {
   /** A wake Koe answers (a trigger, the recap asked aloud), as annai's text turn; not said, its reminders are annai's (Halves). @param {import('../agent/loop.js').Wake} w */
   wake(w) {
     if (isWatched(w)) this.#watched = true;
-    const text = `[annai] ${escapeTags(JSON.stringify(String(w.text ?? '')))}`;
+    // The words as the loop gives a model (told): a held wake's "annai already showed its reminder" note too, or she says it a second time.
+    const text = `[annai] ${escapeTags(JSON.stringify(String(told(w) ?? '')))}`;
     // Its conversation goes with it, for a close that hands it on (Halves.remind's names none: the open one's).
     const given = { ...w, line: text, scope: w.scope ?? this.c.koe.target ?? ME };
     // An urgent watch fired (drive-test design §7): said now, as an urgent note is; out of view, it waits as any wake does.

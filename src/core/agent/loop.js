@@ -269,8 +269,11 @@ export const isTheirs = (w) => w.kind === 'user' || w.kind === 'choice' || (w.ki
 const owesAnswer = (w) => isTheirs(w) && !w.window;
 /** A wake annai started by itself, no line or act of the user's: GPS turned on, a reminder or watch firing, a catch-up, a plugin's. @param {Wake} w */
 const byAnnai = (w) => w.kind === 'live' || w.kind === 'trigger' || w.kind === 'catch-up' || w.kind === 'plugin';
-/** What a wake tells her: its words, and that annai showed the user its reminder already, when it did (#remindWaiting, #keepWakes). @param {Wake} w */
-const told = (w) => (w.shown ? `${w.text} ${SHOWN}` : w.text);
+/**
+ * What a wake tells a model: its words, and that annai showed the user its reminder already, when it did (#remindWaiting, #keepWakes, admit's held copy). The one
+ * composition of the note: Shiori's request, her wake's record, and a live session's line for it (LiveKoe.wake) all read it. @param {Wake} w
+ */
+export const told = (w) => (w.shown ? `${w.text} ${SHOWN}` : w.text);
 const SHOWN = /* en */ '(annai has already shown the user its reminder.)';
 /** A reminder as its entry and a wake's record keep it. @param {Reminder} r */
 export const reminderData = (r) => {
@@ -278,6 +281,12 @@ export const reminderData = (r) => {
   const prepared = r?.prepared && typeof r.prepared === 'object' ? { path: String(r.prepared.path ?? ''), title: String(r.prepared.title ?? '') } : null;
   return text ? { watch: String(r.watch ?? ''), text, ...(r.answer ? { answer: true } : {}), ...(r.plan ? { plan: r.plan } : {}), ...(prepared ? { prepared } : {}) } : null;
 };
+/**
+ * annai's own line, said as written: a piece Shiori wrote ahead, or the line at a plan item's end (plan ahead, part 2, §3.4). The one rule for it: Halves.remind takes
+ * it through #pieces (the cut, the told text), and Agent.remind says it only when sound may play. Any other reminder keeps today's rule (said with voice on).
+ * @param {Reminder} r
+ */
+export const asWritten = (r) => Boolean(r.prepared) || r.plan?.event === 'ended';
 /** Her calls that talk to the user and then listen or wait for them. */
 const TALKS = ['speak', 'ask', 'wait'];
 
@@ -2182,10 +2191,10 @@ export class Agent {
     for (const r of list) {
       const kept = reminderData(r);
       if (!kept) continue;
-      // A piece Shiori wrote ahead (plan ahead, §5) is said only when sound may play (a tap in annai since it started, and sound not stopped since):
-      // otherwise its card shows, silent, and its entry has no `aloud`, the record of what was heard that the Itinerary's "Not heard" reads
-      // (Q-BF 2 and 3: pending the user's or chief's answer; the recommended form is written here).
-      const loud = aloud && (!kept.prepared || Boolean(this.voice?.unlocked));
+      // annai's own line (a piece Shiori wrote ahead, plan ahead §5, or the line at an item's end, part 2 §3.4: asWritten) is said only when sound may play (a tap in
+      // annai since it started, and sound not stopped since): otherwise its card shows, silent, and its entry has no `aloud`, the record of what was heard that the
+      // Itinerary's "Not heard" reads (Q-BF 2 and 3: pending the user's or chief's answer; the recommended form is written here). Any other reminder is said with voice on.
+      const loud = aloud && (!asWritten(kept) || Boolean(this.voice?.unlocked));
       said ||= loud;
       const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}) } };
       // A plan's reminder in the screens' words, made from its data; a model's words (Kokoro's answer, Shiori's watch, her piece) as plain words, a link by its

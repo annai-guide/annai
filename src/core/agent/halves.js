@@ -1,4 +1,4 @@
-import { Agent, GATHER, isTheirs, isForUser, checkCard, checkAsk, CAPS, capped, soundStuck } from './loop.js';
+import { Agent, GATHER, isTheirs, isForUser, checkCard, checkAsk, CAPS, capped, soundStuck, asWritten } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
 import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, wrapNote, theirs, conversationLines } from './blocks.js';
 import { linesOf, STOPPED } from './transcript.js';
@@ -47,11 +47,6 @@ export const STOP_HELD = /* en */ "Not sent: the user stopped Kokoro, and hasn't
  * @param {import('./loop.js').Reminder[]} list
  */
 const KOE_SAYING = (list) => /* en */ `Koe is saying these reminders to the user now: ${list.map((r) => `"${r.text}"`).join(', ')}. Don't pass them on.`;
-/**
- * annai's own line, said as written: a piece Shiori wrote ahead, or the line at a plan item's end (plan ahead, part 2, §3.4). One door, #pieces.
- * @param {import('./loop.js').Reminder} r
- */
-const asWritten = (r) => Boolean(r.prepared) || r.plan?.event === 'ended';
 /**
  * What an open live session is told of a line annai has just given the user (plan ahead, §6.2): its words, so Koe can answer about it without
  * reading the file, and that it is said (already_told, the live tool for "nothing to add", answers the text turn). @param {import('./loop.js').Reminder} r

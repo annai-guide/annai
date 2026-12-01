@@ -547,17 +547,20 @@ function endWords(w, m, fix) {
   const go = next.by - (t ? t.minutes * MIN : 0);
   if (next.fixed && !next.stay && (t || !next.place) && go - m.now <= LEAVE_LEAD_MIN * MIN) return null;
   const left = Math.round((go - m.now) / MIN);
+  // Whether the time to leave is still ahead: one answer, read by her words ("in N min", else "that time has passed") and by annai's line ("Leave by"), so that in the
+  // last 30 s before it (left rounds to 0) they agree, as they do either side of it.
+  const ahead = go > m.now;
   const by = byWords(next, ', ', next.by);
   const how = t && km !== null ? `, ${kmText(km * 1000)} away in a straight line, about ${t.minutes} min ${t.words}` : '';
   /** @type {string} */
   let time;
   if (next.stay) time = left >= FREE_MIN ? `: about ${left} min before then${t ? ', counting the trip' : ''}` : '';
-  else if (t) time = `, to leave by ${hhmm(next, go)}${left >= FREE_MIN ? `: about ${left} min free before then` : left >= 1 ? `, in ${left} min` : ': that time has passed'}`;
-  else time = m.now >= next.at ? ': it has begun' : left >= FREE_MIN ? `: about ${left} min free before ${by ? 'then' : 'it'}` : go > m.now ? `, in ${Math.max(1, left)} min` : ': that time has passed';
+  else if (t) time = `, to leave by ${hhmm(next, go)}${left >= FREE_MIN ? `: about ${left} min free before then` : ahead ? `, in ${Math.max(1, left)} min` : ': that time has passed'}`;
+  else time = m.now >= next.at ? ': it has begun' : left >= FREE_MIN ? `: about ${left} min free before ${by ? 'then' : 'it'}` : ahead ? `, in ${Math.max(1, left)} min` : ': that time has passed';
   // A stay's time is a check-in or a check-out, and annai can't tell: the words claim neither.
   const unsure = fixedWords(false, { unsure: next.unsure });
   const which = next.stay ? ` (a stay's check-in or check-out, ${hhmm(next)}${unsure ? `; ${unsure}` : ''}: annai counts no time to leave for it)` : tag(next, hhmm(next));
-  const leave = t && !next.stay && go > m.now; // a time to leave that has passed is no "Leave by" (her wake says so)
+  const leave = t && !next.stay && ahead; // a time to leave that has passed is no "Leave by" (her wake says so)
   /* en */
   return {
     text: `${head}; next on the plan: "${next.title}"${which}${how}${by}${time}${ADD}`,
