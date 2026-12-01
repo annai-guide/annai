@@ -435,6 +435,8 @@ test("Koe · Realtime: annai's line at the end, said once by annai's voice, show
     await expect(page.locator('.convo li.line-reminder', { hasText: LINE })).toHaveCount(1);
     await expect(page.locator('.notices .notice', { hasText: 'its planned time is over' })).toHaveCount(1);
     expect(voiced(kokoro).split(LINE)).toHaveLength(2);
+    // At most once: in this run the page's clock has jumped 53 minutes since the session's last turn, so it is closed and none is told (measured: 0 in 6 runs,
+    // both engines); agent-moments.test.js pins the open, voiced session.
     expect(texts().filter((/** @type {string} */ t) => /as its own line at the end of/.test(t)).length).toBeLessThanOrEqual(1);
     expect(texts().filter((/** @type {string} */ t) => /Reminders for the user/.test(t))).toHaveLength(0);
   } finally {
