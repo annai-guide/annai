@@ -6,17 +6,17 @@ import { encodeWav } from '../../src/core/voice/pcm.js';
 import { key } from '../../src/core/l10n.js';
 
 // Plan ahead, part 2: the moments (docs/superpowers/specs/2026-11-30-plan-ahead-2-moments-design.md, "End to end"). A made-up day on a made-up coast
-// road, in UTC, the phone's zone in the tests' browsers: lunch at Cliffside Diner 12:00 to 13:00, then Gull Point, flexible, at 14:30, 14.2 km on
-// (about 24 min by car, so to leave by 14:06). The page's clock and its emulated GPS drive the day, as plan-ahead.spec.js's do; the stand-in model
-// counts what woke her.
+// road, in UTC: lunch at Cliffside Diner 12:00 to 13:00, then Gull Point, flexible, at 14:30, 14.2 km on (about 24 min by car, so to leave by 14:06).
+// The page's clock and its emulated GPS drive the day, as plan-ahead.spec.js's do; the stand-in model counts what woke her.
+test.use({ timezoneId: 'UTC' }); // the day's times are UTC, whatever the host's zone: a phone's zone, which the trip's day (happeningTrip) is dated in
 
 const wav = { status: 200, type: 'audio/wav', body: Buffer.from(encodeWav(Float32Array.from({ length: 4800 }, (_, i) => 0.3 * Math.sin(i / 3)), 16000)) };
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
 const sleep = { name: 'sleep', input: {} };
 /** Meters in a degree of latitude, as annai counts them. */
 const DEG = (6_371_000 * Math.PI) / 180;
-/** A point some meters south of the harbor (the road runs south), and some east. @param {number} m @param {number} [e] */
-const south = (m, e = 0) => ({ lat: 12.3456 - m / DEG, lng: 98.7654 + e / (DEG * Math.cos((12.3456 * Math.PI) / 180)) });
+/** A point some meters south of the harbor (the road runs south). @param {number} m */
+const south = (m) => ({ lat: 12.3456 - m / DEG, lng: 98.7654 });
 const CLIFF = { name: 'Cliffside Diner', ...south(40_000) };
 const GULL = { name: 'Gull Point', ...south(54_200) };
 const PIECE = 'Ask for the window seats. The chowder is the thing here.';
@@ -41,10 +41,7 @@ async function speechOut(page, origin) {
   await expect(page.getByText('1. Voice / voice')).toBeVisible();
 }
 
-/**
- * The stand-in's Shiori: she sleeps, for every wake. Nothing of hers is voiced, so annai's own line is the only thing the voice says: a clip still
- * playing when the page's clock jumps half an hour reads as a stalled voice, which rests, and the line after it would find no voice.
- */
+/** The stand-in's Shiori: she sleeps, for every wake. Nothing of hers is voiced, so annai's own line is the only thing the voice says. */
 const SHIORI = () => sse(anthropicToolReply([sleep]));
 
 /**
@@ -85,6 +82,20 @@ async function ready(page, context, server, { plan = PLAN, start = '12:00', wher
   await page.waitForTimeout(2000); // the unlock's silent clip starts (WebKit takes a moment)
   return trip;
 }
+
+/**
+ * Waits until annai's voice has played out what it was asked to say (the speaker's own flag): a clip still playing when the page's clock jumps half an hour
+ * reads as a stalled voice, which rests, and a line after it finds no voice. Ask it after the line reached the voice (voiced).
+ * @param {import('@playwright/test').Page} page
+ */
+const played = (page) => expect.poll(() => page.evaluate(() => Boolean(/** @type {any} */ (window).agent?.voice?.speaker?.speaking)), { timeout: 20_000 }).toBe(false);
+
+/**
+ * What an absence is asserted after: a wake that was going to come goes out within the look the clock or a fix makes (a task or two, then one request to a
+ * stand-in on this host), so a second is far past it (plan-ahead.spec.js settles the same second, past its 0.3 s clip).
+ * @param {import('@playwright/test').Page} page
+ */
+const settled = (page) => page.waitForTimeout(1000);
 
 /** The page's clock moved on to hhmm (timers due on the way fire). @param {import('@playwright/test').Page} page @param {string} hhmm */
 async function until(page, hhmm) {
@@ -145,14 +156,17 @@ test("arrived on screen and still inside at its end: one wake whose reason names
     const text = JSON.stringify(wokeFor(server, END)[0].messages.at(-1));
     expect(text).toMatch(/the planned time of \\"Lunch at Cliffside Diner\\" \(12:00–13:00\) is over, and the user is still there; next on the plan: \\"Gull Point\\" \(14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06: about 6\d min free before then\. The on-the-day skill says what to say\./);
     await expect(page.locator('.convo .system-line', { hasText: 'Shiori woke for a reminder, or something she watches for: Lunch at Cliffside Diner.' })).toHaveCount(2); // the arrival's and the end's
-    // She answered: annai shows no line of its own for the end.
-    await page.waitForTimeout(1000);
-    await expect(page.locator('.notices .notice', { hasText: 'its planned time is over' })).toHaveCount(0);
+    // Her turn only slept: nobody spoke, so annai says its own line for the end, once (the real check's row A; the user, 2026-11-16: "everytime auto wake
+    // shiori just choose to sleep again?"), on the card and aloud. The arrival's wake slept too, and annai said nothing for it: a cue is owed only until she answers.
+    await expect(page.locator('.notices .notice', { hasText: 'its planned time is over' })).toHaveCount(1, { timeout: 20_000 });
+    await expect.poll(() => voiced(server), { timeout: 20_000 }).toContain(LINE);
+    await played(page);
     // Once: still there a while later, nothing more.
     await until(page, '13:10');
     await goTo(page, context, CLIFF);
-    await page.waitForTimeout(1000);
+    await settled(page);
     expect(wokeFor(server, END)).toHaveLength(1);
+    await expect(page.locator('.convo li.line-reminder', { hasText: LINE })).toHaveCount(1);
   } finally {
     await server.stop();
   }
@@ -168,7 +182,7 @@ test("no end moment for one outside the place at its end: arrived, then 2 km on 
     await until(page, '13:00:30');
     await goTo(page, context, south(42_000));
     await until(page, '13:05');
-    await page.waitForTimeout(1000);
+    await settled(page);
     expect(wokeFor(server, END)).toHaveLength(0);
   } finally {
     await server.stop();
@@ -184,7 +198,7 @@ test("no end moment for one who arrives after its end: at 13:10 its arrival's wi
     await until(page, '13:20');
     await goTo(page, context, CLIFF);
     await until(page, '13:25');
-    await page.waitForTimeout(1000);
+    await settled(page);
     expect(wokeFor(server, /you arrived at Cliffside Diner/)).toHaveLength(0);
     expect(wokeFor(server, END)).toHaveLength(0);
   } finally {
@@ -192,7 +206,7 @@ test("no end moment for one who arrives after its end: at 13:10 its arrival's wi
   }
 });
 
-test("locked through its end and back on screen inside at 13:04: one catch-up wake, late by 4 min (plan ahead, part 2, §2.4; Q-BJ 3: pending the user's or chief's answer; the recommended form is written here)", async ({ page, context }) => {
+test("locked through its end and back on screen inside at 13:04: one catch-up wake, late by 4 min (plan ahead, part 2, §2.4)", async ({ page, context }) => {
   const server = await startModelServer({ '/b/v1/messages': SHIORI(), '/voice/audio/speech': wav });
   try {
     await ready(page, context, server);
@@ -232,7 +246,7 @@ for (const [shape, hhmm, where] of /** @type {[string, string, { lat: number, ln
       await locked(page, false);
       await page.clock.fastForward(5000);
       await page.clock.fastForward(60_000);
-      await page.waitForTimeout(1000);
+      await settled(page);
       expect(wokeFor(server, END), wokeFor(server, END).map((/** @type {any} */ b) => JSON.stringify(b.messages.at(-1)).slice(0, 900)).join('\n')).toHaveLength(0);
       await expect(page.locator('.notices .notice', { hasText: 'its planned time is over' })).toHaveCount(0);
     } finally {
@@ -253,10 +267,11 @@ test("offline at its end: the card with annai's line, said; back online, no wake
     await expect(page.locator('.notices .notice', { hasText: LINE })).toBeVisible({ timeout: 20_000 });
     await expect.poll(() => voiced(server), { timeout: 20_000 }).toContain(LINE);
     await expect(page.locator('.convo li.line-reminder', { hasText: LINE })).toHaveCount(1);
+    await played(page);
     const before = server.bodies('/b/v1/messages').length;
     await online(page, true);
     await page.clock.fastForward(5000);
-    await page.waitForTimeout(1500);
+    await settled(page);
     expect(server.bodies('/b/v1/messages')).toHaveLength(before);
     expect(wokeFor(server, /planned time/)).toHaveLength(0);
   } finally {
@@ -265,7 +280,7 @@ test("offline at its end: the card with annai's line, said; back online, no wake
 });
 
 for (const connected of [true, false]) {
-  test(`a lunch with a piece${connected ? '' : ', offline'}: its piece on arriving, and at its end annai's line, said, with no model request (plan ahead, part 2, §3.1; Q-BJ 1: pending the user's or chief's answer; the recommended form is written here)`, async ({ page, context }) => {
+  test(`a lunch with a piece${connected ? '' : ', offline'}: its piece on arriving, and at its end annai's line, said, with no model request (plan ahead, part 2, §3.1)`, async ({ page, context }) => {
     const server = await startModelServer({ '/b/v1/messages': SHIORI(), '/voice/audio/speech': wav });
     try {
       await ready(page, context, server, { plan: { ...PLAN, '/plan/lunch.json': { ...LUNCH, piece: PIECE } } });
@@ -274,13 +289,14 @@ for (const connected of [true, false]) {
       await goTo(page, context, CLIFF);
       await until(page, '12:05');
       await expect.poll(() => voiced(server), { timeout: 20_000 }).toContain(PIECE);
-      await page.waitForTimeout(1500); // its clip plays out before the page's clock jumps (above, SHIORI)
+      await played(page); // its clip plays out before the page's clock jumps
       await until(page, '12:58');
       await goTo(page, context, CLIFF);
       await until(page, '13:00:30');
       await expect(page.locator('.notices .notice', { hasText: LINE })).toBeVisible({ timeout: 20_000 });
       await expect.poll(() => voiced(server), { timeout: 20_000 }).toContain(LINE);
-      await page.waitForTimeout(1500);
+      await played(page);
+      await settled(page);
       expect(server.bodies('/b/v1/messages')).toHaveLength(0); // the piece, the arrival and the end reached no model
     } finally {
       await server.stop();
@@ -297,7 +313,7 @@ test("GPS turned off after arriving: nothing at its end (plan ahead, part 2, §2
     await page.locator('.live-chip').click();
     await expect(page.locator('.live-chip')).toHaveText(/^GPS off/);
     await until(page, '13:05');
-    await page.waitForTimeout(1000);
+    await settled(page);
     expect(wokeFor(server, END)).toHaveLength(0);
     await expect(page.locator('.notices .notice', { hasText: 'its planned time is over' })).toHaveCount(0);
   } finally {
@@ -315,9 +331,10 @@ test("quiet hours over its end: annai's line at once, said, and no wake then or 
     await until(page, '13:00:30');
     await expect(page.locator('.notices .notice', { hasText: LINE })).toBeVisible({ timeout: 20_000 });
     await expect.poll(() => voiced(server), { timeout: 20_000 }).toContain(LINE);
+    await played(page);
     // Past the end of quiet hours: nothing wakes her for it.
     await until(page, '13:35');
-    await page.waitForTimeout(1500);
+    await settled(page);
     expect(wokeFor(server, /planned time/)).toHaveLength(0);
   } finally {
     await server.stop();
