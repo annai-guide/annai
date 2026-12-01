@@ -127,8 +127,10 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   assert.equal(of('on-the-day').match(/its own short line/g)?.length, 1);
   assert.doesNotMatch(of('on-the-day'), /Little time/);
   assert.match(of('on-the-day'), /\nA personality that speaks only when asked sleeps here, unless what is next isn't on\.\n?$/);
-  assert.match(of('prepare-a-day'), /At the end of an item with a piece, a place and an end \(not a flight, train, ferry, bus or coach\), annai says its own short line by itself; the on-the-day skill says what it holds\./);
-  assert.match(of('plan-a-trip'), /- Give a meal or a visit with a place its end when you know how long it takes: at its end, while they are still there, annai says what comes next \(not for a flight, train, ferry, bus or coach\)\./);
+  // The end's watch is made for a stop with an end (plan-watches.js: inside `if (place)`, not a spot, not a carrier) and fires once the arrival was made (CHECK.ended's `m.fired`):
+  // the two skills that name it say both, as on-the-day does ("once it saw them arrive"); a name-only stop or a spot gets none.
+  assert.match(of('prepare-a-day'), /At the end of a stop with an end \(not a flight, train, ferry, bus or coach\), once annai saw them arrive there, annai says its own short line by itself; the on-the-day skill says what it holds\./);
+  assert.match(of('plan-a-trip'), /- Give a meal or a visit with a place its end when you know how long it takes: at its end, while they are still there and once annai saw them arrive there, annai says what comes next \(not for a flight, train, ferry, bus or coach\)\./);
   // The first paragraph says what each wake brings, and that an arrival gets a word: an item's end is annai's own line under its conditions (below); her add-on has its own: no piece, and time to fill or nothing more today.
   assert.match(of('on-the-day'), /annai wakes you at an arrival with where they are \(what is next is in your block\)\. At an item's end \(its conditions below\) annai tells them what is next itself, and wakes you only to add an idea, when the item has no piece and there is time to fill or nothing more is on the plan today \(below\)\. An arrival gets a word from you/);
   // What the real check found at an arrival (plan ahead, part 2, rows N to Q): no dish no tool returned, no seat or view; a line of history at a sight, always.
@@ -183,8 +185,9 @@ test("other places' words (plan ahead, part 3, §5): prepare-a-day writes altern
   const swap = registered.find((t) => t.name === 'swap_place');
   assert.ok(swap);
   assert.match(swap.description, /"alternatives"/);
-  // What follows the swap is told as it is: a place with coordinates gets its arrival and its piece then; one with a name only has no arrival to fire, so
-  // its piece is said at the item's start (pieceMoment: 'start').
-  assert.match(swap.description, /A place with coordinates gets annai's arrival, and its piece then; one with only a name gets its piece at the item's start; the directions follow the new place\./);
-  assert.doesNotMatch(swap.description, /annai's arrival, its piece and the directions follow the new place/);
+  // What follows the swap is told as it is: a place with coordinates gets its arrival, its piece there and the directions (the timetable's legs, Driving's next
+  // stop and its Directions need a point; only Open in Maps reaches a place with a name); one with a name only has no arrival to fire, so its piece is said at the
+  // item's start (pieceMoment: 'start'), and only when the swap comes before then: a start piece found 2 minutes late is not said (live.js LATE_MS).
+  assert.match(swap.description, /A place with coordinates gets annai's arrival, its piece there and the directions; one with only a name gets its piece at the item's start, if switched to before then\./);
+  assert.doesNotMatch(swap.description, /the directions follow the new place/);
 });
