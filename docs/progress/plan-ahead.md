@@ -162,3 +162,47 @@ Its Undo finding: no history entry tells her swap from her other writes; the sma
 format's change). The main session's call after it: the same holds on main since part 1 for any change of hers on the day to an item she
 prepared, so draft 5 becomes a Deferred entry for every write of hers (her run ends where a new turn of hers began), the next version; part 3
 builds the chip as it is. Drafts 1 to 4 and 6 are Q-BP 3 to 7.
+
+## The build and its final review (2026-12-01)
+
+Built 11:59 to 12:41 PST (an Opus xhigh builder, branch plan-ahead-3-next, 03f43e357..f815903af; hand-back plan-ahead-3-handback.md): unit
+7182/7182, the five plan e2e specs 155 passed / 1 skipped / 0 failed in both engines, size 3793.3 of 3779 KiB (+14.5, about a quarter of it
+comments). Final review 12:43 to 12:56 PST: a Fable high agent (plan-ahead-3-review-fable.md: merge after small fixes; nothing wrong in the
+swap, the arrival's spent rule, the end and off-plan gates, the tap's check or offline; own inverse held for 12,288 shapes; a swap by tap, the
+page hidden or killed for Maps, then the new place: its piece said) and seven Haiku max slices (plan-ahead-3-review-haiku-*.md, each merge
+after small fixes; five saved by the main session from their final messages).
+
+### The main session's calls on the findings (for fix round 1)
+
+Fix now (a fresh Sonnet xhigh fixer, plan-ahead-3-fix1-brief.md):
+1. The skill's "In any piece" line reads as barring a place's own name from its piece (Fable 1): scoped to another item's place. Line 11's
+   "says it once more, on arriving there" named per case (a spot: within about 1 km; a place taken away: at its start; renamed: on arriving)
+   (Fable 1, code-1 F2).
+2. Her core instructions' swap sentence: swap_place only for the item of this time; another time's item gets a new item (code-1 F3).
+3. Koe's timing guard also refuses when one of the item's other places carries a piece (code-1 F1): a piece written for the planned time.
+4. A swap restarts the arrival's time-inside count when the place's coordinates change (tests-live F1, probed: a car moving past a swapped-in
+   place 150 m on, after five minutes stopped at the first place, was told it arrived and heard the piece). Tests V1 and C1.
+5. An arrival is spent for the place's lat, lng and name (code-1 F4: two stalls in one hall at the same coordinates; the second's arrival
+   never came). A rename at the same point then counts as a new place: Q-BP 4's words widen to "moves or is renamed"; the test that pinned the
+   rename reversed.
+6. The tap names its entry by content (code-3 F1, tests-plan F3): inside the lock, the first entry of equal value (key order ignored, the
+   existing `eq` of bookings.js reused) anywhere in the list; refused only when none is, so a list reordered or added to keeps working and the
+   toast is true.
+7. A tap on an item deleted meanwhile says the screen's own "This isn't on the itinerary" (code-3 F2).
+8. on-the-day: switching, a place whose hours weren't checked today has them checked first when she can (code-1 F6).
+9. swap_place's description: a place with coordinates gets its arrival and piece (code-2 F1, Fable 2).
+10. Tests: her swap's Undo test asserts the write (tests-plan F1); names (tests-plan F2, tests-live F2, tests-rest F2, F3); the held wake sent
+    once online (tests-live F3); agent-fresh's Start-fresh test made able to fail (tests-rest F1, its verified form: a 16,000 window and a next
+    message); the e2e's offline run with the network cut after the swap (tests-e2e F1 (b)), "no line for the swap" asserted (F2), two comments
+    (F3).
+
+Not an issue: an alternative with a name and no coordinates (the format accepts it, as for any item; swapped in, the item has no arrival,
+as any item without a point today; the skill asks for coordinates and the real check counts them: revisit if it finds one) (code-2 F1,
+tests-rest F5, Fable 2; requiring them in the format would refuse the swap at a closed place whose own place has only a name); an item with no
+place carrying alternatives (the skill never writes it; the swap is refused whole) (code-2 F2); Koe's new item with why or hours (Koe never
+sees those fields) (code-1 F5); the e2e helpers copied from plan-moments.spec.js (test code, no traveller failure) (tests-e2e F4).
+
+Before the merge: the size budget raised by the feature's bytes (Fable: a trim saves about 1 KiB). Before release: a search of the user's own
+trips' plan files for the keys `why`, `hours` and `alternatives` in another shape (Fable 3: the format now checks them; counts only).
+For Q-BP's words when the limitations are written: a swap made before annai registered the first arrival, to a place over 3 km on, can bring
+the off-plan wake on the way (main's rule; Fable's note) goes into draft 6 or 1. For the user: Q-BP 8 (notes move with the place).
