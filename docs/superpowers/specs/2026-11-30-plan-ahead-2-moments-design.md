@@ -50,7 +50,7 @@ prepared piece if there is one, otherwise, with a connection, in her own words. 
 ## In short
 
 - **One new plan event, `ended`: an item's planned end, while the traveller is still there.** For a timed item with a place and an end
-  (not a spot, a flight, train or ride, or an all-day item), with GPS on, only once annai saw them arrive (and not within 20 minutes of it), on a
+  (not a spot, a flight, train or ride, or an all-day item), with GPS on, only once annai saw them arrive, on a
   GPS fix of now inside its place, from its end until an hour after it. With GPS off, or for an item with no place, none. Found on coming back on screen while still there,
   it comes late, in the catch-up (Q-BJ 3: pending the user's or chief's answer; the recommended form is written here).
 - **Free time is in its words, not a second event** (Q-BJ 2: pending the user's or chief's answer; the recommended form is written here):
@@ -97,7 +97,7 @@ written here).
 
 | The item | Its end moment |
 |---|---|
-| a stop with a place and an end, its arrival made at least `LINGER_MIN` (20 min) before the end, GPS on | from its end until `ENDED_FOR_MIN` (60 min) after it, on a look with a GPS fix of now inside its place (arrived's inside test: accuracy within max(radius, 200 m), within the radius, 300 m) |
+| a stop with a place and an end, its arrival made (however shortly before the end), GPS on | from its end until `ENDED_FOR_MIN` (60 min) after it, on a look with a GPS fix of now inside its place (arrived's inside test: accuracy within max(radius, 200 m), within the radius, 300 m) |
 | the same with a piece (part 1) | the same moment, as annai's own line (§3.4) |
 | its arrival never made (they came after its end, or annai was away when they came) | none |
 | GPS off, no fix of now, no place, no end, a spot, a flight, train or ride, all day, untimed | none |
@@ -105,11 +105,13 @@ written here).
 - **Only after its arrival fired** (`m.fired('plan:<item>:arrived')`, as running late and off plan gate: :436, :451, checked). arrived's
   window ends at the item's end (`inPlace`, :337, checked), so one who arrives after the planned end gets no moment as they sit down (both
   checks). A piece's watch on a stop has the same id, `plan:<item>:arrived` (`addPiece`, :146, :185, checked), so a prepared stop's
-  arrival counts. An arrival made less than `LINGER_MIN` (20 min, what the plan already counts as a stop: linger) before the end gets none: one who
-  sat down at 12:58 for a lunch to 13:00 isn't told at 13:00 that the time is over (the real check, row 11: in 4 of 5 runs the end's line said so
-  to someone who had just sat down). An earlier late arrival (12:40 for 12:00 to 13:00) still gets its end at 13:00: the plan is behind by then, and
-  what is next and when to leave is point 4's "make sure everything is still on track" **(my reading)**. The arrival's time is when annai made it
-  (its `trigger.fired`: `m.fired` gives it), so one inferred on coming back counts from then.
+  arrival counts. **No rule on how soon after the arrival the end comes** (Q-BM: pending the user's or chief's answer; the recommended form is written
+  here): one who sat down at 12:58 for a lunch to 13:00 gets the end at 13:00, and its words may tell someone who just sat down that the time is over
+  (the real check, row 11: in 4 of 5 runs the end's line said so). Fix round 1 withheld an end within `LINGER_MIN` (20 min) of the arrival, and fix round
+  2 took the rule out: annai knows when it made the arrival (its `trigger.fired`), not when they sat down, and one inferred on coming back counts from
+  then, so the rule took the end from someone at the table since noon who glanced at annai at 12:45, the flow where most ends are heard. A late arrival
+  (12:40 for 12:00 to 13:00) gets its end at 13:00: the plan is behind by then, and what is next and when to leave is point 4's "make sure everything is
+  still on track" **(my reading)**.
 - **"Still there" is a condition, not a crossing.** One fix of now inside the place, at any look in the window, makes the moment; one
   outside makes none (they have moved on: the driving companion's setting off and the next item's reminders take it). A catch-up's first
   look, which sees where they were, never fires it (`now(m)` is null on it: :327, checked), nor does a look before the first fix after coming
@@ -296,7 +298,7 @@ The user's 2026-11-16 question is about wakes that end in sleep. The design keep
    when to leave then.
 5. **When her turn says nothing at an end, annai does** (the real check, row 6: with the Quiet personality Koe slept and Kokoro, taking Koe to have
    said it, slept too, in 4 of 6 runs: the user's 2026-11-16 complaint, as built). An end's fallback is a cue, owed only until a model answers,
-   except that an end stays owed until she reaches the user (loop.js, where an answer drops the cues): her turn ends with nothing of hers reaching
+   except that an end stays owed until she reaches the user, in every mode (`letGo`, plan-watches.js: the loop's answer and Koe · Realtime's session ask it): her turn ends with nothing of hers reaching
    them, and annai says its own line then, once, as it does offline. A turn that speaks, shows or asks settles it.
 
 ### 3.4 annai's own line: a prepared item, offline, quiet hours
@@ -397,7 +399,7 @@ An item with a piece is annai's on arriving: it says the piece, and you aren't w
 annai wakes you at the end of an item with a place and an end (not a flight, train or ride), while they are still there, once it saw them arrive. An item with a piece doesn't wake you: annai says its own short line, what is next, how far and when to leave.
 - First check that what is next is still on: open today, not closed, unless it is booked. Say so only if it isn't.
 - Little time: what is next, at what time, and when to leave.
-- Free time (annai says how long): what is next and when to leave, and one thing worth doing with the time, near here or on the way (not a spot with a piece: annai tells those).
+- Free time (annai says how long): what is next and when to leave. Then one thing worth doing with the time, near here or on the way (not a spot with a piece: annai tells those), unless your personality speaks only when asked: that one gives what is next and when to leave, and no suggestion.
 - A meal time falls in it and no meal is planned: where to eat.
 - Nothing more on the plan today: say so, and one idea for the rest of the day.
 ```
@@ -425,8 +427,10 @@ warning, :1-4, checked):
 The second is the add-to-plan section the skill had (Open question 1's fallback, taken after the real check: the ordinary ask loaded no skill, 0 of 6),
 with "an object" and "only once the write has gone through" from the one write that was refused for a bad format (an array) and announced as done.
 **Koe's line at a moment** (src/core/koe/instructions.js, `TRIGGERS`, in both Koe's texts): "A reminder or trigger: say simple things at once, naming
-only what the wake and the plan say (that they arrived, what is next and when); anything about the place itself (its food, seats, view, history) or that
-needs judgement waits for Kokoro's note." Koe's first line at an arrival invented a seat or a view in 6 of 9 real runs; Koe can't read the skill.
+only what the wake and the plan say. At an arrival that is that they arrived and what is next, and nothing about the place itself (its food, seats, view,
+history) beyond what the wake and the plan say: that, and anything that needs judgement, waits for Kokoro's note." One line for every trigger. Koe's first
+line at an arrival invented a seat or a view in 6 of 9 real runs, and still said something of the place before any look-up in 6 of 10 at a sight after the
+first form (the second real check); Koe can't read the skill.
 
 A card with a place draws Open in Maps by itself (src/ui/cards.js:72-77, checked), so the line names no tool: `maps_link` is the Go
 plugin's (src/plugins/go/index.js:27, checked), and CORE would name a tool she may not have (the main session's call). No count: "at most
@@ -469,7 +473,6 @@ check; the first text's drafts were 過ぎました, 出発。 and 预定的时�
 | `FREE_MIN` | 45 min | re-derived (the main session's call): a suggestion must fit before the next item's leave reminder, which comes `LEAVE_LEAD_MIN` (15 min) before the time to leave (plan-watches.js:26, 377): about 5 min each way to somewhere near (2.5 km by car, the rough travel model: geo.js:51, 61-66, checked) and `LINGER_MIN` there (20 min, :63, the shortest stay annai counts as a stop **(my reading as a visit's floor)**): 15 + 5 + 20 + 5. A flexible next has no leave reminder: 45 is then 15 more than needed; one number for both | one real drive |
 | `ENDED_FOR_MIN`, the end's window | 60 min after the end, while still there | the hour the plan already gives a moment past an item's time: running late is checked for an hour after its line (:173-175), off plan asks in an item's first hour (`OFF_PLAN_FOR_MIN`, :53-61, checked), whose reason holds here: annai sees the traveller only on screen, and still there long after the end says they chose to stay; the common case, the phone locked at the table and opened on leaving, is minutes past the end. Not `WINDOW_MIN` (180 min): that is when arriving counts, not how late an end's words are welcome (breakfast at the hotel 07:30 to 08:30, annai opened in the room at 10:15: the Opus check) | the real drive |
 | quiet before a fixed next item | within 15 min of leaving, with a trip or no place | `LEAVE_LEAD_MIN` and `COMING_UP_MIN` (15, :26, :28): that item's own reminder comes then, at 15 exactly too | — |
-| no end soon after its arrival | arrival made under 20 min before the end | `LINGER_MIN` (20 min, :63): what the plan already counts as a stop; the real check's row 11: 4 of 5 end lines to someone who sat down minutes before | the real drive |
 | "still there" | arrived's inside test: within the radius (300 m), accuracy within max(radius, 200 m) | one check path for "at the item" (:335-340) | the real drive |
 | the skills' "45 minutes" (prepare-a-day, driving-companion) | `FREE_MIN` | a test pins them together, as part 1 pins "1 km" to `SPOT_M`; on-the-day says none (its end bullets read annai's own count, "annai says how long", and an arrival counts none) | with `FREE_MIN` |
 
@@ -551,7 +554,7 @@ line in the README's Itinerary section once approved.
 - `planWatches`: for a timed item with a place and an end that isn't a spot or a carrier, `plan:<item>:ended`, its `when` holding the base,
   its place and radius, `piece: true` when it has one, and `upcoming`; a static fallback and `say` (the check's own replace them).
   `upcoming` is linger's list with each stop's `by`, `fixed`, whether it is a stay, `unsure`, `place` and `radius` added; one list for both.
-- `CHECK.ended`: null unless its arrival fired (and at least `LINGER_MIN` before the end), `m.now` is from its end to `ENDED_FOR_MIN` after it, and a
+- `CHECK.ended`: null unless its arrival fired (whenever), `m.now` is from its end to `ENDED_FOR_MIN` after it, and a
   GPS fix of now, newer than the one before annai went away, is inside; the next
   (first at or after the end), the trip (`drive`, `trip`), the time to leave (none for a stay or with no trip), null for a fixed next that
   isn't a stay within `LEAVE_LEAD_MIN` of leaving, with a trip or no place; returns `text`, `at: w.end`, `fallback` (annai's English: the item's time over, the next,
@@ -633,7 +636,8 @@ Itinerary, an item's details, Driving, the Trace (the `trigger.fired` line shows
   "driving"; the builder counts it from a run and updates each count and `label` with the reason.
 - **Fix round 1 (2026-12-01):** an end her turn only sleeps through is said by annai once, in each mode (one Shiori, Koe and Kokoro, Kokoro alone), and
   one she speaks to isn't (agent-moments); a gated card's place reaches Koe's note (halves); an end while another conversation is open is annai's line
-  and no kept wake, one beside an opened note isn't fleeting, one within 20 min of its arrival is none (live-moments); a check-out, a next flight, an
+  and no kept wake, one beside an opened note isn't fleeting, one made two minutes before it, or on coming back 15 minutes before it, still comes (live-moments;
+  no rule: Q-BM); a check-out, a next flight, an
   unsure time, a typed place, a fixed next at the same place and the 15-minute boundary (live-plan-watches); the skills' new lines, CORE's add line and
   Koe's `TRIGGERS` (builtin-skills).
 - **strings and l10n tests:** the new words.
@@ -715,8 +719,9 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
 6. **No trip is counted to a next with no place or one a flight away** (the leave reminder's `drive` rule), so no time to leave then.
 7. **The `reminder` line's reason for an end** is "annai's own line at the end of a plan item", online and offline, in place of "you
    couldn't be reached".
-8. **A late arrival inside an item's slot** still gets its end at the planned end, unless it was made less than 20 min before it (fix round 1: the
-   real check's row 11); an end found by a late fresh fix in an ordinary look isn't marked late.
+8. **A late arrival inside an item's slot** still gets its end at the planned end, however shortly before it the arrival was made (Q-BM: pending the
+   user's or chief's answer; the recommended form is written here; fix round 1's 20-minute rule is out, call 17); an end found by a late fresh fix in an
+   ordinary look isn't marked late.
 9. **`next` comes from linger's list, widened** (`upcoming` with `by`, `fixed`, stay, place, words), one list for both.
 10. **The airport and station exclusion is skill text,** not a condition on arrived's wake text.
 11. **The add-to-plan line** names the file and fields (start when they get there, an end she expects, fixed false); the skill's
@@ -734,11 +739,26 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     in the words Koe reads (§5.2); an end while another conversation is open is annai's own line (§3.4); a check-out is no check-in in her wake, a
     next flight says "to be there by", an unsure time keeps its caveat (§3.2); a typed place makes no end; a fixed next at the same place doesn't make
     it quiet; the 15-minute boundary is inclusive (§2.2).
-17. **No end within `LINGER_MIN` of its arrival** (§2.1): a rule with its number from the plan's own stop, where the real check's row 11 offered "one
-    skill sentence" instead. The arrival's own time was at hand (`Moment.fired` now gives it), and a rule in code is one answer for every reader
-    (RULES #10), where a sentence in a skill is read only when she loads it.
+17. **No rule on how soon after its arrival an end comes** (§2.1; Q-BM: pending the user's or chief's answer; the recommended form is written here). Fix round 1
+    withheld an end within `LINGER_MIN` of the arrival, reading the time annai made the arrival (`Moment.fired` as a time); fix round 2 took the rule and
+    the time out (`Moment.fired` is whether, as before), because annai can't tell when they sat down: the arrival is dated when annai made it, which on a
+    catch-up is when it came back on screen, so someone at the table since noon who glanced at annai at 12:45 got no end at 13:00. The cost is the real
+    check's row 11: an end line that tells someone who just sat down the time is over (its words still say what is next and when to leave).
 18. **Free time left the arrival** (§5.1): the real check found no use of it, and the words review found it counts without the drive.
 19. **Koe's instruction `TRIGGERS`** gained "naming only what the wake and the plan say …" (§5.2): the one text Koe reads at a moment that she can act on.
 20. **Dead fields and size:** `Stop.item` and `Stop.short` went; comments were trimmed to a reason a number or rule; the branch is still over the size
     budget (the main session's).
+21. **An end stays owed until she reaches the traveller, in every mode, by one rule** (§3.3; fix round 2): `letGo` (plan-watches.js) is what both the loop's
+    turn and Koe · Realtime's session ask when a model's answer lets go of a reminder (a cue, but not an item's end), so a live session that only sleeps at an
+    end leaves annai's line to say, as a chat model's turn does.
+22. **`skill` given a file that isn't there** answers that it isn't, then the skill's text with its file list (RULES #6): the second real check, 19 of 71
+    runs passed a file to a skill with none and got "no files", and 18 never read it. On main too (self-tools.js `loadSkill`).
+23. **A card's place** is kept after the cut in `cardText`, also for a card with no title or text (its links, a booking or choices): the gate's note and the
+    transcript lines read it. Words only for Koe, as call 3 says; the second real check's row B had 13 of 13 cards with a place reach the traveller with it.
+24. **Quiet and a sight:** the on-the-day free-time line says a personality that speaks only when asked gives what is next and when to leave, and no
+    suggestion (4 of 10 Quiet runs added one); Koe's `TRIGGERS` says an arrival is that they arrived and what is next, nothing of the place beyond what the
+    wake and the plan say (6 of 10 first lines at a sight said something of it).
+25. **The same words twice with Koe · Realtime** (the second real check: 5 of 6 runs) is not fixed here. On the stand-in the shape is reproduced, on main too,
+    when Kokoro follows a `speak` the gate already took ("Koe is speaking for you; use tell_koe.") with a `tell_koe` of the same words and a `for_user`: Koe says
+    the first note, and the second is said again or, left unsaid, shown as "Shiori's answer". Whether the real Kokoro does that is not shown (fix round 2's hand-back).
 
