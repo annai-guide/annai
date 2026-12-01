@@ -86,8 +86,8 @@ const SHOWN_SLACK_MS = 60_000;
 const reminds = (w) => w.when.type === 'time' || w.when.type === 'every' || (w.when.type === 'plan' && ['leave', 'late', 'coming-up'].includes(String(w.when.event)));
 /**
  * What annai says by itself for a firing: its fallback (annai's English), a plan watch's data for the user's words, and, for any but a reminder (see
- * reminds), the cue mark: a reminder stays owed until she tells the user, a cue (a place, the road, an arrival, a stop off the plan, an item's end) until a
- * model answers (an end until she reaches the user: letGo). @param {Fired} x @returns {Reminder}
+ * reminds), the cue mark: a reminder stays owed until she tells the user, a cue (a place, the road, an arrival, a stop off the plan) until a model answers;
+ * an item's end, annai's own line, is said at once (#deliver). @param {Fired} x @returns {Reminder}
  */
 const fallbackOf = (x) => ({ watch: x.watch.id, text: x.fallback, ...(x.say ? { plan: x.say } : {}), ...(reminds(x.watch) ? {} : { cue: true }) });
 
@@ -1736,13 +1736,18 @@ export class Live {
       // said late (§6.1). Only a time piece has a lateness: the circle's and the arrival's fire from a fix of now.
       const pieces = all.filter((x) => x.watch.prepared && !x.late);
       if (pieces.length) await this.agent.remind(pieces.map((x) => ({ watch: x.watch.id, text: x.fallback, prepared: /** @type {{ path: string, title: string }} */ (x.watch.prepared) })), scope, { aloud: true });
-      // annai's own line at an item's end, from the plan's data with no model: a prepared item's, and any end offline or while another conversation is open
-      // (a wake kept there would be answered when it opens, long after). Said now and held for nothing: the moment is over by then.
-      const own = all.filter((x) => atEnd(x.watch) && (/** @type {any} */ (x.watch.when).piece === true || !this.online || scope !== open));
-      if (own.length) await this.agent.remind(own.map(fallbackOf), scope);
-      const xs = all.filter((x) => !x.watch.prepared && !own.includes(x));
-      // With nothing else fired and no notification opened, nobody is woken, a catch-up's conversation too.
-      if (!xs.length && !notes.has(scope)) continue;
+      // An item's end is annai's own line, from the plan's data with no model, at once, in every mode (part 2, §3.4): it is in no wake, so nothing holds it.
+      const ends = all.filter((x) => atEnd(x.watch));
+      if (ends.length) await this.agent.remind(ends.map(fallbackOf), scope);
+      const xs = all.filter((x) => !x.watch.prepared && !atEnd(x.watch));
+      // With nothing else fired and no notification opened, nobody is woken, a catch-up's conversation too; but an end alone, online, in the open conversation,
+      // with no piece and time to fill, wakes her to add to annai's line (§3.2), owing nothing: fleeting, so quiet hours and the hourly limit drop it.
+      if (!xs.length && !notes.has(scope)) {
+        const [x] = all;
+        if (all.length === 1 && ends.length && x.firing.spare && !(/** @type {any} */ (x.watch.when).piece) && this.online && scope === open)
+          await this.agent.wake({ kind, text: [header, this.#reason(x)].filter(Boolean).join(' '), fallbacks: [], titles: [String(x.watch.when.title)], scope, fleeting: true });
+        continue;
+      }
       // A reminder whose notification the phone showed has reached the user: annai doesn't show it again.
       const fallbacks = xs.filter((x) => this.#shownFor(x) === undefined).map(fallbackOf);
       const reasons = xs.map((x) => this.#reason(x));
@@ -1751,8 +1756,6 @@ export class Live {
       const lines = notes.get(scope) ?? [];
       // An urgent alert is said at once in a live voice session (drive-test design §7); a catch-up is late already.
       const urgent = kind === 'trigger' && xs.some((x) => x.watch.urgent === true);
-      // A wake of nothing but ends, with no notification opened: quiet hours say annai's line and drop it (part 2, §3.4; loop.js admit).
-      const fleeting = xs.every((x) => atEnd(x.watch)) && !lines.length;
       if (scope !== open) {
         if (fallbacks.length) await this.agent.remind(fallbacks, scope, { urgent });
         await this.agent.wake({ kind, text: [...lines, ...reasons].join(' '), scope, titles });
@@ -1766,7 +1769,7 @@ export class Live {
         continue;
       }
       // With the scope read at the start: another conversation may open while an earlier firing is written, and this wake then lands by its own rule (the agent's wake: Halves.wake with Koe on, Agent.wake without).
-      await this.agent.wake({ kind, text, fallbacks, titles, scope, ...(urgent ? { urgent } : {}), ...(fleeting ? { fleeting } : {}) });
+      await this.agent.wake({ kind, text, fallbacks, titles, scope, ...(urgent ? { urgent } : {}) });
     }
   }
 

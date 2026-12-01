@@ -409,5 +409,39 @@ test("a prepared item's end is annai's own line: its card in the screens' words,
   const entries = (await k.events(['reminder'])).map((e) => [e.data.watch, e.data.plan?.event ?? null, e.data.aloud ?? false]);
   assert.deepEqual(entries, [['plan:lunch:arrived', null, true], ['plan:lunch:ended', 'ended', true]]);
   const t = await Transcript.load(k.store, k.trip);
-  assert.ok(JSON.stringify(t.messages).includes(`[annai] Shown and said aloud by annai itself, since it is annai's own line at the end of a plan item: \\"Lunch at Cliffside Diner: its planned time is over. Nothing more is on the plan.\\" The user has it; there is nothing more to tell them about it.`), JSON.stringify(t.messages));
+  assert.ok(JSON.stringify(t.messages).includes(`[annai] Shown and said aloud by annai itself, since it is annai's own line at the end of a plan item: \\"Lunch at Cliffside Diner: its planned time is over. Nothing more is on the plan.\\" The user has it: don't say it again.`), JSON.stringify(t.messages));
+});
+
+test("quiet hours, an item's end beside her own watch in one look: annai's line and the watch's reminder at once, with no request; as quiet hours end she is woken for the watch alone, with no end's words (plan ahead, part 2, §3.4; it woke her with the end's words: fix round 2's re-review)", async () => {
+  const k = await liveAgent([{ rules: [{ match: '.', reply: { toolCalls: [sleep] } }] }]);
+  const CLIFF = off(NEPENTHE, 0, -40_000);
+  // The lunch and her watch both at 12:59:59, a second before quiet hours end at 13:00: the held wake waits a second of real time (admit's floor).
+  await updateAppSettings(k.ws, { shiori: { budgets: { quietHours: { from: '12:30', to: '13:00' } } } });
+  await k.ws.write(k.trip, '/plan/lunch.json', { id: 'lunch', title: 'Lunch at Cliffside Diner', fixed: true, start: { at: iso('12:00'), tz: LA }, end: { at: iso('12:59:59'), tz: LA }, place: { name: 'Cliffside Diner', ...CLIFF } }, { author: 'user' });
+  await k.live.setWatch(k.trip, { when: { type: 'time', at: iso('12:59:59') }, fallback: 'Tea time.' });
+  await k.live.setLive(true);
+  await k.settle();
+  /** @type {number} */
+  let before = 0;
+  for (let t = at('11:58'); t <= at('12:59'); t += 60_000) {
+    await k.to(t);
+    k.sensors.fix({ ...CLIFF, accuracy: 8, speed: 0 });
+    await k.settle();
+    before = k.requests.length;
+  }
+  assert.ok((await k.events(['trigger.fired'])).some((e) => e.data.watch === 'plan:lunch:arrived'), 'arrived, before quiet hours');
+  // The cards from now on (her "Leave soon" for the lunch came at 11:30, and her turn for it only slept, so annai showed it then).
+  const shown = k.notices.length;
+  const reminders = () => k.notices.slice(shown).filter((/** @type {any} */ n) => n.title === 'Reminder').map((/** @type {any} */ n) => n.body);
+  await k.to(at('12:59:59'));
+  assert.deepEqual(reminders(), ['Lunch at Cliffside Diner: its planned time is over. Nothing more is on the itinerary.', 'Tea time.'], 'both lines at once');
+  assert.equal(k.requests.length, before, 'nobody woken in quiet hours');
+  await k.to(at('13:01'));
+  await until(() => k.requests.length > before, 10_000);
+  await k.settle();
+  const woke = k.requests.slice(before).map((/** @type {any} */ r) => String(r.tail));
+  assert.equal(woke.length, 1, woke.join('\n---\n'));
+  assert.match(woke[0], /woke for: Your watch .* fired: the time came/);
+  assert.doesNotMatch(woke[0], /planned time of/);
+  assert.equal(reminders().length, 2, 'each said once');
 });

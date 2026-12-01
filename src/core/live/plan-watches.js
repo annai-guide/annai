@@ -199,7 +199,8 @@ export function planWatches(items, bookings, { fallbackTz }) {
       // before, and a piece takes none of it away), in place of "place: title. notes"; and it wakes nobody.
       if (moment) addPiece(moment, arriving, sentences(piece, notes));
       else add('arrived', `${place.name}: ${title}.${notes ? ` ${notes}` : ''}`, { event: 'arrived', title, place: place.name, ...(notes ? { notes } : {}) }, arriving);
-      // Its end (part 2): not for a flight, train or ride (its end is an arrival elsewhere). Its words come as it fires (CHECK.ended); these are watch_list's.
+      // Its end (part 2): annai's own line; with a piece, nobody is woken to add to it. Not for a flight, train or ride (its end is an arrival elsewhere).
+      // Its words come as it fires (CHECK.ended); these are watch_list's.
       if (base.end !== null && !carrier) add('ended', `${title}: its planned time is over.`, { event: 'ended', title }, { ...there, upcoming, unsure: timeUnsure([it.start, it.end], marked, { fallbackTz }), ...(moment ? { piece: true } : {}) });
       // Every place is the stop before the next item, a stay's too: with no position, it is the best guess of where the traveller is (the
       // flight home after a stay 100 km from the airport counts from the stay; with the stay left out it said "Leave soon" 1 h 44 min late).
@@ -330,8 +331,6 @@ export const plainReminder = (r) => (r.plan ? planWords(r.plan) : planned(r) ? r
 export const atEnd = (w) => w.when?.type === 'plan' && /** @type {any} */ (w.when).event === 'ended';
 /** Whether a plan watch is made only with annai in front: a piece's, or an item's end (live.js #look, #endCatchUp leave it for the next look). @param {Watch} w */
 export const onScreen = (w) => Boolean(w.prepared) || atEnd(w);
-/** Whether a model's answer lets go of a reminder: a cue's, not an item's end, which stays owed until she reaches the user (the loop and Koe live both ask this). @param {{ cue?: boolean, plan?: { event: string } }} r */
-export const letGo = (r) => Boolean(r.cue) && r.plan?.event !== 'ended';
 
 /** @param {any} w @param {number} [t] */
 const hhmm = (w, t = w.at) => timeIn(t, w.tz);
@@ -517,11 +516,15 @@ const CHECK = {
   },
 };
 
+/* en */
+/** How an end's words for her close: annai has said its line before she is woken (live.js #deliver), so she only adds to it. */
+const ADD = ". annai itself has told them what is next and when: don't say it again. The on-the-day skill says what you may add";
 /**
- * An end's words (part 2): for Shiori the item's span, the next stop, how far and when to leave or how long is free; annai's English fallback and the data
- * of its own line (planWords). The next is the first stop at or after the end (a stay with its own end would else name the evening before's dinner). A trip is
- * counted where the leave reminder counts one (drive). Null, quiet, for a fixed next that isn't a stay while its own reminder (leave with a trip, "In 15 min"
- * with no place) is within LEAVE_LEAD_MIN; with a place and no trip it has none, so the end speaks.
+ * An end's words (part 2): annai's English fallback and the data of its own line (planWords): what is next, how far, when to leave; for Shiori the item's span,
+ * the same and how long is free; spare: time to fill (FREE_MIN or more before leaving, or nothing more today), when live mode may wake her to add to the line.
+ * The next is the first stop at or after the end (a stay with its own end would else name the evening before's dinner). A trip is counted where the leave
+ * reminder counts one (drive). Null, quiet, for a fixed next that isn't a stay while its own reminder (leave with a trip, "In 15 min" with no place) is within
+ * LEAVE_LEAD_MIN; with a place and no trip it has none, so the end speaks.
  * @param {any} w @param {Moment} m @param {import('./geo.js').Fix} fix @returns {Firing | null}
  */
 function endWords(w, m, fix) {
@@ -534,10 +537,11 @@ function endWords(w, m, fix) {
     const nextAt = next ? dueWords(isoInZone(next.at, next.tz)) : '';
     /* en */
     return {
-      text: `${head}; ${next ? `nothing more is on the plan today; next: "${next.title}" at ${nextAt}` : 'nothing more is on the plan'}. The on-the-day skill says what to say`,
+      text: `${head}; ${next ? `nothing more is on the plan today; next: "${next.title}" at ${nextAt}` : 'nothing more is on the plan'}${ADD}`,
       at: w.end,
       fallback: `${over} ${next ? `Next on the plan: ${next.title} at ${nextAt}.` : 'Nothing more is on the plan.'}`,
       say: { event: 'ended', title: w.title, next: next ? { title: next.title, at: next.at, tz: next.tz, later: /** @type {const} */ (true) } : null },
+      spare: true,
     };
   }
   const km = next.place ? meters(fix, next.place) / 1000 : null;
@@ -559,10 +563,11 @@ function endWords(w, m, fix) {
   const leave = t && !next.stay;
   /* en */
   return {
-    text: `${head}; next on the plan: "${next.title}"${which}${how}${by}${time}. The on-the-day skill says what to say`,
+    text: `${head}; next on the plan: "${next.title}"${which}${how}${by}${time}${ADD}`,
     at: w.end,
     fallback: [over, `Next on the plan: ${next.title} at ${hhmm(next)}.`, t ? `About ${t.minutes} min ${t.words}.` : '', leave ? `Leave by ${hhmm(next, go)}.` : ''].filter(Boolean).join(' '),
     say: { event: 'ended', title: w.title, next: { title: next.title, at: next.at, tz: next.tz }, ...(t ? { minutes: t.minutes, mode: t.mode } : {}), ...(leave ? { leave: go } : {}) },
+    spare: left >= FREE_MIN,
   };
 }
 

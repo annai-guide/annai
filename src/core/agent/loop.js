@@ -31,7 +31,7 @@ import { validate } from '../schema.js';
 import { anySignal } from '../signals.js';
 import { t, plural } from '../l10n.js';
 import { sentences, list, num } from '../intl.js';
-import { plainReminder, letGo } from '../live/plan-watches.js';
+import { plainReminder } from '../live/plan-watches.js';
 import { scopeTitle } from '../scopes.js';
 import { readFile, readerRoles } from './reading.js';
 import { runningPdfPages } from '../pdf-pages.js';
@@ -46,7 +46,7 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  *   trigger and catch-up: live mode's watches fired (spec §11.3, §11.4); live: the user turned live mode on; recap: the user asked to hear the trip's recap (spec §13);
  *   note, cue, halves: from the other half, or Halves (the Koe and Kokoro design); move: annai's line for a move (open_trip) with no files, no one's act (the reader takes a kept cue as Try again's)
  * @typedef {{ watch: string, text: string, cue?: boolean, answer?: boolean, plan?: import('../live/plan-watches.js').PlanSay, prepared?: { path: string, title: string } }} Reminder  a watch's fallback (spec §11.3), owed until she tells the user;
- *   cue: a cue's for her (a place, the road), not a reminder: owed only until a model answers, but an item's end until she reaches the user; answer: her words annai shows for her, called "Shiori's
+ *   cue: a cue's for her (a place, the road), not a reminder: owed only until a model answers; answer: her words annai shows for her, called "Shiori's
  *   answer" in place of "Reminder"; plan: a plan watch's, the data its words for the user are made from (text is the English a model reads);
  *   prepared: a piece Shiori wrote ahead on a plan item (plan ahead), said as written: text is the piece, and this the item's path ("/trip/plan/x.json") and title
  * @typedef {{ path: string, region?: number[] }} SentPhoto a photo the user sends: a path, and a part of it
@@ -67,7 +67,7 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  *   again: the user tapped Try again after a turn that said nothing to them: the turn is theirs; at: when it was queued (GATHER's cap counts from it);
  *   input: it comes from the user's input (Koe answering what was heard), so a turn gathers for it; why: a note's reason (NoteWhy);
  *   urgent: a trigger with an urgent watch, said at once in a live voice session (drive-test design §7);
- *   fleeting: a trigger whose moment is over if it waits (only plan items' ends fired, plan ahead part 2, §3.4): quiet hours say its reminders and drop it (admit);
+ *   fleeting: a trigger whose moment is over if it waits (her wake to add to annai's line at an item's end, plan ahead part 2, §3.2): quiet hours drop it, never hold it, as the hourly limit drops any (admit);
  *   call: the call of Kokoro's a gated note stands for (its show or ask); seq: a note's entry in the conversation;
  *   watched: Koe's note, or its "answered the user" cue, was made by a Koe turn the user is watching (isWatched); forUser: Kokoro's exact words
  *   for the user with its note (tell_koe's for_user), all annai ever shows of it (§7.1); retold: the note, never passed on, went to Koe's next turn again
@@ -1403,8 +1403,8 @@ export class Agent {
     const { budgets } = await this.settings();
     const now = this.now(); // quiet hours follow the day as lived, a simulation's too
     if (budgets.quietHours && inQuiet(now, budgets.quietHours, this.timeZone())) {
-      // Quiet hours hold Shiori, not the reminders (spec §11.3), which go to the wake's own conversation, whichever is open now. A fleeting wake (an item's
-      // end, plan ahead part 2, §3.4) isn't held, as its moment is over when they end: annai's line is said now, and she isn't woken then.
+      // Quiet hours hold Shiori, not the reminders (spec §11.3), which go to the wake's own conversation, whichever is open now. A fleeting wake isn't held:
+      // its moment is over when they end.
       if (!w.fleeting) {
         const later = { ...w, fallbacks: [] };
         const held = setTimeout(() => again(later), Math.max(1000, quietEnds(now, budgets.quietHours, this.timeZone()) - now));
@@ -2816,9 +2816,7 @@ export class Agent {
       steps++;
       this.#heardBy = result.modelId;
       answered = true;
-      // A model's answer lets go of a cue, not of an item's end: annai says that line when her turn only slept (the user, 2026-11-16: "everytime auto wake shiori
-      // just choose to sleep again?").
-      owed = owed.filter((r) => !letGo(r));
+      owed = owed.filter((r) => !r.cue);
       // The answering call's own prompt, not the turn's sum with calls that failed; none from one that ran the provider's own tools (replyPrompt).
       this.#lastPrompt = replyPrompt(result.reply.usage);
       spent += result.cost ?? 0;
