@@ -152,10 +152,11 @@ test('Start fresh while housekeeping is due as her turn stops: no housekeeping r
     models: [{ contextWindow: 10000 }], utility: [{ text: 'OLD SUMMARY: they asked about pelicans.' }],
     agent: { now: () => clock, timers: { set: () => 1, clear: () => {} } },
   });
-  // Due by the provider's count (7,500 of the window's 70%), and under the forced 90% by the estimate with room for her instructions to grow (Q5's
-  // request about 8,600 tokens: at 4,000 characters a question it was 8,939, and her stand-in line, 2026-11-28, took it past 9,000).
+  // Due by the provider's count (7,500 of the window's 70%), and under the forced 90% by the estimate with room for her instructions to grow: at 4,000
+  // characters a question it was 8,939, and her stand-in line, 2026-11-28, took it past 9,000; at 3,600, Q4's request was 8,701 by the estimate, and plan
+  // ahead part 3's swap_place definition and core sentence (291 tokens by the estimate) took Q5's past 9,000; at 3,200, Q4's is 8,535 (measured 2026-12-01).
   for (const q of ['Q1 pelicans', 'Q2 pelicans', 'Q3 pelicans', 'Q4 pelicans']) {
-    k.agent.send(`${q} ${'x'.repeat(3600)}`);
+    k.agent.send(`${q} ${'x'.repeat(3200)}`);
     await idleAtOnce(k);
   }
   k.agent.send('Q5 pelicans');

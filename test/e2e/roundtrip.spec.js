@@ -1,10 +1,17 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { openApp, buildAndSave, leaveSaved, pastWelcome, allFiles, startTrip, goHome, goToHash, startModelServer, addProvider, anthropicToolReply, waitForServiceWorker } from './helpers.js';
+import { openApp, buildAndSave, leaveSaved, pastWelcome, allFiles, startTrip, goHome, goToHash, startModelServer, addProvider, anthropicToolReply, waitForServiceWorker, writeRecords } from './helpers.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { ensureBaseScopes, createTrip, ME } from '../../src/core/scopes.js';
 import { exportArchive, peekArchive, PRESETS } from '../../src/core/archive.js';
+
+/** A lunch with its other places (plan ahead, part 3), made-up places. */
+const LUNCH = {
+  id: 'lunch', title: 'Lunch at Cliffside Diner', kind: 'meal', fixed: false, place: { name: 'Cliffside Diner', lat: 12.3456, lng: 98.7654 },
+  why: 'Chowder on the cliff edge.', hours: { text: '11:30–15:00', checked: '2027-04-01' },
+  alternatives: [{ title: 'Lunch at Harbour Grill', place: { name: 'Harbour Grill', lat: 12.3511, lng: 98.7702 }, why: 'Fish soup.', piece: 'Harbour Grill sits on the old ferry pier.' }],
+};
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
@@ -21,7 +28,9 @@ async function writeNote(page, path, content) {
 
 test('everything survives export, erase and import', async ({ page }) => {
   await openApp(page);
-  await startTrip(page, '京都 in spring');
+  const first = await startTrip(page, '京都 in spring');
+  // A plan item with other places (plan ahead, part 3): carried whole, as every plan file is.
+  await writeRecords(page, first, { write: { '/plan/lunch.json': LUNCH } });
   await writeNote(page, '/notes/伏見稲荷.md', '千本鳥居 at dawn');
   await page.getByLabel('Content').fill('千本鳥居 at dawn, before the crowds');
   await page.getByRole('button', { name: 'Save' }).click();
@@ -44,6 +53,20 @@ test('everything survives export, erase and import', async ({ page }) => {
   await page.getByLabel('Replace my profile and memory with the ones in this file').check();
   await page.getByRole('button', { name: 'Import' }).click();
   await page.getByRole('link', { name: 'Open 京都 in spring' }).click();
+  const opened = await page.evaluate(async () => {
+    const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
+    const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
+    const { listTrips } = await import(/** @type {string} */ ('/src/core/scopes.js'));
+    const store = await createIdbStore();
+    try {
+      const { active } = await listTrips(store);
+      const trip = active.find((/** @type {any} */ s) => s.title === '京都 in spring');
+      return await new Workspace(store).readJSON(trip.id, '/plan/lunch.json');
+    } finally {
+      store.close();
+    }
+  });
+  expect(opened).toEqual(LUNCH);
   await allFiles(page);
   await page.getByRole('link', { name: /伏見稲荷\.md/ }).click();
   await expect(page.getByLabel('Content')).toHaveValue('千本鳥居 at dawn, before the crowds');
