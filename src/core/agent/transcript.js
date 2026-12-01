@@ -410,7 +410,7 @@ export class Transcript {
       /* en */ const why = d.prepared ? `it is the piece you wrote ahead for ${title} (${String(d.prepared.path ?? '')})`
         : ended ? "it is annai's own line at the end of a plan item"
           : d.waiting ? 'it came due while a question to the user was waiting for their answer' : d.unsaid ? 'your turn ended without telling the user' : "you couldn't be reached";
-      const user = ended ? " The user has it: don't say it again." : d.waiting || d.prepared ? ' The user has it; there is nothing more to tell them about it.' : '';
+      const user = ended ? " The user has it: don't say it again unless they ask." : d.waiting || d.prepared ? ' The user has it; there is nothing more to tell them about it.' : '';
       /* en */
       this.#line([{ type: 'text', text: `[annai] Shown${d.aloud ? ' and said aloud' : ''} by annai itself, since ${why}: ${said}${user}` }]);
     } else if (e.type === 'tool.result' && this.half === 'kokoro' && d.half === 'koe') {

@@ -104,7 +104,7 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
     assert.ok(BUILT_IN.includes(named), named);
   }
   // "45 minutes" in each skill that says it stands for FREE_MIN, the number the end's wake calls free time from. on-the-day says none: an arrival's
-  // free time was counted without the drive to the next stop, and free time is the end's, where annai says how long.
+  // free time was counted without the drive to the next stop, and free time is the end's, where her wake says how long.
   assert.equal(FREE_MIN, 45);
   const of = (/** @type {string} */ name) => String(skills.find((s) => s.name === name)?.text);
   for (const name of ['prepare-a-day', 'driving-companion']) {
@@ -117,7 +117,9 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   assert.match(of('driving-companion'), /^## When driving starts\n- Say where the drive goes: /m);
   // An item's end (the design check's option 2): annai's own line at every end, written once, in on-the-day, with its conditions; she is woken after it only to
   // add, with no piece and time to fill, and never says the line again; Quiet sleeps there.
-  assert.match(of('on-the-day'), /At the end of an item with a place and an end \(not a flight, train or ride\), while they are still there and once it saw them arrive, annai says its own short line: what is next, how far and when to leave\. When the item has no piece and there is time to fill \(annai says how long\) or nothing more is on the plan today, annai then wakes you: add one thing its line didn't say, or sleep\. Never say its line again\./);
+  assert.match(of('on-the-day'), /At the end of an item with a place and an end \(not a flight, train or ride\), while they are still there and once it saw them arrive, annai says its own short line: what is next, how far and when to leave\. When the item has no piece and there is time to fill \(your wake says how long\) or nothing more is on the plan today, annai then wakes you for an idea: add one thing its line didn't say; sleep only when nothing fits\. Never say its line again\./);
+  // Setting off: what annai told them at the end counts as told, as her own words do.
+  assert.match(of('driving-companion'), /If you or annai have told them what is next since they stopped, only the thing on the way\./);
   assert.equal(of('on-the-day').match(/its own short line/g)?.length, 1);
   assert.doesNotMatch(of('on-the-day'), /Little time/);
   assert.match(of('on-the-day'), /\nA personality that speaks only when asked sleeps here, unless what is next isn't on\.\n?$/);

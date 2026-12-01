@@ -516,7 +516,7 @@ const CHECK = {
 };
 
 /* en */
-const ADD = ". annai itself has told them what is next and when: don't say it again. The on-the-day skill says what you may add";
+const ADD = ". annai itself has told them what is next and when: don't say it again unless they ask. The on-the-day skill says what you may add";
 /**
  * An end's words (part 2): annai's line (fallback, say): what is next, how far, when to leave; hers (text) add the span and the free time, and close with ADD;
  * spare: FREE_MIN or more free, or nothing more today (live.js wakes her to add then). The next is the first stop at or after the end (a stay with its own end
@@ -557,7 +557,7 @@ function endWords(w, m, fix) {
   // A stay's time is a check-in or a check-out, and annai can't tell: the words claim neither.
   const unsure = fixedWords(false, { unsure: next.unsure });
   const which = next.stay ? ` (a stay's check-in or check-out, ${hhmm(next)}${unsure ? `; ${unsure}` : ''}: annai counts no time to leave for it)` : tag(next, hhmm(next));
-  const leave = t && !next.stay;
+  const leave = t && !next.stay && go > m.now; // a time to leave that has passed is no "Leave by" (her wake says so)
   /* en */
   return {
     text: `${head}; next on the plan: "${next.title}"${which}${how}${by}${time}${ADD}`,

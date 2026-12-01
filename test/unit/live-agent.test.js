@@ -388,7 +388,7 @@ test("one reminder, one time: Kokoro's watch_set result and Koe's view name it i
   assert.match((await k.live.listWatches(k.trip)), /\tat Fri 2026-11-27 18:00 \(GMT-8\)\t/);
 });
 
-test("a prepared item's end is annai's own line: its card in the screens' words, said with voice on, no model request, and Shiori reads it as annai's own line, not \"you couldn't be reached\" (plan ahead, part 2, §3.4)", async () => {
+test("a prepared item's end is annai's own line: its card in the screens' words, said with voice on, no model request, and Shiori reads it as annai's own line, not \"you couldn't be reached\", with \"don't say it again unless they ask\" (plan ahead, part 2, §3.4)", async () => {
   const k = await liveAgent([[say('Hi.')]], { voice: { mode: 'on' } });
   await k.voice.unlock();
   const CLIFF = off(NEPENTHE, 0, -40_000);
@@ -409,7 +409,7 @@ test("a prepared item's end is annai's own line: its card in the screens' words,
   const entries = (await k.events(['reminder'])).map((e) => [e.data.watch, e.data.plan?.event ?? null, e.data.aloud ?? false]);
   assert.deepEqual(entries, [['plan:lunch:arrived', null, true], ['plan:lunch:ended', 'ended', true]]);
   const t = await Transcript.load(k.store, k.trip);
-  assert.ok(JSON.stringify(t.messages).includes(`[annai] Shown and said aloud by annai itself, since it is annai's own line at the end of a plan item: \\"Lunch at Cliffside Diner: its planned time is over. Nothing more is on the plan.\\" The user has it: don't say it again.`), JSON.stringify(t.messages));
+  assert.ok(JSON.stringify(t.messages).includes(`[annai] Shown and said aloud by annai itself, since it is annai's own line at the end of a plan item: \\"Lunch at Cliffside Diner: its planned time is over. Nothing more is on the plan.\\" The user has it: don't say it again unless they ask.`), JSON.stringify(t.messages));
 });
 
 test("quiet hours, an item's end beside her own watch in one look: annai's line and the watch's reminder at once, with no request; as quiet hours end she is woken for the watch alone, with no end's words (plan ahead, part 2, §3.4; it woke her with the end's words: fix round 2's re-review)", async () => {
@@ -443,5 +443,7 @@ test("quiet hours, an item's end beside her own watch in one look: annai's line 
   assert.equal(woke.length, 1, woke.join('\n---\n'));
   assert.match(woke[0], /woke for: Your watch .* fired: the time came/);
   assert.doesNotMatch(woke[0], /planned time of/);
+  // Its reminder was shown at 12:59:59, and the held wake says so: she doesn't say the tea again.
+  assert.match(woke[0], /Its reminder: "Tea time\." \(annai has already shown the user its reminder\.\)/);
   assert.equal(reminders().length, 2, 'each said once');
 });

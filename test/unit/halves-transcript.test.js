@@ -724,12 +724,13 @@ test("annai's own line at a plan item's end (plan ahead, part 2, §3.4) reads, f
   const text = 'Lunch at Cliffside Diner: its planned time is over. Next on the plan: Gull Point at 14:30. About 24 min by car. Leave by 14:06.';
   const plan = { event: 'ended', title: 'Lunch at Cliffside Diner', next: { title: 'Gull Point', at: 1, tz: 'UTC' }, minutes: 24, mode: 'drive', leave: 0 };
   await log({ type: 'reminder', actor: 'system', data: { watch: 'plan:lunch:ended', text, plan, aloud: true } });
-  // The same line shown, not said (a Live session talking, or voice off), reads the same but for "said aloud"; another plan reminder keeps its own reason.
+  // The same line shown, not said (voice off, or sound not unlocked), reads the same but for "said aloud"; another plan reminder keeps its own reason.
   await log({ type: 'reminder', actor: 'system', data: { watch: 'plan:lunch:ended', text, plan } });
   await log({ type: 'reminder', actor: 'system', data: { watch: 'plan:gull:leave', text: 'Leave soon: Gull Point at 14:30.', plan: { event: 'leave', what: { title: 'Gull Point', at: 1, tz: 'UTC' } } } });
-  const own = (/** @type {string} */ said) => `[annai] Shown and said aloud by annai itself, since it is annai's own line at the end of a plan item: ${said} The user has it: don't say it again.`;
-  assert.deepEqual(texts(one).flat().filter((x) => x.startsWith('[annai]')), [own(`"${text}"`), own(`"${text}"`).replace('Shown and said aloud', 'Shown'), `[annai] Shown by annai itself, since you couldn't be reached: "Leave soon: Gull Point at 14:30."`]);
-  for (const t of [kokoro, koe]) assert.equal(texts(t).flat().find((x) => x.startsWith('[annai]')), own(`"${text}"`));
+  const own = (/** @type {string} */ said) => `[annai] Shown and said aloud by annai itself, since it is annai's own line at the end of a plan item: ${said} The user has it: don't say it again unless they ask.`;
+  // The same three lines for one Shiori, Kokoro and Koe: the line said, the line only shown, and another plan reminder with its own reason.
+  const three = [own(`"${text}"`), own(`"${text}"`).replace('Shown and said aloud', 'Shown'), `[annai] Shown by annai itself, since you couldn't be reached: "Leave soon: Gull Point at 14:30."`];
+  for (const t of [one, kokoro, koe]) assert.deepEqual(texts(t).flat().filter((x) => x.startsWith('[annai]')), three);
   assert.deepEqual(one.owedReminders, []);
   assert.deepEqual((await Transcript.load(store, SCOPE)).messages, one.messages);
 });

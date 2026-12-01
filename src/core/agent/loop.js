@@ -67,7 +67,8 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  *   again: the user tapped Try again after a turn that said nothing to them: the turn is theirs; at: when it was queued (GATHER's cap counts from it);
  *   input: it comes from the user's input (Koe answering what was heard), so a turn gathers for it; why: a note's reason (NoteWhy);
  *   urgent: a trigger with an urgent watch, said at once in a live voice session (drive-test design §7);
- *   fleeting: its moment is over if it waits (her add-on at an item's end, plan ahead part 2): quiet hours drop it, as the hourly limit does any (admit);
+ *   fleeting: its moment is over if it waits (her add-on at an item's end, plan ahead part 2): quiet hours and the hourly limit drop it (admit), and so does
+ *   a conversation that isn't open (#keepIn);
  *   call: the call of Kokoro's a gated note stands for (its show or ask); seq: a note's entry in the conversation;
  *   watched: Koe's note, or its "answered the user" cue, was made by a Koe turn the user is watching (isWatched); forUser: Kokoro's exact words
  *   for the user with its note (tell_koe's for_user), all annai ever shows of it (§7.1); retold: the note, never passed on, went to Koe's next turn again
@@ -901,13 +902,16 @@ export class Agent {
 
   /**
    * Writes wakes into a conversation that isn't open (#keepWakes, #keepFor). A reminder among them is shown now, as one firing for a conversation that
-   * isn't open is (live.js), taken off its wake first, which says so; its entry settles what was held. Never rejects for a write.
+   * isn't open is (live.js), taken off its wake first, which says so; its entry settles what was held. A fleeting wake is let go: its moment is over once
+   * its conversation isn't open, and an idea answered hours later at its next open is the late news it was made not to be. Never rejects for a write.
    * @param {string} scope @param {Wake[]} wakes
    */
   async #keepIn(scope, wakes) {
     const owed = wakes.flatMap((w) => w.fallbacks ?? []);
     for (const w of wakes) if (w.fallbacks?.length) Object.assign(w, { fallbacks: [], shown: true });
     if (owed.length) await this.remind(owed, scope);
+    wakes = wakes.filter((w) => !w.fleeting);
+    if (!wakes.length) return;
     await this.#logWakes(wakes, newId('w'), false, { log: this.#keptIn(scope), trip: scope === ME ? null : scope }).then(() => this.#leftClosed(scope), (e) => this.#notSaved(e));
   }
 
@@ -1406,7 +1410,8 @@ export class Agent {
       // Quiet hours hold Shiori, not the reminders (spec §11.3), which go to the wake's own conversation, whichever is open now. A fleeting wake isn't held:
       // its moment is over when they end.
       if (!w.fleeting) {
-        const later = { ...w, fallbacks: [] };
+        // Its reminders are said just below, so the wake held for their end says annai showed them (`shown`, as #keepIn and #takeQueued mark it).
+        const later = { ...w, fallbacks: [], ...(w.fallbacks?.length ? { shown: true } : {}) };
         const held = setTimeout(() => again(later), Math.max(1000, quietEnds(now, budgets.quietHours, this.timeZone()) - now));
         /** @type {any} */ (held).unref?.(); // in Node (tests), a held wake must not keep the process alive
       }
@@ -1417,7 +1422,8 @@ export class Agent {
     const real = this.#real.now();
     this.#recentWakes = this.#recentWakes.filter((t) => t > real - 3_600_000 && t <= real);
     if (budgets.wakesPerHour && this.#recentWakes.length >= budgets.wakesPerHour) {
-      this.#notice({ tone: 'info', title: t`Shiori skipped a wake`, body: skippedWords(w, budgets.wakesPerHour) });
+      // A fleeting wake (her add-on) owed nothing and its line was said: no card for the one dropped. One that wakes her counts, as any does (the push below).
+      if (!w.fleeting) this.#notice({ tone: 'info', title: t`Shiori skipped a wake`, body: skippedWords(w, budgets.wakesPerHour) });
       if (w.fallbacks?.length) await this.remind(w.fallbacks, w.scope).catch(() => {});
       return false;
     }

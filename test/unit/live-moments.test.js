@@ -14,14 +14,16 @@ const PLAN = {
   gull: { title: 'Gull Point', fixed: false, start: { at: iso('14:30'), tz: LA }, end: { at: iso('15:00'), tz: LA }, place: GULL },
 };
 const PIECE = 'Ask for the window seats; the chowder is the thing here.';
-const ADD = "annai itself has told them what is next and when: don't say it again. The on-the-day skill says what you may add";
+const ADD = "annai itself has told them what is next and when: don't say it again unless they ask. The on-the-day skill says what you may add";
 /** Her wake's words at the lunch's end, with so many minutes free. @param {number} free */
 const endText = (free) => `Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is still there; next on the plan: "Gull Point" (14:30), 14.2 km away in a straight line, about 24 min by car, to leave by 14:06: about ${free} min free before then. ${ADD}`;
 const LINE = 'Lunch at Cliffside Diner: its planned time is over. Next on the plan: Gull Point at 14:30. About 24 min by car. Leave by 14:06.';
-/** annai's own line as the engine hands it to the agent: the watch, the English, the plan's data, a cue. @param {any} k */
-const line = (k) => ({ watch: 'plan:lunch:ended', text: LINE, plan: { event: 'ended', title: 'Lunch at Cliffside Diner', next: { title: 'Gull Point', at: at('14:30'), tz: LA }, minutes: 24, mode: 'drive', leave: at('14:06') }, cue: true, scope: k.trip });
+/** annai's own line as the engine hands it to the agent: the watch, the English, the plan's data, said as written (aloud) and no cue mark: it is no cue of hers. @param {any} k */
+const line = (k) => ({ watch: 'plan:lunch:ended', text: LINE, plan: { event: 'ended', title: 'Lunch at Cliffside Diner', next: { title: 'Gull Point', at: at('14:30'), tz: LA }, minutes: 24, mode: 'drive', leave: at('14:06') }, scope: k.trip, aloud: true });
 /** The wakes for the lunch's end. @param {any} k */
 const endWakes = (k) => k.agent.wakes.filter((/** @type {any} */ w) => /planned time of "Lunch/.test(String(w.text)));
+/** When the lunch's arrival was made (logged as fired). @param {any} k */
+const arrivals = async (k) => (await k.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.watch === 'plan:lunch:arrived').map((/** @type {any} */ e) => e.ts);
 /** The ends made (logged as fired). @param {any} k */
 const made = async (k) => (await k.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.event === 'ended').map((/** @type {any} */ e) => [e.data.watch, e.data.late ?? 0, Boolean(e.data.offline)]);
 /** What the engine handed the agent, in order: "remind <watch>…" and "wake <kind>". @param {any} k */
@@ -50,8 +52,8 @@ test("online, an item's end with no piece and time to fill: annai's own line at 
   assert.equal(k.agent.wakes.length, before, 'nothing before its end');
   // At 13:00 the clock looks (its end is when it next looks), and the fix of 12:59:50 is fresh and inside: the end fires.
   await k.to(at('13:00'));
-  assert.deepEqual(order, ['remind plan:lunch:ended', 'wake trigger'], "annai's line first, before any model is asked");
-  assert.deepEqual(k.agent.reminders, [line(k)], 'not aloud-forced: a voiced Live session shows it on its card');
+  assert.deepEqual(order, ['remind plan:lunch:ended', 'wake trigger'], "annai's line is handed on first, then her wake (this agent asks no model)");
+  assert.deepEqual(k.agent.reminders, [line(k)], "said as written (aloud), as a piece is: a voiced Live session gives way to it (halves-pieces.test.js pins the agent's side)");
   const [w] = endWakes(k);
   assert.equal(endWakes(k).length, 1);
   assert.equal(w.kind, 'trigger');
@@ -119,7 +121,7 @@ test("an item with a piece: its end is annai's own line, said, with no wake and 
     }
     const wakes = k.agent.wakes.length;
     await k.stay(CLIFF, at('12:59'), at('13:04'));
-    assert.deepEqual(k.agent.reminders.slice(1), [line(k)], `annai's line (online: ${online}), not aloud-forced: a voiced Live session shows it on its card`);
+    assert.deepEqual(k.agent.reminders.slice(1), [line(k)], `annai's line (online: ${online}), said as written (aloud) as the piece's is`);
     assert.equal(k.agent.wakes.length, wakes, 'nobody is woken');
     k.sensors.online(true);
     await k.settle();
@@ -191,7 +193,7 @@ test("an end is made only with annai in front: a hidden look doesn't make it; a 
   assert.deepEqual(k.agent.reminders, [line(k)]);
   const [w] = endWakes(k);
   assert.equal(w.kind, 'catch-up');
-  assert.match(String(w.text), /^Catch-up: annai was off screen for [^.]* \(since 13:02\)\. Plan: the planned time of "Lunch at Cliffside Diner" \(12:00–13:00\) is over, and the user is still there; next on the plan: "Gull Point" \(14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06: about 59 min free before then\. annai itself has told them what is next and when: don't say it again\. The on-the-day skill says what you may add \(late by 7 min: annai was off screen\)\.$/);
+  assert.match(String(w.text), /^Catch-up: annai was off screen for [^.]* \(since 13:02\)\. Plan: the planned time of "Lunch at Cliffside Diner" \(12:00–13:00\) is over, and the user is still there; next on the plan: "Gull Point" \(14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06: about 59 min free before then\. annai itself has told them what is next and when: don't say it again unless they ask\. The on-the-day skill says what you may add \(late by 7 min: annai was off screen\)\.$/);
   assert.deepEqual([w.fallbacks, w.fleeting], [[], true]);
   assert.deepEqual(await made(k), [['plan:lunch:ended', 7, false]]);
   k.live.dispose();
@@ -225,7 +227,7 @@ test("an end comes however long after its arrival was made: four minutes, or 15 
   // Stopped from 12:54, so the arrival is made at 12:56, four minutes before the end.
   const just = await liveKit({ plan: PLAN });
   await just.stay(CLIFF, at('12:54'), at('12:58'));
-  assert.ok((await just.events(['trigger.fired'])).some((/** @type {any} */ e) => e.data.watch === 'plan:lunch:arrived'), 'arrived');
+  assert.deepEqual(await arrivals(just), [at('12:56')], 'arrived at 12:56, four minutes before the end');
   await just.stay(CLIFF, at('12:59'), at('13:10'));
   assert.deepEqual(await made(just), [['plan:lunch:ended', 0, false]]);
   assert.deepEqual(just.agent.reminders, [line(just)]);
@@ -239,7 +241,7 @@ test("an end comes however long after its arrival was made: four minutes, or 15 
   back.sensors.visible(true);
   await back.settle();
   await back.stay(CLIFF, at('12:45:05'), at('12:59:50'));
-  assert.ok((await back.events(['trigger.fired'])).some((/** @type {any} */ e) => e.data.watch === 'plan:lunch:arrived'), 'arrived, on coming back');
+  assert.deepEqual(await arrivals(back), [at('12:45:05')], 'arrived on coming back at 12:45:05, 15 min before the end');
   assert.deepEqual(back.agent.reminders, [], 'not before its end');
   await back.to(at('13:00'));
   assert.deepEqual(await made(back), [['plan:lunch:ended', 0, false]]);
@@ -298,5 +300,31 @@ test("an end found with a note the user opened from a notification: annai's line
   assert.doesNotMatch(String(w.text), /planned time/);
   assert.equal(w.fleeting, undefined, 'quiet hours would drop a fleeting wake, and the note with it');
   assert.equal(endWakes(k).length, 0);
+  k.live.dispose();
+});
+
+test("two items ending together at one place are two lines of annai's with time to fill, and nobody is woken: her wake is for an end alone in its conversation (plan ahead, part 2, §3.2)", async () => {
+  // A pie tasting 12:30–13:00 at the same diner ends in the same look as the lunch; each has the next stop, 66 min of free time.
+  const tasting = { title: 'Pie tasting at Cliffside Diner', kind: 'meal', fixed: true, start: { at: iso('12:30'), tz: LA }, end: { at: iso('13:00'), tz: LA }, place: CLIFF };
+  const k = await liveKit({ plan: { ...PLAN, tasting } });
+  await arrive(k);
+  const wakes = k.agent.wakes.length;
+  await k.stay(CLIFF, at('12:59'), at('13:00'));
+  assert.deepEqual(k.agent.reminders.map((/** @type {any} */ r) => r.watch).sort(), ['plan:lunch:ended', 'plan:tasting:ended'], "both lines, annai's own");
+  assert.equal(k.agent.wakes.length, wakes, 'nobody is woken for two ends in one look: neither is alone');
+  k.live.dispose();
+});
+
+test("an end is alone in its conversation: another conversation's watch that fires in the same look gets its own reminder and wake there, and the open trip's end still gets her wake to add to it (plan ahead, part 2, §3.2)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await k.live.setWatch('me', { when: { type: 'time', at: iso('13:00') }, fallback: 'Call Grandma.' });
+  await arrive(k);
+  await k.stay(CLIFF, at('12:59'), at('13:00'));
+  assert.deepEqual(k.agent.reminders.map((/** @type {any} */ r) => [r.watch.startsWith('plan:') ? r.watch : 'hers', r.scope]).sort(), [['hers', 'me'], ['plan:lunch:ended', k.trip]]);
+  assert.equal(endWakes(k).length, 1, "the trip's wake to add to annai's line");
+  assert.equal(endWakes(k)[0].scope, k.trip);
+  const hers = k.agent.wakes.filter((/** @type {any} */ w) => w.scope === 'me');
+  assert.equal(hers.length, 1, "the other conversation's own wake");
+  assert.doesNotMatch(String(hers[0].text), /planned time/);
   k.live.dispose();
 });
