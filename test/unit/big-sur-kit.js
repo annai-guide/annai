@@ -34,6 +34,8 @@ export const RULES = [
   { match: '^Off plan', reply: { toolCalls: [speak('No rush. The castle tour is at half past four.'), sleep] } },
   { match: 'time to leave soon', reply: { toolCalls: [speak('Time to head on soon.'), sleep] } },
   { match: 'running late', reply: { toolCalls: [speak('We will be a few minutes late for the castle tour.'), sleep] } },
+  // The on-the-day skill (plan ahead, part 2): at an item's end, what is next and when.
+  { match: 'the planned time of', reply: { toolCalls: [speak('The tour is over. The lodge in Cambria is next: check-in from seven, about half an hour away.'), sleep] } },
 ];
 /** The wakes the drive must produce, in order: what fired, in a few words. */
 export const EXPECTED = [
@@ -43,7 +45,10 @@ export const EXPECTED = [
   'driving', 'moved', 'arrived: McWay Falls',
   'driving', 'back online', 'stopped off plan',
   'driving', 'catch-up', 'stopped off plan', 'late: Hearst Castle tour',
-  'driving', 'arrived: Hearst Castle',
+  // The tour's end (plan ahead, part 2): the track is still at the castle at 18:15, its end, as it pulls out, and annai saw them arrive; a wake
+  // of its own, as the look that finds it fires nothing else. The other items with an end are left before it (Bixby at 09:50 for 10:05, Nepenthe
+  // at 13:10 for 13:15, McWay at 13:45 for 14:15, 14:30 once moved), so they have none.
+  'driving', 'arrived: Hearst Castle', 'ended: Hearst Castle tour',
   'driving', 'moved', 'arrived: Cambria Pines Lodge',
 ];
 
@@ -63,6 +68,8 @@ export function label(reasons) {
   if (leave) return `leave: ${leave[1]}`;
   const late = /running late for "(.+?)"/.exec(t);
   if (late) return `late: ${late[1]}`;
+  const ended = /the planned time of "(.+?)"/.exec(t);
+  if (ended) return `ended: ${ended[1]}`;
   return t;
 }
 

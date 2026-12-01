@@ -387,3 +387,27 @@ test("one reminder, one time: Kokoro's watch_set result and Koe's view name it i
   assert.match(k.sent['model-koe'].at(-1).tail, /\nnext reminder: Fri 2026-11-27 18:00 \(GMT-8\) Pack the chargers\.\n/);
   assert.match((await k.live.listWatches(k.trip)), /\tat Fri 2026-11-27 18:00 \(GMT-8\)\t/);
 });
+
+test("a prepared item's end is annai's own line: its card in the screens' words, said with voice on, no model request, and Shiori reads it as annai's own line, not \"you couldn't be reached\" (plan ahead, part 2, §3.4; Q-BJ 1: pending the user's or chief's answer; the recommended form is written here)", async () => {
+  const k = await liveAgent([[say('Hi.')]], { voice: { mode: 'on' } });
+  await k.voice.unlock();
+  const CLIFF = off(NEPENTHE, 0, -40_000);
+  await k.ws.write(k.trip, '/plan/lunch.json', { id: 'lunch', title: 'Lunch at Cliffside Diner', fixed: true, start: { at: iso('12:00'), tz: LA }, end: { at: iso('13:00'), tz: LA }, place: { name: 'Cliffside Diner', ...CLIFF }, piece: 'The chowder is the thing here.' }, { author: 'user' });
+  await k.live.setLive(true);
+  await k.settle();
+  await k.to(at('11:57')); // its "Leave soon" came at 11:30, with no position: she was woken for that
+  const before = k.requests.length;
+  for (let t = at('11:58'); t <= at('13:02'); t += 60_000) {
+    await k.to(t);
+    k.sensors.fix({ ...CLIFF, accuracy: 8, speed: 0 });
+    await k.settle();
+  }
+  assert.equal(k.requests.length, before, `no model request for the piece or the end: ${k.requests.slice(before).map((/** @type {any} */ r) => /woke for: .*/.exec(String(r.tail))?.[0]).join(' / ')}`);
+  const line = 'Lunch at Cliffside Diner: its planned time is over. Nothing more is on the itinerary.';
+  assert.deepEqual(k.notices.filter((/** @type {any} */ n) => n.title === 'Reminder').map((/** @type {any} */ n) => n.body), [line]);
+  await until(() => k.said.join(' ').includes(line)); // the voice says it sentence by sentence
+  const entries = (await k.events(['reminder'])).map((e) => [e.data.watch, e.data.plan?.event ?? null, e.data.aloud ?? false]);
+  assert.deepEqual(entries, [['plan:lunch:arrived', null, true], ['plan:lunch:ended', 'ended', true]]);
+  const t = await Transcript.load(k.store, k.trip);
+  assert.ok(JSON.stringify(t.messages).includes(`[annai] Shown and said aloud by annai itself, since it is annai's own line at the end of a plan item: \\"Lunch at Cliffside Diner: its planned time is over. Nothing more is on the plan.\\" The user has it; there is nothing more to tell them about it.`), JSON.stringify(t.messages));
+});

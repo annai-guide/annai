@@ -63,7 +63,7 @@ test('arriving is inferred on coming back inside a plan place', async () => {
   await k.settle();
   await k.fix(at('11:55:05'), NEPENTHE);
   assert.equal(k.agent.wakes.length, before + 1);
-  assert.ok(k.agent.wakes.at(-1).text.endsWith('Plan: you arrived at Nepenthe for "Lunch at Nepenthe" (can\'t be moved, 12:00), inferred on coming back on screen.'));
+  assert.ok(k.agent.wakes.at(-1).text.endsWith('Plan: you arrived at Nepenthe for "Lunch at Nepenthe" (can\'t be moved, 12:00), inferred on coming back on screen. The on-the-day skill says what to say.'));
 });
 
 test('nothing came due while away: no wake (choice 12); no fix comes back: the catch-up goes after 15 s with what the clock made due', async () => {

@@ -141,7 +141,8 @@ test("guard, not the change (these held before it, from the stored items): Kokor
   for (const [id, item] of Object.entries(PLAN_ITEMS)) await k.ws.write(k.trip, `/plan/${id}.json`, item, { author: 'user' });
   assert.deepEqual((await nextPlanItems(k.ws, k.trip, now, { fallbackTz: LA })).map((r) => [r[1], r[2]]), [['Museum ticket', "can't be moved"]]);
   const watches = planWatches(Object.entries(PLAN_ITEMS).map(([id, item]) => ({ path: `/plan/${id}.json`, item })), new Map([['/bookings/hotel.json', hotel]]), { fallbackTz: LA });
-  assert.deepEqual(watches.map((w) => [w.when.item ?? w.when.event, w.when.fixed]), [['trek', false], ['trek', false], ['festival', true], ['ticket', true], ['linger', undefined]]);
+  // The trek's three: off plan, arrived, and its end (plan ahead, part 2: an item with a place and an end); each carries its own fixed, false.
+  assert.deepEqual(watches.map((w) => [w.when.item ?? w.when.event, w.when.fixed]), [['trek', false], ['trek', false], ['trek', false], ['festival', true], ['ticket', true], ['linger', undefined]]);
   const ticket = /** @type {any} */ (watches.find((w) => w.id === 'plan:ticket:coming-up')).when;
   const moment = { now: Date.parse('2026-11-26T12:50:00-08:00'), fix: null, newFix: false, past: false, live: true, activity: 'still', change: null, odometer: 0, stop: null, gap: null, fastEnded: null, fired: () => false };
   assert.equal(PLAN.check(ticket, /** @type {any} */ (moment), {})?.text, 'Plan: "Museum ticket" (can\'t be moved) starts at 13:00, in 10 min');
