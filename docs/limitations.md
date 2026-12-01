@@ -481,6 +481,13 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Revisit when:** a trace shows a question about a piece answered late or wrong with Live open; or the user says Live should always know what annai said.
 - **Approved:** 2026-11-30, chief's decision C350 (not the user's words), Q-BI 1 and 1b option (a); undo: "hold the told text".
 
+### A note of Shiori's that comes while annai says a piece waits for the piece's last word
+- **Kind:** known limitation.
+- **What the traveller sees:** a note of Shiori's for them (a correction, an answer) that comes while annai is saying a piece written ahead waits for the piece's last word, up to the piece's length (20 to 40 s), then is said at once.
+- **Why:** two voices at once is no option, and the user picked annai saying the piece as written ("annai, as written (Recommended)", 2026-11-30); her voice already waits for any reminder annai says.
+- **Revisit when:** the user says a note should cut a piece short.
+- **Approved:** 2026-12-01, the user's pick (U185, through chief's dialog), Q-BI 2: "Accept it (Recommended)".
+
 ### With Koe · Realtime, a piece that cuts her in a moment the session can't be told leaves Gemini making the cut answer to its end
 - **Kind:** known limitation.
 - **What the traveller sees:** rarely (an urgent note not yet answered, a lookup of that turn running, or what she says after a lookup still due), a note of Kokoro's waits until Gemini has finished making the answer nobody hears, up to its length.
