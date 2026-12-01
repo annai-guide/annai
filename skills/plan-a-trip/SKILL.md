@@ -16,7 +16,7 @@ Research with web_search, fetch, geocode, nearby, weather and guide. Never book 
   "booking": "/trip/bookings/nepenthe.json", "notes": "Window table if they have one." }
 
 - fixed is true for what is booked or can't move (flights, reservations, check-ins, last ferries), false for what can.
-- Give a meal or a visit its end when you know how long it takes: annai wakes you at its end while they are still there, to say what comes next.
+- Give a meal or a visit with a place its end when you know how long it takes: annai wakes you at its end while they are still there, to say what comes next (not for a flight, train or ride; an item with a piece gets annai's own line instead).
 - kind is "flight" for a flight, "rail" for a train, "ferry", "bus" or "coach" for those rides, and "lodging" for a stay's check-in or check-out: annai times reminders by these (a flight's leave reminder aims at the airport 2 hours early; a stay gets no leave or running-late reminder). Anything else takes a word of your own, such as "meal".
 - priority: 0 nice to have, 1 would like, 2 important, 3 must.
 - Times are ISO 8601 with the offset in force at that place on that date, plus its IANA zone. A flight starts in the departure airport's zone and ends in the arrival's.

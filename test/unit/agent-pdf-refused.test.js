@@ -693,22 +693,22 @@ test('a fresh PDF beside an earlier-marked one, in a request too long only becau
 const providerWindow = (tokens) => async (/** @type {any} */ c) => {
   if (c.model.providerId !== 'model-u' && estimateTokens(c.request, c.model.providerId) > tokens) throw new ProviderError('context', TOO_LONG.message, { status: 400 });
 };
-/** 3,500 characters, about 1,000 tokens by annai's count: with two or three lines of it the PDF is too long for a window of 7,400 tokens, two without it aren't. */
+/** 3,500 characters, about 1,000 tokens by annai's count: with two or three lines of it the PDF is too long for a window of 7,800 tokens, two without it aren't. */
 const LONG = 'x'.repeat(3500);
 
 for (const [shape, lines] of /** @type {const} */ ([
   // Every request that carries the PDF is refused until the summary; then the models take it.
   ['a bigger window now', EARLIER],
-  // A window of 7,400 tokens throughout. Measured (annai's estimates): the earlier lines' requests are at most 7,172 tokens; the read's request without the PDF is
-  // 7,263, with it 8,915, and after its turn's housekeeping 7,866 (refused); with it as words 6,385, and every other until Summarize now at most 6,643 (taken). After it,
-  // her read again with the PDF, 5,785. Any window from 7,172 to 7,865 does it: from 7,866 up the request after the housekeeping fits and nothing is marked (the bound that
-  // decides it); from 7,262 down the read's own request is refused too and a summary comes before the read, the shape still holding; from 7,171 down the earlier lines are refused as well.
+  // A window of 7,800 tokens throughout, about the middle of the range that does it: bisected on 2026-12-01 (annai's estimates, with her instructions' plan ahead
+  // lines), any window from 7,500 to 8,180. From 8,190 up the request after the housekeeping fits and nothing is marked (the bound that decides it); from 7,499
+  // down the read's own request is refused too, and the earlier lines' as well a little lower. (Measured when the range was 7,172 to 7,865: the read's request
+  // without the PDF 7,263, with it 8,915, after its turn's housekeeping 7,866 (refused); with it as words 6,385; after Summarize now her read again, 5,785.)
   ['the conversation was what was too long', EARLIER.map((l) => `${l} ${LONG}`)],
 ])) {
   test(`a PDF marked before a summary that fits after it (${shape}) goes whole, and she answers from it: the earlier mark sends no words`, async (t) => {
     useClock(t);
     let wide = false;
-    const hold = shape === 'a bigger window now' ? async (/** @type {any} */ c) => (wide ? undefined : refusing(TOO_LONG)(c)) : providerWindow(7_400);
+    const hold = shape === 'a bigger window now' ? async (/** @type {any} */ c) => (wide ? undefined : refusing(TOO_LONG)(c)) : providerWindow(7_800);
     const k = await manualKit([[...EXCHANGES, readIt, say('Lever by the seat.'), say('The trunk has a button.'), say('Sure.'), SUMMARY, readIt, say('From the PDF.')], [say('never')]], { hold });
     await talk(k.agent, k, lines);
     await talk(k.agent, k, ['How do I open the fuel cap?']);

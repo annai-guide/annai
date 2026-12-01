@@ -852,7 +852,7 @@ test("the retry after housekeeping for a request too long doesn't describe the u
 });
 
 test("the housekeeping estimate counts what the main models are sent: one photo sent five times is one picture, not five (round 9)", async () => {
-  const k = await agentKit([[say('A view.')]], { models: [{ input: ['text', 'image'], contextWindow: 7100 }], utility: [{ text: 'Summary.' }], agent: { timers: { set: () => 1, clear: () => {} } } }); // due would time a real 255 s warm summary, which keeps the run open; 7100: the window this conversation fits once her instructions name a piece (plan ahead, +100 tokens), one copy of the photo counted
+  const k = await agentKit([[say('A view.')]], { models: [{ input: ['text', 'image'], contextWindow: 7200 }], utility: [{ text: 'Summary.' }], agent: { timers: { set: () => 1, clear: () => {} } } }); // due would time a real 255 s warm summary, which keeps the run open; 7200: the window this conversation fits once her instructions name a piece (plan ahead, +100 tokens) and say how a picked place is added to the plan (part 2, +100 more; bisected: 7,190 doesn't fit), one copy of the photo counted
   await k.ws.write(k.trip, '/files/view.webp', new TextEncoder().encode('800x600'), { author: 'user', type: 'image/webp', meta: { width: 800, height: 600 } });
   for (let i = 0; i < 5; i++) {
     k.agent.send(`Look ${i}`, { photos: [{ path: '/trip/files/view.webp' }] });
