@@ -210,7 +210,7 @@ the off-plan wake on the way (main's rule; Fable's note) goes into draft 6 or 1.
 ## The re-review of fix round 1 (2026-12-01)
 
 Fix round 1 13:02 to 13:43 PST (a fresh Sonnet xhigh fixer, plan-ahead-3-fix1-handback.md; c3d1f5c8b..24cce7b37: the ten calls landed, each new
-test failing before its fix; unit 7184/7184; the five plan e2e specs 157 passed / 1 skipped; size 3794.9 KiB). Re-reviewed 13:45 to 14:05 PST: an
+test failing before its fix; unit 7184/7184; the five plan e2e specs 157 passed / 1 skipped; size 3794.9 KiB). Re-reviewed 13:45 to 14:03 PST: an
 Opus xhigh agent (plan-ahead-3-rereview1-opus.md: merge after small fixes; all ten calls landed and remove their causes, every caller read, every
 changed test fails on the control, 7184/7184 on a copy) and nine Haiku max slices (plan-ahead-3-rereview1-haiku-*.md, each merge after small fixes;
 code-1's saved by the main session from its final message).
