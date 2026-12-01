@@ -1327,7 +1327,13 @@ export class Live {
       const p = item.place;
       if (p && typeof p.lat === 'number' && typeof p.lng === 'number') this.#places.push({ name: String(p.name ?? item.title ?? /* en */ 'a plan place'), lat: p.lat, lng: p.lng });
     }
-    if (reminds) this.#prune();
+    // A one-time plan watch's memory (an arrival's time inside) is for the plan it was worked out from: a place changes, and a spent arrival comes back,
+    // only here, where the checks that skip a spent watch can't clear it (plan ahead, part 3, §3.3). The stop is the traveller's own (m.stop) and carries
+    // over; linger repeats and keeps where it first found them.
+    if (reminds) {
+      for (const w of watches) if (!w.repeat) this.#mem.delete(this.#key(trip, w.id));
+      this.#prune();
+    }
   }
 
   /**

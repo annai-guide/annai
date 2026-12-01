@@ -1,5 +1,6 @@
 // Plan ahead, part 3: other places, on the live engine (docs/superpowers/specs/2026-12-01-plan-ahead-3-alternatives-design.md, §3.3). An arrival is
-// spent only for the place it was made at, so an item whose place is swapped for another arrives again there and says its piece; nothing else in the
+// spent only for the place it was made at, so an item whose place is swapped for another arrives again there and says its piece; and every plan load starts
+// the plan's one-time watches without memory (live.js #loadPlan: the arrival's time inside), so no count outlives a change of place; nothing else in the
 // watches changes. A made-up day: lunch 12:00–13:00 at Cliffside Diner, with Harbour Grill 4 km on (farther than off plan's 3 km) and Dune Café 150 m
 // away (inside the diner's 300 m circle) as its other places, then Gull Point at 14:30. The swap is written here as the file stands after it (swapPlace
 // writes the item whole), so the engine's side is tested on its own.
@@ -172,6 +173,82 @@ test("a swap restarts the arrival's time inside: a car that sat at the first pla
   c.live.dispose();
 });
 
+/** East of the diner, along the line through the café (150 m on). @param {number} m */
+const east = (m) => off(CLIFF, m, 0);
+
+test("a swap away and back, then a third swap as the car drives through the café: the count from before the diner was spent is not carried over, so there is no arrival until it parks there (part 3, §3.3, design C2: every plan load starts the plan's one-time watches without memory; the re-review's Opus F1)", async () => {
+  const toCafe = () => swapTo(k, lunch(AT.dune, AT.harbour, AT.cliff));
+  const toDiner = () => swapTo(k, lunch(AT.cliff, AT.harbour, AT.dune));
+  const k = await liveKit({ plan: PLAN });
+  await atCliff(k); // the diner's arrival at 12:02, its piece said; its circle and the café's overlap
+  await k.drive(CLIFF, east(250), at('12:02:10'), at('12:02:40')); // off the stop (within 100 m of it the stop itself arrives them at a swap, by design)
+  await toCafe();
+  await k.drive(east(250), east(400), at('12:02:45'), at('12:03:30')); // moving about inside the café's circle: its count starts
+  await toDiner(); // spent for the diner: the checks skip its arrival, and the café's count would have stood
+  await k.drive(east(400), east(2000), at('12:03:35'), at('12:06'));
+  await k.drive(east(2000), east(330), at('12:30'), at('12:31')); // back, inside the café's circle as the third swap is made
+  await toCafe();
+  await k.drive(east(330), east(-1000), at('12:31:05'), at('12:32:30')); // on through, moving: no 5 minutes inside, no stop
+  assert.deepEqual(said(k), [PIECES.cliff], 'driving through is no arrival, whatever an earlier stretch counted');
+  assert.deepEqual(await arrivals(k), ['Cliffside Diner']);
+  await k.drive(east(-1000), DUNE, at('12:33'), at('12:36'));
+  await k.stay(DUNE, at('12:36:10'), at('12:39'));
+  assert.deepEqual(said(k), [PIECES.cliff, PIECES.dune], 'parked at the café: its arrival and piece');
+  k.live.dispose();
+  // The control: the same route with neither the switch back nor the third swap (passes without the fix too: the count ends at the first fix outside the circle).
+  const c = await liveKit({ plan: PLAN });
+  await atCliff(c);
+  await c.drive(CLIFF, east(250), at('12:02:10'), at('12:02:40'));
+  await swapTo(c, lunch(AT.dune, AT.harbour, AT.cliff));
+  await c.drive(east(250), east(400), at('12:02:45'), at('12:03:30'));
+  await c.drive(east(400), east(2000), at('12:03:35'), at('12:06'));
+  await c.drive(east(2000), east(330), at('12:30'), at('12:31'));
+  await c.drive(east(330), east(-1000), at('12:31:05'), at('12:32:30'));
+  assert.deepEqual(said(c), [PIECES.cliff]);
+  await c.drive(east(-1000), DUNE, at('12:33'), at('12:36'));
+  await c.stay(DUNE, at('12:36:10'), at('12:39'));
+  assert.deepEqual(said(c), [PIECES.cliff, PIECES.dune]);
+  c.live.dispose();
+});
+
+test("a place changed before any arrival: the time spent creeping inside the first place's circle is not counted for the second, so driving on past it is no arrival (part 3, §3.3, design C2; the design check's P2)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await k.drive(east(-250), east(250), at('11:58'), at('12:02:30')); // 4.5 minutes inside the diner's circle at 1.9 m/s, never stopped: no arrival yet
+  assert.deepEqual(await arrivals(k), []);
+  await swapTo(k, lunch(AT.dune, AT.harbour, AT.cliff));
+  await k.drive(east(250), east(1250), at('12:02:35'), at('12:05:20')); // on past the café, 100 m from it at the swap, out of its circle by 12:03:30
+  assert.deepEqual(await arrivals(k), [], 'the café counts its own time inside, from the swap');
+  assert.deepEqual(said(k), []);
+  k.live.dispose();
+});
+
+test("a walk-in arrival (no 2-minute stop) comes up to 5 minutes later when the plan changes during its 5 minutes: the cost of design C2, pinned (part 3, §3.3; the design check's P3)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  // Walking round the diner, 2.2 m/s in 3-minute legs, never stopped: the time inside counts from 11:58:00, and the walk-in arrival would be at 12:03:00.
+  await k.drive(east(-200), east(200), at('11:58'), at('12:01'));
+  await k.drive(east(200), east(-200), at('12:01:05'), at('12:01:55'));
+  await k.to(at('12:02'));
+  await k.ws.patch(k.trip, '/plan/gull.json', { notes: 'Park at the north end.' }, { author: 'user' }); // an unrelated item's note: a plan load all the same
+  await k.settle();
+  await k.drive(east(-200), east(200), at('12:02:05'), at('12:04'));
+  await k.drive(east(200), east(-200), at('12:04:05'), at('12:07:05'));
+  const fired = (await k.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.watch === 'plan:lunch:arrived');
+  assert.deepEqual(fired.map((/** @type {any} */ e) => e.ts), [at('12:07:05')], 'one arrival, 5 minutes after the first fix after the change (it would have come at 12:03:00)');
+  await k.drive(east(-200), east(200), at('12:07:10'), at('12:10'));
+  assert.equal((await arrivals(k)).length, 1, 'and never twice');
+  k.live.dispose();
+  // The stop is the traveller's own and is not restarted: stopped 2 minutes inside the circle, the same change brings the arrival at once.
+  const s = await liveKit({ plan: PLAN });
+  await s.stay(east(100), at('11:58'), at('11:59:30'));
+  await s.to(at('11:59:40'));
+  await s.ws.patch(s.trip, '/plan/gull.json', { notes: 'Park at the north end.' }, { author: 'user' });
+  await s.settle();
+  assert.deepEqual(await arrivals(s), [], 'not yet 2 minutes');
+  await s.stay(east(100), at('11:59:50'), at('12:00:30'));
+  assert.deepEqual((await s.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.watch === 'plan:lunch:arrived').map((/** @type {any} */ e) => e.ts), [at('12:00')], 'a stop of 2 minutes arrives on time, a plan change in between or not');
+  s.live.dispose();
+});
+
 /** Stopped at a place from 11:58 (its arrival, its piece), off 1 km east, and back through it at 25 m/s, the change (if any) made as the car is in it. @param {any} k @param {{ lat: number, lng: number }} here @param {(() => Promise<void>) | null} change */
 const passingThrough = async (k, here, change) => {
   await k.stay(here, at('11:58'), at('12:02'));
@@ -181,7 +258,7 @@ const passingThrough = async (k, here, change) => {
   await k.drive(here, off(here, -1000, 0), at('12:30:45'), at('12:31:25')); // on through, out of the circle
 };
 
-test("a rename made as the car drives back through the place it arrived at earlier: no arrival from the earlier visit's time inside; parked there later, the renamed place's arrival and piece (part 3, §3.3: one notion of the same place for the spent rule and the count; the re-review's tests-3 F1, probe 2)", async () => {
+test("a rename made as the car drives back through the place it arrived at earlier: no arrival from the earlier visit's time inside; parked there later, the renamed place's arrival and piece (part 3, §3.3: the count starts over at every plan load; the re-review's tests-3 F1, probe 2)", async () => {
   const renamed = { ...AT.cliff, place: { ...CLIFF, name: 'Cliffside Diner & Bar' } };
   const k = await liveKit({ plan: PLAN });
   await passingThrough(k, CLIFF, () => swapTo(k, lunch(renamed, AT.harbour, AT.dune)));
@@ -191,7 +268,7 @@ test("a rename made as the car drives back through the place it arrived at earli
   assert.deepEqual(await arrivals(k), ['Cliffside Diner', 'Cliffside Diner & Bar']);
   assert.deepEqual(said(k), [PIECES.cliff, PIECES.cliff]);
   k.live.dispose();
-  // The control: the same pass with no rename, parked there afterwards (it can't fail without the fix: the arrival stays spent).
+  // The control: the same pass with no rename, parked there afterwards (it passes with and without the fix, as it should: the arrival stays spent, so it shows the test's route is fair).
   const c = await liveKit({ plan: PLAN });
   await passingThrough(c, CLIFF, null);
   await c.stay(CLIFF, at('12:40'), at('12:46'));
@@ -209,7 +286,7 @@ test("a swap to the other stall at the same point, made as the car drives back t
   await two.stay(hall, at('12:40'), at('12:46'));
   assert.deepEqual(said(two), ['Noodle Stall is the one by the stairs.', 'Dumpling Stall is the one by the stairs.']);
   two.live.dispose();
-  // The control: the same pass with no swap (it can't fail without the fix: the arrival stays spent).
+  // The control: the same pass with no swap (it passes with and without the fix, as it should: the arrival stays spent, so it shows the test's route is fair).
   const c = await liveKit({ plan });
   await passingThrough(c, hall, null);
   await c.stay(hall, at('12:40'), at('12:46'));
