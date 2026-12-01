@@ -293,11 +293,15 @@ test("Koe · Realtime, a session open with sound not unlocked: an item's end is 
 
 /** The text turns of a session that carry these words. @param {any} k @param {string} words */
 const given = (k, words) => texts(k).filter((x) => x.includes(words)).length;
-/** Her answer is playing in real time, a moment in. @param {any} k */
+/**
+ * Her answer is playing in real time, a moment in, and returns its stream: the last one made, annai's own lines (a reminder said before it) having made theirs earlier.
+ * Her answers here are 30 s of tone, long beside the steps that follow even on a starved CPU: a test ends the session (done, a close) long before they would. @param {any} k
+ */
 const sounding = async (k) => {
-  await until(() => k.platform.streams.length === 1, 30_000);
-  await new Promise((r) => setTimeout(r, 600));
+  await until(() => k.agent.live.view.name === 'speaking', 30_000);
+  await new Promise((r) => setTimeout(r, 400)); // some of her sound has played, so the provider has a position to be told
   assert.equal(k.agent.live.view.name, 'speaking', 'she is saying it');
+  return k.platform.streams.at(-1);
 };
 /** Everything settled, twice: a close's hand-on is a route, and the turn it starts. @param {any} k */
 const quiet = async (k) => {
@@ -308,7 +312,7 @@ const quiet = async (k) => {
 };
 
 test("her add-on went into a voiced session and the page goes away while her idea sounds: it is let go with that session, so the next one, once the page is back, isn't given it again, hours late (plan ahead, part 2, §3.2)", async () => {
-  const k = await liveKit([{ said: IDEA, audio: tone(5) }, { said: IDEA, audio: tone(0.5) }], { pace: 1 });
+  const k = await liveKit([{ said: IDEA, audio: tone(30) }, { said: IDEA, audio: tone(0.5) }], { pace: 1 });
   try {
     k.platform.streamSpeed = 1;
     await k.voice.unlock();
@@ -330,7 +334,7 @@ test("her add-on went into a voiced session and the page goes away while her ide
 
 test("her add-on waiting behind her answer when the traveller taps to stop her is let go, while any other wake waiting there is kept for the next session (plan ahead, part 2, §3.2)", async () => {
   const MUSEUM = { kind: 'trigger', text: 'Your watch fired: the museum opens at ten.', fallbacks: [] };
-  const k = await liveKit([{ said: LIGHTHOUSE, audio: tone(5) }, { said: IDEA, audio: tone(0.5) }, { said: IDEA, audio: tone(0.5) }], { pace: 1 });
+  const k = await liveKit([{ said: LIGHTHOUSE, audio: tone(30) }, { said: IDEA, audio: tone(0.5) }, { said: IDEA, audio: tone(0.5) }], { pace: 1 });
   try {
     k.platform.streamSpeed = 1;
     await k.voice.unlock();
@@ -373,7 +377,7 @@ test("Koe · Realtime: quiet hours hold her watch's wake and its reminder is sho
 });
 
 test("through live mode's own hand-on (#deliver): an item's end under a voiced session whose answer is sounding cuts her turn, is said by annai's voice and recorded aloud, and the session is told it was said, then her add-on goes in (plan ahead, part 2, §3.4, Q-BK 6)", async () => {
-  const k = await liveKit([{ said: LIGHTHOUSE, audio: tone(6) }, { said: IDEA, audio: tone(0.5) }], { pace: 1, server: { onText: { match: /as its own line at the end of/, turn: { tool: { name: 'already_told', args: {} } } } } });
+  const k = await liveKit([{ said: LIGHTHOUSE, audio: tone(30) }, { said: IDEA, audio: tone(0.5) }], { pace: 1, server: { onText: { match: /as its own line at the end of/, turn: { tool: { name: 'already_told', args: {} } } } } });
   const clock = new ManualClock(at('08:30'));
   const live = new Live({ store: k.store, ws: k.ws, registry: k.registry, agent: k.agent, clock, timeZone: () => LA });
   const sensors = fakeSensors(k.registry);
@@ -391,17 +395,13 @@ test("through live mode's own hand-on (#deliver): an item's end under a voiced s
       await live.settled();
     }
     k.agent.send('Tell me about the lighthouse');
-    await sounding(k);
+    const hers = await sounding(k);
     const ended = async () => (await k.events(['reminder'])).filter((/** @type {any} */ e) => e.data.watch === 'plan:lunch:ended');
     assert.deepEqual(await ended(), [], 'not yet');
-    for (let t = at('13:00'); t <= at('13:02'); t += 60_000) {
-      await clock.advanceTo(t, () => live.settled());
-      sensors.fix({ ...CLIFF, accuracy: 8, speed: 0 });
-      await live.settled();
-    }
+    await clock.advanceTo(at('13:00'), () => live.settled()); // the look at its end: the fix of 12:59 is fresh and inside
     await soon(async () => (await ended()).length === 1);
     const LINE_NOW = 'Lunch at Cliffside Diner: its planned time is over. Nothing more is on the itinerary.';
-    assert.ok(k.platform.streams[0].stopped, 'her voice stopped');
+    assert.ok(hers.stopped, 'her voice stopped');
     await until(() => k.said.join(' ').includes(LINE_NOW)); // annai's voice says it
     assert.equal((await ended())[0].data.aloud, true, 'recorded as said');
     await soon(async () => texts(k).some((x) => /annai has just said this to the user itself, as its own line at the end of \\"Lunch at Cliffside Diner\\"/.test(x)));
