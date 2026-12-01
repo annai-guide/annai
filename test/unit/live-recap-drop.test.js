@@ -2,11 +2,11 @@
 // live session comes back from loses the rest of a recap Koe was saying", which this change closes; spec §10.8, Closing and Going on). What she was given is let go when the session
 // is at rest (live.js #given, #rest). The drop took her answer with it, and a resume after a drop in her answer says nothing by itself (real Gemini 3.8 Live, 2026-11-30), so a resume
 // that finds the session at rest has what she was given go in again from its start, as after the page was out of view; anything else due decides as with no drop (the entry's own
-// rule). What this file tests: a drop in her answer (the recap, a watch with no reminder, two drops in a row, a watch she owes a reminder
-// for, a resume the provider refuses), what stays as it was (the wake's own text still due, a call of hers running or the wait for what she says after its answer, the recap said whole
-// and the session at rest, the quiet tail of a line heard whole at a drop that comes back and one that doesn't, the same with a line due, a tap during the reconnect), a line typed or
-// spoken while the session connects again (answered, the recap not asked again; a tap or Start fresh after it lets nothing come back), a GoAway, and, at a resume, the known limitation
-// C332's kind (OpenAI Realtime).
+// rule). What this file tests: what the branch changes: a drop in her answer (the recap, a watch with no reminder, two drops in a row, a watch she owes a reminder
+// for, a resume the provider refuses), a drop for good in the quiet tail of a line heard whole (it hands nothing on now: it narrows C332), and a GoAway; what stays as it was (the wake's
+// own text still due, a call of hers running or the wait for what she says after its answer, the recap said whole and the session at rest, the quiet tail of a line heard whole at a
+// drop that comes back, the same with a line due, a tap during the reconnect); a line typed or spoken while the session connects again (answered, the recap not asked again; a tap or Start
+// fresh after it lets nothing come back); and, at a resume, the known limitation C332's kind (OpenAI Realtime).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
@@ -161,7 +161,7 @@ test('Koe live: the session drops while she says the recap asked aloud and the p
 // The pins of what stays as it was.
 
 // Her answer had not begun at the drop: the wait for it carries over to the connection that comes back (#due), and with nothing from it in 8 s a fresh session gets the
-// text again (#silent), as with no drop. Had the resume also put the recap back to wait, it would go in a third time and be said twice.
+// text again (#silent), as with no drop. Had the resume also put the recap back to wait, it would (by reading, not run) go in a third time and be said twice.
 test('Koe live: the session drops after the recap asked aloud went in and before her answer began, and comes back: it is said once, never twice', async () => {
   const k = await liveKit([{ said: SAID, audio: tone(5), delayMs: 3000 }, { said: AGAIN, audio: tone(0.3) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {
@@ -339,7 +339,7 @@ test('Koe live: the session drops while she says the recap asked aloud, and a ta
   }
 });
 
-// The known limitation L1's kind ("A recap Koe has just said can be told a second time when the live session closes before it has come to rest", C332), at a resume: OpenAI
+// The kind of the known limitation "With Koe · Realtime, a recap Koe has just said can be told a second time when the live session closes before it has come to rest" (C332), at a resume: OpenAI
 // Realtime answers one response at a time, so a line typed while she says the recap is answered after it, whole; the drop in that answer takes it with it, the resume finds
 // the session at rest, and the recap goes in again: told once more, as a close there hands it on. Never more than once more.
 test('OpenAI Realtime: the session says the recap asked aloud whole, a line typed meanwhile is answered next, and the session drops in that answer and comes back: the recap is told once more, never twice', async () => {
@@ -370,7 +370,7 @@ test('OpenAI Realtime: the session says the recap asked aloud whole, a line type
 });
 
 // A line that comes while the session connects again: an answer is due at the resume, so the session is not at rest and nothing goes back (#reconnect). Her answer to the line is what
-// she says next, and the rest after it lets the recap go (#idle): its line stays cut (✂), as on main (the known shape C335 names). The pins here are that it is not asked again, and that
+// she says next, and the rest after it lets the recap go (#idle): its line stays cut (✂), as on main (an open question for an accepted limitation, Q-BL). The pins here are that it is not asked again, and that
 // nothing is left for a close to hand on.
 test('Koe live: the session drops while she says the recap asked aloud and a line is typed while it connects again: the line is answered, the recap is not asked again, and it was let go', async () => {
   const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: 'Ten, every day.', audio: tone(0.3) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
@@ -434,7 +434,7 @@ for (const [how, act] of /** @type {[string, (k: any) => Promise<unknown>][]} */
   ['a tap stops her', async (k) => { assert.equal(k.agent.tap(), 'stopped'); await until(() => k.agent.live.state === 'closed', 5000); }],
   ['Start fresh runs', async (k) => { assert.equal(await k.agent.startFresh(), 'done'); }],
 ])) {
-  test(`Koe live: the session drops while she says the recap asked aloud, a line is typed while it connects again, and ${how} before her answer to it: nothing of the recap comes back, here or in the next session`, async () => {
+  test(`Koe live: the session drops while she says the recap asked aloud, a line is typed while it connects again, and ${how} before her answer to it: nothing of the recap comes back or is left for a later session`, async () => {
     const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: 'Ten, every day.', audio: tone(0.3), delayMs: 3000 }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
     try {
       const seen = handedOn(k);
@@ -521,9 +521,9 @@ for (const [how, speaking] of /** @type {[string, boolean][]} */ ([['is still sp
 }
 
 // Where a resumed Gemini goes on by herself, nothing is asked again: a drop while her call for the recap runs, or in the wait for what she says after its answer (real Gemini 3.8
-// Live, 2026-11-30: 35 of 36 went on by herself, never told twice), so the wait carries over to the connection that comes back and the rest after her decides, as with no
-// drop. The stand-in never speaks after a resume, so what these tests pin is that nothing was asked again: the lookup line alone, and 8 seconds on, the wait runs out (C335's
-// second shape, an accepted limitation).
+// Live, 2026-11-30: 35 of 36 went on by herself, never asked again; in the wait after the lookup's answer a quiet close handed the recap on after she had told it in 3 of 10 runs,
+// C332's kind), so the wait carries over to the connection that comes back and the rest after her decides, as with no drop. The stand-in never speaks after a resume, so what these
+// tests pin is that nothing was asked again: the lookup line alone, and 8 seconds on, the wait runs out (C335's second shape, an accepted limitation).
 const LOOKUP = [
   { said: 'Let me pull up your recap.', audio: tone(0.4), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 500, andThen: true },
   { said: SAID, audio: tone(2), delayMs: 3000 },
