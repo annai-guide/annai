@@ -5,9 +5,9 @@ import { encodeWav } from '../../src/core/voice/pcm.js';
 import { key } from '../../src/core/l10n.js';
 
 // Plan ahead, part 3: other places for a meal or a stop (docs/superpowers/specs/2026-12-01-plan-ahead-3-alternatives-design.md, "End to end"). A made-up
-// day on a made-up coast road, in UTC: the inn at 10:30, lunch at Cliffside Diner 12:00 to 13:00 with a piece and three other places (Harbour Grill 2 km on,
-// with a piece; Dune Café, with no piece; the Pier Kiosk, with no hours), then Gull Point at 14:30. The page's clock and its emulated GPS drive the day, as
-// plan-moments.spec.js's do; the stand-in model counts what reached her.
+// day on a made-up coast road, in UTC: lunch at Cliffside Diner 12:00 to 13:00 with a piece and three other places (Harbour Grill 2 km on, with a piece;
+// Dune Café, with no piece; the Pier Kiosk, with no hours), then Gull Point at 14:30; the screens' tests also have the inn at 10:30 before it. The page's
+// clock and its emulated GPS drive the day, as plan-moments.spec.js's do; the stand-in model counts what reached her.
 test.use({ timezoneId: 'UTC' }); // the day's times are UTC, whatever the host's zone: a phone's zone, which the trip's day (happeningTrip) is dated in
 
 const wav = { status: 200, type: 'audio/wav', body: Buffer.from(encodeWav(Float32Array.from({ length: 4800 }, (_, i) => 0.3 * Math.sin(i / 3)), 16000)) };
@@ -143,6 +143,31 @@ test("a list changed after the details were drawn (a write of Shiori's): the tap
   await expect(others.getByRole('listitem').nth(0).locator('.why')).toHaveText('Fish soup, and the terrace opens at noon.');
 });
 
+test("a list reordered after the details were drawn: the tap still swaps the place they tapped, found by what it holds, and its toast is true; an item deleted meanwhile: the tap says \"This isn't on the itinerary\" and nothing is written (part 3, §4.1)", async ({ page }) => {
+  const trip = await itinerary(page);
+  await page.getByRole('tabpanel').getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
+  const others = page.getByRole('region', { name: 'Other places' });
+  await expect(others.getByRole('listitem')).toHaveCount(3);
+  // Another order, written by Shiori while the details stay as drawn: Harbour Grill's entry, drawn first, is now last.
+  const reordered = { ...LUNCH, alternatives: [...LUNCH.alternatives].reverse() };
+  await writeRecords(page, trip, { author: 'shiori', write: { '/plan/lunch.json': reordered } });
+  await others.getByRole('listitem').nth(0).getByRole('button', { name: 'Go here instead' }).click();
+  await expect(page.locator('.toast', { hasText: 'is the plan now' })).toHaveText('Harbour Grill is the plan now. Cliffside Diner is under Other places.');
+  expect(await stored(page, trip)).toEqual(await swappedIn(page, reordered, 2));
+  // Deleted meanwhile (the details of the item as it was drawn): the screen's own words, the file still gone.
+  await page.evaluate(async (trip) => {
+    const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
+    const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
+    const store = await createIdbStore();
+    await new Workspace(store).delete(trip, '/plan/lunch.json', { author: 'user' });
+    store.close();
+  }, trip);
+  await others.getByRole('listitem').nth(0).getByRole('button', { name: 'Go here instead' }).click();
+  await expect(page.locator('.toast', { hasText: "This isn't on the itinerary" })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText("This isn't on the itinerary");
+  expect(await stored(page, trip)).toBeUndefined();
+});
+
 /** A speech-out voice at the stand-in, so what annai says can be counted. @param {import('@playwright/test').Page} page @param {string} origin */
 async function speechOut(page, origin) {
   await addProvider(page, 'Custom provider', { ability: 'Voice', name: 'Voice', url: `${origin}/voice`, key: 'sk-voice-test', model: 'voice' });
@@ -205,7 +230,7 @@ async function ready(page, context, server) {
 
 /**
  * Waits until annai's voice has played out what it was asked to say (the speaker's own flag, on the agent `ready` caught), as plan-moments.spec.js's
- * `played`: a clip still playing when the page's clock jumps three quarters of an hour reads as a stalled voice, which rests, and a line after it finds no
+ * `played`: a clip still playing when the page's clock jumps 40 minutes (the day's longest jump) reads as a stalled voice, which rests, and a line after it finds no
  * voice. Ask it after the line reached the voice (voiced). @param {import('@playwright/test').Page} page
  */
 const played = (page) => expect.poll(() => page.evaluate(() => /** @type {any} */ (window).agent.voice.speaker.speaking), { timeout: 20_000 }).toBe(false);
@@ -226,19 +251,11 @@ async function goTo(page, context, p) {
 /** @type {number | undefined} */
 goTo.n = undefined;
 
-/** annai's connection, as its sensor reads it (the network itself stays, so the speech-out stand-in still answers). @param {import('@playwright/test').Page} page @param {boolean} on */
-async function online(page, on) {
-  await page.evaluate((v) => {
-    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => v });
-    window.dispatchEvent(new Event(v ? 'online' : 'offline'));
-  }, on);
-}
-
 /** What the speech-out voice was asked to say, all of it. @param {any} server */
 const voiced = (server) => server.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input).join(' ');
 
 for (const connection of ['online', 'offline']) {
-  test(`a day on the road, ${connection}: arriving at the diner, its piece; full, Go here instead under Harbour Grill; parked there, Harbour Grill's piece, word for word; at 13:00 still there, annai's end line; and no model request at all (part 3, §1, §3.3, §3.6)`, async ({ page, context }) => {
+  test(`a day on the road, ${connection === 'online' ? 'online' : 'with the network cut after the swap'}: arriving at the diner, its piece; full, Go here instead under Harbour Grill; parked there, Harbour Grill's piece${connection === 'online' ? ', word for word,' : ' on its card, nothing asked of the network,'} at 13:00 still there, annai's end line; and no model request at all (part 3, §1, §3.3, §3.6)`, async ({ page, context }) => {
     const server = await startModelServer({ '/b/v1/messages': sse(anthropicToolReply([sleep])), '/voice/audio/speech': wav });
     try {
       const trip = await ready(page, context, server);
@@ -248,12 +265,14 @@ for (const connection of ['online', 'offline']) {
       await goTo(page, context, CLIFF);
       await expect.poll(() => voiced(server), { timeout: 20_000 }).toContain(PIECES.cliff);
       await played(page);
-      if (connection === 'offline') await online(page, false);
       // Full: the Itinerary from the conversation's top bar, lunch, Go here instead under Harbour Grill.
       await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
       await page.getByRole('tabpanel').getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
       await page.getByRole('region', { name: 'Other places' }).getByRole('listitem').nth(0).getByRole('button', { name: 'Go here instead' }).click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lunch at Harbour Grill');
+      // The offline day: the network is cut now, after the swap. From here nothing may reach it: the stand-ins on loopback would otherwise still answer.
+      if (connection === 'offline') await context.setOffline(true);
+      const spoken = server.bodies('/voice/audio/speech').length;
       // At the harbour ten minutes later, walked there (2 km in 10 min is under moving fast's 5 m/s: a drive's end turns voice off, part 1's rule and no
       // part of this test's): its piece, as written, on its card and in the voice.
       await until(page, '12:15');
@@ -263,7 +282,7 @@ for (const connection of ['online', 'offline']) {
       // A card, not the stack the two pieces' cards make together.
       const card = (/** @type {string | RegExp} */ text) => page.locator('.notices .notice:not(.notice-stack)', { hasText: text });
       await expect(card(PIECES.harbour)).toContainText('Prepared by Shiori', { timeout: 20_000 });
-      await expect.poll(() => voiced(server), { timeout: 20_000 }).toContain(PIECES.harbour);
+      if (connection === 'online') await expect.poll(() => voiced(server), { timeout: 20_000 }).toContain(PIECES.harbour);
       await played(page);
       // Still there at 13:00: annai's own end line, for Harbour Grill.
       await until(page, '12:58');
@@ -273,13 +292,16 @@ for (const connection of ['online', 'offline']) {
       const line = /Lunch at Harbour Grill: its planned time is over\. Next on the itinerary: Gull Point at 14:30\./;
       await expect(card('its planned time is over')).toHaveCount(1, { timeout: 20_000 });
       await expect(card('its planned time is over')).toContainText(line);
-      await expect.poll(() => voiced(server), { timeout: 20_000 }).toMatch(/Lunch at Harbour Grill: its planned time is over\./);
+      if (connection === 'online') await expect.poll(() => voiced(server), { timeout: 20_000 }).toMatch(/Lunch at Harbour Grill: its planned time is over\./);
       // Nothing of it reached a model: the pieces are annai's, the swap was a tap, and the end with a piece wakes nobody.
       await page.waitForTimeout(1000); // a wake that was going to come goes out within a look; a second is past it (as plan-ahead.spec.js settles)
       expect(server.bodies('/b/v1/messages')).toHaveLength(0);
-      // The conversation keeps each piece, the diner's and Harbour Grill's, and no line for the swap.
+      // With the network cut after the swap, the voice's server saw nothing more: the pieces and the end line were shown, not asked of it.
+      if (connection === 'offline') expect(server.bodies('/voice/audio/speech')).toHaveLength(spoken);
+      // The conversation keeps each piece, the diner's and Harbour Grill's, and no line for the swap (a toast's words never reach it).
       await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
       await expect(page.locator('.convo li.line-piece')).toHaveCount(2);
+      await expect(page.locator('.convo')).not.toContainText('is the plan now');
     } finally {
       await server.stop();
     }
