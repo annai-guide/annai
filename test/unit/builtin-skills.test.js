@@ -79,7 +79,7 @@ test("the prepare-a-day skill (plan ahead): its kind words are words of the remi
   assert.match(String(replanning?.text), /\n6\. A moved or swapped item's piece may no longer fit \(a time it names, what comes next\): patch it, or take it off with piece: null\.$/);
 });
 
-test("the moments' words (plan ahead, part 2): the skill the plan's wakes name is built in, and the skills say the end's conditions, what each wake brings, the arrival's meal and sight lines and the free time, where \"45 minutes\" is FREE_MIN; her core instructions say how a picked place is added to the plan and that a suggested one comes as a card; Koe names only what the wake and the plan say", async () => {
+test("the moments' words (plan ahead, part 2): the skill the plan's wakes name is built in, and the skills say the end's conditions, what each wake brings (her add-on: add one thing, don't say annai's line again unless they ask, Quiet sleeps), the arrival's meal and sight lines and the free time, where \"45 minutes\" is FREE_MIN, and the driving companion counts what annai has told them since they stopped; her core instructions say how a picked place is added to the plan and that a suggested one comes as a card; Koe names only what the wake and the plan say", async () => {
   const { PLAN, planWatches, FREE_MIN } = await import('../../src/core/live/plan-watches.js');
   const { CORE } = await import('../../src/core/agent/instructions.js');
   const { KOE_CORE, KOE_LIVE } = await import('../../src/core/koe/instructions.js');
@@ -116,8 +116,8 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   assert.match(of('prepare-a-day'), new RegExp(`A stop followed by ${FREE_MIN} minutes or more before they must leave for the next: say what to do with that time, near there\\.`));
   assert.match(of('driving-companion'), /^## When driving starts\n- Say where the drive goes: /m);
   // An item's end (the design check's option 2): annai's own line at every end, written once, in on-the-day, with its conditions; she is woken after it only to
-  // add, with no piece and time to fill, and never says the line again; Quiet sleeps there.
-  assert.match(of('on-the-day'), /At the end of an item with a place and an end \(not a flight, train or ride\), while they are still there and once it saw them arrive, annai says its own short line: what is next, how far and when to leave\. When the item has no piece and there is time to fill \(your wake says how long\) or nothing more is on the plan today, annai then wakes you for an idea: add one thing its line didn't say; sleep only when nothing fits\. Never say its line again\./);
+  // add, with no piece and time to fill, and doesn't say the line again unless they ask; Quiet sleeps there.
+  assert.match(of('on-the-day'), /At the end of an item with a place and an end \(not a flight, train or ride\), while they are still there and once it saw them arrive, annai says its own short line: what is next, how far and when to leave\. When the item has no piece and there is time to fill \(your wake says how long\) or nothing more is on the plan today, annai then wakes you for an idea: add one thing its line didn't say; sleep only when nothing fits\. Don't say its line again unless they ask\./);
   // Setting off: what annai told them at the end counts as told, as her own words do.
   assert.match(of('driving-companion'), /If you or annai have told them what is next since they stopped, only the thing on the way\./);
   assert.equal(of('on-the-day').match(/its own short line/g)?.length, 1);
@@ -126,7 +126,7 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   assert.match(of('prepare-a-day'), /At the end of an item with a piece, a place and an end \(not a flight, train or ride\), annai says its own short line by itself; the on-the-day skill says what it holds\./);
   assert.match(of('plan-a-trip'), /- Give a meal or a visit with a place its end when you know how long it takes: at its end, while they are still there, annai says what comes next \(not for a flight, train or ride\)\./);
   // The first paragraph says what each wake brings, and that an arrival gets a word.
-  assert.match(of('on-the-day'), /annai wakes you at an arrival with where they are \(what is next is in your block\), and after an item's end, which annai tells itself, when there is time to fill \(below\)\. An arrival gets a word from you/);
+  assert.match(of('on-the-day'), /annai wakes you at an arrival with where they are \(what is next is in your block\), and after an item's end, which annai tells itself, when there is time to fill or nothing more is on the plan today \(below\)\. An arrival gets a word from you/);
   // What the real check found at an arrival (plan ahead, part 2, rows N to Q): no dish no tool returned, no seat or view; a line of history at a sight, always.
   assert.match(of('on-the-day'), /only from a menu or a review of the place itself that a look-up returned now; an article about its town is not one\. Found none: say what kind of place it is from its name, and name no dish, no view and no seat\./);
   assert.match(of('on-the-day'), /- A sight or a visit: always a line of its history or culture, from a look-up you make now/);
