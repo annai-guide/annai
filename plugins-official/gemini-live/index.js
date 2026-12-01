@@ -22,8 +22,8 @@
  * - generationComplete, a message of its own, says a turn is all made (its `made`): measured 2026-11-12 on gemini-3.8-live, it came for every
  *   turn (235 of 235), never before its last audio chunk (0 of 234), never inside a pause in her sound (0 of 107), never after turnComplete
  *   (0 of 216), and within 17 ms after a toolCall; a turn the user cut could have it already (3 of 5), so it says made, not heard;
- * - a turn cut off ends with `interrupted`, then a turnComplete (and its usage) of its own; on resuming, Gemini first
- *   finishes the answer it was giving when the connection went.
+ * - a turn cut off ends with `interrupted`, then a turnComplete (and its usage) of its own; on resuming with the handle after a drop in her
+ *   spoken answer Gemini says nothing by itself (43 of 43, 2026-11-30), after a drop while a call ran or in the wait after its answer it goes on (35 of 36).
  */
 
 /** @param {string} version */
