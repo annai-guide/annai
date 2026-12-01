@@ -1,14 +1,17 @@
 # Plan ahead, part 3: alternatives
 
+Revised 2026-12-01 from its spec check (docs/progress/plan-ahead.md, Part 3).
+
 A builder's guide to plan ahead's part 3: a meal or a stop keeps other places, each with a line on why and the hours Shiori checked, dated;
 one tap swaps one in, offline too, and annai's arrival, its piece, the directions and the day's reminders follow the new place. Places and
 items in the examples are made up.
 
-A file:line reference is a fact read in the code for this spec on 2026-12-01 at the tree of 4bea1e405 ("checked"); **(my reading)** marks an
-inference. "Part 1" is docs/superpowers/specs/2026-11-30-plan-ahead-design.md (released e0cb4cbae), "part 2"
-docs/superpowers/specs/2026-11-30-plan-ahead-2-moments-design.md (released dcb8ed2ba), "Spec" docs/superpowers/specs/2026-10-15-annai-design.md,
-"the draft" the design note of 2026-11-29 the user answered (kept on the build machine, not in the repo). Written 2026-12-01 from 11:07 PST by
-an Opus xhigh agent, read-only, from the main session's brief.
+A file:line reference is a fact read in the code for this spec on 2026-12-01 at the tree of 4bea1e405 ("checked"; the revision's at 276e2cdf0,
+whose src/ is the same); **(my reading)** marks an inference. "Part 1" is docs/superpowers/specs/2026-11-30-plan-ahead-design.md (released
+e0cb4cbae), "part 2" docs/superpowers/specs/2026-11-30-plan-ahead-2-moments-design.md (released dcb8ed2ba), "Spec"
+docs/superpowers/specs/2026-10-15-annai-design.md, "the draft" the design note of 2026-11-29 the user answered (kept on the build machine, not in
+the repo), "the check" its spec check (Opus and Haiku, 2026-12-01). Written 2026-12-01 from 11:07 PST by an Opus xhigh agent, read-only, from the
+main session's brief.
 
 ## The goal, in the user's words (2026-11-29, from the trip; obvious spellings corrected)
 
@@ -42,29 +45,37 @@ An alternative can carry its own `piece`, which the swap's patch copies onto the
 at lunch she says what is good there. If it is closed or full, the alternatives are already on the phone: one tap swaps one in, and the
 directions and the later pieces follow. None of that needs internet."
 
-"A few" is the draft's word; the user's own is "plenty" (point 4, above). The number is Open question 1, not settled here (§2.3).
+"A few" is the draft's word; the user's own is "plenty" (point 4, above). The number is Open question 1, not settled here (§2.3). The swap
+writes the item whole rather than as a merge patch (§3.1, Call 16); Undo: §3.2.
 
 ## In short
 
-- **One stored change: a plan item may carry `alternatives`,** a list of other places, each the *where and what* of a plan item: `title`,
-  `place`, `why`, `hours` (`{ text, checked }`, the date she checked them), and optionally its own `piece` and `notes` (and `booking`, only so a
-  swap is always its own inverse). The item itself may carry `why` and `hours` too: they are the fields a swap moves. No cap in the format.
-- **Which items:** a meal, and any other stop where they spend time ("food or other stuff"), flexible, with a place and no booking; never a
-  spot, a stay, a flight, train or ride. The skill writes them; the screens and the swap need no guard.
+- **Three optional fields on a plan item: `alternatives`,** a list of other places, each the *where and what* of a plan item: `title` and
+  `place` (required), `why`, `hours` (`{ text, checked }`, the date she checked them where the trip is), and optionally its own `piece` and
+  `notes`; **and `why` and `hours` on the item itself,** which a swap moves. No cap in the format.
+- **Which items:** a meal, and any other stop where they spend time ("food or other stuff"), with a place, `fixed: false` and no booking;
+  never a spot, a stay, a flight, train or ride. The skill writes them; the screens and the swap need no guard.
 - **How many:** up to five per item, fewer where fewer are worth going to (recommended; Open question 1).
-- **The swap** is one function, used by the tap and by Shiori: the chosen alternative's where-and-what fields replace the item's, and the
-  item's own go into the list where the chosen one was. A second tap on the old place swaps back to the very same file. Its time, kind,
-  `fixed`, priority and id stay.
+- **The swap** is one pure function, used by the tap and by Shiori: the chosen alternative's where-and-what fields replace the item's, each
+  whole (removed where it has none), and the item's own go into the list where the chosen one was; the item is written whole in the file's
+  lock. A second tap on the old place gives back the same values. Its time, kind, `fixed`, priority, booking and id stay. The tap names the
+  entry it drew (its index and content) and is refused if that entry changed; her tool names a title or a place's name and is refused when
+  two match.
 - **One rule in live mode makes everything follow:** an item's arrival is spent only for the place it was made at. After a swap made at a
   closed place, arriving at the new one says its piece (or wakes her online, or says annai's arrival line offline), and part 2's end comes
-  there. Nothing else in the watches changes: they are worked out from the plan on every plan file change.
-- **On the screens:** an item's details gain "Other places" (each with why, dated hours, Open in Maps and **Go here instead**) and show the
-  item's own why and hours; an Itinerary row says "3 other places". Nothing new on Driving, the conversation or the cards.
-- **Shiori swaps with a new tool, `swap_place(path, to)`,** over the same function (she asked aloud or typed, or the place is closed). Koe asks
-  Kokoro, as for any bigger change. A swap made by tap is told to no one: she meets it where she reads the plan.
+  there. A place reached only after the item's planned end gets no arrival, as any stop: no piece there (draft 1). Nothing else in the
+  watches changes: they are worked out from the plan on every plan file change.
+- **On the screens:** an item's details gain "Other places" (each with why, dated hours, its piece's first sentence, Open in Maps and **Go
+  here instead**) and show the item's own why and hours; an Itinerary row says "3 other places". Nothing new on Driving, the conversation or
+  the cards.
+- **Shiori swaps with a new tool, `swap_place(path, to)`,** over the same function (asked aloud or typed, or told the place is closed or
+  full: Open question 2); her core instructions' line on a picked place gains one sentence pointing to it. Koe asks Kokoro, as for any
+  bigger change. A swap made by tap is told to no one: she meets it where she reads the plan.
+- **Undo:** the traveller's is the swap back. After hers, the row's Undo chip takes back all her writes on the item since the traveller's
+  last, the evening's prepare included (draft 5: making it stop at the swap needs a mark in the file's history).
 - **Offline the same:** the swap is a local file write; directions are Maps links; the new place's piece is in the file. Alternatives are no
   offline-pack stops.
-- **Her context:** nothing more per request but the new tool's definition. Koe's: nothing.
+- **Her context:** one tool's definition and one sentence of her core instructions. Koe's: nothing.
 
 ---
 
@@ -74,17 +85,18 @@ The evening before, on Wi-Fi, they say "prepare tomorrow". Besides the spots and
 at Cliffside Diner and three for the afternoon's walk at Gull Point, checks each one's hours for Friday online, and says so in a sentence. In the
 Itinerary, lunch's row says "4 other places". Its details show Cliffside's own line on why and "Hours · 11:30–15:00, closed
 Wednesdays · checked Thu, Apr 1", then **Other places**: Harbour Grill ("Fish soup and a terrace over the harbour; 2 km on"), its hours checked
-the same day, Open in Maps, Go here instead; and the others.
+the same day, the first sentence of what annai would say there, Open in Maps, Go here instead; and the others.
 
 On the day, at 12:05 annai says Cliffside's piece as they pull in. It is full. With no signal, they open the Itinerary (one tap from the
 conversation), lunch, and tap **Go here instead** under Harbour Grill. A toast: "Harbour Grill is the plan now. Cliffside Diner is under
 Other places." The Itinerary, Driving's strip and its maps card now go to Harbour Grill. Four minutes later, parked at the harbour, annai
 says Harbour Grill's piece, word for word, with no model. At 13:00, still there, annai says part 2's line: "Lunch at Harbour Grill: its
-planned time is over. Next on the itinerary: Gull Point at 14:30 …". Tapping Go here instead under Cliffside Diner would have put the file
-back exactly as it was.
+planned time is over. Next on the itinerary: Gull Point at 14:30 …". Tapping Go here instead under Cliffside Diner would have put lunch
+back as it was, value for value.
 
 With a connection they could also have told Shiori "Cliffside is full": she reads lunch's other places, switches to the one that fits best,
-and says which in a sentence; the row then carries "Changed by Shiori · Undo".
+and says which in a sentence (Open question 2; the recommended form). Go here instead under Cliffside Diner switches back; the row's "Changed
+by Shiori · Undo" would also take back her evening's prepare of lunch (§3.2, draft 5).
 
 ## 2. The stored shape
 
@@ -110,30 +122,32 @@ On a plan item (`/trip/plan/<name>.json`), three optional fields:
   ] }
 ```
 
-- **`alternatives`**: a list of objects, each with the fields of a plan item that say *where and what*: `title` (required), `place`, `why`,
-  `hours`, `piece`, `notes`, `booking`. That set is one list in core, `PLACE_FIELDS` in src/core/plan.js, read by the schema and by the swap
-  (RULES #10). Everything else of the item (`id`, `kind`, `fixed`, `priority`, `start`, `end`) says *when and what for*, and stays.
+- **`alternatives`**: a list of objects, each with the fields of a plan item that say *where and what*: `title` and `place` (required),
+  `why`, `hours`, `piece`, `notes`. That set is one list in core, `PLACE_FIELDS` in src/core/plan.js, read by the schema and by the swap
+  (RULES #10). Everything else of the item (`id`, `kind`, `fixed`, `priority`, `start`, `end`, and `booking`, which the skill never pairs with
+  alternatives: §2.2) stays.
 - **`why`**: one line, in the traveller's language, as Shiori wrote it: why this place is worth going to.
 - **`hours`**: `{ "text": …, "checked": "YYYY-MM-DD" }`: the opening hours she found, as she found them, in the traveller's language, and the
-  day she checked them. Both required inside `hours`. Never said by annai (no reader puts it in a piece or a line) and never in a piece (part
-  1's skill already bars hours from pieces).
+  day she checked them, as a date where the trip is (the item's `start.tz`), the day the traveller would read on a calendar there. Both
+  required inside `hours`. Never said by annai (no reader puts it in a piece or a line) and never in a piece (part 1's skill already bars
+  hours from pieces).
 - **On the item too:** `why` and `hours` are allowed on the item itself, because they are what a swap moves onto it: after a swap the item
   shows the new place's line on why and its dated hours. The skill writes them for the item's own place when it writes alternatives (§5.1),
   so the list compares like with like.
-- **Why this shape** (each a lessons line, §2.6): a swap that exchanges the same named fields both ways is its own inverse and needs no
-  special case; the hours and their date are one reading with its stamp, moved whole, so a swap never makes old hours look new; the date sits
-  on each place, where the traveller decides.
+- **Why this shape** (each a lessons line, §2.6): a swap that exchanges the same named fields, each whole, both ways is its own inverse and
+  needs no special case; the hours and their date are one reading with its stamp, moved whole, so a swap never makes old hours look new; the
+  date sits on each place, where the traveller decides.
 
 ### 2.2 Which items carry them
 
 A **meal, and any other stop where they will spend time** (a sight, a walk, a beach: the user's "food or other stuff"), with a place, `fixed:
 false` and no booking. **Not** a spot (passed on the road, not stopped at: nothing there is closed or full), a stay (`lodging`), a flight,
-train, ferry, bus or coach (booked and fixed), a booked or fixed item (a commitment), or an item with no place (there is nothing to swap).
+train, ferry, bus or coach (booked and fixed), a booked item (a commitment), a fixed one (a fixed meal is a reservation in all but name), or
+an item with no place (there is nothing to swap).
 
-This is the skill's rule (§5.1), not the code's. The details screen shows whatever alternatives an item has, and the swap works on any item:
-a booked item's `booking` moves into the list with its place (it is in `PLACE_FIELDS`), so the booking then draws its own row on its day
-(planRows: a booking no plan item stands for draws its own rows, src/core/plan.js:353-373, checked), which is the truth: they hold a reservation they won't use.
-No guard is needed for a case the skill rules out and whose result is right (RULES, "a missing guard for a state that can't happen").
+This is the skill's rule (§5.1), not the code's. The details screen shows whatever alternatives an item has, and the swap works on any item
+with a place. `booking` is not a place field: on a booked item it would stay through a swap, pointing at the old place, a state the skill
+rules out by giving booked items no alternatives. No guard is needed for it (RULES, "a missing guard for a state that can't happen").
 
 ### 2.3 How many (Open question 1)
 
@@ -147,9 +161,10 @@ a one-line change. What it rests on, each labelled:
   kind needs more (**my judgement**, not measured).
 - Each alternative costs her one hours look-up that evening, about $0.01 to $0.04 warm a step (part 2 §3.5's arithmetic); look-ups can run side
   by side in one step **(my reading)**. A day of four such items is up to twenty look-ups at five, which part 4's job must fit in the 50 model
-  calls of a turn nobody watches (Spec §6.6). The real check (Tests) counts steps, look-ups, time and cost per day at five, so the number can be
-  set from a measurement, not this guess.
-- Each alternative is about four lines on the details screen (name, why, hours, buttons): five is about one phone screen **(my reading)**.
+  calls of a turn nobody watches (Spec §6.6). The real check (Tests) counts steps, look-ups, time and cost per day at five, and how many she
+  actually keeps per item, so the number can be set from a measurement, not this guess.
+- Each alternative is about five lines on the details screen (name, why, hours, its piece's first sentence, buttons): five are a little over
+  one phone screen **(my reading)**.
 
 ### 2.4 The schema
 
@@ -158,13 +173,15 @@ In `PLAN_ITEM_SCHEMA` (src/plugins/core-schemas/schemas.js:44-61, checked), the 
 ```js
 why: { type: 'string', pattern: '\\S' },
 hours: { type: 'object', required: ['text', 'checked'], properties: { text: { type: 'string', pattern: '\\S' }, checked: { type: 'string', format: 'date' } } },
-alternatives: { type: 'array', items: { type: 'object', required: ['title'], properties: /* PLAN_ITEM_SCHEMA's own, picked by PLACE_FIELDS */ } },
+alternatives: { type: 'array', items: { type: 'object', required: ['title', 'place'], properties: /* PLAN_ITEM_SCHEMA's own, picked by PLACE_FIELDS */ } },
 ```
 
 - The validator takes `format: 'date'` and `pattern` (src/core/schema.js:39-41, checked), and every write and patch of a plan item is checked
   (src/core/workspace.js:308-315, checked), so a bad `checked` or a whitespace `why` is refused at her `patch`, as any bad field.
-- An alternative requires only `title`, as a plan item does: a swap moves the item's own fields into the list, and an item may lack a place or
-  a why, so a stricter list would refuse a swap. The skill asks for a place with lat and lng; the real check counts it.
+- An alternative requires `title` and `place`, so a swap never takes the item's place away (its arrival, its end, the directions and its
+  offline-pack stop need it). The item's own fields, which a swap writes into the list, meet that rule when the item has a place; an item with
+  none and alternatives, which the skill never writes, can't be swapped: the write is refused by the schema and told as any write's error. The
+  skill asks for a place with lat and lng; the real check counts it.
 - No `additionalProperties: false`, as on the item (an older annai validates the whole item on every patch: a closed list would refuse a newer
   annai's file there).
 - No `maxItems` (§2.3).
@@ -191,13 +208,14 @@ Read: /mnt/optane/work/agent-rules/LESSONS.md whole and docs/lessons.md whole (1
   program like a person gets the person's actions as tools over the same code": `swap_place` takes the item and a title; the program builds
   the swap, the same function the tap uses (§3.7).
 - docs/lessons.md, 2026-11-13 ("offer a model a tool only where it holds, fresh, what the tool's input is worked out from"): Koe holds no
-  alternatives in its view, so Koe gets no swap tool; the tool re-reads the item and names the titles it found when the one asked isn't there.
+  alternatives in its view, so Koe gets no swap tool; the tool re-reads the item and names the titles it found when the one asked isn't there,
+  or when two share it.
 - "A step that returns later names the object it started for, not its key" (LESSONS; docs/lessons.md 2026-11-18, an answer checked against
-  what is stored where it acts): the screen's tap names the alternative by its title and the swap re-reads the item inside the file's lock
-  (`ws.update`, src/core/workspace.js:146-155, checked), never an index drawn earlier.
+  what is stored where it acts): the screen's tap names the entry it drew, by its index and its content, and the swap re-reads the item inside
+  the file's lock (`ws.update`, src/core/workspace.js:146-155, checked) and refuses when the entry there is not the one drawn.
 - "When fixes keep finding another disagreement between two code paths that answer one question, remove one path": one swap function.
 - docs/lessons.md, 2026-11-06 ("A change the model made for the user shows where they look, with Undo"): her swap shows on the Itinerary with
-  its Undo chip, as any write of hers (src/ui/screens/plan.js:288-310, checked).
+  its Undo chip, as any write of hers (src/ui/screens/plan.js:288-310, checked); what that chip takes back after her swap: §3.2, draft 5.
 - "Never quote words for a model to say" and docs/lessons.md 2026-11-14: the skill texts describe what to write; the tool's words are English.
 - A format's list of kinds (LESSONS; docs/lessons.md 2026-11-17): no new kind; "meal" and the stop kinds already read through `KINDS`.
 
@@ -207,34 +225,54 @@ A lessons entry is owed for the arrival's spent rule (§3.3): see "Every place t
 
 ### 3.1 What one tap writes
 
-One pure function in src/core/plan.js, `swapPatch(item, k)`, gives the merge patch (RFC 7396: arrays are replaced whole, `null` removes a
-key: src/core/patch.js:1-31, checked):
+One pure function in src/core/plan.js, `swapped(item, k)`, gives the new item. Not a merge patch: `mergePatch` merges an object value into
+the stored one key by key (src/core/patch.js:27, checked), so the old place's `address` (or, from an alternative without them, its lat and
+lng) would stay on the new place, and swapping back would not give the same values (the check's B1).
 
 | Field | Becomes |
 |---|---|
-| each of `PLACE_FIELDS` (`title`, `place`, `why`, `hours`, `piece`, `notes`, `booking`) | the chosen alternative's value, or `null` (removed) where it has none |
+| each of `PLACE_FIELDS` (`title`, `place`, `why`, `hours`, `piece`, `notes`) | the chosen alternative's value, whole, or removed where it has none |
 | `alternatives` | the same list, with the item's own `PLACE_FIELDS` (those it has) as one entry at index `k`, where the chosen one was |
-| `id`, `kind`, `fixed`, `priority`, `start`, `end` | unchanged |
+| `id`, `kind`, `fixed`, `priority`, `start`, `end`, `booking`, and any field annai doesn't know | unchanged |
 
-- **Its own inverse:** applying `swapPatch(x, k)` twice gives `x` back, field for field and in the list's order (a test pins it for every `k`).
-- **`swapPlace(ws, scope, path, to, opts)`**, beside it, does the write: in `ws.update` (the file's lock: what is stored is read, then the new
-  item written, src/core/workspace.js:146-155, checked) it finds `to` among the item's alternatives (`findAlternative`: by title, else by
-  place name, ignoring case and runs of spaces; the first that matches) and writes `mergePatch(item, swapPatch(item, k))` with `opts.author`.
-  Not found: it refuses with a code of its own (`not-among`) and writes nothing. The schema check runs on that write as on any.
+- **Its own inverse:** `swapped(swapped(x, k), k)` has the same values as `x`, field for field and in the list's order (a test pins it for
+  every `k`, by deep equality: a key removed and added back may sit elsewhere in the text, so "the same" means the same values, not bytes).
+- **`swapPlace(ws, scope, path, pick, opts)`**, beside it, does the write: in `ws.update` (the file's lock: what is stored is read, then the new
+  item written, src/core/workspace.js:146-155, checked) it finds the entry and writes `swapped(item, k)` with `opts.author`. `pick` is one of
+  two, and a refusal writes nothing:
+  - the tap's `{ at: k, entry }`, the entry as the screen drew it: the stored list's entry at `k` must be the same JSON, else `not-among`
+    (the list changed since the screen was drawn);
+  - her tool's `{ to }`: `findAlternative(list, to)` gives every index whose title or place's name equals `to`, ignoring case and runs of
+    spaces. None: `not-among`; more than one: `ambiguous`. Both carry the list's titles and places' names, for her answer.
+
+  The schema check runs on the write as on any.
 - `alternativesOf(item)` reads the list for every reader: an array's entries that are objects with a title; anything else reads as none.
 - **Notes move with the place.** A plan item's notes are mostly about its place (the plan-a-trip skill's own example: "Window table if they
   have one.", skills/plan-a-trip/SKILL.md, checked), and annai says them after the piece on arriving (src/core/live/plan-watches.js:200-201,
   checked): left on the item, the old place's parking or table notes would be said at the new one. A note about the slot ("keep it short")
-  goes into the list with the old place and comes back with it.
+  moves too: into the list with the old place, where Other places doesn't show it, and back only with that place. One rule for notes is the
+  simple one; the README's line says a note goes with its place.
 
 ### 3.2 Undo
 
-- **The traveller's swap:** tapping Go here instead under the old place, now in the list where the chosen one was, writes the same file back
-  (§3.1). Every write also stays in the file's history, which Change it opens (src/ui/screens/file.js:240-256, Restore per version, checked).
-  The Itinerary's Undo chip is for Shiori's changes only (`beforeShiori`, src/core/plan.js:436-447, checked), so a swap by tap shows none, as
-  any change by the traveller.
-- **Shiori's swap** is a write of hers: the row shows "Changed by Shiori · Undo", which brings back the version before her writes (checked as
-  above).
+- **The traveller's swap:** tapping Go here instead under the old place, now in the list where the chosen one was, gives back the same
+  values (§3.1). Every write also stays in the file's history, which Change it opens (src/ui/screens/file.js:240-256, Restore per version,
+  checked). The Itinerary's Undo chip is for Shiori's changes only (`beforeShiori`, src/core/plan.js:436-447, checked), so a swap by tap shows
+  none, as any change by the traveller; the toast names where the old place went.
+- **Shiori's swap** is a write of hers: the row shows "Changed by Shiori · Undo", or "Added by Shiori · Undo" on an item she added. That
+  chip brings back the version from before *all* her writes on the file in a row, or, when that run began by adding the file, offers to remove
+  it (`beforeShiori`; src/ui/screens/plan.js:288-310, checked). On a prepared day her evening's prepare is in that run, so the chip takes back
+  the piece, why, hours and other places with the swap, or offers to remove lunch. Change it's history still holds every version. The exact
+  way back from her swap is Go here instead under the old place; her tool's answer names where the old place went (§5.4).
+- **Why the chip isn't made to stop at her swap** (found for this revision): her run ends only at another author's write. The history
+  entries carry `seq`, `ts`, `actor`, `type`, `old`, `new` and `was` (`histories`, src/core/workspace.js:268-279, checked), and the log entry
+  under them `path`, `old`, `new`, `size`, `type` and `handoverOf`'s marks (`handover`, `moved`, `undo`, `with`, `name`:
+  src/core/workspace.js:380-397, 423-425, checked); none tells a swap from her other writes. The smallest fix is a `swap` mark on her swap's
+  log entry, passed on by `histories`, at which `beforeShiori` ends her run: about six lines over workspace.js, plan.js and `swapPlace`, but a
+  new field in every trip's log, its backups and shares (the archive's event schema is open, src/core/archive.js:160-164, checked, so an older
+  annai takes it): a stored format's change (RULES, "APIs"). Telling a swap from the content instead (a version that is `swapped` of the one
+  before) needs a read of a past version, which the workspace offers only through `restore`. So it is draft 5, written as a Deferred entry for
+  every write of hers on a prepared item (the main session's call: on main the same since part 1).
 
 ### 3.3 What a swap resets and keeps
 
@@ -249,18 +287,26 @@ arrived". It gains: an
 `arrived` watch is spent only when its last firing's `place` has the watch's place's lat and lng. The data is there: an arrival's firing
 carries the item's place (`place: w.place`, plan-watches.js:454, checked), `#made` logs it and keeps it (live.js:1689-1694, checked), and a
 start recalls it (live.js:1291, checked). An older firing with no `place` stays spent. A new arrival replaces the last firing, so the newest
-place counts, also after a restart (the log is read in order; **my reading** of `#recall`).
+place counts, also after a restart (the log is read in order of its entries: `listEvents` by type, src/core/store-idb.js:298-310, checked).
 
 Why exact coordinates, not "within the arrival circle": in a town the alternatives are often within the 300 m circle of each other; a circle
 would leave the new place's arrival spent and its piece unsaid. With exact coordinates, a swap to a place inside the circle where they already
-stand fires its arrival at the next look (they are inside it, and have been stopped there: plan-watches.js:438-455, checked), so its piece is
-said as they choose it **(my reading)**; that is "where they are now". The cost is a moved pin: an item whose coordinates Shiori corrects after
-its arrival arrives again (Known-limitation draft 2).
+stand fires its arrival at the next look (they are inside it, and have been stopped there; the arrival's memory and the current stop carry
+over, as the watch id is the same: plan-watches.js:438-455, checked; a test pins it), so its piece is said as they choose it; that is "where
+they are now". The cost is a moved pin: an item whose coordinates Shiori corrects after its arrival arrives again (Known-limitation draft 2).
+
+**A place reached after the item's planned end gets no arrival,** swapped in or not: the arrival window ends at the item's end (`inPlace`,
+plan-watches.js:369-372, checked), as for any stop, and part 3 doesn't widen it (a window kept open for a swapped item would be state live
+mode doesn't have). So its piece isn't said there; it waits in the item's details, with Say it. Part 2's end line there follows the end's own
+gate (`ended`, plan-watches.js:459-462, checked): as built it needs an arrival of the item, and the first place's counts, so after a swap made
+at the first place the end line comes at the first fix inside the new place within the hour after the end; after a swap made before any
+arrival, nothing is said there. That gate's arrival condition is Q-BK 2, on the user's card (its recommended (d), not built until answered:
+annai's line with no arrival condition, held back while moving fast, which would bring the end line in both cases). Known-limitation draft 1.
 
 | What | After a swap |
 |---|---|
-| `arrived`, with a piece or none | spent only for the place it was made at: arriving at the new place makes it again: the new piece said as written (part 1), or online her arrival wake ("what to order", part 2's on-the-day), or offline annai's arrival line |
-| `ended` (part 2) | spent if made (once). If not, it comes at the new place on a fix inside it after the end; its gate, "an arrival of the item was made" (`m.fired`, plan-watches.js:461, checked), reads any arrival of the item, so the one at the first place counts (Known-limitation draft 1) |
+| `arrived`, with a piece or none | spent only for the place it was made at: arriving at the new place before the item's planned end makes it again: the new piece said as written (part 1), or online her arrival wake ("what to order", part 2's on-the-day), or offline annai's arrival line; after the end, none (above) |
+| `ended` (part 2) | spent if made (once). If not, it comes at the new place on a fix inside it after the end, by its gate (`m.fired`, plan-watches.js:461, checked: any arrival of the item, the first place's too; above, and draft 1) |
 | `off-plan` | spent if made; its gate reads any arrival of the item too (:492), so a swap made at the first place wakes nobody "off plan" on the way to the second |
 | `leave`, `late`, `coming-up` | fixed items only, which carry no alternatives (§2.2); bound to the time as today |
 | the next item's leave reminder | with no fix, counts from the new place (`prev`, plan-watches.js:209, checked) |
@@ -268,7 +314,7 @@ its arrival arrives again (Known-limitation draft 2).
 | Driving's strip, its maps card, the Itinerary's legs | worked out from the item: the new place |
 | her own watches (`watch_set`) | unchanged: hers, not the plan's |
 | "Not heard" (part 1) | read by the item's path (`heardPieces`, src/core/plan.js:168-176, checked): a piece heard at the first place counts for the item (Known-limitation draft 3) |
-| the trip's recap | reads the item as it stands; "visited" is any arrival of the item (src/core/after/journey.js:147, checked) |
+| the trip's recap | reads the item as it stands; "visited" is any arrival of the item (src/core/after/journey.js:147, checked): a lunch switched at the first place's door and eaten at the second reads right, and one switched and then never reached reads as visited under the new place's name (Replay's stamps say where each arrival was) |
 | Replay's stamps | one per arrival made, each named by the place it was made at (stamps.js:17-19, 38, checked): the first place's and the second's |
 
 A swap before any arrival of the item resets nothing: nothing of it is spent yet.
@@ -280,15 +326,17 @@ take part 2's end from someone who came back on screen at the new place after it
 "right after part 2": a piece's said state read by its path. Part 3 does not take it in. Read by path alone, a swapped-in place's piece would
 read as said and never come, which undoes this section. Under part 3's rule, giving an item a place or moving its place already says its
 piece on arriving there, by design; what stays of the entry is an item losing its place, and a spot becoming a stop or a stop a spot at the
-same place. Its fix, when made, keys a piece's said state by the item's path and its place (coordinates, or none), not its path alone (Open
-question 2). The entry's text changes with part 3's merge ("Moving it in time keeps it said; moving it to another place says it again on
-arriving there").
+same place. Its fix, when made, keys a piece's said state by the item's path and its place (coordinates, or none), not its path alone. It
+stays Deferred, narrowed so (the main session's call, 2026-12-01, from this spec's former Open question 2). The entry's text changes with part
+3's merge ("Moving it in time keeps it said; moving it to another place says it again on arriving there").
 
 ### 3.4 What the traveller sees after it
 
 - The details screen draws again: the new place's title, place, why, hours, piece (with Say it, part 1) and notes; the old place first where
   the chosen one was in Other places.
-- A toast: "{new title} is the plan now. {old title} is under Other places." (toasts have no actions: src/ui/notices.js:282-287, checked).
+- A toast: "{new place's name} is the plan now. {old place's name} is under Other places." (toasts have no actions: src/ui/notices.js:282-287,
+  checked). The places' names, not the titles: titles can repeat (an item titled "Lunch" gets alternatives titled "Lunch"), and every entry
+  has a place (§2.4).
 - The Itinerary, Driving's strip and maps card, and Koe's next view show the new place (they read the plan file). Nothing is said, and no
   line is written in the conversation.
 
@@ -296,13 +344,13 @@ arriving there").
 
 - **A swap by tap is told to no one.** It is a file write by the traveller, as the Itinerary's Undo chip and Change it are today, which tell
   her nothing either. She meets it where she reads the plan: Koe · Chat's view, made at every turn (src/core/agent/halves.js:1381-1387,
-  src/core/koe/context.js:31-73, checked: today's and tomorrow's rows with their places); her own block's "next in the plan", for coming items
-  only (src/core/agent/context.js:182, `x.at >= now`, checked); the new place's arrival wake or its piece's line in her transcript ("the piece
-  you wrote ahead for "Lunch at Harbour Grill""); and any `read` of the item. A live session reads the trip's view when it opens
-  (halves.js:830, checked), so one open during the swap has the old place until it closes. Asked right after a swap of an item already begun,
-  she may speak of the old place (Known-limitation draft 4). Why not tell her: a line or a wake for it is a new log type read by every half
-  (transcript.js, Koe's transcript, Live's session line) for a moment her next look at the plan settles, and a wake that ends in sleep is what
-  the user asked to avoid (2026-11-16).
+  src/core/koe/context.js:31-73, checked: today's and tomorrow's rows with their places); her own block's "next in the plan", which holds coming
+  items only (src/core/agent/context.js:182, `x.at >= now`, checked), so not an item already begun (the Deferred entry on that list, widened:
+  proposed after the drafts); the new place's arrival wake or its piece's line in her transcript ("the piece you wrote ahead for "Lunch at
+  Harbour Grill""); and any `read` of the item. A live session reads the trip's view when it opens (halves.js:830, checked), so one open during
+  the swap has the old place until it closes (Known-limitation draft 4). Why not tell her: a line or a wake for it is a new log type read by
+  every half (transcript.js, Koe's transcript, Live's session line) for a moment her next look at the plan settles, and a wake that ends in
+  sleep is what the user asked to avoid (2026-11-16).
 - **A swap by Shiori** is her own tool call: her transcript has it, and she tells the traveller (and Koe, through her note) in her turn.
 
 ### 3.6 Offline
@@ -325,7 +373,8 @@ a plan stop like any, and the keeper downloads round it at the next Wi-Fi by its
   same tap undoes it (RULES #6).
 - **Shiori, asked aloud or typed** ("Cliffside is full", "go with the second one"), with a connection: a new tool, `swap_place`, over
   `swapPlace` (§5.4). Why a tool and not her `patch`: a swap by `patch` means rewriting the whole list by hand (arrays are replaced whole), the
-  old place's fields copied in, which a model gets wrong and pays output for; and two code paths for one swap can disagree (the lessons above).
+  old place's fields copied in, which a model gets wrong and pays output for; a merge patch leaves the old place's keys on the new one (§3.1);
+  and two code paths for one swap can disagree (the lessons above).
 - **Koe asks Kokoro.** Koe's light changes are one flexible item's start, end, notes or priority, or one new flexible item with no piece
   (src/core/koe/tools.js:30-46, checked); a patch of a place or a title is "a bigger change", and Koe has no `swap_place` (its tools are a fixed
   list, tools.js:5, checked). Why not give it Koe: Koe's view holds no alternatives, so it would read the file first or guess a title (the
@@ -342,11 +391,14 @@ a plan stop like any, and the keeper downloads round it at the next Wi-Fi by its
   {date}", the date by `day(checked, true)` (src/core/intl.js:174, checked), the screens' own short day. No hours stored: no line (there is no "checked and
   none" state to tell apart from "not checked").
 - **Other places**, a section after "What Shiori says here" (item.js:53, checked), only when `alternativesOf(item)` has entries. Each: its
-  title, its place's name, its why, its hours line, then **Go here instead** and Open in Maps (with a place: `mapsUrl(place, platform())`,
-  src/ui/cards.js:14, checked). Its piece is not shown here: it is said on arriving after a swap, and read in full once swapped in.
-- **Go here instead** calls `swapPlace(ctx.ws, id, path, title, { author: 'user' })`, then the toast and `ctx.render()`. `not-among` (the list
-  changed since the screen was drawn): the toast "That place isn't among this item's other places any more." and a redraw; a storage or
-  schema error: as a file write's error is told elsewhere (`explainStorageFull`, else `messageOf`).
+  title, its place's name, its why, its hours line, its piece's first sentence (part 1's `brief`, src/ui/format.js:468, checked, as the
+  Itinerary's row shows the item's: plan.js `pieceLine`, :272-282, checked), marked as her words, then **Go here instead** and Open in Maps
+  (`mapsUrl(place, platform())`, src/ui/cards.js:14, checked). Why the first sentence: "preview it" (point 4) without swapping it in and back;
+  the whole piece is read once swapped in. No new string.
+- **Go here instead** calls `swapPlace(ctx.ws, id, path, { at: k, entry }, { author: 'user' })` with the entry's index and the entry as drawn,
+  then the toast and `ctx.render()`. `not-among` (the list changed since the screen was drawn): the toast "That place isn't among this item's
+  other places any more." and a redraw; a storage or schema error: as a file write's error is told elsewhere (`explainStorageFull`, else
+  `messageOf`).
 
 ### 4.2 The Itinerary (src/ui/screens/plan.js)
 
@@ -375,7 +427,9 @@ The English source, then l10n/ja.tsv, zh-Hans.tsv, zh-Hant.tsv (drafts to the st
 | # other place / # other places | ほかの候補#か所 | 另有 # 个备选地点 | 另有 # 個備選地點 |
 | That place isn't among this item's other places any more. | この場所は、もうほかの候補にありません。 | 这个地点已不在备选地点中。 | 這個地點已不在備選地點中。 |
 
-Her words in `why` and `hours.text` are in the traveller's language as she wrote them (the Languages section), as a piece's are.
+These are drafts. Before merge a fresh reader of each language re-reads them as a Japanese or Chinese speaker would say them, not as a
+translation (the user, 2026-11-14: the Japanese "feels like english translated to japanese not native"; the Chinese "show similar translated
+vibes"). Her words in `why` and `hours.text` are in the traveller's language as she wrote them (the Languages section), as a piece's are.
 
 ## 5. The skill text, and the tool
 
@@ -395,10 +449,11 @@ before merge (Tests).
 ## Other places for a meal or a stop
 On the day a place can be closed or full, or not what they want then. A meal, and a stop where they will spend time (a sight, a walk, a beach), keeps other places, so they can switch with one tap, with no connection.
 - Only on items with a place, fixed false and no booking: not a spot, a stay, a flight, train, ferry, bus or coach.
-- Up to five, fewer where fewer are worth going to: places you would be glad to send them to, near the item's place or on the way, that differ from each other and from the plan (the kind of food, quick or sit-down, indoors when the plan is outdoors). Use nearby, guide and web_search.
-- For each, and for the item's own place: look up its opening hours now (web_search, or fetch its own page or listing), for the item's day of the week. Write what you found, short and in the user's language, with today's date: "hours": { "text": "…", "checked": "YYYY-MM-DD" }. Found none: leave hours out. Never write hours you didn't find.
+- Up to five, fewer where fewer are worth going to: places you would be glad to send them to, open at the item's time that day as far as you can find, near the item's place or on the way, that differ from each other and from the plan (the kind of food, quick or sit-down, indoors when the plan is outdoors). Use nearby, guide and web_search.
+- For each, and for the item's own place: look up its opening hours now (web_search, or fetch its own page or listing), for the item's day of the week. Write what you found, short and in the user's language, with today's date where the trip is: "hours": { "text": "…", "checked": "YYYY-MM-DD" }. Found none: leave hours out. Never write hours you didn't find.
 - "why": one line in the user's language: what it is known for, and what it gives that the plan doesn't. Write one for the item's own place too.
 - "title": as the item's title would read with this place in it; "place" with name, lat and lng. A piece of its own where something is worth saying on arriving, by the rules for a stop's piece: annai says it there if they switch.
+- In any piece, call an item that has other places by what it is (lunch, the afternoon walk), not by its place's name: on the day it may be another.
 - One patch for each item, the list whole: patch({ path: "/trip/plan/<item>.json", changes: { why: "…", hours: { … }, alternatives: [ { title, place, why, hours, piece }, … ] } }).
 - If the item's own place is closed at its time, say so, and offer the best of its other places.
 ```
@@ -408,21 +463,25 @@ On the day a place can be closed or full, or not what they want then. A meal, an
 The number "five" is Open question 1's (a test pins it with the answer). Why a piece per alternative only where worth it: it is what makes the
 new place speak on arrival with no connection (the draft's own day); without one, online she is woken at the arrival (on-the-day), offline annai
 says its arrival line. Each costs her 60 to 90 words of writing; the real check counts how many she writes and whether they keep the rules.
+Why the line on other pieces: the draft's day has "the later pieces follow", and a morning stop's piece that says "then on to Cliffside Diner"
+would be said, offline, after they switched lunch away from it (the check's M1); the real check counts pieces that name such a place.
 
 ### 5.2 on-the-day (skills/on-the-day/SKILL.md)
 
 Under "Arriving at a stop", one bullet:
 
 ```markdown
-- They say it is closed or full, or not what they want: if the item has other places (read it), switch to the one that fits best now with swap_place, and say which and why in a sentence; the others are one tap away in its details. With none, suggest one or two near here.
+- They say it is closed or full, or a clear "not this one": if the item has other places (read it), switch to the one that fits best now with swap_place, and say which and why in a sentence; the others are one tap away in its details. With none, suggest one or two near here.
 ```
 
-Why she switches herself and doesn't ask: the replanning skill's "ask only when there is a real choice" (skills/replanning/SKILL.md, step 4,
-checked), the user's point 6 ("I basically need to ask shiori for everything"), and one tap switches again.
+She switches herself here and doesn't ask: Open question 2, its recommended form (the user's point 6, "I basically need to ask shiori for
+everything", and one tap switches again). "A clear 'not this one'", not "not what they want": a passing doubt is no switch (the check's C3).
 
 ### 5.3 replanning (skills/replanning/SKILL.md)
 
-Step 3 gains a sentence: `A flexible item with other places (read it): when one fits the new plan better (nearer, open at the new time), switch to it with swap_place.` Step 6 ("A moved or swapped item's piece may no longer fit") stays.
+Step 3 gains a sentence: `A flexible item with other places (read it): when one fits the new plan better (nearer, open at the new time), propose it and ask; on a yes, switch with swap_place.`
+Here she asks: nobody said the place failed, so it is the real choice step 4 asks about (Open question 2's recommended form). Step 6 ("A moved
+or swapped item's piece may no longer fit") stays.
 
 ### 5.4 The tool: `swap_place`
 
@@ -436,11 +495,16 @@ input: { type: 'object', properties: { path: PATH, to: { type: 'string', descrip
 ```
 
 Its answer: `Switched /trip/plan/lunch.json to "Lunch at Harbour Grill"; "Lunch at Cliffside Diner" is among its other places now.` Not
-found: an error naming the titles there are (`… has no other place called "X". Its other places: "…", "…".`), or that the item has none.
+found: an error naming the titles there are (`… has no other place called "X". Its other places: "…", "…".`), or that the item has none. Two
+or more match: an error naming them with their places (`… has more than one other place called "Lunch": "Lunch" (Harbour Grill), "Lunch"
+(Dune Café). Name the place.`).
 
-No line in her core instructions (src/core/agent/instructions.js, `CORE`): the tool's description names the field and when to use it, and
-part 2's real check found skills unread on ordinary asks (0 of 6), so the tool, which is in every request, is the one place that reaches her
-when the traveller says a place is closed (part 2 §5.2).
+**One sentence in her core instructions** (src/core/agent/instructions.js:22, `CORE`, checked). That always-read line says "When the user
+picks a place you suggested and is going there now, add it as its own plan item …"; at "go with the second one", after she read out lunch's
+other places, it would win and give two lunches, the old one still at Cliffside (the check's B5). It gains, at its end: "When it is one of a
+plan item's other places, use swap_place instead." No other line: the tool's description names the field and when to use it, and part 2's
+real check found skills unread on ordinary asks (0 of 6), so the tool, which is in every request, is the one place that reaches her when the
+traveller says a place is closed (part 2 §5.2).
 
 ## 6. Her context and Koe's
 
@@ -448,18 +512,20 @@ when the traveller says a place is closed (part 2 §5.2).
 |---|---|---|
 | Kokoro's and one Shiori's now block | nothing new | point 2: a list read rarely isn't grown into every request; she reads the item when a place fails |
 | their tool list | `swap_place`'s definition, about 0.8 KB (**my estimate** of §5.4's text), in the cached prefix | the one way she knows alternatives exist and how to use them, without a skill |
+| their core instructions | one sentence, about 70 characters (**my estimate**), in the cached prefix | §5.4: the picked-place line would otherwise add a second item |
 | Koe's `<today>` view | nothing new: its rows already show the item's current title and place (koe/context.js:40-50, checked) | Koe doesn't swap |
 | a read of an item | the whole file, alternatives included: up to about 4 KB for five with pieces **(my estimate)** | only when she reads it |
 
-How much plan ahead costs and saves per request is the measurement the user asked for after plan ahead; part 3 adds one tool's definition to
-it. The Deferred entry "On a prepared day, Shiori's own "next in the plan" can be all spots, and keeps a spot already passed" (docs/limitations.md)
-is where an item already begun, missing from her block, belongs too (Known-limitation draft 4).
+How much plan ahead costs and saves per request is the measurement the user asked for after plan ahead; part 3 adds one tool's definition and
+one sentence to it. The Deferred entry "On a prepared day, Shiori's own "next in the plan" can be all spots, and keeps a spot already passed"
+(docs/limitations.md) is where an item already begun, missing from her block, belongs too (its widening is proposed after the drafts).
 
 ## 7. With Live open, each voice mode, no voice
 
 Part 3 differs from parts 1 and 2 nowhere:
 
-- **The swap** writes a file and makes no sound, in every mode. Nobody is told (§3.5); a live session open then keeps its view from its open.
+- **The swap** writes a file and makes no sound, in every mode. Nobody is told (§3.5); a live session open then keeps its view from its open
+  (draft 4).
 - **Her swap**, asked, is an ordinary turn of hers: said, shown or live as her turns are in that mode.
 - **The new place's piece** is part 1's: said as written by annai through the reminders' path, Live cut and told as for any piece, a silent
   card before the first tap. **Its end** is part 2's.
@@ -470,15 +536,16 @@ Part 3 differs from parts 1 and 2 nowhere:
 |---|---|---|---|
 | other places per item | up to five, fewer where fewer are worth going to (skill) | §2.3: a judgement against "plenty" and one evening's look-ups; not measured | Open question 1; the real check's counts per day |
 | a cap in the format | none | RULES #11: no cap until a real need (as `piece`) | a real file or a screen that misbehaves |
-| `hours.checked` | a date, to the day | the agreed "with the date"; opening hours change by the day of the week, not the hour **(my reading)** | — |
+| `hours.checked` | a date, to the day, where the trip is | the agreed "with the date"; opening hours change by the day of the week, not the hour **(my reading)** | — |
 | the same place, for a spent arrival | the same lat and lng, exactly | §3.3: alternatives in a town sit within the 300 m circle of each other; both numbers come from the same file, so equal text reads as equal numbers **(my reading)** | a trace showing arrivals repeated after a pin correction |
 
 ## 9. Not in part 3
 
-A map of the alternatives (limit (c)); a route through them (limit (d)); alternatives for spots, stays, rides or booked items; annai checking
-hours itself, or on the day; ratings, prices or menus stored; an alternative's piece read out from the list; an action on the arrival card; Koe
-swapping; a conversation line or a wake for a swap by tap; alternatives as offline-pack stops; Prepare the day as one job (part 4); clips
-(part 5).
+A map of the alternatives (limit (c)); a route through them (limit (d)); alternatives for spots, stays, rides, fixed or booked items; annai
+checking hours itself, or on the day; ratings, prices or menus stored; an alternative's piece said from the list (its first sentence is
+shown); an arrival noticed at an alternative not swapped in (draft 6); a mark that lets the Undo chip stop at her swap (draft 5); a wider
+arrival window for a swapped item (draft 1); an action on the arrival card; Koe swapping; a conversation line or a wake for a swap by tap;
+alternatives as offline-pack stops; Prepare the day as one job (part 4); clips (part 5).
 
 ---
 
@@ -487,22 +554,31 @@ swapping; a conversation line or a wake for a swap by tap; alternatives as offli
 For the main session to ask about, each its own question (RULES, "Known limitations need the user's OK"); none is written until the user or
 chief agrees. Each also gets a line in the README's Itinerary section once approved.
 
-### 1. After a swap, the first place's arrival counts for the item's end
-- **Kind:** known limitation (it could instead widen the approved entry "An item's end can come minutes after the traveller sat down", C371).
-- **What the traveller sees:** they switch lunch at the first place and reach the second only after lunch's planned end, with annai on screen:
-  annai says lunch's planned time is over, and what is next, as they sit down. (Part 2 says nothing at the end of an item they reached only
-  after its end; after a swap, the arrival annai saw at the first place counts.)
-- **Why:** the end's gate reads any arrival of the item; reading it per place would also wake Shiori "off plan" right after a swap to a place
-  over 3 km away, and take the end from one who came back on screen at the new place late.
-- **Revisit when:** a drive shows such ends, or Q-BK 2's answer changes the end's gate.
+### 1. A swapped-in place reached after the item's planned end: no piece, and its end line only by part 2's gate
+- **Kind:** known limitation (it could instead widen Q-BK 2's entry once written, or the approved entry "An item's end can come minutes after
+  the traveller sat down", C371).
+- **What the traveller sees:** they switch lunch (12:00 to 13:00) and reach the new place only after 13:00: annai doesn't say its piece there
+  (it waits in lunch's details, with Say it; with draft 3, no "Not heard" if the first place's piece was heard). Whether annai says lunch's end
+  line as they sit down follows part 2's end gate: as built, when they switched at the first place after annai saw them arrive there, annai
+  says "Lunch at Harbour Grill: its planned time is over. Next …" at its first fix inside the new place, within the hour; when they switched
+  before arriving anywhere, nothing is said there. Q-BK 2, on the user's card, may change that gate (its recommended (d) would say the end line
+  in both cases).
+- **Why:** an arrival counts only until the item's planned end, for every stop (plan-watches.js:369-372); a window kept open for a swapped item
+  would be state live mode doesn't have. The end's gate reads any arrival of the item; reading it per place would also wake Shiori "off plan"
+  right after a swap to a place over 3 km away, and take the end from one who came back on screen at the new place late.
+- **Did the user ask for it:** no; it follows from part 2's arrival window, which holds for any stop, and from the end's gate that Q-BK 2
+  asks the user about.
+- **Revisit when:** a drive shows a swapped-in place reached late, or Q-BK 2's answer changes the end's gate.
 
 ### 2. An item's arrival, and its piece, come again when its place moves
 - **Kind:** known limitation.
-- **What the traveller sees:** after they switched to a second place and its arrival came, switching back to the first while there says the
-  first place's piece again (or, with no piece, Shiori is woken for the arrival again online); and an item whose pin Shiori moves after they
-  arrived arrives again where the pin now is.
+- **What the traveller sees:** after they switched to a second place and its arrival came, switching back to the first says the first
+  place's piece again on reaching it, at once when it is within 300 m of where they stand (or, with no piece, Shiori is woken for the arrival
+  again online); and an item whose pin Shiori moves after they arrived arrives again where the pin now is.
 - **Why:** an arrival is spent for the place it was made at, so a swapped-in place speaks on arrival (§3.3); remembering every place an item
   arrived at is more state for a back-and-forth or a corrected pin.
+- **Did the user ask for it:** no; it is the cost of the swapped-in place speaking on arrival, which the agreed shape asks for ("the directions,
+  reminders and pieces follow").
 - **Revisit when:** a trace shows pieces repeated this way.
 
 ### 3. After a swap, the new place's missed piece isn't marked "Not heard" when the first place's was heard
@@ -511,18 +587,52 @@ chief agrees. Each also gets a line in the README's Itinerary section once appro
   Itinerary shows no "Not heard" beside the second place's piece. Its details still show it, with Say it.
 - **Why:** "Not heard" reads which items' pieces were heard by the item's path (part 1, Q-BF 2); telling two pieces of one item apart needs a
   field the said entry doesn't carry, or matching on words.
-- **Revisit when:** a drive shows it, or the said state is keyed by path and place (Open question 2).
+- **Did the user ask for it:** no; the mark is theirs (Q-BF 2, "Keep the mark (Recommended)", 2026-11-30), and this is a case it misses.
+- **Revisit when:** a drive shows it, or the said state is keyed by path and place (the piece-repeat Deferred entry's fix, §3.3).
 
-### 4. A swap made on the screen isn't told to Shiori
+### 4. A Live session open during a swap by tap keeps the old place until it closes
 - **Kind:** known limitation.
-- **What the traveller sees:** right after they switch a place by tap, Shiori may still speak of the old one: her own list of what is next
-  holds coming items only, so an item already begun (lunch switched at the closed restaurant) isn't in it, and a Live session open as they
-  switched keeps its view until it closes. Koe · Chat sees the new place at once; the new place's arrival or piece tells her when they get
-  there; asked "where are we eating?" she may read the plan, or answer from the conversation.
-- **Why:** telling her would be a new log line read by every half, for a moment her next look at the plan settles; a wake for it would be one
-  she sleeps through (the user, 2026-11-16).
-- **Revisit when:** a trace shows her naming a place switched away; or the context measurement after plan ahead changes her block (the
-  Deferred entry "On a prepared day, Shiori's own "next in the plan" …", which this widens: "an item already begun" too).
+- **What the traveller sees:** with a Live session open as they switch a place by tap, that session still has the old place: asked "where are
+  we eating?" in it, she may name the place they switched away from. Koe · Chat and Kokoro see the new place at their next turn; the new
+  place's arrival or piece tells the session when they get there; a session opened after the swap has the new place.
+- **Why:** a live session reads the trip's view when it opens (halves.js:830); telling it would be a new log line read by every half, for a
+  moment the session's close settles, and a wake for it would be one she sleeps through (the user, 2026-11-16).
+- **Did the user ask for it:** no; their point 4 has her on the day "to make sure everything is still on track", which this works against
+  for the length of one session.
+- **Revisit when:** a trace shows her naming a place switched away within a Live session.
+
+### 5. After Shiori switches a place, the row's Undo takes back all her changes to the item since the traveller's last
+- **Kind:** deferred (the main session's call, 2026-12-01: the same holds on main since part 1 for any change of hers on the day to an item she prepared the evening before, say lunch moved later, so it is fixed for every write of hers, not for the swap alone: her run ends where a new turn of hers began, a mark on her writes' log entries that `beforeShiori` reads; the next version, with its lessons entry). Part 3 builds the chip as it is.
+- **What the traveller sees:** after "Cliffside is full" and her switch, the row's "Changed by Shiori · Undo" brings lunch back as it was
+  before all her writes on it in a row: on a prepared day that is before the evening's prepare, so lunch returns to Cliffside without its
+  piece, why, hours or other places; on a lunch she added, the chip ("Added by Shiori · Undo") offers to remove it. Go here instead under the
+  old place gives back exactly the lunch before her switch, and Change it's history holds every version.
+- **Why:** the file's history can't tell her swap from her other writes (§3.2). The fix, a `swap` mark on her swap's log entry at which
+  `beforeShiori` ends her run, is about six lines and their tests, but a new field in every trip's log, backups and shares: a stored format's
+  change, with its lessons entry (RULES, "APIs").
+- **Did the user ask for it:** in part: the agreed shape says a swap is "a patch, so Undo works" (part 1, "The five parts"); after her swap,
+  Undo works exactly through Go here instead, and the chip does more.
+- **Revisit when:** the next version (Deferred), or sooner if a trace or the user shows the chip tapped after a change of hers on a prepared item.
+
+### 6. Going to one of the other places without switching to it: annai treats it as off the plan
+- **Kind:** known limitation.
+- **What the traveller sees:** they drive to Harbour Grill without tapping Go here instead: annai says nothing there (no arrival, no piece, no
+  end line: lunch is still at Cliffside). When Harbour Grill is more than 3 km from Cliffside, Shiori is woken "off plan" after lunch's first
+  10 minutes, within its first hour (offline, annai's own line names the planned place: live.js:1762-1765, **my reading**); after 20 minutes
+  stopped 500 m or more from every plan place, the "stopped somewhere not on the plan" wake may come (`linger`). Nearer than that, nothing.
+  Switching then by one tap says its piece at once (they are inside its circle and stopped: §3.3).
+- **Why:** noticing an arrival at a place that isn't the item's is a second arrival rule (a watch for every alternative), for a choice one
+  tap tells annai.
+- **Did the user ask for it:** no; the agreed shape has the switch as one tap ("one tap swaps one in"), and this is what happens without it.
+- **Revisit when:** a drive or a trace shows travellers going to another place without switching.
+
+## Proposed for the main session: a Deferred entry widened (no question)
+
+The entry "On a prepared day, Shiori's own "next in the plan" can be all spots, and keeps a spot already passed" (docs/limitations.md), whose
+revisit is the context measurement after plan ahead: its title gains ", and leaves out an item already begun", and its "What the traveller
+sees" gains: "An item already begun isn't in it either (it lists items whose start is still to come), so right after the traveller switches
+its place by tap (plan ahead part 3), asked where they are eating she may name the old place, until she reads the plan or the new place's
+arrival tells her." Its why and revisit stay.
 
 ---
 
@@ -530,19 +640,22 @@ chief agrees. Each also gets a line in the README's Itinerary section once appro
 
 **Stored data and its readers**
 - src/plugins/core-schemas/schemas.js: `why`, `hours`, `alternatives` in `PLAN_ITEM_SCHEMA` (§2.4), the alternative's properties picked from
-  the item's by `PLACE_FIELDS`.
-- src/core/plan.js: `PLACE_FIELDS`, `alternativesOf`, `findAlternative`, `swapPatch`, `swapPlace` (with its `not-among` code).
+  the item's by `PLACE_FIELDS`, `title` and `place` required.
+- src/core/plan.js: `PLACE_FIELDS`, `alternativesOf`, `findAlternative` (every match), `swapped`, `swapPlace` (with its `not-among` and
+  `ambiguous` codes).
 
 **Live mode**
 - src/core/live/live.js: `#spent` binds `arrived` to the place its last firing was made at (§3.3). Nothing else: `m.fired`, the catch-up, the
-  relay, `passed()` unchanged.
+  relay, `passed()`, the arrival window unchanged.
 
-**Tools**
+**Tools and her instructions**
 - src/plugins/files/index.js: `swap_place` (§5.4).
+- src/core/agent/instructions.js: the picked-place line's sentence (§5.4).
 - src/core/koe/tools.js: `lightChange` refuses a new flexible item with `alternatives` (:39).
 
 **Screens**
-- src/ui/screens/item.js: the item's own why and hours; Other places; Go here instead; the toast and errors (§4.1).
+- src/ui/screens/item.js: the item's own why and hours; Other places with each piece's first sentence; Go here instead; the toast and errors
+  (§4.1).
 - src/ui/screens/plan.js: the row's count (§4.2).
 - src/ui/base.css: the section, its entries, the count line.
 
@@ -550,21 +663,25 @@ chief agrees. Each also gets a line in the README's Itinerary section once appro
 - skills/prepare-a-day/SKILL.md (§5.1), skills/on-the-day/SKILL.md (§5.2), skills/replanning/SKILL.md (§5.3); then `npm run stamp`, so
   shell.json lists the changed files and the service worker keeps them (part 1's note).
 
-**Words**: the seven strings of §4.4 in l10n/ja.tsv, zh-Hans.tsv, zh-Hant.tsv (and what the strings step builds from them).
+**Words**: the seven strings of §4.4 in l10n/ja.tsv, zh-Hans.tsv, zh-Hant.tsv (and what the strings step builds from them), re-read before
+merge (§4.4).
 
 **Not changed (checked):** src/core/live/plan-watches.js (the watches take the item's current place: rebuilt on every plan change), the
 offline pack (`planStops`, §3.6), src/core/ics.js, Driving (src/ui/screens/drive.js), the conversation (talk.js), both halves' context
 (context.js, koe/context.js), transcript.js, halves.js, the push relay (it mirrors leave and coming-up only: live.js:614, checked),
-backups and import (§2.5).
+the workspace and its log (draft 5), backups and import (§2.5).
 
 **Docs**
 - The main spec: §4.4 (a plan item's `why`, `hours`, `alternatives`), §7.2 (the tools: `swap_place`; Koe's light changes refuse a new item with
   alternatives), §11.3 (an arrival is spent for the place it was made at; a piece said once "for its place"), §16.2 (an item's details: its why
   and hours, Other places; the Itinerary row's count).
-- Part 1's spec, "The five parts", Part 3: "a few" as Open question 1 answers it.
-- README, "Itinerary and bookings": other places and Go here instead; one line for each approved limitation.
-- docs/limitations.md: the Deferred piece-repeat entry's text (§3.3); the Deferred "next in the plan" entry widened (draft 4); the approved
-  drafts (the main session).
+- Part 1's spec: "The five parts", Part 3: "a few" as Open question 1 answers it, and "the swap's patch" as the swap that writes the item
+  (§3.1); its stale reference for the plan's re-read (:76, live.js:1187-1189, now the catch-up's header: the re-read is live.js:1211-1213);
+  and :223's "moving the item in time or to another place keeps them spent", which part 3's rule changes for arrivals.
+- README, "Itinerary and bookings": other places and Go here instead, and that a note goes with its place; one line for each approved
+  limitation.
+- docs/limitations.md: the Deferred piece-repeat entry's text (§3.3); the Deferred "next in the plan" entry widened (proposed above); the
+  approved drafts (the main session).
 - docs/lessons-full.md and docs/lessons.md, 2026-12-01 (the main session's call; proposed): **An arrival is spent for the place it was made
   at**: a one-time event of a record is spent for what it fired on (a time, a place), not for the record: when that moves (a plan item's
   place swapped for another), the event comes again; and compare exactly what it fired on, not within a tolerance, where two real choices can
@@ -578,26 +695,31 @@ backups and import (§2.5).
 
 ## Unit (test/unit)
 
-- **plan.test.js:** `PLACE_FIELDS`; `alternativesOf` (no list, a non-array, entries with no title: none); `findAlternative` by title, by
-  place name, ignoring case and runs of spaces, the first of two, -1; `swapPatch` field by field (the chosen one's value or `null`; the item's
-  own at `k`, the others as they were; `id`, `kind`, `fixed`, `priority`, `start`, `end` untouched; a booked item's `booking` moves into the
-  list); for a list of five, for every `k`, `mergePatch` twice gives the item back exactly (RULES #12: every outcome, not a sample).
-  `swapPlace` through a workspace: the item re-read in the lock (a write between drawing and tapping: the title found again; gone: `not-among`
-  and nothing written); `author` kept (`user`, `shiori`); a schema refusal leaves the file as it was.
+- **plan.test.js:** `PLACE_FIELDS` (no `booking`); `alternativesOf` (no list, a non-array, entries with no title: none); `findAlternative` by
+  title, by place name, ignoring case and runs of spaces, every match, none; `swapped` field by field (the chosen one's value whole, or the
+  key removed; the item's own at `k`, the others as they were; `id`, `kind`, `fixed`, `priority`, `start`, `end`, `booking` untouched), with an
+  `address` on the item's place only, a place with no lat and lng on one side, and `hours` on one side only; for a list of five, for every `k`,
+  swapping twice gives the same values, by deep equality (RULES #12: every outcome, not a sample). `swapPlace` through a workspace: the tap's
+  entry at its index re-read in the lock (unchanged: swapped; changed or gone: `not-among` and nothing written); her name matching two:
+  `ambiguous`, nothing written; `author` kept (`user`, `shiori`); a schema refusal (an item with no place) leaves the file as it was.
+  `beforeShiori` after her swap on an item she prepared: the version before the prepare; on one she added: remove (draft 5, pinned).
 - **schema.test.js:** `why` with a non-space; `hours` needs `text` and `checked`, `checked` a real date; `alternatives` an array of objects
-  with a `title`; an alternative's fields checked as the item's; extra fields kept.
+  with a `title` and a `place`; an alternative's fields checked as the item's; extra fields kept.
 - **live engine** (test/unit/live-kit.js): an arrival made at the first place; the item's place swapped: arriving at the second makes its
   arrival, says its piece (`remind`, no model call), and logs a firing with the second place; online with no piece, the arrival wake names
   the second place; offline, annai's arrival line. A new name with the same lat and lng: still spent. An old firing with no `place`: spent. A
-  restart after both firings: spent for the second (recalled in order). The end after a swap fires at the second place on the first's arrival
-  (draft 1); off-plan stays quiet after a swap made at the first place (its gate). Swapped back before the second arrival: the first is not
-  said again; after it: said again (draft 2, pinned). A swap before any arrival: the second's arrival comes as any.
+  restart after both firings: spent for the second (recalled in order). A swap to a place within 300 m of where they stand and have been
+  stopped: its arrival at the next look, its piece said then. The second place reached after the item's end: no arrival, no piece; the end
+  line there after a swap made at the first place, none after a swap made before any arrival (draft 1). Off-plan stays quiet after a swap made
+  at the first place (its gate). Swapped back before the second arrival: the first is not said again; after it: said again (draft 2, pinned). A
+  swap before any arrival: the second's arrival comes as any.
 - **koe-tools.test.js:** a new flexible item with `alternatives` is a bigger change; a patch of `alternatives`, `title` or `place` is too
   (already, by `MOVABLE`).
-- **the tool** (beside the Files plugin's tests): `swap_place` by title, by place name, in another case; an unknown title's error names the
-  titles there are; an item with none says so; the write is Shiori's with a hand-over's mark; the answer's words.
-- **builtin-skills.test.js:** prepare-a-day names `alternatives`, `why`, `hours` with `text` and `checked`, and the number of Open question 1;
-  on-the-day and replanning name `swap_place`, which is a registered tool; the tool's description names `alternatives`.
+- **plugin-files.test.js:** `swap_place` by title, by place name, in another case; an unknown title's error names the titles there are; two
+  matches name their places; an item with none says so; the write is Shiori's with a hand-over's mark; the answer's words.
+- **builtin-skills.test.js:** prepare-a-day names `alternatives`, `why`, `hours` with `text` and `checked`, the number of Open question 1, and
+  the line on other pieces; on-the-day and replanning name `swap_place`, which is a registered tool; the tool's description names
+  `alternatives`; the picked-place line of `CORE` (pinned whole at :137) with its new sentence.
 - **strings and l10n tests:** the new words.
 
 ## End to end (test/e2e)
@@ -605,13 +727,15 @@ backups and import (§2.5).
 A new **plan-alternatives.spec.js**, with a made-up day: lunch at Cliffside Diner (12:00 to 13:00, a piece) with three other places (one with
 a piece, one with no hours), and Gull Point at 14:30:
 - The Itinerary's row says "3 other places"; the details show lunch's own why and "Hours · … · checked …" in the screens' language, then Other
-  places with each why, hours (none for the one with no hours), Open in Maps and Go here instead.
-- Go here instead: the toast; the details now show Harbour Grill, its why, hours and piece; Cliffside Diner is in the list where Harbour Grill
-  was; the file equals `swapPatch`'s result; the row has no Undo chip; Driving's strip and maps card and the Itinerary's leg go to Harbour
-  Grill. Go here instead under Cliffside Diner: the file is as it was, value for value.
+  places with each why, hours (none for the one with no hours), the first sentence of the one with a piece, Open in Maps and Go here instead.
+- Go here instead: the toast with the places' names; the details now show Harbour Grill, its why, hours and piece; Cliffside Diner is in the
+  list where Harbour Grill was; the file's value equals `swapped`'s; the row has no Undo chip; Driving's strip and maps card and the Itinerary's
+  leg go to Harbour Grill. Go here instead under Cliffside Diner: the same values as before.
 - The trip simulation: arriving at Cliffside, its piece; the swap; parked at Harbour Grill, its piece, with **no model request** (the
   stand-in's count); the same offline; at 13:00 inside Harbour Grill, annai's end line (part 2).
-- A swap by Shiori (the stand-in calls `swap_place`): the row's "Changed by Shiori · Undo"; Undo brings lunch back to Cliffside.
+- A swap by Shiori (the stand-in calls `swap_place`) on a lunch the stand-in prepared the evening before (her write: piece, why, hours, other
+  places): the row's "Changed by Shiori · Undo"; Go here instead under Cliffside Diner gives back the prepared lunch; in a second run, the
+  chip brings back lunch as before her prepare (draft 5, pinned).
 - A list changed after the details were drawn (a write by the stand-in): the tap's toast says the place isn't among them, nothing written.
 - In each language: the new words.
 
@@ -620,19 +744,22 @@ file-details.spec.js, roundtrip.spec.js (an item with alternatives survives expo
 
 ## Real things (RULES #12)
 
-Before merge, on the free Gemini keys parts 1 and 2's real checks used (gemini-3-flash-preview as Kokoro's and Koe · Chat's model,
-gemini-3.8-live for Koe · Realtime), through the agent with the real skills, as those checks ran (the build machine's notes):
+Before merge, through the agent with the real skills, as parts 1 and 2's checks ran (the build machine's notes). The model: gemini-3-flash-preview,
+Kokoro's and Koe · Chat's (the named model of parts 1 and 2), and gemini-3.8-live for Koe · Realtime, on the free keys, 3 runs a cell. Their
+daily cap cut part 2's check to 1 to 3 runs a cell: where it runs out, the rest runs on a substitute, gemini-3.5-flash-lite as part 2's did, or
+the user's Step key or local models, which they allowed for tests (2026-11-19), each result labelled with its model.
 
 - **prepare-a-day writes other places,** on a made-up day with two meals and two other stops, a spot-worthy drive, one booked dinner and a
-  stay: 3 runs in English, 3 in Japanese (part 1's second check's size). It must show: alternatives on meals and stops only (none on the spot,
-  the stay or the booked dinner); at most the skill's number per item; each with a title, a place with lat and lng, a why in the user's
-  language, and `hours` with `checked` the run's date, its text found in a look-up's result in the run's trace (count hours written with no
-  such result: expected none); the item's own why and hours; no hours or prices in any piece (part 1's pins); the patch accepted by the schema
-  (count refusals). Counted for Open question 1 and part 4's budget: model steps, look-ups, wall time and cost per day.
-- **A swap asked,** 5 runs each in English and Japanese: "Cliffside Diner is full" typed, then said, with one Shiori, with Koe · Chat and
-  Kokoro, and with Koe · Realtime; and "go with the second one" after she named them. It must show: she reads the item and calls `swap_place`
-  with a title that is there (count invalid calls: expected none), says which in a sentence, the second one named is the one switched; Koe
-  asks Kokoro and patches nothing; seconds from the ask to the write.
+  stay; 2 cells (English, Japanese), 6 runs. It must show: alternatives on meals and stops only (none on the spot, the stay or the booked
+  dinner); at most the skill's number per item, and how many per item she keeps; each with a title, a place with lat and lng, a why in the
+  user's language, and `hours` with `checked` the run's date where the trip is, its text found in a look-up's result in the run's trace (count
+  hours written with no such result: expected none); none closed at the item's time by its own hours; the item's own why and hours; no hours
+  or prices in any piece (part 1's pins); no piece naming the place of another item that has other places (count); the patch accepted by the
+  schema (count refusals). Counted for Open question 1 and part 4's budget: model steps, look-ups, wall time and cost per day.
+- **A swap asked,** 8 cells, 24 runs: "Cliffside Diner is full" typed with one Shiori, typed with Koe · Chat and Kokoro, said with Koe ·
+  Realtime; and "go with the second one" after she named them, with one Shiori; each in English and Japanese. It must show: she reads the item
+  and calls `swap_place` with a title that is there (count invalid calls: expected none), says which in a sentence, the second one named is
+  the one switched, and no new plan item is added (the core sentence); Koe asks Kokoro and patches nothing; seconds from the ask to the write.
 - **One real drive after release,** the user's: whether a swap at a closed place leads to the new piece on arrival, and whether five are too
   many or too few.
 
@@ -643,36 +770,51 @@ grows by the feature's own bytes, with its reason, as parts 1 and 2's did.
 
 # Open questions for the main session
 
-1. **How many other places: "plenty" or "a few".** The user's own word is "plenty" (point 4); the agreed shape's "a few" is the draft's. The
-   number is a judgement, not a measurement (§2.3). *Recommended:* up to five per meal or stop, fewer where fewer are worth going to, no cap in
-   the format, the real check's counts per day reported with the answer. Other answers: three (the draft's "a few"); no number, she keeps as
-   many as are worth it; more (eight). Flagged for the user (through chief), as it may read lower than their "plenty"; any answer is one line
-   of the skill and one test.
-2. **Part 1's Deferred piece-repeat entry.** Part 3 doesn't take it in; its planned fix (a piece's said state by its path alone) would undo
-   §3.3 (a swapped-in place's piece would never come). *Recommended:* it stays Deferred, narrowed to an item losing its place and a spot
-   becoming a stop or a stop a spot at the same place, its fix keyed by the item's path and its place, its text changed with part 3's merge.
+1. **How many other places for a meal or a stop.** The user's words, 2026-11-29 (point 4): "have places for food or other stuff pre-planned
+   ( also have plenty of alternative options )"; the agreed shape's "a few" is the draft's, picked inside a recommended bundle, so the user's
+   own word weighs more (RULES, "Working with the user"). The number is a judgement, not a measurement (§2.3). *Recommended:* up to five per
+   meal or stop, fewer where fewer are worth going to, no cap in the format; reported with the answer: the real check's counts per day, and
+   how many she actually keeps per item ("fewer where fewer are worth going to" may give two or three). Other answers: three (the draft's "a
+   few"); eight; no number, as many as are worth it. Any answer is one line of the skill and one test.
+2. **When told a place is closed or full, does she switch by herself?** The user's words, 2026-11-29 (point 6): "I basically need to ask
+   shiori for everything". *Recommended:* yes: told it is closed or full, or a clear "not this one", she switches to the best of its other
+   places and says which; one tap under Other places swaps back, so nothing is lost; when she replans on her own (running late, off the plan)
+   she proposes and asks (§5.2, §5.3). Other answer: she always proposes and asks first.
 
 # Calls to confirm
 
 Each place this spec went beyond the user's words, the draft, the agreed shape or parts 1 and 2:
 
-1. **An alternative is a plan item's where-and-what** (`title`, `place`, `why`, `hours`, `piece`, `notes`, `booking`: `PLACE_FIELDS`), and the
-   swap exchanges exactly those both ways, so it is its own inverse. Notes and a booking move with the place (§3.1, §2.2).
+1. **An alternative is a plan item's where-and-what** (`title`, `place`, `why`, `hours`, `piece`, `notes`: `PLACE_FIELDS`), and the swap
+   exchanges exactly those, each whole, both ways, so it is its own inverse. Notes move with the place; a booking stays on the item (§3.1,
+   §2.2).
 2. **The item itself may carry `why` and `hours`,** and the skill checks the planned place's hours too (beyond "each alternative"): the swap
    moves them onto the item, and the planned place's hours are the likeliest to matter (§2.1, §5.1).
-3. **`hours` is one object, `{ text, checked }`,** `checked` a date; never said by annai (§2.1).
+3. **`hours` is one object, `{ text, checked }`,** `checked` a date where the trip is; never said by annai (§2.1).
 4. **The traveller's Undo is the swap itself:** the old place goes back into the list where the chosen one was, so Go here instead under it
-   writes the same file back; no Undo chip for a swap by tap, as for any change of theirs (§3.2).
+   gives back the same values; no Undo chip for a swap by tap, as for any change of theirs (§3.2).
 5. **An arrival is spent for the place it was made at, by exact coordinates,** for every move of an item's place, not only swaps (§3.3): it
-   reverses part 1's "moving it to another place keeps it said" for arrivals; drafts 1 and 2 are its costs. `m.fired` stays "any arrival".
-6. **A new tool, `swap_place`, for Kokoro and one Shiori, not Koe;** no `CORE` line (§5.4, §3.7).
+   reverses part 1's "moving it to another place keeps it said" for arrivals; drafts 1 and 2 are its costs. `m.fired` stays "any arrival",
+   and the arrival window still ends at the item's end.
+6. **A new tool, `swap_place`, for Kokoro and one Shiori, not Koe,** and one sentence on it in her core instructions' picked-place line
+   (§5.4, §3.7).
 7. **Koe refuses a new flexible item with `alternatives`** (one condition in `lightChange`), the form of "only Shiori writes pieces" (§3.7).
-8. **Told to no one:** a swap by tap writes no conversation line and wakes nobody (§3.5; draft 4).
-9. **She switches by herself** when told a place is closed or full, to the one that fits best, and says which (§5.2), rather than asking.
+8. **Told to no one:** a swap by tap writes no conversation line and wakes nobody (§3.5; draft 4 and the proposed Deferred widening).
+9. **She switches by herself** when told a place is closed or full, or a clear "not this one", and says which; in replanning she proposes and
+   asks (§5.2, §5.3): Open question 2's recommended form, built pending its answer.
 10. **Alternatives are no offline-pack stops** (§3.6).
-11. **Screens:** Other places in an item's details and a count on the Itinerary's row; nothing on Driving, the conversation or the arrival
-    card; an alternative's piece not shown in the list (§4).
+11. **Screens:** Other places in an item's details, each with its piece's first sentence, and a count on the Itinerary's row; nothing on
+    Driving, the conversation or the arrival card (§4).
 12. **No cap in the format,** and up to five in the skill, pending Open question 1 (§2.3).
-13. **An alternative requires only `title`,** as a plan item does, and its schema stays open (§2.4).
+13. **An alternative requires `title` and `place`,** and its schema stays open (§2.4).
 14. **A piece per alternative where worth it,** by a stop's rules (§5.1).
 15. **A lessons entry** for the arrival's spent rule (proposed wording in "Every place the change must reach").
+16. **The swap writes the item whole, not as a merge patch** (the agreed shape says "as a patch"): one write in the file's history all the
+    same, so Change it's Restore has every version; "the same file" after a swap back means the same values (§3.1).
+17. **The tap names its entry by index and content,** refused when it changed; her tool refuses a name two entries share, naming their places
+    (§3.1, §4.1, §5.4).
+18. **The toast names the places, not the titles** (§3.4).
+19. **A piece names another item that has other places by what it is, not its place** (§5.1), for the draft's "the later pieces follow".
+20. **Alternatives open at the item's time that day,** as far as she can find (§5.1).
+21. **The real check's size:** 3 runs a cell, 8 cells for the swap and 2 for prepare-a-day, on the named model then a labelled substitute
+    (Tests).

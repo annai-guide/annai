@@ -98,3 +98,67 @@ pending:
   paragraph); the Quiet personality still says what is next; the existing trigger route to both halves; no new stored field; the log value
   `ended` (a new value in an existing field; a lessons entry only if a design proves wrong); part 1's Deferred entry on a piece said again
   stays its own small change after part 2.
+
+# Part 3: the spec check and the main session's calls (2026-12-01)
+
+The spec (docs/superpowers/specs/2026-12-01-plan-ahead-3-alternatives-design.md, 276e2cdf0) was written 11:07 to 11:28 PST by an Opus xhigh
+agent; its check 11:29 to 11:43 PST by a fresh Opus xhigh agent and a Haiku max (machine-only: plan-ahead-3-spec-check-opus.md and -haiku.md).
+Both: the shape is the simple one (a list on the item, one swap, one condition on the arrival's spent state, one tool); three claims wrong
+against the code. Checked by the main session in the code before taking them: `mergePatch` recurses into objects (src/core/patch.js:27);
+`beforeShiori` brings back the version from before her whole run of writes (src/core/plan.js:436-447); the arrival window ends at the item's
+end (plan-watches.js:369-372); her core instructions say to add a picked place as its own plan item (src/core/agent/instructions.js:22).
+
+## The main session's calls (for the revision)
+
+- **The swap replaces, it doesn't merge** (both checks): one pure `swapped(item, k)` giving the new item (each place field set whole, or
+  removed where the alternative has none) written in `ws.update`; no `swapPatch` through `mergePatch` (an address of the old place stayed on
+  the new one, and swapping back wasn't exact). A test with an address on the item's place only; "the same file" becomes "the same values".
+- **The tap names the entry exactly** (Opus B2): the tap passes its index and the entry as drawn, and the swap refuses when the stored one at
+  that index differs; the tool matches by title or place name and refuses, naming them, when more than one matches.
+- **Undo after her swap** (Opus B3): the chip after her swap must bring the old place back and keep what she wrote the evening before (today
+  it would take back her whole run, the prepare included). The revision finds the smallest fix (say, a swap of hers as a run of its own in
+  `beforeShiori`, if the history entry can tell it), or, if none is small, writes it as a known-limitation draft with the fix's cost.
+- **A place reached after the item's planned end** (both): stated plainly in §3.3 and the drafts: its piece isn't said (the arrival window
+  ends at the item's end, as for any stop), and part 2's end line comes or not by the end's own gate, whose answer is Q-BK 2 on the user's
+  card. Draft 1 widened to say both; no window change.
+- **`booking` leaves the place fields** (both): the swap is its own inverse without it; the skill gives no booked item alternatives.
+- **An alternative needs a place** (Haiku A3): one line in its schema, so a swap never takes the item's place away.
+- **Her core instructions** (Opus B5): the "add it as its own plan item" line gains "unless it is one of the item's other places: swap it".
+- **The later pieces** (Opus M1, the draft's "the later pieces follow"): one skill line: a piece doesn't name the place of another item that
+  has other places.
+- **Preview** (Opus M3, the user's "preview it"): each alternative in Other places shows its piece's first sentence (part 1's `brief`), as the
+  Itinerary does for the item.
+- **The skill: alternatives open at the item's time** (Opus B10); "a clear 'not this one'" for the switch (Haiku C3).
+- **Draft 4 narrows** (Haiku A2): her own "next in the plan" not holding an item already begun is the existing Deferred entry "On a prepared
+  day, Shiori's own 'next in the plan' …", planned into the context measurement after plan ahead (the user, 2026-11-30: "I expect the context
+  for llm also probably need some change"): widened there (Deferred, no question), not fixed in part 3 (one more line in every request,
+  where the measurement decides her block). What stays a draft: a Live session open during a tap's swap keeps the old place until it closes.
+- **A new draft** (Opus A2): driving to one of the other places without tapping: annai treats it as off the plan (no piece; the off-plan
+  nudge in the item's first hour). Written as a draft, not built (noticing an arrival at an alternative is a second arrival rule).
+- **Kept as the spec has them:** the swap back is the traveller's Undo, no chip for a tap (the Itinerary's chip is for her changes only, as
+  for every change of the traveller's; the toast names where the old place went); notes move with the place (the sentence on a slot note
+  corrected: it moves too); `why` and `hours` on the item; "N other places" on a row; the arrival spent per place by exact coordinates, for
+  every move (it reverses part 1's "moving it to another place keeps it said", whose text and Deferred entry change with the merge); no
+  offline-pack stops; Koe refuses a new item with alternatives; no cap in the format; fixed items get none (a fixed meal is a reservation in
+  all but name); the piece-repeat Deferred entry narrowed, as the spec's Open question 2 recommends.
+- **Words and tests:** the toast's names (B6), `booking`'s reason gone (B8), a test of a swap within 300 m of where they stand (B9), the
+  real check's runs per cell and model named (the free Gemini keys' daily cap; the user's Step key and local models allowed), the four
+  languages' words re-read as Japanese and Chinese speakers would say them (the user, 2026-11-14), "did the user ask for it" on each draft,
+  `hours.checked` as the trip's local date, the recap's "visited" after a swap (a sentence), part 1 spec's stale live.js line.
+
+## For the user (into docs/progress.md, "Waiting for the user")
+
+Q-BP: how many other places ("plenty", point 4, against the spec's five); whether she switches by herself when told a place is closed or
+full; the known-limitation drafts, each its own question, once the revision has settled their words.
+
+## The revision (2026-12-01 11:45 to 11:57 PST)
+
+An Opus xhigh agent (plan-ahead-3-spec-rev-brief.md) wrote the calls into the spec (57.9 to 73.9 KB): `swapped(item, k)` in place of a patch;
+the tap names its entry by index and content, the tool refuses an ambiguous name; `booking` out of the place fields; an alternative needs a
+place; the core instructions' line; the later-pieces skill line; each alternative's first sentence under Other places; late arrival stated in
+§3.3 and draft 1; draft 4 the Live case only, the rest a proposed widening of the Deferred "next in the plan" entry; draft 6 new; Calls to
+confirm 16 to 21; the real check at 3 runs a cell on gemini-3-flash-preview and gemini-3.8-live (labelled substitutes if the free cap runs out).
+Its Undo finding: no history entry tells her swap from her other writes; the smallest fix is a mark on her swap's log entry (a stored
+format's change). The main session's call after it: the same holds on main since part 1 for any change of hers on the day to an item she
+prepared, so draft 5 becomes a Deferred entry for every write of hers (her run ends where a new turn of hers began), the next version; part 3
+builds the chip as it is. Drafts 1 to 4 and 6 are Q-BP 3 to 7.
