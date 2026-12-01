@@ -226,7 +226,7 @@ Only timed items have plan watches at all (plan-watches.js:79-84, checked: untim
 needs its item's start. A piece is said once: these watches are spent once fired, and moving the item in time keeps them spent
 (`forAt` binds only leave, late and coming-up to a time: live.js:1883-1886, checked). Moving it to another place keeps a spot's and a
 time piece's spent, but since part 3 (2026-12-01) not an arrival's: an arrival is spent only for the place it was made at, so moving a
-stop's place says its piece again on arriving there (part 3 §3.3; it reverses what this sentence said before). An item that
+stop's place, or renaming it, says its piece again on arriving there (part 3 §3.3; it reverses what this sentence said before). An item that
 gains or loses a place, or a spot that becomes a stop or a stop a spot (a place with no lat and lng counts as none), has another watch id
 (`plan:<item>:arrived`, `:near` or `:start`) and its piece is said once more.
 
