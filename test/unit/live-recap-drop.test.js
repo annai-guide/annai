@@ -1,15 +1,16 @@
-// A wake the live session was given to say with nothing owed (the recap asked aloud, a watch with no reminder), and a drop the session comes back from (the Deferred
-// entry "A drop the live session comes back from loses the rest of a recap Koe was saying", which this change closes; spec §10.8, Closing). What she was given is let go
-// when the session is at rest (live.js #given, #rest); a resume after a drop found it at rest, as the drop had taken her cut line with it, so the rest of the recap was said
-// by nobody. Now a resume that finds the session at rest has it go in again from its start, as the page coming back does after close('away'), and the rest after its answer
-// lets it go. What still goes on across the resume (an answer due, a call, the traveller's turn) carries over, and the rest after it decides, as with no drop; a drop in the
-// quiet tail of her line heard whole is at rest, as any close there is; a tap during the reconnect stops her, and nothing goes back. A recap said whole whose session a later
-// answer of hers held from rest, which the drop cut, is told once more (the known limitation C332's kind, as a close there hands it on).
+// A wake the live session was given to say with nothing owed (the recap asked aloud, a watch with no reminder) and a drop the session comes back from (the Deferred entry "A drop the
+// live session comes back from loses the rest of a recap Koe was saying", which this change closes; spec §10.8, Closing and Going on). What she was given is let go when the session
+// is at rest (live.js #given, #rest). The drop took her answer with it, and a resume after a drop in her answer says nothing by itself (real Gemini 3.8 Live, 2026-11-30), so at
+// the resume it goes back to wait, goes in again from its start behind any input due, and is let go at the rest after its answer. What this file tests: a drop in her answer (the
+// recap, a watch with no reminder, two drops in a row, a watch she owes a reminder for), a line typed or spoken while the session connects again, a GoAway, what stays as it was (the
+// wake's own text still due, a call of hers running or the wait for what she says after its answer, the recap said whole and the session at rest, the quiet tail of a line heard whole
+// at a drop that comes back and one that doesn't, a tap during the reconnect), and, at a resume, the known limitation C332's kind (OpenAI Realtime).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
-import { liveKit, soon, tone, texts } from './koe-live-kit.js';
-import { wait, join, zeros, textsIn } from './live-flight-kit.js';
+import { liveKit, soon, tone, texts, say } from './koe-live-kit.js';
+import { wait, join, zeros, textsIn, silences } from './live-flight-kit.js';
+import { clip, quiet as hush, cat } from './voice-kit.js';
 
 const asleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 const RECAP = { kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' };
@@ -72,9 +73,14 @@ async function saying(k, send, words) {
   assert.equal(k.agent.live.view.name, 'speaking', 'she is saying it');
 }
 
-for (const [what, wake, words] of /** @type {[string, any, string][]} */ ([['the recap asked aloud', RECAP, 'Tell the recap'], ['a watch with no reminder', MUSEUM, 'museum opens']])) {
+const OPENS = 'The museum opens at ten, and the line there is short in the morning.';
+const OPENS_AGAIN = 'The museum opens at ten.';
+for (const [what, wake, words, said, again] of /** @type {[string, any, string, string, string][]} */ ([
+  ['the recap asked aloud', RECAP, 'Tell the recap', SAID, AGAIN],
+  ['a watch with no reminder', MUSEUM, 'museum opens', OPENS, OPENS_AGAIN],
+])) {
   test(`Koe live: the session drops while she says ${what} and comes back: it is asked again from its start, said whole, and nothing more`, async () => {
-    const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+    const k = await liveKit([{ said, audio: tone(5) }, { said: again, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
     try {
       const seen = handedOn(k);
       await saying(k, (x) => x.agent.wake(wake), words);
@@ -86,10 +92,11 @@ for (const [what, wake, words] of /** @type {[string, any, string][]} */ ([['the
       await soon(async () => (await hers(k)).length === 2, 10_000);
       await quiet(k);
       const [cut, whole, ...more] = await hers(k);
-      assert.ok(cut.cut && cut.text.endsWith('✂') && SAID.startsWith(cut.text.slice(0, -1)), 'her line was cut where the drop cut it');
-      assert.deepEqual([whole, more], [{ text: AGAIN, cut: false }, []], 'then said whole, once');
-      assert.equal(given(k, words), 2, 'and let go once said');
+      assert.ok(cut.cut && cut.text.endsWith('✂') && said.startsWith(cut.text.slice(0, -1)), 'her line was cut where the drop cut it');
+      assert.deepEqual([whole, more], [{ text: again, cut: false }, []], 'then said whole, once');
       assert.deepEqual(seen, [], 'nothing was handed on');
+      k.agent.live.close('quiet'); // a close that hands on what is still held
+      assert.deepEqual(seen, [], 'and it was let go once said: that close had nothing to hand on');
       assert.deepEqual(await wokeIn(k, words), woke, 'no other half has it');
       assert.equal(k.agent.live.owing, false, 'nothing is left for a later session');
     } finally {
@@ -116,6 +123,8 @@ test('Koe live: the session drops twice while she says the recap asked aloud, co
     assert.equal(given(k, 'Tell the recap'), 3, 'asked again at each resume, once');
     assert.deepEqual((await hers(k)).map((l) => l.cut), [true, true, false], 'cut twice, then said whole');
     assert.deepEqual(seen, [], 'nothing was handed on');
+    k.agent.live.close('quiet'); // a close that hands on what is still held
+    assert.deepEqual(seen, [], 'and it was let go once said');
     assert.equal(k.agent.live.owing, false);
   } finally {
     await k.done();
@@ -297,6 +306,202 @@ test('OpenAI Realtime: the session says the recap asked aloud whole, a line type
     assert.equal(given(k, 'Tell the recap'), 2, 'told once more, never twice');
     assert.deepEqual((await hers(k)).map((l) => [l.text.split(/[\s,✂]/)[0], l.cut]), [['Recap:', false], ['Yes', true], ['Recap:', false]], 'the recap whole, her answer to the line cut by the drop (U161), the recap again');
     assert.deepEqual(seen, [], 'nothing was handed on');
+  } finally {
+    await k.done();
+  }
+});
+
+// An input that comes while the session connects again is answered first, and what she was given waits behind it: the drop took her answer with it, and nothing she says
+// after the resume answers that wake. Before, the resume found the input due (or the traveller's turn going on), put nothing back, and the rest after her answer to the input let
+// the wake go.
+test('Koe live: the session drops while she says the recap asked aloud, a line is typed while it connects again: the line is answered, then the recap is asked again from its start, said whole, and nothing more', async () => {
+  const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: 'Ten, every day.', audio: tone(0.3) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+  try {
+    const seen = handedOn(k);
+    await saying(k, (x) => x.agent.wake(RECAP), 'Tell the recap');
+    const h = holdSetups(k);
+    drop(k);
+    await until(() => h.asked() === 1, 5000);
+    k.agent.send('When does the museum open?');
+    await soon(async () => (await k.events(['msg.user'])).length === 1);
+    await wait(100); // on its way to the session, waiting for it: the answer is due
+    h.release();
+    await back(k);
+    await soon(async () => (await hers(k)).length === 3, 10_000);
+    await quiet(k);
+    assert.equal(given(k, 'Tell the recap'), 2, 'asked again once, after the line');
+    assert.deepEqual((await hers(k)).map((l) => [l.text.split(/[\s,✂]/)[0], l.cut]), [['Recap:', true], ['Ten', false], ['Recap:', false]], 'her line cut, her answer to the typed line, the recap whole');
+    assert.deepEqual(seen, [], 'nothing was handed on');
+    k.agent.live.close('quiet');
+    assert.deepEqual(seen, [], 'and let go once said');
+    assert.equal(k.agent.live.owing, false);
+  } finally {
+    await k.done();
+  }
+});
+
+// The same line, which the resumed session never answers: after 8 seconds a fresh session gets the line again (#silent), and the recap, waiting behind it, still goes in once.
+test('Koe live: a line typed while the session connects again after a drop in the recap is never answered: a fresh session gets the line again, and the recap goes in once after it', async () => {
+  const k = await liveKit([{ said: SAID, audio: tone(5) }, { silent: true }, { said: 'Ten, every day.', audio: tone(0.3) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+  try {
+    const seen = handedOn(k);
+    await saying(k, (x) => x.agent.wake(RECAP), 'Tell the recap');
+    const h = holdSetups(k);
+    drop(k);
+    await until(() => h.asked() === 1, 5000);
+    k.agent.send('When does the museum open?');
+    await soon(async () => (await k.events(['msg.user'])).length === 1);
+    await wait(100);
+    h.release();
+    await soon(async () => (await hers(k)).length === 3, 15_000);
+    await quiet(k);
+    await wait(1500); // past another 8-second wait
+    await quiet(k);
+    assert.equal(given(k, 'museum open'), 2, 'the fresh session got the line again');
+    assert.equal(given(k, 'Tell the recap'), 2, 'the recap went in once more, after it, and not a third time');
+    assert.deepEqual((await hers(k)).map((l) => [l.text.split(/[\s,✂]/)[0], l.cut]), [['Recap:', true], ['Ten', false], ['Recap:', false]]);
+    assert.deepEqual(seen, [], 'nothing was handed on');
+    assert.equal(k.agent.live.owing, false);
+  } finally {
+    await k.done();
+  }
+});
+
+// The traveller's turn going on or answered at the resume is no verdict on a wake she never finished (the drop cut it): it goes in again once her answer to them is said. The
+// stand-in is Gemini's; speech goes in as it does with a tap: the dock listens, the microphone is open.
+for (const [how, speaking] of /** @type {[string, boolean][]} */ ([['is still speaking', true], ['has finished speaking, and her answer is due', false]])) {
+  test(`Koe live: the session drops while she says the recap asked aloud, and the traveller ${how} when it connects again: she answers them, then the recap is asked again, said whole, and nothing more`, async () => {
+    const k = await liveKit([
+      { heard: 'Where should we eat?', said: 'There is a taco stand ahead.', audio: tone(0.5) },
+      { said: SAID, audio: tone(5) },
+      { heard: 'Where should we eat?', said: 'The taco stand, still.', audio: tone(0.5) },
+      { said: AGAIN, audio: tone(0.3) },
+    ], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+    try {
+      const seen = handedOn(k);
+      k.platform.streamSpeed = 1;
+      await k.voice.unlock();
+      k.agent.tap();
+      await until(() => k.agent.live.listening, 3000);
+      await say(k, 'where-eat');
+      await soon(async () => (await hers(k)).length === 1, 10_000);
+      await idleAtOnce(k);
+      k.platform.mic.feed(hush(0.5), 16_000);
+      await wait(100);
+      k.agent.wake(RECAP);
+      await soon(async () => given(k, 'Tell the recap') === 1);
+      await until(() => k.platform.streams.length === 2, 30_000);
+      await wait(600);
+      assert.equal(k.agent.live.view.name, 'speaking', 'she is saying it');
+      const h = holdSetups(k);
+      drop(k);
+      await until(() => h.asked() === 1, 5000);
+      const where = await clip('where-eat');
+      if (speaking) {
+        k.platform.mic.feed(cat(hush(0.3), where.subarray(0, where.length >> 1)), 16_000);
+        await soon(async () => k.agent.live.view.name === 'hearing', 6000);
+      } else await say(k, 'where-eat');
+      await wait(100);
+      h.release();
+      await back(k);
+      if (speaking) k.platform.mic.feed(cat(where.subarray(where.length >> 1), hush(1)), 16_000);
+      await soon(async () => (await hers(k)).length === 4, 10_000);
+      await quiet(k);
+      assert.equal(given(k, 'Tell the recap'), 2, 'asked again once, after her answer to them');
+      assert.deepEqual((await hers(k)).map((l) => [l.text.split(/[\s,✂]/)[0], l.cut]), [['There', false], ['Recap:', true], ['The', false], ['Recap:', false]], 'her answer to them, the recap cut, her answer to them, the recap whole');
+      assert.deepEqual(seen, [], 'nothing was handed on');
+      assert.equal(k.agent.live.owing, false);
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+// Where a resumed Gemini goes on by herself, nothing is asked again: a drop while her call for the recap runs, or in the wait for what she says after its answer (real Gemini 3.8
+// Live, 2026-11-30: 35 of 36 went on by herself, never told twice), so the wait carries over to the connection that comes back and the rest after her decides, as with no
+// drop. The stand-in never speaks after a resume, so what these tests pin is that nothing was asked again: the lookup line alone, and 8 seconds on, the wait runs out (C335's
+// second shape, an accepted limitation).
+const LOOKUP = [
+  { said: 'Let me pull up your recap.', audio: tone(0.4), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 500, andThen: true },
+  { said: SAID, audio: tone(2), delayMs: 3000 },
+  { said: AGAIN, audio: tone(0.3) },
+];
+for (const [what, held] of /** @type {[string, boolean][]} */ ([['while her call for it runs', true], ['in the wait for what she says after its answer', false]])) {
+  test(`Koe live: the session drops ${what}, and comes back: the recap is not asked again`, async () => {
+    const k = await liveKit(LOOKUP, { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+    try {
+      const seen = handedOn(k);
+      /** @type {() => void} */
+      let release = () => {};
+      let called = 0;
+      if (held) {
+        const gate = new Promise((r) => { release = () => r(undefined); });
+        const call = k.agent.koe.liveCall.bind(k.agent.koe);
+        k.agent.koe.liveCall = async (/** @type {any} */ c, /** @type {string} */ w) => { called += 1; await gate; return call(c, w); };
+      }
+      k.platform.streamSpeed = 1;
+      await k.voice.unlock();
+      k.agent.wake(RECAP);
+      await soon(async () => (held ? called === 1 : (await hers(k)).length === 1), 10_000);
+      await wait(200);
+      drop(k);
+      await back(k);
+      release();
+      await quiet(k);
+      await wait(1500); // past the 8-second wait (125 ms a second at the least)
+      await quiet(k);
+      assert.equal(given(k, 'Tell the recap'), 1, 'the session that came back was not asked it again');
+      assert.deepEqual((await hers(k)).map((l) => l.text.split(/[\s,✂]/)[0]), ['Let'], 'her lookup line alone');
+      assert.equal((await silences(k)).length, 1, 'her wait for what she says after it ran out');
+      assert.deepEqual(seen, [], 'nothing was handed on');
+      assert.equal(k.agent.live.owing, false);
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+// A GoAway moves the session with its handle (#reconnect('goaway')), as a drop does: the reminder and the recap went in as one text and her answer had not begun, so both go in
+// again as one text; the wait for the text, which the reminder's owed word ends (#again), carries nothing over.
+test('Koe live: a GoAway comes after a reminder she owes and the recap asked aloud went in as one text and before her answer: both go in again, once, as one text', async () => {
+  const k = await liveKit([{ said: 'Hello.', delayMs: 400, goAway: 5 }, { said: SAID, audio: tone(0.3), delayMs: 2500 }, { said: AGAIN, audio: tone(0.3) }, { said: 'Third.', audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+  try {
+    const seen = handedOn(k);
+    k.agent.send('Hello');
+    await soon(async () => texts(k).length === 1);
+    k.agent.wake(RECAP);
+    k.agent.wake(BRIDGE);
+    await soon(async () => k.server.connections().length === 2 && k.agent.live.state === 'open', 10_000);
+    await soon(async () => texts(k).length === 3, 10_000);
+    await quiet(k);
+    assert.equal(given(k, 'Tell the recap'), 2, 'the recap went in again, once');
+    assert.equal(given(k, 'old bridge'), 2, 'and the reminder with it');
+    assert.ok(texts(k)[2].includes('old bridge') && texts(k)[2].includes('Tell the recap'), 'as one text again');
+    assert.deepEqual(seen, [], 'nothing was handed on');
+  } finally {
+    await k.done();
+  }
+});
+
+// The close's quiet-tail rule keeps its condition (spec §10.8, Closing): in the quiet tail of her line heard whole, with an answer still due (a line typed in it), the session is
+// not at rest, so a drop for good hands the recap on, once, as a close there does (C332's accepted double).
+test('Koe live: the session said the recap asked aloud whole, a line is typed in the quiet tail of her sound, and the session drops for good before it is answered: the recap is handed on, once', async () => {
+  const k = await liveKit([{ said: SAID, audio: join(tone(0.4), zeros(1.5)), endAt: 500 }, { said: 'Ten, every day.', audio: tone(0.3), delayMs: 5000 }], { pace: 1, kokoro: [{ rules: [{ match: '.', reply: asleep }] }], koe: { type: [asleep, asleep, asleep] } });
+  try {
+    const seen = handedOn(k);
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.wake(RECAP);
+    await soon(async () => k.agent.live.view.name === 'speaking', 6000);
+    await wait(650);
+    k.agent.send('When does the museum open?');
+    await soon(async () => given(k, 'museum open') === 1);
+    assert.equal(k.agent.live.view.name, 'speaking', 'still in her sound: its quiet tail, with the line due');
+    await k.server.stop();
+    await until(() => k.agent.live.state === 'closed', 30_000);
+    await quiet(k);
+    assert.deepEqual(seen.map((w) => w.kind), ['recap'], 'handed on, once');
+    assert.deepEqual(await wokeIn(k, 'Tell the recap'), ['kokoro'], 'Kokoro has it, once (U161)');
   } finally {
     await k.done();
   }

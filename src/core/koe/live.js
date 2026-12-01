@@ -249,8 +249,8 @@ export class LiveKoe {
   #notes = [];
   /**
    * The wakes with nothing owed (#say's; one whose cues a model has now, #went) that went in: let go when the session is at rest (#rest: the session's verdict, not a sure answer to them),
-   * handed on at a close before that, except where a tap, her sleep, Start fresh or Erase let go of them (the page out of view has them go in again, and so does a resume that finds
-   * the session at rest: #reconnect). @type {Waiting[]}
+   * handed on at a close before that, except where a tap, her sleep, Start fresh or Erase let go of them (the page out of view has them go in again, and so does a resume
+   * that comes back from a drop: #reconnect). @type {Waiting[]}
    */
   #given = [];
   /**
@@ -373,7 +373,7 @@ export class LiveKoe {
   /**
    * What is going on that isn't the user's microphone turn: opening or reconnecting, Koe's turn or voice, a tool. cut: a turn of hers that was cut off
    * counts too, though nothing of it is heard any more: the provider's end of it lets it go, as Koe's own end of it after an answered call (#endNow, #endLater) or of
-   * the user's turn it was cut for that got nothing back (#silent) does, and a close or a new connection (#reconnect). leave: a turn that doesn't count (#rest's, at a close).
+   * the user's turn it was cut for that got nothing back (#silent) does, and a close or a new connection (#reconnect). leave: a turn that doesn't count (#rest's, at a close or a drop: #tail).
    * @param {boolean} [cut] @param {Turn | null} [leave]
    */
   #hers(cut = true, leave = null) {
@@ -2058,7 +2058,7 @@ export class LiveKoe {
   /**
    * The session is at rest: nothing of hers goes on or waits (#hers), the user isn't speaking, and no answer is due (what she says after a call included). That is the session's
    * own verdict that her answer is over: no provider says which input a reply answers, so it may not be the answer to what #given holds, which it lets go; a close before it
-   * hands that on, except where a tap, her sleep, Start fresh or Erase let go of it, and the page out of view has it go in again (close), as a resume that finds it at rest does
+   * hands that on, except where a tap, her sleep, Start fresh or Erase let go of it, and the page out of view has it go in again (close), as a resume that comes back from a drop does
    * (#reconnect). t: her line a close or a drop finds heard whole (#tail), which doesn't count. @param {Turn | null} [t]
    */
   #rest(t = null) {
@@ -2142,9 +2142,9 @@ export class LiveKoe {
     const gen = this.#gen;
     this.#rotate = false;
     this.#s = null; // what is said meanwhile waits for the new one, speech going on starting again there first
-    // The left connection's turn goes with it, as at a close (#closed), and its mark (before) with it: what the next one says is a turn of its own, the rest of the answer
-    // Gemini may first finish on a resume (its protocol's header, 2026-10-19; not measured here with a line in flight) included, which answers an input still due (spec §10.8,
-    // what no rule on the page can reach). One cut off was stopped at its cut already; one still being made is cut where it was heard.
+    // The left connection's turn goes with it, as at a close (#closed), and its mark (before) with it: what the next one says is a turn of its own, which answers an input still
+    // due (spec §10.8, what no rule on the page can reach). Real Gemini 3.8 Live (2026-11-30): a resume after a drop in her spoken answer says nothing by itself (43 of 43), one
+    // after a drop while her call ran or in the wait after its answer goes on by itself (35 of 36). One cut off was stopped at its cut already; one still being made is cut where it was heard.
     if (this.#t) this.#stop(this.#t, true);
     this.#t = null;
     if (this.#input?.active) this.#waiting.unshift((x) => x.activity('start'));
@@ -2159,9 +2159,16 @@ export class LiveKoe {
     this.#changed();
     this.#arm();
     if (!fresh) {
-      // At rest only as the connection that went took her answer (or, #again, its wait) with it: no verdict on what she was given (#rest), which goes in again from its
-      // start, as after close('away'). An answer due, a call or the traveller's turn carries over, and the rest after it decides, as with no drop.
-      if (this.#rest()) this.#notes.unshift(...this.#given.splice(0));
+      // The connection that went took her answer with it, and a resume after a drop in her spoken answer says nothing by itself (real Gemini 3.8 Live, 2026-11-30: 43 of 43): what she
+      // was given (#given) has had no verdict (#rest), so it goes back to wait, as after close('away'), and goes in again from its start behind any input due; the rest after its
+      // answer lets it go. Two shapes keep it in #given: the text still due is its own, which a fresh session gets again if nothing comes within 8 seconds (#silent), and a call
+      // running, or the wait for what she says after its answer, where a resumed Gemini goes on by herself (35 of 36): the rest after her decides, as with no drop.
+      if (s && !this.#tools && !this.#due?.more) {
+        const due = this.#due?.text?.split('\n') ?? [];
+        const back = this.#given.filter((g) => !due.includes(g.text));
+        this.#given = this.#given.filter((g) => !back.includes(g));
+        this.#notes.unshift(...back);
+      }
       this.#idle();
     }
     return Boolean(s);
