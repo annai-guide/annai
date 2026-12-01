@@ -18,7 +18,7 @@ const ADD = "annai itself has told them what is next and when: don't say it agai
 /** Her wake's words at the lunch's end, with so many minutes free. @param {number} free */
 const endText = (free) => `Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is still there; next on the plan: "Gull Point" (14:30), 14.2 km away in a straight line, about 24 min by car, to leave by 14:06: about ${free} min free before then. ${ADD}`;
 const LINE = 'Lunch at Cliffside Diner: its planned time is over. Next on the plan: Gull Point at 14:30. About 24 min by car. Leave by 14:06.';
-/** annai's own line as the engine hands it to the agent: the watch, the English, the plan's data, said as written (aloud) and no cue mark: it is no cue of hers. @param {any} k */
+/** annai's own line as the engine hands it to the agent: the watch, the English, the plan's data, handed on as written (aloud) and no cue mark: it is no cue of hers. @param {any} k */
 const line = (k) => ({ watch: 'plan:lunch:ended', text: LINE, plan: { event: 'ended', title: 'Lunch at Cliffside Diner', next: { title: 'Gull Point', at: at('14:30'), tz: LA }, minutes: 24, mode: 'drive', leave: at('14:06') }, scope: k.trip, aloud: true });
 /** The wakes for the lunch's end. @param {any} k */
 const endWakes = (k) => k.agent.wakes.filter((/** @type {any} */ w) => /planned time of "Lunch/.test(String(w.text)));
@@ -110,7 +110,7 @@ test("an end beside another firing in the same look is annai's own line at once,
   k.live.dispose();
 });
 
-test("an item with a piece: its end is annai's own line, said, with no wake and no model, online and offline", async () => {
+test("an item with a piece: its end is annai's own line, handed on aloud, with no wake and no model, online and offline", async () => {
   for (const online of [true, false]) {
     const k = await liveKit({ plan: { ...PLAN, lunch: { ...LUNCH, piece: PIECE } } });
     await arrive(k);
@@ -121,7 +121,7 @@ test("an item with a piece: its end is annai's own line, said, with no wake and 
     }
     const wakes = k.agent.wakes.length;
     await k.stay(CLIFF, at('12:59'), at('13:04'));
-    assert.deepEqual(k.agent.reminders.slice(1), [line(k)], `annai's line (online: ${online}), said as written (aloud) as the piece's is`);
+    assert.deepEqual(k.agent.reminders.slice(1), [line(k)], `annai's line (online: ${online}), handed on as written (aloud) as the piece's is`);
     assert.equal(k.agent.wakes.length, wakes, 'nobody is woken');
     k.sensors.online(true);
     await k.settle();

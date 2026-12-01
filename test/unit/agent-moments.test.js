@@ -210,9 +210,9 @@ test("a fleeting wake whose conversation isn't open is let go, written nowhere: 
 });
 
 // The two places her add-on can be when the user opens another conversation, each taken: queued behind the running turn (after the wait, `admit` has settled and `enqueue` queued
-// it), and just admitted (no wait: `admit` is still pending, so it lands in #keepFor once it settles). Both end in #keepIn's let-go.
+// it), and straight after it came in (no wait: `admit` is still pending, so it lands in #keepFor once it settles). Both end in #keepIn's let-go.
 for (const waited of [true, false]) {
-  test(`her add-on that comes while her turn is running is let go when the user opens another conversation, ${waited ? 'after it waited behind the turn' : 'straight after it was admitted'}: nothing of it is written into the trip or answered when the trip opens again (plan ahead, part 2, §3.2)`, async () => {
+  test(`her add-on that comes while her turn is running is let go when the user opens another conversation, ${waited ? 'after it waited behind the turn' : 'straight after it came in, its admission still pending'}: nothing of it is written into the trip or answered when the trip opens again (plan ahead, part 2, §3.2)`, async () => {
     /** @type {(v?: unknown) => void} */
     let release = () => {};
     const held = new Promise((r) => { release = r; });
@@ -221,7 +221,7 @@ for (const waited of [true, false]) {
     const other = await createTrip(k.ws, { title: 'Elsewhere' });
     k.agent.send('Is the chowder good here?'); // her turn is running (its model call is held)
     await until(() => calls === 1);
-    await end(k); // annai's line, then her add-on: admitted, and queued behind the turn
+    await end(k); // annai's line, then her add-on comes in: queued behind the turn once admitted (after the wait), or still pending (no wait)
     if (waited) await new Promise((r) => setTimeout(r, 30));
     const opened = k.agent.open(other);
     release();

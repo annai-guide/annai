@@ -77,12 +77,13 @@ prepared piece if there is one, otherwise, with a connection, in her own words. 
   conversation), online, in the open conversation, for an item with no piece, with time to fill (`FREE_MIN` or more before leaving, or nothing more planned
   today), annai wakes her once with nothing owed: she may add one thing, or sleep. It is `fleeting`: quiet hours, the hourly limit and a conversation
   that isn't open drop it, and so does a live session closed by a close that keeps what waits (the phone locked, the traveller's tap, her sleep, Erase); any other
-  close hands it on, where Koe in text (voice off) answers it at once and otherwise it is dropped with no card. annai's line is in no wake, held copy or owed list, so nothing holds
+  close hands it on (Start fresh lets a given one go), where Koe in text (voice off) answers it at once unless it is for a conversation left (a switch drops it), and
+  otherwise it is dropped with no card. annai's line is in no wake, held copy or owed list, so nothing holds
   it; her add-on's wake carries the end's facts (so she doesn't say them again). A page that dies before her answer leaves that wake's record, which the next
   open takes up (built: a restart turn, "You haven't answered this yet"), hours late. Two more are open: a turn of hers on the add-on cut by opening another conversation was
-  not taken up at the next open in the third review's probe A, but why was not traced, so whether a restart turn ever takes it up hours late is open; and an add-on that
-  Halves' route gives a session after the page went away goes in at the next page-back, however much later (probed): all three are Call 26's Deferred entry, which the main
-  session writes at the merge.
+  not taken up in the third review's Opus probe A (plan-ahead-2-review3-opus.md:60); its reason was not traced, so whether a restart turn ever takes it up hours late is open; and an add-on that
+  Halves' route gives a session after the page went away goes in at the next page-back, however much later (probed): all three are Call 26's Deferred entry in docs/limitations.md
+  (written with part 2's merge).
   Only with annai in front, as part 1's pieces are.
 - **A new skill, `on-the-day`,** named by the wake: what to say at each moment and history at a sight. Two lines in her core instructions: a
   suggested place comes as a card with its place, unasked; a place the traveller picks is added to the plan.
@@ -137,8 +138,9 @@ chief's answer; the recommended form is written here).
   the flow where most ends are heard **(my reading; not counted)**. An arrival comes in three ways (`arrived`, :438-455, checked): two minutes stopped inside the place
   (`ARRIVE_STOP_MIN`), five minutes inside it (`ARRIVE_INSIDE_MIN`: fixes annai saw inside), or, on coming back on screen after a gap, a fix inside (the stop inferred), and each
   only while the item's window is open, which closes at its end. So a stop that begins in the last two minutes before the end, with annai not having seen them inside for
-  five minutes, completes after it (12:59 for a lunch to 13:00: its two minutes end at 13:01), makes no arrival, and so no end (the gate as built). This edge is asked in Q-BK 2 (the main
-  session adds it there: the draft below names arriving after an item's planned end, and this stop whose two minutes finish after it). A late arrival
+  five minutes, completes after it (12:59 for a lunch to 13:00: its two minutes end at 13:01) and makes no arrival by its two minutes or its five, and so no end (the gate as built);
+  coming back on screen inside the window after a gap of two minutes or more, with a fix inside, it does arrive (12:59:50 back on screen for a stop at 12:59:20). This edge is asked in
+  Q-BK 2 (added there 2026-12-01; the draft below names arriving after an item's planned end, and this stop whose two minutes finish after it). A late arrival
   (12:40 for 12:00 to 13:00) gets its end at 13:00: the plan is behind by then, and what is next and when to leave is point 4's "make sure everything is
   still on track" **(my reading)**.
 - **"Still there" is a condition, not a crossing.** One fix of now inside the place, at any look in the window, makes the moment; one
@@ -208,9 +210,9 @@ after a meal or a visit, are item ends **(my reading)**.
 | Event (checked: plan-watches.js) | Beside `ended` |
 |---|---|
 | `arrived` (:438-455) | always before it (it is `ended`'s gate), in the item's own window, which ends at its end (:369); its words are about the place (what to look at, what to order); `ended`'s about what comes next |
-| `leave`, `late` of the next fixed item (:416-430, :475-488) | `ended` is quiet under 15 min to leave (§2.2); before that the two say different things (time to spare against time to go) |
+| `leave`, `late` of the next fixed item (:416-430, :475-488) | `ended` is quiet 15 min or less from the time to leave (§2.2); before that the two say different things (time to spare against time to go) |
 | `coming-up` of the next fixed item with no place (:431-437) | the same 15 min rule |
-| `off-plan` (:489-496) | for a flexible item in its first hour, 3 km or more away: `ended` needs them at the item |
+| `off-plan` (:489-496) | for a flexible item in its first hour, more than 3 km away: `ended` needs them at the item |
 | `linger` (:497-515) | somewhere that isn't a plan place: the same |
 | a spot's `near`, a placeless item's `start` piece (part 1) | spots and placeless items have no `ended` (a placeless item has no place, so no end watch); an item with a place and a piece gets annai's line at its end and no wake (§3.1; Q-BJ 1: pending the user's or chief's answer; the recommended form is written here), after its arrival piece; on-the-day leaves the spots' stories to annai |
 | the driving companion's activity watch (hers, not the plan's) | the skills split the words: at the end, what is next and the time; setting off, what is on the way |
@@ -232,8 +234,8 @@ hidden, :1866-1867, checked).
 Coming back while still there within the hour, the catch-up finds it, late: annai says its line then, and with time to fill her add-on is
 the catch-up's wake, which says it is late ("late by N min: annai was off screen", `#reason`, :1784-1796, checked) (Q-BJ 3 and Q-BN: pending
 the user's or chief's answer; the recommended form is written here). Coming back elsewhere, or later than the hour, nothing. A moment never
-wakes her just because annai came back: only one whose item ended while they are still there, after annai saw them arrive. (Q-BN's answers, in
-the words docs/progress.md uses: (a) her add-on on coming back too, as built; (b) her add-on only when annai was on screen as the item ended, one more condition in
+wakes her just because annai came back: only one whose item ended while they are still there, after annai saw them arrive. (Q-BN's answers,
+in the meaning of docs/progress.md's Q-BN: (a) her add-on on coming back too, as built; (b) her add-on only when annai was on screen as the item ended, one more condition in
 `#deliver` (`kind === 'trigger'`); (c) no add-on at all: the add-on's wake and every condition for it go, which is more than (b)'s one.)
 
 ### 2.5 What part 1 left to part 2
@@ -245,7 +247,7 @@ the words docs/progress.md uses: (a) her add-on on coming back too, as built; (b
   time piece 2 minutes late is not said already bounds it.
 - **Part 1's Deferred entry "A piece said again once when its item gains or loses a place"** names part 2 for its revisit (docs/limitations.md: "Revisit when: plan ahead's
   part 2 (the moments), which touches the same watch ids"). Part 2 adds an end's watch id and touches no piece's, so the entry stays Deferred, its own small change right after
-  part 2 (the main session's call), and its revisit becomes that change, which the main session writes into the entry at the merge. An end's line can't repeat by that path: its
+  part 2 (the main session's call), and its revisit becomes that change, as the entry in docs/limitations.md now says. An end's line can't repeat by that path: its
   watch id is `plan:<item>:ended` whatever the item's place, so a fired one is spent (§2.1) however the item's place changes later.
 
 ## 3. What she says
@@ -287,10 +289,10 @@ talk.js:129, checked), and `fleeting`: its moment is over if it waits, so quiet 
 "skipped a wake" card (its line was said, or shown on its card; an add-on that wakes her counts toward the limit as any wake does); and a conversation that isn't open when it
 would land drops it (`#keepIn`: after a switch, or queued behind a turn across one), so it is never answered at that conversation's next open
 (loop.js `admit`, `#keepIn`). A live session closed by a close that keeps what waits (the phone locked, the traveller's tap, her sleep, Erase) lets go of an add-on it was given
-or still held, so no later session gets it hours late (koe/live.js `close`). Any other close hands it on with the rest: where the close moves Koe to text (voice off, another
-pathway) Koe answers it at once, and where Koe is not in text Kokoro's backstop shows reminders only, so it is dropped with no card (Halves `#handOn`; no card because the add-on has no
+or still held, so no later session gets it hours late (koe/live.js `close`). Any other close hands it on with the rest, but Start fresh lets go of a given one: where the close leaves Koe in text (voice off, another
+pathway) Koe answers it at once, unless it is for a conversation left (a switch: `#elsewhere` lets it go, no card), and where Koe is not in text Kokoro's backstop shows reminders only, so it is dropped with no card (Halves `#handOn`; no card because the add-on has no
 reminders). A running turn of hers in the same conversation is not cut for it. In Shiori's own queue (one Shiori, Koe · Chat, Kokoro) an add-on queued behind a running turn
-is answered when the turn ends, minutes at most, not hours (Call 29); in a live session it goes in after her answer, unless that answer ends the session (her sleep, a tap,
+is answered when that turn ends, not at a later open (Call 29; how long a turn may run is not bounded here); in a live session it goes in after her answer, unless that answer ends the session (her sleep, a tap,
 the phone locked), which lets go of it. With little time, annai's line is all there is: nobody is woken.
 
 **Which half answers:** the trigger route, unchanged (halves.js:980-1013, checked). With two halves, Kokoro and Koe both: Koe says the
@@ -300,7 +302,8 @@ repeats annai's line)**. Kokoro is told nothing of what Koe said (the wake has n
 loads the skill, looks things up (the next stop open today, what is near: `nearby` reads the offline pack first) and passes on one idea, or
 sleeps. Koe · Chat answers in a chat turn; Koe · Realtime takes the wake into its open session, or opens one for it as for any trigger
 (`LiveKoe.wake` → `#say` or `#go`, src/core/koe/live.js:1072-1086, 1273-1311, checked). One Shiori (no Koe model) answers it herself. No new route: Koe
-alone can't look up hours or judge a suggestion (its tools: koe/tools.js:5, checked).
+alone has no hours check it can rely on (its `nearby` notes OpenStreetMap's opening hours only where OSM has them), and nothing of Koe's judges a
+suggestion (its tools: koe/tools.js:5, checked).
 
 **What the wake tells her** (English, for Shiori, made in `endWords` (plan-watches.js), which `CHECK.ended` calls; the reason line `#reason` ends with "."):
 
@@ -336,8 +339,8 @@ it is worth that, and whether it comes on coming back, is the user's question (Q
 moment from being one:
 
 1. **Few moments, each with a purpose:** only items with a place and an end, only once annai saw them arrive, only while they are still
-   there within the hour, only with annai in front, once each; none for spots, carriers, all-day items, with GPS off; none when the next fixed item's
-   time to leave is 15 minutes or less away (§2.2: its own reminder says it then). Every end's line is annai's own, with no model turn (§3.4; a spoken line is a speech call).
+   there within the hour, only with annai in front, once each; none for spots, carriers, all-day items, with GPS off; none when the next fixed item (not a stay;
+   with a trip counted, or with no place) is 15 minutes or less from its time to leave, or to be there with no place (§2.2: its own reminder says it by then). Every end's line is annai's own, with no model turn (§3.4; a spoken line is a speech call).
 2. **She is woken at an end only with something to add** (§3.2): time to fill, or nothing more today, for an item with no piece, the end alone
    in the open conversation (nothing else fired there), online; never held for when the connection comes back or quiet hours end. The wake says annai has told them what is
    next and names the free time, or says that nothing more is on the plan today; the skill asks for one idea (a place for the time, where to eat, the next stop closed today: the user's "make
@@ -356,7 +359,7 @@ moment from being one:
    Her add-on's wake does carry the end's facts (so she doesn't say them again), and the record of it that a page which dies before her answer leaves is
    built to be taken up at the next open, by a restart turn, hours late; a turn of hers cut by a switch was not taken up in the third review's probe A, why not was not
    traced, so whether a restart turn ever takes it up hours late is open; and an add-on that Halves' route gives a session after the page went away goes in at the next
-   page-back (Call 26: the Deferred entry, which the main session writes at the merge, names all three). An end
+   page-back (Call 26: the Deferred entry in docs/limitations.md names all three). An end
    carries no cue mark (it is annai's reminder, said as written) and is in no owed list, so the loop's and Koe · Realtime's cue rules (main's own, back in
    the loop and in `#went`) never see it.
 
@@ -371,7 +374,7 @@ fallback, the `say` data as `plan`; no cue mark: it is annai's reminder, said as
   otherwise the next voice in the speech-out list that speaks, the phone's own voice last (part 1, §6.3). **One rule, one predicate for "annai's own line, said
   as written"** (Call 28): `asWritten` (loop.js, exported: a piece Shiori wrote ahead, or an item's end). `Halves.remind` asks it for the door and `Agent.remind` for the
   sound gate, so an end is what a piece is in both: with sound not unlocked (no tap in annai since it started, or sound stopped since) it is its card alone, its entry has
-  no `aloud` (for a piece, the record the Itinerary's "Not heard" reads; for an end, her transcript then says "Shown", not "Shown and said aloud") and an open session is
+  no `aloud` (for a piece, the record the Itinerary's "Not heard" reads; for an end, her transcript then says "Shown by annai itself", not "Shown and said aloud by annai itself") and an open session is
   told it was shown, "on a card". Any other reminder keeps today's rule: said with voice on. With a Live session open and
   voiced, it is said as a piece is, through the same door (`Halves.remind` → `#pieces`, halves.js; the user's pick for a piece due with Live open,
   "annai, as written"; Call 27): a turn of hers sounding or waiting to sound is cut first, annai's voice says it, and the session is told of it in a text
@@ -579,7 +582,7 @@ check (no arrival condition for annai's line, held back while moving fast), not 
 too; 6 first asked for a card where a Live session is open and voiced, and this build says the line there as a piece is instead (Call 27; Q-BK 6 now describes
 that built form), so its answer (the user's, U192) picks the card or the piece. The approved limitations that name a piece (C336, Q-BH 1; C338, Q-BH 3; C350 to C353 and U185,
 Q-BI 1 to 5; C354 and C355, Q-BI 6 and 7; U181, Q-BF 3) are reached by an end's line too, through the same door: the main session asks that as its own question (Q-BO) and
-widens their words to "a piece or an item's end" at the merge only once Q-BO is answered (a), by the user or as a recorded chief's decision (Call 27). Q-BO 2 asks one more thing no
+widens their words to "a piece or an item's end" only once Q-BO is answered (a), by the user or as a recorded chief's decision (Call 27). Q-BO 2 asks one more thing no
 entry says, which holds on main for pieces already: while annai says a piece or an end's line over a Live session, the session hears nothing (koe/live.js `#otherVoice`), so
 what the traveller says then is lost. Each also gets a line in the README's Itinerary section once approved.
 
@@ -599,7 +602,7 @@ what the traveller says then is lost. Each also gets a line in the README's Itin
 - **What the traveller sees:** with GPS off, or for an item with no place, nothing is said at its end. Arriving after an item's planned end,
   or with annai away when they arrived, its end gets nothing either; nor does a stop that began in the last two minutes before the end, unless annai had already seen them
   inside the place for five minutes (annai counts an arrival after two minutes stopped inside, after five minutes inside, or at a fix inside on coming back on screen after a gap,
-  all before the end, as its window closes there: asked in Q-BK 2, which the main session words with it).
+  all before the end, as its window closes there; coming back on screen inside the window after a gap still arrives: asked in Q-BK 2).
 - **Why:** annai knows they are still there only from a fix inside the place after it saw them arrive. By the clock it can't tell whether
   they are still there or long gone, and one who arrives late would be told what is next as they sit down. One rule, with no second path
   by the clock.
@@ -636,8 +639,8 @@ what the traveller says then is lost. Each also gets a line in the README's Itin
   with a piece nobody adds anything: what to do with a planned gap was in the piece, said on arriving. With a Live session open and voiced, annai says
   the line over it as it says a piece (her turn is cut first: Call 27; Q-BK 6, which asked for a card there and now describes this built form, waits on the user's answer, U192).
 - **Why:** annai's line needs no model and no network, and is said at once; the design check found that handing the end's words to her wake
-  was what every review round found holes in. Saying it over Live goes through the door part 1 built for pieces (the cut and the told turn): `lineTold` (halves.js, once
-  `pieceTold`) names the end's item where a piece's names its piece, and says "shown on a card" when the line wasn't said, and one predicate, `asWritten`, answers both the door and the sound gate.
+  was what every review round found holes in. Saying it over Live goes through the door part 1 built for pieces (the cut and the told turn): `lineTold` (halves.js; renamed from
+  `pieceTold`) names the end's item where a piece's names its piece, and says it was shown on a card when the line wasn't said, and one predicate, `asWritten`, answers both the door and the sound gate.
 - **Revisit when:** the user wants her own words at prepared ends (Q-BJ 1's (b)), or a drive shows the line cutting her off at a bad moment.
 
 ---
@@ -668,7 +671,7 @@ what the traveller says then is lost. Each also gets a line in the README's Itin
   chief's answer; the recommended form is written here), out of every wake's reasons and titles and of `#held`; then her add-on (§3.2): an end alone in
   the open conversation (no other firing there, no opened notification in that conversation), `spare`, no `piece`, online: one wake with its reason, no
   fallbacks and `fleeting`. The lateness test (`!x.late`, :1733; `LATE_MS` is read in `#firedOf`, :1649) is for a piece only: an end is said within its `ENDED_FOR_MIN`
-  window, however late the catch-up (the clock path is gone). `reminds`
+  window, however late the catch-up (an end is checked on a fix inside its place, plan-watches.js:461). `reminds`
   (fallbackOf's cue mark) gains `ended`: an end is annai's reminder, not a cue of hers, and none of the cue's readers (the owed filters, `hold`, the wake
   fallbacks' lists) reaches an end now, since it is in no wake and no owed list.
 
@@ -680,7 +683,7 @@ what the traveller says then is lost. Each also gets a line in the README's Itin
   drops a fleeting wake with no card; `#keepIn` drops a fleeting wake (a conversation that isn't open). The loop's answer and Koe · Realtime's
   `#went` let go of every cue as on main; an end has no cue mark.
 - halves.js: `Halves.remind` takes every end's line through `#pieces`, as a piece's is (`asWritten`, imported from loop.js): the cut, the voice, the told text (`lineTold`,
-  which names the end's item where a piece's names its piece, and says "shown on a card" when it wasn't said).
+  which names the end's item where a piece's names its piece, and says it was shown on a card when it wasn't said).
 - koe/live.js: `close` lets go of a fleeting wake it was given or still holds at an `away`, a `tap`, a `sleep` or Erase (a later session isn't given it), and hands it on at any other close (§3.2); `wake` builds the
   session's line with `told` (the held wake's "annai has already shown the user its reminder").
 - blocks.js: `cardText` carries a card's place (name, address, lat, lng, as show takes it) after its words, so the other half passes it on and the
@@ -748,7 +751,7 @@ Itinerary, an item's details, Driving, the Trace (the `trigger.fired` line shows
   live-moments pins what #deliver hands on), in one Shiori, Koe · Chat, Kokoro alone and Koe · Realtime her turn sleeping or speaking: annai's line once, no
   second line, her words where she spoke; Koe · Realtime with a session open, voiced and her turn sounding at the end: the line cuts her turn, is said by
   annai's voice, is told to the session as a piece's is, and her add-on goes in after it; with sound not unlocked the line is the card alone, no `aloud` in its entry,
-  not said now or after the tap (one Shiori), and with Koe · Realtime's session open and not voiced the session is told it was shown (one Shiori has no session to tell);
+  not said now or after the tap, for one Shiori; with Koe · Realtime's session open and not voiced the session is told it was shown (one Shiori has no session to tell);
   any other reminder is said as today; through `#deliver` itself (agent-moments, the live engine with a Realtime session open and voiced, her turn sounding): the cut, annai's voice, the entry `aloud`,
   the told text and her add-on; `admit` drops a fleeting wake in quiet hours and holds any
   other; Koe · Realtime's session line for a held wake carries "annai has already shown the user its reminder" (one composition, `told`); the hourly limit drops a
@@ -805,7 +808,7 @@ piece said an hour before); and an ordinary "where should we eat?" with no momen
   line takes (2.0 s at the median for a typed line, 2026-11-10's runs: halves.js:65-70, checked), and no arrival with no word at all (the code does not
   guarantee it: an arrival is a cue, which is let go once a model has answered, and a sleep is an answer; the run counts a sleep at an arrival);
 - at an end, annai's line comes first by itself (no model); her add-on is counted (since the design check, for the named model's rerun): an
-  idea added, annai's line repeated by her or by Koe at once (expected: none), a sleep; and, for the open, voiced Realtime session: the cut, the told text answered with
+  idea added, annai's line repeated by her or by Koe at once (expected: none), or a sleep (counted); and, for the open, voiced Realtime session: the cut, the told text answered with
   `already_told` (or not), `live-silent` after the told text (Q-BI 5's 8 s), her idea after it, and any repeat of annai's line by Koe, which is counted. "Koe says nothing of it"
   is my reading until this run counts it;
 - with free time, one suggestion near here, as a card with its place, in every run where her look-up found something;
@@ -913,14 +916,14 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     others' and copied into quiet hours' held wake, the end in every owed list, the skill's little-time line and "every moment you are woken for gets a
     word". What came: `spare` on the end's firing, the add-on's conditions in `#deliver`, the wake's "annai itself has told them what is next and when:
     don't say it again unless they ask. The on-the-day skill says what you may add", the skill's end section on what to add, the `reminder` line's "don't say
-    it again unless they ask", plan-a-trip's bullet and CORE's add line no longer saying she is woken at an end. **The Deferred entry the main session writes in
-    docs/limitations.md at the merge** (kind: deferred), three cases of one failure, an add-on taken up or given hours after its moment. What the traveller sees: (1) a page
+    it again unless they ask", plan-a-trip's bullet and CORE's add line no longer saying she is woken at an end. **The Deferred entry in docs/limitations.md,
+    written with part 2's merge** (kind: deferred), three cases of one failure, an add-on taken up or given hours after its moment. What the traveller sees: (1) a page
     that dies before her answer leaves the add-on's wake record, and the next open takes it up (a restart turn, "You haven't answered this yet", loop.js:879-881; the design
     check's probe P2, as any trigger's on main), so an idea may be said hours late, which is the case `fleeting` exists to prevent; (2) a turn of the add-on cut by opening
-    another conversation: the third review's Opus probe A (plan-ahead-2-review3-opus.md) found it not taken up at the next open, but why was not traced, so whether a restart
+    another conversation: the third review's Opus probe A (plan-ahead-2-review3-opus.md) found it not taken up in that probe; its reason was not traced, so whether a restart
     turn ever takes it up hours late is open; (3) an add-on that Halves' route gives the live session after the page went away (the phone locks while the route runs:
     `hush('away')` closes the session before the add-on lands in it, and the route then puts it in `#notes`) goes in at the next page-back, however much later (the last
-    re-read's Opus F1, probed; the window is the route's length, milliseconds, or seconds at a page-back; it needs the traveller to lock the phone again within it). Why:
+    re-read's Opus F1, probed; the window is the route's length, not measured (its waits are in Halves' `#refresh`); it needs the traveller to lock the phone again within it). Why:
     for (1) and (2) the stored record carries no field that tells the add-on from another trigger's wake, so the fix may be one new field in the stored `wake` record, or the
     add-on left out of the stored record, which needs no field (haiku-words-4's question: what the transcript needs of a wake missing from its record is not checked); for (3)
     the fix is one condition in `Halves.wake`'s route, after `admit`: a `fleeting` wake is let go when the page is out of view, with the probe as its test; no field. Revisit
@@ -930,27 +933,27 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     that annai "has told them": three reviewers found the line unsaid for a traveller talking to Koe, and the add-on's words untrue. The line is the same
     kind of thing as a piece, which annai says as written with Live open (the user's pick for pieces, "annai, as written"; for an end's line it is the recommended form of
     Q-BK 6, pending U192), so it takes the piece's door: `Halves.remind` sends it through `#pieces` (the cut, the voice, the told text), `#deliver` gives it `aloud: true`.
-    No new state: `lineTold` (once `pieceTold`) says "said" or "shown on a card" and names the end's item where a piece's names its piece. Undoing it is `asWritten` (loop.js),
+    No new state: `lineTold` (halves.js; renamed from `pieceTold`) says the line was said, or "shown this to the user itself, on a card" when it wasn't, and names the end's item where a piece's names its piece. Undoing it is `asWritten` (loop.js),
     which `Halves.remind` and `Agent.remind` both ask (Call 28). **What comes with it:** the limitations approved for pieces name "a piece", and an end's line reaches them
     through the same door: C336 (Q-BH 1: said over a microphone the traveller opened by a tap), C338 (Q-BH 3: a line the voice began but couldn't finish is recorded as
     said), C350 (Q-BI 1 and 1b: a busy session is not told), U185 (Q-BI 2, the user's: a note of Shiori's waits for the line's last word, a few seconds for an end's line
     where a piece's is 20 to 40 s), C351 (Q-BI 3: Gemini's cut answer runs to its end), C352 (Q-BI 4: a waiting answer's line stands above the cut one), C353 (Q-BI 5: a
     silent told turn keeps a note 8 s), C354 (Q-BI 6: an urgent reminder that goes in before her `already_told` shows on a silent card), C355 (Q-BI 7: a recap the line cuts is
     not taken up again) and U181 (Q-BF 3: before the first tap in annai, a silent card, not said later; the README's lines 56 and 57 now say an end's line too). The main
-    session asks whether they cover "a piece or an item's end" (Q-BO) and widens their words at the merge, only once Q-BO is answered (a), by the user or as a recorded chief's
+    session asks whether they cover "a piece or an item's end" (Q-BO) and widens their words only once Q-BO is answered (a), by the user or as a recorded chief's
     decision (as C336's widening was). **Not in any entry, asked as Q-BO 2** (it holds on main for pieces already): while annai says a piece or an end's line over a Live
     session, the session hears nothing (it is deaf while annai's own voice plays: koe/live.js `#otherVoice`), so what the traveller says to Koe then is lost, a few seconds for an
-    end's line; a tap on Shiori stops annai's voice. An end's line keeps its value for the hour (`ENDED_FOR_MIN`) where a piece's moment is seconds, so for an end a cut gains less
+    end's line; a tap on Shiori stops annai's voice. An end's line keeps its value for the hour (`ENDED_FOR_MIN`) where a piece's moment is under `LATE_MS` (2 min, live.js:72), so for an end a cut gains less
     than for a piece: a cost for Q-BK 6, pending U192, which the design still builds with the cut.
 28. **One rule for annai's own line, said as written** (fix round 5, from the thirteen re-reviews of fix round 4: haiku-src, -tests-1, -tests-3, -words-2, -words-4,
     -words-6, -words-17 and Opus F5.4): `asWritten` (loop.js, exported: a piece Shiori wrote ahead, or an item's end) is asked by `Halves.remind` for the door and by
     `Agent.remind` for the sound gate, so an end's line with voice on and sound not unlocked is shown on its card, recorded without `aloud` and told to a session as shown,
     as a piece is. Any other reminder keeps today's rule (said with voice on): outside this part. Her wake's "annai itself has told them" is true again at every end: said, or shown
     on a card when voice is off or sound not unlocked. **An end has no cue mark:** `reminds` lists `ended` with the plan's other reminders (live.js:86), so `fallbackOf` (live.js:88)
-    gives it none. Before fix round 4 it did (haiku-spec-3 F5); the cue mark is read by `Halves.remind`'s owed filter, the loop's owed filters, `hold` and the wake fallbacks'
+    gives it none. Before fix round 4 it did (haiku-spec-3 F5); the cue mark is read by `Halves.remind`'s owed filter, `Halves.wake`'s route (halves.js:1000, 1008), the loop's owed filters, `hold` and the wake fallbacks'
     lists, and none of them reaches an end now (it is in no wake and no owed list).
 29. **Fix round 5 (2026-12-01), the last small fixes before the merge:** one rule for annai's own line (Call 28); a fleeting wake is let go when a live session closes at
-    `away`, `tap` or `sleep` (Opus F1: the phone locked while her add-on waited or played, and at unlock a second session was given it again); the held quiet-hours
+    `away`, `tap`, `sleep` or Erase (Opus F1: the phone locked while her add-on waited or played, and at unlock a second session was given it again); the held quiet-hours
     wake's "already shown" note reaches Koe · Realtime's session line (`told` exported from loop.js: one composition of the note, not a second copy); "Leave by" and her
     words share one boolean (`ahead`: for the last 30 s before the time to leave, her words say "in 1 min" where they said "that time has passed" beside annai's "Leave by");
     the end's `aloud: true` in `#deliver` is tested through `#deliver`; and the wording the thirteen re-reviews flagged (commit 3b84e7ab9: the skill, the README and both
@@ -958,7 +961,7 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     add-on's close rule is as built and now written so (§3.2): a close that keeps what waits lets go of it, any other hands it on, to be answered at once where Koe moves to
     text and dropped with no card elsewhere (letting go at every close was not built: the main session's call). **Not fixed, the main session's calls:** a
     piece and an end in one look tell the session of the piece only (the session is told only at rest, as Q-BI 1 says for pieces); a `fleeting` add-on queued behind her own
-    running turn in Shiori's own queue is answered when that turn ends, minutes at most, not hours; an add-on that Halves' route gives a live session after the page went away
+    running turn in Shiori's own queue is answered when that turn ends, not at a later open; an add-on that Halves' route gives a live session after the page went away
     goes in at the next page-back (Call 26's Deferred entry, case 3); the `ended` term in `reminds` stays (its meaning: an end is annai's reminder, with the end's shape pinned
     in live-moments.test.js); the English fallback's "Next on the plan" where the screens say "Next on the itinerary" (the told turn and the transcript quote the fallback) is
     pre-existing and left.
