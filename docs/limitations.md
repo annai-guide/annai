@@ -481,6 +481,13 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Revisit when:** a trace shows a question about a piece answered late or wrong with Live open; or the user says Live should always know what annai said.
 - **Approved:** 2026-11-30, chief's decision C350 (not the user's words), Q-BI 1 and 1b option (a); undo: "hold the told text".
 
+### A note of Shiori's that comes while annai says a piece waits for the piece's last word
+- **Kind:** known limitation.
+- **What the traveller sees:** a note of Shiori's for them (a correction, an answer) that comes while annai is saying a piece written ahead waits for the piece's last word, up to the piece's length (20 to 40 s), then is said at once.
+- **Why:** two voices at once is no option, and the user picked annai saying the piece as written ("annai, as written (Recommended)", 2026-11-30); her voice already waits for any reminder annai says.
+- **Revisit when:** the user says a note should cut a piece short.
+- **Approved:** 2026-12-01, the user's pick (U185, through chief's dialog), Q-BI 2: "Accept it (Recommended)".
+
 ### With Koe · Realtime, a piece that cuts her in a moment the session can't be told leaves Gemini making the cut answer to its end
 - **Kind:** known limitation.
 - **What the traveller sees:** rarely (an urgent note not yet answered, a lookup of that turn running, or what she says after a lookup still due), a note of Kokoro's waits until Gemini has finished making the answer nobody hears, up to its length.
@@ -864,6 +871,12 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** OpenRouter keeps uploads until they are deleted and its upload takes no expiry, so only annai can delete them, and only while it runs with a key to that workspace. Anything more would need a server annai doesn't have. annai deletes from OpenRouter's own list (spec §4.8), so any annai signed in to that workspace later deletes what is left.
 - **Revisit when:** OpenRouter adds an expiry to uploads (annai would set 48 hours, as it does at OpenAI).
 - **Approved:** 2026-11-14, the user's pick "Accept it (Recommended)" on the OpenRouter uploads plan's question "annai's photos can outlive 48 hours at OpenRouter". Widened 2026-11-14 by the user's pick "Widen the words (Recommended)": the Erase with more uploads than its 10 seconds can delete. Widened 2026-11-15, the user's pick "Accept it (Recommended)" (the late upload, an address change); 2026-11-15, chief's decision (the older-core window). Widened 2026-11-15, chief's decision C43 (the key kept outside its key field; the older-core clause's "a key into another workspace (Sign in again or typed)" confirmed).
+
+### A position from before the phone was locked can still count as where the traveller is now, after coming back
+- **Kind:** deferred.
+- **What the traveller sees:** back on screen after a stretch with annai away, if no new position comes within the catch-up's 15 s, the last one from before the lock still counts as now for up to 10 minutes: a plan event can be decided on it (an arrival, a spot's piece, a leave or running-late line, and with plan ahead part 2 an item's end saying they are still there when they have left). And a phone's first position after unlocking may be a cached old one stamped as new (the sensor stamps each fix with the time it arrives, src/plugins/sensors/index.js:33), which nothing can tell from a fresh one; the test WebKit does this, an iPhone is unverified. On main for the plan's events; plan ahead part 2's end needs a fix newer than the catch-up's start, which covers only the first case's window. Found by plan ahead part 2's reviews (2026-12-01, by reading and on the stand-in).
+- **Why:** `#moment` keeps a fix as now for 10 minutes whatever came between; the fix at the source (no fix of now until the first fix after coming back, and the sensor's own timestamp) changes every plan event in that window, so it wants a phone check of what an iPhone hands back first.
+- **Revisit when:** the next version, after a phone check of the first position after unlocking (its age against the sensor's own timestamp).
 
 ### A leave reminder shows before annai records the arrival when annai's first fix back on screen is slow or imprecise
 - **Kind:** deferred.
@@ -1609,8 +1622,8 @@ Each entry here was approved by the user. Reviewers read this file first and don
 ### On Gemini Live, the resume a GoAway asks for is refused while the old connection is still open, so the session starts fresh
 - **Kind:** deferred.
 - **What the traveller sees:** with Koe · Realtime on Gemini, when Gemini asks the session to move (GoAway, with 300 s left), annai opens the new connection with the session's handle while the old one is still open; Gemini refuses it (1008 "already connected", 3 of 3 on Gemini 3.8 Live, 2026-11-30), and annai goes on with a fresh session instead of the resumed one, so what the live model held of that session is gone. On main. Found by recap-drop-next's real check (2026-11-30, free keys, annai's own live code over a relay).
-- **Why:** `#reconnect('goaway')` connects before the old connection closes, and Gemini takes a resume only once the old connection is gone. The same refusal follows a drop when Google's side of the old connection lives on for about 5 s or more (26 of 26 there; gone within about 2 s, the resume is accepted).
-- **Revisit when:** the next version: close the old connection before the resume a GoAway asks for (it gives 300 s); a drop's old connection is not annai's to close, so that shape needs a look of its own (how long a phone's vanished connection lives on Google's side is unmeasured).
+- **Why:** `#reconnect('goaway')` connects before the old connection closes, and Gemini takes a resume only once the old connection is gone. The same refusal follows a drop when Google's side of the old connection lives on for about 5 s or more (26 of 26 there; gone within about 2 s, the resume is accepted). Behind such a refused resume two more things are lost (the stand-in, by recap-drop-next's design check, 2026-12-01): a recap whose lookup the drop cut is not told (the fresh session never saw her call, and annai still waits 8 s for what she says after it); and a call answered while the session connects again has its answer sent into the fresh session, which never made the call (what Gemini does with it is unmeasured).
+- **Revisit when:** the next version: close the old connection before the resume a GoAway asks for (it gives 300 s); a drop's old connection is not annai's to close, so that shape needs a look of its own (how long a phone's vanished connection lives on Google's side is unmeasured); a connection installed without the handle ends the wait for what she says after a call (one line in `#connect`, checked on the stand-in by the design check), with a real run.
 
 ### With Koe · Realtime, a recap Koe has just said can be told a second time when the live session closes before it has come to rest
 - **Kind:** known limitation.
