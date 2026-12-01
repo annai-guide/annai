@@ -1474,7 +1474,7 @@ export class Halves {
         : name === 'ask' ? /* en */ `Kokoro wants to ask: ${String(input?.question ?? '')} (${(Array.isArray(input?.options) ? input.options : []).join(', ')})` : null;
     if (text === null) return null;
     await this.channel.send('kokoro', text, 'append', /** @type {any} */ (`gated:${name}`), wake, { name, input });
-    return { content: /* en */ 'Koe is speaking for you; use tell_koe.', told: true };
+    return { content: /* en */ 'Koe has this as a note and passes it on; don\'t send it again.', told: true };
   }
 
   /**

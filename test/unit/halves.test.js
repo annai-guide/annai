@@ -324,9 +324,9 @@ test("the code gate: Kokoro's speak, show and ask while Koe works aren't run; ea
   ]);
   const results = (await k.events(['tool.result'])).filter((e) => e.data.half === 'kokoro').map((e) => [e.data.name, e.data.content]);
   assert.deepEqual(results.slice(0, 4), [
-    ['speak', 'Koe is speaking for you; use tell_koe.'],
-    ['show', 'Koe is speaking for you; use tell_koe.'],
-    ['ask', 'Koe is speaking for you; use tell_koe.'],
+    ['speak', 'Koe has this as a note and passes it on; don\'t send it again.'],
+    ['show', 'Koe has this as a note and passes it on; don\'t send it again.'],
+    ['ask', 'Koe has this as a note and passes it on; don\'t send it again.'],
     ['wait', "Koe is talking with the user; what they say reaches you. Call sleep when you're done."],
   ]);
 });

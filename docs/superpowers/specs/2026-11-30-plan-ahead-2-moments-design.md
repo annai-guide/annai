@@ -758,7 +758,9 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
 24. **Quiet and a sight:** the on-the-day free-time line says a personality that speaks only when asked gives what is next and when to leave, and no
     suggestion (4 of 10 Quiet runs added one); Koe's `TRIGGERS` says an arrival is that they arrived and what is next, nothing of the place beyond what the
     wake and the plan say (6 of 10 first lines at a sight said something of it).
-25. **The same words twice with Koe · Realtime** (the second real check: 5 of 6 runs) is not fixed here. On the stand-in the shape is reproduced, on main too,
-    when Kokoro follows a `speak` the gate already took ("Koe is speaking for you; use tell_koe.") with a `tell_koe` of the same words and a `for_user`: Koe says
-    the first note, and the second is said again or, left unsaid, shown as "Shiori's answer". Whether the real Kokoro does that is not shown (fix round 2's hand-back).
+25. **The same words twice with Koe · Realtime** (the second real check: 5 of 6 runs). On the stand-in the shape is reproduced, on main too,
+    when Kokoro follows a `speak` the gate already took with a `tell_koe` of the same words and a `for_user`: Koe says the first note, and the second is said
+    again or, left unsaid, shown as "Shiori's answer". The gate's reply invited it ("Koe is speaking for you; use tell_koe."); it now says "Koe has this as a
+    note and passes it on; don't send it again." (the main session's touch, at the source). Whether the real Kokoro did that is not shown: the named model's
+    rerun counts how often a `tell_koe` of the same words follows a gated `speak`.
 
