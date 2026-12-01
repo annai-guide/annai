@@ -266,7 +266,7 @@ goTo.n = undefined;
 const voiced = (server) => server.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input).join(' ');
 
 for (const connection of ['online', 'offline']) {
-  test(`a day on the road, ${connection === 'online' ? 'online' : 'with the network cut after the swap'}: arriving at the diner, its piece; full, Go here instead under Harbour Grill; parked there, Harbour Grill's piece${connection === 'online' ? ', word for word,' : ' on its card,'} at 13:00 still there, annai's end line; and no model request at all${connection === 'online' ? '' : ' after the cut'} (part 3, §1, §3.3, §3.6)`, async ({ page, context }) => {
+  test(`a day on the road, ${connection === 'online' ? 'online' : 'with the network cut after the swap'}: arriving at the diner, its piece; full, Go here instead under Harbour Grill; parked there, Harbour Grill's piece${connection === 'online' ? ', word for word,' : ' on its card,'} at 13:00 still there, annai's end line; and no request to the main model at all${connection === 'online' ? '' : ' after the cut'} (part 3, §1, §3.3, §3.6)`, async ({ page, context }) => {
     const server = await startModelServer({ '/b/v1/messages': sse(anthropicToolReply([sleep])), '/voice/audio/speech': wav });
     try {
       const trip = await ready(page, context, server);
@@ -311,10 +311,10 @@ for (const connection of ['online', 'offline']) {
       await expect(card('its planned time is over')).toHaveCount(1, { timeout: 20_000 });
       await expect(card('its planned time is over')).toContainText(line);
       if (connection === 'online') await expect.poll(() => voiced(server), { timeout: 20_000 }).toMatch(/Lunch at Harbour Grill: its planned time is over\./);
-      // Nothing of it reached a model: the pieces are annai's, the swap was a tap, and the end with a piece wakes nobody.
+      // Nothing of it reached the main model (the speech-out voice is another request: what it was asked is checked above, online only): the pieces are annai's, the swap was a tap, and the end with a piece wakes nobody.
       await page.waitForTimeout(1000); // a wake that was going to come goes out within a look; a second is past it (as plan-ahead.spec.js settles)
       expect(server.bodies('/b/v1/messages')).toHaveLength(0);
-      expect(asked, 'the page asked no model for anything after the swap').toEqual([]);
+      expect(asked, 'the page sent no main-model request after the swap').toEqual([]);
       // The conversation keeps each piece, the diner's and Harbour Grill's, and no line for the swap (a toast's words never reach it).
       await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
       await expect(page.locator('.convo li.line-piece')).toHaveCount(2);

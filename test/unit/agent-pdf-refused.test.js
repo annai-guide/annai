@@ -80,7 +80,7 @@ const cards = (k) => k.notices.map((/** @type {any} */ n) => n.title);
 /**
  * What a request holds besides its messages (her instructions, her tools, the reply's room), by annai's own count: the part of a request that grows when they
  * are edited. A window in these tests is set relative to it (`room`: what the conversation may hold on top), so growing her instructions moves the window
- * with them: set in tokens, it was retuned four times in four days. @param {any} request @param {string} [modelKey]
+ * with them: set in tokens, it was retuned twice on 2026-12-01 (53d08e8b4, c3d1f5c8b). @param {any} request @param {string} [modelKey]
  */
 const baseOf = (request, modelKey) => estimateTokens({ ...request, messages: [] }, modelKey);
 /**
@@ -178,7 +178,7 @@ test("models passed over as too long by annai's own estimate are no refusal: no 
   // The models' window is set as her read's request is asked (so the read goes) to the base of that request (baseOf) plus 800 tokens, and the next request,
   // with the PDF, is passed over as too long by annai's own count, with no provider asked: it is 1,666 to 1,667 tokens beyond the base (a PDF counts as one
   // picture, 1,600: fallback.js estimateTokens). Bisected on 2026-12-01: any room from 0 to 1,666 does it (1,667 doesn't: the request fits); 800 is about the
-  // middle. Relative to the base, so her instructions growing moves the window with them; set in tokens it was retuned four times in four days. A mutant
+  // middle. Relative to the base, so her instructions growing moves the window with them; set in tokens it was retuned twice on 2026-12-01 (53d08e8b4, c3d1f5c8b). A mutant
   // that takes `too-long` for a refusal, or no model asked for every model asked, tests it.
   const small = { input: ['text', 'image', 'pdf'], contextWindow: 200_000 };
   let windowed = false;
@@ -731,7 +731,7 @@ for (const [shape, lines] of /** @type {const} */ ([
   // A window of 3,530 tokens beyond the base (providerWindow) throughout, about the middle of the range that does it: bisected on 2026-12-01 (annai's estimates,
   // at a base of 4,656 tokens), any room from 3,182 to 3,876 (3,181 fails and 3,182 passes; 3,876 passes and 3,877 fails). From 3,877 up the request after
   // the housekeeping fits and nothing is marked (the bound that decides it); from 3,181 down the read's own request is refused too, and the earlier lines' as well
-  // a little lower. Relative to the base, so her instructions growing moves the window with them; set in tokens it was retuned four times in four days.
+  // a little lower. Relative to the base, so her instructions growing moves the window with them; set in tokens it was retuned twice on 2026-12-01 (53d08e8b4, c3d1f5c8b).
   ['the conversation was what was too long', EARLIER.map((l) => `${l} ${LONG}`)],
 ])) {
   test(`a PDF marked before a summary that fits after it (${shape}) goes whole, and she answers from it: the earlier mark sends no words`, async (t) => {
