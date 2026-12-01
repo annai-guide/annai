@@ -53,7 +53,7 @@ test("online, an item's end with no piece and time to fill: annai's own line at 
   // At 13:00 the clock looks (its end is when it next looks), and the fix of 12:59:50 is fresh and inside: the end fires.
   await k.to(at('13:00'));
   assert.deepEqual(order, ['remind plan:lunch:ended', 'wake trigger'], "annai's line is handed on first, then her wake (this agent asks no model)");
-  assert.deepEqual(k.agent.reminders, [line(k)], "said as written (aloud), as a piece is: a voiced Live session gives way to it (agent-moments.test.js pins the agent's and the session's side, and #deliver's hand-on in a voiced session)");
+  assert.deepEqual(k.agent.reminders, [line(k)], "handed on as written (aloud), as a piece is: a voiced Live session gives way to it (agent-moments.test.js pins the agent's and the session's side, and #deliver's hand-on in a voiced session)");
   const [w] = endWakes(k);
   assert.equal(endWakes(k).length, 1);
   assert.equal(w.kind, 'trigger');
@@ -303,7 +303,7 @@ test("an end found with a note the user opened from a notification: annai's line
   k.live.dispose();
 });
 
-test("two items ending together at one place are two lines of annai's, both said (aloud), and nobody is woken (each has the next stop, 66 min free): her wake is for an end alone in its conversation (plan ahead, part 2, §3.2)", async () => {
+test("two items ending together at one place are two lines of annai's, both handed on aloud, and nobody is woken (each has the next stop, 66 min free): her wake is for an end alone in its conversation (plan ahead, part 2, §3.2)", async () => {
   // A pie tasting 12:30–13:00 at the same diner ends in the same look as the lunch; each has the next stop, 66 min of free time.
   const tasting = { title: 'Pie tasting at Cliffside Diner', kind: 'meal', fixed: true, start: { at: iso('12:30'), tz: LA }, end: { at: iso('13:00'), tz: LA }, place: CLIFF };
   const k = await liveKit({ plan: { ...PLAN, tasting } });
@@ -311,7 +311,7 @@ test("two items ending together at one place are two lines of annai's, both said
   const wakes = k.agent.wakes.length;
   await k.stay(CLIFF, at('12:59'), at('13:00'));
   assert.deepEqual(k.agent.reminders.map((/** @type {any} */ r) => r.watch).sort(), ['plan:lunch:ended', 'plan:tasting:ended'], "both lines, annai's own");
-  assert.ok(k.agent.reminders.every((/** @type {any} */ r) => r.aloud === true), 'each said as written');
+  assert.ok(k.agent.reminders.every((/** @type {any} */ r) => r.aloud === true), 'each handed on aloud');
   assert.equal(k.agent.wakes.length, wakes, 'nobody is woken for two ends in one look: neither is alone');
   k.live.dispose();
 });

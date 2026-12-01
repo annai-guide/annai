@@ -209,26 +209,30 @@ test("a fleeting wake whose conversation isn't open is let go, written nowhere: 
   assert.ok(k.requests.every((/** @type {any} */ r) => !JSON.stringify(r).includes('planned time of')), 'her add-on never is');
 });
 
-test("her add-on that comes while her turn is running is let go when the user opens another conversation, whether it waited behind the turn or had just been admitted: nothing of it is written into the trip or answered when the trip opens again (plan ahead, part 2, §3.2)", async () => {
-  /** @type {(v?: unknown) => void} */
-  let release = () => {};
-  const held = new Promise((r) => { release = r; });
-  let calls = 0;
-  const k = await agentKit([[asleep, asleep, asleep]], { hold: async () => { if (++calls === 1) await held; } });
-  const other = await createTrip(k.ws, { title: 'Elsewhere' });
-  k.agent.send('Is the chowder good here?'); // her turn is running (its model call is held)
-  await until(() => calls === 1);
-  await end(k); // annai's line, then her add-on: admitted, and queued behind the turn
-  await new Promise((r) => setTimeout(r, 30));
-  const opened = k.agent.open(other);
-  release();
-  await opened;
-  await idleAtOnce(k);
-  await k.agent.open(k.trip);
-  await idleAtOnce(k);
-  assert.deepEqual((await wokeIn(k, k.trip)).filter((x) => x.includes('planned time of')), [], 'not written into the trip');
-  assert.ok(k.requests.every((/** @type {any} */ r) => !JSON.stringify(r).includes('planned time of')), 'not answered when the trip opens again');
-});
+// The two places her add-on can be when the user opens another conversation, each taken: queued behind the running turn (after the wait, `admit` has settled and `enqueue` queued
+// it), and just admitted (no wait: `admit` is still pending, so it lands in #keepFor once it settles). Both end in #keepIn's let-go.
+for (const waited of [true, false]) {
+  test(`her add-on that comes while her turn is running is let go when the user opens another conversation, ${waited ? 'after it waited behind the turn' : 'straight after it was admitted'}: nothing of it is written into the trip or answered when the trip opens again (plan ahead, part 2, §3.2)`, async () => {
+    /** @type {(v?: unknown) => void} */
+    let release = () => {};
+    const held = new Promise((r) => { release = r; });
+    let calls = 0;
+    const k = await agentKit([[asleep, asleep, asleep]], { hold: async () => { if (++calls === 1) await held; } });
+    const other = await createTrip(k.ws, { title: 'Elsewhere' });
+    k.agent.send('Is the chowder good here?'); // her turn is running (its model call is held)
+    await until(() => calls === 1);
+    await end(k); // annai's line, then her add-on: admitted, and queued behind the turn
+    if (waited) await new Promise((r) => setTimeout(r, 30));
+    const opened = k.agent.open(other);
+    release();
+    await opened;
+    await idleAtOnce(k);
+    await k.agent.open(k.trip);
+    await idleAtOnce(k);
+    assert.deepEqual((await wokeIn(k, k.trip)).filter((x) => x.includes('planned time of')), [], 'not written into the trip');
+    assert.ok(k.requests.every((/** @type {any} */ r) => !JSON.stringify(r).includes('planned time of')), 'not answered when the trip opens again');
+  });
+}
 
 test("the hourly limit drops her add-on with no \"skipped a wake\" card (its line was said, nothing is owed), and one that woke her takes the hour's slot as any wake does (plan ahead, part 2, §3.2)", async (t) => {
   useClock(t);
@@ -267,7 +271,7 @@ test("sound not unlocked (no tap in annai since it started): an item's end is th
   await k.voice.unlock(); // the tap that unlocks sound says nothing of a line that came before it
   await idleAtOnce(k);
   assert.deepEqual(k.said, [], 'nor after the tap');
-  assert.equal((await k.events(['reminder']))[0].data.aloud, undefined, 'no aloud: the record "Not heard" reads');
+  assert.equal((await k.events(['reminder']))[0].data.aloud, undefined, 'no aloud: her transcript says it was shown, not said');
   await k.agent.remind([{ watch: 'w', text: 'Tea time.' }], k.trip); // another reminder is said with voice on, as today
   assert.equal((await k.events(['reminder'])).at(-1).data.aloud, true);
 });
@@ -275,6 +279,7 @@ test("sound not unlocked (no tap in annai since it started): an item's end is th
 test("Koe · Realtime, a session open with sound not unlocked: an item's end is shown on its card alone, and the session is told it was shown, not said (plan ahead, part 2, §3.4)", async () => {
   const k = await liveKit([{ said: 'Hello there.', audio: tone(0.3) }], { server: { onText: { match: /as its own line at the end of/, turn: { tool: { name: 'already_told', args: {} } } } } });
   try {
+    const cards = raw(k);
     assert.equal(k.voice.unlocked, false);
     k.agent.send('Hi');
     await soon(async () => k.agent.live.state === 'open');
@@ -283,7 +288,7 @@ test("Koe · Realtime, a session open with sound not unlocked: an item's end is 
     await k.agent.remind([LUNCH_LINE], k.trip, { aloud: true });
     await soon(async () => texts(k).some((x) => /annai has just shown this to the user itself, on a card, as its own line at the end of \\"Lunch at Cliffside Diner\\": \\"Lunch at Cliffside Diner: its planned time is over\..*It is shown: call already_told and say nothing more/.test(x)));
     assert.ok(texts(k).every((x) => !/just said this to the user/.test(x)), 'never told as said');
-    assert.deepEqual(reminders(k.notices), [LUNCH_SAID], 'its card');
+    assert.deepEqual(reminders(cards), [LUNCH_SAID], 'its card, once');
     assert.deepEqual(k.said, [], "annai's voice said nothing");
     assert.equal((await k.events(['reminder']))[0].data.aloud, undefined);
   } finally {
@@ -295,7 +300,8 @@ test("Koe · Realtime, a session open with sound not unlocked: an item's end is 
 const given = (k, words) => texts(k).filter((x) => x.includes(words)).length;
 /**
  * Her answer is playing in real time, a moment in, and returns its stream: the last one made, annai's own lines (a reminder said before it) having made theirs earlier.
- * Her answers here are 30 s of tone, long beside the steps that follow even on a starved CPU: a test ends the session (done, a close) long before they would. @param {any} k
+ * Her answers here are 30 s of tone, long beside the steps that follow even on a starved CPU: a test ends the session (done, a close) long before they would. Each test
+ * gives the answer it waits on that length (the through-#deliver test, whose session's first turn is the GPS-on wake's, gives the second). @param {any} k
  */
 const sounding = async (k) => {
   await until(() => k.agent.live.view.name === 'speaking', 30_000);
@@ -311,7 +317,7 @@ const quiet = async (k) => {
   }
 };
 
-test("her add-on went into a voiced session and the page goes away while her idea sounds: it is let go with that session, so the next one, once the page is back, isn't given it again, hours late (plan ahead, part 2, §3.2)", async () => {
+test("her add-on went into a voiced session and the page goes away while her idea sounds: it is let go with that session, so the next one, once the page is back, isn't given it again (plan ahead, part 2, §3.2)", async () => {
   const k = await liveKit([{ said: IDEA, audio: tone(30) }, { said: IDEA, audio: tone(0.5) }], { pace: 1 });
   try {
     k.platform.streamSpeed = 1;
@@ -361,27 +367,31 @@ test("Koe · Realtime: quiet hours hold her watch's wake and its reminder is sho
   let now = Date.parse('2026-11-27T00:59:59Z'); // a second before quiet hours end: the held wake waits its floor of a second
   const k = await liveKit([{ tool: { name: 'sleep', args: {} } }], { agent: { now: () => now } });
   try {
+    const cards = raw(k);
     await k.voice.unlock();
     await updateAppSettings(k.ws, { shiori: { budgets: { quietHours: { from: '00:00', to: '01:00' } } } });
     k.agent.wake({ kind: 'trigger', text: 'Your watch fired: tea.', fallbacks: [{ watch: 'w1', text: 'Tea.' }] });
-    await soon(async () => reminders(k.notices).length === 1);
-    assert.deepEqual(reminders(k.notices), ['Tea.'], 'its reminder, at once');
+    await soon(async () => reminders(cards).length === 1);
+    assert.deepEqual(reminders(cards), ['Tea.'], 'its reminder, at once');
     assert.deepEqual(texts(k), [], 'nobody woken in quiet hours');
     now = Date.parse('2026-11-27T01:00:05Z');
     await soon(async () => texts(k).length === 1, 10_000);
     assert.deepEqual(texts(k), ['[annai] "Your watch fired: tea. (annai has already shown the user its reminder.)"']);
-    assert.deepEqual(reminders(k.notices), ['Tea.'], 'said once');
+    assert.deepEqual(reminders(cards), ['Tea.'], 'shown once');
   } finally {
     await k.done();
   }
 });
 
 test("through live mode's own hand-on (#deliver): an item's end under a voiced session whose answer is sounding cuts her turn, is said by annai's voice and recorded aloud, and the session is told it was said, then her add-on goes in (plan ahead, part 2, §3.4, Q-BK 6)", async () => {
-  const k = await liveKit([{ said: LIGHTHOUSE, audio: tone(30) }, { said: IDEA, audio: tone(0.5) }], { pace: 1, server: { onText: { match: /as its own line at the end of/, turn: { tool: { name: 'already_told', args: {} } } } } });
+  // The stand-in's turns go one to a request: the GPS-on wake `live.setLive(true)` sends takes the first, her answer to the typed line the second (30 s of tone, so the end cuts it
+  // with the whole of it still to play, not a 0.5 s one with about 100 ms to spare), and her add-on the third. The told text takes `onText`'s turn, which counts none.
+  const k = await liveKit([{ said: LIGHTHOUSE, audio: tone(30) }, { said: LIGHTHOUSE, audio: tone(30) }, { said: IDEA, audio: tone(0.5) }], { pace: 1, server: { onText: { match: /as its own line at the end of/, turn: { tool: { name: 'already_told', args: {} } } } } });
   const clock = new ManualClock(at('08:30'));
   const live = new Live({ store: k.store, ws: k.ws, registry: k.registry, agent: k.agent, clock, timeZone: () => LA });
   const sensors = fakeSensors(k.registry);
   try {
+    const cards = raw(k);
     k.platform.streamSpeed = 1;
     await k.voice.unlock();
     const CLIFF = off(NEPENTHE, 0, -40_000);
@@ -402,10 +412,10 @@ test("through live mode's own hand-on (#deliver): an item's end under a voiced s
     await soon(async () => (await ended()).length === 1);
     const LINE_NOW = 'Lunch at Cliffside Diner: its planned time is over. Nothing more is on the itinerary.';
     assert.ok(hers.stopped, 'her voice stopped');
-    await until(() => k.said.join(' ').includes(LINE_NOW)); // annai's voice says it
+    await soon(async () => k.said.join(' ').includes(LINE_NOW)); // annai's voice says it
     assert.equal((await ended())[0].data.aloud, true, 'recorded as said');
     await soon(async () => texts(k).some((x) => /annai has just said this to the user itself, as its own line at the end of \\"Lunch at Cliffside Diner\\"/.test(x)));
-    assert.deepEqual(reminders(k.notices).filter((x) => x === LINE_NOW), [LINE_NOW], 'one card');
+    assert.deepEqual(reminders(cards).filter((x) => x === LINE_NOW), [LINE_NOW], 'one card');
     await soon(async () => given(k, 'planned time of') === 1); // her add-on, after the line
   } finally {
     live.dispose();
