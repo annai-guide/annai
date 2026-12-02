@@ -1,5 +1,5 @@
 {
-  "build": "1c1342d1fcbc",
+  "build": "167c66c125c1",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -22,10 +22,10 @@
     "/assets/personalities/storyteller.md": "3f6cad75f72d",
     "/assets/shiori.svg": "0f2f0fb32397",
     "/assets/simulations/big-sur.json": "60b158f1e9ab",
-    "/skills/driving-companion/SKILL.md": "910f100a4c59",
-    "/skills/on-the-day/SKILL.md": "657e35ea0191",
-    "/skills/plan-a-trip/SKILL.md": "9b4580067a61",
-    "/skills/prepare-a-day/SKILL.md": "611f12d0c88a",
+    "/skills/driving-companion/SKILL.md": "500f77eb2535",
+    "/skills/on-the-day/SKILL.md": "f095af7b2541",
+    "/skills/plan-a-trip/SKILL.md": "81c8edf07398",
+    "/skills/prepare-a-day/SKILL.md": "195129db0a45",
     "/skills/replanning/SKILL.md": "ce3f3c523793",
     "/src/app/boot.js": "58bba933ce37",
     "/src/app/claim.js": "fc9e510c391d",
