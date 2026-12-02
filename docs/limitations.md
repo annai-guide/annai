@@ -561,6 +561,20 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Revisit when:** a drive shows such ends often.
 - **Approved:** 2026-12-01, chief's decision C371 (not the user's words), Q-BM option (a); undo: "keep a rule for arrivals annai saw".
 
+### Free time is said only at an item's end
+- **Kind:** known limitation.
+- **What the traveller sees:** the free time before the next leave is in the words of an item's end (annai's line, and Shiori's add-on when there is time to fill); no free-time moment comes where no item ends: the morning before the first item, after a spot, after a flight, a train, a ferry, a bus or a coach, or after an item with no end time. Nor on arriving: a count made then left out the drive to the next stop.
+- **Why:** one event, one rule: the agreed shape's two moments ("an item ended" and "free time before the next one") are one, and the gaps in the user's examples ("after eating, have to say we are done and what's the next plan"; "when there is some time to burn", 2026-11-29) are item ends. A free-time moment between other items is a rule of its own for gaps, more to build and test.
+- **Revisit when:** a real drive shows free time missed where no item ended, or the user asks for a moment between items.
+- **Approved:** 2026-12-01, the user's pick (U193, through chief's dialog), Q-BJ 2 with Q-BK 4: "One moment at an item's end (Recommended)".
+
+### While annai says a piece, an item's end or a reminder over a Live session, the session hears nothing
+- **Kind:** known limitation.
+- **What the traveller sees:** with Koe · Realtime (Live) open, what they say while annai's own voice says a piece written ahead (20 to 40 s), an item's end line (a few seconds) or any reminder annai says itself is not heard by the session and is lost; a tap on Shiori stops annai's voice, and they can say it again.
+- **Why:** two voices at once is no option, and the user picked annai saying a piece as written ("annai, as written (Recommended)", 2026-11-30); the live session is deaf while annai's other voice plays (koe/live.js, `#otherVoice`). Letting their voice cut annai's line, as it cuts hers, would need for annai's voice the echo handling hers has, on the phone's speaker and the car's.
+- **Revisit when:** a drive's trace shows words lost this way, or the user says their voice should cut annai's line.
+- **Approved:** 2026-12-01, the user's pick (U196, through chief's dialog), Q-BO 2: "Accept it (Recommended)" ("Two voices at once is no option, you picked annai saying a piece as written, and a tap already stops it.").
+
 ### A line can still be said aloud when voice goes off in the instant before she starts it
 - **Kind:** known limitation.
 - **What the user sees:** voice goes off (the voice chip, a setting, headphones taken out) in the few milliseconds between Shiori deciding to say a line or a question aloud and her voice starting. The line is still said aloud, on the phone's speaker if the headphones just went; after it she doesn't listen, and the line is on the screen as always. Once her voice has started, voice going off stops it mid-word, as before.
