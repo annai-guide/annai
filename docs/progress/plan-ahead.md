@@ -322,3 +322,49 @@ plan-load line against the variant with `mem.point` removed and no line; the fil
 description 7 characters longer; the skills' end clause; every slice's words); unit 7189/7189, the five plan e2e specs 157 passed / 1 skipped,
 plan-alternatives three times over 60 of 60; size 3795.5 of 3779 KiB. Its re-review (Opus xhigh and six Haiku max slices, brief
 plan-ahead-3-rereview3-brief.md, slices pa3r3-*.diff, ready) waits for account a (chief's C378 mark on account c reached its edge at 15:36 PST).
+
+## The re-review of fix round 3 (2026-12-02)
+
+Re-reviewed 03:05 to about 03:30 PST on account a: an Opus xhigh agent (plan-ahead-3-rereview3-opus.md: merge after small fixes; C2 landed as the
+design check gives it and removes the state every count finding needed: tests-live F1, tests-3 F1, round 2's Opus F1 and docs-4 F-E each pass on
+the branch and fail without it, probed; every caller of `#loadPlan` read; calls 2 and 3 landed; unit 7010 of 7028 on a copy without scripts/, the 18
+the files that import it) and six Haiku max slices (plan-ahead-3-rereview3-haiku-*.md, each merge after small fixes; docs-1, docs-4 and tests saved by
+the main session from their final messages). One thing every reader of the cost found, four of them by probe: C2's cost is wider than the main session
+put to chief. A walk-in (no 2-minute stop) whose count a plan change restarts gets no arrival at all when they leave within 5 minutes of the change
+(the code slice: a note on another item at 12:01:30, out of the circle at 12:04:13, no arrival, no piece, where a2759a411 arrived at 12:03:00), or when
+the restarted 5 minutes run past the item's end (no arrival, no piece, no end line: Opus); a run of changes adds up (three changes 3 minutes apart: 9
+minutes late); and the restart has more triggers than the words name (a failed read read again, an archive or unarchive, the trip in play changing).
+
+### The main session's calls (for fix round 4)
+
+The cost is a prepared piece lost for a write that has nothing to do with the place, which is something the user asked for not working (RULES: always
+worth fixing), and its words drew a finding in every slice that read them. So the design check's own exact variant (its C, set aside by the main
+session for three lines): it removes the cost and its trigger lists, and keeps C2's rule that a count never outlives a change of its own place. Not a
+new state and not a third patch: the count stays per watch, as now, and is cleared exactly when the place it counts for changes.
+
+Fix now (a fresh Opus xhigh fixer, the trial to 2026-12-08; plan-ahead-3-fix4-brief.md):
+1. At a plan load, a one-time plan watch keeps its memory unless its own place (lat, lng and name) differs from the same watch's in the plan loaded
+   before, or the trip in play changed (code F1, the design check's C); one place-compare helper, shared with `#spent` (one notion of "the same
+   place"). Tests, each failing on eb8e42850 where it should: P3 re-pinned (an unrelated change keeps the walk-in's arrival at 12:03:00); the
+   walk-out (a change at 12:03, out at 12:07:30: the arrival as without the change); a change in the item's last 5 minutes (the arrival and the end
+   line as without it); P1, P1c, P2, the rename and stall tests and the earlier routes still pass (a swap still restarts the count). Words: §3.3, its
+   Calls 23, lessons-full and lessons, the main spec's arrived bullet, the `#loadPlan` comment: the count restarts when the item's place changes; the
+   cost paragraph and its trigger lists go (Opus F1, docs-1 F1 and F2, docs-2 F-2 and F-4, docs-3 2, docs-4 F3, code F4).
+2. Linger's memory across plan loads pinned by the slice's two routes, a false wake and a missed one (tests F1).
+3. Words, each checked against the code: a name-only place's start piece comes when switched to before its start or less than 2 minutes after it
+   (swap_place's description, kept short, and its pin; §2.4; §5.4; item 28; the Q-BP 9 text) (docs-2 F-1, docs-4 F1, tests F2, docs-3 3);
+   swap_place's coordinates clause holds while the item is on (code F2); the skills' end clause "once annai saw them arrive at it" (code F3, Opus's
+   note); "an item with no place, or a place with no lat and lng" (docs-2 F-3); "part 1, §6.1" for "made and logged, not said" (docs-2 F-5); §3.3's
+   past tense for the count's old memory and "the count stores no place" (docs-3 1, 4); "on time, at its 2 minutes" and "a patch of the same kind"
+   (docs-4 F2); P3's comments and header as re-pinned (tests F3, F4, docs-4 F2).
+4. The real check's calls, when it reports (below).
+
+Not an issue: docs-1 F3 (the branch's copy of docs/progress.md lacks Q-BP 4's widening: the merge keeps main's, which has it); docs-3 5 (a route left
+unnamed, not a wrong one); the rare reloads (a failed read, an archive, the trip in play flipping between two trips happening at once): under call 1 a
+reload with the same place keeps the count, and a trip change starts it again, the safe side; P1c's comment (true at the round's start).
+
+For chief: the design's cost put to chief on 2026-12-01 goes with call 1 (nothing to accept); Q-BP 9's words become "2 minutes or more after its
+item's start".
+
+Step back: the round's one code finding sits in the arrival's count again, and its answer is the design check's own variant, not a new part. The
+re-review of round 4 says whether anything lands there again.
