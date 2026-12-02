@@ -339,8 +339,7 @@ lunch off them and back (Undo) as they walked round restarting their walk-in. So
   where they are, that is none at all (a page start; switching GPS off drops it) or a last fix more than 10 minutes old (`FRESH_MS`, §8; a place
   given by hand never ages). `#onFix` tells the check (`lost` on the Moment), through one `fresh` that `#moment` reads too.
 - **The window is read where the count is read.** It gates the arrival (`inPlace`), and the 5 minutes count from the later of the first fix
-  inside and its opening (`insideSince`, read by `CHECK.arrived` and `NEXT.arrived`): someone walking there since before the window opens is arrived 5 minutes after it
-  opens, and a car creeping through the circle as it opens is not. Nothing clears the count at a change of the item's time, so a move leaves
+  inside and its opening (`insideSince`, read by `CHECK.arrived` and `NEXT.arrived`): someone walking there since before the window opens is arrived 5 minutes after it opens (at the opening itself when they have stopped there 2 minutes or more by then; either only while their last fix still stands), and a car creeping through the circle as it opens is not. Nothing clears the count at a change of the item's time, so a move leaves
   nothing stale: "push lunch to 12:30" as they walk round keeps their count, and so does a move off them and back. Not a compare of the item's
   times at the plan load either: that would start a walk-in over when its own time is nudged as they walk in, the cost round 4 removed.
 
@@ -348,7 +347,7 @@ A look with no new fix (the clock's, a plan load's, a catch-up's first) touches 
 away (under `FRESH_MS`; tests pin both).
 
 So an item is arrived at, inside its arrival window (`inPlace`: from 3 hours before the start to the end, or 3 hours after the start when it
-has none; a stay with no end of its own, to its booking's check-out when that is a lodging booking whose check-out is after the item's start,
+has none; a stay with no end of its own, to its lodging booking's check-out when that is after the item's start,
 else 3 hours after the start too, plan-watches.js:193-196), in three ways, as Q-BK 2's text told the user: **stopped** within the circle 2
 minutes (`m.stop`); **inside it 5 minutes** by the time inside; or **on coming back to annai** after 2 minutes or more away, at the first fix
 back when it is inside and comes within the catch-up's 15 seconds (the gap rule, §11.4 of the main spec).
@@ -362,7 +361,7 @@ inside (the first fix back itself, when that is inside). A place the traveller g
 where they are until a GPS fix replaces it (a page start or GPS switched off drops it, as any fix), so no gap after it restarts the count. The 5 minutes count from the later of the first fix inside and the
 window's opening. A change elsewhere in the plan, or of the item's own time, keeps it.
 
-**Its cost is the design's** (no known limitation: annai can't know they stayed through a stretch it didn't see). With annai on screen and the GPS silent, a walk-in still arrives at its 5 minutes, or at a 2-minute stop, while its last fix inside still stands (10 minutes): the clock looks (someone already inside as the window opens is arrived there only while their last fix inside still stands, by a 2-minute stop from the opening or at their 5 minutes from it; with no fix for more than 10 minutes by then, nothing comes until the first fix back, as in fix round 5: a fix older than 10 minutes places no one). The cost is a
+**Its cost is the design's** (no known limitation: annai can't know they stayed through a stretch it didn't see). With annai on screen and the GPS silent, a walk-in still arrives at its 5 minutes, or at a 2-minute stop, while its last fix inside still stands (10 minutes): the clock looks (someone already inside as the window opens is arrived there only while their last fix inside still stands, by a stop of 2 minutes or more (at the opening, when they had stopped before it) or at their 5 minutes from it; with no fix for more than 10 minutes by then, nothing comes until the first fix back, as in fix round 5: a fix older than 10 minutes places no one). The cost is a
 walk-in not yet 5 minutes old when annai last had them, after more than 10 minutes with no fix where the gap rule doesn't arrive them (annai
 away, its first fix back more than 15 seconds after it comes back), or after GPS switched off and on at any length: it starts over at the first
 fix back, so a real stay is arrived 2 minutes after that fix once they stop there, or 5 minutes after it while they walk about, where before
@@ -997,7 +996,7 @@ Each place this spec went beyond the user's words, the draft, the agreed shape o
 5. **An arrival is spent for the place it was made at, by exact coordinates and name,** for every move or rename of an item's place, not only
    swaps (§3.3): it reverses part 1's "moving it to another place keeps it said" for arrivals; drafts 1 and 2 are its costs. `m.fired` stays "any
    arrival", and the arrival window still ends at the item's end (3 hours after its start when it has none; a stay with no end of its own, at
-   its booking's check-out when that is a lodging booking whose check-out is after the item's start, else 3 hours after the start too).
+   its lodging booking's check-out when that is after the item's start, else 3 hours after the start too).
 6. **A new tool, `swap_place`, for Kokoro and one Shiori, not Koe,** and one sentence on it in her core instructions' picked-place line
    (§5.4, §3.7).
 7. **Koe refuses a new flexible item with `alternatives`** (one condition in `lightChange`), the form of "only Shiori writes pieces" (§3.7).
@@ -1038,7 +1037,7 @@ Added after the final review (the main session's calls on its findings, and on t
     after more than 10 minutes with no fix (or GPS switched off and on) since a walk-in there (a time move meanwhile or not), is not arrived by
     its time inside (coming back to annai, the gap rule and the stop's bridging still can, and within 10 minutes the time inside holds, by
     design, as on main: §3.3); the stop (`m.stop`) still carries over a plan change within one trip; a change elsewhere in the plan, or of the
-    item's time, keeps the count, so a walk-in arrival comes on time. Its cost, the design's: none on screen with the GPS silent while the last fix inside still stands (the clock arrives a walk-in at its 5 minutes, or at a 2-minute stop, on its last fix, which stands 10 minutes; someone already inside as the window opens is arrived there only while their last fix inside still stands, by a 2-minute stop from the opening or at their 5 minutes from it; with no fix for more than 10 minutes by then, nothing comes until the first fix back, as in fix round 5: a fix older than 10 minutes places no one); a walk-in not yet 5 minutes old when annai last had them
+    item's time, keeps the count, so a walk-in arrival comes on time. Its cost, the design's: none on screen with the GPS silent while the last fix inside still stands (the clock arrives a walk-in at its 5 minutes, or at a 2-minute stop, on its last fix, which stands 10 minutes; someone already inside as the window opens is arrived there only while their last fix inside still stands, by a stop of 2 minutes or more (at the opening, when they had stopped before it) or at their 5 minutes from it; with no fix for more than 10 minutes by then, nothing comes until the first fix back, as in fix round 5: a fix older than 10 minutes places no one); a walk-in not yet 5 minutes old when annai last had them
     starts over at the first fix back after more than 10 minutes with no fix where the gap rule doesn't arrive them (annai away, its first fix
     back more than 15 seconds after), or after GPS switched off and on at any length; after any silence, a first fix back inside the circle within 100 m (or its accuracy, when that is more) of a stop of 2 minutes or more inside it still arrives at that fix (the stop, kept while GPS stays on; not across a page start) (§3.3). How it got here: fix round 2 kept a place in the count's memory, and its re-review found a count still standing through a spent
     stretch; round 3 took the design check's C2 (every plan load starts the count over), and its re-review found C2's cost wider than put to

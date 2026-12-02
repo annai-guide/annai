@@ -623,7 +623,7 @@ step back; one last pass on words and one test.
 ### The main session's calls (for fix round 7, words and one test)
 
 Fix now:
-1. **The rule said exactly**, once in §3.3 and the same wherever told (In short, §7, §8, Calls 23, the main spec's arrived bullet, lessons,
+1. **The rule said exactly**, once in §3.3 and the same wherever told (In short, §8, Calls 23, the main spec's arrived bullet, lessons,
    lessons-full, `CHECK.arrived`'s comment, the test file's header): the time inside holds across a silence of up to 10 minutes (a fix stands
    for `FRESH_MS`; "without a break" is not "no silence"); it starts over at a new fix outside the circle or too inaccurate to place inside it,
    at the first fix after more than 10 minutes with none (exactly 10 keeps it), at the first fix after none at all (a page start, or annai's
@@ -669,3 +669,33 @@ Outside part 3: Shiori's dwell watch keeps its visit's start across a stretch wi
 (`crossing` restarts the visit at `m.lost`) for its own small change after part 3's merge.
 
 Then: fix round 7 (a fresh Opus xhigh fixer), the words re-read by Haiku max, the whole e2e on the branch with main merged in, the merge.
+
+## The re-read of fix round 7 (2026-12-02)
+
+An Opus xhigh agent and six Haiku max slices (11:10 to about 11:40 PST, brief .superpowers/briefs/plan-ahead-3-reread7-brief.md; reports
+plan-ahead-3-reread7-*.md), on the branch at 2ae498abb, already merged into main (b6586ec69). Opus: merge after one word fix; the slices:
+merge after word fixes. No finding lands in the count's rule: each is the words for what the code does, so no step back. The main session's
+words on main (9f2b272ac and the commit after it), to be re-read by a Haiku max agent:
+
+- The cost's one edge (docs-1 F1, docs-2 F1, spec-3 F1, Opus F2, spec-2 S): "none on screen with the GPS silent" holds while the last fix
+  inside still stands; someone already inside as the window opens is arrived there by a stop of 2 minutes or more, or at their 5 minutes
+  from the opening, only while that fix stands, and with no fix for more than 10 minutes by then nothing comes until the first fix back, as in
+  fix round 5. docs-2's "more than 5 minutes" was wrong (Opus's and spec-3's probes: a stop arrives them at the opening up to 10 minutes).
+- spec-2 S, the main session's call, its option (a): the 2-minute stop counts by the clock across a silence while the last fix stands (on
+  main since before part 3: a phone at rest sends few fixes), so a quiet walk-in can arrive at its stop before its 5 minutes; the words say
+  so (§3.3's window paragraph and cost). Option (b), the stop's age from the last fix's time, not taken: it would change an arrival rule that
+  isn't this part's, for a phone that is still.
+- The stop's bridging (Opus F1, spec-1 F1 and F4, spec-3 F2, docs-2 F3, docs-1 M2): the first fix back inside the circle within 100 m (or its
+  accuracy, when that is more) of a stop of 2 minutes or more inside it; the stop is kept through any silence while GPS stays on, off screen
+  too, and not across a page start or GPS switched off (`CHECK.arrived`'s comment too: code F1).
+- A typed place is dropped by a page start or GPS switched off, as any fix (spec-1 F5); the gap rule needs 2 minutes or more away (spec-1 F2);
+  "a fix 10 minutes old or less" (spec-1 F3); "each time from the first fix inside from then on" (docs-1 F2); the end gate's "one made at the
+  first place is one" (spec-1 F6); re-review 4's count "outlived its window's close" (docs-1 F3); `whatever the item's time or place` in the
+  lesson (docs-2 F2); docs/plugins.md's reason (docs-1 F4); docs-2 F4's "2 minutes after that fix"; the stay's window "its lodging booking's
+  check-out when that is after the item's start" (spec-2 W1, everywhere it was told); §7 out of item 1's list (spec-2 F); where the hours
+  check is read again (spec-3 F3: the user's own model once the test key answers, or the named model in U195's rerun); the test comment over
+  the car routes and the new test's title, "for 85 seconds" (code F2, F3).
+
+Not an issue (the main session's): spec-3's call on a place Shiori takes away 2 minutes or more after the start (no piece): part 1's late rule,
+on main since part 1 (the piece waits in its details with Say it; Q-BP 9 stays on swaps); spec-2 W2 ("one more than `FRESH_MS` older" is
+exact); the description's "by 2 minutes after" (ruled at round 3: exact to the look's second).
