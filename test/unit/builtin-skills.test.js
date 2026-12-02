@@ -120,20 +120,20 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   assert.match(of('prepare-a-day'), new RegExp(`A stop followed by ${FREE_MIN} minutes or more before they must leave for the next: say what to do with that time, near there\\.`));
   assert.match(of('driving-companion'), /^## When driving starts\n- Say where the drive goes: /m);
   // An item's end (the design check's option 2): annai's own line at every end, written once, in on-the-day, with its conditions (U195: still there and not
-  // driving, no arrival condition); she is woken after it only to add, after an arrival annai saw, with no piece and time to fill, and doesn't say the line again
-  // unless they ask. Quiet sleeps there: said where she decides, before what any other personality adds (the rerun: Quiet added an idea 6 of 6 with the rule
-  // as the section's last line), and the wake asks nothing (her personality's "answer what's asked").
-  assert.match(of('on-the-day'), /At the end of an item with a place and an end \(not a flight, train, ferry, bus or coach\), while they are still there and not driving, annai says its own short line: what is next, how far and when to leave\. When it saw them arrive, the item has no piece and there is time to fill \(your wake says how long\) or nothing more is on the plan today, annai then wakes you in case you have an idea; the wake asks nothing\. A personality that speaks only when asked sleeps, unless what is next isn't on; any other adds one thing annai's line didn't say, and sleeps only when nothing fits\. Don't say its line again unless they ask\./);
+  // moving fast, no arrival condition); she is woken after it only to add, after an arrival annai saw, with no piece and time to fill, and doesn't say the line
+  // again unless they ask. Quiet sleeps there: said where she decides, before what any other personality adds (the rerun: Quiet added an idea 6 of 6 with the
+  // rule as the section's last line), and the wake asks nothing (her personality's "answer what's asked").
+  assert.match(of('on-the-day'), /At the end of a stop with lat and lng and an end \(not a spot, an all-day item, a flight, train, ferry, bus or coach\), while they are still there and not moving fast, annai says its own short line: what is next, how far and when to leave\. When it saw them arrive, the item has no piece and there is time to fill \(your wake says how long\) or nothing more is on the plan today, annai then wakes you in case you have an idea; the wake asks nothing\. A personality that speaks only when asked sleeps, unless what is next isn't on; any other adds one thing annai's line didn't say, and sleeps only when nothing fits\. Don't say its line again unless they ask\./);
   assert.doesNotMatch(of('on-the-day'), /once it saw them arrive|sleeps here/);
   // Setting off: what annai told them at the end counts as told, as her own words do.
   assert.match(of('driving-companion'), /If you or annai have told them what is next since they stopped, only the thing on the way\./);
   assert.equal(of('on-the-day').match(/its own short line/g)?.length, 1);
   assert.doesNotMatch(of('on-the-day'), /Little time/);
-  // The end's watch is made for a stop with an end (plan-watches.js: inside `if (place)`, not a spot, not a carrier) and fires on a fix of now inside its place,
-  // whether or not the arrival was made (U195): the two skills that name it say so ("while they are still there"), with no arrival condition; a name-only stop
-  // or a spot gets none.
-  assert.match(of('prepare-a-day'), /At the end of a stop with an end \(not a flight, train, ferry, bus or coach\), while they are still there, annai says its own short line by itself; the on-the-day skill says what it holds\./);
-  assert.match(of('plan-a-trip'), /- Give a meal or a visit with a place its end when you know how long it takes: at its end, while they are still there, annai says what comes next \(not for a flight, train, ferry, bus or coach\)\./);
+  // The end's watch is made for a timed stop whose place has lat and lng (plan-watches.js: inside `if (place)`, not a spot, not all day, not a carrier) and
+  // fires on a fix of now inside its place, whether or not the arrival was made (U195): the two skills that name it say so ("while they are still there"),
+  // with no arrival condition; a name-only stop, a spot or an all-day item gets none (the review's skills-1 F-A).
+  assert.match(of('prepare-a-day'), /At the end of a stop with lat and lng and an end \(not a spot, an all-day item, a flight, train, ferry, bus or coach\), while they are still there, annai says its own short line by itself; the on-the-day skill says what it holds\./);
+  assert.match(of('plan-a-trip'), /- Give a meal or a visit its end when you know how long it takes: annai says what comes next at the end of a stop with lat and lng and an end \(not a spot, an all-day item, a flight, train, ferry, bus or coach\), while they are still there\./);
   for (const name of ['prepare-a-day', 'plan-a-trip']) assert.doesNotMatch(of(name), /saw them arrive/, name);
   // The first paragraph says what each wake brings, and that an arrival gets a word: an item's end is annai's own line, and her add-on's conditions are below.
   assert.match(of('on-the-day'), /annai wakes you at an arrival with where they are \(what is next is in your block\)\. At an item's end annai tells them what is next itself, and may then wake you to add an idea \(below\)\. An arrival gets a word from you/);

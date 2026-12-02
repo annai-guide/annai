@@ -1243,6 +1243,9 @@ test("an item with a place and an end gets its end, marked when it has a piece; 
   const flight = linger.upcoming[stops.indexOf('Flight home')];
   assert.deepEqual([flight.by, flight.radius, flight.fixed], [at('18:00'), 2000, true]); // a flight's time to be there is 2 h before it
   assert.equal(linger.upcoming[stops.indexOf('Call home')].place, null);
+  // A place with a name only (no lat and lng) gets no end either, as the skills say (the review's skills-1 F-A).
+  const ends = (/** @type {any} */ place) => planWatches(/** @type {any} */ ([file('inn', { title: 'Dinner at Cove Inn', start: { at: iso('18:30'), tz: LA }, end: { at: iso('20:00'), tz: LA }, place })]), new Map(), { fallbackTz: LA }).filter((w) => w.id.endsWith(':ended')).map((w) => w.id);
+  assert.deepEqual([ends({ name: 'Cove Inn' }), ends({ name: 'Cove Inn', ...BIXBY })], [[], ['plan:inn:ended']]);
 });
 
 test("an end fires on a GPS fix of now inside its place (not a typed place, nor the fix from before annai went away), from its end until an hour after it, with its arrival made or not (U195): not outside, not on a catch-up's first look, not with a fix less accurate than arrived's gate, not with no fix (plan ahead, part 2, §2.1)", () => {
