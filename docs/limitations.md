@@ -515,9 +515,9 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** a piece's said state is its watch's, and the watch's id carries the event that says it (`plan:<item>:<event>`); reading it by the piece's path touches the engine's memory of fired watches in four places.
 - **Revisit when:** its own small change right after plan ahead part 2 (merged 2026-12-01; part 2 touched no piece's watch id, and an item's end has one watch id of its own, `plan:<item>:ended`, so its line can't repeat this way).
 
-### On a prepared day, Shiori's own "next in the plan" can be all spots, and keeps a spot already passed
+### On a prepared day, Shiori's own "next in the plan" can be all spots, keeps a spot already passed, and leaves out an item already begun
 - **Kind:** deferred.
-- **What the traveller sees:** nothing on screen; Shiori's context lists the next five plan items by time, so with five spots before the next stop she isn't shown that stop, and a spot already passed stays listed until its time.
+- **What the traveller sees:** nothing on screen; Shiori's context lists the next five plan items by time, so with five spots before the next stop she isn't shown that stop, and a spot already passed stays listed until its time. An item already begun isn't in it either (it lists items whose start is still to come), so right after the traveller switches its place by tap (plan ahead part 3), asked where they are eating she may name the old place, until she reads the plan or the new place's arrival tells her.
 - **Why:** her context's list predates spots; the user asked to measure request sizes and change her context after plan ahead ("measure after the plan ahead is done. and I expect the context for llm also probably need some change", 2026-11-30).
 - **Revisit when:** that measurement (its row in docs/progress.md, "Smaller requests").
 
@@ -574,6 +574,47 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** two voices at once is no option, and the user picked annai saying a piece as written ("annai, as written (Recommended)", 2026-11-30); the live session is deaf while annai's other voice plays (koe/live.js, `#otherVoice`). Letting their voice cut annai's line, as it cuts hers, would need for annai's voice the echo handling hers has, on the phone's speaker and the car's.
 - **Revisit when:** a drive's trace shows words lost this way, or the user says their voice should cut annai's line.
 - **Approved:** 2026-12-01, the user's pick (U196, through chief's dialog), Q-BO 2: "Accept it (Recommended)" ("Two voices at once is no option, you picked annai saying a piece as written, and a tap already stops it.").
+
+### A place switched in and reached after its item's planned end says no piece there
+- **Kind:** known limitation.
+- **What the traveller sees:** they switch lunch (12:00 to 13:00) to one of its other places and get there only after 13:00: annai doesn't say that place's piece there (it waits in lunch's details, with Say it). Whether annai says lunch's end line as they sit down follows plan ahead part 2's end gate: as built, only when they switched at the first place after annai saw them arrive there (then at the first fix inside the new place, within the hour); switched before arriving anywhere, nothing is said there. The user's pick U195 (Q-BK 2 option (d), 2026-12-01), the next build, has the end line come in both cases.
+- **Why:** an arrival counts only until the item's planned end, for every stop; keeping a switched item's window open would be state live mode doesn't have. The end's gate reads any arrival of the item; reading it per place would also wake Shiori "off plan" right after a switch to a place more than 3 km away.
+- **Revisit when:** a drive shows a switched-in place reached after its item's end.
+- **Approved:** 2026-12-01, chief's decision C374 (not the user's words), Q-BP 3 option (a); undo: "keep a swapped item's arrival open".
+
+### An item's arrival, and its piece, come again when its place is switched back or moves
+- **Kind:** known limitation.
+- **What the traveller sees:** after they switched a meal or a stop to another place and its arrival there came, switching back to the first place says the first place's piece again on reaching it (at once if they have already been stopped within 300 m of it for 2 minutes; with no piece, Shiori is woken for the arrival again, online); and an item whose pin Shiori moves after they arrived arrives again where the pin now is, and says its piece again. A spot's piece is not said again when its pin moves (once fired, it stays spent).
+- **Why:** an arrival is spent for the place it was made at, which is what makes a switched-in place speak on arriving; remembering every place an item arrived at is more state for a back-and-forth or a corrected pin.
+- **Revisit when:** a trace shows pieces repeated this way.
+- **Approved:** 2026-12-01, chief's decision C375 (not the user's words), Q-BP 4 option (a); undo: "remember every place an item arrived at".
+
+### After a switch, the new place's missed piece isn't marked "Not heard" when the first place's piece was heard
+- **Kind:** known limitation.
+- **What the traveller sees:** they heard the first place's piece, switched, and annai was off screen as they reached the new place: the Itinerary shows no "Not heard" beside the new place's piece. Its details still show it, with Say it.
+- **Why:** "Not heard" reads whether an item's piece was heard by the item (the user's "Keep the mark", Q-BF 2); telling two pieces of one item apart needs a field the said record doesn't carry, or matching on words.
+- **Revisit when:** a drive shows it, or a piece's said state is read by its path and place (the fix of the Deferred entry "A piece said again once when its item gains or loses a place").
+- **Approved:** 2026-12-01, chief's decision C376 (not the user's words), Q-BP 5 option (a); undo: "key the mark by place".
+
+### A Live session open during a switch by tap keeps the old place until it closes
+- **Kind:** known limitation.
+- **What the traveller sees:** with a Live session open as they switch a place by tap, that session still has the old place: asked where they are eating, she may name the place they switched away from. Koe · Chat and Kokoro see the new place at their next turn; the new place's arrival or piece tells the session when they get there; a session opened after the switch has the new place.
+- **Why:** a live session reads the trip when it opens; telling it of a switch would be a new line every half reads, for a moment the session's close settles, or a wake she would sleep through (the user, 2026-11-16: "everytime auto wake shiori just choose to sleep again").
+- **Revisit when:** a trace shows her naming a place switched away from in a Live session.
+- **Approved:** 2026-12-01, chief's decision C377 (not the user's words), Q-BP 6 option (a); undo: "tell an open Live session of the swap".
+
+### Going to one of an item's other places without switching to it is off the plan
+- **Kind:** known limitation.
+- **What the traveller sees:** they drive to one of lunch's other places without tapping Go here instead: annai says nothing there (no arrival, no piece, no end line: lunch is still at its first place). When that place is more than 3 km from the first, Shiori is woken "off plan" from lunch's 10th minute, within its first hour; after 20 minutes stopped 500 m or more from every plan place, the "stopped somewhere not on the plan" wake may come. Nearer than that, nothing. Tapping Go here instead then says its piece at once when they have been stopped there.
+- **Why:** noticing an arrival at a place that isn't the item's is a second arrival rule (a watch for every other place), for a choice one tap tells annai.
+- **Revisit when:** a drive or a trace shows travellers going to another place without switching.
+- **Approved:** 2026-12-01, the user's pick (U198, through chief's dialog), Q-BP 7: "Accept it (Recommended)" ("One tap tells annai. Noticing an arrival at an other place is a second arrival rule, a watch for every other place.").
+
+### After Shiori changes an item, the row's Undo takes back all her changes to it since the traveller's last
+- **Kind:** deferred.
+- **What the traveller sees:** after "Cliffside is full" and her switch, the row's "Changed by Shiori · Undo" brings lunch back as it was before all her writes on it in a row: on a prepared day that is before the evening's prepare, so lunch returns to its first place without its piece, why, hours or other places; on a lunch she added, the chip ("Added by Shiori · Undo") offers to remove it. Go here instead under the old place gives back exactly the lunch before her switch, and Change it's history holds every version. The same holds since plan ahead part 1 for any change of hers on the day to an item she prepared the evening before (lunch moved later, say).
+- **Why:** the file's history can't tell one turn's writes of hers from another's. The fix, a mark on her writes' log entries where a new turn of hers began, at which `beforeShiori` ends her run, is a new field in every trip's log, backups and shares: a stored format's change, with its lessons entry.
+- **Revisit when:** the next version, for every write of hers (not the switch alone).
 
 ### A line can still be said aloud when voice goes off in the instant before she starts it
 - **Kind:** known limitation.
