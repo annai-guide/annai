@@ -886,3 +886,59 @@ hours) wait for its quota after 00:00 PST, never added to these. The control on 
     look for the next version (what the first session's audio held is not in the records).
 21. **The substitute's first words:** median 2.7 s, at most 14.2 s, none over annai's 30 s; the named model's "no output started in time"
     stays unmeasured.
+
+### The re-read of fix round 2 (2026-12-02)
+
+An Opus xhigh agent and nine Haiku max slices, 14:19 to about 14:38 PST (brief end-anywhere-reread2-brief.md; reports
+end-anywhere-reread2-*.md, the Haiku ones saved from their hand-backs): each "merge after these fixes" (s1 "as is"); no code or test assertion
+wrong. The whole e2e on da45ff31a: 2335 passed / 26 skipped / 1 failed (webkit timeline.spec.js:1085, the web-font fit, untouched, flaky
+before; 5 of 5 alone). Step back: every round's findings land in the end's hold. All but two are words (wording never triggers it): the
+sensor's rule was copied into five places and each copy drifted from activity.js. The two behaviour findings are calls 29 and 32.
+
+### The main session's calls (for fix round 3, words)
+
+22. **The sensor's rule is stated once,** in the part 2 spec's §2.1, from activity.js with its lines and tests, each sentence verified by a
+    probe: the start (a reading at 18 km/h or more 30 s or more after the first such reading that follows the last reading under 11 km/h;
+    readings between count on; a reading under 11 km/h restarts it: s4 F5, s8 F1, s3 F3), the end (at a reading under 11 km/h 60 s or more
+    after the first one that follows the last reading at 18 km/h or more; readings between change nothing; one at 18 km/h or more cancels it;
+    the change dated, the gate reading no date: s2 F1, s4 F6, s7 F1, s8 F1), silence (a fresh record, under 5 minutes old, held on screen up to
+    330 s with no reading and a reading between restarting that bound; an older record; a quiet GPS reading still after 2 minutes at a slow last
+    speed: s7 F2, s2 F2, s6 2 and 4, s8 F2, s3 F3), and readings only from fixes of 100 m or better (Opus F2). Every other place (the header,
+    In short, §1, the §2.3 table, the §5.6 row, the §7 draft, the real-drive bullets at the end, the main spec's two bullets, the part 3 spec,
+    the README) carries only the traveller's sentence, word for word, and points to §2.1; Q-BR carries the same sentence. The traveller's
+    sentence: "While annai counts them as moving fast, the line waits: a drive past at speed gets nothing once annai has counted the drive (half a minute at 18 km/h or more), and a red light or a slowdown of under a minute doesn't end that count; but in a drive's first half minute (pulling out, or annai or GPS coming on when annai last read them not moving fast or had no reading), in slow traffic, or at a stop of more than about a minute, inside the place's 300 m circle in the hour after its end, the line can come mid-drive."
+23. **The quiet rule** (Opus F1, s3 F1; call 7's own words were wrong): none 15 minutes or less before a fixed next item's time to leave (its
+    start, with no place), as §2.2 says it, in In short and §2.1.
+24. **Timings:** about 5½ minutes (13:09:30, the sensor's 330 s bound) on fixes over 100 m, not "about 10 minutes on 100 to 300 m", which
+    was the build's `sameDrive` (Opus F2; call 8's own words were wrong); a car without the GPS's own speed about 100 to 125 s after parking
+    (s6 3, s8, Opus's probe), "about two minutes" in the traveller's words.
+25. **"A position typed in" is false** (s4 F8, checked at drive.js:165-171 and live.js:461-463): a manual fix is a place picked from the trip's
+    places on Driving's "Where are you?", shown when GPS is denied or unavailable. Round 1's call 11 rested on a premise nobody checked. Fixed
+    in the spec, the draft, the README (":59, not a place you typed") and Q-BR.
+26. **The Why's pair:** "GPS speed under 11 km/h reads a crawl and a walk alike" (s4 F1, s6 1, s7 F3, s8 F4); the hold's end counting every
+    slow reading alike (Opus) belongs to §2.1's rule. "The one reading of driving the user named" (s4 F2); the gate reads neither other hold,
+    and the sensor uses the 5 minutes only for a restored record's age (s4 F3).
+27. **Test citations:** live-geo.test.js:153 for a car going on at 11 to 18 km/h after a drive, :101 for the start's count, :206 for a fast
+    reading restarting the minute, :59 for a light (Opus F3, s4 F7, s2).
+28. **Q-BS marks:** each sentence that says her add-on needs an arrival says "as U195 picked it; Q-BS, open, asks whether to change it", or
+    points to the one place that does (s5 F3, s2 F4, s4 N1, Opus F5, s3 F2). "An arrival annai saw" stays the user's term, defined once in
+    §2.1 as any of the arrival's three ways before the item's end, the one on coming back on screen included (s3 F2).
+29. **The meal line** (Opus F6, s8 F7; behaviour through the skill): "no meal is planned from now until then (the stop included)" calls for a
+    place to eat right after a planned lunch, and when lunch is planned after the next stop. Fix: no suggestion when today's plan has that
+    meal at all (eaten already, at the next stop or later); its pin fails on today's words; §5.5's quote and the rerun bullet follow (s7 F6).
+    Size: 3798.7 of 3799 KiB, so the line stays about as long.
+30. **Refs and small words:** s5 F1 and s3 F6 (stale line references in §2.2 and §3.2, listed there); s5 F2 ("Choosing one event drops");
+    s5 F4 (§2.3's driving companion row); s5 F5 ("or already within its circle"); s3 F5 (In short a pointer); s3 F7 ("as a piece is"); s4 F4
+    (the 30 s count before an end: 18 km/h or more for the count, so moving fast when it falls; call 3's words were loose); s9 F1 ("fixed
+    carriers", plan-watches.js:399); s8 F6 (plan-watches.js:58-59: only running late stops at departure); s9 F2 (the assertion messages at
+    live-moments.test.js:328 and live-plan-watches.test.js:1501 say "the accepted shape (U195)", as the titles); s2 F3 (walking counts as not
+    moving fast); s1 1 (the README says what moving fast is); s1 3 and s7 F5 (no GPS fix in the last 10 minutes: it waits for the next).
+31. **Wrong or Not an issue:** s8 F3 and F5 and s1's note 4 read the branch's older progress.md (main's Q-BR has the clauses and quotes both
+    examples); s1's and s7's "a place typed" checks (call 25). s4's call and s2 F1's (b), 11 to 18 km/h restarting the counts: Not an issue,
+    kept as built (the sensor is Driving's and voice's too; the traveller's sentence says slow traffic can get the line).
+32. **s3 F4, a drive's first half minute** (a car pulling out within about 600 m of a place whose end passed reaches its circle before annai
+    counts the drive, and hears the line passing; probed): a shape in Q-BR's entry, with option (b) for chief (also hold while the latest
+    fix's own GPS speed is 18 km/h or more); the main session recommends (a). The step back: rounds 0 and 2 both found behaviour in the hold
+    (the 5-minute hold, removed; this lag), so no code fix round starts on it; if chief picks (b), a fresh design check of the hold comes first.
+33. **Q-BR rewritten compactly** by the main session (2026-12-02, 14:41 PST): the traveller's sentence, the exact rule pointed to §2.1,
+    the draft's longer Revisit when, a place picked on Driving, no fix in 10 minutes, the timings of call 24, and option (b).
