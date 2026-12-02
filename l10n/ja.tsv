@@ -1839,7 +1839,7 @@ kki4a5	ok	What Shiori says here	ここでShioriが話すこと	src/ui/screens/it
 18duij8	ok	checked {0}	{0}時点	src/ui/screens/item.js:131	{0} = day(hours.checked, true)
 1kthpo7	ok	Other places	ほかの候補	src/ui/screens/item.js:146	
 18lvyqy	ok	{0} is the plan now. {1} is under Other places.	{0}に変更しました。{1}は「ほかの候補」にあります。	src/ui/screens/item.js:157	{0} = nameOf(after); {1} = nameOf(before)
-x33e7l	ok	That place has changed or isn't among this item's other places any more.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:159	
+1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	この場所の情報が更新されたか、候補から外れたため、変更できませんでした。	src/ui/screens/item.js:159	
 p0ysy9	ok	Go here instead	こちらに変更	src/ui/screens/item.js:165	
 1xtp0n4	ok	Headers, kept on this device	ヘッダー（この端末に保存）	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	キーなし	src/ui/screens/mcp.js:5	

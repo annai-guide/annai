@@ -1839,7 +1839,7 @@ kki4a5	ok	What Shiori says here	Shiori 在這裡會說的話	src/ui/screens/item
 18duij8	ok	checked {0}	查詢於{0}	src/ui/screens/item.js:131	{0} = day(hours.checked, true)
 1kthpo7	ok	Other places	其他選擇	src/ui/screens/item.js:146	
 18lvyqy	ok	{0} is the plan now. {1} is under Other places.	已改為「{0}」，「{1}」已移到「其他選擇」。	src/ui/screens/item.js:157	{0} = nameOf(after); {1} = nameOf(before)
-x33e7l	ok	That place has changed or isn't among this item's other places any more.	這個地點已有變動，或已不在清單中，無法更換。	src/ui/screens/item.js:159	
+1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	這個地點已有變動，或已不在清單中，無法更換。	src/ui/screens/item.js:159	
 p0ysy9	ok	Go here instead	改去這裡	src/ui/screens/item.js:165	
 1xtp0n4	ok	Headers, kept on this device	請求標頭（儲存在本裝置上）	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	無金鑰	src/ui/screens/mcp.js:5	

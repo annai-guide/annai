@@ -156,7 +156,7 @@ function otherPlaces(ctx, id, path, item, mine) {
             const { before, after } = await swapPlace(ctx.ws, id, path, { entry }, { author: 'user' });
             ctx.notices.toast(t`${nameOf(after)} is the plan now. ${nameOf(before)} is under Other places.`);
           } catch (e) {
-            if (e instanceof SwapRefused) ctx.notices.toast(t`That place has changed or isn't among this item's other places any more.`); // the entry as drawn is gone or reads otherwise now
+            if (e instanceof SwapRefused) ctx.notices.toast(t`That place has changed or isn't among this item's other places any more, so nothing was switched.`); // the entry as drawn is gone or reads otherwise now; nothing is written
             else if (e instanceof NotFoundError) ctx.notices.toast(t`This isn't on the itinerary`); // deleted since the screen was drawn: the redraw says so too
             else if (!explainStorageFull(ctx, e)) ctx.notices.toast(messageOf(e));
           }

@@ -135,7 +135,7 @@ test("a list changed after the details were drawn (a write of Shiori's), the ent
   const others = page.getByRole('region', { name: 'Other places' });
   await expect(others.getByRole('listitem')).toHaveCount(3);
   const toast = page.locator('.toast', { hasText: 'other places' });
-  const words = "That place has changed or isn't among this item's other places any more.";
+  const words = "That place has changed or isn't among this item's other places any more, so nothing was switched.";
   // The entry's words changed (the entry is still in the list).
   const changed = { ...LUNCH, alternatives: LUNCH.alternatives.map((a, k) => (k === 0 ? { ...a, why: 'Fish soup, and the terrace opens at noon.' } : a)) };
   await writeRecords(page, trip, { author: 'shiori', write: { '/plan/lunch.json': changed } });

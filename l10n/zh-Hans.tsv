@@ -1839,7 +1839,7 @@ kki4a5	ok	What Shiori says here	Shiori 在这里会说的话	src/ui/screens/item
 18duij8	ok	checked {0}	查询于{0}	src/ui/screens/item.js:131	{0} = day(hours.checked, true)
 1kthpo7	ok	Other places	备选地点	src/ui/screens/item.js:146	
 18lvyqy	ok	{0} is the plan now. {1} is under Other places.	已改为“{0}”，“{1}”已移到“备选地点”。	src/ui/screens/item.js:157	{0} = nameOf(after); {1} = nameOf(before)
-x33e7l	ok	That place has changed or isn't among this item's other places any more.	这个地点已有变动，或已不在备选地点中，无法更换。	src/ui/screens/item.js:159	
+1yaazoe	ok	That place has changed or isn't among this item's other places any more, so nothing was switched.	这个地点已有变动，或已不在备选地点中，无法更换。	src/ui/screens/item.js:159	
 p0ysy9	ok	Go here instead	改去这里	src/ui/screens/item.js:165	
 1xtp0n4	ok	Headers, kept on this device	请求头（保存在本设备上）	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	无密钥	src/ui/screens/mcp.js:5	
