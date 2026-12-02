@@ -436,11 +436,16 @@ const CHECK = {
     return { text: `Plan: "${w.title}"${tag(w)} starts at ${hhmm(w)}, in ${left} min`, at: due, fallback: `In ${left} min: ${w.what}.`, say: { event: 'coming-up', what: w.short, left } };
   },
   arrived(w, m, mem) {
-    // The time inside is this watch's, for its place: a plan load that changes the place starts it over (live.js #loadPlan), so a count can't outlive
-    // a swap or an edit of the place, or a stretch when the arrival was spent (plan ahead, part 3, §3.3). The stop (m.stop) is the traveller's own and
-    // stays: stopped within the circle is arrived there.
+    // The time inside is this watch's, for its place and its window: a plan load that changes the place starts it over (live.js #loadPlan), and so
+    // does a new fix outside the window, as one outside the circle does, so a count can't outlive a swap or an edit of the place, a stretch when the
+    // arrival was spent, or the window it counted in (a time move keeps it while the window holds; plan ahead, part 3, §3.3). The stop (m.stop) is
+    // the traveller's own and stays: stopped within the circle is arrived there.
     const here = inPlace(w, m);
-    if (!here) return null;
+    if (!here) {
+      // A new fix is a fix of now (none on a catch-up's first look), so null here is outside the window.
+      if (m.newFix) mem.since = null;
+      return null;
+    }
     const { fix, inside } = here;
     if (!inside) {
       if (m.newFix) mem.since = null;

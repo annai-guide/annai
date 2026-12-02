@@ -227,10 +227,25 @@ const noteOnGull = async (k) => {
   await k.ws.patch(k.trip, '/plan/gull.json', { notes: 'Park at the north end.' }, { author: 'user' });
   await k.settle();
 };
+/** A booking for the night, written as the clock stands: a plan load (a booking file) that leaves lunch as it was. @param {any} k */
+const bookingWritten = async (k) => {
+  await k.ws.write(k.trip, '/bookings/inn.json', { id: 'inn', kind: 'lodging', status: 'confirmed', source: '/files/inn.pdf', title: 'Seaview Inn' }, { author: 'user' });
+  await k.settle();
+};
+/** The trip's title edited, as the clock stands: a plan load (trip.json) that leaves lunch as it was and the trip in play. @param {any} k */
+const tripRetitled = async (k) => {
+  await k.ws.patch(k.trip, '/trip.json', { title: 'Big Sur coast' }, { author: 'user' });
+  await k.settle();
+};
+/** Lunch moved to another time at the same place, as the clock stands. @param {any} k @param {string} start @param {string} end */
+const lunchMoved = async (k, start, end) => {
+  await k.ws.patch(k.trip, '/plan/lunch.json', { start: T(start), end: T(end) }, { author: 'user' });
+  await k.settle();
+};
 /** When the lunch's arrivals were logged as fired. @param {any} k */
 const arrivedAt = async (k) => (await k.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.watch === 'plan:lunch:arrived').map((/** @type {any} */ e) => e.ts);
 
-test("a change elsewhere in the plan keeps the arrival's time inside: a walk-in arrival (no 2-minute stop) comes on time, once (part 3, §3.3: the count starts over only when its own place changes; the design check's P3, re-pinned; the re-review's code F1)", async () => {
+test("a change elsewhere in the plan keeps the arrival's time inside: a walk-in arrival (no 2-minute stop) comes on time, once (part 3, §3.3: a plan load keeps the count unless its own place changed, the watch is new or the trip in play changed; the design check's P3, re-pinned; the re-review's code F1)", async () => {
   const k = await liveKit({ plan: PLAN });
   // To and fro across the diner, never 2 minutes within 100 m (400 m legs: the first and the last at 2.2 m/s, the second in 50 s, the third in 115 s):
   // the time inside counts from 11:58:00, so the walk-in arrival is at 12:03:00.
@@ -265,34 +280,39 @@ const walkRound = async (k, t0, t1) => {
   for (let t = t0; t <= t1; t += 5000) await k.fix(t, loopAt(t), { speed: 2 });
 };
 
-test("a change elsewhere in the plan as they walk round a place, and they leave within 5 minutes of it: the walk-in arrival and its piece come as without it (part 3, §3.3: the count starts over only when its own place changes; the re-review's code F1, docs-2 F-2)", async () => {
-  /** In the circle from 12:00, walking round, out by 12:07:40 (by car, from 12:07:30); a note on another item at 12:03, or none. @param {boolean} change */
+test("a change elsewhere in the plan (a note on another item, a booking, trip.json), or lunch's own time moved while its window holds, as they walk round a place, and they leave within 5 minutes of it: the walk-in arrival and its piece come as without it (part 3, §3.3: a plan load keeps the count unless its own place changed, the watch is new or the trip in play changed; a time move keeps it while the window holds; the re-review's code F1, docs-2 F-2; re-review 4's spec-1 F2)", async () => {
+  /** In the circle from 12:00, walking round, out by 12:07:40 (by car, from 12:07:30); a change at 12:03, or none. @param {((k: any) => Promise<void>) | null} change */
   const visit = async (change) => {
     const k = await liveKit({ plan: PLAN });
     await walkRound(k, at('12:00'), at('12:03'));
-    if (change) await noteOnGull(k);
+    if (change) await change(k);
     await walkRound(k, at('12:03:05'), at('12:07:25'));
     await k.drive(loopAt(at('12:07:30')), loopAt(at('12:07:30'), 1150), at('12:07:30'), at('12:08:30'));
     const seen = { arrived: await arrivedAt(k), said: said(k) };
     k.live.dispose();
     return seen;
   };
-  const without = await visit(false);
+  const without = await visit(null);
   assert.deepEqual(without, { arrived: [at('12:05')], said: [PIECES.cliff] }, 'the route: 5 minutes inside from 12:00');
-  assert.deepEqual(await visit(true), without, 'a note on another item changes nothing for lunch (restarted at 12:03, the count would end as they leave)');
+  // Restarted at 12:03, the count would end as they leave: no arrival.
+  assert.deepEqual(await visit(noteOnGull), without, 'a note on another item changes nothing for lunch');
+  assert.deepEqual(await visit(bookingWritten), without, 'nor does a booking written');
+  assert.deepEqual(await visit(tripRetitled), without, 'nor does trip.json edited');
+  // "Push lunch to 12:30" as they walk in: its window (09:30 to 13:30) holds them all along (re-review 4's call 1: not a compare of the times at the load).
+  assert.deepEqual(await visit((k) => lunchMoved(k, '12:30', '13:30')), without, 'nor does lunch moved while its window holds');
 });
 
-test("a change elsewhere in the plan in an item's last 5 minutes, as they walk round its place: its arrival, its piece and its end line come as without it (part 3, §3.3: the count starts over only when its own place changes; the re-review's Opus F1, its probe D)", async () => {
+test("a change elsewhere in the plan in an item's last 5 minutes, as they walk round its place: its arrival, its piece and its end line come as without it (part 3, §3.3: a plan load keeps the count unless its own place changed, the watch is new or the trip in play changed; the re-review's Opus F1, its probe D)", async () => {
   /** In the circle from 12:52 to 13:02, walking round; a note on another item at 12:56, or none. @param {boolean} change */
   const visit = async (change) => {
     const k = await liveKit({ plan: PLAN });
     await walkRound(k, at('12:52'), at('12:56'));
     if (change) await noteOnGull(k);
     await walkRound(k, at('12:56:05'), at('13:02'));
-    const lunch = (/** @type {any} */ x) => /^plan:lunch:/.test(x.watch);
+    const ofLunch = (/** @type {any} */ x) => /^plan:lunch:/.test(x.watch);
     const seen = {
-      fired: (await k.events(['trigger.fired'])).map((/** @type {any} */ e) => ({ watch: e.data.watch, at: e.ts })).filter(lunch),
-      said: k.agent.reminders.filter(lunch).map((/** @type {any} */ r) => r.text),
+      fired: (await k.events(['trigger.fired'])).map((/** @type {any} */ e) => ({ watch: e.data.watch, at: e.ts })).filter(ofLunch),
+      said: k.agent.reminders.filter(ofLunch).map((/** @type {any} */ r) => r.text),
     };
     k.live.dispose();
     return seen;
@@ -304,12 +324,54 @@ test("a change elsewhere in the plan in an item's last 5 minutes, as they walk r
   assert.deepEqual(await visit(true), without, 'a note on another item changes nothing for lunch (restarted at 12:56, the count would pass the item\'s end, where the arrival window closes)');
 });
 
+test("a time inside cut short by the item's window doesn't outlive it: walking round the diner from 12:57, never stopped, and lunch moved to 17:00 after its window shut or while they still walk there, a car through the circle as the moved window opens at 14:00 is not told it arrived (part 3, §3.3: a new fix outside the item's window starts the count over, as one outside the circle does; re-review 4's tests-2 F1, its two probes)", async () => {
+  /** In the circle from 12:57 to 13:00:30, walking round (the window shuts at 13:00, 3 minutes in: no arrival), then off by car; lunch moved to
+   * 17:00–18:00 at t; from 13:59:40 a car at 10 m/s, 250 m east of the diner at 14:00:00 and out of its circle by 14:01. @param {string} t */
+  const route = async (t) => {
+    const k = await liveKit({ plan: PLAN });
+    const move = at(t);
+    const out = at('13:00:30');
+    await walkRound(k, at('12:57'), Math.min(move, out));
+    if (move < out) {
+      await lunchMoved(k, '17:00', '18:00');
+      await walkRound(k, move + 5000, out);
+    }
+    await k.drive(loopAt(out), loopAt(out, 1500), out + 5000, at('13:02'));
+    if (move >= out) {
+      await k.to(move);
+      await lunchMoved(k, '17:00', '18:00');
+    }
+    await k.drive(east(450), east(-750), at('13:59:40'), at('14:01:40'));
+    const seen = { arrived: await arrivals(k), said: said(k) };
+    k.live.dispose();
+    return seen;
+  };
+  assert.deepEqual(await route('13:05'), { arrived: [], said: [] }, 'moved after the window shut: a drive past is no arrival');
+  assert.deepEqual(await route('12:58:30'), { arrived: [], said: [] }, 'moved as they walk there: a drive past is no arrival');
+});
+
+test("lunch moved to the evening after a walk round the diner cut short by its window: the evening's first fix, already inside the circle as they drive through, is no arrival, and the real visit later gets its arrival and its piece (part 3, §3.3: a new fix outside the item's window starts the count over; re-review 4's tests-1 F-1, probe 2)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await k.drive(east(-150), east(150), at('12:57'), at('13:00:30')); // walking in, never stopped: 3 minutes inside before the window shuts at 13:00
+  await k.drive(east(150), east(1500), at('13:00:30'), at('13:03')); // off, after the window shut
+  await lunchMoved(k, '18:00', '19:00');
+  await k.fix(at('18:28:30'), east(-100), { speed: 2.5 }); // no fix since 13:03; the first is inside the circle
+  await k.drive(east(-100), east(450), at('18:28:35'), at('18:31:30')); // on through, never stopped
+  assert.deepEqual(await arrivals(k), [], 'driving through is no arrival, whatever the walk at noon counted');
+  assert.deepEqual(said(k), []);
+  await k.drive(east(450), CLIFF, at('18:38'), at('18:40'));
+  await k.stay(CLIFF, at('18:40'), at('18:43'));
+  assert.deepEqual(await arrivals(k), ['Cliffside Diner'], 'parked there: its arrival');
+  assert.deepEqual(said(k), [PIECES.cliff], 'and its piece, said there');
+  k.live.dispose();
+});
+
 /** 5 km north of the diner: on no plan. */
 const NORTH = off(CLIFF, 0, 5000);
 /** Her wakes for a stop somewhere not on the plan (linger). @param {any} k */
 const lingerWakes = (k) => k.agent.wakes.filter((/** @type {any} */ w) => /stopped for \d+ min at a place that isn't on the plan/.test(String(w.text)));
 
-test("linger keeps where live mode first found them across a plan change: stopped back there, no wake; stopped 20 minutes elsewhere, its wake, a change in the stop or not (part 3, §3.3: linger repeats and keeps its memory; the re-review's tests F1)", async () => {
+test("linger keeps where live mode first found them across a plan change: stopped back there, no wake; stopped 20 minutes elsewhere, a change made in the stop, its wake (part 3, §3.3: linger repeats and keeps its memory; the re-review's tests F1)", async () => {
   // First found 5 km north of the diner, off 2.5 km and back, a note written on the way: where live mode first found them is no detour.
   const back = await liveKit({ plan: PLAN });
   await back.stay(NORTH, at('11:00'), at('11:02'));
