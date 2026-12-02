@@ -64,8 +64,8 @@ writes the item whole rather than as a merge patch (§3.1, Call 16); Undo: §3.2
 - **One rule in live mode makes everything follow:** an item's arrival is spent only for the place it was made at. After a swap made at a
   closed place, arriving at the new one says its piece (or wakes her online, or says annai's arrival line offline), and part 2's end comes
   there. A place reached only after the item's planned end gets no arrival, as any stop: no piece there (draft 1). Nothing else in the
-  watches changes: they are worked out from the plan on every plan file change, and each such change starts the one-time watches' memory (an
-  arrival's time inside) over (§3.3).
+  watches changes: they are worked out from the plan on every plan file change, and a change of an item's place starts its arrival's time
+  inside over (§3.3).
 - **On the screens:** an item's details gain "Other places" (each with why, dated hours, its piece's first sentence, Open in Maps and **Go
   here instead**) and show the item's own why and hours; an Itinerary row says "3 other places". Nothing new on Driving, the conversation or
   the cards.
@@ -184,11 +184,12 @@ alternatives: { type: 'array', items: { type: 'object', required: ['title', 'pla
   that rule when the item has a place; an item with none and alternatives, which the skill never writes, can't be swapped: the write is
   refused by the schema and told as any write's error. The point (lat and lng), which the arrival and the end need, is the skill's to ask for
   and the real check's to count, not the format's: a place with a name only is accepted, as for any item, and swapped in it has no arrival and
-  no end line, so its piece comes at the item's start (`pieceMoment`'s 'start', as for an item with no place). Swapped in before the item's
-  start, it is said then; swapped in after it, never by itself: either the item's start watch (one for the item) already fired for the first
-  place, or it is found 2 minutes late or more, which is made and logged, not said (part 1's limit (a)). It waits in the item's details, with Say it.
-  That is a known limitation, asked as Q-BP 9 (docs/progress.md; written at the merge), and the tool's description says both (§5.4). The skill
-  gives every other place coordinates.
+  no end line, so its piece comes at the item's start (`pieceMoment`'s 'start', as for an item with no place, or a place with no lat and lng).
+  Swapped in before the item's start, or less than 2 minutes after it, it is said then, with the page on screen as any piece; swapped in 2 minutes
+  or more after it, never by itself: it is found 2 minutes late or more, which is made and logged, not said (part 1, §6.1). Nor after the start when
+  the first place had only a name too: the item's start watch (one for the item) already fired for it. It waits in the item's details, with Say it
+  (part 1's limit (a)). That is a known limitation, asked as Q-BP 9 (docs/progress.md; written at the merge), and the tool's description says both
+  (§5.4). The skill gives every other place coordinates.
 - No `additionalProperties: false`, as on the item (an older annai validates the whole item on every patch: a closed list would refuse a newer
   annai's file there).
 - No `maxItems` (§2.3).
@@ -307,23 +308,19 @@ choose it; that is "where they are now". The cost is a
 moved or renamed place: an item whose coordinates Shiori corrects, or whose place she renames, after its arrival arrives again (Known-limitation
 draft 2).
 
-**The time inside restarts at every change to the plan.** The arrival's memory (`mem.since`, how long they have been inside the circle, a second
-way to arrive) is the watch's, kept by its id across a plan change, though the watch itself is worked out anew at each one (the first paragraph).
-So it carried over a swap: a car that sat at the first place from 11:58, a few minutes later driving past the second one 150 m on, was told it
-had arrived, with its piece aloud, at the swap's look, by the five minutes (`ARRIVE_INSIDE_MIN`) it had spent inside the circle at the first. And
-it stood through a stretch when the arrival was spent (the checks skip a spent watch, so nothing cleared it), so a count left from an earlier
-visit would make a car that drives back through the place "arrived" at a rename, a swap to the other stall at the same point, or a swap back
-and forth. All of it needs one thing: a count that outlives the plan its watch was worked out from. A place can change, and a spent arrival
-can come back, only at a plan load (`#loadPlan`), so **at every plan load the plan's one-time watches start with no memory** (one line in
-live.js, with its reason beside it). Then no count survives a change of place or a stretch when the arrival was spent, nothing stores a place
-for the count, and the place's identity lives in one spot, `#spent`. The first way to arrive, a stop there (`m.stop`), is the traveller's own
-and carries over (the test above); `linger`, the one plan watch that repeats, keeps where it first found them.
-
-Its cost (Calls to confirm 23), pinned by a test: a walk-in arrival (inside the circle 5 minutes with no 2-minute stop) comes up to 5 minutes
-later when a plan or booking file of the trip, or its trip.json, changes during those 5 minutes, since the count starts again at the first fix
-after the change, and none comes in an item's last 5 minutes then, the arrival window ending at its end (**my reading**, not run). Never
-earlier, never twice; a stop of 2 minutes still arrives at once. Nothing writes those files by itself on the day (the traveller, Shiori and Koe
-do: **my reading**).
+**The time inside restarts when the item's place changes.** The arrival's memory (`mem.since`, how long they have been inside the circle, a
+second way to arrive) was the watch's, kept by its id across every plan change, though the watch itself is worked out anew at each one (the
+first paragraph). So it carried over a swap: a car that sat at the first place from 11:58, a few minutes later driving past the second one 150 m
+on, was told it had arrived, with its piece aloud, at the swap's look, by the five minutes (`ARRIVE_INSIDE_MIN`) it had spent inside the circle
+at the first. And it stood through a stretch when the arrival was spent (the checks skip a spent watch, so nothing cleared it), so a count left
+from an earlier visit would make a car that drives back through the place "arrived" at a rename, a swap to the other stall at the same point, or
+a swap back and forth. All of it needs one thing: a count that outlives a change of the place it counted for. A place can change, and a spent
+arrival can come back, only at a plan load (`#loadPlan`), so **at a plan load a one-time watch starts with no memory when its place (lat, lng and
+name) differs from the same watch's in the plan loaded before, or the watch is new, or the trip in play changed**. "The same place" is one helper,
+`samePlace`, read by this and by `#spent`. Then no count survives a change of place, so none survives a stretch when the arrival was spent either
+(only a change of place ends one), and the count stores no place. A change elsewhere in the plan (another item, a note, a booking, trip.json) keeps the count, so a
+walk-in arrival comes on time whatever else is written meanwhile (tests below). The first way to arrive, a stop there (`m.stop`), is the
+traveller's own and carries over (the test above); `linger`, the one plan watch that repeats, keeps where it first found them (a test pins it).
 
 **A place reached after the item's planned end gets no arrival,** swapped in or not: the arrival window ends at the item's end (`inPlace`,
 plan-watches.js, checked), as for any stop, and part 3 doesn't widen it (a window kept open for a swapped item would be state live
@@ -335,7 +332,7 @@ annai's line with no arrival condition, held back while moving fast, which would
 
 | What | After a swap |
 |---|---|
-| `arrived`, with a piece or none | spent only for the place it was made at (its lat, lng and name); its time-inside count starts over at every change to the plan. Arriving at the new place before the item's planned end makes it again, which says the new piece as written (part 1), or online brings her arrival wake ("what to order", part 2's on-the-day), or offline annai's arrival line; after the end, none (above) |
+| `arrived`, with a piece or none | spent only for the place it was made at (its lat, lng and name); its time-inside count starts over when that place changes, and only then. Arriving at the new place before the item's planned end makes it again, which says the new piece as written (part 1), or online brings her arrival wake ("what to order", part 2's on-the-day), or offline annai's arrival line; after the end, none (above) |
 | `ended` (part 2) | spent if made (once). If not, it comes at the new place on a fix inside it after the end, by its gate (`m.fired` in `CHECK.ended`, plan-watches.js, checked: any arrival of the item, the first place's too; above, and draft 1) |
 | `off-plan` | spent if made; its gate reads any arrival of the item too (`CHECK['off-plan']`), so a swap made at the first place wakes nobody "off plan" on the way to the second |
 | `leave`, `late`, `coming-up` | fixed items only, which carry no alternatives (§2.2); bound to the time as today |
@@ -347,8 +344,8 @@ annai's line with no arrival condition, held back while moving fast, which would
 | the trip's recap | reads the item as it stands; "visited" is any arrival of the item (src/core/after/journey.js:147, checked): a lunch switched at the first place's door and eaten at the second reads right, and one switched and then never reached reads as visited under the new place's name (Replay's stamps say where each arrival was) |
 | Replay's stamps | one per place a day (`stampsOf`, src/core/after/stamps.js, checked: by the place's name and the day), the first arrival there that day, each named by the place it was made at: the first place's and the second's; a return to the first place the same day, after a swap, earns no second stamp |
 
-A swap before any arrival of the item resets nothing that was spent: nothing of it is yet (its time-inside count starts over, as at every plan
-change).
+A swap before any arrival of the item resets nothing that was spent: nothing of it is yet (its time-inside count starts over, as at any change
+of its place).
 
 `m.fired` stays "any firing" (live.js:1377, checked): reading it per place would wake her "off plan" for a choice they just made, and would
 take part 2's end from someone who came back on screen at the new place after its arrival window closed **(my reading)**.
@@ -490,6 +487,7 @@ before merge (Tests).
 ## Other places for a meal or a stop
 On the day a place can be closed or full, or not what they want then. A meal, and a stop where they will spend time (a sight, a walk, a beach), keeps other places, so they can switch with one tap, with no connection.
 - Only on items with a place, fixed false and no booking: not a spot, a stay, a flight, train, ferry, bus or coach.
+- Give every such meal and stop other places, or name the ones you leave without, and why, when you tell the user what you wrote (After).
 - Up to five, fewer where fewer are worth going to: places you would be glad to send them to, open at the item's time that day as far as you can find, near the item's place or on the way, that differ from each other and from the plan (the kind of food, quick or sit-down, indoors when the plan is outdoors). Use nearby, guide and web_search.
 - For each, and for the item's own place: look up its opening hours now (web_search, or fetch its own page or listing), for the item's day of the week. Write what you found, short and in the user's language, with today's date where the trip is: "hours": { "text": "…", "checked": "YYYY-MM-DD" }. Found none: leave hours out. Never write hours you didn't find.
 - "why": one line in the user's language: what it is known for, and what it gives that the plan doesn't. Write one for the item's own place too.
@@ -499,7 +497,12 @@ On the day a place can be closed or full, or not what they want then. A meal, an
 - If the item's own place is closed at its time, say so, and offer the best of its other places.
 ```
 
-- "After" gains: name the items that have other places, and say they are in each item's details.
+- "After" gains: name the items that have other places, and say they are in each item's details; name any meal or stop left without them, and
+  why.
+
+Why every meal and stop, or a word on the ones left out (fix round 4): the real check (substitute model, 6 days) gave other places to 16 of 24
+stops, two days of six stopped after the first, and her closing words said nothing of the rest, so a traveller would find a stop with nothing to
+switch to on the day. The count per stop stays the user's pick (U197, "Up to five, fewer where fewer are worth going to").
 
 The number "five" is Open question 1's (a test pins it with the answer). Why a piece per alternative only where worth it: it is what makes the
 new place speak on arrival with no connection (the draft's own day); without one, online she is woken at the arrival (on-the-day), offline annai
@@ -514,16 +517,20 @@ that, and the check would not have noticed).
 Under "Arriving at a stop", one bullet:
 
 ```markdown
-- They say it is closed or full, or a clear "not this one": if the item has other places (read it), switch to the one that fits best now with swap_place, looking its hours up first when they weren't checked today and you can (web_search, or its own page), and say which and why in a sentence; the others are one tap away in its details. With none, suggest one or two near here.
+- They say it is closed or full, or a clear "not this one": if the item has other places (read it), switch to the one that fits best now with swap_place, without asking first (one tap switches back), looking its hours up first when they weren't checked today and you can (web_search, or its own page), and say which and why in a sentence; the others are one tap away in its details. With none, suggest one or two near here. Asked what else there is, read the item: its other places come first.
 ```
 
 The hours look-up: `hours.checked` is the evening before or earlier, and a place closed today is the likeliest to be sent to by a switch made
 on stale hours. She looks it up first when she can, and when she can't, switches on what is stored. She doesn't write the new hours back (one
-more patch of the list whole). Whether she looks them up when told "it's full", with on-the-day not loaded, is the real check's to count; if
-she doesn't, the clause moves into `swap_place`'s description, the one place that reaches her then (about 20 tokens in every request).
+more patch of the list whole). Told "it's full" with on-the-day not loaded, the real check found no look-up before a switch (0 of 5 swaps), so
+the clause is in `swap_place`'s description too, the one place that reaches her then (fix round 4, §5.4).
 
 She switches herself here and doesn't ask: Open question 2, its recommended form (chief's decision C373; the user's point 6, "I basically need to ask shiori for
 everything", and one tap switches again). "A clear 'not this one'", not "not what they want": a passing doubt is no switch (the check's C3).
+The real check found her offering and asking instead ("Shall we head there instead?": 7 swaps in 18 runs on the substitute, none in the named
+model's 10 complete runs), so the line and the tool's description say "without asking first (one tap switches back)". And asked what else there
+is, in Japanese she looked places up afresh (3 of 3; English read the item, 3 of 3), and one run then switched to a place she had never named:
+the line and the description say to read the item first (fix round 4).
 
 ### 5.3 replanning (skills/replanning/SKILL.md)
 
@@ -538,13 +545,17 @@ checked; `turnOf` marks a hand-over's writes for its Undo). Kokoro's and one Shi
 
 ```js
 name: 'swap_place', group: 'Files',
-description: 'Switch a plan item to one of its other places. A plan item may carry "alternatives": other places for it, each with its title, place, why, the hours you checked with the date, and maybe its own piece (the prepare-a-day skill writes them). The one you name takes the item\'s title, place, why, hours, piece and notes, and the item\'s own go into the list where it was, so the same call with the old title switches back; the time stays. Use it when the user picks one, or says the planned place is closed or full: then switch to the one that fits best and say which. A place with coordinates gets annai\'s arrival, its piece there and the directions; one with only a name gets its piece at the item\'s start, if switched to before then.',
+description: 'Switch a plan item to one of its other places. A plan item may carry "alternatives": other places for it, each with its title, place, why, dated hours and maybe its own piece (the prepare-a-day skill writes them). Asked what else there is, read the item: its other places come first. The one you name takes the item\'s title, place, why, hours, piece and notes, and the item\'s own go into the list where it was, so the same call with the old title switches back; the time stays. Use it when the user picks one, or says the planned place is closed or full: then switch without asking first (one tap switches back) to the one that fits best, looking its hours up first if not checked today and you can, and say which. A place with coordinates gets annai\'s arrival and its piece there before the item\'s end, and the directions; one with only a name, its piece at the item\'s start if switched to by 2 minutes after.',
 input: { type: 'object', properties: { path: PATH, to: { type: 'string', description: "the other place's title, or its place's name" } }, required: ['path', 'to'] },
 ```
 
-Its scope sentence is short, as the description is in every request: the arrival, its piece there and the directions are for a place with
-coordinates (the timetable's legs, Driving's next stop and its Directions need a point; only Open in Maps reaches a name); a place with only a
-name has its piece at the item's start, which a swap made after the start no longer reaches (§2.4, Q-BP 9).
+Its scope sentence is short, as the description is in every request: the arrival and its piece there are for a place with coordinates reached
+before the item's end (the arrival window ends there: §3.3), and the directions too (the timetable's legs, Driving's next stop and its Directions
+need a point; only Open in Maps reaches a name); a place with only a name has its piece at the item's start, which a swap made 2 minutes or more
+after the start no longer reaches (§2.4, Q-BP 9). The real check's three (§5.2) are its "Asked what else there is" sentence, "without asking first
+(one tap switches back)" and "looking its hours up first if not checked today and you can": 910 characters, 180 more than before fix round 4, the
+three clauses' 177 and 3 of the scope sentence's two qualifiers, the rest of them made room for by "dated hours" for "the hours you checked with
+the date".
 
 Its answer: `Switched /trip/plan/lunch.json to "Lunch at Harbour Grill"; "Lunch at Cliffside Diner" is among its other places now.` Not
 found: an error naming the titles there are (`… has no other place called "X". Its other places: "…", "…".`), or that the item has none. Two
@@ -566,7 +577,7 @@ traveller says a place is closed (part 2 §5.2).
 | What | Carried | Why |
 |---|---|---|
 | Kokoro's and one Shiori's now block | nothing new | point 2: a list read rarely isn't grown into every request; she reads the item when a place fails |
-| their tool list | `swap_place`'s definition, about 0.8 KB (**my estimate** of §5.4's text), in the cached prefix | the one way she knows alternatives exist and how to use them, without a skill |
+| their tool list | `swap_place`'s definition, about 1 KB (its description 910 characters since fix round 4, §5.4), in the cached prefix | the one way she knows alternatives exist and how to use them, without a skill |
 | their core instructions | one sentence, 137 characters (the fix round's; the spec's first was about 70), in the cached prefix | §5.4: the picked-place line would otherwise add a second item |
 | Koe's `<today>` view | nothing new: its rows already show the item's current title and place (koe/context.js:40-50, checked) | Koe doesn't swap |
 | a read of an item | the whole file, alternatives included: up to about 4 KB for five with pieces **(my estimate)** | only when she reads it |
@@ -704,11 +715,11 @@ arrival tells her." Its why and revisit stay.
   `ambiguous` codes).
 
 **Live mode**
-- src/core/live/live.js: `#spent` binds `arrived` to the place its last firing was made at, and `#loadPlan` starts the plan's one-time watches
-  without memory at every plan load (§3.3). Nothing else: `m.fired`, the catch-up, the
-  relay, `passed()`, the arrival window unchanged.
-- src/core/live/plan-watches.js: `CHECK.arrived` keeps no place for its count of the time inside: the count is the watch's and starts over with
-  every plan load (§3.3).
+- src/core/live/live.js: `#spent` binds `arrived` to the place its last firing was made at, and `#loadPlan` starts a one-time watch without
+  memory when its place differs from the plan's before (both through one `samePlace`: lat, lng and name; §3.3). Nothing else: `m.fired`, the
+  catch-up, the relay, `passed()`, the arrival window unchanged.
+- src/core/live/plan-watches.js: `CHECK.arrived` keeps no place for its count of the time inside: the count is the watch's, and starts over when
+  its place changes (§3.3).
 
 **Tools and her instructions**
 - src/plugins/files/index.js: `swap_place` (§5.4).
@@ -747,8 +758,8 @@ the workspace and its log (draft 5), backups and import (§2.5).
 - docs/lessons-full.md and docs/lessons.md, 2026-12-01 (the main session's call; proposed): **An arrival is spent for the place it was made
   at**: a one-time event of a record is spent for what it fired on (a time, a place), not for the record: when that moves (a plan item's
   place swapped for another), the event comes again; and compare exactly what it fired on, not within a tolerance, where two real choices can
-  sit inside the tolerance; and what it counted on the way belongs to the plan it was counted from, so it starts over at every change to that
-  plan. (Part 1's "moving it to another place keeps it said" read the arrival as the item's; a swap at a closed place
+  sit inside the tolerance; and what it counted on the way belongs to the place it counted for, so it starts over where that place changes, and
+  only then. (Part 1's "moving it to another place keeps it said" read the arrival as the item's; a swap at a closed place
   proved it wrong.)
 - docs/progress.md: part 3's row (the main session).
 
@@ -776,12 +787,16 @@ the workspace and its log (draft 5), backups and import (§2.5).
   a new place, its arrival and piece again (draft 2); two places at one point, each arrives (two stalls in one hall). A car that sat at the first
   place and drives past the swapped-in one 150 m on is not told it arrived (the time inside restarts at the plan change); parked there later, it
   is. A car that arrived at a place, drove off, and drives back through it as the place is renamed, or swapped for the other stall at the same
-  point, is not told it arrived by the earlier visit's time inside; parked there later, it is; each with its control with no change. Design C2's
-  three: a swap to the second place and back to the first (spent) and a third swap to the second as the car drives through it, said nothing until it
-  parks there, with its control with no switch back and no third swap (the re-review's Opus F1); a car that crept 4.5 minutes inside the first
-  place's circle before any arrival, then switched to the second and driven on past it, no arrival (the design check's P2); and the cost pinned: a
-  walk-in arrival comes at 12:07:05, 5 minutes after the first fix after an unrelated item's note was patched at 12:02, where it would have come
-  at 12:03:00, once only, with a 2-minute stop arriving on time through the same patch (P3). An old firing with no `place`: spent. A
+  point, is not told it arrived by the earlier visit's time inside; parked there later, it is; each with its control with no change. A swap to
+  the second place and back to the first (spent) and a third swap to the second as the car drives through it, said nothing until it parks there,
+  with its control with no switch back and no third swap (the re-review's Opus F1); a car that crept 4.5 minutes inside the first place's circle
+  before any arrival, then switched to the second and driven on past it, no arrival (the design check's P2). A change elsewhere in the plan keeps
+  the count (fix round 4): a walk-in arrival comes at 12:03:00 with an unrelated item's note patched at 12:02, once only, and a 2-minute stop
+  arrives on time, at its 2 minutes, through a patch of the same kind (the design check's P3, re-pinned); walking round the place from 12:00 with
+  a note patched at 12:03 and leaving by 12:07:40, the arrival and its piece at 12:05:00, as without the note; walking round it from 12:52 with a
+  note at 12:56, the arrival and its piece at 12:57:00 and the end line at 13:00, as without it (the re-review's code F1 and Opus F1). `linger`
+  keeps where live mode first found them across a plan change: stopped back there, no wake; first found at the diner and stopped 20 minutes
+  5 km away, its wake (the re-review's tests F1). An old firing with no `place`: spent. A
   restart after both firings: spent for the second (recalled in order). A swap to a place within 300 m of where they stand and have been
   stopped: its arrival at the next look, its piece said then. The second place reached after the item's end: no arrival, no piece; the end
   line there after a swap made at the first place, none after a swap made before any arrival (draft 1). Off-plan stays quiet after a swap made
@@ -796,9 +811,11 @@ the workspace and its log (draft 5), backups and import (§2.5).
   the line on other pieces; on-the-day and replanning name `swap_place`, which is a registered tool; the tool's description names
   `alternatives`; the picked-place line of `CORE` (pinned whole in the test "the moments' words") with its new sentence; the piece-repeat sentence of
   prepare-a-day with each case's moment, and the line on other pieces with its own-piece sentence; on-the-day's hours look-up; the tool
-  description's "a place with coordinates gets annai's arrival, its piece there and the directions; one with only a name gets its piece at the
-  item's start, if switched to before then"; the skill's "at its start, for an item with no place, or a place with no lat and lng"; the end
-  clause of prepare-a-day and plan-a-trip ("once annai saw them arrive there").
+  description's "a place with coordinates gets annai's arrival and its piece there before the item's end, and the directions; one with only a
+  name, its piece at the item's start if switched to by 2 minutes after"; the skill's "at its start, for an item with no place, or a place with no
+  lat and lng"; the end clause of prepare-a-day and plan-a-trip ("once annai saw them arrive at it"); the real check's three (fix round 4), in
+  the tool's description and on-the-day's line ("without asking first (one tap switches back)", the hours looked up first, "Asked what else
+  there is, read the item"), and prepare-a-day's line on every meal and stop, and its After.
 - **agent-fresh.test.js:** the Start-fresh test with housekeeping due fails without `#lastPrompt = 0` in `startFresh`: a 16,000 window, 12,000
   counted by the provider, and a next message that would start housekeeping from the stale count (the test had been unable to fail since it was
   written).
@@ -921,12 +938,15 @@ Added after the final review (the main session's calls on its findings, and on t
 22. **An arrival is spent by lat, lng and name,** so a rename at the same point is a new place: Known-limitation draft 2's words widen from "moves"
     to "moves or is renamed" (§3.3, draft 2). Q-BP 4 (chief's decision C375) was on "moves"; the wider words are not yet decided by chief
     (docs/progress.md, Q-BP 4).
-23. **The time inside the circle restarts at every change to the plan** (design C2, §3.3; it began, in fix round 2, as a restart when the place
-    changes, by the lat, lng and name the spent rule reads, and the re-review found a count still standing through a spent stretch): a car that
-    sat at the first place and drives past the second, or back through a place renamed or swapped for another at the same point, or through the
-    second after a swap away and back, is not told it arrived; the stop (`m.stop`) still carries over. Its cost, the main session's call, for
-    chief's look (docs/progress.md, Q-BP): a walk-in arrival (no 2-minute stop) comes up to 5 minutes later when a plan or booking file of the
-    trip, or its trip.json, changes during its 5 minutes, and none in an item's last 5 minutes then; a 2-minute stop still arrives at once.
+23. **The time inside the circle restarts when the item's place changes** (§3.3): at a plan load a one-time watch starts with no memory when its
+    place (lat, lng and name, the one `samePlace` the spent rule reads too) differs from the same watch's in the plan before, or the watch is new,
+    or the trip in play changed. A car that sat at the first place and drives past the second, or back through a place renamed or swapped for
+    another at the same point, or through the second after a swap away and back, is not told it arrived; the stop (`m.stop`) still carries over;
+    a change elsewhere in the plan keeps the count, so a walk-in arrival comes on time. How it got here: fix round 2 kept a place in the count's
+    memory, and its re-review found a count still standing through a spent stretch; round 3 took the design check's C2 (every plan load starts the
+    count over), and its re-review found C2's cost wider than put to chief (a walk-in arrival and its piece lost when they left within 5 minutes of
+    any write to the plan, or when the restarted 5 minutes ran past the item's end, and a run of writes adding up); round 4 took the design check's
+    exact variant (its C), which has no such cost, so nothing is left for chief to accept.
 24. **The tap names its entry by content alone** (§3.1; Calls 17): `swapPlace`'s tap pick is `{ entry }`, and `eq` of bookings.js is exported for it.
     Its refusal's toast is one sentence, true for both causes (the entry gone, or changed): a new string in four languages (§4.4).
 25. **Her core instructions' picked-place sentence** says "the other places of the plan item for this time", 137 characters, not the first draft's
@@ -934,6 +954,12 @@ Added after the final review (the main session's calls on its findings, and on t
 26. **Koe's move of an item in time is refused when one of its other places carries a piece** (§3.7).
 27. **The skill lines:** the piece-repeat sentence names each case's moment, the "in any piece" line is about pieces that mention another item,
     and on-the-day's switch looks up hours not checked today when she can (§5.1, §5.2).
-28. **`swap_place`'s description** says a place with coordinates gets annai's arrival, its piece there and the directions, and one with only a
-    name its piece at the item's start, if switched to before then (§5.4, §2.4: a swap made after the start says no piece by itself, a known
-    limitation asked as Q-BP 9); the skill's list of moments says the same for the moments (§5.1).
+28. **`swap_place`'s description** says a place with coordinates gets annai's arrival and its piece there before the item's end, and the
+    directions, and one with only a name its piece at the item's start if switched to by 2 minutes after (§5.4, §2.4: a swap made 2 minutes or
+    more after the start says no piece by itself, a known limitation asked as Q-BP 9); the skill's list of moments says the same for the moments
+    (§5.1).
+29. **The real check's three, in the words she reads** (fix round 4, §5.2, §5.4): `swap_place`'s description and on-the-day's closed-or-full line
+    say she switches without asking first (one tap switches back), looks the hours up first when they weren't checked today and she can, and,
+    asked what else there is, reads the item, whose other places come first; the description grows 180 characters for it (§5.4), in every
+    request. prepare-a-day gives every meal and stop it may other places, or names the ones left without, and why, in its closing words (§5.1).
+    A rerun of the cells these words decide comes before the merge (the main session's).
