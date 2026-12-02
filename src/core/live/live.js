@@ -86,6 +86,8 @@ const SHOWN_SLACK_MS = 60_000;
 const reminds = (w) => w.when.type === 'time' || w.when.type === 'every' || (w.when.type === 'plan' && ['leave', 'late', 'coming-up', 'ended'].includes(String(w.when.event)));
 /** annai's words for a firing, with the cue mark for any but a reminder (reminds): a reminder is owed until she tells the user, a cue until a model answers. @param {Fired} x @returns {Reminder} */
 const fallbackOf = (x) => ({ watch: x.watch.id, text: x.fallback, ...(x.say ? { plan: x.say } : {}), ...(reminds(x.watch) ? {} : { cue: true }) });
+/** Whether a position still says where the user is at `now`: one they gave themselves, or a fix no older than FRESH_MS. @param {Fix} f @param {number} now */
+const fresh = (f, now) => f.source === 'manual' || now - f.at <= FRESH_MS;
 /**
  * The same place, for an arrival and its count (plan ahead, part 3, §3.3): the exact lat, lng and name, the one notion both read (#spent, #loadPlan).
  * Not a circle, as a town's other places often sit within 300 m of each other; and the name too, as two stalls in one hall have one point. Two
@@ -1079,10 +1081,11 @@ export class Live {
         if (this.odometer - this.#savedKm >= SAVE_KM) await this.#log();
       }
     }
+    const lost = !this.fix || !fresh(this.fix, fix.at); // annai didn't know where they were: a time inside starts over (plan-watches.js CHECK.arrived)
     this.fix = fix;
     if (change) this.#tellActivity();
     this.#tell();
-    await this.#check({ newFix: true, change });
+    await this.#check({ newFix: true, change, lost });
     if (this.#catch) await this.#endCatchUp(); // the first fix after coming back: the catch-up is complete
   }
 
@@ -1337,9 +1340,10 @@ export class Live {
     }
     // A one-time plan watch's memory (an arrival's time inside) is for its place: a place changes, and a spent arrival comes back, only here, where the
     // checks that skip a spent watch can't clear it (plan ahead, part 3, §3.3). So it starts over when the watch's place isn't the one it had in the
-    // plan before (samePlace), or the watch is new, or the trip in play changed; a change elsewhere in the plan keeps it, so a walk-in arrival comes on
-    // time. A move of the item's time keeps it here too: CHECK.arrived ends it at a fix outside the item's window. The stop is the traveller's own
-    // (m.stop) and carries over; linger repeats and keeps where it first found them.
+    // plan before (samePlace), or the watch is new, or the trip in play changed (another trip, by a conversation or by the clock as a trip's dates
+    // end); a change elsewhere in the plan keeps it, so a walk-in arrival comes on time. A move of the item's time keeps it too: the count holds
+    // nothing of the item's time, and CHECK.arrived reads the window as it reads the count. The stop is the traveller's own (m.stop) and carries
+    // over a plan change within one trip; linger repeats and keeps where it first found them.
     if (reminds) {
       for (const w of watches) if (!w.repeat && !(was.has(w.id) && samePlace(was.get(w.id), w.when.place))) this.#mem.delete(this.#key(trip, w.id));
       this.#prune();
@@ -1378,17 +1382,17 @@ export class Live {
     for (const map of [this.#mem, this.#fired]) for (const k of [...map.keys()]) if (!keep.has(k)) map.delete(k);
   }
 
-  /** The moment checks see. @param {{ newFix?: boolean, change?: Moment['change'], past?: boolean }} [o] @returns {Moment} */
+  /** The moment checks see. @param {{ newFix?: boolean, change?: Moment['change'], past?: boolean, lost?: boolean }} [o] @returns {Moment} */
   #moment(o = {}) {
     const now = this.clock.now();
     const c = this.#catch;
     // A catch-up's first look sees where the user was when annai went away (spec §11.4).
     const past = Boolean(o.past) && c !== null;
     const f = past && c ? c.from : this.fix;
-    const fix = this.on && f && (past || f.source === 'manual' || now - f.at <= FRESH_MS) ? f : null;
+    const fix = this.on && f && (past || fresh(f, now)) ? f : null;
     const play = this.#trip ?? ME;
     return {
-      now, fix, newFix: !past && Boolean(o.newFix) && Boolean(fix), past, live: this.on, activity: this.on ? this.activity : 'unknown', change: o.change ?? null,
+      now, fix, newFix: !past && Boolean(o.newFix) && Boolean(fix), lost: Boolean(o.lost), past, live: this.on, activity: this.on ? this.activity : 'unknown', change: o.change ?? null,
       odometer: this.odometer, stop: this.on && !past ? this.stop : null, gap: c ? { since: c.since, from: c.from } : null, fastEnded: this.#fastEnded, near: (p) => this.near(p),
       fired: (id) => this.#fired.has(this.#key(play, id)),
     };
@@ -1453,7 +1457,7 @@ export class Live {
     return Boolean(type) && this.#inPlay(scope) && !(type?.gps && !this.on) && (scope === this.#trip || type?.type === 'time' || (scope === this.#scope() && !this.#happening(scope)));
   }
 
-  /** Looks at every watch now (spec §11.3), fires what is due as one wake, and sets the clock for the next. @param {{ newFix?: boolean, change?: Moment['change'], past?: boolean }} [o] */
+  /** Looks at every watch now (spec §11.3), fires what is due as one wake, and sets the clock for the next. @param {{ newFix?: boolean, change?: Moment['change'], past?: boolean, lost?: boolean }} [o] */
   async #check(o = {}) {
     if (this.#elsewhere()) return;
     await this.#follow();
