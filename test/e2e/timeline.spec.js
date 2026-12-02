@@ -1974,9 +1974,10 @@ test("a card's \"backed up … ago\" above the rows in view takes another line a
   await page.goto('/#/settings');
   await page.goto('/#/trips');
   await expect(row(page, 'Testville')).toContainText('backed up just now');
-  // A width where "1 minute ago" takes a line more on this card than "just now" (350 to 355 px, as measured).
+  // A width where "1 minute ago" takes a line more on this card than "just now". The first such width, as measured on each day of 2027 in both engines: 338 to
+  // 387 px, and 442 to 451 on the seven days whose trip is over New Year's, when the card's dates carry their years ("Dec 30, 2026 – Jan 6, 2027"): 520 holds both.
   let width = 0;
-  for (let w = 330; w <= 420 && !width; w++) {
+  for (let w = 330; w <= 520 && !width; w++) {
     await page.setViewportSize({ width: w, height: 740 });
     if (await row(page, 'Testville').evaluate((card) => {
       const sub = /** @type {HTMLElement} */ (card.querySelector('.trip-card-text > .sub'));
