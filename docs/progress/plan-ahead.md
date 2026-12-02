@@ -410,6 +410,15 @@ volunteer commentary"; with Koe · Realtime, "no answer within 8 seconds" in 4 o
 unanswered, the told end line, C353's shape, or Kokoro's note, isn't known); and the named model's own rerun, still not done: its "no output
 started in time" (29 events) is a look of its own (time to the first words on a free key against annai's 30 s wait).
 
+### The native re-read of part 3's new sentences (2026-12-02)
+
+An Opus xhigh agent, read-only, beside fix round 4 (plan-ahead-3-native-reread.md, machine-only): of the seven new rows in three languages, 8 of 21
+proposed changed, all taken by the main session, written by it after fix round 4 lands (through the strings tool, before re-review 4): ja "checked
+{0}" 「{0}時点」 (「{0}に確認」 read as a to-do); the refused tap's toast, ja, zh-Hans and zh-Hant, gives the reason and then that nothing changed;
+zh-Hans and zh-Hant join the swap toast's two sentences with a comma, as the app's Undo toasts do; zh-Hant "Other places" 「其他選擇」 for 「備選地點」
+(the zh-Hant rows were character conversions of zh-Hans, which zh-style.md rules out), with its toast and its plural row to match. A glossary row
+for "Other places"; the spec's words table (§4.4) to the rows as written.
+
 For chief: the design's cost put to chief on 2026-12-01 goes with call 1 (nothing to accept); Q-BP 9's words become "2 minutes or more after its
 item's start".
 
