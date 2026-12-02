@@ -424,3 +424,57 @@ item's start".
 
 Step back: the round's one code finding sits in the arrival's count again, and its answer is the design check's own variant, not a new part. The
 re-review of round 4 says whether anything lands there again.
+
+## The re-review of fix round 4 (2026-12-02)
+
+Fix round 4 (a fresh Opus xhigh fixer, 565be4b41..639c4bc02; hand-back plan-ahead-3-fix4-handback.md) landed calls 1 to 4; the main session wrote the
+native re-read's rows (e33567908) and the stamp after them (a38610b0f, Opus F1: e33567908 left the stamp stale). Re-reviewed 06:15 to about 06:45
+PST: an Opus xhigh agent (plan-ahead-3-rereview4-opus.md: merge after the stamp; variant C as given, re-review 3's cost gone, probed; every caller
+and reader read; each new test fails on eb8e42850, mutations checked) and eight Haiku max slices (plan-ahead-3-rereview4-haiku-*.md; six saved by
+the main session from their final messages): code merge as is; docs-1, docs-2, docs-3, spec-1, spec-2 and tests-2's tests merge after small
+fixes (words); tests-1 and tests-2 not ready on one finding, the same one, each probed: **an arrival count outlives its item's time window**, so
+when the item is moved to a later time at the same place (variant C keeps a same-place count, as it should), a drive past the place when the
+moved window opens is told as an arrival and its piece is said (tests-2: inside 12:57 to 13:00 without a stop, lunch moved to 17:00, a car
+inside the circle at 14:00:00 when the window opens; tests-1: the same with the first fix at 18:28:30, and the evening's real visit then gets no
+piece, the arrival spent). `CHECK.arrived` returns before it touches the count while the window is shut (plan-watches.js:442-443), so the count
+from 12:57 stands. Opus probed the same shape (its N1) on the merge base before part 3: main does it too; C2 had hidden it by clearing every
+count at every load.
+
+### The main session's calls (for fix round 5)
+
+Step back (RULES): the finding lands in the arrival's count again, after the design check's answer. Its state is a count kept outside the window
+it counts for, which has no meaning there: the design loses it (the design check's question, "can the design lose the state the findings need",
+answered yes), with no new part. Not a second design check: the answer is a removal of state, the step back's own answer.
+
+Fix now (a fresh Opus xhigh fixer, the trial to 2026-12-08; plan-ahead-3-fix5-brief.md):
+1. A count can't outlive its window: `CHECK.arrived` starts it over (clears `mem.since`) at a new fix outside the item's arrival window, as it
+   does at a new fix outside the circle, so a time move keeps a walk-in's count while the window holds and drops it once outside. Verify
+   `now(m)` and `m.newFix` (a catch-up's first look without a fix of now must not clear it), and every reader of `mem.since` (`NEXT.arrived`).
+   Not the probes' candidate (compare start and end at the plan load): its cost is a walk-in restarting when its own item's time is nudged as
+   they walk in ("push lunch to 12:30"), the cost round 4 removed. A fix with no fix in between (annai away the whole time) arrives on coming back
+   by the existing gap rule anyway, by design. Tests: tests-2's two probes (the move at 13:05, and at 12:58:30 while still walking in) and
+   tests-1's probe 2, each failing on a38610b0f; P1, P1c, P2, P3, the walk-out, the last 5 minutes, linger, rename and stall still pass.
+   Words: §3.3 and its Calls 23, the main spec's arrived bullet, lessons-full and lessons: the count is time inside the place and its window.
+2. Pin a booking write and a trip.json write during a walk-in (spec-1 F2): the count is kept, as by reading.
+3. Words, each checked against the code: the restart conditions named whole wherever the count's rule is told (its own place changed, the watch
+   is new, the trip in play changed: another trip, a trip archived and back, or a new conversation opened, docs-1 F4), so no "and only then",
+   "Nothing else" or bare place clause (docs-2 F1, spec-1 F1, spec-2 F2 and F3, docs-1 F1's sentence at lessons-full 1215 and spec 321 and 335,
+   docs-3 F2's "no such cost": "no cost from a change elsewhere in the plan"); lessons-full 1212's time clause (docs-1 F2); "the time-inside
+   count (`mem.since`) stores no place" (spec-1 F3); the arrival window for an item with no end, 3 hours after its start, in the spec (§3.3,
+   §5.4, item 28) and lessons-full (docs-1 F3a, docs-3 F1, spec-2 F1); `swap_place`'s description keeps "before the item's end" (an item with no
+   end swapped more than 3 hours after its start is rare, and every request pays for the clause); the part 1 quotation at lessons-full 1214 to the
+   part 1 spec's words now, or no quotation marks (docs-1 F3b); item 29's "every meal and stop it may other places" (docs-3 F4); cut "her closing
+   words said nothing of the rest" (no source: spec-1 F5a); "a fresh reader of each language" to what ran, one Opus agent reading all three
+   (spec-1 F5b); test titles for the restart rule, linger's "or not", the shadowing `lunch` in test C (tests-2 F2 to F4).
+4. The refused swap's toast says in English too that nothing was switched (docs-3 F3, spec-1 F4: "That place has changed" alone can read as a
+   success): the English gains it, its new key carries the three translations as they are (they say it already), the e2e pin follows.
+5. The rerun's calls (below, "The rerun's calls"), if any.
+
+Not an issue: docs-1 F1 (a deleted and restored item says its arrival again): wrong, `#recallPlan` brings the firing back from the log at each
+reminding load (live.js:1288, 1327; haiku-code probed it: one arrival); haiku-code finding 1 (a place taken away and given back unchanged gets no
+second arrival): they heard its piece there already, and it stays in the item's details; "by 2 minutes after" in `swap_place`'s description
+(spec-2 F4, tests-2 F5, haiku-code W4): exact to the look's second (Opus probed 12:01:55 said, 12:02:05 not); haiku-code W2 and tests-1 F-2 (the
+pick clause names no item; one sentence joins both triggers): the drink cell of the rerun decides (her core instructions send a pick of another
+time's item to a new item); Opus N2 (the trip check in `was` and `!w.repeat` are redundant): kept, each states the rule where it is read; the
+corrupt-file restart (a stored item that isn't JSON drops its count for one load): annai writes valid JSON; tests-1's name-only end line: no end
+line for a place with no point is part 2's gate, and the skill's "an item with a place" is read by her only.
