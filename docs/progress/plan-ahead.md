@@ -942,3 +942,16 @@ sensor's rule was copied into five places and each copy drifted from activity.js
     (the 5-minute hold, removed; this lag), so no code fix round starts on it; if chief picks (b), a fresh design check of the hold comes first.
 33. **Q-BR rewritten compactly** by the main session (2026-12-02, 14:41 PST): the traveller's sentence, the exact rule pointed to §2.1,
     the draft's longer Revisit when, a place picked on Driving, no fix in 10 minutes, the timings of call 24, and option (b).
+
+### Fix round 3 (words and the meal line), done (2026-12-02)
+
+A fresh Opus xhigh fixer, 14:42 to about 15:10 PST (brief end-anywhere-fix3-brief.md, hand-back end-anywhere-fix3-handback.md): 480c4277a (the
+specs and README), 9fc1f84e5 (the meal line, its pin failing on da45ff31a's words, the stamp), 71f775cb3 (two comments, two assertion
+messages); unit 7212/7212, size 3798.7 of 3799 KiB. Every part of §2.1's rule probed on the real activity.js and the live engine; P6 confirms
+call 32's drive past in the first half minute (the line 25 s in, from 600 m). Where the calls were short of the code, §2.1 says it: live
+mode's recheck finishes a change without a new reading; a reload's older record reads as none at the gate; no test pins a reading between
+restarting the 330 s bound (probes only); the quiet rule's "time to be there" with no place. Q-BR's "when GPS is denied" corrected on main to
+"denied or unavailable". Its Calls to confirm, the main session's reading (to be re-read): the "§5.6 row" read as §6's; 13 copies where some
+cells could be pointers alone (left: a copy word for word is checkable); the draft's Why now Q-BR's; the README without a Q-BS mark (it carries
+no question ids); on-the-day SKILL.md:19's loose meal condition at an end with free time (not in call 29: for the re-read and the named model's
+cells); the live-plan-watches title at :1494 (a title). Next: its re-read, the merge, the gates and the push request, after chief's hold.
