@@ -609,3 +609,63 @@ The main session's calls:
    docs/progress.md (a look first, outside part 3).
 7. The one timeout the check saw in an untouched copy under load (agent-moments.test.js:289; 3 of 3 alone): Not an issue unless round 6's
    check meets it again.
+
+## The re-review of fix round 6 (2026-12-02)
+
+Fix round 6 (a fresh Opus xhigh fixer, 876cdc6cb..3fbc11a7d; hand-back plan-ahead-3-fix6-handback.md) built design check 2's option (e) and
+calls 1 to 6. Re-reviewed about 10:19 to 10:45 PST: an Opus xhigh agent (plan-ahead-3-rereview6-opus.md: merge after small fixes, both words;
+probed) and seven Haiku max slices (plan-ahead-3-rereview6-haiku-*.md, five saved by the main session from their final messages): code merge as
+is; tests, docs-1, docs-2, spec-1, spec-2 and spec-3 merge after small fixes. The design's answer landed as written (every reader and writer of
+`mem.since` and `m.lost` read by three; seven tests failing on 2ff9a7963, the three guards failing under their mutations, rerun by Opus and two
+slices). **No finding lands in the count again**: each count finding is the wording of the design's decided rules, or older behaviour. So no
+step back; one last pass on words and one test.
+
+### The main session's calls (for fix round 7, words and one test)
+
+Fix now:
+1. **The rule said exactly**, once in §3.3 and the same wherever told (In short, §7, §8, Calls 23, the main spec's arrived bullet, lessons,
+   lessons-full, `CHECK.arrived`'s comment, the test file's header): the time inside holds across a silence of up to 10 minutes (a fix stands
+   for `FRESH_MS`; "without a break" is not "no silence"); it starts over at a new fix outside the circle or too inaccurate to place inside it,
+   at the first fix after more than 10 minutes with none (exactly 10 keeps it), at the first fix after none at all (a page start, or annai's
+   GPS switched off and on, at any length), and at a plan load that changes the place, makes the watch new or changes the trip in play (the
+   trip's dates ending and something else taking the play); after a restart it starts at the next new fix inside; a place the traveller typed
+   (offered only with GPS refused or unavailable) stands as where they are until a GPS fix replaces it, so no gap after it restarts the count;
+   the five minutes count from the later of the first fix inside and the window's opening (Opus F2; docs-2 F2 to F8; docs-1 F1; spec-1 F4;
+   spec-2 S1's words; spec-3 2; tests 4).
+2. **The cost said exactly** (§3.3, Calls 23, the main spec, lessons-full's Changed): with annai on screen and the GPS silent a walk-in still
+   arrives at 5 minutes (the clock looks; its last fix stands 10 minutes); the cost is a walk-in not yet 5 minutes old when annai last had
+   them, after more than 10 minutes with no fix where the gap rule doesn't arrive them (annai away, its first fix back more than 15 s after),
+   or after GPS switched off and on at any length; a first fix back within 100 m of the last stop still arrives at that fix (the stop)
+   (Opus F1, docs-2 F1, spec-3 1, spec-1 F3).
+3. **What stays by design, scoped** (§3.3, Calls 23): the gap rule (a first fix inside within 15 s of coming back after 2 minutes or more away)
+   and the stop's bridging, both as on main; a fix under 10 minutes old is the time inside holding across a short silence, not a way past it;
+   "is not arrived by its time inside" holds after more than 10 minutes with no fix (spec-1 F1, Opus F2, docs-2 F5).
+4. **The stay's window**: to its booking's check-out when that is a lodging booking whose check-out is after the item's start, else 3 hours
+   after the start, in §3.3 and its table row, §5.4, Calls 5 and the main spec (docs-2 F9, spec-2 S2, spec-1 F5).
+5. The lesson's general clause names off-plan and ended beside near and start, spent for the item whatever its time (docs-1 F2).
+6. Calls 25's 137 is 136; §5.4's "177" recounted; Calls 26 names the item's own piece too (koe/tools.js:43-44); line 294 cites
+   plan-watches.js:153 beside 160 (spec-3 3 and 4, spec-2 S4, spec-1 F6).
+7. **The hours line** (§5.2, Calls 27): the look-up it asks for didn't fire in 11 of 11 switches on the substitute model (5 in the real check,
+   6 in the rerun, a different harness on round 4's head whose control didn't reproduce the real check); say it is open, read on the user's own
+   model with the hours hand-check (the U195 row), not a measured result (spec-2 S3).
+8. **Tests:** the short GPS switch-off pin (haiku-tests 1's test, Opus F1's gap: N1b's hour-long switch-off holds by the 10-minute rule alone),
+   failing on 2ff9a7963 and with "GPS off keeps the last fix"; the comment at 373-374 (the count ends at the first fix after a long gap, or at
+   the window's opening) and at 379 ("from where the walk last was") (haiku-tests 2 and 3).
+
+Not an issue:
+- A typed place stands until GPS replaces it (spec-2 S1's question, docs-1's Calls 4, docs-2 F3 (b), spec-3's Calls 1): on main since the
+  engine's first commit; offered only with GPS refused or unavailable, where it is the traveller's own word for where they are and annai has
+  nothing else; arrivals off it are what they told annai. Words only (call 1).
+- An arrival from a fix up to 10 minutes old with the GPS silent and annai on screen (spec-1 F2): ruled at round 5 (docs-2 F2), main's design
+  for a walk-in whose GPS goes quiet indoors; the traveller was inside the place; no new evidence.
+- A restart at a plan load starts at the next new fix (docs-2 F8): one reading's delay with GPS working; words only (call 1).
+- A moved end doesn't re-arm "ended" (docs-1's Calls 2): part 2's rule (an end spent per item); the next item's leave and late reminders follow
+  the moved time, so what is next still comes; words only (call 5).
+- A reading delivered more than 10 minutes after its stamp (haiku-code's watch-out 1): the shipped sensor stamps the processing time.
+- An item whose place takes its name from the title, renamed during a walk-in (haiku-code's watch-out 3): a later arrival, never an early one.
+
+Outside part 3: Shiori's dwell watch keeps its visit's start across a stretch with no fix (docs-1 F3, probed on the branch's triggers.js: a
+"20 minutes here" fires at the first fix back after 50 minutes unseen; on main): its row in docs/progress.md, now confirmed, with the fix named
+(`crossing` restarts the visit at `m.lost`) for its own small change after part 3's merge.
+
+Then: fix round 7 (a fresh Opus xhigh fixer), the words re-read by Haiku max, the whole e2e on the branch with main merged in, the merge.
