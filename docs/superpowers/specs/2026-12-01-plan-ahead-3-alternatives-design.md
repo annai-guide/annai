@@ -379,15 +379,18 @@ fix, not "is not told it arrived".
 after its start when it has none (a stay with no end of its own: its lodging booking's check-out when that is after its start; `inPlace`, plan-watches.js, checked), as for any stop, and part 3 doesn't widen it (a window kept open for a swapped item would be state live
 mode doesn't have). So its piece isn't said there; it waits in the item's details, with Say it. Part 2's end line there follows the end's own
 gate (`CHECK.ended`, plan-watches.js; the part 2 spec's §2.1): since the user's U195 (2026-12-01) annai's line needs no arrival, so it comes at a
-fix of now inside the new place within the hour after the end, not while annai sees them moving fast (by car about a minute after parking),
-whether they switched at the first place or before arriving anywhere. Shiori's add-on to it still needs an arrival annai saw (Q-BS on the user's
-card, as picked), and reads any
+fix of now inside the new place within the hour after the end (by car about a minute after parking), whether they switched at the first place or
+before arriving anywhere. While annai counts them as moving fast, the line waits: a drive past at speed gets nothing once annai has counted the
+drive (half a minute at 18 km/h or more), and a red light or a slowdown of under a minute doesn't end that count; but in a drive's first half
+minute (pulling out, or annai or GPS coming on when annai last read them not moving fast or had no reading), in slow traffic, or at a stop of more
+than about a minute, inside the place's 300 m circle in the hour after its end, the line can come mid-drive. (the sensor's exact rule: the part 2
+spec's §2.1) Shiori's add-on to it still needs an arrival annai saw (as U195 picked it; Q-BS, open, asks whether to change it), and reads any
 arrival of the item, so after a swap made at the first place she may add to it at the second (C374's reading). Known-limitation draft 1.
 
 | What | After a swap |
 |---|---|
 | `arrived`, with a piece or none | spent only for the place it was made at (its lat, lng and name); its time-inside count starts over when that place changes (and at a new watch, a change of the trip in play, a fix that isn't inside the circle, or the first fix after annai had lost them: above), not at a change elsewhere in the plan or of the item's time. Arriving at the new place before the item's planned end (3 hours after its start when it has none; a stay with none, its lodging booking's check-out when that is after its start) makes it again, which says the new piece as written (part 1), or online brings her arrival wake ("what to order", part 2's on-the-day), or offline annai's arrival line; after the end, none (above) |
-| `ended` (part 2) | spent if made (once). If not, it comes at the new place on a fix of now inside it after the end, not while moving fast, its arrival made or not (U195; the part 2 spec's §2.1); her add-on reads any arrival of the item (`m.fired` in `CHECK.ended`, plan-watches.js: the first place's too; above, and draft 1) |
+| `ended` (part 2) | spent if made (once). If not, it comes at the new place on a fix of now inside it after the end, its arrival made or not (U195). While annai counts them as moving fast, the line waits: a drive past at speed gets nothing once annai has counted the drive (half a minute at 18 km/h or more), and a red light or a slowdown of under a minute doesn't end that count; but in a drive's first half minute (pulling out, or annai or GPS coming on when annai last read them not moving fast or had no reading), in slow traffic, or at a stop of more than about a minute, inside the place's 300 m circle in the hour after its end, the line can come mid-drive. (the sensor's exact rule: the part 2 spec's §2.1) Her add-on reads any arrival of the item (`m.fired` in `CHECK.ended`, plan-watches.js: the first place's too; above, and draft 1) |
 | `off-plan` | spent if made; its gate reads any arrival of the item too (`CHECK['off-plan']`), so a swap made at the first place wakes nobody "off plan" on the way to the second |
 | `leave`, `late`, `coming-up` | fixed items only, which carry no alternatives (§2.2); bound to the time as today |
 | the next item's leave reminder | with no fix, counts from the new place (`prev`, plan-watches.js:209, checked) |
@@ -688,8 +691,12 @@ chief agrees. Each also gets a line in the README's Itinerary section once appro
 - **What the traveller sees:** they switch lunch (12:00 to 13:00) and reach the new place only after 13:00: annai doesn't say its piece there
   (it waits in lunch's details, with Say it; with draft 3, no "Not heard" if the first place's piece was heard). annai says lunch's end line there
   by part 2's end gate (U195): "Lunch at Harbour Grill: its planned time is over. Next …" at a fix of now inside the new place within the hour
-  after its end, once they are not moving fast (by car about a minute after parking), switched at the first place or before arriving anywhere;
-  Shiori's add-on to it only after an arrival annai saw, which may be at the first place (Q-BS on the user's card, as picked). (Approved as
+  after its end (by car about a minute after parking), switched at the first place or before arriving anywhere. While annai counts them as moving
+  fast, the line waits: a drive past at speed gets nothing once annai has counted the drive (half a minute at 18 km/h or more), and a red light or
+  a slowdown of under a minute doesn't end that count; but in a drive's first half minute (pulling out, or annai or GPS coming on when annai last
+  read them not moving fast or had no reading), in slow traffic, or at a stop of more than about a minute, inside the place's 300 m circle in the
+  hour after its end, the line can come mid-drive. (the sensor's exact rule: the part 2 spec's §2.1) Shiori's add-on to it only after an arrival
+  annai saw, which may be at the first place (as U195 picked it; Q-BS, open, asks whether to change it). (Approved as
   chief's decision C374, 2026-12-01; its
   words since U195 are put to chief with Q-BR in docs/progress.md.)
 - **Why:** an arrival counts only until the item's planned end, for every stop (`inPlace`, plan-watches.js); a window kept open for a swapped item
