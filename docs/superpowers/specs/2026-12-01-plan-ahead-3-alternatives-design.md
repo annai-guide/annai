@@ -64,9 +64,11 @@ writes the item whole rather than as a merge patch (§3.1, Call 16); Undo: §3.2
 - **One rule in live mode makes everything follow:** an item's arrival is spent only for the place it was made at. After a swap made at a
   closed place, arriving at the new one says its piece (or wakes her online, or says annai's arrival line offline), and part 2's end comes
   there. A place reached only after the item's planned end gets no arrival, as any stop: no piece there (draft 1). The watches are worked
-  out from the plan on every plan file change. The arrival's count of time inside (its second way to arrive) is time inside the place and
-  its window: it starts over when the item's place changes, the watch is new or the trip in play changes, and at a fix outside the circle or
-  the arrival window; a change elsewhere in the plan keeps it (§3.3).
+  out from the plan on every plan file change. The arrival's count of time inside (its second way to arrive) is the time annai has seen them
+  inside the place's circle without a break: it starts over at a fix that isn't inside the circle, at the first fix after annai had lost them
+  (none for 10 minutes, or GPS switched off and on), and at a plan load when the item's place changed, the watch is new or the trip in play
+  changed; it holds nothing of the item's time (the arrival window is read where the count is), so a change elsewhere in the plan, or of the
+  item's time, keeps it (§3.3).
 - **On the screens:** an item's details gain "Other places" (each with why, dated hours, its piece's first sentence, Open in Maps and **Go
   here instead**) and show the item's own why and hours; an Itinerary row says "3 other places". Nothing new on Driving, the conversation or
   the cards.
@@ -288,9 +290,9 @@ lng) would stay on the new place, and swapping back would not give the same valu
 
 ### 3.3 What a swap resets and keeps
 
-The watches are worked out from the plan on every plan file change (src/core/live/live.js:1211-1213, `#changed` → `#loadPlan`, checked) and
+The watches are worked out from the plan on every plan file change (src/core/live/live.js:1220-1222, `#changed` → `#loadPlan`, checked) and
 never stored; what has fired is kept per watch id (`plan:<file name>:<event>`, src/core/live/plan-watches.js:160, checked) in live mode's
-memory and in the log's `trigger.fired` entries, recalled at a start (live.js:1288-1292, checked). A swap keeps the item's file, so it keeps
+memory and in the log's `trigger.fired` entries, recalled at a start (live.js:1291-1302, checked). A swap keeps the item's file, so it keeps
 every watch id.
 
 **The one change: an arrival is spent for the place it was made at.** `#spent` (live.js, checked) today binds leave, late and coming-up to
@@ -309,7 +311,7 @@ choose it; that is "where they are now". The cost is a
 moved or renamed place: an item whose coordinates Shiori corrects, or whose place she renames, after its arrival arrives again (Known-limitation
 draft 2).
 
-**The time inside is time inside the item's place and its window.** The arrival's memory (`mem.since`, how long they have been inside the
+**The time inside is the time annai has seen them inside the item's place, without a break.** The arrival's memory (`mem.since`, how long they have been inside the
 circle, a second way to arrive) was the watch's, kept by its id across every plan change, though the watch itself is worked out anew at each one (the
 first paragraph). So it carried over a swap: a car that sat at the first place from 11:58, a few minutes later driving past the second one 150 m
 on, was told it had arrived, with its piece aloud, at the swap's look, by the five minutes (`ARRIVE_INSIDE_MIN`) it had spent inside the circle
@@ -322,24 +324,53 @@ name) differs from the same watch's in the plan loaded before, or the watch is n
 either: a spent arrival comes back at a plan load that changed its place or made the watch anew, and both start the count over. The time-inside
 count (`mem.since`) stores no place. A change elsewhere in the plan (another item, a note, a booking, trip.json) keeps the count, so a
 walk-in arrival comes on time whatever else is written meanwhile (tests below). The first way to arrive, a stop there (`m.stop`), is the
-traveller's own and carries over (the test above); `linger`, the one plan watch that repeats, keeps where it first found them (a test pins it).
+traveller's own and carries over a plan change within one trip (the test above; a change of the trip in play clears it, `#loadPlan`);
+`linger`, the one plan watch that repeats, keeps where it first found them (a test pins it).
 
-The count is for the item's arrival window too (from 3 hours before the start to the end, or 3 hours after the start when it has no end:
-`inPlace`): **a new fix outside the window starts it over, as one outside the circle does** (`CHECK.arrived`). Before, nothing did: a walk-in cut
-short by the window's close (inside from 12:57, never stopped, lunch ending at 13:00) kept its 3 minutes, and when lunch was moved to the
-evening at the same place, a drive past the diner as the moved window opened was told as an arrival, its piece aloud, and the evening's real
-visit then got none (re-review 4, tests-1 and tests-2; main did the same before part 3, hidden while every plan load started the count over).
-So a move of the item's time keeps a walk-in's count while the window holds them ("push lunch to 12:30" as they walk in) and drops it at the
-first fix outside. Not a compare of the item's times at the plan load: that would start a walk-in over when its own time is nudged as they
-walk in, the cost round 4 removed. A catch-up's first look sees no fix of now and clears nothing; after a time away with no fix in between, the
-first fix back inside arrives them by the catch-up's rule (§11.4 of the main spec), by design.
+**The count holds nothing of the item's time, and holds only while annai keeps seeing them** (design check 2, 2026-12-02). A count is one start
+time, and "now minus the start" claims every minute in between, seen or not; each finding in it after the first design check needed a count
+that claimed time annai hadn't seen. Re-review 4: a walk-in cut short by the window's close (inside from 12:57, never stopped, lunch ending at
+13:00) kept its 3 minutes through a move of lunch to the evening at the same place, so a drive past the diner as the moved window opened was
+told as an arrival, its piece aloud, and the evening's real visit then got none (main did the same before part 3; on this branch round 3's
+every-load restart had hidden it). Round 5 started the count over at a fix outside the window; re-review 5 found every stretch with no fix
+left (annai on screen with the GPS silent, GPS switched off and on, or annai away with no fix in the catch-up's 15 seconds), and a move of
+lunch off them and back (Undo) as they walked round restarting their walk-in. So, in `CHECK.arrived`:
+- **The first fix after annai had lost them starts the count over.** Lost is the notion live mode already has: no fix for longer than one
+  still says where they are (`FRESH_MS`, 10 minutes, §8), or none at all (switching GPS off drops it). `#onFix` tells the check (`lost` on the
+  Moment), through one `fresh` that `#moment` reads too.
+- **The window is read where the count is read.** It gates the arrival (`inPlace`), and the 5 minutes count from its opening at the earliest
+  (`insideSince`, read by `CHECK.arrived` and `NEXT.arrived`): someone walking there since before the window opens is arrived 5 minutes after it
+  opens, and a car creeping through the circle as it opens is not. Nothing clears the count at a change of the item's time, so a move leaves
+  nothing stale: "push lunch to 12:30" as they walk round keeps their count, and so does a move off them and back. Not a compare of the item's
+  times at the plan load either: that would start a walk-in over when its own time is nudged as they walk in, the cost round 4 removed.
 
-So the count starts over at a fix outside the circle or the window, and at a plan load when its place changed, the watch is new, or the trip in
-play changed (another trip, a trip archived and back, or a new conversation opened outside the trip's dates); a change elsewhere in the plan
-keeps it.
+A look with no new fix (the clock's, a plan load's, a catch-up's first) touches nothing: a minute away keeps the count, and so do 8 minutes
+away (under `FRESH_MS`; tests pin both).
+
+So an item is arrived at, inside its arrival window (`inPlace`: from 3 hours before the start to the end, or 3 hours after the start when it
+has none; a stay with no end of its own, to its booking's check-out, plan-watches.js:193-196), in three ways, as Q-BK 2's text told the user:
+**stopped** within the circle 2 minutes (`m.stop`); **inside it 5 minutes** by the time inside, counted from the window's opening at the
+earliest; or **on coming back to annai** after 2 minutes or more away, at the first fix back when it is inside and comes within the
+catch-up's 15 seconds (the gap rule, §11.4 of the main spec). The time inside starts over at a new fix that isn't inside the circle (outside it, or too inaccurate to place inside it:
+`inside`'s accuracy test), at the first fix after annai had lost them, and at a plan load when the watch's place changed, the watch is new, or
+the trip in play changed (another trip, a trip archived and back, a new conversation opened outside the trip's dates, or the clock as the
+trip's dates end); a change elsewhere in the plan, or of the item's own time, keeps it.
+
+**Its cost is the design's** (no known limitation: annai can't know they stayed through a stretch it didn't see). After more than 10 minutes
+with no fix where the gap rule doesn't apply (annai on screen with the GPS silent, GPS switched off and on, or annai away with its first fix
+more than 15 seconds after coming back), a walk-in under 5 minutes old starts over at the first fix back: a real stay is then arrived 2
+minutes after that fix once they stop there, or 5 minutes after it while they walk about, where before round 6 it was arrived at that fix; if they
+leave the circle within those minutes without a 2-minute stop, or the item's window ends inside them, no arrival comes (the edge the 5
+minutes always had). Coming back to annai with a fix inside within 15 seconds still arrives them at once (the gap rule, unchanged).
+
+**What stays, by design, as on main:** after a stretch with no fix, a drive past the place can still be arrived by the other ways, never by
+the time inside: by the gap rule; by the stop, as the first fix back within 100 m of where they last stopped keeps that stop however long ago
+(the evidence the stop exists to read: `linger` and Shiori's own arrived watch need it across time away; the main session's call, Not an
+issue); and by a fix under 10 minutes old, which still says where they are. So the words say a drive past "is not arrived by its time
+inside", not "is not told it arrived".
 
 **A place reached after the item's planned end gets no arrival,** swapped in or not: the arrival window ends at the item's end, or 3 hours
-after its start when it has none (`inPlace`, plan-watches.js, checked), as for any stop, and part 3 doesn't widen it (a window kept open for a swapped item would be state live
+after its start when it has none (a stay with no end of its own: its booking's check-out; `inPlace`, plan-watches.js, checked), as for any stop, and part 3 doesn't widen it (a window kept open for a swapped item would be state live
 mode doesn't have). So its piece isn't said there; it waits in the item's details, with Say it. Part 2's end line there follows the end's own
 gate (`CHECK.ended`, plan-watches.js, checked): as built it needs an arrival of the item, and the first place's counts, so after a swap made
 at the first place the end line comes at the first fix inside the new place within the hour after the end; after a swap made before any
@@ -348,7 +379,7 @@ annai's line with no arrival condition, held back while moving fast, which would
 
 | What | After a swap |
 |---|---|
-| `arrived`, with a piece or none | spent only for the place it was made at (its lat, lng and name); its time-inside count starts over when that place changes (and at a new watch, a change of the trip in play, or a fix outside the circle or the window: above), not at a change elsewhere in the plan. Arriving at the new place before the item's planned end (3 hours after its start when it has none) makes it again, which says the new piece as written (part 1), or online brings her arrival wake ("what to order", part 2's on-the-day), or offline annai's arrival line; after the end, none (above) |
+| `arrived`, with a piece or none | spent only for the place it was made at (its lat, lng and name); its time-inside count starts over when that place changes (and at a new watch, a change of the trip in play, a fix that isn't inside the circle, or the first fix after annai had lost them: above), not at a change elsewhere in the plan or of the item's time. Arriving at the new place before the item's planned end (3 hours after its start when it has none) makes it again, which says the new piece as written (part 1), or online brings her arrival wake ("what to order", part 2's on-the-day), or offline annai's arrival line; after the end, none (above) |
 | `ended` (part 2) | spent if made (once). If not, it comes at the new place on a fix inside it after the end, by its gate (`m.fired` in `CHECK.ended`, plan-watches.js, checked: any arrival of the item, the first place's too; above, and draft 1) |
 | `off-plan` | spent if made; its gate reads any arrival of the item too (`CHECK['off-plan']`), so a swap made at the first place wakes nobody "off plan" on the way to the second |
 | `leave`, `late`, `coming-up` | fixed items only, which carry no alternatives (§2.2); bound to the time as today |
@@ -363,7 +394,7 @@ annai's line with no arrival condition, held back while moving fast, which would
 A swap before any arrival of the item resets nothing that was spent: nothing of it is yet (its time-inside count starts over, as at any change
 of its place).
 
-`m.fired` stays "any firing" (live.js:1377, checked): reading it per place would wake her "off plan" for a choice they just made, and would
+`m.fired` stays "any firing" (live.js:1397, checked): reading it per place would wake her "off plan" for a choice they just made, and would
 take part 2's end from someone who came back on screen at the new place after its arrival window closed **(my reading)**.
 
 **Part 1's Deferred entry "A piece said again once when its item gains or loses a place"** (docs/limitations.md) planned its own change
@@ -539,10 +570,10 @@ Under "Arriving at a stop", one bullet:
 The hours look-up: `hours.checked` is the evening before or earlier, and a place closed today is the likeliest to be sent to by a switch made
 on stale hours. The line asks her to look them up first when she can, and when she can't, to switch on what is stored; she doesn't write the
 new hours back (one more patch of the list whole). Told "it's full" with on-the-day not loaded, the real check found no look-up before a switch
-(0 of 5 swaps), so the clause is in `swap_place`'s description too, the one place that reaches her then (fix round 4, §5.4). What is measured
-(the substitute model; the user's own model not yet): she switches on the stored hours. The rerun with the clause in both places found none either
-(0 of 6): 0 look-ups in 11 switches over both runs, and never a switch to the place stored closed (0 of 11) (plan-ahead-3-real3-report.md,
-2026-12-02).
+(0 of 5 swaps, plan-ahead-3-real-report.md), so the clause is in `swap_place`'s description too, the one place that reaches her then (fix round 4,
+§5.4). What is measured (the substitute model; the user's own model not yet): she switches on the stored hours. The rerun with the description's
+clause found none either (0 of 6 swaps, plan-ahead-3-real3-report.md, 2026-12-02), and no run switched to the place stored closed (0 of 5 in the
+real check, 0 of 6 in the rerun).
 
 She switches herself here and doesn't ask: Open question 2, its recommended form (chief's decision C373; the user's point 6, "I basically need to ask shiori for
 everything", and one tap switches again). "A clear 'not this one'", not "not what they want": a passing doubt is no switch (the check's C3).
@@ -569,8 +600,9 @@ input: { type: 'object', properties: { path: PATH, to: { type: 'string', descrip
 ```
 
 Its scope sentence is short, as the description is in every request: the arrival and its piece there are for a place with coordinates reached
-before the item's end (the arrival window ends there, or 3 hours after the start for an item with no end: §3.3; the description keeps "before
-the item's end", as an item with no end switched more than 3 hours after its start is rare, and every request pays for the clause), and the
+before the item's end (the arrival window ends there, or 3 hours after the start for an item with no end, and for a stay with none at its
+booking's check-out, though a stay carries no other places: §3.3; the description keeps "before the item's end", as an item with no end
+switched more than 3 hours after its start is rare, and every request pays for the clause), and the
 directions too (the timetable's legs, Driving's next stop and its Directions
 need a point; only Open in Maps reaches a name); a place with only a name has its piece at the item's start, which a swap made 2 minutes or more
 after the start no longer reaches (§2.4, Q-BP 9). The real check's three (§5.2) are its "Asked what else there is" sentence, "without asking first
@@ -625,6 +657,7 @@ Part 3 differs from parts 1 and 2 nowhere:
 | a cap in the format | none | RULES #11: no cap until a real need (as `piece`) | a real file or a screen that misbehaves |
 | `hours.checked` | a date, to the day, where the trip is | the agreed "with the date"; opening hours change by the day of the week, not the hour **(my reading)** | — |
 | the same place, for a spent arrival | the same lat, lng and name, exactly | §3.3: alternatives in a town sit within the 300 m circle of each other, and two in one building at one point; all come from the same file, so equal text reads as equal numbers **(my reading)** | a trace showing arrivals repeated after a pin or a name correction |
+| no fix for this long, and the time inside starts over at the next | 10 minutes: `FRESH_MS` (live.js), reused, no new number | §3.3: it answers the question `FRESH_MS` already answers for every check, whether a position still says where they are; past it annai didn't see them, so the time inside claims nothing across it (design check 2) | a trace of walk-ins restarted after a look away of 10 to 15 minutes |
 
 ## 9. Not in part 3
 
@@ -738,9 +771,13 @@ arrival tells her." Its why and revisit stay.
 **Live mode**
 - src/core/live/live.js: `#spent` binds `arrived` to the place its last firing was made at, and `#loadPlan` starts a one-time watch without
   memory when its place differs from the plan loaded before, or the watch is new, or the trip in play changed (both through one `samePlace`:
-  lat, lng and name; §3.3). Unchanged: `m.fired`, the catch-up, the relay, `passed()`, the arrival window.
-- src/core/live/plan-watches.js: `CHECK.arrived` keeps no place for its count of the time inside (the count is the watch's), and starts it over
-  at a new fix outside the item's arrival window, as at one outside the circle (fix round 5, §3.3).
+  lat, lng and name; §3.3); `#onFix` tells the checks whether annai had lost them before this fix (`lost` on the Moment: none, or one older
+  than `FRESH_MS`), through one `fresh` that `#moment` reads too (fix round 6, §3.3). Unchanged: `m.fired`, the catch-up, the relay,
+  `passed()`, the arrival window.
+- src/core/live/triggers.js: the Moment gains an optional `lost` (fix round 6).
+- src/core/live/plan-watches.js: `CHECK.arrived` keeps no place for its count of the time inside (the count is the watch's), starts it over at
+  a new fix that isn't inside the circle and at the first fix after annai had lost them, and reads the window where it reads the count
+  (`insideSince`, for `NEXT.arrived` too: the 5 minutes count from the window's opening) (fix round 6, design check 2, §3.3).
 
 **Tools and her instructions**
 - src/plugins/files/index.js: `swap_place` (§5.4).
@@ -779,9 +816,10 @@ the workspace and its log (draft 5), backups and import (§2.5).
 - docs/lessons-full.md and docs/lessons.md, 2026-12-01 (the main session's call; proposed): **An arrival is spent for the place it was made
   at**: a one-time event of a record is spent for what it fired on (a time, a place), not for the record: when that moves (a plan item's
   place swapped for another), the event comes again; and compare exactly what it fired on, not within a tolerance, where two real choices can
-  sit inside the tolerance; and what it counted on the way belongs to the place and the window it counted for, so it starts over where that
-  place changes and where the window ends, not at a change elsewhere. (Part 1 read the arrival as the item's, moving it to another place
-  keeping it said; a swap at a closed place proved it wrong.)
+  sit inside the tolerance; and what it counted on the way belongs to the place it counted for, so it starts over where that place changes,
+  not at a change elsewhere; and a duration kept as a start time claims everything between then and now, so bound it by how long one reading
+  stands for the present (the freshness the reader already has), not by each thing that could have changed meanwhile. (Part 1 read the
+  arrival as the item's, moving it to another place keeping it said; a swap at a closed place proved it wrong.)
 - docs/progress.md: part 3's row (the main session).
 
 ---
@@ -816,11 +854,23 @@ the workspace and its log (draft 5), backups and import (§2.5).
   arrives on time, at its 2 minutes, through a patch of the same kind (the design check's P3, re-pinned); walking round the place from 12:00 with
   a note patched at 12:03 and leaving by 12:07:40, the arrival and its piece at 12:05:00, as without the note; walking round it from 12:52 with a
   note at 12:56, the arrival and its piece at 12:57:00 and the end line at 13:00, as without it (the re-review's code F1 and Opus F1); the walk
-  from 12:00 the same with a booking written, trip.json edited, or lunch moved to 12:30 while its window holds them (fix round 5). The count is
-  for the window too (fix round 5, re-review 4's tests-2 F1 and tests-1 F-1): walking round from 12:57, never stopped, lunch ending at 13:00, then
-  lunch moved to 17:00 after the window shut or while they still walk there, a car through the circle as the moved window opens at 14:00 is not
-  told it arrived; moved to 18:00, the evening's first fix already inside as they drive through is no arrival, and parked there at 18:40 they
-  get its arrival and its piece. `linger`
+  from 12:00 the same with a booking written, trip.json edited, or lunch moved to 12:30 while its window holds them (fix round 5). A count cut
+  short by the window's close doesn't outlive it (fix round 5, re-review 4's tests-2 F1 and tests-1 F-1): walking round from 12:57, never
+  stopped, lunch ending at 13:00, off by car, then lunch moved to 17:00 after the window shut or while they still walk there, a car through the
+  circle as the moved window opens at 14:00 is not told it arrived; moved to 18:00, the evening's first fix already inside as they drive through
+  is no arrival, and parked there at 18:40 they get its arrival and its piece (since fix round 6 two rules hold each, either alone: their first
+  fix outside the circle as they leave starts the count over; and the moved window counts its 5 minutes from its opening at 14:00, or, in the
+  evening, the first fix after five hours with none starts the count over).
+  The count holds only while annai keeps seeing them (fix round 6, design check 2, re-review 5): the walk round from 12:57, the last fix at
+  12:59:55 inside, then with no fix until the car through the circle (annai on screen with the GPS silent for an hour, GPS switched off at 13:00
+  and on at 14:00:20, or annai out of view to 14:30 with its first fix 45 s after), lunch moved to 17:00 meanwhile: no arrival as the car
+  passes, and the evening's visit at 17:10 gets its arrival at 17:12 and its piece; the same with lunch moved to 14:30, its moved window holding
+  the walk's start, and the car at 14:40: no arrival; with no change to the plan, a 3-minute walk from 12:00, the GPS off from 12:03 to 12:30,
+  then the car: no arrival; lunch moved to the evening and back (Undo) as they walk round from 12:00: the arrival at 12:05 and its piece, as
+  without it; out of view 13 minutes of a walk-in, the first fix back on the far side of the loop at 12:15:20: the arrival at 12:20:20 (the
+  rule's cost). And its edges hold: out of view for a minute (a catch-up's first look) or for 8 minutes, the count is kept (the arrival at 12:05
+  and at the first fix back, 12:10:20); walking round from 12:57 on with fixes all along, lunch moved to 17:00 at 13:05, the arrival at 14:05,
+  5 minutes after the moved window opens. `linger`
   keeps where live mode first found them across a plan change: stopped back there, no wake; first found at the diner and stopped 20 minutes
   5 km away, its wake (the re-review's tests F1). An old firing with no `place`: spent. A
   restart after both firings: spent for the second (recalled in order). A swap to a place within 300 m of where they stand and have been
@@ -935,7 +985,8 @@ Each place this spec went beyond the user's words, the draft, the agreed shape o
    gives back the same values; no Undo chip for a swap by tap, as for any change of theirs (§3.2).
 5. **An arrival is spent for the place it was made at, by exact coordinates and name,** for every move or rename of an item's place, not only
    swaps (§3.3): it reverses part 1's "moving it to another place keeps it said" for arrivals; drafts 1 and 2 are its costs. `m.fired` stays "any
-   arrival", and the arrival window still ends at the item's end (3 hours after its start when it has none).
+   arrival", and the arrival window still ends at the item's end (3 hours after its start when it has none; a stay with no end of its own, at
+   its booking's check-out).
 6. **A new tool, `swap_place`, for Kokoro and one Shiori, not Koe,** and one sentence on it in her core instructions' picked-place line
    (§5.4, §3.7).
 7. **Koe refuses a new flexible item with `alternatives`** (one condition in `lightChange`), the form of "only Shiori writes pieces" (§3.7).
@@ -964,37 +1015,50 @@ Added after the final review (the main session's calls on its findings, and on t
 22. **An arrival is spent by lat, lng and name,** so a rename at the same point is a new place: Known-limitation draft 2's words widen from "moves"
     to "moves or is renamed" (§3.3, draft 2). Q-BP 4 (chief's decision C375) was on "moves"; the wider words are not yet decided by chief
     (docs/progress.md, Q-BP 4).
-23. **The time inside is time inside the item's place and its window** (§3.3): at a plan load a one-time watch starts with no memory when its
-    place (lat, lng and name, the one `samePlace` the spent rule reads too) differs from the same watch's in the plan loaded before, or the watch
-    is new, or the trip in play changed (another trip, a trip archived and back, or a new conversation opened outside the trip's dates); and a
-    new fix outside the item's arrival window starts the count over, as one outside the circle does. A car that sat at the first place and
-    drives past the second, or back through a place renamed or swapped for another at the same point, or through the second after a swap away
-    and back, or past the place as a time move opens its window again, is not told it arrived; the stop (`m.stop`) still carries over; a change
-    elsewhere in the plan keeps the count, and a time move keeps it while the window holds, so a walk-in arrival comes on time. How it got here:
-    fix round 2 kept a place in the count's memory, and its re-review found a count still standing through a spent stretch; round 3 took the
-    design check's C2 (every plan load starts the count over), and its re-review found C2's cost wider than put to chief (a walk-in arrival and
-    its piece lost when they left within 5 minutes of any write to the plan, or when the restarted 5 minutes ran past the item's end, and a run of
-    writes adding up); round 4 took the design check's exact variant (its C), which has no cost from a change elsewhere in the plan, so nothing is
-    left for chief to accept; its re-review found a count cut short by the window's close standing through a time move at the same place (main
-    did the same before part 3), and round 5 made the window part of the count (the step back's answer: a removal of state, no new part).
+23. **The time inside is the time annai has seen them inside the item's place, without a break** (§3.3): at a plan load a one-time watch
+    starts with no memory when its place (lat, lng and name, the one `samePlace` the spent rule reads too) differs from the same watch's in the
+    plan loaded before, or the watch is new, or the trip in play changed (another trip, a trip archived and back, a new conversation opened
+    outside the trip's dates, or the clock as the trip's dates end); a new fix that isn't inside the circle (outside it, or too inaccurate to
+    place inside it) starts the count over, and so does the first fix after annai had lost them (none for more than 10 minutes, `FRESH_MS`, or
+    GPS switched off and on); and the count holds nothing of the item's time: the window is read where the count is (it gates the arrival, and
+    the 5 minutes count from its opening). A car that sat at the first place and drives past the second, or back through a place renamed or
+    swapped for another at the same point, or through the second after a swap away and back, or past the place after a stretch with no fix
+    since a walk-in there (a time move meanwhile or not), is not arrived by its time inside (the gap rule, the stop and a fix under 10 minutes
+    old can still arrive a drive past, by design, as on main: §3.3); the stop (`m.stop`) still carries over a plan change within one trip; a
+    change elsewhere in the plan, or of the item's time, keeps the count, so a walk-in arrival comes on time. Its cost, the design's: after
+    more than 10 minutes with no fix where the gap rule doesn't apply, a walk-in under 5 minutes old starts over at the first fix back
+    (§3.3). How it got here: fix round 2 kept a place in the count's memory, and its re-review found a count still standing through a spent
+    stretch; round 3 took the design check's C2 (every plan load starts the count over), and its re-review found C2's cost wider than put to
+    chief (a walk-in arrival and its piece lost when they left within 5 minutes of any write to the plan, or when the restarted 5 minutes ran
+    past the item's end, and a run of writes adding up); round 4 took the design check's exact variant (its C), which has no cost from a change
+    elsewhere in the plan, so nothing is left for chief to accept; its re-review found a count cut short by the window's close standing through
+    a time move at the same place (main did the same before part 3), and round 5 started the count over at a fix outside the window; its
+    re-review found the count still standing across a stretch with no fix, and a move off them and back restarting a walk-in. Design check 2
+    (2026-12-02) found what every finding since the first check needed, a count that claims time annai didn't see, and round 6 built its
+    answer, option (e): the count and its memory across plan loads stay, as needed, and the count holds only while annai keeps seeing them.
 24. **The tap names its entry by content alone** (§3.1; Calls 17): `swapPlace`'s tap pick is `{ entry }`, and `eq` of bookings.js is exported for it.
     Its refusal's toast is one sentence, true for both causes (the entry gone, or changed): a new string in four languages (§4.4).
 25. **Her core instructions' picked-place sentence** says "the other places of the plan item for this time", 137 characters, not the first draft's
     70 (§5.4, §6): in every request.
 26. **Koe's move of an item in time is refused when one of its other places carries a piece** (§3.7).
-27. **The skill lines:** the piece-repeat sentence names each case's moment, the "in any piece" line is about pieces that mention another item,
-    and on-the-day's switch asks her to look up hours not checked today when she can (§5.1, §5.2; measured on the substitute, she switched on
-    the stored hours, 0 look-ups in 11 switches).
+27. **The skill lines:** the piece-repeat sentence names each case's moment; prepare-a-day's line on other pieces is about pieces that mention
+    another item, "A piece that mentions another item that has other places calls that item by what it is (lunch, the afternoon walk), not by
+    its place's name: on the day it may be another. A piece names its own place, as any stop's does." (its first wording, "in any piece", could
+    be read as barring a piece that names its own place); and on-the-day's switch asks her to look up hours not checked today when she can
+    (§5.1, §5.2; measured on the substitute, she switched on the stored hours: 0 look-ups in 5 switches in the real check,
+    plan-ahead-3-real-report.md, and 0 in 6 in the rerun with the description's clause, plan-ahead-3-real3-report.md).
 28. **`swap_place`'s description** says a place with coordinates gets annai's arrival and its piece there before the item's end (for an item
-    with no end the window closes 3 hours after its start; the description doesn't say so, as such a late switch is rare and every request
-    pays for the clause), and the directions, and one with only a name its piece at the item's start if switched to by 2 minutes after (§5.4, §2.4: a swap made 2 minutes or
+    with no end the window closes 3 hours after its start, a stay's at its booking's check-out, though a stay carries no other places; the
+    description doesn't say so, as such a late switch is rare and every request pays for the clause), and the directions, and one with only a name its piece at the item's start if switched to by 2 minutes after (§5.4, §2.4: a swap made 2 minutes or
     more after the start says no piece by itself, a known limitation asked as Q-BP 9); the skill's list of moments says the same for the moments
     (§5.1).
 29. **The real check's three, in the words she reads** (fix round 4, §5.2, §5.4): `swap_place`'s description and on-the-day's closed-or-full line
     say she switches without asking first (one tap switches back), looks the hours up first when they weren't checked today and she can, and,
     asked what else there is, reads the item, whose other places come first; the description grows 180 characters for it (§5.4), in every
     request. prepare-a-day asks her to give every meal and stop that may have them other places, or to name the ones left without, and why, in
-    her closing words (§5.1). The rerun of the cells these words decide (2026-12-02, on the substitute model: plan-ahead-3-real3-report.md)
-    shows the words break nothing; its control can't show they changed anything (before them she switched without asking 6 of 6 there), and
-    she still switched on the stored hours, 0 look-ups in 11 switches over both runs (§5.2). The three clauses stay as written, with no
-    second rerun before the merge (the main session's call, 2026-12-02).
+    her closing words (§5.1). The rerun of the cells these words decide (2026-12-02, on the substitute model: plan-ahead-3-real3-report.md),
+    clause by clause: **the switch without asking** broke nothing (18 of 18, 0 invalid calls, Koe patched nothing, no new item), but its control
+    failed: before the words she switched without asking 6 of 6 in that harness (the real check: 2 of 6), so it can't show they changed
+    anything; **"what else"** read the item first in Japanese 3 of 3 (the real check 0 of 3), with no control for that cell; **the hours** were
+    looked up before a switch 0 of 6 (the real check 0 of 5); **the closing words** named the stops left without in 0 of the 2 days that had
+    any (§5.1, §5.2). The three clauses stay as written, with no second rerun before the merge (the main session's call, 2026-12-02).
