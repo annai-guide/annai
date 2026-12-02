@@ -249,9 +249,9 @@ test("an end comes however long after its arrival was made: four minutes, or 15 
   back.live.dispose();
 });
 
-// U195 (the user's pick, 2026-12-01): annai's line with no arrival condition, held back while annai sees them driving; her add-on still only after an
-// arrival annai saw. Their own flow: park at the diner, pocket the phone before annai makes the arrival (2 minutes stopped), eat, open annai at 13:04.
-test("their own flow: parked at 11:58, the phone pocketed 30 s later (no arrival made), annai opened at 13:04 still at the diner: annai's line then, late by 4 min, and no wake to add to it; with no speed from the GPS, the line once annai reads one (U195; plan ahead, part 2, §2.1, §3.2)", async () => {
+// U195 (the user's pick, 2026-12-01): annai's line with no arrival condition, held back only while annai sees them moving fast; her add-on still only
+// after an arrival annai saw. Their own flow: park at the diner, pocket the phone before annai makes the arrival (2 minutes stopped), eat, open annai at 13:04.
+test("their own flow: parked at 11:58, the phone pocketed 30 s later (no arrival made), annai opened at 13:04 still at the diner: annai's line then, and no wake to add to it; found by the catch-up (late by 4 min) when the first fix back carries the GPS's own speed, and with none at 13:04:25, once annai reads a speed from 15 s of fixes (U195; plan ahead, part 2, §2.1, §3.2)", async () => {
   for (const speed of [0, null]) {
     const k = await liveKit({ plan: PLAN });
     await k.drive(off(CLIFF, 0, 8000), CLIFF, at('11:50'), at('11:58'));
@@ -262,24 +262,25 @@ test("their own flow: parked at 11:58, the phone pocketed 30 s later (no arrival
     await k.to(at('13:04'));
     k.sensors.visible(true);
     await k.settle();
-    await k.fix(at('13:04:05'), CLIFF, { speed });
-    if (speed === null) await k.stay(CLIFF, at('13:04:15'), at('13:04:25'), 10); // with no speed of the GPS's own, annai reads one from 15 s of fixes
+    // With no speed of the GPS's own, every fix: annai reads one from fixes 15 s apart, so moving fast ends at the third (13:04:25), not before.
+    for (const t of speed === null ? [at('13:04:05'), at('13:04:15'), at('13:04:25')] : [at('13:04:05')]) await k.fix(t, CLIFF, { speed });
     assert.deepEqual(await arrivals(k), [], 'no arrival: pocketed within its 2 minutes, and its window closed at 13:00');
     assert.deepEqual(k.agent.reminders, [line(k)], `annai's line (speed ${speed})`);
-    assert.deepEqual(await made(k), [['plan:lunch:ended', speed === 0 ? 4 : 0, false]], speed === 0 ? 'found by the catch-up: late by 4 min' : 'found in an ordinary look after the catch-up, at 13:04:25');
+    assert.deepEqual(await made(k), [['plan:lunch:ended', speed === 0 ? 4 : 0, false]], speed === 0 ? 'found by the catch-up: late by 4 min' : 'found in an ordinary look after the catch-up');
+    if (speed === null) assert.deepEqual((await k.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.event === 'ended').map((/** @type {any} */ e) => e.ts), [at('13:04:25')]);
     assert.equal(k.agent.wakes.length, wakes, 'no wake to add to it: 62 min free, but no arrival annai saw');
     k.live.dispose();
   }
 });
 
-test("arriving after its end: at 13:10 by car, annai's line once the drive is over (13:16: moving fast ends at 13:11, and a stop under 5 min after that is still the drive), on foot as they come within its 300 m; no arrival, and no wake to add to it (U195; plan ahead, part 2, §2.1)", async () => {
+test("arriving after its end: at 13:10 by car, annai's line about a minute after parking (13:11: to annai they move fast until 60 s of slow speeds, the activity's own hold), on foot as they come within its 300 m; no arrival, and no wake to add to it (U195; plan ahead, part 2, §2.1)", async () => {
   const car = await liveKit({ plan: PLAN });
   await car.drive(off(CLIFF, 0, 10_000), CLIFF, at('13:00'), at('13:10'));
-  await car.stay(CLIFF, at('13:10'), at('13:15:50'));
-  assert.deepEqual(await made(car), [], 'parked: not yet');
-  await car.stay(CLIFF, at('13:16'), at('13:20'));
+  await car.stay(CLIFF, at('13:10'), at('13:10:50'));
+  assert.deepEqual(await made(car), [], 'parked: still moving fast to annai');
+  await car.stay(CLIFF, at('13:11'), at('13:15'));
   assert.deepEqual(await made(car), [['plan:lunch:ended', 0, false]]);
-  assert.deepEqual((await car.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.event === 'ended').map((/** @type {any} */ e) => e.ts), [at('13:16')]);
+  assert.deepEqual((await car.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.event === 'ended').map((/** @type {any} */ e) => e.ts), [at('13:11')]);
   assert.deepEqual(car.agent.reminders.map((/** @type {any} */ r) => r.watch), ['plan:lunch:ended']);
   assert.deepEqual(await arrivals(car), [], "the arrival's window closed at 13:00");
   assert.equal(endWakes(car).length, 0, 'no wake to add to it');
@@ -294,27 +295,40 @@ test("arriving after its end: at 13:10 by car, annai's line once the drive is ov
   foot.live.dispose();
 });
 
-test("a drive past the place after its end gets nothing, with its arrival made earlier too: passing within its 300 m, a red light there (90 s) or a queue (4 min) inside the drive; parked 5 min after the drive, the line (U195; plan ahead, part 2, §2.1)", async () => {
-  const NORTH = off(CLIFF, 0, 5000);
+const NORTH = off(CLIFF, 0, 5000);
+/** When the ends were made (logged as fired). @param {any} k */
+const endedAt = async (k) => (await k.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.event === 'ended').map((/** @type {any} */ e) => e.ts);
+
+test("a drive past the place after its end gets nothing, with its arrival made earlier too: passing within its 300 m at speed, or a light of 45 s 100 m past it (still moving fast to annai: leaving it takes 60 s of slow speeds); a stop of 1.5 min there gets the line as moving fast ends, the accepted shape (a known limitation: held only while moving fast, U195); parked at the diner, the line a minute after (plan ahead, part 2, §2.1)", async () => {
   const SOUTH = off(CLIFF, 0, -5000);
   const LIGHT = off(CLIFF, 0, -100);
-  for (const stop of [0, 1.5, 4]) {
+  /** Lunch from 12:02, left at 12:40; back south past the diner from 13:13, stopped `stop` minutes 100 m past it at 13:20, then on. @param {number} stop */
+  const pass = async (stop) => {
     const k = await liveKit({ plan: PLAN });
     await arrive(k);
     await k.stay(CLIFF, at('12:02'), at('12:40'));
     await k.drive(CLIFF, NORTH, at('12:40'), at('12:47')); // lunch over early: they left
     await k.stay(NORTH, at('12:47'), at('13:12'));
-    // Back south past the diner from 13:13, stopped `stop` minutes 100 m past it, then on.
     if (stop) {
       await k.drive(NORTH, LIGHT, at('13:13'), at('13:20'));
       await k.stay(LIGHT, at('13:20'), at('13:20') + stop * 60_000, 5);
       await k.drive(LIGHT, SOUTH, at('13:20') + stop * 60_000 + 5000, at('13:28') + stop * 60_000);
     } else await k.drive(NORTH, SOUTH, at('13:13'), at('13:27'));
+    return k;
+  };
+  for (const stop of [0, 0.75]) {
+    const k = await pass(stop);
     assert.deepEqual(await made(k), [], `stopped ${stop} min`);
     assert.deepEqual(k.agent.reminders.filter((/** @type {any} */ r) => r.watch === 'plan:lunch:ended'), [], `stopped ${stop} min`);
     k.live.dispose();
   }
-  // Parked at the diner instead, back at 13:20: the drive is over 5 min after moving fast ended (13:21), and annai's line comes at 13:26.
+  // The accepted shape: stopped from 13:20, moving fast ends at 13:21 and the line comes then, at the light; with its arrival made at 12:02 and 45 min
+  // free (to leave by 14:06), her add-on too.
+  const queue = await pass(1.5);
+  assert.deepEqual(await endedAt(queue), [at('13:21')], 'stopped 1.5 min: the line mid-drive (the limitation\'s shape)');
+  assert.equal(endWakes(queue).length, 1);
+  queue.live.dispose();
+  // Parked at the diner instead, back at 13:20: moving fast ends at 13:21, and annai's line comes then.
   const back = await liveKit({ plan: PLAN });
   await arrive(back);
   await back.stay(CLIFF, at('12:02'), at('12:40'));
@@ -322,8 +336,29 @@ test("a drive past the place after its end gets nothing, with its arrival made e
   await back.stay(NORTH, at('12:47'), at('13:12'));
   await back.drive(NORTH, CLIFF, at('13:13'), at('13:20'));
   await back.stay(CLIFF, at('13:20'), at('13:27'));
-  assert.deepEqual((await back.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.event === 'ended').map((/** @type {any} */ e) => e.ts), [at('13:26')]);
+  assert.deepEqual(await endedAt(back), [at('13:21')]);
   back.live.dispose();
+});
+
+test("an end as they pull out of the car park: rolling for under 30 s when it falls, annai's line (with her add-on, its arrival made), as on main for an arrived item: annai counts moving fast after 30 s of fast speeds (the activity's SETTLE_MS); moving fast for 30 s or more before it falls, then out of the circle: nothing (U195; plan ahead, part 2, §2.1)", async () => {
+  // Rolling north at 10 m/s from 12:59:45: 150 m out at 13:00, 15 s of fast speeds.
+  const roll = await liveKit({ plan: PLAN });
+  await arrive(roll);
+  await roll.stay(CLIFF, at('12:02'), at('12:59:40'));
+  await roll.drive(CLIFF, NORTH, at('12:59:45'), at('13:08:05'));
+  assert.deepEqual(await endedAt(roll), [at('13:00')]);
+  assert.deepEqual(roll.agent.reminders.map((/** @type {any} */ r) => r.watch), ['plan:lunch:ended']);
+  assert.equal(endWakes(roll).length, 1);
+  roll.live.dispose();
+  // Rolling north at 5.5 m/s from 12:59:20: moving fast to annai from 12:59:50, 220 m out at 13:00, out of its 300 m at 13:00:15.
+  const gone = await liveKit({ plan: PLAN });
+  await arrive(gone);
+  await gone.stay(CLIFF, at('12:02'), at('12:59:10'));
+  await gone.drive(CLIFF, off(CLIFF, 0, 5500), at('12:59:20'), at('13:16'));
+  assert.deepEqual(await made(gone), []);
+  assert.deepEqual(gone.agent.reminders, []);
+  assert.equal(endWakes(gone).length, 0);
+  gone.live.dispose();
 });
 
 test("no end with GPS off (plan ahead, part 2, §2.1)", async () => {

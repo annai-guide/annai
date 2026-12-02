@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planWatches, planWords, PLAN, planned, plainReminder, onScreen, SPOT_M, NEAR_FIX_M, WINDOW_MIN, FREE_MIN, ENDED_FOR_MIN, LEAVE_LEAD_MIN } from '../../src/core/live/plan-watches.js';
-import { SAME_DRIVE_MS } from '../../src/core/live/triggers.js';
 import { MONTEREY, BIXBY, RIVER_INN, NEPENTHE, MCWAY, HEARST, CAMBRIA, off, at, iso, LA, liveKit } from './live-kit.js';
 
 /** @param {Partial<import('../../src/core/live/triggers.js').Moment>} o @returns {import('../../src/core/live/triggers.js').Moment} */
@@ -1489,22 +1488,22 @@ test("an end with no arrival annai saw is annai's line alone: the same words and
   assert.equal(endAt(items, CLIFF, '13:04', { fired: came('gull') })?.spare, false);
 });
 
-test("an end waits while annai sees them driving: moving fast, or stopped under 5 min since moving fast ended (the activity watch's same drive: a red light, a queue); after that, or walking, it comes (U195; plan ahead, part 2, §2.1)", () => {
+test("an end waits only while annai sees them moving fast, the user's words (U195): a drive past within its 300 m gets nothing; stopped or walking it comes, however soon after moving fast ended (a light under a minute is still moving fast to annai: live-moments.test.js), and with GPS just come on; its arrival made or not (plan ahead, part 2, §2.1)", () => {
   const w = endOf([LUNCH, GULLI]).when;
   const t = at('13:20');
+  // Its arrival made, so on main (which needed one and held nothing) the first look fails on the drive, not on the arrival.
   /** At the diner at 13:20, with this activity and moving fast last ended so long before. @param {string} activity @param {number | null} ago minutes */
-  const look = (activity, ago) => PLAN.check(w, here(CLIFF, t, { activity, fastEnded: ago === null ? null : t - ago * 60_000 }), {});
-  assert.equal(SAME_DRIVE_MS, 5 * 60_000);
+  const look = (activity, ago, fired = came()) => PLAN.check(w, here(CLIFF, t, { activity, fastEnded: ago === null ? null : t - ago * 60_000, fired }), {});
   assert.equal(look('moving-fast', null), null, 'driving past within its 300 m');
-  assert.equal(look('still', 1), null, 'a red light inside the drive');
-  assert.equal(look('still', 4.9), null, 'a queue inside the drive');
-  assert.equal(look('walking', 4.9), null, 'stop-and-go inside the drive');
-  assert.ok(look('still', 5), 'the drive is over: parked 5 min after moving fast ended');
-  assert.ok(look('walking', 66), 'walked in after an hour parked');
+  assert.ok(look('still', 1), 'stopped 1 min after moving fast ended: parked, or a light or a queue past its first minute (the limitation\'s shape)');
+  assert.ok(look('walking', 1), 'stop-and-go, or walking in from the car');
+  assert.ok(look('still', 66), 'walked in after an hour parked');
   assert.ok(look('still', null), 'no drive at all');
   assert.ok(look('unknown', null), 'GPS just came on, nothing known yet');
-  // The arrival made changes nothing of it: annai's line waits as well.
-  assert.equal(PLAN.check(w, here(CLIFF, t, { activity: 'moving-fast', fired: came() }), {}), null);
+  // With no arrival made, the same.
+  const none = () => false;
+  assert.equal(look('moving-fast', null, none), null);
+  assert.ok(look('still', 1, none));
 });
 
 test("onScreen: a piece's watch and an item's end are made only with annai in front; the plan's other watches and hers are not (plan ahead, part 2, §2.4)", () => {

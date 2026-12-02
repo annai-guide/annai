@@ -1,5 +1,4 @@
 import { meters, travelMinutes, modeFor, kmText, TRAVEL } from './geo.js';
-import { sameDrive } from './triggers.js';
 import { timeIn, validZone, instantAt, dayIn, dueWords, isoInZone } from '../time.js';
 import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, kindOf, kindWord, anotherThing, CARRIERS, isSpot, pieceOf, pieceMoment } from '../plan.js';
 import { t } from '../l10n.js';
@@ -356,8 +355,6 @@ const tag = (w, ...more) => { const p = [fixedWords(w.fixed, { unsure: w.unsure 
 const byWords = (w, sep, t) => (t < w.at ? `${sep}to be there by ${hhmm(w, t)}` : '');
 /** Where the user is now (not on a catch-up's first look). @param {Moment} m */
 const now = (m) => (m.fix && !m.past ? m.fix : null);
-/** On a drive: moving fast, or stopped under SAME_DRIVE_MS since, which the activity watch counts as the same drive too (a red light, a queue). @param {Moment} m */
-const driving = (m) => m.activity === 'moving-fast' || sameDrive(m.fastEnded, m.now);
 /**
  * Whether a fix is inside an item's place: accurate enough and within the radius. One test for arrived, an item's end and a spot's near, which has its
  * own accuracy gate (NEAR_FIX_M): max(radius, 200) would let a fix 1 km off fire a 1 km circle. @param {any} w @param {import('./geo.js').Fix} fix
@@ -465,13 +462,13 @@ const CHECK = {
     if (!stopped && !long && !back) return null;
     return { text: `Plan: you arrived at ${w.place.name} for "${w.title}"${tag(w, hhmm(w))}${back && !stopped && !long ? ', inferred on coming back on screen' : ''}. The on-the-day skill says what to say`, place: w.place };
   },
-  // An item's end: still there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), arrived or not (U195: one who came after
-  // it, or pocketed the phone first, hears it as they sit down), and not while driving: a drive past gets nothing. Not the fix from before annai went
-  // away, which a catch-up's look before its first fix still sees: it is where they were. at: its end, so a catch-up can tell it is late. Her add-on
-  // (spare) still needs an arrival annai saw.
+  // An item's end: still there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), arrived or not, and not while moving fast
+  // (U195; a light under a minute still is: LEAVE_FAST_MS). So one who came after it hears it by car about a minute after parking, on foot as they come
+  // within its circle, with the phone pocketed when annai is next open there. Not the fix from before annai went away, which a catch-up's look before its
+  // first fix still sees: it is where they were. at: its end, so a catch-up can tell it is late. Her add-on (spare) needs an arrival annai saw.
   ended(w, m) {
     const fix = now(m);
-    if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || driving(m) || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
+    if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || m.activity === 'moving-fast' || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
     const f = endWords(w, m, fix);
     return f && { ...f, spare: f.spare === true && m.fired(`plan:${w.item}:arrived`) };
   },
