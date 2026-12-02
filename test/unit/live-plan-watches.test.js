@@ -1203,7 +1203,7 @@ const came = (id = 'lunch') => (/** @type {string} */ x) => x === `plan:${id}:ar
 /** The end's firing with the traveller at p at hhmm, its arrival made. @param {any[]} items @param {{ lat: number, lng: number }} p @param {string} hhmm @param {Record<string, any>} [o] */
 const endAt = (items, p, hhmm, o = {}) => PLAN.check(endOf(items, o.id, o.bookings).when, here(p, at(hhmm, o.day), { fired: came(o.id), ...o }), {});
 
-test("an item with a place and an end gets its end, marked when it has a piece; none with no end, no place, for a spot, a flight, train, ferry, bus or coach, all day, or untimed; its next is linger's one list of stops (plan ahead, part 2, §2.1, §2.2)", () => {
+test("an item with a place and an end gets its end, marked when it has a piece; none with no end, no place or a place with no lat and lng, for a spot, a flight, train, ferry, bus or coach, all day, or untimed; its next is linger's one list of stops (plan ahead, part 2, §2.1, §2.2)", () => {
   const items = [
     LUNCH, GULLI,
     file('walk', { title: 'Harbor walk', start: { at: iso('16:00'), tz: LA }, place: { name: 'Harbor', ...MCWAY } }),

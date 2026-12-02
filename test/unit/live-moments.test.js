@@ -299,7 +299,7 @@ const NORTH = off(CLIFF, 0, 5000);
 /** When the ends were made (logged as fired). @param {any} k */
 const endedAt = async (k) => (await k.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.event === 'ended').map((/** @type {any} */ e) => e.ts);
 
-test("a drive past the place after its end gets nothing, with its arrival made earlier too: passing within its 300 m at speed, or a light of 45 s 100 m past it (still moving fast to annai: leaving it takes 60 s of slow speeds); a stop of 1.5 min there gets the line as moving fast ends, the accepted shape (a known limitation: held only while moving fast, U195); parked at the diner, the line a minute after (plan ahead, part 2, §2.1)", async () => {
+test("a drive past the place after its end gets nothing, with its arrival made earlier too: passing within its 300 m at speed, or a light of 45 s 100 m past it (still moving fast to annai: leaving it takes 60 s of slow speeds); a stop of 1.5 min there gets the line as moving fast ends (the accepted shape, held only while moving fast, U195); parked at the diner, the line a minute after (plan ahead, part 2, §2.1)", async () => {
   const SOUTH = off(CLIFF, 0, -5000);
   const LIGHT = off(CLIFF, 0, -100);
   /** Lunch from 12:02, left at 12:40; back south past the diner from 13:13, stopped `stop` minutes 100 m past it at 13:20, then on. @param {number} stop */
@@ -324,10 +324,10 @@ test("a drive past the place after its end gets nothing, with its arrival made e
   }
   // The accepted shape: stopped from 13:20, moving fast ends at 13:21 and the line comes then, at the light; with its arrival made at 12:02 and 45 min
   // free (to leave by 14:06), her add-on too.
-  const queue = await pass(1.5);
-  assert.deepEqual(await endedAt(queue), [at('13:21')], 'stopped 1.5 min: the line mid-drive (the limitation\'s shape)');
-  assert.equal(endWakes(queue).length, 1);
-  queue.live.dispose();
+  const atLight = await pass(1.5);
+  assert.deepEqual(await endedAt(atLight), [at('13:21')], 'stopped 1.5 min: the line mid-drive (the limitation\'s shape)');
+  assert.equal(endWakes(atLight).length, 1);
+  atLight.live.dispose();
   // Parked at the diner instead, back at 13:20: moving fast ends at 13:21, and annai's line comes then.
   const back = await liveKit({ plan: PLAN });
   await arrive(back);
@@ -340,7 +340,7 @@ test("a drive past the place after its end gets nothing, with its arrival made e
   back.live.dispose();
 });
 
-test("an end as they pull out of the car park: rolling for under 30 s when it falls, annai's line (with her add-on, its arrival made), as on main for an arrived item: annai counts moving fast after 30 s of fast speeds (the activity's SETTLE_MS); moving fast for 30 s or more before it falls, then out of the circle: nothing (U195; plan ahead, part 2, §2.1)", async () => {
+test("an end as they pull out of the car park: rolling for under 30 s when it falls, annai's line (with her add-on, its arrival made), as on main for an arrived item: annai counts moving fast after 30 s of fast speeds (the activity's SETTLE_MS); fast for 30 s or more before it falls, so moving fast when it falls, then out of the circle: nothing (U195; plan ahead, part 2, §2.1)", async () => {
   // Rolling north at 10 m/s from 12:59:45: 150 m out at 13:00, 15 s of fast speeds.
   const roll = await liveKit({ plan: PLAN });
   await arrive(roll);
