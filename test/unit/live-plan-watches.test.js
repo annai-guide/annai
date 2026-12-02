@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planWatches, planWords, PLAN, planned, plainReminder, onScreen, SPOT_M, NEAR_FIX_M, WINDOW_MIN, FREE_MIN, ENDED_FOR_MIN, LEAVE_LEAD_MIN } from '../../src/core/live/plan-watches.js';
+import { SAME_DRIVE_MS } from '../../src/core/live/triggers.js';
 import { MONTEREY, BIXBY, RIVER_INN, NEPENTHE, MCWAY, HEARST, CAMBRIA, off, at, iso, LA, liveKit } from './live-kit.js';
 
 /** @param {Partial<import('../../src/core/live/triggers.js').Moment>} o @returns {import('../../src/core/live/triggers.js').Moment} */
@@ -1245,7 +1246,7 @@ test("an item with a place and an end gets its end, marked when it has a piece; 
   assert.equal(linger.upcoming[stops.indexOf('Call home')].place, null);
 });
 
-test("an end fires only once its arrival was made, on a GPS fix of now inside its place (not a typed place, nor the fix from before annai went away), from its end until an hour after it: not for one who came after its end, not outside, not on a catch-up's first look, not with a fix less accurate than arrived's gate, not with no fix (plan ahead, part 2, §2.1)", () => {
+test("an end fires on a GPS fix of now inside its place (not a typed place, nor the fix from before annai went away), from its end until an hour after it, with its arrival made or not (U195): not outside, not on a catch-up's first look, not with a fix less accurate than arrived's gate, not with no fix (plan ahead, part 2, §2.1)", () => {
   const w = endOf([LUNCH, GULLI]).when;
   const fired = came();
   assert.equal(ENDED_FOR_MIN, 60);
@@ -1255,8 +1256,9 @@ test("an end fires only once its arrival was made, on a GPS fix of now inside it
   assert.equal(PLAN.check(w, here(CLIFF, at('13:04'), { fired }), {})?.at, at('13:00'));
   assert.ok(PLAN.check(w, here(CLIFF, at('14:00'), { fired }), {}));
   assert.equal(PLAN.check(w, here(CLIFF, at('14:00:01'), { fired }), {}), null);
-  // Its arrival never made (they came after 13:00, or annai was away when they came): nothing as they sit down.
-  assert.equal(PLAN.check(w, here(CLIFF, at('13:10')), {}), null);
+  // Its arrival never made (they came after 13:00, or annai was away when they came): annai's line as they sit down all the same (U195), and its own
+  // test below says what goes with it (no add-on).
+  assert.ok(PLAN.check(w, here(CLIFF, at('13:10')), {}));
   // Still there is a condition: a fix outside the circle makes none (they have moved on); inside its 300 m, it does.
   assert.equal(PLAN.check(w, here(off(CLIFF, 0, -400), at('13:04'), { fired }), {}), null);
   assert.ok(PLAN.check(w, here(off(CLIFF, 0, -250), at('13:04'), { fired }), {}));
@@ -1471,6 +1473,38 @@ test("an end has time to fill (spare, when she may be woken to add to annai's li
     file('checkin', { title: 'Check in: Late Inn', kind: 'lodging', fixed: true, start: { at: iso('00:20', '2026-11-28'), tz: LA }, place: { name: 'Late Inn', ...CLIFF } }),
   ];
   assert.equal(endAt(supper, CLIFF, '23:50', { id: 'late', day: '2026-11-27' })?.spare, true);
+});
+
+test("an end with no arrival annai saw is annai's line alone: the same words and data, never spare, so she isn't woken to add to it; with the arrival, spare as before (U195; plan ahead, part 2, §3.2)", () => {
+  const items = [LUNCH, GULLI];
+  const none = () => false;
+  const seen = endAt(items, CLIFF, '13:04');
+  const unseen = endAt(items, CLIFF, '13:04', { fired: none });
+  assert.equal(seen?.spare, true, '62 min free, the arrival seen');
+  assert.equal(unseen?.spare, false, 'the same 62 min, no arrival seen');
+  assert.deepEqual([unseen?.text, unseen?.fallback, unseen?.say, unseen?.at], [seen?.text, seen?.fallback, seen?.say, seen?.at]);
+  // Nothing more today is spare only with the arrival too.
+  assert.deepEqual([endAt([LUNCH], CLIFF, '13:04')?.spare, endAt([LUNCH], CLIFF, '13:04', { fired: none })?.spare], [true, false]);
+  // Another item's arrival is not this one's.
+  assert.equal(endAt(items, CLIFF, '13:04', { fired: came('gull') })?.spare, false);
+});
+
+test("an end waits while annai sees them driving: moving fast, or stopped under 5 min since moving fast ended (the activity watch's same drive: a red light, a queue); after that, or walking, it comes (U195; plan ahead, part 2, §2.1)", () => {
+  const w = endOf([LUNCH, GULLI]).when;
+  const t = at('13:20');
+  /** At the diner at 13:20, with this activity and moving fast last ended so long before. @param {string} activity @param {number | null} ago minutes */
+  const look = (activity, ago) => PLAN.check(w, here(CLIFF, t, { activity, fastEnded: ago === null ? null : t - ago * 60_000 }), {});
+  assert.equal(SAME_DRIVE_MS, 5 * 60_000);
+  assert.equal(look('moving-fast', null), null, 'driving past within its 300 m');
+  assert.equal(look('still', 1), null, 'a red light inside the drive');
+  assert.equal(look('still', 4.9), null, 'a queue inside the drive');
+  assert.equal(look('walking', 4.9), null, 'stop-and-go inside the drive');
+  assert.ok(look('still', 5), 'the drive is over: parked 5 min after moving fast ended');
+  assert.ok(look('walking', 66), 'walked in after an hour parked');
+  assert.ok(look('still', null), 'no drive at all');
+  assert.ok(look('unknown', null), 'GPS just came on, nothing known yet');
+  // The arrival made changes nothing of it: annai's line waits as well.
+  assert.equal(PLAN.check(w, here(CLIFF, t, { activity: 'moving-fast', fired: came() }), {}), null);
 });
 
 test("onScreen: a piece's watch and an item's end are made only with annai in front; the plan's other watches and hers are not (plan ahead, part 2, §2.4)", () => {

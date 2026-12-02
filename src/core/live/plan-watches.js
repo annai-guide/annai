@@ -1,4 +1,5 @@
 import { meters, travelMinutes, modeFor, kmText, TRAVEL } from './geo.js';
+import { sameDrive } from './triggers.js';
 import { timeIn, validZone, instantAt, dayIn, dueWords, isoInZone } from '../time.js';
 import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, kindOf, kindWord, anotherThing, CARRIERS, isSpot, pieceOf, pieceMoment } from '../plan.js';
 import { t } from '../l10n.js';
@@ -356,6 +357,11 @@ const byWords = (w, sep, t) => (t < w.at ? `${sep}to be there by ${hhmm(w, t)}` 
 /** Where the user is now (not on a catch-up's first look). @param {Moment} m */
 const now = (m) => (m.fix && !m.past ? m.fix : null);
 /**
+ * Whether annai sees the traveller on a drive: moving fast, or stopped under SAME_DRIVE_MS since it ended, which live mode's activity watch counts as
+ * the same drive (a red light, a queue: triggers.js sameDrive), so one rule says when a drive is over for both. @param {Moment} m
+ */
+const driving = (m) => m.activity === 'moving-fast' || sameDrive(m.fastEnded, m.now);
+/**
  * Whether a fix is inside an item's place: accurate enough and within the radius. One test for arrived, an item's end and a spot's near, which has its
  * own accuracy gate (NEAR_FIX_M): max(radius, 200) would let a fix 1 km off fire a 1 km circle. @param {any} w @param {import('./geo.js').Fix} fix
  */
@@ -462,13 +468,16 @@ const CHECK = {
     if (!stopped && !long && !back) return null;
     return { text: `Plan: you arrived at ${w.place.name} for "${w.title}"${tag(w, hhmm(w))}${back && !stopped && !long ? ', inferred on coming back on screen' : ''}. The on-the-day skill says what to say`, place: w.place };
   },
-  // An item's end: still there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), once annai saw them arrive: one who came
-  // after its end isn't told what is next as they sit down. Not the fix from before annai went away, which a catch-up's look before its first fix still
-  // sees: it is where they were. at: its end, so a catch-up can tell it is late.
+  // An item's end: still there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), whether or not annai saw them arrive (the
+  // user's pick, U195): one who came after its end, or pocketed the phone before annai made the arrival, is told what is next as they sit down, which U195
+  // accepts for annai's line. Not while annai sees them driving (driving): a drive past the place gets nothing. Not the fix from before annai went away,
+  // which a catch-up's look before its first fix still sees: it is where they were. at: its end, so a catch-up can tell it is late. Her add-on (spare)
+  // still needs the arrival annai saw: an end with none is annai's line alone.
   ended(w, m) {
     const fix = now(m);
-    if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || !m.fired(`plan:${w.item}:arrived`) || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
-    return endWords(w, m, fix);
+    if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || driving(m) || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
+    const f = endWords(w, m, fix);
+    return f && { ...f, spare: f.spare === true && m.fired(`plan:${w.item}:arrived`) };
   },
   // A spot's piece (plan ahead, §4): being inside its circle now is "the piece for where they are now", with no crossing: annai opened inside it
   // says it, and a spot passed while annai was away, now behind them, never fires (a catch-up's first look sees no fix of now).
@@ -528,9 +537,10 @@ const CHECK = {
 const ADD = ". annai itself has told them what is next and when: don't say it again unless they ask. The on-the-day skill says what you may add";
 /**
  * An end's words (part 2): annai's line (fallback, say): what is next, how far, when to leave; hers (text) add the span and the free time, and close with ADD;
- * spare: FREE_MIN or more free, or nothing more today (live.js wakes her to add then). The next is the first stop at or after the end (a stay with its own end
- * would else name the evening before's dinner); a trip is counted where leave counts one (drive). Null, quiet, for a fixed next that isn't a stay while its
- * own reminder (leave with a trip, "In 15 min" with no place) is within LEAVE_LEAD_MIN; with a place and no trip it has none, so the end speaks.
+ * spare: FREE_MIN or more free, or nothing more today (live.js wakes her to add then; CHECK.ended keeps it only after an arrival annai saw). The next is the
+ * first stop at or after the end (a stay with its own end would else name the evening before's dinner); a trip is counted where leave counts one (drive). Null,
+ * quiet, for a fixed next that isn't a stay while its own reminder (leave with a trip, "In 15 min" with no place) is within LEAVE_LEAD_MIN; with a place and no
+ * trip it has none, so the end speaks.
  * @param {any} w @param {Moment} m @param {import('./geo.js').Fix} fix @returns {Firing | null}
  */
 function endWords(w, m, fix) {

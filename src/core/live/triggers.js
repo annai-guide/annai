@@ -19,8 +19,8 @@ import { dueWords } from '../time.js';
  *   near: the place a point is near, when annai knows one; fired: whether a watch of this conversation has fired
  * @typedef {{ name?: string, lat: number, lng: number }} Place
  * @typedef {{ text: string, at?: number, place?: Place, fallback?: string, say?: import('./plan-watches.js').PlanSay, spare?: boolean }} Firing
- *   text: what happened, for Shiori; at: when it came due (for "late by"); fallback: this firing's own words for the user; spare: an end with time to fill
- *   (live.js #deliver)
+ *   text: what happened, for Shiori; at: when it came due (for "late by"); fallback: this firing's own words for the user; spare: an end with time to fill,
+ *   after an arrival annai saw (live.js #deliver)
  * @typedef {{ type: string, gps: boolean, summary: string, validate: (when: any) => string | null, describe: (when: any) => string,
  *   start?: (when: any, m: Moment, mem: Record<string, any>) => void,
  *   check: (when: any, m: Moment, mem: Record<string, any>) => Firing | null,

@@ -249,12 +249,84 @@ test("an end comes however long after its arrival was made: four minutes, or 15 
   back.live.dispose();
 });
 
-test("no end for one who arrives after it, or with GPS off (plan ahead, part 2, §2.1)", async () => {
-  // Arriving at 13:10: the arrival's window ended at 13:00, so no arrival, and no end as they sit down.
-  const late = await liveKit({ plan: PLAN });
-  await late.stay(CLIFF, at('13:10'), at('13:30'));
-  assert.deepEqual(await made(late), []);
-  late.live.dispose();
+// U195 (the user's pick, 2026-12-01): annai's line with no arrival condition, held back while annai sees them driving; her add-on still only after an
+// arrival annai saw. Their own flow: park at the diner, pocket the phone before annai makes the arrival (2 minutes stopped), eat, open annai at 13:04.
+test("their own flow: parked at 11:58, the phone pocketed 30 s later (no arrival made), annai opened at 13:04 still at the diner: annai's line then, late by 4 min, and no wake to add to it; with no speed from the GPS, the line once annai reads one (U195; plan ahead, part 2, §2.1, §3.2)", async () => {
+  for (const speed of [0, null]) {
+    const k = await liveKit({ plan: PLAN });
+    await k.drive(off(CLIFF, 0, 8000), CLIFF, at('11:50'), at('11:58'));
+    await k.stay(CLIFF, at('11:58'), at('11:58:30')); // still moving fast to annai: leaving it takes a minute of slow speeds
+    k.sensors.visible(false);
+    await k.settle();
+    const wakes = k.agent.wakes.length;
+    await k.to(at('13:04'));
+    k.sensors.visible(true);
+    await k.settle();
+    await k.fix(at('13:04:05'), CLIFF, { speed });
+    if (speed === null) await k.stay(CLIFF, at('13:04:15'), at('13:04:25'), 10); // with no speed of the GPS's own, annai reads one from 15 s of fixes
+    assert.deepEqual(await arrivals(k), [], 'no arrival: pocketed within its 2 minutes, and its window closed at 13:00');
+    assert.deepEqual(k.agent.reminders, [line(k)], `annai's line (speed ${speed})`);
+    assert.deepEqual(await made(k), [['plan:lunch:ended', speed === 0 ? 4 : 0, false]], speed === 0 ? 'found by the catch-up: late by 4 min' : 'found in an ordinary look after the catch-up, at 13:04:25');
+    assert.equal(k.agent.wakes.length, wakes, 'no wake to add to it: 62 min free, but no arrival annai saw');
+    k.live.dispose();
+  }
+});
+
+test("arriving after its end: at 13:10 by car, annai's line once the drive is over (13:16: moving fast ends at 13:11, and a stop under 5 min after that is still the drive), on foot as they come within its 300 m; no arrival, and no wake to add to it (U195; plan ahead, part 2, §2.1)", async () => {
+  const car = await liveKit({ plan: PLAN });
+  await car.drive(off(CLIFF, 0, 10_000), CLIFF, at('13:00'), at('13:10'));
+  await car.stay(CLIFF, at('13:10'), at('13:15:50'));
+  assert.deepEqual(await made(car), [], 'parked: not yet');
+  await car.stay(CLIFF, at('13:16'), at('13:20'));
+  assert.deepEqual(await made(car), [['plan:lunch:ended', 0, false]]);
+  assert.deepEqual((await car.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.event === 'ended').map((/** @type {any} */ e) => e.ts), [at('13:16')]);
+  assert.deepEqual(car.agent.reminders.map((/** @type {any} */ r) => r.watch), ['plan:lunch:ended']);
+  assert.deepEqual(await arrivals(car), [], "the arrival's window closed at 13:00");
+  assert.equal(endWakes(car).length, 0, 'no wake to add to it');
+  car.live.dispose();
+  // On foot from 1 km, 13:00 to 13:15: walking is no drive, so the line comes at the first fix inside its 300 m.
+  const foot = await liveKit({ plan: PLAN });
+  await foot.drive(off(CLIFF, 0, 1000), CLIFF, at('13:00'), at('13:15'), 10);
+  const fired = (await foot.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.event === 'ended').map((/** @type {any} */ e) => e.ts);
+  assert.equal(fired.length, 1);
+  assert.ok(fired[0] >= at('13:10:30') && fired[0] <= at('13:11'), `inside 300 m at about 13:10:30 (${new Date(fired[0]).toISOString()})`);
+  assert.equal(endWakes(foot).length, 0);
+  foot.live.dispose();
+});
+
+test("a drive past the place after its end gets nothing, with its arrival made earlier too: passing within its 300 m, a red light there (90 s) or a queue (4 min) inside the drive; parked 5 min after the drive, the line (U195; plan ahead, part 2, §2.1)", async () => {
+  const NORTH = off(CLIFF, 0, 5000);
+  const SOUTH = off(CLIFF, 0, -5000);
+  const LIGHT = off(CLIFF, 0, -100);
+  for (const stop of [0, 1.5, 4]) {
+    const k = await liveKit({ plan: PLAN });
+    await arrive(k);
+    await k.stay(CLIFF, at('12:02'), at('12:40'));
+    await k.drive(CLIFF, NORTH, at('12:40'), at('12:47')); // lunch over early: they left
+    await k.stay(NORTH, at('12:47'), at('13:12'));
+    // Back south past the diner from 13:13, stopped `stop` minutes 100 m past it, then on.
+    if (stop) {
+      await k.drive(NORTH, LIGHT, at('13:13'), at('13:20'));
+      await k.stay(LIGHT, at('13:20'), at('13:20') + stop * 60_000, 5);
+      await k.drive(LIGHT, SOUTH, at('13:20') + stop * 60_000 + 5000, at('13:28') + stop * 60_000);
+    } else await k.drive(NORTH, SOUTH, at('13:13'), at('13:27'));
+    assert.deepEqual(await made(k), [], `stopped ${stop} min`);
+    assert.deepEqual(k.agent.reminders.filter((/** @type {any} */ r) => r.watch === 'plan:lunch:ended'), [], `stopped ${stop} min`);
+    k.live.dispose();
+  }
+  // Parked at the diner instead, back at 13:20: the drive is over 5 min after moving fast ended (13:21), and annai's line comes at 13:26.
+  const back = await liveKit({ plan: PLAN });
+  await arrive(back);
+  await back.stay(CLIFF, at('12:02'), at('12:40'));
+  await back.drive(CLIFF, NORTH, at('12:40'), at('12:47'));
+  await back.stay(NORTH, at('12:47'), at('13:12'));
+  await back.drive(NORTH, CLIFF, at('13:13'), at('13:20'));
+  await back.stay(CLIFF, at('13:20'), at('13:27'));
+  assert.deepEqual((await back.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.event === 'ended').map((/** @type {any} */ e) => e.ts), [at('13:26')]);
+  back.live.dispose();
+});
+
+test("no end with GPS off (plan ahead, part 2, §2.1)", async () => {
   // GPS turned off after the arrival: no fix, no moment, at its end or after.
   const gps = await liveKit({ plan: PLAN });
   await arrive(gps);
