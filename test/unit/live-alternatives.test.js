@@ -4,7 +4,7 @@
 // starts a one-time watch without memory when its place changed, the watch is new or the trip in play changed (live.js #loadPlan), so no count outlives
 // a change of place, and a change elsewhere in the plan keeps it; a new fix that isn't inside the circle starts it over, and so does the first fix after
 // annai had lost them (none for more than 10 minutes, or none at all: a page start, GPS switched off and on at any length; CHECK.arrived), each time
-// from the next new fix inside; a place picked by hand stands until a GPS fix, so no gap after it starts it over; it holds nothing of the item's time,
+// from the next new fix inside; a place given by hand stands until a GPS fix, so no gap after it starts it over; it holds nothing of the item's time,
 // as the window is read where the count is (it gates the arrival, and the 5 minutes count from the later of the first fix inside and its opening).
 // A made-up day: lunch 12:00–13:00 at Cliffside Diner, with Harbour Grill 4 km on (farther than off plan's 3 km) and Dune Café 150 m
 // away (inside the diner's 300 m circle) as its other places, then Gull Point at 14:30. The swap is written here as the file stands after it (swapPlace
