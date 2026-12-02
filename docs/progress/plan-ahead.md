@@ -735,3 +735,64 @@ words it bears on, and the places that name the cost as they are written; F7 to 
 arrives at the opening, not 2 or 5 minutes after that fix (§3.3 says the 5 minutes count from the later of the first fix inside and the
 window's opening, in the same paragraph's section; it needs a stay begun more than 3 hours before the item). This is the last re-read of these
 words: their findings shrank to one phrase per slice, each probed; any later word fix goes with the next review of the arrival.
+
+## U195's build and its final review (2026-12-02)
+
+The build (end-anywhere-next, 0a476ca23..f19ed375e, an Opus xhigh builder; hand-back end-anywhere-handback.md, machine-only) and its final
+review (a Fable high agent and nine Haiku max slices, about 12:50 to 13:10 PST; end-anywhere-review-*.md, machine-only): every reviewer says
+merge after fixes; the code's gate is small and right for what it reads; most findings are the words. Beside it, the real rerun on Gemini (a
+Sonnet high agent, end-anywhere-real-brief.md).
+
+### The main session's calls (for fix round 1)
+
+1. **The hold reads moving fast only (U195's own words), not live mode's drive** (the builder's Call 1; a side note, Fable, and five slices).
+   `driving(m)` went beyond the pick, "held back only while you are moving fast", with `sameDrive`'s 5 minutes after moving fast ends. Its
+   costs, all probed: a car arriving after the end hears the line about 6 minutes after parking (13:16 for 13:10, where the option said "gets it
+   on arriving"), in the user's own setup (annai in front while driving) the common late arrival, so the line usually comes once the phone is
+   pocketed; a car parking more than about 54 minutes after the end hears nothing (the 5 minutes run past the hour). What the hold buys: a
+   stop of 1 to 5 minutes inside the circle mid-drive (a light, a queue beside a place in its hour after its end) gets no line; moving fast's
+   own 60 s already holds a short light. The reviewers split (Fable and two slices: keep it, the user's call; two: drop it). The main session's
+   call: the user's words, which also make the late car arrival, the common shape, come as they park; the rarer stop beside a place goes into
+   the new limitation entry (call 6). `sameDrive` leaves the gate (one part fewer).
+2. **The add-on after a swap reads any arrival of the item: Not an issue** (spec-2 F1, docs-main F6, Fable's table): an arrival at the first
+   place and a switch, then the second place reached after the end, wakes her to add. C374's approved Why says the end's gate reads any arrival
+   of the item (per place would wake her "off plan" after a switch), and C371 accepts an idea minutes after sitting down. Pinned by a test
+   (Fable 4, tests F7): one add-on wake after an arrival at the first place, none after a switch before any arrival, on an item with no piece.
+3. **A drive's first half minute: Not an issue as behaviour, the words corrected** (spec-1 1, tests F4, docs-main F1, spec-2 F3, words-mixed
+   W1): moving fast counts after 30 s of fast speeds, so an end that falls as they pull out of the car park is said (with her add-on if the
+   arrival was made), as on main for an arrived item; the line says what is next and when to leave, as they leave. The builder's Call 2 ("not
+   said") is wrong; a test pins both shapes (rolling for under 30 s at the end: the line; moving fast for 30 s before the end: none). Reading the
+   fix's own speed in the gate (spec-1 1's proposal) is a part for a line that helps them there: not taken.
+4. **A place with only a name, an all-day item and a spot get no end line: the words** (skills-1 F-A, spec-3 F1): the code is right (no ended
+   watch without lat and lng); on-the-day, plan-a-trip, prepare-a-day, the README and the specs say "a stop with lat and lng and an end (not a
+   spot, an all-day item, a flight, train, ferry, bus or coach)"; the new entry says "a place with no lat and lng" for "no place".
+5. **The skill words wait for the rerun's counts**: the meal bullet (skills-1 F-B, F-C, F-D; skills-2 F2; Fable 5: the window "between now and
+   when they are due" restored unless the rerun shows the new words better, the stop's own meal counting as planned, on the way first, near the
+   stop when none is on the way: the user's "what's along the way"); the default personality's add-on (skills-2 F3: "for an idea" back if the
+   default adds less than before); history's lines against her results (Fable 5).
+6. **The new limitation entry, what is left of Q-BK 2 under U195**, for chief (Q-BR): GPS off or a typed place; a place with no lat and lng;
+   held while moving fast, so a stop of more than about a minute or a crawl under 18 km/h inside the circle in the hour after the end gets the
+   line mid-drive (words-mixed W3, spec-2 F3, spec-1 2), and so does a drive past within about 30 s of opening annai (Fable 1); in their own
+   flow, the line can wait 20 s to 2 minutes after opening for a reading that says they stopped, longer on coarse fixes (Fable 2); an item they
+   skipped is heard from within its circle in its hour (the museum next door, their own hotel at night: the builder's Call 5, tests F5, Fable
+   6); her add-on only after an arrival annai saw. With the widened texts of C366, C371 and C374 (the builder's proposals, with calls 1 and 2).
+7. **The goal note for the user's card (Q-BS)** (Fable): in their own flow (pocketed before annai made the arrival, opened after the end)
+   Shiori's idea never comes, so "when there is some time to burn" isn't served there; as picked ("Shiori's added idea still needs an arrival
+   annai saw").
+8. **Words, Fix now** (every slice; the list in the fix brief): the part 2 spec states the gate once (§2.1) and the other places point there
+   (spec-2's simpler route: ten copies had drifted); the answered questions' "pending" markers become their answers (spec-1 6; docs-main F4's
+   restored Q-BM marker is Not an issue, chief answered it as C371); "ride" becomes the carriers' list; line references refreshed or dropped;
+   the part 3 spec's old gate (Fable 3); the main spec's add-on omits "or nothing more planned today" (W5); the tests' titles and the null-speed
+   variant that doesn't test what it says (tests F1 to F3); the 0 of 6 figure cited (spec-3 F7); "that time has passed" (spec-3 F8); main's
+   README and main-spec line merged in (Fable's merge note).
+
+9. **The code slice (in last):** its 1 (annai opened while the car already moves within 300 m after the end: the line at the first fix, the
+   activity unknown for about 30 s; a trial reads the fix's own speed) is Fable 1's shape: into the entry (call 6), not fixed: the line is
+   welcome when they are leaving the place, a drive past a place they never went to within half a minute of opening is rare, and holding while
+   the activity is unknown would delay the line in their own flow too (a glance at the table under 30 s would get nothing); its 2 is call 2;
+   its 3 (test 63's positive cases run with no arrival, so on main they fail on the arrival gate, not the drive's) Fix now, test; its 4 (the
+   comment's "as they sit down") words; its 5b (a walker crossing the circle after the end hears it at its edge) into the entry; its 6 is call 1.
+
+Koe · Realtime's 8 s in the add-on (skills-2 F5) and the named model's first words are the rerun's looks, not this round. The builder's rule
+slips (Call 7: two comment edits and one e2e edit by a script through a heredoc; a grep on scripts/stamp.mjs by name): recorded, nothing to undo
+(the edits are reviewed like any other).
