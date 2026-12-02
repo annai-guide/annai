@@ -1,5 +1,5 @@
 import { dayIn, timeIn, validZone, offsetMinutes, instantAt } from './time.js';
-import { checkOf, dropsAtPlace, there } from './bookings.js';
+import { checkOf, dropsAtPlace, there, eq } from './bookings.js';
 import { zone, sortWords } from './intl.js';
 import { t } from './l10n.js';
 import { plainWords } from './markdown.js';
@@ -134,9 +134,10 @@ export const pieceWords = (it) => plainWords(pieceOf(it));
 
 /**
  * When an item's piece is said (plan ahead, §4), one answer for the reminders' watches and the screens: on coming within SPOT_M of a spot
- * with a place ('near'); on arriving at any other item with a place ('arrived', the plan's arrival rule); at the start of an item with no
- * place ('start'); and never by itself (null) with no good start or all day: only timed items have plan watches. Whether the item has a
- * piece is pieceOf's. @param {unknown} it @param {{ fallbackTz: string }} o the zone for a start whose own zone annai doesn't know
+ * with a point ('near'); on arriving at any other item with a point ('arrived', the plan's arrival rule); at the start of an item with no
+ * point, no place or a place with a name only ('start': where no arrival can be seen); and never by itself (null) with no good start or all day:
+ * only timed items have plan watches. A point is a lat and lng (hasPoint). Whether the item has a piece is pieceOf's.
+ * @param {unknown} it @param {{ fallbackTz: string }} o the zone for a start whose own zone annai doesn't know
  * @returns {'near' | 'arrived' | 'start' | null}
  */
 export function pieceMoment(it, { fallbackTz }) {
@@ -173,6 +174,110 @@ export function heardPieces(entries) {
     if (e?.data?.aloud === true && typeof path === 'string') out.add(path);
   }
   return out;
+}
+
+/**
+ * A plan item's where and what (plan ahead, part 3, §2.1): the fields an alternative carries, and the ones a swap exchanges between the item and
+ * the alternative chosen, each whole. One list, read by the schema and by the swap. Not `booking`: on a booked item it would stay through a swap,
+ * pointing at the old place, and the prepare-a-day skill gives booked items no alternatives.
+ */
+export const PLACE_FIELDS = Object.freeze(['title', 'place', 'why', 'hours', 'piece', 'notes']);
+
+/**
+ * A plan item's other places (part 3), as every reader takes them: each entry of its `alternatives` that is an object with a title, with its index in
+ * the stored list (`at`), which is what a swap names; anything else reads as none. @param {unknown} it
+ * @returns {{ at: number, entry: Record<string, any> }[]}
+ */
+export function alternativesOf(it) {
+  const list = record(it)?.alternatives;
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((a, at) => (record(a) && typeof a.title === 'string' && a.title.trim() ? [{ at, entry: /** @type {Record<string, any>} */ (a) }] : []));
+}
+
+/** A name as her tool matches it: case and runs of spaces don't count. @param {unknown} s */
+const nameKey = (s) => (typeof s === 'string' ? s.replace(/\s+/gu, ' ').trim().toLowerCase() : '');
+
+/**
+ * Which other places a name means (her swap_place): the index of every one whose title or place's name is it, case and runs of spaces aside. None, one,
+ * or more than one, which she is told apart by their places. @param {{ at: number, entry: Record<string, any> }[]} list alternativesOf's @param {string} to
+ * @returns {number[]}
+ */
+export function findAlternative(list, to) {
+  const k = nameKey(to);
+  return k ? list.filter(({ entry }) => nameKey(entry.title) === k || nameKey(record(entry.place)?.name) === k).map((x) => x.at) : [];
+}
+
+/**
+ * A plan item with the other place at index k swapped in (part 3, §3.1): each of PLACE_FIELDS becomes that place's, whole, or goes where it has none;
+ * the item's own go into the list at k, where the chosen one was. Only those named fields change places: the item's others (its id, kind, fixed,
+ * priority, start, end, booking, and any annai doesn't know) stay on the item, and the entry's others stay at k. So swapping twice at k gives back the
+ * same values: the swap is its own Undo. Pure: not a merge patch, which would leave the old place's address on the new one. The entry at k must be an
+ * object (alternativesOf's). @param {Record<string, any>} item @param {number} k @returns {Record<string, any>}
+ */
+export function swapped(item, k) {
+  const list = /** @type {any[]} */ (item.alternatives);
+  const chosen = list[k];
+  /** @type {Record<string, any>} */
+  const out = { ...item };
+  /** @type {Record<string, any>} */
+  const own = {};
+  for (const f of PLACE_FIELDS) {
+    if (Object.hasOwn(item, f)) own[f] = item[f];
+    if (Object.hasOwn(chosen, f)) out[f] = chosen[f];
+    else delete out[f];
+  }
+  const rest = Object.fromEntries(Object.entries(chosen).filter(([f]) => !PLACE_FIELDS.includes(f)));
+  // The list last, so the file reads as the item, then its other places.
+  const { alternatives: _, ...fields } = out;
+  return { ...fields, alternatives: list.map((a, i) => (i === k ? { ...own, ...rest } : a)) };
+}
+
+/**
+ * Why a swap wasn't made (part 3, §3.1); nothing was written. `not-among`: the other place named isn't in the item's list (the tap's entry changed or
+ * went since the screen was drawn, or her name is none of them); `ambiguous`: her name is more than one. others: the places the answer names, by
+ * title and place name (all of the list for not-among; those that match for ambiguous).
+ */
+export class SwapRefused extends Error {
+  /** @param {'not-among' | 'ambiguous'} code @param {{ title: string, place: string }[]} others */
+  constructor(code, others) {
+    super(code);
+    this.name = 'SwapRefused';
+    this.code = code;
+    this.others = others;
+  }
+}
+
+/**
+ * Swaps one of a plan item's other places in, by the traveller's tap or Shiori's tool (one function for both): in the file's lock, what is stored is
+ * read, the entry found, and the swapped item written whole with opts (its author; her hand-over), through the format check as any write. pick: the tap
+ * names the entry as the screen drew it, by its content (the first of that value in the list, wherever it now is), and is refused when none is;
+ * her tool names a title or a place's name, refused when none or two match. A refusal writes nothing (SwapRefused).
+ * @param {import('./workspace.js').Workspace} ws @param {string} scope @param {string} path the item's, in the scope ("/plan/lunch.json")
+ * @param {{ entry: Record<string, any> } | { to: string }} pick @param {import('./workspace.js').WriteOptions} opts
+ * @returns {Promise<{ before: Record<string, any>, after: Record<string, any> }>} the item as it was and as written
+ */
+export async function swapPlace(ws, scope, path, pick, opts) {
+  /** @type {Record<string, any>} */
+  let before = {};
+  const after = await ws.update(scope, path, (item) => {
+    const list = alternativesOf(item);
+    const names = (/** @type {typeof list} */ xs) => xs.map(({ entry }) => ({ title: String(entry.title), place: String(record(entry.place)?.name ?? '') }));
+    let k;
+    if ('to' in pick) {
+      const found = findAlternative(list, pick.to);
+      if (found.length !== 1) throw new SwapRefused(found.length ? 'ambiguous' : 'not-among', names(found.length ? list.filter((x) => found.includes(x.at)) : list));
+      [k] = found;
+    } else {
+      // By what it holds: the first entry of the same value (key order aside) anywhere in the list, so a list reordered or added to since the screen
+      // was drawn still swaps the place they tapped; refused only when none reads the same, and then the refusal is true.
+      const found = list.find((x) => eq(x.entry, pick.entry));
+      if (!found) throw new SwapRefused('not-among', names(list));
+      k = found.at;
+    }
+    before = item;
+    return swapped(item, k);
+  }, opts);
+  return { before, after };
 }
 /**
  * The kinds that carry the traveller, so one ends somewhere else than it starts, whatever the day: the Plan and Kokoro's view draw a booking

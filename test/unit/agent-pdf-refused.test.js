@@ -15,6 +15,7 @@ import { Agent } from '../../src/core/agent/loop.js';
 import { selfTools } from '../../src/core/agent/self-tools.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { estimateTokens } from '../../src/core/llm/fallback.js';
+import { saveModel } from '../../src/core/llm/config.js';
 import { traceSummary } from '../../src/ui/screens/trace.js';
 import { createTrip } from '../../src/core/scopes.js';
 
@@ -75,6 +76,24 @@ const spoken = async (k) => (await k.events(['out.speak'])).map((/** @type {any}
 
 /** The titles of the cards shown, in order. @param {any} k */
 const cards = (k) => k.notices.map((/** @type {any} */ n) => n.title);
+
+/**
+ * What a request holds besides its messages (her instructions, her tools, the reply's room), by annai's own count: the part of a request that grows when they
+ * are edited. A window in these tests is set relative to it (`room`: what the conversation may hold on top), so growing her instructions moves the window
+ * with them: set in tokens, it was retuned twice on 2026-12-01 (53d08e8b4, c3d1f5c8b). @param {any} request @param {string} [modelKey]
+ */
+const baseOf = (request, modelKey) => estimateTokens({ ...request, messages: [] }, modelKey);
+/**
+ * Sets the models' windows (their model ids, as the kit names them) to the base of the last request sent plus `room`: for a window that annai's own
+ * count is held against (a request over it is passed over as too long). Called once a request of the run has been sent (a model's hold, or after a first
+ * turn), so that the base is one of this run's, whose later requests have the window; never calibrated from a run with no window, whose first PDF read is
+ * accepted. @param {any} k @param {string[]} ids @param {number} room
+ */
+async function setWindows(k, ids, room) {
+  const base = baseOf(k.requests.at(-1));
+  const config = await k.llm.config();
+  for (const id of ids) await saveModel(k.ws, { ...config.models[id], user: { ...config.models[id].user, contextWindow: base + room } });
+}
 
 const EARLIER = ['Hello', 'Where are we?', 'Thanks'];
 const EXCHANGES = [say('Hi.'), say('Big Sur.'), say('Sure.')];
@@ -156,12 +175,18 @@ for (const [shape, why, sends, said, card = CANT] of OTHER) {
 
 test("models passed over as too long by annai's own estimate are no refusal: no test, no mark, the card", async (t) => {
   useClock(t);
-  // A window of 4,800 tokens: annai's estimate of her read's request is 4,004 tokens and of the next one, with the PDF, 5,656 (measured; a PDF counts as
-  // one picture, 1,600: fallback.js estimateTokens), so the read goes, and the request with the PDF is passed over as too long by annai's own count,
-  // with no provider asked. Any window from 4,004 to 5,655 does it; 4,800 is the middle. A mutant that takes `too-long` for a refusal, or no
-  // model asked for every model asked, tests it.
-  const small = { input: ['text', 'image', 'pdf'], contextWindow: 4_800 };
-  const k = await manualKit([[readIt, say('never')], [say('never')]], { models: [small, small], hold: async () => {} });
+  // The models' window is set as her read's request is asked (so the read goes) to the base of that request (baseOf) plus 800 tokens, and the next request,
+  // with the PDF, is passed over as too long by annai's own count, with no provider asked: it is 1,666 to 1,667 tokens beyond the base (a PDF counts as one
+  // picture, 1,600: fallback.js estimateTokens). Bisected on 2026-12-01: any room from 0 to 1,666 does it (1,667 doesn't: the request fits); 800 is about the
+  // middle. Relative to the base, so her instructions growing moves the window with them; set in tokens it was retuned twice on 2026-12-01 (53d08e8b4, c3d1f5c8b). A mutant
+  // that takes `too-long` for a refusal, or no model asked for every model asked, tests it.
+  const small = { input: ['text', 'image', 'pdf'], contextWindow: 200_000 };
+  let windowed = false;
+  const k = await manualKit([[readIt, say('never')], [say('never')]], { models: [small, small], hold: async () => {
+    if (windowed) return;
+    windowed = true;
+    await setWindows(k, ['m-0', 'm-1'], 800);
+  } });
   await talk(k.agent, k, ['How do I open the fuel cap?']);
   assert.deepEqual(k.requests.map(hasPdf), [false], 'her read; the request with the PDF went to no model');
   assert.deepEqual(cards(k), [CANT]);
@@ -689,27 +714,30 @@ test('a fresh PDF beside an earlier-marked one, in a request too long only becau
   assert.deepEqual(cards(k), [TITLE], "only the manual's first card");
 });
 
-/** A provider's window, by annai's own count of a request: over it, a request is refused as too long, whatever it holds (the utility model's never). @param {number} tokens */
-const providerWindow = (tokens) => async (/** @type {any} */ c) => {
-  if (c.model.providerId !== 'model-u' && estimateTokens(c.request, c.model.providerId) > tokens) throw new ProviderError('context', TOO_LONG.message, { status: 400 });
+/**
+ * A provider's window, by annai's own count of a request: a request over its base (baseOf: her instructions and tools, as of this request) plus `room`
+ * tokens is refused as too long, whatever it holds (the utility model's never). @param {number} room
+ */
+const providerWindow = (room) => async (/** @type {any} */ c) => {
+  const id = c.model.providerId;
+  if (id !== 'model-u' && estimateTokens(c.request, id) > baseOf(c.request, id) + room) throw new ProviderError('context', TOO_LONG.message, { status: 400 });
 };
-/** 3,500 characters, about 1,000 tokens by annai's count: with two or three lines of it the PDF is too long for a window of 7,800 tokens, two without it aren't. */
+/** 3,500 characters, about 1,000 tokens by annai's count: with two or three lines of it the PDF is too long for a window of 3,530 tokens beyond the base, two without it aren't. */
 const LONG = 'x'.repeat(3500);
 
 for (const [shape, lines] of /** @type {const} */ ([
   // Every request that carries the PDF is refused until the summary; then the models take it.
   ['a bigger window now', EARLIER],
-  // A window of 7,800 tokens throughout, about the middle of the range that does it: bisected on 2026-12-01 (annai's estimates, with her instructions' plan ahead
-  // lines), any window from 7,497 to 8,190 (7,495 fails and 7,497 passes; 8,190 passes and 8,192 fails). From 8,192 up the request after the housekeeping fits and
-  // nothing is marked (the bound that decides it); from 7,495 down the read's own request is refused too, and the earlier lines' as well a little lower. (Measured when
-  // the range was 7,172 to 7,865: the read's request without the PDF 7,263, with it 8,915, after its turn's housekeeping 7,866 (refused); with it as words 6,385;
-  // after Summarize now her read again, 5,785.)
+  // A window of 3,530 tokens beyond the base (providerWindow) throughout, about the middle of the range that does it: bisected on 2026-12-01 (annai's estimates,
+  // at a base of 4,656 tokens), any room from 3,182 to 3,876 (3,181 fails and 3,182 passes; 3,876 passes and 3,877 fails). From 3,877 up the request after
+  // the housekeeping fits and nothing is marked (the bound that decides it); from 3,181 down the read's own request is refused too, and the earlier lines' as well
+  // a little lower. Relative to the base, so her instructions growing moves the window with them; set in tokens it was retuned twice on 2026-12-01 (53d08e8b4, c3d1f5c8b).
   ['the conversation was what was too long', EARLIER.map((l) => `${l} ${LONG}`)],
 ])) {
   test(`a PDF marked before a summary that fits after it (${shape}) goes whole, and she answers from it: the earlier mark sends no words`, async (t) => {
     useClock(t);
     let wide = false;
-    const hold = shape === 'a bigger window now' ? async (/** @type {any} */ c) => (wide ? undefined : refusing(TOO_LONG)(c)) : providerWindow(7_800);
+    const hold = shape === 'a bigger window now' ? async (/** @type {any} */ c) => (wide ? undefined : refusing(TOO_LONG)(c)) : providerWindow(3_530);
     const k = await manualKit([[...EXCHANGES, readIt, say('Lever by the seat.'), say('The trunk has a button.'), say('Sure.'), SUMMARY, readIt, say('From the PDF.')], [say('never')]], { hold });
     await talk(k.agent, k, lines);
     await talk(k.agent, k, ['How do I open the fuel cap?']);
@@ -729,10 +757,10 @@ for (const [shape, lines] of /** @type {const} */ ([
 test("a PDF marked before a summary, whose request no model is asked (the first rests after a refused key, the second passes it over as too long by annai's own estimate): no test, so housekeeping runs first, and she answers from the PDF", async (t) => {
   useClock(t);
   // The first model's key is refused, so it rests until the user acts and isn't asked; its window (a million tokens) is the one housekeeping measures by,
-  // so no summary is forced before a request. The second's window is 7,500 tokens. Measured (annai's estimates, with a line of 8,000 characters before
-  // Summarize now, which keeps it): every request until her read again is at most 6,858 tokens (the mark's request with the PDF 5,740); her read again
-  // with the PDF is 8,070, so the second model passes it over, and no model is asked; after the summary of the long line, 5,692. Any window from 6,858
-  // to 8,069 does it; 7,500 is about the middle.
+  // so no summary is forced before a request. The second's window is set after the first turn (setWindows) to the base of its request plus 3,470 tokens.
+  // Bisected on 2026-12-01 (annai's estimates, at a base of 4,656 tokens, with a line of 8,000 characters before Summarize now, which keeps it): any room
+  // from 2,866 to 4,078 does it (2,865 and 4,079 don't: below, a request before her read again is passed over too; above, the read again with the PDF fits
+  // and no summary is needed); 3,470 is about the middle. Relative to the base, so her instructions growing moves the window with them.
   let refused = false;
   const hold = async (/** @type {any} */ c) => {
     if (c.model.providerId === 'model-0') throw new ProviderError('auth', 'invalid x-api-key', { status: 401 });
@@ -742,9 +770,11 @@ test("a PDF marked before a summary, whose request no model is asked (the first 
     }
   };
   const k = await manualKit([[say('never')], [say('Hi.'), readIt, say('Lever.'), say('Ok.'), say('Sure.'), say('Noted.'), { text: 'They asked about the fuel cap.' }, readIt, say('From the PDF.')]], {
-    models: [{ ...READS, contextWindow: 1_000_000 }, { ...READS, contextWindow: 7_500 }], hold,
+    models: [{ ...READS, contextWindow: 1_000_000 }, READS], hold,
   });
-  await talk(k.agent, k, ['Hi', 'How do I open the fuel cap?']);
+  await talk(k.agent, k, ['Hi']);
+  await setWindows(k, ['m-1'], 3_470);
+  await talk(k.agent, k, ['How do I open the fuel cap?']);
   assert.equal((await k.events(['pdf.refused'])).length, 1, 'marked: the second model refused it, and answered the words');
   await talk(k.agent, k, ['Ok', 'Thanks', `Note this. ${'x'.repeat(8000)}`]);
   assert.equal(await k.agent.summarizeNow(), 'done');

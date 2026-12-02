@@ -7,11 +7,12 @@ import { dueWords } from '../time.js';
  * with register('trigger', type) (spec §5.4).
  * @typedef {import('./geo.js').Fix} Fix
  * @typedef {{ lat: number, lng: number, since: number }} Stop  where the user has stayed, and since when
- * @typedef {{ now: number, fix: Fix | null, newFix: boolean, past: boolean, live: boolean, activity: string,
+ * @typedef {{ now: number, fix: Fix | null, newFix: boolean, lost?: boolean, past: boolean, live: boolean, activity: string,
  *   change: { from: string, to: string, at?: number } | null, odometer: number, stop: Stop | null,
  *   gap: { since: number | null, from: Fix | null } | null, fastEnded: number | null, near?: (p: { lat: number, lng: number }) => { name: string } | null,
  *   fired: (id: string) => boolean }} Moment
- *   fix: where the user is, when annai knows (live mode on, and not too old); newFix: this check came with that fix;
+ *   fix: where the user is, when annai knows (live mode on, and not too old); newFix: this check came with that fix; lost: before that fix annai
+ *   didn't know where they were (none before it, or one too old to say);
  *   past: a catch-up's first look, from where the user was when annai went off screen (spec §11.4): only what the clock makes due fires;
  *   change: the activity just changed; at: when, for one found late on a stale record; odometer: km travelled while live; stop: where the user has stayed, while live;
  *   gap: annai was off screen, or closed, and is catching up; fastEnded: when moving fast last ended (live mode's, one for all watches and voice);

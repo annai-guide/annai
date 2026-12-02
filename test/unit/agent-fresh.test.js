@@ -143,19 +143,22 @@ for (const window of [null, 1_000_000]) {
 
 // Fix pass 2, item 4: as her stopped turn ended, a due housekeeping started cold at once, and its compaction, written after the
 // fresh one, brought the old lines back (the review's repro: compactions 48:fresh:4-47, then 51:cold:48-21).
-const big = (/** @type {string} */ text) => ({ ...say(text), usage: { input: 7500, output: 5 } });
+const big = (/** @type {string} */ text) => ({ ...say(text), usage: { input: 12000, output: 5 } });
 
 test('Start fresh while housekeeping is due as her turn stops: no housekeeping runs under it, and her context holds none of the earlier lines', async () => {
   let clock = Date.now();
   const k = await agentKit([[big('Answer A about pelicans'), big('Answer B about pelicans'), big('Answer C about pelicans'), big('Answer D about pelicans'),
-    { toolCalls: [{ name: 'ask', input: { question: 'Which beach?', options: ['North', 'South'] } }], usage: { input: 7500, output: 5 } }, say('A fresh reply')]], {
-    models: [{ contextWindow: 10000 }], utility: [{ text: 'OLD SUMMARY: they asked about pelicans.' }],
+    { toolCalls: [{ name: 'ask', input: { question: 'Which beach?', options: ['North', 'South'] } }], usage: { input: 12000, output: 5 } }, say('A fresh reply')]], {
+    models: [{ contextWindow: 16000 }], utility: [{ text: 'OLD SUMMARY: they asked about pelicans.' }],
     agent: { now: () => clock, timers: { set: () => 1, clear: () => {} } },
   });
-  // Due by the provider's count (7,500 of the window's 70%), and under the forced 90% by the estimate with room for her instructions to grow (Q5's
-  // request about 8,600 tokens: at 4,000 characters a question it was 8,939, and her stand-in line, 2026-11-28, took it past 9,000).
+  // Due by the provider's count (12,000 of 16,000 is over the 70% threshold), and under the forced 90% (14,400) by the estimate with room for her
+  // instructions to grow: with a 10,000 window and 7,500 counted, the estimate was 8,939 at 4,000 characters a question, her stand-in line (2026-11-28)
+  // took it past 9,000, at 3,600 Q4's request was 8,701 and plan ahead part 3's swap_place definition and core sentence (291 tokens by the estimate)
+  // took Q5's past it, and at 3,200 Q4's is 8,535 (measured 2026-12-01). The 16,000 window is the room; and it makes the stale count the one thing that
+  // would make the next turn start housekeeping: 12,000 counted, which the next message below reads unless Start fresh set it back to 0.
   for (const q of ['Q1 pelicans', 'Q2 pelicans', 'Q3 pelicans', 'Q4 pelicans']) {
-    k.agent.send(`${q} ${'x'.repeat(3600)}`);
+    k.agent.send(`${q} ${'x'.repeat(3200)}`);
     await idleAtOnce(k);
   }
   k.agent.send('Q5 pelicans');
@@ -169,11 +172,17 @@ test('Start fresh while housekeeping is due as her turn stops: no housekeeping r
   // Every read and write a little slower, as on a phone, so housekeeping started at the turn's end reads before the fresh start writes.
   const tx = k.store.tx.bind(k.store);
   k.store.tx = async (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => { await new Promise((r) => setTimeout(r, 5)); return tx(stores, mode, fn); };
-  clock += 10 * 60_000; // past her cache's life: a due housekeeping runs cold, at once
+  clock += 10 * 60_000; // past her cache's life: a due housekeeping waits for the next cold turn (#schedule), which is the next message
   assert.equal(await k.agent.startFresh(), 'done');
   await idleAtOnce(k);
   await new Promise((r) => setTimeout(r, 400));
   assert.deepEqual(ran, [], 'no housekeeping ran under Start fresh');
+  // The next turn is cold and reads her count of the conversation: of the fresh one (none), not the 12,000 of the one before. With the old count it would
+  // start housekeeping first, which is what this test is for (it fails without `#lastPrompt = 0` in startFresh).
+  k.agent.send('Next question');
+  await idleAtOnce(k);
+  await new Promise((r) => setTimeout(r, 400));
+  assert.deepEqual(ran, [], 'no housekeeping ran at the next turn either');
   assert.deepEqual((await k.events(['compaction'])).map((e) => e.data.mode), ['fresh']);
   const t = await Transcript.load(k.store, k.trip);
   assert.equal(/pelicans/.test(JSON.stringify(t.messages)), false);

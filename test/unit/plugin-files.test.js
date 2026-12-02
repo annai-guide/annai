@@ -491,3 +491,41 @@ test("a list of the conversation's root ends by saying their other trips aren't 
   assert.ok(!(await tools.list.run({ path: '/trip/' }, call('koe'))).includes(LINE), 'Koe has no list_trips');
   assert.ok(!(await tools.list.run({ path: '/' }, call('kokoro', null))).includes(LINE), 'no trip open');
 });
+
+test("swap_place (plan ahead, part 3, §5.4): by title, by its place's name, in another case; the answer says what the item is now and where the old place went; errors name the other places there are, or their places when two share a name, or that there are none; the write is hers, with the turn's hand-over", async () => {
+  const { ws, trip, tools } = await setup();
+  const call = { scope: trip, trip, signal: new AbortController().signal, model: { input: ['text'] }, wake: 'w', author: 'shiori', handover: 'h-2' };
+  const swap = (/** @type {any} */ input) => tools.swap_place.run(input, call);
+  const place = (/** @type {string} */ name, /** @type {number} */ lat) => ({ name, lat, lng: 98.77 });
+  const lunch = {
+    id: 'lunch', title: 'Lunch at Cliffside Diner', kind: 'meal', fixed: false, place: place('Cliffside Diner', 12.3456), why: 'Chowder on the cliff edge.',
+    alternatives: [
+      { title: 'Lunch at Harbour Grill', place: place('Harbour Grill', 12.3511), why: 'Fish soup.', hours: { text: '11:00–21:00', checked: '2027-04-01' } },
+      { title: 'Lunch', place: place('Dune Café', 12.3398) },
+      { title: 'Lunch', place: place('Old Pier Kiosk', 12.3401) },
+    ],
+  };
+  await ws.write(trip, '/plan/lunch.json', lunch, { author: 'user' });
+  assert.equal(await swap({ path: '/trip/plan/lunch.json', to: 'Lunch at Harbour Grill' }), 'Switched /trip/plan/lunch.json to "Lunch at Harbour Grill"; "Lunch at Cliffside Diner" is among its other places now.');
+  const now = await ws.readJSON(trip, '/plan/lunch.json');
+  assert.deepEqual([now.title, now.place.name, now.why, now.hours.checked], ['Lunch at Harbour Grill', 'Harbour Grill', 'Fish soup.', '2027-04-01']);
+  assert.deepEqual(now.alternatives[0], { title: 'Lunch at Cliffside Diner', place: lunch.place, why: 'Chowder on the cliff edge.' });
+  // Back by its place's name, in another case: the item as it was.
+  assert.match(await swap({ path: '/trip/plan/lunch.json', to: 'cliffside  DINER' }), /^Switched \/trip\/plan\/lunch\.json to "Lunch at Cliffside Diner"; "Lunch at Harbour Grill" is among its other places now\.$/);
+  assert.deepEqual(await ws.readJSON(trip, '/plan/lunch.json'), lunch);
+  // Hers, with the turn's hand-over, for Undo.
+  const writes = (await ws.store.tx(['events'], 'readonly', (t) => t.listEvents(trip, { types: ['file.write'] }))).filter((e) => e.data.path === '/plan/lunch.json');
+  assert.deepEqual(writes.map((e) => [e.actor, e.data.handover ?? null]), [['user', null], ['shiori', 'h-2'], ['shiori', 'h-2']]);
+  // Errors, with nothing written.
+  const n = writes.length;
+  await assert.rejects(swap({ path: '/trip/plan/lunch.json', to: 'Gull Point Café' }), { message: '/trip/plan/lunch.json has no other place called "Gull Point Café". Its other places: "Lunch at Harbour Grill", "Lunch", "Lunch".' });
+  await assert.rejects(swap({ path: '/trip/plan/lunch.json', to: 'Lunch' }), { message: '/trip/plan/lunch.json has more than one other place called "Lunch": "Lunch" (Dune Café), "Lunch" (Old Pier Kiosk). Name the place.' });
+  await ws.write(trip, '/plan/walk.json', { id: 'walk', title: 'Walk', fixed: false }, { author: 'user' });
+  await assert.rejects(swap({ path: '/trip/plan/walk.json', to: 'Gull Point' }), { message: '/trip/plan/walk.json has no other places, so nothing was changed.' });
+  await assert.rejects(swap({ path: '/trip/plan/none.json', to: 'Gull Point' }), /No file at \/trip\/plan\/none\.json, so nothing was changed\./);
+  assert.equal((await ws.store.tx(['events'], 'readonly', (t) => t.listEvents(trip, { types: ['file.write'] }))).filter((e) => e.data.path === '/plan/lunch.json').length, n);
+  // Its definition names the field and when to use it.
+  assert.match(tools.swap_place.description, /"alternatives"/);
+  assert.match(tools.swap_place.description, /says the planned place is closed or full: then switch without asking first \(one tap switches back\) to the one that fits best, looking its hours up first if not checked today and you can, and say which/);
+  assert.deepEqual(tools.swap_place.input.required, ['path', 'to']);
+});

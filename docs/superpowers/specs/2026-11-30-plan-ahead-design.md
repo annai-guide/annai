@@ -69,11 +69,14 @@ connection, in her own words. Part 1 leaves room for it: a piece rides on the pl
 rule (below); part 2 adds two moments to the same watches, and if a moment needs words of its own on the item, part 2 adds that
 field; nothing part 1 stores changes meaning.
 
-**Part 3, alternatives.** A meal or a stop keeps a few other places, each with a line on why, and the hours she checked online
-that evening, with the date (the offline pack holds no hours, ratings or menus: inventory §1.2). One tap swaps one in, as a patch, so
-Undo works, and the directions, reminders and pieces follow because they are all worked out from the plan item. Part 1 leaves room:
-an alternative can carry its own `piece`, which the swap's patch copies onto the item with its place and title; the watches follow
-the item as they do any patch (checked: live mode reads the plan again on every plan file change, src/core/live/live.js:1187-1189).
+**Part 3, alternatives.** A meal or a stop keeps a few other places (up to five, fewer where fewer are worth going to: part 3's Open
+question 1, its recommended form, pending), each with a line on why, and the hours she checked online
+that evening, with the date (the offline pack holds no hours, ratings or menus: inventory §1.2). One tap swaps one in, so
+Undo works (the same tap under the old place swaps back), and the directions, reminders and pieces follow because they are all worked out
+from the plan item. Part 1 leaves room: an alternative can carry its own `piece`, which the swap copies onto the item with its place and
+title (part 3 writes the item whole, not as a merge patch, which would keep the old place's address: part 3 §3.1); the watches follow
+the item as they do any write (checked: live mode reads the plan again on every plan file change, src/core/live/live.js:1211-1213), and an
+arrival is spent only for the place it was made at (part 3 §3.3: docs/superpowers/specs/2026-12-01-plan-ahead-3-alternatives-design.md).
 
 **Part 4, Prepare the day, as one job.** A button on the Itinerary: Shiori walks the day, proposes spots, writes the pieces and
 alternatives, and the offline pack downloads round the new stops by itself (the pack's stops are the plan items with a place,
@@ -220,8 +223,10 @@ place, and the time Shiori expects to pass it.
 | no valid start, or `kind: "all-day"` | never by itself: it waits in the list | none |
 
 Only timed items have plan watches at all (plan-watches.js:79-84, checked: untimed and all-day items are filtered out), so a piece
-needs its item's start. A piece is said once: these watches are spent once fired, and moving the item in time or to another place keeps
-them spent, as arrived is today (`forAt` binds only leave, late and coming-up to a time: live.js:1883-1886, checked). An item that
+needs its item's start. A piece is said once: these watches are spent once fired, and moving the item in time keeps them spent
+(`forAt` binds only leave, late and coming-up to a time: live.js:1883-1886, checked). Moving it to another place keeps a spot's and a
+time piece's spent, but since part 3 (2026-12-01) not an arrival's: an arrival is spent only for the place it was made at, so moving a
+stop's place, or renaming it, says its piece again on arriving there (part 3 §3.3; it reverses what this sentence said before). An item that
 gains or loses a place, or a spot that becomes a stop or a stop a spot (a place with no lat and lng counts as none), has another watch id
 (`plan:<item>:arrived`, `:near` or `:start`) and its piece is said once more.
 

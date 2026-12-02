@@ -1,7 +1,7 @@
 import { h, crumb, t, plural } from '../dom.js';
 import { component, mount } from '../slots.js';
 import { packLine } from '../offline-pack.js';
-import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNumbers, heardPieces, isSpot, pieceWords } from '../../core/plan.js';
+import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNumbers, heardPieces, isSpot, pieceWords, alternativesOf } from '../../core/plan.js';
 import { isOver } from '../../core/now.js';
 import { planToIcs } from '../../core/ics.js';
 import { loadLinks, expandLink } from '../../core/links.js';
@@ -255,7 +255,8 @@ function row(ctx, id, r, undo, here, fallbackTz, pieces, n) {
       ...(c.word ? [h('span', { class: 'visually-hidden', text: c.word }), ' '] : []),
       h('span', { class: 'name', dir: 'auto' }, ...(n ? [h('span', { class: 'stop-n', text: num(n) }), ' '] : []), rowName(r)),
       it.place?.name ? h('span', { class: 'sub', dir: 'auto', text: String(it.place.name) }) : null,
-      pieceLine(r, pieces)),
+      pieceLine(r, pieces),
+      othersLine(r)),
     checks || r.missing || undo.has(r.path) ? h('span', { class: 'chips' },
       // The fields Shiori is unsure of (an old booking's: every part it has): the details mark which.
       checks ? h('a', { class: 'chip check', href: detailsHref(id, r, here) }, plural(checks, 'Check # detail', 'Check # details')) : null,
@@ -278,6 +279,15 @@ function pieceLine(r, pieces) {
   const line = h('span', { class: 'piece-line' }, h('span', { ...pieces.mine(words), class: 'piece', text: words }), missed ? h('span', { class: 'not-heard', text: t`Not heard` }) : null);
   pieces.lines.set(line, r);
   return line;
+}
+
+/**
+ * How many other places a plan item keeps (plan ahead, part 3, §4.2), a quiet line inside its row's link, on every day: previewing the day is reading the
+ * Itinerary, and at a closed place it says where they are. Only the item's own row, never a set's end. @param {import('../../core/plan.js').PlanRow} r
+ */
+function othersLine(r) {
+  const n = r.from === 'item' ? alternativesOf(r.item).length : 0;
+  return n ? h('span', { class: 'others-line', text: plural(n, '# other place', '# other places') }) : null;
 }
 
 /**

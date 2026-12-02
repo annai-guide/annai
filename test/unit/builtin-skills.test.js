@@ -44,8 +44,10 @@ test("the prepare-a-day skill (plan ahead): its kind words are words of the remi
   for (const w of kinds) assert.ok(KINDS.has(w), w);
   const km = SPOT_M / 1000;
   // A spot's piece is said within its circle, never "on arriving": the skill says arriving is for a stop, which a spot is not.
-  assert.match(skill.text, /- on arriving, for a stop \(an item with a place that isn't a spot\);/);
+  assert.match(skill.text, /- on arriving, for a stop \(an item with a place with lat and lng that isn't a spot\);/);
   assert.match(skill.text, new RegExp(`on coming within about ${km} km of it, for a spot`));
+  // A place with a name and no lat and lng has no arrival to see: its piece is said at the item's start (pieceMoment), as for an item with no place.
+  assert.match(skill.text, /- at its start, for an item with no place, or a place with no lat and lng \(no arrival can be seen there\)\./);
   assert.match(skill.text, new RegExp(`A spot's piece starts about ${km} km before it`));
   const line = CORE.split('\n').find((l) => l.startsWith('- A plan item may carry "piece"'));
   assert.equal(line, `- A plan item may carry "piece": words you wrote ahead that annai says there by itself, word for word, with no model: on arriving at a stop; for kind "spot" (a place passed on the road), on coming within about ${km} km of it; at its start when it has no place. You aren't woken for it. The prepare-a-day skill says how to write them.`);
@@ -63,8 +65,10 @@ test("the prepare-a-day skill (plan ahead): its kind words are words of the remi
   assert.match(skill.text, /name each spot you added[^\n]*If you wrote nothing, say so\./);
   // Where to look is said as an instruction, with no sentence for her to repeat (LESSONS, "Never quote words for a model to say").
   assert.match(skill.text, /it says where to look first \(which side, ahead, what it looks like\), then what it is, then the story/);
-  // A piece is said again once when its item gains or loses a place or a spot becomes a stop, which the old "one is said once" left out (re-review 2's P4).
-  assert.match(skill.text, /giving its item a place, taking its place away, or turning a spot into a stop or a stop into a spot says it once more/);
+  // A piece is said again once when its item gains or loses a place or a spot becomes a stop, which the old "one is said once" left out (re-review 2's P4);
+  // and, since plan ahead part 3, when its place moves or is renamed (an arrival is spent for the place it was made at), on arriving there. Each case
+  // names its own moment (the final review's finding 1): a spot's is within about 1 km, an item with no place's is its start; not all "on arriving there".
+  assert.match(skill.text, /but giving its item a place, moving or renaming a stop's place \(swap_place too\), or turning a spot into a stop says it once more, on arriving there \(not when they switch to another place and back before reaching it\); taking its place away says it at the item's start, and turning a stop into a spot, within about 1 km of it\./);
   // The Itinerary's name is the app's own word in each language: the skill's copy is checked against the rows of the three words' files, so a retranslation of that one word fails this until the skill is edited by hand (SKILL.md is static).
   const ownWord = async (/** @type {string} */ lang) => {
     const row = String(await read(`/l10n/${lang}.tsv`)).split('\n').map((l) => l.split('\t')).find((c) => c[2] === 'Itinerary');
@@ -79,7 +83,7 @@ test("the prepare-a-day skill (plan ahead): its kind words are words of the remi
   assert.match(String(replanning?.text), /\n6\. A moved or swapped item's piece may no longer fit \(a time it names, what comes next\): patch it, or take it off with piece: null\.$/);
 });
 
-test("the moments' words (plan ahead, part 2): the skill the plan's wakes name is built in, and the skills say the end's conditions, what each wake brings (her add-on: add one thing, don't say annai's line again unless they ask, Quiet sleeps), the arrival's meal and sight lines and the free time, where \"45 minutes\" is FREE_MIN, and the driving companion counts what annai has told them since they stopped; her core instructions say how a picked place is added to the plan and that a suggested one comes as a card; Koe names only what the wake and the plan say", async () => {
+test("the moments' words (plan ahead, part 2): the skill the plan's wakes name is built in, and the skills say the end's conditions, what each wake brings (her add-on: add one thing, don't say annai's line again unless they ask, Quiet sleeps), the arrival's meal and sight lines and the free time, where \"45 minutes\" is FREE_MIN, and the driving companion counts what annai has told them since they stopped; her core instructions say how a picked place is added to the plan (and, since part 3, that one of the other places of the item for this time is switched to, not added) and that a suggested one comes as a card; Koe names only what the wake and the plan say", async () => {
   const { PLAN, planWatches, FREE_MIN } = await import('../../src/core/live/plan-watches.js');
   const { CORE } = await import('../../src/core/agent/instructions.js');
   const { KOE_CORE, KOE_LIVE } = await import('../../src/core/koe/instructions.js');
@@ -123,8 +127,11 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   assert.equal(of('on-the-day').match(/its own short line/g)?.length, 1);
   assert.doesNotMatch(of('on-the-day'), /Little time/);
   assert.match(of('on-the-day'), /\nA personality that speaks only when asked sleeps here, unless what is next isn't on\.\n?$/);
-  assert.match(of('prepare-a-day'), /At the end of an item with a piece, a place and an end \(not a flight, train, ferry, bus or coach\), annai says its own short line by itself; the on-the-day skill says what it holds\./);
-  assert.match(of('plan-a-trip'), /- Give a meal or a visit with a place its end when you know how long it takes: at its end, while they are still there, annai says what comes next \(not for a flight, train, ferry, bus or coach\)\./);
+  // The end's watch is made for a stop with an end (plan-watches.js: inside `if (place)`, not a spot, not a carrier) and fires once the arrival was made (CHECK.ended's `m.fired`):
+  // the two skills that name it say both, as on-the-day does ("once it saw them arrive"); a name-only stop or a spot gets none. "At it": any arrival of the
+  // item counts (`plan:<item>:arrived`), the first place's too after a swap made there, not only one at the place it ends at ("there").
+  assert.match(of('prepare-a-day'), /At the end of a stop with an end \(not a flight, train, ferry, bus or coach\), once annai saw them arrive at it, annai says its own short line by itself; the on-the-day skill says what it holds\./);
+  assert.match(of('plan-a-trip'), /- Give a meal or a visit with a place its end when you know how long it takes: at its end, while they are still there and once annai saw them arrive at it, annai says what comes next \(not for a flight, train, ferry, bus or coach\)\./);
   // The first paragraph says what each wake brings, and that an arrival gets a word: an item's end is annai's own line under its conditions (below); her add-on has its own: no piece, and time to fill or nothing more today.
   assert.match(of('on-the-day'), /annai wakes you at an arrival with where they are \(what is next is in your block\)\. At an item's end \(its conditions below\) annai tells them what is next itself, and wakes you only to add an idea, when the item has no piece and there is time to fill or nothing more is on the plan today \(below\)\. An arrival gets a word from you/);
   // What the real check found at an arrival (plan ahead, part 2, rows N to Q): no dish no tool returned, no seat or view; a line of history at a sight, always.
@@ -134,7 +141,9 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   // Adding a place the traveller picks is her core instructions' (the ordinary ask loaded no skill: 0 of 6): a plan item with its place, a start and an end.
   assert.doesNotMatch(of('on-the-day'), /add it to the plan|Somewhere to go/);
   const add = CORE.split('\n').find((l) => l.startsWith('- When the user picks a place you suggested'));
-  assert.equal(add, '- When the user picks a place you suggested and is going there now, add it as its own plan item (an object, in /trip/plan/<short-name>.json, fixed false) with its place (lat and lng), the time they will get there as its start and an end you expect, and say you added it only once the write has gone through. annai then wakes you on arriving, and says what is next at its end.');
+  // Plan ahead, part 3 (§5.4): one of the other places of the plan item for this time is swapped in, never added as a second item beside the old one;
+  // one of another time's item is a new item (a drink now, from the other places of tonight's dinner, is not a switch of dinner).
+  assert.equal(add, "- When the user picks a place you suggested and is going there now, add it as its own plan item (an object, in /trip/plan/<short-name>.json, fixed false) with its place (lat and lng), the time they will get there as its start and an end you expect, and say you added it only once the write has gone through. annai then wakes you on arriving, and says what is next at its end. When it is one of the other places of the plan item for this time, use swap_place instead (one of another time's item: add it as above).");
   // Her core instructions' card line: any place she suggests comes as a card with its place, unasked; no plugin's tool named (maps_link is the Go
   // plugin's, which she may not have) and no count with no reason.
   const card = CORE.split('\n').find((l) => l.startsWith('- When you suggest somewhere to go'));
@@ -145,4 +154,51 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   // Koe's line at a moment (6 of 9 first lines at an arrival invented a seat or a view): at an arrival only that they arrived and what is next and when (the
   // skill's "at least what is next and when"); the rest of the place waits for Kokoro.
   for (const koe of [KOE_CORE, KOE_LIVE]) assert.match(koe, /- A reminder or trigger: say simple things at once, naming only what the wake and the plan say\. At an arrival, say that they arrived, and what is next and when, and nothing about the place itself \(its food, seats, view, history\) beyond what the wake and the plan say: the rest of it, and anything that needs judgement, waits for Kokoro's note\./);
+});
+
+test("other places' words (plan ahead, part 3, §5): prepare-a-day writes alternatives with why and dated hours, up to five, on every meal and stop it may (or names those left without), and a piece that mentions an item that has them calls it by what it is (a piece names its own place); on-the-day switches without asking first when told a place is closed or full, looking its hours up first when they weren't checked today, and reads the item when asked what else there is; replanning proposes and asks, both with swap_place, a registered tool whose definition says the same three and what follows the swap (the arrival and piece of a place with coordinates before the item's end, the piece at the start of one with a name only)", async () => {
+  const skills = await loadBuiltinSkills(read);
+  const of = (/** @type {string} */ name) => String(skills.find((s) => s.name === name)?.text);
+  const prepare = skills.find((s) => s.name === 'prepare-a-day');
+  assert.match(String(prepare?.description), /other places for meals and stops/);
+  assert.match(of('prepare-a-day'), /\n## Other places for a meal or a stop\n/);
+  assert.match(of('prepare-a-day'), /- Only on items with a place, fixed false and no booking: not a spot, a stay, a flight, train, ferry, bus or coach\./);
+  // Q-BP 1 (how many): pending the user's or chief's answer; the recommended form is written here, in this one line of the skill.
+  assert.match(of('prepare-a-day'), /\n- Up to five, fewer where fewer are worth going to: /);
+  assert.match(of('prepare-a-day'), /"hours": \{ "text": "…", "checked": "YYYY-MM-DD" \}\. Found none: leave hours out\. Never write hours you didn't find\./);
+  assert.match(of('prepare-a-day'), /- "why": one line in the user's language: /);
+  assert.match(of('prepare-a-day'), /changes: \{ why: "…", hours: \{ … \}, alternatives: \[ \{ title, place, why, hours, piece \}, … \] \}/);
+  // Whose piece: one that mentions another item with other places (the morning stop's "then on to Cliffside Diner"); a place's own piece names it (the
+  // final review's finding 1: "in any piece" read as barring Harbour Grill's own piece from naming Harbour Grill).
+  assert.match(of('prepare-a-day'), /- A piece that mentions another item that has other places calls that item by what it is \(lunch, the afternoon walk\), not by its place's name: on the day it may be another\. A piece names its own place, as any stop's does\./);
+  assert.doesNotMatch(of('prepare-a-day'), /In any piece, call an item/);
+  assert.match(of('prepare-a-day'), /name the items that have other places and say they are in each item's details, name any meal or stop left without them and why, /);
+  // Every meal and stop they spend time at gets other places, or is named in her closing words with why (the real check: 16 of 24 stops covered, two days
+  // of six stopped after the first, and nothing said of the rest).
+  assert.match(of('prepare-a-day'), /\n- Give every such meal and stop other places, or name the ones you leave without, and why, when you tell the user what you wrote \(After\)\.\n/);
+  // Q-BP 2 (does she switch by herself): chief's decision C373: told a place is closed or full, or a clear "not this one", she switches without asking
+  // first and says which; replanning on her own, she proposes and asks. Hours checked on another day are looked up first when she can (the final review's
+  // code-1 F6), so she doesn't send them to a place closed today. Asked what else there is, the item's other places come first (the real check: in
+  // Japanese she looked places up afresh, 3 of 3, and one run then switched to a place she never named).
+  assert.match(of('on-the-day'), /\n- They say it is closed or full, or a clear "not this one": if the item has other places \(read it\), switch to the one that fits best now with swap_place, without asking first \(one tap switches back\), looking its hours up first when they weren't checked today and you can \(web_search, or its own page\), and say which and why in a sentence; the others are one tap away in its details\. With none, suggest one or two near here\. Asked what else there is, read the item: its other places come first\.\n/);
+  assert.match(of('replanning'), /A flexible item with other places \(read it\): when one fits the new plan better \(nearer, open at the new time\), propose it and ask; on a yes, switch with swap_place\./);
+  // swap_place is a tool Shiori has (the Files plugin's), and its definition, which is in every request, names the field and when to use it.
+  /** @type {any[]} */
+  const registered = [];
+  const files = await import('../../src/plugins/files/index.js');
+  files.activate({ files: {}, helpers: { tsv: () => '' }, tools: { register: (/** @type {any} */ t) => { registered.push(t); return () => {}; } } });
+  const swap = registered.find((t) => t.name === 'swap_place');
+  assert.ok(swap);
+  assert.match(swap.description, /"alternatives"/);
+  // The real check's three (fix round 4), in the one text she reads on every ask (on-the-day isn't loaded when she's told "it's full": 0 of 6): told the
+  // place is closed or full she switched in 7 of 18 runs and asked "Shall we head there instead?" in the rest; she looked no hours up before a switch (0
+  // of 5); asked what else there is, in Japanese she looked places up afresh (3 of 3).
+  assert.match(swap.description, /closed or full: then switch without asking first \(one tap switches back\) to the one that fits best, looking its hours up first if not checked today and you can, and say which\./);
+  assert.match(swap.description, /Asked what else there is, read the item: its other places come first\./);
+  // What follows the swap is told as it is: a place with coordinates gets its arrival and its piece there while the arrival window is open (it ends at the
+  // item's end: plan-watches.js inPlace), and the directions (the timetable's legs, Driving's next stop and its Directions need a point; only Open in Maps
+  // reaches a place with a name); one with a name only has no arrival to fire, so its piece is said at the item's start (pieceMoment: 'start'), and only
+  // when the swap's look comes less than 2 minutes after it: a start piece found 2 minutes late is not said (live.js LATE_MS).
+  assert.match(swap.description, /A place with coordinates gets annai's arrival and its piece there before the item's end, and the directions; one with only a name, its piece at the item's start if switched to by 2 minutes after\./);
+  assert.doesNotMatch(swap.description, /the directions follow the new place/);
 });

@@ -511,7 +511,7 @@ Each entry here was approved by the user. Reviewers read this file first and don
 
 ### A piece said again once when its item gains or loses a place
 - **Kind:** deferred.
-- **What the traveller sees:** a piece already said is said once more if its item is later given a place or has it taken away, or a spot becomes a stop or a stop a spot, that day. Moving it in time or to another place keeps it said.
+- **What the traveller sees:** a piece already said is said once more if its item is later given a place or has it taken away, or a spot becomes a stop or a stop a spot, that day. Moving it in time keeps it said. (A meal's or a stop's piece is also said on arriving at the other place it is moved to, when that place has coordinates, since plan ahead part 3: that is part 3's own known limitation, written at its merge, and not what this entry defers.)
 - **Why:** a piece's said state is its watch's, and the watch's id carries the event that says it (`plan:<item>:<event>`); reading it by the piece's path touches the engine's memory of fired watches in four places.
 - **Revisit when:** its own small change right after plan ahead part 2 (merged 2026-12-01; part 2 touched no piece's watch id, and an item's end has one watch id of its own, `plan:<item>:ended`, so its line can't repeat this way).
 

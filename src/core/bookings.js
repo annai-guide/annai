@@ -258,8 +258,8 @@ function costOf(v) {
   return Number.isFinite(n) && typeof currency === 'string' && /^[A-Za-z]{3}$/.test(currency) ? { amount: n, currency: currency.toUpperCase() } : null;
 }
 
-/** The same value, objects in any key order. @param {unknown} a @param {unknown} b @returns {boolean} */
-function eq(a, b) {
+/** The same value, objects in any key order (the plan's swap, which finds the entry a tap drew, reads it too). @param {unknown} a @param {unknown} b @returns {boolean} */
+export function eq(a, b) {
   if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => eq(x, b[i]));
   const [p, q] = [record(a), record(b)];
   return p && q ? Object.keys(p).length === Object.keys(q).length && Object.keys(p).every((k) => Object.hasOwn(q, k) && eq(p[k], q[k])) : Object.is(a, b);

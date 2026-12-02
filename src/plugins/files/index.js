@@ -10,6 +10,7 @@ import { isBookingPath, shioriBooking, unalias, checkNote } from '../../core/boo
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
+import { swapPlace, SwapRefused } from '../../core/plan.js';
 
 export const manifest = {
   id: 'files',
@@ -271,6 +272,28 @@ export function activate(annai) {
         const changes = (await ownOf(scope, path))(i.changes, { append: true, notes });
         await ws.patch(scope, path, changes, { author: 'shiori', append: true, create: path === NAMES_FILE, guard: guardOf(scope, path, changes), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
         return [`Patched ${i.path}.`, ...notes].join(' ');
+      }),
+    },
+    {
+      // Plan ahead, part 3 (§5.4): the traveller's Go here instead, as her tool, over the same function (swapPlace). Koe has none: its view holds no
+      // other places, and a place's change is Kokoro's.
+      name: 'swap_place', group: 'Files',
+      description: 'Switch a plan item to one of its other places. A plan item may carry "alternatives": other places for it, each with its title, place, why, dated hours and maybe its own piece (the prepare-a-day skill writes them). Asked what else there is, read the item: its other places come first. The one you name takes the item\'s title, place, why, hours, piece and notes, and the item\'s own go into the list where it was, so the same call with the old title switches back; the time stays. Use it when the user picks one, or says the planned place is closed or full: then switch without asking first (one tap switches back) to the one that fits best, looking its hours up first if not checked today and you can, and say which. A place with coordinates gets annai\'s arrival and its piece there before the item\'s end, and the directions; one with only a name, its piece at the item\'s start if switched to by 2 minutes after.',
+      input: { type: 'object', properties: { path: PATH, to: { type: 'string', description: "the other place's title, or its place's name" } }, required: ['path', 'to'] },
+      /** @param {{ path: string, to: string }} i @param {any} call */
+      run: caseTolerant('switched', async (i, call) => {
+        const { scope, path } = where(i.path, call);
+        writable(scope, path);
+        const to = String(i.to ?? '');
+        try {
+          const { before, after } = await swapPlace(ws, scope, path, { to }, { author: 'shiori', ...turnOf(call) });
+          return `Switched ${i.path} to "${after.title}"; "${before.title}" is among its other places now.`;
+        } catch (e) {
+          if (!(e instanceof SwapRefused)) throw plain(e, i.path);
+          const named = (/** @type {{ title: string, place: string }[]} */ xs, withPlace = false) => xs.map((x) => `"${x.title}"${withPlace && x.place ? ` (${x.place})` : ''}`).join(', ');
+          if (e.code === 'ambiguous') throw new Error(`${i.path} has more than one other place called "${to}": ${named(e.others, true)}. Name the place.`);
+          throw new Error(e.others.length ? `${i.path} has no other place called "${to}". Its other places: ${named(e.others)}.` : `${i.path} has no other places, so nothing was changed.`);
+        }
       }),
     },
     {

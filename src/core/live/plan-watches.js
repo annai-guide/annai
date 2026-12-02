@@ -371,6 +371,8 @@ const inPlace = (w, m) => {
   if (!fix || m.now < w.at - WINDOW_MIN * MIN || m.now > (w.end ?? w.at + WINDOW_MIN * MIN)) return null;
   return { fix, inside: inside(w, fix) };
 };
+/** Since when an arrival's time inside counts: its start (mem.since), or the opening of the item's arrival window if that is later. @param {any} w @param {Record<string, any>} mem */
+const insideSince = (w, mem) => Math.max(mem.since, w.at - WINDOW_MIN * MIN);
 /** @param {number} km @param {string} activity */
 const trip = (km, activity) => {
   const mode = modeFor(km, activity);
@@ -436,17 +438,22 @@ const CHECK = {
     return { text: `Plan: "${w.title}"${tag(w)} starts at ${hhmm(w)}, in ${left} min`, at: due, fallback: `In ${left} min: ${w.what}.`, say: { event: 'coming-up', what: w.short, left } };
   },
   arrived(w, m, mem) {
-    const here = inPlace(w, m);
-    if (!here) return null;
-    const { fix, inside } = here;
-    if (!inside) {
-      if (m.newFix) mem.since = null;
-      return null;
+    // The time inside (mem.since) is since when annai has seen them inside this circle, across silences of up to FRESH_MS (10 minutes). It starts
+    // at a new fix inside it, and starts over at a new fix that isn't (outside it, or too inaccurate to place inside it), at the first fix after
+    // annai had lost them (m.lost: none before it, as at a page start or after GPS was switched off, or the last more than FRESH_MS before it; a place
+    // given by hand never ages), and at a plan load when the watch's place changed, the watch is new or the trip in play changed (live.js
+    // #loadPlan), each time from the next new fix inside. It holds nothing of the item's time, so a move of the item's time leaves nothing stale:
+    // the window is read where the count is (inPlace gates the arrival, and insideSince counts the 5 minutes from the later of mem.since and the
+    // window's opening; plan ahead, part 3, §3.3). A look with no new fix (the clock's, a plan load's, a catch-up's first) touches nothing. The stop
+    // (m.stop) is the traveller's own and stays: stopped within the circle is arrived there.
+    if (m.newFix && m.fix) {
+      if (!inside(w, m.fix)) mem.since = null;
+      else if (!mem.since || m.lost) mem.since = m.fix.at;
     }
-    if (m.newFix && !mem.since) mem.since = fix.at;
+    if (!inPlace(w, m)?.inside) return null;
     const stop = m.stop;
     const stopped = stop !== null && meters(stop, w.place) <= w.radius && m.now - stop.since >= ARRIVE_STOP_MIN * MIN;
-    const long = Boolean(mem.since) && m.now - mem.since >= ARRIVE_INSIDE_MIN * MIN;
+    const long = Boolean(mem.since) && m.now - insideSince(w, mem) >= ARRIVE_INSIDE_MIN * MIN;
     // Arriving is inferred from where the user was against where they are now (spec §11.4).
     const gap = m.gap;
     const back = gap !== null && gap.since !== null && m.newFix && m.now - gap.since >= ARRIVE_STOP_MIN * MIN;
@@ -579,7 +586,7 @@ const NEXT = {
   },
   'coming-up': (w) => w.at - COMING_UP_MIN * MIN,
   arrived: (w, m, mem) => {
-    const t = [mem.since ? mem.since + ARRIVE_INSIDE_MIN * MIN : Infinity, m.stop ? m.stop.since + ARRIVE_STOP_MIN * MIN : Infinity];
+    const t = [mem.since ? insideSince(w, mem) + ARRIVE_INSIDE_MIN * MIN : Infinity, m.stop ? m.stop.since + ARRIVE_STOP_MIN * MIN : Infinity];
     const first = Math.min(...t);
     return first === Infinity ? null : first;
   },
