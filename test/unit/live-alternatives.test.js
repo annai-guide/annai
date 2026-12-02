@@ -1,10 +1,12 @@
 // Plan ahead, part 3: other places, on the live engine (docs/superpowers/specs/2026-12-01-plan-ahead-3-alternatives-design.md, §3.3). An arrival is
 // spent only for the place it was made at, so an item whose place is swapped for another arrives again there and says its piece. The arrival's time
-// inside (its 5 minutes) is time annai has seen them inside the circle without a break: a plan load starts a one-time watch without memory when its
-// place changed, the watch is new or the trip in play changed (live.js #loadPlan), so no count outlives a change of place, and a change elsewhere in the
-// plan keeps it; a fix that isn't inside the circle starts it over, and so does the first fix after annai had lost them (none for 10 minutes, or GPS
-// off and on: CHECK.arrived); it holds nothing of the item's time, as the window is read where the count is (it gates the arrival, and the 5 minutes
-// count from its opening). A made-up day: lunch 12:00–13:00 at Cliffside Diner, with Harbour Grill 4 km on (farther than off plan's 3 km) and Dune Café 150 m
+// inside (its 5 minutes) is time annai has seen them inside the circle, across silences of up to 10 minutes (a fix stands for FRESH_MS): a plan load
+// starts a one-time watch without memory when its place changed, the watch is new or the trip in play changed (live.js #loadPlan), so no count outlives
+// a change of place, and a change elsewhere in the plan keeps it; a new fix that isn't inside the circle starts it over, and so does the first fix after
+// annai had lost them (none for more than 10 minutes, or none at all: a page start, GPS switched off and on at any length; CHECK.arrived), each time
+// from the next new fix inside; a place picked by hand stands until a GPS fix, so no gap after it starts it over; it holds nothing of the item's time,
+// as the window is read where the count is (it gates the arrival, and the 5 minutes count from the later of the first fix inside and its opening).
+// A made-up day: lunch 12:00–13:00 at Cliffside Diner, with Harbour Grill 4 km on (farther than off plan's 3 km) and Dune Café 150 m
 // away (inside the diner's 300 m circle) as its other places, then Gull Point at 14:30. The swap is written here as the file stands after it (swapPlace
 // writes the item whole), so the engine's side is tested on its own.
 import { test } from 'node:test';
@@ -369,14 +371,15 @@ test("lunch moved to the evening after a walk in across the diner cut short by i
   k.live.dispose();
 });
 
-// The time inside holds only while annai keeps seeing them (design check 2's option (e)): the first fix after annai had lost them (none for more
-// than FRESH_MS, 10 minutes, or GPS switched off and on) starts it over, and the window is read where the count is. The routes below have no fix
-// between the walk and the car, so only that rule can end the walk's count.
+// The time inside holds only while annai knows where they are (design check 2's option (e)): the first fix after annai had lost them (none for more
+// than FRESH_MS, 10 minutes, or none at all, GPS switched off and on) starts it over, and the window is read where the count is. The routes below
+// have no fix between the walk and the car, so the walk's count ends at the car's first fix, after the long gap, or, where the car comes as the moved
+// window opens (the first two), its 5 minutes count from that opening: each enough alone there.
 /** annai out of view at t. @param {any} k @param {number} t */
 const offScreen = async (k, t) => { await k.to(t); k.sensors.visible(false); await k.settle(); };
 /** annai back in view at t. @param {any} k @param {number} t */
 const onScreen = async (k, t) => { await k.to(t); k.sensors.visible(true); await k.settle(); };
-/** A car through the diner's circle at 10 m/s from t: its first fix 250 m from the diner, more than 100 m from anywhere the walk went. @param {any} k @param {number} t */
+/** A car through the diner's circle at 10 m/s from t: its first fix 250 m from the diner, more than 100 m from where the walk last was. @param {any} k @param {number} t */
 const driveThrough = (k, t) => k.drive(off(CLIFF, 200, -150), off(CLIFF, -800, -150), t, t + 100_000);
 /**
  * The walk round the diner from 12:57, cut short by lunch's window at 13:00 (the last fix 12:59:55, inside); then `blind`, a stretch with no fix in
@@ -439,6 +442,18 @@ test("inside one window too, with no change to the plan: a 3-minute walk round t
   await k.live.setLive(true);
   await driveThrough(k, at('12:30:10'));
   assert.deepEqual({ arrived: await arrivedAt(k), said: said(k) }, NONE);
+  k.live.dispose();
+});
+
+test("GPS switched off and on for under 2 minutes of a walk-in starts the time inside over too: walking round the diner from 12:00, GPS off from 12:03:05 to 12:04:30, walking on: the arrival and its piece come at 12:09:35, 5 minutes after the first fix back, not at 12:05 (part 3, §3.3: switching GPS off drops the fix, at any length; the rule's cost, pinned; re-review 6's haiku-tests 1 and Opus F1)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await walkRound(k, at('12:00'), at('12:03'));
+  await k.to(at('12:03:05'));
+  await k.live.setLive(false);
+  await k.to(at('12:04:30'));
+  await k.live.setLive(true);
+  await walkRound(k, at('12:04:35'), at('12:10'));
+  assert.deepEqual({ arrived: await arrivedAt(k), said: said(k) }, { arrived: [at('12:09:35')], said: [PIECES.cliff] });
   k.live.dispose();
 });
 

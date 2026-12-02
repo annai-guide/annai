@@ -438,13 +438,14 @@ const CHECK = {
     return { text: `Plan: "${w.title}"${tag(w)} starts at ${hhmm(w)}, in ${left} min`, at: due, fallback: `In ${left} min: ${w.what}.`, say: { event: 'coming-up', what: w.short, left } };
   },
   arrived(w, m, mem) {
-    // The time inside (mem.since) is since when annai has seen them inside this circle without a break. It starts at a new fix inside it, and
-    // starts over at a new fix that isn't (outside it, or too inaccurate to place inside it), at the first fix after annai had lost them (m.lost:
-    // none for longer than a fix says where they are, or GPS switched off and on), and at a plan load when the watch's place changed, the watch is
-    // new or the trip in play changed (live.js #loadPlan). It holds nothing of the item's time, so a move of the item's time leaves nothing stale:
-    // the window is read where the count is (inPlace gates the arrival, and insideSince counts the 5 minutes from its opening; plan ahead, part 3,
-    // §3.3). A look with no new fix (the clock's, a plan load's, a catch-up's first) touches nothing. The stop (m.stop) is the traveller's own and
-    // stays: stopped within the circle is arrived there.
+    // The time inside (mem.since) is since when annai has seen them inside this circle, across silences of up to FRESH_MS (10 minutes). It starts
+    // at a new fix inside it, and starts over at a new fix that isn't (outside it, or too inaccurate to place inside it), at the first fix after
+    // annai had lost them (m.lost: none before it, as at a page start or after GPS was switched off, or the last more than FRESH_MS before it; a place
+    // the traveller picked never ages), and at a plan load when the watch's place changed, the watch is new or the trip in play changed (live.js
+    // #loadPlan), each time from the next new fix inside. It holds nothing of the item's time, so a move of the item's time leaves nothing stale:
+    // the window is read where the count is (inPlace gates the arrival, and insideSince counts the 5 minutes from the later of mem.since and the
+    // window's opening; plan ahead, part 3, §3.3). A look with no new fix (the clock's, a plan load's, a catch-up's first) touches nothing. The stop
+    // (m.stop) is the traveller's own and stays: stopped within the circle is arrived there.
     if (m.newFix && m.fix) {
       if (!inside(w, m.fix)) mem.since = null;
       else if (!mem.since || m.lost) mem.since = m.fix.at;

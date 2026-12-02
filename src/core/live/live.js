@@ -1340,8 +1340,8 @@ export class Live {
     }
     // A one-time plan watch's memory (an arrival's time inside) is for its place: a place changes, and a spent arrival comes back, only here, where the
     // checks that skip a spent watch can't clear it (plan ahead, part 3, §3.3). So it starts over when the watch's place isn't the one it had in the
-    // plan before (samePlace), or the watch is new, or the trip in play changed (another trip, by a conversation or by the clock as a trip's dates
-    // end); a change elsewhere in the plan keeps it, so a walk-in arrival comes on time. A move of the item's time keeps it too: the count holds
+    // plan before (samePlace), or the watch is new, or the trip in play changed (another trip, by a conversation, or the trip's dates ending and
+    // something else taking the play); a change elsewhere in the plan keeps it, so a walk-in arrival comes on time. A move of the item's time keeps it too: the count holds
     // nothing of the item's time, and CHECK.arrived reads the window as it reads the count. The stop is the traveller's own (m.stop) and carries
     // over a plan change within one trip; linger repeats and keeps where it first found them.
     if (reminds) {
