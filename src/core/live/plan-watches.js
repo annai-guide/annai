@@ -445,7 +445,9 @@ const CHECK = {
     // #loadPlan), each time from the next new fix inside. It holds nothing of the item's time, so a move of the item's time leaves nothing stale:
     // the window is read where the count is (inPlace gates the arrival, and insideSince counts the 5 minutes from the later of mem.since and the
     // window's opening; plan ahead, part 3, §3.3). A look with no new fix (the clock's, a plan load's, a catch-up's first) touches nothing. The stop
-    // (m.stop) is the traveller's own and stays: stopped within the circle is arrived there.
+    // (m.stop) is the traveller's own and none of these restarts it: it carries over a plan load within one trip and any silence while GPS stays
+    // on, annai off screen too; GPS switched off, or a page start, drops it, and the first fix back starts a new one. Stopped 2 minutes within the
+    // circle (ARRIVE_STOP_MIN), they are arrived there.
     if (m.newFix && m.fix) {
       if (!inside(w, m.fix)) mem.since = null;
       else if (!mem.since || m.lost) mem.since = m.fix.at;

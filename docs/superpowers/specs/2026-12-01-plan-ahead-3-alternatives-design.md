@@ -67,8 +67,7 @@ writes the item whole rather than as a merge patch (§3.1, Call 16); Undo: §3.2
   out from the plan on every plan file change. The arrival's count of time inside (its second way to arrive) is the time annai has seen them
   inside the place's circle, across silences of up to 10 minutes: it starts over at a new fix that isn't inside the circle, at the first fix
   after more than 10 minutes with none or after none at all (a page start, GPS switched off and on), and at a plan load when the item's place
-  changed, the watch is new or the trip in play changed, each time from the next new fix inside; a place given by hand stands as where they
-  are until a GPS fix; it holds nothing of the item's time (the 5 minutes count from the later of the first fix inside and the window's opening), so a change
+  changed, the watch is new or the trip in play changed, each time from the next new fix inside; a place given by hand stands as where they are until a GPS fix (a page start or GPS switched off drops it, as any fix); it holds nothing of the item's time (the 5 minutes count from the later of the first fix inside and the window's opening), so a change
   elsewhere in the plan, or of the item's time, keeps it (§3.3).
 - **On the screens:** an item's details gain "Other places" (each with why, dated hours, its piece's first sentence, Open in Maps and **Go
   here instead**) and show the item's own why and hours; an Itinerary row says "3 other places". Nothing new on Driving, the conversation or
@@ -360,24 +359,20 @@ keeps it); at the first fix after none at all (a page start, or annai's GPS swit
 changes the watch's place, makes the watch new or changes the trip in play (another trip, a trip archived and back, a new conversation opened
 outside the trip's dates, or the trip's dates ending and something else taking the play). After a restart it starts at the next new fix
 inside (the first fix back itself, when that is inside). A place the traveller gives by hand (a tap under Driving's "Where are you?", offered only while GPS is refused or unavailable) stands as
-where they are until a GPS fix replaces it, so no gap after it restarts the count. The 5 minutes count from the later of the first fix inside and the
+where they are until a GPS fix replaces it (a page start or GPS switched off drops it, as any fix), so no gap after it restarts the count. The 5 minutes count from the later of the first fix inside and the
 window's opening. A change elsewhere in the plan, or of the item's own time, keeps it.
 
-**Its cost is the design's** (no known limitation: annai can't know they stayed through a stretch it didn't see). With annai on screen and
-the GPS silent, a walk-in still arrives at its 5 minutes: the clock looks, and its last fix inside stands for 10 minutes. The cost is a
+**Its cost is the design's** (no known limitation: annai can't know they stayed through a stretch it didn't see). With annai on screen and the GPS silent, a walk-in still arrives at its 5 minutes, or at a 2-minute stop, while its last fix inside still stands (10 minutes): the clock looks (someone already inside as the window opens is arrived there only while their last fix inside still stands, by a 2-minute stop from the opening or at their 5 minutes from it; with no fix for more than 10 minutes by then, nothing comes until the first fix back, as in fix round 5: a fix older than 10 minutes places no one). The cost is a
 walk-in not yet 5 minutes old when annai last had them, after more than 10 minutes with no fix where the gap rule doesn't arrive them (annai
 away, its first fix back more than 15 seconds after it comes back), or after GPS switched off and on at any length: it starts over at the first
 fix back, so a real stay is arrived 2 minutes after that fix once they stop there, or 5 minutes after it while they walk about, where before
 round 6 the count from before stood; if they leave the circle within those minutes without a 2-minute stop, or the item's window ends inside
-them, no arrival comes (the edge the 5 minutes always had). After annai was away, a first fix back within 100 m of where they last stopped
-still arrives them at that fix (the stop, which annai keeps while away; switching GPS off drops it), and a first fix back inside within 15
-seconds still arrives them at once (the gap rule, unchanged).
+them, no arrival comes (the edge the 5 minutes always had). After any silence (annai off screen, or on screen with the GPS silent), a first fix back inside the circle, within 100 m (or its accuracy, when that is more) of a stop of 2 minutes or more inside it, still arrives them at that fix (the stop, which annai keeps through any silence while GPS stays on, not across a page start; switching GPS off drops it too), and a first fix back inside within 15 seconds of coming back after 2 minutes or more away still arrives them at once (the gap rule, unchanged).
 
 **What stays, by design, as on main:** after more than 10 minutes with no fix, or GPS switched off and on, a drive past the place is not
 arrived by its time inside; coming back to annai after it was away, it can still be arrived by the gap rule (a first fix inside within 15
-seconds of coming back after 2 minutes or more away) and by the stop's bridging (the first fix back within 100 m of where they last stopped
-keeps that stop however long ago: the evidence the stop exists to read; `linger` and Shiori's own arrived watch need it across time away; the
-main session's call, Not an issue). Within 10 minutes the time inside holds: a fix under 10 minutes old is the count holding across a short
+seconds of coming back after 2 minutes or more away) and by the stop's bridging (the first fix back within 100 m of where they last stopped, or its accuracy when that is more, keeps that stop through any silence while GPS stays on, off screen too; a page start drops it: the evidence the stop exists to read; `linger` and Shiori's own arrived watch need it across time away; the
+main session's call, Not an issue). Within 10 minutes the time inside holds: a fix 10 minutes old or less is the count holding across a short
 silence, not a way past it, so a drive past within 10 minutes of a walk-in there, with no fix between, can be arrived by its time inside, as
 on main (8 minutes away: a test pins it). So the words say a drive past "is not arrived by its time inside" after more than 10 minutes with no
 fix, not "is not told it arrived".
@@ -385,7 +380,7 @@ fix, not "is not told it arrived".
 **A place reached after the item's planned end gets no arrival,** swapped in or not: the arrival window ends at the item's end, or 3 hours
 after its start when it has none (a stay with no end of its own: its lodging booking's check-out when that is after its start; `inPlace`, plan-watches.js, checked), as for any stop, and part 3 doesn't widen it (a window kept open for a swapped item would be state live
 mode doesn't have). So its piece isn't said there; it waits in the item's details, with Say it. Part 2's end line there follows the end's own
-gate (`CHECK.ended`, plan-watches.js, checked): as built it needs an arrival of the item, and the first place's counts, so after a swap made
+gate (`CHECK.ended`, plan-watches.js, checked): as built it needs an arrival of the item, and one made at the first place is one, so after a swap made
 at the first place the end line comes at the first fix inside the new place within the hour after the end; after a swap made before any
 arrival, nothing is said there. That gate's arrival condition is Q-BK 2, on the user's card (its recommended (d), not built until answered:
 annai's line with no arrival condition, held back while moving fast, which would bring the end line in both cases). Known-limitation draft 1.
@@ -587,7 +582,7 @@ new hours back (one more patch of the list whole). Told "it's full" with on-the-
 §5.4). Whether the line works is open: on the substitute model the look-up it asks for didn't fire in 11 of 11 switches, 0 of 5 in the real
 check and 0 of 6 in the rerun with the description's clause (plan-ahead-3-real3-report.md, 2026-12-02: a different harness, on round 4's head,
 whose control didn't reproduce the real check); she switched on the stored hours, and no run switched to the place stored closed (0 of 5, 0 of
-6). It is read on the user's own model with the hours hand-check (docs/progress.md, U195's row), not taken as a measured result.
+6). It is read again, with the hours hand-check, on the user's own model once the Anthropic test key answers, or on the named model in U195's rerun (docs/progress/plan-ahead.md, "The rerun's calls"; docs/progress.md, U195's row), not taken as a measured result.
 
 She switches herself here and doesn't ask: Open question 2, its recommended form (chief's decision C373; the user's point 6, "I basically need to ask shiori for
 everything", and one tap switches again). "A clear 'not this one'", not "not what they want": a passing doubt is no switch (the check's C3).
@@ -671,7 +666,7 @@ Part 3 differs from parts 1 and 2 nowhere:
 | a cap in the format | none | RULES #11: no cap until a real need (as `piece`) | a real file or a screen that misbehaves |
 | `hours.checked` | a date, to the day, where the trip is | the agreed "with the date"; opening hours change by the day of the week, not the hour **(my reading)** | — |
 | the same place, for a spent arrival | the same lat, lng and name, exactly | §3.3: alternatives in a town sit within the 300 m circle of each other, and two in one building at one point; all come from the same file, so equal text reads as equal numbers **(my reading)** | a trace showing arrivals repeated after a pin or a name correction |
-| no fix for longer than this, and the time inside starts over at the next | 10 minutes: `FRESH_MS` (live.js), reused, no new number | §3.3: it answers the question `FRESH_MS` already answers for every check, whether a position still says where they are; past it a fix no longer does (a place given by hand does until a GPS fix), so the time inside claims nothing across it (design check 2) | a trace of walk-ins restarted after a look away of 10 to 15 minutes |
+| no fix for longer than this, and the time inside starts over at the next | 10 minutes: `FRESH_MS` (live.js), reused, no new number | §3.3: it answers the question `FRESH_MS` already answers for every check, whether a position still says where they are; past it a fix no longer does (a place given by hand does until a GPS fix, a page start or GPS switched off), so the time inside claims nothing across it (design check 2) | a trace of walk-ins restarted after a look away of 10 to 15 minutes |
 
 ## 9. Not in part 3
 
@@ -1037,18 +1032,15 @@ Added after the final review (the main session's calls on its findings, and on t
     archived and back, a new conversation opened outside the trip's dates, or the trip's dates ending and something else taking the play); a new
     fix that isn't inside the circle (outside it, or too inaccurate to place inside it) starts the count over, and so does the first fix after
     annai had lost them (after more than 10 minutes with none, `FRESH_MS`, or after none at all: a page start, GPS switched off and on at any
-    length), each time from the next new fix inside; a place given by hand with no GPS stands until a GPS fix, so no gap after it
-    restarts the count; and the count holds nothing of the item's time: the window is read where the count is (it gates the arrival, and the 5
+    length), each time from the next new fix inside; a place given by hand with no GPS stands until a GPS fix (a page start or GPS switched off drops it, as any fix), so no gap after it restarts the count; and the count holds nothing of the item's time: the window is read where the count is (it gates the arrival, and the 5
     minutes count from the later of the first fix inside and its opening). A car that sat at the first place and drives past the second, or
     back through a place renamed or swapped for another at the same point, or through the second after a swap away and back, or past the place
     after more than 10 minutes with no fix (or GPS switched off and on) since a walk-in there (a time move meanwhile or not), is not arrived by
     its time inside (coming back to annai, the gap rule and the stop's bridging still can, and within 10 minutes the time inside holds, by
     design, as on main: §3.3); the stop (`m.stop`) still carries over a plan change within one trip; a change elsewhere in the plan, or of the
-    item's time, keeps the count, so a walk-in arrival comes on time. Its cost, the design's: none on screen with the GPS silent (the clock
-    arrives a walk-in at its 5 minutes on its last fix, which stands 10 minutes); a walk-in not yet 5 minutes old when annai last had them
+    item's time, keeps the count, so a walk-in arrival comes on time. Its cost, the design's: none on screen with the GPS silent while the last fix inside still stands (the clock arrives a walk-in at its 5 minutes, or at a 2-minute stop, on its last fix, which stands 10 minutes; someone already inside as the window opens is arrived there only while their last fix inside still stands, by a 2-minute stop from the opening or at their 5 minutes from it; with no fix for more than 10 minutes by then, nothing comes until the first fix back, as in fix round 5: a fix older than 10 minutes places no one); a walk-in not yet 5 minutes old when annai last had them
     starts over at the first fix back after more than 10 minutes with no fix where the gap rule doesn't arrive them (annai away, its first fix
-    back more than 15 seconds after), or after GPS switched off and on at any length; after annai was away, a first fix back within 100 m of
-    where they last stopped still arrives at that fix (the stop) (§3.3). How it got here: fix round 2 kept a place in the count's memory, and its re-review found a count still standing through a spent
+    back more than 15 seconds after), or after GPS switched off and on at any length; after any silence, a first fix back inside the circle within 100 m (or its accuracy, when that is more) of a stop of 2 minutes or more inside it still arrives at that fix (the stop, kept while GPS stays on; not across a page start) (§3.3). How it got here: fix round 2 kept a place in the count's memory, and its re-review found a count still standing through a spent
     stretch; round 3 took the design check's C2 (every plan load starts the count over), and its re-review found C2's cost wider than put to
     chief (a walk-in arrival and its piece lost when they left within 5 minutes of any write to the plan, or when the restarted 5 minutes ran
     past the item's end, and a run of writes adding up); round 4 took the design check's exact variant (its C), which has no cost from a change
@@ -1068,7 +1060,7 @@ Added after the final review (the main session's calls on its findings, and on t
     be read as barring a piece that names its own place); and on-the-day's switch asks her to look up hours not checked today when she can
     (§5.1, §5.2; open: on the substitute model the look-up didn't fire in 11 of 11 switches, 5 in the real check, plan-ahead-3-real-report.md,
     and 6 in the rerun with the description's clause, plan-ahead-3-real3-report.md, a different harness on round 4's head whose control didn't
-    reproduce the real check; it is read on the user's own model with the hours hand-check, docs/progress.md's U195 row, not taken as measured).
+    reproduce the real check; it is read again, with the hours hand-check, on the user's own model once its test key answers, or on the named model in U195's rerun: docs/progress/plan-ahead.md, "The rerun's calls"; not taken as measured).
 28. **`swap_place`'s description** says a place with coordinates gets annai's arrival and its piece there before the item's end (for an item
     with no end the window closes 3 hours after its start, a stay's at its lodging booking's check-out when that is after its start, though a
     stay carries no other places; the

@@ -372,8 +372,8 @@ test("lunch moved to the evening after a walk in across the diner cut short by i
 });
 
 // The time inside holds only while annai knows where they are (design check 2's option (e)): the first fix after annai had lost them (none for more
-// than FRESH_MS, 10 minutes, or none at all, GPS switched off and on) starts it over, and the window is read where the count is. The routes below
-// have no fix between the walk and the car, so the walk's count ends at the car's first fix, after the long gap, or, where the car comes as the moved
+// than FRESH_MS, 10 minutes, or none at all, GPS switched off and on) starts it over, and the window is read where the count is. The car routes below
+// (the drives through the diner, not the short GPS switch-off after them) have no fix between the walk and the car, so the walk's count ends at the car's first fix, after the long gap, or, where the car comes as the moved
 // window opens (the first two), its 5 minutes count from that opening: each enough alone there.
 /** annai out of view at t. @param {any} k @param {number} t */
 const offScreen = async (k, t) => { await k.to(t); k.sensors.visible(false); await k.settle(); };
@@ -445,7 +445,7 @@ test("inside one window too, with no change to the plan: a 3-minute walk round t
   k.live.dispose();
 });
 
-test("GPS switched off and on for under 2 minutes of a walk-in starts the time inside over too: walking round the diner from 12:00, GPS off from 12:03:05 to 12:04:30, walking on: the arrival and its piece come at 12:09:35, 5 minutes after the first fix back, not at 12:05 (part 3, §3.3: switching GPS off drops the fix, at any length; the rule's cost, pinned; re-review 6's haiku-tests 1 and Opus F1)", async () => {
+test("GPS switched off and on for 85 seconds during a walk-in starts the time inside over too: walking round the diner from 12:00, GPS off from 12:03:05 to 12:04:30, walking on: the arrival and its piece come at 12:09:35, 5 minutes after the first fix back, not at 12:05 (part 3, §3.3: switching GPS off drops the fix, at any length; the rule's cost, pinned; re-review 6's haiku-tests 1 and Opus F1)", async () => {
   const k = await liveKit({ plan: PLAN });
   await walkRound(k, at('12:00'), at('12:03'));
   await k.to(at('12:03:05'));
