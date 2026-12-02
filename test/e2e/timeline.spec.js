@@ -84,6 +84,19 @@ async function seed(page, { chats = {}, trips = {} }) {
 }
 const row = (/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ name) => page.locator('.trip-card', { has: page.locator('.name', { hasText: name }) });
 
+/**
+ * Minutes before now that it was noon on a calendar day, in the device's zone (the zone home groups by), as seed takes a chat's time. Home puts a chat from before
+ * the last 30 days under its calendar month and folds a month with more than 3, so a fixture that needs one month's chats names the month and the day, never a
+ * number of days back: 60 to 65 days back were Oct 3 to Sep 28 on 2026-12-02, three and three, and no month folded. Date does the month arithmetic: month -1
+ * of January is December. @param {Date} now @param {number} year @param {number} month 0 to 11, or past either end @param {number} day
+ */
+const noonAgo = (now, year, month, day) => Math.round((now.getTime() - new Date(year, month, day, 12).getTime()) / 60_000);
+/**
+ * Six chats, "Old 0" to "Old 5", all talked in on the 15th of the month before last: on whatever date, that day is over 30 days back (44 at least, when
+ * today is the 1st), so home puts them under their month, and six are more than the 3 that fold. @param {Date} now @returns {Record<string, number>}
+ */
+const oldFold = (now) => Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`Old ${i}`, noonAgo(now, now.getFullYear(), now.getMonth() - 2, 15) + i]));
+
 test('a chat is one line, a dated trip a card; a tap opens its conversation', async ({ page }) => {
   await openApp(page, '#/trips');
   const ids = await seed(page, { chats: { Ramen: 30 }, trips: { Testville: { from: -20, to: -18 } } });
@@ -455,9 +468,7 @@ test("500 chats: home's reads don't follow the chats, and + stays instant", asyn
 
 test("← from a conversation comes back to where you were on home, as Back does; a month's fold you opened stays open", async ({ page }) => {
   await openApp(page, '#/settings');
-  /** @type {Record<string, number>} */
-  const chats = {};
-  for (let i = 0; i < 6; i++) chats[`Old ${i}`] = 60 * 24 * (60 + i); // one month before the last 30 days: a fold
+  const chats = oldFold(new Date()); // six in one month before the last 30 days: a fold
   for (let i = 0; i < 24; i++) chats[`Chat ${i}`] = 60 * 24 * i + 5;
   await seed(page, { chats, trips: { Laterton: { from: 3, to: 4 } } });
   await page.goto('/#/trips');
@@ -1273,9 +1284,7 @@ async function morning(page, trips = {}) {
   nine.setHours(9, 0, 0, 0);
   await page.clock.install({ time: nine });
   await openApp(page, '#/settings');
-  /** @type {Record<string, number>} */
-  const chats = {};
-  for (let i = 0; i < 6; i++) chats[`Old ${i}`] = 60 * 24 * (60 + i);
+  const chats = oldFold(nine);
   for (let i = 0; i < 24; i++) chats[`Chat ${i}`] = 60 * 24 * i + 5;
   await seed(page, { chats, trips: { Testville: { from: -2, to: 5, items: { Museum: 60, Lunch: 180 } }, ...trips } });
   await page.goto('/#/trips');
@@ -1408,8 +1417,13 @@ test('home drawn again past midnight, scrolled to the rows that go into the fold
   await openApp(page, '#/settings');
   /** @type {Record<string, number>} */
   const chats = {};
-  for (let m = 1; m <= 8; m++) for (let i = 0; i < 4; i++) chats[`Old ${m}-${i}`] = 1440 * (31 + 31 * m + i); // months of folds above: room to scroll back
-  for (let i = 0; i < 5; i++) chats[`Edge ${i}`] = 30 * 1440 + 60 + i;
+  // The first day with a heading of its own: 30 days back, as home counts them (timeline.js, recentFrom). Edge is on it. Each of the 8 months before its month has
+  // four chats, all on the 15th, so each is a fold, whatever the date. What is right over Edge's day must be a fold: a row there, in view, is the first row still
+  // shown after the change, so home holds it where it is (keep-rows.js) and the rows under Edge move. Runs of four chats on days 31 apart (the first fixture) cross
+  // a month's end on some dates (2026-12-02: Old 1-0 on Oct 1, over Edge's day, and Chat 23 moved by 259 px).
+  const first = new Date(late.getTime() - 30 * 86_400_000);
+  for (let m = 1; m <= 8; m++) for (let i = 0; i < 4; i++) chats[`Old ${m}-${i}`] = noonAgo(late, first.getFullYear(), first.getMonth() - m, 15) + i; // months of folds above: room to scroll back
+  for (let i = 0; i < 5; i++) chats[`Edge ${i}`] = noonAgo(late, first.getFullYear(), first.getMonth(), first.getDate()) + i;
   for (let i = 0; i < 24; i++) chats[`Chat ${i}`] = 1440 * i + 5;
   await seed(page, { chats });
   await page.goto('/#/trips');
@@ -1960,9 +1974,10 @@ test("a card's \"backed up … ago\" above the rows in view takes another line a
   await page.goto('/#/settings');
   await page.goto('/#/trips');
   await expect(row(page, 'Testville')).toContainText('backed up just now');
-  // A width where "1 minute ago" takes a line more on this card than "just now" (350 to 355 px, as measured).
+  // A width where "1 minute ago" takes a line more on this card than "just now". The first such width, as measured on each day of 2027 in both engines: 338 to
+  // 387 px, and 442 to 451 on the seven days whose trip is over New Year's, when the card's dates carry their years ("Dec 30, 2026 – Jan 6, 2027"): 520 holds both.
   let width = 0;
-  for (let w = 330; w <= 420 && !width; w++) {
+  for (let w = 330; w <= 520 && !width; w++) {
     await page.setViewportSize({ width: w, height: 740 });
     if (await row(page, 'Testville').evaluate((card) => {
       const sub = /** @type {HTMLElement} */ (card.querySelector('.trip-card-text > .sub'));
