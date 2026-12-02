@@ -796,3 +796,62 @@ Sonnet high agent, end-anywhere-real-brief.md).
 Koe · Realtime's 8 s in the add-on (skills-2 F5) and the named model's first words are the rerun's looks, not this round. The builder's rule
 slips (Call 7: two comment edits and one e2e edit by a script through a heredoc; a grep on scripts/stamp.mjs by name): recorded, nothing to undo
 (the edits are reviewed like any other).
+
+### The re-review of fix round 1 (2026-12-02)
+
+An Opus xhigh agent and twelve Haiku max slices, from 13:44 PST (brief end-anywhere-rereview1-brief.md, reports
+end-anywhere-rereview1-*.md, machine-only). Every one: merge after fixes, all of them words; no code or test finding. The calls landed: the gate
+holds on moving fast alone, each changed test fails on f19ed375e where its title says (Opus, tests-a), the merge kept both sides, nothing the
+part 2 spec held was lost in the move to §2.1 (Opus word by word, and each spec slice). The step back: the findings land where the final
+review's did, the words about the end's gate, and are all wording, which RULES says never triggers a design check; the one code finding of the
+final review, the hold, is fixed and pinned, and none came again. The main session checked the sensor itself (activity.js:118-121, :241-262;
+live.js:1624-1631) before these calls.
+
+### The main session's calls (for fix round 2, words)
+
+1. **The hold's shapes, drawn as the code holds them** (Opus R2 with six probes, s2 1-2, s4 2, s7 F1-F2, s9 F1, s10 F1, code 2). Moving fast is
+   the sensor's state: it counts after 30 s at 18 km/h or more and ends 60 s after the first reading under 11 km/h; readings between 11 and 18
+   km/h change nothing; a reload or a return on screen with a fresh moving-fast record keeps it (live.js:1629, pinned by live-one-path.test.js:74).
+   So a car that was moving fast and goes on at 11 to 18 km/h past the place gets nothing until a minute under 11 km/h or parked, and a reload or
+   a return on screen mid-drive gets nothing; the line comes mid-drive for a stop of over a minute, a car that never reached 18 km/h for half a
+   minute there (town traffic), a crawl under 11 km/h for a minute, and the first half minute after annai comes on screen or GPS comes on when
+   annai last read them stopped or not at all. Behaviour: Not an issue (the user's "held back only while you are moving fast", read by the one
+   sensor annai has; each shape that holds goes the way their example goes). Words: every place says it so: the part 2 spec's §2.1 (:159-166),
+   Call 30 (:1062-1066), the §7 draft (:658-669) and :912, the main spec (:982, :994); Q-BR and call 6 above are the main session's, corrected
+   at once.
+2. **"Said as they leave" in the §7 draft becomes "in the first half minute of pulling out"** (Opus R3), as Q-BR already says.
+3. **"dated back to when they slowed" goes** (Opus R4, s4 3, s6 1, s8 5, s9 F4; checked: the date is the minute's end, activity.js:260): the
+   gate reads no date.
+4. **README:59 says the gate in short, with the hour** (s6 2, code 1): the line grew to 2,645 characters, a second full copy of §2.1, and its
+   arrival clause lost the hour (lunch to 13:00, parking at 14:10: nothing). One sentence: a stop with lat and lng and an end, within 300 m in the
+   hour after its end, not while annai reads them moving fast; the add-on after an arrival annai saw; the shapes go to the new entry, whose
+   README clause the main session writes with it. §5.1's "the README says it in short" then holds.
+5. **The part 3 spec's test list** (Opus R1): :886-887 "none after a swap made before any arrival" is false since U195 (alternatives 28 asserts
+   the line at 13:09 in both cases): the line in both cases, a minute after parking; her add-on only after the first place's arrival.
+6. **The open questions marked** (s3 1-2): Q-BS where the specs state the add-on's arrival ("(Q-BS on the user's card; as picked, U195)"), and
+   the part 2 spec's header names Q-BR and Q-BS as open.
+7. **The leave-lead exception** (s3 3, s10's note): "every end is annai's own line" (In short, §2.1) points to §2.2's no line 15 minutes or
+   less before a fixed next item's own reminder (plan-watches.js:560).
+8. **Timings with their sources** (s2 3, s3 5, s4 4, s10 F2): "about a minute after parking" with the GPS's own speed, about 100 s without
+   (s2's probe); "20 s to 2 minutes after opening" named as the final review's probe (end-anywhere-review-fable.md), with its coarse-fix figure
+   (a 13:04 opening with only 100 to 300 m fixes: 13:14:30); Call 30's "at once when they open annai there later" becomes the test's seconds
+   (live-moments 9); "when to leave" only where a trip is counted.
+9. **What the tests pin, said exactly** (s4 6, s9 F2, s8 1-3): §2.1's "the unit tests pin each shape" names the shapes with a test (the reload:
+   live-one-path.test.js:74); the unit bullet at :785-789 (its "not while" list reads as the opposite, "(1 min, an hour)", "no trip counted").
+10. **Lost text back** (s7 F3, F5): the draft's Why, "A fix inside on a drive is passing, not being there"; Q-BK's link to Q-BJ 1 and "the
+    README's Itinerary section".
+11. **Small words:** s4 5 ("a position they typed in"); s5 2 to 4 ("makes watches from plan items only", §2.2's free-time sentence, §2.4's
+    "late" from two minutes past the end); s6 3 ("asks nothing"); s7 F4 ("after a gap of two minutes or more"), F6 (C372's words as the entries
+    have them), F7 (the jam entry's pair is a crawl and a parked car); s9 F3 (Call 27: Q-BO answered as C372, Q-BO 2 as U196), F5 (Call 15:
+    Quiet's exception, "unless what is next isn't on"); s3 4 (the main spec's :994 points to §2.1), 6 (the header's tree); code 3
+    (plan-watches.js:466's comment); s4 and s8 6 ("ride" in plan-watches.js's comments :59, :113, :170, :220 becomes the carriers); s10 F3 (the
+    car in the first half minute in one place); s5 1 and s8 4 (line references refreshed at the head or dropped).
+12. **Not an issue:** s10 F5 (annai's line in the first half minute of pulling out and the driving companion's setting-off wake both name the
+    next stop within about 30 s): her wake has annai's line in the conversation (an annai-shown reminder is known to her, transcript.js:402-403,
+    by reading), two lines from two sources, nothing wrong said. tests-a's note b and code's call (the hour): C366, approved. s4 1's option (b),
+    reading the fix's own speed: declined again (calls 3 and 9).
+13. **For Q-BR** (s10 F4, s4 1, s3's call): the mid-drive shapes of 1 touch the example in the option the user picked, "driving past within 300 m
+    gets nothing", and a car at 13:10 hears it about 13:11, where the option said "gets it on arriving". Q-BR now quotes both, so chief can judge
+    whether it is theirs or the user's.
+
+The skill words (round 1's call 5) still wait for the rerun's counts; not this round.
