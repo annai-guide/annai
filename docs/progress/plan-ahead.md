@@ -673,8 +673,7 @@ Then: fix round 7 (a fresh Opus xhigh fixer), the words re-read by Haiku max, th
 ## The re-read of fix round 7 (2026-12-02)
 
 An Opus xhigh agent and six Haiku max slices (11:10 to about 11:40 PST, brief .superpowers/briefs/plan-ahead-3-reread7-brief.md; reports
-plan-ahead-3-reread7-*.md), on the branch at 2ae498abb, already merged into main (b6586ec69). Opus: merge after one word fix; the slices:
-merge after word fixes. No finding asks for a change to the count: spec-2's S is about its behaviour (the 2-minute stop counted by the clock across a silence, on main before part 3), kept as built (below); the rest are the words for what the code does, so no step back. The main session's
+plan-ahead-3-reread7-*.md), on the branch at 2ae498abb, already merged into main (b6586ec69). Opus: merge after one word fix; spec-2: not merge as is (S, about behaviour, kept as built; W1 and F, words); the other slices: merge after word fixes. No finding asks for a change to the count: spec-2's S is about its behaviour (the 2-minute stop counted by the clock across a silence, on main before part 3), kept as built (below); the rest are the words for what the code does, so no step back. The main session's
 words on main (9f2b272ac and the commit after it), to be re-read by a Haiku max agent:
 
 - The cost's one edge (docs-1 F1, docs-2 F1, spec-3 F1, Opus F2, spec-2 S): "none on screen with the GPS silent" holds while the last fix
@@ -701,14 +700,12 @@ exact); the description's "by 2 minutes after" (ruled after re-review 4, in the 
 
 ## The re-read of round 7's words pass (2026-12-02)
 
-Five Haiku max slices (reports in by 11:50 PST, brief .superpowers/briefs/plan-ahead-3-words7-reread-brief.md; reports
+Five Haiku max slices (reports in by 11:52 PST, brief .superpowers/briefs/plan-ahead-3-words7-reread-brief.md; reports
 plan-ahead-3-words7-reread-s1.md to -s5.md) on main at 66498a32e. s4: as is; the others: word fixes; none about the code's behaviour. The main
 session's words on main (the commit after d5c4052b6):
 
-- The 2-minute stop after a restart runs from when they stop, not from the first fix back (s1 F2): "2 minutes after they stop there (2 minutes
-  after that fix, for one already stopped at it), or 5 minutes after that fix while they walk about", in §3.3, the main spec and lessons-full.
-- Someone inside as the window opens is arrived at the opening only by a stop 2 minutes old or more by then (s3 F1, probed); the gap rule's
-  miss is "no fix inside within 15 seconds of coming back" (s3 F2, probed: a first fix back outside the circle starts the count over), in §3.3,
+- The 2-minute stop after a restart runs from when their stop began, not from the first fix back (s1 F2): "2 minutes after their stop began (a stop annai kept through the silence counts too), or 5 minutes after that fix while they walk about", in §3.3, the main spec and lessons-full (the kept stop's clause from the next re-read's slice c F1, probed: with GPS on through the silence, a first fix back within 100 m of the stop arrives them at once).
+- Someone inside as the window opens is arrived at the opening only by a stop 2 minutes old or more by then, or by the gap rule on coming back to annai then (s3 F1, probed; slice c F9); the gap rule's miss is "no first fix back inside within 15 seconds of annai coming back after 2 minutes or more away" (s3 F2, probed: a first fix back outside the circle starts the count over; the next re-read's slices a and b, probed: an inside fix after an outside first one doesn't arrive them by the gap rule, nor does a first fix back after under 2 minutes away), in §3.3,
   Calls 23 and lessons-full (the main spec already said so).
 - "A GPS fix older than 10 minutes places no one" and "as a GPS fix stands for `FRESH_MS`": a place given by hand never ages (s5 F1, probed).
 - `CHECK.arrived`'s comment: the stop arrives them at a fix of now inside the circle (s5 F2, probed: a stop with the GPS silent past 10
@@ -720,9 +717,21 @@ session's words on main (the commit after d5c4052b6):
   list "among others" (s2 F6); the at-rest reading marked unmeasured (s2 F7); "while their last fix is up to 10 minutes old" (s5's note).
 
 Not an issue (the main session's): the earlier calls lists above keep the words of their round (s2 F3: they are the record of those calls; the
-current words are the spec's); spec-2's S, the 2-minute stop counted by the clock while the last fix stands, is the arrival it should be (they
-did stop 2 minutes inside the place), not a cost; a place given by hand says a spot's piece within its circle (s3's note: it is where they
+current words are the spec's); spec-2's S, the 2-minute stop counted by the clock while the last fix stands, is the arrival it should be (annai can't tell a stop from a silence, and keeps the stop through one while GPS stays on as it keeps the count up to 10 minutes: §3.3, "What stays"; slice c F8), not a cost; a place given by hand says a spot's piece within its circle (s3's note: it is where they
 are, the arrival's reading too; the end's gate leaves it out because an end needs to know they are still there); "at the opening" means the
 first look at or after it (s4 note 1: the clock looks every minute on screen). Put to chief (docs/progress.md, "Waiting for the user"): the
 cost of design check 2's option (e), written as "the design's" and "no known limitation" since round 6 (s2 F5; docs-1 and docs-2 of round
 7 asked the same).
+
+## The re-read of the last words (2026-12-02)
+
+Three Haiku max slices (reports in by 12:10 PST, brief .superpowers/briefs/plan-ahead-3-words7b-reread-brief.md; reports
+plan-ahead-3-words7b-reread-a.md to -c.md) on main at 171ea04e3: word fixes, none about the code's behaviour. Slices a and b, each probed on
+the real engine: the gap rule's miss said "no fix inside within 15 seconds", but only the first fix back counts, and only after 2 minutes or
+more away. Slice c, probed: "2 minutes after that fix, for one already stopped at it" was wrong after a silence with GPS on (the kept stop
+arrives them at the first fix back within 100 m); its F3 to F6 reframed Q-BQ as a choice with the status quo among its options, the user's
+words it bears on, and the places that name the cost as they are written; F7 to F9 and the nit, record words. The main session's words on main
+(the commit after 171ea04e3), above and in Q-BQ. Not an issue (the main session's): slice a F2, a restart or a stop before the window opens
+arrives at the opening, not 2 or 5 minutes after that fix (§3.3 says the 5 minutes count from the later of the first fix inside and the
+window's opening, in the same paragraph's section; it needs a stay begun more than 3 hours before the item). This is the last re-read of these
+words: their findings shrank to one phrase per slice, each probed; any later word fix goes with the next review of the arrival.
