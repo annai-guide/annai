@@ -861,3 +861,28 @@ live.js:1624-1631) before these calls.
     watch and voice, tested there): Not an issue.
 
 The skill words (round 1's call 5) still wait for the rerun's counts; not this round.
+
+### The U195 rerun's calls (2026-12-02)
+
+The real rerun (a Sonnet high agent, 12:55 to about 14:10 PST; end-anywhere-real-report.md, machine-only) ran on the build's head (f19ed375e,
+before fix round 1) and main. The named model answered none of 14 requests (503 11, 429 3), so every count is on the labelled substitute (Koe ·
+Realtime's Koe on gemini-3.8-live); the named model's cells (history, where to eat with the two added shapes, the add-on, part 3's swap and
+hours) wait for its quota after 00:00 PST, never added to these. The control on main reproduced history (0 of 6) but not part B's where to eat
+(0 of 6 against 1 of 6) or Quiet adding an idea (2 of 6 against 6 of 6), so those two show no change.
+
+15. **Where to eat on the drive: 0 of 36 set-off runs on both trees** (the skill read in 35): the counts don't decide the meal bullet's words, so
+    round 0's reviews do (skills-1 F-B to F-D: the window back, the stop's own meal counted as planned, on the way first; skills-2 item 2: the
+    line before it, "only the thing on the way", must not drop the meal, a cause the runs fit). Sent to fix round 2 at 14:07. Still failing on
+    the substitute: the named model's run decides whether it needs more than words (the set-off wake's text names only the next stop).
+16. **The add-on's sentence in on-the-day stays as built:** the default personality added an idea 6 of 6 (none repeated annai's line alone).
+17. **History at a sight works on the substitute:** main 0 of 6, the branch 4 of 6, 3 of them supported by her own results, 1 mis-stated (a
+    name the results gave the park, said of the sight), none invented. No change.
+18. **Quiet still speaks at the add-on** (24 of 24 add-on runs; on the branch it repeated annai's line 5 of 6, main 3 of 6); the control did
+    not reproduce part B, so no change shown; the named model's run decides.
+19. **The car arrival at 13:16 in cell 1 is the build's `sameDrive`,** which fix round 1 removed (live-moments 10 pins 13:11); the user's own
+    flow got the line at 13:04:05 with no wake, a drive past nothing, an arrival opened after a lock at the first fix.
+20. **Koe · Realtime in the add-on:** the idea reached the traveller 6 of 6 with no 8 s error, but the wake's own session closed quiet after
+    about 9 s in 5 of 6, and the idea came through the second session Kokoro's note opened, 15 to 76 s after the end. Not a wrong result; a
+    look for the next version (what the first session's audio held is not in the records).
+21. **The substitute's first words:** median 2.7 s, at most 14.2 s, none over annai's 30 s; the named model's "no output started in time"
+    stays unmeasured.
