@@ -800,7 +800,8 @@ slips (Call 7: two comment edits and one e2e edit by a script through a heredoc;
 ### The re-review of fix round 1 (2026-12-02)
 
 An Opus xhigh agent and twelve Haiku max slices, from 13:44 PST (brief end-anywhere-rereview1-brief.md, reports
-end-anywhere-rereview1-*.md, machine-only). Every one: merge after fixes, all of them words; no code or test finding. The calls landed: the gate
+end-anywhere-rereview1-*.md, machine-only; the last in at 14:01). Every one: merge after fixes, all of them words (tests-a: merge as is);
+no code or test finding. The calls landed: the gate
 holds on moving fast alone, each changed test fails on f19ed375e where its title says (Opus, tests-a), the merge kept both sides, nothing the
 part 2 spec held was lost in the move to §2.1 (Opus word by word, and each spec slice). The step back: the findings land where the final
 review's did, the words about the end's gate, and are all wording, which RULES says never triggers a design check; the one code finding of the
@@ -853,5 +854,10 @@ live.js:1624-1631) before these calls.
 13. **For Q-BR** (s10 F4, s4 1, s3's call): the mid-drive shapes of 1 touch the example in the option the user picked, "driving past within 300 m
     gets nothing", and a car at 13:10 hears it about 13:11, where the option said "gets it on arriving". Q-BR now quotes both, so chief can judge
     whether it is theirs or the user's.
+
+14. **Test titles** (tests-b F1 to F4, sent to the fixer at 14:01): live-moments 12's "moving fast for 30 s" is of fast speeds; live-plan-watches'
+    shapes title names a place with no lat and lng; live-moments 11's "(a known limitation …)" says "the accepted shape" until chief answers Q-BR;
+    the `queue` name. No assertion changes. tests-b's N2 (the SAME_DRIVE_MS value pin left with the gate; the constant still drives the activity
+    watch and voice, tested there): Not an issue.
 
 The skill words (round 1's call 5) still wait for the rerun's counts; not this round.
