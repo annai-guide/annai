@@ -510,3 +510,54 @@ Open, measured on the user's own model before any fix (RULES: test the real thin
 substitute, the weakest model here; prepare-a-day already says "Never write hours you didn't find"). When the Anthropic test key answers (U80),
 or on the named model with U195's rerun: the hand-check again; if Claude does it too, a question for the user on what the item's hours line
 claims. Also for that rerun: whether the clauses move the named model, which offered and asked 10 of 10 in the real check.
+
+## The re-review of fix round 5 (2026-12-02)
+
+Fix round 5 (a fresh Opus xhigh fixer, b4bc73bd6..2ff9a7963; hand-back plan-ahead-3-fix5-handback.md) landed calls 1 to 5: a new fix
+outside the item's arrival window starts the count over (its two tests failing on a38610b0f), a booking and a trip.json write during a walk-in
+pinned, the words, the refused toast's English with a new key. Re-reviewed 08:13 to about 08:45 PST: an Opus xhigh agent
+(plan-ahead-3-rereview5-opus.md: merge after small fixes; probed) and six Haiku max slices (plan-ahead-3-rereview5-haiku-*.md, saved by the
+main session from their final messages): spec-1 and spec-2 merge after small fixes; code, tests, docs-1 and docs-2 not ready, on the same
+finding, probed by five of the seven: **with no fix of now between the old window's close and the moved window** (annai on screen with GPS
+silent, GPS switched off and on, or annai away with its first fix more than 15 s after coming back), **the count still outlives its window**,
+and the drive past at the moved window is told as an arrival with its piece; round 5's clear has a cost of its own too (lunch moved off them and
+Undone while they walk in restarts the walk-in). The candidates offered each cover a different subset of the shapes; haiku-spec-2 found that on
+main the traveller's own stop and the gap rule give the same arrival after such a stretch. The whole e2e on 2ff9a7963: 2328 passed / 26 skipped /
+6 failed, all six in timeline.spec.js (456, 1316, 1404, both engines), failing on main too today: their seeded chats a fixed number of days back
+straddle a month boundary since 2026-12-01, so no month folds (a test fix on its own branch, timeline-dates-next).
+
+### The main session's calls (for fix round 6)
+
+Step back (RULES): the count's third round after the first design check, and the main session's own answer after round 4 (a removal of state,
+no fresh check) didn't hold. So no fix round on the count's code until a fresh design check answers (design check 2, a Fable high agent,
+read-only, from about 08:47 PST; brief plan-ahead-3-design2-brief.md, report plan-ahead-3-design2-fable.md): is the count needed, is its memory
+across plan loads, and which of the candidates, or one simpler, loses the state. Fix round 6 then takes its answer with the words below.
+
+Fix now (the words and tests that stand whatever the design's answer):
+1. The stay's window: "3 hours after its start when it has none" is wrong for a stay, whose window runs to its booking's check-out
+   (plan-watches.js:193-196): say so wherever the window is told (spec §3.3, §5.4, Calls 5 and 28, lessons-full, the main spec's arrived
+   bullet) (spec-1 F1, docs-1 F1, docs-2 F3, spec-2 W1).
+2. The restart rule named whole where it is still partial: lessons.md's one line (docs-1 F3) and `CHECK.arrived`'s comment (haiku-code F3);
+   "outside the circle" is "outside the circle, or too inaccurate to place inside it" (docs-2 F4: `inside`'s accuracy test; the behaviour is
+   kept: such a fix can't say they are inside); the trip in play also changes by the clock (a trip's dates ending at midnight), and the stop
+   carries over a plan change within one trip only (docs-2 F5).
+3. Every sentence that says a count can't outlive its window (the comment, lessons-full, lessons, spec §3.3 and Calls 23, the main spec's
+   bullet) says what the design's answer builds (haiku-code F2, spec-2 W4, docs-1 F2 (ii)).
+4. lessons-full's "main did the same, hidden while every load started the count over": main did the same; round 3's every-load restart hid it
+   on the branch (docs-1 F4).
+5. The rerun's figures per run, not pooled: "0 of 5 in the real check (plan-ahead-3-real-report.md), 0 of 6 in the rerun with the description's
+   clause" (spec-1 F3, spec-2 W3); Calls 29 gives each clause's result (the switch: nothing broken, the control failed; "what else": read first
+   in Japanese 3 of 3, no control; the hours: 0 of 6; the closing sentence: 0 of 2), not "the words break nothing" (spec-2 W2); Calls 27 quotes
+   prepare-a-day's line as it is now (spec-2 W3); spec line 366's live.js line (spec-1 F4).
+6. Tests: test #13's title "a walk in across the diner", #9's title names its stop half, #10's comment, the file's header names the window rule
+   (haiku-tests N1 to N4); and a pin that a look with no fix of now (a short glance away during a walk-in, a catch-up's first look) keeps the
+   count, unless the design's answer changes that rule (Opus F1, haiku-tests F2: mutant C passes 1110).
+
+Not an issue: haiku-code F5 (zh-Hant 清單 in the refused toast): the native re-read chose it, and this round didn't change it; docs-2 F2 (one fix
+inside, then GPS silent: an arrival 5 minutes later from a fix up to 10 minutes old): main's design for a walk-in whose GPS goes quiet indoors,
+the reason a fix stays now for 10 minutes; a car would need to lose GPS right at the place; design check 2 may weigh it with its option (e);
+Opus's "outside the round" (a position from before the lock firing an arrival, on main): the Deferred entry "A position from before the phone
+was locked can still count as where the traveller is now, after coming back" names it already; docs-1's Calls 2 (the renamed-place words): the
+re-review brief's "decided with chief" was the main session's error, the lesson's "pending" is right (Q-BP 4's wider words, for chief's look).
+The fixer's Calls to confirm 1 to 4 taken as built (the toast's "so nothing was switched", "outside the trip's dates", the push-lunch pin, the
+edits no call named); its 5 goes to design check 2.
