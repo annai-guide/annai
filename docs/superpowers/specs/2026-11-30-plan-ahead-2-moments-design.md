@@ -28,7 +28,8 @@ two reminder lead times and `#deliver`, refreshed at the tree of fix round 5, an
 no arrival condition, held back only while annai sees them moving fast, and her add-on only after an arrival annai saw (Call 30); and the skill words from part
 2's rerun (Call 31); then by that build's fix round 1 (2026-12-02): the hold reads moving fast alone, as the user's words say (the build had added 5 minutes
 after a drive), the end's gate is stated once, in §2.1, and the other places point there; the line references it touched are at its tree; and by its
-fix round 2 (2026-12-02, words only): the hold's shapes as the activity sensor holds them, with §2.1's and every live.js line reference and the §2.3
+fix round 2 (2026-12-02, words only, no behaviour change): the hold's shapes as the activity sensor holds them, the driving companion's meal
+bullet (§5.5), with §2.1's and every live.js line reference and the §2.3
 table's checked at its tree (for those, this replaces the trees named above). The questions of 2026-12-01 are answered: Q-BJ 1 and 3 through Q-BN,
 Q-BN by the user's U192 and Q-BJ 2 by their U193, each its (a), as built; Q-BM by chief's decision C371, option (a); each marker below says so. Two
 from U195's final review (2026-12-02) are open: Q-BR, for chief (the new limitation entry, §2.1's accepted shapes, and the three approved entries it
@@ -297,7 +298,7 @@ wakes her just because annai came back: only one whose item ended while they are
 
 - **A spot with no piece** (part 1, §3: "part 2 decides whether a moment with no piece wakes her"): no, it fires nothing, as part 1 built
   it. The road between stops is the driving companion's: her moved watch every 10 to 20 km looks along the road and says one thing
-  (skills/driving-companion/SKILL.md:14, 18-19, checked), so an unprepared spot's story, if any, is hers there.
+  (skills/driving-companion/SKILL.md:16, 20-21, checked), so an unprepared spot's story, if any, is hers there.
 - **A time piece's window** (part 1, §10, "Revisit: with part 2"): unchanged. Part 2 adds no moment by the clock, and part 1's rule that a
   time piece 2 minutes late is not said already bounds it.
 - **Part 1's Deferred entry "A piece said again once when its item gains or loses a place"** names part 2 for its revisit (docs/limitations.md: "Revisit when: plan ahead's
@@ -602,9 +603,9 @@ One bullet after the `fixed` bullet (:18, checked): `- Give a meal or a visit it
 
 ### 5.5 driving-companion (skills/driving-companion/SKILL.md)
 
-Under "When driving starts" (:13, checked), first two bullets: `- Say where the drive goes: the next stop and when they are due there, and one thing worth knowing on the way, or worth doing when they have 45 minutes or more to spare before it. If you or annai have told them what is next since they stopped, only the thing on the way. The spots whose pieces annai says by itself are not yours to tell.` ("or annai": annai's own line at an item's end is a telling of it too) and `- When lunch or dinner time comes before they are due at the next stop and no meal is planned before it, also say where to eat: look for food on the way or near that stop (nearby, kinds food) and name one place, as a card with its place.` (The meal line was a clause of the first bullet and was never taken: 0 of 6 runs in part 2's first real check, 2 on the named model and 4 on the substitute (plan-ahead-2-real-report.md, "Counts, both models", machine-only). Its own bullet, "Work out whether lunch or dinner time falls on the drive … If it does, say where to eat on the way: look for food along the road", was taken in 0 of 10 in the second real check and 1 of 6 in the rerun (docs/progress/plan-ahead.md, "The real check's calls"); U195's build made it a plain condition with "also", and "or near that stop", since on a drive that arrives at 19:30 the place to eat may be where it ends, not on the road (Call 31). 276 characters before, 237 after.)
+Under "When driving starts" (:13, checked), first two bullets: `- Say where the drive goes: the next stop and when they are due there, and one thing worth knowing on the way, or worth doing when they have 45 minutes or more to spare before it. If you or annai have told them what is next since they stopped, only the thing on the way (and where to eat, when the next line applies). The spots whose pieces annai says by itself are not yours to tell.` ("or annai": annai's own line at an item's end is a telling of it too; "and where to eat" so that "only" doesn't drop the meal: the final review's skills-2 2) and `- When lunch or dinner time falls between now and when they are due at the next stop, and no meal is planned from now until then (the stop included), also say where to eat: look for food on the way (nearby, kinds food), or near that stop when none is on the way, and name one place, as a card with its place.` (The meal line was a clause of the first bullet and was never taken: 0 of 6 runs in part 2's first real check, 2 on the named model and 4 on the substitute (plan-ahead-2-real-report.md, "Counts, both models", machine-only). Its own bullet, "Work out whether lunch or dinner time falls on the drive … If it does, say where to eat on the way: look for food along the road", was taken in 0 of 10 in the second real check and 1 of 6 in the rerun (docs/progress/plan-ahead.md, "The real check's calls"); U195's build made it a plain condition with "also", and "or near that stop", since on a drive that arrives at 19:30 the place to eat may be where it ends, not on the road (Call 31). 276 characters before, 237 after. Its fix round 2 put back the window ("falls between now and when they are due": "comes before" let a lunch time already past count), made the meal planned "from now until then (the stop included)" (a lunch planned at the next stop counts; a breakfast earlier doesn't), and put food on the way first, near that stop only when none is on the way (the user's "what's along the way"): the final review's skills-1 F-B to F-D, taken on the review's reading, since U195's rerun named a place to eat in 0 of 36 set-off runs on either tree, the skill read in 35 (end-anywhere-real-report.md, cell 3, machine-only); 237 characters before, 308 after.)
 "When driving starts" is what she does when her activity watch fires: the watch is set "so you know when driving starts" (:10, checked);
-"When one fires" is the moved and every watches (:14, 17-19, checked), which keep "If nothing is worth it, sleep without speaking". Part 1
+"When one fires" is the moved and every watches (:16, 19-21, checked), which keep "If nothing is worth it, sleep without speaking". Part 1
 left this skill as it was; setting off is one of the user's examples, and the watch already wakes her then (the spec check agreed).
 
 ### 5.6 Words the traveller sees, in four languages
@@ -925,7 +926,9 @@ piece said an hour before); and an ordinary "where should we eat?" with no momen
 **The rerun after U195's build** (on the named model, before merge): the user's own flow (lunch 12:00 to 13:00, parked 11:58, the phone
 pocketed before annai made the arrival, opened at 13:04 at the diner: annai's line, nobody woken); history at a sight (the line says who built,
 owned or named it and when, why it is there, or what it means to people here, and not only its size or looks); where to eat on the drive
-(setting off with lunch or dinner due before the next stop and none planned: one place on the way or near that stop, as a card); and Quiet's
+(setting off with lunch or dinner time between now and when they are due at the next stop and none planned until then: one place on the way,
+or near that stop when none is on the way, as a card; fix round 2's words, the review's reading, since the rerun's runs named none on either
+tree); and Quiet's
 add-on (a sleep, unless what is next isn't on; counting also the empty "Shiori woke…" line a sleep leaves). With three controls (the final
 review's): the default personality's add-on still adds an idea (U192; its wake now "asks nothing"); no "where to eat" on a drive with no meal
 time before the next stop, or right after the planned lunch; and each history line checked against her look-up results, since "who built …
@@ -1107,6 +1110,8 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     paragraph 791 → 680, sight line 305 → 399, end paragraph 475 → 619, the separate Quiet line −84), driving-companion 2710 → 2671 (its bullet
     276 → 237), plan-a-trip 2775 → 2738 (its bullet 230 → 193), prepare-a-day 7204 → 7198 (its paragraph 1096 → 1090). Fix round 1's words (the end's
     "a stop with lat and lng and an end (not a spot, an all-day item, a flight, train, ferry, bus or coach)" and "not moving fast"): on-the-day
-    3237 → 3269, plan-a-trip 2738 → 2783, prepare-a-day 7198 → 7239. No skill's description changed, so the descriptions in every request are as
-    on main.
+    3237 → 3269, plan-a-trip 2738 → 2783, prepare-a-day 7198 → 7239. Fix round 2's (the meal bullet's window, the meal planned until then with the
+    stop's own, food on the way first, from the final review's skills-1 F-B to F-D, and the first bullet's "and where to eat": §5.5):
+    driving-companion 2671 → 2789 (the first bullet 337 → 384, the meal bullet 237 → 308). No skill's description changed, so the descriptions in
+    every request are as on main.
 

@@ -125,8 +125,8 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   // rule as the section's last line), and the wake asks nothing (her personality's "answer what's asked").
   assert.match(of('on-the-day'), /At the end of a stop with lat and lng and an end \(not a spot, an all-day item, a flight, train, ferry, bus or coach\), while they are still there and not moving fast, annai says its own short line: what is next, how far and when to leave\. When it saw them arrive, the item has no piece and there is time to fill \(your wake says how long\) or nothing more is on the plan today, annai then wakes you in case you have an idea; the wake asks nothing\. A personality that speaks only when asked sleeps, unless what is next isn't on; any other adds one thing annai's line didn't say, and sleeps only when nothing fits\. Don't say its line again unless they ask\./);
   assert.doesNotMatch(of('on-the-day'), /once it saw them arrive|sleeps here/);
-  // Setting off: what annai told them at the end counts as told, as her own words do.
-  assert.match(of('driving-companion'), /If you or annai have told them what is next since they stopped, only the thing on the way\./);
+  // Setting off: what annai told them at the end counts as told, as her own words do; where to eat still comes when its line applies (the review's skills-2 2).
+  assert.match(of('driving-companion'), /If you or annai have told them what is next since they stopped, only the thing on the way \(and where to eat, when the next line applies\)\./);
   assert.equal(of('on-the-day').match(/its own short line/g)?.length, 1);
   assert.doesNotMatch(of('on-the-day'), /Little time/);
   // The end's watch is made for a timed stop whose place has lat and lng (plan-watches.js: inside `if (place)`, not a spot, not all day, not a carrier) and
@@ -142,8 +142,9 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   assert.match(of('on-the-day'), /only from a menu or a review of the place itself that a look-up returned now; an article about its town is not one\. Found none: say what kind of place it is from its name, and name no dish, no view and no seat\./);
   assert.match(of('on-the-day'), /- A sight or a visit: always a line of its history or culture, from a look-up you make now \(guide, or an article near here\): who built, owned or named it and when, why it is there, or what it means to people here; its size and looks are not history\. Then what to look at first/);
   assert.doesNotMatch(of('on-the-day'), /what it is and why it matters/);
-  // Where to eat on the drive (the rerun: 1 of 6): a condition first, "also" beside the one thing on the way, and a place near the next stop counts.
-  assert.match(of('driving-companion'), /^- When lunch or dinner time comes before they are due at the next stop and no meal is planned before it, also say where to eat: look for food on the way or near that stop \(nearby, kinds food\) and name one place, as a card with its place\.$/m);
+  // Where to eat on the drive (the rerun: 1 of 6): a condition first, "also" beside the one thing on the way; the meal time between now and when they are
+  // due, no meal planned until then (the stop's own counts), food on the way first and near that stop only when none is (the review's skills-1 F-B to F-D).
+  assert.match(of('driving-companion'), /^- When lunch or dinner time falls between now and when they are due at the next stop, and no meal is planned from now until then \(the stop included\), also say where to eat: look for food on the way \(nearby, kinds food\), or near that stop when none is on the way, and name one place, as a card with its place\.$/m);
   // Adding a place the traveller picks is her core instructions' (the ordinary ask loaded no skill: 0 of 6): a plan item with its place, a start and an end.
   assert.doesNotMatch(of('on-the-day'), /add it to the plan|Somewhere to go/);
   const add = CORE.split('\n').find((l) => l.startsWith('- When the user picks a place you suggested'));

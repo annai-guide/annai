@@ -1,5 +1,5 @@
 {
-  "build": "1fce39900a3f",
+  "build": "5ed43937ce61",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -22,7 +22,7 @@
     "/assets/personalities/storyteller.md": "3f6cad75f72d",
     "/assets/shiori.svg": "0f2f0fb32397",
     "/assets/simulations/big-sur.json": "60b158f1e9ab",
-    "/skills/driving-companion/SKILL.md": "500f77eb2535",
+    "/skills/driving-companion/SKILL.md": "6c08acd7d972",
     "/skills/on-the-day/SKILL.md": "400e0d486302",
     "/skills/plan-a-trip/SKILL.md": "04b0ee29ad37",
     "/skills/prepare-a-day/SKILL.md": "ad38c21b8ac4",
@@ -101,7 +101,7 @@
     "/src/core/live/clock.js": "e8699d74a329",
     "/src/core/live/geo.js": "f0c643995eb3",
     "/src/core/live/live.js": "e54c5a0ea6a5",
-    "/src/core/live/plan-watches.js": "f19469a9f2c8",
+    "/src/core/live/plan-watches.js": "ab5f934cb199",
     "/src/core/live/sim-run.js": "91b84ce6a313",
     "/src/core/live/simulate.js": "d42f97c8d368",
     "/src/core/live/triggers.js": "0c5c04302482",
