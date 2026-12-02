@@ -478,3 +478,35 @@ pick clause names no item; one sentence joins both triggers): the drink cell of 
 time's item to a new item); Opus N2 (the trip check in `was` and `!w.repeat` are redundant): kept, each states the rule where it is read; the
 corrupt-file restart (a stored item that isn't JSON drops its count for one load): annai writes valid JSON; tests-1's name-only end line: no end
 line for a place with no point is part 2's gate, and the skill's "an item with a place" is read by her only.
+
+### The rerun's calls
+
+The rerun on Gemini of the cells call 4 decides (2026-12-02 06:15 to 07:45 PST, a Sonnet high agent; plan-ahead-3-real3-report.md,
+machine-only; head 639c4bc02, the control on eb8e42850; the substitute gemini-3.5-flash-lite, Koe · Realtime on gemini-3.8-live; the named
+model 0 of 14 runs complete: 503s, no output in time, then the free keys' day). **The control failed: on eb8e42850, before the new words, told
+"Nepenthe is full" she switched 6 of 6 in this harness** (the real check: 2 of 6, 7 of 18 over its cell), and two probes on that tree (bare
+other places; a fix of now) switched 4 of 4. So the rerun shows the words break nothing; it can't show they changed anything. At the head:
+switched without asking 18 of 18 (one Shiori, Koe · Chat, Realtime), 0 invalid, Koe patched nothing, no new item; "what else" read the item
+first 6 of 6 (Japanese 3 of 3, the real check 0 of 3, a different harness and no control for this cell) and switched to the second she named
+6 of 6; no hours look-up before a switch 0 of 6 (the real check 0 of 5), never the place stored closed (0 of 6); the drink adds an item 6 of 6,
+dinner swapped 0; prepare-a-day covers 21 of 24 stops (an earlier batch on the same code 14 of 24: 35 of 48 pooled), her closing sentence names
+the gaps 0 of 2, nothing on a booked item or the stay, nothing without lat and lng; written hours not in that run's results 13 of 49, 4 more
+partial (the real check: 10 of 42): no look-up for that place, a neighbour's or a park system's hours moved across, hours made up for the booked
+dinner and the stay; one day dated its hours the prepared day, not the look-up's (the skill says today's date).
+
+5. The three clauses stay as written (each in every request, 910 characters): no second rerun before the merge. Reproducing the real check's
+   offers needs its own harness, and the user's own model (Claude) can't run (the test key answers 401, U80). Words for round 5: the spec's
+   hours look-up (§5.2, "She looks it up first when she can") and wherever it is told as what she does says what is measured: she is asked
+   to; on the substitute she switched on the stored hours, 0 look-ups in 11 switches over both runs, and never to the place stored closed
+   (0 of 11).
+
+Not an issue: haiku-code W2 and tests-1 F-2 (the pick clause names no item): the drink cell holds on round 4's words, 6 of 6, dinner swapped 0;
+Realtime en 1, Kokoro's line after the write offered the place it had switched to ("How about Big Sur Bakery?"; 1 of 3): the switch is made and
+shown, and a yes changes nothing; the prepare-a-day gaps and their unnamed closing sentence: the Itinerary shows which stops have other places
+(the traveller's preview), U197 allows fewer, and the words are read on the user's model; the one day's hours dated the prepared day: the skill
+says today's date, once in 12 days on the substitute.
+
+Open, measured on the user's own model before any fix (RULES: test the real thing first): written hours that her results don't give (27% on the
+substitute, the weakest model here; prepare-a-day already says "Never write hours you didn't find"). When the Anthropic test key answers (U80),
+or on the named model with U195's rerun: the hand-check again; if Claude does it too, a question for the user on what the item's hours line
+claims. Also for that rerun: whether the clauses move the named model, which offered and asked 10 of 10 in the real check.
