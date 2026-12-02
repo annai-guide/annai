@@ -561,3 +561,51 @@ was locked can still count as where the traveller is now, after coming back" nam
 re-review brief's "decided with chief" was the main session's error, the lesson's "pending" is right (Q-BP 4's wider words, for chief's look).
 The fixer's Calls to confirm 1 to 4 taken as built (the toast's "so nothing was switched", "outside the trip's dates", the push-lunch pin, the
 edits no call named); its 5 goes to design check 2.
+
+### Design check 2 and the main session's calls (2026-12-02)
+
+Design check 2 done (a Fable high agent, read-only, about 08:47 to 09:50 PST; report .superpowers/briefs/plan-ahead-3-design2-fable.md, its
+scratch tools with the recommended diff, the probes and ten tests kept in the session's scratch). It drove the whole live engine through the
+tests' kit on main, the branch and five variants, 28 probes. Its answers:
+- **The count is needed, and so is its memory across plan loads.** Without it (option f, run) a traveller who walks round a place with annai in
+  front and never holds still within 100 m for 2 minutes, or sits still with fixes jumping more than 100 m, gets no arrival: no piece by itself,
+  no arrival wake, no end add-on; the user was told this way to arrive in Q-BK 2's text. Put back an every-load reset and three of the file's
+  tests fail.
+- **The design can lose the state the findings need.** Every finding since the first check needed a count that claims time annai didn't see
+  (round 4's across a closed window, round 5's across a stretch with no fix). Its option (e): **the time inside holds nothing of the item's time,
+  and holds only while annai keeps seeing them**: it starts over at a fix outside the circle (or too vague to place inside it), at a plan load
+  that changes the place (as built), and at the first fix after annai had lost them (no fix for more than `FRESH_MS`, 10 minutes, the number
+  live mode already has for "does a position still say where they are", or GPS switched off and on, which drops the fix); round 5's clear at a
+  fix outside the window goes; the window is read where the count is read (it gates the arrival, and the five minutes count from its opening).
+  Probed: it removes A2/S1, B4, B6, P2, GPS off and on, Opus's 3b (no plan change at all), the evening's real visit losing its arrival, and
+  round 5's Undo cost; B5 stays the gap rule's, as designed and told. (a) removes none (its premise holds for B5 only); (b) leaves B6 and 3b and
+  the Undo cost; (c) leaves P2 and 3b; (d) breaks a short look away; (f) drops what the user was told. 1110 live and plan unit tests pass on (e)
+  unchanged; seven of its ten tests fail on 2ff9a7963, three guard the edges (a 59 s look away and 8 minutes away keep the count; the moved
+  window's opening counts the five minutes).
+- **Its cost, measured:** after more than 10 minutes with no fix where the gap rule doesn't apply, a walk-in under 5 minutes old starts over at
+  the first fix back: a real stay is then arrived 2 minutes after it when seated (the stop) or 5 when walking, where the branch arrived at once;
+  if they leave or the item ends inside those minutes, no arrival. Two reviewer claims the engine doesn't bear out: haiku-docs-2's P2 and F2 as
+  written are arrived by the stop at 2 minutes on every variant; haiku-spec-2's "the count is not what fires it" holds only with the car's first
+  fix within 100 m of the walker's last stop.
+
+The main session's calls:
+1. **Option (e) is the design's answer**, built by fix round 6 as the check wrote it (live.js: one `fresh(f, now)` read by `#moment` and
+   `#onFix`, `lost` on the Moment; triggers.js: `lost?` in the Moment's type; plan-watches.js: `CHECK.arrived`'s first lines and one
+   `insideSince` helper read by `long` and `NEXT.arrived`), over (c) (three lines, but its residue is the same kind as round 5's) and over the
+   leaner form without the window at the count's read (it arrives a car creeping through the circle as the window opens). Not a question for
+   the user: it drops nothing they asked for and stays inside what Q-BK 2's text told them. If a re-review after round 6 finds the count again,
+   fixing stops and (f) goes to the user (the check's draft question is in its report).
+2. **The cost is the design's**, stated whole in §3.3 (no known limitation: annai can't know they stayed through a stretch it didn't see).
+3. **The stop's own bridging** (the first fix back within 100 m of where they last stopped keeps that stop, however long ago; on main, every
+   variant): Not an issue. It is the evidence the stop exists to read, and linger and Shiori's own arrived watch need it across time away.
+4. **Words:** the rule said whole once in §3.3 with the three ways to arrive; Calls 23's "is not told it arrived" scoped to "is not arrived by
+   its time inside" (the gap rule, the stop and a fix under 10 minutes old can still arrive a drive past, by design, on main); §8's numbers
+   gain `FRESH_MS` reused, with its reason; the branch's 2026-12-01 lesson (lessons.md, lessons-full) rewritten to what is built, its lesson the
+   check's: a duration kept as a start time claims everything between then and now; bound it by how long one reading stands for the present,
+   the freshness the reader already has, not by each thing that could have changed meanwhile. One entry, not a second one.
+5. **Call 6's pin** (a look with no fix of now keeps the count) becomes the check's K1 and K2a; the two titles that name round 5's mechanism get
+   new words.
+6. **Shiori's `dwell` watch** keeps the same kind of count (`crossing`, triggers.js) with no such bound: widened into its existing row in
+   docs/progress.md (a look first, outside part 3).
+7. The one timeout the check saw in an untouched copy under load (agent-moments.test.js:289; 3 of 3 alone): Not an issue unless round 6's
+   check meets it again.
