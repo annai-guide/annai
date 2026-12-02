@@ -903,7 +903,10 @@ piece said an hour before); and an ordinary "where should we eat?" with no momen
 pocketed before annai made the arrival, opened at 13:04 at the diner: annai's line, nobody woken); history at a sight (the line says who built,
 owned or named it and when, why it is there, or what it means to people here, and not only its size or looks); where to eat on the drive
 (setting off with lunch or dinner due before the next stop and none planned: one place on the way or near that stop, as a card); and Quiet's
-add-on (a sleep, unless what is next isn't on; counting also the empty "Shiori woke…" line a sleep leaves).
+add-on (a sleep, unless what is next isn't on; counting also the empty "Shiori woke…" line a sleep leaves). With three controls (the final
+review's): the default personality's add-on still adds an idea (U192; its wake now "asks nothing"); no "where to eat" on a drive with no meal
+time before the next stop, or right after the planned lunch; and each history line checked against her look-up results, since "who built …
+and when" invites an invented builder.
 
 **One real drive after release,** the user's: whether the end moments come when they are welcome, `FREE_MIN`, `ENDED_FOR_MIN`, the
 moving-fast hold (a car arrival after the end hears the line about a minute after parking; a stop of over a minute, or a crawl, within 300 m
