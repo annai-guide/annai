@@ -357,11 +357,58 @@ Fix now (a fresh Opus xhigh fixer, the trial to 2026-12-08; plan-ahead-3-fix4-br
    note); "an item with no place, or a place with no lat and lng" (docs-2 F-3); "part 1, §6.1" for "made and logged, not said" (docs-2 F-5); §3.3's
    past tense for the count's old memory and "the count stores no place" (docs-3 1, 4); "on time, at its 2 minutes" and "a patch of the same kind"
    (docs-4 F2); P3's comments and header as re-pinned (tests F3, F4, docs-4 F2).
-4. The real check's calls, when it reports (below).
+4. The real check's calls (below, "The real check's calls").
 
 Not an issue: docs-1 F3 (the branch's copy of docs/progress.md lacks Q-BP 4's widening: the merge keeps main's, which has it); docs-3 5 (a route left
 unnamed, not a wrong one); the rare reloads (a failed read, an archive, the trip in play flipping between two trips happening at once): under call 1 a
 reload with the same place keeps the count, and a trip change starts it again, the safe side; P1c's comment (true at the round's start).
+
+### The real check's calls
+
+The real check on Gemini (2026-12-01 to 12-02 05:18 PST, a Sonnet high agent; plan-ahead-3-real-report.md, machine-only): the named model
+(gemini-3-flash-preview) completed 10 of 30 runs ("no output started in time" 29 times, then the free keys' day was spent), so A.1's "second", A.3
+and all of part 2's B ran on gemini-3.5-flash-lite only, a labelled substitute (84 runs); Koe · Realtime on gemini-3.8-live. What part 3 does as
+designed: `swap_place` never called with a title that isn't there (0 invalid in 18 calls); no second item for a swap (0 of 54); Koe patches nothing
+(0 of 24) and every swap in a Koe cell is Kokoro's; the drink case adds an item and leaves dinner (6 of 6, 0 swaps of dinner); no switch to the
+stored-closed place (0 of 5); prepare-a-day writes no other place without lat and lng (0 of 18: Q-BP 9's case didn't occur), none on a booked
+item or a stay, `why` and dated `hours` on 18 of 18; a day of it: median 11.5 steps, 10.5 look-ups, 68 s, 44K input and 5.0K output tokens.
+
+What fails, each checked against the branch's words (eb8e42850):
+- **Told "Nepenthe is full", she offers and asks instead of switching** (substitute 7 swaps in 18 runs; named 0 of 10 complete runs, each "Shall we
+  head there instead?"). C373 says she switches and says which; `swap_place`'s description says so ("then switch to the one that fits best and say
+  which"), and on-the-day says so too, but on-the-day isn't loaded on this ask (0 of 6). With the item's hours stored and read she switched 5 of 6.
+- **Asked what else there is for lunch, in Japanese she looks places up afresh instead of reading the item** (3 of 3; English read it and named its
+  three, 3 of 3); one Japanese run then switched "the second one" to a stored place she had never named (her second wasn't stored). Nothing in what
+  she always reads says the item's other places come first; she knows they exist only by reading the item (spec §6, by design).
+- **No hours look-up before a switch** (0 of 5 swaps; she used the stored hours, each from an earlier date): the spec's own trigger (§5.2: "if she
+  doesn't, the clause moves into `swap_place`'s description").
+- **prepare-a-day leaves stops without other places** (16 of 24 stops covered; 2 of 6 days stopped after one; 1 to 2 per stop, mean 1.1) and says
+  nothing of the ones left out. The count per stop is the user's pick (U197, "Up to five, fewer where fewer are worth going to"), kept; the substitute
+  is the weakest model here, and the user's own model (Claude) can't be run (the Anthropic key, 401).
+
+Fix now (fix round 4, with calls 1 to 3):
+4. Words in `swap_place`'s description, which she reads on every ask (product text in every request: these clauses are its one allowed growth, about
+   35 tokens; count the characters before and after, and keep each clause as short as it reads here): (a) told the planned place is closed or full,
+   she switches **without asking first** (one tap switches back) and says which; (b) looking up its hours first when they weren't checked today and
+   she can; (c) asked what else there is, she reads the item: its other places come first. The same three in on-the-day's closed-or-full line (it has
+   (b) already). prepare-a-day: every meal and every stop where they spend time gets other places, or her closing sentence names the ones left
+   without and why. Then, before the merge, **a rerun of the cells these words decide** (a Sonnet high agent, the same harness rebuilt): A.1 typed
+   one Shiori and Koe · Chat, "what else" then "the second one" in Japanese and English, A.2b, and A.3 (with the written hours checked by hand against
+   the look-up results), on the substitute, and on the named model when it answers (its daily quota returns 00:00 PST).
+
+Not an issue for part 3: the named Realtime swap runs that ended "I couldn't check alternatives right now" (3 of 6): Kokoro on the named model gave no
+output in time and Koe said so, true and owed (the substitute answered 6 of 6); the stored hours written without a result found (4 of 18, a lead the
+agent's own checker overstated once, Japanese cases unchecked): prepare-a-day already says "Never write hours you didn't find", and the rerun checks
+them by hand; a check in the tool that she switches only to a place she named: the cause is the second finding, fixed at its source.
+
+Part 2's rerun (B, on main, substitute only): annai's own end line 24 of 24; the add-on added an idea 17 of 18; Koe's first line at an arrival names
+only the wake's words 12 of 12 (real2: meals 22 of 26, sights 4 of 10); no dish or view no tool gave 0 of 6 meals (real2: 8 of 26 views); the
+ordinary ask writes a whole item 6 of 6. Failing, for part 2's row (with U195's build, after part 3's merge; not in this round): **no history at a
+sight, 0 of 6**, though she searched for it and her results had it in 4 of 4 (on-the-day's "what it is and why it matters" read as what it is);
+**where to eat on the drive, 1 of 6** (real2 0 of 10); **the Quiet personality adds an idea at every add-on, 6 of 6**, against its own "Don't
+volunteer commentary"; with Koe · Realtime, "no answer within 8 seconds" in 4 of 6 add-on runs (real2: Koe's line 6 of 6; which turn went
+unanswered, the told end line, C353's shape, or Kokoro's note, isn't known); and the named model's own rerun, still not done: its "no output
+started in time" (29 events) is a look of its own (time to the first words on a free key against annai's 30 s wait).
 
 For chief: the design's cost put to chief on 2026-12-01 goes with call 1 (nothing to accept); Q-BP 9's words become "2 minutes or more after its
 item's start".
