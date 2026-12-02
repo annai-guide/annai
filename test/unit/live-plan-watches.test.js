@@ -1258,7 +1258,7 @@ test("an end fires on a GPS fix of now inside its place (not a typed place, nor 
   assert.equal(PLAN.check(w, here(CLIFF, at('13:04'), { fired }), {})?.at, at('13:00'));
   assert.ok(PLAN.check(w, here(CLIFF, at('14:00'), { fired }), {}));
   assert.equal(PLAN.check(w, here(CLIFF, at('14:00:01'), { fired }), {}), null);
-  // Its arrival never made (they came after 13:00, or annai was away when they came): annai's line as they sit down all the same (U195), and its own
+  // Its arrival never made (they came after 13:00, or annai was away when they came): annai's line all the same once they are there (U195), and its own
   // test below says what goes with it (no add-on).
   assert.ok(PLAN.check(w, here(CLIFF, at('13:10')), {}));
   // Still there is a condition: a fix outside the circle makes none (they have moved on); inside its 300 m, it does.
