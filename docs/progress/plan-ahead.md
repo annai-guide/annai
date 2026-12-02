@@ -624,7 +624,7 @@ step back; one last pass on words and one test.
 
 Fix now:
 1. **The rule said exactly**, once in §3.3 and the same wherever told (In short, §8, Calls 23, the main spec's arrived bullet, lessons,
-   lessons-full, `CHECK.arrived`'s comment, the test file's header): the time inside holds across a silence of up to 10 minutes (a fix stands
+   lessons-full, `CHECK.arrived`'s comment, the test file's header, among others): the time inside holds across a silence of up to 10 minutes (a fix stands
    for `FRESH_MS`; "without a break" is not "no silence"); it starts over at a new fix outside the circle or too inaccurate to place inside it,
    at the first fix after more than 10 minutes with none (exactly 10 keeps it), at the first fix after none at all (a page start, or annai's
    GPS switched off and on, at any length), and at a plan load that changes the place, makes the watch new or changes the trip in play (the
@@ -674,15 +674,14 @@ Then: fix round 7 (a fresh Opus xhigh fixer), the words re-read by Haiku max, th
 
 An Opus xhigh agent and six Haiku max slices (11:10 to about 11:40 PST, brief .superpowers/briefs/plan-ahead-3-reread7-brief.md; reports
 plan-ahead-3-reread7-*.md), on the branch at 2ae498abb, already merged into main (b6586ec69). Opus: merge after one word fix; the slices:
-merge after word fixes. No finding lands in the count's rule: each is the words for what the code does, so no step back. The main session's
+merge after word fixes. No finding asks for a change to the count: spec-2's S is about its behaviour (the 2-minute stop counted by the clock across a silence, on main before part 3), kept as built (below); the rest are the words for what the code does, so no step back. The main session's
 words on main (9f2b272ac and the commit after it), to be re-read by a Haiku max agent:
 
 - The cost's one edge (docs-1 F1, docs-2 F1, spec-3 F1, Opus F2, spec-2 S): "none on screen with the GPS silent" holds while the last fix
   inside still stands; someone already inside as the window opens is arrived there by a stop of 2 minutes or more, or at their 5 minutes
   from the opening, only while that fix stands, and with no fix for more than 10 minutes by then nothing comes until the first fix back, as in
-  fix round 5. docs-2's "more than 5 minutes" was wrong (Opus's and spec-3's probes: a stop arrives them at the opening up to 10 minutes).
-- spec-2 S, the main session's call, its option (a): the 2-minute stop counts by the clock across a silence while the last fix stands (on
-  main since before part 3: a phone at rest sends few fixes), so a quiet walk-in can arrive at its stop before its 5 minutes; the words say
+  fix round 5. docs-2's "more than 5 minutes" was wrong (Opus's and spec-3's probes: a stop arrives them at the opening while their last fix is up to 10 minutes old).
+- spec-2 S, the main session's call, its option (a): the 2-minute stop counts by the clock across a silence while the last fix stands (on main since before part 3; a phone at rest sends few fixes, the main session's reading, not measured), so a quiet walk-in can arrive at its stop before its 5 minutes; the words say
   so (§3.3's window paragraph and cost). Option (b), the stop's age from the last fix's time, not taken: it would change an arrival rule that
   isn't this part's, for a phone that is still.
 - The stop's bridging (Opus F1, spec-1 F1 and F4, spec-3 F2, docs-2 F3, docs-1 M2): the first fix back inside the circle within 100 m (or its
@@ -698,4 +697,32 @@ words on main (9f2b272ac and the commit after it), to be re-read by a Haiku max 
 
 Not an issue (the main session's): spec-3's call on a place Shiori takes away 2 minutes or more after the start (no piece): part 1's late rule,
 on main since part 1 (the piece waits in its details with Say it; Q-BP 9 stays on swaps); spec-2 W2 ("one more than `FRESH_MS` older" is
-exact); the description's "by 2 minutes after" (ruled at round 3: exact to the look's second).
+exact); the description's "by 2 minutes after" (ruled after re-review 4, in the calls for fix round 5: exact to the look's second).
+
+## The re-read of round 7's words pass (2026-12-02)
+
+Five Haiku max slices (reports in by 11:50 PST, brief .superpowers/briefs/plan-ahead-3-words7-reread-brief.md; reports
+plan-ahead-3-words7-reread-s1.md to -s5.md) on main at 66498a32e. s4: as is; the others: word fixes; none about the code's behaviour. The main
+session's words on main (the commit after d5c4052b6):
+
+- The 2-minute stop after a restart runs from when they stop, not from the first fix back (s1 F2): "2 minutes after they stop there (2 minutes
+  after that fix, for one already stopped at it), or 5 minutes after that fix while they walk about", in §3.3, the main spec and lessons-full.
+- Someone inside as the window opens is arrived at the opening only by a stop 2 minutes old or more by then (s3 F1, probed); the gap rule's
+  miss is "no fix inside within 15 seconds of coming back" (s3 F2, probed: a first fix back outside the circle starts the count over), in §3.3,
+  Calls 23 and lessons-full (the main spec already said so).
+- "A GPS fix older than 10 minutes places no one" and "as a GPS fix stands for `FRESH_MS`": a place given by hand never ages (s5 F1, probed).
+- `CHECK.arrived`'s comment: the stop arrives them at a fix of now inside the circle (s5 F2, probed: a stop with the GPS silent past 10
+  minutes waits for the first fix back).
+- A place given by hand is dropped by a page start or GPS switched off, in the lesson's line and lessons-full's Lesson (s1 F3, s2 F4); the
+  plugins sentence of lessons-full's API change (s1 F1: a plugin's trigger type is handed the Moment, `lost` included); In short's restart at a
+  fix "too inaccurate to place inside" (s4 note 2).
+- This file's round-7 section: the step-back sentence names spec-2's S as about behaviour (s2 F2); the ruling's round (s2 F1); the places
+  list "among others" (s2 F6); the at-rest reading marked unmeasured (s2 F7); "while their last fix is up to 10 minutes old" (s5's note).
+
+Not an issue (the main session's): the earlier calls lists above keep the words of their round (s2 F3: they are the record of those calls; the
+current words are the spec's); spec-2's S, the 2-minute stop counted by the clock while the last fix stands, is the arrival it should be (they
+did stop 2 minutes inside the place), not a cost; a place given by hand says a spot's piece within its circle (s3's note: it is where they
+are, the arrival's reading too; the end's gate leaves it out because an end needs to know they are still there); "at the opening" means the
+first look at or after it (s4 note 1: the clock looks every minute on screen). Put to chief (docs/progress.md, "Waiting for the user"): the
+cost of design check 2's option (e), written as "the design's" and "no known limitation" since round 6 (s2 F5; docs-1 and docs-2 of round
+7 asked the same).
