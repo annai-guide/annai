@@ -86,6 +86,12 @@ const SHOWN_SLACK_MS = 60_000;
 const reminds = (w) => w.when.type === 'time' || w.when.type === 'every' || (w.when.type === 'plan' && ['leave', 'late', 'coming-up', 'ended'].includes(String(w.when.event)));
 /** annai's words for a firing, with the cue mark for any but a reminder (reminds): a reminder is owed until she tells the user, a cue until a model answers. @param {Fired} x @returns {Reminder} */
 const fallbackOf = (x) => ({ watch: x.watch.id, text: x.fallback, ...(x.say ? { plan: x.say } : {}), ...(reminds(x.watch) ? {} : { cue: true }) });
+/**
+ * The same place, for an arrival and its count (plan ahead, part 3, §3.3): the exact lat, lng and name, the one notion both read (#spent, #loadPlan).
+ * Not a circle, as a town's other places often sit within 300 m of each other; and the name too, as two stalls in one hall have one point. Two
+ * with no place are the same. @param {any} a @param {any} b
+ */
+const samePlace = (a, b) => a?.lat === b?.lat && a?.lng === b?.lng && a?.name === b?.name;
 
 export class Live {
   /** Live mode is on (spec §11.1). */
@@ -1319,6 +1325,8 @@ export class Live {
     const reminds = trip && this.#inPlay(trip) && (await this.store.tx(['scopes'], 'readonly', (t) => t.getScope(trip)))?.status !== 'archived';
     const { items, watches } = reminds ? await this.#planOf(trip) : { items: [], watches: [] };
     if (reminds) await this.#recallPlan(trip, watches);
+    // The plan before this one, when it is the same trip's: its watches' places, read below.
+    const was = new Map(trip === this.#trip ? this.#plan.map((w) => [w.id, w.when.place]) : []);
     if (trip !== this.#trip) this.#kept = this.stop = null;
     this.#trip = trip;
     this.#plan = watches;
@@ -1327,11 +1335,12 @@ export class Live {
       const p = item.place;
       if (p && typeof p.lat === 'number' && typeof p.lng === 'number') this.#places.push({ name: String(p.name ?? item.title ?? /* en */ 'a plan place'), lat: p.lat, lng: p.lng });
     }
-    // A one-time plan watch's memory (an arrival's time inside) is for the plan it was worked out from: a place changes, and a spent arrival comes back,
-    // only here, where the checks that skip a spent watch can't clear it (plan ahead, part 3, §3.3). The stop is the traveller's own (m.stop) and carries
-    // over; linger repeats and keeps where it first found them.
+    // A one-time plan watch's memory (an arrival's time inside) is for its place: a place changes, and a spent arrival comes back, only here, where the
+    // checks that skip a spent watch can't clear it (plan ahead, part 3, §3.3). So it starts over when the watch's place isn't the one it had in the
+    // plan before (samePlace), or the watch is new, or the trip in play changed; a change elsewhere in the plan keeps it, so a walk-in arrival comes on
+    // time. The stop is the traveller's own (m.stop) and carries over; linger repeats and keeps where it first found them.
     if (reminds) {
-      for (const w of watches) if (!w.repeat) this.#mem.delete(this.#key(trip, w.id));
+      for (const w of watches) if (!w.repeat && !(was.has(w.id) && samePlace(was.get(w.id), w.when.place))) this.#mem.delete(this.#key(trip, w.id));
       this.#prune();
     }
   }
@@ -1835,17 +1844,16 @@ export class Live {
 
   /**
    * Whether a one-time watch has fired. The plan's leave, late and coming-up reminders are spent only
-   * for the time they fired for: an item moved later gets them again. An arrival is spent only for the place it was made at, by its exact
-   * lat, lng and name (plan ahead, part 3, §3.3): an item whose place is swapped for another arrives again there, so its piece is said; a circle
-   * would not do, as a town's other places often sit within 300 m of each other, and the name too, as two stalls in one hall have one point.
-   * One made before firings kept their place stays spent.
+   * for the time they fired for: an item moved later gets them again. An arrival is spent only for the place it was made at (samePlace; plan
+   * ahead, part 3, §3.3): an item whose place is swapped for another arrives again there, so its piece is said. One made before firings kept
+   * their place stays spent.
    * @param {string} scope @param {Watch} w
    */
   #spent(scope, w) {
     const f = this.#fired.get(this.#key(scope, w.id));
     if (!f) return false;
     const when = /** @type {any} */ (w.when);
-    if (when?.type === 'plan' && when.event === 'arrived') return !f.place || (f.place.lat === when.place?.lat && f.place.lng === when.place?.lng && f.place.name === when.place?.name);
+    if (when?.type === 'plan' && when.event === 'arrived') return !f.place || samePlace(f.place, when.place);
     const at = forAt(w);
     return at === null || f.for === undefined || f.for === at;
   }

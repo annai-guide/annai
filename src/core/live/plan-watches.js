@@ -436,9 +436,9 @@ const CHECK = {
     return { text: `Plan: "${w.title}"${tag(w)} starts at ${hhmm(w)}, in ${left} min`, at: due, fallback: `In ${left} min: ${w.what}.`, say: { event: 'coming-up', what: w.short, left } };
   },
   arrived(w, m, mem) {
-    // The time inside is this watch's, counted from the plan it was worked out from: every plan load starts it over (live.js #loadPlan), so a count
-    // can't outlive a swap or an edit of the place, or a stretch when the arrival was spent (plan ahead, part 3, §3.3). The stop (m.stop) is the
-    // traveller's own and stays: stopped within the circle is arrived there.
+    // The time inside is this watch's, for its place: a plan load that changes the place starts it over (live.js #loadPlan), so a count can't outlive
+    // a swap or an edit of the place, or a stretch when the arrival was spent (plan ahead, part 3, §3.3). The stop (m.stop) is the traveller's own and
+    // stays: stopped within the circle is arrived there.
     const here = inPlace(w, m);
     if (!here) return null;
     const { fix, inside } = here;
