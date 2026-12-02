@@ -203,7 +203,7 @@ place carrying alternatives (the skill never writes it; the swap is refused whol
 sees those fields) (code-1 F5); the e2e helpers copied from plan-moments.spec.js (test code, no traveller failure) (tests-e2e F4).
 
 Before the merge: the size budget raised by the feature's bytes (Fable: a trim saves about 1 KiB). Before release: a search of the user's own
-trips' plan files for the keys `why`, `hours` and `alternatives` in another shape (Fable 3: the format now checks them; counts only).
+trips' plan files for the keys `why`, `hours` and `alternatives` in another shape (Fable 3: the format now checks them; counts only). Done 2026-12-02 (the main session): the newest backup (2026-11-25) holds 22 plan files, none with any of the three keys, so nothing stored is refused by the new checks.
 For Q-BP's words when the limitations are written: a swap made before annai registered the first arrival, to a place over 3 km on, can bring
 the off-plan wake on the way (main's rule; Fable's note) goes into draft 6 or 1. For the user: Q-BP 8 (notes move with the place).
 
