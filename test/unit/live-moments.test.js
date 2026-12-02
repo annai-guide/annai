@@ -325,7 +325,7 @@ test("a drive past the place after its end gets nothing, with its arrival made e
   // The accepted shape: stopped from 13:20, moving fast ends at 13:21 and the line comes then, at the light; with its arrival made at 12:02 and 45 min
   // free (to leave by 14:06), her add-on too.
   const atLight = await pass(1.5);
-  assert.deepEqual(await endedAt(atLight), [at('13:21')], 'stopped 1.5 min: the line mid-drive (the limitation\'s shape)');
+  assert.deepEqual(await endedAt(atLight), [at('13:21')], 'stopped 1.5 min: the line mid-drive (the accepted shape, U195)');
   assert.equal(endWakes(atLight).length, 1);
   atLight.live.dispose();
   // Parked at the diner instead, back at 13:20: moving fast ends at 13:21, and annai's line comes then.

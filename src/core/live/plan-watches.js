@@ -55,8 +55,8 @@ export const WINDOW_MIN = 180;
 export const OFF_PLAN_KM = 3;
 export const OFF_PLAN_AFTER_MIN = 10;
 /**
- * Off plan: asked until this long after the start (or the item's end, if sooner). The hour running late gives a fixed item (a carrier's,
- * CARRIERS, ends when it departs), and the one an item with no end always had. Past it nothing asks about that item: annai sees
+ * Off plan: asked until this long after the start (or the item's end, if sooner). The hour running late gives a fixed item (running late
+ * alone stops at a carrier's departure, CARRIERS), and the one an item with no end always had. Past it nothing asks about that item: annai sees
  * the traveller only while it is on screen (spec §11.1), so being far late in an item proves little (they may have been and gone). The
  * linger watch wakes her only for a stop made after annai saw them somewhere else (it takes the first place it sees as home): opened 14 km
  * from a 13:00-17:00 item at 14:25, nothing wakes her. Not the whole item: a stay until the next morning woke her "off plan" at the
@@ -396,7 +396,7 @@ const away = (w, m) => m.fix !== null && Boolean(w.place) && far(m.fix, w);
 
 /**
  * When to leave for an item: from where the user is (or was, on a catch-up's first look), else from the plan's stop before; with
- * neither, or for a flight with no place, half an hour before; not before the carriers before it arrive (after). A
+ * neither, or for a flight with no place, half an hour before; not before the fixed carriers before it arrive (after). A
  * position or a stop before a flight away counts as none, so the push relay still holds a copy for what is at the destination (the
  * review's F1) and a stay between two flights isn't counted from; the screen says nothing from such a position (CHECK.leave). Null when
  * it is no drive.
