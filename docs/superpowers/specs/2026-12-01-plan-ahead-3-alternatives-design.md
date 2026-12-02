@@ -453,15 +453,15 @@ The English source, then l10n/ja.tsv, zh-Hans.tsv, zh-Hant.tsv (drafts to the st
 
 | English | ja | zh-Hans | zh-Hant |
 |---|---|---|---|
-| Other places | ほかの候補 | 备选地点 | 備選地點 |
+| Other places | ほかの候補 | 备选地点 | 其他選擇 |
 | Go here instead | こちらに変更 | 改去这里 | 改去這裡 |
-| {0} is the plan now. {1} is under Other places. | {0}に変更しました。{1}は「ほかの候補」にあります。 | 已改为“{0}”。“{1}”已移到“备选地点”。 | 已改為「{0}」。「{1}」已移到「備選地點」。 |
+| {0} is the plan now. {1} is under Other places. | {0}に変更しました。{1}は「ほかの候補」にあります。 | 已改为“{0}”，“{1}”已移到“备选地点”。 | 已改為「{0}」，「{1}」已移到「其他選擇」。 |
 | Hours | 営業時間 | 营业时间 | 營業時間 |
-| checked {0} | {0}に確認 | {0}查询 | {0}查詢 |
-| # other place / # other places | ほかの候補#か所 | 另有 # 个备选地点 | 另有 # 個備選地點 |
-| That place has changed or isn't among this item's other places any more. | この場所は変更されたか、ほかの候補から外れています。 | 这个地点已更改，或已不在备选地点中。 | 這個地點已變更，或已不在備選地點中。 |
+| checked {0} | {0}時点 | 查询于{0} | 查詢於{0} |
+| # other place / # other places | ほかの候補#か所 | 另有 # 个备选地点 | 還有 # 個選擇 |
+| That place has changed or isn't among this item's other places any more. | この場所の情報が更新されたか、候補から外れたため、変更できませんでした。 | 这个地点已有变动，或已不在备选地点中，无法更换。 | 這個地點已有變動，或已不在清單中，無法更換。 |
 
-These are drafts. Before merge a fresh reader of each language re-reads them as a Japanese or Chinese speaker would say them, not as a
+Re-read 2026-12-02 by a fresh reader of each language (eight rows changed; the zh-Hant rows had been the zh-Hans ones converted, which zh-style.md rules out; "Other places" is a glossary row now). As the rule was: before merge a fresh reader of each language re-reads them as a Japanese or Chinese speaker would say them, not as a
 translation (the user, 2026-11-14: the Japanese "feels like english translated to japanese not native"; the Chinese "show similar translated
 vibes"). Her words in `why` and `hours.text` are in the traveller's language as she wrote them (the Languages section), as a piece's are.
 

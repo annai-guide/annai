@@ -668,7 +668,7 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shiori 会用你对她
 1qt7a9v	ok	Shiori answers in	Shiori 的回答语言	src/core/languages.js:572	Note: A label, so a noun: "the language Shiori answers in".
 k4u05v	ok	The language you speak to her	你对她说的语言	src/core/languages.js:573	
 cc69cl	ok	None picked: annai uses the browser’s language.	未选择时，annai 使用浏览器的语言。	src/core/languages.js:574	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
-1dyfzsg	ok	A simulation is already running.	已有模拟正在运行。	src/core/live/live.js:332	
+1dyfzsg	ok	A simulation is already running.	已有模拟正在运行。	src/core/live/live.js:338	
 157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 于 {1} 起飞（{2}）	src/core/live/plan-watches.js:275	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
 1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 于 {1} 起飞	src/core/live/plan-watches.js:275	{0} = w.flight; {1} = time
 1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:276	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
@@ -861,7 +861,7 @@ tqmba2	ok	an address your searches are sent to: {0}	会接收搜索内容的地�
 d57q3n	ok	Flight	航班	src/core/plan.js:72	
 jj8u9s	ok	Stay	住宿	src/core/plan.js:72	Note: A kind of booking: a hotel or other lodging.
 sksosh	ok	Car	租车	src/core/plan.js:72	Note: A kind of booking: a car, nearly always a rental.
-1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	无法识别时区“{0}”，按 {1} 显示。	src/core/plan.js:332	{0} = String(own ?? ''); {1} = fallbackTz
+1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	无法识别时区“{0}”，按 {1} 显示。	src/core/plan.js:333	{0} = String(own ?? ''); {1} = fallbackTz
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	“{0}”已被 annai 自身的某个部分使用，不能用作技能名称。	src/core/plugins.js:179	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	与 annai 内置插件的 ID 相同。	src/core/plugins.js:180	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名称“{0}”与 annai 或其某个部分的名称相同。请联系作者改名。	src/core/plugins.js:184	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -1838,8 +1838,8 @@ kki4a5	ok	What Shiori says here	Shiori 在这里会说的话	src/ui/screens/item
 1bi4ul0	ok	Hours	营业时间	src/ui/screens/item.js:129	Note: the opening hours Shiori found online for a place; her text and the day she checked them follow it on the line.
 18duij8	ok	checked {0}	查询于{0}	src/ui/screens/item.js:131	{0} = day(hours.checked, true)
 1kthpo7	ok	Other places	备选地点	src/ui/screens/item.js:146	
-18lvyqy	ok	{0} is the plan now. {1} is under Other places.	已改为“{0}”。“{1}”已移到“备选地点”。	src/ui/screens/item.js:157	{0} = nameOf(after); {1} = nameOf(before)
-x33e7l	ok	That place has changed or isn't among this item's other places any more.	这个地点已更改，或已不在备选地点中。	src/ui/screens/item.js:159	
+18lvyqy	ok	{0} is the plan now. {1} is under Other places.	已改为“{0}”，“{1}”已移到“备选地点”。	src/ui/screens/item.js:157	{0} = nameOf(after); {1} = nameOf(before)
+x33e7l	ok	That place has changed or isn't among this item's other places any more.	这个地点已有变动，或已不在备选地点中，无法更换。	src/ui/screens/item.js:159	
 p0ysy9	ok	Go here instead	改去这里	src/ui/screens/item.js:165	
 1xtp0n4	ok	Headers, kept on this device	请求头（保存在本设备上）	src/ui/screens/mcp.js:5	
 e9m35h	ok	No key	无密钥	src/ui/screens/mcp.js:5	
