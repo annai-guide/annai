@@ -380,7 +380,8 @@ after its start when it has none (a stay with no end of its own: its lodging boo
 mode doesn't have). So its piece isn't said there; it waits in the item's details, with Say it. Part 2's end line there follows the end's own
 gate (`CHECK.ended`, plan-watches.js; the part 2 spec's §2.1): since the user's U195 (2026-12-01) annai's line needs no arrival, so it comes at a
 fix of now inside the new place within the hour after the end, not while annai sees them moving fast (by car about a minute after parking),
-whether they switched at the first place or before arriving anywhere. Shiori's add-on to it still needs an arrival annai saw, and reads any
+whether they switched at the first place or before arriving anywhere. Shiori's add-on to it still needs an arrival annai saw (Q-BS on the user's
+card, as picked), and reads any
 arrival of the item, so after a swap made at the first place she may add to it at the second (C374's reading). Known-limitation draft 1.
 
 | What | After a swap |
@@ -688,7 +689,8 @@ chief agrees. Each also gets a line in the README's Itinerary section once appro
   (it waits in lunch's details, with Say it; with draft 3, no "Not heard" if the first place's piece was heard). annai says lunch's end line there
   by part 2's end gate (U195): "Lunch at Harbour Grill: its planned time is over. Next …" at a fix of now inside the new place within the hour
   after its end, once they are not moving fast (by car about a minute after parking), switched at the first place or before arriving anywhere;
-  Shiori's add-on to it only after an arrival annai saw, which may be at the first place. (Approved as chief's decision C374, 2026-12-01; its
+  Shiori's add-on to it only after an arrival annai saw, which may be at the first place (Q-BS on the user's card, as picked). (Approved as
+  chief's decision C374, 2026-12-01; its
   words since U195 are put to chief with Q-BR in docs/progress.md.)
 - **Why:** an arrival counts only until the item's planned end, for every stop (`inPlace`, plan-watches.js); a window kept open for a swapped item
   would be state live mode doesn't have. Her add-on reads any arrival of the item; reading it per place would also wake Shiori "off plan"
@@ -884,7 +886,8 @@ the workspace and its log (draft 5), backups and import (§2.5).
   5 km away, its wake (the re-review's tests F1). An old firing with no `place`: spent. A
   restart after both firings: spent for the second (recalled in order). A swap to a place within 300 m of where they stand and have been
   stopped: its arrival at the next look, its piece said then. The second place reached after the item's end: no arrival, no piece; the end
-  line there after a swap made at the first place, none after a swap made before any arrival (draft 1). Off-plan stays quiet after a swap made
+  line there in both cases (a swap made at the first place, or before any arrival: U195), a minute after parking; on an item with no piece, her
+  add-on there only after the first place's arrival (draft 1; C374). Off-plan stays quiet after a swap made
   at the first place (its gate). Swapped back before the second arrival: the first is not said again; after it: said again (draft 2, pinned). A
   swap before any arrival: the second's arrival comes as any.
 - **koe-tools.test.js:** a new flexible item with an `alternatives` key, even an empty one, is a bigger change; a patch of `alternatives`,
