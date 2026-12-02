@@ -526,6 +526,6 @@ test("swap_place (plan ahead, part 3, §5.4): by title, by its place's name, in 
   assert.equal((await ws.store.tx(['events'], 'readonly', (t) => t.listEvents(trip, { types: ['file.write'] }))).filter((e) => e.data.path === '/plan/lunch.json').length, n);
   // Its definition names the field and when to use it.
   assert.match(tools.swap_place.description, /"alternatives"/);
-  assert.match(tools.swap_place.description, /says the planned place is closed or full: then switch to the one that fits best and say which/);
+  assert.match(tools.swap_place.description, /says the planned place is closed or full: then switch without asking first \(one tap switches back\) to the one that fits best, looking its hours up first if not checked today and you can, and say which/);
   assert.deepEqual(tools.swap_place.input.required, ['path', 'to']);
 });
