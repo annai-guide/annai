@@ -143,9 +143,13 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   assert.match(of('on-the-day'), /- A sight or a visit: always a line of its history or culture, from a look-up you make now \(guide, or an article near here\): who built, owned or named it and when, why it is there, or what it means to people here; its size and looks are not history\. Then what to look at first/);
   assert.doesNotMatch(of('on-the-day'), /what it is and why it matters/);
   // Where to eat on the drive (the rerun: 1 of 6): a condition first, "also" beside the one thing on the way; the meal time between now and when they are
-  // due, and that meal nowhere in today's plan, eaten already, at the stop or later (fix round 3, call 29: "no meal planned from now until then" asked
-  // for a place to eat right after a planned lunch), food on the way first and near that stop only when none is (the review's skills-1 F-B to F-D).
-  assert.match(of('driving-companion'), /^- When lunch or dinner time falls between now and when they are due at the next stop, and that meal isn't in today's plan \(eaten already, at that stop or later\), also say where to eat: look for food on the way \(nearby, kinds food\), or near that stop when none is on the way, and name one place, as a card with its place\.$/m);
+  // due, and that meal nowhere in today's plan, not eaten already, not at the stop or later (fix round 3, call 29: "no meal is planned from now until then"
+  // asked for a place to eat right after a planned lunch; fix round 4, call 39: "not" in the parentheses, which read as the cases outside the plan),
+  // food on the way first and near that stop only when none is (the review's skills-1 F-B to F-D).
+  assert.match(of('driving-companion'), /^- When lunch or dinner time falls between now and when they are due at the next stop, and that meal is nowhere in today's plan \(not eaten already, not at that stop or later\), also say where to eat: look for food on the way \(nearby, kinds food\), or near that stop when none is on the way, and name one place, as a card with its place\.$/m);
+  // At an item's end, free time with a meal time in it: the same condition (fix round 4, call 39: "no meal is planned" asked where to eat in the free
+  // stretch before a lunch planned after it).
+  assert.match(of('on-the-day'), /^- A meal time falls in it and that meal is nowhere in today's plan \(not eaten already, not at the next stop or later\): where to eat\.$/m);
   // Adding a place the traveller picks is her core instructions' (the ordinary ask loaded no skill: 0 of 6): a plan item with its place, a start and an end.
   assert.doesNotMatch(of('on-the-day'), /add it to the plan|Somewhere to go/);
   const add = CORE.split('\n').find((l) => l.startsWith('- When the user picks a place you suggested'));
