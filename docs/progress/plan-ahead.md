@@ -950,8 +950,117 @@ specs and README), 9fc1f84e5 (the meal line, its pin failing on da45ff31a's word
 messages); unit 7212/7212, size 3798.7 of 3799 KiB. Every part of §2.1's rule probed on the real activity.js and the live engine; P6 confirms
 call 32's drive past in the first half minute (the line 25 s in, from 600 m). Where the calls were short of the code, §2.1 says it: live
 mode's recheck finishes a change without a new reading; a reload's older record reads as none at the gate; no test pins a reading between
-restarting the 330 s bound (probes only); the quiet rule's "time to be there" with no place. Q-BR's "when GPS is denied" corrected on main to
+restarting the 330 s bound (probes only; wrong, the re-read of 2026-12-05 found live-one-path.test.js:889 pins it); the quiet rule's "time to be there" with no place. Q-BR's "when GPS is denied" corrected on main to
 "denied or unavailable". Its Calls to confirm, the main session's reading (to be re-read): the "§5.6 row" read as §6's; 13 copies where some
 cells could be pointers alone (left: a copy word for word is checkable); the draft's Why now Q-BR's; the README without a Q-BS mark (it carries
 no question ids); on-the-day SKILL.md:19's loose meal condition at an end with free time (not in call 29: for the re-read and the named model's
 cells); the live-plan-watches title at :1494 (a title). Next: its re-read, the merge, the gates and the push request, after chief's hold.
+
+### The re-read of fix round 3 (2026-12-05)
+
+On account d after chief's hold (C404, 2026-12-02 14:57 to 2026-12-05 15:10 PST). An Opus xhigh agent and nine Haiku max slices, 15:07 to
+about 15:35 PST (brief .superpowers/briefs/end-anywhere-reread3-brief.md, reports end-anywhere-reread3-*.md): Opus merge after fixes (words, and
+one skill line); s1 not ready (the sentence's "a red light doesn't end it" against stop, crawl, stop); the other eight merge after fixes. No code
+or assertion finding. What they found, verified by the main session against activity.js, live.js and the specs:
+- The traveller's sentence (call 22) says "in slow traffic ... the line can come mid-drive", but after a counted drive 11 to 18 km/h keeps the
+  count however long (activity.js:118-122, :233: a reading between returns before any hold starts or ends); the line comes in slow traffic only
+  when it never counted (a drive that never reaches 18 km/h for half a minute) or when readings under 11 km/h a minute apart end it (stop,
+  crawl, stop). Six slices (s1 F2, s2 F1, s3 F1, s6 F1, s7 F1, s8 F1). And annai starting again with a record over 5 minutes old reads none
+  at the gate until the first reading at 18 km/h or more (live.js:1622-1626, :1043-1046), so a reload at a light inside the circle gets the
+  line (s1 F4, s2 F1, s3 F3): the sentence's "had no reading" doesn't say it.
+- §2.1's rule, sentence by sentence: moving fast comes back at once past a bound's end (activity.js:127-130; Opus F1, tests
+  live-drive-record :463, :602, :871, :902 and live-one-path :775); a reading between restarting the 330 s bound is pinned
+  (live-one-path.test.js:889; Opus F2; the hand-back and this file said probes only); off screen only does a gap clear the kept fixes (s4 F1;
+  activity.js:225 against :96-97, :301-302; live-geo.test.js:218); an older or stale record's moving fast has no bound, the 15 minutes
+  included (s4 F2; :151-152, :172); WALK_BELOW is 3 m/s, 10.8 km/h (s4 F3); a reading between restarts the bound and never decides a gap
+  (s4 F4); the minute counts from the first slow reading (s4 F5); two cites (s4 F6); the live switch, not the phone's GPS, forgets it all
+  (s4 F7; live.js:418-429); "fresh" is under 5 minutes and not stale (s4 F8); the inside test is two conditions (s4 F9); the own-flow
+  numbers hold for a page kept in memory, while a reloaded page reads none and gives the line at the first fix inside (s7 F3, probed through
+  the live engine); 13:04:05 is probed, not pinned (s8 F5); the coarse-fix bound needs fixes of 100 to 300 m (s8 F6).
+- The §7 drafts: the Q-BK 2 draft's Why (and Q-BR's on main) lost "by the clock it can't tell whether they are still there or long gone" and
+  "telling a light or a queue from being there needs state annai doesn't have" and the jam entry's pointer (s5 O1, s6 F2, s7 F4, s8 F2, s3
+  call 3); it lost "one who came after the end, or pocketed the phone before annai made the arrival, hears annai's line alone" (s7 F5); the
+  C366 draft rewrites the approved entry beyond its two gains ("how far and when to leave" dropped, "may add" become "adds"; s7 F2).
+- Small words: §2.2's quiet bullet and §6's quiet row lack the time to be there for a next item with no place (s5 F1); "the same mark" at
+  §2.4 and §3.3 has no referent (s5 F2); §3.2's stay row says "counting the trip" with no trip counted (s5 F3, on main before); :516 for the
+  end's own find, which is :541 (s5 F4); `leaving`'s count at :411-412, not :410 (s5 O3); §6's row says the sensor's numbers carry their
+  reasons in activity.js, and STILL_BELOW, FAST_FROM and SETTLE_MS have none (s6 F3); §3.4 for §3.5 (s6 F4); the part 2 spec's header still
+  says "Q-BR, for chief" (s3 F6); §1's "driving past the diner at speed at 13:20, nothing" holds only once counted (s3 F4); the main spec's
+  bullet lacks "about two minutes without the GPS's own speed" (s2 F2); the Q-BK 2 heading names no picked place (s7 F7); the rerun bullet's
+  meal condition lost its parentheses (Opus F4).
+- The meal lines: the driving companion's parenthetical reads as the cases outside the plan (s9 F3, s8 F4); skills/on-the-day/SKILL.md:19
+  ("A meal time falls in it and no meal is planned: where to eat.") has the condition call 29 fixed in the driving line: a free stretch with
+  lunch time in it and lunch planned after it asks where to eat (Opus F3, s3 F9, s5 O4, s6 F6, s7 F6, s8 F3, s9 F4; no pin).
+- Tests: the two assertion messages say "(the accepted shape, U195)" while Q-BR (U244) is open (s9 F1, s3 F8); the title at
+  live-plan-watches.test.js:1494 ("sees", and a drive past "gets nothing" with no "once counted"), :1251 ("typed"), a comment at
+  live-moments.test.js:252 and a message at live-alternatives.test.js:607 ("sees") (s3 F8, s7 F7, s8 F8).
+
+Not an issue (the main session's calls): a planned meal they skipped gets no suggestion (s9 F2: the plan stands for the meal, and she reads
+the conversation, so a skipped lunch they mention is theirs to say; the eaten case call 29 fixed is the common one); a stop whose last reading
+was 11 to 18 km/h, then silence, holds moving fast up to 15 minutes (s2 F3: no fix, no line either way; the line comes a minute after the
+first slow fix back, the stated shape); README:59's link to docs/limitations.md (s1 F3: the file holds the end's entries C366, C371, C374);
+"(half a minute at 18 km/h or more)" with readings between inside it (s3 F2: a summary; §2.1 is exact); "as a piece is" (s3 F5: an
+ellipsis, "as a piece is left unmade"); In short's meal summary (s3 F7: a summary); Q-BR's "when GPS is denied" (s6 F5: fixed on main before
+the re-read); one threshold for the sensor, a minute under 18 km/h (s3 F1 (a), s1 F1 (a): the sensor is shared with Driving and voice, and
+the hold's behaviour goes to the user through Q-BR, not another code round on the part: RULES' step back); the gate reading the tracker's
+count for an older record (s3 F3: the same; named in the sentence as a shape for Q-BR); a drive past on dead GPS after the 330 s bound with a
+coarse fix inside (Opus, Not an issue: the approved entry "GPS that dies on the road reads as a stop"; §2.1's shapes name it in one clause).
+
+Step back: every finding is words again, in the same part (the end's hold), and the drift has one cause: the sentence copied into 13 places.
+Wording doesn't trigger a design check, but the copies are a part that can go: call 34 keeps the full sentence in five places and points to
+§2.1 from the rest. The meal condition drew findings in two rounds; its fix is the one condition call 29 chose, carried to the second skill.
+
+### The main session's calls (for fix round 4, words and the on-the-day meal line)
+
+34. **The traveller's sentence, corrected, in fewer places.** Word for word: "While annai counts them as moving fast, the line waits: a drive
+    past at speed gets nothing once annai has counted the drive (half a minute at 18 km/h or more), and a red light, a slowdown of under a
+    minute, or driving on at 11 to 18 km/h doesn't end that count; but before annai has counted a drive (its first half minute, a drive that
+    never reaches 18 km/h for half a minute, or annai or GPS coming on mid-drive when annai last read them not moving fast, had no reading, or
+    last read them over 5 minutes before), or at a stop or stop-and-go of more than about a minute, inside the place's 300 m circle in the
+    hour after its end, the line can come mid-drive." It stands whole in: §2.1 (its source), the §7 Q-BK 2 draft, the main spec's end-gate
+    bullet (about :994), the part 3 spec's end paragraph (about :383), and README:59 in the operator's form (nothing more or less; it says
+    what moving fast is: 18 km/h or more, counted after half a minute, kept at 11 to 18 km/h). Every other place (the part 2 spec's header,
+    In short, §1, §6's row, the real-drive bullet, Call 30's entry, the main spec's other bullet at about :982, the part 3 spec's table cell
+    and draft 1) carries only: "the line waits while annai counts them as moving fast (when it can still come mid-drive, and the sensor's
+    exact rule: §2.1)" (in the main and part 3 specs, "the part 2 spec's §2.1"). A scripted replace with a count check; no copy in any
+    other form.
+35. **The Why, restored** (the Q-BK 2 draft; Q-BR on main by the main session): "annai knows they are there only from a GPS fix inside the
+    place, and a fix inside on a drive is passing, not being there; by the clock it can't tell whether they are still there or long gone;
+    moving fast is the one reading of driving the user named; and telling a light or a queue from being there needs state annai doesn't
+    have (the jam entry's cause): the sensor needs half a minute to count a drive and about a minute to end one, so that a red light doesn't
+    end it, and GPS speed under 11 km/h reads a crawl and a walk alike." The draft also gets back "one who came after the end, or pocketed
+    the phone before annai made the arrival, hears annai's line alone (Q-BS, open)".
+36. **§2.1, exact** (each sentence checked against the code, as fix round 3 did): moving fast comes back at once past a bound's end, until a
+    reading decides, not across a reload (Opus F1: the start, "then still, until that return", "from scratch, except past a bound's end";
+    cite :127-130, live-drive-record.test.js:463, live-one-path.test.js:755 for the reload); the restart is pinned by live-one-path.test.js:889
+    (Opus F2); a gap's first fixes read none only after annai was off screen, on screen the way from the last fix before (s4 F1; and Opus's
+    optional "or from the last fix before, when none is that near"); an older or stale record's moving fast has no bound, the 15 minutes
+    included (s4 F2); 3 m/s (10.8 km/h) once, then "under 11 km/h" as its rounding (s4 F3); a reading between restarts the on-screen bound
+    and never decides a gap, "the first reading that isn't between decides" (s4 F4); the minute from the first slow reading (s4 F5); the cites
+    of s4 F6; the live switch, under its name in the app, for "GPS turned off" (s4 F7); "a fresh record (under 5 minutes, not stale)" (s4
+    F8); the inside test as two conditions (s4 F9); the dead-GPS drive past after the bound named in the accepted shapes (Opus's Not an
+    issue); each own-flow number with its page state, kept in memory or reloaded (s7 F3: on a reloaded page the line at the first fix inside,
+    whatever its accuracy up to 300 m), "(probed)" where no test pins it (s8 F5), and "100 to 300 m" for the coarse-fix bound (s8 F6).
+37. **The other spec words:** §2.2's quiet bullet and §6's quiet row, with no place "its time to be there (its start, or a flight's two hours
+    before)" (s5 F1); "the same mark" at §2.4 and §3.3 replaced by "§2.1's arrival (as U195 picked it; Q-BS, open)" (s5 F2); §3.2's stay row
+    "counting the trip" only when one is counted (s5 F3); :541 beside :516 (s5 F4); `leaving`'s count at :411-412 (s5 O3); §6's row names
+    which of the sensor's numbers carry a reason in activity.js (s6 F3: STILL_BELOW, FAST_FROM and SETTLE_MS don't; look for one in the
+    second-drive spec and git history, and if found, write it next to the number as a comment, else say "no reason written" and list it in
+    Calls to confirm); §3.5 for §3.4 (s6 F4); every "Q-BR, for chief" becomes "Q-BR (U244, on the user's card), open" and Q-BS "(U245),
+    open" (s3 F6); §1's drive past "once annai has counted the drive" (s3 F4); the main spec's "by car about a minute after parking (about two
+    minutes without the GPS's own speed)" (s2 F2); the Q-BK 2 heading names a place picked on Driving (s7 F7); the rerun bullet's meal
+    condition in parentheses as the skill has it (Opus F4).
+38. **The C366 draft** keeps the approved entry's words (docs/limitations.md on main, "At an item's end annai's line and Shiori's add-on come
+    only while annai is in front and the traveller is still there") and marks only its two gains, "and not moving fast (§2.1)" and "Shiori's
+    add-on only after an arrival annai saw (as U195 picked it; Q-BS, open)"; no "(the Haiku check)" (s7 F2).
+39. **The meal lines** (skills): the driving companion's :15 reads "...and that meal is nowhere in today's plan (not eaten already, not at
+    that stop or later), also say where to eat: ..." (s9 F3, s8 F4); skills/on-the-day/SKILL.md:19 gets the same condition: "A meal time
+    falls in it and that meal is nowhere in today's plan (not eaten already, not at the next stop or later): where to eat." (Opus F3 and six
+    slices). Pins: the driving pin follows; a new pin for :19 that fails on 71f775cb3's words and passes on the new; the spec's §5.5 quotes
+    (and the on-the-day quote at about :601) and character counts follow; the rerun bullet gains the on-the-day control (a free stretch with
+    lunch time in it and lunch planned after it: no "where to eat"). `npm run stamp`; the size stays at most 3799 KiB.
+40. **Tests' words, no assertion:** the messages at live-moments.test.js:328 and live-plan-watches.test.js:1501 say "(as U195 picked it;
+    Q-BR, open)"; the title at :1494 says "counts" and "a drive past once counted"; :1251's "typed" becomes a place picked on Driving; the
+    comment at live-moments.test.js:252 and :325 and the message at live-alternatives.test.js:607 say "counts" (s9 F1, s3 F8, s7 F7, s8 F8).
+41. **The fixer's Calls to confirm of round 3:** 1, 4, 8 and 9 agreed; 2 settled by call 34 (fewer copies, the rest pointers); 3 reversed
+    by call 35; 5 done on main; 6 reversed by call 39; 7 by call 40.
