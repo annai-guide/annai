@@ -1248,7 +1248,7 @@ test("an item with a place and an end gets its end, marked when it has a piece; 
   assert.deepEqual([ends({ name: 'Cove Inn' }), ends({ name: 'Cove Inn', ...BIXBY })], [[], ['plan:inn:ended']]);
 });
 
-test("an end fires on a GPS fix of now inside its place (not a typed place, nor the fix from before annai went away), from its end until an hour after it, with its arrival made or not (U195): not outside, not on a catch-up's first look, not with a fix less accurate than arrived's gate, not with no fix (plan ahead, part 2, §2.1)", () => {
+test("an end fires on a GPS fix of now inside its place (not a place picked on Driving's 'Where are you?', nor the fix from before annai went away), from its end until an hour after it, with its arrival made or not (U195): not outside, not on a catch-up's first look, not with a fix less accurate than arrived's gate, not with no fix (plan ahead, part 2, §2.1)", () => {
   const w = endOf([LUNCH, GULLI]).when;
   const fired = came();
   assert.equal(ENDED_FOR_MIN, 60);
@@ -1491,14 +1491,14 @@ test("an end with no arrival annai saw is annai's line alone: the same words and
   assert.equal(endAt(items, CLIFF, '13:04', { fired: came('gull') })?.spare, false);
 });
 
-test("an end waits only while annai sees them moving fast, the user's words (U195): a drive past within its 300 m gets nothing; stopped or walking it comes, however soon after moving fast ended (a light under a minute is still moving fast to annai: live-moments.test.js), and with GPS just come on; its arrival made or not (plan ahead, part 2, §2.1)", () => {
+test("an end waits only while annai counts them as moving fast, the user's words (U195): a drive past within its 300 m once counted gets nothing; stopped or walking it comes, however soon after moving fast ended (a light under a minute is still moving fast to annai: live-moments.test.js), and with GPS just come on; its arrival made or not (plan ahead, part 2, §2.1)", () => {
   const w = endOf([LUNCH, GULLI]).when;
   const t = at('13:20');
   // Its arrival made, so on main (which needed one and held nothing) the first look fails on the drive, not on the arrival.
   /** At the diner at 13:20, with this activity and moving fast last ended so long before. @param {string} activity @param {number | null} ago minutes */
   const look = (activity, ago, fired = came()) => PLAN.check(w, here(CLIFF, t, { activity, fastEnded: ago === null ? null : t - ago * 60_000, fired }), {});
   assert.equal(look('moving-fast', null), null, 'driving past within its 300 m');
-  assert.ok(look('still', 1), 'stopped 1 min after moving fast ended: parked, or a light or a queue past its first minute (the accepted shape, U195)');
+  assert.ok(look('still', 1), 'stopped 1 min after moving fast ended: parked, or a light or a queue past its first minute (as U195 picked it; Q-BR, open)');
   assert.ok(look('walking', 1), 'stop-and-go, or walking in from the car');
   assert.ok(look('still', 66), 'walked in after an hour parked');
   assert.ok(look('still', null), 'no drive at all');

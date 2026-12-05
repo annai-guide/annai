@@ -594,7 +594,7 @@ test("a swap to the other stall at the same point, made as the car drives back t
 /** The lunch's ends made: when (logged as fired). @param {any} k */
 const endedAt = async (k) => (await k.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.watch === 'plan:lunch:ended').map((/** @type {any} */ e) => e.ts);
 
-test("a swapped-in place reached after the item's end gets no arrival and no piece; its end line comes there once annai no longer sees them moving fast, after a swap made at the first place and after one made before any arrival (part 3, §3.3: draft 1, as built; part 2's end with no arrival condition, U195)", async () => {
+test("a swapped-in place reached after the item's end gets no arrival and no piece; its end line comes there once annai no longer counts them as moving fast, after a swap made at the first place and after one made before any arrival (part 3, §3.3: draft 1, as built; part 2's end with no arrival condition, U195)", async () => {
   // Parked at Harbour Grill at 13:08: to annai they move fast until 60 s of slow speeds (the activity's own hold), so the line comes at 13:09.
   const ENDED = ['Lunch at Harbour Grill: its planned time is over. Next on the plan: Gull Point at 14:30. About 18 min by car. Leave by 14:12.'];
   const ends = (/** @type {any} */ k) => k.agent.reminders.filter((/** @type {any} */ r) => r.watch === 'plan:lunch:ended').map((/** @type {any} */ r) => r.text);
@@ -604,7 +604,7 @@ test("a swapped-in place reached after the item's end gets no arrival and no pie
   await swapTo(k, lunch(AT.harbour, AT.cliff, AT.dune));
   await k.drive(CLIFF, HARBOUR, at('13:02'), at('13:08'));
   await k.stay(HARBOUR, at('13:08'), at('13:08:50'));
-  assert.deepEqual(ends(k), [], 'not while annai sees them moving fast');
+  assert.deepEqual(ends(k), [], 'not while annai counts them as moving fast');
   await k.stay(HARBOUR, at('13:09'), at('13:12'));
   assert.deepEqual(said(k), [PIECES.cliff], 'no piece there: the arrival window ends at the item\'s end');
   assert.deepEqual(await arrivals(k), ['Cliffside Diner']);
