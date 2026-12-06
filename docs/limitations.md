@@ -197,10 +197,16 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### GPS that dies on the road reads as a stop
 - **Kind:** known limitation.
-- **What the user sees:** with GPS dead and annai open, moving fast holds for 5.5 minutes, then ends. Parked in a garage, a "when I stop" reminder comes on time. Still on the road with dead GPS, it's one false stop, and voice comes back at the next good reading.
+- **What the user sees:** with GPS dead and annai open, moving fast holds for 5.5 minutes, then ends. Parked in a garage, a "when I stop" reminder comes on time. Still on the road with dead GPS, it's one false stop, and voice comes back at the next good reading. With only coarse readings coming (worse than 100 m, as in an underground garage) and annai on screen, moving fast holds for up to 15 minutes from the last good fix instead; with Precise Location off, the activity stays unknown instead of still.
 - **Why:** silence can't tell a garage from a tunnel. Holding longer makes every true stop with no signal late; this is also the simpler code.
 - **Revisit when:** a drive trace shows a false stop from dead GPS that the user minded.
-- **Approved:** 2026-11-05, the user picked "Fire at 5.5 minutes (Recommended)".
+- **Approved:** 2026-11-05, the user picked "Fire at 5.5 minutes (Recommended)"; the coarse readings' 15 minutes the same day, their pick "Coarse says nothing (Recommended)" (as they were told: "in an underground garage with only coarse readings and the app on screen, annai reads moving fast for up to 15 minutes instead of ending at 60 s. With Precise Location off, activity stays unknown instead of still.").
+
+### With only coarse readings after a drive, voice stays held and the drive's end isn't told
+- **Kind:** deferred.
+- **What the user sees:** a drive's last good fix at 18 km/h or more, then only coarse readings (worse than 100 m: an underground car park, a long covered stretch) with annai on screen: moving fast ends at 15 minutes as told above, but voice stays held and the drive's end (a "when I stop" reminder) isn't told while coarse readings keep coming (probed: still held at 25 minutes).
+- **Why:** live mode's check lets a drive end wait while the last reading was "green a moment ago" (src/core/live/live.js ~:1469-1470); it reads the tracker's last speed with the latest fix, and a coarse reading moves the latest fix forward. The fix: read the time of the tracker's last good fix there (not the fix's accuracy, which could tell a false end at a light). Found by the review of gps-dies-next (2026-12-06), older than that branch and outside its scope.
+- **Revisit when:** the next version (planned).
 
 ### A stop right after reopening can fire "stops" early
 - **Kind:** known limitation.
