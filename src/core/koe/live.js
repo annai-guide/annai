@@ -604,6 +604,8 @@ export class LiveKoe {
       return null;
     }
     this.#s = s;
+    // Fresh or refused: it never saw her call, so nothing she says after it comes.
+    if (!resume && this.#due?.text === '') this.#answer(undefined);
     this.#rate = s.audioOut.rate || 24_000; // never 0 or missing: her stall wait is worked out from it
     this.#makes = s.made === true;
     for (const fn of this.#waiting.splice(0)) fn(s);
@@ -827,7 +829,6 @@ export class LiveKoe {
     this.listening = false;
     clearTimeout(this.#stall);
     input?.stop();
-    this.#old?.close(why); // one being left for a new connection
     this.#old = null;
     for (const c of this.#connecting) c.close(why);
     this.#letGo = this.#opening;
@@ -1532,6 +1533,7 @@ export class LiveKoe {
       if (h.answered) this.#flushHeard(Boolean(h.dismissed)); // the last words can come after Koe's turn: added
     } else if (e.type === 'usage') this.#over().then((over) => { if (over) this.close('budget'); }, () => {});
     else if (e.type === 'goaway') {
+      // At the next pause the old one closes, then the next resumes (#reconnect).
       this.#rotate = true;
       this.#idle();
     } else if (e.type === 'turn' && e.end === 'interrupted') {
@@ -2133,7 +2135,7 @@ export class LiveKoe {
     this.#now(n.text, 'note').catch(() => {});
   }
 
-  /** A new connection with the handle (fresh: without), the conversation going on. @param {string} why @param {{ fresh?: boolean, spell?: boolean }} [o] spell: false: the quiet spell isn't begun again @returns {Promise<boolean>} */
+  /** A new connection with the handle (fresh: without), the conversation going on; the old one closed first: Gemini refuses a resume beside it (3 of 3, 2026-11-30). @param {string} why @param {{ fresh?: boolean, spell?: boolean }} [o] spell: false: the quiet spell isn't begun again @returns {Promise<boolean>} */
   async #reconnect(why, { fresh = false, spell = true } = {}) {
     if (!fresh) this.#again(); // a fresh one gets the text in flight again from #silent, alone: its notes stay in flight
     this.#hold();
@@ -2147,8 +2149,8 @@ export class LiveKoe {
     if (this.#t) this.#stop(this.#t, true);
     this.#t = null;
     if (this.#input?.active) this.#waiting.unshift((x) => x.activity('start'));
+    old?.close(why); // no kind: never read as a drop (#closed)
     const s = await this.#resume(/** @type {string} */ (this.modelId), fresh ? undefined : old?.handle ?? this.#handle, why, gen).catch(() => null);
-    old?.close(why);
     this.#old = null;
     if (gen !== this.#gen) {
       s?.close('closed');

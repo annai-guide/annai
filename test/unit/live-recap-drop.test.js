@@ -6,7 +6,8 @@
 // for with the recap in one text, a resume the provider refuses), a drop for good in the quiet tail of a line heard whole (it hands nothing on now: it narrows C332), and a GoAway; what stays as it was (an owed reminder alone, the wake's
 // own text still due, a call of hers running or the wait for what she says after its answer, the recap said whole and the session at rest, the quiet tail of a line heard whole at a
 // drop that comes back, the same with a line due, a tap during the reconnect); a line typed or spoken while the session connects again (answered, the recap not asked again; a tap or Start
-// fresh after it lets nothing come back); and, at a resume, the known limitation C332's kind (OpenAI Realtime).
+// fresh after it lets nothing come back); and, at a resume, the known limitation C332's kind (OpenAI Realtime). Since goaway-next: behind a refused resume, a drop in her lookup's
+// window (the fresh session ends the wait for what she says after her call and is asked again; her call still running once it is up, the shape left).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
@@ -555,6 +556,73 @@ for (const [what, held] of /** @type {[string, boolean][]} */ ([['while her call
       assert.equal(given(k, 'Tell the recap'), 1, 'the session that came back was not asked it again');
       assert.deepEqual((await hers(k)).map((l) => l.text.split(/[\s,✂]/)[0]), ['Let'], 'her lookup line alone');
       assert.equal((await silences(k)).length, 1, 'her wait for what she says after it ran out, once');
+      assert.deepEqual(seen, [], 'nothing was handed on');
+      assert.equal(k.agent.live.owing, false);
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+// Behind a refused resume a fresh session opens, which never saw her call: the connection installed without the handle ends the wait for what she says after it (#connect), so
+// the session is at rest and what she was given goes in again, as after a drop in her spoken answer (the refused-resume Deferred entry's second part; recap-drop-next's design
+// check, option 3: P5, P6b). Her call still running once the fresh session is up is the shape left (P6): its answer starts that wait in a session that never made the call.
+for (const [what, when, told] of /** @type {[string, 'answered' | 'before' | 'after', boolean][]} */ ([
+  ['in the wait for what she says after its answer', 'answered', true],
+  ['while her call for it runs, answered as it connects again', 'before', true],
+  ['while her call for it runs, answered once the fresh session is up', 'after', false],
+])) {
+  test(`Koe live: the session drops ${what}, and the provider refuses the resume: ${told ? 'the fresh session is asked the recap again at once, and she tells it' : 'the recap is not told (the shape left)'}`, async () => {
+    const k = await liveKit(LOOKUP, { pace: 1, server: { expired: true }, koe: { type: [asleep, asleep, asleep] } });
+    try {
+      const seen = handedOn(k);
+      /** @type {() => void} */
+      let release = () => {};
+      let called = 0;
+      let answered = 0;
+      if (when !== 'answered') {
+        const gate = new Promise((r) => { release = () => r(undefined); });
+        const call = k.agent.koe.liveCall.bind(k.agent.koe);
+        k.agent.koe.liveCall = async (/** @type {any} */ c, /** @type {string} */ w) => {
+          called += 1;
+          await gate;
+          const out = await call(c, w);
+          answered += 1;
+          return out;
+        };
+      }
+      k.platform.streamSpeed = 1;
+      await k.voice.unlock();
+      k.agent.wake(RECAP);
+      await soon(async () => (when === 'answered' ? (await hers(k)).length === 1 : called === 1), 10_000);
+      await wait(200);
+      const h = holdSetups(k);
+      drop(k);
+      await until(() => h.asked() === 1, 5000); // it connects again
+      if (when === 'before') {
+        release();
+        await until(() => answered === 1, 5000);
+        await settled();
+      }
+      h.release();
+      await back(k, 3); // the resume refused, then the fresh session
+      if (when === 'after') {
+        release();
+        await soon(async () => (await silences(k)).length === 1, 15_000); // the wait for what she says after it ran out
+      } else await soon(async () => (await hers(k)).length === 2, 10_000);
+      await quiet(k);
+      assert.deepEqual(got(k, 'setup').map((/** @type {any} */ m) => (m.setup.sessionResumption?.handle ? 'resume' : 'fresh')), ['fresh', 'resume', 'fresh'], 'the handle was refused, and a fresh session opened');
+      if (told) {
+        assert.equal(given(k, 'Tell the recap'), 2, 'the fresh session was asked it, once');
+        const lines = await hers(k);
+        assert.deepEqual(lines.map((l) => l.text.split(/[\s,✂]/)[0]), ['Let', 'Recap:'], 'her lookup line, then the recap');
+        assert.equal(lines[1].cut, false, 'told whole');
+        assert.equal((await silences(k)).length, 0, 'no wait ran out: it ended as the fresh session came');
+      } else {
+        assert.equal(given(k, 'Tell the recap'), 1, 'not asked again');
+        assert.deepEqual((await hers(k)).map((l) => l.text.split(/[\s,✂]/)[0]), ['Let'], 'her lookup line alone');
+      }
+      k.agent.live.close('quiet');
       assert.deepEqual(seen, [], 'nothing was handed on');
       assert.equal(k.agent.live.owing, false);
     } finally {
