@@ -464,7 +464,8 @@ const CHECK = {
   },
   // An item's end: they are there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), arrived or not, and not while moving fast
   // (U195; a light under a minute still counts as moving fast: LEAVE_FAST_MS). So one who came after it hears it by car about a minute after parking, on foot as they come
-  // within its circle, with the phone pocketed when annai is next open there. Not the fix from before annai went away, which a catch-up's look before its
+  // within its circle, with the phone pocketed when annai is next open there. An end of moving fast by silence (the bound) is a stop like any other, so the
+  // last fix inside gets the line, garage or road. Not the fix from before annai went away, which a catch-up's look before its
   // first fix still sees: it is where they were. at: its end, so a catch-up can tell it is late. spare (endWords: time to fill, or nothing more today) is
   // the firing's flag, arrived or not (U245), unless its piece was given on arriving here (U192; not given here: C475); her add-on comes only through #deliver's gates (§3.2).
   ended(w, m) {

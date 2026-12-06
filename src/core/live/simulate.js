@@ -1,4 +1,5 @@
 import { meters } from './geo.js';
+import { NO_FIX_BACK_MS } from './activity.js';
 import { t } from '../l10n.js';
 import { EnglishError } from '../errors.js';
 
@@ -101,8 +102,9 @@ export function trackFrom(it) {
 /**
  * A track from a trip's recorded location points (spec §13: "a recorded … GPS track"). The log keeps
  * a point only after moving (§4.5), so a stop between two points close together a minute or more
- * apart is filled with still fixes; where the track jumps (a kilometre or more after ten minutes or
- * more: the phone was locked, or annai closed) the phone is marked locked, so catch-up runs as it did.
+ * apart is filled with still fixes; any other gap of NO_FIX_BACK_MS or more is marked as the phone
+ * locked (or annai closed), so catch-up runs as it did: past it the engine ends moving fast on screen,
+ * which a lock never does.
  * With end (when the record ends, such as live mode turned off there), the last stop lasts until then.
  * @param {{ lat: number, lng: number, at: number, accuracy?: number, speed?: number }[]} points in time order
  * @param {{ stillSec?: number, end?: number }} [o] @returns {TrackEvent[]}
@@ -125,7 +127,7 @@ export function trackFromLog(points, { stillSec = 10, end } = {}) {
     const d = meters(p, q);
     if (gap > 60_000 && d < 150) {
       for (let t = p.at + still; t < q.at; t += still) out.push({ at: t, kind: 'fix', fix: { lat: p.lat, lng: p.lng, accuracy, speed: 0 } });
-    } else if (gap >= 10 * 60_000 && d >= 1000) {
+    } else if (gap >= NO_FIX_BACK_MS) {
       out.push({ at: p.at + 1000, kind: 'hide' }, { at: q.at - 1000, kind: 'show' });
     }
   }
