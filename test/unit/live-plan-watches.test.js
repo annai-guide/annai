@@ -1322,25 +1322,36 @@ test("an end's words: what is next, how far from where they are, when to leave (
   assert.match(String(endAt(overlap, CLIFF, '13:04')?.text), /next on the plan: "Gull Point" \(14:30\)/);
 });
 
-test("an end is quiet when a fixed next item's own reminder is within 15 min (15 included), not for a flexible one or a stay; a fixed next with no place, by its \"In 15 min\"; one at the place they are at has no reminder, so the end speaks (plan ahead, part 2, §2.2)", () => {
+test("the end speaks beside the next item's own reminder (the quiet before a fixed next went: its reason, two model wakes 15 min apart, ended when every end became annai's own line): a fixed next takes a flexible next's words, \"in N min\" from 15 min before its time to leave (when its leave reminder comes), then \"that time has passed\"; a fixed next with no place beside its \"In 15 min\", and \"it has begun\"; a stay, and a fixed next at the place they are at, as before (plan ahead, part 2, §2.2, §2.3)", () => {
   const fixed = [LUNCH, { ...GULLI, item: { ...GULLI.item, fixed: true } }];
   assert.equal(LEAVE_LEAD_MIN, 15);
-  // Leave by 14:06: its leave reminder comes at 13:51.
+  // Leave by 14:06: its leave reminder comes at 13:51, and the end, from 13:00 to 14:00, says what is next all the same.
   assert.match(String(endAt(fixed, CLIFF, '13:50')?.text), /"Gull Point" \(can't be moved, 14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06, in 16 min\. /);
-  assert.equal(endAt(fixed, CLIFF, '13:51'), null, 'at 15 min exactly: its leave reminder fires then, inclusively');
-  assert.equal(endAt(fixed, CLIFF, '13:52'), null);
-  assert.equal(endAt(fixed, CLIFF, '14:00'), null); // inside the 15 min before its time to leave: its leave reminder came at 13:51
-  assert.match(String(endAt([LUNCH, GULLI], CLIFF, '13:52')?.text), /, to leave by 14:06, in 14 min\. /); // a flexible one has no leave reminder
+  const leave = endAt(fixed, CLIFF, '13:51');
+  assert.match(String(leave?.text), /"Gull Point" \(can't be moved, 14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06, in 15 min\. /, 'at 15 min exactly, beside its leave reminder');
+  assert.equal(leave?.fallback, 'Lunch at Cliffside Diner: its planned time is over. Next on the plan: Gull Point at 14:30. About 24 min by car. Leave by 14:06.');
+  assert.equal(leave?.spare, false, 'under 45 min: no add-on');
+  assert.match(String(endAt(fixed, CLIFF, '14:00')?.text), /, to leave by 14:06, in 6 min\. /);
+  // A flexible next's words, but for "can't be moved".
+  const flexible = endAt([LUNCH, GULLI], CLIFF, '13:52');
+  assert.deepEqual([endAt(fixed, CLIFF, '13:52')?.fallback, endAt(fixed, CLIFF, '13:52')?.say], [flexible?.fallback, flexible?.say]);
+  assert.equal(String(endAt(fixed, CLIFF, '13:52')?.text).replace("can't be moved, ", ''), flexible?.text);
+  // A fixed next whose time to leave has passed (a tour at 13:30: to leave by 13:06): "that time has passed", and no "Leave by" in annai's line.
+  const tour = [LUNCH, { ...GULLI, item: { ...GULLI.item, fixed: true, start: { at: iso('13:30'), tz: LA }, end: { at: iso('14:00'), tz: LA } } }];
+  const late = endAt(tour, CLIFF, '13:10');
+  assert.match(String(late?.text), /"Gull Point" \(can't be moved, 13:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 13:06: that time has passed\. /);
+  assert.equal(late?.fallback, 'Lunch at Cliffside Diner: its planned time is over. Next on the plan: Gull Point at 13:30. About 24 min by car.');
   // A stay gets no leave reminder: the end speaks for it.
   const inn = file('inn', { title: 'Check in: Gull Inn', kind: 'lodging', fixed: true, start: { at: iso('14:30'), tz: LA }, place: { name: 'Gull Inn', ...GULLP } });
   assert.ok(endAt([LUNCH, inn], CLIFF, '13:55'));
-  // A fixed next with no place: no trip, so its time is the time to leave; its "In 15 min" comes at 13:55.
+  // A fixed next with no place: no trip, so its time is the time to leave; its "In 15 min" comes at 13:55, and the end says it beside that; once it has begun, so.
   const call = file('call', { title: 'Call home', fixed: true, start: { at: iso('14:10'), tz: LA } });
   assert.match(String(endAt([LUNCH, call], CLIFF, '13:04')?.text), /next on the plan: "Call home" \(can't be moved, 14:10\): about 66 min free before it\. /);
   assert.match(String(endAt([LUNCH, call], CLIFF, '13:50')?.text), /next on the plan: "Call home" \(can't be moved, 14:10\), in 20 min\. /);
-  assert.equal(endAt([LUNCH, call], CLIFF, '13:55'), null, 'at 15 min exactly: its "In 15 min" fires then, inclusively');
-  assert.equal(endAt([LUNCH, call], CLIFF, '13:56'), null);
-  // A fixed next at the place they are at has neither reminder (no trip to leave for; it has a place, so no "In 15 min"): the end speaks.
+  assert.match(String(endAt([LUNCH, call], CLIFF, '13:55')?.text), /next on the plan: "Call home" \(can't be moved, 14:10\), in 15 min\. /, 'at 15 min exactly, beside its "In 15 min"');
+  const begun = file('call', { title: 'Call home', fixed: true, start: { at: iso('13:10'), tz: LA } });
+  assert.match(String(endAt([LUNCH, begun], CLIFF, '13:15')?.text), /next on the plan: "Call home" \(can't be moved, 13:10\): it has begun\. /);
+  // A fixed next at the place they are at has neither reminder (no trip to leave for; it has a place, so no "In 15 min"): the end speaks, as before.
   const spa = file('spa', { title: 'Spa at the diner', fixed: true, start: { at: iso('13:10'), tz: LA }, place: { name: 'Cliffside Diner', ...CLIFF } });
   assert.match(String(endAt([LUNCH, spa], CLIFF, '13:00')?.text), /next on the plan: "Spa at the diner" \(can't be moved, 13:10\), in 10 min\. /);
 });

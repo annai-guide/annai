@@ -471,7 +471,7 @@ const CHECK = {
     const fix = now(m);
     if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || m.activity === 'moving-fast' || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
     const f = endWords(w, m, fix);
-    return f && w.piece && m.fired(`plan:${w.item}:arrived`) ? { ...f, spare: false } : f;
+    return w.piece && m.fired(`plan:${w.item}:arrived`) ? { ...f, spare: false } : f;
   },
   // A spot's piece (plan ahead, §4): being inside its circle now is "the piece for where they are now", with no crossing: annai opened inside it
   // says it, and a spot passed while annai was away, now behind them, never fires (a catch-up's first look sees no fix of now).
@@ -532,10 +532,9 @@ const ADD = ". annai itself has told them what is next and when: don't say it ag
 /**
  * An end's words (part 2): annai's line (fallback, say): what is next, how far, when to leave; hers (text) add the span and the free time, and close with ADD;
  * spare: FREE_MIN or more free, or nothing more today, arrived or not (U245): a flag; live.js #deliver's gates decide her add-on. The next is the first stop at or after
- * the end (a stay with its own end would else name the evening before's dinner); a trip is counted where leave counts one (drive). Null, quiet, for a fixed
- * next that isn't a stay while its own reminder (leave with a trip, "In 15 min" with no place) is within LEAVE_LEAD_MIN; with a place and no trip it has
- * none, so the end speaks.
- * @param {any} w @param {Moment} m @param {import('./geo.js').Fix} fix @returns {Firing | null}
+ * the end (a stay with its own end would else name the evening before's dinner); a trip is counted where leave counts one (drive). It speaks beside the next
+ * item's own reminders: only to someone still there, and one who left on its leave reminder is gone or moving fast.
+ * @param {any} w @param {Moment} m @param {import('./geo.js').Fix} fix @returns {Firing}
  */
 function endWords(w, m, fix) {
   /** @type {Stop | undefined} */
@@ -558,7 +557,6 @@ function endWords(w, m, fix) {
   const t = km !== null && drive(km, next) ? trip(km, m.activity) : null;
   // The time to leave: its time to be there (a flight's two hours early, "to be there by" as leave says it) less the trip.
   const go = next.by - (t ? t.minutes * MIN : 0);
-  if (next.fixed && !next.stay && (t || !next.place) && go - m.now <= LEAVE_LEAD_MIN * MIN) return null;
   const left = Math.round((go - m.now) / MIN);
   // Whether the time to leave is still ahead: one answer, read by her words ("in N min", else "that time has passed") and by annai's line ("Leave by"), so that in the
   // last 30 s before it (left rounds to 0) they agree, as they do either side of it.
