@@ -678,6 +678,38 @@ test("with pieces, her add-on after a switch reads whether the piece was given a
   there.live.dispose();
 });
 
+/** Her wakes to add to the lunch's end at Cliffside Diner. @param {any} k */
+const cliffEndWakes = (k) => k.agent.wakes.filter((/** @type {any} */ w) => /planned time of "Lunch at Cliffside Diner"/.test(String(w.text)));
+
+test("switched away and back before the end, with an arrival at the other place and then again at the first: the item's last arrival is at the first place again, so its piece is said there again (C375) and its end there brings annai's line alone, no idea (C485's edge (1) needs the first place reached only after the end; Q-BU's re-read) (part 2, §3.2; part 3, §3.3)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await atCliff(k);
+  await swapTo(k, lunch(AT.harbour, AT.cliff, AT.dune));
+  await k.drive(CLIFF, HARBOUR, at('12:03'), at('12:08'));
+  await k.stay(HARBOUR, at('12:08'), at('12:11'));
+  await swapTo(k, lunch(AT.cliff, AT.harbour, AT.dune));
+  await k.drive(HARBOUR, CLIFF, at('12:12'), at('12:17'));
+  await k.stay(CLIFF, at('12:17'), at('13:30'));
+  assert.deepEqual(said(k), [PIECES.cliff, PIECES.harbour, PIECES.cliff]);
+  assert.deepEqual(await arrivals(k), ['Cliffside Diner', 'Harbour Grill', 'Cliffside Diner'], 'the record at the first place again');
+  assert.equal((await endedAt(k)).length, 1, "annai's line there");
+  assert.equal(cliffEndWakes(k).length, 0, 'no idea: its piece was given there');
+  k.live.dispose();
+});
+
+test("a piece taken off the item after it was given there: the stop has no piece at its end, so annai's line comes with her idea, as at any stop with no piece (the hold reads the item as it is at its end; Q-BU's re-read) (part 2, §3.2)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await atCliff(k);
+  assert.deepEqual(said(k), [PIECES.cliff]);
+  await swapTo(k, lunch({ title: AT.cliff.title, place: CLIFF }, AT.harbour, AT.dune)); // its piece taken off
+  await k.stay(CLIFF, at('12:05'), at('13:30'));
+  assert.deepEqual(said(k), [PIECES.cliff]);
+  assert.deepEqual(await arrivals(k), ['Cliffside Diner'], 'its arrival spent');
+  assert.equal((await endedAt(k)).length, 1, "annai's line there");
+  assert.deepEqual(cliffEndWakes(k).map((/** @type {any} */ w) => [w.kind, w.fleeting, w.fallbacks]), [['trigger', true, []]], 'one idea: the stop has no piece now');
+  k.live.dispose();
+});
+
 test("a reload keeps the arrival's place for her add-on: the diner's piece given at 12:00, the page gone at 12:30 and started again, lunch switched to Harbour Grill and reached at 13:08, after the end: one wake to add to annai's line there, as with no reload (the arrival's firing is read back from the log with its place, live.js #recall; one read back with no place would count as made there, and hold it) (chief's C475; part 2, §3.2; part 3, §3.3)", async () => {
   const endWakes = (/** @type {any} */ k) => k.agent.wakes.filter((/** @type {any} */ w) => /planned time of "Lunch at Harbour Grill"/.test(String(w.text)));
   const k = await liveKit({ plan: PLAN });
