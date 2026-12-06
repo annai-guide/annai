@@ -1015,8 +1015,8 @@ export class LiveKoe {
    * and no urgent note that no answer has begun to (it goes first). Two turns of hers don't hold it: one that was cut off, since the text is what ends it
    * at a provider with no cut (Gemini) and nothing of it answers the text (#answer marks it before); and the urgent mark on her answer once that answer
    * has begun (a session a trigger or a note opened marks her answer so, which #heardOut would let go at that turn's end, with only the cut turn left
-   * before it: the e2e's drive, GPS on opening the session and a piece cutting her answer). #idle's other holds (#closing, #rotate, #placing, #owed.sent,
-   * !#s) keep what waits in its order; this text waits for nothing, and #hers and #due stop what they would (a reconnecting session is #hers; giveWay's
+   * before it: the e2e's drive, GPS on opening the session and a piece cutting her answer). #idle's other holds (#closing, #placing, #owed.sent, !#s)
+   * keep what waits in its order; this text waits for nothing, and #hers and #due stop what they would (a reconnecting session is #hers; giveWay's
    * #cutIn settled the notes in flight of a turn it cut): a session about to close or go away (GoAway) answers it or doesn't, and a close drops its wait.
    * Alone in its turn and with no note in flight, her already_told for it settles no note of Kokoro's (#tool); its wait holds what else waits until she
    * answers (#idle).
@@ -2067,7 +2067,7 @@ export class LiveKoe {
 
   /**
    * Between turns: what waits goes in, the ask once more among it; a session told to go (GoAway) reconnects with its handle first, once no answer is due
-   * (it comes where it was asked), as what goes into it now would be answered there and lost. One input at a time (spec §7.1): while a note for the user that went in is not passed on, or an
+   * (it comes where it was asked), as what goes into it now would be answered there and lost; until then everything goes in as with no GoAway. One input at a time (spec §7.1): while a note for the user that went in is not passed on, or an
    * answer is due (to a text annai or the user put in, or to the user's spoken turn until she answers it, a tool call included), only the ask once
    * more goes in; and one note for the user at a time. So the first whole line of hers begun after it went in is its answer (#said). Nothing goes in while a part
    * of Halves waits for the session to listen (#placing, #go): what a close in the microphone's start would cut is not sent before it, and what it leaves is placed once.
@@ -2078,9 +2078,9 @@ export class LiveKoe {
     // An urgent answer first, and what she says after a call (its 8 s run in #silent): what waits goes in after it.
     if (this.busy || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
     const gen = this.#gen;
-    // Under sound that never stops (music, talk radio) an answer is due at every turn's end, so no rest comes and it stays where it is: Kokoro's sleep closes it there
-    // (#sleepy), and Gemini's own close comes back as a drop does (#closed).
-    if (this.#rotate) return void (this.#due || this.#reconnect('goaway').then((ok) => { if (!ok) this.#gone(false, gen); }));
+    // At a rest it moves first; with an answer due nothing waits for the move. Under sound that never stops (music, talk radio) an answer is due at every turn's end, so no
+    // rest comes and it stays where it is: Kokoro's sleep closes it there (#sleepy), and Gemini's own close comes back as a drop does (#closed).
+    if (this.#rotate && !this.#due) return void this.#reconnect('goaway').then((ok) => { if (!ok) this.#gone(false, gen); });
     if (this.#placing.size) return; // a part of Halves waits for the session to listen: what goes in goes in after it (#go), once
     const o = this.#owed;
     const free = !o.sent.length && !(this.#due && !this.#due.tools);
@@ -2135,7 +2135,7 @@ export class LiveKoe {
     this.#now(n.text, 'note').catch(() => {});
   }
 
-  /** A new connection with the handle (fresh: without), the conversation going on; the old one's close sent first, not awaited (a margin that held 34 of 34, 2026-12-06), as Gemini refuses a resume beside it (3 of 3, 2026-11-30). @param {string} why @param {{ fresh?: boolean, spell?: boolean }} [o] spell: false: the quiet spell isn't begun again @returns {Promise<boolean>} */
+  /** A new connection with the handle (fresh: without), the conversation going on; the old one's close sent first, not awaited (a margin that held in 34 of 34 moves, 2026-12-06), as Gemini refuses a resume beside it (3 of 3, 2026-11-30). @param {string} why @param {{ fresh?: boolean, spell?: boolean }} [o] spell: false: the quiet spell isn't begun again @returns {Promise<boolean>} */
   async #reconnect(why, { fresh = false, spell = true } = {}) {
     if (!fresh) this.#again(); // a fresh one gets the text in flight again from #silent, alone: its notes stay in flight
     this.#hold();

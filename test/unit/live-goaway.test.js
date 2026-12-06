@@ -9,8 +9,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until } from './agent-kit.js';
-import { liveKit, tone, got, lives, soon, say } from './koe-live-kit.js';
-import { textsIn, silences } from './live-flight-kit.js';
+import { liveKit, tone, got, lives, soon, say, sleep } from './koe-live-kit.js';
+import { textsIn, silences, asks, notesIn } from './live-flight-kit.js';
 import { clip, quiet, cat, hum } from './voice-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 
@@ -248,6 +248,40 @@ test('Koe live: a GoAway before her answer to a typed line has begun: she answer
     assert.deepEqual(setups(k), ['fresh', 'stand-in-1'], 'resumed, never a fresh session with the line again');
     assert.equal(textsIn(k).filter((x) => x.includes('museum open')).length, 1, 'the line went in once');
     assert.deepEqual(await silences(k), []);
+  } finally {
+    await k.done();
+  }
+});
+
+// A GoAway while Kokoro works on the traveller's question (her turn was tell_kokoro alone): until the first rest everything goes in as it would without a GoAway, so
+// Kokoro's note goes in at once on the connection the session is on and is her answer, and the move comes at the rest after it (live.js #idle). Held for the move, the
+// note waited for the 8-second rule: "answer them aloud" went in, she answered without Kokoro's answer, and only then the note (re-review 3's R3-1, 2026-12-06).
+test("Koe live: a GoAway while Kokoro works on the traveller's question: Kokoro's note goes in at once where the session is, then the session moves at the rest after it", async () => {
+  const note = { toolCalls: [{ name: 'tell_koe', input: { text: 'Bixby Bridge is about twenty minutes ahead.', for_user: 'About twenty minutes ahead.' } }, { name: 'sleep', input: {} }] };
+  const k = await liveKit([{ heard: 'How far is Bixby Bridge?', tool: { name: 'tell_kokoro', args: { text: 'How far is Bixby Bridge?' } } }, { said: 'About twenty minutes ahead.', audio: tone(0.2) }], {
+    kokoro: [{ rules: [{ match: 'Bixby', reply: note }, { match: '.', reply: sleep }] }],
+  });
+  try {
+    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
+    const call = k.llm.call;
+    k.llm.call = async (/** @type {any} */ c) => { await new Promise((r) => setTimeout(r, 2500)); return call(c); }; // a slow Kokoro: past the 8-second rule's 1 s here, twice
+    k.agent.tap();
+    await until(() => k.agent.live.listening && k.platform.log.includes('mic open'), 5000);
+    await say(k, 'gas-station');
+    const asked = () => got(k, 'toolResponse').some((/** @type {any} */ m) => m.toolResponse.functionResponses.some((/** @type {any} */ r) => r.name === 'tell_kokoro'));
+    await soon(async () => asked(), 10_000); // her call answered: Kokoro is at work
+    k.server.goAway(300);
+    await soon(async () => (await lives(k, 'goaway')).length === 1, 10_000);
+    await soon(async () => (await spoken(k)).length === 1, 10_000);
+    await until(() => moved(k), 10_000);
+    assert.deepEqual(await silences(k), [], 'the wait held while Kokoro worked: nothing taken as let go');
+    assert.deepEqual(asks(k), [], 'nothing asked again ("answer them aloud")');
+    assert.deepEqual(await spoken(k), ['About twenty minutes ahead.'], "Kokoro's answer, said once, and nothing before it");
+    assert.equal(notesIn(k).length, 1, "Kokoro's note went in once");
+    const first = after(k, 1);
+    assert.deepEqual(first.slice(0, first.indexOf('setup')).filter((x) => x !== 'audio'), ['start', 'end', 'toolResponse', 'text'], 'the note went in on the connection the session was on');
+    assert.deepEqual(setups(k), ['fresh', 'stand-in-1'], 'then moved at the rest after her answer, resumed');
+    assert.deepEqual(after(k, 2), [], 'nothing went in again on the resumed connection');
   } finally {
     await k.done();
   }
