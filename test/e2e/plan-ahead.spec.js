@@ -751,6 +751,45 @@ test("an Itinerary on screen is drawn again only for a turn of hers that changed
   }
 });
 
+test("a press held on an Itinerary's row while a turn of hers that wrote ends: the screen waits for its release, which opens that row's details, and the spot is there on coming back (plan ahead, part 4)", async ({ page }) => {
+  const sse = (/** @type {any[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
+  /** @type {() => void} */
+  let release = () => {};
+  const held = new Promise((r) => { release = () => r(undefined); });
+  const server = await startModelServer({ '/b/v1/messages': [
+    { ...sse([{ name: 'write', input: { path: '/trip/plan/gull.json', content: SPOT } }]), until: held }, // her write comes once the press is down
+    sse([{ name: 'speak', input: { text: 'Saturday is prepared.' } }, sleep]),
+  ] });
+  try {
+    await page.clock.install({ time: new Date(iso('12:00')) });
+    await modelSetUp(page, server.origin, 'Big Sur');
+    const other = await anotherTrip(page);
+    await catchAgent(page);
+    await goToHash(page, `#/trip/${encodeURIComponent(other)}/plan`);
+    const day = page.getByRole('tabpanel');
+    await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
+    await expect(day).toContainText('Lunch at Cliffside Diner');
+    await page.evaluate((line) => /** @type {any} */ (window).agent.send(line), SAT);
+    await expect.poll(() => server.bodies('/b/v1/messages').length).toBe(1);
+    // A mouse press on lunch's row, held while she writes the spot and her turn ends.
+    await day.locator('.plan-row', { hasText: 'Lunch at Cliffside Diner' }).getByRole('link').first().hover(); // in view, not under the dock
+    await page.mouse.down();
+    release();
+    await expect.poll(() => server.bodies('/b/v1/messages').length).toBe(2);
+    await page.evaluate(() => /** @type {any} */ (window).agent.idle());
+    await page.waitForTimeout(1500); // three of the shell's half-second looks: drawn by now, were it not held
+    await expect(day.locator('.plan-row', { hasText: 'Gull Point' })).toHaveCount(0);
+    await page.mouse.up();
+    await expect(page.getByRole('heading', { level: 1, name: 'Lunch at Cliffside Diner' })).toBeVisible();
+    await page.goBack();
+    await expect(day.locator('.plan-row', { hasText: 'Gull Point' }).getByRole('button', { name: 'Added by Shiori · Undo' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Sat, Apr 3' })).toHaveAttribute('aria-selected', 'true');
+  } finally {
+    release();
+    await server.stop();
+  }
+});
+
 test("Prepare this day with two halves: Koe passes the line on, the sign's Stop ends Kokoro's turn and keeps the spot she wrote, and the button again goes on with both lines and the spot in Kokoro's request (plan ahead, part 4)", async ({ page }) => {
   const sse = (/** @type {any[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
   const never = new Promise(() => {});

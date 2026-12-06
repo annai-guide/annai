@@ -42,7 +42,8 @@ export function onTap(fn, doc = document) {
  * On a touch screen the dock steps aside while a text field outside it has focus and the keyboard is up, and comes back when focus
  * leaves or the keyboard goes. The page gets `typing-elsewhere`; shiori.css makes the dock see-through and deaf to taps but keeps its
  * box and its place in the accessibility tree. The dock's own text box is no such field; a mouse has no keyboard, so nothing happens there.
- * @param {Document} [doc]
+ * @param {Document} [doc] @returns {() => boolean} whether a press is on, mouse or touch, anywhere on the page: from its pointerdown to its click, or
+ *   NO_CLICK_MS after its pointer is up when none comes (the shell holds a draw nobody asked for while one is, so the row pressed is the row released)
  */
 export function dockHidesWhileTyping(doc = document) {
   const win = /** @type {Window} */ (doc.defaultView);
@@ -97,4 +98,5 @@ export function dockHidesWhileTyping(doc = document) {
     queued = true;
     queueMicrotask(() => { queued = false; update(doc.activeElement); });
   }).observe(doc.body, { childList: true, subtree: true });
+  return () => pressed;
 }
