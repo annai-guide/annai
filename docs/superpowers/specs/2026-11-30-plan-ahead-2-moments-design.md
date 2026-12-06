@@ -166,13 +166,13 @@ start: :146) that is neither a spot (the loop's `continue` at :161-168) nor a fl
 and untimed items are filtered out already (:104-107). In short: a stop with lat and lng and an end (not a spot, an all-day item, a flight, train,
 ferry, bus or coach). It speaks beside the next item's own reminders (§2.2, §2.3; Call 34). An item with a piece gets it too, marked `piece`: annai's line, and no wake to add to it when the
 item's last arrival was made there, which gave the piece (§3.1; Q-BJ 1: answered (a) through Q-BN's U192, 2026-12-01); with none made, or the last
-one made at another place (one switched out since), the piece is read as never given there, and her wake may come as for an item with no piece
+one made at another place (one switched out since, or its pin moved or it was renamed), the piece is read as never given there, and her wake may come as for an item with no piece
 (chief's decision C475, 2026-12-05). "There" is the same place as an arrival's spent rule reads it (`samePlace`, live.js:94): the exact lat, lng
 and name, a place with no name of its own taking the item's title (plan-watches.js:133), so a place renamed, or its pin moved, is another place.
 **The item's last arrival stands in for "its piece was given here"**: one record per item, the one annai keeps anyway (which also makes a
 switched-back place say its piece again: C375). It differs from "given here" in four rare edges, an open finding until chief answers Q-BU
-(docs/progress.md): a switch away and back, the first place reached after the end (her idea comes, though its piece was said there); a place
-renamed or its pin moved after its arrival, reached after the end (her idea comes); a piece heard by a Say it tap with no arrival seen after it
+(docs/progress.md): a switch to another place with an arrival there, then back, the first place reached after the end (her idea comes, though its piece was said there); a place
+renamed or its pin moved after its arrival, reached after the end (her idea comes); a piece heard by a Say it tap with no arrival made at that place before the end
 (the tap writes nothing: her idea may follow and repeat it); and a piece written onto the item after a plain arrival (never said there, the
 arrival spent, and no idea). Every other place in this spec that says "given there" reads it with these edges.
 

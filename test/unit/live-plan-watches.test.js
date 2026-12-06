@@ -1502,7 +1502,7 @@ test("an end reads no arrival (U245): with none, its own or another item's, the 
   assert.deepEqual(three([LUNCH], '13:04').map((f) => f?.spare), [true, true, true]);
 });
 
-test("an end of an item with a piece is spare unless its arrival was made at the end's place, the piece read as given there (chief's C475; here `came` ignores the place, which live.js reads from the item's last arrival, pinned on the live engine: live-alternatives.test.js): with none made, spare; once made, the piece given on arriving, not spare (U192); another item's arrival doesn't count, and the words and data are the same in all three (plan ahead, part 2, §3.2)", () => {
+test("an end of an item with a piece is spare, with time to fill, unless its arrival was made at the end's place, the piece read as given there (chief's C475; here `came` ignores the place, which live.js reads from the item's last arrival, pinned on the live engine: live-alternatives.test.js): with none made, spare; once made, the piece given on arriving, not spare (U192); another item's arrival doesn't count, and the words and data are the same in all three (plan ahead, part 2, §3.2)", () => {
   const PREPARED = { ...LUNCH, item: { ...LUNCH.item, piece: 'Ask for the window seats; the chowder is the thing here.' } };
   /** The end's firing at hhmm with no arrival, its own, and another item's. @param {any[]} list @param {string} hhmm */
   const three = (list, hhmm) => [undefined, came(), came('gull')].map((fired) => endAt(list, CLIFF, hhmm, fired ? { fired } : {}));
