@@ -356,6 +356,19 @@ test("a turn the user started (their message) runs 60 tool calls with no step ca
   assert.deepEqual(k.notices, []);
 });
 
+// Plan ahead, part 4 (§3.1): Prepare this day sends the traveller's own line as a tap that comes as words (send(text, { chose: true }), the path of
+// Driving's quick asks): a turn of theirs, so no step limit of annai's, unless they set Steps per wake.
+const PREPARE = 'Please prepare Fri, Apr 2 for us.';
+
+test("a tap that comes as words (Prepare this day's line) runs 60 tool calls with no step card", async (t) => {
+  useClock(t);
+  const k = await agentKit([calls(60)]);
+  k.agent.send(PREPARE, { chose: true });
+  await idleAtOnce(k);
+  assert.equal(k.requests.length, 61);
+  assert.deepEqual(k.notices, []);
+});
+
 test('a trigger wake nobody is watching stops at 50 model calls, with the step-limit card', async (t) => {
   useClock(t);
   const k = await agentKit([calls(60)]);
@@ -400,6 +413,16 @@ test('a set Steps per wake of 5 stops a turn of the user\'s at 5', async (t) => 
   assert.equal(k.requests.length, 5);
   assert.equal(stepCard(k).length, 1);
   assert.match(stepCard(k)[0].body, /5 steps a wake may take/);
+});
+
+test("a set Steps per wake of 5 stops a tap's turn that comes as words at 5 too", async (t) => {
+  useClock(t);
+  const k = await agentKit([calls(60)]);
+  await updateAppSettings(k.ws, { shiori: { budgets: { stepsPerWake: 5 } } });
+  k.agent.send(PREPARE, { chose: true });
+  await idleAtOnce(k);
+  assert.equal(k.requests.length, 5);
+  assert.equal(stepCard(k).length, 1);
 });
 
 test('a set Steps per wake is the limit of an unwatched turn too, not 50', async (t) => {
@@ -478,6 +501,18 @@ test('a message of the user\'s wakes Koe, Koe tells Kokoro: Kokoro\'s turn is wa
   await until(() => (k.sent['model-koe'] ?? []).length > 0);
   await idleAtOnce(k);
   assert.equal(k.sent['model-koe'].length, 1, 'Koe took the message');
+  assert.equal(kokoroOf(k).length, 61);
+  assert.deepEqual(stepCard(k), []);
+});
+
+test("a tap that comes as words, with two halves: Koe passes it on, and Kokoro's turn is watched and runs past 50 (plan ahead, part 4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([calls(60, sleeps)], { koe: { type: ASKS } });
+  k.agent.send(PREPARE, { chose: true });
+  await until(() => (k.sent['model-koe'] ?? []).length > 0);
+  await idleAtOnce(k);
+  assert.equal(k.sent['model-koe'].length, 1, 'Koe took the line');
+  assert.match(JSON.stringify(k.sent['model-koe'][0]), /\[the user chose\] \\"Please prepare Fri, Apr 2 for us\.\\"/);
   assert.equal(kokoroOf(k).length, 61);
   assert.deepEqual(stepCard(k), []);
 });

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved } from './helpers.js';
+import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved, modelSetUp, koeSetUp, goToHash, userLines } from './helpers.js';
 import { readFileSync } from 'node:fs';
 import { startRealtimeServer } from '../fakes/realtime-server.js';
 import { encodeWav } from '../../src/core/voice/pcm.js';
@@ -549,9 +549,182 @@ test("with Live open and her turn sounding, a spot's piece cuts her (✂), annai
 });
 
 
+// Plan ahead, part 4: Prepare this day (docs/superpowers/specs/2026-12-06-plan-ahead-4-prepare-day-design.md, Tests). The phone's clock is Fri, Apr 2
+// 2027 at noon (UTC); the trip runs Thu, Apr 1 (past) to Sun, Apr 4 (nothing planned), and tomorrow goes from the inn to lunch at the diner.
+const PREP = {
+  '/plan/ferry-back.json': { id: 'ferry-back', title: 'Ferry from Test Island', fixed: true, start: at('16:00', '2027-04-01'), place: { name: 'Test Pier', ...south(50_000) } },
+  '/plan/market.json': { id: 'market', title: 'Harbor market', fixed: false, start: at('15:00'), place: HARBOR },
+  '/plan/inn.json': { id: 'inn', title: 'Harbor Test Inn', fixed: false, start: at('09:00', '2027-04-03'), place: HARBOR },
+  '/plan/lunch.json': { id: 'lunch', title: 'Lunch at Cliffside Diner', kind: 'meal', fixed: false, start: at('13:00', '2027-04-03'), end: at('14:00', '2027-04-03'), place: DINER },
+  '/plan/souvenirs.json': { id: 'souvenirs', title: 'Buy souvenirs', fixed: false }, // no time yet
+  '/bookings/museum.json': { id: 'museum', kind: 'event', status: 'confirmed', source: '/files/museum.pdf', title: 'Museum pass' }, // not on a day
+};
+const PREP_DATES = { start: '2027-04-01', end: '2027-04-04' };
+/** The spot Shiori writes on tomorrow's drive, with its piece. */
+const SPOT = { id: 'gull', title: 'Gull Point', kind: 'spot', fixed: false, start: at('11:00', '2027-04-03'), place: GULL, piece: PIECES.gull };
+const SAT = 'Please prepare Sat, Apr 3 for us.';
+/** How many times a request holds a text. @param {any} body @param {string} text */
+const times = (body, text) => JSON.stringify(body?.messages ?? []).split(text).length - 1;
+
+test("Prepare this day (plan ahead, part 4): on a day's tab from today on, with its line, never a past day, an empty one, No time yet or Not on a day; a tap sends the traveller's own line into the trip and shows the conversation; the dock's Stop keeps the spot she wrote, with its Undo; the button again goes on, with both lines and the spot in her request; the Itinerary then numbers the day and shows the pieces", async ({ page }) => {
+  const sse = (/** @type {any[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
+  /** @type {() => void} */
+  let release = () => {};
+  const held = new Promise((r) => { release = () => r(undefined); });
+  const server = await startModelServer({ '/b/v1/messages': [
+    sse([{ name: 'write', input: { path: '/trip/plan/gull.json', content: SPOT } }]),
+    { ...sse([sleep]), until: held }, // she works on, until the Stop
+    sse([{ name: 'patch', input: { path: '/trip/plan/lunch.json', changes: { piece: PIECES.diner } } }, { name: 'speak', input: { text: 'Saturday is prepared: I kept Gull Point.' } }, sleep]),
+  ] });
+  try {
+    await page.clock.install({ time: new Date(iso('12:00')) });
+    await modelSetUp(page, server.origin, 'Test coast', { dates: PREP_DATES });
+    const trip = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
+    await writeRecords(page, trip, { write: PREP });
+    await goToHash(page, `#/trip/${encodeURIComponent(trip)}/plan`);
+    const day = page.getByRole('tabpanel');
+    const prepare = day.getByRole('button', { name: 'Prepare this day' });
+    // Today's tab: the button, below today's top, and its one line (Q-CC: pending; option (a)'s words).
+    await expect(page.getByRole('tab', { name: 'Fri, Apr 2' })).toHaveAttribute('aria-selected', 'true');
+    await expect(prepare).toBeVisible();
+    await expect(day.getByText("Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai open until she's done.")).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Not on a day' }).getByRole('button')).toHaveCount(0);
+    for (const [tab, has] of /** @type {const} */ ([['Thu, Apr 1', 0], ['Sun, Apr 4', 0], ['No time yet (1)', 0], ['Sat, Apr 3', 1]])) {
+      await page.getByRole('tab', { name: tab }).click();
+      await expect(prepare, tab).toHaveCount(has);
+    }
+    await expect(day).toContainText('Lunch at Cliffside Diner');
+
+    // The tap: the traveller's own line in the trip's conversation, tapped, as her request's last message.
+    await prepare.click();
+    await expect(page.locator('.talk-head')).toBeVisible();
+    expect(new URL(page.url()).hash).toBe(`#/trip/${encodeURIComponent(trip)}/talk`);
+    await expect(page.locator('.convo .you p')).toHaveText([SAT]);
+    await expect(page.locator('.convo .you .line-label')).toHaveText(['tapped']);
+    await expect.poll(() => server.bodies('/b/v1/messages').length).toBe(2);
+    expect(JSON.stringify(server.bodies('/b/v1/messages')[0].messages.at(-1))).toContain(SAT);
+    // The dock's Stop (one Shiori: a tap on her while she thinks); the spot she wrote stays, with its Undo.
+    await expect(page.locator('.talk-label')).toHaveText('Thinking · tap to stop');
+    await page.getByRole('navigation', { name: 'Shiori' }).getByRole('button', { name: 'Shiori', exact: true }).click();
+    await expect(page.locator('.talk-label')).not.toHaveText('Thinking · tap to stop');
+    release();
+    await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
+    await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
+    await expect(day.locator('.plan-row', { hasText: 'Gull Point' }).getByRole('button', { name: 'Added by Shiori · Undo' })).toBeVisible();
+
+    // Go on: the button again, a second line; her next request holds both lines and the spot's write.
+    await prepare.click();
+    await expect(page.locator('.convo .you p')).toHaveText([SAT, SAT]);
+    await expect(page.locator('.convo .shiori p').last()).toHaveText('Saturday is prepared: I kept Gull Point.');
+    const again = server.bodies('/b/v1/messages')[2];
+    expect(times(again, SAT)).toBe(2);
+    expect(JSON.stringify(again.messages)).toContain('/trip/plan/gull.json');
+    expect(server.bodies('/b/v1/messages')).toHaveLength(3);
+
+    // The Itinerary, opened again: the day numbered, the inn, the spot and lunch, with the pieces' lines.
+    await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
+    await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
+    await expect(day.locator('.plan-row .stop-n')).toHaveText(['1', '2', '3']);
+    await expect(day.locator('.piece-line .piece')).toHaveText([first(PIECES.gull), first(PIECES.diner)]);
+  } finally {
+    release();
+    await server.stop();
+  }
+});
+
+test("Prepare this day with two halves: Koe passes the line on, the sign's Stop ends Kokoro's turn and keeps the spot she wrote, and the button again goes on with both lines and the spot in Kokoro's request (plan ahead, part 4)", async ({ page }) => {
+  const sse = (/** @type {any[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
+  const never = new Promise(() => {});
+  const llm = await startModelServer({
+    // Koe by what it is told last: a line of the traveller's, or the Stop.
+    '/koe/v1/messages': (/** @type {any} */ body) => {
+      const last = JSON.stringify(body?.messages?.at(-1) ?? '');
+      if (last.includes('Kokoro was stopped')) return sse([{ name: 'speak', input: { text: "Okay, I've stopped." } }, sleep]);
+      if (last.includes('Please prepare')) return sse([{ name: 'speak', input: { text: 'On it.' } }, { name: 'tell_kokoro', input: { text: 'The traveller wants Saturday prepared.' } }, sleep]);
+      return sse([sleep]);
+    },
+    // Kokoro: the spot, then held until the Stop; with the second line, done.
+    '/kokoro/v1/messages': (/** @type {any} */ body) => {
+      if (times(body, SAT) >= 2) return sse([sleep]);
+      if (JSON.stringify(body?.messages ?? []).includes('/trip/plan/gull.json')) return { ...sse([sleep]), until: never };
+      return sse([{ name: 'write', input: { path: '/trip/plan/gull.json', content: SPOT } }]);
+    },
+  });
+  try {
+    await page.clock.install({ time: new Date(iso('12:00')) });
+    await koeSetUp(page, llm.origin, 'Test coast');
+    const trip = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
+    await writeRecords(page, trip, { write: PREP });
+    await goToHash(page, `#/trip/${encodeURIComponent(trip)}/plan`);
+    const day = page.getByRole('tabpanel');
+    const prepare = day.getByRole('button', { name: 'Prepare this day' });
+    await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
+    await prepare.click();
+    await expect(page.locator('.convo .shiori p').first()).toHaveText('On it.');
+    const sign = page.getByRole('status').filter({ hasText: 'Kokoro is working' });
+    await expect(sign).toBeVisible();
+    await expect.poll(() => llm.bodies('/kokoro/v1/messages').some((/** @type {any} */ b) => JSON.stringify(b.messages).includes('/trip/plan/gull.json'))).toBe(true);
+    await page.getByRole('button', { name: 'Stop Kokoro' }).click();
+    await expect(sign).toBeHidden();
+    await expect(page.locator('.convo .shiori p').last()).toHaveText("Okay, I've stopped.");
+    await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
+    await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
+    await expect(day.locator('.plan-row', { hasText: 'Gull Point' }).getByRole('button', { name: 'Added by Shiori · Undo' })).toBeVisible();
+    const before = llm.bodies('/kokoro/v1/messages').length;
+    await prepare.click();
+    await expect.poll(() => llm.bodies('/kokoro/v1/messages').slice(before).some((/** @type {any} */ b) => times(b, SAT) >= 2 && JSON.stringify(b.messages).includes('/trip/plan/gull.json')), { timeout: 20_000 }).toBe(true);
+    await expect(sign).toBeHidden();
+  } finally {
+    await llm.stop();
+  }
+});
+
+test("Prepare this day on another trip's Itinerary after its open failed: the tap tries the open again, says so again, and sends nothing to either trip (plan ahead, part 4)", async ({ page }) => {
+  const server = await startModelServer({ '/b/v1/messages': [{ status: 200, type: 'text/event-stream', body: anthropicToolReply([sleep]) }] });
+  try {
+    await page.clock.install({ time: new Date(iso('12:00')) });
+    await modelSetUp(page, server.origin, 'Big Sur');
+    const open = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
+    // Another trip, made as the app makes one, not opened.
+    const other = await page.evaluate(async (dates) => {
+      const load = (/** @type {string} */ url) => import(url);
+      const { createIdbStore } = await load('/src/core/store-idb.js');
+      const { Workspace } = await load('/src/core/workspace.js');
+      const { createTrip } = await load('/src/core/scopes.js');
+      const store = await createIdbStore();
+      try {
+        return /** @type {string} */ (await createTrip(new Workspace(store), { title: 'Test coast', ...dates }));
+      } finally {
+        store.close();
+      }
+    }, PREP_DATES);
+    await writeRecords(page, other, { write: PREP });
+    // From now on no conversation opens, as when the store fails, and each try is counted.
+    await page.evaluate(async () => {
+      const { Halves } = await import(/** @type {string} */ ('/src/core/agent/halves.js'));
+      const w = /** @type {any} */ (window);
+      w.opens = 0;
+      Halves.prototype.open = () => { w.opens++; return Promise.reject(new Error('The store failed.')); };
+    });
+    await goToHash(page, `#/trip/${encodeURIComponent(other)}/plan`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Itinerary' })).toBeVisible();
+    await expect(page.getByText("That conversation didn't open").first()).toBeVisible();
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).opens)).toBe(1);
+    await page.getByRole('tabpanel').getByRole('button', { name: 'Prepare this day' }).click();
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).opens)).toBe(2);
+    await expect(page.getByText("That conversation didn't open").first()).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Itinerary' })).toBeVisible(); // still here: nothing was sent
+    expect(await userLines(page, open)).toEqual([]);
+    expect(await userLines(page, other)).toEqual([]);
+    expect(server.bodies('/b/v1/messages')).toHaveLength(0);
+  } finally {
+    await server.stop();
+  }
+});
+
 // The new words in each language annai's screens are in (localization design: what ships is l10n/<tag>.json).
 for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
-  test(`plan ahead's words in ${tag}: the item's section, Say it, a spot's kind, "Not heard" and a piece's line in the conversation`, async ({ page }) => {
+  test(`plan ahead's words in ${tag}: the item's section, Say it, a spot's kind, "Not heard" and a piece's line in the conversation; Prepare this day, its line, and the traveller's line it sends, in their language when they speak it (part 4)`, async ({ page }) => {
     const words = /** @type {Record<string, string>} */ (JSON.parse(readFileSync(new URL(`../../l10n/${tag}.json`, import.meta.url), 'utf8')));
     /** A word of annai's in this language. @param {string} en @param {string} [context] */
     const w = (en, context) => {
@@ -575,5 +748,23 @@ for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
     await expect(page.getByText(w('Along the way'))).toBeVisible();
     await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
     await expect(page.locator('.convo li.line-piece .line-label')).toHaveText(w('Prepared by Shiori for {0} · said aloud').replace('{0}', 'Kestrel Bridge'));
+    // Part 4: today's tab has Prepare this day and its line; the traveller speaks the screens' language, so the line it sends is in it, with the day as
+    // the tab names it.
+    await page.evaluate(async (tag) => {
+      const at = (/** @type {string} */ p) => p;
+      const { createIdbStore } = await import(at('/src/core/store-idb.js'));
+      const { Workspace } = await import(at('/src/core/workspace.js'));
+      const { updateAppSettings } = await import(at('/src/core/settings.js'));
+      const store = await createIdbStore();
+      await updateAppSettings(new Workspace(store), { languages: { spoken: [tag] } });
+      store.close();
+    }, { ja: 'ja', 'zh-Hans': 'zh', 'zh-Hant': 'zh-Hant' }[tag]); // the Languages list's ids
+    await page.goto(`/#/trip/${encodeURIComponent(trip)}/plan`);
+    await expect(day.getByText(w("Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai open until she's done."))).toBeVisible();
+    const label = String(await page.getByRole('tab', { selected: true }).textContent());
+    await day.getByRole('button', { name: w('Prepare this day') }).click();
+    const sent = w('Please prepare {0} for us.').replace('{0}', label);
+    await expect(page.locator('.convo .you p')).toHaveText([sent]);
+    await expect.poll(() => userLines(page, trip)).toEqual([sent]);
   });
 }

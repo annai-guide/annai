@@ -12,6 +12,7 @@ It says them only while annai is on screen, with GPS on for those at a place. A 
 
 ## When
 When the user asks, before the day or the drive, while there is a connection: the evening before, or days ahead. For several days, one day after another.
+A day that already has spots, pieces or other places (asked again, or after they stopped you): read its items first, keep what is written and still fits, and do only the rest. Asked for today: only what is still ahead.
 
 ## Walking the day
 Preparing a day means writing plan items and pieces; talking about the day is not preparing it.

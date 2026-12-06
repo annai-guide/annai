@@ -227,6 +227,8 @@ textarea.mono { font-family: var(--f-mono); font-size: 13px; }
 .tab { flex: none; min-height: 44px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--sheet); color: var(--ink-2); font: inherit; font-size: 15px; cursor: pointer; }
 .tab[aria-selected='true'] { background: var(--ai-wash); color: var(--ai); border-color: transparent; }
 .timetable { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+/* Prepare this day (plan ahead, part 4): the button, its line close under it, and the day's first row below, spaced as a row is. */
+.prepare-day { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; }
 .plan-row { display: grid; grid-template-columns: 6.5em 1.2em minmax(0, 1fr); gap: 4px 8px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .plan-row .when { font-family: var(--f-mono); font-size: 13px; color: var(--ink-2); }
 .plan-row .mark { color: var(--ai); }
