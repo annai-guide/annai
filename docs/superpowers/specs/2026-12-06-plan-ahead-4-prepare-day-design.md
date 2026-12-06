@@ -79,7 +79,7 @@ write pieces."
 - **Cost** of the 3-item day measured: $0.53 and $1.01 on Opus 5.5 (with a "move lunch" turn); a few cents on a Flash-class model
   (arithmetic from a 6-item day's tokens); a long day costs more in proportion to its calls, and the real check gives its figure (§6).
   Nothing is shown or confirmed before the tap, as for any line they send; Spending shows it after.
-- **Her context and Koe's:** nothing new in any request; the skill grows by about 370 characters, read only when she loads it.
+- **Her context and Koe's:** nothing new in any request; the skill grows by about 350 characters, read only when she loads it.
 
 ---
 
@@ -102,8 +102,8 @@ they tap Prepare this day again. She reads the day, keeps the two spots and the 
 and lunch's other places. "I finished tomorrow: I kept what was there and added …".
 
 **The phone locked.** They tap it and put the phone face down; it locks after 30 seconds and iOS stops the page. When they pick it up she
-goes on where she was, or the conversation's note "Shiori can't reach her model" offers Try again (talk.js:575), and Try again (or the
-button) goes on **(my reading:
+goes on where she was, or the conversation's note "Shiori can't reach her model" offers Try again until something newer is in the
+conversation (src/ui/screens/talk.js:574-575), and Try again (or the button) goes on **(my reading:
 WebKit's handling of a suspended page's request is not measured; the user's phone check, §Tests)**; on the rare night iOS ended annai while
 locked, a restart turn takes the job up when they open the trip again, told her turn was cut off, and whether she finishes the day then is
 the model's, not measured (§2.3).
@@ -165,11 +165,11 @@ old time), and she patched none of the stale pieces (0 of 2)).
   (`holds()`, shell.js, with dock-hides.js's press: from a finger's or a mouse button's pointerdown to its click, or 400 ms after it is up,
   as built), so a tap held across it lands on the row pressed (the re-review's A4). A press that ends in neither a pointerup nor a
   pointercancel keeps every such draw waiting until the next press ends: the Itinerary's, and Driving's too (its redraw when the trip in play
-  changes, as a line said can move it: `followPlay`, shell.js). Re-review 3 probed a pointerdown with no end (both engines: the draw held 4 s
-  and more, then came about 0.8 s after the next tap) and a target removed mid-touch (Chromium: its pointerup and click still reached the
-  document); a desktop's right-click menu was left to reading, and an iPhone's touch on a target taken off the page is not verified. Not an
-  issue (the main session's call): a press whose end the browser never reports is lost input; the next touch ends it, and nothing is lost: a
-  late draw, of the Itinerary or of Driving, healed by that touch.
+  changes, as a line said can move it: `followPlay`, shell.js). Re-review 3 probed, with synthetic events, a pointerdown with no end (both
+  engines: the draw held 4 s and more, then came about 0.8 s after the next tap) and a target removed mid-touch (Chromium: its pointerup
+  and click still reached the document); a desktop's right-click menu was left to reading, and an iPhone's touch on a target taken off the
+  page is not verified. Not an issue (the main session's call): a press whose end the browser never reports is lost input; the next touch
+  ends it, and nothing is lost: a late draw, of the Itinerary or of Driving, healed by that touch.
 
 ### 2.2 Stop, and go on
 
@@ -259,7 +259,8 @@ check she stopped after the first stop on 2 of 6 days, so its counts are low one
 - **The job's turn gets no cap of its own.** RULES #11: "No limit until there is a problem: a cap goes in when something real needs it,
   never in advance." The traveller is there and can stop it, as for anything they type; what bounds a turn they watch today still bounds it:
   the Stop, the stuck check (three identical calls, Spec §6.6), Spend per day and Steps per wake when they set them, and the skill, which
-  walks the day's items once. A day of a cloud model took 5 to 16 calls (§3.2).
+  walks the day's items once. A day of a cloud model took 5 to 16 calls in parts 1 and 3's checks (§3.2), and up to 42 in part 4's long
+  day on the substitute model (below).
 - **50 stays for annai's own turns, a restart included, and no new rule for it.** A restart (another conversation opened mid-job, a reload,
   an update, iOS ending the page: §3.1) takes up only what the cut turn left, and every measured whole day, the local model's 22 included, is
   under 50, so a resumed day stays under it on every day measured. A resumed job reaching 50 is not yet an issue (RULES, the ladder's first
@@ -267,7 +268,10 @@ check she stopped after the first stop on 2 of 6 days, so its counts are low one
 - **What would bring it back:** the real check's long day (§3.4). If its largest run passes about 40 calls, a resumed day could reach 50, and
   the card would then say "something she was doing on her own, with no one asking" (budgets.js:146-150) of a job they asked for; the main
   session runs that down the ladder then. Why 40 (my margin, not measured): a cut at the job's first calls leaves the restart nearly the whole
-  day, after a few calls reading it back (her conversation and the day's files).
+  day, after a few calls reading it back (her conversation and the day's files). **Met in part 4's real check, on the substitute model:**
+  the run this reads is the check's largest, cell E's "today" (the button on today's tab at 10:00, the day's start and breakfast past): 42
+  calls, 29 of them file reads, past about 40; cell A's (the whole day, one tap) took 30 at most; no run reached 50. Down the ladder (the
+  main session's call, 2026-12-06): no concrete failure, as no run reached 50, so the 50 and the card's words stay as they are.
 - **A day ended part-done by forcing (§3.1): no design change now.** It keeps what she wrote; the skill's "## After" asks her closing words
   to name what is left (a meal or stop left without other places: named 0 of 2 times in part 3's third check, §3.2, and on 0 of 9 part-done
   days in part 4's real check on the substitute model, so it is now a sentence of its own, a short clause for each: §7; the named model's
@@ -284,7 +288,8 @@ annai's own cost figure per day; the largest run's calls against 40 and 50 (§3.
 button's line, and **the day whole after one tap**: every drive looked along (a look-up between its two stops), each stop's piece and each
 meal's and stop's other places where the skill asks for them, or a gap her closing words name. Each run also records where its turn ended
 against its 10th forced call and its first `tell_koe` (one Shiori: her first line to the traveller). The main session reads the largest run's
-calls (all under 40 leave §3.3 as it is) and the count of days whole after one tap per cell (Open question 1).
+calls over every cell (all under 40 leave §3.3 as it is; in part 4's real check, on the substitute model, cell E's "today" with 42, past
+40 and under 50, answered in §3.3; cell A's largest 30) and the count of days whole after one tap per cell (Open question 1).
 
 ## 4. On the screens
 
@@ -318,9 +323,9 @@ calls (all under 40 leave §3.3 as it is) and the count of days whole after one 
   short line … tell it again once a tool's result says it's done": koe/instructions.js:73, checked). One Shiori has no such line: in
   part 4's real check on the substitute model nothing reached the traveller until her closing words, at her last call (the median run took
   209 s), and meanwhile the dock's "Thinking · tap to stop" is the job's progress (Open question 1, (a)). A line as she starts was tried and
-  taken out (§7): with voice on, a `speak` listens after it (instructions.js:15, checked) unless her next call is `ask` or `wait`
-  (loop.js:2885-2887, checked), and a `speak` that hears nothing, with no call after it in her reply, ends her turn (loop.js:3899-3900,
-  checked).
+  taken out (§7): with voice on, a `speak` listens after it (instructions.js:15, checked) unless her next call is `wait`, or `ask` with no
+  tap that cut her line (loop.js:2885-2887, 3892, checked), and a `speak` that hears nothing, with no call after it in her reply, ends her
+  turn (loop.js:3899-3900, checked).
 - **The dock:** with one Shiori, "Thinking · tap to stop" (loop.js:152, checked); with two halves, "Thinking" and the sign "Kokoro is working
   · Stop" beside it (halves.js:92-96; dock.js:320-324, checked). That is the job's progress and its Stop.
 - **The Itinerary** opened meanwhile shows what is written so far, drawn as it opens, and is drawn again once the app is idle after a change
@@ -330,25 +335,29 @@ calls (all under 40 leave §3.3 as it is) and the count of days whole after one 
 ### 4.3 Locked, away, a failure, no connection
 
 All of §2.3's rows: nothing new is drawn for them. The line under the button is the one new word about it: "Keep annai on screen until
-she's done." (on screen, not open: behind another app or with the phone locked, annai is still open and the job pauses).
+she's done." It says on screen, not open: behind another app or with the phone locked, annai is still open, and the job pauses **(my
+reading, until the phone check: §2.3, Known limitation 1)**.
 
 ### 4.4 Words, in four languages
 
 Three new strings (l10n/ja.tsv, zh-Hans.tsv, zh-Hant.tsv, and the .json each makes; the strings check passes), as the native re-read of
-2026-12-06 left them, with "on screen" in the line under the button (fix round 5); each row's note says why it reads so. `{0}` is the date as
-the tab writes it (4月3日(土), 4月3日周六, 4月3日週六).
+2026-12-06 left them, with "on screen" in the line under the button (fix round 5) and 案内 in its Japanese (fix round 6); each row's note
+says why it reads so. `{0}` is the date as the tab writes it (4月3日(土), 4月3日周六, 4月3日週六).
 
 | English (source) | Japanese | Chinese (Simplified) | Chinese (Traditional) |
 |---|---|---|---|
 | Prepare this day | この日の準備をする | 为这一天做准备 | 為這一天做準備 |
-| Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done. | Shioriが、道中の見どころ、各立ち寄り先で話す内容、食事や立ち寄り先のほかの候補を用意します。終わるまでannaiを画面に表示したままにしてください。 | Shiori 会加上沿途景点、每一站的讲解，以及用餐和停留的备选地点。完成前请让 annai 一直显示在屏幕上。 | Shiori 會加上沿途景點、每一站的導覽，以及用餐和停留的其他選擇。完成前請讓 annai 一直顯示在螢幕上。 |
+| Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done. | Shioriが、道中の見どころ、各立ち寄り先での案内、食事や立ち寄り先のほかの候補を用意します。終わるまでannaiを画面に表示したままにしてください。 | Shiori 会加上沿途景点、每一站的讲解，以及用餐和停留的备选地点。完成前请让 annai 一直显示在屏幕上。 | Shiori 會加上沿途景點、每一站的導覽，以及用餐和停留的其他選擇。完成前請讓 annai 一直顯示在螢幕上。 |
 | Please prepare {0} for us. (the traveller's line, `asUser`) | {0}の準備をお願いします。 | {0}这天，请帮我们提前准备一下。 | {0}這天，請幫我們提前準備一下。 |
 
 The terms follow the app's: ほかの候補 / 备选地点 / 其他選擇 for "Other places" (part 3), 道中の見どころ for a spot (its kind, "Along the way"),
-讲解 / 導覽 for a piece (as the conversation calls one), and "on screen" as the app's other lines say it (画面に表示されている, 显示在屏幕上,
-顯示在螢幕上). The re-read's other choices: the Chinese button 为这一天做准备 / 為這一天做準備 (a day isn't a natural object of 准备), the
-Chinese line 准备一下 with 提前 ("ahead"), not 准备…的行程 (which reads as making the itinerary), and Shiori the subject of the Japanese line's
-both verbs, 内容 kept over 案内 (which can read as directions). Reused, not new: "That conversation didn't open".
+案内 / 讲解 / 導覽 for a piece (as the conversation calls one: the piece's card, 「Shioriが用意した案内」), and "on screen" as the app's other
+lines say it (画面に表示されている, 显示在屏幕上, 顯示在螢幕上). The re-read's other choices: the Chinese button 为这一天做准备 / 為這一天做準備
+(a day isn't a natural object of 准备), the Chinese line 准备一下 with 提前 ("ahead"), not 准备…的行程 (which reads as making the itinerary),
+and Shiori the subject of the Japanese line. Its piece is 各立ち寄り先での案内, with no verb of its own (案内 is itself what is said; 話す案内 is
+not how it's put), as the Chinese 每一站的讲解 / 導覽; the re-read had kept 内容 over 案内 (which can read as directions), and fix round 6 took
+the app's word, so a piece is called one thing on every screen (the main session's call, 2026-12-06). Reused, not new: "That conversation
+didn't open".
 
 ## 5. Connection and the offline pack
 
@@ -393,7 +402,7 @@ that have other places and say they are in each item's details, name any meal or
 pieces, …"); the section's last two sentences stay as on main, and the unit test pins the section whole:
 
 ```markdown
-Tell the user in one sentence what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, and where to read the pieces: in the Itinerary (旅程 in Japanese, 行程 in Chinese) and in each item's details. Then name each meal or stop still missing its other places or its piece (step 4), and why, in a short clause each.
+Tell the user in one sentence what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, and where to read the pieces: in the Itinerary (旅程 in Japanese, 行程 in Chinese). Then name each meal or stop still missing its other places or its piece (step 4), and why, in a short clause each.
 ```
 
 - **Why the paragraph:** the button again is the only "go on" (§2.2), so a second ask must not write a spot twice, rewrite a piece the
@@ -407,7 +416,7 @@ Tell the user in one sentence what you wrote: name each spot you added, name the
   closing words named what was left in none of the 9: the clause inside the first sentence (part 3's) was passed over, so it is a sentence
   of its own, naming each one. What she wrote takes one sentence and each gap a short clause, so a long list of gaps doesn't make a long
   spoken closing (re-review 3). Where to read the pieces is said once, with the app's word for the Itinerary in each language (the words
-  re-read of fix round 4).
+  re-read of fix round 4), and "in each item's details" once, of the other places (fix round 6).
 - **No line as she starts:** one was added after the real check ("Starting a whole day, first tell the user in one short line what you
   will do.") and taken out after re-review 3 (its S1). With voice on, the line is a `speak` that listens after it; when it was all of her
   first reply and nothing was heard, her turn ended there with nothing written (loop.js:3899-3900; agent-voice-after.test.js:387; the
@@ -419,7 +428,7 @@ Tell the user in one sentence what you wrote: name each spot you added, name the
 - **What it doesn't say:** a second ask doesn't check the stored hours again (part 3: hours carry the date she checked them; asked in words,
   she checks again). "Write them all again" is the traveller's to say in words. The drives not looked along (no run covered all four long
   drives) wait for the named model's rerun: step 2 already says "for each drive".
-- 372 characters more than main; the skill is read only when she loads it. No change to her core instructions (instructions.js), the
+- 345 characters more than main; the skill is read only when she loads it. No change to her core instructions (instructions.js), the
   replanning, on-the-day or driving-companion skills, or the skills' manifest description.
 - Checked against the real model before merge (§Tests): the named model's rerun reads these two.
 
@@ -428,7 +437,7 @@ Tell the user in one sentence what you wrote: name each spot you added, name the
 | What | Carried | Why |
 |---|---|---|
 | Kokoro's and one Shiori's requests | the traveller's line, once (about 40 characters); nothing in the now block or the system text | point 2: nothing grows every request; the user asked to measure request sizes after plan ahead is done |
-| the skill | about 370 characters more, only in a turn that loads it | the same |
+| the skill | about 350 characters more, only in a turn that loads it | the same |
 | Koe's `<today>` view and instructions | nothing new | Koe passes the line on, as any typed request (koe/instructions.js:27-55, checked) |
 | the job's look-ups | stay in the conversation until a summary, as a typed "prepare tomorrow"'s do today; she already marks a finished task (`mark_done`, instructions.js:32, checked) so a summary may cut there | the measurement after plan ahead counts them (docs/progress.md, "Smaller requests"); running the look-ups in `task` helpers so the conversation keeps only their results is a lead for that measurement, not built here |
 
@@ -462,12 +471,13 @@ For the main session to ask about; it is not written into docs/limitations.md be
   the user as well."
 - **What the traveller sees:** after a tap on Prepare this day, Shiori works only while annai is on screen. With the phone locked (auto-lock
   included) or another app in front, she pauses; back in annai she goes on, or the conversation's note "Shiori can't reach her model"
-  offers Try again (talk.js:575), and Try again or the button goes on **(my reading, until the phone check)**. If iOS ended annai
+  offers Try again until something newer is in the conversation (src/ui/screens/talk.js:574-575), and Try again or the button goes on
+  **(my reading, until the phone check)**. If iOS ended annai
   meanwhile, a restart turn takes the job up the next time the trip opens, told her turn was cut off (as the approved "A reload in the
   middle of annai's own turn is finished later"); whether she finishes the day then is the model's, not measured. What she wrote before
   stays: each write is a file of its own, with its Undo (§2.2). With GPS on and "Keep the screen on while GPS is on" (on by default), the
   screen doesn't lock by itself, so only the side button or another app pauses her **(my reading: the browser may refuse the wake lock,
-  wake-lock.js:25, 35, and the installed app's is a device check)**. The line under the button says to keep annai on screen until she's
+  wake-lock.js:25, 37-38, and the installed app's is a device check)**. The line under the button says to keep annai on screen until she's
   done.
 - **Why:** an iPhone stops a web page it doesn't show **(my reading: WebKit's suspension of a page out of sight, not measured on the
   user's phone; the phone check)**; keeping the screen on is the traveller's (Settings keeps it on only while GPS is on:
@@ -624,7 +634,7 @@ Each ready for chief or the user, with the recommended answer first.
    list". The job runs only while annai is on screen: locked (auto-lock included) or behind another app, it pauses, and goes on when annai is
    back **(my reading, until the phone check)**, or with Try again or the button; nothing written is lost. With GPS on and "Keep the screen
    on while GPS is on" (on by default: voice.js:61; wake-lock.js:25), the screen already doesn't lock by itself **(my reading: the wake lock
-   can be refused, wake-lock.js:35)**; with GPS off, the evening before at the inn, it does.
+   can be refused, wake-lock.js:37-38)**; with GPS off, the evening before at the inn, it does.
    *Recommended:* (a) Known limitation 1 as drafted, with the line under the button ("Keep annai on screen until she's done."), until the
    user's phone check shows how often a lock loses the job. Other answer: (b) hold the screen on while a turn the traveller started runs,
    in the existing keep-awake (`want()`, wake-lock.js:25), its setting's words ("Keep the screen on while GPS is on", voice.js:61) changed
