@@ -167,13 +167,13 @@ export async function renderPlan(ctx, route) {
 
 /**
  * Prepare this day (plan ahead, part 4) and its line; none with a plugin's dock, as Ask Shiori about this. No state: the dock is its progress and Stop,
- * a tap again goes on (pending Q-CB); the line asks to keep annai open (pending Q-CC). @param {any} ctx @param {string} id @param {string} label its day
+ * a tap again goes on (pending Q-CB); the line asks to keep annai on screen (pending Q-CC). @param {any} ctx @param {string} id @param {string} label its day
  */
 function prepareButton(ctx, id, label) {
   if (!canAsk(ctx)) return null;
   return h('div', { class: 'prepare-day' },
     h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onclick: () => prepareDay(ctx, id, label) }, t`Prepare this day`)),
-    h('p', { class: 'sub', text: t`Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai open until she's done.` }));
+    h('p', { class: 'sub', text: t`Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.` }));
 }
 
 /**

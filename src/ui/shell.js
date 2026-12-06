@@ -496,9 +496,10 @@ export function startShell(root, core) {
     if (parseHash(location.hash).name !== 'trips') return redraw();
     whenFree(() => { if (parseHash(location.hash).name === 'trips' && core.agent?.target === trip) ctx.go(talkHref(trip)); });
   });
-  // An Itinerary on screen is drawn again once a turn of hers that changed its plan, a booking or the trip's record ends, whoever began it (its button,
-  // the dock, Koe, live mode, a plugin's send); never at each write, which would move the rows under the traveller's finger. One bit for the app, no
-  // listener per draw. The listener returns nothing: the workspace awaits what one returns, and her write would wait for her own turn's end.
+  // An Itinerary on screen is drawn again once the app is idle after a change to its plan, a booking or the trip's record, whoever made it (her turn,
+  // however it began: its button, the dock, Koe, live mode, a plugin's send; or the traveller); never at each write, which would move the rows under the
+  // traveller's finger. One bit for the app, no listener per draw. The listener returns nothing: the workspace awaits what one returns, and her write
+  // would wait for her own turn's end.
   let planChanged = false;
   core.ws?.onChange((/** @type {import('../core/workspace.js').Change} */ c) => {
     if (planChanged || shown.name !== 'plan' || !(c.path === '/trip.json' || PLAN_FILE.test(c.path) || BOOKING_FILE.test(c.path))) return;

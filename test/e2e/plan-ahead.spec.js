@@ -587,7 +587,7 @@ test("Prepare this day (plan ahead, part 4): on a day's tab from today on, with 
     // Today's tab: the button, below today's top, and its one line (Q-CC: pending; option (a)'s words).
     await expect(page.getByRole('tab', { name: 'Fri, Apr 2' })).toHaveAttribute('aria-selected', 'true');
     await expect(prepare).toBeVisible();
-    await expect(day.getByText("Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai open until she's done.")).toBeVisible();
+    await expect(day.getByText("Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.")).toBeVisible();
     await expect(page.getByRole('region', { name: 'Not on a day' }).getByRole('button')).toHaveCount(0);
     for (const [tab, has] of /** @type {const} */ ([['Thu, Apr 1', 0], ['Sun, Apr 4', 0], ['No time yet (1)', 0], ['Sat, Apr 3', 1]])) {
       await page.getByRole('tab', { name: tab }).click();
@@ -957,7 +957,7 @@ for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
       store.close();
     }, { ja: 'ja', 'zh-Hans': 'zh', 'zh-Hant': 'zh-Hant' }[tag]); // the Languages list's ids
     await page.goto(`/#/trip/${encodeURIComponent(trip)}/plan`);
-    await expect(day.getByText(w("Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai open until she's done."))).toBeVisible();
+    await expect(day.getByText(w("Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done."))).toBeVisible();
     const label = String(await page.getByRole('tab', { selected: true }).textContent());
     await day.getByRole('button', { name: w('Prepare this day') }).click();
     const sent = w('Please prepare {0} for us.').replace('{0}', label);

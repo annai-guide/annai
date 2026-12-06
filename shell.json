@@ -1,5 +1,5 @@
 {
-  "build": "446be95be2b8",
+  "build": "907215c9c380",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -266,7 +266,7 @@
     "/src/ui/screens/model.js": "6976470d905a",
     "/src/ui/screens/models.js": "c9928a33216b",
     "/src/ui/screens/notifications.js": "d1de25d1c4ae",
-    "/src/ui/screens/plan.js": "95f083019ebb",
+    "/src/ui/screens/plan.js": "ea0057ae4bff",
     "/src/ui/screens/plugin-install.js": "00ac186440d9",
     "/src/ui/screens/plugin.js": "db6dce86872f",
     "/src/ui/screens/plugins.js": "feec46a0f15e",
@@ -286,7 +286,7 @@
     "/src/ui/screens/voice.js": "b64291b42d31",
     "/src/ui/screens/welcome.js": "f1b00d351dd3",
     "/src/ui/search-panel.js": "a611625f9ce8",
-    "/src/ui/shell.js": "d2f558971e40",
+    "/src/ui/shell.js": "4be42db60196",
     "/src/ui/slots.js": "8b07bc0e5b6f",
     "/src/ui/stamps.js": "9c0f976db8fa",
     "/src/ui/shiori.css": "2017bb3efc64",
@@ -304,8 +304,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "b6348174ee6f",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "97ca2d842c2c",
-    "/l10n/zh-Hans.json": "e2dd202bde93",
-    "/l10n/zh-Hant.json": "85b0765f25a9"
+    "/l10n/ja.json": "069b97b5ea94",
+    "/l10n/zh-Hans.json": "5b007b1841e0",
+    "/l10n/zh-Hant.json": "8cdb8bd1a285"
   }
 }
