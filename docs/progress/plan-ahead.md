@@ -1130,3 +1130,32 @@ opened at the place says nothing, and nothing else does) and s3 F3 into one open
 design check first (RULES' step back: rounds 3 to 5 each found the quiet's words or shapes wrong). It is part 2's rule, on main since its
 release, not U195's, so U195 merges without it. Not an issue: an unplanned meal eaten and never said (s2 N3: the plan has no eaten state, and
 she reads the talk); list and read switched off by the user (s2 N2: rare, and the line then says nothing more than before).
+
+### The user's answers U244 and U245 (2026-12-05), and U245's build
+
+The user's picks in chief's dialog, Sat 2026-12-05 about 20:00 PST, relayed by chief (both the recommended option):
+- U244 (Q-BR): "Known limitation (Recommended)", option (a): as built; one new entry and three approved entries widened; revisit when a real
+  drive shows a line mid-drive or late.
+- U245 (Q-BS): "Idea with no arrival seen (Recommended)", option (a): it changes part of their pick; the idea also comes when annai is opened at
+  the place after the item's end, not moving fast, with 45 minutes or more free; cost: someone who arrives late and sits down gets an idea for
+  time they do not have; a wake costs about $0.05 warm to $0.39 cold.
+
+What the main session did with them:
+- U244's entry and the three widenings written on the branch (925384754), in U245's form, so the one review after U245's build reads them and
+  the merge brings them: "At an item's end: no line with GPS off, a place picked on Driving or a place with no point; held only while moving
+  fast" (Q-BR's text without "Shiori's idea only after an arrival annai saw", which U245 takes back); C366 gains "and not moving fast"; C371
+  gains annai's line with no arrival and U245's cost in its own words; C374's end-line words say U195 and U245, its Why "The end reads no
+  arrival", the per-item arrival kept for off plan. U193's entry gains nothing (Q-BS's (b) clause was for the other answer).
+- U245's change: a fresh Opus xhigh agent (brief end-anywhere-u245-brief.md, from about 20:30 PST): `CHECK.ended` passes `endWords`' `spare`
+  through; the pins that asserted no add-on without an arrival assert it; the words and the Q-BR and Q-BS marks to the answers. Then one review
+  (an Opus xhigh agent and Haiku max slices) of it with df03e1b69's last words and the entries, then the merge.
+
+Calls to confirm (the main session's):
+1. The idea now comes wherever annai's line comes, also mid-drive at a stop of more than about a minute inside a skipped item's circle in its
+   hour; the option's text named "annai opened at the place after the item's end". It follows from both picks together (the add-on's other
+   conditions are unchanged), and U244's entry says it.
+2. C366's "(as built; the user's answer to Q-BN may change her add-on)" became "(the user's U192)": Q-BN was answered on 2026-12-01.
+3. The Deferred rows "Shiori's add-on at an item's end can be taken up late" and the quiet-hours "couldn't be reached" line were still marked
+   as waiting for Q-BN (a side note's catch, 405c305f-60, checked): both now due next after U195's merge, not folded into U245's
+   one-condition build. U245 makes the first more likely: the add-on now also wakes her in the user's own flow (annai opened at the table, the
+   phone pocketed again soon after).
