@@ -380,13 +380,13 @@ after its start when it has none (a stay with no end of its own: its lodging boo
 mode doesn't have). So its piece isn't said there; it waits in the item's details, with Say it. Part 2's end line there follows the end's own
 gate (`CHECK.ended`, plan-watches.js; the part 2 spec's §2.1): since the user's U195 (2026-12-01) annai's line needs no arrival, so it comes at a
 fix of now inside the new place within the hour after the end (by car about a minute after parking), whether they switched at the first place or
-before arriving anywhere. While annai counts them as moving fast, the line waits: a drive past at speed gets nothing once annai has counted the drive (half a minute at 18 km/h or more), and a red light, a slowdown of under a minute, or driving on at 11 to 18 km/h doesn't end that count; but before annai has counted a drive (its first half minute, a drive that never reaches 18 km/h for half a minute, or annai or GPS coming on mid-drive when annai last read them not moving fast, had no reading, or last read them over 5 minutes before), or at a stop, or stop-and-go that doesn't get back to 18 km/h, of more than about a minute, inside the place's 300 m circle in the hour after its end, the line can come mid-drive. (the sensor's exact rule: the part 2 spec's §2.1) Shiori's add-on to it still needs an arrival annai saw (as U195 picked it; Q-BS, open, asks whether to change it), and reads any
-arrival of the item, so after a swap made at the first place she may add to it at the second (C374's reading). Known-limitation draft 1.
+before arriving anywhere. While annai counts them as moving fast, the line waits: a drive past at speed gets nothing once annai has counted the drive (half a minute at 18 km/h or more), and a red light, a slowdown of under a minute, or driving on at 11 to 18 km/h doesn't end that count; but before annai has counted a drive (its first half minute, a drive that never reaches 18 km/h for half a minute, or annai or GPS coming on mid-drive when annai last read them not moving fast, had no reading, or last read them over 5 minutes before), or at a stop, or stop-and-go that doesn't get back to 18 km/h, of more than about a minute, inside the place's 300 m circle in the hour after its end, the line can come mid-drive. (the sensor's exact rule: the part 2 spec's §2.1) Shiori's add-on comes with it there, with time to fill, arrived or not (the user's U245,
+2026-12-05), after a swap made at the first place or before any arrival. Known-limitation draft 1.
 
 | What | After a swap |
 |---|---|
 | `arrived`, with a piece or none | spent only for the place it was made at (its lat, lng and name); its time-inside count starts over when that place changes (and at a new watch, a change of the trip in play, a fix that isn't inside the circle, or the first fix after annai had lost them: above), not at a change elsewhere in the plan or of the item's time. Arriving at the new place before the item's planned end (3 hours after its start when it has none; a stay with none, its lodging booking's check-out when that is after its start) makes it again, which says the new piece as written (part 1), or online brings her arrival wake ("what to order", part 2's on-the-day), or offline annai's arrival line; after the end, none (above) |
-| `ended` (part 2) | spent if made (once). If not, it comes at the new place on a fix of now inside it after the end, its arrival made or not (U195); the line waits while annai counts them as moving fast (when it can still come mid-drive, and the sensor's exact rule: the part 2 spec's §2.1). Her add-on reads any arrival of the item (`m.fired` in `CHECK.ended`, plan-watches.js: the first place's too; above, and draft 1) |
+| `ended` (part 2) | spent if made (once). If not, it comes at the new place on a fix of now inside it after the end, its arrival made or not (U195); the line waits while annai counts them as moving fast (when it can still come mid-drive, and the sensor's exact rule: the part 2 spec's §2.1). Her add-on comes with it, with time to fill, arrived or not (U245; above, and draft 1) |
 | `off-plan` | spent if made; its gate reads any arrival of the item too (`CHECK['off-plan']`), so a swap made at the first place wakes nobody "off plan" on the way to the second |
 | `leave`, `late`, `coming-up` | fixed items only, which carry no alternatives (§2.2); bound to the time as today |
 | the next item's leave reminder | with no fix, counts from the new place (`prev`, plan-watches.js:209, checked) |
@@ -687,15 +687,15 @@ chief agrees. Each also gets a line in the README's Itinerary section once appro
 - **What the traveller sees:** they switch lunch (12:00 to 13:00) and reach the new place only after 13:00: annai doesn't say its piece there
   (it waits in lunch's details, with Say it; with draft 3, no "Not heard" if the first place's piece was heard). annai says lunch's end line there
   by part 2's end gate (U195): "Lunch at Harbour Grill: its planned time is over. Next …" at a fix of now inside the new place within the hour
-  after its end (by car about a minute after parking), switched at the first place or before arriving anywhere; the line waits while annai counts them as moving fast (when it can still come mid-drive, and the sensor's exact rule: the part 2 spec's §2.1). Shiori's add-on to it only after an arrival
-  annai saw, which may be at the first place (as U195 picked it; Q-BS, open, asks whether to change it). (Approved as
-  chief's decision C374, 2026-12-01; its words since U195 are Q-BR's (U244, on the user's card), open, in docs/progress.md.)
+  after its end (by car about a minute after parking), switched at the first place or before arriving anywhere; the line waits while annai counts them as moving fast (when it can still come mid-drive, and the sensor's exact rule: the part 2 spec's §2.1). Shiori may add her idea with it (U245). (Approved as
+  chief's decision C374, 2026-12-01, and widened by the user's U244 and U245, 2026-12-05: the entry "A place switched in and reached after its
+  item's planned end says no piece there", docs/limitations.md.)
 - **Why:** an arrival counts only until the item's planned end, for every stop (`inPlace`, plan-watches.js); a window kept open for a swapped item
-  would be state live mode doesn't have. Her add-on reads any arrival of the item; reading it per place would also wake Shiori "off plan"
-  right after a swap to a place over 3 km away, and take her add-on from one who came back on screen at the new place late.
+  would be state live mode doesn't have. The end reads no arrival (U195, U245); an arrival is read per item, not per place, since per place it
+  would wake Shiori "off plan" right after a switch to a place more than 3 km away.
 - **Did the user ask for it:** no; it follows from part 2's arrival window, which holds for any stop, and from the end's gate as the user's
-  U195 set it.
-- **Revisit when:** a drive shows a swapped-in place reached late, or the user wants her add-on to read the place it is at.
+  U195 and U245 set it.
+- **Revisit when:** a drive shows a switched-in place reached after its item's end.
 
 ### 2. An item's arrival, and its piece, come again when its place is switched back, moves or is renamed
 - **Kind:** known limitation. (Its words are wider than the ones decided: Q-BP 4, chief's decision C375, was on "moves"; "or is renamed" is the
@@ -885,7 +885,7 @@ the workspace and its log (draft 5), backups and import (§2.5).
   restart after both firings: spent for the second (recalled in order). A swap to a place within 300 m of where they stand and have been
   stopped: its arrival at the next look, its piece said then. The second place reached after the item's end: no arrival, no piece; the end
   line there in both cases (a swap made at the first place, or before any arrival: U195), a minute after parking; on an item with no piece, her
-  add-on there only after the first place's arrival (draft 1; C374). Off-plan stays quiet after a swap made
+  add-on there after the first place's arrival or none (draft 1; U245). Off-plan stays quiet after a swap made
   at the first place (its gate). Swapped back before the second arrival: the first is not said again; after it: said again (draft 2, pinned). A
   swap before any arrival: the second's arrival comes as any.
 - **koe-tools.test.js:** a new flexible item with an `alternatives` key, even an empty one, is a bigger change; a patch of `alternatives`,
