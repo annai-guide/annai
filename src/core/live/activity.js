@@ -69,7 +69,7 @@ export class ActivityTracker {
   #before = null;
   /** @type {number | null} when moving fast began to hold over a gap; moved on by each time off screen; Infinity: an old record's, with no bound */
   #backAt = null;
-  /** @type {number | null} when the last fix came */
+  /** @type {number | null} when the last good fix came; annai coming back after one, or starting, moves it on */
   #lastAt = null;
   /** When the last coarse reading came: it says nothing of the activity, but the GPS isn't dead. */
   #coarseAt = -Infinity;
@@ -216,8 +216,8 @@ export class ActivityTracker {
   }
 
   /**
-   * When the last good fix came, so how fresh `speed` is: it was worked out from that fix, or from one under SPAN_MS before it. A coarse reading doesn't move
-   * it; annai coming back or starting does, with no `speed` until a fix gives one.
+   * When the last good fix came. A coarse reading doesn't move it; annai coming back after one, or starting, does, and `speed` is then none until a
+   * fix gives one. When that fix gives no speed, `speed` is from an earlier good fix less than SPAN_MS before.
    */
   get fixAt() {
     return this.#lastAt ?? -Infinity;

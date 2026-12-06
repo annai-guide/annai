@@ -788,7 +788,7 @@ test('R2: coarse readings every 5 s after the last good fix, on screen: moving f
   assert.equal(stops(), 1);
 });
 
-// "Green a moment ago" reads when the tracker's speed was read: a coarse reading isn't one, so it can't hold voice past the drive's end
+// "Green a moment ago" reads the tracker's last good fix: a coarse reading isn't one, so it can't hold voice past the drive's end
 
 test('R2: coarse readings every 5 s for 25 minutes after the last good fix, on screen: "stops" at 15 minutes, then voice\'s usual hold, and the drive\'s end told once as it runs out, though coarse readings keep coming', async () => {
   const { k, stops, y } = await driving();
@@ -836,8 +836,8 @@ for (const after of /** @type {const} */ (['good fixes', 'two good fixes, then o
       const good = after === 'good fixes' || t < green + 10_000;
       await k.fix(t, north((m += SPEED * 5)), good ? { speed: SPEED } : { speed: null, accuracy: 500 });
       assert.deepEqual([held(k), told()], [true, 0], `${(t - green) / 1000} s after green`);
+      if (t >= green + 30_000) assert.equal(k.live.activity, 'moving-fast', `${(t - green) / 1000} s after green`);
     }
-    assert.equal(k.live.activity, 'moving-fast');
     assert.equal(stops(), 1);
   });
 }
