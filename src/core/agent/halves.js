@@ -990,12 +990,12 @@ export class Halves {
     }
     this.#route(async () => {
       await this.#refresh();
-      if (!this.#works() || KOKORO_ONLY.includes(w.kind)) return void (await this.kokoro.wake(w));
+      // Her add-on (fleeting) comes now or never: with annai in front, and to Kokoro alone, so no session or turn of Koe's holds it (Koe says her note).
+      if (w.fleeting && !this.#visible()) return;
+      if (!this.#works() || KOKORO_ONLY.includes(w.kind) || w.fleeting) return void (await this.kokoro.wake(w));
       if (!w.aloud && !THEIRS.includes(w.kind) && !(await this.kokoro.admit(w, (x) => this.wake(x)))) return;
       // Another conversation opened in the route (its refresh, its budgets' read): Kokoro writes it into its own, its reminders shown now.
       if (scope !== (this.kokoro.target ?? ME)) return void (await this.kokoro.wake(w));
-      // Her add-on (fleeting) is let go if the page went out of view meanwhile: a session would keep it for the page's return.
-      if (w.fleeting && !this.#visible()) return;
       this.#koeOpen();
       // A cue is hers to say or let pass, owed only until a model has it: not shown by annai before then. Kokoro is told of cues as of reminders, as released:
       // nothing shows that it leaves a cue alone, and one it passes on is a note, which Koe must say.
@@ -1166,12 +1166,13 @@ export class Halves {
   }
 
   /**
-   * The page went (hidden, or left), or everything is being erased: a live session closes now, its microphone with it.
+   * The page went (hidden, or left), or everything is being erased: a live session closes now, its microphone with it, and her add-on is let go (Agent.away).
    * Erase forgets its handle too. @param {'away' | 'erase'} why
    */
   hush(why) {
     this.#backAway ||= this.#back !== undefined && why === 'away';
     this.#stopBack();
+    if (why === 'away') this.kokoro.away();
     this.live.close(why, { forget: why === 'erase' });
     if (why === 'erase') {
       for (const a of [this.kokoro, this.koe]) a.forgetTold();

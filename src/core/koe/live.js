@@ -779,16 +779,12 @@ export class LiveKoe {
     if (forget && (why === 'switch' || why === 'fresh') && owed.length) this.c.left?.(owed);
     // A wake with nothing owed, given since the last rest (#given) or still waiting (#say): a tap, her sleep and Start fresh let go of what went in; the page out of view has it go
     // in again once back (shown()); Erase forgets both; a tap, her sleep and the page keep what waits; any other close hands both on with the reminders, Start fresh only what waits (#go's is let go above).
-    // Except a fleeting wake (her add-on at an item's end), at a close that keeps or forgets what waits (the page away, a tap, her sleep, Erase): it is let go, given or waiting, so no later
-    // session gets it, hours on (plan ahead, part 2, §3.2). Any other close hands it on with the rest, but Start fresh lets go of a given one (as above): where the close leaves Koe
-    // in text (voice off, another pathway: Halves #handOn) Koe answers it at once, unless it is for a conversation left (a switch: #elsewhere lets it go, no card); where Koe is not
-    // in text, Kokoro's backstop shows reminders only, so it is dropped with no card.
     const given = this.#given;
     this.#given = [];
     if (why === 'away') this.#notes.unshift(...given);
     const keeps = why === 'tap' || why === 'sleep' || why === 'away' || why === 'erase';
     const handed = [...(keeps || why === 'fresh' ? [] : given), ...(keeps ? [] : this.#notes.filter((n) => n.wake))];
-    this.#notes = this.#notes.filter((n) => !handed.includes(n) && !(keeps && n.wake?.fleeting));
+    this.#notes = this.#notes.filter((n) => !handed.includes(n));
     this.#closing = null;
     this.#readying = null;
     this.#stopped = false;

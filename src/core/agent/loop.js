@@ -11,7 +11,7 @@ import { sha256Hex } from '../hash.js';
 import { record, storedTexts, TALK_TAG } from './log.js';
 import { blobBytes, canRead } from '../reach.js';
 import { compactionNeed, cutAt, replyPrompt, dueTokens, tokensAfter, instruction, renderForSummary, coldSystem, summaryLanguage, KEEP_EXCHANGES, WARM_LEAD_MS, SUMMARY_MAX_CHARS } from './compaction.js';
-import { Transcript, resolveEvent, repair, reaches, NOT_SAID, SAID, STOPPED, CUT, NOT_RUN, NOT_ANSWERED, NOT_HEARD, LET_GO, MOVED, OWN_LINES } from './transcript.js';
+import { Transcript, resolveEvent, repair, reaches, NOT_SAID, SAID, STOPPED, CUT, NOT_RUN, NOT_ANSWERED, NOT_HEARD, LET_GO, AWAY, MOVED, OWN_LINES } from './transcript.js';
 import { toolList, definitions, runTool, Stuck, toolSwitches, resolvePath, ALWAYS_ON } from './tools.js';
 import { takeSnapshot, nextSnapshot, nowBlock, nextPlanItems, buildRequest, prefixFingerprint, systemText } from './context.js';
 import { Warmth, TTL_MS, ttlFor, wantedTtl, SOON_MS } from './warmth.js';
@@ -67,8 +67,8 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  *   again: the user tapped Try again after a turn that said nothing to them: the turn is theirs; at: when it was queued (GATHER's cap counts from it);
  *   input: it comes from the user's input (Koe answering what was heard), so a turn gathers for it; why: a note's reason (NoteWhy);
  *   urgent: a trigger with an urgent watch, said at once in a live voice session (drive-test design §7);
- *   fleeting: its moment is over if it waits (her add-on at an item's end, plan ahead part 2): quiet hours and the hourly limit drop it (admit), and so does
- *   a conversation that isn't open (#keepIn), Halves' route out of view, a live session that closes at away, tap, sleep or Erase (LiveKoe.close), and an open (its record says so);
+ *   fleeting: her add-on at an item's end (plan ahead part 2), now or never: Kokoro's alone, with annai in front (Halves.wake) and nothing in its way (enqueue);
+ *   quiet hours and the hourly limit drop it (admit), so do a conversation that isn't open (#keepIn) and the page going out of view (away); no open takes it up (its record says so);
  *   call: the call of Kokoro's a gated note stands for (its show or ask); seq: a note's entry in the conversation;
  *   watched: Koe's note, or its "answered the user" cue, was made by a Koe turn the user is watching (isWatched); forUser: Kokoro's exact words
  *   for the user with its note (tell_koe's for_user), all annai ever shows of it (§7.1); retold: the note, never passed on, went to Koe's next turn again
@@ -549,6 +549,10 @@ export class Agent {
   /** The turn was started by annai alone (#steps), and no line or act of the user's was written during it (#log). */
   #annais = false;
   #userIn = false;
+  /** The turn running is her add-on's alone, nothing joined since (away). */
+  #addOn = false;
+  /** The page went out of view during it: let go (#lettingGo). */
+  #cutAway = false;
   /**
    * Counts what of hers reached the user (speak, show, ask, a reply shown as written; never annai's own card): what was owed before it is settled.
    * A line counts as it is written; one the user's Stop or an open cuts while she is still saying it no longer does (#halt).
@@ -840,10 +844,9 @@ export class Agent {
     if (generation !== this.#generation) return;
     await this.#keepElsewhere(scope);
     if (generation !== this.#generation) return;
-    // Something owed when it opens: a restart wake, unless the other half takes it up (Half.restart). A turn annai was killed in is taken
-    // up whatever its transcript says: what ran then isn't known (a line cut in its playback, a call after it that never ran); never her add-on's alone
-    // (Transcript.fleeting): its moment is over. With nothing open,
-    // nothing: `me` takes no more turns (timeline stage 7), so a removal or a failed start never queues a restart there.
+    // Something owed when it opens: a restart wake, unless the other half takes it up (Half.restart), or it is her add-on's turn alone (Transcript.fleeting:
+    // its moment is over). A turn annai was killed in is taken up whatever its transcript says: what ran then isn't known (a line cut in its playback, a call
+    // after it that never ran). With nothing open, nothing: `me` takes no more turns (timeline stage 7), so a removal or a failed start never queues a restart there.
     const owed = scope !== ME && Boolean(repaired || transcript.unanswered) && !transcript.fleeting && (await (this.#half.restart?.() ?? true));
     if (generation !== this.#generation) return;
     // What the log still owes the traveller (a reminder nothing settled: its turn was cut, the page was left as it ended, or it died holding it) is shown now,
@@ -1402,8 +1405,9 @@ export class Agent {
     return out;
   }
 
-  /** Queues a wake and starts a turn, past the budgets (admit). @param {Wake} w */
+  /** Queues a wake and starts a turn, past the budgets (admit); her add-on only with nothing in its way (now or never, part 2, §3.2). @param {Wake} w */
   enqueue(w) {
+    if (w.fleeting && (this.#busy || this.#queue.length || this.#opens || this.#still)) return;
     this.#push(w);
     this.#drain();
   }
@@ -1568,6 +1572,14 @@ export class Agent {
   leaving(yes = true) {
     this.#leaving = yes;
     if (yes) this.#tidy?.abort();
+  }
+
+  /** The page went out of view (Halves.hush): her add-on is let go, queued, or in a turn of it alone that the user hasn't joined (part 2, §3.2). */
+  away() {
+    this.#queue = this.#queue.filter((w) => !w.fleeting);
+    if (!this.#addOn || this.#userIn) return;
+    this.#cutAway = true;
+    this.#halt();
   }
 
   /** Tapping Shiori while she works: stops the stream, the running tool, and the turn (spec §6.7), and her voice if it is this half's. */
@@ -2410,7 +2422,8 @@ export class Agent {
     // The turn's own from here, before anything it awaits: a Stop or an open while it sets up is this turn's.
     this.#abort = abort;
     this.#userStop = false;
-    this.#cutByOpen = this.#cutWaiting = this.#cutSaying = this.#cutMoved = this.#annais = this.#userIn = false;
+    this.#cutByOpen = this.#cutWaiting = this.#cutSaying = this.#cutMoved = this.#annais = this.#userIn = this.#cutAway = false;
+    this.#addOn = wakes.every((w) => w.fleeting);
     this.#running = null;
     try {
       await this.#half.ready?.(); // the half's rules are known (Halves reads the settings as annai starts)
@@ -2446,7 +2459,7 @@ export class Agent {
         this.#emit('clear', 'model');
         if (this.#facts.spoke && wakes.some(isTheirs)) this.#emit('clear', `silent:${this.scope}`);
       }
-      this.#turning = false;
+      this.#turning = this.#addOn = false;
       try {
         this.#half.ended?.({ wakeId, ok, ...this.#facts, by });
       } catch (e) {
@@ -2473,10 +2486,11 @@ export class Agent {
   /**
    * An open's cut that lets the turn go as the released app did (the user's choices of 2026-11-11): one waiting on the user, whose next line
    * answers her; one annai started by itself (GPS on, a reminder or watch, a catch-up, a plugin) that the user didn't answer; and one whose
-   * card the user answered Open, carrying on in that trip (open_trip). Only a turn the user started or answered, cut at work, is picked up.
+   * card the user answered Open, carrying on in that trip (open_trip). Only a turn the user started or answered, cut at work, is picked up. And her
+   * add-on alone, cut as the page went out of view (away).
    */
   #lettingGo() {
-    return this.#cutByOpen && !this.#userStop && !this.#leaving && (this.#cutMoved || this.#cutWaiting || (this.#annais && !this.#userIn));
+    return !this.#userStop && !this.#leaving && (this.#cutAway || (this.#cutByOpen && (this.#cutMoved || this.#cutWaiting || (this.#annais && !this.#userIn))));
   }
 
   /**
@@ -2783,6 +2797,7 @@ export class Agent {
           const more = this.#take();
           settle();
           if (more.length) {
+            this.#addOn = false; // taken: no longer her add-on alone (away)
             owed.push(...more.flatMap((w) => w.fallbacks ?? [])); // before the write: a refused write shows them (#showOwed)
             await this.#logWakes(more, wakeId, true);
             reasons.push(...more.map((w) => this.#reason(w)));
@@ -2926,6 +2941,7 @@ export class Agent {
       const more = this.#take();
       settle();
       if (more.length) {
+        this.#addOn = false; // taken: no longer her add-on alone (away)
         owed.push(...more.flatMap((w) => w.fallbacks ?? [])); // before the write: a refused write shows them (#showOwed)
         await this.#logWakes(more, wakeId, true);
         reasons.push(...more.map((w) => this.#reason(w)));
@@ -2969,7 +2985,8 @@ export class Agent {
     // Let go at an open (#lettingGo): written as settled, so no paused line shows and nothing is taken up.
     else if (abort.signal.aborted && this.#lettingGo()) {
       /* en */
-      const message = this.#cutMoved ? 'Let go: the user chose to carry on in another trip; she answers them there.'
+      const message = this.#cutAway ? "Let go: annai went out of view during her add-on to an item's end, before the user joined in."
+        : this.#cutMoved ? 'Let go: the user chose to carry on in another trip; she answers them there.'
         : this.#cutWaiting ? 'Let go: another conversation was opened while she waited on the user; their next line answers her.' : 'Let go: another conversation was opened during a turn annai started by itself.';
       await this.#log({ type: 'error', actor: 'system', data: { kind: 'left', wake: wakeId, message, quiet: true } });
     }
@@ -3325,7 +3342,7 @@ export class Agent {
     const chose = Boolean(o.signal.aborted && output.isError && this.#cutMoved && !this.#userStop && !unrun && c.name === 'open_trip');
     const cut = Boolean(o.signal.aborted && output.isError) && !chose;
     if (chose) output = { content: MOVED };
-    else if (cut) output = { content: this.#userStop ? STOPPED : this.#lettingGo() ? (this.#cutWaiting ? (this.#cutSaying ? NOT_HEARD : NOT_ANSWERED) : LET_GO) : unrun ? NOT_RUN : CUT, isError: true };
+    else if (cut) output = { content: this.#userStop ? STOPPED : this.#lettingGo() ? (this.#cutAway ? AWAY : this.#cutWaiting ? (this.#cutSaying ? NOT_HEARD : NOT_ANSWERED) : LET_GO) : unrun ? NOT_RUN : CUT, isError: true };
     // A tell_koe that came back as an error told no one, whatever the error (refused: Koe can't speak; no text; the tool off): the user is
     // still owed an answer, so [tell_koe, sleep] does not end the turn on it (nudge() asks Kokoro once more; forcing is capped by FORCED_STEPS).
     if (c.name === 'tell_koe' && output.isError) this.#facts.told = toldBefore;

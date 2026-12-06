@@ -403,14 +403,22 @@ const usage = { promptTokenCount: 900, responseTokenCount: 40, promptTokensDetai
 
 // The session is closed by 13:00 on the page's clock (it jumps 53 minutes since the session's last turn), so this run never has an open one to tell of the line (0 of 6
 // runs, both engines): the telling of an open, voiced session is pinned in test/unit/agent-moments.test.js.
-test("Koe · Realtime: annai's line at the end, said once by annai's voice and shown once, never in a \"Reminders\" line; then her wake to add to it goes into a live session opened for it, which says her idea (plan ahead, part 2, §3.2, §3.4, §4)", async ({ page, context }) => {
+test("Koe · Realtime: annai's line at the end, said once by annai's voice and shown once, never in a \"Reminders\" line; then her wake to add to it is Kokoro's alone, and her note opens a live session, which says her idea; no session is given the wake (plan ahead, part 2, §3.2, §3.4, §4)", async ({ page, context }) => {
+  const IDEA = 'With an hour to spare, the harbour lookout is a few minutes up the road.';
   const s = await startRealtimeServer({
     flavour: 'gemini', key: KEY,
     turns: [{ said: 'Here we are: the chowder is good.', audio: tone(1), usage }],
-    // Her wake to add to the line gets its own answer, whatever turn is next (GPS coming on and the arrival may share one text turn).
-    onText: { match: /planned time of/, turn: { said: 'With an hour to spare, the harbour lookout is a few minutes up the road.', audio: tone(1), usage } },
+    // Kokoro's note with her idea gets its own answer, whatever turn is next (GPS coming on and the arrival may share one text turn).
+    onText: { match: /harbour lookout/, turn: { said: IDEA, audio: tone(1), usage } },
   });
-  const kokoro = await startModelServer({ '/kokoro/v1/messages': sse(anthropicToolReply([sleep])), '/voice/audio/speech': wav });
+  // Kokoro passes her idea on to Koe for the wake to add to the line, once; she sleeps for anything else.
+  let told = false;
+  const kokoroReply = (/** @type {any} */ body) => {
+    const tells = !told && JSON.stringify(body).includes('planned time of');
+    told ||= tells;
+    return sse(anthropicToolReply(tells ? [{ name: 'tell_koe', input: { text: IDEA } }, sleep] : [sleep]));
+  };
+  const kokoro = await startModelServer({ '/kokoro/v1/messages': kokoroReply, '/voice/audio/speech': wav });
   try {
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: CLIFF.lat, longitude: CLIFF.lng, accuracy: 10 });
@@ -453,8 +461,9 @@ test("Koe · Realtime: annai's line at the end, said once by annai's voice and s
     await until(page, '13:00:30');
     await expect(page.locator('.notices .notice', { hasText: LINE })).toHaveCount(1, { timeout: 20_000 });
     await expect.poll(() => voiced(kokoro), { timeout: 20_000 }).toContain(LINE); // said by annai's voice, as a piece is, whether or not a session was open and voiced then
-    await expect.poll(texts, { timeout: 20_000 }).toContainEqual(expect.stringMatching(/the planned time of \\"Lunch at Cliffside Diner\\" \(12:00–13:00\) is over, .* annai itself has told them what is next and when: don't say it again unless they ask\./));
+    await expect.poll(texts, { timeout: 20_000 }).toContainEqual(expect.stringMatching(/harbour lookout/));
     await expect(page.locator('.convo .shiori.said', { hasText: 'the harbour lookout' })).toHaveCount(1, { timeout: 20_000 });
+    expect(JSON.stringify(kokoro.bodies('/kokoro/v1/messages'))).toMatch(/planned time of/); // Kokoro was woken for it
     // annai's line once, in the conversation, on its card and in its voice: her turn added to it and owed nothing, and never in a "Reminders for the user" line.
     await page.clock.fastForward(5000);
     await settled(page, AFTER_VOICE);
@@ -462,6 +471,7 @@ test("Koe · Realtime: annai's line at the end, said once by annai's voice and s
     await expect(page.locator('.notices .notice', { hasText: 'its planned time is over' })).toHaveCount(1);
     expect(voiced(kokoro).split(LINE)).toHaveLength(2);
     expect(texts().filter((/** @type {string} */ t) => /Reminders for the user/.test(t))).toHaveLength(0);
+    expect(texts().filter((/** @type {string} */ t) => /planned time of/.test(t))).toHaveLength(0); // the wake itself never went to a session
   } finally {
     await s.stop();
     await kokoro.stop();
