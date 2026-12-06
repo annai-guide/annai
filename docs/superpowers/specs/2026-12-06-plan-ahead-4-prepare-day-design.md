@@ -46,8 +46,9 @@ write pieces."
 - **One tap is the traveller's own line.** "Prepare this day" on a day's tab sends "Please prepare Fri, Apr 2 for us." into the trip's
   conversation as their words, by the path of a tap that comes as words (`send(text, { chose: true })`, as Driving's quick asks), and shows
   the conversation. She answers it as she answers "prepare tomorrow" typed today: the prepare-a-day skill, spots, pieces and other places. No
-  new wake kind, no hidden text, no tool, no stored field, no job record. When the Itinerary's trip isn't the open conversation (after its
-  open failed), the tap opens it first, as Ask Shiori about this does, and sends nothing if it won't open.
+  new wake kind, no hidden text, no tool, no stored field, no job record. When the Itinerary's trip isn't the open conversation (for example
+  after its open failed), the tap opens it first, as Ask Shiori about this does, and sends nothing if it won't open; the line goes to that trip
+  whatever opens meanwhile (§2.1).
 - **Stop is today's Stop:** with one Shiori, a tap on Shiori while she thinks; with two halves, the sign "Kokoro is working · Stop" (a tap on
   Shiori talks to Koe). The tap-and-Stop build (its own row) changes the one-Shiori Stop when it lands. **Go on is the button again:** what
   she wrote stays (each write is a file and its Undo), and the skill gains two sentences: a day that already has spots, pieces or other
@@ -55,14 +56,15 @@ write pieces."
 - **The 50-call cap doesn't apply to it, and doesn't change.** A turn the traveller started has no step limit of annai's (checked:
   budgets.js:121-128; loop.js:267, 297; Spec §6.6), with one Shiori or two halves (Kokoro is woken by the line as the user's: halves.js:339,
   1462). The 50 meets the job only in a restart, which takes up a turn cut by another conversation opened mid-job, a reload or an update of
-  annai, or iOS ending the page (a restart is not watched: Spec §6.6), and does only what was left. Measured whole days took 5 to 22 model
-  calls, so a resumed day stays under 50 on every day measured; no long day was ever measured, so the real check measures one (§3).
+  annai, or iOS ending the page (a restart is not watched: Spec §6.6), and does only what was left, and when the line answers her wait in a
+  turn annai began (§4.1). Measured whole days took 5 to 22 model calls, so a resumed day stays under 50 on every day measured; no long day
+  was ever measured, so the real check measures one (§3).
 - **A long day can end part-done with no cap reached** (`FORCED_STEPS`, §3.1): after 10 forced calls, or once she has reached the traveller or
   told Koe, a reply in words ends her turn. The real check counts the days whole after one tap; the button again does the rest. No design change now.
 - **What the traveller sees while it runs** is what a typed request shows: their line, the dock's "Thinking · tap to stop" (with two halves,
   "Thinking" and the sign "Kokoro is working · Stop"), with two halves Koe's word and Kokoro's line on what she is doing
-  (koe/instructions.js:73), then her closing words, and the Itinerary drawn anew when they open it. One sentence under the button says what
-  it does and to keep annai open until she is done.
+  (koe/instructions.js:73), then her closing words, and the Itinerary drawn anew when they open it or, left open while she works, once when
+  her turn ends. One sentence under the button says what it does and to keep annai open until she is done.
 - **annai in front:** locked or behind another app, the job pauses (iOS stops the page); back on screen it goes on, or a tap (Try again, or
   the button) goes on; a page iOS ended goes on by itself when the trip next opens. A known-limitation draft, the user's limit (a) applied
   to the job; Open question 2 offers holding the screen on while she works instead.
@@ -105,9 +107,9 @@ one fifteen" and leaves the rest.
 ### 2.1 One tap is the traveller's line
 
 - **The tap sends a line of the traveller's,** in their words: `asUser(speaks)` (src/core/l10n.js:112, checked: the screens' language when
-  they speak it, else English), through `ctx.agent.send(text, { chose: true })`, the path of Driving's quick asks (drive.js:20-26, 152-160;
-  today.js:89-99 `askIn`, checked) and of a tapped answer (loop.js:1140-1164, checked: `chose` is "a tap … that comes as words"; the wake is
-  `kind: 'user'`). One Shiori reads it as the line itself, or `[meanwhile, the user wrote] …` when it joins her turn (transcript.js:230,
+  they speak it, else English), through `ctx.agent.send(text, { chose: true, scope: id })` (the scope: "Which trip" below), the path of
+  Driving's quick asks (drive.js:20-26, 152-160; today.js:89-99 `askIn`, checked) and of a tapped answer (loop.js:1140-1164, checked:
+  `chose` is "a tap … that comes as words"; the wake is `kind: 'user'`). One Shiori reads it as the line itself, or `[meanwhile, the user wrote] …` when it joins her turn (transcript.js:230,
   checked); Koe and Kokoro read `[the user chose] "…"`, joining or not (blocks.js:97, 127, checked).
 - **The line:** `asUser(speaks)\`Please prepare ${date} for us.\``, the date as the tab names it, `day(key, true)` (intl.js:172-174, checked:
   "Fri, Apr 2"; Japanese "4月2日(金)"), in the screens' language with the phone's region (intl.js:1-16, checked). When they don't speak the
@@ -117,19 +119,24 @@ one fifteen" and leaves the rest.
   ahead ("prepare tomorrow")"), which loaded the skill in every run of part 1's checks that counted it (its first check: 6 of 6 on the
   Flash-class model, 9 of 9 on the small one; its second, 12 of 12 across three models; its third, 5 of 5). No skill name in it: the
   traveller's own words don't carry one.
-- **Which trip:** the Itinerary's own (`id`, ui plan.js:32), which is the open conversation's in every state found but one (checked): moving
+- **Which trip:** the Itinerary's own (`id`, ui plan.js:32), which is the open conversation's in every state found but two (checked): moving
   to a trip's Itinerary opens its conversation (`openTrip`, open-trip.js:23-29), a Live session or not (opening closes it: halves.js:907-908);
-  `target` is set as the open starts (loop.js:809); "#/plan" goes to the open one's (router.js:41-46). The one state: that open failed ("That
+  `target` is set as the open starts (loop.js:809); "#/plan" goes to the open one's (router.js:41-46). The first state: that open failed ("That
   conversation didn't open", open-trip.js:7-16; loop.js:822 keeps the one open), and the Itinerary still shows its trip. So the tap opens the
   Itinerary's trip first when it isn't the open one, and sends only once it is open, as Ask Shiori about this does (`askAbout`,
   composer.js:212-221, checked); an open that fails sends nothing and shows "That conversation didn't open" again (or the storage card for a
-  full phone). The line never lands in another trip, whatever state led there. Not Driving's `askIn`: with a Live session open it sends into
-  the open conversation instead (today.js:94-98), here another trip's. `askIn` is unchanged.
+  full phone). The line never lands in another trip, whatever state led there. The second state (the final review's F1): the traveller opens
+  another conversation while the tap's open runs; the open in flight is let go and resolves all the same (loop.js:809, 836), so the line is
+  sent with the Itinerary's trip as its scope (loop.js:1154; `Halves.send` passes it on, halves.js:949-952): it is written into that trip's
+  log and waits there, and she takes it up when the trip next opens, in a restart turn ("it came while this conversation was closed",
+  loop.js:874-888; §2.3), with the restart's 50 (Call 13). Not Driving's `askIn`: with a Live session open it sends into the open
+  conversation instead (today.js:94-98), here another trip's. `askIn` is unchanged.
 - **Where it lands:** the conversation (`toTalk`, open-trip.js:40-45, checked), as Ask Shiori about this does. Why not stay on the
-  Itinerary as Driving's quick asks do: the Itinerary is not drawn again as plan files change (it listens only for reminders: ui
-  plan.js:76-86, checked), so it would show the day unchanged after she says it is done; drawing it again on every write while the traveller
-  reads it would move rows under their finger. The conversation is where her answer, any question of hers and the Stop are; the Itinerary,
-  one tap away in the top bar, is drawn fresh when opened.
+  Itinerary as Driving's quick asks do: the conversation is where her answer, any question of hers and the Stop are. The Itinerary is not
+  drawn again at each of her writes (it listens only for reminders: ui plan.js:76-86, checked; drawing it again on every write while the
+  traveller reads it would move rows under their finger). One tap away in the top bar, it is drawn fresh when opened and, left open while
+  she works, drawn again once when her turn ends (the final review's B1: drawn while she is busy, it waits for `ctx.agent.idle()`, then
+  `ctx.render()`, which waits while the traveller types, if it is still the screen: ui plan.js:154 as built).
 
 ### 2.2 Stop, and go on
 
@@ -245,21 +252,24 @@ calls (all under 40 leave §3.3 as it is) and the count of days whole after one 
 
 ### 4.1 The Itinerary's button (src/ui/screens/plan.js)
 
-- **Where:** at the top of a day's panel, before its timetable, drawn by `show(tab)` (ui plan.js:110-118, checked): the button, and under
+- **Where:** at the top of a day's panel, before its timetable, drawn by `show(tab)` (ui plan.js:113-123 as built): the button, and under
   it its one line (`sub`). On today's tab it sits below today's top (where you are, Driving). One button per day: a day is what the skill
   prepares, and what the traveller previews.
-- **When it shows:** on a day's tab that has rows, from today on (`tab.key >= today`, new code: the keys are plain dates, ui plan.js:61-62,
-  checked), where annai's own dock is there to send in (`canAsk(ctx)`, composer.js:202, checked; a plugin's dock has no box to ask in, as for
+- **When it shows:** on a day's tab that has rows, from today on (`tab.key >= today`, new code: the keys are plain dates, ui plan.js:64 as
+  built), where annai's own dock is there to send in (`canAsk(ctx)`, composer.js:202, checked; a plugin's dock has no box to ask in, as for
   Ask Shiori about this). Not on the "No time yet" tab (its key is empty), and never in "Not on a day", a section above the tabs, not a tab
-  (ui plan.js:154-156, checked). Not on a past day: there is nothing ahead to prepare. The same label always: a day not prepared, partly, or
+  (ui plan.js:161-163 as built). Not on a past day: there is nothing ahead to prepare. The same label always: a day not prepared, partly, or
   whole; she does what is missing (§7).
 - **What it does:** §2.1. The button is a plain button with no state: a second tap while she works sends the line again, which joins her
   turn (§2.1's readings) or starts the next, and the skill's sentences make it harmless (she keeps what is written). A tap while she waits on
   an answer (her question, or a wait) becomes her answer, as any line typed then: the tool's result reads "The user chose: Please prepare
-  Fri, Apr 2 for us." (loop.js:1155-1161, 324-327, 3959-3965, checked), and the turn, theirs, goes on with no step limit **(my reading: she
-  reads it as the traveller moving on to the day; nothing is lost)**. No rule of its own.
+  Fri, Apr 2 for us." (loop.js:1155-1161, 324-327, 3959-3965, checked), and the turn goes on as the turn it is **(my reading: she reads it
+  as the traveller moving on to the day; nothing is lost)**: one the traveller began, with no step limit; one annai began that she waits in
+  (a reminder, a restart, her add-on), with its 50, as an answer never makes a turn watched, only a wake does (loop.js:2431, 2598, checked;
+  the final review's probe stopped such a turn at 50, with the step-limit card). No rule of its own, and no code change: it joins Call 13's
+  revisit (§3.3).
 - **Nothing else changes on the Itinerary:** the numbers, piece lines, "Not heard", "N other places" and Undo chips are parts 1 and 3's; they
-  are the day's progress, read whenever the Itinerary opens.
+  are the day's progress, read whenever the Itinerary opens and, left open while she works, once more when her turn ends (§2.1).
 
 ### 4.2 While she works
 
@@ -270,7 +280,8 @@ calls (all under 40 leave §3.3 as it is) and the count of days whole after one 
   mid-job would listen after it (instructions.js:15, checked), so the skill asks for none.
 - **The dock:** with one Shiori, "Thinking · tap to stop" (loop.js:152, checked); with two halves, "Thinking" and the sign "Kokoro is working
   · Stop" beside it (halves.js:92-96; dock.js:320-324, checked). That is the job's progress and its Stop.
-- **The Itinerary** opened meanwhile shows what is written so far, drawn as it opens.
+- **The Itinerary** opened meanwhile shows what is written so far, drawn as it opens, and is drawn again once when her turn ends, so it
+  shows what she wrote without being left (§2.1).
 
 ### 4.3 Locked, away, a failure, no connection
 
@@ -284,10 +295,11 @@ native reader as parts 2 and 3's words were; `{0}` is the date as the tab writes
 | English (source) | Japanese | Chinese (Simplified) | Chinese (Traditional) |
 |---|---|---|---|
 | Prepare this day | この日の準備をする | 准备这一天 | 準備這一天 |
-| Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai open until she's done. | 途中の見どころ、立ち寄り先ごとにShioriが話す内容、食事や立ち寄り先のほかの候補を用意します。終わるまでannaiを開いたままにしてください。 | Shiori 会加上沿途景点、每一站要讲的话，以及用餐和停留的备选地点。完成前请保持 annai 打开。 | Shiori 會加上沿途景點、每一站要說的話，以及用餐和停留的其他選擇。完成前請讓 annai 保持開著。 |
+| Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai open until she's done. | 道中の見どころ、立ち寄り先ごとにShioriが話す内容、食事や立ち寄り先のほかの候補を用意します。終わるまでannaiを開いたままにしてください。 | Shiori 会加上沿途景点、每一站的讲解，以及用餐和停留的备选地点。完成前请保持 annai 打开。 | Shiori 會加上沿途景點、每一站的導覽，以及用餐和停留的其他選擇。完成前請讓 annai 保持開著。 |
 | Please prepare {0} for us. (the traveller's line, `asUser`) | {0}の準備をお願いします。 | 请帮我们准备{0}的行程。 | 請幫我們準備{0}的行程。 |
 
-The terms follow the app's: 旅程 / 行程 for the Itinerary, ほかの候補 / 备选地点 / 其他選擇 for "Other places" (part 3). Reused, not new:
+The terms follow the app's: 旅程 / 行程 for the Itinerary, ほかの候補 / 备选地点 / 其他選擇 for "Other places" (part 3), 道中の見どころ for a spot
+(its kind, "Along the way"), 讲解 / 導覽 for a piece (as the conversation calls one). Reused, not new:
 "That conversation didn't open".
 
 ## 5. Connection and the offline pack
@@ -393,8 +405,9 @@ For the main session to ask about; it is not written into docs/limitations.md be
 
 **Screens**
 - src/ui/screens/plan.js: the button and its line on a day's tab (§4.1); the tap (§2.1): the Itinerary's trip opened first when it isn't
-  the open one, as `askAbout` does (`openOrTell`, open-trip.js:13-16; composer.js:212-221), then `ctx.agent.send(line, { chose: true })` and
-  `toTalk`; the date by `day(key, true)`, as the tab's label (ui plan.js:61); its header comment names the button.
+  the open one, as `askAbout` does (`openOrTell`, open-trip.js:13-16; composer.js:212-221), then `ctx.agent.send(line, { chose: true,
+  scope: id })` and `toTalk`; the date by `day(key, true)`, as the tab's label (ui plan.js:61); an Itinerary drawn while she works drawn
+  again once when she is done (§2.1); its header comment names the button.
 - src/ui/base.css: only if the button's row needs a rule of its own (the `acts`, `btn` and `sub` classes exist).
 - Not changed: src/ui/today.js (`askIn` and its callers in drive.js).
 
@@ -431,7 +444,8 @@ The command: `npm run check` (types, unit tests, size, stamp, catalog, strings),
 
 - **builtin-skills.test.js:** prepare-a-day carries §7's paragraph, word for word (as the file pins the skill's other lines).
 - **agent-budgets.test.js:** a tap that comes as words (`send(text, { chose: true })`) runs 60 tool calls with no step card; with two halves,
-  Koe passes a `chose` line on and Kokoro's turn runs past 50; with Steps per wake 5, a `chose` line's turn stops at 5.
+  Koe passes a `chose` line on and Kokoro's turn runs past 50. (Steps per wake on a `chose` line repeats the typed line's test: dropped in the
+  final review's fixes.)
 
 ## End to end (test/e2e/plan-ahead.spec.js)
 
@@ -442,13 +456,17 @@ playwright.config.js:23), so the tab and the line read the same date:
 - The tap shows the conversation with the traveller's line, "Please prepare <the tab's label> for us." (with Japanese screens and Japanese
   spoken, 「<the tab's label>の準備をお願いします。」); the stand-in's request carries it as the traveller's message; the stand-in writes a spot and
   a piece; the Itinerary, opened again, numbers the day and shows the piece's line.
-- Another trip's Itinerary after its open failed: trip A open, opens broken (`breakOpen`, test/e2e/helpers.js:599-604) before going to trip
-  B's Itinerary ("That conversation didn't open"); a tap on Prepare this day tries the open again, shows the card again, and no line lands in
-  A's conversation.
+- Another trip's Itinerary after its open failed: trip A open, opens broken (`breakOpen`, test/e2e/helpers.js, which counts the tries) before
+  going to trip B's Itinerary ("That conversation didn't open"); a tap on Prepare this day tries the open again, shows the card again (folded:
+  "(2)"), and no line lands in A's conversation.
+- The tap's open superseded (F1): the tap's open of B runs and the traveller opens A before it is done; the line is in B's log, none in A's,
+  and no request goes out.
+- An Itinerary opened while she works (B1): her write, which comes while it is open, shows once her turn ends, numbered, on the tab picked,
+  without leaving it.
 - Stop and go on: the stand-in writes one spot, then waits; a tap on Shiori stops it; the Itinerary shows the spot with its Undo; the button
   again sends a second line, and the stand-in's next request holds both lines and the spot's write. With two halves (Koe on the stand-in, as
   koe.spec.js sets it up), the same through the sign's Stop ("Stop Kokoro", koe.spec.js:229).
-- In each language, the three new strings (l10n.spec.js).
+- In each language, the three new strings (plan-ahead.spec.js's words loop).
 
 Run with them, unchanged: plan.spec.js, plan-alternatives.spec.js, plan-moments.spec.js, koe.spec.js, voice-talk.spec.js, l10n.spec.js.
 
@@ -535,15 +553,19 @@ Each place this spec went beyond the user's words, the draft or parts 1 to 3:
    that trip open, a minute after the plan goes quiet; spots and other places are not in the pack (`planStops`, pack/plan.js:95-117); the
    button doesn't start a first download, and a trip with no pack keeps the Itinerary's "No offline pack yet." line (§5).
 9. **No cost shown or confirmed before the tap** (§6).
-10. **Which trip:** the Itinerary's own; when it isn't the open conversation (only after its open failed), the tap opens it first as Ask
-    Shiori about this does and sends nothing if the open fails, so the line never lands in another trip; Driving's `askIn` is not used and
-    not changed (§2.1).
+10. **Which trip:** the Itinerary's own; when it isn't the open conversation (for example after its open failed), the tap opens it first as
+    Ask Shiori about this does and sends nothing if the open fails, and the line carries the trip as its scope, so it never lands in another
+    trip (one opened while the tap's open runs leaves it waiting in the Itinerary's trip); Driving's `askIn` is not used and not changed
+    (§2.1).
 11. **The line's wording** ("Please prepare {day} for us.") and **its date as the tab shows it**, in the screens' language: an English line
     on Japanese screens carries "4月2日(金)" (§2.1, §4.4).
 12. **The real check's long day** (8 items, 4 drives) is my choice of "long", and **about 40 calls** is my margin for when a restart's 50
     comes back (§3.3); so are its run count (about 16), the local model's one cell, and the pass bar's reading of "whole" (§3.4).
 13. **A resumed job keeps the restart's 50 and its card's words** ("something she was doing on her own, with no one asking"), after a switch,
-    a reload, an update or iOS ending the page: not yet an issue on the days measured (§3.3), so no rule and no limitation for it.
+    a reload, an update or iOS ending the page: not yet an issue on the days measured (§3.3), so no rule and no limitation for it. Its
+    revisit (§3.3) covers the job's line answering her wait in a turn annai began too (Call 15).
 14. **Forcing is left as built** (`FORCED_STEPS`, §3.1): a long day that ends part-done keeps what she wrote and goes on with the button; the
     real check counts it, and part-done days often go to the main session as a design question (§3.3).
-15. **A tap while she waits on an answer becomes her answer** ("The user chose: …"), with no rule of its own (§4.1).
+15. **A tap while she waits on an answer becomes her answer** ("The user chose: …"), with no rule of its own (§4.1). In a turn annai began
+    (a reminder, a restart, her add-on) the job then keeps that turn's 50: an answer doesn't make a turn watched. No code change; it joins
+    Call 13's revisit.
