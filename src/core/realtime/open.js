@@ -63,6 +63,21 @@ export function closeKind(type, code, reason, onBug = () => {}) {
 }
 
 /**
+ * Rests a live session's model for the provider's refusal at its close (U161, the user's pick of 2026-11-30), as a call's would: a refused key, a limit or
+ * a server failure at any time; a close read as not found only before a fresh session is ready, where a model gone closes it (a resume's is a handle the
+ * provider no longer keeps, which Koe follows with a fresh session). Once ready, "not found" can't be a model gone: the one seen is Gemini's 1008 120 s
+ * after her last turn ended with nothing from annai since, which a resume takes, so it rests nothing. A link that fails rests nothing. The service's
+ * rule, and its stand-in's in the tests. @param {Pick<LiveSession, 'ready' | 'closed'>} session @param {boolean} resumed @param {() => void} rest
+ */
+export function restOnRefusal(session, resumed, rest) {
+  let up = false; // set as ready resolves, before a later close settles `closed`
+  session.ready.then(() => { up = true; }, () => {});
+  session.closed.then(({ kind }) => {
+    if (kind === 'auth' || kind === 'rate' || kind === 'server' || (kind === 'not-found' && !resumed && !up)) rest();
+  });
+}
+
+/**
  * Opens a live session; an address not at the ability's origin throws at once. A protocol may open once more, before
  * the session is ready, with the tunables its reopen() gives, twice at most.
  * @param {{ type: EndpointType, endpoint: import('../llm/config.js').Endpoint, ability?: import('../llm/config.js').Ability, model: import('../llm/config.js').Model, key: string | null,

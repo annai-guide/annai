@@ -20,7 +20,7 @@ import { Uploads, sweepUploads, REQUEST_MS } from './uploads.js';
 import { Kept, keyPrint, keeperOf } from './kept.js';
 import { speechCall } from './speech.js';
 import { withoutSecretsIn } from '../agent/net.js';
-import { openLive, testLive } from '../realtime/open.js';
+import { openLive, testLive, restOnRefusal } from '../realtime/open.js';
 
 /**
  * Everything the UI needs to talk to models (spec §9): providers and their settings, the protocol
@@ -651,9 +651,8 @@ export function createLlm({
     },
     /**
      * A live session with one realtime model (K4), traced in scope: annai opens it at the ability's origin, with the key
-     * in the trace's secrets. A key refused, a rate limit or a server failure rests the model, as a call's would; "not found" too before it
-     * is ready (a model gone), unless it was a resume handle the provider no longer keeps, which Koe follows with a fresh session. Once ready,
-     * "not found" is no model gone but Gemini's 1008 after 120 s with no message from annai, and rests nothing (a resume takes it).
+     * in the trace's secrets. The provider's refusal at its close rests the model, as a call's would (restOnRefusal: a refused key, a limit or a
+     * server failure; a close read as not found only before a fresh session is ready).
      * @param {string} modelId @param {Omit<import('./contract.js').LiveSetup, 'audioIn' | 'audioOut'> & Partial<import('./contract.js').LiveSetup>} setup
      * @param {{ scope?: string, wake?: string, output?: { sampleRate: number, baseLatency?: number, outputLatency?: number } }} [o] output: the phone's sound, traced as it is ready
      * @returns {Promise<import('../realtime/open.js').LiveSession>}
@@ -675,11 +674,7 @@ export function createLlm({
         if (Object.keys(taught).length) liveTunables.set(modelId, { ...liveTunables.get(modelId), ...taught });
       };
       session.ready.then(learned, learned);
-      let up = false;
-      session.ready.then(() => { up = true; }, () => {});
-      session.closed.then(({ kind }) => {
-        if (kind === 'auth' || kind === 'rate' || kind === 'server' || (kind === 'not-found' && !setup.resume && !up)) bench.bench(modelId, COOLDOWN_MS);
-      });
+      restOnRefusal(session, Boolean(setup.resume), () => bench.bench(modelId, COOLDOWN_MS));
       return session;
     },
     /**

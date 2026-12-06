@@ -24,7 +24,7 @@ import { decide } from '../../src/core/llm/decide.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { fakePlatform } from './voice-fakes.js';
 import { clip, quiet, cat } from './voice-kit.js';
-import { openLive } from '../../src/core/realtime/open.js';
+import { openLive, restOnRefusal } from '../../src/core/realtime/open.js';
 import { endpointOf, providerOf, modelOf } from '../../src/core/llm/config.js';
 import { COOLDOWN_MS } from '../../src/core/llm/fallback.js';
 import { toBase64, fromBase64 } from '../../src/core/bytes.js';
@@ -202,8 +202,8 @@ export async function agentKit(scripts, { models = [], open = true, agent: agent
       return { text: hears.length > 1 ? hears.shift() : hears[0], cost: 0, ms: 1 };
     },
     /**
-     * A live session at the stand-in, as the service opens one: a refused key, a limit or a server failure rests the model, and "not found" before it is
-     * ready unless it resumed (service.js live). @param {string} modelId @param {any} setup @param {{ scope?: string, wake?: string, output?: any }} [o]
+     * A live session at the stand-in, as the service opens one: the provider's refusal at its close rests the model by the service's own rule
+     * (restOnRefusal). @param {string} modelId @param {any} setup @param {{ scope?: string, wake?: string, output?: any }} [o]
      */
     live: async (modelId, setup, o = {}) => {
       const cfg = await readConfig(ws);
@@ -216,9 +216,7 @@ export async function agentKit(scripts, { models = [], open = true, agent: agent
         setup: { audioIn: type.audio.in[0], audioOut: type.audio.out[0], ...setup }, trace: modelTrace(store, o.scope ?? SYS), wake: o.wake, output: o.output,
         socket: (/** @type {string} */ url, /** @type {string[]} */ protocols) => { const w = new WebSocket(url, protocols); sockets.push(w); return w; },
       });
-      let up = false;
-      s.ready.then(() => { up = true; }, () => {});
-      s.closed.then(({ kind }) => { if (kind === 'auth' || kind === 'rate' || kind === 'server' || (kind === 'not-found' && !setup.resume && !up)) bench.bench(modelId, COOLDOWN_MS); });
+      restOnRefusal(s, Boolean(setup.resume), () => bench.bench(modelId, COOLDOWN_MS));
       sessions.push(s);
       return s;
     },

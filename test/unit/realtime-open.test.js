@@ -385,9 +385,10 @@ for (const [code, reason, kind, rests] of /** @type {const} */ ([[1011, 'Interna
   });
 }
 
-// The guard beside it: a 1008 before the session is ready is a model gone (Gemini's "is not found for API version"), which rests a fresh session's model,
-// whatever its words; a resumed one's is a handle the provider no longer keeps, which rests nothing (Koe opens a fresh session).
-for (const resume of [undefined, 'h-1']) {
+// The guard beside it: a 1008 before the session is ready, in the words a real session gets there. A fresh session's is a model gone (Gemini's "is not
+// found for API version"), which rests its model; a resumed one's is a handle the provider no longer keeps (Gemini's "session not found or expired"),
+// which rests nothing (Koe opens a fresh session).
+for (const [resume, reason] of /** @type {const} */ ([[undefined, 'models/gemini-nope is not found for API version v1alpha'], ['h-1', 'BidiGenerateContent session not found or expired']])) {
   test(`live(): a ${resume ? 'resumed' : 'fresh'} session closed with 1008 before it is ready ${resume ? "doesn't rest" : 'rests'} the model`, async () => {
     const registry = new Registry();
     const store = createMemoryStore();
@@ -402,7 +403,7 @@ for (const resume of [undefined, 'h-1']) {
     const llm = createLlm({ store, ws, plugins: new PluginHost({ registry, workspace: ws }), fetch: async () => { throw new Error('no request'); }, openSocket: socket });
     const session = await llm.live(m.id, { instructions: 'You are Koe.', context: '', tools: [], ...(resume ? { resume } : {}) }, { scope: SYS, wake: 'w-gone' });
     await tick();
-    FakeSocket.made[0].drop(1008, 'Session closed due to client inactivity.');
+    FakeSocket.made[0].drop(1008, reason);
     await assert.rejects(session.ready, (e) => e instanceof ProviderError && e.kind === 'not-found');
     assert.equal((await session.closed).kind, 'not-found');
     await tick();
