@@ -171,8 +171,8 @@ one made at another place (one switched out since, or its pin moved or it was re
 and name, a place with no name of its own taking the item's title (plan-watches.js:133), so a place renamed, or its pin moved, is another place.
 **The item's last arrival stands in for "its piece was given here"**: one record per item, the one annai keeps anyway (which also makes a
 switched-back place say its piece again: C375). It differs from "given here" in four rare edges, an open finding until chief answers Q-BU
-(docs/progress.md): a switch to another place with an arrival there, then back, the first place reached after the end (her idea comes, though its piece was said there); a place
-renamed or its pin moved after its arrival, reached after the end (her idea comes); a piece heard by a Say it tap with no arrival made at that place before the end
+(docs/progress.md): a switch to another place with an arrival there, then back, the first place reached after the end (her idea may come, with time to fill, though its piece was said there); a place
+renamed or its pin moved after its arrival, reached after the end (her idea may come, with time to fill); a piece heard by a Say it tap with no arrival made at that place before the end
 (the tap writes nothing: her idea may follow and repeat it); and a piece written onto the item after a plain arrival (never said there, the
 arrival spent, and no idea). Every other place in this spec that says "given there" reads it with these edges.
 
