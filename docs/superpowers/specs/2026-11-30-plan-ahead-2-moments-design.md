@@ -61,6 +61,10 @@ by that branch's fix round 1 (2026-12-06; the main session's calls 1 and 2 from 
 after a piece given at the end's own place, as the arrival's firing records it, so a place switched in after an arrival elsewhere gets it (§2.1, §3.2,
 Call 33, the tests); a piece shown on a silent card counts as given (§3.1, §3.4, §4); the end's gate is said in its own words beside the next item's
 reminders, which can give the same time to leave twice (§2.2, §2.3, Call 34); and the drafts copy the eight entries as docs/limitations.md has them.
+Then by its fix round 2 (2026-12-06; words and a pin, the main session's calls 1 to 3 from the re-read of fix round 1, no behaviour change): the
+end reads the item's last arrival, as the code-level sentences now say (§2.1, §2.3, §3.2, the place list, Call 33), and that stand-in's four rare
+edges are named once, in §2.1, an open finding until chief answers Q-BU; what "the same place" is (§2.1); a reload between a piece and a switch is
+pinned (the tests); line references and words (§2.3); and the drafts copy the eight entries as docs/limitations.md has them after that re-read.
 
 ## The goal, in the user's words (2026-11-29, from the trip; obvious spellings corrected)
 
@@ -160,15 +164,23 @@ or say it in short. `planWatches` (src/core/live/plan-watches.js:101-242, at fix
 lat and lng (`place`, :133, `hasPoint`; a place with a name only has none, like an item with no place) and an end (`base.end`, its end when after its
 start: :146) that is neither a spot (the loop's `continue` at :161-168) nor a flight, train, ferry, bus or coach (`carrier`, `CARRIERS`, :140); all-day
 and untimed items are filtered out already (:104-107). In short: a stop with lat and lng and an end (not a spot, an all-day item, a flight, train,
-ferry, bus or coach). It speaks beside the next item's own reminders (§2.2, §2.3; Call 34). An item with a piece gets it too, marked `piece`: annai's line, and no wake to add to it once its arrival
-there gave the piece (§3.1; Q-BJ 1: answered (a) through Q-BN's U192, 2026-12-01); with no arrival seen there (none, or one only at a place switched
-out since) the piece was never given there, and her wake may come as for an item with no piece (chief's decision C475, 2026-12-05).
+ferry, bus or coach). It speaks beside the next item's own reminders (§2.2, §2.3; Call 34). An item with a piece gets it too, marked `piece`: annai's line, and no wake to add to it when the
+item's last arrival was made there, which gave the piece (§3.1; Q-BJ 1: answered (a) through Q-BN's U192, 2026-12-01); with none made, or the last
+one made at another place (one switched out since), the piece is read as never given there, and her wake may come as for an item with no piece
+(chief's decision C475, 2026-12-05). "There" is the same place as an arrival's spent rule reads it (`samePlace`, live.js:94): the exact lat, lng
+and name, a place with no name of its own taking the item's title (plan-watches.js:133), so a place renamed, or its pin moved, is another place.
+**The item's last arrival stands in for "its piece was given here"**: one record per item, the one annai keeps anyway (which also makes a
+switched-back place say its piece again: C375). It differs from "given here" in four rare edges, an open finding until chief answers Q-BU
+(docs/progress.md): a switch away and back, the first place reached after the end (her idea comes, though its piece was said there); a place
+renamed or its pin moved after its arrival, reached after the end (her idea comes); a piece heard by a Say it tap with no arrival seen after it
+(the tap writes nothing: her idea may follow and repeat it); and a piece written onto the item after a plain arrival (never said there, the
+arrival spent, and no idea). Every other place in this spec that says "given there" reads it with these edges.
 
 | The item | Its end moment |
 |---|---|
 | a stop with lat and lng and an end, GPS on | from its end until `ENDED_FOR_MIN` (60 min) after it, on a look with a GPS fix of now inside its place (arrived's inside test, two conditions: within the radius, 300 m for a stop, and accuracy within max(radius, 200 m)), not while annai counts them as moving fast, its arrival made or not (U195): annai's own line (§3.4) |
-| the same, with no piece, or with a piece annai never gave at that place (no arrival seen there: C475) | the same moment, and her wake to add to it when there is time to fill (§3.2), with no arrival needed (U245) |
-| the same with a piece given on arriving there (part 1; said, or shown on a silent card: §4) | the same moment, annai's line only (U192) |
+| the same, with no piece, or with a piece not given at that place (the item's last arrival made elsewhere, or none: C475) | the same moment, and her wake to add to it when there is time to fill (§3.2), with no arrival needed (U245) |
+| the same with a piece given on arriving there (the item's last arrival made there; part 1; said, or shown on a silent card: §4) | the same moment, annai's line only (U192) |
 | moving fast, as the activity sensor counts it (the rule below) | none while it lasts; the moment comes at a later look inside within the hour |
 | GPS off, no fix of now, a place picked on Driving's "Where are you?" (a `manual` fix), no place or one with no lat and lng, no end, a spot, a flight, train, ferry, bus or coach, all day, untimed | none |
 
@@ -176,11 +188,11 @@ out since) the piece was never given there, and her wake may come as for an item
   at the place, held back only while you are moving fast; Shiori's added idea still needs an arrival annai saw. Your flow gets the line at 13:04;
   driving past within 300 m gets nothing."; and their pick U245, 2026-12-05, "Idea with no arrival seen (Recommended)": the idea also comes when annai
   is opened at the place after the item's end, not moving fast, with 45 minutes or more free). Until U195 the whole moment needed the arrival
-  (`m.fired('plan:<item>:arrived')`, as running late and off plan gate: :489, :504), and arrived's window ends at the item's end (`inPlace`, :369), so
+  (`m.fired('plan:<item>:arrived')`, as running late and off plan gate: :489, :504), and arrived's window ends at the item's end (`inPlace`, :371), so
   one who arrived after the planned end, or pocketed the phone before annai made the arrival (the user's own flow), got nothing. U195 kept that
   condition for `spare` alone; since U245 `CHECK.ended` (:465-475) returns `endWords`' firing as it is, `spare` included
-  (:539-583, at the tree of Call 34), and since chief's C475 (2026-12-05) it reads the arrival only to clear `spare` for an item marked `piece` whose arrival fired at the
-  end's own place (the firing keeps its place, read as `#spent` reads it: `madeAt`, live.js), the piece given there: her add-on may come wherever
+  (:539-583, at the tree of Call 34), and since chief's C475 (2026-12-05) it reads the arrival only to clear `spare` for an item marked `piece` whose last arrival fired at the
+  end's own place (the firing keeps its place, one record per item, read as `#spent` reads it: `madeAt`, live.js), the piece read as given there (its edges: above): her add-on may come wherever
   annai's line comes, under §3.2's conditions (time to fill, no piece given there, online, the open
   conversation, the end alone), mid-drive at a stop inside a skipped item's circle too (the accepted shapes below; the main session's reading,
   chief's decision C476, 2026-12-05, Q-BT 2 option (a)). Its cost, as U245's option named it: someone who arrives late and sits down gets an idea for time they do not have (the
@@ -363,8 +375,8 @@ after a meal or a visit, are item ends **(my reading)**.
 
 | Event (checked: plan-watches.js) | Beside `ended` |
 |---|---|
-| `arrived` (:440-464) | before it when made (it gates neither annai's line at the end nor her add-on, but for an item with a piece, whose piece it gives: made at the end's own place, then no add-on; §2.1, U195, U245 and C475), in the item's own window, which ends at its end (:369); its words are about the place (what to look at, what to order); `ended`'s about what comes next |
-| `leave`, `late` of the next fixed item (:418-432, :487-500) | both may come, in one look or minutes apart (§2.2), and they agree in their words: annai's line says what is next, how far and, while that time is ahead, when to leave (past it, no "Leave by"; "that time has passed" is only in the firing's text for her, and no add-on comes then), the leave reminder that it is time to go, running late how late; within the leave reminder's 15 minutes the end and the reminder can give the same time to leave twice (accepted: Call 34) |
+| `arrived` (:440-464) | before it when made (it gates neither annai's line at the end nor her add-on, but for an item with a piece, whose piece it gives: the item's last arrival made at the end's own place, then no add-on; §2.1, U195, U245 and C475), in the item's own window, which ends at its end (:371); its words are about the place (what to look at, what to order); `ended`'s about what comes next |
+| `leave`, `late` of the next fixed item (:418-432, :487-500) | both may come, in one look or minutes apart (§2.2), and they agree in their words: annai's line says what is next, how far and, while that time is ahead, when to leave (past it, no "Leave by"; "that time has passed" is only in the firing's text for her, and no add-on comes then), the leave reminder that it is time to go, running late how late; within the leave reminder's 15 minutes the end and the reminder can give the same time to leave twice (Call 34, to confirm) |
 | `coming-up` of the next fixed item with no place (:433-439) | the same: both may come, and both name its time |
 | `off-plan` (:501-508) | for a flexible item in its first hour, more than 3 km away: `ended` needs them at the item |
 | `linger` (:509-527) | somewhere that isn't a plan place: the same |
@@ -444,14 +456,15 @@ wakes her just because annai came back: only one whose item ended while they are
 she spoke, with a new holder of them found each round. Now annai says its line first (§3.4), and her wake carries nothing she must pass on.
 
 **What wakes her:** in `#deliver`, after annai's line, one more wake, wherever that line comes, arrived or not (U245, 2026-12-05: `CHECK.ended`
-passes `endWords`' `spare` through, clearing it only after a piece given there, below; §2.1), and only when the end fired alone in its conversation (no other firing there and
+passes `endWords`' `spare` through, clearing it only after a piece given there, read from the item's last arrival, below; §2.1), and only when the end fired alone in its conversation (no other firing there and
 no notification opened in that conversation; another conversation's firing in the same look gets its own wake there and doesn't stop this one), online, in the open
 conversation, and its firing is `spare`: `FREE_MIN` or more
 before leaving, or nothing more on the plan today (the two cases where the skill asks for an idea), and no piece given on arriving there (`CHECK.ended`
-clears `spare` for an item marked `piece` whose arrival fired at the end's own place: the firing keeps its place, read as `#spent` reads it, `madeAt`
-in live.js, so a place switched in after an arrival elsewhere, its piece never given there, is no exception; a piece shown on a silent card counts as
-given: §3.4, §4; with no arrival seen there, the piece was never given there, and she may add hers: chief's decision C475, 2026-12-05, which took the
-check from `#deliver`, where it read `piece` alone; the place since that build's fix round 1, 2026-12-06). It is a `trigger` wake (a `catch-up` one with
+clears `spare` for an item marked `piece` whose last arrival fired at the end's own place: the firing keeps its place, one record per item, read as
+`#spent` reads it, `madeAt` in live.js, so a place switched in after an arrival elsewhere, its piece never given there, is no exception; a piece shown
+on a silent card counts as given: §3.4, §4; with no arrival there, or the last one made elsewhere, the piece is read as never given there, and she may
+add hers (that stand-in's four rare edges, an open finding until chief answers Q-BU: §2.1): chief's decision C475, 2026-12-05, which took the check
+from `#deliver`, where it read `piece` alone; the place since that build's fix round 1, 2026-12-06). It is a `trigger` wake (a `catch-up` one with
 its header when the catch-up found the end) with the firing's text as its reason, no fallbacks (nothing is owed: a turn that sleeps is a right
 answer), its item's title for the conversation's line ("Shiori woke for a reminder, or something she watches for: Lunch at Cliffside Diner.",
 talk.js:129, checked), and `fleeting`: its moment is over if it waits, so quiet hours drop it, never hold it; the hourly limit drops it too, with no
@@ -769,7 +782,7 @@ C353 and U185, Q-BI 1 to 5; C354 and C355, Q-BI 6 and 7; U181, Q-BF 3) are reach
 chief's decision C372 (2026-12-01, option (a)) widened their words ("Widened to annai's own line at an item's end", as each now says; Call 27). Q-BO 2 asked one more thing no entry
 said, which holds on main for pieces already: while annai says a piece or an end's line over a Live session, the session hears nothing (koe/live.js
 `#otherVoice`), so what the traveller says then is lost; the user accepted it (U196, 2026-12-01). Each also gets a line in the README's Itinerary
-section once approved. Eight below are the approved entries word for word, as docs/limitations.md has them after the review of C475's build and the quiet's drop (2026-12-06): C366 (Q-BK 1), Q-BK 2's entry (U244, U245, C475, C476; the quiet's clause gone with Call 34), C371 (Q-BM) and C374 (the part 3 spec's draft 1; C475 and C476), C367 (Q-BK 3),
+section once approved. Eight below are the approved entries word for word, as docs/limitations.md has them after the re-read of C475's fix round 1 (2026-12-06, 8238a690e): C366 (Q-BK 1), Q-BK 2's entry (U244, U245, C475, C476; the quiet's clause gone with Call 34), C371 (Q-BM) and C374 (the part 3 spec's draft 1; C475 and C476), C367 (Q-BK 3),
 U193's (Q-BK 4), C368 (Q-BK 5) and Q-BK 6's (asked through Q-BJ 1 and Q-BN; U192's rule in the form of chief's decision C475, Q-BT 1 option (a), 2026-12-05; Call 33).
 
 ### At an item's end annai's line and Shiori's add-on come only while annai is in front and the traveller is there
@@ -789,20 +802,20 @@ The entry (docs/limitations.md), word for word, as the user's U244 approved it a
 - **Approved:** 2026-12-05, the user's pick U244 (through chief's dialog), Q-BR option (a): "Known limitation (Recommended)" (as built; one new entry and three approved entries widened; revisit when a real drive shows a line mid-drive or late), on the line as their U195 picked it ("held back only while you are moving fast"); the idea's no-arrival by their pick U245, Q-BS option (a): "Idea with no arrival seen (Recommended)"; the idea's other conditions from U192 and the part 2 spec's §3.2 (online: chief's decision C368), its reach to a stop whose piece was never said chief's decision C475 (Q-BT 1 option (a), 2026-12-05; undo: "no idea at a stop that has a piece"), and its mid-drive reach chief's decision C476 (Q-BT 2 option (a), 2026-12-05; undo: "the idea only when stopped at the place").
 
 ### An item's end can come minutes after the traveller sat down
-The approved entry (docs/limitations.md, chief's decision C371: this spec's Q-BM), word for word, as the user's U244 and U245 widened it (2026-12-05).
+The approved entry (docs/limitations.md, chief's decision C371: this spec's Q-BM), word for word, as the user's U244 and U245 widened it (2026-12-05), its Why's C475 clause as the main session wrote it after the re-read of C475's fix round 1 (2026-12-06).
 - **Kind:** known limitation.
 - **What the traveller sees:** arriving at 12:56 for a lunch planned 12:00 to 13:00, at 13:00 annai says the lunch's planned time is over and what is next, and Shiori may add an idea for the free time, to people who have just sat down (on real Gemini, before annai said its own line, 4 of 5 such lines read oddly); its words still say what is next and when to leave. Since U195 annai's line needs no arrival: one who arrives after the planned end is told the item's time is over on foot within 300 m, by car about a minute after parking, or when they open annai there; and since U245 Shiori's idea needs none either, so someone who arrives late and sits down may get an idea for free time they don't have.
-- **Why:** annai knows when it recorded the arrival, not when they sat down. A rule that held back an end within 20 minutes of the arrival (fix round 1) took the end from someone at the table since noon who opened annai at 12:50 (an arrival inferred on coming back counts from then), the flow where most ends are heard. The second real check measured the rule working where it was meant to (on a substitute model: arriving at 12:56, no end 10 of 10; arriving at 12:35, the end 6 of 6), so the trade is the odd end against the missed one. Since U195 annai's line reads no arrival, and since U245 her idea reads one only to hold it after a piece given there on arriving (C475), so a late arrival is told what is next, and may get an idea, as anyone there would.
+- **Why:** annai knows when it recorded the arrival, not when they sat down. A rule that held back an end within 20 minutes of the arrival (fix round 1) took the end from someone at the table since noon who opened annai at 12:50 (an arrival inferred on coming back counts from then), the flow where most ends are heard. The second real check measured the rule working where it was meant to (on a substitute model: arriving at 12:56, no end 10 of 10; arriving at 12:35, the end 6 of 6), so the trade is the odd end against the missed one. Since U195 annai's line reads no arrival, and since U245 her idea reads one only to hold it after a piece given there on arriving (C475, from the item's last arrival), so a late arrival is told what is next, and may get an idea, as anyone there would.
 - **Revisit when:** a drive shows such ends often.
 - **Approved:** 2026-12-01, chief's decision C371 (not the user's words), Q-BM option (a); undo: "keep a rule for arrivals annai saw". Widened 2026-12-05 by the user's picks U244 (Q-BR option (a)) and U245 (Q-BS option (a), whose cost it names: "someone who arrives late and sits down gets an idea for time they do not have").
 
 ### A place switched in and reached after its item's planned end says no piece there
-The approved entry (docs/limitations.md, chief's decision C374: the part 3 spec's draft 1), word for word, its end-line words as the user's U244 and U245 widened them (2026-12-05), with chief's C475 and C476 for the idea, in the words the main session wrote after the review of C475's build (2026-12-06).
+The approved entry (docs/limitations.md, chief's decision C374: the part 3 spec's draft 1), word for word, its end-line words as the user's U244 widened them and its idea's as their U245 and chief's C475 and C476 did (2026-12-05), in the words the main session wrote after the review of C475's build and the re-read of its fix round 1 (2026-12-06).
 - **Kind:** known limitation.
 - **What the traveller sees:** they switch lunch (12:00 to 13:00) to one of its other places and get there only after 13:00: annai doesn't say that place's piece there (it waits in lunch's details, with Say it). annai says lunch's end line there once they are not moving fast, within the hour after its end, whenever they switched (U195; the hour: C366; once per item, as every end: if it was said at the first place before they left, nothing more comes at the other), and Shiori may add her idea with it when 45 minutes or more are free or nothing more is planned today (the time rule: U192, the part 2 spec's §3.2; no arrival needed: U245), at a place with no piece, or at one whose piece annai never gave there (chief's decision C475), mid-drive too (C476).
-- **Why:** an arrival counts only until the item's planned end, for every stop; keeping a switched item's window open would be state live mode doesn't have. The end's line reads no arrival (U195); her idea reads only whether a piece was given at that place (C475). The off-plan gate reads an item's arrival, not one per place: per place it would wake Shiori "off plan" right after a switch to a place more than 3 km away.
+- **Why:** an arrival counts only until the item's planned end, for every stop; keeping a switched item's window open would be state live mode doesn't have. The end's line reads no arrival (U195); her idea reads whether the item's last arrival, with a piece, was at that place (C475; its rare edges are an open finding, Q-BU). The off-plan gate reads an item's arrival, not one per place: per place it would wake Shiori "off plan" right after a switch to a place more than 3 km away.
 - **Revisit when:** a drive shows a switched-in place reached after its item's end.
-- **Approved:** 2026-12-01, chief's decision C374 (not the user's words), Q-BP 3 option (a); undo: "keep a swapped item's arrival open". Its end-line words widened 2026-12-05 by the user's picks U244 (Q-BR option (a)) and U245 (Q-BS option (a)), and its idea's by chief's decisions C475 and C476 (Q-BT 1 and 2 option (a), 2026-12-05).
+- **Approved:** 2026-12-01, chief's decision C374 (not the user's words), Q-BP 3 option (a); undo: "keep a swapped item's arrival open". Its end-line words widened 2026-12-05 by the user's pick U244 (Q-BR option (a)), and its idea's by the user's pick U245 (Q-BS option (a)) and chief's decisions C475 and C476 (Q-BT 1 and 2 option (a), 2026-12-05).
 
 ### An item with no end time has no end moment
 The approved entry (docs/limitations.md, chief's decision C367: this spec's Q-BK 3), word for word.
@@ -829,9 +842,9 @@ The approved entry (docs/limitations.md, chief's decision C368: this spec's Q-BK
 - **Approved:** 2026-12-01, chief's decision C368 (not the user's words), Q-BK 5 option (a); undo: "wake her once the connection is back".
 
 ### An item's end is annai's own line first; she adds an idea only with time to fill or nothing more planned today, and not after a piece given on arriving
-Q-BK 6's draft (asked through Q-BJ 1 and Q-BN), answered (a) by the user's U192 (2026-12-01), with chief's decision C475 (2026-12-05), written in docs/limitations.md:
+Q-BK 6's draft (asked through Q-BJ 1 and Q-BN), answered (a) by the user's U192 (2026-12-01), with chief's decision C475 (2026-12-05), written in docs/limitations.md (its words as the main session wrote them after the re-read of C475's fix round 1, 2026-12-06):
 - **Kind:** known limitation.
-- **What the traveller sees:** at the end of any stop with an end that the end's gate lets through, annai says what is next (with how far and when to leave when it counts a trip), the same online or off, prepared or not, with no suggestion of its own; Shiori adds an idea only with time to fill or nothing more planned today, arrived or not (U245). At the end of a stop whose piece annai gave there on arriving (said, or shown on a silent card while sound was locked) nobody adds anything: what to do with a planned gap was in the piece. A stop whose piece was never given there, because annai didn't see them arrive at that place (the phone pocketed before the arrival, which takes 2 minutes stopped or 5 inside; annai first opened there after the item's end; or a place switched in after an arrival elsewhere), gets her idea as an unprepared one does (chief's decision C475). With a Live session open and voiced, annai says the line over it as it says a piece (her turn is cut first).
+- **What the traveller sees:** at the end of any stop with an end that the end's gate lets through, annai says what is next (with how far and when to leave when it counts a trip), the same online or off, prepared or not, with no suggestion of its own; Shiori adds an idea only with time to fill or nothing more planned today, arrived or not (U245). At the end of a stop whose piece annai gave there on arriving (said, or shown on a silent card while sound was locked; read from the item's last arrival, whose rare edges are an open finding, Q-BU) nobody adds anything: what to do with a planned gap was in the piece. A stop whose piece was never given there, because annai didn't see them arrive at that place (the phone pocketed before the arrival, which takes 2 minutes stopped or 5 inside; annai first opened there after the item's end; or a place switched in after an arrival elsewhere), gets her idea as an unprepared one does (chief's decision C475). With a Live session open and voiced, annai says the line over it as it says a piece (her turn is cut first).
 - **Why:** annai's line needs no model and no network, and is said at once; handing the end's words to her wake was what every review round found holes in. Saying it over Live goes through the door built for pieces. The end reads the arrival record annai keeps anyway, with its place.
 - **Revisit when:** the user wants her own words at prepared ends, or a drive shows the line cutting her off at a bad moment.
 - **Approved:** 2026-12-01, the user's pick U192 (Q-BJ 1 and Q-BN option (a)); arrived or not, the user's pick U245 (Q-BS option (a), 2026-12-05); the idea at a stop whose piece was never given there, 2026-12-05, chief's decision C475 (not the user's words), Q-BT 1 option (a); undo: "no idea at a stop that has a piece".
@@ -846,7 +859,7 @@ Q-BK 6's draft (asked through Q-BJ 1 and Q-BN), answered (a) by the user's U192 
   its place and radius, `piece: true` when it has one, and `upcoming`; a static fallback and `say` (the check's own replace them).
   `upcoming` is linger's list with each stop's `by`, `fixed`, whether it is a stay, `unsure`, `place` and `radius` added; one list for both.
 - `CHECK.ended`: null unless `m.now` is from its end to `ENDED_FOR_MIN` after it and a GPS fix of now, newer than the one before annai
-  went away, is inside; null while the activity is `moving-fast` (§2.1); whether its arrival fired decides only `spare`, and since U245 only for an item marked `piece` (U195; C475: its piece given there, the arrival made at the end's own place: `m.fired` with the place); the next
+  went away, is inside; null while the activity is `moving-fast` (§2.1); whether its arrival fired decides only `spare`, and since U245 only for an item marked `piece` (U195; C475: its piece read as given there when the item's last arrival was made at the end's own place: `m.fired` with the place; its edges: §2.1); the next
   (first at or after the end), the trip (`drive`, `trip`), the time to leave (none for a stay or with no trip), beside the next item's own reminders too (Call 34); returns `text` (saying annai has told them what is next), `at: w.end`,
   `fallback` (annai's English: the item's time over, the next, the trip, the time to leave while it is still ahead), `say` and `spare` (`FREE_MIN` or more
   before leaving, or nothing more today; the `Firing` typedef in triggers.js gains it).
@@ -859,8 +872,9 @@ Q-BK 6's draft (asked through Q-BJ 1 and Q-BN), answered (a) by the user's U192 
 
 **Live mode** (src/core/live/live.js)
 - `#look` (:1640) and `#endCatchUp` (:1173) read `onScreen` in place of `w.prepared`; `#firedOf` (:1666) doesn't change.
-- `#moment`'s `fired` (:1397) takes an optional place (the `Moment` typedef in triggers.js): a firing made there, read as `#spent` reads an arrival
-  (`madeAt`, one helper for both: a firing kept with no place counts as there; C475's fix round 1).
+- `#moment`'s `fired` (:1397) takes an optional place (the `Moment` typedef in triggers.js): the watch's last firing made there (one record per watch,
+  read back from the log at a start: `#recall`, :1300), read as `#spent` reads an arrival (`madeAt`, one helper for both: a firing kept with no place
+  counts as there; C475's fix round 1).
 - `#deliver` (:1739-1791): every `ended` to `agent.remind` as annai's own line, `aloud: true` as a piece's is (Q-BJ 1 and Q-BN: answered (a), the user's
   U192, 2026-12-01), out of every wake's reasons and titles and of `#held`; then her add-on (§3.2): an end alone in
   the open conversation (no other firing there, no opened notification in that conversation), `spare` (no piece given there: `CHECK.ended`, C475), online: one wake with its reason, no
@@ -958,7 +972,9 @@ Itinerary, an item's details, Driving, the Trace (the `trigger.fired` line shows
   for the half-minute count before it, so moving fast when it falls, then out of the circle: none (live-alternatives' swapped place: the line at 13:09, a minute after parking, arrival made or
   not; on an item with no piece, her add-on there after an arrival at the first place and after a switch before any arrival: U245; with pieces, her add-on
   there, its free time in her wake, after a switch before any arrival and after one made at the first place after its arrival, the new place's piece
-  never given there, and none when its arrival there before the end gave its piece: C475, as its fix round 1 reads the arrival's place).
+  never given there, and none when its arrival there before the end gave its piece: C475, as its fix round 1 reads the item's last arrival's place;
+  and the same one wake when the page reloads between the first place's piece and the switch, the arrival's place read back from the log (the pin
+  fails if `#recall` drops it: fix round 2, from the re-read's k2 F-B)).
 - **agent** (agent-moments.test.js, live-agent.test.js): her add-on in quiet hours is dropped, then and as they end; an end's line beside another
   reminder in quiet hours: both lines at once, and as they end she is woken for the other alone, with no end's words, told that annai showed its
   reminder (with the agent alone, in
@@ -1249,7 +1265,7 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     Why (Q-BT 1's reasons, which chief decided on): U245 named no piece condition and its reason was the user's own flow ("your flow is the common one, and it is where 'time to burn' is
     asked"); U192's rule is kept where its reason, "what to do with a planned gap was in the piece, said on arriving", holds. Undo: "no idea at a stop
     that has a piece". The code: `CHECK.ended` returns `endWords`' firing with `spare: false` when the end's watch is marked `piece` and
-    `plan:<item>:arrived` fired (the watch that says a stop's piece: `pieceMoment` is `arrived` for every item an end watch is made for); `#deliver`'s
+    `plan:<item>:arrived` fired there (since fix round 1, below; the watch that says a stop's piece: `pieceMoment` is `arrived` for every item an end watch is made for); `#deliver`'s
     own `piece` check goes, so `spare` is the one flag it reads. Readers checked: `spare` is read only by `#deliver` (live.js:1764), and the `piece`
     mark was read only there (now only by `CHECK.ended`); `m.fired` reads the conversation's firings, recalled from its log at a start, so a piece said
     before a reload still counts (pinned since fix round 1: live-moments.test.js, "a reload after the piece was given"). An arrival made with a piece
@@ -1261,9 +1277,12 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     for the item, as off plan's gate does, so a place switched in after an arrival elsewhere, reached after the end, its piece never given there, got no
     idea; the review found that edge written as approved with no OK (Opus F1, p1 F1, p2 C1, p8 F1), and the arrival's firing already keeps its place
     (logged, read back at a start, compared by `#spent`). So since fix round 1 (2026-12-06, the main session's call: fix now) `CHECK.ended` clears
-    `spare` only when the arrival fired at the end's own place (`m.fired` with the place, `madeAt` in live.js, as `#spent` reads it: a firing kept
-    with no place counts as there), with no new state: that switched place gets the idea, as one switched before any arrival does (pinned in
-    live-alternatives.test.js); off plan and running late keep the item-level test. Words: §1, §2.1, §2.2, §2.3, §3.1 to §3.5, the tests, the drafts
+    `spare` only when the item's last arrival fired at the end's own place (`m.fired` with the place, `madeAt` in live.js, as `#spent` reads it: one
+    record per item, a firing kept with no place counts as there), with no new state: that switched place gets the idea, as one switched before any
+    arrival does (pinned in live-alternatives.test.js, with a reload between the piece and the switch since fix round 2); off plan and running late
+    keep the item-level test. The last arrival stands in for "the piece was given here", with four rare edges (§2.1), which the re-read of fix round 1
+    found (Opus F1, k1 F1, k2 F-A, k3 F3, k4 F1 to F4, k5 F2, k6 F1): the main session kept the code (a per-place list would mend only the first) and
+    sent them to chief as one known limitation, Q-BU; until the answer they are an open finding. Words: §1, §2.1, §2.2, §2.3, §3.1 to §3.5, the tests, the drafts
     (Q-BK 6's in C475's form; C475's words in the copies of U244's and C374's entries), the main spec's §11.3 and the README; the part 3 spec's end paragraph, its `ended` row, its draft 1 and its tests.
 34. **The end's quiet before a fixed next item's reminder goes** (2026-12-05, the main session's call after the design check of that part,
     quiet-design-fable.md, machine-only; in its Calls to confirm), which moves the build onto the user's words: U192's option, "annai now says its own
