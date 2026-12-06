@@ -1322,10 +1322,11 @@ test("an end's words: what is next, how far from where they are, when to leave (
   assert.match(String(endAt(overlap, CLIFF, '13:04')?.text), /next on the plan: "Gull Point" \(14:30\)/);
 });
 
-test("the end speaks beside the next item's own reminder (the quiet before a fixed next went: its reason, two model wakes 15 min apart, ended when every end became annai's own line): a fixed next takes a flexible next's words, \"in N min\" from 15 min before its time to leave (when its leave reminder comes), then \"that time has passed\"; a fixed next with no place beside its \"In 15 min\", and \"it has begun\"; a stay, and a fixed next at the place they are at, as before (plan ahead, part 2, §2.2, §2.3)", () => {
+test("the end speaks beside the next item's own reminder (the quiet before a fixed next went: its reason, two model wakes 15 min apart, ended when every end became annai's own line): a fixed next takes a flexible next's words, \"about N min free\" until 45 min before its time to leave, then \"in N min\" (its leave reminder comes at 15), then \"that time has passed\"; a fixed next with no place beside its \"In 15 min\", and \"it has begun\"; a stay, and a fixed next at the place they are at, as before (plan ahead, part 2, §2.2, §2.3)", () => {
   const fixed = [LUNCH, { ...GULLI, item: { ...GULLI.item, fixed: true } }];
   assert.equal(LEAVE_LEAD_MIN, 15);
-  // Leave by 14:06: its leave reminder comes at 13:51, and the end, from 13:00 to 14:00, says what is next all the same.
+  // Leave by 14:06: its leave reminder comes at 13:51, and the end, from 13:00 to 14:00, says what is next all the same: its free time until 13:21, then in N min.
+  assert.match(String(endAt(fixed, CLIFF, '13:04')?.text), /"Gull Point" \(can't be moved, 14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06: about 62 min free before then\. /);
   assert.match(String(endAt(fixed, CLIFF, '13:50')?.text), /"Gull Point" \(can't be moved, 14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06, in 16 min\. /);
   const leave = endAt(fixed, CLIFF, '13:51');
   assert.match(String(leave?.text), /"Gull Point" \(can't be moved, 14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06, in 15 min\. /, 'at 15 min exactly, beside its leave reminder');
@@ -1501,7 +1502,7 @@ test("an end reads no arrival (U245): with none, its own or another item's, the 
   assert.deepEqual(three([LUNCH], '13:04').map((f) => f?.spare), [true, true, true]);
 });
 
-test("an end of an item with a piece is spare only while its arrival wasn't made, so its piece was never given (chief's C475; the arrival's place, which live.js reads, is pinned on the live engine: live-alternatives.test.js); once made, the piece given on arriving, not spare (U192); another item's arrival doesn't count, and the words and data are the same in all three (plan ahead, part 2, §3.2)", () => {
+test("an end of an item with a piece is spare unless its arrival was made at the end's place, the piece read as given there (chief's C475; here `came` ignores the place, which live.js reads from the item's last arrival, pinned on the live engine: live-alternatives.test.js): with none made, spare; once made, the piece given on arriving, not spare (U192); another item's arrival doesn't count, and the words and data are the same in all three (plan ahead, part 2, §3.2)", () => {
   const PREPARED = { ...LUNCH, item: { ...LUNCH.item, piece: 'Ask for the window seats; the chowder is the thing here.' } };
   /** The end's firing at hhmm with no arrival, its own, and another item's. @param {any[]} list @param {string} hhmm */
   const three = (list, hhmm) => [undefined, came(), came('gull')].map((fired) => endAt(list, CLIFF, hhmm, fired ? { fired } : {}));
