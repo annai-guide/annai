@@ -1159,3 +1159,50 @@ Calls to confirm (the main session's):
    as waiting for Q-BN (a side note's catch, 405c305f-60, checked): both now due next after U195's merge, not folded into U245's
    one-condition build. U245 makes the first more likely: the add-on now also wakes her in the user's own flow (annai opened at the table, the
    phone pocketed again soon after).
+
+### The review of U245's build (2026-12-05), and the main session's calls (for fix round 7, words)
+
+An Opus xhigh agent and ten Haiku max slices (brief end-anywhere-review6-brief.md, reports end-anywhere-review6-*.md), about 20:54 to 21:10
+PST: each merge after fixes (s7 merge as is). The code change is right and the smallest route; no reader assumes the arrival; the tests fail on
+925384754 and pass on 8e449a6bd (four slices and Opus probed it; full unit 7213/7213). Same part as earlier rounds: words, and three shapes the
+user's options didn't show, which go to chief as Q-BT (in docs/progress.md): a prepared stop in their own flow gets neither its piece nor her
+idea (Opus F1); her idea also with a line mid-drive or at a skipped item (s1 Q4, s2 C1, s4 1, s5 F2, s8 F3); an unplanned meal never told
+(s10 F5, which reverses my Not an issue of the re-read 5 section: a meal never said never reaches the talk). No step back: words, and the three
+questions.
+
+The main session's words on the branch (a65538895): U244's entry names the idea's conditions, the quiet before the next fixed item's reminder,
+and the mid-drive reach as the main session's reading (Q-BT 2 asks); C366's approval trail; C371's Why gains U195 and U245; U193's entry says
+the free minutes are in her add-on, not annai's line (s5 F3); C374 says "at a place with no piece" with the idea's condition, and the off-plan
+gate's sentence as its own (s9 2 and 3, Opus F2).
+
+Calls for fix round 7 (a fresh Opus xhigh fixer, words and pins only):
+1. The §7 copies of U244's entry, C366, C371, C374 and U193 made word for word as a65538895 has them.
+2. The main spec's §11.3 "arrived" bullet (:979): "and off plan's gate still reads any arrival of the item (an end's line and her add-on need
+   none: U245)" (s8 F1).
+3. The part 2 spec: six stale line references in §2.1 (s4 2); "Only the 1.5-minute stop has a test of the end's own" (s4 3); the
+   first-half-minute shape gets a no-arrival pin (s4 4); "her add-on comes wherever annai's line comes" and its kind at :46 and :252 name its
+   other conditions or point to §3.2 (s4 5, s6 F1); :47 "now says it needs none"; §2.2's free minutes "for an item with no piece" (Opus F3);
+   the unit list at :897 (the arrival at 12:02; "U245: arrived or not") and a line for the skipped-lunch pin (s6 F2, F3); "with no arrival, its
+   own or another item's" (s6 nit); §6's quiet row points to the open row, not "a Deferred entry" (s10 F3); :158-159 credit U245, not U195 (s1);
+   Call 32 lists the mid-drive reach (Q-BT 2) and the prepared stop in their flow (Q-BT 1).
+4. The part 3 spec: :383-384, the `ended` row and draft 1 "at a place with no piece" (Opus F2, s9 2); :887-888 "whether or not the first place
+   had an arrival" (s9 4); :685 says what was done (s9 7).
+5. Code comments: plan-watches.js:468-469 and :533 and triggers.js:22-23 say `spare` is the firing's flag and #deliver's gates decide the idea
+   (s1 W1).
+6. Test words: the e2e title at plan-moments.spec.js:214 (s1 W2); builtin-skills.test.js:123 and live-moments.test.js:253 quote U245's option
+   and mark the mid-drive reach as a reading (s2 F1).
+7. The wake's head "and the user is still there" becomes "and the user is there" (plan-watches.js:542), with its pins and the §3.2 quote
+   (Opus F4, s1 W3, s2 C3): false for a late arrival or a skipped item, which U245 now wakes her for. Model-facing; not measured.
+8. The meal line's parenthetical rewritten whole, in both skills, their pins, the spec copies and counts (s5 F1, the third patch to it): read
+   literally, "(check today's items in /trip/plan/: not eaten already, not at the next stop or later)" restricts what she reads; the words say
+   that today's items count whether eaten already or at the next stop or later.
+
+Not an issue: s9 8 (a traveller on Driving gets no idea): main.js:234 opens the conversation last open at start, so the trip's is open; the
+shape where it isn't is "another conversation is open", stated. s1 Q1 (an opened notification in the same catch-up holds the idea) and Q2
+("nothing more today" with no time floor): the add-on's gates since Q-BN's design (U192), unchanged by U245, stated in README:59. s9 6 (the
+entry's two extra revisit triggers): they were in Q-BR's full text; a revisit trigger asks nothing of the user. s2 F2 (a baseline taken after
+the clock's advance): no wake comes while away (probed); an optional pin, not taken.
+
+On main after the merge (the main session): the two add-on Deferred entries' Q-BN words (s10 F2); the U195 row's 2026-12-02 open call, closed
+by fix round 1 (s10 F4); the quiet row's sources (s10 F8); the GPS-dies row gets s10 F6's look (probed: on screen throughout, moving fast ends
+15 minutes after the last fix; after a return, 330 s), so its next step is the fix to the user's pick or the entry's words.
