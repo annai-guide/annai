@@ -492,3 +492,17 @@ test("Koe · Realtime: her add-on that reaches Halves' route once the page is ou
     await k.done();
   }
 });
+
+test("quiet hours: a reminder annai shows itself is read back to her as come due in quiet hours (she was reachable, and held), not as one she couldn't be reached for; an entry from before the field reads as before (spec §11.3)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[asleep]]);
+  await idleAtOnce(k);
+  const hh = (/** @type {number} */ ms) => new Date(ms).toISOString().slice(11, 16);
+  await updateAppSettings(k.ws, { shiori: { budgets: { quietHours: { from: hh(Date.now() - 3_600_000), to: hh(Date.now() + 3_600_000) } } } });
+  k.agent.wake({ kind: 'trigger', text: 'Your watch fired: tea.', fallbacks: [{ watch: 'w1', text: 'Tea.' }] });
+  await idleAtOnce(k);
+  assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => [e.data.text, e.data.quietHours]), [['Tea.', true]]);
+  await record(k.store, k.trip, { type: 'reminder', actor: 'system', data: { watch: 'w2', text: 'Scones.' } }); // as a release before the field wrote one
+  const lines = (await Transcript.load(k.store, k.trip)).messages.flatMap((m) => m.parts).flatMap((p) => (p.type === 'text' && p.text.startsWith('[annai] Shown') ? [p.text] : []));
+  assert.deepEqual(lines, ["[annai] Shown by annai itself, since it came due in the user's quiet hours, when annai doesn't wake you: \"Tea.\"", '[annai] Shown by annai itself, since you couldn\'t be reached: "Scones."']);
+});
