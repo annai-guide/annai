@@ -264,7 +264,7 @@ test("Koe live: a GoAway while Kokoro works on the traveller's question: Kokoro'
   try {
     await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
     const call = k.llm.call;
-    k.llm.call = async (/** @type {any} */ c) => { await new Promise((r) => setTimeout(r, 2500)); return call(c); }; // a slow Kokoro: past the 8-second rule's 1 s here, twice
+    k.llm.call = async (/** @type {any} */ c) => { await new Promise((r) => setTimeout(r, 2500)); return call(c); }; // a slow Kokoro (2.5 s): past the 8-second rule, which is 1 s in this kit
     k.agent.tap();
     await until(() => k.agent.live.listening && k.platform.log.includes('mic open'), 5000);
     await say(k, 'gas-station');
