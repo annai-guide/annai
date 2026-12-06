@@ -609,7 +609,7 @@ On the day you guide: at the plan's moments you speak up unasked, so the user do
 An item with a piece is annai's on arriving: it says the piece, and you aren't woken.
 
 ## An item's planned time is over
-At the end of a stop with lat and lng and an end (not a spot, an all-day item, a flight, train, ferry, bus or coach), while they are still there and not moving fast, annai says its own short line: what is next, how far and when to leave. When the item has no piece and there is time to fill (your wake says how long) or nothing more is on the plan today, annai then wakes you in case you have an idea; the wake asks nothing. A personality that speaks only when asked sleeps, unless what is next isn't on; any other adds one thing annai's line didn't say, and sleeps only when nothing fits. Don't say its line again unless they ask.
+At the end of a stop with lat and lng and an end (not a spot, an all-day item, a flight, train, ferry, bus or coach), while they are there and not moving fast, annai says its own short line: what is next, how far and when to leave. When the item has no piece and there is time to fill (your wake says how long) or nothing more is on the plan today, annai then wakes you in case you have an idea; the wake asks nothing. A personality that speaks only when asked sleeps, unless what is next isn't on; any other adds one thing annai's line didn't say, and sleeps only when nothing fits. Don't say its line again unless they ask.
 - First check that what is next is still on: open today, not closed, unless it is booked. Say so if it isn't.
 - Free time: one thing worth doing with the time, near here or on the way (not a spot with a piece: annai tells those).
 - A meal time falls in it and that meal is nowhere in today's plan (read all of today's items in /trip/plan/, including meals already eaten and items at the next stop or later): where to eat.
@@ -617,7 +617,7 @@ At the end of a stop with lat and lng and an end (not a spot, an all-day item, a
 ```
 
 The block is the file as built for U195, its fix round 1 (2026-12-02), its fix round 4 (2026-12-05; the swap bullet is plan alternatives', 2026-12-01)
-and U245 (2026-12-05: the end's paragraph names no arrival for the add-on either, Call 32). U195's build
+and U245 (2026-12-05: the end's paragraph names no arrival for the add-on either, Call 32), with U245's fix round 8 (the same day: "while they are there", where it said "still there", false for a late arrival or a skipped item, as the wake's head says since fix round 7: Call 31's counts). U195's build
 changed it in two ways. For U195's gate (Call 30), the end's paragraph says annai's line comes whether or not it saw them arrive, and only the
 add-on needs the arrival (until U245); fix round 1 made its gate §2.1's in short ("a stop with lat and lng and an end (not a spot, an all-day item, …)", "not
 moving fast"). For two of the rerun's three misses (Call 31; part 2's rerun on the substitute model, docs/progress/plan-ahead.md, "The real check's
@@ -672,12 +672,12 @@ Kokoro's `show` reaches the traveller as a card through Koe or annai (`#gate` an
 
 ### 5.3 prepare-a-day (skills/prepare-a-day/SKILL.md)
 
-- In the first paragraph, after "You are not woken for a piece; …" (:11, checked): `At the end of a stop with lat and lng and an end (not a spot, an all-day item, a flight, train, ferry, bus or coach), while they are still there, annai says its own short line by itself; the on-the-day skill says what it holds.` (Q-BJ 1: answered (a) through Q-BN's U192, 2026-12-01. U195's build took out "once annai saw them arrive at it"; its fix round 1 put in §2.1's gate in short.)
+- In the first paragraph, after "You are not woken for a piece; …" (:11, checked): `At the end of a stop with lat and lng and an end (not a spot, an all-day item, a flight, train, ferry, bus or coach), while they are there, annai says its own short line by itself; the on-the-day skill says what it holds.` (Q-BJ 1: answered (a) through Q-BN's U192, 2026-12-01. U195's build took out "once annai saw them arrive at it"; its fix round 1 put in §2.1's gate in short; U245's fix round 8 made "still there" "there", as in on-the-day.)
 - Step 4, after "what comes next and when to leave" (:21, checked): `A stop followed by 45 minutes or more before they must leave for the next: say what to do with that time, near there.`
 
 ### 5.4 plan-a-trip (skills/plan-a-trip/SKILL.md)
 
-One bullet after the `fixed` bullet (:18, checked): `- Give a meal or a visit its end when you know how long it takes: annai says what comes next at the end of a stop with lat and lng and an end (not a spot, an all-day item, a flight, train, ferry, bus or coach), while they are still there.` (U195's build took out "and once annai saw them arrive at it"; its fix round 1 put in §2.1's gate in short.)
+One bullet after the `fixed` bullet (:18, checked): `- Give a meal or a visit its end when you know how long it takes: annai says what comes next at the end of a stop with lat and lng and an end (not a spot, an all-day item, a flight, train, ferry, bus or coach), while they are there.` (U195's build took out "and once annai saw them arrive at it"; its fix round 1 put in §2.1's gate in short; U245's fix round 8 made "still there" "there", as in on-the-day.)
 
 ### 5.5 driving-companion (skills/driving-companion/SKILL.md)
 
@@ -940,7 +940,7 @@ Itinerary, an item's details, Driving, the Trace (the `trigger.fired` line shows
   one Shiori, Kokoro and Koe; live-agent).
 - **halves:** a gated card's place reaches Koe's note; the gate's reply.
 - **builtin-skills.test.js:** `BUILT_IN` has `on-the-day`; the skill the wake text names is a built-in one; "45 minutes" in prepare-a-day and
-  driving-companion stands for `FREE_MIN`, and on-the-day says none; the skills' end lines (annai's line while still there and not moving fast,
+  driving-companion stands for `FREE_MIN`, and on-the-day says none; the skills' end lines (annai's line while they are there and not moving fast,
   the add-on with no arrival named (U245), never its line again, Quiet sleeps there, inside the end's paragraph; no "saw them arrive" in
   on-the-day, prepare-a-day or plan-a-trip); the sight line's history; the driving companion's meal bullet and on-the-day's meal line (fix round 4); the CORE card line names no tool (no `maps_link`) and no count, and its add line; Koe's `TRIGGERS`.
 - **The bundled simulation** (assets/simulations/big-sur.json, checked: four items with an end; the track leaves Bixby, Nepenthe and McWay
@@ -1186,7 +1186,7 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     3237 → 3269, plan-a-trip 2738 → 2783, prepare-a-day 7198 → 7239. Fix round 2's (the meal bullet's window, the meal planned until then with the
     stop's own, food on the way first, from the final review's skills-1 F-B to F-D, and the first bullet's "and where to eat": §5.5):
     driving-companion 2671 → 2789 (the first bullet 337 → 384, the meal bullet 237 → 308). Fix round 3's (the meal bullet's condition, the main
-    session's call 29: §5.5): driving-companion 2789 → 2801 (the meal bullet 308 → 320). Fix round 4's (call 39: §5.1 and §5.5): driving-companion 2801 → 2814 (the meal bullet 320 → 333), on-the-day 3269 → 3338 (its meal line 63 → 132). The main session's, from fix round 4's re-read (s8 F-A, and a side note: her now block lists only items still to come, context.js:179-188, so an eaten meal is in no list she is given): "check today's items in /trip/plan/: " in both lines; driving-companion 2814 → 2850 (the meal bullet 333 → 369), on-the-day 3338 → 3374 (its meal line 132 → 168), "today's items" from the re-read of those words (s2 F1: /trip/plan/ holds every day). U245's fix round 7 (call 8: the parentheses rewritten whole in both lines, "read all of today's items in /trip/plan/, including meals already eaten and items at the next stop (that stop) or later"): driving-companion 2850 → 2873 (the meal bullet 369 → 392), on-the-day 3354 → 3377 (its meal line 168 → 191). No skill's description changed, so the descriptions in
+    session's call 29: §5.5): driving-companion 2789 → 2801 (the meal bullet 308 → 320). Fix round 4's (call 39: §5.1 and §5.5): driving-companion 2801 → 2814 (the meal bullet 320 → 333), on-the-day 3269 → 3338 (its meal line 63 → 132). The main session's, from fix round 4's re-read (s8 F-A, and a side note: her now block lists only items still to come, context.js:179-188, so an eaten meal is in no list she is given): "check today's items in /trip/plan/: " in both lines; driving-companion 2814 → 2850 (the meal bullet 333 → 369), on-the-day 3338 → 3374 (its meal line 132 → 168), "today's items" from the re-read of those words (s2 F1: /trip/plan/ holds every day). U245's fix round 7 (call 8: the parentheses rewritten whole in both lines, "read all of today's items in /trip/plan/, including meals already eaten and items at the next stop (that stop) or later"): driving-companion 2850 → 2873 (the meal bullet 369 → 392), on-the-day 3354 → 3377 (its meal line 168 → 191). U245's fix round 8 (call 9: "while they are still there" to "while they are there" in the three end lines, as the wake's head says since fix round 7): on-the-day 3377 → 3371 (its end paragraph 631 → 625), prepare-a-day 7239 → 7233 (its first paragraph 1131 → 1125), plan-a-trip 2783 → 2777 (its end bullet 238 → 232). No skill's description changed, so the descriptions in
     every request are as on main.
 32. **U245's build (2026-12-05): her add-on with no arrival seen.** The user's pick U245 (Q-BS, through chief's dialog), "Idea with no arrival seen
     (Recommended)": the idea also comes when annai is opened at the place after the item's end, not moving fast, with 45 minutes or more free.

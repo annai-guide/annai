@@ -901,7 +901,7 @@ the workspace and its log (draft 5), backups and import (§2.5).
   description's "a place with coordinates gets annai's arrival and its piece there before the item's end, and the directions; one with only a
   name, its piece at the item's start if switched to by 2 minutes after"; the skill's "at its start, for an item with no place, or a place with no
   lat and lng"; the end clause of prepare-a-day and plan-a-trip (since U195's build, "at the end of a stop with lat and lng and an end (not a spot, an
-  all-day item, a flight, train, ferry, bus or coach), while they are still there", with no "saw them arrive"); the real check's three (fix round 4), in
+  all-day item, a flight, train, ferry, bus or coach), while they are there" ("still there" until U245's fix round 8), with no "saw them arrive"); the real check's three (fix round 4), in
   the tool's description and on-the-day's line ("without asking first (one tap switches back)", the hours looked up first, "Asked what else
   there is, read the item"), and prepare-a-day's line on every meal and stop, and its After.
 - **agent-fresh.test.js:** the Start-fresh test with housekeeping due fails without `#lastPrompt = 0` in `startFresh`: a 16,000 window, 12,000
