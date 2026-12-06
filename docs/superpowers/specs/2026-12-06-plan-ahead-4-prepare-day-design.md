@@ -61,13 +61,14 @@ write pieces."
   answers her wait in a turn annai began (§4.1). Measured whole days took 5 to 22 model calls, so a resumed day stays under 50 on every day
   measured; no long day was ever measured, so the real check measures one (§3).
 - **A long day can end part-done with no cap reached** (`FORCED_STEPS`, §3.1): after 10 forced calls, or once she has reached the traveller or
-  told Koe, a reply in words ends her turn. The real check counts the days whole after one tap; the button again does the rest. No design change now.
-- **What the traveller sees while it runs** is what a typed request shows: their line, her one short line on what she will do (the skill,
-  §7; with two halves, Koe's word and Kokoro's line through Koe, koe/instructions.js:73), the dock's "Thinking · tap to stop" (with two
-  halves, "Thinking" and the sign "Kokoro is working · Stop"), then her closing words, which name each meal or stop still missing its other
-  places or its piece (§7). The Itinerary is drawn anew when they open it and, while it is on screen, again once a turn of hers that changed
-  its plan, a booking or the trip's record ends, whoever began it; never at each write, and not while a finger is down (§2.1). One sentence
-  under the button says what it does and to keep annai open until she is done.
+  told Koe, a reply in words ends her turn. The real check counts the days whole after one tap; the button again goes on from what is
+  written (§7). No design change now.
+- **What the traveller sees while it runs** is what a typed request shows: their line, the dock's "Thinking · tap to stop" (with two halves,
+  "Thinking" and the sign "Kokoro is working · Stop", Koe's word and Kokoro's line through Koe, koe/instructions.js:73), then her closing
+  words, which the skill asks to name each meal or stop still missing its other places or its piece (§7; the named model's rerun measures
+  it). The Itinerary is drawn anew when they open it and, while it is on screen, again once a turn of hers that changed its plan, a booking
+  or the trip's record ends, whoever began it; never at each write, and not while a press is on (§2.1). One sentence under the button says
+  what it does and to keep annai open until she is done.
 - **annai in front:** locked or behind another app, the job pauses (iOS stops the page); back on screen it goes on **(my reading, until the
   phone check)**, or a tap (Try again, or the button) goes on; after a page iOS ended, a restart turn takes it up when the trip next opens,
   told her turn was cut off (the approved entry "A reload in the middle of annai's own turn is finished later"); whether she finishes the day
@@ -78,7 +79,7 @@ write pieces."
 - **Cost** of the 3-item day measured: $0.53 and $1.01 on Opus 5.5 (with a "move lunch" turn); a few cents on a Flash-class model
   (arithmetic from a 6-item day's tokens); a long day costs more in proportion to its calls, and the real check gives its figure (§6).
   Nothing is shown or confirmed before the tap, as for any line they send; Spending shows it after.
-- **Her context and Koe's:** nothing new in any request; the skill grows by about 490 characters, read only when she loads it.
+- **Her context and Koe's:** nothing new in any request; the skill grows by about 420 characters, read only when she loads it.
 
 ---
 
@@ -106,8 +107,12 @@ WebKit's handling of a suspended page's request is not measured; the user's phon
 locked, a restart turn takes the job up when they open the trip again, told her turn was cut off, and whether she finishes the day then is
 the model's, not measured (§2.3).
 
-**The day changed.** On the morning, lunch moves an hour later. Tapping the button again, she patches the lunch piece that said "leave by
-one fifteen" and leaves the rest.
+**The day changed.** On the morning, lunch moves an hour later. Tapping the button again, she goes on from what is written: she patches the
+lunch piece that said "leave by one fifteen" and leaves the rest.
+
+These two returns are what the skill asks of her (§7); its words for them are not measured yet, and the named model's rerun checks them
+(with their first form, in part 4's real check on the substitute model, she read the day again in 0 of 4 second asks and patched none of the
+pieces naming lunch's old time).
 
 ## 2. The job
 
@@ -153,9 +158,11 @@ one fifteen" and leaves the rest.
   to a `PLAN_FILE`, a `BOOKING_FILE` or `/trip.json` while an Itinerary is shown sets one bit; once `agent.idle()` settles, the screen is
   drawn again through `redraw()`, the path of a draw nobody asked for (shell.js, after the `went` handler, as built). A turn that wrote
   nothing draws nothing. The listener returns nothing: the workspace awaits what a listener returns (workspace.js:319-321, checked), and her
-  write would wait for her own turn's end. Such a draw waits while the traveller types in a field, drags a row, or presses (a finger or a
-  button down: `holds()`, shell.js, with dock-hides.js's press, from its pointerdown to its click or 400 ms after it is up, as built), so a
-  tap held across it lands on the row pressed (the re-review's A4).
+  write would wait for her own turn's end. Such a draw waits while the traveller types in a field or drags a row, and while a press is on
+  (`holds()`, shell.js, with dock-hides.js's press: from a finger's or a mouse button's pointerdown to its click, or 400 ms after it is up,
+  as built), so a tap held across it lands on the row pressed (the re-review's A4). A press whose pointerup never comes (a target removed
+  mid-touch, a desktop's right-click menu) keeps such a draw waiting until the next tap: Not an issue (the main session's call, from
+  re-review 3's probes: a late draw, healed by the next touch, and nothing lost).
 
 ### 2.2 Stop, and go on
 
@@ -212,9 +219,9 @@ from it, and rules for when it and the plan disagree (a stop after which the tra
 - **Forcing a tool call ends early** (`FORCED_STEPS = 10`, loop.js:191-192, 2689-2709): a request asks the model for a tool call only until
   she has reached the traveller (a line of hers shown or said) or told the other half (`#facts.told`, set at her first `tell_koe`, :3308), and
   for 10 forced calls at most. After that she may answer in words, which ends the turn (:2866-2870; she is asked once more only while she
-  still owes the traveller an answer, :2623-2636). One Shiori loses forcing at her first line to the traveller, which the skill asks for as
-  she starts a whole day (§7; before the real check it asked for none, and her first line came at her last call), or at her 10th forced
-  call; Kokoro at her first `tell_koe`, which her instructions ask for as she starts something the user waits for (koe/instructions.js:73).
+  still owes the traveller an answer, :2623-2636). One Shiori loses forcing at her first line to the traveller or at her 10th forced call
+  (the skill asks for no line as she starts, §4.2; in part 4's real check her first line came at her last call); Kokoro at her first
+  `tell_koe`, which her instructions ask for as she starts something the user waits for (koe/instructions.js:73).
   A day takes 5 to 22 calls (§3.2), so a long day's turn can end in words, part-done, with no cap reached: the likelier way a long day ends
   part-done **(my reading; part 3's first check: she stopped after the first stop on 2 of 6 days,
   docs/progress/plan-ahead.md:385)**.
@@ -254,10 +261,11 @@ check she stopped after the first stop on 2 of 6 days, so its counts are low one
   the card would then say "something she was doing on her own, with no one asking" (budgets.js:146-150) of a job they asked for; the main
   session runs that down the ladder then. Why 40 (my margin, not measured): a cut at the job's first calls leaves the restart nearly the whole
   day, after a few calls reading it back (her conversation and the day's files).
-- **A day ended part-done by forcing (§3.1): no design change now.** It keeps what she wrote; her closing words name what is left (the
-  skill's "## After" asks her to name a meal or stop left without other places; measured 0 of 2 in part 3's third check, §3.2, and 0 of 9
-  part-done days in part 4's real check, so the line is now a sentence of its own, naming each one: §7); the button again goes on (§7). If
-  the real check shows part-done days often, that is a design question for the main session, not a change in this spec.
+- **A day ended part-done by forcing (§3.1): no design change now.** It keeps what she wrote; the skill's "## After" asks her closing words
+  to name what is left (a meal or stop left without other places: named 0 of 2 times in part 3's third check, §3.2, and on 0 of 9 part-done
+  days in part 4's real check, so it is now a sentence of its own, a short clause for each: §7; the named model's rerun measures it); the
+  button again goes on (§7). If the real check shows part-done days often, that is a design question for the main session, not a change in
+  this spec.
 
 ### 3.4 What the real check measures for it
 
@@ -279,7 +287,7 @@ calls (all under 40 leave §3.3 as it is) and the count of days whole after one 
   built), where annai's own dock is there to send in (`canAsk(ctx)`, composer.js:202, checked; a plugin's dock has no box to ask in, as for
   Ask Shiori about this). Not on the "No time yet" tab (its key is empty), and never in "Not on a day", a section above the tabs, not a tab
   (ui plan.js:176-178 as built). Not on a past day: there is nothing ahead to prepare. The same label always: a day not prepared, partly, or
-  whole; she does what is missing (§7).
+  whole; she goes on from what is written (§7; the named model's rerun measures it).
 - **What it does:** §2.1. The button is a plain button with no state: a second tap while she works sends the line again, which joins her
   turn (§2.1's readings) or starts the next, and the skill's sentences make it harmless (she keeps what is written). A tap while she waits on
   an answer (her question, or a wait) becomes her answer, as any line typed then: the tool's result reads "The user chose: Please prepare
@@ -297,14 +305,15 @@ calls (all under 40 leave §3.3 as it is) and the count of days whole after one 
 - **The conversation:** the traveller's line, her lines as she sends them, her closing words; no tool cards (the conversation shows her
   lines, not her calls: talk.js:35, checked). With two halves, Koe's word as it passes the line on, and Kokoro's short line on what she is
   doing and again when it is done ("When you start something the user waits for (saving a note, changing the plan) … first tell Koe in one
-  short line … tell it again once a tool's result says it's done": koe/instructions.js:73, checked). One Shiori says one short line as she
-  starts a whole day (§7): the real check had nothing reach the traveller until her last call, about 3.5 minutes. With voice on, a `speak`
-  listens after it (instructions.js:15, checked), so the traveller may answer it, and its result is what they said or that nothing was heard;
-  the line also ends her forced tool calls (§3.1).
+  short line … tell it again once a tool's result says it's done": koe/instructions.js:73, checked). One Shiori has no such line: in
+  part 4's real check nothing reached the traveller until her closing words, at her last call (about 3.5 minutes), and meanwhile the dock's
+  "Thinking · tap to stop" is the job's progress (Open question 1, (a)). A line as she starts was tried and taken out (§7): with voice on,
+  a `speak` listens after it (instructions.js:15, checked), and a `speak` that hears nothing, with no call after it in her reply, ends her
+  turn (loop.js:3899-3900, checked).
 - **The dock:** with one Shiori, "Thinking · tap to stop" (loop.js:152, checked); with two halves, "Thinking" and the sign "Kokoro is working
   · Stop" beside it (halves.js:92-96; dock.js:320-324, checked). That is the job's progress and its Stop.
 - **The Itinerary** opened meanwhile shows what is written so far, drawn as it opens, and is drawn again once her turn ends if it wrote to
-  the plan, a booking or the trip's record, so it shows what she wrote without being left; not while a finger is down (§2.1).
+  the plan, a booking or the trip's record, so it shows what she wrote without being left; not while a press is on (§2.1).
 
 ### 4.3 Locked, away, a failure, no connection
 
@@ -356,25 +365,19 @@ The terms follow the app's: 旅程 / 行程 for the Itinerary, ほかの候補 /
 
 ## 7. The skill text (skills/prepare-a-day/SKILL.md)
 
-Three changes, each word for word below. A paragraph at the end of "## When" (the section reads on main: "When the user asks, before the day
+Two changes, each word for word below. A paragraph at the end of "## When" (the section reads on main: "When the user asks, before the day
 or the drive, while there is a connection: the evening before, or days ahead. For several days, one day after another."):
 
 ```markdown
 A day that already has spots, pieces or other places (asked again, after they stopped you or after the day changed): read its items again first, as they are now, not as you remember them; keep what is written and still fits, patch a piece that names a time or an item that changed, and do only the rest. Asked for today: only what is still ahead.
 ```
 
-A sentence after the first line of "## Walking the day" ("Preparing a day means writing plan items and pieces; talking about the day is not
-preparing it."):
+"## After"'s first two sentences (on main one: "Tell the user in a sentence or two what you wrote: name each spot you added, name the items
+that have other places and say they are in each item's details, name any meal or stop left without them and why, and say where to read the
+pieces, …"):
 
 ```markdown
-Starting a whole day, first tell the user in one short line what you will do.
-```
-
-In "## After", the clause "name any meal or stop left without them and why" leaves the first sentence, and a sentence of its own follows
-the one that says where to read the pieces:
-
-```markdown
-Then name, one by one, each meal or stop still missing the other places or the piece asked for above, and why.
+Tell the user in one sentence what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, and say where to read the pieces, the Itinerary by the name the app shows in their language (Japanese 旅程, Chinese 行程) and each item's details. Then name each meal or stop still missing the other places or the piece step 4 asks for, and why, in a short clause each.
 ```
 
 - **Why the paragraph:** the button again is the only "go on" (§2.2), so a second ask must not write a spot twice, rewrite a piece the
@@ -384,24 +387,30 @@ Then name, one by one, each meal or stop still missing the other places or the p
   was prepared after 1 to 3 calls in 3 of 4 runs, and read it again first in 0 of 4; with lunch moved an hour she never noticed (0 of
   2); with pieces naming lunch's old time she patched none (0 of 2). "## After"'s "When the plan changes later, patch a piece that no longer
   fits" did not reach a second ask, so the paragraph says to read the day as it is and names the patch.
-- **Why the line at the start:** with one Shiori nothing reached the traveller until her last call, in every run (the median run took 209
-  s); with two halves Kokoro's line reaches them through Koe (§4.2). The line ends her forced tool calls (§3.1), and with voice on its
-  `speak` listens after it (§4.2).
 - **Why the sentence in "## After":** 9 of 16 days were part-done after one tap, and her closing words named what was left in none of the
-  9: the clause inside the first sentence (part 3's) was passed over, so it is a sentence of its own, naming each one.
+  9: the clause inside the first sentence (part 3's) was passed over, so it is a sentence of its own, naming each one. What she wrote
+  takes one sentence and each gap a short clause, so a long list of gaps doesn't make a long spoken closing (re-review 3).
+- **No line as she starts:** one was added after the real check ("Starting a whole day, first tell the user in one short line what you
+  will do.") and taken out after re-review 3 (its S1). With voice on, the line is a `speak` that listens after it; when it was all of her
+  first reply and nothing was heard, her turn ended there with nothing written (loop.js:3899-3900; agent-voice-after.test.js:387; the
+  probe of re-review 3: one call, then the end), and the traveller would tap the button again. It also ended her forced tool calls at once
+  (§3.1). With one Shiori nothing reaches the traveller until her closing words (in the real check at her last call; the median run took
+  209 s), and the dock's "Thinking · tap to stop" is the job's progress meanwhile (§4.2; Open question 1, (a)). The walk's first line,
+  "Preparing a day means writing plan items and pieces; talking about the day is not preparing it.", is main's (part 1's real check) and
+  stays.
 - **What it doesn't say:** a second ask doesn't check the stored hours again (part 3: hours carry the date she checked them; asked in words,
   she checks again). "Write them all again" is the traveller's to say in words. The drives not looked along (no run covered all four long
   drives) wait for the named model's rerun: step 2 already says "for each drive".
-- 487 characters more than main; the skill is read only when she loads it. No change to her core instructions (instructions.js), the
+- 415 characters more than main; the skill is read only when she loads it. No change to her core instructions (instructions.js), the
   replanning, on-the-day or driving-companion skills, or the skills' manifest description.
-- Checked against the real model before merge (§Tests): the named model's rerun reads these three.
+- Checked against the real model before merge (§Tests): the named model's rerun reads these two.
 
 ## 8. Her context and Koe's
 
 | What | Carried | Why |
 |---|---|---|
 | Kokoro's and one Shiori's requests | the traveller's line, once (about 40 characters); nothing in the now block or the system text | point 2: nothing grows every request; the user asked to measure request sizes after plan ahead is done |
-| the skill | about 490 characters more, only in a turn that loads it | the same |
+| the skill | about 420 characters more, only in a turn that loads it | the same |
 | Koe's `<today>` view and instructions | nothing new | Koe passes the line on, as any typed request (koe/instructions.js:27-55, checked) |
 | the job's look-ups | stay in the conversation until a summary, as a typed "prepare tomorrow"'s do today; she already marks a finished task (`mark_done`, instructions.js:32, checked) so a summary may cut there | the measurement after plan ahead counts them (docs/progress.md, "Smaller requests"); running the look-ups in `task` helpers so the conversation keeps only their results is a lead for that measurement, not built here |
 
@@ -429,7 +438,7 @@ build).
 
 For the main session to ask about; it is not written into docs/limitations.md before the user's or chief's OK.
 
-### 1. Prepare the day goes on only while annai is open
+### 1. Prepare this day goes on only while annai is open
 - **Kind:** known limitation: the user's limit (a), accepted 2026-11-30, "pieces, GPS and her voice only with annai in front, passed pieces
   waiting in the list", applied to preparing a day. It falls short of point 4 (2026-11-29): "… and can work async ( in the background ) to
   the user as well."
@@ -466,7 +475,7 @@ For the main session to ask about; it is not written into docs/limitations.md be
 - Not changed: src/ui/today.js (`askIn` and its callers in drive.js).
 
 **Skill**
-- skills/prepare-a-day/SKILL.md: §7's three changes; then `npm run stamp`, so shell.json carries the new file's hash for offline use.
+- skills/prepare-a-day/SKILL.md: §7's two changes; then `npm run stamp`, so shell.json carries the new file's hash for offline use.
 
 **Words**
 - l10n/ja.json, zh-Hans.json, zh-Hant.json: §4.4's three strings; the native re-read.
@@ -497,7 +506,8 @@ The command: `npm run check` (types, unit tests, size, stamp, catalog, strings),
 
 ## Unit (test/unit)
 
-- **builtin-skills.test.js:** prepare-a-day carries §7's three changes, word for word (as the file pins the skill's other lines).
+- **builtin-skills.test.js:** prepare-a-day carries §7's two changes, word for word, and no line as she starts (as the file pins the
+  skill's other lines).
 - **agent-budgets.test.js:** a tap that comes as words (`send(text, { chose: true })`) runs 60 tool calls with no step card; with two halves,
   Koe passes a `chose` line on and Kokoro's turn runs past 50. (Steps per wake on a `chose` line repeats the typed line's test: dropped in the
   final review's fixes.)
