@@ -241,7 +241,7 @@ New:
   waited on, so a question begun right after it was cut, or her answer to it pre-empted.) A verdict that comes while the user's next
   turn goes on is the turn before's, never marked on the one going on: a music turn's dismissal landing in the user's question must
   not stop her answer to it counting as an exchange, and her answer (words, a card or a question, asking Kokoro) to the turn before
-  still ends the stretch. A session told to go (GoAway) takes the note once the next is ready, never the one being left. (Fix pass 6, the main session's call: fix 5 waited for the latest turn's
+  still ends the stretch. A session told to go (GoAway) takes the note where it is: it moves only at a rest with no answer due, which such sound never gives (goaway-next, 2026-12-06). (Fix pass 6, the main session's call: fix 5 waited for the latest turn's
   verdict, which never came under talk radio whose every verdict lands in its next piece, and at a cap the next music turn cut her
   sleep call, so she never slept and Kokoro was woken again and again.) One with words for the user, or from a turn something else woke too, goes as ever. After the wake, the quiet spell can still
   close it: a turn she lets go in a pause closes it. A let-go turn that the spell's own look then closes on (a quiet gap) wakes nobody:

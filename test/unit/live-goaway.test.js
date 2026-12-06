@@ -1,11 +1,11 @@
-// A GoAway (Gemini asks the session to move, with 300 s left by the design's figure): at the next pause with no answer due, or once one due at the GoAway has had its bound,
-// annai asks the connection it leaves to close, then opens the next with the session's handle, not waiting for the close (live.js #idle, #reconnect). Gemini takes a resume only
+// A GoAway (Gemini asks the session to move, with 300 s left: 3 of 3 real ones, 2026-11-30): at the first rest with no answer due, annai asks the connection it leaves to
+// close, then opens the next with the session's handle, not waiting for the close (live.js #idle, #reconnect). Gemini takes a resume only
 // once the old connection is gone: it refused 3 of 3 opened beside it (real Gemini 3.8 Live, 2026-11-30; 11 of 11, 2026-12-06) and took 27 of 27 opened after its close request
 // (2026-12-06: the order a margin, not a wait, that held in all 34 moves), and the stand-in refuses as it did (1008 "already connected"). The Deferred entry "On Gemini Live,
 // the resume a GoAway asks for is refused while the old connection is still open, so the session starts fresh", which this change closes. What this file tests: the order and
 // the resume kept (fails on main), a refused resume still falling back to a fresh session (as on main), what the traveller does in the gap: speaking, typing, a reminder coming
 // (each goes into the resumed connection), a GoAway while an answer is due (the move waits for it), the page out of view in the gap (the handle kept; none in a fresh move's).
-// A tap in the gap: live-reconnect-tap.test.js; a GoAway in sound that never stops (the move's bound): live-mic.test.js.
+// A tap in the gap: live-reconnect-tap.test.js; a GoAway in sound that never stops (no move: Kokoro's sleep note, and a question, go in where the session is): live-mic.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until } from './agent-kit.js';
@@ -254,7 +254,8 @@ test('Koe live: a GoAway before her answer to a typed line has begun: she answer
 });
 
 // The page goes out of view while the session moves (the old connection closed, the next not ready): the close keeps the session's handle, as one between turns
-// does, so the next open resumes it (live.js close(): the connection being left holds it). Before, it read the connection in use, which a move has none of: the next open was fresh.
+// does, so the next open resumes it (live.js #reconnect: the move makes the left connection's handle the session's). Before, close() read the connection in use, which a move has
+// none of: the next open was fresh.
 test('Koe live: the page goes out of view while a GoAway moves the session: the handle is kept, and the next open resumes the session', async () => {
   const k = await liveKit(TURNS);
   try {
@@ -276,7 +277,8 @@ test('Koe live: the page goes out of view while a GoAway moves the session: the 
 });
 
 // A fresh move (a text with no answer in 8 s goes to a fresh session, #silent) lets the handle go, so the page going out of view in its gap keeps none and the next open is
-// fresh, as the move meant. Keeping the connection it left, as a GoAway's move does, resumed the session the move had given up on (the re-review's slice A, N2, 2026-12-06).
+// fresh, as the move meant. Keeping the handle of the connection it left, as a GoAway's move does, resumed the session the move had given up on (the re-review's slice A, N2,
+// 2026-12-06).
 test('Koe live: the page goes out of view while a fresh session replaces a silent one: no handle is kept, and the next open starts fresh', async () => {
   const k = await liveKit([{ silent: true }, { said: 'Yes, I remember.', audio: tone(0.2) }]);
   try {
