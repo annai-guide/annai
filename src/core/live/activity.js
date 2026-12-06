@@ -69,7 +69,7 @@ export class ActivityTracker {
   #before = null;
   /** @type {number | null} when moving fast began to hold over a gap; moved on by each time off screen; Infinity: an old record's, with no bound */
   #backAt = null;
-  /** @type {number | null} when the last fix came */
+  /** @type {number | null} when the last good fix came; annai coming back after one, or starting, moves it on */
   #lastAt = null;
   /** When the last coarse reading came: it says nothing of the activity, but the GPS isn't dead. */
   #coarseAt = -Infinity;
@@ -213,6 +213,14 @@ export class ActivityTracker {
   /** The date the hold's end will carry, for the record: it comes and goes with the hold. */
   get heldEnd() {
     return this.#ended;
+  }
+
+  /**
+   * When the last good fix came. A coarse reading doesn't move it; annai coming back after one, or starting, does, and `speed` is then none until a
+   * fix gives one. A good fix that gives no speed leaves `speed` as it was: from an earlier good fix less than SPAN_MS before, or none.
+   */
+  get fixAt() {
+    return this.#lastAt ?? -Infinity;
   }
 
   /** When tick could next change something, or null. @returns {number | null} */

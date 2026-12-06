@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { liveKit, at, off, MONTEREY } from './live-kit.js';
 import { ActivityTracker, LEAVE_FAST_MS, NO_FIX_BACK_MS, NO_FIX_STILL_MS, QUIET_STILL_MS } from '../../src/core/live/activity.js';
+import { VOICE_HOLD_MS } from '../../src/core/live/live.js';
 
 /**
  * One path for every gap in evidence (restore, heard and the bound): the contract's lines and the findings that led to it, each
@@ -786,6 +787,60 @@ test('R2: coarse readings every 5 s after the last good fix, on screen: moving f
   assert.equal(k.live.activity, 'still');
   assert.equal(stops(), 1);
 });
+
+// "Green a moment ago" reads the tracker's last good fix: a coarse reading isn't one, so it can't hold voice past the drive's end
+
+test('R2: coarse readings every 5 s for 25 minutes after the last good fix, on screen: "stops" at 15 minutes, then voice\'s usual hold, and the drive\'s end told once as it runs out, though coarse readings keep coming', async () => {
+  const { k, stops, y } = await driving();
+  const told = ends(k);
+  const last = at('09:01');
+  const end = last + NO_FIX_STILL_MS;
+  for (let t = last + 5000; t <= last + 25 * 60_000; t += 5000) {
+    await k.fix(t, north(y), { speed: null, accuracy: 500 });
+    const was = t < end ? ['moving-fast', true, 0, 0] : t < end + VOICE_HOLD_MS ? ['still', true, 1, 0] : ['still', false, 1, 1];
+    assert.deepEqual([k.live.activity, held(k), stops(), told()], was, `${(t - last) / 1000} s after the last good fix`);
+  }
+});
+
+test('R2: coarse readings for 2 minutes after the last good fix, then none: one "stops" and the end told at once, 330 s from the last coarse reading', async () => {
+  const { k, stops, y } = await driving();
+  const told = ends(k);
+  const quiet = at('09:03');
+  for (let t = at('09:01:05'); t <= quiet; t += 5000) await k.fix(t, north(y), { speed: null, accuracy: 500 });
+  await k.to(quiet + NO_FIX_BACK_MS - 1000);
+  assert.deepEqual([k.live.activity, held(k), stops(), told()], ['moving-fast', true, 0, 0]);
+  await k.to(quiet + NO_FIX_BACK_MS);
+  assert.deepEqual([k.live.activity, held(k), stops(), told()], ['still', false, 1, 1]);
+});
+
+test('R2: coarse readings after the drive, then a good slow fix (parked), then coarse again: "stops" a minute after it, the end told at the end of voice\'s hold', async () => {
+  const { k, stops, y } = await driving();
+  const told = ends(k);
+  const parked = at('09:04');
+  for (let t = at('09:01:05'); t <= parked + 4 * 60_000; t += 5000) {
+    await k.fix(t, north(y), t === parked ? { speed: 0 } : { speed: null, accuracy: 500 });
+    const ended = parked + LEAVE_FAST_MS;
+    const was = t < ended ? ['moving-fast', true, 0, 0] : t < ended + VOICE_HOLD_MS ? ['still', true, 1, 0] : ['still', false, 1, 1];
+    assert.deepEqual([k.live.activity, held(k), stops(), told()], was, `${(t - parked) / 1000} s after the slow fix`);
+  }
+});
+
+for (const after of /** @type {const} */ (['good fixes', 'two good fixes, then only coarse readings'])) {
+  test(`a light long enough to end moving fast, green 20 s before voice's hold runs out, ${after}: no drive end, voice held, moving fast back 30 s after green`, async () => {
+    const { k, stops, y } = await driving();
+    const told = ends(k);
+    for (let t = at('09:01:05'); t <= at('09:03:40'); t += 5000) await k.fix(t, north(y), { speed: 0 }); // moving fast ends at 09:02:05, voice's hold at 09:04:05
+    assert.deepEqual([k.live.activity, held(k), stops()], ['still', true, 1]);
+    const green = at('09:03:45');
+    for (let t = green, m = y; t <= green + 45_000; t += 5000) {
+      const good = after === 'good fixes' || t < green + 10_000;
+      await k.fix(t, north((m += SPEED * 5)), good ? { speed: SPEED } : { speed: null, accuracy: 500 });
+      assert.deepEqual([held(k), told()], [true, 0], `${(t - green) / 1000} s after green`);
+      if (t >= green + 30_000) assert.equal(k.live.activity, 'moving-fast', `${(t - green) / 1000} s after green`);
+    }
+    assert.equal(stops(), 1);
+  });
+}
 
 test('R2: dead GPS on screen, then locked 3 minutes with no ticks: the time away uses none of it, and the return has its own bound', async () => {
   const { k, stops } = await driving();
