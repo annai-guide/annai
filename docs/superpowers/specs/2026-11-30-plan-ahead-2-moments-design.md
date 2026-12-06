@@ -115,14 +115,14 @@ prepared piece if there is one, otherwise, with a connection, in her own words. 
   for the add-on), the end fired alone in its
   conversation (no other firing there, no notification opened in that conversation), online, in the open conversation, for an item whose piece wasn't given there (it has none, or annai didn't see them arrive there: chief's C475), with time to fill (`FREE_MIN` or more before leaving, or nothing more planned
   today), annai wakes her once with nothing owed: she may add one thing, or sleep. It is `fleeting`: quiet hours, the hourly limit and a conversation
-  that isn't open drop it, and so does a live session closed by a close that keeps or forgets what waits (the phone locked, the traveller's tap, her sleep, Erase); any other
+  that isn't open drop it, and so does Halves' route once the page is out of view (the phone locked as the end fired: let go before Kokoro or a session has
+  it), and a live session closed by a close that keeps or forgets what waits (the phone locked, the traveller's tap, her sleep, Erase); any other
   close hands it on (Start fresh lets a given one go), where Koe in text (voice off) answers it at once unless it is for a conversation left (a switch drops it), and
   otherwise it is dropped with no card. annai's line is in no wake, held copy or owed list, so nothing holds
-  it; her add-on's wake carries the end's facts (so she doesn't say them again). A page that dies before her answer leaves that wake's record, which the next
-  open takes up (built: a restart turn, "You haven't answered this yet"), hours late. Two more are open: a turn of hers on the add-on cut by opening another conversation was
-  not taken up in the third review's Opus probe A (plan-ahead-2-review3-opus.md:60); its reason was not traced, so whether a restart turn ever takes it up hours late is open; and an add-on that
-  Halves' route gives a session after the page went away goes in at the next page-back, however much later (probed): all three are Call 26's Deferred entry in docs/limitations.md
-  (written with part 2's merge).
+  it; her add-on's wake carries the end's facts (so she doesn't say them again), and its record carries `fleeting`: a page that dies in her turn on it (before
+  her answer, in a later model call, or while a call of hers runs) leaves nothing an open takes up, so no restart turn says an idea hours late. A turn of hers on the
+  add-on cut by opening another conversation is let go, as any turn annai started by itself that the user didn't join (an `error` of kind `left`), so no open takes it
+  up either (Call 35, which closed Call 26's Deferred entry, 2026-12-06).
   Only with annai in front, as part 1's pieces are.
 - **A new skill, `on-the-day`,** named by the wake: what to say at each moment and history at a sight. Two lines in her core instructions: a
   suggested place comes as a card with its place, unasked; a place the traveller picks is added to the plan.
@@ -471,7 +471,8 @@ talk.js:129, checked), and `fleeting`: its moment is over if it waits, so quiet 
 "skipped a wake" card (its line was said, or shown on its card; an add-on that wakes her counts toward the limit as any wake does); and a conversation that isn't open when it
 would land drops it (`#keepIn`: after a switch, or queued behind a turn across one), so it is never answered at that conversation's next open
 (loop.js `admit`, `#keepIn`). A live session closed by a close that keeps or forgets what waits (the phone locked, the traveller's tap, her sleep, Erase) lets go of an add-on it was given
-or still held, so no later session gets it hours late (koe/live.js `close`). Any other close hands it on with the rest, but Start fresh lets go of a given one: where the close leaves Koe in text (voice off, another
+or still held, so no later session gets it hours late (koe/live.js `close`), and Halves' route lets go of one that reaches it once the page is out of view (`Halves.wake`);
+its wake record says `fleeting`, so a page that dies in her turn on it leaves nothing the next open takes up (`Transcript.fleeting`, Call 35). Any other close hands it on with the rest, but Start fresh lets go of a given one: where the close leaves Koe in text (voice off, another
 pathway) Koe answers it at once, unless it is for a conversation left (a switch: `#elsewhere` lets it go, no card), and where Koe is not in text Kokoro's backstop shows reminders only, so it is dropped with no card (Halves `#handOn`; no card because the add-on has no
 reminders). A running turn of hers in the same conversation is not cut for it. In Shiori's own queue (one Shiori, Koe · Chat, Kokoro) an add-on queued behind a running turn
 is answered when that turn ends, not at a later open (Call 29; how long a turn may run is not bounded here); in a live session it goes in after her answer, unless that answer ends the session (her sleep, a tap,
@@ -539,10 +540,9 @@ it comes, on coming back too). Otherwise the design keeps a moment from being on
    wake carried, kept owed until she spoke: a wake kept in a closed conversation, a turn that slept, Koe · Realtime's own list, quiet hours'
    held copy, and the wake's record a dead page leaves): it is said before she is woken, so a turn that sleeps, a cut, a tap or `already_told`
    owe nothing: annai's line is in no wake, held copy or owed list, and no wake holds it for her to pass on (its transcript has its own `reminder` entry, §3.4).
-   Her add-on's wake does carry the end's facts (so she doesn't say them again), and the record of it that a page which dies before her answer leaves is
-   built to be taken up at the next open, by a restart turn, hours late; a turn of hers cut by a switch was not taken up in the third review's probe A, why not was not
-   traced, so whether a restart turn ever takes it up hours late is open; and an add-on that Halves' route gives a session after the page went away goes in at the next
-   page-back (Call 26: the Deferred entry in docs/limitations.md names all three). An end
+   Her add-on's wake does carry the end's facts (so she doesn't say them again); its record says `fleeting`, so a page that dies in her turn on it leaves nothing the
+   next open takes up, a turn of hers on it cut by a switch is let go as any turn annai started by itself, and Halves' route lets it go once the page is out of view
+   (Call 35, 2026-12-06: Call 26's Deferred entry, closed). An end
    carries no cue mark (it is annai's reminder, said as written) and is in no owed list, so the loop's and Koe · Realtime's cue rules (main's own, back in
    the loop and in `#went`) never see it.
 
@@ -585,8 +585,9 @@ firing in its conversation makes no add-on: annai says both lines at once (its o
 has the other's reason only, with no end's words. `admit` marks that held copy `shown` only when the wake had reminders (loop.js:1423: nothing was shown
 for one with none), and the note "(annai has already shown the user its reminder.)" comes from one composition, `told` (loop.js, exported), which Shiori's
 request, her wake's record and Koe · Realtime's session line (`LiveKoe.wake`) all read: she doesn't say the reminder again, in any mode.
-Halves' route calls the same `admit` (halves.js:994, checked). The reason "since you couldn't be reached" on that reminder's entry is wrong in quiet
-hours (she was reachable); a field to say so on the entry is a stored change, left as a Deferred entry (the main session's).
+Halves' route calls the same `admit` (halves.js:994, checked). The reminders `admit` shows in quiet hours have `quietHours` on their entry, and her transcript
+gives them that reason, "since it came due in the user's quiet hours, when annai doesn't wake you", where it said "since you couldn't be reached", untrue there (she
+was reachable); an entry with no such field reads as before (Call 35, 2026-12-06: the Deferred entry, closed).
 
 ### 3.5 How many, and what they cost
 
@@ -888,16 +889,21 @@ Q-BK 6's draft (asked through Q-BJ 1 and Q-BN), answered (a) by the user's U192 
   item's end) and `told` (exported: the one composition of a wake's words with the "annai has already shown" note); `Agent.remind`'s sound gate asks `asWritten`
   (an end with sound not unlocked is a silent card, its entry with no `aloud`); `admit`: in quiet hours a fleeting wake says its fallbacks and is not held, any other is held without
   them and marked `shown` when it had reminders (she is told annai showed its reminder, as for a wake kept elsewhere); the hourly limit
-  drops a fleeting wake with no card; `#keepIn` drops a fleeting wake (a conversation that isn't open). The loop's answer and Koe · Realtime's
+  drops a fleeting wake with no card; `#keepIn` drops a fleeting wake (a conversation that isn't open); `#logWakes` writes `fleeting` on the reason it
+  stores, and `#open` takes up nothing when `Transcript.fleeting` says what is owed is the add-on's turn alone; `admit` writes `quietHours` on the entries of the
+  reminders it shows in quiet hours (Call 35). The loop's answer and Koe · Realtime's
   `#went` let go of every cue as on main; an end has no cue mark.
 - halves.js: `Halves.remind` takes every end's line through `#pieces`, as a piece's is (`asWritten`, imported from loop.js): the cut, the voice, the told text (`lineTold`,
-  which names the end's item where a piece's names its piece, and says it was shown on a card when it wasn't said).
+  which names the end's item where a piece's names its piece, and says it was shown on a card when it wasn't said); `Halves.wake`'s route, after `admit`, lets go of a
+  fleeting wake once the page is out of view (Call 35).
 - koe/live.js: `close` lets go of a fleeting wake it was given or still holds at an `away`, a `tap`, a `sleep` or Erase (a later session isn't given it), and hands it on at any other close (§3.2); `wake` builds the
   session's line with `told` (the held wake's "annai has already shown the user its reminder").
 - blocks.js: `cardText` carries a card's place (name, address, lat, lng, as show takes it) after its words, so the other half passes it on and the
   card the traveller sees keeps its Open in Maps (the real check's row 2: 0 of 5 of Kokoro's cards with a place with Koe up; on main too, since
   the gate and `cardText` are part 1's).
-- transcript.js: the `reminder` line's reason for a reminder whose `plan.event` is `ended`, and "The user has it: don't say it again unless they ask." (:408-413).
+- transcript.js: the `reminder` line's reason for a reminder whose `plan.event` is `ended`, and "The user has it: don't say it again unless they ask." (:408-413);
+  for one with `quietHours`, "it came due in the user's quiet hours, when annai doesn't wake you"; `fleeting`: this half's newest wake record carries only
+  the add-on, with nothing owed before it or since (Call 35).
 - instructions.js: the card line and the add-to-plan line (§5.2); koe/instructions.js: `TRIGGERS`.
 
 **Skills**
@@ -988,7 +994,11 @@ Itinerary, an item's details, Driving, the Trace (the `trigger.fired` line shows
   other; Koe · Realtime's session line for a held wake carries "annai has already shown the user its reminder" (one composition, `told`); the hourly limit drops a
   fleeting wake with no card, and one that woke her takes the slot; a fleeting wake for a conversation that isn't open
   (landing after a switch, or queued behind a turn across one) is let go and answered at no later open; her add-on given to a voiced session, or waiting behind her
-  answer, when the page goes away or the traveller taps, is not given to the next session (any other wake waiting there is kept); the add-on goes to both halves as a trigger,
+  answer, when the page goes away or the traveller taps, is not given to the next session (any other wake waiting there is kept); a page that dies in her turn on the
+  add-on (in her first model call, in a later one after a call came back, while a call runs) leaves a record that says `fleeting` and the next open takes nothing up,
+  where a watch's wake is taken up in each; with Koe · Realtime, an add-on that reaches Halves' route once the page is out of view goes to neither half, and a watch's
+  wake with nothing owed that came the same way goes in once back; a reminder `admit` shows in quiet hours reads "it came due in the user's quiet hours", and an entry
+  with no field reads "you couldn't be reached" (Call 35); the add-on goes to both halves as a trigger,
   Kokoro told of no reminders; the `reminder` line of an `ended` gives its own reason and "don't say it again unless they ask" (halves-transcript, for
   one Shiori, Kokoro and Koe; live-agent).
 - **halves:** a gated card's place reaches Koe's note; the gate's reply.
@@ -1094,7 +1104,8 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
 2. **The end's window is 60 min** (`ENDED_FOR_MIN`, the plan's hour past an item's time); the call left the number open.
 3. **A `fleeting` mark on the wake** carries the quiet-hours drop from live mode to `admit`; since the design check it marks only her add-on
    (§3.2), one meaning: its moment is over (quiet hours and the hourly limit drop it, never hold it; a conversation that isn't open drops it; a live session closed at
-   `away`, `tap`, `sleep` or Erase lets go of it, and any other close hands it on, §3.2). A
+   `away`, `tap`, `sleep` or Erase lets go of it, and any other close hands it on, §3.2; since Call 35 Halves' route drops it once the page is out of view, and its
+   wake record carries it, so no open takes up a turn of it). A
    wake with another firing beside an end has no end in it and is held as today.
 4. **annai's own line goes through one filter in `#deliver`** for every end (Q-BJ 1 and Q-BN: answered (a), the user's U192,
    2026-12-01); with a Live session open and voiced it is said as a piece is, with the cut and the told turn (Call 27; the
@@ -1172,7 +1183,7 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     for (1) and (2) the stored record carries no field that tells the add-on from another trigger's wake, so the fix may be one new field in the stored `wake` record, or the
     add-on left out of the stored record, which needs no field (haiku-words-4's question: what the transcript needs of a wake missing from its record is not checked); for (3)
     the fix is one condition in `Halves.wake`'s route, after `admit`: a `fleeting` wake is let go when the page is out of view, with the probe as its test; no field. Revisit
-    when: the next version after part 2's merge (a deferral, not a limitation).
+    when: the next version after part 2's merge (a deferral, not a limitation). Closed by Call 35 (2026-12-06).
 27. **annai's line at an end, said over a Live session as a piece is** (2026-12-01, the fix round after the rebuild's reviews; Q-BK 6 and Q-BN were
     answered (a) by the user's U192, 2026-12-01). The rebuild showed the line as a card only while a session was open and voiced, and told the session in her add-on
     that annai "has told them": three reviewers found the line unsaid for a traveller talking to Koe, and the add-on's words untrue. The line is the same
@@ -1208,7 +1219,7 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     text and dropped with no card elsewhere (letting go at every close was not built: the main session's call). **Not fixed, the main session's calls:** a
     piece and an end in one look tell the session of the piece only (the session is told only at rest, as Q-BI 1 says for pieces); a `fleeting` add-on queued behind her own
     running turn in Shiori's own queue is answered when that turn ends, not at a later open; an add-on that Halves' route gives a live session after the page went away
-    goes in at the next page-back (Call 26's Deferred entry, case 3); the `ended` term in `reminds` stays (its meaning: an end is annai's reminder, with the end's shape pinned
+    goes in at the next page-back (Call 26's Deferred entry, case 3; closed by Call 35); the `ended` term in `reminds` stays (its meaning: an end is annai's reminder, with the end's shape pinned
     in live-moments.test.js); the English fallback's "Next on the plan" where the screens say "Next on the itinerary" (the told turn and the transcript quote the fallback) is
     pre-existing and left.
 30. **U195's build (2026-12-02): what "moving fast" reads.** The user's pick: "annai's line comes at the end whenever annai is opened at the place, held
@@ -1302,4 +1313,22 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     README; the copy of Q-BK 2's entry under "Known-limitation drafts" drops the quiet's clause (written in docs/limitations.md by the main session,
     626d2efed). The engine's path for an end beside another firing in one look is pinned already (live-moments.test.js, "an end beside
     another firing in the same look"). Undo: put the line back.
+35. **Call 26's Deferred entry and the quiet-hours reason, closed** (2026-12-06, the build after U195's release, as both entries' Revisit said; branch
+    addon-late-next). (1) **No open takes up a turn of her add-on.** Two routes were weighed. Leaving the add-on out of the stored record removes no state: the record
+    is the turn's input in her transcript (its "[annai] …" line, which her request is built from), the wake id her turn's records carry, the Conversation's "Shiori woke
+    for…" line and the reader of Halves' first wake line, so each would need a path of its own. Kept: one optional key on the stored reason, `fleeting: true` (written
+    by `#logWakes` only for her add-on; an older record has none and reads as before). Her transcript reads from it one fact, `fleeting`: this half's newest wake
+    record carries only the add-on, nothing was owed before it, and nothing owed came since (any line that makes her owe, a heard line Koe owes, or another wake
+    clears it); `Agent`'s open takes nothing up while it holds, which covers every way the turn can be cut: before her answer, in a later model call after a call came
+    back, and while a call runs (at 794d9f2e0 each took one restart turn: agent-moments.test.js). Reading only the wake record as owing nothing was built first
+    and covered the first of the three alone. (2) **The page out of view:** `Halves.wake`'s route, after `admit`, lets go of a fleeting wake when the page is out
+    of view, before Kokoro or a session has it, as Call 26 named. It is not a copy of `LiveKoe.close`'s let-go: the close lets go of what a session holds as the page
+    goes; this one, of what reaches the route after it went, which no session holds yet; `admit` knows no page. A slot of the hourly limit, when one is set, is spent
+    by an add-on let go there (it was admitted first). (3) **A turn cut by a switch** is let go by the rule of 2026-11-11 for any turn annai started by itself that the
+    user didn't join (`#lettingGo`: a trigger is `byAnnai`; the turn ends with an `error` of kind `left` and its calls' results say `LET_GO`), which settles the
+    transcript, so no open takes it up: why probe A saw none. A line the user typed into that turn makes it theirs, and it is taken up, as any. (4) **Quiet hours:**
+    `admit` shows the reminders of a wake it holds with `remind`'s `quietHours`, written on each entry (`quietHours: true`, as `waiting` and `unsaid`); her transcript's
+    reason for it is "it came due in the user's quiet hours, when annai doesn't wake you", with nothing after it (the held wake that wakes her at their end already
+    says annai showed its reminder). The reminders the hourly limit shows as it drops a wake keep "since you couldn't be reached", untrue there too (she was
+    reachable): not changed here, a question for the main session. Neither field is checked by any validator: an archive checks an entry's envelope only (`EVENT_SCHEMA`: seq, ts, type, actor, refs).
 
