@@ -1313,7 +1313,7 @@ written onto an item after its arrival (p2 F1, Opus: she was woken at that arriv
 saw); a Say it tap then her idea (p5 F5: both true, the traveller chose to hear the piece early); U192 for the piece rule (p6 F4: Q-BJ 1 (a),
 which U192 carried, said "annai says its own short line at a prepared item's end … with no model").
 
-### The rerun on Gemini after U195 (2026-12-05 16:30 to 2026-12-06 00:40 PST), and its calls
+### The rerun on Gemini after U195 (2026-12-05 16:30 to 2026-12-06 about 00:39 PST), and its calls
 
 A Sonnet high agent (brief end-anywhere-real2-brief.md, report end-anywhere-real2-report.md, machine-only), trees from before U245
 (f79183e44, main control 977c9e68d). The named model, gemini-3-flash-preview, ran one round (28 runs, after its quota reset; the evening's
