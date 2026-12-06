@@ -1,5 +1,5 @@
 {
-  "build": "e1172f4674b8",
+  "build": "058df0c3180b",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -100,11 +100,11 @@
     "/src/core/live/activity.js": "d1fe254c6571",
     "/src/core/live/clock.js": "e8699d74a329",
     "/src/core/live/geo.js": "f0c643995eb3",
-    "/src/core/live/live.js": "d2cf30d7c9d0",
-    "/src/core/live/plan-watches.js": "bbde2895bb95",
+    "/src/core/live/live.js": "2f540f141455",
+    "/src/core/live/plan-watches.js": "353f0c0898ed",
     "/src/core/live/sim-run.js": "91b84ce6a313",
     "/src/core/live/simulate.js": "d42f97c8d368",
-    "/src/core/live/triggers.js": "8fc3d6816aeb",
+    "/src/core/live/triggers.js": "fa6e3b47a91c",
     "/src/core/live/watch-tools.js": "76c26bfea12f",
     "/src/core/live/watches.js": "ec312e58e29e",
     "/src/core/ics.js": "96c3eca8a658",

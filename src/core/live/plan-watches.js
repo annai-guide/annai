@@ -199,7 +199,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
       // before, and a piece takes none of it away), in place of "place: title. notes"; and it wakes nobody.
       if (moment) addPiece(moment, arriving, sentences(piece, notes));
       else add('arrived', `${place.name}: ${title}.${notes ? ` ${notes}` : ''}`, { event: 'arrived', title, place: place.name, ...(notes ? { notes } : {}) }, arriving);
-      // Its end (part 2; with a piece, nobody is woken to add to annai's line), not a carrier's (it ends elsewhere). Its words come as it fires (CHECK.ended).
+      // Its end (part 2), not a carrier's (it ends elsewhere). Its words, and whether she may add to them, come as it fires (CHECK.ended).
       if (base.end !== null && !carrier) add('ended', `${title}: its planned time is over.`, { event: 'ended', title }, { ...there, upcoming, unsure: timeUnsure([it.start, it.end], marked, { fallbackTz }), ...(moment ? { piece: true } : {}) });
       // Every place is the stop before the next item, a stay's too: with no position, it is the best guess of where the traveller is (the
       // flight home after a stay 100 km from the airport counts from the stay; with the stay left out it said "Leave soon" 1 h 44 min late).
@@ -466,11 +466,12 @@ const CHECK = {
   // (U195; a light under a minute still counts as moving fast: LEAVE_FAST_MS). So one who came after it hears it by car about a minute after parking, on foot as they come
   // within its circle, with the phone pocketed when annai is next open there. Not the fix from before annai went away, which a catch-up's look before its
   // first fix still sees: it is where they were. at: its end, so a catch-up can tell it is late. spare (endWords: time to fill, or nothing more today) is
-  // the firing's flag, arrived or not (U245); her add-on comes only through live.js #deliver's gates (the part 2 spec's §3.2).
+  // the firing's flag, arrived or not (U245), unless a piece was said on arriving (U192; unsaid: C475); her add-on comes only through #deliver's gates (§3.2).
   ended(w, m) {
     const fix = now(m);
     if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || m.activity === 'moving-fast' || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
-    return endWords(w, m, fix);
+    const f = endWords(w, m, fix);
+    return f && w.piece && m.fired(`plan:${w.item}:arrived`) ? { ...f, spare: false } : f;
   },
   // A spot's piece (plan ahead, §4): being inside its circle now is "the piece for where they are now", with no crossing: annai opened inside it
   // says it, and a spot passed while annai was away, now behind them, never fires (a catch-up's first look sees no fix of now).

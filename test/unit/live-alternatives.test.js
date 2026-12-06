@@ -646,6 +646,27 @@ test("her add-on after a switch reads no arrival (U245): on an item with no piec
   early.live.dispose();
 });
 
+test("with pieces, her add-on after a switch reads whether the item's arrival was made (chief's C475): switched before any arrival and reached after the end, the new place's piece never said, one wake to add to annai's line there; switched at the first place after its arrival (its piece said there), the line alone, since the arrival counts for the item, so the new place's unsaid piece gets no idea either (part 2, §3.2; part 3, §3.3)", async () => {
+  const endWakes = (/** @type {any} */ k) => k.agent.wakes.filter((/** @type {any} */ w) => /planned time of "Lunch at Harbour Grill"/.test(String(w.text)));
+  const early = await liveKit({ plan: PLAN });
+  await swapTo(early, lunch(AT.harbour, AT.cliff, AT.dune));
+  await early.drive(CLIFF, HARBOUR, at('13:02'), at('13:08'));
+  await early.stay(HARBOUR, at('13:08'), at('13:30'));
+  assert.deepEqual([await arrivals(early), said(early)], [[], []], 'no arrival, no piece said');
+  assert.equal((await endedAt(early)).length, 1, "annai's line there");
+  assert.deepEqual(endWakes(early).map((/** @type {any} */ w) => [w.kind, w.fleeting, w.fallbacks]), [['trigger', true, []]], 'its piece never said: one wake to add (C475)');
+  early.live.dispose();
+  const k = await liveKit({ plan: PLAN });
+  await atCliff(k);
+  await swapTo(k, lunch(AT.harbour, AT.cliff, AT.dune));
+  await k.drive(CLIFF, HARBOUR, at('13:02'), at('13:08'));
+  await k.stay(HARBOUR, at('13:08'), at('13:30'));
+  assert.deepEqual(said(k), [PIECES.cliff], "the first place's piece only");
+  assert.equal((await endedAt(k)).length, 1, "annai's line there");
+  assert.equal(endWakes(k).length, 0, "the first place's arrival counts for the item: no wake");
+  k.live.dispose();
+});
+
 test("off plan stays quiet after a swap made at the first place: its gate reads any arrival of the item; with none, the swapped-in place is the one it measures from (part 3, §3.3)", async () => {
   const k = await liveKit({ plan: PLAN });
   await atCliff(k);

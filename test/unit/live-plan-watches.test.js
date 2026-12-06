@@ -1490,6 +1490,20 @@ test("an end reads no arrival (U245): with none, its own or another item's, the 
   assert.deepEqual(three([LUNCH], '13:04').map((f) => f?.spare), [true, true, true]);
 });
 
+test("an end of an item with a piece is spare only while its arrival wasn't made, so its piece was never said (chief's C475); once made, the piece said on arriving, not spare (U192); another item's arrival doesn't count, and the words and data are the same in all three (plan ahead, part 2, §3.2)", () => {
+  const PREPARED = { ...LUNCH, item: { ...LUNCH.item, piece: 'Ask for the window seats; the chowder is the thing here.' } };
+  /** The end's firing at hhmm with no arrival, its own, and another item's. @param {any[]} list @param {string} hhmm */
+  const three = (list, hhmm) => [undefined, came(), came('gull')].map((fired) => endAt(list, CLIFF, hhmm, fired ? { fired } : {}));
+  const [none, own, other] = three([PREPARED, GULLI], '13:04');
+  assert.deepEqual([none?.spare, own?.spare, other?.spare], [true, false, true], '62 min free: spare unless its piece was said on arriving');
+  const words = (/** @type {any} */ f) => [f?.text, f?.fallback, f?.say, f?.at];
+  assert.deepEqual([own, other].map(words), [words(none), words(none)]);
+  assert.deepEqual(words(none), words(endAt([LUNCH, GULLI], CLIFF, '13:04')), 'the words of a stop with no piece: nothing new tells her of it');
+  // Nothing more today: the same rule. Under 45 min free: not spare, arrived or not.
+  assert.deepEqual(three([PREPARED], '13:04').map((f) => f?.spare), [true, false, true]);
+  assert.deepEqual(three([PREPARED, GULLI], '13:22').map((f) => f?.spare), [false, false, false]);
+});
+
 test("an end waits only while annai counts them as moving fast, the user's words (U195): a drive past within its 300 m once counted gets nothing; stopped or walking it comes, however soon after moving fast ended (a light under a minute is still moving fast to annai: live-moments.test.js), and with GPS just come on; its arrival made or not (as U195 picked it; U244: a known limitation, 2026-12-05; plan ahead, part 2, §2.1)", () => {
   const w = endOf([LUNCH, GULLI]).when;
   const t = at('13:20');
