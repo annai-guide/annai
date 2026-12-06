@@ -678,6 +678,26 @@ test("with pieces, her add-on after a switch reads whether the piece was given a
   there.live.dispose();
 });
 
+test("a reload keeps the arrival's place for her add-on: the diner's piece given at 12:00, the page gone at 12:30 and started again, lunch switched to Harbour Grill and reached at 13:08, after the end: one wake to add to annai's line there, as with no reload (the arrival's firing is read back from the log with its place, live.js #recall; one read back with no place would count as made there, and hold it) (chief's C475; part 2, §3.2; part 3, §3.3)", async () => {
+  const endWakes = (/** @type {any} */ k) => k.agent.wakes.filter((/** @type {any} */ w) => /planned time of "Lunch at Harbour Grill"/.test(String(w.text)));
+  const k = await liveKit({ plan: PLAN });
+  await atCliff(k);
+  await k.to(at('12:30'));
+  await k.reload();
+  k.sensors.visible(true);
+  await k.fix(at('12:30:05'), CLIFF);
+  assert.deepEqual(said(k), [PIECES.cliff], 'the arrival read back as made there: its piece not said again');
+  await swapTo(k, lunch(AT.harbour, AT.cliff, AT.dune));
+  await k.drive(CLIFF, HARBOUR, at('13:02'), at('13:08'));
+  await k.stay(HARBOUR, at('13:08'), at('13:30'));
+  assert.deepEqual(said(k), [PIECES.cliff], "the first place's piece only");
+  assert.deepEqual(await arrivals(k), ['Cliffside Diner'], 'its one arrival, made at the first place before the reload');
+  assert.equal((await endedAt(k)).length, 1, "annai's line there");
+  assert.deepEqual(endWakes(k).map((/** @type {any} */ w) => [w.kind, w.fleeting, w.fallbacks]), [['trigger', true, []]], "Harbour Grill's piece never given there: one wake to add (C475)");
+  assert.match(String(endWakes(k)[0].text), /about 63 min free before then/);
+  k.live.dispose();
+});
+
 test("off plan stays quiet after a swap made at the first place: its gate reads any arrival of the item; with none, the swapped-in place is the one it measures from (part 3, §3.3)", async () => {
   const k = await liveKit({ plan: PLAN });
   await atCliff(k);
