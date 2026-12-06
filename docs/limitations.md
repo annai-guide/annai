@@ -569,18 +569,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a drive shows her idea repeating a piece said there, or an end with no idea where a piece was never heard.
 - **Approved:** 2026-12-06, chief's decision C485 (not the user's words), Q-BU option (a); undo: "keep a per-place list of arrivals for the idea".
 
-### Shiori's add-on at an item's end can be taken up late, after the page died or went away
-- **Kind:** deferred.
-- **What the traveller sees:** when annai's page dies (iOS closes it in the background, a crash) before Shiori has answered her add-on at an item's end, its wake record stays, and the next open takes it up with a restart turn ("You haven't answered this yet", loop.js), so an idea about a moment long past may be said hours late: the case `fleeting` exists to prevent. With Koe · Realtime, an add-on that reaches the live session just after the page went away (the phone locked as it was handed over) goes in when they come back to annai (probed on the stand-in, 2026-12-01). Why a turn of the add-on cut by opening another conversation wasn't taken up is not traced.
-- **Why:** the stored wake record has no field that tells the add-on from another trigger's wake; the fix is one new field in the stored `wake` record (a stored-format change), or the add-on left out of the stored record (not checked: what the conversation's record needs of it); the page-away case is one condition in `Halves.wake`'s route (drop a `fleeting` wake while the page is out of view). Each place a wake can wait has needed its own let-go for the add-on (the reviews' count in Q-BN, whose option (c) needed none); Q-BN was answered (a), the user's U192 (2026-12-01), so the add-on stays and this is due. Since U245 (2026-12-05) the add-on also comes in the user's own flow (annai opened at the table after the end, then pocketed), so this shape is likelier.
-- **Revisit when:** the next build after U195's merge (Q-BN answered (a), U192, 2026-12-01).
-
-### Shiori is told a reminder annai showed in quiet hours was shown "since you couldn't be reached"
-- **Kind:** deferred.
-- **What the traveller sees:** nothing directly. A reminder annai shows itself during quiet hours (beside an item's end, or any watch's) is read back to Shiori as shown "since you couldn't be reached", though she was reachable and was held for quiet hours (her transcript, transcript.js's reminder line); what she makes of it, asked later why she said nothing, is not measured.
-- **Why:** the reminder's stored entry carries no field for why annai showed it itself; adding one is a stored-format change.
-- **Revisit when:** the next build after U195's merge, beside the add-on's stored-record change above (Q-BN kept the add-on: U192).
-
 ### An item's end can come minutes after the traveller sat down
 - **Kind:** known limitation.
 - **What the traveller sees:** arriving at 12:56 for a lunch planned 12:00 to 13:00, at 13:00 annai says the lunch's planned time is over and what is next, and Shiori may add an idea for the free time, to people who have just sat down (on real Gemini, before annai said its own line, 4 of 5 such lines read oddly); its words still say what is next and when to leave. Since U195 annai's line needs no arrival: one who arrives after the planned end is told the item's time is over on foot within 300 m, by car about a minute after parking, or when they open annai there; and since U245 Shiori's idea needs none either, so someone who arrives late and sits down may get an idea for free time they don't have.
