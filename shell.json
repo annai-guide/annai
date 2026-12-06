@@ -1,5 +1,5 @@
 {
-  "build": "7fc49ceadc12",
+  "build": "d1c8d19780f8",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -25,7 +25,7 @@
     "/skills/driving-companion/SKILL.md": "e69590e65d34",
     "/skills/on-the-day/SKILL.md": "a91fec63bd9b",
     "/skills/plan-a-trip/SKILL.md": "74890aa76cd4",
-    "/skills/prepare-a-day/SKILL.md": "c622baed1874",
+    "/skills/prepare-a-day/SKILL.md": "dfeaa230534d",
     "/skills/replanning/SKILL.md": "ce3f3c523793",
     "/src/app/boot.js": "58bba933ce37",
     "/src/app/claim.js": "fc9e510c391d",
@@ -304,7 +304,7 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "b6348174ee6f",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "069b97b5ea94",
+    "/l10n/ja.json": "b56ade81fb0c",
     "/l10n/zh-Hans.json": "5b007b1841e0",
     "/l10n/zh-Hant.json": "8cdb8bd1a285"
   }
