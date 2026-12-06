@@ -757,13 +757,8 @@ C353 and U185, Q-BI 1 to 5; C354 and C355, Q-BI 6 and 7; U181, Q-BF 3) are reach
 chief's decision C372 (2026-12-01, option (a)) widened their words ("Widened to annai's own line at an item's end", as each now says; Call 27). Q-BO 2 asked one more thing no entry
 said, which holds on main for pieces already: while annai says a piece or an end's line over a Live session, the session hears nothing (koe/live.js
 `#otherVoice`), so what the traveller says then is lost; the user accepted it (U196, 2026-12-01). Each also gets a line in the README's Itinerary
-section once approved. Seven below are the approved entries word for word, as docs/limitations.md has them after the re-read of U245's fix round 7 (2026-12-05;
-re-synced by its fix round 8, call 1): C366 (Q-BK 1), Q-BK 2's entry (U244, U245), C371 (Q-BM) and C374 (the part 3 spec's draft 1), C367 (Q-BK 3),
-U193's (Q-BK 4) and C368 (Q-BK 5). The last, Q-BK 6's (U192's rule), is still this spec's draft, now in the form of chief's decision C475 (Q-BT 1 option (a), 2026-12-05),
-for the main session to write into docs/limitations.md. The copies of Q-BK 2's entry (U244's) and C374's below carry the words C475's build proposes
-for them (Call 33), and Q-BK 2's copy drops the quiet's clause ("it is also quiet when the next fixed item's own reminder says it …": Call 34);
-until the main session writes those into docs/limitations.md, it has their earlier words ("at an item with no piece …, Q-BT 1 asks"; "at a place with
-no piece"; the quiet's clause).
+section once approved. Eight below are the approved entries word for word, as docs/limitations.md has them after C475's build and the quiet's drop (2026-12-05): C366 (Q-BK 1), Q-BK 2's entry (U244, U245, C475, C476; the quiet's clause gone with Call 34), C371 (Q-BM) and C374 (the part 3 spec's draft 1; C475 and its switch edge), C367 (Q-BK 3),
+U193's (Q-BK 4), C368 (Q-BK 5) and Q-BK 6's (U192's rule in the form of chief's decision C475, Q-BT 1 option (a), 2026-12-05; Call 33).
 
 ### At an item's end annai's line and Shiori's add-on come only while annai is in front and the traveller is there
 The approved entry (docs/limitations.md, chief's decision C366), word for word, as the user's U244 widened it (2026-12-05).
@@ -821,20 +816,13 @@ The approved entry (docs/limitations.md, chief's decision C368: this spec's Q-BK
 - **Revisit when:** a drive with long offline stretches shows the line of no use, or part 5's clips make more prepared words worth it.
 - **Approved:** 2026-12-01, chief's decision C368 (not the user's words), Q-BK 5 option (a); undo: "wake her once the connection is back".
 
-### An item's end is annai's own line first; she adds an idea only with time to fill, and not after a piece said on arriving (Q-BJ 1 and Q-BN: answered (a), the user's U192, 2026-12-01; chief's decision C475, 2026-12-05)
+### An item's end is annai's own line first; she adds an idea only with time to fill, and not after a piece said on arriving
+Q-BJ 1 and Q-BN's draft, answered (a) by the user's U192 (2026-12-01), with chief's decision C475 (2026-12-05), written in docs/limitations.md:
 - **Kind:** known limitation.
-- **What the traveller sees:** at the end of any stop with an end that §2.1's gate lets through annai says what is next, how far and when to leave,
-  the same online or off, prepared or not, with no suggestion of its own; Shiori adds an idea only with time to fill, arrived or not (§3.2; U245, 2026-12-05).
-  At the end of a stop whose piece annai said on arriving nobody adds anything: what to do with a planned gap was in the piece. A stop whose piece was
-  never said, because annai didn't see them arrive (the phone pocketed within the arrival's two minutes, or annai first opened there after the item's
-  end), gets her idea as an unprepared one does (chief's decision C475); after a switch made at the first place once annai saw them arrive there, that
-  arrival counts for the item, so the new place's piece, unsaid, gets no idea. With a Live session open and voiced, annai says
-  the line over it as it says a piece (her turn is cut first: Call 27; Q-BK 6, which asked for a card there and described this built form, answered (a) through U192).
-- **Why:** annai's line needs no model and no network, and is said at once; the design check found that handing the end's words to her wake
-  was what every review round found holes in. Saying it over Live goes through the door part 1 built for pieces (the cut and the told turn): `lineTold` (halves.js; renamed from
-  `pieceTold`) names the end's item where a piece's names its piece, and says it was shown on a card when the line wasn't said, and one predicate, `asWritten`, answers both the door and the sound gate.
-  The item's arrival is the one record of its piece said that the end reads; one for each place would be state live mode doesn't keep.
-- **Revisit when:** the user wants her own words at prepared ends (Q-BJ 1's (b)), or a drive shows the line cutting her off at a bad moment.
+- **What the traveller sees:** at the end of any stop with an end that the end's gate lets through, annai says what is next, how far and when to leave, the same online or off, prepared or not, with no suggestion of its own; Shiori adds an idea only with time to fill, arrived or not (U245). At the end of a stop whose piece annai said on arriving nobody adds anything: what to do with a planned gap was in the piece. A stop whose piece was never said, because annai didn't see them arrive (the phone pocketed within the arrival's two minutes, or annai first opened there after the item's end), gets her idea as an unprepared one does (chief's decision C475); after a switch made at the first place once annai saw them arrive there, that arrival counts for the item, so the new place's piece, unsaid, gets no idea. With a Live session open and voiced, annai says the line over it as it says a piece (her turn is cut first).
+- **Why:** annai's line needs no model and no network, and is said at once; handing the end's words to her wake was what every review round found holes in. Saying it over Live goes through the door built for pieces. The item's arrival is the one record of its piece said that the end reads; one for each place would be state live mode doesn't keep.
+- **Revisit when:** the user wants her own words at prepared ends, a drive shows the line cutting her off at a bad moment, or a switched place's unsaid piece is missed.
+- **Approved:** 2026-12-01, the user's pick U192 (Q-BJ 1 and Q-BN option (a)); the idea at a stop whose piece was never said, 2026-12-05, chief's decision C475 (not the user's words), Q-BT 1 option (a); undo: "no idea at a stop that has a piece".
 
 ---
 
