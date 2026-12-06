@@ -1074,3 +1074,44 @@ definition and the pointer into §11.4's catch-up (the fixer's Call 1). Unit 721
 places (§2.1, the Q-BK 2 draft, the main spec, the part 3 spec, README's form), pointers in nine, the old sentence nowhere. No reason found
 for STILL_BELOW, FAST_FROM or SETTLE_MS (the m5a plan gives only the values), so §6's row says "no reason written" (RULES #11: for the user, with
 the merge's Calls to confirm). The C366 draft is the approved entry word for word with its two gains marked. Next: its re-read.
+
+### The re-read of fix round 4 (2026-12-05), and the main session's words from it
+
+An Opus xhigh agent and nine Haiku max slices, 16:03 to about 16:20 PST (brief end-anywhere-reread4-brief.md, reports
+end-anywhere-reread4-*.md): Opus merge after one small fix; the slices merge after fixes (s8 merge as is). No code or assertion finding. Taken by
+the main session, on the branch in ad4b68c48 (words) and the commit after it (the meal lines), each checked against the code:
+- Call 34's "stop or stop-and-go of more than about a minute" says more than the sensor: a reading at 18 km/h or more inside the minute
+  starts it again (activity.js:233-236; s1 F1, s2 F1, s7 F1, probed): now "or at a stop, or stop-and-go that doesn't get back to 18 km/h, of
+  more than about a minute" in the five places and Q-BR, and §2.1's shapes say a reading at 18 km/h or more starts the minute again.
+- The part 2 spec's header and §2.1 named the main spec's catch-up bullet for the whole sentence after baf7dd4f8 moved it to §11.3's end
+  bullet (Opus F1, s3 1, s4 F1). "100 to 300 m" for the coarse-fix bound: a fix of exactly 100 m is a reading (activity.js:90), so "over
+  100 m (up to 300 m)" in §2.1, the draft, Call 30 and Q-BR (Opus F2, s7 F2). §2.1: a way left open by the fixes' accuracy keeps the bound
+  (s4 F2), 13:04:25 back beside the 15 s (s4 F3), live-geo :388 out of the no-speed cites (s4 F4), the return on screen's live.js:1106-1108
+  (s4 F5). §2.2: the quiet window runs from 15 minutes before the time to leave on, that time passed too (s6 F1); running late needs a place
+  (s5 F1); "already within its circle" (s5 F2); §6's quiet row the same, its reason cell names the placeless flight (s6 F2); FREE_MIN's row
+  cites 71f775cb3 (s6 F3); fix round 4's history marks "read as asking" as a reading (s5 F4, s9 F3); "open" said once in the header (s3 4);
+  the main spec's catch-up bullet ends "as it does a piece." (s3 2).
+- Tests' words: :1281's comment and its helper (`picked`, a place picked on Driving), and "(as U195 picked it; Q-BR, open)" on the titles at
+  live-moments.test.js:276 and :302, live-alternatives.test.js:597, live-plan-watches.test.js:1494 and the e2e plan-moments.spec.js:214
+  (s9 F1, F2).
+- The meal lines (s8 F-A, and a side note): her now block lists only items still to come (context.js:179-188, `x.at >= now`, five), so a meal
+  eaten earlier is in none of her context unless she looks; both lines now say "(check /trip/plan/: not eaten already, not at that stop or
+  later)" (on-the-day: "the next stop"), the pins fail on the old words, the stamp follows; the named model's rerun has the controls
+  (setting off right after a planned lunch; a free stretch with lunch planned after it).
+- On main: Q-BR's sentence and bound as above, its entry's name as the draft's heading (a place picked on Driving), and its Why with the
+  draft's sentence on her idea (s7 F3, F4).
+- New, outside the branch: a Deferred entry, "Before a flight with no place, an item's end goes quiet 15 minutes before its time to be there,
+  though its leave reminder came 30 minutes before" (s5 F3, s6 F2: two copies of one timing, on main since part 2); and an open row, the
+  approved entry "GPS that dies on the road reads as a stop" says 5.5 minutes with annai open where the sensor holds 15 on screen throughout
+  (s2 F3, s4 O1, probed by both): a look first.
+
+Not an issue (the main session's calls): "a drive that never reaches 18 km/h for half a minute" with readings between (s2 F2: a summary;
+§2.1 is exact); moving the round history out of the spec (s6 F4: the specs carry their history lines); U245 only beside Q-BR (s7 F5, the
+fixer's Call 7); a planned lunch they skipped (s8 F-B: as ruled at round 3); breakfast in on-the-day's "a meal time" (s8 F-C: a meal time
+with no breakfast planned is worth a word; the driving line names lunch and dinner by its own older words). The fixer's Calls to confirm: 1
+done by baf7dd4f8; 2, 4 (Q-BR now has the draft's sentence), 5, 6 and 7 agreed; 3 (no reason written for STILL_BELOW, FAST_FROM, SETTLE_MS,
+nor SPAN_MS, RECENT_MS and the 50 m for the GPS's own speed): for the merge's Calls to confirm, the user's under RULES #11.
+
+Step back: words again in the end's hold, two of them from the main session's own call 34 and swap. No design question; no further words
+round on this part unless the user's answer to U244 changes it. Next: the check on the branch, then the named model's rerun (the spec's gate
+"before merge") with the meal controls, then the merge, the gates and the push request.
