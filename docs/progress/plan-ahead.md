@@ -1382,4 +1382,4 @@ main session's calls:
 - Two test pins (slice a's real test): a switch back before the end with an arrival there again (0 ideas), and a piece taken off after its
   arrival (1 idea), beside live-alternatives.test.js:597-:718. Test only; they go with the next src branch's fix round (addon-late-next).
 - limitations.md:3 said every entry was approved by the user; it now names chief's decisions and deferred entries.
-- One Haiku max re-read of these words runs (round 1).
+- Its round-1 re-read (qbu-reread1-haiku.md): two wording faults (a switch back says a piece only after an arrival at the other place; edge (1) also when nothing was said there), taken in 5d8ce48da with an old entry's Approved words; the re-read of those goes with addon-late-next's review, which reads main's docs since 794d9f2e0.
