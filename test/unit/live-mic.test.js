@@ -133,7 +133,8 @@ test("a GoAway in the first turn of sound that never stops: the session doesn't 
 
 // Sound that never rests after a GoAway, longer than a turn (its 15 s cap) and its 8 s wait, then the traveller's question: the session stays where it is however long that
 // goes, so the question is answered on the connection it was asked on, and the move comes at the rest after her answer. A move at a bound from the GoAway (23 s) went with
-// the answer due, and it was never heard (re-review 2's B1, 2026-12-06). Each piece's answer comes 500 ms after it, so the next piece, begun at once, drops it (the stand-in).
+// the answer due, and it was never heard (re-review 2's B1, 2026-12-06). The stand-in's one turn answers every piece (its last turn repeats), 500 ms after the piece ends: the
+// next piece, begun at once (58 to 64 ms later, 2026-12-06), drops it, so only the question, with nothing after it, is answered.
 test("a GoAway, then sound that never rests for longer than a turn and its wait, then a question: answered on the connection it was asked on, then the session moves", async () => {
   const k = await liveKit([{ heard: 'Where should we eat?', said: 'There is a taco stand ahead.', audio: tone(0.2), delayMs: 500 }], { agent: { secondMs: 250 } });
   try {
