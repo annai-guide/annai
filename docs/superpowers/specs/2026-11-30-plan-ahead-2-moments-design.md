@@ -64,7 +64,7 @@ reminders, which can give the same time to leave twice (§2.2, §2.3, Call 34); 
 Then by its fix round 2 (2026-12-06; words and a pin, the main session's calls 1 to 3 from the re-read of fix round 1, no behaviour change): the
 end reads the item's last arrival, as the code-level sentences now say (§2.1, §2.3, §3.2, the place list, Call 33), and that stand-in's four rare
 edges are named once, in §2.1 (a known limitation since chief's decision C485, 2026-12-06); what "the same place" is (§2.1); a reload between a piece and a switch is
-pinned (the tests); line references and words (§2.3); and the drafts copy the eight entries as docs/limitations.md has them after that re-read.
+pinned (the tests); line references and words (§2.3); and the drafts copy the eight entries as docs/limitations.md has them after chief's C485 and its re-read (2026-12-06).
 
 ## The goal, in the user's words (2026-11-29, from the trip; obvious spellings corrected)
 
@@ -173,8 +173,9 @@ and name, a place with no name of its own taking the item's title (plan-watches.
 switched-back place say its piece again: C375). It differs from "given here" in four rare edges, a known limitation (chief's decision C485, 2026-12-06, Q-BU option (a);
 docs/limitations.md, "The end reads the item's last arrival as its piece given there"): a switch to another place with an arrival there, then back, the first place reached after the end (her idea may come, with time to fill, though its piece was said there); a place
 renamed or its pin moved after its arrival, reached after the end (her idea may come, with time to fill); a piece heard by a Say it tap with no arrival made at that place before the end
-(the tap writes nothing: her idea may follow and repeat it); and a piece written onto the item after a plain arrival (never said there, the
-arrival spent, and no idea). Every other place in this spec that says "given there" reads it with these edges.
+(the tap writes nothing: her idea may follow and repeat it); and a piece written onto the item after a plain arrival (not said there on arriving,
+that arrival spent, though switching away and back says it again; and no idea). A piece taken off after it was given leaves a stop with no
+piece, which gets her idea as any such stop does (the hold reads the item as it is at its end). Every other place in this spec that says "given there" reads it with these edges.
 
 | The item | Its end moment |
 |---|---|
@@ -367,7 +368,7 @@ free time is the end's alone.
 A separate event would need a "between items" state with no item ending, the same question asked twice (RULES #10). Choosing one event drops the
 free-time moment where no item ends (the morning before the first item, after a spot, a flight, train, ferry, bus or coach, or an item with no end or
 no place) (the approved entry "Free time is said only at an item's end", U193, copied under "Known-limitation drafts"). An end annai never saw them arrive at still has the free
-minutes in her add-on's wake, a piece or not (U245; with no arrival there a piece was never given there: chief's C475; annai's line never says them,
+minutes in her add-on's wake, a piece or not (U245; with the item's last arrival not there a piece was never given there: chief's C475; annai's line never says them,
 and an item whose piece was given on arriving there gets no add-on: §3.1). The gaps in the user's examples,
 after a meal or a visit, are item ends **(my reading)**.
 
@@ -380,7 +381,7 @@ after a meal or a visit, are item ends **(my reading)**.
 | `coming-up` of the next fixed item with no place (:433-439) | the same: both may come, and both name its time |
 | `off-plan` (:501-508) | for a flexible item in its first hour, more than 3 km away: `ended` needs them at the item |
 | `linger` (:509-527) | somewhere that isn't a plan place: the same |
-| a spot's `near`, a placeless item's `start` piece (part 1) | spots and placeless items have no `ended` (a placeless item has no place, so no end watch); an item with a place and a piece gets annai's line at its end and no wake after its arrival piece (§3.1; Q-BJ 1: answered (a) through Q-BN's U192, 2026-12-01), and her add-on as with no piece when no arrival was seen there, the piece not given there (chief's C475); on-the-day leaves the spots' stories to annai |
+| a spot's `near`, a placeless item's `start` piece (part 1) | spots and placeless items have no `ended` (a placeless item has no place, so no end watch); an item with a place and a piece gets annai's line at its end and no wake after its arrival piece (§3.1; Q-BJ 1: answered (a) through Q-BN's U192, 2026-12-01), and her add-on as with no piece when the item's last arrival was not there, the piece not given there (chief's C475); on-the-day leaves the spots' stories to annai |
 | the driving companion's activity watch (hers, not the plan's) | the skills split the words: at the end, what is next and the time; setting off, the next stop and when they are due there with one thing on the way, or only the thing on the way (and where to eat, when its line applies) once she or annai has told them what is next since they stopped (§5.5) |
 
 The end may speak beside those reminders because it is said only on a fix of now inside the place's circle, not while annai counts them as moving
@@ -782,7 +783,7 @@ C353 and U185, Q-BI 1 to 5; C354 and C355, Q-BI 6 and 7; U181, Q-BF 3) are reach
 chief's decision C372 (2026-12-01, option (a)) widened their words ("Widened to annai's own line at an item's end", as each now says; Call 27). Q-BO 2 asked one more thing no entry
 said, which holds on main for pieces already: while annai says a piece or an end's line over a Live session, the session hears nothing (koe/live.js
 `#otherVoice`), so what the traveller says then is lost; the user accepted it (U196, 2026-12-01). Each also gets a line in the README's Itinerary
-section once approved. Eight below are the approved entries word for word, as docs/limitations.md has them after the re-read of C475's fix round 1 (2026-12-06, 8238a690e): C366 (Q-BK 1), Q-BK 2's entry (U244, U245, C475, C476; the quiet's clause gone with Call 34), C371 (Q-BM) and C374 (the part 3 spec's draft 1; C475 and C476), C367 (Q-BK 3),
+section once approved. Eight below are the approved entries word for word, as docs/limitations.md has them after chief's C485 and its re-read (2026-12-06): C366 (Q-BK 1), Q-BK 2's entry (U244, U245, C475, C476; the quiet's clause gone with Call 34), C371 (Q-BM) and C374 (the part 3 spec's draft 1; C475 and C476), C367 (Q-BK 3),
 U193's (Q-BK 4), C368 (Q-BK 5) and Q-BK 6's (asked through Q-BJ 1 and Q-BN; U192's rule in the form of chief's decision C475, Q-BT 1 option (a), 2026-12-05; Call 33).
 
 ### At an item's end annai's line and Shiori's add-on come only while annai is in front and the traveller is there
@@ -810,10 +811,10 @@ The approved entry (docs/limitations.md, chief's decision C371: this spec's Q-BM
 - **Approved:** 2026-12-01, chief's decision C371 (not the user's words), Q-BM option (a); undo: "keep a rule for arrivals annai saw". Widened 2026-12-05 by the user's picks U244 (Q-BR option (a)) and U245 (Q-BS option (a), whose cost it names: "someone who arrives late and sits down gets an idea for time they do not have").
 
 ### A place switched in and reached after its item's planned end says no piece there
-The approved entry (docs/limitations.md, chief's decision C374: the part 3 spec's draft 1), word for word, its end-line words as the user's U244 widened them and its idea's as their U245 and chief's C475 and C476 did (2026-12-05), in the words the main session wrote after the review of C475's build and the re-read of its fix round 1 (2026-12-06).
+The approved entry (docs/limitations.md, chief's decision C374: the part 3 spec's draft 1), word for word, its end-line words as the user's U244 widened them and its idea's as their U245 and chief's C475 and C476 did (2026-12-05), in the words the main session wrote after the review of C475's build and the re-read of its fix round 1 (2026-12-06), and its Why's rare-edge clause as chief's decision C485 words it (2026-12-06).
 - **Kind:** known limitation.
 - **What the traveller sees:** they switch lunch (12:00 to 13:00) to one of its other places and get there only after 13:00: annai doesn't say that place's piece there (it waits in lunch's details, with Say it). annai says lunch's end line there once they are not moving fast, within the hour after its end, whenever they switched (U195; the hour: C366; once per item, as every end: if it was said at the first place before they left, nothing more comes at the other), and Shiori may add her idea with it when 45 minutes or more are free or nothing more is planned today (the time rule: U192, the part 2 spec's §3.2; no arrival needed: U245), at a place with no piece, or at one whose piece annai never gave there (chief's decision C475), mid-drive too (C476).
-- **Why:** an arrival counts only until the item's planned end, for every stop; keeping a switched item's window open would be state live mode doesn't have. The end's line reads no arrival (U195); her idea reads whether the item's last arrival, with a piece, was at that place (C475; its four rare edges are a known limitation of their own, C485). The off-plan gate reads an item's arrival, not one per place: per place it would wake Shiori "off plan" right after a switch to a place more than 3 km away.
+- **Why:** an arrival counts only until the item's planned end, for every stop; keeping a switched item's window open would be state live mode doesn't have. The end's line reads no arrival (U195); her idea reads whether the item has a piece and its last arrival was at that place (C475; its four rare edges are a known limitation of their own, "The end reads the item's last arrival as its piece given there", C485). The off-plan gate reads an item's arrival, not one per place: per place it would wake Shiori "off plan" right after a switch to a place more than 3 km away.
 - **Revisit when:** a drive shows a switched-in place reached after its item's end.
 - **Approved:** 2026-12-01, chief's decision C374 (not the user's words), Q-BP 3 option (a); undo: "keep a swapped item's arrival open". Its end-line words widened 2026-12-05 by the user's pick U244 (Q-BR option (a)), and its idea's by the user's pick U245 (Q-BS option (a)) and chief's decisions C475 and C476 (Q-BT 1 and 2 option (a), 2026-12-05).
 
@@ -842,9 +843,9 @@ The approved entry (docs/limitations.md, chief's decision C368: this spec's Q-BK
 - **Approved:** 2026-12-01, chief's decision C368 (not the user's words), Q-BK 5 option (a); undo: "wake her once the connection is back".
 
 ### An item's end is annai's own line first; she adds an idea only with time to fill or nothing more planned today, and not after a piece given on arriving
-Q-BK 6's draft (asked through Q-BJ 1 and Q-BN), answered (a) by the user's U192 (2026-12-01), with chief's decision C475 (2026-12-05), written in docs/limitations.md (its words as the main session wrote them after the re-read of C475's fix round 1, 2026-12-06):
+Q-BK 6's draft (asked through Q-BJ 1 and Q-BN), answered (a) by the user's U192 (2026-12-01), with chief's decision C475 (2026-12-05), written in docs/limitations.md (its words as the main session wrote them after the re-read of C475's fix round 1, 2026-12-06, and its What's rare-edge clause as chief's decision C485 words it):
 - **Kind:** known limitation.
-- **What the traveller sees:** at the end of any stop with an end that the end's gate lets through, annai says what is next (with how far and when to leave when it counts a trip), the same online or off, prepared or not, with no suggestion of its own; Shiori adds an idea only with time to fill or nothing more planned today, arrived or not (U245). At the end of a stop whose piece annai gave there on arriving (said, or shown on a silent card while sound was locked; read from the item's last arrival, whose four rare edges are a known limitation of their own, C485) nobody adds anything: what to do with a planned gap was in the piece. A stop whose piece was never given there, because annai didn't see them arrive at that place (the phone pocketed before the arrival, which takes 2 minutes stopped or 5 inside; annai first opened there after the item's end; or a place switched in after an arrival elsewhere), gets her idea as an unprepared one does (chief's decision C475). With a Live session open and voiced, annai says the line over it as it says a piece (her turn is cut first).
+- **What the traveller sees:** at the end of any stop with an end that the end's gate lets through, annai says what is next (with how far and when to leave when it counts a trip), the same online or off, prepared or not, with no suggestion of its own; Shiori adds an idea only with time to fill or nothing more planned today, arrived or not (U245). At the end of a stop whose piece annai gave there on arriving (said, or shown on a card, silent while sound was locked or with voice off; read from the item's last arrival, whose four rare edges are a known limitation of their own, "The end reads the item's last arrival as its piece given there", C485) nobody adds anything: what to do with a planned gap was in the piece. A stop whose piece was never given there, because annai didn't see them arrive at that place (the phone pocketed before the arrival, which takes 2 minutes stopped or 5 inside; annai first opened there after the item's end; or a place switched in after an arrival elsewhere), gets her idea as an unprepared one does (chief's decision C475). With a Live session open and voiced, annai says the line over it as it says a piece (her turn is cut first).
 - **Why:** annai's line needs no model and no network, and is said at once; handing the end's words to her wake was what every review round found holes in. Saying it over Live goes through the door built for pieces. The end reads the arrival record annai keeps anyway, with its place.
 - **Revisit when:** the user wants her own words at prepared ends, or a drive shows the line cutting her off at a bad moment.
 - **Approved:** 2026-12-01, the user's pick U192 (Q-BJ 1 and Q-BN option (a)); arrived or not, the user's pick U245 (Q-BS option (a), 2026-12-05); the idea at a stop whose piece was never given there, 2026-12-05, chief's decision C475 (not the user's words), Q-BT 1 option (a); undo: "no idea at a stop that has a piece".
