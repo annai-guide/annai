@@ -1267,3 +1267,18 @@ these last words runs beside the merge.
 
 Calls to confirm (for the merge): the one-hour window is chief's decision C366, not the user's words (U195 said "whenever annai is opened at
 the place"; q5 A, r1); the U192 entry ("at a stop with a piece she adds nothing") waits for Q-BT 1.
+
+### The design check of the end's quiet (2026-12-05), and the main session's call
+
+A fresh Fable high agent (brief quiet-design-brief.md, report quiet-design-fable.md, probed on the live engine in scratch): the quiet before
+the next fixed item's reminder (`endWords`, plan-watches.js:560) is not needed. It was written (e693b659d, "my reading") when an end was a wake
+for Shiori; since U192 the end is annai's own line with no model, her add-on needs 45 minutes free so it never falls in the window, and a
+traveller who set off on the reminder is gone or moving fast by the end. All the quiet's findings (rounds 3 to 5: s5 F1, F3, s6 F1, F2, s1
+F-4, s3 F3, Opus F1, F2) need the line; with it gone none survives, and no silent shape is left. The new pair (annai's end line and the next
+item's reminder in one look or up to 15 minutes apart): Not an issue (both true, they agree). Rejected: s1's `&& m.now < next.by` (a ten-minute
+delay, a third window), the reminder's own due (couples two watches), known limitations (three entries for a rule whose reason is gone).
+
+The main session's call: drop it (Calls to confirm: one more annai line in that window; it moves the build onto U192's "annai now says its own
+short line at every end" and U195's "held back only while you are moving fast"; one line to undo). Built with C475 on piece-idea-next (the
+builder's message, about 22:59 PST). Not verified: how Shiori's leave turn reads right after annai's line; a cell in the next real model check.
+The limitation words (U244's entry's quiet clause) and the open row go with the merge.
