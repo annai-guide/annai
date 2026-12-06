@@ -1211,3 +1211,38 @@ Slice s3 (tests) came in after the brief: merge as is; its guards checked by mut
 nothing more today" credited to §3.2 (U192), not U245, in three test titles and C374's sentence; :1480's title and :306's message; an
 assert.match on the skipped mid-drive add-on's text. Not an issue for this change: no unit test of Koe's close letting a fleeting add-on go
 (pre-existing; the rule is unchanged).
+
+### The re-read of fix round 7 (2026-12-05), and the main session's calls (for fix round 8, words)
+
+An Opus xhigh agent and eight Haiku max slices (brief end-anywhere-reread7-brief.md, reports end-anywhere-reread7-*.md), about 21:37 to 21:55
+PST: each merge after fixes, all words; no code fault (Opus: full unit 7213/7213, typecheck, the stamp current; the pins fail on 925384754).
+Same part, words: no step back. Wrong: r6 F5 (the skipped stop's add-on is pinned fleeting, live-moments.test.js:381).
+
+The main session's words on the branch (4aa0c7a46): U244's entry names the idea's sources (U245 for no arrival; U192 and the part 2 spec's
+§3.2 for the other conditions and the time rule; Q-BT 1 for a stop whose piece was never said; Q-BT 2 for the mid-drive reach) and calls the
+quiet before the next reminder's shapes an open finding (Opus call 2, r7 F2, F3); "the next GPS fix" (r7 N2); C371's Why credits U195 for the
+line and U245 for the idea (r7 F1); C374 credits the time rule to U192 and §3.2, and says the line comes once per item (r6 F1, r8 F2).
+Held: the entry for U192's rule ("at a stop with a piece she adds nothing", r5 F2, r6 F3) is written once Q-BT 1 is answered, since (a) or (c)
+changes it. Left as approved: C366's heading "and the traveller is still there" (r3 F2).
+
+Calls for fix round 8 (a fresh Opus xhigh fixer, words and pins only):
+1. §7: the copies of U244's entry and C371, C374 re-synced with 4aa0c7a46, word for word; C367's and C368's drafts replaced by their approved
+   entries word for word (Approved lines included); the preface without its duplicate (r4, r5 F1, r6 F2, F4).
+2. The drafts' section numbered or named where "§7" points at it (r5 F4: the spec's :38, :49, :172, :336, :1207).
+3. Q-BT counted right: the header's :50 and Call 32 name Q-BT 1 and 2; Q-BT 3 (an unplanned meal never told) named where the meal lines are
+   discussed (r4 F2, r5 F3, Opus F2).
+4. The change log's quote of the meal lines, each line's own words (r5 F5); "it saw them arrive," (r5 F6); Quiet's line's order in the history
+   sentence (r5 F7); "named none on either tree" made plain (r6).
+5. :448 cites `times` (:338-342) for the end wake's span (r4 F1).
+6. The arrival at 12:00, not 12:02: the unit list (:918), live-moments.test.js:366 and the helper's JSDoc (:39) (Opus F1).
+7. live-plan-watches.test.js:1480's title: "with time to fill (45 min or more, or nothing more today: §3.2, U192), arrived or not (U245)"
+   (Opus F3).
+8. builtin-skills.test.js:122-126 and live-moments.test.js:3-4 add "or nothing more on the plan today (§3.2, U192)"; :149's quote with "in
+   /trip/plan/"; live.js:1760-1761's comment the same (r1 F1, F2; r2 F1, F2).
+9. "Still there" in what Shiori reads becomes "there", as the wake's head did: DESCRIBE.ended (plan-watches.js:624) and its pin (:1234); the
+   three skills' end lines (on-the-day:16, prepare-a-day:11, plan-a-trip:19), their pins (builtin-skills :127, :136, :137), the comment
+   (:134), the spec's quotes (:612) and counts (r1 F3, r3 F1, Opus call 1). The comments that define "still there" as the inside test
+   (plan-watches.js:81, :465) say "there". The main spec's :971 event table likewise.
+10. The main spec's :982 and the part 3 spec's :383 and :691 mark the idea's mid-drive reach as the main session's reading (Q-BT 2); the part 3
+    spec's :691 credits the time rule to U192 and §3.2 and mirrors C374's once per item; :686 names the entry by its title; the main spec's
+    §6.6 fleeting line names the hourly limit's drop (no card) and a Live close's let-go (r8 F1, F2, F3, F5).
