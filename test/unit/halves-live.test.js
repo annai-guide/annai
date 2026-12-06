@@ -488,8 +488,9 @@ test('GoAway: a new connection with the handle, and the conversation carries on 
     assert.equal(setups[1].setup.sessionResumption.handle, 'h-2');
     const order = k.server.received().map((/** @type {any} */ m) => (m.setup ? 'setup' : m.clientContent ? m.clientContent.turns[0].parts[0].text : Object.keys(m)[0]));
     assert.deepEqual(order, ['setup', '[typed] Hi', 'setup', '[typed] Do you remember?']);
-    // The new connection is ready before the old one closes.
-    assert.deepEqual((await lives(k)).map((/** @type {any} */ e) => e.data.state), ['open', 'ready', 'goaway', 'open', 'resumed', 'closed']);
+    // 'closed' is left out, not placed: annai asks the old connection to close before it asks for the new one (live-goaway.test.js's first test and live-koe-review's
+    // item 10 pin that), but the trace writes 'closed' as the close handshake ends, which can land on either side of the new one's 'open' or 'resumed'.
+    assert.deepEqual((await lives(k)).map((/** @type {any} */ e) => e.data.state).filter((/** @type {string} */ x) => x !== 'closed'), ['open', 'ready', 'goaway', 'open', 'resumed']);
     assert.equal((await lives(k, 'closed'))[0].data.why, 'goaway');
     assert.deepEqual(await blocks(k), ['live-open'], 'one session as Kokoro sees it');
   } finally {
@@ -1041,7 +1042,8 @@ test('L1: the connection drops right after the cue: the resumed session hears th
   }
 });
 
-test('L1: a GoAway on the silent turn after the note: the new connection hears the note, and annai shows it once when Koe stays silent', async () => {
+// The GoAway comes after the ask once more went in: the move waits for its answer, which comes on the connection it went into (live.js #idle), so nothing goes in twice.
+test('L1: a GoAway on the silent turn after the note: the ask once more is answered where it went in, the session moves after it, and annai shows the note once when Koe stays silent', async () => {
   const k = await liveKit([{ said: 'Let me check.', audio: tone(0.2) }, { handle: 'h-2', goAway: 10 }, {}, {}]);
   try {
     await noted(k, 'Say: Nepenthe is open until 10 PM tonight.');
@@ -1049,8 +1051,11 @@ test('L1: a GoAway on the silent turn after the note: the new connection hears t
     await soon(async () => (await answers(k)).length === 1, 5000);
     await settled(k);
     assert.deepEqual(await answers(k), SHOWN);
-    const resumed = order(k).slice(order(k).lastIndexOf('setup'));
-    assert.match(resumed[1], /^<from_kokoro/, 'the note went to the new connection');
+    const all = order(k);
+    assert.equal(all.filter((x) => x.startsWith('<from_kokoro')).length, 1, 'the note went in once');
+    assert.equal(all.filter((x) => CUE.test(x)).length, 1, 'the ask once more went in once');
+    assert.equal(all.lastIndexOf('setup'), all.length - 1, 'both before the move');
+    assert.equal(got(k, 'setup')[1].setup.sessionResumption?.handle, 'h-2', 'the session moved, resumed');
   } finally {
     await k.done();
   }

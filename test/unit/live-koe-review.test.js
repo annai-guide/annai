@@ -284,29 +284,33 @@ test("item 8 (probe G): a close while the user speaks keeps their half line, mar
   }
 });
 
-test('item 10: a session hushed while it moves to a new connection (GoAway) closes the old one at once, not when the new one is ready', async () => {
+test('item 10: a GoAway\'s move closes the old connection as it begins, not when the new one is ready, so a hush during the move waits for no close of it', async () => {
   const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1), handle: 'h-2', goAway: 10 }]);
   try {
     const live = k.llm.live;
     let moving = false;
+    let asked = false;
     k.llm.live = async (/** @type {string} */ id, /** @type {any} */ setup, /** @type {any} */ o) => {
       if (k.sessions.length) {
         moving = true;
         await wait(400); // the new connection takes a while
       }
-      return live(id, setup, o);
+      const s = await live(id, setup, o);
+      if (k.sessions.length === 1) {
+        const close = s.close.bind(s);
+        s.close = (/** @type {string} */ why) => { asked = true; return close(why); };
+      }
+      return s;
     };
     k.agent.send('Hi');
     await until(() => k.agent.live.busy && k.sessions.length === 1, 3000);
     await soon(async () => (await lives(k, 'goaway')).length === 1);
     await until(() => moving, 3000); // the move has begun
-    // Asked to close in hush itself: waiting for the socket's close handshake timed out under a loaded host (2026-11-08).
+    // Asked to close before the new one is asked for (real Gemini 3.8 Live refused a resume beside it 11 of 11 and took it once the old one was closed 27 of 27, 2026-12-06),
+    // so a hush meanwhile waits for no close handshake (it timed out under a loaded host, 2026-11-08).
     const old = k.sessions[0];
-    const close = old.close.bind(old);
-    let asked = false;
-    old.close = (/** @type {string} */ why) => { asked = true; return close(why); };
+    assert.ok(asked, 'the old connection was closed as the move began');
     k.agent.hush('away');
-    assert.ok(asked, 'the old connection closed at once');
     await old.closed;
   } finally {
     await k.done();
