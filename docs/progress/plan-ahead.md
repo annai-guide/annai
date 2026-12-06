@@ -1246,3 +1246,24 @@ Calls for fix round 8 (a fresh Opus xhigh fixer, words and pins only):
 10. The main spec's :982 and the part 3 spec's :383 and :691 mark the idea's mid-drive reach as the main session's reading (Q-BT 2); the part 3
     spec's :691 credits the time rule to U192 and §3.2 and mirrors C374's once per item; :686 names the entry by its title; the main spec's
     §6.6 fleeting line names the hourly limit's drop (no card) and a Live close's let-go (r8 F1, F2, F3, F5).
+
+### The re-read of fix round 8 (2026-12-05), and the main session's last words
+
+Fix round 8 (a fresh Opus xhigh fixer, brief end-anywhere-fix8-brief.md, hand-back end-anywhere-fix8-handback.md; 6855feec9..1f56b80a8):
+calls 1 to 10; unit 7213/7213, size 3798.9 of 3799 KiB; plan-moments e2e 31 passed / 1 skipped. Its re-read (an Opus xhigh agent and five
+Haiku max slices, brief end-anywhere-reread8-brief.md, reports end-anywhere-reread8-*.md), about 22:15 to 22:30 PST: each merge after small
+word fixes, no code fault; Opus: no further fix round needed. Wrong: q5 F3 (C371 quotes chief's relay of the option the user saw, "an idea
+for time they do not have"; the question's own text said "free time they don't have"; the relay is what they saw) and q5 F4's "an item with
+no piece" (after a swap the item's piece is the place's, so "a place with no piece" is right).
+
+The main session's words from it (3afa6f719): C366's title and What say "there" (q1 4, q2 1); U244's entry credits U195 for the line and
+chief's C368 for "online" (Opus F1, q1 3); C374 and the part 3 spec: the line whenever they switched, the hour chief's C366, once per item as
+every end, the time rule U192 (q5 F1, F2; q3 F1); "a close that keeps or forgets what waits" (Opus N1); the 36 set-off runs on the substitute
+(Opus N2); README:59 "while you are there" (q3 F2); the counts name the bullets (q1 1); the design's term "there" at :280, :714 and :375 (q1 2,
+5); builtin-skills.test.js:134's comment (q4 1); docs/progress.md's Q-BT header counts two shapes and a meal-line one (q2 2). Left: loop.js
+admit's JSDoc on the hourly limit's card (q3 F3; older than the branch, :1434 says it right; a src comment would cost a stamp and 0.1 KiB of
+the size budget is left); the remaining "still there" labels in the part 2 spec (Opus: a label, no sentence false). One Haiku max re-read of
+these last words runs beside the merge.
+
+Calls to confirm (for the merge): the one-hour window is chief's decision C366, not the user's words (U195 said "whenever annai is opened at
+the place"; q5 A, r1); the U192 entry ("at a stop with a piece she adds nothing") waits for Q-BT 1.
