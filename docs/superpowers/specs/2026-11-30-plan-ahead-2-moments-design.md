@@ -228,9 +228,10 @@ arrival spent, and no idea). Every other place in this spec that says "given the
     (:260), which the gate doesn't read.
   - **Silence.** No reading for 2 minutes (`QUIET_STILL_MS`) after a last speed under 18 km/h (under 11 while moving fast, where the end's minute
     ends it first), or after none read since annai came back on screen or started (while moving fast, the bound below holds first), reads still: a
-    parked phone hardly sends fixes. A faster last speed holds moving fast through the silence (a tunnel), and 15 minutes with no fix reads still
-    whatever it was (`NO_FIX_STILL_MS`) (:157, :274-277; live-geo.test.js:130, :153, :280, :338), except an older or stale record's moving fast,
-    which no silence ends (below).
+    parked phone hardly sends fixes. A faster last speed holds moving fast through the silence (a tunnel) for up to 330 s with no reading of any
+    kind, which then ends it as the bound below does (`NO_FIX_BACK_MS`, :156-158, :163-168; live-one-path.test.js:757-818; since 2026-12-06,
+    gps-dies-next); with fixes over 100 m still coming, 15 minutes with no fix reads still whatever it was (`NO_FIX_STILL_MS`) (:155, :284-287;
+    live-geo.test.js:130, :153, :281, :346), except an older or stale record's moving fast, which no silence ends (below).
   - **Back on screen while moving fast, or a reload with a fresh record (under 5 minutes old, not stale)** (live.js:1106-1108 on coming back on screen, :1621-1631 on a reload): moving fast is kept
     for up to 330 s of time on screen with no reading that says otherwise (`NO_FIX_BACK_MS`; then still, until the road comes back: the start), and
     a reading between starts that bound again (:121-122; live-one-path.test.js:889). The first reading that isn't between decides (`#gapOver`,
@@ -276,9 +277,10 @@ arrival spent, and no idea). Every other place in this spec that says "given the
     its first reading at 18 km/h or more: above); a stop, or stop-and-go that doesn't get back to 18 km/h, of more than about a minute (a reading at 18 km/h or more starts the minute again): a stop (a light, a queue, a car-park exit; a
     1.5-minute stop 100 m past the place gets the line as moving fast ends, 13:21, with her add-on when there is time to fill, arrived or not (U245):
     live-moments.test.js:363, the stop at :388-391), a crawl under 11 km/h for a minute, or a slow reading, a stretch at 11 to 18 km/h, and a slow reading a minute or
-    more after the first (stop, crawl, stop); and GPS that dies on the road (back on screen with no fix of 100 m or better for 330 s, the bound
-    ends moving fast as still, and a fix over 100 m (up to 300 m) inside then gets the line: probed, 13:15:10 on a drive past at 50 km/h; the approved
-    entry "GPS that dies on the road reads as a stop"). Tests of the end's own pin the 1.5-minute stop (live-moments.test.js:388-391), the same stop at a lunch they skipped, with her add-on (:392-403), the first half minute as they pull out (:416-438) and a walk into the circle (:349-356); the other shapes are probed. Also a walk through the circle, which gets the
+    more after the first (stop, crawl, stop); and GPS that dies on the road (on screen with no reading at all for 330 s, or back on screen with no
+    fix of 100 m or better for 330 s, the bound ends moving fast as still, and the last fix inside, under 10 minutes old, or a fix over 100 m (up to
+    300 m) inside then gets the line: probed, 13:15:10 on a drive past at 50 km/h, and 13:15:30 with GPS dead on screen from 13:10 200 m past the
+    place; the approved entry "GPS that dies on the road reads as a stop"). Tests of the end's own pin the 1.5-minute stop (live-moments.test.js:388-391), the same stop at a lunch they skipped, with her add-on (:392-403), the first half minute as they pull out (:416-438) and a walk into the circle (:349-356); the other shapes are probed. Also a walk through the circle, which gets the
     line at its edge, and a stop they skipped, heard from within its circle in its hour (a museum next door to the lunch they went to; their own
     hotel at night after a dinner there they skipped).
   It holds every end alike, its arrival made or not, and wherever the line comes her add-on may come with it under §3.2's conditions (time to fill, no
