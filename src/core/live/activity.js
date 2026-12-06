@@ -30,9 +30,9 @@ export const SETTLE_MS = 30_000;
 export const LEAVE_FAST_MS = 60_000;
 /** No fix this long after a slow last speed (#quiet) reads as still: a parked phone hardly sends fixes. A faster one keeps the activity through a gap (a tunnel). */
 export const QUIET_STILL_MS = 120_000;
-/** No fix this long reads as still whatever the last speed was (a garage, a dead GPS, a lone glitch): longer than any tunnel. */
+/** No fix this long reads as still whatever the last speed was; moving fast ends sooner (NO_FIX_BACK_MS) unless coarse readings keep coming ("Coarse says nothing"). */
 export const NO_FIX_STILL_MS = 15 * 60_000;
-/** Moving fast holds this long across a gap, on screen: silence after coming back says nothing of stopping. Over five minutes, so a five-minute gap and the fix after it aren't cut. */
+/** Moving fast holds this long on screen with no reading: from coming back, or from the last reading of any kind (dead GPS: "Fire at 5.5 minutes"). Over five minutes, so a five-minute gap and the fix after it aren't cut. */
 export const NO_FIX_BACK_MS = 330_000;
 /** Without the GPS's own speed, it is worked out from the oldest point at least this far back… */
 const SPAN_MS = 15_000;
@@ -70,6 +70,8 @@ export class ActivityTracker {
   #backAt = null;
   /** @type {number | null} when the last fix came */
   #lastAt = null;
+  /** When the last coarse reading came: it says nothing of the activity, but the GPS isn't dead. */
+  #coarseAt = -Infinity;
   /** @type {Activity | null} what the last speed said (null: between walking and moving fast) */
   #seen = null;
   /** @type {Activity | null} what the hold is towards (when leaving anything but moving fast) */
@@ -89,6 +91,7 @@ export class ActivityTracker {
     this.#maxAcc = Math.max(this.#maxAcc, fix.accuracy);
     if (fix.accuracy > 100) { // a cell tower's says nothing, and two of them would read as no way travelled
       this.#counts.none++;
+      this.#coarseAt = fix.at;
       return null;
     }
     const gap = this.#lastAt === null ? 0 : fix.at - this.#lastAt;
@@ -148,14 +151,20 @@ export class ActivityTracker {
   tick(now) {
     if (this.#lastAt === null) return null;
     const gap = now - this.#lastAt;
-    if (this.#backAt !== null) {
-      if (now - this.#backAt < NO_FIX_BACK_MS) return null;
-      this.#backAt = null;
-      this.#noHold();
-      return { ...this.#become('still', now, gap), noFix: true };
-    }
+    if (this.#backAt !== null) return now - this.#backAt < NO_FIX_BACK_MS ? null : this.#lapse(now, gap);
     if ((this.#quiet() && gap >= QUIET_STILL_MS) || (this.activity !== 'still' && gap >= NO_FIX_STILL_MS)) return this.#become('still', now, gap);
+    if (this.activity === 'moving-fast' && now - Math.max(this.#lastAt, this.#coarseAt) >= NO_FIX_BACK_MS) { // on screen throughout: the same bound
+      this.#before = this.#recent.at(-1) ?? null; // as after a return: the next good reading on the road brings moving fast back at once
+      return this.#lapse(now, gap);
+    }
     return this.#leaving === null ? null : this.#decide(now, gap); // only a fix starts a hold: a last speed from before a quiet GPS says nothing new
+  }
+
+  /** A bound ran out: moving fast ends with no hold for voice. @param {number} now @param {number} gap @returns {Change} */
+  #lapse(now, gap) {
+    this.#backAt = null;
+    this.#noHold();
+    return { ...this.#become('still', now, gap), noFix: true };
   }
 
   /**
@@ -204,7 +213,8 @@ export class ActivityTracker {
     if (this.#lastAt === null) return null;
     if (this.#backAt !== null) return this.#backAt + NO_FIX_BACK_MS;
     const held = this.#leaving !== null && this.#seen !== null ? this.#leaving + this.#hold() : Infinity;
-    const t = Math.min(held, this.#quiet() ? this.#lastAt + QUIET_STILL_MS : Infinity, this.activity === 'still' ? Infinity : this.#lastAt + NO_FIX_STILL_MS);
+    const bound = this.activity === 'moving-fast' ? Math.max(this.#lastAt, this.#coarseAt) + NO_FIX_BACK_MS : Infinity;
+    const t = Math.min(held, bound, this.#quiet() ? this.#lastAt + QUIET_STILL_MS : Infinity, this.activity === 'still' ? Infinity : this.#lastAt + NO_FIX_STILL_MS);
     return t === Infinity ? null : t;
   }
 
@@ -285,6 +295,7 @@ export class ActivityTracker {
     this.#before = null;
     this.#backAt = null;
     this.#lastAt = null;
+    this.#coarseAt = -Infinity;
     this.#seen = null;
     this.#target = null;
     this.#counts = zero();

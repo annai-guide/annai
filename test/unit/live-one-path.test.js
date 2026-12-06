@@ -752,6 +752,70 @@ test('R3: one no-speed fix then silence does not mean 15 minutes of moving fast:
   assert.equal(held(k), false);
 });
 
+// R2 on screen throughout: the same bound, from the last reading of any kind (the user's "Fire at 5.5 minutes"; coarse ones keep "Coarse says nothing")
+
+test('R2: dead GPS on screen throughout: one "stops" and one end at 330 s from the last fix, dated there; the road then brings moving fast and voice back at once, no "starts"', async () => {
+  const { k, stops, starts, y } = await driving();
+  const told = ends(k);
+  const last = at('09:01');
+  await k.to(last + NO_FIX_BACK_MS - 1000);
+  assert.equal(k.live.activity, 'moving-fast');
+  assert.equal(held(k), true);
+  assert.deepEqual([stops(), told()], [0, 0]);
+  await k.to(last + NO_FIX_BACK_MS);
+  assert.equal(k.live.activity, 'still');
+  assert.equal(held(k), false, 'voice goes off at the bound: no hold after it');
+  assert.deepEqual([stops(), told()], [1, 1]);
+  assert.equal(k.keep.get()?.ended, last + NO_FIX_BACK_MS, 'the end written to the record, dated at the bound');
+  const back = last + NO_FIX_BACK_MS + 60_000;
+  await k.fix(back, north(y + SPEED * (back - last) / 1000), { speed: SPEED });
+  assert.equal(k.live.activity, 'moving-fast', 'at the next good reading, not 30 s on');
+  assert.equal(held(k), true);
+  assert.deepEqual([stops(), starts(), told()], [1, 0, 1]);
+});
+
+test('R2: coarse readings every 5 s after the last good fix, on screen: moving fast at 330 s and past it, ending 15 minutes from the last good fix (the cost told with "Coarse says nothing")', async () => {
+  const { k, stops, y } = await driving();
+  const last = at('09:01');
+  for (let t = last + 5000; t < last + NO_FIX_STILL_MS; t += 5000) {
+    await k.fix(t, north(y), { speed: null, accuracy: 500 });
+    if (t >= last + NO_FIX_BACK_MS) assert.equal(k.live.activity, 'moving-fast', `${(t - last) / 1000} s after the last good fix`);
+  }
+  assert.equal(stops(), 0);
+  await k.to(last + NO_FIX_STILL_MS);
+  assert.equal(k.live.activity, 'still');
+  assert.equal(stops(), 1);
+});
+
+test('R2: dead GPS on screen, then locked 3 minutes with no ticks: the time away uses none of it, and the return has its own bound', async () => {
+  const { k, stops } = await driving();
+  const last = at('09:01');
+  await k.to(last + 200_000);
+  await hide(k);
+  const back = last + 380_000; // past the bound from the last fix, had the time away counted
+  await k.to(back);
+  await show(k);
+  assert.equal(k.live.activity, 'moving-fast');
+  await k.to(back + NO_FIX_BACK_MS - 1000);
+  assert.equal(k.live.activity, 'moving-fast');
+  assert.equal(stops(), 0);
+  await k.to(back + NO_FIX_BACK_MS);
+  assert.equal(k.live.activity, 'still');
+  assert.equal(stops(), 1);
+});
+
+test('R2: dead GPS on screen after a reading of 3 to 5 m/s: the bound starts again from it', async () => {
+  const { k, stops, y } = await driving();
+  const crawl = at('09:01') + 200_000;
+  await k.fix(crawl, north(y + 800), { speed: 4 });
+  await k.to(crawl + NO_FIX_BACK_MS - 1000);
+  assert.equal(k.live.activity, 'moving-fast');
+  assert.equal(stops(), 0);
+  await k.to(crawl + NO_FIX_BACK_MS);
+  assert.equal(k.live.activity, 'still');
+  assert.equal(stops(), 1);
+});
+
 test('R5: past the bound, one "stops" and one end; a reload says neither again and does not bring moving fast back; the road inside 5 minutes: moving fast and voice back, no "starts"', async () => {
   const { k, stops, starts, y } = await driving();
   await hide(k);

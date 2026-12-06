@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { meters, fixOf, keep, travelMinutes, modeFor, kmText, span, KEEP_MS } from '../../src/core/live/geo.js';
-import { ActivityTracker, QUIET_STILL_MS, NO_FIX_BACK_MS } from '../../src/core/live/activity.js';
+import { ActivityTracker, QUIET_STILL_MS, NO_FIX_BACK_MS, NO_FIX_STILL_MS } from '../../src/core/live/activity.js';
 
 import { off, BIXBY, NEPENTHE } from './live-kit.js';
 
@@ -127,13 +127,13 @@ test('parked with 30 m of GPS wander, no GPS speed, accuracy 20 to 65 m: still f
   }
 });
 
-test('activity asked without a fix: a held change completes on time; a quiet GPS after a slow speed is still, after a fast one stays moving fast; a restarted GPS counts afresh', () => {
+test('activity asked without a fix: a held change completes on time; a quiet GPS after a slow speed is still, after a fast one stays moving fast to the bound; a restarted GPS counts afresh', () => {
   const t = new ActivityTracker();
   let p = BIXBY;
   for (let s = 0; s <= 60; s += 5) t.feed(at((p = off(p, 0, -70)), s, { speed: 14 }));
   assert.equal(t.activity, 'moving-fast');
-  assert.equal(t.due(), T0 + 60_000 + 15 * 60_000, 'moving fast, nothing pending: only the gap with no fix at all (a tunnel is shorter)');
-  assert.equal(t.tick(T0 + 240_000), null, 'a tunnel stays moving fast');
+  assert.equal(t.due(), T0 + 60_000 + NO_FIX_BACK_MS, 'moving fast, nothing pending: only the bound with no reading at all (a dead GPS)');
+  assert.equal(t.tick(T0 + 240_000), null, 'a tunnel inside the bound stays moving fast');
   for (const [s, speed] of [[245, 0.8], [265, 1.3], [290, 1.5]]) assert.equal(t.feed(at(p, s, { speed })), null);
   assert.equal(t.due(), T0 + 305_000);
   assert.equal(t.tick(T0 + 304_000), null);
@@ -150,14 +150,15 @@ test('activity asked without a fix: a held change completes on time; a quiet GPS
   assert.equal(u.due(), T0 + 720_000);
 });
 
-test('a last speed of 3 to 5 m/s while moving fast (slow traffic before a tunnel) stays moving fast through a gap; below 3 it reads still', () => {
+test('a last speed of 3 to 5 m/s while moving fast (slow traffic before a tunnel) stays moving fast through a gap to the bound, which it starts again; below 3 it reads still', () => {
   const t = new ActivityTracker();
   let p = BIXBY;
   for (let s = 0; s <= 60; s += 5) t.feed(at((p = off(p, 0, -70)), s, { speed: 14 }));
   for (let s = 65; s <= 90; s += 5) t.feed(at((p = off(p, 0, -20)), s, { speed: 4 }));
   assert.equal(t.activity, 'moving-fast');
-  assert.equal(t.tick(T0 + 90_000 + 600_000), null, 'ten minutes with no fix after a 4 m/s: still moving fast');
+  assert.equal(t.tick(T0 + 90_000 + NO_FIX_BACK_MS - 1), null, 'no reading since a 4 m/s: still moving fast');
   assert.equal(t.activity, 'moving-fast');
+  assert.equal(t.tick(T0 + 90_000 + NO_FIX_BACK_MS)?.noFix, true, 'the bound from the 4 m/s reading');
   const u = new ActivityTracker();
   for (let s = 0; s <= 60; s += 5) u.feed(at((p = off(p, 0, -70)), s, { speed: 14 }));
   u.feed(at(p, 65, { speed: 2.5 }));
@@ -277,20 +278,27 @@ test('leaving moving fast goes to still when any speed in the hold said still, e
   assert.equal(walked, 'walking');
 });
 
-test('no fix for 15 minutes is still, whatever the last speed was; a tunnel shorter than that stays', () => {
-  const GAP = 15 * 60_000;
+test('on screen, no reading for 330 s ends moving fast at the bound whatever the last speed was; coarse readings hold it to 15 minutes from the last fix', () => {
   const slow = driving();
   slow.feed(at(BIXBY, 0, { speed: 3.5 })); // into a garage
-  assert.equal(slow.due(), T0 + GAP);
-  assert.equal(slow.tick(T0 + GAP - 1), null);
-  assert.deepEqual(bare(slow.tick(T0 + GAP)), { from: 'moving-fast', to: 'still', at: T0 + GAP });
+  assert.equal(slow.due(), T0 + NO_FIX_BACK_MS);
+  assert.equal(slow.tick(T0 + NO_FIX_BACK_MS - 1), null);
+  const c = slow.tick(T0 + NO_FIX_BACK_MS);
+  assert.deepEqual(bare(c), { from: 'moving-fast', to: 'still', at: T0 + NO_FIX_BACK_MS });
+  assert.equal(c?.noFix, true);
   assert.equal(slow.due(), null);
   const glitch = new ActivityTracker();
   for (let s = 0; s <= 20; s += 5) glitch.feed(at(BIXBY, s, { speed: 0 }));
   glitch.feed(at(BIXBY, 25, { speed: 6 })); // a lone glitch, and then nothing
   glitch.tick(T0 + 60_000);
   assert.equal(glitch.activity, 'moving-fast');
-  assert.equal(glitch.tick(T0 + 25_000 + GAP)?.to, 'still');
+  assert.equal(glitch.tick(T0 + 25_000 + NO_FIX_BACK_MS)?.to, 'still');
+  const coarse = driving();
+  coarse.feed(at(BIXBY, 0, { speed: 14 }));
+  for (let s = 10; s < NO_FIX_STILL_MS / 1000; s += 10) assert.equal(coarse.feed(at(BIXBY, s, { accuracy: 300 })), null);
+  assert.equal(coarse.due(), T0 + NO_FIX_STILL_MS);
+  assert.equal(coarse.tick(T0 + NO_FIX_STILL_MS - 1), null);
+  assert.deepEqual(bare(coarse.tick(T0 + NO_FIX_STILL_MS)), { from: 'moving-fast', to: 'still', at: T0 + NO_FIX_STILL_MS });
   const unlocked = driving();
   unlocked.feed(at(BIXBY, 0, { speed: 14 }));
   unlocked.heard(T0 + 3_600_000); // an hour off screen, and no fix since: no speed to say it is moving
@@ -344,11 +352,12 @@ test('after an unlock or a reload one fix without a speed and then silence ends 
   assert.equal(t.due(), T0 + 601_000 + 120_000);
   assert.equal(t.tick(T0 + 601_000 + 119_000), null);
   assert.equal(t.tick(T0 + 601_000 + 120_000)?.to, 'still');
-  // A fast speed after the gap keeps a tunnel's moving fast as before.
+  // A fast speed after the gap keeps a tunnel's moving fast as before, to the bound from it.
   const u = driving();
   u.heard(T0 + 600_000);
   u.feed(at(BIXBY, 601, { speed: 14 }));
-  assert.equal(u.tick(T0 + 601_000 + 600_000), null);
+  assert.equal(u.due(), T0 + 601_000 + NO_FIX_BACK_MS);
+  assert.equal(u.tick(T0 + 601_000 + NO_FIX_BACK_MS - 1), null);
 });
 
 test('the way since the last fix says the drive went on: a slow first fix back starts the hold; a short way leaves it dating from the last fix (fix pass 3)', () => {
