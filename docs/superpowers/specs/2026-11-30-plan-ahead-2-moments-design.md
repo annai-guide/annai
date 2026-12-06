@@ -198,7 +198,7 @@ piece, which gets her idea as any such stop does (the hold reads the item as it 
   (`m.fired('plan:<item>:arrived')`, as running late and off plan gate: :490, :505), and arrived's window ends at the item's end (`inPlace`, :371), so
   one who arrived after the planned end, or pocketed the phone before annai made the arrival (the user's own flow), got nothing. U195 kept that
   condition for `spare` alone; since U245 `CHECK.ended` (:465-476) returns `endWords`' firing as it is, `spare` included
-  (:539-583, at the tree of Call 34), and since chief's C475 (2026-12-05) it reads the arrival only to clear `spare` for an item marked `piece` whose last arrival fired at the
+  (:540-584), and since chief's C475 (2026-12-05) it reads the arrival only to clear `spare` for an item marked `piece` whose last arrival fired at the
   end's own place (the firing keeps its place, one record per item, read as `#spent` reads it: `madeAt`, live.js), the piece read as given there (its edges: above): her add-on may come wherever
   annai's line comes, under §3.2's conditions (time to fill, no piece given there, online, the open
   conversation, the end alone), mid-drive at a stop inside a skipped item's circle too (the accepted shapes below; the main session's reading,
@@ -209,7 +209,7 @@ piece, which gets her idea as any such stop does (the hold reads the item as it 
   end bullet (§11.3), the part 3 spec's end paragraph and the README (in the traveller's form) carry whole, while every other place points here:
   While annai counts them as moving fast, the line waits: a drive past at speed gets nothing once annai has counted the drive (half a minute at 18 km/h or more), and a red light, a slowdown of under a minute, or driving on at 11 to 18 km/h doesn't end that count; but before annai has counted a drive (its first half minute, a drive that never reaches 18 km/h for half a minute, or annai or GPS coming on mid-drive when annai last read them not moving fast, had no reading, or last read them over 5 minutes before), or at a stop, or stop-and-go that doesn't get back to 18 km/h, of more than about a minute, inside the place's 300 m circle in the hour after its end, the line can come mid-drive. The gate reads live mode's activity as each look sees it (`m.activity`,
   plan-watches.js:473; the moment's, live.js:1395), and no moving-fast end date: moving fast is the one reading of driving the user named. It reads neither of live
-  mode's other drive holds, voice's 2 minutes (`VOICE_HOLD_MS`, live.js:62) nor the activity watch's 5 (`SAME_DRIVE_MS`, triggers.js:36); to the
+  mode's other drive holds, voice's 2 minutes (`VOICE_HOLD_MS`, live.js:62) nor the activity watch's 5 (`SAME_DRIVE_MS`, triggers.js:37); to the
   sensor and its restore the 5 minutes are only a record's age (live.js:1621, activity.js:108). **The sensor's rule** (src/core/live/activity.js,
   `ActivityTracker`, read whole; each part probed on it at fix round 3's tree, 2026-12-02, and the parts fix round 4 corrected probed again on the
   same code, 2026-12-05, with the unit tests that pin it):
@@ -346,7 +346,7 @@ piece, which gets her idea as any such stop does (the hold reads the item as it 
 unsure, its place and its circle (`radius`). It is linger's list (`upcoming`, made at :128, filled at :175, given to linger at :237, checked), which
 gains those fields: one list, read by both (RULES #10). As it fires:
 
-- **What is next:** the first in `upcoming` that starts at or after the item's end, found as linger finds its next (the end's own find at :541, linger's at :517, checked), not the
+- **What is next:** the first in `upcoming` that starts at or after the item's end, found as linger finds its next (the end's own find at :542, linger's at :518), not the
   item after it in start order: a stay with its own end (check-in 15:00 on day 1, check-out 11:00 on day 2) would name day 1's 19:00 dinner
   at check-out (the main session's call, from the Opus check).
 - **How far:** the rough trip from the fix of now to its place, by `trip` and the activity (:377-380, checked), counted only where the
@@ -509,7 +509,7 @@ The same words are in the log's `trigger.fired` entry, and so in the Trace, whet
 is woken at an item's end with one only when its piece wasn't given there (the on-the-day skill says so: §5.1), and her transcript has a line for every
 piece annai gave, said or shown (C475: no new wake text).
 
-Its parts, each from data the watch holds: the item and its planned span (`times`, :338-342, checked at U245's fix round 8's tree; `span`, :343-348, is the off-plan wake's, :506); "and the user is
+Its parts, each from data the watch holds: the item and its planned span (`times`, :338-342, checked at U245's fix round 8's tree; `span`, :343-348, is the off-plan wake's, :508); "and the user is
 there" (always: it fires only on a fix inside; "still there" until fix round 7 of U245's build, false for a late arrival or a skipped item, which U245 wakes her for too); the next stop with its constraint (`tag`, :353, checked: "can't be moved" for a fixed one, and "not sure the
 time was read right" for a time Shiori isn't sure of, as the arrival's and off plan's wakes say it; the item's own span carries it too), or for a stay
 "(a stay's check-in or check-out, 15:00: annai counts no time to leave for it)"; with a trip counted, its straight-line distance and rough minutes (a
@@ -520,7 +520,7 @@ next flight adds ", to be there by 14:30"); then the time:
 | a time to leave, `FREE_MIN` or more away | ", to leave by 14:06: about 62 min free before then" |
 | a time to leave still ahead, under 45 min away (under 90 s: "in 1 min", the minute rounded up to 1; never "that time has passed" while it is still ahead) | ", to leave by 13:36, in 20 min" |
 | a time to leave passed | ", to leave by 13:36: that time has passed" |
-| a stay | ": about 85 min before then" from `FREE_MIN`, with ", counting the trip" when a trip is counted (:568), else nothing more |
+| a stay | ": about 85 min before then" from `FREE_MIN`, with ", counting the trip" when a trip is counted (:569), else nothing more |
 | no trip counted (no place, a flight away, or already within its circle) | ", in 20 min", or ": about 62 min free before it" from `FREE_MIN` ("before then" after a flight's "to be there by", which every count here is to), or ": it has begun", or ": that time has passed" for a flight's time to be there that is past |
 | another day, or none | "nothing more is on the plan today; next: "…" tomorrow at 09:00", or "nothing more is on the plan" |
 
@@ -528,7 +528,7 @@ What is near isn't listed: looking it up is hers (`nearby`), and the now block n
 item's end, so a catch-up can tell it is late (`#firedOf`, live.js:1666-1672, checked).
 
 **`arrived`'s text names the skill too:** ". The on-the-day skill says what to say" after its words (:463), as off-plan and linger name
-the replanning skill (:506, :521, checked at fix round 3's tree). An arrival with a piece wakes nobody (part 1), so this reaches only unprepared stops.
+the replanning skill (:508, :523). An arrival with a piece wakes nobody (part 1), so this reaches only unprepared stops.
 
 ### 3.3 How she doesn't wake only to sleep
 
@@ -603,7 +603,7 @@ Halves' route calls the same `admit` for any other wake (halves.js:996, checked)
 shows as a budget keeps her from being woken carry that budget on their entry (`budget`): `quietHours`, read to her as "since it came due in the user's quiet
 hours, when annai doesn't wake you", and `wakesPerHour` (the hourly limit), as "since annai had already woken you as often this hour as the user allows",
 where both said "since you couldn't be reached", untrue there (she was reachable); an entry with no such field reads as before (Call 35; the Deferred entry
-closes at its merge).
+closed at its merge).
 
 ### 3.5 How many, and what they cost
 
@@ -1210,13 +1210,13 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     that dies before her answer leaves the add-on's wake record, and the next open takes it up (a restart turn, "You haven't answered this yet", loop.js:883, :885; the design
     check's probe P2, as any trigger's on main), so an idea may be said hours late, which is the case `fleeting` exists to prevent; (2) a turn of the add-on cut by opening
     another conversation: the third review's Opus probe A (plan-ahead-2-review3-opus.md) found it not taken up in that probe; its reason was not traced, so whether a restart
-    turn ever takes it up hours late is open; (3) an add-on that Halves' route gives the live session after the page went away (the phone locks while the route runs:
+    turn ever takes it up hours late was open (Call 35 traced it: the switch lets go of a turn annai started by itself, and closed the entry); (3) an add-on that Halves' route gives the live session after the page went away (the phone locks while the route runs:
     `hush('away')` closes the session before the add-on lands in it, and the route then puts it in `#notes`) goes in at the next page-back, however much later (the last
     re-read's Opus F1, probed; the window is the route's length, not measured (its waits are in Halves' `#refresh`); it needs the traveller to lock the phone again within it). Why:
     for (1) and (2) the stored record carries no field that tells the add-on from another trigger's wake, so the fix may be one new field in the stored `wake` record, or the
     add-on left out of the stored record, which needs no field (haiku-words-4's question: what the transcript needs of a wake missing from its record is not checked); for (3)
     the fix is one condition in `Halves.wake`'s route, before `admit`: a `fleeting` wake is let go when the page is out of view, with the probe as its test; no field. Revisit
-    when: the next version after part 2's merge (a deferral, not a limitation). Call 35 closes it at its merge.
+    when: the next version after part 2's merge (a deferral, not a limitation). Call 35 closed it at its merge.
 27. **annai's line at an end, said over a Live session as a piece is** (2026-12-01, the fix round after the rebuild's reviews; Q-BK 6 and Q-BN were
     answered (a) by the user's U192, 2026-12-01). The rebuild showed the line as a card only while a session was open and voiced, and told the session in her add-on
     that annai "has told them": three reviewers found the line unsaid for a traveller talking to Koe, and the add-on's words untrue. The line is the same
@@ -1253,7 +1253,7 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     route to a session). **Not fixed, the main session's calls:** a
     piece and an end in one look tell the session of the piece only (the session is told only at rest, as Q-BI 1 says for pieces); a `fleeting` add-on queued behind her own
     running turn in Shiori's own queue was answered when that turn ended (since Call 35 it is let go); an add-on that Halves' route gave a live session after the page went away
-    went in at the next page-back (Call 26's Deferred entry, case 3; Call 35 closes it at its merge); the `ended` term in `reminds` stays (its meaning: an end is annai's reminder, with the end's shape pinned
+    went in at the next page-back (Call 26's Deferred entry, case 3; closed at Call 35's merge: the route lets a fleeting wake go once the page is out of view, halves.js:994); the `ended` term in `reminds` stays (its meaning: an end is annai's reminder, with the end's shape pinned
     in live-moments.test.js); the English fallback's "Next on the plan" where the screens say "Next on the itinerary" (the told turn and the transcript quote the fallback) is
     pre-existing and left.
 30. **U195's build (2026-12-02): what "moving fast" reads.** The user's pick: "annai's line comes at the end whenever annai is opened at the place, held
@@ -1347,7 +1347,7 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     README; the copy of Q-BK 2's entry under "Known-limitation drafts" drops the quiet's clause (written in docs/limitations.md by the main session,
     626d2efed). The engine's path for an end beside another firing in one look is pinned already (live-moments.test.js, "an end beside
     another firing in the same look"). Undo: put the line back.
-35. **Call 26's Deferred entry and the quiet-hours reason, to close at its merge** (2026-12-06, the build after U195's merge, as both entries' Revisit said,
+35. **Call 26's Deferred entry and the quiet-hours reason, closed at its merge** (2026-12-06, the build after U195's merge, as both entries' Revisit said,
     and its fix round 1 after the design check of the add-on's let-go, addon-design-fable.md, machine-only: its option (b), the main session's pick). (1) **No open
     takes up a turn of her add-on alone.** Leaving the add-on out of the stored record removes no state: the record is the turn's input in her transcript (its
     "[annai] …" line, which her request is built from), the wake id her turn's records carry, the Conversation's "Shiori woke for…" line and the reader of
