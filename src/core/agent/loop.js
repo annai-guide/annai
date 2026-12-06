@@ -2483,10 +2483,10 @@ export class Agent {
   }
 
   /**
-   * An open's cut that lets the turn go as the released app did (the user's choices of 2026-11-11): one waiting on the user, whose next line
+   * A cut that lets the turn go as the released app did (the user's choices of 2026-11-11): one waiting on the user, whose next line
    * answers her; one annai started by itself (GPS on, a reminder or watch, a catch-up, a plugin) that the user didn't answer; and one whose
-   * card the user answered Open, carrying on in that trip (open_trip). Only a turn the user started or answered, cut at work, is picked up. And her
-   * add-on alone, cut out of view (away).
+   * card the user answered Open, carrying on in that trip (open_trip). Only a turn the user started or answered, cut at work, is picked up. Her
+   * add-on alone, cut out of view (away), is let go too.
    */
   #lettingGo() {
     return !this.#userStop && !this.#leaving && (this.#cutAway || (this.#cutByOpen && (this.#cutMoved || this.#cutWaiting || (this.#annais && !this.#userIn))));
