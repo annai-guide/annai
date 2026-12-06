@@ -1095,13 +1095,13 @@ the main session, on the branch in ad4b68c48 (words) and the commit after it (th
   live-moments.test.js:276 and :302, live-alternatives.test.js:597, live-plan-watches.test.js:1494 and the e2e plan-moments.spec.js:214
   (s9 F1, F2).
 - The meal lines (s8 F-A, and a side note): her now block lists only items still to come (context.js:179-188, `x.at >= now`, five), so a meal
-  eaten earlier is in none of her context unless she looks; both lines now say "(check /trip/plan/: not eaten already, not at that stop or
+  eaten earlier is in no list she is given; both lines now say "(check /trip/plan/: not eaten already, not at that stop or
   later)" (on-the-day: "the next stop"), the pins fail on the old words, the stamp follows; the named model's rerun has the controls
   (setting off right after a planned lunch; a free stretch with lunch planned after it).
 - On main: Q-BR's sentence and bound as above, its entry's name as the draft's heading (a place picked on Driving), and its Why with the
   draft's sentence on her idea (s7 F3, F4).
 - New, outside the branch: a Deferred entry, "Before a flight with no place, an item's end goes quiet 15 minutes before its time to be there,
-  though its leave reminder came 30 minutes before" (s5 F3, s6 F2: two copies of one timing, on main since part 2); and an open row, the
+  though its leave reminder came 30 minutes before" (s5 F3, s6 F2: two copies of one timing, on main since part 2; folded into the quiet rule's open row by the next re-read); and an open row, the
   approved entry "GPS that dies on the road reads as a stop" says 5.5 minutes with annai open where the sensor holds 15 on screen throughout
   (s2 F3, s4 O1, probed by both): a look first.
 
@@ -1115,3 +1115,18 @@ nor SPAN_MS, RECENT_MS and the 50 m for the GPS's own speed): for the merge's Ca
 Step back: words again in the end's hold, two of them from the main session's own call 34 and swap. No design question; no further words
 round on this part unless the user's answer to U244 changes it. Next: the check on the branch, then the named model's rerun (the spec's gate
 "before merge") with the meal controls, then the merge, the gates and the push request.
+
+### The re-read of the main session's words (2026-12-05)
+
+An Opus xhigh agent and three Haiku max slices, 16:31 to about 16:50 PST (brief end-anywhere-reread5-brief.md, reports end-anywhere-reread5-*.md),
+on ad4b68c48 and f79183e44 and main's 74cee2e36..5d8c49cdf: each merge after small word fixes; no code or assertion finding. Taken by the
+main session in df03e1b69: the main spec's quiet window said as §2.2 says it (Opus F1, s1 F-1); §2.2's garbled "from as long before" (s1 F-3)
+and "onward" for "on" (Opus nit); the on-the-day count, 168 after the plan check (s1 F-2); both meal lines check "today's items in /trip/plan/"
+(s2 F1: the folder holds every day's items), their pins, quotes and counts, the stamp; the e2e title at plan-moments.spec.js:214 and
+live-moments.test.js:276 marked "Q-BR and Q-BS, open" (Opus nit); README:59's quiet "or past it" (Opus, optional); "in no list she is
+given" (Opus nit). On main: the Deferred entry on a placeless flight's quiet came out again (Opus F2, s2 F2, s3 F1 and F2 found its words
+wrong, and s3 F3 that its Revisit picks a design the user hasn't), folded with s1 F-4 (after a next item with no place has started, an end
+opened at the place says nothing, and nothing else does) and s3 F3 into one open row: the end's quiet before the next item's reminder, a
+design check first (RULES' step back: rounds 3 to 5 each found the quiet's words or shapes wrong). It is part 2's rule, on main since its
+release, not U195's, so U195 merges without it. Not an issue: an unplanned meal eaten and never said (s2 N3: the plan has no eaten state, and
+she reads the talk); list and read switched off by the user (s2 N2: rare, and the line then says nothing more than before).

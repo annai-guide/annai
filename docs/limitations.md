@@ -554,12 +554,6 @@ Each entry here was approved by the user. Reviewers read this file first and don
 - **Why:** the reminder's stored entry carries no field for why annai showed it itself; adding one is a stored-format change.
 - **Revisit when:** the next version after plan ahead part 2's merge, beside the add-on's stored-record change above if Q-BN keeps the add-on.
 
-### Before a flight with no place, an item's end goes quiet 15 minutes before its time to be there, though its leave reminder came 30 minutes before
-- **Kind:** deferred.
-- **What the traveller sees:** with a flight next whose departure has no coordinates, an item that ends in the last 15 minutes before the flight's time to be there (two hours before it leaves), or after it, says nothing; one that ends 15 to 30 minutes before it says annai's line in the same minute as the flight's "Leave soon", both about the flight. With a place, or for any other next item, the end and the next item's reminder share one moment (15 minutes before it).
-- **Why:** the end's quiet rule (plan-watches.js `endWords`, :560) counts 15 minutes from the time to be there, while `leaving` (:408) sets a placeless flight's reminder 30 minutes before it: two copies of one timing. Found by the re-read of U195's fix round 4 (2026-12-05, probed on the rule); on main since part 2's release; the planning skill asks for a departure's coordinates when known.
-- **Revisit when:** the next version: the quiet starts at the next item's own reminder (its due), so one timing decides both.
-
 ### An item's end can come minutes after the traveller sat down
 - **Kind:** known limitation.
 - **What the traveller sees:** arriving at 12:56 for a lunch planned 12:00 to 13:00, at 13:00 annai says the lunch's planned time is over and what is next, and Shiori may add an idea for the free time, to people who have just sat down (on real Gemini, before annai said its own line, 4 of 5 such lines read oddly); its words still say what is next and when to leave.
