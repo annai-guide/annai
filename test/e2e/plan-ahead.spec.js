@@ -700,6 +700,57 @@ test("an Itinerary on screen while she is idle draws what she wrote once a turn 
   }
 });
 
+test("an Itinerary on screen is drawn again only for a turn of hers that changed what it shows: a turn that wrote nothing draws nothing, one that writes a spot draws once, when it ends, on the tab picked, and her rename of the trip shows in the crumb (plan ahead, part 4)", async ({ page }) => {
+  const sse = (/** @type {any[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
+  const server = await startModelServer({ '/b/v1/messages': [
+    sse([{ name: 'speak', input: { text: 'Saturday looks good as it is.' } }, sleep]),
+    sse([{ name: 'write', input: { path: '/trip/plan/gull.json', content: SPOT } }]),
+    sse([{ name: 'speak', input: { text: 'Saturday is prepared.' } }, sleep]),
+    sse([{ name: 'patch', input: { path: '/trip/trip.json', changes: { title: 'Test coast north' } } }]),
+    sse([{ name: 'speak', input: { text: 'Renamed.' } }, sleep]),
+  ] });
+  try {
+    await page.clock.install({ time: new Date(iso('12:00')) });
+    await modelSetUp(page, server.origin, 'Big Sur');
+    const other = await anotherTrip(page);
+    await catchAgent(page);
+    await goToHash(page, `#/trip/${encodeURIComponent(other)}/plan`);
+    const day = page.getByRole('tabpanel');
+    await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
+    await expect(day).toContainText('Lunch at Cliffside Diner');
+    await expect(page.locator('.talk-label')).toHaveText('Tap to talk');
+    // Every screen put on the page from here on.
+    await page.evaluate(() => {
+      const w = /** @type {any} */ (window);
+      w.screens = 0;
+      new MutationObserver((ms) => { for (const m of ms) w.screens += [...m.addedNodes].filter((n) => n instanceof Element && n.classList.contains('screen')).length; })
+        .observe(/** @type {HTMLElement} */ (document.getElementById('view')), { childList: true });
+    });
+    const screens = () => page.evaluate(() => /** @type {any} */ (window).screens);
+    const said = (/** @type {string} */ line) => page.evaluate((l) => /** @type {any} */ (window).agent.send(l), line);
+    const idle = () => page.evaluate(() => /** @type {any} */ (window).agent.idle());
+    // A turn that writes nothing.
+    await said('How does Saturday look?');
+    await expect.poll(() => server.bodies('/b/v1/messages').length).toBe(1);
+    await idle();
+    // A turn that writes the spot: drawn once, when it ends.
+    await said(SAT);
+    await expect.poll(() => server.bodies('/b/v1/messages').length).toBe(3);
+    await expect(day.locator('.plan-row', { hasText: 'Gull Point' }).getByRole('button', { name: 'Added by Shiori · Undo' })).toBeVisible();
+    await idle();
+    expect(await screens()).toBe(1);
+    await expect(page.getByRole('tab', { name: 'Sat, Apr 3' })).toHaveAttribute('aria-selected', 'true');
+    // Her rename of the trip (its record, /trip.json): the crumb says the new name.
+    await said('Please call this trip Test coast north.');
+    await expect(page.locator('.crumbs')).toContainText('Test coast north');
+    await idle();
+    expect(await screens()).toBe(2);
+    expect(new URL(page.url()).hash).toBe(`#/trip/${encodeURIComponent(other)}/plan`);
+  } finally {
+    await server.stop();
+  }
+});
+
 test("Prepare this day with two halves: Koe passes the line on, the sign's Stop ends Kokoro's turn and keeps the spot she wrote, and the button again goes on with both lines and the spot in Kokoro's request (plan ahead, part 4)", async ({ page }) => {
   const sse = (/** @type {any[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
   const never = new Promise(() => {});

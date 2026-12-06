@@ -38,6 +38,7 @@ import { isStandalone } from './platform.js';
 import { dockHidesWhileTyping } from './dock-hides.js';
 import { keepAtEnd } from './at-end.js';
 import { followDrive, followPlay, isField, drivingTrip } from './today.js';
+import { PLAN_FILE, BOOKING_FILE } from '../core/plan.js';
 import { renderExt, renderPluginPage, renderTripTab } from './screens/ext.js';
 import { renderMcp } from './screens/mcp.js';
 import { renderWelcome } from './screens/welcome.js';
@@ -492,6 +493,16 @@ export function startShell(root, core) {
   /** @type {any} */ (core.agent)?.on?.('went', (/** @type {{ trip: string }} */ { trip }) => {
     if (parseHash(location.hash).name !== 'trips') return redraw();
     whenFree(() => { if (parseHash(location.hash).name === 'trips' && core.agent?.target === trip) ctx.go(talkHref(trip)); });
+  });
+  // An Itinerary on screen is drawn again once a turn of hers that changed its plan, a booking or the trip's record ends, whoever began it (its button,
+  // the dock, Koe, live mode, a plugin's send); never at each write, which would move the rows under the traveller's finger. One bit for the app, no
+  // listener per draw. The listener returns nothing: the workspace awaits what one returns, and her write would wait for her own turn's end.
+  let planChanged = false;
+  core.ws?.onChange((/** @type {import('../core/workspace.js').Change} */ c) => {
+    if (planChanged || shown.name !== 'plan' || !(c.path === '/trip.json' || PLAN_FILE.test(c.path) || BOOKING_FILE.test(c.path))) return;
+    planChanged = true;
+    const draw = () => { planChanged = false; if (shown.name === 'plan') redraw(); };
+    (core.agent?.idle() ?? Promise.resolve()).then(draw, draw);
   });
   render({ moved: true });
   // Driving, or a plugin's screen for the activity, takes over once per drive. The dock's box is outside main, so typing there counts here.
