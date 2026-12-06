@@ -1501,12 +1501,12 @@ test("an end reads no arrival (U245): with none, its own or another item's, the 
   assert.deepEqual(three([LUNCH], '13:04').map((f) => f?.spare), [true, true, true]);
 });
 
-test("an end of an item with a piece is spare only while its arrival wasn't made, so its piece was never said (chief's C475); once made, the piece said on arriving, not spare (U192); another item's arrival doesn't count, and the words and data are the same in all three (plan ahead, part 2, §3.2)", () => {
+test("an end of an item with a piece is spare only while its arrival wasn't made, so its piece was never given (chief's C475; the arrival's place, which live.js reads, is pinned on the live engine: live-alternatives.test.js); once made, the piece given on arriving, not spare (U192); another item's arrival doesn't count, and the words and data are the same in all three (plan ahead, part 2, §3.2)", () => {
   const PREPARED = { ...LUNCH, item: { ...LUNCH.item, piece: 'Ask for the window seats; the chowder is the thing here.' } };
   /** The end's firing at hhmm with no arrival, its own, and another item's. @param {any[]} list @param {string} hhmm */
   const three = (list, hhmm) => [undefined, came(), came('gull')].map((fired) => endAt(list, CLIFF, hhmm, fired ? { fired } : {}));
   const [none, own, other] = three([PREPARED, GULLI], '13:04');
-  assert.deepEqual([none?.spare, own?.spare, other?.spare], [true, false, true], '62 min free: spare unless its piece was said on arriving');
+  assert.deepEqual([none?.spare, own?.spare, other?.spare], [true, false, true], '62 min free: spare unless its piece was given on arriving');
   const words = (/** @type {any} */ f) => [f?.text, f?.fallback, f?.say, f?.at];
   assert.deepEqual([own, other].map(words), [words(none), words(none)]);
   assert.deepEqual(words(none), words(endAt([LUNCH, GULLI], CLIFF, '13:04')), 'the words of a stop with no piece: nothing new tells her of it');

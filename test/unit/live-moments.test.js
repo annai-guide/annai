@@ -1,7 +1,7 @@
 // Plan ahead, part 2: the moments, on the live engine (docs/superpowers/specs/2026-11-30-plan-ahead-2-moments-design.md, §2.1, §2.4, §3.2, §3.4).
 // A made-up day: lunch at Cliffside Diner 12:00–13:00, then Gull Point, flexible, at 14:30, 14.2 km on. Every end is annai's own line, at once; she is
 // woken after it only to add to it (the design check's option 2), when the end fired alone, online, in the open conversation, for an item whose piece
-// wasn't said (none, or no arrival seen to say it: U192, chief's C475), with time to fill or nothing more on the plan today (§3.2, U192).
+// wasn't given there (none, or no arrival seen there to give it: U192, chief's C475), with time to fill or nothing more on the plan today (§3.2, U192).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { liveKit, at, iso, off, LA, MONTEREY } from './live-kit.js';
@@ -110,7 +110,7 @@ test("an end beside another firing in the same look is annai's own line at once,
   k.live.dispose();
 });
 
-test("an item with a piece said on arriving: its end is annai's own line, handed on aloud, with no wake and no model, online and offline (U192: what to do with the time was in the piece)", async () => {
+test("an item with a piece said on arriving: its end is annai's own line, handed on aloud, with no wake and no model, online and offline (U192; the spec's reason, §3.1: what to do with the time was in the piece)", async () => {
   for (const online of [true, false]) {
     const k = await liveKit({ plan: { ...PLAN, lunch: { ...LUNCH, piece: PIECE } } });
     await arrive(k);
@@ -315,7 +315,7 @@ test("their own flow with no arrival (U245), her wake to add keeps its other con
   assert.deepEqual(await opened({ lunch: LUNCH }), { said: ['plan:lunch:ended'], wakes: ['catch-up'], after: 1 }, 'nothing more today (§3.2, U192): her wake to add, with no arrival (U245)');
 });
 
-test("their own flow on a prepared day (chief's C475): the lunch's piece needed the arrival, so it was never said; opened at 13:04 at the diner, annai's line, and her wake to add to it, fleeting, owing nothing, in the words of a lunch with no piece (62 min free); with its arrival made, the piece said on arriving, the line alone (U192: the test of an item with a piece above) (plan ahead, part 2, §3.2)", async () => {
+test("their own flow on a prepared day (chief's C475): the lunch's piece needed the arrival, so it was never said; opened at 13:04 at the diner, annai's line, and her wake to add to it, fleeting, owing nothing, in the words of a lunch with no piece (62 min free); with its arrival made, the piece said on arriving, the line alone, as the test of an item with a piece above pins (U192) (plan ahead, part 2, §3.2)", async () => {
   const k = await ownFlow({ ...PLAN, lunch: { ...LUNCH, piece: PIECE } });
   const wakes = k.agent.wakes.length;
   k.sensors.visible(true);
