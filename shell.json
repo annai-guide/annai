@@ -1,5 +1,5 @@
 {
-  "build": "cfaa3c3670c8",
+  "build": "34e509f451bb",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -23,7 +23,7 @@
     "/assets/shiori.svg": "0f2f0fb32397",
     "/assets/simulations/big-sur.json": "60b158f1e9ab",
     "/skills/driving-companion/SKILL.md": "ad9e35d2a222",
-    "/skills/on-the-day/SKILL.md": "84c365c570f5",
+    "/skills/on-the-day/SKILL.md": "0feac300c2ec",
     "/skills/plan-a-trip/SKILL.md": "04b0ee29ad37",
     "/skills/prepare-a-day/SKILL.md": "ad38c21b8ac4",
     "/skills/replanning/SKILL.md": "ce3f3c523793",
@@ -101,10 +101,10 @@
     "/src/core/live/clock.js": "e8699d74a329",
     "/src/core/live/geo.js": "f0c643995eb3",
     "/src/core/live/live.js": "e54c5a0ea6a5",
-    "/src/core/live/plan-watches.js": "1ebe00e5be71",
+    "/src/core/live/plan-watches.js": "d6ac604884a5",
     "/src/core/live/sim-run.js": "91b84ce6a313",
     "/src/core/live/simulate.js": "d42f97c8d368",
-    "/src/core/live/triggers.js": "0c5c04302482",
+    "/src/core/live/triggers.js": "8c37b9786bcb",
     "/src/core/live/watch-tools.js": "76c26bfea12f",
     "/src/core/live/watches.js": "ec312e58e29e",
     "/src/core/ics.js": "96c3eca8a658",

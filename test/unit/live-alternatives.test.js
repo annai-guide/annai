@@ -623,7 +623,7 @@ test("a swapped-in place reached after the item's end gets no arrival and no pie
   early.live.dispose();
 });
 
-test("her add-on after a switch reads any arrival of the item, as built (C374): on an item with no piece, an arrival at the first place and a switch, then the second place reached after the end, wake her once to add to annai's line there; switched before any arrival, annai's line alone (part 2, §3.2; part 3, §3.3)", async () => {
+test("her add-on after a switch reads no arrival (U245): on an item with no piece, switched at the first place after its arrival or before any arrival, the second place reached after the end wakes her once to add to annai's line there (part 2, §3.2; part 3, §3.3)", async () => {
   const bare = (/** @type {Record<string, any>} */ a) => ({ title: a.title, place: a.place });
   const PLAIN = { lunch: lunch(bare(AT.cliff), bare(AT.harbour), bare(AT.dune)), gull: GULL_ITEM };
   const endWakes = (/** @type {any} */ k) => k.agent.wakes.filter((/** @type {any} */ w) => /planned time of "Lunch at Harbour Grill"/.test(String(w.text)));
@@ -634,7 +634,7 @@ test("her add-on after a switch reads any arrival of the item, as built (C374): 
   await k.stay(HARBOUR, at('13:08'), at('13:30'));
   assert.deepEqual(await arrivals(k), ['Cliffside Diner'], 'no arrival at Harbour Grill: its window closed at 13:00');
   assert.equal((await endedAt(k)).length, 1, "annai's line there (its time: the test above)");
-  assert.equal(endWakes(k).length, 1, 'one wake to add: the arrival at Cliffside Diner counts');
+  assert.equal(endWakes(k).length, 1, 'one wake to add');
   k.live.dispose();
   const early = await liveKit({ plan: PLAIN });
   await swapTo(early, lunch(bare(AT.harbour), bare(AT.cliff), bare(AT.dune)));
@@ -642,7 +642,7 @@ test("her add-on after a switch reads any arrival of the item, as built (C374): 
   await early.stay(HARBOUR, at('13:08'), at('13:30'));
   assert.deepEqual(await arrivals(early), []);
   assert.equal((await endedAt(early)).length, 1);
-  assert.equal(endWakes(early).length, 0, 'no arrival annai saw: no wake');
+  assert.equal(endWakes(early).length, 1, 'no arrival annai saw, and one wake to add all the same (U245)');
   early.live.dispose();
 });
 

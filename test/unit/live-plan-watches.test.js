@@ -1200,8 +1200,8 @@ const GULLI = file('gull', { title: 'Gull Point', start: { at: iso('14:30'), tz:
 const endOf = (items, id = 'lunch', bookings = new Map()) => /** @type {any} */ (planWatches(/** @type {any} */ (items), bookings, { fallbackTz: LA }).find((w) => w.id === `plan:${id}:ended`));
 /** Its arrival was made. @param {string} [id] */
 const came = (id = 'lunch') => (/** @type {string} */ x) => x === `plan:${id}:arrived`;
-/** The end's firing with the traveller at p at hhmm, its arrival made. @param {any[]} items @param {{ lat: number, lng: number }} p @param {string} hhmm @param {Record<string, any>} [o] */
-const endAt = (items, p, hhmm, o = {}) => PLAN.check(endOf(items, o.id, o.bookings).when, here(p, at(hhmm, o.day), { fired: came(o.id), ...o }), {});
+/** The end's firing with the traveller at p at hhmm, no arrival made (the end reads none: U245). @param {any[]} items @param {{ lat: number, lng: number }} p @param {string} hhmm @param {Record<string, any>} [o] */
+const endAt = (items, p, hhmm, o = {}) => PLAN.check(endOf(items, o.id, o.bookings).when, here(p, at(hhmm, o.day), o), {});
 
 test("an item with a place and an end gets its end, marked when it has a piece; none with no end, no place or a place with no lat and lng, for a spot, a flight, train, ferry, bus or coach, all day, or untimed; its next is linger's one list of stops (plan ahead, part 2, §2.1, §2.2)", () => {
   const items = [
@@ -1258,8 +1258,8 @@ test("an end fires on a GPS fix of now inside its place (not a place picked on D
   assert.equal(PLAN.check(w, here(CLIFF, at('13:04'), { fired }), {})?.at, at('13:00'));
   assert.ok(PLAN.check(w, here(CLIFF, at('14:00'), { fired }), {}));
   assert.equal(PLAN.check(w, here(CLIFF, at('14:00:01'), { fired }), {}), null);
-  // Its arrival never made (they came after 13:00, or annai was away when they came): annai's line all the same once they are there (U195), and its own
-  // test below says what goes with it (no add-on).
+  // Its arrival never made (they came after 13:00, or annai was away when they came): annai's line all the same once they are there (U195), and her
+  // add-on with it as with the arrival (U245; its own test below).
   assert.ok(PLAN.check(w, here(CLIFF, at('13:10')), {}));
   // Still there is a condition: a fix outside the circle makes none (they have moved on); inside its 300 m, it does.
   assert.equal(PLAN.check(w, here(off(CLIFF, 0, -400), at('13:04'), { fired }), {}), null);
@@ -1477,18 +1477,17 @@ test("an end has time to fill (spare, when she may be woken to add to annai's li
   assert.equal(endAt(supper, CLIFF, '23:50', { id: 'late', day: '2026-11-27' })?.spare, true);
 });
 
-test("an end with no arrival annai saw is annai's line alone: the same words and data, never spare, so she isn't woken to add to it; with the arrival, spare as before (U195; plan ahead, part 2, §3.2)", () => {
+test("an end reads no arrival: with none, its own or another item's, the same firing, spare and all, so her add-on comes wherever annai's line comes, with time to fill (45 min or more, or nothing more today) and only then (U245; plan ahead, part 2, §3.2)", () => {
   const items = [LUNCH, GULLI];
-  const none = () => false;
-  const seen = endAt(items, CLIFF, '13:04');
-  const unseen = endAt(items, CLIFF, '13:04', { fired: none });
-  assert.equal(seen?.spare, true, '62 min free, the arrival seen');
-  assert.equal(unseen?.spare, false, 'the same 62 min, no arrival seen');
-  assert.deepEqual([unseen?.text, unseen?.fallback, unseen?.say, unseen?.at], [seen?.text, seen?.fallback, seen?.say, seen?.at]);
-  // Nothing more today is spare only with the arrival too.
-  assert.deepEqual([endAt([LUNCH], CLIFF, '13:04')?.spare, endAt([LUNCH], CLIFF, '13:04', { fired: none })?.spare], [true, false]);
-  // Another item's arrival is not this one's.
-  assert.equal(endAt(items, CLIFF, '13:04', { fired: came('gull') })?.spare, false);
+  /** The end's firing at hhmm with no arrival, its own, and another item's. @param {any[]} list @param {string} hhmm */
+  const three = (list, hhmm) => [undefined, came(), came('gull')].map((fired) => endAt(list, CLIFF, hhmm, fired ? { fired } : {}));
+  const [none, own, other] = three(items, '13:04');
+  assert.equal(none?.spare, true, '62 min free, no arrival seen: her add-on');
+  assert.deepEqual([own, other], [none, none], 'the same words, data and spare with an arrival, its own or another item\'s');
+  // Still 45 min or more: 45 at 13:21, 44 at 13:22, with no arrival as with one.
+  assert.deepEqual(['13:21', '13:22'].flatMap((t) => three(items, t).map((f) => f?.spare)), [true, true, true, false, false, false]);
+  // Nothing more today: spare with no arrival as with one.
+  assert.deepEqual(three([LUNCH], '13:04').map((f) => f?.spare), [true, true, true]);
 });
 
 test("an end waits only while annai counts them as moving fast, the user's words (U195): a drive past within its 300 m once counted gets nothing; stopped or walking it comes, however soon after moving fast ended (a light under a minute is still moving fast to annai: live-moments.test.js), and with GPS just come on; its arrival made or not (as U195 picked it; Q-BR, open; plan ahead, part 2, §2.1)", () => {
