@@ -1312,3 +1312,29 @@ Not an issue: a begun next named "Next on the plan" in annai's line (p1 F2, p2 F
 written onto an item after its arrival (p2 F1, Opus: she was woken at that arrival); U245's cost quote (p5 F4: chief's relay of what the user
 saw); a Say it tap then her idea (p5 F5: both true, the traveller chose to hear the piece early); U192 for the piece rule (p6 F4: Q-BJ 1 (a),
 which U192 carried, said "annai says its own short line at a prepared item's end … with no model").
+
+### The rerun on Gemini after U195 (2026-12-05 16:30 to 2026-12-06 00:40 PST), and its calls
+
+A Sonnet high agent (brief end-anywhere-real2-brief.md, report end-anywhere-real2-report.md, machine-only), trees from before U245
+(f79183e44, main control 977c9e68d). The named model, gemini-3-flash-preview, ran one round (28 runs, after its quota reset; the evening's
+quota went to the harness's own failed first versions); the labelled substitute, gemini-3.5-flash-lite, the full set (84 runs). Part 3's cell
+(swap clauses, the hours check) not run: the named quota didn't reach it.
+- The user's own flow, real engine, no model: back at the table at 13:04, the line at 13:04:05; by car, at 13:11:05; a drive past within 300 m,
+  nothing; no wake for the end in any flow.
+- Where to eat on the drive (the driving companion's meal line): named model, set off at 16:10 with dinner unplanned, a place card in 2 of 3 on
+  the branch against 0 of 4 on main; the controls (right after lunch, lunch planned after the next stop, no meal time) 0 in every run. The
+  substitute never names a place to eat (0 of 12), so it can't tell the words apart.
+- The add-on's meal line: no lunch anywhere, named 2 of 2 (one card); lunch later or eaten earlier, 0 on the branch (main once suggested lunch
+  after it was eaten, 1 of 2: too few to count). She read /trip/plan/ rarely in the add-on (1 in 80 runs), so the check-the-plan words aren't
+  what decides it.
+- The add-on with an hour free: the default personality added an idea 8 of 8 (named and substitute); Quiet gives the closed overlook's status
+  (the skill's exception) or sleeps, adding an idea 1 of 2 on the branch against 2 of 2 on main (named, too few to count).
+- History at a sight: substitute 6 of 6, one name mis-stated in a note (not spoken), none invented; named 2 runs, history in both notes, heard
+  in 1, once said with no look-up (true).
+- The named model's first words in the morning: Kokoro median 4.3 s, p90 6.8 s; Koe median 2.5 s, p90 8.3 s, max 26.8 s; none over 30 s. In the
+  evening its first words were often over the 19 s voice-on wait (the harness's own spacing may have added to it).
+
+The main session's calls: no skill words change from these runs (the new meal words did what they were for where the named model ran; the
+plan check isn't what moves her, and asking her to read more would be words no run supports). Left for a later named-model day: part 3's cell
+(swap clauses, the hours hand-check) and a third run per cell. Three of the harness's kept Google turns were left undeleted (a refused deletion
+in one set-aside run; synthetic trip data only).
