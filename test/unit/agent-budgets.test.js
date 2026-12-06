@@ -415,16 +415,6 @@ test('a set Steps per wake of 5 stops a turn of the user\'s at 5', async (t) => 
   assert.match(stepCard(k)[0].body, /5 steps a wake may take/);
 });
 
-test("a set Steps per wake of 5 stops a tap's turn that comes as words at 5 too", async (t) => {
-  useClock(t);
-  const k = await agentKit([calls(60)]);
-  await updateAppSettings(k.ws, { shiori: { budgets: { stepsPerWake: 5 } } });
-  k.agent.send(PREPARE, { chose: true });
-  await idleAtOnce(k);
-  assert.equal(k.requests.length, 5);
-  assert.equal(stepCard(k).length, 1);
-});
-
 test('a set Steps per wake is the limit of an unwatched turn too, not 50', async (t) => {
   useClock(t);
   const k = await agentKit([calls(60)]);

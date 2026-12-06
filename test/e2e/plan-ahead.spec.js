@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved, modelSetUp, koeSetUp, goToHash, userLines } from './helpers.js';
+import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved, modelSetUp, koeSetUp, goToHash, userLines, breakOpen } from './helpers.js';
 import { readFileSync } from 'node:fs';
 import { startRealtimeServer } from '../fakes/realtime-server.js';
 import { encodeWav } from '../../src/core/voice/pcm.js';
@@ -606,7 +606,7 @@ test("Prepare this day (plan ahead, part 4): on a day's tab from today on, with 
     // The dock's Stop (one Shiori: a tap on her while she thinks); the spot she wrote stays, with its Undo.
     await expect(page.locator('.talk-label')).toHaveText('Thinking · tap to stop');
     await page.getByRole('navigation', { name: 'Shiori' }).getByRole('button', { name: 'Shiori', exact: true }).click();
-    await expect(page.locator('.talk-label')).not.toHaveText('Thinking · tap to stop');
+    await expect(page.locator('.talk-label')).toHaveText('Tap to talk'); // her turn is over: she sleeps
     release();
     await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
     await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
@@ -703,6 +703,10 @@ test("Prepare this day with two halves: Koe passes the line on, the sign's Stop 
     const sign = page.getByRole('status').filter({ hasText: 'Kokoro is working' });
     await expect(sign).toBeVisible();
     await expect.poll(() => llm.bodies('/kokoro/v1/messages').some((/** @type {any} */ b) => JSON.stringify(b.messages).includes('/trip/plan/gull.json'))).toBe(true);
+    // Koe passed the line on: Kokoro's first request holds the traveller's line; Koe's note reaches Kokoro too (with it, or as it works).
+    const kokoro = llm.bodies('/kokoro/v1/messages').map((/** @type {any} */ b) => JSON.stringify(b.messages));
+    expect(kokoro[0]).toContain(JSON.stringify(`[the user chose] "${SAT}"`).slice(1, -1));
+    expect(kokoro.some((m) => m.includes(JSON.stringify('[Koe notes] "The traveller wants Saturday prepared."').slice(1, -1)))).toBe(true);
     await page.getByRole('button', { name: 'Stop Kokoro' }).click();
     await expect(sign).toBeHidden();
     await expect(page.locator('.convo .shiori p').last()).toHaveText("Okay, I've stopped.");
@@ -742,34 +746,16 @@ test("Prepare this day on another trip's Itinerary after its open failed: the ta
     await page.clock.install({ time: new Date(iso('12:00')) });
     await modelSetUp(page, server.origin, 'Big Sur');
     const open = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
-    // Another trip, made as the app makes one, not opened.
-    const other = await page.evaluate(async (dates) => {
-      const load = (/** @type {string} */ url) => import(url);
-      const { createIdbStore } = await load('/src/core/store-idb.js');
-      const { Workspace } = await load('/src/core/workspace.js');
-      const { createTrip } = await load('/src/core/scopes.js');
-      const store = await createIdbStore();
-      try {
-        return /** @type {string} */ (await createTrip(new Workspace(store), { title: 'Test coast', ...dates }));
-      } finally {
-        store.close();
-      }
-    }, PREP_DATES);
-    await writeRecords(page, other, { write: PREP });
-    // From now on no conversation opens, as when the store fails, and each try is counted.
-    await page.evaluate(async () => {
-      const { Halves } = await import(/** @type {string} */ ('/src/core/agent/halves.js'));
-      const w = /** @type {any} */ (window);
-      w.opens = 0;
-      Halves.prototype.open = () => { w.opens++; return Promise.reject(new Error('The store failed.')); };
-    });
+    const other = await anotherTrip(page);
+    const tried = await breakOpen(page);
     await goToHash(page, `#/trip/${encodeURIComponent(other)}/plan`);
     await expect(page.getByRole('heading', { level: 1, name: 'Itinerary' })).toBeVisible();
     await expect(page.getByText("That conversation didn't open").first()).toBeVisible();
-    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).opens)).toBe(1);
+    await expect.poll(tried).toBe(1);
     await page.getByRole('tabpanel').getByRole('button', { name: 'Prepare this day' }).click();
-    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).opens)).toBe(2);
-    await expect(page.getByText("That conversation didn't open").first()).toBeVisible();
+    await expect.poll(tried).toBe(2);
+    // Said again: the second card folds into the first's, counted.
+    await expect(page.getByText("That conversation didn't open (2)")).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: 'Itinerary' })).toBeVisible(); // still here: nothing was sent
     expect(await userLines(page, open)).toEqual([]);
     expect(await userLines(page, other)).toEqual([]);
@@ -841,10 +827,10 @@ for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
     // Part 4: today's tab has Prepare this day and its line; the traveller speaks the screens' language, so the line it sends is in it, with the day as
     // the tab names it.
     await page.evaluate(async (tag) => {
-      const at = (/** @type {string} */ p) => p;
-      const { createIdbStore } = await import(at('/src/core/store-idb.js'));
-      const { Workspace } = await import(at('/src/core/workspace.js'));
-      const { updateAppSettings } = await import(at('/src/core/settings.js'));
+      const load = (/** @type {string} */ url) => import(url);
+      const { createIdbStore } = await load('/src/core/store-idb.js');
+      const { Workspace } = await load('/src/core/workspace.js');
+      const { updateAppSettings } = await load('/src/core/settings.js');
       const store = await createIdbStore();
       await updateAppSettings(new Workspace(store), { languages: { spoken: [tag] } });
       store.close();

@@ -219,7 +219,7 @@ test("other places' words (plan ahead, part 3, §5): prepare-a-day writes altern
 
 // Plan ahead, part 4 (§7): Prepare this day sends the same ask again after a Stop or a change, and is on today's tab too, so the skill says what a
 // second ask does (keep what is written and still fits, do only the rest) and what today's does (only what is still ahead), at the end of "## When".
-test("prepare-a-day asked again (plan ahead, part 4, §7): a day that already has spots, pieces or other places keeps what fits and gets only the rest; today, only what is still ahead", async () => {
+test("prepare-a-day's \"## When\" ends with what a second ask and an ask for today do (plan ahead, part 4, §7), word for word", async () => {
   const skill = (await loadBuiltinSkills(read)).find((s) => s.name === 'prepare-a-day');
   assert.match(String(skill?.text), /\n## When\nWhen the user asks, before the day or the drive, while there is a connection: the evening before, or days ahead\. For several days, one day after another\.\nA day that already has spots, pieces or other places \(asked again, or after they stopped you\): read its items first, keep what is written and still fits, and do only the rest\. Asked for today: only what is still ahead\.\n\n## Walking the day\n/);
 });
