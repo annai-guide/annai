@@ -36,8 +36,8 @@ import { replyPrompt } from './compaction.js';
  */
 /* en */ export const NOT_HEARD = "Not heard in full: the user opened another conversation while you said it. It is written in the conversation; don't repeat it unless they ask. If it asked them something, what they say next may answer it.";
 /* en */ export const LET_GO = "Let go: the user opened another conversation; don't take it up unless they ask.";
-/** A cut call of her add-on's turn let go as annai went out of view (loop.js away). */
-/* en */ export const AWAY = "Let go: annai went out of view before the user joined in, and its moment is over; don't take it up unless they ask.";
+/** The same, for her add-on's turn let go out of view (loop.js away). */
+/* en */ export const AWAY = "Let go: annai went out of view before the user joined in; don't take it up unless they ask.";
 /** open_trip's result at the user's Open, which ends the call (loop.js #runCall writes it): what it was for, no cut, no error. */
 /* en */ export const MOVED = 'They chose Open: that conversation is open now, and you answer them there; this one stays.';
 /** Entries the conversation never shows Shiori, left out as it is read: a drive logs thousands of points (spec §4.5). */
@@ -93,7 +93,7 @@ export class Transcript {
   }
 
   #owes = false;
-  /** What is owed is her add-on's turn alone (`fleeting`: its newest wake record, nothing owed before it, no line of the user's or other wake since), which no open takes up (part 2, §3.2). */
+  /** What is owed is her add-on's turn alone, which no open takes up (§3.2): its newest wake record, nothing owed before it, no user's line or wake since. */
   #fleeting = false;
   get fleeting() { return this.#fleeting; }
 
@@ -179,7 +179,7 @@ export class Transcript {
     this.#at = e.seq;
     this.#owing(e, d);
     if (e.type === 'msg.user') this.newestPhoto = r.images.length > 0;
-    // A line of the user's, an answer too: what is owed is theirs as well (loop.js #userIn), no longer her add-on alone.
+    // A line of the user's, an answer too, makes it theirs (loop.js #userIn).
     if (e.type === 'msg.user' || (e.type === 'heard' && !d.dismissed)) this.#fleeting = false;
     if (e.type === 'msg.user' && typeof d.handover === 'string') this.#handover = this.#carried = d.handover;
     if (e.type === 'compaction') {

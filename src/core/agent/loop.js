@@ -67,8 +67,8 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  *   again: the user tapped Try again after a turn that said nothing to them: the turn is theirs; at: when it was queued (GATHER's cap counts from it);
  *   input: it comes from the user's input (Koe answering what was heard), so a turn gathers for it; why: a note's reason (NoteWhy);
  *   urgent: a trigger with an urgent watch, said at once in a live voice session (drive-test design §7);
- *   fleeting: her add-on at an item's end (plan ahead part 2), now or never: Kokoro's alone, with annai in front (Halves.wake) and nothing in its way (enqueue);
- *   quiet hours and the hourly limit drop it (admit), so do a conversation that isn't open (#keepIn) and the page going out of view (away); no open takes it up (its record says so);
+ *   fleeting: her add-on at an item's end (part 2, §3.2), now or never: Kokoro's alone, in view and with nothing in its way, else let go (Halves.wake, enqueue,
+ *   admit, #keepIn, away); no open takes it up (its record says so);
  *   call: the call of Kokoro's a gated note stands for (its show or ask); seq: a note's entry in the conversation;
  *   watched: Koe's note, or its "answered the user" cue, was made by a Koe turn the user is watching (isWatched); forUser: Kokoro's exact words
  *   for the user with its note (tell_koe's for_user), all annai ever shows of it (§7.1); retold: the note, never passed on, went to Koe's next turn again
@@ -844,9 +844,9 @@ export class Agent {
     if (generation !== this.#generation) return;
     await this.#keepElsewhere(scope);
     if (generation !== this.#generation) return;
-    // Something owed when it opens: a restart wake, unless the other half takes it up (Half.restart), or it is her add-on's turn alone (Transcript.fleeting:
-    // its moment is over). A turn annai was killed in is taken up whatever its transcript says: what ran then isn't known (a line cut in its playback, a call
-    // after it that never ran). With nothing open, nothing: `me` takes no more turns (timeline stage 7), so a removal or a failed start never queues a restart there.
+    // Something owed when it opens: a restart wake, unless the other half takes it up (Half.restart) or it is her add-on's alone (Transcript.fleeting). A turn
+    // annai was killed in is taken up whatever its transcript says: what ran then isn't known (a line cut in its playback, a call after it that never ran). With
+    // nothing open, nothing: `me` takes no more turns (timeline stage 7), so a removal or a failed start never queues a restart there.
     const owed = scope !== ME && Boolean(repaired || transcript.unanswered) && !transcript.fleeting && (await (this.#half.restart?.() ?? true));
     if (generation !== this.#generation) return;
     // What the log still owes the traveller (a reminder nothing settled: its turn was cut, the page was left as it ended, or it died holding it) is shown now,
@@ -915,8 +915,7 @@ export class Agent {
 
   /**
    * Writes wakes into a conversation that isn't open (#keepWakes, #keepFor). A reminder among them is shown now, as one firing for a conversation that
-   * isn't open is (live.js), taken off its wake first, which says so; its entry settles what was held. A fleeting wake is let go: its moment is over once
-   * its conversation isn't open, and an idea answered hours later at its next open is the late news it was made not to be. Never rejects for a write.
+   * isn't open is (live.js), taken off its wake first, which says so; its entry settles what was held. A fleeting wake is let go. Never rejects for a write.
    * @param {string} scope @param {Wake[]} wakes
    */
   async #keepIn(scope, wakes) {
@@ -1405,7 +1404,7 @@ export class Agent {
     return out;
   }
 
-  /** Queues a wake and starts a turn, past the budgets (admit); her add-on only with nothing in its way (now or never, part 2, §3.2). @param {Wake} w */
+  /** Queues a wake and starts a turn, past the budgets (admit); her add-on only with nothing in its way (§3.2). @param {Wake} w */
   enqueue(w) {
     if (w.fleeting && (this.#busy || this.#queue.length || this.#opens || this.#still)) return;
     this.#push(w);
@@ -1574,7 +1573,7 @@ export class Agent {
     if (yes) this.#tidy?.abort();
   }
 
-  /** The page went out of view (Halves.hush): her add-on is let go, queued, or in a turn of it alone that the user hasn't joined (part 2, §3.2). */
+  /** The page went out of view: her add-on is let go, queued or in a turn of it alone the user hasn't joined (§3.2). */
   away() {
     this.#queue = this.#queue.filter((w) => !w.fleeting);
     if (!this.#addOn || this.#userIn) return;
@@ -2797,7 +2796,7 @@ export class Agent {
           const more = this.#take();
           settle();
           if (more.length) {
-            this.#addOn = false; // taken: no longer her add-on alone (away)
+            this.#addOn = false;
             owed.push(...more.flatMap((w) => w.fallbacks ?? [])); // before the write: a refused write shows them (#showOwed)
             await this.#logWakes(more, wakeId, true);
             reasons.push(...more.map((w) => this.#reason(w)));
@@ -2941,7 +2940,7 @@ export class Agent {
       const more = this.#take();
       settle();
       if (more.length) {
-        this.#addOn = false; // taken: no longer her add-on alone (away)
+        this.#addOn = false;
         owed.push(...more.flatMap((w) => w.fallbacks ?? [])); // before the write: a refused write shows them (#showOwed)
         await this.#logWakes(more, wakeId, true);
         reasons.push(...more.map((w) => this.#reason(w)));
@@ -2985,7 +2984,7 @@ export class Agent {
     // Let go at an open (#lettingGo): written as settled, so no paused line shows and nothing is taken up.
     else if (abort.signal.aborted && this.#lettingGo()) {
       /* en */
-      const message = this.#cutAway ? "Let go: annai went out of view during her add-on to an item's end, before the user joined in."
+      const message = this.#cutAway ? 'Let go: annai went out of view during her add-on, before the user joined in.'
         : this.#cutMoved ? 'Let go: the user chose to carry on in another trip; she answers them there.'
         : this.#cutWaiting ? 'Let go: another conversation was opened while she waited on the user; their next line answers her.' : 'Let go: another conversation was opened during a turn annai started by itself.';
       await this.#log({ type: 'error', actor: 'system', data: { kind: 'left', wake: wakeId, message, quiet: true } });

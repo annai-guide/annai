@@ -990,7 +990,7 @@ export class Halves {
     }
     this.#route(async () => {
       await this.#refresh();
-      // Her add-on (fleeting) comes now or never: with annai in front, and to Kokoro alone, so no session or turn of Koe's holds it (Koe says her note).
+      // Her add-on comes now or never: in view, and to Kokoro alone (§3.2).
       if (w.fleeting && !this.#visible()) return;
       if (!this.#works() || KOKORO_ONLY.includes(w.kind) || w.fleeting) return void (await this.kokoro.wake(w));
       if (!w.aloud && !THEIRS.includes(w.kind) && !(await this.kokoro.admit(w, (x) => this.wake(x)))) return;
@@ -1166,7 +1166,7 @@ export class Halves {
   }
 
   /**
-   * The page went (hidden, or left), or everything is being erased: a live session closes now, its microphone with it, and her add-on is let go (Agent.away).
+   * The page went (hidden, or left), or everything is being erased: a live session closes now, its microphone with it, and her add-on goes (Agent.away).
    * Erase forgets its handle too. @param {'away' | 'erase'} why
    */
   hush(why) {

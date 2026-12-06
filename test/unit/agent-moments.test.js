@@ -674,7 +674,7 @@ test("one Shiori: her add-on's question waits on the user and the page goes out 
     k.agent.hush('away');
     await idleAtOnce(k);
     const [asked] = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'ask');
-    assert.equal(asked?.data.content, "Let go: annai went out of view before the user joined in, and its moment is over; don't take it up unless they ask.");
+    assert.equal(asked?.data.content, "Let go: annai went out of view before the user joined in; don't take it up unless they ask.");
     assert.deepEqual(await errors(k), ['left']);
     assert.deepEqual(await k.events(['paused']), []);
     assert.equal(await reopened(k), 0);
