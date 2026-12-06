@@ -1,8 +1,10 @@
-// A GoAway (Gemini asks the session to move, with 300 s left): at the next pause annai closes the connection it leaves, then opens the next with the session's handle
-// (live.js #reconnect). Gemini takes a resume only once the old connection is gone: it refused 3 of 3 opened beside it (real Gemini 3.8 Live, 2026-11-30), and the stand-in
-// refuses as it did (1008 "already connected"). The Deferred entry "On Gemini Live, the resume a GoAway asks for is refused while the old connection is still open, so the
-// session starts fresh", which this change closes. What this file tests: the order and the resume kept (fails on main), a refused resume still falling back to a fresh session
-// (as on main), and what the traveller does in the gap: speaking, typing, a reminder coming (each goes into the resumed connection). A tap in the gap: live-reconnect-tap.test.js.
+// A GoAway (Gemini asks the session to move, with 300 s left): at the next pause with no answer due annai closes the connection it leaves, then opens the next with the
+// session's handle (live.js #idle, #reconnect). Gemini takes a resume only once the old connection is gone: it refused 3 of 3 opened beside it (real Gemini 3.8 Live, 2026-11-30;
+// 11 of 11, 2026-12-06) and took 27 of 27 opened after its close (2026-12-06), and the stand-in refuses as it did (1008 "already connected"). The Deferred entry "On Gemini Live,
+// the resume a GoAway asks for is refused while the old connection is still open, so the session starts fresh", which this change closes. What this file tests: the order and
+// the resume kept (fails on main), a refused resume still falling back to a fresh session (as on main), what the traveller does in the gap: speaking, typing, a reminder coming
+// (each goes into the resumed connection), a GoAway while an answer is due (the move waits for it), and the page out of view in the gap (the handle kept). A tap in the gap:
+// live-reconnect-tap.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until } from './agent-kit.js';
@@ -189,9 +191,9 @@ test('Koe live: a reminder and a typed line come while a GoAway moves the sessio
     assert.deepEqual(setups(k), ['fresh', 'h-2']);
     assert.equal(textsIn(k).filter((x) => x.includes('old bridge')).length, 1, 'the reminder went in once');
     assert.equal(textsIn(k).filter((x) => x.includes('museum open')).length, 1, 'the line went in once');
+    assert.deepEqual(after(k, 2), ['text', 'text'], 'both into the resumed connection');
     assert.deepEqual(await k.events(['reminder']), [], 'no reminder shown');
     assert.deepEqual(seen, [], 'nothing handed on');
-    assert.deepEqual(after(k, 2), ['text', 'text'], 'both into the resumed connection');
   } finally {
     await k.done();
   }

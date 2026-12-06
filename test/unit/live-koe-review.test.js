@@ -284,7 +284,7 @@ test("item 8 (probe G): a close while the user speaks keeps their half line, mar
   }
 });
 
-test('item 10: a session hushed while it moves to a new connection (GoAway): the old one was closed at once, as the move began, not when the new one is ready', async () => {
+test('item 10: a GoAway\'s move closes the old connection as it begins, not when the new one is ready, so a hush during the move waits for no close of it', async () => {
   const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1), handle: 'h-2', goAway: 10 }]);
   try {
     const live = k.llm.live;
@@ -306,8 +306,8 @@ test('item 10: a session hushed while it moves to a new connection (GoAway): the
     await until(() => k.agent.live.busy && k.sessions.length === 1, 3000);
     await soon(async () => (await lives(k, 'goaway')).length === 1);
     await until(() => moving, 3000); // the move has begun
-    // Asked to close before the new one is asked for (Gemini takes the resume only once it is gone), so a hush meanwhile waits for no close handshake (it timed out
-    // under a loaded host, 2026-11-08).
+    // Asked to close before the new one is asked for (real Gemini 3.8 Live refused a resume beside it 11 of 11 and took it once the old one was closed 27 of 27, 2026-12-06),
+    // so a hush meanwhile waits for no close handshake (it timed out under a loaded host, 2026-11-08).
     const old = k.sessions[0];
     assert.ok(asked, 'the old connection was closed as the move began');
     k.agent.hush('away');

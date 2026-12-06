@@ -6,8 +6,8 @@
 // for with the recap in one text, a resume the provider refuses), a drop for good in the quiet tail of a line heard whole (it hands nothing on now: it narrows C332), and a GoAway; what stays as it was (an owed reminder alone, the wake's
 // own text still due, a call of hers running or the wait for what she says after its answer, the recap said whole and the session at rest, the quiet tail of a line heard whole at a
 // drop that comes back, the same with a line due, a tap during the reconnect); a line typed or spoken while the session connects again (answered, the recap not asked again; a tap or Start
-// fresh after it lets nothing come back); and, at a resume, the known limitation C332's kind (OpenAI Realtime). Since goaway-next: behind a refused resume, a drop in her lookup's
-// window (the fresh session ends the wait for what she says after her call and is asked again; her call still running once it is up, the shape left).
+// fresh after it lets nothing come back); and, at a resume, the known limitation C332's kind (OpenAI Realtime). Then, behind a refused resume, a drop in her lookup's window
+// (since 2026-12-06: the fresh session ends the wait for what she says after her call and is asked again; her call still running once it is up, the shape left).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
@@ -565,8 +565,9 @@ for (const [what, held] of /** @type {[string, boolean][]} */ ([['while her call
 }
 
 // Behind a refused resume a fresh session opens, which never saw her call: the connection installed without the handle ends the wait for what she says after it (#connect), so
-// the session is at rest and what she was given goes in again, as after a drop in her spoken answer (the refused-resume Deferred entry's second part; recap-drop-next's design
-// check, option 3: P5, P6b). Her call still running once the fresh session is up is the shape left (P6): its answer starts that wait in a session that never made the call.
+// the session is at rest and what she was given goes in again, as after a drop in her spoken answer (the refused-resume Deferred entry's second part): a drop in the wait after
+// her call's answer, or while her call runs and is answered as the session connects again. Her call still running once the fresh session is up is the shape left: its answer,
+// sent nowhere (the handle went with the refusal), starts that wait in a session that never made the call, and the recap is not told (real Gemini 3.8 Live, 2026-12-06: 4 of 4).
 for (const [what, when, told] of /** @type {[string, 'answered' | 'before' | 'after', boolean][]} */ ([
   ['in the wait for what she says after its answer', 'answered', true],
   ['while her call for it runs, answered as it connects again', 'before', true],
@@ -608,8 +609,8 @@ for (const [what, when, told] of /** @type {[string, 'answered' | 'before' | 'af
       h.release();
       await back(k, 3); // the resume refused, then the fresh session
       if (when === 'after') {
-        release();
         await soon(async () => (await lives(k, 'ready')).length === 2, 10_000); // the fresh session is the session's: back() can be true before annai has it
+        release();
         await soon(async () => (await silences(k)).length === 1, 15_000); // the wait for what she says after it ran out
       } else await soon(async () => (await hers(k)).length === 2, 10_000);
       await quiet(k);
