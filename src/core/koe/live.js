@@ -322,15 +322,12 @@ export class LiveKoe {
   #rate = 24_000;
   #inRate = 16_000;
   #keep = false;
-  /** When the first GoAway came (0: none): the move's bound counts from it (#idle). */
-  #rotate = 0;
+  #rotate = false;
   #tools = 0;
   /** Connections tried again since Koe's last turn ended. */
   #tries = 0;
   /** Kokoro was told it opened. */
   #toldOpen = false;
-  /** The connection being left for a new one, with its handle (a close meanwhile keeps it); none in a fresh move. @type {LiveSession | null} */
-  #old = null;
   /** Each close that lets something go: an opening or a reconnect begun before it is let go. */
   #gen = 0;
   /** The generation the traveller's last tap closed: a session a tap ended as it connected (that tap or a later one, a second stop before the first attempt
@@ -830,8 +827,6 @@ export class LiveKoe {
     this.listening = false;
     clearTimeout(this.#stall);
     input?.stop();
-    const old = this.#old; // mid-move: it holds the handle
-    this.#old = null;
     for (const c of this.#connecting) c.close(why);
     this.#letGo = this.#opening;
     if (was === 'closed') {
@@ -839,12 +834,11 @@ export class LiveKoe {
       return this.#changed();
     }
     this.#gen++;
-    const s = this.#s ?? old;
+    const s = this.#s;
     this.#s = null;
     if (!forget && s?.handle) this.#handle = s.handle;
     if (ASLEEP.includes(why)) this.#handle = undefined; // the user (or Kokoro, through sleep) stopped it: the next one starts fresh, with the last lines
-    this.voiced = false;
-    this.#rotate = 0;
+    this.voiced = this.#rotate = false;
     const fading = Boolean(this.#sounding?.stream);
     this.#cut(true);
     this.#t = null;
@@ -1354,7 +1348,7 @@ export class LiveKoe {
   #arm() {
     const due = this.#due;
     const s = this.#s;
-    if (!due || due.timer || !s || this.#old || this.state !== 'open') return;
+    if (!due || due.timer || !s || this.state !== 'open') return;
     due.timer = setTimeout(() => this.#silent(s), SILENT_S * Math.max(125, this.c.secondMs ?? 1000));
   }
 
@@ -1374,7 +1368,7 @@ export class LiveKoe {
     const due = this.#due;
     if (!due || this.state !== 'open') return;
     // A timer of a connection that has been left: the wait goes on for the one in use (or, mid-move, for the one that comes: #arm).
-    if (s !== this.#s || this.#old) {
+    if (s !== this.#s) {
       due.timer = null;
       return this.#arm();
     }
@@ -1537,8 +1531,8 @@ export class LiveKoe {
       if (h.answered) this.#flushHeard(Boolean(h.dismissed)); // the last words can come after Koe's turn: added
     } else if (e.type === 'usage') this.#over().then((over) => { if (over) this.close('budget'); }, () => {});
     else if (e.type === 'goaway') {
-      // At the next pause the old one closes, then the next resumes (#idle, #reconnect).
-      this.#rotate ||= Date.now();
+      // At the next rest the old one closes, then the next resumes (#idle, #reconnect).
+      this.#rotate = true;
       this.#idle();
     } else if (e.type === 'turn' && e.end === 'interrupted') {
       // Cut off: what was said stops where it was heard; words still coming for it are dropped. (A turn is open: none returned above.)
@@ -2073,7 +2067,7 @@ export class LiveKoe {
 
   /**
    * Between turns: what waits goes in, the ask once more among it; a session told to go (GoAway) reconnects with its handle first, once no answer is due
-   * (it comes where it was asked) or the bound for one due at the GoAway has passed, as what goes into it now would be answered there and lost. One input at a time (spec §7.1): while a note for the user that went in is not passed on, or an
+   * (it comes where it was asked), as what goes into it now would be answered there and lost. One input at a time (spec §7.1): while a note for the user that went in is not passed on, or an
    * answer is due (to a text annai or the user put in, or to the user's spoken turn until she answers it, a tool call included), only the ask once
    * more goes in; and one note for the user at a time. So the first whole line of hers begun after it went in is its answer (#said). Nothing goes in while a part
    * of Halves waits for the session to listen (#placing, #go): what a close in the microphone's start would cut is not sent before it, and what it leaves is placed once.
@@ -2084,8 +2078,9 @@ export class LiveKoe {
     // An urgent answer first, and what she says after a call (its 8 s run in #silent): what waits goes in after it.
     if (this.busy || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
     const gen = this.#gen;
-    // The move waits for an answer due, but each turn's end sets one (music, talk radio): one due at the GoAway is in by a turn's longest (15 s, realtime/input.js) and its 8 s.
-    if (this.#rotate) return void ((this.#due && Date.now() < this.#rotate + SILENT_S * this.#unit() + 15_000) || this.#reconnect('goaway').then((ok) => { if (!ok) this.#gone(false, gen); }));
+    // Under sound that never stops (music, talk radio) an answer is due at every turn's end, so no rest comes and it stays where it is: Kokoro's sleep closes it there
+    // (#sleepy), and Gemini's own close comes back as a drop does (#closed).
+    if (this.#rotate) return void (this.#due || this.#reconnect('goaway').then((ok) => { if (!ok) this.#gone(false, gen); }));
     if (this.#placing.size) return; // a part of Halves waits for the session to listen: what goes in goes in after it (#go), once
     const o = this.#owed;
     const free = !o.sent.length && !(this.#due && !this.#due.tools);
@@ -2121,8 +2116,8 @@ export class LiveKoe {
     if (!n) return;
     clearTimeout(n.timer);
     if (n.of !== this.#stretch || this.state !== 'open') return void (this.#late = null);
-    // Each calls #idle as it ends; a session told to go (GoAway) takes it once the next is ready, never the one being left.
-    if (this.#hers() || this.#urgent || this.#closing || this.#rotate || this.#due?.more || this.#owed.sent.length) return; // one input at a time (#idle)
+    // Each calls #idle as it ends. A session told to go (GoAway) takes it where it is: it moves only at a rest (#idle), and a move under way is #hers.
+    if (this.#hers() || this.#urgent || this.#closing || this.#due?.more || this.#owed.sent.length) return; // one input at a time (#idle)
     const going = Boolean(this.#input?.active);
     const due = this.#due?.text === null;
     if (going && !n.by) return; // its end sets the bound (#activity)
@@ -2144,11 +2139,12 @@ export class LiveKoe {
   async #reconnect(why, { fresh = false, spell = true } = {}) {
     if (!fresh) this.#again(); // a fresh one gets the text in flight again from #silent, alone: its notes stay in flight
     this.#hold();
-    if (fresh) this.#handle = undefined;
     const old = this.#s;
-    this.#old = fresh ? null : old;
+    // Its latest handle is the session's now, as at a drop (#closed), for a close during the move too (close()); a fresh move keeps none.
+    if (fresh) this.#handle = undefined;
+    else if (old?.handle) this.#handle = old.handle;
     const gen = this.#gen;
-    this.#rotate = 0;
+    this.#rotate = false;
     this.#s = null; // what is said meanwhile waits for the new one, speech going on starting again there first
     // The left connection's turn goes with it, as at a close (#closed), and its mark (before) with it: what the next one says is a turn of its own, which answers an input still
     // due (spec §10.8, what no rule on the page can reach). One cut off was stopped at its cut already; one still being made is cut where it was heard.
@@ -2156,8 +2152,7 @@ export class LiveKoe {
     this.#t = null;
     if (this.#input?.active) this.#waiting.unshift((x) => x.activity('start'));
     old?.close(why); // no kind: never read as a drop (#closed)
-    const s = await this.#resume(/** @type {string} */ (this.modelId), fresh ? undefined : old?.handle ?? this.#handle, why, gen).catch(() => null);
-    this.#old = null;
+    const s = await this.#resume(/** @type {string} */ (this.modelId), this.#handle, why, gen).catch(() => null);
     if (gen !== this.#gen) {
       s?.close('closed');
       return false;
