@@ -407,7 +407,8 @@ test("Koe · Realtime: annai's line at the end, said once by annai's voice and s
   const IDEA = 'With an hour to spare, the harbour lookout is a few minutes up the road.';
   const s = await startRealtimeServer({
     flavour: 'gemini', key: KEY,
-    turns: [{ said: 'Here we are: the chowder is good.', audio: tone(1), usage }],
+    // Any text turn after the first (the told line, if a session is still open at the end under load) gets already_told, as a real one's answer to it.
+    turns: [{ said: 'Here we are: the chowder is good.', audio: tone(1), usage }, { tool: { name: 'already_told', args: {} }, usage }],
     // Kokoro's note with her idea gets its own answer, whatever turn is next (GPS coming on and the arrival may share one text turn).
     onText: { match: /harbour lookout/, turn: { said: IDEA, audio: tone(1), usage } },
   });
@@ -449,6 +450,15 @@ test("Koe · Realtime: annai's line at the end, said once by annai's voice and s
     const trip = await happeningTrip(page, 'Test coast');
     await writeRecords(page, trip, { write: PLAN });
     await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
+    // The agent as window.agent from its next wake on (GPS on's, below), as ready() catches it.
+    await page.evaluate(async () => {
+      const { Halves } = await import(/** @type {string} */ ('/src/core/agent/halves.js'));
+      const was = Halves.prototype.wake;
+      Halves.prototype.wake = function (/** @type {any[]} */ ...a) {
+        /** @type {any} */ (window).agent = this;
+        return /** @type {Function} */ (was).apply(this, a);
+      };
+    });
     await page.locator('.voice-chip').click();
     await expect(page.locator('.voice-chip')).toHaveText('Voice on');
     await page.locator('.live-chip').click(); // GPS on: Koe's session opens for it
@@ -456,6 +466,11 @@ test("Koe · Realtime: annai's line at the end, said once by annai's voice and s
     await until(page, '12:05');
     const texts = () => s.received().filter((/** @type {any} */ m) => m.clientContent).map((/** @type {any} */ m) => String(m.clientContent.turns?.[0]?.parts?.[0]?.text));
     await expect.poll(texts, { timeout: 20_000 }).toContainEqual(expect.stringMatching(/you arrived at Cliffside Diner/));
+    // The arrival's answer said, its sound played out and Kokoro free before the clock jumps, as an hour after the arrival: the page's clock jumps that hour in
+    // a second, and under load a clip still playing reads as stalled sound (its voice rests), and a turn of Kokoro's on the arrival still running lets her
+    // add-on go (now or never, §3.2).
+    await expect(page.locator('.convo .shiori.said', { hasText: 'Here we are' })).toHaveCount(1, { timeout: 20_000 });
+    await expect.poll(() => page.evaluate(() => { const a = /** @type {any} */ (window).agent; return Boolean(a) && !a.kokoro.busy && !a.voice?.speaker.speaking; }), { timeout: 20_000 }).toBe(true);
     await until(page, '12:58');
     await goTo(page, context, CLIFF);
     await until(page, '13:00:30');
