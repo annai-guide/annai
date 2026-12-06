@@ -146,8 +146,8 @@ export class ActivityTracker {
   }
 
   /**
-   * Asked without a new fix (live mode's recheck): a held change completes on time, and a quiet GPS reads as still. Moving fast ends at a gap's bound, or on screen
-   * at #deadEnd, with #before the last fix for the next reading.
+   * Asked without a new fix (live mode's recheck): a held change completes on time, and a quiet GPS reads as still. Moving fast ends at a gap's bound, which keeps
+   * #before, or on screen at #deadEnd, which sets it to the last fix for the next reading.
    * @param {number} now @returns {Change | null}
    */
   tick(now) {
