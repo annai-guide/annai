@@ -153,7 +153,7 @@ export class ActivityTracker {
     const gap = now - this.#lastAt;
     if (this.#backAt !== null) return now - this.#backAt < NO_FIX_BACK_MS ? null : this.#lapse(now, gap);
     if ((this.#quiet() && gap >= QUIET_STILL_MS) || (this.activity !== 'still' && gap >= NO_FIX_STILL_MS)) return this.#become('still', now, gap);
-    if (this.activity === 'moving-fast' && now - Math.max(this.#lastAt, this.#coarseAt) >= NO_FIX_BACK_MS) { // on screen throughout: the same bound
+    if (this.activity === 'moving-fast' && now >= this.#deadEnd) { // on screen throughout: the same bound
       this.#before = this.#recent.at(-1) ?? null; // as after a return: the next good reading on the road brings moving fast back at once
       return this.#lapse(now, gap);
     }
@@ -165,6 +165,11 @@ export class ActivityTracker {
     this.#backAt = null;
     this.#noHold();
     return { ...this.#become('still', now, gap), noFix: true };
+  }
+
+  /** On screen throughout, moving fast ends NO_FIX_BACK_MS after the last reading of any kind (dead GPS). */
+  get #deadEnd() {
+    return Math.max(this.#lastAt ?? -Infinity, this.#coarseAt) + NO_FIX_BACK_MS;
   }
 
   /**
@@ -213,7 +218,7 @@ export class ActivityTracker {
     if (this.#lastAt === null) return null;
     if (this.#backAt !== null) return this.#backAt + NO_FIX_BACK_MS;
     const held = this.#leaving !== null && this.#seen !== null ? this.#leaving + this.#hold() : Infinity;
-    const bound = this.activity === 'moving-fast' ? Math.max(this.#lastAt, this.#coarseAt) + NO_FIX_BACK_MS : Infinity;
+    const bound = this.activity === 'moving-fast' ? this.#deadEnd : Infinity;
     const t = Math.min(held, bound, this.#quiet() ? this.#lastAt + QUIET_STILL_MS : Infinity, this.activity === 'still' ? Infinity : this.#lastAt + NO_FIX_STILL_MS);
     return t === Infinity ? null : t;
   }
