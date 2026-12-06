@@ -120,8 +120,9 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   assert.match(of('prepare-a-day'), new RegExp(`A stop followed by ${FREE_MIN} minutes or more before they must leave for the next: say what to do with that time, near there\\.`));
   assert.match(of('driving-companion'), /^## When driving starts\n- Say where the drive goes: /m);
   // An item's end (the design check's option 2): annai's own line at every end, written once, in on-the-day, with its conditions (U195: still there and not
-  // moving fast, no arrival condition); she is woken after it only to add, wherever the line comes (U245: no arrival condition either), with no piece and time
-  // to fill, and doesn't say the line again unless they ask. Quiet sleeps there: said where she decides, before what any other personality adds (the rerun: Quiet added an idea 6 of 6 with the
+  // moving fast, no arrival condition); she is woken after it only to add, with no piece and time to fill, arrived or not (U245, "Idea with no arrival seen":
+  // the idea also comes when annai is opened at the place after the item's end, not moving fast, with 45 minutes or more free; that it follows the line
+  // mid-drive and at a skipped item too is the main session's reading, Q-BT 2), and doesn't say the line again unless they ask. Quiet sleeps there: said where she decides, before what any other personality adds (the rerun: Quiet added an idea 6 of 6 with the
   // rule as the section's last line), and the wake asks nothing (her personality's "answer what's asked").
   assert.match(of('on-the-day'), /At the end of a stop with lat and lng and an end \(not a spot, an all-day item, a flight, train, ferry, bus or coach\), while they are still there and not moving fast, annai says its own short line: what is next, how far and when to leave\. When the item has no piece and there is time to fill \(your wake says how long\) or nothing more is on the plan today, annai then wakes you in case you have an idea; the wake asks nothing\. A personality that speaks only when asked sleeps, unless what is next isn't on; any other adds one thing annai's line didn't say, and sleeps only when nothing fits\. Don't say its line again unless they ask\./);
   assert.doesNotMatch(of('on-the-day'), /saw them arrive|sleeps here/);

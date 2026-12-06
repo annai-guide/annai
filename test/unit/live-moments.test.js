@@ -250,8 +250,9 @@ test("an end comes however long after its arrival was made: four minutes, or 15 
 });
 
 // U195 (the user's pick, 2026-12-01): annai's line with no arrival condition, held back only while annai counts them as moving fast; U245 (their pick,
-// 2026-12-05): her add-on wherever that line comes, with time to fill, arrived or not. Their own flow: park at the diner, pocket the phone before annai
-// makes the arrival (2 minutes stopped), eat, open annai at 13:04.
+// 2026-12-05, "Idea with no arrival seen"): the idea also comes when annai is opened at the place after the item's end, not moving fast, with 45 minutes or
+// more free; her add-on follows the line, so mid-drive and at a skipped item too (the main session's reading, Q-BT 2). Their own flow: park at the diner,
+// pocket the phone before annai makes the arrival (2 minutes stopped), eat, open annai at 13:04.
 /** Their own flow, to annai's open at 13:04 (not its first fix): parked at the diner at 11:58, pocketed 30 s later, no arrival made. @param {Record<string, any>} [plan] */
 const ownFlow = async (plan = PLAN) => {
   const k = await liveKit({ plan });
@@ -287,7 +288,7 @@ test("their own flow: parked at 11:58, the phone pocketed 30 s later (no arrival
   }
 });
 
-test("their own flow with no arrival, her wake to add keeps its other conditions: none with a piece, offline (and nothing held for the connection), or with under 45 min free; with nothing more on the plan today, her wake (U245; plan ahead, part 2, §3.2)", async () => {
+test("their own flow with no arrival (U245), her wake to add keeps its other conditions: none with a piece, offline (and nothing held for the connection), or with under 45 min free; with nothing more on the plan today (§3.2's rule since U192, not U245's), her wake (plan ahead, part 2, §3.2)", async () => {
   /** Opened at 13:04 at the diner, online or not: what annai said of the lunch, and the end's wakes, before and after the connection is back. @param {Record<string, any>} plan */
   const opened = async (plan, online = true) => {
     const k = await ownFlow(plan);
@@ -303,14 +304,14 @@ test("their own flow with no arrival, her wake to add keeps its other conditions
     k.live.dispose();
     return { said, wakes, after };
   };
-  assert.deepEqual(await opened({ ...PLAN, lunch: { ...LUNCH, piece: PIECE } }), { said: ['plan:lunch:ended'], wakes: [], after: 0 }, 'a piece: annai\'s line alone (its piece needed the arrival)');
+  assert.deepEqual(await opened({ ...PLAN, lunch: { ...LUNCH, piece: PIECE } }), { said: ['plan:lunch:ended'], wakes: [], after: 0 }, 'a piece: annai\'s line alone, no add-on (#deliver\'s piece gate, live.js:1764, U192; its piece itself, which needed the arrival, waits unheard: Q-BT 1)');
   assert.deepEqual(await opened(PLAN, false), { said: ['plan:lunch:ended'], wakes: [], after: 0 }, 'offline: the line alone, nothing held');
   // Gull Point at 13:45: to leave by 13:21, 17 min after 13:04.
   assert.deepEqual(await opened({ ...PLAN, gull: { ...PLAN.gull, start: { at: iso('13:45'), tz: LA } } }), { said: ['plan:lunch:ended'], wakes: [], after: 0 }, '17 min free');
-  assert.deepEqual(await opened({ lunch: LUNCH }), { said: ['plan:lunch:ended'], wakes: ['catch-up'], after: 1 }, 'nothing more today: her wake to add');
+  assert.deepEqual(await opened({ lunch: LUNCH }), { said: ['plan:lunch:ended'], wakes: ['catch-up'], after: 1 }, 'nothing more today (§3.2, U192): her wake to add, with no arrival (U245)');
 });
 
-test("arriving after its end: at 13:10 by car, annai's line about a minute after parking (13:11: to annai they move fast until 60 s of slow speeds, the activity's own hold), on foot as they come within its 300 m; no arrival, and her wake to add to it with the line, with its free time (U245; as U195 picked it; U244: a known limitation, 2026-12-05; plan ahead, part 2, §2.1)", async () => {
+test("arriving after its end: at 13:10 by car, annai's line about a minute after parking (13:11: to annai they move fast until 60 s of slow speeds, the activity's own hold), on foot as they come within its 300 m; no arrival, and her wake to add to it with the line, with its free time (her add-on needs no arrival: U245; the line as U195 picked it; U244: a known limitation, 2026-12-05; plan ahead, part 2, §2.1)", async () => {
   const car = await liveKit({ plan: PLAN });
   await car.drive(off(CLIFF, 0, 10_000), CLIFF, at('13:00'), at('13:10'));
   await car.stay(CLIFF, at('13:10'), at('13:10:50'));
@@ -375,6 +376,9 @@ test("a drive past the place after its end gets nothing, with its arrival made e
   assert.deepEqual(await arrivals(skipped), []);
   assert.deepEqual(await endedAt(skipped), [at('13:21')]);
   assert.equal(endWakes(skipped).length, 1, 'her add-on, with no arrival (U245)');
+  const [idea] = endWakes(skipped);
+  assert.match(String(idea.text), /, to leave by 14:06: about 45 min free before then\. annai itself has told them what is next and when/);
+  assert.deepEqual([idea.fallbacks, idea.fleeting, idea.titles], [[], true, ['Lunch at Cliffside Diner']]);
   skipped.live.dispose();
   // Parked at the diner instead, back at 13:20: moving fast ends at 13:21, and annai's line comes then.
   const back = await liveKit({ plan: PLAN });
@@ -388,7 +392,7 @@ test("a drive past the place after its end gets nothing, with its arrival made e
   back.live.dispose();
 });
 
-test("an end as they pull out of the car park: rolling for under 30 s when it falls, annai's line (with her add-on, its arrival made), as on main for an arrived item: annai counts moving fast after 30 s of fast speeds (the activity's SETTLE_MS); fast for 30 s or more before it falls, so moving fast when it falls, then out of the circle: nothing (U195; plan ahead, part 2, §2.1)", async () => {
+test("an end as they pull out of the car park: rolling for under 30 s when it falls, annai's line (with her add-on, its arrival made), as on main for an arrived item, and with no arrival made, the same line and one add-on in the same words (U245): annai counts moving fast after 30 s of fast speeds (the activity's SETTLE_MS); fast for 30 s or more before it falls, so moving fast when it falls, then out of the circle: nothing (U195; plan ahead, part 2, §2.1)", async () => {
   // Rolling north at 10 m/s from 12:59:45: 150 m out at 13:00, 15 s of fast speeds.
   const roll = await liveKit({ plan: PLAN });
   await arrive(roll);
@@ -397,7 +401,20 @@ test("an end as they pull out of the car park: rolling for under 30 s when it fa
   assert.deepEqual(await endedAt(roll), [at('13:00')]);
   assert.deepEqual(roll.agent.reminders.map((/** @type {any} */ r) => r.watch), ['plan:lunch:ended']);
   assert.equal(endWakes(roll).length, 1);
+  /** The end's line and her wake's words in a kit (its own scope aside). @param {any} k */
+  const said = (k) => [k.agent.reminders.filter((/** @type {any} */ r) => r.watch === 'plan:lunch:ended').map((/** @type {any} */ r) => [r.text, r.plan, r.aloud]), endWakes(k).map((/** @type {any} */ w) => [w.kind, w.text, w.fleeting])];
+  const rolled = said(roll);
   roll.live.dispose();
+  // With no arrival made: driven in from 8 km, parked at 12:58:30 for a minute (under arrived's 2 minutes stopped; moving fast ends at 12:59:30), then the
+  // same pull-out: the same line at 13:00, and one wake to add to it, in the same words (U245).
+  const fresh = await liveKit({ plan: PLAN });
+  await fresh.drive(off(CLIFF, 0, 8000), CLIFF, at('12:50:30'), at('12:58:30'));
+  await fresh.stay(CLIFF, at('12:58:30'), at('12:59:40'));
+  await fresh.drive(CLIFF, NORTH, at('12:59:45'), at('13:08:05'));
+  assert.deepEqual(await arrivals(fresh), []);
+  assert.deepEqual(await endedAt(fresh), [at('13:00')]);
+  assert.deepEqual(said(fresh), rolled, 'the same line, and one wake to add, in the same words as with the arrival (U245)');
+  fresh.live.dispose();
   // Rolling north at 5.5 m/s from 12:59:20: moving fast to annai from 12:59:50, 220 m out at 13:00, out of its 300 m at 13:00:15.
   const gone = await liveKit({ plan: PLAN });
   await arrive(gone);

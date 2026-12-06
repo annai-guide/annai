@@ -1477,7 +1477,7 @@ test("an end has time to fill (spare, when she may be woken to add to annai's li
   assert.equal(endAt(supper, CLIFF, '23:50', { id: 'late', day: '2026-11-27' })?.spare, true);
 });
 
-test("an end reads no arrival: with none, its own or another item's, the same firing, spare and all, so her add-on comes wherever annai's line comes, with time to fill (45 min or more, or nothing more today) and only then (U245; plan ahead, part 2, §3.2)", () => {
+test("an end reads no arrival (U245): with none, its own or another item's, the same firing, spare and all, so spare is set wherever annai's line comes with time to fill (45 min or more, U245's; or nothing more today, §3.2's since U192) and only then; her wake also needs #deliver's gates (live-moments.test.js) (plan ahead, part 2, §3.2)", () => {
   const items = [LUNCH, GULLI];
   /** The end's firing at hhmm with no arrival, its own, and another item's. @param {any[]} list @param {string} hhmm */
   const three = (list, hhmm) => [undefined, came(), came('gull')].map((fired) => endAt(list, CLIFF, hhmm, fired ? { fired } : {}));
