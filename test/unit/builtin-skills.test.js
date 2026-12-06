@@ -186,7 +186,7 @@ test("other places' words (plan ahead, part 3, §5): prepare-a-day writes altern
   // final review's finding 1: "in any piece" read as barring Harbour Grill's own piece from naming Harbour Grill).
   assert.match(of('prepare-a-day'), /- A piece that mentions another item that has other places calls that item by what it is \(lunch, the afternoon walk\), not by its place's name: on the day it may be another\. A piece names its own place, as any stop's does\./);
   assert.doesNotMatch(of('prepare-a-day'), /In any piece, call an item/);
-  assert.match(of('prepare-a-day'), /name the items that have other places and say they are in each item's details, name any meal or stop left without them and why, /);
+  assert.match(of('prepare-a-day'), /name the items that have other places and say they are in each item's details, and say where to read the pieces, /);
   // Every meal and stop they spend time at gets other places, or is named in her closing words with why (the real check: 16 of 24 stops covered, two days
   // of six stopped after the first, and nothing said of the rest).
   assert.match(of('prepare-a-day'), /\n- Give every such meal and stop other places, or name the ones you leave without, and why, when you tell the user what you wrote \(After\)\.\n/);
@@ -219,7 +219,13 @@ test("other places' words (plan ahead, part 3, §5): prepare-a-day writes altern
 
 // Plan ahead, part 4 (§7): Prepare this day sends the same ask again after a Stop or a change, and is on today's tab too, so the skill says what a
 // second ask does (keep what is written and still fits, do only the rest) and what today's does (only what is still ahead), at the end of "## When".
-test("prepare-a-day's \"## When\" ends with what a second ask and an ask for today do (plan ahead, part 4, §7), word for word", async () => {
+// The real check (2026-12-06, on the substitute model) asked for three more: asked again after later stops she said the day was prepared without reading
+// it (3 of 4 ended in 1 to 3 calls), never noticed lunch moved (0 of 2) and left pieces naming its old time (0 of 2), so the second ask reads the day
+// again as it is and patches what names a change; part-done days were common (9 of 16) and her closing words named what was left in none, so "## After"
+// names each gap by name, in a sentence of its own; and with one Shiori nothing reached the traveller until her last call (about 3.5 minutes), so a
+// whole day starts with one short line.
+test("prepare-a-day's \"## When\" ends with what a second ask and an ask for today do, its walk starts with one line to the user, and \"## After\" names each gap (plan ahead, part 4, §7), word for word", async () => {
   const skill = (await loadBuiltinSkills(read)).find((s) => s.name === 'prepare-a-day');
-  assert.match(String(skill?.text), /\n## When\nWhen the user asks, before the day or the drive, while there is a connection: the evening before, or days ahead\. For several days, one day after another\.\nA day that already has spots, pieces or other places \(asked again, or after they stopped you\): read its items first, keep what is written and still fits, and do only the rest\. Asked for today: only what is still ahead\.\n\n## Walking the day\n/);
+  assert.match(String(skill?.text), /\n## When\nWhen the user asks, before the day or the drive, while there is a connection: the evening before, or days ahead\. For several days, one day after another\.\nA day that already has spots, pieces or other places \(asked again, after they stopped you or after the day changed\): read its items again first, as they are now, not as you remember them; keep what is written and still fits, patch a piece that names a time or an item that changed, and do only the rest\. Asked for today: only what is still ahead\.\n\n## Walking the day\nPreparing a day means writing plan items and pieces; talking about the day is not preparing it\. Starting a whole day, first tell the user in one short line what you will do\.\n1\. /);
+  assert.match(String(skill?.text), /\(Japanese 旅程, Chinese 行程\) and each item's details\. Then name, one by one, each meal or stop still missing the other places or the piece asked for above, and why\. If you wrote nothing, say so\./);
 });
