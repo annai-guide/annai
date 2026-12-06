@@ -273,7 +273,7 @@ test("their own flow: parked at 11:58, the phone pocketed 30 s later (no arrival
   }
 });
 
-test("arriving after its end: at 13:10 by car, annai's line about a minute after parking (13:11: to annai they move fast until 60 s of slow speeds, the activity's own hold), on foot as they come within its 300 m; no arrival, and no wake to add to it (as U195 picked it; Q-BR, open; plan ahead, part 2, §2.1)", async () => {
+test("arriving after its end: at 13:10 by car, annai's line about a minute after parking (13:11: to annai they move fast until 60 s of slow speeds, the activity's own hold), on foot as they come within its 300 m; no arrival, and no wake to add to it (as U195 picked it; Q-BR and Q-BS, open; plan ahead, part 2, §2.1)", async () => {
   const car = await liveKit({ plan: PLAN });
   await car.drive(off(CLIFF, 0, 10_000), CLIFF, at('13:00'), at('13:10'));
   await car.stay(CLIFF, at('13:10'), at('13:10:50'));
