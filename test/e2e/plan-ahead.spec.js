@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved, modelSetUp, koeSetUp, goToHash, userLines, breakOpen } from './helpers.js';
+import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved, modelSetUp, koeSetUp, goToHash, userLines, breakOpen, catchAgent } from './helpers.js';
 import { readFileSync } from 'node:fs';
 import { startRealtimeServer } from '../fakes/realtime-server.js';
 import { encodeWav } from '../../src/core/voice/pcm.js';
@@ -671,6 +671,35 @@ test("Prepare this day: an Itinerary opened while she works draws what she wrote
   }
 });
 
+test("an Itinerary on screen while she is idle draws what she wrote once a turn begun without leaving it ends (a line that takes no one anywhere: Koe's, a tap on Shiori's, a plugin's), on the tab picked (plan ahead, part 4)", async ({ page }) => {
+  const sse = (/** @type {any[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
+  const server = await startModelServer({ '/b/v1/messages': [
+    sse([{ name: 'write', input: { path: '/trip/plan/gull.json', content: SPOT } }]),
+    sse([{ name: 'speak', input: { text: 'Saturday is prepared.' } }, sleep]),
+  ] });
+  try {
+    await page.clock.install({ time: new Date(iso('12:00')) });
+    await modelSetUp(page, server.origin, 'Big Sur');
+    const other = await anotherTrip(page);
+    await catchAgent(page); // the page's agent, from the open the move to the other trip's Itinerary makes
+    await goToHash(page, `#/trip/${encodeURIComponent(other)}/plan`);
+    const day = page.getByRole('tabpanel');
+    await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
+    await expect(day).toContainText('Lunch at Cliffside Diner');
+    await expect(day.locator('.plan-row', { hasText: 'Gull Point' })).toHaveCount(0);
+    await expect(page.locator('.talk-label')).toHaveText('Tap to talk');
+    // A line from outside the screen: no tap on it, no move.
+    await page.evaluate((line) => /** @type {any} */ (window).agent.send(line), SAT);
+    await expect.poll(() => server.bodies('/b/v1/messages').length).toBe(2);
+    await expect(day.locator('.plan-row', { hasText: 'Gull Point' }).getByRole('button', { name: 'Added by Shiori · Undo' })).toBeVisible();
+    await expect(day.locator('.plan-row .stop-n')).toHaveText(['1', '2', '3']);
+    await expect(page.getByRole('tab', { name: 'Sat, Apr 3' })).toHaveAttribute('aria-selected', 'true');
+    expect(new URL(page.url()).hash).toBe(`#/trip/${encodeURIComponent(other)}/plan`);
+  } finally {
+    await server.stop();
+  }
+});
+
 test("Prepare this day with two halves: Koe passes the line on, the sign's Stop ends Kokoro's turn and keeps the spot she wrote, and the button again goes on with both lines and the spot in Kokoro's request (plan ahead, part 4)", async ({ page }) => {
   const sse = (/** @type {any[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
   const never = new Promise(() => {});
@@ -765,7 +794,7 @@ test("Prepare this day on another trip's Itinerary after its open failed: the ta
   }
 });
 
-test("Prepare this day while the Itinerary's trip is still opening and the traveller opens another conversation: the line stays in the Itinerary's trip, never the other (plan ahead, part 4)", async ({ page }) => {
+test("Prepare this day while the Itinerary's trip is still opening and the traveller opens another conversation: the line stays in the Itinerary's trip, never the other, and the screen doesn't move to the other's conversation (plan ahead, part 4)", async ({ page }) => {
   const server = await startModelServer({ '/b/v1/messages': [{ status: 200, type: 'text/event-stream', body: anthropicToolReply([sleep]) }] });
   try {
     await page.clock.install({ time: new Date(iso('12:00')) });
@@ -793,6 +822,8 @@ test("Prepare this day while the Itinerary's trip is still opening and the trave
     await expect.poll(() => userLines(page, other)).toEqual([line]);
     expect(await userLines(page, first)).toEqual([]);
     expect(server.bodies('/b/v1/messages')).toHaveLength(0);
+    // The open that overtook the tap's is the traveller's own move: the tap takes them nowhere (the move, made before the line is written, would show by now).
+    expect(new URL(page.url()).hash).toBe(`#/trip/${encodeURIComponent(other)}/plan`);
   } finally {
     await server.stop();
   }

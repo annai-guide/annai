@@ -1,4 +1,4 @@
-import { h, crumb, t, plural, asUser } from '../dom.js';
+import { h, crumb, t, plural, asUser, whenGone } from '../dom.js';
 import { component, mount } from '../slots.js';
 import { packLine } from '../offline-pack.js';
 import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNumbers, heardPieces, isSpot, pieceWords, alternativesOf } from '../../core/plan.js';
@@ -29,14 +29,31 @@ export const startTab = (tabs, today, keep) => tabs.find((x) => x.key === keep) 
  * @param {any} ctx @param {{ parts: string[] }} route
  */
 export async function renderPlan(ctx, route) {
+  // Her writes while it is shown, whoever began the turn (this day's button, the dock, Koe, a plugin): drawn again once she is done, never at each
+  // write. Heard from before anything is read, so a turn that ends while it is drawn counts too; the draw that asks listens from there. Off the page
+  // (left, drawn again, or never shown), it lets go.
   const address = location.hash;
-  const working = ctx.agent?.busy; // before the plan is read: her turn may end while it is drawn
+  let waiting = false;
+  const follow = () => {
+    if (waiting || !ctx.agent.busy) return;
+    waiting = true;
+    ctx.agent.idle().then(() => {
+      if (offs.length && location.hash === address) ctx.render();
+      stop();
+    }, () => {});
+  };
+  /** @type {(() => void)[]} */
+  const offs = ctx.agent?.on ? [ctx.agent.on('state', follow), ...('kokoroWorking' in ctx.agent ? [ctx.agent.on('halves', follow)] : [])] : []; // halves: Kokoro's own, behind Koe
+  const stop = () => { offs.splice(0).forEach((off) => off()); };
+  /** @param {HTMLElement} screen */
+  const shown = (screen) => { whenGone(screen, stop); return screen; };
+  if (offs.length) follow();
   const own = route.parts[0] === 'trip';
   const id = own ? route.parts[1] : (ctx.agent?.target ?? (await readAppSettings(ctx.ws)).activeTrip ?? null);
   // At a trip's own address, its conversation opens, as on its other screens.
   const scope = own ? openTrip(ctx) : id ? await ctx.store.tx(['scopes'], 'readonly', (/** @type {any} */ t) => t.getScope(id)) : null;
   if (!id || !scope || scope.kind !== 'trip') {
-    return h('div', { class: 'screen' }, h('h1', { class: 'title', text: t`Itinerary` }), h('p', { class: 'empty' }, t`Open a trip to see its itinerary.`, sentenceGap(), h('a', { href: '#/trips' }, t`Go to Trips`)));
+    return shown(h('div', { class: 'screen' }, h('h1', { class: 'title', text: t`Itinerary` }), h('p', { class: 'empty' }, t`Open a trip to see its itinerary.`, sentenceGap(), h('a', { href: '#/trips' }, t`Go to Trips`))));
   }
   // Where a row's details come back to: this Plan, by the address it was opened at.
   const here = route.parts[0] === 'trip' ? `#/trip/${encodeURIComponent(id)}/plan` : '#/plan';
@@ -150,10 +167,8 @@ export async function renderPlan(ctx, route) {
   const broken = plan.broken + bookings.broken;
   // "1 plan file and 2 booking files": each counted as what it is.
   const unread = list([plan.broken ? plural(plan.broken, '# itinerary file', '# itinerary files') : '', bookings.broken ? plural(bookings.broken, '# booking file', '# booking files') : ''].filter(Boolean));
-  // Drawn while she works: drawn again once she is done (ctx.render waits for the traveller), if still the screen; never at each write.
-  if (working || ctx.agent?.busy) ctx.agent.idle().then(() => { if (location.hash === address) ctx.render(); }, () => {});
   // At the trip's own address it is the conversation's sheet, a history entry of its own (phone Back closes it), its crumb back there.
-  return h('div', { class: own ? 'screen sheet' : 'screen' },
+  return shown(h('div', { class: own ? 'screen sheet' : 'screen' },
     h('p', { class: 'crumbs' }, crumb(own ? talkHref(id) : `#/trip/${encodeURIComponent(id)}`, h('span', { dir: 'auto', text: scope.title }))),
     h('h1', { class: 'title', text: t`Itinerary` }),
     h('p', { class: 'sub', text: [scope.title, trip.start ? dateRange(trip.start, trip.end) : null].filter(Boolean).join(' · ') }),
@@ -166,7 +181,7 @@ export async function renderPlan(ctx, route) {
     tabs.length && rows.length ? panel : null,
     rows.length ? null : h('p', { class: 'empty', text: t`No itinerary yet. Ask Shiori to plan with you, or add a calendar file (.ics) in Details.` }),
     broken ? h('p', { class: 'sub warn', text: broken === 1 ? t`${unread} couldn't be read. Open the files in Details to fix it.` : t`${unread} couldn't be read. Open the files in Details to fix them.` }) : null,
-    h('div', { class: 'acts' }, save));
+    h('div', { class: 'acts' }, save)));
 }
 
 /**
@@ -191,7 +206,7 @@ async function prepareDay(ctx, id, label) {
     if (!(await openOrTell(ctx, id))) return;
   }
   ctx.agent.send(line, { chose: true, scope: id });
-  toTalk(ctx);
+  if (ctx.agent.target === id) toTalk(ctx); // else the traveller opened another meanwhile: they stay where that took them
 }
 
 /**
