@@ -1,5 +1,5 @@
 {
-  "build": "26e68cfd376f",
+  "build": "b97edf6da535",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -103,7 +103,7 @@
     "/src/core/live/live.js": "9121300ee78d",
     "/src/core/live/plan-watches.js": "37a7aef7b0b1",
     "/src/core/live/sim-run.js": "91b84ce6a313",
-    "/src/core/live/simulate.js": "d42f97c8d368",
+    "/src/core/live/simulate.js": "bcfb897dd644",
     "/src/core/live/triggers.js": "9783a9f8c39c",
     "/src/core/live/watch-tools.js": "76c26bfea12f",
     "/src/core/live/watches.js": "ec312e58e29e",

@@ -4,7 +4,7 @@ import { trackFrom, trackFromLog, Simulation, SIMULATION } from '../../src/core/
 import { Registry } from '../../src/core/registry.js';
 import { ManualClock, PlayClock } from '../../src/core/live/clock.js';
 import { meters } from '../../src/core/live/geo.js';
-import { liveKit, at, LA, MONTEREY, BIXBY } from './live-kit.js';
+import { liveKit, at, off, LA, MONTEREY, BIXBY } from './live-kit.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { RECHECK_MS } from '../../src/core/live/live.js';
 import { SYS_DEVICE } from '../../src/core/scopes.js';
@@ -87,6 +87,24 @@ test('a recorded track: still fixes fill the stops the log kept no points for, a
   assert.deepEqual(track.filter((e) => e.kind !== 'fix').map((e) => [e.kind, e.at]), [['hide', at('09:52') + 1000], ['show', at('16:40') - 1000]]);
   assert.equal(/** @type {any} */ (fixes.at(-1)).fix.speed, undefined); // no speed recorded: the GPS's own isn't made up
   assert.throws(() => trackFromLog([{ lat: 1, lng: 1, at: 0 }]), /^Error: That trip has no recorded track yet: GPS records one while it is on\.$/);
+});
+
+test('a recorded drive with a 7-minute gap over 5.9 km replays it as the phone locked: no "stops" (on screen with no fix, moving fast would end at NO_FIX_BACK_MS)', async () => {
+  const k = await liveKit({ start: at('09:00') });
+  /** @type {{ lat: number, lng: number, at: number, accuracy: number, speed: number }[]} */
+  const points = [];
+  for (const [from, to] of [[0, 480], [900, 1200]]) { // 09:00 to 09:08, then 09:15 to 09:20 at 14 m/s
+    for (let s = from; s <= to; s += 5) points.push({ ...off(MONTEREY, 0, -14 * s), at: at('09:00') + s * 1000, accuracy: 8, speed: 14 });
+  }
+  const track = trackFromLog(points);
+  const sim = new Simulation({ registry: k.registry, track });
+  await k.settle();
+  await sim.run(k.clock, k.settle);
+  const states = await k.events(['state'], SYS_DEVICE);
+  assert.ok(states.some((/** @type {any} */ e) => e.data.activity === 'moving-fast'));
+  assert.deepEqual(states.filter((/** @type {any} */ e) => e.data.from === 'moving-fast' && e.data.activity !== 'moving-fast'), [], 'no stop');
+  assert.deepEqual(track.filter((e) => e.kind !== 'fix').map((e) => [e.kind, e.at]), [['hide', at('09:08:01')], ['show', at('09:14:59')]]);
+  sim.dispose();
 });
 
 test('a run stops when told, and waits at its gate', async () => {
