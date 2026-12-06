@@ -683,7 +683,7 @@ chief agrees. Each also gets a line in the README's Itinerary section once appro
 ### 1. A swapped-in place reached after the item's planned end: no piece, and its end line only by part 2's gate
 - **Kind:** known limitation (written as its own entry, chief's decision C374, 2026-12-01, not as a widening of Q-BK 2's entry or of the approved
   entry "An item's end can come minutes after the traveller sat down", C371; the entry "At an item's end: no line with GPS off, a place picked on Driving or a place with no point; held only while moving fast" was written on the user's U244, and C371 was widened by
-  their U244 and U245, 2026-12-05, as C374's end-line words were; its idea's words by chief's decisions C475 and C476, 2026-12-05, written by the main session after the review of C475's build, 2026-12-06).
+  their U244 and U245, 2026-12-05; C374's end-line words by their U244, its idea's words by their U245 and chief's decisions C475 and C476, 2026-12-05, written by the main session after the review of C475's build, 2026-12-06).
 - **What the traveller sees:** they switch lunch (12:00 to 13:00) and reach the new place only after 13:00: annai doesn't say its piece there
   (it waits in lunch's details, with Say it; with draft 3, no "Not heard" if the first place's piece was heard). annai says lunch's end line there
   by part 2's end gate (U195): "Lunch at Harbour Grill: its planned time is over. Next …" at a fix of now inside the new place within the hour
@@ -691,7 +691,7 @@ chief agrees. Each also gets a line in the README's Itinerary section once appro
   chief's decision C374, 2026-12-01, and widened by the user's U244 and U245, 2026-12-05: the entry "A place switched in and reached after its
   item's planned end says no piece there", docs/limitations.md.)
 - **Why:** an arrival counts only until the item's planned end, for every stop (`inPlace`, plan-watches.js); a window kept open for a swapped item
-  would be state live mode doesn't have. The end's line reads no arrival (U195); her idea reads only whether a piece was given at that place (C475). The off-plan gate reads an item's arrival, not one per place: per
+  would be state live mode doesn't have. The end's line reads no arrival (U195); her idea reads whether the item's last arrival, with a piece, was at that place (C475; its rare edges are an open finding, Q-BU). The off-plan gate reads an item's arrival, not one per place: per
   place it would wake Shiori "off plan" right after a switch to a place more than 3 km away.
 - **Did the user ask for it:** no; it follows from part 2's arrival window, which holds for any stop, and from the end's gate as the user's
   U195 and U245 set it.
