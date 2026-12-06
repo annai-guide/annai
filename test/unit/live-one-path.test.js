@@ -389,6 +389,26 @@ test('K3: a reading of 3 to 5 m/s after a kill says nothing, and silence then fi
   assert.deepEqual([stops(), starts(), told()], [0, 0, 0]);
 });
 
+// C512 (chief's decision, 2026-12-06), a pin: reopened from a record 5 minutes or more old (annai left the screen that long before), coarse readings say
+// nothing however long they come, so the stop waits for a good reading (the GPS entry in docs/limitations.md). K3 is the same with no readings at all; F3,
+// coarse readings for 45 s on a 19-minute record, then a good one on the road.
+for (const [name, step] of /** @type {[string, number][]} */ ([['parked', 0], ['still on the road', SPEED * 10]])) {
+  test(`C512: reopened 6 minutes after the last evidence, ${name}, ±900 m readings every 10 s for 20 minutes: never moving fast or still, nothing fires and no end told; then good still readings bring the stop`, async () => {
+    const { k, stops, starts, told, y } = await killed('09:07');
+    let there = y;
+    for (let s = 10; s <= 1200; s += 10) {
+      there += step;
+      await k.fix(at('09:07') + s * 1000, north(there), { speed: null, accuracy: 900 });
+      assert.ok(k.live.activity !== 'moving-fast' && k.live.activity !== 'still', `${s} s: ${k.live.activity}`);
+      assert.equal(held(k), false);
+    }
+    assert.deepEqual([stops(), starts(), told()], [0, 0, 0]);
+    await k.stay(north(there), at('09:27:10'), at('09:30:10'));
+    assert.equal(k.live.activity, 'still');
+    assert.deepEqual([stops(), starts()], [1, 0]);
+  });
+}
+
 // K4: the new drive
 
 for (const [name, mins, way] of /** @type {[string, number, number][]} */ ([['a city grid', 12, 4.5], ['a winding road', 20, 4], ['an errand loop back near the record', 30, 0.3]])) {
