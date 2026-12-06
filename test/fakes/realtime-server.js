@@ -141,7 +141,7 @@ export async function startRealtimeServer(o) {
   const received = [];
   /** @type {{ version: string | null, path: string, model?: string | null, key: string | null, origin: string | undefined, protocols: string[] }[]} */
   const connections = [];
-  /** @type {Set<{ close(code: number, reason: string): void }>} */
+  /** @type {Set<ReturnType<typeof link>>} */
   const open = new Set();
   const counter = { next: 0, calls: 0, ids: 0, ended: 0 };
   /** Each resumption handle, and the connection it was last given on (Gemini's). @type {Map<string, ReturnType<typeof link>>} */
@@ -232,6 +232,10 @@ export async function startRealtimeServer(o) {
     /** Closes every open session with this code and reason, as a dropped or failing server does. @param {number} code @param {string} reason */
     close(code, reason) {
       for (const x of [...open]) x.close(code, reason);
+    },
+    /** Tells every open session to move, this many seconds left, at a moment the test picks, as Gemini's GoAway comes at any time, not only after a turn (seen 0.6 to 16 s after a session came up, 2026-11-30). @param {number} seconds */
+    goAway(seconds) {
+      for (const x of [...open]) x.send({ goAway: { timeLeft: `${seconds}s` } });
     },
     async stop() {
       for (const x of [...open]) x.close(1001, 'Going away.');

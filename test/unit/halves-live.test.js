@@ -1041,7 +1041,8 @@ test('L1: the connection drops right after the cue: the resumed session hears th
   }
 });
 
-test('L1: a GoAway on the silent turn after the note: the new connection hears the note, and annai shows it once when Koe stays silent', async () => {
+// The GoAway comes after the ask once more went in: the move waits for its answer, which comes on the connection it went into (live.js #idle), so nothing goes in twice.
+test('L1: a GoAway on the silent turn after the note: the ask once more is answered where it went in, the session moves after it, and annai shows the note once when Koe stays silent', async () => {
   const k = await liveKit([{ said: 'Let me check.', audio: tone(0.2) }, { handle: 'h-2', goAway: 10 }, {}, {}]);
   try {
     await noted(k, 'Say: Nepenthe is open until 10 PM tonight.');
@@ -1049,8 +1050,11 @@ test('L1: a GoAway on the silent turn after the note: the new connection hears t
     await soon(async () => (await answers(k)).length === 1, 5000);
     await settled(k);
     assert.deepEqual(await answers(k), SHOWN);
-    const resumed = order(k).slice(order(k).lastIndexOf('setup'));
-    assert.match(resumed[1], /^<from_kokoro/, 'the note went to the new connection');
+    const all = order(k);
+    assert.equal(all.filter((x) => x.startsWith('<from_kokoro')).length, 1, 'the note went in once');
+    assert.equal(all.filter((x) => CUE.test(x)).length, 1, 'the ask once more went in once');
+    assert.equal(all.lastIndexOf('setup'), all.length - 1, 'both before the move');
+    assert.equal(got(k, 'setup')[1].setup.sessionResumption?.handle, 'h-2', 'the session moved, resumed');
   } finally {
     await k.done();
   }

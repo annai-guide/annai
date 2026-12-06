@@ -7,7 +7,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until } from './agent-kit.js';
 import { liveKit, tone, got, lives, soon, say } from './koe-live-kit.js';
-import { textsIn } from './live-flight-kit.js';
+import { textsIn, silences } from './live-flight-kit.js';
+import { clip, quiet, cat, hum } from './voice-kit.js';
+import { updateAppSettings } from '../../src/core/settings.js';
 
 /** A GoAway after her first answer, then her answer on the next connection. */
 const TURNS = [{ said: 'Hello there.', audio: tone(0.2), handle: 'h-2', goAway: 300 }, { said: 'Yes, I remember.', audio: tone(0.2) }];
@@ -66,6 +68,27 @@ function after(k, n) {
 
 /** The session moved and is between turns on its new connection. @param {any} k */
 const moved = (k) => k.server.connections().length >= 2 && k.agent.live.state === 'open' && !k.agent.live.busy;
+/** The stand-in tells the session to move just as annai first sends it a text turn with these words: the GoAway comes before any of her answer to it. @param {any} k @param {string} words */
+function goAwayAt(k, words) {
+  const llm = k.agent.live.c.llm;
+  const live = llm.live;
+  let sent = false;
+  llm.live = async (/** @type {any[]} */ ...a) => {
+    const s = await live.apply(llm, a);
+    const text = s.text.bind(s);
+    s.text = (/** @type {string} */ t, /** @type {any} */ o) => {
+      if (!sent && t.includes(words)) {
+        sent = true;
+        k.server.goAway(300);
+      }
+      return text(t, o);
+    };
+    return s;
+  };
+}
+
+/** What Koe said aloud, in order. @param {any} k */
+const spoken = async (k) => (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text);
 
 test('Koe live: a GoAway between turns: the connection left closes before the next opens, which resumes the session with its handle (no fresh session), and the conversation goes on there', async () => {
   const k = await liveKit(TURNS);
@@ -168,6 +191,105 @@ test('Koe live: a reminder and a typed line come while a GoAway moves the sessio
     assert.equal(textsIn(k).filter((x) => x.includes('museum open')).length, 1, 'the line went in once');
     assert.deepEqual(await k.events(['reminder']), [], 'no reminder shown');
     assert.deepEqual(seen, [], 'nothing handed on');
+  } finally {
+    await k.done();
+  }
+});
+
+// A GoAway while an answer is due (Gemini's comes at any time, not only after a turn): the move waits for that answer, which comes on the connection that was asked,
+// then the session resumes with its handle (live.js #idle). Moving at once lost it: what the old connection said after its close was never heard, and the resumed one
+// never saw the question (the review's probes A and B, 2026-12-06). The handle is the one given as the session came up: one given after her answer can come after the move began.
+test('Koe live: a GoAway while the traveller speaks: their question is answered on the connection being left, then the session resumes with its handle', async () => {
+  const k = await liveKit([
+    { heard: 'Where should we eat?', said: 'There is a taco stand ahead.', audio: tone(0.3) },
+    { said: 'Yes, I remember.', audio: tone(0.2) },
+  ]);
+  try {
+    const seen = timeline(k);
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    const words = await clip('where-eat');
+    k.platform.mic.feed(cat(quiet(0.3), words.subarray(0, words.length >> 1)), 16_000); // still speaking
+    await until(() => k.agent.live.view.name === 'hearing', 5000);
+    k.server.goAway(300);
+    await soon(async () => (await lives(k, 'goaway')).length === 1, 10_000);
+    k.platform.mic.feed(cat(words.subarray(words.length >> 1), quiet(1)), 16_000); // their turn ends
+    await soon(async () => (await spoken(k)).length === 1, 10_000);
+    await until(() => moved(k), 10_000);
+    k.agent.send('Do you remember?');
+    await soon(async () => (await spoken(k)).length === 2, 10_000);
+    assert.deepEqual(await spoken(k), ['There is a taco stand ahead.', 'Yes, I remember.'], 'their question answered, then the next line on the resumed connection');
+    assert.deepEqual(seen.slice(0, 3), ['open 1', 'close 1', 'open 2']);
+    assert.deepEqual(setups(k), ['fresh', 'stand-in-1'], 'resumed with the handle it was given, once her answer was over');
+    assert.deepEqual(after(k, 2), ['text'], 'only the next line went to the resumed connection');
+    assert.deepEqual(await silences(k), [], 'nothing taken as let go');
+  } finally {
+    await k.done();
+  }
+});
+
+test('Koe live: a GoAway before her answer to a typed line has begun: she answers it on the connection being left, then the session resumes with its handle', async () => {
+  const k = await liveKit([{ said: 'Ten, every day.', audio: tone(0.2) }, { said: 'Yes, I remember.', audio: tone(0.2) }]);
+  try {
+    const seen = timeline(k);
+    goAwayAt(k, 'museum open');
+    k.agent.send('When does the museum open?');
+    await soon(async () => (await lives(k, 'goaway')).length === 1, 10_000);
+    await soon(async () => (await spoken(k)).length === 1, 10_000);
+    await until(() => moved(k), 10_000);
+    k.agent.send('Do you remember?');
+    await soon(async () => (await spoken(k)).length === 2, 10_000);
+    assert.deepEqual(await spoken(k), ['Ten, every day.', 'Yes, I remember.']);
+    assert.deepEqual(seen.slice(0, 3), ['open 1', 'close 1', 'open 2']);
+    assert.deepEqual(setups(k), ['fresh', 'stand-in-1'], 'resumed, never a fresh session with the line again');
+    assert.equal(textsIn(k).filter((x) => x.includes('museum open')).length, 1, 'the line went in once');
+    assert.deepEqual(await silences(k), []);
+  } finally {
+    await k.done();
+  }
+});
+
+// The page goes out of view while the session moves (the old connection closed, the next not ready): the close keeps the session's handle, as one between turns
+// does, so the next open resumes it (live.js close(): the connection being left holds it). Before, it read the connection in use, which a move has none of: the next open was fresh.
+test('Koe live: the page goes out of view while a GoAway moves the session: the handle is kept, and the next open resumes the session', async () => {
+  const k = await liveKit(TURNS);
+  try {
+    k.agent.send('Hi');
+    await until(() => k.agent.live.state === 'open', 5000);
+    const h = holdSetups(k);
+    await soon(async () => (await lives(k, 'goaway')).length === 1, 10_000);
+    await until(() => h.asked() === 1, 10_000); // the move has begun: the old connection closed, the next waits to be made
+    k.agent.hush('away');
+    h.release();
+    await until(() => k.agent.live.state === 'closed' && k.server.openCount() === 0, 5000);
+    k.agent.send('Do you remember?');
+    await soon(async () => (await spoken(k)).length === 2, 10_000);
+    assert.deepEqual(setups(k), ['fresh', 'h-2'], 'the next open resumed the session');
+    assert.deepEqual(await spoken(k), ['Hello there.', 'Yes, I remember.']);
+  } finally {
+    await k.done();
+  }
+});
+
+// The move waits for the answer due, so it can begin where the second turn in a row got nothing back, not even what was heard (#silent): the move is then the
+// new connection that rescue makes, and no second one is opened beside it (one was, left open, before the rescue knew of the move).
+test('Koe live: a GoAway while a second turn in a row gets nothing back: one move, resumed, and no second connection beside it', async () => {
+  const k = await liveKit([{ silent: true }]);
+  try {
+    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    const sound = () => k.platform.mic.feed(cat(quiet(0.2, 0.006), hum(0.5, 0.5), quiet(1, 0.006)), 16_000);
+    sound();
+    await soon(async () => (await silences(k)).length === 1, 10_000);
+    sound();
+    await until(() => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityEnd).length === 2, 5000);
+    k.server.goAway(300);
+    await soon(async () => (await lives(k, 'resumed')).length === 1, 10_000);
+    await until(() => moved(k), 10_000);
+    await new Promise((r) => setTimeout(r, 300));
+    assert.deepEqual(setups(k), ['fresh', 'stand-in-1'], 'one new connection, resumed');
+    assert.equal(k.server.openCount(), 1);
   } finally {
     await k.done();
   }

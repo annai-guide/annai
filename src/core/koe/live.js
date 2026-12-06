@@ -829,6 +829,7 @@ export class LiveKoe {
     this.listening = false;
     clearTimeout(this.#stall);
     input?.stop();
+    const old = this.#old; // mid-move: it holds the handle
     this.#old = null;
     for (const c of this.#connecting) c.close(why);
     this.#letGo = this.#opening;
@@ -837,7 +838,7 @@ export class LiveKoe {
       return this.#changed();
     }
     this.#gen++;
-    const s = this.#s;
+    const s = this.#s ?? old;
     this.#s = null;
     if (!forget && s?.handle) this.#handle = s.handle;
     if (ASLEEP.includes(why)) this.#handle = undefined; // the user (or Kokoro, through sleep) stopped it: the next one starts fresh, with the last lines
@@ -1402,7 +1403,8 @@ export class LiveKoe {
       this.#complete();
       // A second turn in a row with nothing back, not even what was heard: a dead connection, not a choice. The same conversation on a new one; no words go
       // again. Once, until an answer, and sound going in is no exchange, so the quiet spell runs on: a session that stays silent closes, and the next keeps its context.
-      if (this.#noBack < 2 || this.#rescued || this.state !== 'open') return undefined;
+      // A GoAway's move begun at this rest (#idle) is that new one.
+      if (this.#noBack < 2 || this.#rescued || this.state !== 'open' || !this.#s) return undefined;
       this.#rescued = true;
       const gen = this.#gen;
       return this.#reconnect('silent', { spell: false }).then((ok) => { if (!ok) this.#gone(false, gen); });
@@ -1533,7 +1535,7 @@ export class LiveKoe {
       if (h.answered) this.#flushHeard(Boolean(h.dismissed)); // the last words can come after Koe's turn: added
     } else if (e.type === 'usage') this.#over().then((over) => { if (over) this.close('budget'); }, () => {});
     else if (e.type === 'goaway') {
-      // At the next pause the old one closes, then the next resumes (#reconnect).
+      // At the next pause the old one closes, then the next resumes (#idle, #reconnect).
       this.#rotate = true;
       this.#idle();
     } else if (e.type === 'turn' && e.end === 'interrupted') {
@@ -2068,8 +2070,8 @@ export class LiveKoe {
   }
 
   /**
-   * Between turns: what waits goes in, the ask once more among it; a session told to go (GoAway) reconnects with its handle first, as what goes
-   * into it now would be answered there and lost. One input at a time (spec §7.1): while a note for the user that went in is not passed on, or an
+   * Between turns: what waits goes in, the ask once more among it; a session told to go (GoAway) reconnects with its handle first, once no answer is due
+   * (it comes where it was asked), as what goes into it now would be answered there and lost. One input at a time (spec §7.1): while a note for the user that went in is not passed on, or an
    * answer is due (to a text annai or the user put in, or to the user's spoken turn until she answers it, a tool call included), only the ask once
    * more goes in; and one note for the user at a time. So the first whole line of hers begun after it went in is its answer (#said). Nothing goes in while a part
    * of Halves waits for the session to listen (#placing, #go): what a close in the microphone's start would cut is not sent before it, and what it leaves is placed once.
@@ -2080,7 +2082,7 @@ export class LiveKoe {
     // An urgent answer first, and what she says after a call (its 8 s run in #silent): what waits goes in after it.
     if (this.busy || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
     const gen = this.#gen;
-    if (this.#rotate) return void this.#reconnect('goaway').then((ok) => { if (!ok) this.#gone(false, gen); });
+    if (this.#rotate) return void (this.#due || this.#reconnect('goaway').then((ok) => { if (!ok) this.#gone(false, gen); }));
     if (this.#placing.size) return; // a part of Halves waits for the session to listen: what goes in goes in after it (#go), once
     const o = this.#owed;
     const free = !o.sent.length && !(this.#due && !this.#due.tools);
