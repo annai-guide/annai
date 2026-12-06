@@ -401,13 +401,14 @@ const KEY = 'AIza-e2e-plan-moments-stand-in-0123456';
 const tone = (seconds) => new Uint8Array(Int16Array.from({ length: Math.round(24_000 * seconds) }, (_, i) => Math.round(6000 * Math.sin((2 * Math.PI * 220 * i) / 24_000) * (0.6 + 0.4 * Math.sin((2 * Math.PI * 4 * i) / 24_000)))).buffer);
 const usage = { promptTokenCount: 900, responseTokenCount: 40, promptTokensDetails: [{ modality: 'TEXT', tokenCount: 600 }, { modality: 'AUDIO', tokenCount: 300 }], responseTokensDetails: [{ modality: 'AUDIO', tokenCount: 40 }] };
 
-// The session is closed by 13:00 on the page's clock (it jumps 53 minutes since the session's last turn), so this run never has an open one to tell of the line (0 of 6
-// runs, both engines): the telling of an open, voiced session is pinned in test/unit/agent-moments.test.js.
+// The session is closed by 13:00 on the page's clock (it jumps 53 minutes since the session's last turn), so a run has no open one to tell of the line (0 of 6 runs,
+// both engines); one still open under load would be told it, and answers as a real one does (the stand-in's already_told, below). The telling of an open, voiced
+// session is pinned in test/unit/agent-moments.test.js.
 test("Koe · Realtime: annai's line at the end, said once by annai's voice and shown once, never in a \"Reminders\" line; then her wake to add to it is Kokoro's alone, and her note opens a live session, which says her idea; no session is given the wake (plan ahead, part 2, §3.2, §3.4, §4)", async ({ page, context }) => {
   const IDEA = 'With an hour to spare, the harbour lookout is a few minutes up the road.';
   const s = await startRealtimeServer({
     flavour: 'gemini', key: KEY,
-    // Any text turn after the first (the told line, if a session is still open at the end under load) gets already_told, as a real one's answer to it.
+    // Any text turn after the first (the told line, should a session still be open at the end: see above) gets already_told, as a real one's answer to it.
     turns: [{ said: 'Here we are: the chowder is good.', audio: tone(1), usage }, { tool: { name: 'already_told', args: {} }, usage }],
     // Kokoro's note with her idea gets its own answer, whatever turn is next (GPS coming on and the arrival may share one text turn).
     onText: { match: /harbour lookout/, turn: { said: IDEA, audio: tone(1), usage } },
@@ -470,7 +471,7 @@ test("Koe · Realtime: annai's line at the end, said once by annai's voice and s
     // a second, and under load a clip still playing reads as stalled sound (its voice rests), and a turn of Kokoro's on the arrival still running lets her
     // add-on go (now or never, §3.2).
     await expect(page.locator('.convo .shiori.said', { hasText: 'Here we are' })).toHaveCount(1, { timeout: 20_000 });
-    await expect.poll(() => page.evaluate(() => { const a = /** @type {any} */ (window).agent; return Boolean(a) && !a.kokoro.busy && !a.voice?.speaker.speaking; }), { timeout: 20_000 }).toBe(true);
+    await expect.poll(() => page.evaluate(() => { const a = /** @type {any} */ (window).agent; return Boolean(a) && !a.kokoro.busy && !a.voice.speaker.speaking; }), { timeout: 20_000 }).toBe(true);
     await until(page, '12:58');
     await goTo(page, context, CLIFF);
     await until(page, '13:00:30');

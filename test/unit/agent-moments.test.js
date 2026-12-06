@@ -39,8 +39,10 @@ const end = async (k, o, line = LINE) => {
   await k.agent.remind([line], k.trip, { aloud: true });
   return k.agent.wake(addOn(o));
 };
+/** Her idea as it reaches Koe from Kokoro: in her note's form (blocks.js), not as a line of anyone else's. */
+const NOTE = new RegExp(`<from_kokoro id=[^>]*>${IDEA.replaceAll('.', '\\.')}</from_kokoro>`);
 /** Kokoro, who passes her idea on to Koe for an add-on (with two halves the idea is her note), and sleeps for anything else. */
-const KOKORO_TELLS = [{ rules: [{ match: 'planned time of', reply: { toolCalls: [{ name: 'tell_koe', input: { text: IDEA } }, { name: 'sleep', input: {} }] } }, { match: '.', reply: asleep }] }];
+const KOKORO_TELLS =[{ rules: [{ match: 'planned time of', reply: { toolCalls: [{ name: 'tell_koe', input: { text: IDEA } }, { name: 'sleep', input: {} }] } }, { match: '.', reply: asleep }] }];
 /** A watch's wake with nothing owed: the guard beside her add-on, which every way below takes up as ever. */
 const WATCH = { kind: 'trigger', text: 'Your watch fired: tea.', fallbacks: [] };
 /** Her question, which waits on the user. */
@@ -54,6 +56,16 @@ const slowTool = (k) => {
   return s;
 };
 const SLOW = { toolCalls: [{ name: 'slow', input: {} }] };
+/** Counts the wakes that reach an agent's `enqueue` from now on, their budgets read: queued there, or let go (now or never). @param {any} a an Agent */
+const reaching = (a) => {
+  const seen = { n: 0 };
+  const enqueue = a.enqueue.bind(a);
+  a.enqueue = (/** @type {any} */ w) => {
+    seen.n++;
+    return enqueue(w);
+  };
+  return seen;
+};
 /** A model call of hers held until released: the n-th from now (agentKit's hold). @param {number} n */
 const holding = (n) => {
   const h = { calls: 0, release: () => {}, hold: async () => {} };
@@ -177,7 +189,7 @@ test("Koe · Chat, in view: her add-on is Kokoro's alone (now or never): she is 
   assert.doesNotMatch(String(kokoro.tail), /Koe is saying these reminders/);
   const koe = Object.entries(k.sent).filter(([id]) => id !== 'model-0').flatMap(([, r]) => r);
   assert.ok(koe.length > 0 && koe.every((/** @type {any} */ r) => !JSON.stringify(r).includes('planned time of')), 'Koe makes no turn on it');
-  assert.ok(koe.some((/** @type {any} */ r) => JSON.stringify(r).includes(IDEA)), 'Koe gets her idea, as her note');
+  assert.ok(koe.some((/** @type {any} */ r) => NOTE.test(JSON.stringify(r))), 'Koe gets her idea, as her note');
 });
 
 const LUNCH = 'Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is there; next on the plan: "Gull Point" (14:30), 14.2 km away in a straight line, about 24 min by car, to leave by 14:06: about 62 min free before then. annai itself has told them what is next and when: don\'t say it again unless they ask. The on-the-day skill says what you may add.';
@@ -198,7 +210,9 @@ for (const talks of [true, false]) {
       await quiet(k);
       assert.equal(k.server.connections().length, talks ? 1 : 0, talks ? "one, for Kokoro's note" : 'none');
       assert.equal(given(k, 'planned time of'), 0, 'her add-on is never given to a session');
+      assert.equal(given(k, 'its planned time is over'), 0, 'the line is not told to a session');
       assert.equal(given(k, IDEA), talks ? 1 : 0, 'her note, once');
+      assert.equal(texts(k).filter((x) => NOTE.test(x)).length, talks ? 1 : 0, "in her note's form");
       const spoken = await k.events(['out.speak']);
       assert.deepEqual(spoken.map((/** @type {any} */ e) => [e.data.text, e.data.voice, e.data.live, e.data.half]), talks ? [[IDEA, true, true, 'koe']] : [], 'her idea, said once');
       assert.deepEqual(reminders(cards), [LUNCH_SAID]);
@@ -275,7 +289,8 @@ test("a fleeting wake whose conversation isn't open is let go, written nowhere: 
 });
 
 // Her add-on coming while her turn runs, then the user opens another conversation: admitted before the open, `enqueue` lets it go (she is busy: now or never); its
-// admission still pending at the open, it lands in #keepFor once that settles, and #keepIn lets it go.
+// admission still pending at the open, it lands in #keepFor once that settles, and #keepIn lets it go. These pin the outcome (were it queued, the open would let it
+// go too: #keepIn); enqueue's drop is pinned by the busy tests below.
 for (const waited of [true, false]) {
   test(`her add-on that comes while her turn is running, the user opening another conversation ${waited ? 'after its admission' : 'with its admission still pending'}: let go, nothing of it written into the trip or answered when the trip opens again (plan ahead, part 2, §3.2)`, async () => {
     /** @type {(v?: unknown) => void} */
@@ -286,8 +301,9 @@ for (const waited of [true, false]) {
     const other = await createTrip(k.ws, { title: 'Elsewhere' });
     k.agent.send('Is the chowder good here?'); // her turn is running (its model call is held)
     await until(() => calls === 1);
-    await end(k); // annai's line, then her add-on comes in: queued behind the turn once admitted (after the wait), or still pending (no wait)
-    if (waited) await new Promise((r) => setTimeout(r, 30));
+    const reached = reaching(k.agent);
+    await end(k); // annai's line, then her add-on comes in: admitted and let go at enqueue (waited), or its admission still pending
+    if (waited) await until(() => reached.n === 1);
     const opened = k.agent.open(other);
     release();
     await opened;
@@ -369,8 +385,9 @@ for (const add of [true, false]) {
 }
 
 // What comes while her add-on's first call runs, then the page dies in her next one: a typed line or a watch's wake joins her turn, which no longer owes her add-on
-// alone, so it is taken up (each of Transcript.fleeting's clears is needed by one of them: the user's line, the unanswered setter); a second add-on is let go as she
-// is busy (now or never), so nothing of it is written or taken up.
+// alone, so it is taken up (the watch's wake needs Transcript.fleeting's clear in the unanswered setter; the typed line is kept by either clear, so it fails only
+// with both gone; the user-line clear alone is pinned by the answer tests above); a second add-on is let go as she is busy (now or never), so nothing of it is
+// written or taken up.
 for (const [what, follow, restarts] of /** @type {[string, (k: any) => unknown, number][]} */ ([
   ['a line the user types', (k) => k.agent.send('Is the lookout open now?'), 1],
   ["a watch's wake", (k) => k.agent.wake(WATCH), 1],
@@ -383,8 +400,9 @@ for (const [what, follow, restarts] of /** @type {[string, (k: any) => unknown, 
     await idleAtOnce(k);
     k.agent.wake(addOn());
     await until(() => slow.running);
+    const reached = reaching(k.agent);
     follow(k);
-    await new Promise((r) => setTimeout(r, 20)); // its budgets read: queued, or let go
+    await until(() => reached.n === (what.endsWith('types') ? 0 : 1)); // its budgets read: queued, or let go (a typed line is queued at once, past them)
     slow.release();
     await until(() => k.requests.length === 2);
     assert.equal(await reopened(k), restarts);
@@ -399,9 +417,10 @@ test("her add-on that comes while she is busy with the user's turn is let go (no
   await idleAtOnce(k);
   k.agent.send('Is the chowder good here?');
   await until(() => slow.running);
+  const reached = reaching(k.agent);
   await end(k);
   k.agent.wake(WATCH);
-  await new Promise((r) => setTimeout(r, 20)); // their budgets read
+  await until(() => reached.n === 2); // their budgets read: her add-on let go, the watch's wake queued
   slow.release();
   await until(() => k.requests.length === 2);
   assert.equal(await reopened(k), 1, "the user's turn is taken up");
@@ -519,6 +538,7 @@ test("a watch's wake waiting behind her answer when the traveller taps to stop h
     await sounding(k);
     k.agent.wake(addOn({ text: LUNCH, titles: ['Lunch at Cliffside Diner'] })); // Kokoro's, never the session's
     k.agent.wake(MUSEUM); // waits for her line to end
+    await soon(async () => (k.sent['model-0'] ?? []).some((/** @type {any} */ r) => JSON.stringify(r).includes('planned time of'))); // Kokoro has her add-on
     await new Promise((r) => setTimeout(r, 100));
     assert.equal(given(k, 'planned time of') + given(k, 'the museum opens'), 0, 'both wait');
     k.agent.live.close('tap');
@@ -697,8 +717,9 @@ for (const how of ['the user taps an answer to her question', "a watch's wake jo
         k.agent.answer(/** @type {string} */ (k.agent.kokoro.pendingId), 'Yes');
       } else {
         await until(() => slow.running);
+        const reached = reaching(k.agent.kokoro);
         k.agent.wake(WATCH);
-        await new Promise((r) => setTimeout(r, 30)); // its route and budgets: queued
+        await until(() => reached.n === 1); // its route and budgets: queued
         slow.release();
       }
       await until(() => h.calls === 2);
@@ -730,6 +751,78 @@ test("the page being left (pagehide: leaving, then hush('away')) during her add-
     assert.deepEqual(await errors(k), []);
     assert.deepEqual(await spoke(k), [], 'nothing said');
     assert.equal(await reopened(k), 0);
+  } finally {
+    hidden(false);
+    h.release();
+  }
+});
+
+// The user's own Stop, or Start fresh, during her add-on's call stops it as it stops any turn (`stopped`): not let go (`left`), as the page going out of view lets it go.
+for (const how of ['the user stops her', 'Start fresh']) {
+  test(`one Shiori: ${how} during her add-on's call: stopped as any turn is (\`stopped\`, not let go), nothing said, and the next open takes nothing up (plan ahead, part 2, §3.2)`, async () => {
+    const h = holding(1);
+    const k = await agentKit([[speaks, asleep]], { halves: true, hold: h.hold });
+    try {
+      await idleAtOnce(k);
+      k.agent.wake(addOn());
+      await until(() => h.calls === 1);
+      const stopped = how === 'Start fresh' ? k.agent.startFresh() : k.agent.interrupt(); // interrupt: a tap on Shiori while she works
+      h.release();
+      await stopped;
+      await idleAtOnce(k);
+      assert.deepEqual(await errors(k), ['stopped']);
+      assert.deepEqual(await spoke(k), [], 'nothing said');
+      assert.equal(await reopened(k), 0);
+    } finally {
+      h.release();
+    }
+  });
+}
+
+test("one Shiori: her add-on that comes while Start fresh runs (stopping the user's turn) is let go, as anything in its way lets it go (now or never): no record of it, nothing said then or after (plan ahead, part 2, §3.2)", async () => {
+  const h = holding(1);
+  const k = await agentKit([[asleep, speaks, asleep]], { halves: true, hold: h.hold });
+  try {
+    await idleAtOnce(k);
+    k.agent.send('Is the chowder good here?');
+    await until(() => h.calls === 1);
+    const fresh = k.agent.startFresh(); // stops her turn, and waits for its call to end
+    const reached = reaching(k.agent.kokoro);
+    k.agent.wake(addOn());
+    await until(() => reached.n === 1);
+    h.release();
+    await fresh;
+    await idleAtOnce(k);
+    assert.deepEqual(await spoke(k), [], 'nothing said');
+    assert.deepEqual((await woke(k)).filter((x) => x.includes('planned time of')), [], 'no record of it');
+    assert.ok(k.requests.every((/** @type {any} */ r) => !JSON.stringify(r).includes('planned time of')), 'nobody woken for it');
+  } finally {
+    h.release();
+  }
+});
+
+// Her add-on's mark ends with its turn (loop.js #turn's end): the page going out of view after that cuts nothing that runs next, as it cuts nothing at any other time.
+test("one Shiori: the page goes out of view after her add-on's turn has ended, during Summarize now (as during warm housekeeping, the same summary): the summary is not cut (plan ahead, part 2, §3.2)", async () => {
+  const say = (/** @type {number} */ i) => ({ toolCalls: [{ name: 'speak', input: { text: `Answer ${i} about herons.` } }, { name: 'sleep', input: {} }] });
+  let summary = false;
+  const h = holding(1);
+  const k = await agentKit([[...[0, 1, 2, 3, 4].map(say), asleep, { text: 'They asked about herons.' }]], { halves: true, hold: () => (summary ? h.hold() : Promise.resolve()) });
+  try {
+    for (let i = 0; i < 5; i++) {
+      k.agent.send(`Question ${i} about herons`);
+      await idleAtOnce(k);
+    }
+    k.agent.wake(addOn());
+    await idleAtOnce(k);
+    assert.ok(k.requests.at(-1) && JSON.stringify(k.requests.at(-1)).includes('planned time of'), 'her add-on had its turn');
+    summary = true;
+    const done = k.agent.summarizeNow();
+    await until(() => h.calls === 1);
+    hidden(true);
+    k.agent.hush('away');
+    h.release();
+    assert.equal(await done, 'done');
+    assert.equal((await k.events(['compaction'])).length, 1);
   } finally {
     hidden(false);
     h.release();
