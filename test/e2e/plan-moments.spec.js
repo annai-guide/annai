@@ -177,7 +177,7 @@ test("arrived on screen and still inside at its end: annai's own line at once, o
     await expect.poll(() => voiced(server), { timeout: 20_000 }).toContain(LINE);
     release();
     const text = JSON.stringify(wokeFor(server, END)[0].messages.at(-1));
-    expect(text).toMatch(/the planned time of \\"Lunch at Cliffside Diner\\" \(12:00–13:00\) is over, and the user is still there; next on the plan: \\"Gull Point\\" \(14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06: about 6\d min free before then\. annai itself has told them what is next and when: don't say it again unless they ask\. The on-the-day skill says what you may add\./);
+    expect(text).toMatch(/the planned time of \\"Lunch at Cliffside Diner\\" \(12:00–13:00\) is over, and the user is there; next on the plan: \\"Gull Point\\" \(14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06: about 6\d min free before then\. annai itself has told them what is next and when: don't say it again unless they ask\. The on-the-day skill says what you may add\./);
     await expect(page.locator('.convo .system-line', { hasText: 'Shiori woke for a reminder, or something she watches for: Lunch at Cliffside Diner.' })).toHaveCount(2); // the arrival's and the end's
     await played(page);
     // Her turn only slept, which owes nothing: once, still there a while later, nothing more.

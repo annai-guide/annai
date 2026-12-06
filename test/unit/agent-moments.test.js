@@ -18,7 +18,7 @@ const asleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 const speaks = { toolCalls: [{ name: 'speak', input: { text: IDEA } }, { name: 'sleep', input: {} }] };
 const KOE = { koe: { type: [asleep] } };
 const ALL = /** @type {[string, any][]} */ ([['', {}], [' (Koe and Kokoro, Koe on a chat model)', KOE], [' (two halves, Kokoro alone)', { halves: true }]]);
-const REASON = 'Plan: the planned time of "Supper at the pier" (21:00–22:30) is over, and the user is still there; nothing more is on the plan. annai itself has told them what is next and when: don\'t say it again unless they ask. The on-the-day skill says what you may add.';
+const REASON = 'Plan: the planned time of "Supper at the pier" (21:00–22:30) is over, and the user is there; nothing more is on the plan. annai itself has told them what is next and when: don\'t say it again unless they ask. The on-the-day skill says what you may add.';
 /** annai's own line for the end, as live mode hands it on: the plan's data, no cue mark (it is annai's reminder, said as written). */
 const LINE = { watch: 'plan:supper:ended', text: 'Supper at the pier: its planned time is over. Nothing more is on the plan.', plan: { event: 'ended', title: 'Supper at the pier', next: null } };
 /** The line on its card, in the screens' words. */
@@ -123,7 +123,7 @@ test("Koe and Kokoro: her add-on, a trigger with no fallbacks, goes to both halv
   assert.ok(koe.some((/** @type {any} */ r) => String(r.tail).includes(REASON)), 'Koe was woken with its words');
 });
 
-const LUNCH = 'Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is still there; next on the plan: "Gull Point" (14:30), 14.2 km away in a straight line, about 24 min by car, to leave by 14:06: about 62 min free before then. annai itself has told them what is next and when: don\'t say it again unless they ask. The on-the-day skill says what you may add.';
+const LUNCH = 'Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is there; next on the plan: "Gull Point" (14:30), 14.2 km away in a straight line, about 24 min by car, to leave by 14:06: about 62 min free before then. annai itself has told them what is next and when: don\'t say it again unless they ask. The on-the-day skill says what you may add.';
 
 for (const talks of [true, false]) {
   test(`Koe · Realtime, no session open when the line comes: the lunch's line, then her add-on goes into a live session opened for it, as any trigger; the session ${talks ? 'speaks: her words reach them' : 'only sleeps'}, and the line is not told to it or said a second time (plan ahead, part 2, §3.2, §4)`, async () => {

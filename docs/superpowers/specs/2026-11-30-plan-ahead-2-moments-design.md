@@ -437,12 +437,12 @@ suggestion (its tools: koe/tools.js:5, checked).
 
 **What the wake tells her** (English, for Shiori, made in `endWords` (plan-watches.js), which `CHECK.ended` calls; the reason line `#reason` ends with "."):
 
-`Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is still there; next on the plan: "Gull Point" (14:30), 14.2 km away in a straight line, about 24 min by car, to leave by 14:06: about 62 min free before then. annai itself has told them what is next and when: don't say it again unless they ask. The on-the-day skill says what you may add`
+`Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is there; next on the plan: "Gull Point" (14:30), 14.2 km away in a straight line, about 24 min by car, to leave by 14:06: about 62 min free before then. annai itself has told them what is next and when: don't say it again unless they ask. The on-the-day skill says what you may add`
 
 The same words are in the log's `trigger.fired` entry, and so in the Trace, whether or not she is woken.
 
-Its parts, each from data the watch holds: the item and its planned span (`span`, :343-348, checked at fix round 3's tree); "and the user is still
-there" (always: it fires only on a fix inside); the next stop with its constraint (`tag`, :353, checked: "can't be moved" for a fixed one, and "not sure the
+Its parts, each from data the watch holds: the item and its planned span (`span`, :343-348, checked at fix round 3's tree); "and the user is
+there" (always: it fires only on a fix inside; "still there" until fix round 7 of U245's build, false for a late arrival or a skipped item, which U245 wakes her for too); the next stop with its constraint (`tag`, :353, checked: "can't be moved" for a fixed one, and "not sure the
 time was read right" for a time Shiori isn't sure of, as the arrival's and off plan's wakes say it; the item's own span carries it too), or for a stay
 "(a stay's check-in or check-out, 15:00: annai counts no time to leave for it)"; with a trip counted, its straight-line distance and rough minutes (a
 next flight adds ", to be there by 14:30"); then the time:

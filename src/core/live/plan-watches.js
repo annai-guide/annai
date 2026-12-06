@@ -465,8 +465,8 @@ const CHECK = {
   // An item's end: still there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), arrived or not, and not while moving fast
   // (U195; a light under a minute still counts as moving fast: LEAVE_FAST_MS). So one who came after it hears it by car about a minute after parking, on foot as they come
   // within its circle, with the phone pocketed when annai is next open there. Not the fix from before annai went away, which a catch-up's look before its
-  // first fix still sees: it is where they were. at: its end, so a catch-up can tell it is late. Her add-on (spare) comes wherever this line comes, with
-  // time to fill (endWords), arrived or not (U245).
+  // first fix still sees: it is where they were. at: its end, so a catch-up can tell it is late. spare (endWords: time to fill, or nothing more today) is
+  // the firing's flag, arrived or not (U245); her add-on comes only through live.js #deliver's gates (the part 2 spec's §3.2).
   ended(w, m) {
     const fix = now(m);
     if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || m.activity === 'moving-fast' || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
@@ -530,7 +530,7 @@ const CHECK = {
 const ADD = ". annai itself has told them what is next and when: don't say it again unless they ask. The on-the-day skill says what you may add";
 /**
  * An end's words (part 2): annai's line (fallback, say): what is next, how far, when to leave; hers (text) add the span and the free time, and close with ADD;
- * spare: FREE_MIN or more free, or nothing more today (live.js wakes her to add then, arrived or not: U245). The next is the first stop at or after
+ * spare: FREE_MIN or more free, or nothing more today, arrived or not (U245): a flag; live.js #deliver's gates decide her add-on. The next is the first stop at or after
  * the end (a stay with its own end would else name the evening before's dinner); a trip is counted where leave counts one (drive). Null, quiet, for a fixed
  * next that isn't a stay while its own reminder (leave with a trip, "In 15 min" with no place) is within LEAVE_LEAD_MIN; with a place and no trip it has
  * none, so the end speaks.
@@ -539,7 +539,7 @@ const ADD = ". annai itself has told them what is next and when: don't say it ag
 function endWords(w, m, fix) {
   /** @type {Stop | undefined} */
   const next = w.upcoming.find((/** @type {Stop} */ u) => u.at >= w.end);
-  const head = `Plan: the planned time of "${w.title}"${tag({ unsure: w.unsure }, times(w))} is over, and the user is still there`;
+  const head = `Plan: the planned time of "${w.title}"${tag({ unsure: w.unsure }, times(w))} is over, and the user is there`;
   const over = `${w.title}: its planned time is over.`;
   // A next on another day, or none: no trip or free time, as linger says it.
   if (!next || dayIn(next.at, next.tz) !== dayIn(m.now, next.tz)) {

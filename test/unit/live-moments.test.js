@@ -16,7 +16,7 @@ const PLAN = {
 const PIECE = 'Ask for the window seats; the chowder is the thing here.';
 const ADD = "annai itself has told them what is next and when: don't say it again unless they ask. The on-the-day skill says what you may add";
 /** Her wake's words at the lunch's end, with so many minutes free. @param {number} free */
-const endText = (free) => `Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is still there; next on the plan: "Gull Point" (14:30), 14.2 km away in a straight line, about 24 min by car, to leave by 14:06: about ${free} min free before then. ${ADD}`;
+const endText = (free) => `Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is there; next on the plan: "Gull Point" (14:30), 14.2 km away in a straight line, about 24 min by car, to leave by 14:06: about ${free} min free before then. ${ADD}`;
 const LINE = 'Lunch at Cliffside Diner: its planned time is over. Next on the plan: Gull Point at 14:30. About 24 min by car. Leave by 14:06.';
 /** annai's own line as the engine hands it to the agent: the watch, the English, the plan's data, handed on as written (aloud) and no cue mark: it is no cue of hers. @param {any} k */
 const line = (k) => ({ watch: 'plan:lunch:ended', text: LINE, plan: { event: 'ended', title: 'Lunch at Cliffside Diner', next: { title: 'Gull Point', at: at('14:30'), tz: LA }, minutes: 24, mode: 'drive', leave: at('14:06') }, scope: k.trip, aloud: true });
@@ -88,7 +88,7 @@ test("with little time to fill (under 45 min before leaving), an end is annai's 
   await last.stay(CLIFF, at('12:59'), at('13:00'));
   assert.deepEqual(last.agent.reminders.map((/** @type {any} */ r) => r.text), ['Lunch at Cliffside Diner: its planned time is over. Nothing more is on the plan.']);
   const [w] = endWakes(last);
-  assert.equal(w.text, `Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is still there; nothing more is on the plan. ${ADD}.`);
+  assert.equal(w.text, `Plan: the planned time of "Lunch at Cliffside Diner" (12:00–13:00) is over, and the user is there; nothing more is on the plan. ${ADD}.`);
   assert.deepEqual([w.fallbacks, w.fleeting], [[], true]);
   last.live.dispose();
 });
@@ -193,7 +193,7 @@ test("an end is made only with annai in front: a hidden look doesn't make it; a 
   assert.deepEqual(k.agent.reminders, [line(k)]);
   const [w] = endWakes(k);
   assert.equal(w.kind, 'catch-up');
-  assert.match(String(w.text), /^Catch-up: annai was off screen for [^.]* \(since 13:02\)\. Plan: the planned time of "Lunch at Cliffside Diner" \(12:00–13:00\) is over, and the user is still there; next on the plan: "Gull Point" \(14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06: about 59 min free before then\. annai itself has told them what is next and when: don't say it again unless they ask\. The on-the-day skill says what you may add \(late by 7 min: annai was off screen\)\.$/);
+  assert.match(String(w.text), /^Catch-up: annai was off screen for [^.]* \(since 13:02\)\. Plan: the planned time of "Lunch at Cliffside Diner" \(12:00–13:00\) is over, and the user is there; next on the plan: "Gull Point" \(14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06: about 59 min free before then\. annai itself has told them what is next and when: don't say it again unless they ask\. The on-the-day skill says what you may add \(late by 7 min: annai was off screen\)\.$/);
   assert.deepEqual([w.fallbacks, w.fleeting], [[], true]);
   assert.deepEqual(await made(k), [['plan:lunch:ended', 7, false]]);
   k.live.dispose();
