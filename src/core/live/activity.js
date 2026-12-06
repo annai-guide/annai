@@ -217,7 +217,7 @@ export class ActivityTracker {
 
   /**
    * When the last good fix came. A coarse reading doesn't move it; annai coming back after one, or starting, does, and `speed` is then none until a
-   * fix gives one. When that fix gives no speed, `speed` is from an earlier good fix less than SPAN_MS before.
+   * fix gives one. A good fix that gives no speed leaves `speed` as it was: from an earlier good fix less than SPAN_MS before, or none.
    */
   get fixAt() {
     return this.#lastAt ?? -Infinity;
