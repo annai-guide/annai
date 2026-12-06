@@ -1429,7 +1429,7 @@ export class Agent {
         const held = setTimeout(() => again(later), Math.max(1000, quietEnds(now, budgets.quietHours, this.timeZone()) - now));
         /** @type {any} */ (held).unref?.(); // in Node (tests), a held wake must not keep the process alive
       }
-      if (w.fallbacks?.length) await this.remind(w.fallbacks, w.scope, { quietHours: true }).catch(() => {}); // waited for: whoever waits on the budgets' check (wake, the halves' route) waits for the entry
+      if (w.fallbacks?.length) await this.remind(w.fallbacks, w.scope, { budget: 'quietHours' }).catch(() => {}); // waited for: whoever waits on the budgets' check (wake, the halves' route) waits for the entry
       return false;
     }
     // Wakes an hour count real hours, even during a simulation.
@@ -1438,7 +1438,7 @@ export class Agent {
     if (budgets.wakesPerHour && this.#recentWakes.length >= budgets.wakesPerHour) {
       // A fleeting wake (her add-on) owed nothing and its line was said: no card for the one dropped. One that wakes her counts, as any does (the push below).
       if (!w.fleeting) this.#notice({ tone: 'info', title: t`Shiori skipped a wake`, body: skippedWords(w, budgets.wakesPerHour) });
-      if (w.fallbacks?.length) await this.remind(w.fallbacks, w.scope).catch(() => {});
+      if (w.fallbacks?.length) await this.remind(w.fallbacks, w.scope, { budget: 'wakesPerHour' }).catch(() => {});
       return false;
     }
     this.#recentWakes.push(real);
@@ -2192,8 +2192,8 @@ export class Agent {
    * in the conversation they belong to. They are never in Shiori's voice (§16.1). Each is shown and said before its entry is written, so a phone
    * that refuses the entry still shows it; a refused entry is told (#notSaved) and stops nothing: it settles once all are shown.
    * @param {Reminder[]} list @param {string} [scope] their conversation; the open one if not given
-   * @param {{ unsaid?: boolean, silent?: boolean, aloud?: boolean, waiting?: boolean, quietHours?: boolean }} [o] unsaid: she answered, but her turn ended without telling the user; waiting: it came due
-   *   while a question to the user waited for their answer; quietHours: it came due in quiet hours (admit); silent: shown, never said;
+   * @param {{ unsaid?: boolean, silent?: boolean, aloud?: boolean, waiting?: boolean, budget?: 'quietHours' | 'wakesPerHour' }} [o] unsaid: she answered, but her turn ended without telling the user; waiting: it came due
+   *   while a question to the user waited for their answer; budget: the one that kept her from being woken for it (admit); silent: shown, never said;
    *   aloud: said even with a live session's voice in use, which holds back and doesn't listen meanwhile (what a session failed to say)
    * @returns {Promise<boolean>} whether any was said aloud
    */
@@ -2210,7 +2210,7 @@ export class Agent {
       // answer; the recommended form is written here). Any other reminder is said with voice on.
       const loud = aloud && (!asWritten(kept) || Boolean(this.voice?.unlocked));
       said ||= loud;
-      const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}), ...(o.quietHours ? { quietHours: true } : {}) } };
+      const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}), ...(o.budget ? { budget: o.budget } : {}) } };
       // A plan's reminder in the screens' words, made from its data; a model's words (Kokoro's answer, Shiori's watch, her piece) as plain words, a link by its
       // name: the card and the voice draw no link (the user saw the markdown itself, 2026-11-23). The voice says the card's words, blanked of keys once.
       const words = plainReminder(kept);

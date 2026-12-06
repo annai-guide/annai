@@ -736,7 +736,7 @@ test("the page being left (pagehide: leaving, then hush('away')) during her add-
   }
 });
 
-test("quiet hours: a reminder annai shows itself is read back to her as come due in quiet hours (she was reachable, and held), not as one she couldn't be reached for; an entry from before the field reads as before (spec §11.3)", async (t) => {
+test("the budget that kept her from being woken, on a reminder annai shows itself: quiet hours, or the hourly limit, is read back to her as such (she was reachable), not as one she couldn't be reached for; an entry from before the field reads as before (spec §6.6, §11.3)", async (t) => {
   useClock(t);
   const k = await agentKit([[asleep]]);
   await idleAtOnce(k);
@@ -744,8 +744,17 @@ test("quiet hours: a reminder annai shows itself is read back to her as come due
   await updateAppSettings(k.ws, { shiori: { budgets: { quietHours: { from: hh(Date.now() - 3_600_000), to: hh(Date.now() + 3_600_000) } } } });
   k.agent.wake({ kind: 'trigger', text: 'Your watch fired: tea.', fallbacks: [{ watch: 'w1', text: 'Tea.' }] });
   await idleAtOnce(k);
-  assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => [e.data.text, e.data.quietHours]), [['Tea.', true]]);
+  await updateAppSettings(k.ws, { shiori: { budgets: { quietHours: null, wakesPerHour: 1 } } });
+  k.agent.wake({ kind: 'plugin', plugin: 'tides', text: 'Low tide in 30 minutes.' }); // the hour's one wake
+  await idleAtOnce(k);
+  k.agent.wake({ kind: 'trigger', text: 'Your watch fired: cake.', fallbacks: [{ watch: 'w3', text: 'Cake.' }] });
+  await idleAtOnce(k);
+  assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => [e.data.text, e.data.budget]), [['Tea.', 'quietHours'], ['Cake.', 'wakesPerHour']]);
   await record(k.store, k.trip, { type: 'reminder', actor: 'system', data: { watch: 'w2', text: 'Scones.' } }); // as a release before the field wrote one
   const lines = (await Transcript.load(k.store, k.trip)).messages.flatMap((m) => m.parts).flatMap((p) => (p.type === 'text' && p.text.startsWith('[annai] Shown') ? [p.text] : []));
-  assert.deepEqual(lines, ["[annai] Shown by annai itself, since it came due in the user's quiet hours, when annai doesn't wake you: \"Tea.\"", '[annai] Shown by annai itself, since you couldn\'t be reached: "Scones."']);
+  assert.deepEqual(lines, [
+    "[annai] Shown by annai itself, since it came due in the user's quiet hours, when annai doesn't wake you: \"Tea.\"",
+    '[annai] Shown by annai itself, since annai had already woken you as often this hour as the user allows: "Cake."',
+    '[annai] Shown by annai itself, since you couldn\'t be reached: "Scones."',
+  ]);
 });

@@ -423,7 +423,8 @@ export class Transcript {
       /* en */ const why = d.prepared ? `it is the piece you wrote ahead for ${title} (${String(d.prepared.path ?? '')})`
         : ended ? "it is annai's own line at the end of a plan item"
           : d.waiting ? 'it came due while a question to the user was waiting for their answer' : d.unsaid ? 'your turn ended without telling the user'
-            : d.quietHours ? "it came due in the user's quiet hours, when annai doesn't wake you" : "you couldn't be reached";
+            : d.budget === 'quietHours' ? "it came due in the user's quiet hours, when annai doesn't wake you"
+              : d.budget === 'wakesPerHour' ? 'annai had already woken you as often this hour as the user allows' : "you couldn't be reached";
       const user = ended ? " The user has it: don't say it again unless they ask." : d.waiting || d.prepared ? ' The user has it; there is nothing more to tell them about it.' : '';
       /* en */
       this.#line([{ type: 'text', text: `[annai] Shown${d.aloud ? ' and said aloud' : ''} by annai itself, since ${why}: ${said}${user}` }]);
