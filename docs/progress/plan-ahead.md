@@ -1206,3 +1206,8 @@ the clock's advance): no wake comes while away (probed); an optional pin, not ta
 On main after the merge (the main session): the two add-on Deferred entries' Q-BN words (s10 F2); the U195 row's 2026-12-02 open call, closed
 by fix round 1 (s10 F4); the quiet row's sources (s10 F8); the GPS-dies row gets s10 F6's look (probed: on screen throughout, moving fast ends
 15 minutes after the last fix; after a return, 330 s), so its next step is the fix to the user's pick or the entry's words.
+
+Slice s3 (tests) came in after the brief: merge as is; its guards checked by mutation. Its items went to the fixer as calls 9 to 12: "or
+nothing more today" credited to §3.2 (U192), not U245, in three test titles and C374's sentence; :1480's title and :306's message; an
+assert.match on the skipped mid-drive add-on's text. Not an issue for this change: no unit test of Koe's close letting a fleeting add-on go
+(pre-existing; the rule is unchanged).
