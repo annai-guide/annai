@@ -632,6 +632,45 @@ test("Prepare this day (plan ahead, part 4): on a day's tab from today on, with 
   }
 });
 
+test("Prepare this day: an Itinerary opened while she works draws what she wrote once her turn ends, without leaving it (plan ahead, part 4)", async ({ page }) => {
+  const sse = (/** @type {any[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
+  /** @type {() => void} */
+  let release = () => {};
+  const held = new Promise((r) => { release = () => r(undefined); });
+  const server = await startModelServer({ '/b/v1/messages': [
+    { ...sse([{ name: 'write', input: { path: '/trip/plan/gull.json', content: SPOT } }]), until: held }, // her write comes once the Itinerary is open
+    sse([{ name: 'speak', input: { text: 'Saturday is prepared.' } }, sleep]),
+  ] });
+  try {
+    await page.clock.install({ time: new Date(iso('12:00')) });
+    await modelSetUp(page, server.origin, 'Test coast', { dates: PREP_DATES });
+    const trip = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
+    await writeRecords(page, trip, { write: PREP });
+    await goToHash(page, `#/trip/${encodeURIComponent(trip)}/plan`);
+    const day = page.getByRole('tabpanel');
+    await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
+    await day.getByRole('button', { name: 'Prepare this day' }).click();
+    await expect(page.locator('.talk-label')).toHaveText('Thinking · tap to stop');
+    await expect.poll(() => server.bodies('/b/v1/messages').length).toBe(1);
+    // The Itinerary, opened while she works: Saturday as it was.
+    await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
+    await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
+    await expect(day).toContainText('Lunch at Cliffside Diner');
+    await expect(day.locator('.plan-row', { hasText: 'Gull Point' })).toHaveCount(0);
+    // She writes the spot and ends her turn: the Itinerary shows it, numbered, on the tab picked, with no move.
+    release();
+    await expect(page.locator('.talk-label')).toHaveText('Tap to talk');
+    await expect(day.locator('.plan-row', { hasText: 'Gull Point' }).getByRole('button', { name: 'Added by Shiori · Undo' })).toBeVisible();
+    await expect(day.locator('.plan-row .stop-n')).toHaveText(['1', '2', '3']);
+    await expect(page.getByRole('tab', { name: 'Sat, Apr 3' })).toHaveAttribute('aria-selected', 'true');
+    expect(new URL(page.url()).hash).toBe(`#/trip/${encodeURIComponent(trip)}/plan`);
+    expect(server.bodies('/b/v1/messages')).toHaveLength(2);
+  } finally {
+    release();
+    await server.stop();
+  }
+});
+
 test("Prepare this day with two halves: Koe passes the line on, the sign's Stop ends Kokoro's turn and keeps the spot she wrote, and the button again goes on with both lines and the spot in Kokoro's request (plan ahead, part 4)", async ({ page }) => {
   const sse = (/** @type {any[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
   const never = new Promise(() => {});
@@ -679,6 +718,24 @@ test("Prepare this day with two halves: Koe passes the line on, the sign's Stop 
   }
 });
 
+/** Another trip with PREP's dates and plan, made as the app makes one, not opened. @param {import('@playwright/test').Page} page @returns {Promise<string>} its id */
+async function anotherTrip(page) {
+  const other = await page.evaluate(async (dates) => {
+    const load = (/** @type {string} */ url) => import(url);
+    const { createIdbStore } = await load('/src/core/store-idb.js');
+    const { Workspace } = await load('/src/core/workspace.js');
+    const { createTrip } = await load('/src/core/scopes.js');
+    const store = await createIdbStore();
+    try {
+      return /** @type {string} */ (await createTrip(new Workspace(store), { title: 'Test coast', ...dates }));
+    } finally {
+      store.close();
+    }
+  }, PREP_DATES);
+  await writeRecords(page, other, { write: PREP });
+  return other;
+}
+
 test("Prepare this day on another trip's Itinerary after its open failed: the tap tries the open again, says so again, and sends nothing to either trip (plan ahead, part 4)", async ({ page }) => {
   const server = await startModelServer({ '/b/v1/messages': [{ status: 200, type: 'text/event-stream', body: anthropicToolReply([sleep]) }] });
   try {
@@ -716,6 +773,39 @@ test("Prepare this day on another trip's Itinerary after its open failed: the ta
     await expect(page.getByRole('heading', { level: 1, name: 'Itinerary' })).toBeVisible(); // still here: nothing was sent
     expect(await userLines(page, open)).toEqual([]);
     expect(await userLines(page, other)).toEqual([]);
+    expect(server.bodies('/b/v1/messages')).toHaveLength(0);
+  } finally {
+    await server.stop();
+  }
+});
+
+test("Prepare this day while the Itinerary's trip is still opening and the traveller opens another conversation: the line stays in the Itinerary's trip, never the other (plan ahead, part 4)", async ({ page }) => {
+  const server = await startModelServer({ '/b/v1/messages': [{ status: 200, type: 'text/event-stream', body: anthropicToolReply([sleep]) }] });
+  try {
+    await page.clock.install({ time: new Date(iso('12:00')) });
+    await modelSetUp(page, server.origin, 'Big Sur');
+    const first = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
+    const other = await anotherTrip(page);
+    // The move to the other trip's Itinerary doesn't open its conversation (as when that open failed); the tap's open does, and before it is done the
+    // traveller opens the first trip's conversation again, which supersedes it.
+    await page.evaluate(async (back) => {
+      const { Halves } = await import(/** @type {string} */ ('/src/core/agent/halves.js'));
+      const open = Halves.prototype.open;
+      let tries = 0;
+      Halves.prototype.open = function (/** @type {any} */ trip, /** @type {any} */ o) {
+        if (++tries === 1) return Promise.reject(new Error('The store failed.'));
+        Halves.prototype.open = open;
+        const opening = open.call(this, trip, o);
+        open.call(this, back).catch(() => {});
+        return opening;
+      };
+    }, first);
+    await goToHash(page, `#/trip/${encodeURIComponent(other)}/plan`);
+    await expect(page.getByText("That conversation didn't open").first()).toBeVisible();
+    await page.getByRole('tabpanel').getByRole('button', { name: 'Prepare this day' }).click();
+    const line = 'Please prepare Fri, Apr 2 for us.';
+    await expect.poll(() => userLines(page, other)).toEqual([line]);
+    expect(await userLines(page, first)).toEqual([]);
     expect(server.bodies('/b/v1/messages')).toHaveLength(0);
   } finally {
     await server.stop();

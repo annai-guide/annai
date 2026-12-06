@@ -25,11 +25,12 @@ export const startTab = (tabs, today, keep) => tabs.find((x) => x.key === keep) 
  * The Itinerary (spec §16.2): "Not on a day" (bookings with no time), day tabs, today's top, a timetable with ● fixed and ○ flexible, every booking on
  * its day with a quiet line for each night of a stay, the legs between stops, the check marks (§7.3), and "Add to calendar" (§8). A
  * tap on a row opens its details (the bookings-and-trips design, goal 6). A prepared day (plan ahead, §7.1) numbers its stops, shows each piece's
- * first sentence under its row, and marks a passed one the traveller didn't hear "Not heard". A day from today on opens with Prepare this day (plan
- * ahead, part 4: prepareButton).
+ * first sentence under its row, and marks a passed one the traveller didn't hear "Not heard". A day from today on opens with Prepare this day (part 4).
  * @param {any} ctx @param {{ parts: string[] }} route
  */
 export async function renderPlan(ctx, route) {
+  const address = location.hash;
+  const working = ctx.agent?.busy; // before the plan is read: her turn may end while it is drawn
   const own = route.parts[0] === 'trip';
   const id = own ? route.parts[1] : (ctx.agent?.target ?? (await readAppSettings(ctx.ws)).activeTrip ?? null);
   // At a trip's own address, its conversation opens, as on its other screens.
@@ -115,7 +116,7 @@ export async function renderPlan(ctx, route) {
     buttons.forEach((b, i) => b.setAttribute('aria-selected', String(tabs[i] === tab)));
     panel.setAttribute('aria-label', tab.label);
     if (hasToday) top.hidden = tab.key !== today;
-    // Prepare this day on a day with rows from today on: not "No time yet" (key '') or a past day, with nothing ahead to prepare.
+    // Not "No time yet" (key '') or a past day.
     const prepare = tab.key && today !== null && tab.key >= today && tab.rows.length ? prepareButton(ctx, id, tab.label) : null;
     // Only a day is numbered, never "No time yet".
     panel.replaceChildren(...(prepare ? [prepare] : []), tab.rows.length ? timetable(ctx, id, tab.rows, links, undo, here, fallbackTz, pieces, tab.key !== '') : h('p', { class: 'empty', text: t`Nothing planned this day.` }));
@@ -149,6 +150,8 @@ export async function renderPlan(ctx, route) {
   const broken = plan.broken + bookings.broken;
   // "1 plan file and 2 booking files": each counted as what it is.
   const unread = list([plan.broken ? plural(plan.broken, '# itinerary file', '# itinerary files') : '', bookings.broken ? plural(bookings.broken, '# booking file', '# booking files') : ''].filter(Boolean));
+  // Drawn while she works: drawn again once she is done (ctx.render waits for the traveller), if still the screen; never at each write.
+  if (working || ctx.agent?.busy) ctx.agent.idle().then(() => { if (location.hash === address) ctx.render(); }, () => {});
   // At the trip's own address it is the conversation's sheet, a history entry of its own (phone Back closes it), its crumb back there.
   return h('div', { class: own ? 'screen sheet' : 'screen' },
     h('p', { class: 'crumbs' }, crumb(own ? talkHref(id) : `#/trip/${encodeURIComponent(id)}`, h('span', { dir: 'auto', text: scope.title }))),
@@ -167,9 +170,8 @@ export async function renderPlan(ctx, route) {
 }
 
 /**
- * Prepare this day (plan ahead, part 4: its spec of 2026-12-06), with its line; null with a plugin's dock, as Ask Shiori about this. No state of its own:
- * its progress and Stop are the dock's (Kokoro's sign with two halves), and a tap again goes on (pending Q-CB: option (a) is built). The line asks to
- * keep annai open (pending Q-CC: option (a)). @param {any} ctx @param {string} id the Itinerary's trip @param {string} label the tab's day ("Fri, Apr 2")
+ * Prepare this day (plan ahead, part 4) and its line; none with a plugin's dock, as Ask Shiori about this. No state: the dock is its progress and Stop,
+ * a tap again goes on (pending Q-CB); the line asks to keep annai open (pending Q-CC). @param {any} ctx @param {string} id @param {string} label its day
  */
 function prepareButton(ctx, id, label) {
   if (!canAsk(ctx)) return null;
@@ -179,9 +181,8 @@ function prepareButton(ctx, id, label) {
 }
 
 /**
- * The traveller's own line (asUser; the day as the tab names it), sent as a tap that comes as words, as Driving's quick asks: a turn of theirs, with no
- * step limit of annai's. Into the Itinerary's trip only: opened first when it isn't the open one, as askAbout does, and nothing sent if it won't open
- * (not askIn, which sends into the open conversation while a live session is open). @param {any} ctx @param {string} id @param {string} label
+ * The traveller's own line, sent as a tap that comes as words: a turn of theirs. Into the Itinerary's trip only: opened first if it isn't the open one,
+ * as askAbout does, nothing sent if it won't open, and kept there if another opens meanwhile (scope). @param {any} ctx @param {string} id @param {string} label
  */
 async function prepareDay(ctx, id, label) {
   const line = asUser(speaksScreens(await readAppSettings(ctx.ws)))`Please prepare ${label} for us.`;
@@ -189,7 +190,7 @@ async function prepareDay(ctx, id, label) {
     await updateAppSettings(ctx.ws, { activeTrip: id });
     if (!(await openOrTell(ctx, id))) return;
   }
-  ctx.agent.send(line, { chose: true });
+  ctx.agent.send(line, { chose: true, scope: id });
   toTalk(ctx);
 }
 
