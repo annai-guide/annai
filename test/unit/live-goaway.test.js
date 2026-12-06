@@ -191,6 +191,7 @@ test('Koe live: a reminder and a typed line come while a GoAway moves the sessio
     assert.equal(textsIn(k).filter((x) => x.includes('museum open')).length, 1, 'the line went in once');
     assert.deepEqual(await k.events(['reminder']), [], 'no reminder shown');
     assert.deepEqual(seen, [], 'nothing handed on');
+    assert.deepEqual(after(k, 2), ['text', 'text'], 'both into the resumed connection');
   } finally {
     await k.done();
   }

@@ -11,7 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
-import { liveKit, soon, tone, texts, say, got } from './koe-live-kit.js';
+import { liveKit, soon, tone, texts, say, got, lives } from './koe-live-kit.js';
 import { wait, join, zeros, textsIn, silences } from './live-flight-kit.js';
 import { clip, quiet as hush, cat } from './voice-kit.js';
 
@@ -580,22 +580,23 @@ for (const [what, when, told] of /** @type {[string, 'answered' | 'before' | 'af
       let release = () => {};
       let called = 0;
       let answered = 0;
-      if (when !== 'answered') {
-        const gate = new Promise((r) => { release = () => r(undefined); });
-        const call = k.agent.koe.liveCall.bind(k.agent.koe);
-        k.agent.koe.liveCall = async (/** @type {any} */ c, /** @type {string} */ w) => {
-          called += 1;
-          await gate;
-          const out = await call(c, w);
-          answered += 1;
-          return out;
-        };
-      }
+      const gate = when === 'answered' ? Promise.resolve() : new Promise((r) => { release = () => r(undefined); }); // P5's call is answered at once
+      const call = k.agent.koe.liveCall.bind(k.agent.koe);
+      k.agent.koe.liveCall = async (/** @type {any} */ c, /** @type {string} */ w) => {
+        called += 1;
+        await gate;
+        const out = await call(c, w);
+        answered += 1;
+        return out;
+      };
       k.platform.streamSpeed = 1;
       await k.voice.unlock();
       k.agent.wake(RECAP);
-      await soon(async () => (when === 'answered' ? (await hers(k)).length === 1 : called === 1), 10_000);
-      await wait(200);
+      if (when === 'answered') await soon(async () => (await hers(k)).length === 1 && answered === 1, 10_000); // her lookup line, and her call answered: the wait after it
+      else {
+        await soon(async () => called === 1, 10_000);
+        await wait(200);
+      }
       const h = holdSetups(k);
       drop(k);
       await until(() => h.asked() === 1, 5000); // it connects again
@@ -608,6 +609,7 @@ for (const [what, when, told] of /** @type {[string, 'answered' | 'before' | 'af
       await back(k, 3); // the resume refused, then the fresh session
       if (when === 'after') {
         release();
+        await soon(async () => (await lives(k, 'ready')).length === 2, 10_000); // the fresh session is the session's: back() can be true before annai has it
         await soon(async () => (await silences(k)).length === 1, 15_000); // the wait for what she says after it ran out
       } else await soon(async () => (await hers(k)).length === 2, 10_000);
       await quiet(k);

@@ -483,12 +483,13 @@ test('GoAway: a new connection with the handle, and the conversation carries on 
     await soon(async () => (await lives(k, 'resumed')).length === 1);
     k.agent.send('Do you remember?');
     await soon(async () => (await k.events(['out.speak'])).length === 2);
-    await soon(async () => (await lives(k, 'closed')).length === 1);
+    await soon(async () => (await lives(k, 'closed')).length === 1); // the old socket's close handshake can end after the second reply
     const setups = got(k, 'setup');
     assert.equal(setups[1].setup.sessionResumption.handle, 'h-2');
     const order = k.server.received().map((/** @type {any} */ m) => (m.setup ? 'setup' : m.clientContent ? m.clientContent.turns[0].parts[0].text : Object.keys(m)[0]));
     assert.deepEqual(order, ['setup', '[typed] Hi', 'setup', '[typed] Do you remember?']);
-    // The old connection is closed before the new one is asked for (live-goaway.test.js pins that order); its close handshake may end on either side of the new one's open.
+    // 'closed' is left out, not placed: annai asks the old connection to close before it asks for the new one (live-goaway.test.js's first test and live-koe-review's
+    // item 10 pin that), but the trace writes 'closed' as the close handshake ends, which can land on either side of the new one's 'open' or 'resumed'.
     assert.deepEqual((await lives(k)).map((/** @type {any} */ e) => e.data.state).filter((/** @type {string} */ x) => x !== 'closed'), ['open', 'ready', 'goaway', 'open', 'resumed']);
     assert.equal((await lives(k, 'closed'))[0].data.why, 'goaway');
     assert.deepEqual(await blocks(k), ['live-open'], 'one session as Kokoro sees it');
