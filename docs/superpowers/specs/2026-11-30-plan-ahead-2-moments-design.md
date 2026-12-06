@@ -214,44 +214,44 @@ piece, which gets her idea as any such stop does (the hold reads the item as it 
   `ActivityTracker`, read whole; each part probed on it at fix round 3's tree, 2026-12-02, and the parts fix round 4 corrected probed again on the
   same code, 2026-12-05, with the unit tests that pin it):
   - **Readings.** A reading is the speed of a GPS fix of 100 m or better: the GPS's own on a fix of 50 m or better, else worked out from the fixes
-    of the last 15 to 60 s, or from the last fix before when none is that near (:99-101, :314-321). So after annai was off screen (the GPS
-    restarted: `heard` forgets the fixes before, :242) the first fixes without the GPS's own speed read none yet (:110-118), while on screen the
+    of the last 15 to 60 s, or from the last fix before when none is that near (:99-101, :322-329). So after annai was off screen (the GPS
+    restarted: `heard` forgets the fixes before, :250) the first fixes without the GPS's own speed read none yet (:110-118), while on screen the
     first fix after a gap reads the way from the last one before it (live-geo.test.js:219). A worse fix says nothing, not even that time passed
-    (:93-97; live-geo.test.js:409, live-one-path.test.js:201). Under 1.8 km/h reads still and under 3 m/s (10.8 km/h; "under 11 km/h" below rounds
+    (:93-97; live-geo.test.js:409, live-one-path.test.js:202). Under 1.8 km/h reads still and under 3 m/s (10.8 km/h; "under 11 km/h" below rounds
     it) walking (`STILL_BELOW`, `WALK_BELOW`: 0.5 and 3 m/s), 18 km/h or more fast (`FAST_FROM`, 5 m/s); 11 to 18 km/h is between, which neither
     starts nor ends a change and never decides a gap: on screen it only starts the bound below again (:122-126).
   - **The start.** Moving fast begins 30 s or more (`SETTLE_MS`) after the first fast reading that follows the last reading under 11 km/h, at a fast
-    reading, or at live mode's recheck when the latest reading was fast (`#decide`, :248-265; `tick`, :162; live.js:1464, 1905). Readings between
+    reading, or at live mode's recheck when the latest reading was fast (`#decide`, :256-273; `tick`, :162; live.js:1464, 1905). Readings between
     count on but can't complete it; a reading under 11 km/h starts the count again (live-geo.test.js:59, :101 for readings between, :320). Past a bound's end, until the gap is decided (both below), and not across a reload, the first fast reading whose way from the last fix
     before the gap is fast, or can't say, makes it moving fast at once (:131-134; live-drive-record.test.js:463; a reload forgets that fix, so the
-    road then takes the usual 30 s, by reading: live-one-path.test.js:819 pins only that 35 s of road bring it back).
+    road then takes the usual 30 s, by reading: live-one-path.test.js:874 pins only that 35 s of road bring it back).
   - **The end.** It ends 60 s or more (`LEAVE_FAST_MS`) after the first reading under 11 km/h that follows the last fast one, at a reading under
     11 km/h, or at the recheck when the latest reading was under 11 km/h. Every reading under 11 km/h counts alike, so a minute's crawl ends it as
     parking does (GPS speed under 11 km/h reads a crawl and a walk alike: the jam entry's cause). Readings between change nothing: a car going on at
     11 to 18 km/h after a drive stays moving fast, and while the latest reading is one, the end waits for the next reading under 11 km/h, which ends
-    it at once when the minute has passed (live-geo.test.js:153 for 11 to 18 km/h; live-one-path.test.js:471 for a stretch of them between two slow
+    it at once when the minute has passed (live-geo.test.js:153 for 11 to 18 km/h; live-one-path.test.js:472 for a stretch of them between two slow
     readings). A fast reading cancels it, and the minute starts at the next slow one (live-geo.test.js:59 for a light, :207 for a fast reading). It
-    ends still when a reading in that minute said still, else walking (:262-264; live-geo.test.js:265); the change is dated at the minute's end
-    (:277), which the gate doesn't read.
+    ends still when a reading in that minute said still, else walking (:270-272; live-geo.test.js:265); the change is dated at the minute's end
+    (:285), which the gate doesn't read.
   - **Silence.** No reading for 2 minutes (`QUIET_STILL_MS`) after a last speed under 18 km/h (under 11 while moving fast, where the end's minute
     ends it first), or after none read since annai came back on screen or started (while moving fast, the bound below holds first), reads still: a
-    parked phone hardly sends fixes (:157, :291-294). A faster last speed holds moving fast through the silence (a tunnel) for up to 330 s with
-    no reading of any kind, which then ends it as the bound below does (`NO_FIX_BACK_MS`, :158-161, :165-175; live-one-path.test.js:757-818);
-    with fixes over 100 m still coming, 15 minutes with no fix reads still whatever it was (`NO_FIX_STILL_MS`) (:157, :224;
+    parked phone hardly sends fixes (:157, :299-302). A faster last speed holds moving fast through the silence (a tunnel) for up to 330 s with
+    no reading of any kind, which then ends it as the bound below does (`NO_FIX_BACK_MS`, :158-161, :165-175; live-one-path.test.js:758-873);
+    with fixes over 100 m still coming, 15 minutes with no fix reads still whatever it was (`NO_FIX_STILL_MS`) (:157, :232;
     live-geo.test.js:130, :153, :281, :346), except an older or stale record's moving fast, which no silence ends (below).
   - **Back on screen while moving fast, or a reload with a fresh record (under 5 minutes old, not stale)** (live.js:1106-1108 on coming back on screen, :1621-1631 on a reload): moving fast is kept
     for up to 330 s of time on screen with no reading that says otherwise (`NO_FIX_BACK_MS`; then still, until the road comes back: the start), and
-    a reading between starts that bound again (:125-126; live-one-path.test.js:953). The first reading that isn't between decides (`#gapOver`,
+    a reading between starts that bound again (:125-126; live-one-path.test.js:1008). The first reading that isn't between decides (`#gapOver`,
     :139-146): a fast one keeps moving fast; one under 11 km/h ends it at once where they stayed put since the last fix before the gap and a minute
     has passed since that fix, and where they moved, starts the minute there. A fix with no speed yet whose way from that last fix (15 s or more) is
     slow ends the bound too, and silence then reads still in 2 minutes; one whose way is fast, too short to say, or left open by the fixes' accuracy, keeps it (:110-118, :156, :165-170,
-    :182-189, :233-241; live-geo.test.js:346, :363, :409, :464-469 for a fast way; live-one-path.test.js:74 for one too short). A record or a
+    :182-189, :241-249; live-geo.test.js:346, :363, :409, :464-469 for a fast way; live-one-path.test.js:75 for one too short). A record or a
     return that isn't moving fast keeps its activity, and the next readings count from scratch, except past a bound's end (the start).
   - **A reload with an older record** (5 minutes old or more, or a stale one: live.js:1621-1625): live mode's activity is not restored, so the gate
     reads none (`unknown`) and doesn't hold, while the sensor keeps moving fast with no bound, the 15 minutes' silence included (`restore` with
     `old`, :188; `tick`, :156). The first fast reading makes it moving fast at once, the same drive (live.js:1043-1046;
     live-drive-record.test.js:419), unless the way from the record's last point says that drive ended unseen, which starts the half-minute count
-    afresh (:108, :130); any other reading leaves the gate open until the sensor's next change (live-one-path.test.js:382 for readings between;
+    afresh (:108, :130); any other reading leaves the gate open until the sensor's next change (live-one-path.test.js:383 for readings between;
     probed: a first fix inside at 14 km/h, parked, or with no speed, the line at once; at 50 km/h, nothing).
   - **annai's GPS switch turned off** (the GPS chip: live mode's switch, `setLive`; not the phone's own GPS) forgets it all (live.js:424-429;
     live-drive-record.test.js:577): on again, it starts from none.
@@ -259,7 +259,7 @@ piece, which gets her idea as any such stop does (the hold reads the item as it 
   until one of the bounds above ends it, while on a page annai started again with an older record the gate reads none (above). What follows at the
   gate, with the unit test that pins each shape where one does (the gate's states: live-plan-watches.test.js:1519; the rest on the live engine):
   - **held:** a drive past at speed once counted, and a light under a minute (live-moments.test.js:363); a car going on at 11 to 18 km/h after a
-    drive (the sensor's rule only: live-geo.test.js:153); a reload mid-drive with a fresh record (live-one-path.test.js:74 pins moving fast kept),
+    drive (the sensor's rule only: live-geo.test.js:153); a reload mid-drive with a fresh record (live-one-path.test.js:75 pins moving fast kept),
     or a return on screen while still moving fast (no test of the end's own); the road again past a bound's end, on fixes of 100 m or better
     (probed: through the circle at 50 km/h, no line);
   - **arriving after the end:** by car, about a minute after parking with the GPS's own speed (13:10 → 13:11, live-moments.test.js:335, asserted at :342-346), about
