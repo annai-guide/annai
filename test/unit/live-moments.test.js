@@ -1,7 +1,7 @@
 // Plan ahead, part 2: the moments, on the live engine (docs/superpowers/specs/2026-11-30-plan-ahead-2-moments-design.md, §2.1, §2.4, §3.2, §3.4).
 // A made-up day: lunch at Cliffside Diner 12:00–13:00, then Gull Point, flexible, at 14:30, 14.2 km on. Every end is annai's own line, at once; she is
 // woken after it only to add to it (the design check's option 2), when the end fired alone, online, in the open conversation, for an item with no piece,
-// with time to fill.
+// with time to fill or nothing more on the plan today (§3.2, U192).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { liveKit, at, iso, off, LA, MONTEREY } from './live-kit.js';
@@ -36,7 +36,7 @@ const handed = (k) => {
   return order;
 };
 
-/** Arrives at the diner at 12:02 (stopped there 2 min), with annai in front. @param {any} k */
+/** Stops at the diner from 11:58 to 12:02, with annai in front: the arrival is made at 12:00, after two minutes stopped. @param {any} k */
 const arrive = async (k) => {
   await k.stay(CLIFF, at('11:58'), at('12:02'));
   assert.ok((await k.events(['trigger.fired'])).some((/** @type {any} */ e) => e.data.watch === 'plan:lunch:arrived'), 'arrived');
@@ -363,7 +363,7 @@ test("a drive past the place after its end gets nothing, with its arrival made e
     k.live.dispose();
   }
   // The shape as U195 picked it (U244: a known limitation, 2026-12-05): stopped from 13:20, annai no longer counts them as moving fast at 13:21 and the
-  // line comes then, at the light; with 45 min free (to leave by 14:06), her add-on too (U245: arrived or not; its arrival was made at 12:02 here).
+  // line comes then, at the light; with 45 min free (to leave by 14:06), her add-on too (U245: arrived or not; its arrival was made at 12:00 here).
   const atLight = await pass(1.5);
   assert.deepEqual(await endedAt(atLight), [at('13:21')], 'stopped 1.5 min: the line mid-drive (as U195 picked it; U244: a known limitation, 2026-12-05)');
   assert.equal(endWakes(atLight).length, 1);

@@ -120,7 +120,7 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   assert.match(of('prepare-a-day'), new RegExp(`A stop followed by ${FREE_MIN} minutes or more before they must leave for the next: say what to do with that time, near there\\.`));
   assert.match(of('driving-companion'), /^## When driving starts\n- Say where the drive goes: /m);
   // An item's end (the design check's option 2): annai's own line at every end, written once, in on-the-day, with its conditions (U195: there and not
-  // moving fast, no arrival condition); she is woken after it only to add, with no piece and time to fill, arrived or not (U245, "Idea with no arrival seen":
+  // moving fast, no arrival condition); she is woken after it only to add, with no piece and time to fill or nothing more on the plan today (§3.2, U192), arrived or not (U245, "Idea with no arrival seen":
   // the idea also comes when annai is opened at the place after the item's end, not moving fast, with 45 minutes or more free; that it follows the line
   // mid-drive and at a skipped item too is the main session's reading, Q-BT 2), and doesn't say the line again unless they ask. Quiet sleeps there: said where she decides, before what any other personality adds (the rerun: Quiet added an idea 6 of 6 with the
   // rule as the section's last line), and the wake asks nothing (her personality's "answer what's asked").
@@ -146,7 +146,7 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   // Where to eat on the drive (the rerun: 1 of 6): a condition first, "also" beside the one thing on the way; the meal time between now and when they are
   // due, and that meal nowhere in today's plan, a meal already eaten and one at the stop or later counting as planned (fix round 3, call 29: "no meal is
   // planned from now until then" read as asking for a place to eat right after a planned lunch; fix round 4, call 39: "not" in the parentheses, which read as
-  // the cases outside the plan; U245's fix round 7, call 8: the parentheses whole, since "check today's items: not eaten already, not at that stop or later"
+  // the cases outside the plan; U245's fix round 7, call 8: the parentheses whole, since "check today's items in /trip/plan/: not eaten already, not at that stop or later"
   // read literally narrowed the items she reads to those), food on the way first and near that stop only when none is (the review's skills-1 F-B to F-D).
   assert.match(of('driving-companion'), /^- When lunch or dinner time falls between now and when they are due at the next stop, and that meal is nowhere in today's plan \(read all of today's items in \/trip\/plan\/, including meals already eaten and items at that stop or later\), also say where to eat: look for food on the way \(nearby, kinds food\), or near that stop when none is on the way, and name one place, as a card with its place\.$/m);
   // At an item's end, free time with a meal time in it: the same condition (fix round 4, call 39: "no meal is planned" read as asking where to eat in the free
