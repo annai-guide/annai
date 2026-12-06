@@ -1757,8 +1757,8 @@ export class Live {
       const ends = all.filter((x) => atEnd(x.watch));
       if (ends.length) await this.agent.remind(ends.map(fallbackOf), scope, { aloud: true });
       const xs = all.filter((x) => !x.watch.prepared && !atEnd(x.watch));
-      // With nothing else fired and no notification opened, nobody is woken; but an end alone, online, open, with no piece and time to fill wakes her to
-      // add to the line (§3.2), owing nothing.
+      // With nothing else fired and no notification opened, nobody is woken; but an end alone, online, open, with no piece and time to fill, or nothing
+      // more on the plan today, wakes her to add to the line (§3.2, U192), owing nothing.
       if (!xs.length && !notes.has(scope)) {
         const [x] = all;
         if (all.length === 1 && ends.length && x.firing.spare && !(/** @type {any} */ (x.watch.when).piece) && this.online && scope === open)

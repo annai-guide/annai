@@ -1231,7 +1231,7 @@ test("an item with a place and an end gets its end, marked when it has a piece; 
   // Its words are the check's own; the watch's are what watch_list shows.
   assert.equal(lunch.fallback, 'Lunch at Cliffside Diner: its planned time is over.');
   assert.deepEqual(lunch.say, { event: 'ended', title: 'Lunch at Cliffside Diner' });
-  assert.equal(PLAN.describe(lunch.when), 'at the end of "Lunch at Cliffside Diner" at 13:00, while still there');
+  assert.equal(PLAN.describe(lunch.when), 'at the end of "Lunch at Cliffside Diner" at 13:00, while there');
   assert.equal(PLAN.next?.(lunch.when, moment({ now: at('12:10') }), {}), at('13:00'));
   // One list of stops, linger's: every timed item but a spot, in start order, with what an end's next needs.
   const linger = /** @type {any} */ (ws.find((w) => w.id === 'plan:linger')).when;

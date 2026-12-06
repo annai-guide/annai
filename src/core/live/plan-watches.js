@@ -78,7 +78,7 @@ export const SPOT_M = 1000;
  * arrival already takes; a fix 200 m off moves a piece about 9 s at 80 km/h. Not the circle's 1 km, which would let a fix 1 km off fire it.
  */
 export const NEAR_FIX_M = 200;
-/** An item's end is said until this long after it, while they are still there: the plan's hour past an item's time (OFF_PLAN_FOR_MIN's reason), not WINDOW_MIN (arriving). Revisit on a real drive. */
+/** An item's end is said until this long after it, while they are there: the plan's hour past an item's time (OFF_PLAN_FOR_MIN's reason), not WINDOW_MIN (arriving). Revisit on a real drive. */
 export const ENDED_FOR_MIN = 60;
 /**
  * From this long before leaving for the next item, an end's wake calls the time free: a suggestion must fit before that item's leave reminder, LEAVE_LEAD_MIN
@@ -462,7 +462,7 @@ const CHECK = {
     if (!stopped && !long && !back) return null;
     return { text: `Plan: you arrived at ${w.place.name} for "${w.title}"${tag(w, hhmm(w))}${back && !stopped && !long ? ', inferred on coming back on screen' : ''}. The on-the-day skill says what to say`, place: w.place };
   },
-  // An item's end: still there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), arrived or not, and not while moving fast
+  // An item's end: they are there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), arrived or not, and not while moving fast
   // (U195; a light under a minute still counts as moving fast: LEAVE_FAST_MS). So one who came after it hears it by car about a minute after parking, on foot as they come
   // within its circle, with the phone pocketed when annai is next open there. Not the fix from before annai went away, which a catch-up's look before its
   // first fix still sees: it is where they were. at: its end, so a catch-up can tell it is late. spare (endWords: time to fill, or nothing more today) is
@@ -621,7 +621,7 @@ const DESCRIBE = {
   linger: () => `on stopping ${LINGER_MIN} min somewhere not on the plan`,
   near: (w) => `on coming within ${kmText(w.radius)} of ${w.place.name} for "${w.title}"`,
   start: (w) => `at the start of "${w.title}" at ${hhmm(w)}`,
-  ended: (w) => `at the end of "${w.title}" at ${hhmm(w, w.end)}, while still there`,
+  ended: (w) => `at the end of "${w.title}" at ${hhmm(w, w.end)}, while there`,
 };
 
 /** The plan's trigger type. It isn't for watch_set: the plan sets these itself. @type {import('./triggers.js').TriggerType} */
