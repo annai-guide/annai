@@ -1758,7 +1758,7 @@ export class Live {
       if (ends.length) await this.agent.remind(ends.map(fallbackOf), scope, { aloud: true });
       const xs = all.filter((x) => !x.watch.prepared && !atEnd(x.watch));
       // With nothing else fired and no notification opened, nobody is woken; but an end alone, online, open and spare (CHECK.ended: time to fill or nothing
-      // more on the plan today, no piece read as given there: its item's last arrival at this place, C485 in docs/limitations.md), wakes her to add to the line (§3.2, U192), owing nothing.
+      // more on the plan today, no piece read as given there: its item's last arrival at this place, C485 in docs/limitations.md), wakes her to add to the line (part 2, §3.2, U192), owing nothing.
       if (!xs.length && !notes.has(scope)) {
         const [x] = all;
         if (all.length === 1 && ends.length && x.firing.spare && this.online && scope === open)

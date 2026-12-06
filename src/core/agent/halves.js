@@ -976,7 +976,7 @@ export class Halves {
     this.send(option, { chose: true });
   }
 
-  /** Both halves get it while Koe talks, budgets checked once, its reminders with Koe (plan decision 16); asked to hear her, Koe alone. @param {Wake} w @returns {Promise<void>} */
+  /** Both halves get it while Koe talks, budgets checked once, its reminders with Koe (plan decision 16); asked to hear her, Koe alone; her add-on, Kokoro alone (part 2, §3.2). @param {Wake} w @returns {Promise<void>} */
   wake(w) {
     // It keeps the conversation it came for, as Agent.wake: one for another than the one open is Kokoro's to write into it.
     const scope = w.scope ?? this.kokoro.target ?? ME;
@@ -990,7 +990,7 @@ export class Halves {
     }
     this.#route(async () => {
       await this.#refresh();
-      // Her add-on comes now or never: in view, and to Kokoro alone (§3.2).
+      // Her add-on: now or never, in view.
       if (w.fleeting && !this.#visible()) return;
       if (!this.#works() || KOKORO_ONLY.includes(w.kind) || w.fleeting) return void (await this.kokoro.wake(w));
       if (!w.aloud && !THEIRS.includes(w.kind) && !(await this.kokoro.admit(w, (x) => this.wake(x)))) return;

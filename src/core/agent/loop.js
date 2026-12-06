@@ -67,7 +67,7 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  *   again: the user tapped Try again after a turn that said nothing to them: the turn is theirs; at: when it was queued (GATHER's cap counts from it);
  *   input: it comes from the user's input (Koe answering what was heard), so a turn gathers for it; why: a note's reason (NoteWhy);
  *   urgent: a trigger with an urgent watch, said at once in a live voice session (drive-test design §7);
- *   fleeting: her add-on at an item's end (part 2, §3.2), now or never: Kokoro's alone, in view and with nothing in its way, else let go (Halves.wake, enqueue,
+ *   fleeting: her add-on at an item's end (part 2, §3.2), now or never: Kokoro's alone, in view, nothing in its way, else let go (Halves.wake, enqueue,
  *   admit, #keepIn, away); no open takes it up (its record says so);
  *   call: the call of Kokoro's a gated note stands for (its show or ask); seq: a note's entry in the conversation;
  *   watched: Koe's note, or its "answered the user" cue, was made by a Koe turn the user is watching (isWatched); forUser: Kokoro's exact words
@@ -844,9 +844,9 @@ export class Agent {
     if (generation !== this.#generation) return;
     await this.#keepElsewhere(scope);
     if (generation !== this.#generation) return;
-    // Something owed when it opens: a restart wake, unless the other half takes it up (Half.restart) or it is her add-on's alone (Transcript.fleeting). A turn
-    // annai was killed in is taken up whatever its transcript says: what ran then isn't known (a line cut in its playback, a call after it that never ran). With
-    // nothing open, nothing: `me` takes no more turns (timeline stage 7), so a removal or a failed start never queues a restart there.
+    // Something owed when it opens: a restart wake, unless the other half takes it up (Half.restart). A turn annai was killed in is taken up whatever its
+    // transcript says, unless it is her add-on's alone (Transcript.fleeting): what ran then isn't known (a line cut in its playback, a call after it that never
+    // ran). With nothing open, nothing: `me` takes no more turns (timeline stage 7), so a removal or a failed start never queues a restart there.
     const owed = scope !== ME && Boolean(repaired || transcript.unanswered) && !transcript.fleeting && (await (this.#half.restart?.() ?? true));
     if (generation !== this.#generation) return;
     // What the log still owes the traveller (a reminder nothing settled: its turn was cut, the page was left as it ended, or it died holding it) is shown now,
@@ -1361,9 +1361,9 @@ export class Agent {
    *   switch, once its budgets are read, is written then, and idle() waits for it: #keepFor)
    */
   wake(w) {
-    // A wake keeps the conversation it came for: the one open as it comes, unless it names one. For another than the one open (files added to
-    // another trip, or one opened while its budgets were read) it is written into it, and answered when it opens (spec §6.1, §7.3): a wake for `me` is
-    // written there and never answered, as `me` takes no turns.
+    // A wake keeps the conversation it came for: the one open as it comes, unless it names one. For another (files added to another trip, or one opened
+    // while its budgets were read) it is written into it (her add-on aside: let go, §11.3), and answered when it opens (spec §6.1, §7.3); one for `me`
+    // is written and never answered, as `me` takes no turns.
     const scope = w.scope ?? this.#target ?? ME;
     const here = () => scope === (this.#target ?? ME);
     if (!here()) return this.#keepFor(scope, w);
@@ -1404,7 +1404,7 @@ export class Agent {
     return out;
   }
 
-  /** Queues a wake and starts a turn, past the budgets (admit); her add-on only with nothing in its way (§3.2). @param {Wake} w */
+  /** Queues a wake and starts a turn, past the budgets (admit); her add-on only with nothing in its way (part 2, §3.2). @param {Wake} w */
   enqueue(w) {
     if (w.fleeting && (this.#busy || this.#queue.length || this.#opens || this.#still)) return;
     this.#push(w);
@@ -1421,7 +1421,7 @@ export class Agent {
     const now = this.now(); // quiet hours follow the day as lived, a simulation's too
     if (budgets.quietHours && inQuiet(now, budgets.quietHours, this.timeZone())) {
       // Quiet hours hold Shiori, not the reminders (spec §11.3), which go to the wake's own conversation, whichever is open now. A fleeting wake isn't held:
-      // its moment is over when they end.
+      // its moment is over by then.
       if (!w.fleeting) {
         // Its reminders are said just below, so the wake held for their end says annai showed them (`shown`, as #keepIn and #takeQueued mark it).
         const later = { ...w, fallbacks: [], ...(w.fallbacks?.length ? { shown: true } : {}) };
@@ -1435,7 +1435,7 @@ export class Agent {
     const real = this.#real.now();
     this.#recentWakes = this.#recentWakes.filter((t) => t > real - 3_600_000 && t <= real);
     if (budgets.wakesPerHour && this.#recentWakes.length >= budgets.wakesPerHour) {
-      // A fleeting wake (her add-on) owed nothing and its line was said: no card for the one dropped. One that wakes her counts, as any does (the push below).
+      // A fleeting wake (her add-on) owed nothing and its line was said: no card. One that wakes her counts, as any does (the push below).
       if (!w.fleeting) this.#notice({ tone: 'info', title: t`Shiori skipped a wake`, body: skippedWords(w, budgets.wakesPerHour) });
       if (w.fallbacks?.length) await this.remind(w.fallbacks, w.scope, { budget: 'wakesPerHour' }).catch(() => {});
       return false;
@@ -1573,7 +1573,7 @@ export class Agent {
     if (yes) this.#tidy?.abort();
   }
 
-  /** The page went out of view: her add-on is let go, queued or in a turn of it alone the user hasn't joined (§3.2). */
+  /** Out of view: her add-on is let go, queued or in a turn of it alone the user hasn't joined (part 2, §3.2). */
   away() {
     this.#queue = this.#queue.filter((w) => !w.fleeting);
     if (!this.#addOn || this.#userIn) return;
@@ -2486,7 +2486,7 @@ export class Agent {
    * An open's cut that lets the turn go as the released app did (the user's choices of 2026-11-11): one waiting on the user, whose next line
    * answers her; one annai started by itself (GPS on, a reminder or watch, a catch-up, a plugin) that the user didn't answer; and one whose
    * card the user answered Open, carrying on in that trip (open_trip). Only a turn the user started or answered, cut at work, is picked up. And her
-   * add-on alone, cut as the page went out of view (away).
+   * add-on alone, cut out of view (away).
    */
   #lettingGo() {
     return !this.#userStop && !this.#leaving && (this.#cutAway || (this.#cutByOpen && (this.#cutMoved || this.#cutWaiting || (this.#annais && !this.#userIn))));

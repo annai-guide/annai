@@ -93,7 +93,7 @@ export class Transcript {
   }
 
   #owes = false;
-  /** What is owed is her add-on's turn alone, which no open takes up (§3.2): its newest wake record, nothing owed before it, no user's line or wake since. */
+  /** What is owed is her add-on's turn alone, which no open takes up (part 2, §3.2): its newest wake record, nothing owed before it, no user's line or wake since. */
   #fleeting = false;
   get fleeting() { return this.#fleeting; }
 

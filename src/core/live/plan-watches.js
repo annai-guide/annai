@@ -467,7 +467,7 @@ const CHECK = {
   // within its circle, with the phone pocketed when annai is next open there. Not the fix from before annai went away, which a catch-up's look before its
   // first fix still sees: it is where they were. at: its end, so a catch-up can tell it is late. spare (endWords: time to fill, or nothing more today) is
   // the firing's flag, arrived or not (U245), unless its piece is read as given here, its item's last arrival made at this place (U192, C475; C485 in
-  // docs/limitations.md); her add-on comes only through #deliver's gates (§3.2).
+  // docs/limitations.md); her add-on comes only through #deliver's gates (part 2, §3.2).
   ended(w, m) {
     const fix = now(m);
     if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || m.activity === 'moving-fast' || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
