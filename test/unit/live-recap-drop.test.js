@@ -371,7 +371,7 @@ test('OpenAI Realtime: the session says the recap asked aloud whole, a line type
 });
 
 // A line that comes while the session connects again: an answer is due at the resume, so the session is not at rest and nothing goes back (#reconnect). Her answer to the line is what
-// she says next, and the rest after it lets the recap go (#idle): its line stays cut (✂), as on main (not yet a known limitation: an open question, Q-BL 2). The pins here are that it is not asked again, and that
+// she says next, and the rest after it lets the recap go (#idle): its line stays cut (✂), as on main (a known limitation: chief's decision C364, 2026-12-01, in C335's entry). The pins here are that it is not asked again, and that
 // nothing is left for a close to hand on.
 test('Koe live: the session drops while she says the recap asked aloud and a line is typed while it connects again: the line is answered, the recap is not asked again, and it was let go', async () => {
   const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: 'Ten, every day.', audio: tone(0.3) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });

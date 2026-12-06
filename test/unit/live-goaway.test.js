@@ -1,10 +1,11 @@
-// A GoAway (Gemini asks the session to move, with 300 s left): at the next pause with no answer due annai closes the connection it leaves, then opens the next with the
-// session's handle (live.js #idle, #reconnect). Gemini takes a resume only once the old connection is gone: it refused 3 of 3 opened beside it (real Gemini 3.8 Live, 2026-11-30;
-// 11 of 11, 2026-12-06) and took 27 of 27 opened after its close (2026-12-06), and the stand-in refuses as it did (1008 "already connected"). The Deferred entry "On Gemini Live,
+// A GoAway (Gemini asks the session to move, with 300 s left by the design's figure): at the next pause with no answer due, or once one due at the GoAway has had its bound,
+// annai asks the connection it leaves to close, then opens the next with the session's handle, not waiting for the close (live.js #idle, #reconnect). Gemini takes a resume only
+// once the old connection is gone: it refused 3 of 3 opened beside it (real Gemini 3.8 Live, 2026-11-30; 11 of 11, 2026-12-06) and took 27 of 27 opened after its close request
+// (2026-12-06: the order a margin, not a wait, that held in all 34 moves), and the stand-in refuses as it did (1008 "already connected"). The Deferred entry "On Gemini Live,
 // the resume a GoAway asks for is refused while the old connection is still open, so the session starts fresh", which this change closes. What this file tests: the order and
 // the resume kept (fails on main), a refused resume still falling back to a fresh session (as on main), what the traveller does in the gap: speaking, typing, a reminder coming
-// (each goes into the resumed connection), a GoAway while an answer is due (the move waits for it), and the page out of view in the gap (the handle kept). A tap in the gap:
-// live-reconnect-tap.test.js.
+// (each goes into the resumed connection), a GoAway while an answer is due (the move waits for it), the page out of view in the gap (the handle kept; none in a fresh move's).
+// A tap in the gap: live-reconnect-tap.test.js; a GoAway in sound that never stops (the move's bound): live-mic.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until } from './agent-kit.js';
