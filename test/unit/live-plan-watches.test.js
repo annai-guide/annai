@@ -1490,14 +1490,14 @@ test("an end reads no arrival: with none, its own or another item's, the same fi
   assert.deepEqual(three([LUNCH], '13:04').map((f) => f?.spare), [true, true, true]);
 });
 
-test("an end waits only while annai counts them as moving fast, the user's words (U195): a drive past within its 300 m once counted gets nothing; stopped or walking it comes, however soon after moving fast ended (a light under a minute is still moving fast to annai: live-moments.test.js), and with GPS just come on; its arrival made or not (as U195 picked it; Q-BR, open; plan ahead, part 2, §2.1)", () => {
+test("an end waits only while annai counts them as moving fast, the user's words (U195): a drive past within its 300 m once counted gets nothing; stopped or walking it comes, however soon after moving fast ended (a light under a minute is still moving fast to annai: live-moments.test.js), and with GPS just come on; its arrival made or not (as U195 picked it; U244: a known limitation, 2026-12-05; plan ahead, part 2, §2.1)", () => {
   const w = endOf([LUNCH, GULLI]).when;
   const t = at('13:20');
   // Its arrival made, so on main (which needed one and held nothing) the first look fails on the drive, not on the arrival.
   /** At the diner at 13:20, with this activity and moving fast last ended so long before. @param {string} activity @param {number | null} ago minutes */
   const look = (activity, ago, fired = came()) => PLAN.check(w, here(CLIFF, t, { activity, fastEnded: ago === null ? null : t - ago * 60_000, fired }), {});
   assert.equal(look('moving-fast', null), null, 'driving past within its 300 m');
-  assert.ok(look('still', 1), 'stopped 1 min after moving fast ended: parked, or a light or a queue past its first minute (as U195 picked it; Q-BR, open)');
+  assert.ok(look('still', 1), 'stopped 1 min after moving fast ended: parked, or a light or a queue past its first minute (as U195 picked it; U244: a known limitation, 2026-12-05)');
   assert.ok(look('walking', 1), 'stop-and-go, or walking in from the car');
   assert.ok(look('still', 66), 'walked in after an hour parked');
   assert.ok(look('still', null), 'no drive at all');
