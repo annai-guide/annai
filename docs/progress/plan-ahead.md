@@ -1064,3 +1064,13 @@ Wording doesn't trigger a design check, but the copies are a part that can go: c
     comment at live-moments.test.js:252 and :325 and the message at live-alternatives.test.js:607 say "counts" (s9 F1, s3 F8, s7 F7, s8 F8).
 41. **The fixer's Calls to confirm of round 3:** 1, 4, 8 and 9 agreed; 2 settled by call 34 (fewer copies, the rest pointers); 3 reversed
     by call 35; 5 done on main; 6 reversed by call 39; 7 by call 40.
+
+### Fix round 4 (words and the on-the-day meal line), done (2026-12-05)
+
+A fresh Opus xhigh fixer, 15:36 to about 16:00 PST (brief end-anywhere-fix4-brief.md, hand-back end-anywhere-fix4-handback.md): ccb6e54d1 (the
+README and the three specs, calls 34 to 38), 44dc3736e (the two meal lines, their pins, quotes, counts and the rerun's fourth control, the
+stamp; call 39), c15802a0a (test words; call 40); the main session's baf7dd4f8 moved the main spec's whole sentence into §11.3's gate
+definition and the pointer into §11.4's catch-up (the fixer's Call 1). Unit 7212/7212, size 3798.7 of 3799 KiB. The sentence whole in five
+places (§2.1, the Q-BK 2 draft, the main spec, the part 3 spec, README's form), pointers in nine, the old sentence nowhere. No reason found
+for STILL_BELOW, FAST_FROM or SETTLE_MS (the m5a plan gives only the values), so §6's row says "no reason written" (RULES #11: for the user, with
+the merge's Calls to confirm). The C366 draft is the approved entry word for word with its two gains marked. Next: its re-read.
