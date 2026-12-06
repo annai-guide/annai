@@ -171,10 +171,10 @@ one made at another place (one switched out since, or its pin moved or it was re
 and name, a place with no name of its own taking the item's title (plan-watches.js:133), so a place renamed, or its pin moved, is another place.
 **The item's last arrival stands in for "its piece was given here"**: one record per item, the one annai keeps anyway (which also makes a
 switched-back place say its piece again: C375). It differs from "given here" in four rare edges, a known limitation (chief's decision C485, 2026-12-06, Q-BU option (a);
-docs/limitations.md, "The end reads the item's last arrival as its piece given there"): a switch to another place with an arrival there, then back, the first place reached after the end (her idea may come, with time to fill, though its piece was said there); a place
+docs/limitations.md, "The end reads the item's last arrival as its piece given there"): a switch to another place with an arrival there, then back, the first place reached after the end (her idea may come, with time to fill, also when its piece was said there earlier); a place
 renamed or its pin moved after its arrival, reached after the end (her idea may come, with time to fill); a piece heard by a Say it tap with no arrival made at that place before the end
 (the tap writes nothing: her idea may follow and repeat it); and a piece written onto the item after a plain arrival (not said there on arriving,
-that arrival spent, though switching away and back says it again; and no idea). A piece taken off after it was given leaves a stop with no
+that arrival spent, said there only once they have arrived at the other place and come back; and no idea). A piece taken off after it was given leaves a stop with no
 piece, which gets her idea as any such stop does (the hold reads the item as it is at its end). Every other place in this spec that says "given there" reads it with these edges.
 
 | The item | Its end moment |
