@@ -671,7 +671,7 @@ test("Prepare this day: an Itinerary opened while she works draws what she wrote
   }
 });
 
-test("an Itinerary on screen while she is idle draws what she wrote once a turn begun without leaving it ends (a line that takes no one anywhere: Koe's, a tap on Shiori's, a plugin's), on the tab picked (plan ahead, part 4)", async ({ page }) => {
+test("an Itinerary on screen while she is idle draws what she wrote once a turn begun from outside it ends (a line sent through agent.send, with no move), on the tab picked (plan ahead, part 4)", async ({ page }) => {
   const sse = (/** @type {any[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
   const server = await startModelServer({ '/b/v1/messages': [
     sse([{ name: 'write', input: { path: '/trip/plan/gull.json', content: SPOT } }]),
