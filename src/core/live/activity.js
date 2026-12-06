@@ -215,6 +215,14 @@ export class ActivityTracker {
     return this.#ended;
   }
 
+  /**
+   * When the last good fix came, so how fresh `speed` is: it was worked out from that fix, or from one under SPAN_MS before it. A coarse reading doesn't move
+   * it; annai coming back or starting does, with no `speed` until a fix gives one.
+   */
+  get fixAt() {
+    return this.#lastAt ?? -Infinity;
+  }
+
   /** When tick could next change something, or null. @returns {number | null} */
   due() {
     if (this.#lastAt === null) return null;

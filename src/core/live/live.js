@@ -1466,8 +1466,8 @@ export class Live {
     // The drive has ended. What fires in this same moment is said first, with voice as it was.
     if (this.#late && this.#dueBy !== null && m.now >= this.#dueBy) this.#late = false; // no good fix came: it ends
     let ended = this.#voiceLapse !== null && m.now >= this.#voiceLapse && !this.#late;
-    // Green a moment ago: the speeds say moving fast again, and the activity takes its 30 s to follow. No drive ended.
-    if (ended && (this.#tracker.speed ?? 0) >= FAST_FROM && this.fix && m.now - this.fix.at <= SETTLE_MS) {
+    // Green a moment ago, by the last good fix (a coarse reading or a place the user gives says no speed): the speeds say moving fast again, and the activity takes its 30 s to follow. No drive ended.
+    if (ended && (this.#tracker.speed ?? 0) >= FAST_FROM && m.now - this.#tracker.fixAt <= SETTLE_MS) {
       this.#voiceLapse = m.now + SETTLE_MS;
       ended = false;
     }
