@@ -1365,3 +1365,21 @@ Calls for fix round 2 (a fresh Opus xhigh fixer, words and pins only):
 
 Not an issue (again): a begun next named in annai's line (k4 F5; ruled at the review: true, its time shown, running late speaks too). Wrong:
 none counted beyond k4 F5.
+
+### Q-BU's entry (C485) and its re-read (written 2026-12-06 02:36 PST)
+
+Chief's decision C485 (2026-12-06 02:20 PST, not the user's words): Q-BU option (a). The main session wrote the entry "The end reads the item's
+last arrival as its piece given there" and a README clause (d69723688, 794d9f2e0; a side note caught two README edges first). Two Haiku max
+re-reads (qbu-reread-haiku-a.md, -b.md; slice a probed the four edges on the live engine): wording only, 18 findings, taken in a178b5d78. The
+main session's calls:
+- **Not an issue:** a piece taken off the item after it was given there lets her idea come at the end (slice a's F1, probed). The stop then has
+  no piece, and a stop with no piece gets her idea by design (the part 2 spec's table, "no piece, her wake"); the entry's first sentence now says
+  "at the end of a stop that has a piece", and its Why says the hold reads the item as it is at its end. Not a fifth edge, so C485 stands as approved.
+- Offline at a plain arrival (W8, F9): annai says its line then, and she is told of the arrival once the connection is back (live.js:1782-1787);
+  both reports right, the entry says both.
+- A piece shown with voice off counts as given, as a silent card does (F7: the record is written at the firing, live.js:1714); the U192 entry's
+  parenthesis says so.
+- Two test pins (slice a's real test): a switch back before the end with an arrival there again (0 ideas), and a piece taken off after its
+  arrival (1 idea), beside live-alternatives.test.js:597-:718. Test only; they go with the next src branch's fix round (addon-late-next).
+- limitations.md:3 said every entry was approved by the user; it now names chief's decisions and deferred entries.
+- One Haiku max re-read of these words runs (round 1).
