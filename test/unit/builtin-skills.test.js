@@ -219,13 +219,15 @@ test("other places' words (plan ahead, part 3, §5): prepare-a-day writes altern
 
 // Plan ahead, part 4 (§7): Prepare this day sends the same ask again after a Stop or a change, and is on today's tab too, so the skill says what a
 // second ask does (keep what is written and still fits, do only the rest) and what today's does (only what is still ahead), at the end of "## When".
-// The real check (2026-12-06, on the substitute model) asked for three more: asked again after later stops she said the day was prepared without reading
+// The real check (2026-12-06, on the substitute model) asked for two more: asked again after later stops she said the day was prepared without reading
 // it (3 of 4 ended in 1 to 3 calls), never noticed lunch moved (0 of 2) and left pieces naming its old time (0 of 2), so the second ask reads the day
 // again as it is and patches what names a change; part-done days were common (9 of 16) and her closing words named what was left in none, so "## After"
-// names each gap by name, in a sentence of its own; and with one Shiori nothing reached the traveller until her last call (about 3.5 minutes), so a
-// whole day starts with one short line.
-test("prepare-a-day's \"## When\" ends with what a second ask and an ask for today do, its walk starts with one line to the user, and \"## After\" names each gap (plan ahead, part 4, §7), word for word", async () => {
+// names each gap, a short clause each in a sentence of its own, after one sentence on what she wrote. Her walk starts with no line to the user: one was
+// taken out after re-review 3 (with voice on, a speak that was all of her first reply and heard nothing ended her turn, nothing written); the first pin
+// keeps it out.
+test("prepare-a-day's \"## When\" ends with what a second ask and an ask for today do, its walk starts with no line to the user, and \"## After\" names each gap (plan ahead, part 4, §7), word for word", async () => {
   const skill = (await loadBuiltinSkills(read)).find((s) => s.name === 'prepare-a-day');
-  assert.match(String(skill?.text), /\n## When\nWhen the user asks, before the day or the drive, while there is a connection: the evening before, or days ahead\. For several days, one day after another\.\nA day that already has spots, pieces or other places \(asked again, after they stopped you or after the day changed\): read its items again first, as they are now, not as you remember them; keep what is written and still fits, patch a piece that names a time or an item that changed, and do only the rest\. Asked for today: only what is still ahead\.\n\n## Walking the day\nPreparing a day means writing plan items and pieces; talking about the day is not preparing it\. Starting a whole day, first tell the user in one short line what you will do\.\n1\. /);
-  assert.match(String(skill?.text), /\(Japanese 旅程, Chinese 行程\) and each item's details\. Then name, one by one, each meal or stop still missing the other places or the piece asked for above, and why\. If you wrote nothing, say so\./);
+  assert.match(String(skill?.text), /\n## When\nWhen the user asks, before the day or the drive, while there is a connection: the evening before, or days ahead\. For several days, one day after another\.\nA day that already has spots, pieces or other places \(asked again, after they stopped you or after the day changed\): read its items again first, as they are now, not as you remember them; keep what is written and still fits, patch a piece that names a time or an item that changed, and do only the rest\. Asked for today: only what is still ahead\.\n\n## Walking the day\nPreparing a day means writing plan items and pieces; talking about the day is not preparing it\.\n1\. /);
+  assert.match(String(skill?.text), /\(Japanese 旅程, Chinese 行程\) and each item's details\. Then name each meal or stop still missing the other places or the piece step 4 asks for, and why, in a short clause each\. If you wrote nothing, say so\./);
+  assert.match(String(skill?.text), /\n## After\nTell the user in one sentence what you wrote: /);
 });
