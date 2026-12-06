@@ -1322,25 +1322,37 @@ test("an end's words: what is next, how far from where they are, when to leave (
   assert.match(String(endAt(overlap, CLIFF, '13:04')?.text), /next on the plan: "Gull Point" \(14:30\)/);
 });
 
-test("an end is quiet when a fixed next item's own reminder is within 15 min (15 included), not for a flexible one or a stay; a fixed next with no place, by its \"In 15 min\"; one at the place they are at has no reminder, so the end speaks (plan ahead, part 2, §2.2)", () => {
+test("the end speaks beside the next item's own reminder (the quiet before a fixed next went: its reason, two model wakes 15 min apart, ended when every end became annai's own line): a fixed next takes a flexible next's words, \"about N min free\" until 45 min before its time to leave, then \"in N min\" (its leave reminder comes at 15), then \"that time has passed\"; a fixed next with no place beside its \"In 15 min\", and \"it has begun\"; a stay, and a fixed next at the place they are at, as before (plan ahead, part 2, §2.2, §2.3)", () => {
   const fixed = [LUNCH, { ...GULLI, item: { ...GULLI.item, fixed: true } }];
   assert.equal(LEAVE_LEAD_MIN, 15);
-  // Leave by 14:06: its leave reminder comes at 13:51.
+  // Leave by 14:06: its leave reminder comes at 13:51, and the end, from 13:00 to 14:00, says what is next all the same: its free time until 13:21, then in N min.
+  assert.match(String(endAt(fixed, CLIFF, '13:04')?.text), /"Gull Point" \(can't be moved, 14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06: about 62 min free before then\. /);
   assert.match(String(endAt(fixed, CLIFF, '13:50')?.text), /"Gull Point" \(can't be moved, 14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06, in 16 min\. /);
-  assert.equal(endAt(fixed, CLIFF, '13:51'), null, 'at 15 min exactly: its leave reminder fires then, inclusively');
-  assert.equal(endAt(fixed, CLIFF, '13:52'), null);
-  assert.equal(endAt(fixed, CLIFF, '14:00'), null); // inside the 15 min before its time to leave: its leave reminder came at 13:51
-  assert.match(String(endAt([LUNCH, GULLI], CLIFF, '13:52')?.text), /, to leave by 14:06, in 14 min\. /); // a flexible one has no leave reminder
+  const leave = endAt(fixed, CLIFF, '13:51');
+  assert.match(String(leave?.text), /"Gull Point" \(can't be moved, 14:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 14:06, in 15 min\. /, 'at 15 min exactly, beside its leave reminder');
+  assert.equal(leave?.fallback, 'Lunch at Cliffside Diner: its planned time is over. Next on the plan: Gull Point at 14:30. About 24 min by car. Leave by 14:06.');
+  assert.equal(leave?.spare, false, 'under 45 min: no add-on');
+  assert.match(String(endAt(fixed, CLIFF, '14:00')?.text), /, to leave by 14:06, in 6 min\. /);
+  // A flexible next's words, but for "can't be moved".
+  const flexible = endAt([LUNCH, GULLI], CLIFF, '13:52');
+  assert.deepEqual([endAt(fixed, CLIFF, '13:52')?.fallback, endAt(fixed, CLIFF, '13:52')?.say], [flexible?.fallback, flexible?.say]);
+  assert.equal(String(endAt(fixed, CLIFF, '13:52')?.text).replace("can't be moved, ", ''), flexible?.text);
+  // A fixed next whose time to leave has passed (a tour at 13:30: to leave by 13:06): "that time has passed", and no "Leave by" in annai's line.
+  const tour = [LUNCH, { ...GULLI, item: { ...GULLI.item, fixed: true, start: { at: iso('13:30'), tz: LA }, end: { at: iso('14:00'), tz: LA } } }];
+  const late = endAt(tour, CLIFF, '13:10');
+  assert.match(String(late?.text), /"Gull Point" \(can't be moved, 13:30\), 14\.2 km away in a straight line, about 24 min by car, to leave by 13:06: that time has passed\. /);
+  assert.equal(late?.fallback, 'Lunch at Cliffside Diner: its planned time is over. Next on the plan: Gull Point at 13:30. About 24 min by car.');
   // A stay gets no leave reminder: the end speaks for it.
   const inn = file('inn', { title: 'Check in: Gull Inn', kind: 'lodging', fixed: true, start: { at: iso('14:30'), tz: LA }, place: { name: 'Gull Inn', ...GULLP } });
   assert.ok(endAt([LUNCH, inn], CLIFF, '13:55'));
-  // A fixed next with no place: no trip, so its time is the time to leave; its "In 15 min" comes at 13:55.
+  // A fixed next with no place: no trip, so its time is the time to leave; its "In 15 min" comes at 13:55, and the end says it beside that; once it has begun, so.
   const call = file('call', { title: 'Call home', fixed: true, start: { at: iso('14:10'), tz: LA } });
   assert.match(String(endAt([LUNCH, call], CLIFF, '13:04')?.text), /next on the plan: "Call home" \(can't be moved, 14:10\): about 66 min free before it\. /);
   assert.match(String(endAt([LUNCH, call], CLIFF, '13:50')?.text), /next on the plan: "Call home" \(can't be moved, 14:10\), in 20 min\. /);
-  assert.equal(endAt([LUNCH, call], CLIFF, '13:55'), null, 'at 15 min exactly: its "In 15 min" fires then, inclusively');
-  assert.equal(endAt([LUNCH, call], CLIFF, '13:56'), null);
-  // A fixed next at the place they are at has neither reminder (no trip to leave for; it has a place, so no "In 15 min"): the end speaks.
+  assert.match(String(endAt([LUNCH, call], CLIFF, '13:55')?.text), /next on the plan: "Call home" \(can't be moved, 14:10\), in 15 min\. /, 'at 15 min exactly, beside its "In 15 min"');
+  const begun = file('call', { title: 'Call home', fixed: true, start: { at: iso('13:10'), tz: LA } });
+  assert.match(String(endAt([LUNCH, begun], CLIFF, '13:15')?.text), /next on the plan: "Call home" \(can't be moved, 13:10\): it has begun\. /);
+  // A fixed next at the place they are at has neither reminder (no trip to leave for; it has a place, so no "In 15 min"): the end speaks, as before.
   const spa = file('spa', { title: 'Spa at the diner', fixed: true, start: { at: iso('13:10'), tz: LA }, place: { name: 'Cliffside Diner', ...CLIFF } });
   assert.match(String(endAt([LUNCH, spa], CLIFF, '13:00')?.text), /next on the plan: "Spa at the diner" \(can't be moved, 13:10\), in 10 min\. /);
 });
@@ -1488,6 +1500,20 @@ test("an end reads no arrival (U245): with none, its own or another item's, the 
   assert.deepEqual(['13:21', '13:22'].flatMap((t) => three(items, t).map((f) => f?.spare)), [true, true, true, false, false, false]);
   // Nothing more today: spare with no arrival as with one.
   assert.deepEqual(three([LUNCH], '13:04').map((f) => f?.spare), [true, true, true]);
+});
+
+test("an end of an item with a piece is spare, with time to fill, unless its arrival was made at the end's place, the piece read as given there (chief's C475; here `came` ignores the place, which live.js reads from the item's last arrival, pinned on the live engine: live-alternatives.test.js): with none made, spare; once made, the piece given on arriving, not spare (U192); another item's arrival doesn't count, and the words and data are the same in all three (plan ahead, part 2, §3.2)", () => {
+  const PREPARED = { ...LUNCH, item: { ...LUNCH.item, piece: 'Ask for the window seats; the chowder is the thing here.' } };
+  /** The end's firing at hhmm with no arrival, its own, and another item's. @param {any[]} list @param {string} hhmm */
+  const three = (list, hhmm) => [undefined, came(), came('gull')].map((fired) => endAt(list, CLIFF, hhmm, fired ? { fired } : {}));
+  const [none, own, other] = three([PREPARED, GULLI], '13:04');
+  assert.deepEqual([none?.spare, own?.spare, other?.spare], [true, false, true], '62 min free: spare unless its piece was given on arriving');
+  const words = (/** @type {any} */ f) => [f?.text, f?.fallback, f?.say, f?.at];
+  assert.deepEqual([own, other].map(words), [words(none), words(none)]);
+  assert.deepEqual(words(none), words(endAt([LUNCH, GULLI], CLIFF, '13:04')), 'the words of a stop with no piece: nothing new tells her of it');
+  // Nothing more today: the same rule. Under 45 min free: not spare, arrived or not.
+  assert.deepEqual(three([PREPARED], '13:04').map((f) => f?.spare), [true, false, true]);
+  assert.deepEqual(three([PREPARED, GULLI], '13:22').map((f) => f?.spare), [false, false, false]);
 });
 
 test("an end waits only while annai counts them as moving fast, the user's words (U195): a drive past within its 300 m once counted gets nothing; stopped or walking it comes, however soon after moving fast ended (a light under a minute is still moving fast to annai: live-moments.test.js), and with GPS just come on; its arrival made or not (as U195 picked it; U244: a known limitation, 2026-12-05; plan ahead, part 2, §2.1)", () => {

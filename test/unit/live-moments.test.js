@@ -1,7 +1,7 @@
 // Plan ahead, part 2: the moments, on the live engine (docs/superpowers/specs/2026-11-30-plan-ahead-2-moments-design.md, §2.1, §2.4, §3.2, §3.4).
 // A made-up day: lunch at Cliffside Diner 12:00–13:00, then Gull Point, flexible, at 14:30, 14.2 km on. Every end is annai's own line, at once; she is
-// woken after it only to add to it (the design check's option 2), when the end fired alone, online, in the open conversation, for an item with no piece,
-// with time to fill or nothing more on the plan today (§3.2, U192).
+// woken after it only to add to it (the design check's option 2), when the end fired alone, online, in the open conversation, for an item whose piece
+// wasn't given there (none, or no arrival seen there to give it: U192, chief's C475), with time to fill or nothing more on the plan today (§3.2, U192).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { liveKit, at, iso, off, LA, MONTEREY } from './live-kit.js';
@@ -110,7 +110,7 @@ test("an end beside another firing in the same look is annai's own line at once,
   k.live.dispose();
 });
 
-test("an item with a piece: its end is annai's own line, handed on aloud, with no wake and no model, online and offline", async () => {
+test("an item with a piece said on arriving: its end is annai's own line, handed on aloud, with no wake and no model, online and offline (U192; the spec's reason, §3.1: what to do with the time was in the piece)", async () => {
   for (const online of [true, false]) {
     const k = await liveKit({ plan: { ...PLAN, lunch: { ...LUNCH, piece: PIECE } } });
     await arrive(k);
@@ -251,7 +251,7 @@ test("an end comes however long after its arrival was made: four minutes, or 15 
 
 // U195 (the user's pick, 2026-12-01): annai's line with no arrival condition, held back only while annai counts them as moving fast; U245 (their pick,
 // 2026-12-05, "Idea with no arrival seen"): the idea also comes when annai is opened at the place after the item's end, not moving fast, with 45 minutes or
-// more free; her add-on follows the line, so mid-drive and at a skipped item too (the main session's reading, Q-BT 2). Their own flow: park at the diner,
+// more free; her add-on follows the line, so mid-drive and at a skipped item too (chief's decision C476). Their own flow: park at the diner,
 // pocket the phone before annai makes the arrival (2 minutes stopped), eat, open annai at 13:04.
 /** Their own flow, to annai's open at 13:04 (not its first fix): parked at the diner at 11:58, pocketed 30 s later, no arrival made. @param {Record<string, any>} [plan] */
 const ownFlow = async (plan = PLAN) => {
@@ -288,7 +288,7 @@ test("their own flow: parked at 11:58, the phone pocketed 30 s later (no arrival
   }
 });
 
-test("their own flow with no arrival (U245), her wake to add keeps its other conditions: none with a piece, offline (and nothing held for the connection), or with under 45 min free; with nothing more on the plan today (§3.2's rule since U192, not U245's), her wake (plan ahead, part 2, §3.2)", async () => {
+test("their own flow with no arrival (U245), her wake to add keeps its other conditions: none offline (and nothing held for the connection), or with under 45 min free, a piece or not; with a piece, which needed the arrival and so was never said, her wake (chief's C475); with nothing more on the plan today (§3.2's rule since U192, not U245's), her wake (plan ahead, part 2, §3.2)", async () => {
   /** Opened at 13:04 at the diner, online or not: what annai said of the lunch, and the end's wakes, before and after the connection is back. @param {Record<string, any>} plan */
   const opened = async (plan, online = true) => {
     const k = await ownFlow(plan);
@@ -304,11 +304,32 @@ test("their own flow with no arrival (U245), her wake to add keeps its other con
     k.live.dispose();
     return { said, wakes, after };
   };
-  assert.deepEqual(await opened({ ...PLAN, lunch: { ...LUNCH, piece: PIECE } }), { said: ['plan:lunch:ended'], wakes: [], after: 0 }, 'a piece: annai\'s line alone, no add-on (#deliver\'s piece gate, live.js:1764, U192; its piece itself, which needed the arrival, waits unheard: Q-BT 1)');
-  assert.deepEqual(await opened(PLAN, false), { said: ['plan:lunch:ended'], wakes: [], after: 0 }, 'offline: the line alone, nothing held');
-  // Gull Point at 13:45: to leave by 13:21, 17 min after 13:04.
-  assert.deepEqual(await opened({ ...PLAN, gull: { ...PLAN.gull, start: { at: iso('13:45'), tz: LA } } }), { said: ['plan:lunch:ended'], wakes: [], after: 0 }, '17 min free');
+  const prepared = { ...LUNCH, piece: PIECE };
+  assert.deepEqual(await opened({ ...PLAN, lunch: prepared }), { said: ['plan:lunch:ended'], wakes: ['catch-up'], after: 1 }, "a piece, which needed the arrival and so was never said: annai's line, and her wake to add (chief's C475)");
+  for (const lunch of [LUNCH, prepared]) {
+    const piece = lunch === prepared ? 'a piece' : 'no piece';
+    assert.deepEqual(await opened({ ...PLAN, lunch }, false), { said: ['plan:lunch:ended'], wakes: [], after: 0 }, `offline, ${piece}: the line alone, nothing held`);
+    // Gull Point at 13:45: to leave by 13:21, 17 min after 13:04.
+    assert.deepEqual(await opened({ lunch, gull: { ...PLAN.gull, start: { at: iso('13:45'), tz: LA } } }), { said: ['plan:lunch:ended'], wakes: [], after: 0 }, `17 min free, ${piece}`);
+  }
   assert.deepEqual(await opened({ lunch: LUNCH }), { said: ['plan:lunch:ended'], wakes: ['catch-up'], after: 1 }, 'nothing more today (§3.2, U192): her wake to add, with no arrival (U245)');
+});
+
+test("their own flow on a prepared day (chief's C475): the lunch's piece needed the arrival, so it was never said; opened at 13:04 at the diner, annai's line, and her wake to add to it, fleeting, owing nothing, in the words of a lunch with no piece (62 min free); with its arrival made, the piece said on arriving, the line alone, as the test of an item with a piece above pins (U192) (plan ahead, part 2, §3.2)", async () => {
+  const k = await ownFlow({ ...PLAN, lunch: { ...LUNCH, piece: PIECE } });
+  const wakes = k.agent.wakes.length;
+  k.sensors.visible(true);
+  await k.settle();
+  await k.fix(at('13:04:05'), CLIFF, { speed: 0 });
+  assert.deepEqual(await arrivals(k), [], 'no arrival, so no piece');
+  assert.deepEqual(k.agent.reminders, [line(k)], "annai's line, and no piece");
+  assert.equal(k.agent.wakes.length, wakes + 1, 'one wake, to add to it');
+  const [w] = endWakes(k);
+  assert.equal(w.kind, 'catch-up');
+  assert.match(String(w.text), /^Catch-up: annai was off screen for [^.]* \(since 11:58\)\. Plan: .* \(late by 4 min: annai was off screen\)\.$/);
+  assert.ok(String(w.text).includes(endText(62)), 'the words of a lunch with no piece: nothing new tells her of the piece (the skill: woken only when its piece was not said)');
+  assert.deepEqual([w.fallbacks, w.fleeting, w.titles], [[], true, ['Lunch at Cliffside Diner']]);
+  k.live.dispose();
 });
 
 test("arriving after its end: at 13:10 by car, annai's line about a minute after parking (13:11: to annai they move fast until 60 s of slow speeds, the activity's own hold), on foot as they come within its 300 m; no arrival, and her wake to add to it with the line, with its free time (her add-on needs no arrival: U245; the line as U195 picked it; U244: a known limitation, 2026-12-05; plan ahead, part 2, §2.1)", async () => {
@@ -499,5 +520,20 @@ test("an end is alone in its conversation: another conversation's watch that fir
   const hers = k.agent.wakes.filter((/** @type {any} */ w) => w.scope === 'me');
   assert.equal(hers.length, 1, "the other conversation's own wake");
   assert.doesNotMatch(String(hers[0].text), /planned time/);
+  k.live.dispose();
+});
+
+test("a reload after the piece was given on arriving keeps it given: arrived at 12:00 (the piece said), the page gone at 12:30 and started again, annai opened at the diner at 13:04: annai's line, and no wake (the arrival's firing, with its place, is read back from the log: live.js #recall) (U192; plan ahead, part 2, §3.2)", async () => {
+  const k = await liveKit({ plan: { ...PLAN, lunch: { ...LUNCH, piece: PIECE } } });
+  await arrive(k);
+  await k.stay(CLIFF, at('12:02:30'), at('12:30'));
+  await k.reload();
+  const wakes = k.agent.wakes.length;
+  await k.to(at('13:04'));
+  k.sensors.visible(true);
+  await k.settle();
+  await k.fix(at('13:04:05'), CLIFF, { speed: 0 });
+  assert.deepEqual(k.agent.reminders.map((/** @type {any} */ r) => [r.watch, r.text]), [['plan:lunch:arrived', PIECE], ['plan:lunch:ended', LINE]], "the piece on arriving, then annai's line");
+  assert.equal(k.agent.wakes.length, wakes, 'nobody is woken');
   k.live.dispose();
 });
