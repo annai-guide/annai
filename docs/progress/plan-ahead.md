@@ -1285,7 +1285,7 @@ The limitation words (U244's entry's quiet clause) and the open row go with the 
 
 ### The review of C475 and the quiet's drop (2026-12-06), and the main session's calls (for its fix round 1)
 
-An Opus xhigh agent and eight Haiku max slices (brief piece-idea-review-brief.md, reports piece-idea-review-*.md), about 23:48 to 00:25 PST:
+An Opus xhigh agent and eight Haiku max slices (brief piece-idea-review-brief.md, reports piece-idea-review-*.md), about 23:48 to 00:20 PST:
 each merge after fixes; the code right, nothing fires twice; the quiet's drop as the design check put it. One behaviour finding from four
 readers (Opus F1, p1 F1, p2 C1, p8 F1): the end held her idea on any arrival of the item, so a place switched in after an arrival elsewhere,
 its piece never said there, got no idea; 626d2efed had written that edge into two entries as C475's, which C475 doesn't say. The fix at
