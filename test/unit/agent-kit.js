@@ -201,7 +201,10 @@ export async function agentKit(scripts, { models = [], open = true, agent: agent
       if (v?.failing?.includes(c.modelId)) throw new ProviderError('server', `${c.modelId} is down`);
       return { text: hears.length > 1 ? hears.shift() : hears[0], cost: 0, ms: 1 };
     },
-    /** A live session at the stand-in, as the service opens one: a refused key, a limit or a server failure rests the model. @param {string} modelId @param {any} setup @param {{ scope?: string, wake?: string, output?: any }} [o] */
+    /**
+     * A live session at the stand-in, as the service opens one: a refused key, a limit or a server failure rests the model, and "not found" before it is
+     * ready unless it resumed (service.js live). @param {string} modelId @param {any} setup @param {{ scope?: string, wake?: string, output?: any }} [o]
+     */
     live: async (modelId, setup, o = {}) => {
       const cfg = await readConfig(ws);
       const rec = cfg.models[modelId];
@@ -213,7 +216,9 @@ export async function agentKit(scripts, { models = [], open = true, agent: agent
         setup: { audioIn: type.audio.in[0], audioOut: type.audio.out[0], ...setup }, trace: modelTrace(store, o.scope ?? SYS), wake: o.wake, output: o.output,
         socket: (/** @type {string} */ url, /** @type {string[]} */ protocols) => { const w = new WebSocket(url, protocols); sockets.push(w); return w; },
       });
-      s.closed.then(({ kind }) => { if (kind === 'auth' || kind === 'rate' || kind === 'server' || (kind === 'not-found' && !setup.resume)) bench.bench(modelId, COOLDOWN_MS); });
+      let up = false;
+      s.ready.then(() => { up = true; }, () => {});
+      s.closed.then(({ kind }) => { if (kind === 'auth' || kind === 'rate' || kind === 'server' || (kind === 'not-found' && !setup.resume && !up)) bench.bench(modelId, COOLDOWN_MS); });
       sessions.push(s);
       return s;
     },
