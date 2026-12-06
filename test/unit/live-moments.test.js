@@ -522,3 +522,18 @@ test("an end is alone in its conversation: another conversation's watch that fir
   assert.doesNotMatch(String(hers[0].text), /planned time/);
   k.live.dispose();
 });
+
+test("a reload after the piece was given on arriving keeps it given: arrived at 12:00 (the piece said), the page gone at 12:30 and started again, annai opened at the diner at 13:04: annai's line, and no wake (the arrival's firing, with its place, is read back from the log: live.js #recall) (U192; plan ahead, part 2, §3.2)", async () => {
+  const k = await liveKit({ plan: { ...PLAN, lunch: { ...LUNCH, piece: PIECE } } });
+  await arrive(k);
+  await k.stay(CLIFF, at('12:02:30'), at('12:30'));
+  await k.reload();
+  const wakes = k.agent.wakes.length;
+  await k.to(at('13:04'));
+  k.sensors.visible(true);
+  await k.settle();
+  await k.fix(at('13:04:05'), CLIFF, { speed: 0 });
+  assert.deepEqual(k.agent.reminders.map((/** @type {any} */ r) => [r.watch, r.text]), [['plan:lunch:arrived', PIECE], ['plan:lunch:ended', LINE]], "the piece on arriving, then annai's line");
+  assert.equal(k.agent.wakes.length, wakes, 'nobody is woken');
+  k.live.dispose();
+});

@@ -88,12 +88,12 @@ const reminds = (w) => w.when.type === 'time' || w.when.type === 'every' || (w.w
 const fallbackOf = (x) => ({ watch: x.watch.id, text: x.fallback, ...(x.say ? { plan: x.say } : {}), ...(reminds(x.watch) ? {} : { cue: true }) });
 /** Whether a position still says where the user is at `now`: one they gave themselves, or a fix no older than FRESH_MS. @param {Fix} f @param {number} now */
 const fresh = (f, now) => f.source === 'manual' || now - f.at <= FRESH_MS;
-/**
- * The same place, for an arrival and its count (plan ahead, part 3, §3.3): the exact lat, lng and name, the one notion both read (#spent, #loadPlan).
+/** The same place, for an arrival and its count (plan ahead, part 3, §3.3): the exact lat, lng and name, the one notion both read (#spent, #loadPlan).
  * Not a circle, as a town's other places often sit within 300 m of each other; and the name too, as two stalls in one hall have one point. Two
- * with no place are the same. @param {any} a @param {any} b
- */
+ * with no place are the same. @param {any} a @param {any} b */
 const samePlace = (a, b) => a?.lat === b?.lat && a?.lng === b?.lng && a?.name === b?.name;
+/** Fired, and at p when given: one kept with no place counts as there (#spent, Moment.fired). @param {any} f @param {any} [p] */
+const madeAt = (f, p) => Boolean(f) && (!p || !f.place || samePlace(f.place, p));
 
 export class Live {
   /** Live mode is on (spec §11.1). */
@@ -1394,7 +1394,7 @@ export class Live {
     return {
       now, fix, newFix: !past && Boolean(o.newFix) && Boolean(fix), lost: Boolean(o.lost), past, live: this.on, activity: this.on ? this.activity : 'unknown', change: o.change ?? null,
       odometer: this.odometer, stop: this.on && !past ? this.stop : null, gap: c ? { since: c.since, from: c.from } : null, fastEnded: this.#fastEnded, near: (p) => this.near(p),
-      fired: (id) => this.#fired.has(this.#key(play, id)),
+      fired: (id, place) => madeAt(this.#fired.get(this.#key(play, id)), place),
     };
   }
 
@@ -1758,7 +1758,7 @@ export class Live {
       if (ends.length) await this.agent.remind(ends.map(fallbackOf), scope, { aloud: true });
       const xs = all.filter((x) => !x.watch.prepared && !atEnd(x.watch));
       // With nothing else fired and no notification opened, nobody is woken; but an end alone, online, open and spare (CHECK.ended: time to fill or nothing
-      // more on the plan today, no piece said), wakes her to add to the line (§3.2, U192), owing nothing.
+      // more on the plan today, no piece given there), wakes her to add to the line (§3.2, U192), owing nothing.
       if (!xs.length && !notes.has(scope)) {
         const [x] = all;
         if (all.length === 1 && ends.length && x.firing.spare && this.online && scope === open)
@@ -1849,16 +1849,16 @@ export class Live {
 
   /**
    * Whether a one-time watch has fired. The plan's leave, late and coming-up reminders are spent only
-   * for the time they fired for: an item moved later gets them again. An arrival is spent only for the place it was made at (samePlace; plan
-   * ahead, part 3, §3.3): an item whose place is swapped for another arrives again there, so its piece is said. One made before firings kept
-   * their place stays spent.
+   * for the time they fired for: an item moved later gets them again. An arrival is spent only for the place it was made at
+   * (madeAt; plan ahead, part 3, §3.3): an item whose place is swapped for another arrives again there,
+   * so its piece is said.
    * @param {string} scope @param {Watch} w
    */
   #spent(scope, w) {
     const f = this.#fired.get(this.#key(scope, w.id));
     if (!f) return false;
     const when = /** @type {any} */ (w.when);
-    if (when?.type === 'plan' && when.event === 'arrived') return !f.place || samePlace(f.place, when.place);
+    if (when?.type === 'plan' && when.event === 'arrived') return madeAt(f, when.place);
     const at = forAt(w);
     return at === null || f.for === undefined || f.for === at;
   }

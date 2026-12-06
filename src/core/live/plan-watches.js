@@ -466,12 +466,12 @@ const CHECK = {
   // (U195; a light under a minute still counts as moving fast: LEAVE_FAST_MS). So one who came after it hears it by car about a minute after parking, on foot as they come
   // within its circle, with the phone pocketed when annai is next open there. Not the fix from before annai went away, which a catch-up's look before its
   // first fix still sees: it is where they were. at: its end, so a catch-up can tell it is late. spare (endWords: time to fill, or nothing more today) is
-  // the firing's flag, arrived or not (U245), unless a piece was said on arriving (U192; unsaid: C475); her add-on comes only through #deliver's gates (§3.2).
+  // the firing's flag, arrived or not (U245), unless its piece was given on arriving here (U192; not given here: C475); her add-on comes only through #deliver's gates (§3.2).
   ended(w, m) {
     const fix = now(m);
     if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || m.activity === 'moving-fast' || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
     const f = endWords(w, m, fix);
-    return w.piece && m.fired(`plan:${w.item}:arrived`) ? { ...f, spare: false } : f;
+    return w.piece && m.fired(`plan:${w.item}:arrived`, w.place) ? { ...f, spare: false } : f;
   },
   // A spot's piece (plan ahead, §4): being inside its circle now is "the piece for where they are now", with no crossing: annai opened inside it
   // says it, and a spot passed while annai was away, now behind them, never fires (a catch-up's first look sees no fix of now).
@@ -533,7 +533,7 @@ const ADD = ". annai itself has told them what is next and when: don't say it ag
  * An end's words (part 2): annai's line (fallback, say): what is next, how far, when to leave; hers (text) add the span and the free time, and close with ADD;
  * spare: FREE_MIN or more free, or nothing more today, arrived or not (U245): a flag; live.js #deliver's gates decide her add-on. The next is the first stop at or after
  * the end (a stay with its own end would else name the evening before's dinner); a trip is counted where leave counts one (drive). It speaks beside the next
- * item's own reminders: only to someone still there, and one who left on its leave reminder is gone or moving fast.
+ * item's own reminders: only to someone inside its circle and not moving fast (CHECK.ended).
  * @param {any} w @param {Moment} m @param {import('./geo.js').Fix} fix @returns {Firing}
  */
 function endWords(w, m, fix) {

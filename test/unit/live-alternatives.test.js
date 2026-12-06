@@ -646,15 +646,15 @@ test("her add-on after a switch reads no arrival (U245): on an item with no piec
   early.live.dispose();
 });
 
-test("with pieces, her add-on after a switch reads whether the item's arrival was made (chief's C475): switched before any arrival and reached after the end, the new place's piece never said, one wake to add to annai's line there; switched at the first place after its arrival (its piece said there), the line alone, since the arrival counts for the item, so the new place's unsaid piece gets no idea either (part 2, §3.2; part 3, §3.3)", async () => {
+test("with pieces, her add-on after a switch reads whether the piece was given at the place reached (chief's C475; the arrival's record keeps its place, as #spent reads it): reached after the end, the new place's piece never given there, one wake to add to annai's line there, with its free time, whether the switch came before any arrival or at the first place after its arrival (its piece given there, not here); reached before the end, its arrival there gives its piece, and the line comes alone (U192) (part 2, §3.2; part 3, §3.3)", async () => {
   const endWakes = (/** @type {any} */ k) => k.agent.wakes.filter((/** @type {any} */ w) => /planned time of "Lunch at Harbour Grill"/.test(String(w.text)));
   const early = await liveKit({ plan: PLAN });
   await swapTo(early, lunch(AT.harbour, AT.cliff, AT.dune));
   await early.drive(CLIFF, HARBOUR, at('13:02'), at('13:08'));
   await early.stay(HARBOUR, at('13:08'), at('13:30'));
-  assert.deepEqual([await arrivals(early), said(early)], [[], []], 'no arrival, no piece said');
+  assert.deepEqual([await arrivals(early), said(early)], [[], []], 'no arrival, no piece given');
   assert.equal((await endedAt(early)).length, 1, "annai's line there");
-  assert.deepEqual(endWakes(early).map((/** @type {any} */ w) => [w.kind, w.fleeting, w.fallbacks]), [['trigger', true, []]], 'its piece never said: one wake to add (C475)');
+  assert.deepEqual(endWakes(early).map((/** @type {any} */ w) => [w.kind, w.fleeting, w.fallbacks]), [['trigger', true, []]], 'its piece never given: one wake to add (C475)');
   early.live.dispose();
   const k = await liveKit({ plan: PLAN });
   await atCliff(k);
@@ -662,9 +662,20 @@ test("with pieces, her add-on after a switch reads whether the item's arrival wa
   await k.drive(CLIFF, HARBOUR, at('13:02'), at('13:08'));
   await k.stay(HARBOUR, at('13:08'), at('13:30'));
   assert.deepEqual(said(k), [PIECES.cliff], "the first place's piece only");
+  assert.deepEqual(await arrivals(k), ['Cliffside Diner'], 'its one arrival, made at the first place');
   assert.equal((await endedAt(k)).length, 1, "annai's line there");
-  assert.equal(endWakes(k).length, 0, "the first place's arrival counts for the item: no wake");
+  assert.deepEqual(endWakes(k).map((/** @type {any} */ w) => [w.kind, w.fleeting, w.fallbacks]), [['trigger', true, []]], "Harbour Grill's piece never given there: one wake to add (C475)");
+  assert.match(String(endWakes(k)[0].text), /about 63 min free before then/);
   k.live.dispose();
+  const there = await liveKit({ plan: PLAN });
+  await atCliff(there);
+  await swapTo(there, lunch(AT.harbour, AT.cliff, AT.dune));
+  await there.drive(CLIFF, HARBOUR, at('12:03'), at('12:08'));
+  await there.stay(HARBOUR, at('12:08'), at('13:30'));
+  assert.deepEqual(said(there), [PIECES.cliff, PIECES.harbour], 'each piece given at its own place');
+  assert.equal((await endedAt(there)).length, 1, "annai's line there");
+  assert.equal(endWakes(there).length, 0, "Harbour Grill's piece given there on arriving: the line alone (U192)");
+  there.live.dispose();
 });
 
 test("off plan stays quiet after a swap made at the first place: its gate reads any arrival of the item; with none, the swapped-in place is the one it measures from (part 3, §3.3)", async () => {
