@@ -278,7 +278,7 @@ test('leaving moving fast goes to still when any speed in the hold said still, e
   assert.equal(walked, 'walking');
 });
 
-test('on screen, no reading for 330 s ends moving fast at the bound whatever the last speed was; coarse readings hold it to 15 minutes from the last fix', () => {
+test('on screen, no reading for 330 s after a last speed of 3 m/s or more ends moving fast at the bound; coarse readings hold it to 15 minutes from the last fix', () => {
   const slow = driving();
   slow.feed(at(BIXBY, 0, { speed: 3.5 })); // into a garage
   assert.equal(slow.due(), T0 + NO_FIX_BACK_MS);
@@ -343,7 +343,7 @@ test('what the last change rested on: readings since the one before, the hold, t
   assert.equal(c?.why.readings.still, 2, 'the counts stay with the change they explain');
 });
 
-test('after an unlock or a reload one fix without a speed and then silence ends moving fast in 2 min, not 15 (fix pass 2)', () => {
+test('after an unlock or a reload one fix without a speed and then silence ends moving fast in 2 min, not 15 (fix pass 2); a fast fix, at the 330 s bound from it', () => {
   const t = driving();
   t.feed(at(BIXBY, 0, { speed: 14 }));
   t.heard(T0 + 600_000);

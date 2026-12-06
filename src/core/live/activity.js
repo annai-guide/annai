@@ -15,7 +15,8 @@ import { SAME_DRIVE_MS } from './triggers.js';
  *   at: when it happened: leaving moving fast, when its hold ran out, not when annai found out;
  *   noFix: moving fast ended only because no reading could say in NO_FIX_BACK_MS, so voice has no hold after it
  *
- * Any gap in evidence (a reload, an unlock, an old record) takes one path: the activity stays, and the first reading that can say decides (second-drive design §4).
+ * Any gap in evidence (a reload, an unlock, an old record) takes one path: the activity stays, and the first reading that can say decides (second-drive design §4);
+ * but moving fast ends at NO_FIX_BACK_MS with no reading, except an old record's, as it does on screen when the GPS goes dead.
  */
 
 /** m/s: below this, still. */
@@ -145,7 +146,8 @@ export class ActivityTracker {
   }
 
   /**
-   * Asked without a new fix (live mode's recheck): a held change completes on time, and a quiet GPS reads as still. A gap's hold ends at its bound, with #before kept for the next reading.
+   * Asked without a new fix (live mode's recheck): a held change completes on time, and a quiet GPS reads as still. Moving fast ends at a gap's bound, or on screen
+   * at #deadEnd, with #before the last fix for the next reading.
    * @param {number} now @returns {Change | null}
    */
   tick(now) {
