@@ -322,13 +322,14 @@ export class LiveKoe {
   #rate = 24_000;
   #inRate = 16_000;
   #keep = false;
-  #rotate = false;
+  /** When the first GoAway came (0: none): the move's bound counts from it (#idle). */
+  #rotate = 0;
   #tools = 0;
   /** Connections tried again since Koe's last turn ended. */
   #tries = 0;
   /** Kokoro was told it opened. */
   #toldOpen = false;
-  /** The connection being left for a new one. @type {LiveSession | null} */
+  /** The connection being left for a new one, with its handle (a close meanwhile keeps it); none in a fresh move. @type {LiveSession | null} */
   #old = null;
   /** Each close that lets something go: an opening or a reconnect begun before it is let go. */
   #gen = 0;
@@ -842,7 +843,8 @@ export class LiveKoe {
     this.#s = null;
     if (!forget && s?.handle) this.#handle = s.handle;
     if (ASLEEP.includes(why)) this.#handle = undefined; // the user (or Kokoro, through sleep) stopped it: the next one starts fresh, with the last lines
-    this.voiced = this.#rotate = false;
+    this.voiced = false;
+    this.#rotate = 0;
     const fading = Boolean(this.#sounding?.stream);
     this.#cut(true);
     this.#t = null;
@@ -1536,7 +1538,7 @@ export class LiveKoe {
     } else if (e.type === 'usage') this.#over().then((over) => { if (over) this.close('budget'); }, () => {});
     else if (e.type === 'goaway') {
       // At the next pause the old one closes, then the next resumes (#idle, #reconnect).
-      this.#rotate = true;
+      this.#rotate ||= Date.now();
       this.#idle();
     } else if (e.type === 'turn' && e.end === 'interrupted') {
       // Cut off: what was said stops where it was heard; words still coming for it are dropped. (A turn is open: none returned above.)
@@ -2071,7 +2073,7 @@ export class LiveKoe {
 
   /**
    * Between turns: what waits goes in, the ask once more among it; a session told to go (GoAway) reconnects with its handle first, once no answer is due
-   * (it comes where it was asked), as what goes into it now would be answered there and lost. One input at a time (spec §7.1): while a note for the user that went in is not passed on, or an
+   * (it comes where it was asked) or the bound for one due at the GoAway has passed, as what goes into it now would be answered there and lost. One input at a time (spec §7.1): while a note for the user that went in is not passed on, or an
    * answer is due (to a text annai or the user put in, or to the user's spoken turn until she answers it, a tool call included), only the ask once
    * more goes in; and one note for the user at a time. So the first whole line of hers begun after it went in is its answer (#said). Nothing goes in while a part
    * of Halves waits for the session to listen (#placing, #go): what a close in the microphone's start would cut is not sent before it, and what it leaves is placed once.
@@ -2082,7 +2084,8 @@ export class LiveKoe {
     // An urgent answer first, and what she says after a call (its 8 s run in #silent): what waits goes in after it.
     if (this.busy || this.#urgent || !this.#s || this.#closing || this.#due?.more) return;
     const gen = this.#gen;
-    if (this.#rotate) return void (this.#due || this.#reconnect('goaway').then((ok) => { if (!ok) this.#gone(false, gen); }));
+    // The move waits for an answer due, but each turn's end sets one (music, talk radio): one due at the GoAway is in by a turn's longest (15 s, realtime/input.js) and its 8 s.
+    if (this.#rotate) return void ((this.#due && Date.now() < this.#rotate + SILENT_S * this.#unit() + 15_000) || this.#reconnect('goaway').then((ok) => { if (!ok) this.#gone(false, gen); }));
     if (this.#placing.size) return; // a part of Halves waits for the session to listen: what goes in goes in after it (#go), once
     const o = this.#owed;
     const free = !o.sent.length && !(this.#due && !this.#due.tools);
@@ -2137,14 +2140,15 @@ export class LiveKoe {
     this.#now(n.text, 'note').catch(() => {});
   }
 
-  /** A new connection with the handle (fresh: without), the conversation going on; the old one closed first: Gemini refuses a resume beside it (3 of 3, 2026-11-30). @param {string} why @param {{ fresh?: boolean, spell?: boolean }} [o] spell: false: the quiet spell isn't begun again @returns {Promise<boolean>} */
+  /** A new connection with the handle (fresh: without), the conversation going on; the old one's close sent first, not awaited (a margin that held 34 of 34, 2026-12-06), as Gemini refuses a resume beside it (3 of 3, 2026-11-30). @param {string} why @param {{ fresh?: boolean, spell?: boolean }} [o] spell: false: the quiet spell isn't begun again @returns {Promise<boolean>} */
   async #reconnect(why, { fresh = false, spell = true } = {}) {
     if (!fresh) this.#again(); // a fresh one gets the text in flight again from #silent, alone: its notes stay in flight
     this.#hold();
     if (fresh) this.#handle = undefined;
-    const old = (this.#old = this.#s);
+    const old = this.#s;
+    this.#old = fresh ? null : old;
     const gen = this.#gen;
-    this.#rotate = false;
+    this.#rotate = 0;
     this.#s = null; // what is said meanwhile waits for the new one, speech going on starting again there first
     // The left connection's turn goes with it, as at a close (#closed), and its mark (before) with it: what the next one says is a turn of its own, which answers an input still
     // due (spec §10.8, what no rule on the page can reach). One cut off was stopped at its cut already; one still being made is cut where it was heard.

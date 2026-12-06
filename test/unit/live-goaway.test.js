@@ -274,6 +274,27 @@ test('Koe live: the page goes out of view while a GoAway moves the session: the 
   }
 });
 
+// A fresh move (a text with no answer in 8 s goes to a fresh session, #silent) lets the handle go, so the page going out of view in its gap keeps none and the next open is
+// fresh, as the move meant. Keeping the connection it left, as a GoAway's move does, resumed the session the move had given up on (the re-review's slice A, N2, 2026-12-06).
+test('Koe live: the page goes out of view while a fresh session replaces a silent one: no handle is kept, and the next open starts fresh', async () => {
+  const k = await liveKit([{ silent: true }, { said: 'Yes, I remember.', audio: tone(0.2) }]);
+  try {
+    k.agent.send('Hi');
+    await until(() => k.agent.live.state === 'open', 5000);
+    const h = holdSetups(k);
+    await until(() => h.asked() === 1, 10_000); // no answer in 8 s: the fresh move has begun, the old connection closed
+    k.agent.hush('away');
+    h.release();
+    await until(() => k.agent.live.state === 'closed' && k.server.openCount() === 0, 5000);
+    k.agent.send('Do you remember?');
+    await soon(async () => (await spoken(k)).length === 1, 10_000);
+    assert.equal(setups(k).at(-1), 'fresh', 'the next open started fresh');
+    assert.ok(!setups(k).includes('stand-in-1'), `the session left was never resumed (${setups(k).join(', ')})`);
+  } finally {
+    await k.done();
+  }
+});
+
 // The move waits for the answer due, so it can begin where the second turn in a row got nothing back, not even what was heard (#silent): the move is then the
 // new connection that rescue makes, and no second one is opened beside it (one was, left open, before the rescue knew of the move).
 test('Koe live: a GoAway while a second turn in a row gets nothing back: one move, resumed, and no second connection beside it', async () => {

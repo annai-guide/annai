@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
-import { liveKit, texts, soon, tone, say, sleep, lives } from './koe-live-kit.js';
+import { liveKit, texts, soon, tone, say, sleep, lives, got } from './koe-live-kit.js';
 import { hum, quiet, cat } from './voice-kit.js';
 import { SAID, tell, notesIn, watch, lineAt } from './live-flight-kit.js';
 
@@ -26,12 +26,12 @@ async function feedWhile(k, stop, amp = 0.1) {
  */
 const MUSIC = hum(120);
 
-/** Sound with no gap in it (music, talk radio), fed 5 times faster than it plays, until stop() says so. @param {any} k @param {() => boolean} stop */
-async function feedOn(k, stop) {
+/** Sound with no gap in it (music, talk radio), fed 5 times faster than it plays, until stop() says so; round and round with loop. @param {any} k @param {() => boolean} stop */
+async function feedOn(k, stop, loop = false) {
   if (k.platform.mic.isOpen()) k.platform.mic.feed(quiet(0.3), RATE);
   const pcm = MUSIC;
-  for (let i = 0; i < pcm.length && !stop(); i += 1600) {
-    if (k.platform.mic.isOpen()) k.platform.mic.feed(pcm.subarray(i, i + 1600), RATE);
+  for (let i = 0; (loop || i < pcm.length) && !stop(); i += 1600) {
+    if (k.platform.mic.isOpen()) k.platform.mic.feed(pcm.subarray(i % pcm.length, (i % pcm.length) + 1600), RATE);
     await wait(20);
   }
 }
@@ -90,6 +90,42 @@ test("Kokoro's note telling Koe to sleep, on non-stop sound, has live Koe call s
     await soon(async () => (await lives(k, 'closed')).length === 1);
     assert.equal((await lives(k, 'closed'))[0].data.why, 'sleep');
     assert.equal(k.agent.live.listening, false);
+    assert.equal(k.platform.mic.isOpen(), false, 'the microphone is off');
+  } finally {
+    await k.done();
+  }
+});
+
+// A GoAway during sound that never stops (car music, talk radio): each turn's end sets an answer due and the next turn clears it at once, so the move, which waits for an
+// answer due, comes at the first turn's end past its bound (the turn going on at the GoAway, its 15 s cap and its verdict: live.js #idle), and Kokoro's note goes into the
+// resumed connection. Waiting for a pause with no answer due, the move never came while the sound went on, and the note waited for it (the re-review's R1, 2026-12-06).
+test("a GoAway in the first turn of sound that never stops: the session moves within its bound, and Kokoro's note telling Koe to sleep closes it there (sleep)", async () => {
+  const { updateAppSettings } = await import('../../src/core/settings.js');
+  const k = await liveKit([{ heard: 'la la', delayMs: 500 }, { heard: 'la la', delayMs: 500 }, { heard: 'la', delayMs: 8000 }], {
+    server: { onText: { match: /go to sleep/, turn: { tool: { name: 'sleep', args: {} } } } },
+    agent: { secondMs: 250 }, // as in the test above
+    kokoro: [{ rules: [{ match: 'non-stop sound', reply: { toolCalls: [{ name: 'tell_koe', input: { text: 'Only music is playing: go to sleep.' } }, { name: 'sleep', input: {} }] } }, { match: '.', reply: sleep }] }],
+  });
+  try {
+    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 10 } });
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    let done = false;
+    const feeding = feedOn(k, () => done, true); // it never stops by itself
+    try {
+      await until(() => k.agent.live.view.name === 'hearing', 5000);
+      k.server.goAway(300);
+      await until(() => k.agent.live.state === 'closed', 100_000);
+    } finally {
+      done = true;
+      await feeding;
+    }
+    assert.deepEqual(got(k, 'setup').map((/** @type {any} */ m) => m.setup.sessionResumption?.handle ?? 'fresh'), ['fresh', 'stand-in-1'], 'moved while the sound went on, resumed');
+    const all = k.server.received();
+    const resumed = all.findLastIndex((/** @type {any} */ m) => m.setup);
+    const note = all.findIndex((/** @type {any} */ m) => m.clientContent && /go to sleep/.test(JSON.stringify(m.clientContent)));
+    assert.ok(note > resumed, 'the note went into the resumed connection');
+    assert.equal((await lives(k, 'closed')).at(-1).data.why, 'sleep');
     assert.equal(k.platform.mic.isOpen(), false, 'the microphone is off');
   } finally {
     await k.done();
