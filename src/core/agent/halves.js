@@ -976,7 +976,7 @@ export class Halves {
     this.send(option, { chose: true });
   }
 
-  /** Both halves get it while Koe talks, budgets checked once, its reminders with Koe (plan decision 16); asked to hear her, Koe alone. @param {Wake} w @returns {Promise<void>} */
+  /** Both halves get it while Koe talks, budgets checked once, its reminders with Koe (plan decision 16); asked to hear her, Koe alone; her add-on, Kokoro alone (part 2, §3.2). @param {Wake} w @returns {Promise<void>} */
   wake(w) {
     // It keeps the conversation it came for, as Agent.wake: one for another than the one open is Kokoro's to write into it.
     const scope = w.scope ?? this.kokoro.target ?? ME;
@@ -990,7 +990,9 @@ export class Halves {
     }
     this.#route(async () => {
       await this.#refresh();
-      if (!this.#works() || KOKORO_ONLY.includes(w.kind)) return void (await this.kokoro.wake(w));
+      // Her add-on: now or never, in view.
+      if (w.fleeting && !this.#visible()) return;
+      if (!this.#works() || KOKORO_ONLY.includes(w.kind) || w.fleeting) return void (await this.kokoro.wake(w));
       if (!w.aloud && !THEIRS.includes(w.kind) && !(await this.kokoro.admit(w, (x) => this.wake(x)))) return;
       // Another conversation opened in the route (its refresh, its budgets' read): Kokoro writes it into its own, its reminders shown now.
       if (scope !== (this.kokoro.target ?? ME)) return void (await this.kokoro.wake(w));
@@ -1164,12 +1166,13 @@ export class Halves {
   }
 
   /**
-   * The page went (hidden, or left), or everything is being erased: a live session closes now, its microphone with it.
+   * The page went (hidden, or left), or everything is being erased: a live session closes now, its microphone with it, and her add-on goes (Agent.away).
    * Erase forgets its handle too. @param {'away' | 'erase'} why
    */
   hush(why) {
     this.#backAway ||= this.#back !== undefined && why === 'away';
     this.#stopBack();
+    if (why === 'away') this.kokoro.away();
     this.live.close(why, { forget: why === 'erase' });
     if (why === 'erase') {
       for (const a of [this.kokoro, this.koe]) a.forgetTold();

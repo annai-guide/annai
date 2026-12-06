@@ -11,7 +11,7 @@ import { sha256Hex } from '../hash.js';
 import { record, storedTexts, TALK_TAG } from './log.js';
 import { blobBytes, canRead } from '../reach.js';
 import { compactionNeed, cutAt, replyPrompt, dueTokens, tokensAfter, instruction, renderForSummary, coldSystem, summaryLanguage, KEEP_EXCHANGES, WARM_LEAD_MS, SUMMARY_MAX_CHARS } from './compaction.js';
-import { Transcript, resolveEvent, repair, reaches, NOT_SAID, SAID, STOPPED, CUT, NOT_RUN, NOT_ANSWERED, NOT_HEARD, LET_GO, MOVED, OWN_LINES } from './transcript.js';
+import { Transcript, resolveEvent, repair, reaches, NOT_SAID, SAID, STOPPED, CUT, NOT_RUN, NOT_ANSWERED, NOT_HEARD, LET_GO, AWAY, MOVED, OWN_LINES } from './transcript.js';
 import { toolList, definitions, runTool, Stuck, toolSwitches, resolvePath, ALWAYS_ON } from './tools.js';
 import { takeSnapshot, nextSnapshot, nowBlock, nextPlanItems, buildRequest, prefixFingerprint, systemText } from './context.js';
 import { Warmth, TTL_MS, ttlFor, wantedTtl, SOON_MS } from './warmth.js';
@@ -67,8 +67,8 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  *   again: the user tapped Try again after a turn that said nothing to them: the turn is theirs; at: when it was queued (GATHER's cap counts from it);
  *   input: it comes from the user's input (Koe answering what was heard), so a turn gathers for it; why: a note's reason (NoteWhy);
  *   urgent: a trigger with an urgent watch, said at once in a live voice session (drive-test design §7);
- *   fleeting: its moment is over if it waits (her add-on at an item's end, plan ahead part 2): quiet hours and the hourly limit drop it (admit), and so does
- *   a conversation that isn't open (#keepIn), and a live session that closes at away, tap, sleep or Erase (LiveKoe.close);
+ *   fleeting: her add-on at an item's end (part 2, §3.2), now or never: Kokoro's alone, in view, nothing in its way, else let go (Halves.wake, enqueue,
+ *   admit, #keepIn, away); no open takes it up (its record says so);
  *   call: the call of Kokoro's a gated note stands for (its show or ask); seq: a note's entry in the conversation;
  *   watched: Koe's note, or its "answered the user" cue, was made by a Koe turn the user is watching (isWatched); forUser: Kokoro's exact words
  *   for the user with its note (tell_koe's for_user), all annai ever shows of it (§7.1); retold: the note, never passed on, went to Koe's next turn again
@@ -549,6 +549,10 @@ export class Agent {
   /** The turn was started by annai alone (#steps), and no line or act of the user's was written during it (#log). */
   #annais = false;
   #userIn = false;
+  /** The turn running is her add-on's alone, nothing joined since (away). */
+  #addOn = false;
+  /** The page went out of view during it: let go (#lettingGo). */
+  #cutAway = false;
   /**
    * Counts what of hers reached the user (speak, show, ask, a reply shown as written; never annai's own card): what was owed before it is settled.
    * A line counts as it is written; one the user's Stop or an open cuts while she is still saying it no longer does (#halt).
@@ -840,10 +844,10 @@ export class Agent {
     if (generation !== this.#generation) return;
     await this.#keepElsewhere(scope);
     if (generation !== this.#generation) return;
-    // Something owed when it opens: a restart wake, unless the other half takes it up (Half.restart). A turn annai was killed in is taken
-    // up whatever its transcript says: what ran then isn't known (a line cut in its playback, a call after it that never ran). With nothing open,
-    // nothing: `me` takes no more turns (timeline stage 7), so a removal or a failed start never queues a restart there.
-    const owed = scope !== ME && Boolean(repaired || transcript.unanswered) && (await (this.#half.restart?.() ?? true));
+    // Something owed when it opens: a restart wake, unless the other half takes it up (Half.restart). A turn annai was killed in is taken up whatever its
+    // transcript says, unless it is her add-on's alone (Transcript.fleeting): what ran then isn't known (a line cut in its playback, a call after it that never
+    // ran). With nothing open, nothing: `me` takes no more turns (timeline stage 7), so a removal or a failed start never queues a restart there.
+    const owed = scope !== ME && Boolean(repaired || transcript.unanswered) && !transcript.fleeting && (await (this.#half.restart?.() ?? true));
     if (generation !== this.#generation) return;
     // What the log still owes the traveller (a reminder nothing settled: its turn was cut, the page was left as it ended, or it died holding it) is shown now,
     // in any scope, whatever the transcript says of the turn; what this page still holds is its own to say (hold). Kokoro's half shows it, not Koe's; a
@@ -911,8 +915,7 @@ export class Agent {
 
   /**
    * Writes wakes into a conversation that isn't open (#keepWakes, #keepFor). A reminder among them is shown now, as one firing for a conversation that
-   * isn't open is (live.js), taken off its wake first, which says so; its entry settles what was held. A fleeting wake is let go: its moment is over once
-   * its conversation isn't open, and an idea answered hours later at its next open is the late news it was made not to be. Never rejects for a write.
+   * isn't open is (live.js), taken off its wake first, which says so; its entry settles what was held. A fleeting wake is let go. Never rejects for a write.
    * @param {string} scope @param {Wake[]} wakes
    */
   async #keepIn(scope, wakes) {
@@ -1358,9 +1361,9 @@ export class Agent {
    *   switch, once its budgets are read, is written then, and idle() waits for it: #keepFor)
    */
   wake(w) {
-    // A wake keeps the conversation it came for: the one open as it comes, unless it names one. For another than the one open (files added to
-    // another trip, or one opened while its budgets were read) it is written into it, and answered when it opens (spec §6.1, §7.3): a wake for `me` is
-    // written there and never answered, as `me` takes no turns.
+    // A wake keeps the conversation it came for: the one open as it comes, unless it names one. For another (files added to another trip, or one opened
+    // while its budgets were read) it is written into it (her add-on aside: let go, §11.3), and answered when it opens (spec §6.1, §7.3); one for `me`
+    // is written and never answered, as `me` takes no turns.
     const scope = w.scope ?? this.#target ?? ME;
     const here = () => scope === (this.#target ?? ME);
     if (!here()) return this.#keepFor(scope, w);
@@ -1401,8 +1404,9 @@ export class Agent {
     return out;
   }
 
-  /** Queues a wake and starts a turn, past the budgets (admit). @param {Wake} w */
+  /** Queues a wake and starts a turn, past the budgets (admit); her add-on only with nothing in its way (part 2, §3.2). @param {Wake} w */
   enqueue(w) {
+    if (w.fleeting && (this.#busy || this.#queue.length || this.#opens || this.#still)) return;
     this.#push(w);
     this.#drain();
   }
@@ -1424,16 +1428,16 @@ export class Agent {
         const held = setTimeout(() => again(later), Math.max(1000, quietEnds(now, budgets.quietHours, this.timeZone()) - now));
         /** @type {any} */ (held).unref?.(); // in Node (tests), a held wake must not keep the process alive
       }
-      if (w.fallbacks?.length) await this.remind(w.fallbacks, w.scope).catch(() => {}); // waited for: whoever waits on the budgets' check (wake, the halves' route) waits for the entry
+      if (w.fallbacks?.length) await this.remind(w.fallbacks, w.scope, { budget: 'quietHours' }).catch(() => {}); // waited for: whoever waits on the budgets' check (wake, the halves' route) waits for the entry
       return false;
     }
     // Wakes an hour count real hours, even during a simulation.
     const real = this.#real.now();
     this.#recentWakes = this.#recentWakes.filter((t) => t > real - 3_600_000 && t <= real);
     if (budgets.wakesPerHour && this.#recentWakes.length >= budgets.wakesPerHour) {
-      // A fleeting wake (her add-on) owed nothing and its line was said: no card for the one dropped. One that wakes her counts, as any does (the push below).
+      // A fleeting wake (her add-on) owed nothing and its line was said: no card. One let through counts (the #recentWakes push below).
       if (!w.fleeting) this.#notice({ tone: 'info', title: t`Shiori skipped a wake`, body: skippedWords(w, budgets.wakesPerHour) });
-      if (w.fallbacks?.length) await this.remind(w.fallbacks, w.scope).catch(() => {});
+      if (w.fallbacks?.length) await this.remind(w.fallbacks, w.scope, { budget: 'wakesPerHour' }).catch(() => {});
       return false;
     }
     this.#recentWakes.push(real);
@@ -1567,6 +1571,14 @@ export class Agent {
   leaving(yes = true) {
     this.#leaving = yes;
     if (yes) this.#tidy?.abort();
+  }
+
+  /** Out of view: her add-on is let go, queued or in a turn of it alone the user hasn't joined (part 2, §3.2). */
+  away() {
+    this.#queue = this.#queue.filter((w) => !w.fleeting);
+    if (!this.#addOn || this.#userIn) return;
+    this.#cutAway = true;
+    this.#halt();
   }
 
   /** Tapping Shiori while she works: stops the stream, the running tool, and the turn (spec §6.7), and her voice if it is this half's. */
@@ -2179,8 +2191,8 @@ export class Agent {
    * in the conversation they belong to. They are never in Shiori's voice (§16.1). Each is shown and said before its entry is written, so a phone
    * that refuses the entry still shows it; a refused entry is told (#notSaved) and stops nothing: it settles once all are shown.
    * @param {Reminder[]} list @param {string} [scope] their conversation; the open one if not given
-   * @param {{ unsaid?: boolean, silent?: boolean, aloud?: boolean, waiting?: boolean }} [o] unsaid: she answered, but her turn ended without telling the user; waiting: it came due
-   *   while a question to the user waited for their answer; silent: shown, never said;
+   * @param {{ unsaid?: boolean, silent?: boolean, aloud?: boolean, waiting?: boolean, budget?: 'quietHours' | 'wakesPerHour' }} [o] unsaid: she answered, but her turn ended without telling the user; waiting: it came due
+   *   while a question to the user waited for their answer; budget: the one that kept her from being woken for it (admit); silent: shown, never said;
    *   aloud: said even with a live session's voice in use, which holds back and doesn't listen meanwhile (what a session failed to say)
    * @returns {Promise<boolean>} whether any was said aloud
    */
@@ -2197,7 +2209,7 @@ export class Agent {
       // answer; the recommended form is written here). Any other reminder is said with voice on.
       const loud = aloud && (!asWritten(kept) || Boolean(this.voice?.unlocked));
       said ||= loud;
-      const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}) } };
+      const ev = { type: 'reminder', actor: 'system', data: { ...kept, ...(loud ? { aloud: true } : {}), ...(o.unsaid ? { unsaid: true } : {}), ...(o.waiting ? { waiting: true } : {}), ...(o.budget ? { budget: o.budget } : {}) } };
       // A plan's reminder in the screens' words, made from its data; a model's words (Kokoro's answer, Shiori's watch, her piece) as plain words, a link by its
       // name: the card and the voice draw no link (the user saw the markdown itself, 2026-11-23). The voice says the card's words, blanked of keys once.
       const words = plainReminder(kept);
@@ -2314,7 +2326,7 @@ export class Agent {
     try {
       const reasonOf = (/** @type {Wake} */ w) => ({
         kind: w.kind, text: told(w), ...(w.plugin ? { plugin: w.plugin } : {}), ...(w.files?.length ? { files: w.files } : {}), ...(w.titles?.length ? { titles: w.titles } : {}),
-        ...(w.handover ? { handover: w.handover } : {}), ...(w.recap ? { recap: w.recap } : {}),
+        ...(w.handover ? { handover: w.handover } : {}), ...(w.recap ? { recap: w.recap } : {}), ...(w.fleeting ? { fleeting: true } : {}),
       });
       const theirs = (/** @type {Wake} */ w) => w.kind === 'user' || w.kind === 'choice' || w.kind === 'heard';
       // Her recap is her line, shown where it is written: below the user's line it came with (a move's arrival).
@@ -2409,7 +2421,8 @@ export class Agent {
     // The turn's own from here, before anything it awaits: a Stop or an open while it sets up is this turn's.
     this.#abort = abort;
     this.#userStop = false;
-    this.#cutByOpen = this.#cutWaiting = this.#cutSaying = this.#cutMoved = this.#annais = this.#userIn = false;
+    this.#cutByOpen = this.#cutWaiting = this.#cutSaying = this.#cutMoved = this.#annais = this.#userIn = this.#cutAway = false;
+    this.#addOn = wakes.every((w) => w.fleeting);
     this.#running = null;
     try {
       await this.#half.ready?.(); // the half's rules are known (Halves reads the settings as annai starts)
@@ -2445,7 +2458,7 @@ export class Agent {
         this.#emit('clear', 'model');
         if (this.#facts.spoke && wakes.some(isTheirs)) this.#emit('clear', `silent:${this.scope}`);
       }
-      this.#turning = false;
+      this.#turning = this.#addOn = false;
       try {
         this.#half.ended?.({ wakeId, ok, ...this.#facts, by });
       } catch (e) {
@@ -2472,10 +2485,11 @@ export class Agent {
   /**
    * An open's cut that lets the turn go as the released app did (the user's choices of 2026-11-11): one waiting on the user, whose next line
    * answers her; one annai started by itself (GPS on, a reminder or watch, a catch-up, a plugin) that the user didn't answer; and one whose
-   * card the user answered Open, carrying on in that trip (open_trip). Only a turn the user started or answered, cut at work, is picked up.
+   * card the user answered Open, carrying on in that trip (open_trip). Only a turn the user started or answered, cut at work, is picked up. And her
+   * add-on alone, cut out of view (away).
    */
   #lettingGo() {
-    return this.#cutByOpen && !this.#userStop && !this.#leaving && (this.#cutMoved || this.#cutWaiting || (this.#annais && !this.#userIn));
+    return !this.#userStop && !this.#leaving && (this.#cutAway || (this.#cutByOpen && (this.#cutMoved || this.#cutWaiting || (this.#annais && !this.#userIn))));
   }
 
   /**
@@ -2782,6 +2796,7 @@ export class Agent {
           const more = this.#take();
           settle();
           if (more.length) {
+            this.#addOn = false;
             owed.push(...more.flatMap((w) => w.fallbacks ?? [])); // before the write: a refused write shows them (#showOwed)
             await this.#logWakes(more, wakeId, true);
             reasons.push(...more.map((w) => this.#reason(w)));
@@ -2925,6 +2940,7 @@ export class Agent {
       const more = this.#take();
       settle();
       if (more.length) {
+        this.#addOn = false;
         owed.push(...more.flatMap((w) => w.fallbacks ?? [])); // before the write: a refused write shows them (#showOwed)
         await this.#logWakes(more, wakeId, true);
         reasons.push(...more.map((w) => this.#reason(w)));
@@ -2968,7 +2984,8 @@ export class Agent {
     // Let go at an open (#lettingGo): written as settled, so no paused line shows and nothing is taken up.
     else if (abort.signal.aborted && this.#lettingGo()) {
       /* en */
-      const message = this.#cutMoved ? 'Let go: the user chose to carry on in another trip; she answers them there.'
+      const message = this.#cutAway ? 'Let go: annai went out of view during her add-on, before the user joined in.'
+        : this.#cutMoved ? 'Let go: the user chose to carry on in another trip; she answers them there.'
         : this.#cutWaiting ? 'Let go: another conversation was opened while she waited on the user; their next line answers her.' : 'Let go: another conversation was opened during a turn annai started by itself.';
       await this.#log({ type: 'error', actor: 'system', data: { kind: 'left', wake: wakeId, message, quiet: true } });
     }
@@ -3324,7 +3341,7 @@ export class Agent {
     const chose = Boolean(o.signal.aborted && output.isError && this.#cutMoved && !this.#userStop && !unrun && c.name === 'open_trip');
     const cut = Boolean(o.signal.aborted && output.isError) && !chose;
     if (chose) output = { content: MOVED };
-    else if (cut) output = { content: this.#userStop ? STOPPED : this.#lettingGo() ? (this.#cutWaiting ? (this.#cutSaying ? NOT_HEARD : NOT_ANSWERED) : LET_GO) : unrun ? NOT_RUN : CUT, isError: true };
+    else if (cut) output = { content: this.#userStop ? STOPPED : this.#lettingGo() ? (this.#cutAway ? AWAY : this.#cutWaiting ? (this.#cutSaying ? NOT_HEARD : NOT_ANSWERED) : LET_GO) : unrun ? NOT_RUN : CUT, isError: true };
     // A tell_koe that came back as an error told no one, whatever the error (refused: Koe can't speak; no text; the tool off): the user is
     // still owed an answer, so [tell_koe, sleep] does not end the turn on it (nudge() asks Kokoro once more; forcing is capped by FORCED_STEPS).
     if (c.name === 'tell_koe' && output.isError) this.#facts.told = toldBefore;

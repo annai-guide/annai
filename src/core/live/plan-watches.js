@@ -462,12 +462,12 @@ const CHECK = {
     if (!stopped && !long && !back) return null;
     return { text: `Plan: you arrived at ${w.place.name} for "${w.title}"${tag(w, hhmm(w))}${back && !stopped && !long ? ', inferred on coming back on screen' : ''}. The on-the-day skill says what to say`, place: w.place };
   },
-  // An item's end: they are there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), arrived or not, and not while moving fast
-  // (U195; a light under a minute still counts as moving fast: LEAVE_FAST_MS). So one who came after it hears it by car about a minute after parking, on foot as they come
-  // within its circle, with the phone pocketed when annai is next open there. An end of moving fast by silence (the bound) is a stop like any other, so the
-  // last fix inside gets the line, garage or road. Not the fix from before annai went away, which a catch-up's look before its
-  // first fix still sees: it is where they were. at: its end, so a catch-up can tell it is late. spare (endWords: time to fill, or nothing more today) is
-  // the firing's flag, arrived or not (U245), unless its piece was given on arriving here (U192; not given here: C475); her add-on comes only through #deliver's gates (§3.2).
+  // An item's end: they are there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), arrived or not, and not while moving fast (U195; a
+  // light under a minute still counts as moving fast: LEAVE_FAST_MS). So one who came after it hears it by car about a minute after parking, on foot as they come within
+  // its circle, with the phone pocketed when annai is next open there. An end of moving fast by silence (the bound) is a stop like any other, so the last fix inside
+  // gets the line, garage or road. Not the fix from before annai went away, which a catch-up's look before its first fix still sees: it is where they were. at: its end,
+  // so a catch-up can tell it is late. spare (endWords: time to fill, or nothing more today) is the firing's flag, arrived or not (U245), unless its piece is read as
+  // given here, its item's last arrival made at this place (U192, C475; C485 in docs/limitations.md); her add-on comes only through #deliver's gates (part 2, §3.2).
   ended(w, m) {
     const fix = now(m);
     if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || m.activity === 'moving-fast' || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
