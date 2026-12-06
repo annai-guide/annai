@@ -537,3 +537,90 @@ test("a reload after the piece was given on arriving keeps it given: arrived at 
   assert.equal(k.agent.wakes.length, wakes, 'nobody is woken');
   k.live.dispose();
 });
+
+// GPS that dies with annai open (the user's pick of 2026-11-05, "Fire at 5.5 minutes"): with no reading for 330 s moving fast ends, a stop like any
+// other, so the last fix inside under 10 minutes old gets the line: silence can't tell a garage from the road.
+const PAST = off(CLIFF, 0, -200);
+/** Pocketed on the way in, at `out` m north of the diner at `t0` after a drive from 8 km at 60 km/h; opened at `t1`, one fix at the diner 5 s later with `o`, then none to 13:30: when the ends were made. @param {number} out @param {string} t0 @param {string} t1 @param {Record<string, any>} o @param {boolean} [reload] the page reloaded as annai opened */
+const pocketed = async (out, t0, t1, o, reload = false) => {
+  const k = await liveKit({ plan: PLAN });
+  await k.drive(off(CLIFF, 0, 8000 + out), off(CLIFF, 0, out), at(t0) - 480_000, at(t0));
+  k.sensors.visible(false);
+  await k.settle();
+  await k.to(at(t1));
+  if (reload) await k.reload();
+  k.sensors.visible(true);
+  await k.settle();
+  await k.fix(at(t1) + 5000, CLIFF, o);
+  await k.to(at('13:30'));
+  const r = await endedAt(k);
+  k.live.dispose();
+  return r;
+};
+/** With GPS dead after `go` (fixes by hand, annai on screen) to 13:30: when the ends were made, and the activity then. @param {(k: any) => Promise<void>} go */
+const deadAfter = async (go) => {
+  const k = await liveKit({ plan: PLAN });
+  await go(k);
+  await k.to(at('13:30'));
+  const r = [await endedAt(k), k.live.activity];
+  k.live.dispose();
+  return r;
+};
+
+test("dead GPS reads as a stop: parked in the diner's garage after a drive in (its last fix there at 13:10), moving fast until the bound, 13:15:29, the line at it, 13:15:30, and only that line when GPS is back; on a drive past in its 300 m, the line where the car is by then: 200 m past it at 36 or 50 km/h, dead from 13:10 (13:15:30), past it before its end, dead 200 m past at 12:57 (13:02:30), counted fast, then a 14 km/h crawl into the circle, dead at 13:07:15 (13:12:45); dead 400 m before it: nothing (the user's pick of 2026-11-05; plan ahead, part 2, §2.1)", async () => {
+  const k = await liveKit({ plan: PLAN });
+  await k.drive(off(CLIFF, 0, 10_000), CLIFF, at('13:00'), at('13:10'));
+  await k.to(at('13:15:29'));
+  const garage = [[await endedAt(k), k.live.activity]];
+  await k.to(at('13:19:55'));
+  garage.push([await endedAt(k), k.live.activity]);
+  await k.fix(at('13:20'), CLIFF);
+  garage.push([await endedAt(k), k.agent.reminders.map((/** @type {any} */ r) => r.watch)]);
+  k.live.dispose();
+  const shapes = {
+    garage,
+    A36: await deadAfter((k) => k.drive(NORTH, PAST, at('13:01:20'), at('13:10'))),
+    A50: await deadAfter((k) => k.drive(NORTH, PAST, at('13:03:45'), at('13:10'))),
+    G: await deadAfter((k) => k.drive(off(CLIFF, 0, 1000), PAST, at('12:55'), at('12:57'))),
+    K2: await deadAfter(async (k) => {
+      await k.drive(NORTH, off(CLIFF, 0, 400), at('13:00'), at('13:04:40'));
+      await k.drive(off(CLIFF, 0, 400), PAST, at('13:04:45'), at('13:07:15')); // 4 m/s: between, which neither starts nor ends moving fast
+    }),
+    before: await deadAfter((k) => k.drive(NORTH, off(CLIFF, 0, 400), at('13:01:20'), at('13:10'))),
+  };
+  assert.deepEqual(shapes, {
+    garage: [[[], 'moving-fast'], [[at('13:15:30')], 'still'], [[at('13:15:30')], ['plan:lunch:ended']]],
+    A36: [[at('13:15:30')], 'still'], A50: [[at('13:15:30')], 'still'], G: [[at('13:02:30')], 'still'], K2: [[at('13:12:45')], 'still'], before: [[], 'still'],
+  });
+});
+
+test("their own flow, pocketed on the way in, opened at the diner with one fix that can't say they stopped, then none: the line as moving fast ends: pocketed 1 km out at 12:58, opened 13:10, a fix with no speed (a slow way since: 2 minutes of silence, 13:12:05), at 150 m accuracy (the bound, 13:15:30) or speed 0 at 60 m (the bound); pocketed 6 km out, no speed (a fast way: the bound); a reload as annai opens at 13:02, pocketed 200 m out at 13:00, no speed (13:04:05); parked at 11:58, opened at 13:04, one coarse fix (the bound, 13:09:30) (U244: \"about 5½ minutes on fixes over 100 m\"; plan ahead, part 2, §2.1)", async () => {
+  const k = await ownFlow();
+  k.sensors.visible(true);
+  await k.settle();
+  await k.fix(at('13:04:05'), CLIFF, { accuracy: 150 });
+  await k.to(at('13:30'));
+  const coarse = await endedAt(k);
+  k.live.dispose();
+  const shapes = {
+    B1: await pocketed(1000, '12:58', '13:10', { speed: null }),
+    C1: await pocketed(1000, '12:58', '13:10', { accuracy: 150 }),
+    B8: await pocketed(1000, '12:58', '13:10', { speed: 0, accuracy: 60 }),
+    B6: await pocketed(6000, '12:58', '13:10', { speed: null }),
+    B7: await pocketed(200, '13:00', '13:02', { speed: null }, true),
+    coarse,
+  };
+  assert.deepEqual(shapes, {
+    B1: [at('13:12:05')], C1: [at('13:15:30')], B8: [at('13:15:30')], B6: [at('13:15:30')], B7: [at('13:04:05')], coarse: [at('13:09:30')],
+  });
+});
+
+test("a stop seen before GPS dies keeps its line as moving fast ends: one still fix 200 m past it at 13:09:05, then dead: 13:10:05 (U244's stop of more than about a minute); a 14 km/h crawl never counted fast: the line at its first fix inside, 13:06:05 (plan ahead, part 2, §2.1)", async () => {
+  const P0 = await deadAfter(async (k) => {
+    await k.drive(NORTH, PAST, at('13:01:20'), at('13:09'));
+    await k.fix(at('13:09:05'), PAST);
+  });
+  assert.deepEqual(P0, [[at('13:10:05')], 'still']);
+  const K = await deadAfter((k) => k.drive(off(CLIFF, 0, 1000), PAST, at('13:03'), at('13:08:10'))); // 3.9 m/s
+  assert.deepEqual(K[0], [at('13:06:05')]);
+});
