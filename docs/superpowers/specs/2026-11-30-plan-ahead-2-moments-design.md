@@ -346,7 +346,7 @@ piece, which gets her idea as any such stop does (the hold reads the item as it 
 unsure, its place and its circle (`radius`). It is linger's list (`upcoming`, made at :128, filled at :175, given to linger at :237, checked), which
 gains those fields: one list, read by both (RULES #10). As it fires:
 
-- **What is next:** the first in `upcoming` that starts at or after the item's end, found as linger finds its next (the end's own find at :542, linger's at :518), not the
+- **What is next:** the first in `upcoming` that starts at or after the item's end, found as linger finds its next (the end's own find at :542, linger's at :518, checked on main), not the
   item after it in start order: a stay with its own end (check-in 15:00 on day 1, check-out 11:00 on day 2) would name day 1's 19:00 dinner
   at check-out (the main session's call, from the Opus check).
 - **How far:** the rough trip from the fix of now to its place, by `trip` and the activity (:377-380, checked), counted only where the
@@ -1250,7 +1250,7 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     the end's `aloud: true` in `#deliver` is tested through `#deliver`; and the wording the thirteen re-reviews flagged (commit 3b84e7ab9: the skill, the README and both
     specs). **The words pass after that round's re-read** (eight reports, no code fault: the words, four code comments and the tests they named; no behaviour change): the
     add-on's close rule as built then: a close that keeps or forgets what waits let go of it, any other handed it on (Call 35 took the rule out with the add-on's
-    route to a session). **Not fixed, the main session's calls:** a
+    route to a session). **Not fixed at that round, the main session's calls:** a
     piece and an end in one look tell the session of the piece only (the session is told only at rest, as Q-BI 1 says for pieces); a `fleeting` add-on queued behind her own
     running turn in Shiori's own queue was answered when that turn ended (since Call 35 it is let go); an add-on that Halves' route gave a live session after the page went away
     went in at the next page-back (Call 26's Deferred entry, case 3; closed at Call 35's merge: the route lets a fleeting wake go once the page is out of view, halves.js:994); the `ended` term in `reminds` stays (its meaning: an end is annai's reminder, with the end's shape pinned
@@ -1370,6 +1370,6 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     her transcript reads it as "it came due in the user's quiet hours, when annai doesn't wake you" or "annai had already woken you as often this hour as the
     user allows", with nothing after it (a held wake that wakes her at quiet hours' end already says annai showed its reminder). No validator checks the field:
     an archive checks an entry's envelope only (`EVENT_SCHEMA`: seq, ts, at, type, actor, refs). (5) **What stays, the main session's to write:** her idea is
-    dropped when annai leaves the screen before she has said it, even briefly, and when she is busy (the approved entry's widening, which needs an OK); an idea
+    dropped when annai leaves the screen before she has said it, even briefly, and when something is in its way (the approved entry's widening, which needs an OK); an idea
     Kokoro has already handed to Koe when the page goes is said on return (Koe holds the note, not the add-on).
 
