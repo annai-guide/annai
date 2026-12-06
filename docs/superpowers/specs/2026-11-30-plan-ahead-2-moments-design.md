@@ -474,7 +474,7 @@ from `#deliver`, where it read `piece` alone; the place since that build's fix r
 its header when the catch-up found the end) with the firing's text as its reason, no fallbacks (nothing is owed: a turn that sleeps is a right
 answer), its item's title for the conversation's line ("Shiori woke for a reminder, or something she watches for: Lunch at Cliffside Diner.",
 talk.js:129, checked), and `fleeting`: her idea comes now or never (Call 35). Its moment is over if it waits, so quiet hours drop it, never hold it; the
-hourly limit drops it too, with no "skipped a wake" card (its line was said, or shown on its card; an add-on that wakes her counts toward the limit as any wake does);
+hourly limit drops it too, with no "skipped a wake" card (its line was said, or shown on its card; an add-on `admit` lets through counts toward the limit as any wake does, even one then let go as she is busy);
 and a conversation that isn't open when it would land drops it (`#keepIn`: after a switch while its budgets were read), so it is never answered at that
 conversation's next open (loop.js `admit`, `#keepIn`). Halves' route lets go of it first after its refresh when the page is out of view (the phone locked, or another app
 in front, as the end fired), before any budget counts it, and gives it to Kokoro alone (`Halves.wake`; which half answers, below). Her queue takes it only with
@@ -1005,9 +1005,9 @@ Itinerary, an item's details, Driving, the Trace (the `trigger.fired` line shows
   not said now or after the tap, for one Shiori; with Koe · Realtime's session open and not voiced the session is told it was shown (one Shiori has no session to tell);
   any other reminder is said as today; through `#deliver` itself (agent-moments, the live engine with a Realtime session open and voiced, her turn sounding): the cut, annai's voice, the entry `aloud`,
   the told text, and her add-on to Kokoro, never the session; `admit` drops a fleeting wake in quiet hours and holds any
-  other; Koe · Realtime's session line for a held wake carries "annai has already shown the user its reminder" (one composition, `told`); the hourly limit drops a
-  fleeting wake with no card, and one `admit` lets through takes the slot, whether it woke her or `enqueue` then let it go as she was busy (the
-  limit is opt-in), while one let go out of view, before `admit`, takes none; a fleeting wake for a conversation that isn't open
+  other; Koe · Realtime's session line for a held wake carries "annai has already shown the user its reminder" (one composition, `told`); the hourly limit (opt-in) drops a
+  fleeting wake with no card, and one `admit` lets through takes the slot, whether it woke her or `enqueue` then let it go as she was busy,
+  while one let go out of view, before `admit`, takes none; a fleeting wake for a conversation that isn't open
   (landing after a switch, admitted before it or not) is let go and answered at no later open; a watch's wake waiting behind her answer at a tap is kept for the
   next session, and her add-on that came with it is given to none; a page that dies in her turn on the
   add-on (in her first model call, in a later one after a call came back, while a call runs) leaves a record that says `fleeting` and the next open takes nothing up,
@@ -1016,7 +1016,7 @@ Itinerary, an item's details, Driving, the Trace (the `trigger.fired` line shows
   clear in the `unanswered` setter; the typed line is kept by either clear; the user-line clear alone is pinned by the answer tests); a second add-on then, or an add-on while the user's turn runs: let go, in no record or request, the restart included; hidden at
   arrival with Koe off, down, Chat and Realtime: no request, no wake record, no session, no hourly slot; the page going out of view during her model call (one Shiori;
   Kokoro under Koe · Realtime): `left`, nothing said then or after the page is back, no note, no restart; her question pending then away: let go, its result in
-  its own words, no paused line; the user answered, or a watch's wake joined, then away: not cut; leaving, then away: no `left`, nothing taken up; the user's Stop, or Start fresh, during her call: `stopped`, nothing said, nothing
+  its own words, no paused line; the user answered, or a watch's wake joined (taken in at her step's end), then away: not cut; leaving, then away: no `left`, nothing taken up; the user's Stop, or Start fresh, during her call: `stopped`, nothing said, nothing
   taken up; her add-on that comes while Start fresh runs: let go, in no record or request; away after her add-on's turn ended: Summarize now not cut; in view,
   Koe · Chat makes no turn on it and gets her note (in its form, `<from_kokoro>`), and Koe · Realtime opens no session until Kokoro's note, which says the idea
   once, and the end's line is not told to that session; Kokoro has her add-on while Koe's answer sounds; the reminders a budget shows
@@ -1347,7 +1347,7 @@ Each place this revision went beyond the user's words, the agreed shape, part 1'
     turn: agent-moments.test.js). (2) **Now or never** (the design check: the let-go sites had grown to six and the reviews proposed more, one per holder the
     add-on was handed to). The add-on goes to Kokoro alone (one Shiori answers it herself; with two halves her idea reaches Koe as her note), so no session or
     turn of Koe's holds it, and `LiveKoe.close`'s fleeting filter went; `Halves.wake`'s route lets it go first after its refresh when the page is out of view, before any
-    budget counts it; `enqueue` lets it go when anything is in its way (her turn or housekeeping running, a wake waiting, an open, Start fresh), so it is never
+    budget counts it; `enqueue` lets it go when anything is in its way (her turn or housekeeping running, a wake waiting, a conversation opening, Start fresh), so it is never
     queued behind a turn or joined into one (Call 29's queued add-on goes); `Agent.away` (from `Halves.hush('away')`) lets go of a queued one and cuts a turn of
     it alone that the user hasn't joined, let go as `#lettingGo` lets go of a turn an open cut (`#cutAway`, never under a Stop or a page being left), with an
     `error` of kind `left` and the cut calls' results (`AWAY`) in their own words. (3) **A turn cut by a switch** is let go by the rule of 2026-11-11 for any turn

@@ -1421,7 +1421,7 @@ export class Agent {
     const now = this.now(); // quiet hours follow the day as lived, a simulation's too
     if (budgets.quietHours && inQuiet(now, budgets.quietHours, this.timeZone())) {
       // Quiet hours hold Shiori, not the reminders (spec §11.3), which go to the wake's own conversation, whichever is open now. A fleeting wake isn't held:
-      // its moment is over by then.
+      // its moment is over when they end.
       if (!w.fleeting) {
         // Its reminders are said just below, so the wake held for their end says annai showed them (`shown`, as #keepIn and #takeQueued mark it).
         const later = { ...w, fallbacks: [], ...(w.fallbacks?.length ? { shown: true } : {}) };
@@ -1435,7 +1435,7 @@ export class Agent {
     const real = this.#real.now();
     this.#recentWakes = this.#recentWakes.filter((t) => t > real - 3_600_000 && t <= real);
     if (budgets.wakesPerHour && this.#recentWakes.length >= budgets.wakesPerHour) {
-      // A fleeting wake (her add-on) owed nothing and its line was said: no card. One that wakes her counts, as any does (the push below).
+      // A fleeting wake (her add-on) owed nothing and its line was said: no card. One let through counts (the #recentWakes push below).
       if (!w.fleeting) this.#notice({ tone: 'info', title: t`Shiori skipped a wake`, body: skippedWords(w, budgets.wakesPerHour) });
       if (w.fallbacks?.length) await this.remind(w.fallbacks, w.scope, { budget: 'wakesPerHour' }).catch(() => {});
       return false;

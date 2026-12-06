@@ -42,7 +42,7 @@ const end = async (k, o, line = LINE) => {
 /** Her idea as it reaches Koe from Kokoro: in her note's form (blocks.js), not as a line of anyone else's. */
 const NOTE = new RegExp(`<from_kokoro id=[^>]*>${IDEA.replaceAll('.', '\\.')}</from_kokoro>`);
 /** Kokoro, who passes her idea on to Koe for an add-on (with two halves the idea is her note), and sleeps for anything else. */
-const KOKORO_TELLS =[{ rules: [{ match: 'planned time of', reply: { toolCalls: [{ name: 'tell_koe', input: { text: IDEA } }, { name: 'sleep', input: {} }] } }, { match: '.', reply: asleep }] }];
+const KOKORO_TELLS = [{ rules: [{ match: 'planned time of', reply: { toolCalls: [{ name: 'tell_koe', input: { text: IDEA } }, { name: 'sleep', input: {} }] } }, { match: '.', reply: asleep }] }];
 /** A watch's wake with nothing owed: the guard beside her add-on, which every way below takes up as ever. */
 const WATCH = { kind: 'trigger', text: 'Your watch fired: tea.', fallbacks: [] };
 /** Her question, which waits on the user. */
@@ -808,7 +808,7 @@ test("one Shiori: the page goes out of view after her add-on's turn has ended, d
   const h = holding(1);
   const k = await agentKit([[...[0, 1, 2, 3, 4].map(say), asleep, { text: 'They asked about herons.' }]], { halves: true, hold: () => (summary ? h.hold() : Promise.resolve()) });
   try {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 5; i++) { // five exchanges: enough for Summarize now to have something to summarize (one gives 'nothing')
       k.agent.send(`Question ${i} about herons`);
       await idleAtOnce(k);
     }
