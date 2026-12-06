@@ -1,4 +1,5 @@
 import { meters, travelMinutes, modeFor, kmText, TRAVEL } from './geo.js';
+import { LEAVE_FAST_MS } from './activity.js';
 import { timeIn, validZone, instantAt, dayIn, dueWords, isoInZone } from '../time.js';
 import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, kindOf, kindWord, anotherThing, CARRIERS, isSpot, pieceOf, pieceMoment } from '../plan.js';
 import { t } from '../l10n.js';
@@ -465,11 +466,13 @@ const CHECK = {
   // An item's end: they are there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), arrived or not, and not while moving fast
   // (U195; a light under a minute still counts as moving fast: LEAVE_FAST_MS). So one who came after it hears it by car about a minute after parking, on foot as they come
   // within its circle, with the phone pocketed when annai is next open there. Not the fix from before annai went away, which a catch-up's look before its
-  // first fix still sees: it is where they were. at: its end, so a catch-up can tell it is late. spare (endWords: time to fill, or nothing more today) is
-  // the firing's flag, arrived or not (U245), unless its piece was given on arriving here (U192; not given here: C475); her add-on comes only through #deliver's gates (§3.2).
+  // first fix still sees: it is where they were. Nor one from before the stop began (moving fast's end less its hold; for an end at the bound, past every
+  // fix): it belongs to the drive, so a drive past whose GPS dies in the circle gets nothing (U195), and a car that stopped there keeps its line (U244).
+  // at: its end, so a catch-up can tell it is late. spare (endWords: time to fill, or nothing more today) is the firing's flag, arrived or not (U245),
+  // unless its piece was given on arriving here (U192; not given here: C475); her add-on comes only through #deliver's gates (§3.2).
   ended(w, m) {
     const fix = now(m);
-    if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || m.activity === 'moving-fast' || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
+    if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || (m.fastEnded !== null && fix.at < m.fastEnded - LEAVE_FAST_MS) || m.activity === 'moving-fast' || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
     const f = endWords(w, m, fix);
     return w.piece && m.fired(`plan:${w.item}:arrived`, w.place) ? { ...f, spare: false } : f;
   },
