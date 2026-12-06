@@ -273,7 +273,7 @@ test("their own flow: parked at 11:58, the phone pocketed 30 s later (no arrival
   }
 });
 
-test("arriving after its end: at 13:10 by car, annai's line about a minute after parking (13:11: to annai they move fast until 60 s of slow speeds, the activity's own hold), on foot as they come within its 300 m; no arrival, and no wake to add to it (U195; plan ahead, part 2, §2.1)", async () => {
+test("arriving after its end: at 13:10 by car, annai's line about a minute after parking (13:11: to annai they move fast until 60 s of slow speeds, the activity's own hold), on foot as they come within its 300 m; no arrival, and no wake to add to it (as U195 picked it; Q-BR, open; plan ahead, part 2, §2.1)", async () => {
   const car = await liveKit({ plan: PLAN });
   await car.drive(off(CLIFF, 0, 10_000), CLIFF, at('13:00'), at('13:10'));
   await car.stay(CLIFF, at('13:10'), at('13:10:50'));
@@ -299,7 +299,7 @@ const NORTH = off(CLIFF, 0, 5000);
 /** When the ends were made (logged as fired). @param {any} k */
 const endedAt = async (k) => (await k.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.event === 'ended').map((/** @type {any} */ e) => e.ts);
 
-test("a drive past the place after its end gets nothing, with its arrival made earlier too: passing within its 300 m at speed, or a light of 45 s 100 m past it (still moving fast to annai: leaving it takes 60 s of slow speeds); a stop of 1.5 min there gets the line as moving fast ends (as U195 picked it, held only while annai counts them as moving fast; Q-BR, open); parked at the diner, the line a minute after (plan ahead, part 2, §2.1)", async () => {
+test("a drive past the place after its end gets nothing, with its arrival made earlier too: passing within its 300 m at speed, or a light of 45 s 100 m past it (still moving fast to annai: leaving it takes 60 s of slow speeds); a stop of 1.5 min there gets the line as moving fast ends (as U195 picked it, held only while annai counts them as moving fast; Q-BR, open); parked at the diner, the line a minute after (as U195 picked it; Q-BR, open; plan ahead, part 2, §2.1)", async () => {
   const SOUTH = off(CLIFF, 0, -5000);
   const LIGHT = off(CLIFF, 0, -100);
   /** Lunch from 12:02, left at 12:40; back south past the diner from 13:13, stopped `stop` minutes 100 m past it at 13:20, then on. @param {number} stop */

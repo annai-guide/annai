@@ -1278,11 +1278,11 @@ test("an end fires on a GPS fix of now inside its place (not a place picked on D
   const gap = { since: at('12:57:30'), from: before };
   assert.equal(PLAN.check(w, moment({ now: at('13:04'), fix: before, gap, fired }), {}), null);
   assert.ok(PLAN.check(w, here(CLIFF, at('13:04:05'), { gap, fired }), {}));
-  // A place they typed ("I'm at the diner") is no GPS: no end from it, wherever they are; the Simulate screen's track is a fix like GPS's.
-  const typed = (/** @type {string} */ source) => moment({ now: at('13:04'), fix: { ...CLIFF, accuracy: 50, at: at('13:04'), speed: null, heading: null, source: /** @type {any} */ (source) }, newFix: true, fired });
-  assert.equal(PLAN.check(w, typed('manual'), {}), null);
-  assert.ok(PLAN.check(w, typed('gps'), {}));
-  assert.ok(PLAN.check(w, typed('sim'), {}));
+  // A place picked on Driving's "Where are you?" (a manual fix) is no GPS: no end from it, wherever they are; the Simulate screen's track is a fix like GPS's.
+  const picked = (/** @type {string} */ source) => moment({ now: at('13:04'), fix: { ...CLIFF, accuracy: 50, at: at('13:04'), speed: null, heading: null, source: /** @type {any} */ (source) }, newFix: true, fired });
+  assert.equal(PLAN.check(w, picked('manual'), {}), null);
+  assert.ok(PLAN.check(w, picked('gps'), {}));
+  assert.ok(PLAN.check(w, picked('sim'), {}));
 });
 
 test("an end's words: what is next, how far from where they are, when to leave (\"Leave by\" and her \"in N min\" only while that time is still ahead, one boolean for both, to the second), and from 45 min the free time; its English for Shiori (which says annai has told them its line, so she only adds), annai's English fallback and the user's line say the same (plan ahead, part 2, §2.2, §3.2, §3.4)", () => {
@@ -1491,7 +1491,7 @@ test("an end with no arrival annai saw is annai's line alone: the same words and
   assert.equal(endAt(items, CLIFF, '13:04', { fired: came('gull') })?.spare, false);
 });
 
-test("an end waits only while annai counts them as moving fast, the user's words (U195): a drive past within its 300 m once counted gets nothing; stopped or walking it comes, however soon after moving fast ended (a light under a minute is still moving fast to annai: live-moments.test.js), and with GPS just come on; its arrival made or not (plan ahead, part 2, §2.1)", () => {
+test("an end waits only while annai counts them as moving fast, the user's words (U195): a drive past within its 300 m once counted gets nothing; stopped or walking it comes, however soon after moving fast ended (a light under a minute is still moving fast to annai: live-moments.test.js), and with GPS just come on; its arrival made or not (as U195 picked it; Q-BR, open; plan ahead, part 2, §2.1)", () => {
   const w = endOf([LUNCH, GULLI]).when;
   const t = at('13:20');
   // Its arrival made, so on main (which needed one and held nothing) the first look fails on the drive, not on the arrival.

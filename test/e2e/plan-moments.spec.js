@@ -211,7 +211,7 @@ test("no end for one outside the place at its end: arrived, then 2 km on at 12:5
   }
 });
 
-test("one who arrives after its end: at 13:10 its arrival's window has closed, so no arrival wake; on coming there annai's line (the test puts them there at once; by car it is about a minute after parking, live-moments.test.js), on its card and aloud, and no wake to add to it, which needs an arrival annai saw (U195; plan ahead, part 2, §2.1)", async ({ page, context }) => {
+test("one who arrives after its end: at 13:10 its arrival's window has closed, so no arrival wake; on coming there annai's line (the test puts them there at once; by car it is about a minute after parking, live-moments.test.js), on its card and aloud, and no wake to add to it, which needs an arrival annai saw (as U195 picked it; Q-BR, open; plan ahead, part 2, §2.1)", async ({ page, context }) => {
   const server = await startModelServer({ '/b/v1/messages': SHIORI(), '/voice/audio/speech': wav });
   try {
     await ready(page, context, server, { where: south(30_000) }); // 10 km up the road at 12:00: running late for lunch
