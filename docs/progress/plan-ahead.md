@@ -1338,3 +1338,30 @@ The main session's calls: no skill words change from these runs (the new meal wo
 plan check isn't what moves her, and asking her to read more would be words no run supports). Left for a later named-model day: part 3's cell
 (swap clauses, the hours hand-check) and a third run per cell. Three of the harness's kept Google turns were left undeleted (a refused deletion
 in one set-aside run; synthetic trip data only).
+
+### The re-read of C475's fix round 1 (2026-12-06), and the main session's calls (for its fix round 2, words and pins)
+
+An Opus xhigh agent and six Haiku max slices (brief piece-idea-reread1-brief.md, reports piece-idea-reread1-*.md), about 00:49 to 01:06 PST:
+the code does what call 1 says (a place switched in after an arrival elsewhere gets the idea; a reload keeps it; off plan and late unchanged;
+nothing fires twice). Five readers found the rare edges of the stand-in the end now reads, "the item's last arrival, with a piece, was at this
+place" for "the piece was given here": a switch away and back past the end (Opus F1, k1 F1, k2 F-A, k3 F3, k5 F2, k6 F1), a place renamed or
+moved after its arrival (k4 F3, k6 R1 and R2), a Say it tap (k4 F1, F2), a piece written onto the item after its arrival (k4 F4). The main
+session's call: keep the code (a per-place list would mend only the first, and the others need marks of their own); the edges go to chief as
+one known limitation (Q-BU, recommended (a)); until the answer the words say "the item's last arrival" and the entries call the edges an open
+finding (8238a690e). Same part as the review's F1 (the arrival record): no step back yet (round 1); if a round 2 patched the record again it
+would be due.
+
+Calls for fix round 2 (a fresh Opus xhigh fixer, words and pins only):
+1. Pins: S4 in live-alternatives.test.js (the diner's piece at 12:00, a reload at 12:30, a switch to Harbour, Harbour reached at 13:08 after
+   the end: one idea wake), failing when #recall drops the place (k2 F-B, k1 F2).
+2. Words, the stand-in read honestly: "its arrival" becomes "its last arrival" in the spec's code-level sentences (§2.1, §3.2, the place list,
+   Call 33; Opus F1, k1 F3); the open edges named once in the part 2 spec with a pointer to Q-BU; the skill's end paragraph left as is (it
+   reads true in every common shape; k5 named it); the eight copies re-synced with 8238a690e.
+3. Words: README:59 "not at a stop whose piece annai gave there as you arrived" (k3 F1, k6 F3); README:58's switch-back sentence as the code
+   does it (k3 F2: a swap back gives the piece again only once they arrived at another place since); the spec's :367 "(Call 34, to confirm)"
+   (k3 F5); Call 33's "The code:" sentence with "there (since fix round 1)" (Opus F2); the arrival window's end at :371, not :369 (k4 F7);
+   live-plan-watches.test.js:1325's title ("about N min free" until 45 minutes before, then "in N min"; k6 F4) and :1504's (k2 F-C); one
+   sentence in §2.1 on what "the same place" is (samePlace: exact point and name; k4 F3).
+
+Not an issue (again): a begun next named in annai's line (k4 F5; ruled at the review: true, its time shown, running late speaks too). Wrong:
+none counted beyond k4 F5.
