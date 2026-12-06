@@ -480,7 +480,7 @@ from `#deliver`, where it read `piece` alone; the place since that build's fix r
 its header when the catch-up found the end) with the firing's text as its reason, no fallbacks (nothing is owed: a turn that sleeps is a right
 answer), its item's title for the conversation's line ("Shiori woke for a reminder, or something she watches for: Lunch at Cliffside Diner.",
 talk.js:129, checked), and `fleeting`: her idea comes now or never (Call 35). Its moment is over if it waits, so quiet hours drop it, never hold it; the
-hourly limit drops it too, with no "skipped a wake" card (its line was said, or shown on its card; an add-on `admit` lets through counts toward the limit as any wake does, even one then let go as she is busy);
+hourly limit drops it too, with no "skipped a wake" card (its line was said, or shown on its card; an add-on that `admit` lets through counts toward the limit as any wake does, even one then let go as something is in its way);
 and a conversation that isn't open when it would land drops it (`#keepIn`: after a switch while its budgets were read), so it is never answered at that
 conversation's next open (loop.js `admit`, `#keepIn`). Halves' route lets go of it first after its refresh when the page is out of view (the phone locked, or another app
 in front, as the end fired), before any budget counts it, and gives it to Kokoro alone (`Halves.wake`; which half answers, below). Her queue takes it only with
@@ -1018,7 +1018,7 @@ Itinerary, an item's details, Driving, the Trace (the `trigger.fired` line shows
   any other reminder is said as today; through `#deliver` itself (agent-moments, the live engine with a Realtime session open and voiced, her turn sounding): the cut, annai's voice, the entry `aloud`,
   the told text, and her add-on to Kokoro, never the session; `admit` drops a fleeting wake in quiet hours and holds any
   other; Koe · Realtime's session line for a held wake carries "annai has already shown the user its reminder" (one composition, `told`); the hourly limit (opt-in) drops a
-  fleeting wake with no card, and one `admit` lets through takes the slot, whether it woke her or `enqueue` then let it go as she was busy,
+  fleeting wake with no card, and one `admit` lets through takes the slot, whether it woke her or `enqueue` then let it go as something was in its way,
   while one let go out of view, before `admit`, takes none; a fleeting wake for a conversation that isn't open
   (landing after a switch, admitted before it or not) is let go and answered at no later open; a watch's wake waiting behind her answer at a tap is kept for the
   next session, and her add-on that came with it is given to none; a page that dies in her turn on the
