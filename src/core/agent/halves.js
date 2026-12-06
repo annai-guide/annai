@@ -994,6 +994,8 @@ export class Halves {
       if (!w.aloud && !THEIRS.includes(w.kind) && !(await this.kokoro.admit(w, (x) => this.wake(x)))) return;
       // Another conversation opened in the route (its refresh, its budgets' read): Kokoro writes it into its own, its reminders shown now.
       if (scope !== (this.kokoro.target ?? ME)) return void (await this.kokoro.wake(w));
+      // Her add-on (fleeting) is let go if the page went out of view meanwhile: a session would keep it for the page's return.
+      if (w.fleeting && !this.#visible()) return;
       this.#koeOpen();
       // A cue is hers to say or let pass, owed only until a model has it: not shown by annai before then. Kokoro is told of cues as of reminders, as released:
       // nothing shows that it leaves a cue alone, and one it passes on is a note, which Koe must say.

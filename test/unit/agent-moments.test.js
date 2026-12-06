@@ -11,6 +11,10 @@ import { updateAppSettings } from '../../src/core/settings.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { Live } from '../../src/core/live/live.js';
 import { ManualClock } from '../../src/core/live/clock.js';
+import { Agent } from '../../src/core/agent/loop.js';
+import { Transcript } from '../../src/core/agent/transcript.js';
+import { record } from '../../src/core/agent/log.js';
+import { NETWORK_RETRIES } from '../../src/core/llm/fallback.js';
 import { fakeSensors, at, iso, off, LA, NEPENTHE } from './live-kit.js';
 
 const IDEA = 'The harbour lookout is a few minutes up the road, worth a stop before Gull Point.';
@@ -234,6 +238,42 @@ for (const waited of [true, false]) {
   });
 }
 
+// A page that dies in her turn on the add-on (iOS closes it in the background, a crash) leaves its records, the wake's with `fleeting`: the next open takes none of
+// it up, however the turn was cut, so no restart turn says an idea hours late. Any other trigger's turn is taken up, as ever ("You haven't answered this yet", "annai
+// restarted in the middle of your turn", "annai restarted while you were working").
+const DIES = ['in her first model call', 'in her next model call, a call of hers back', 'while a call of hers runs'];
+for (const dies of DIES) {
+  for (const fleeting of [true, false]) {
+    test(`the page dies ${dies}, on ${fleeting ? 'her add-on: its record says fleeting, and the next open takes nothing up' : "a watch's wake: the next open takes it up, as ever"} (plan ahead, part 2, §3.2)`, async (t) => {
+      useClock(t);
+      // Every try of her model call fails as the page goes (the call retries a network failure); the next page's model would answer.
+      const killed = Array(1 + NETWORK_RETRIES.length).fill({ delayMs: 30, error: 'network', message: 'Load failed' });
+      const first = dies === DIES[1] ? [{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }] : dies === DIES[2] ? [{ toolCalls: [{ name: 'linger', input: {} }] }] : [];
+      const k = await agentKit([[...first, ...(dies === DIES[2] ? [] : killed), speaks]]);
+      let lingering = false;
+      k.agent.addLoopTools([{ name: 'linger', pluginId: 'core', group: 'Time', description: 'Wait.', input: { type: 'object' }, run: () => { lingering = true; return new Promise(() => {}); } }]);
+      await idleAtOnce(k);
+      k.agent.wake(fleeting ? addOn() : { kind: 'trigger', text: 'Your watch fired: tea.', fallbacks: [] });
+      if (dies === DIES[2]) await until(() => lingering); // the page dies here: this one writes nothing more
+      else {
+        await until(() => k.requests.length === 1 + first.length);
+        k.agent.leaving();
+        await idleAtOnce(k);
+      }
+      const [kept] = await k.events(['wake']);
+      assert.deepEqual(kept.data.reasons.map((/** @type {any} */ r) => [r.kind, r.fleeting]), [['trigger', fleeting || undefined]], 'the record says what the wake was');
+      const asked = k.requests.length;
+      k.llm.bench.clear('m-0'); // a new page starts with no model benched
+      const next = new Agent({ store: k.store, ws: k.ws, llm: k.llm, registry: k.registry, timeZone: () => 'UTC', secondMs: 10 });
+      await next.open(k.trip);
+      await idleAtOnce({ agent: next });
+      const restarts = (await k.events(['wake'])).flatMap((/** @type {any} */ e) => e.data.reasons).filter((/** @type {any} */ r) => r.kind === 'restart');
+      assert.equal(restarts.length, fleeting ? 0 : 1);
+      assert.equal(k.requests.length, asked + (fleeting ? 0 : 1), fleeting ? 'nobody woken for it' : 'her restart turn');
+    });
+  }
+}
+
 test("the hourly limit drops her add-on with no \"skipped a wake\" card (its line was said, nothing is owed), and one that woke her takes the hour's slot as any wake does (plan ahead, part 2, §3.2)", async (t) => {
   useClock(t);
   const k = await agentKit([[asleep, asleep, asleep]]);
@@ -419,6 +459,36 @@ test("through live mode's own hand-on (#deliver): an item's end under a voiced s
     await soon(async () => given(k, 'planned time of') === 1); // her add-on, after the line
   } finally {
     live.dispose();
+    await k.done();
+  }
+});
+
+/** The page out of view, or back, as the browser says it. @param {boolean} on */
+const hidden = (on) => {
+  if (on) /** @type {any} */ (globalThis).document = { visibilityState: 'hidden' };
+  else delete (/** @type {any} */ (globalThis).document);
+};
+
+test("Koe · Realtime: her add-on that reaches Halves' route once the page is out of view (the phone locked as the end fired) is let go there, before Kokoro or a session has it: back in view, nothing of it goes in; a watch's wake with nothing owed that came the same way goes in, as before (plan ahead, part 2, §3.2)", async () => {
+  const MUSEUM = { kind: 'trigger', text: 'Your watch fired: the museum opens at ten.', fallbacks: [] };
+  const k = await liveKit([{ said: 'The museum opens at ten.', audio: tone(0.5) }]);
+  try {
+    await k.voice.unlock();
+    const before = k.requests.length;
+    hidden(true);
+    k.agent.hush('away'); // the app, on visibilitychange to hidden
+    await k.agent.wake(addOn({ text: LUNCH, titles: ['Lunch at Cliffside Diner'] }));
+    await k.agent.wake(MUSEUM);
+    await quiet(k);
+    assert.equal(k.server.connections().length, 0, 'no session while out of view');
+    hidden(false);
+    k.agent.shown(); // the app, on visibilitychange to visible
+    await soon(async () => given(k, 'the museum opens') === 1);
+    await quiet(k);
+    assert.equal(given(k, 'planned time of'), 0, 'her add-on never goes in');
+    assert.ok(k.requests.slice(before).every((/** @type {any} */ r) => !JSON.stringify(r).includes('planned time of')), 'nor is Kokoro woken for it');
+  } finally {
+    hidden(false);
     await k.done();
   }
 });

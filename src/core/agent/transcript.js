@@ -82,12 +82,19 @@ export class Transcript {
 
   set unanswered(v) {
     this.#owes = v;
-    if (v) return;
+    if (v) {
+      this.#fleeting = false;
+      return;
+    }
     this.#heardOwed = 0;
     this.#koeCalls = null;
   }
 
   #owes = false;
+  /** What is owed is her add-on's turn alone (`fleeting`: its newest wake record, nothing owed before or since), which no open takes up (part 2, §3.2). */
+  #fleeting = false;
+  get fleeting() { return this.#fleeting; }
+
   /** A reply of hers whose turn's end the loop has not logged (turn.end, or an error with its wake). */
   #underway = false;
   /**
@@ -199,12 +206,14 @@ export class Transcript {
       else if (brought || this.#carried || d.meanwhile) this.#carried = brought ?? this.#carried;
       else this.#carried = reasons.some((/** @type {any} */ w) => TAKES_OWED.includes(w?.kind)) ? this.#handover : null;
       const others = (d.reasons ?? []).filter((/** @type {any} */ w) => !OWN_LINES.includes(w.kind) && w.text);
+      const fleeting = !this.unanswered && others.length > 0 && others.every((/** @type {any} */ w) => w.fleeting);
       if (others.length) {
         // Two halves read it quoted, so it can't pass for a label; one half as before.
         this.#line(others.map((/** @type {any} */ w) => ({ type: 'text', text: /* en */ `[annai] ${this.half === 'one' ? w.text : quote(w.text)}` })));
         this.unanswered = true;
         this.waiting = 'wake';
       }
+      if (!d.meanwhile) this.#fleeting = fleeting;
     } else if (e.type === 'msg.user' && this.half === 'kokoro' && d.split) {
       this.#line([{ type: 'text', text: /** @type {string} */ (blockFor(e, texts)) }, ...this.#pictures(d, r), ...this.#handed(d)]);
       this.unanswered = true;
@@ -377,6 +386,7 @@ export class Transcript {
         this.waiting = 'user';
       } else if (!d.dismissed && this.half === 'one') {
         this.#heardOwed = e.seq;
+        this.#fleeting = false;
         this.#koeCalls = null; // a reply from before it doesn't settle it
         this.waiting = 'user';
       }
