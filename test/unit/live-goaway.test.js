@@ -223,7 +223,7 @@ test('Koe live: a GoAway while the traveller speaks: their question is answered 
     await soon(async () => (await spoken(k)).length === 2, 10_000);
     assert.deepEqual(await spoken(k), ['There is a taco stand ahead.', 'Yes, I remember.'], 'their question answered, then the next line on the resumed connection');
     assert.deepEqual(seen.slice(0, 3), ['open 1', 'close 1', 'open 2']);
-    assert.deepEqual(setups(k), ['fresh', 'stand-in-1'], 'resumed with the handle it was given, once her answer was over');
+    assert.deepEqual(setups(k), ['fresh', 'stand-in-1'], 'resumed, once her answer was over, with the handle given as the session came up (none came with her answer)');
     assert.deepEqual(after(k, 2), ['text'], 'only the next line went to the resumed connection');
     assert.deepEqual(await silences(k), [], 'nothing taken as let go');
   } finally {
@@ -303,6 +303,8 @@ test('Koe live: a GoAway while a second turn in a row gets nothing back: one mov
     await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
     k.agent.tap();
     await until(() => k.agent.live.listening, 5000);
+    const h = holdSetups(k);
+    h.release(); // it holds none: it counts the connections asked for
     const sound = () => k.platform.mic.feed(cat(quiet(0.2, 0.006), hum(0.5, 0.5), quiet(1, 0.006)), 16_000);
     sound();
     await soon(async () => (await silences(k)).length === 1, 10_000);
@@ -311,7 +313,8 @@ test('Koe live: a GoAway while a second turn in a row gets nothing back: one mov
     k.server.goAway(300);
     await soon(async () => (await lives(k, 'resumed')).length === 1, 10_000);
     await until(() => moved(k), 10_000);
-    await new Promise((r) => setTimeout(r, 300));
+    // The rescue asks for its connection in the same breath as the move (#silent, #reconnect's first step): by now both would be counted, with no wait.
+    assert.equal(h.asked(), 1, 'one connection asked for');
     assert.deepEqual(setups(k), ['fresh', 'stand-in-1'], 'one new connection, resumed');
     assert.equal(k.server.openCount(), 1);
   } finally {
