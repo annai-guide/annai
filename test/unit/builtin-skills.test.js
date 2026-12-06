@@ -131,7 +131,7 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   assert.equal(of('on-the-day').match(/its own short line/g)?.length, 1);
   assert.doesNotMatch(of('on-the-day'), /Little time/);
   // The end's watch is made for a timed stop whose place has lat and lng (plan-watches.js: inside `if (place)`, not a spot, not all day, not a carrier) and
-  // fires on a fix of now inside its place, whether or not the arrival was made (U195): the two skills that name it say so ("while they are there"),
+  // fires on a fix of now inside its place, whether or not the arrival was made (U195): prepare-a-day and plan-a-trip name it too and say so ("while they are there"),
   // with no arrival condition; a name-only stop, a spot or an all-day item gets none (the review's skills-1 F-A).
   assert.match(of('prepare-a-day'), /At the end of a stop with lat and lng and an end \(not a spot, an all-day item, a flight, train, ferry, bus or coach\), while they are there, annai says its own short line by itself; the on-the-day skill says what it holds\./);
   assert.match(of('plan-a-trip'), /- Give a meal or a visit its end when you know how long it takes: annai says what comes next at the end of a stop with lat and lng and an end \(not a spot, an all-day item, a flight, train, ferry, bus or coach\), while they are there\./);
