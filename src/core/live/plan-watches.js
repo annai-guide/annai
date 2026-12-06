@@ -55,8 +55,8 @@ export const WINDOW_MIN = 180;
 export const OFF_PLAN_KM = 3;
 export const OFF_PLAN_AFTER_MIN = 10;
 /**
- * Off plan: asked until this long after the start (or the item's end, if sooner). The hour running late gives a fixed item (a flight's,
- * train's or ride's ends when it departs), and the one an item with no end always had. Past it nothing asks about that item: annai sees
+ * Off plan: asked until this long after the start (or the item's end, if sooner). The hour running late gives a fixed item (running late
+ * alone stops at a carrier's departure, CARRIERS), and the one an item with no end always had. Past it nothing asks about that item: annai sees
  * the traveller only while it is on screen (spec §11.1), so being far late in an item proves little (they may have been and gone). The
  * linger watch wakes her only for a stop made after annai saw them somewhere else (it takes the first place it sees as home): opened 14 km
  * from a 13:00-17:00 item at 14:25, nothing wakes her. Not the whole item: a stay until the next morning woke her "off plan" at the
@@ -78,7 +78,7 @@ export const SPOT_M = 1000;
  * arrival already takes; a fix 200 m off moves a piece about 9 s at 80 km/h. Not the circle's 1 km, which would let a fix 1 km off fire it.
  */
 export const NEAR_FIX_M = 200;
-/** An item's end is said until this long after it, while they are still there: the plan's hour past an item's time (OFF_PLAN_FOR_MIN's reason), not WINDOW_MIN (arriving). Revisit on a real drive. */
+/** An item's end is said until this long after it, while they are there: the plan's hour past an item's time (OFF_PLAN_FOR_MIN's reason), not WINDOW_MIN (arriving). Revisit on a real drive. */
 export const ENDED_FOR_MIN = 60;
 /**
  * From this long before leaving for the next item, an end's wake calls the time free: a suggestion must fit before that item's leave reminder, LEAVE_LEAD_MIN
@@ -110,7 +110,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
   const out = [];
   /** @type {Place | null} */
   let prev = null;
-  /** When the fixed flights, trains and rides so far have all arrived. @type {number | null} */
+  /** When the fixed carriers (CARRIERS) so far have all arrived. @type {number | null} */
   let landed = null;
   // The legs on each booking, its carrier items: one that several of them link (a trip out and back, with connections, on one confirmation)
   // names none of them. An item's own known kind decides (kindOf), so a car or a hotel on a flight's booking is no leg; one with no kind, or a
@@ -167,7 +167,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
       continue;
     }
     // by: the time to be there, a flight's AIRPORT_EARLY_MIN before it departs; late: the time after which arriving is late, a flight's
-    // AIRPORT_LATE_MIN before it departs. A connection (a flight, train or ride whose time to be there comes before the one before
+    // AIRPORT_LATE_MIN before it departs. A connection (a carrier (CARRIERS) whose time to be there comes before the one before
     // it arrives) is carried there: it gets neither leave nor running late.
     const by = flight ? x.at - AIRPORT_EARLY_MIN * MIN : x.at;
     const late = flight ? x.at - AIRPORT_LATE_MIN * MIN : x.at;
@@ -185,7 +185,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
         if (!carried) {
           const go = { ...there, by, late, after: landed };
           add('leave', `Leave soon: ${base.what}.`, { event: 'leave', what: short }, { ...go, from: prev });
-          // until: running late is checked for an hour after its line, and a flight's, train's or ride's only until it departs: by then the
+          // until: running late is checked for an hour after its line, and a carrier's only until it departs: by then the
           // traveller is on it or has missed it (on a train at 07:10 it said "Running late ... About 49 min away": the design check's A2).
           add('late', `Running late: ${base.what}.`, { event: 'late', what: short }, { ...go, until: carrier ? x.at : late + 60 * MIN });
         }
@@ -217,7 +217,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
       if (moment) addPiece(moment);
       if (base.fixed) add('coming-up', `In ${COMING_UP_MIN} min: ${base.what}.`, { event: 'coming-up', what: short });
     }
-    // A flight, a train or a ride (CARRIERS) carries the traveller: what comes after it doesn't count from its place, where it leaves from,
+    // A carrier (CARRIERS) carries the traveller: what comes after it doesn't count from its place, where it leaves from,
     // and a fixed one waits for it to arrive (its end, else its start). A flexible one may move: it holds nothing back (the second opinion's N2).
     // A stop before it a flight away from where it leaves is ahead of it, not behind, and stays the stop before: a check-in at 16:00
     // where the flight lands at 22:58, or between a flight in and the flight on (the design check's A1: the morning after counted from
@@ -396,7 +396,7 @@ const away = (w, m) => m.fix !== null && Boolean(w.place) && far(m.fix, w);
 
 /**
  * When to leave for an item: from where the user is (or was, on a catch-up's first look), else from the plan's stop before; with
- * neither, or for a flight with no place, half an hour before; not before the flights, trains and rides before it arrive (after). A
+ * neither, or for a flight with no place, half an hour before; not before the fixed carriers before it arrive (after). A
  * position or a stop before a flight away counts as none, so the push relay still holds a copy for what is at the destination (the
  * review's F1) and a stay between two flights isn't counted from; the screen says nothing from such a position (CHECK.leave). Null when
  * it is no drive.
@@ -462,12 +462,14 @@ const CHECK = {
     if (!stopped && !long && !back) return null;
     return { text: `Plan: you arrived at ${w.place.name} for "${w.title}"${tag(w, hhmm(w))}${back && !stopped && !long ? ', inferred on coming back on screen' : ''}. The on-the-day skill says what to say`, place: w.place };
   },
-  // An item's end: still there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), once annai saw them arrive: one who came
-  // after its end isn't told what is next as they sit down. Not the fix from before annai went away, which a catch-up's look before its first fix still
-  // sees: it is where they were. at: its end, so a catch-up can tell it is late.
+  // An item's end: they are there (a GPS fix of now inside its place, from its end until ENDED_FOR_MIN after it), arrived or not, and not while moving fast
+  // (U195; a light under a minute still counts as moving fast: LEAVE_FAST_MS). So one who came after it hears it by car about a minute after parking, on foot as they come
+  // within its circle, with the phone pocketed when annai is next open there. Not the fix from before annai went away, which a catch-up's look before its
+  // first fix still sees: it is where they were. at: its end, so a catch-up can tell it is late. spare (endWords: time to fill, or nothing more today) is
+  // the firing's flag, arrived or not (U245); her add-on comes only through live.js #deliver's gates (the part 2 spec's §3.2).
   ended(w, m) {
     const fix = now(m);
-    if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || !m.fired(`plan:${w.item}:arrived`) || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
+    if (!fix || fix.source === 'manual' || (m.gap?.from && fix.at <= m.gap.from.at) || m.activity === 'moving-fast' || m.now < w.end || m.now > w.end + ENDED_FOR_MIN * MIN || !inside(w, fix)) return null;
     return endWords(w, m, fix);
   },
   // A spot's piece (plan ahead, §4): being inside its circle now is "the piece for where they are now", with no crossing: annai opened inside it
@@ -528,15 +530,16 @@ const CHECK = {
 const ADD = ". annai itself has told them what is next and when: don't say it again unless they ask. The on-the-day skill says what you may add";
 /**
  * An end's words (part 2): annai's line (fallback, say): what is next, how far, when to leave; hers (text) add the span and the free time, and close with ADD;
- * spare: FREE_MIN or more free, or nothing more today (live.js wakes her to add then). The next is the first stop at or after the end (a stay with its own end
- * would else name the evening before's dinner); a trip is counted where leave counts one (drive). Null, quiet, for a fixed next that isn't a stay while its
- * own reminder (leave with a trip, "In 15 min" with no place) is within LEAVE_LEAD_MIN; with a place and no trip it has none, so the end speaks.
+ * spare: FREE_MIN or more free, or nothing more today, arrived or not (U245): a flag; live.js #deliver's gates decide her add-on. The next is the first stop at or after
+ * the end (a stay with its own end would else name the evening before's dinner); a trip is counted where leave counts one (drive). Null, quiet, for a fixed
+ * next that isn't a stay while its own reminder (leave with a trip, "In 15 min" with no place) is within LEAVE_LEAD_MIN; with a place and no trip it has
+ * none, so the end speaks.
  * @param {any} w @param {Moment} m @param {import('./geo.js').Fix} fix @returns {Firing | null}
  */
 function endWords(w, m, fix) {
   /** @type {Stop | undefined} */
   const next = w.upcoming.find((/** @type {Stop} */ u) => u.at >= w.end);
-  const head = `Plan: the planned time of "${w.title}"${tag({ unsure: w.unsure }, times(w))} is over, and the user is still there`;
+  const head = `Plan: the planned time of "${w.title}"${tag({ unsure: w.unsure }, times(w))} is over, and the user is there`;
   const over = `${w.title}: its planned time is over.`;
   // A next on another day, or none: no trip or free time, as linger says it.
   if (!next || dayIn(next.at, next.tz) !== dayIn(m.now, next.tz)) {
@@ -618,7 +621,7 @@ const DESCRIBE = {
   linger: () => `on stopping ${LINGER_MIN} min somewhere not on the plan`,
   near: (w) => `on coming within ${kmText(w.radius)} of ${w.place.name} for "${w.title}"`,
   start: (w) => `at the start of "${w.title}" at ${hhmm(w)}`,
-  ended: (w) => `at the end of "${w.title}" at ${hhmm(w, w.end)}, while still there`,
+  ended: (w) => `at the end of "${w.title}" at ${hhmm(w, w.end)}, while there`,
 };
 
 /** The plan's trigger type. It isn't for watch_set: the plan sets these itself. @type {import('./triggers.js').TriggerType} */

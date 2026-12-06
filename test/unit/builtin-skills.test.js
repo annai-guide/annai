@@ -119,25 +119,39 @@ test("the moments' words (plan ahead, part 2): the skill the plan's wakes name i
   assert.doesNotMatch(of('on-the-day'), /\d+ minutes/);
   assert.match(of('prepare-a-day'), new RegExp(`A stop followed by ${FREE_MIN} minutes or more before they must leave for the next: say what to do with that time, near there\\.`));
   assert.match(of('driving-companion'), /^## When driving starts\n- Say where the drive goes: /m);
-  // An item's end (the design check's option 2): annai's own line at every end, written once, in on-the-day, with its conditions; she is woken after it only to
-  // add, with no piece and time to fill, and doesn't say the line again unless they ask; Quiet sleeps there.
-  assert.match(of('on-the-day'), /At the end of an item with a place and an end \(not a flight, train, ferry, bus or coach\), while they are still there and once it saw them arrive, annai says its own short line: what is next, how far and when to leave\. When the item has no piece and there is time to fill \(your wake says how long\) or nothing more is on the plan today, annai then wakes you for an idea: add one thing its line didn't say; sleep only when nothing fits\. Don't say its line again unless they ask\./);
-  // Setting off: what annai told them at the end counts as told, as her own words do.
-  assert.match(of('driving-companion'), /If you or annai have told them what is next since they stopped, only the thing on the way\./);
+  // An item's end (the design check's option 2): annai's own line at every end, written once, in on-the-day, with its conditions (U195: there and not
+  // moving fast, no arrival condition); she is woken after it only to add, with no piece and time to fill or nothing more on the plan today (§3.2, U192), arrived or not (U245, "Idea with no arrival seen":
+  // the idea also comes when annai is opened at the place after the item's end, not moving fast, with 45 minutes or more free; that it follows the line
+  // mid-drive and at a skipped item too is the main session's reading, Q-BT 2), and doesn't say the line again unless they ask. Quiet sleeps there: said where she decides, before what any other personality adds (the rerun: Quiet added an idea 6 of 6 with the
+  // rule as the section's last line), and the wake asks nothing (her personality's "answer what's asked").
+  assert.match(of('on-the-day'), /At the end of a stop with lat and lng and an end \(not a spot, an all-day item, a flight, train, ferry, bus or coach\), while they are there and not moving fast, annai says its own short line: what is next, how far and when to leave\. When the item has no piece and there is time to fill \(your wake says how long\) or nothing more is on the plan today, annai then wakes you in case you have an idea; the wake asks nothing\. A personality that speaks only when asked sleeps, unless what is next isn't on; any other adds one thing annai's line didn't say, and sleeps only when nothing fits\. Don't say its line again unless they ask\./);
+  assert.doesNotMatch(of('on-the-day'), /saw them arrive|sleeps here/);
+  // Setting off: what annai told them at the end counts as told, as her own words do; where to eat still comes when its line applies (the review's skills-2 2).
+  assert.match(of('driving-companion'), /If you or annai have told them what is next since they stopped, only the thing on the way \(and where to eat, when the next line applies\)\./);
   assert.equal(of('on-the-day').match(/its own short line/g)?.length, 1);
   assert.doesNotMatch(of('on-the-day'), /Little time/);
-  assert.match(of('on-the-day'), /\nA personality that speaks only when asked sleeps here, unless what is next isn't on\.\n?$/);
-  // The end's watch is made for a stop with an end (plan-watches.js: inside `if (place)`, not a spot, not a carrier) and fires once the arrival was made (CHECK.ended's `m.fired`):
-  // the two skills that name it say both, as on-the-day does ("once it saw them arrive"); a name-only stop or a spot gets none. "At it": any arrival of the
-  // item counts (`plan:<item>:arrived`), the first place's too after a swap made there, not only one at the place it ends at ("there").
-  assert.match(of('prepare-a-day'), /At the end of a stop with an end \(not a flight, train, ferry, bus or coach\), once annai saw them arrive at it, annai says its own short line by itself; the on-the-day skill says what it holds\./);
-  assert.match(of('plan-a-trip'), /- Give a meal or a visit with a place its end when you know how long it takes: at its end, while they are still there and once annai saw them arrive at it, annai says what comes next \(not for a flight, train, ferry, bus or coach\)\./);
-  // The first paragraph says what each wake brings, and that an arrival gets a word: an item's end is annai's own line under its conditions (below); her add-on has its own: no piece, and time to fill or nothing more today.
-  assert.match(of('on-the-day'), /annai wakes you at an arrival with where they are \(what is next is in your block\)\. At an item's end \(its conditions below\) annai tells them what is next itself, and wakes you only to add an idea, when the item has no piece and there is time to fill or nothing more is on the plan today \(below\)\. An arrival gets a word from you/);
-  // What the real check found at an arrival (plan ahead, part 2, rows N to Q): no dish no tool returned, no seat or view; a line of history at a sight, always.
+  // The end's watch is made for a timed stop whose place has lat and lng (plan-watches.js: inside `if (place)`, not a spot, not all day, not a carrier) and
+  // fires on a fix of now inside its place, whether or not the arrival was made (U195): prepare-a-day and plan-a-trip name it too and say so ("while they are there"),
+  // with no arrival condition; a name-only stop, a spot or an all-day item gets none (the review's skills-1 F-A).
+  assert.match(of('prepare-a-day'), /At the end of a stop with lat and lng and an end \(not a spot, an all-day item, a flight, train, ferry, bus or coach\), while they are there, annai says its own short line by itself; the on-the-day skill says what it holds\./);
+  assert.match(of('plan-a-trip'), /- Give a meal or a visit its end when you know how long it takes: annai says what comes next at the end of a stop with lat and lng and an end \(not a spot, an all-day item, a flight, train, ferry, bus or coach\), while they are there\./);
+  for (const name of ['prepare-a-day', 'plan-a-trip']) assert.doesNotMatch(of(name), /saw them arrive/, name);
+  // The first paragraph says what each wake brings, and that an arrival gets a word: an item's end is annai's own line, and her add-on's conditions are below.
+  assert.match(of('on-the-day'), /annai wakes you at an arrival with where they are \(what is next is in your block\)\. At an item's end annai tells them what is next itself, and may then wake you to add an idea \(below\)\. An arrival gets a word from you/);
+  // What the real check found at an arrival (plan ahead, part 2, rows N to Q): no dish no tool returned, no seat or view; a line of history at a sight, always,
+  // and what history is: the rerun's lines said what the place is (its height, its look) 6 of 6, though her results had who named it.
   assert.match(of('on-the-day'), /only from a menu or a review of the place itself that a look-up returned now; an article about its town is not one\. Found none: say what kind of place it is from its name, and name no dish, no view and no seat\./);
-  assert.match(of('on-the-day'), /- A sight or a visit: always a line of its history or culture, from a look-up you make now/);
-  assert.match(of('driving-companion'), /^- Work out whether lunch or dinner time falls on the drive \(between now and when they are due at the next stop\) with no meal planned in it\. If it does, say where to eat on the way: /m);
+  assert.match(of('on-the-day'), /- A sight or a visit: always a line of its history or culture, from a look-up you make now \(guide, or an article near here\): who built, owned or named it and when, why it is there, or what it means to people here; its size and looks are not history\. Then what to look at first/);
+  assert.doesNotMatch(of('on-the-day'), /what it is and why it matters/);
+  // Where to eat on the drive (the rerun: 1 of 6): a condition first, "also" beside the one thing on the way; the meal time between now and when they are
+  // due, and that meal nowhere in today's plan, a meal already eaten and one at the stop or later counting as planned (fix round 3, call 29: "no meal is
+  // planned from now until then" read as asking for a place to eat right after a planned lunch; fix round 4, call 39: "not" in the parentheses, which read as
+  // the cases outside the plan; U245's fix round 7, call 8: the parentheses whole, since "check today's items in /trip/plan/: not eaten already, not at that stop or later"
+  // read literally narrowed the items she reads to those), food on the way first and near that stop only when none is (the review's skills-1 F-B to F-D).
+  assert.match(of('driving-companion'), /^- When lunch or dinner time falls between now and when they are due at the next stop, and that meal is nowhere in today's plan \(read all of today's items in \/trip\/plan\/, including meals already eaten and items at that stop or later\), also say where to eat: look for food on the way \(nearby, kinds food\), or near that stop when none is on the way, and name one place, as a card with its place\.$/m);
+  // At an item's end, free time with a meal time in it: the same condition (fix round 4, call 39: "no meal is planned" read as asking where to eat in the free
+  // stretch before a lunch planned after it; U245's fix round 7, call 8: the parentheses rewritten whole, as above).
+  assert.match(of('on-the-day'), /^- A meal time falls in it and that meal is nowhere in today's plan \(read all of today's items in \/trip\/plan\/, including meals already eaten and items at the next stop or later\): where to eat\.$/m);
   // Adding a place the traveller picks is her core instructions' (the ordinary ask loaded no skill: 0 of 6): a plan item with its place, a start and an end.
   assert.doesNotMatch(of('on-the-day'), /add it to the plan|Somewhere to go/);
   const add = CORE.split('\n').find((l) => l.startsWith('- When the user picks a place you suggested'));
