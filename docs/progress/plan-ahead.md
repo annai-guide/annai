@@ -1282,3 +1282,33 @@ The main session's call: drop it (Calls to confirm: one more annai line in that 
 short line at every end" and U195's "held back only while you are moving fast"; one line to undo). Built with C475 on piece-idea-next (the
 builder's message, about 22:59 PST). Not verified: how Shiori's leave turn reads right after annai's line; a cell in the next real model check.
 The limitation words (U244's entry's quiet clause) and the open row go with the merge.
+
+### The review of C475 and the quiet's drop (2026-12-06), and the main session's calls (for its fix round 1)
+
+An Opus xhigh agent and eight Haiku max slices (brief piece-idea-review-brief.md, reports piece-idea-review-*.md), about 23:48 to 00:25 PST:
+each merge after fixes; the code right, nothing fires twice; the quiet's drop as the design check put it. One behaviour finding from four
+readers (Opus F1, p1 F1, p2 C1, p8 F1): the end held her idea on any arrival of the item, so a place switched in after an arrival elsewhere,
+its piece never said there, got no idea; 626d2efed had written that edge into two entries as C475's, which C475 doesn't say. The fix at
+source needs no new state: the arrival record already keeps its place (`#spent` compares it), so the idea is held only after a piece given at
+that place. The main session took it (fix now), and wrote the entries in that form (78221eadf: the edge gone; C371's and C374's Why; U192's
+entry with "time to fill or nothing more planned today", "given on arriving", U245 credited).
+
+Calls for fix round 1 (a fresh Opus xhigh fixer):
+1. Code: `CHECK.ended` clears `spare` only when the item has a piece and its arrival fired at this place (the record's place, as `#spent`
+   reads it: `!f.place || samePlace(f.place, w.place)`); off plan and running late keep the item-level test. Pins: a place switched in after
+   an arrival elsewhere, reached after the end, gets the idea (the switch test's second half flips); a reload after a piece was said keeps no
+   idea (p2 F2, unpinned today).
+2. Words: the part 2 spec's eight copies re-synced with 78221eadf; §2.3's heading (the end and the next item's reminder can give the same
+   time to leave within 15 minutes, which Call 34 accepts; p3, p4 F5, p6 F5, p7 5, p2 C2 listed there); "one who set off on the leave reminder
+   is gone or moving fast" becomes the gate's words wherever it stands (spec §2.3 and Call 34, the main spec's §11.3, endWords' comment; p1 F3,
+   p2 F4, p4 F1, p5 F1, p7 6, p8 F7); a piece shown on a silent card counts as given for the end (Option A of p6 F3, p4 F4: §4's row and §3.4's
+   "unsaid" say so; README:59's "said as you arrived" becomes "gave"); the stale sentences after C475 (§2.1's row, §3.2 :437 and :441, :469-470,
+   the part 3 spec's :383 main case, :686, :694; Opus F2, F3, p5 F8, p6 F2, p8 F2, F3, F5); triggers.js:22 (Opus F4); "Why (chief)" (p8 F4);
+   the drop credited to the user's words it moves onto (p5 F2); the flight's 30 minutes (p5 F3); refs (p5 F6, p6 F1); "now takes" (p5 F7);
+   "nothing new is said" (p6 F6); :1096-1098, :993 (p7 1, 3); "agrees in its words" (p7 7); one name for Q-BK 6's draft (p4 F6b, p7 2); test
+   titles live-moments.test.js:113 and :318 (p2 F5, F6).
+
+Not an issue: a begun next named "Next on the plan" in annai's line (p1 F2, p2 F3: true, its time shown, running late speaks too); a piece
+written onto an item after its arrival (p2 F1, Opus: she was woken at that arrival); U245's cost quote (p5 F4: chief's relay of what the user
+saw); a Say it tap then her idea (p5 F5: both true, the traveller chose to hear the piece early); U192 for the piece rule (p6 F4: Q-BJ 1 (a),
+which U192 carried, said "annai says its own short line at a prepared item's end … with no model").
