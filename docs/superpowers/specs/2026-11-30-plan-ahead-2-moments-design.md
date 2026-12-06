@@ -168,7 +168,7 @@ ferry, bus or coach). It speaks beside the next item's own reminders (§2.2, §2
 item's last arrival was made there, which gave the piece (§3.1; Q-BJ 1: answered (a) through Q-BN's U192, 2026-12-01); with none made, or the last
 one made at another place (one switched out since, or its pin moved or it was renamed), the piece is read as never given there, and her wake may come as for an item with no piece
 (chief's decision C475, 2026-12-05). "There" is the same place as an arrival's spent rule reads it (`samePlace`, live.js:94): the exact lat, lng
-and name, a place with no name of its own taking the item's title (plan-watches.js:133), so a place renamed, or its pin moved, is another place.
+and name, a place with no name of its own taking the item's title (plan-watches.js:134), so a place renamed, or its pin moved, is another place.
 **The item's last arrival stands in for "its piece was given here"**: one record per item, the one annai keeps anyway (which also makes a
 switched-back place say its piece again: C375). It differs from "given here" in four rare edges, a known limitation (chief's decision C485, 2026-12-06, Q-BU option (a);
 docs/limitations.md, "The end reads the item's last arrival as its piece given there"): a switch to another place with an arrival there, then back, the first place reached after the end (her idea may come, with time to fill, though its piece was said there); a place
@@ -201,7 +201,9 @@ arrival spent, and no idea). Every other place in this spec that says "given the
   after a drive, `sameDrive`, to the user's words: Call 30). What the traveller sees, in one sentence that Q-BK 2's entry (U244's, copied under "Known-limitation drafts"), the main spec's
   end bullet (§11.3), the part 3 spec's end paragraph and the README (in the traveller's form) carry whole, while every other place points here:
   While annai counts them as moving fast, the line waits: a drive past at speed gets nothing once annai has counted the drive (half a minute at 18 km/h or more), and a red light, a slowdown of under a minute, or driving on at 11 to 18 km/h doesn't end that count; but before annai has counted a drive (its first half minute, a drive that never reaches 18 km/h for half a minute, or annai or GPS coming on mid-drive when annai last read them not moving fast, had no reading, or last read them over 5 minutes before), or at a stop, or stop-and-go that doesn't get back to 18 km/h, of more than about a minute, inside the place's 300 m circle in the hour after its end, the line can come mid-drive. The gate reads live mode's activity as each look sees it (`m.activity`,
-  plan-watches.js:472; the moment's, live.js:1395), and no date: moving fast is the one reading of driving the user named. It reads neither of live
+  plan-watches.js:475; the moment's, live.js:1395), and no hold of its own: moving fast is the one reading of driving the user named. The one date
+  it reads is for the fix: one from before the stop began belongs to the drive and is refused (moving fast's end, `m.fastEnded`, live.js:1396,
+  less its minute's hold, `LEAVE_FAST_MS`; "GPS that dies" below). It reads neither of live
   mode's other drive holds, voice's 2 minutes (`VOICE_HOLD_MS`, live.js:62) nor the activity watch's 5 (`SAME_DRIVE_MS`, triggers.js:36); to the
   sensor and its restore the 5 minutes are only a record's age (live.js:1621, activity.js:108). **The sensor's rule** (src/core/live/activity.js,
   `ActivityTracker`, read whole; each part probed on it at fix round 3's tree, 2026-12-02, and the parts fix round 4 corrected probed again on the
@@ -225,7 +227,8 @@ arrival spent, and no idea). Every other place in this spec that says "given the
     it at once when the minute has passed (live-geo.test.js:153 for 11 to 18 km/h; live-one-path.test.js:471 for a stretch of them between two slow
     readings). A fast reading cancels it, and the minute starts at the next slow one (live-geo.test.js:59 for a light, :207 for a fast reading). It
     ends still when a reading in that minute said still, else walking (:262-264; live-geo.test.js:265); the change is dated at the minute's end
-    (:277), which the gate doesn't read.
+    (:277), which the gate reads less the minute, the stop's first slow reading, only to refuse a fix from before it. A bound's end (below) is
+    dated at the bound, so that date less the minute is past every fix of the drive.
   - **Silence.** No reading for 2 minutes (`QUIET_STILL_MS`) after a last speed under 18 km/h (under 11 while moving fast, where the end's minute
     ends it first), or after none read since annai came back on screen or started (while moving fast, the bound below holds first), reads still: a
     parked phone hardly sends fixes (:157, :291-294). A faster last speed holds moving fast through the silence (a tunnel) for up to 330 s with
@@ -254,7 +257,14 @@ arrival spent, and no idea). Every other place in this spec that says "given the
   - **held:** a drive past at speed once counted, and a light under a minute (live-moments.test.js:363); a car going on at 11 to 18 km/h after a
     drive (the sensor's rule only: live-geo.test.js:153); a reload mid-drive with a fresh record (live-one-path.test.js:74 pins moving fast kept),
     or a return on screen while still moving fast (no test of the end's own); the road again past a bound's end, on fixes of 100 m or better
-    (probed: through the circle at 50 km/h, no line);
+    (probed: through the circle at 50 km/h, no line); and GPS that dies in the circle with no slow reading after the drive (on screen with no
+    reading at all for 330 s, or back on screen with no fix of 100 m or better for 330 s): the bound ends moving fast as still, but the last fix
+    inside is from before any stop began, so it belongs to the drive and the gate refuses it: 200 m past the place at 36 or 50 km/h, dead from
+    13:10; past it before its end, dead 200 m past at 12:57; a 14 km/h crawl into the circle after a drive counted fast (live-moments.test.js:553);
+    on coming back on screen at 50 km/h, fixes over 100 m through the circle and none after the last one inside (probed: none, where this list
+    had 13:15:10 among the accepted shapes before the gate). Silence can't tell that drive
+    from a car parked in a dead-GPS garage after a fast arrival, which gets nothing at the bound either: its line comes at the first fix inside
+    once GPS is back (13:20 for a last fix at the diner at 13:10: live-moments.test.js:566);
   - **arriving after the end:** by car, about a minute after parking with the GPS's own speed (13:10 → 13:11, live-moments.test.js:335, asserted at :342-346), about
     100 to 125 s without (fix round 1's re-review and fix round 3 probed it: 13:11:50 with a fix every 5 or 10 s, 13:12:00 every 20 s); on foot, as
     they come within its 300 m (13:10:30 to 13:11, the same test); with the phone pocketed, when annai is next open there (their own flow). On a
@@ -277,10 +287,10 @@ arrival spent, and no idea). Every other place in this spec that says "given the
     its first reading at 18 km/h or more: above); a stop, or stop-and-go that doesn't get back to 18 km/h, of more than about a minute (a reading at 18 km/h or more starts the minute again): a stop (a light, a queue, a car-park exit; a
     1.5-minute stop 100 m past the place gets the line as moving fast ends, 13:21, with her add-on when there is time to fill, arrived or not (U245):
     live-moments.test.js:363, the stop at :388-391), a crawl under 11 km/h for a minute, or a slow reading, a stretch at 11 to 18 km/h, and a slow reading a minute or
-    more after the first (stop, crawl, stop); and GPS that dies on the road (on screen with no reading at all for 330 s, or back on screen with no
-    fix of 100 m or better for 330 s, the bound ends moving fast as still, and the last fix inside, under 10 minutes old, or a fix over 100 m (up to
-    300 m) inside then gets the line: probed, 13:15:10 on a drive past at 50 km/h, and 13:15:30 with GPS dead on screen from 13:10 200 m past the
-    place; the approved entry "GPS that dies on the road reads as a stop"). Tests of the end's own pin the 1.5-minute stop (live-moments.test.js:388-391), the same stop at a lunch they skipped, with her add-on (:392-403), the first half minute as they pull out (:416-438) and a walk into the circle (:349-356); the other shapes are probed. Also a walk through the circle, which gets the
+    more after the first (stop, crawl, stop); and GPS that dies after a stop began, where a fix inside from the stop's first slow reading on gets
+    the line as moving fast ends (one still fix 200 m past the place at 13:09:05, then dead: 13:10:05, live-moments.test.js:577), or that gives
+    only fixes over 100 m on coming back on screen (no fix of 100 m or better for 330 s), where one inside (up to 300 m) from a minute before the
+    bound on gets it (probed: such fixes at the place, the line at the bound, 13:15:10). Tests of the end's own pin the 1.5-minute stop (live-moments.test.js:388-391), the same stop at a lunch they skipped, with her add-on (:392-403), the first half minute as they pull out (:416-438), a walk into the circle (:349-356) and one still fix, then dead (:577); the other shapes are probed. Also a walk through the circle, which gets the
     line at its edge, and a stop they skipped, heard from within its circle in its hour (a museum next door to the lunch they went to; their own
     hotel at night after a dinner there they skipped).
   It holds every end alike, its arrival made or not, and wherever the line comes her add-on may come with it under §3.2's conditions (time to fill, no
@@ -573,7 +583,7 @@ fallback, the `say` data as `plan`; no cue mark: it is annai's reminder, said as
   reason's "there is nothing more to tell them about it", which would argue against her add-on; "unless they ask", so a later "what's next?" is answered).
 
 **The line:** "{title}: its planned time is over."; then "Next on the itinerary: {next} at {time}." (another day: with its day, linger's
-form) or "Nothing more is on the itinerary." (both exist: plan-watches.js:283, checked); with a trip counted, "About {n} min by car."
+form) or "Nothing more is on the itinerary." (both exist: plan-watches.js:284, checked); with a trip counted, "About {n} min by car."
 (or "on foot", the leave reminder's own strings: :280, checked); with a trip counted and its time to leave still ahead (one boolean, `ahead`, which her wake's
 "in N min" or "that time has passed" reads too, to the second: at 13:05:31 for a leave at 13:06 both say it is ahead), "Leave by {HH:MM}." (a next whose time to
 leave has passed gets none: her wake says "that time has passed"; a next with no place or no trip gets none either), and never for a stay, whose time in the next line is its check-in. It never gives
@@ -976,7 +986,10 @@ Itinerary, an item's details, Driving, the Trace (the `trigger.fired` line shows
   there, its free time in her wake, after a switch before any arrival and after one made at the first place after its arrival, the new place's piece
   never given there, and none when its arrival there before the end gave its piece: C475, as its fix round 1 reads the item's last arrival's place;
   and the same one wake when the page reloads between the first place's piece and the switch, the arrival's place read back from the log (the pin
-  fails if `#recall` drops it: fix round 2, from the re-read's k2 F-B)).
+  fails if `#recall` drops it: fix round 2, from the re-read's k2 F-B)); GPS dead on screen after the last fix inside (§2.1's "GPS that dies"): at
+  the bound, none for a drive past at 36 or 50 km/h, one past before the end, or a 14 km/h crawl in after a drive counted fast; a dead-GPS garage
+  after a fast arrival, none at the bound and the line at the first fix back (13:20); one still fix, then dead, the line as moving fast ends
+  (13:10:05: the gate's minute, which a gate at moving fast's end fails); a crawl never counted fast, the line at its first fix inside.
 - **agent** (agent-moments.test.js, live-agent.test.js): her add-on in quiet hours is dropped, then and as they end; an end's line beside another
   reminder in quiet hours: both lines at once, and as they end she is woken for the other alone, with no end's words, told that annai showed its
   reminder (with the agent alone, in
