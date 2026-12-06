@@ -614,7 +614,7 @@ On the day you guide: at the plan's moments you speak up unasked, so the user do
 An item with a piece is annai's on arriving: it says the piece, and you aren't woken.
 
 ## An item's planned time is over
-At the end of a stop with lat and lng and an end (not a spot, an all-day item, a flight, train, ferry, bus or coach), while they are there and not moving fast, annai says its own short line: what is next, how far and when to leave. When the item has no piece and there is time to fill (your wake says how long) or nothing more is on the plan today, annai then wakes you in case you have an idea; the wake asks nothing. A personality that speaks only when asked sleeps, unless what is next isn't on; any other adds one thing annai's line didn't say, and sleeps only when nothing fits. Don't say its line again unless they ask.
+At the end of a stop with lat and lng and an end (not a spot, an all-day item, a flight, train, ferry, bus or coach), while they are there and not moving fast, annai says its own short line: what is next, how far and when to leave. When there is time to fill (your wake says how long) or nothing more is on the plan today, and the item's piece wasn't said (it has none, or annai didn't see them arrive), annai then wakes you in case you have an idea; the wake asks nothing. A personality that speaks only when asked sleeps, unless what is next isn't on; any other adds one thing annai's line didn't say, and sleeps only when nothing fits. Don't say its line again unless they ask.
 - First check that what is next is still on: open today, not closed, unless it is booked. Say so if it isn't.
 - Free time: one thing worth doing with the time, near here or on the way (not a spot with a piece: annai tells those).
 - A meal time falls in it and that meal is nowhere in today's plan (read all of today's items in /trip/plan/, including meals already eaten and items at the next stop or later): where to eat.
@@ -622,7 +622,7 @@ At the end of a stop with lat and lng and an end (not a spot, an all-day item, a
 ```
 
 The block is the file as built for U195, its fix round 1 (2026-12-02), its fix round 4 (2026-12-05; the swap bullet is plan alternatives', 2026-12-01)
-and U245 (2026-12-05: the end's paragraph names no arrival for the add-on either, Call 32), with U245's fix round 8 (the same day: "while they are there" where it said "while they are still there", which was false for a late arrival or a skipped item; the wake's head says "there" since fix round 7; the counts in Call 31). U195's build
+and U245 (2026-12-05: the end's paragraph names no arrival for the add-on either, Call 32), with U245's fix round 8 (the same day: "while they are there" where it said "while they are still there", which was false for a late arrival or a skipped item; the wake's head says "there" since fix round 7; the counts in Call 31), and chief's decision C475 (the same day: the end's paragraph wakes her when "the item's piece wasn't said (it has none, or annai didn't see them arrive)", where it said "When the item has no piece"; Call 33, with its counts). U195's build
 changed it in two ways. For U195's gate (Call 30), the end's paragraph says annai's line comes whether or not it saw them arrive, and only the
 add-on needs the arrival (until U245); fix round 1 made its gate §2.1's in short ("a stop with lat and lng and an end (not a spot, an all-day item, …)", "not
 moving fast"). For two of the rerun's three misses (Call 31; part 2's rerun on the substitute model, docs/progress/plan-ahead.md, "The real check's
