@@ -14,6 +14,7 @@ import { fakeSensors, at, LA } from './live-kit.js';
 import { record } from '../../src/core/agent/log.js';
 import { Live } from '../../src/core/live/live.js';
 import { ManualClock } from '../../src/core/live/clock.js';
+import { writeRecap } from '../../src/core/after/recap.js';
 
 const tick = () => new Promise((r) => setTimeout(r, 5));
 /** Live mode as the wake lock sees it. @param {Record<string, any>} o */
@@ -445,6 +446,44 @@ test("a reminder that repeats every minute wakes her with GPS off, and each of i
   } finally {
     live.dispose();
   }
+});
+
+test("a recap written from its own screen keeps the screen on while it is written, with GPS off and Shiori idle: let go once it is written, once it is stopped as the screen is left, and once it fails", async () => {
+  /** @type {(() => void)[]} the utility model's calls, each waiting for the test */
+  const waiting = [];
+  const hold = (/** @type {any} */ c) => (c.model.providerId === 'model-u' ? new Promise((r) => waiting.push(() => r(undefined))) : Promise.resolve());
+  const utility = [{ text: '# Big Sur' }, { text: '# Big Sur, again' }, { error: 'auth', status: 401, message: 'invalid x-api-key' }];
+  const k = await agentKit([[{ text: '' }]], { halves: true, utility, hold }); // the app's Shiori (main.js)
+  const { lock, awake } = await keptOn(k);
+  /** The recap screen's write (recap.js), through the keep-awake. @param {AbortSignal} [signal] */
+  const write = (signal) => awake.during(writeRecap({ store: k.store, ws: k.ws, llm: k.llm, trip: k.trip, locale: 'en-US', signal }));
+  /** A write whose model call waits for the test: held meanwhile. @param {AbortSignal} [signal] @returns {Promise<{ job: Promise<any> }>} */
+  const started = async (signal) => {
+    const job = write(signal);
+    await until(() => waiting.length === 1);
+    await until(() => awake.held);
+    return { job };
+  };
+  assert.equal(awake.held, false, 'GPS off, and nothing of hers running');
+  const { job: written } = await started();
+  waiting.shift()?.();
+  assert.equal((await written).text, '# Big Sur');
+  await until(() => !awake.held);
+  assert.deepEqual([lock.requests, lock.released], [1, 1], 'written: let go');
+  const abort = new AbortController();
+  const { job: stopped } = await started(abort.signal);
+  const stoppedRejects = assert.rejects(stopped);
+  abort.abort(); // the screen left (recap.js's hashchange)
+  await until(() => !awake.held); // let go at the leave, while the model's call still waits: not at its answer
+  assert.deepEqual([lock.requests, lock.released], [2, 2], 'stopped: let go');
+  waiting.shift()?.();
+  await stoppedRejects;
+  assert.equal(await k.ws.readText(k.trip, '/recap.md'), '# Big Sur\n', 'the stopped write wrote nothing');
+  const { job: failed } = await started();
+  waiting.shift()?.();
+  await assert.rejects(failed, /can't reach her model/);
+  await until(() => !awake.held);
+  assert.deepEqual([lock.requests, lock.released], [3, 3], 'failed: let go');
 });
 
 test('the live chip says how things stand, in a few words', () => {

@@ -44,7 +44,9 @@ export async function renderRecap(ctx, route) {
     addEventListener('hashchange', leave);
     try {
       const namer = await packNamer(ctx.ws, id, navigator.language);
-      await writeRecap({ store: ctx.store, ws: ctx.ws, llm: ctx.llm, trip: id, codec, namer, locale: navigator.language, signal: abort.signal });
+      const job = writeRecap({ store: ctx.store, ws: ctx.ws, llm: ctx.llm, trip: id, codec, namer, locale: navigator.language, signal: abort.signal });
+      // The screen held on while it writes, as for her work (wake-lock.js), so auto-lock doesn't stop it; let go however it ends.
+      await (ctx.awake?.during(job) ?? job);
       ctx.notices.toast(t`The recap is written.`);
     } catch (e) {
       if (!abort.signal.aborted) ctx.notices.card({ tone: 'warn', title: t`The recap wasn't written`, body: await shownWithoutSecrets(ctx.store, recapError(e, { names })) });

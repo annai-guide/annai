@@ -1,9 +1,16 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, startTrip, watchConsole, writeRecords } from './helpers.js';
+import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, startTrip, watchConsole, writeRecords, fakeWakeLock, screenHeld } from './helpers.js';
 import { seedMorning } from './after-kit.js';
 
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
 const sleep = { name: 'sleep', input: {} };
+/**
+ * How long the screen may take to be let go once the page shows the write ended: it is let go as the write ends (`during`'s finally in
+ * src/ui/wake-lock.js), so it can be short, and 2 s is shorter than the stand-in model's answer to a stopped write (3 s after its request),
+ * so a let-go that waits for that answer, or comes seconds late, fails. Given in expect.poll's options form, as a message string alone takes the
+ * expect's 10 s.
+ */
+const LET_GO_MS = 2_000;
 const RECAP = '# A morning on Highway 1\n\n## Friday, November 27\n\nThe fog lifted over **Bixby Creek Bridge**. [More](javascript:alert(1)) <img src=x onerror="window.__pwned=1">';
 
 /** Shiori's main model and a utility model, each on a stand-in Anthropic endpoint. @param {any} page @param {string} origin */
@@ -62,10 +69,11 @@ test('the recap: written by the utility model from the trip in words, shown safe
   }
 });
 
-test("a recap that can't be written says why and what to do; with no model the button waits for one", async ({ page }) => {
+test("a recap that can't be written says why and what to do; with no model the button waits for one; the screen is kept on while it is tried, GPS off, and let go when it fails", async ({ page }) => {
   const refused = { status: 401, type: 'application/json', body: JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }) };
-  const llm = await startModelServer({ '/b/v1/messages': refused, '/u/v1/messages': refused });
+  const llm = await startModelServer({ '/b/v1/messages': refused, '/u/v1/messages': { ...refused, delayMs: 2000 } }); // the refusal waits, so the poll can see the screen held while it is tried
   try {
+    await fakeWakeLock(page);
     await openApp(page);
     const bare = await startTrip(page, 'No models yet');
     await page.goto(`/#/trip/${encodeURIComponent(bare)}/recap`);
@@ -73,37 +81,46 @@ test("a recap that can't be written says why and what to do; with no model the b
     await expect(page.getByText('No model is set up to write it yet.')).toBeVisible();
     await models(page, llm.origin);
     await page.goto(`/#/trip/${encodeURIComponent(bare)}/recap`);
+    await expect.poll(() => screenHeld(page)).toBe(false);
     await page.getByRole('button', { name: 'Write the recap' }).click();
+    await expect.poll(() => screenHeld(page), 'held while it is tried').toBe(true);
     const card = page.locator('.notice', { hasText: "The recap wasn't written" });
     await expect(card).toContainText('Check Settings → Models, then try again.');
     // Each model that failed, by its provider's name first (the user, 2026-11-16).
     await expect(card).toContainText('No model could write it. Writer / u-model: ');
     await expect(page.getByRole('button', { name: 'Write the recap' })).toBeEnabled();
+    await expect.poll(() => screenHeld(page), { message: 'let go once it failed', timeout: LET_GO_MS }).toBe(false);
   } finally {
     await llm.stop();
   }
 });
 
-test('a recap being written is remembered when the screen is drawn again, so it is written once; leaving the screen stops it', async ({ page }) => {
+test('a recap being written is remembered when the screen is drawn again, so it is written once; leaving the screen stops it; the screen is kept on while it is written, GPS off, and let go when it is written or stopped', async ({ page }) => {
   const slow = { ...sse(anthropicToolReply([], RECAP)), delayMs: 3000 };
   const llm = await startModelServer({ '/b/v1/messages': sse(anthropicToolReply([sleep])), '/u/v1/messages': slow });
   try {
+    await fakeWakeLock(page);
     await models(page, llm.origin);
     await page.goto('/#/trips');
     const trip = await startTrip(page, 'Big Sur');
     await seedMorning(page, trip);
     await page.goto(`/#/trip/${encodeURIComponent(trip)}/recap`);
+    await expect.poll(() => screenHeld(page), 'GPS off, and nothing of hers running').toBe(false);
     await page.getByRole('button', { name: 'Write the recap' }).click();
     await expect.poll(() => llm.bodies('/u/v1/messages').length).toBe(1);
+    await expect.poll(() => screenHeld(page), 'held while it is written').toBe(true);
     await page.evaluate(() => dispatchEvent(new HashChangeEvent('hashchange'))); // the screen is drawn again
     await expect(page.getByRole('button', { name: 'Write the recap' })).toBeDisabled();
     await expect(page.getByRole('status').filter({ hasText: 'Writing it' })).toBeVisible();
     await expect(page.locator('.recap-text')).toContainText('The fog lifted over Bixby Creek Bridge.', { timeout: 20_000 });
     expect(llm.bodies('/u/v1/messages').length).toBe(1);
+    await expect.poll(() => screenHeld(page), { message: 'let go once written', timeout: LET_GO_MS }).toBe(false);
     // Write it again, then leave: it stops, and the recap stays as it was.
     await page.getByRole('button', { name: 'Write it again' }).click();
     await expect.poll(() => llm.bodies('/u/v1/messages').length).toBe(2);
+    await expect.poll(() => screenHeld(page), 'held again').toBe(true);
     await page.goto('/#/trips');
+    await expect.poll(() => screenHeld(page), { message: 'let go once the screen is left: the write stopped, not at its answer', timeout: LET_GO_MS }).toBe(false);
     await page.waitForTimeout(4000); // the model's answer came meanwhile, to a request that was stopped
     await page.goto(`/#/trip/${encodeURIComponent(trip)}/recap`);
     await expect(page.getByRole('button', { name: 'Write it again' })).toBeEnabled();
