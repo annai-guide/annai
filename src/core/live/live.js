@@ -1,6 +1,6 @@
 import { meters, keep, fixOf, kmText, span, KEEP_M } from './geo.js';
 import { ActivityTracker, STILL_BELOW, WALK_BELOW, FAST_FROM, SETTLE_MS, LEAVE_FAST_MS, waySpeed } from './activity.js';
-import { TRIGGERS, SAME_DRIVE_MS, sameDrive } from './triggers.js';
+import { TRIGGERS, SAME_DRIVE_MS, sameDrive, circleOf } from './triggers.js';
 import { PLAN, planWatches, planItemWords, planned, plainReminder, onScreen, atEnd } from './plan-watches.js';
 import { readWatches, saveWatch, removeWatch, newWatchId, expired, watchPath, WATCH_FILE, WATCH_DIR } from './watches.js';
 import { realClock } from './clock.js';
@@ -1402,11 +1402,16 @@ export class Live {
   #memFor(type, w, scope, m) {
     const key = this.#key(scope, w.id);
     let mem = this.#mem.get(key);
-    if (mem) return mem;
+    // A place watch (enter, leave, dwell) counts in its circle, its point and radius as read (200 m when none is written), which its id outlives:
+    // rewritten with another (an edit, an Undo), it counts again from where the user is then. Its words, name and minutes keep the count. The plan's
+    // watches, plugin types and the built-ins with no circle keep theirs by id.
+    const circle = TRIGGERS.includes(type) ? circleOf(w.when) : '';
+    if (mem && (!circle || mem.circle === circle)) return mem;
     const last = this.#fired.get(key);
     // A moved watch counts from the odometer at its last firing, else at its setting; above the odometer (a backup from another phone), from now.
     const km0 = last ? last.km : w.setAt?.km;
-    mem = { set: Date.parse(w.created ?? '') || m.now, lastAt: last?.at ?? null, lastPlace: last?.place ?? null, km0: typeof km0 === 'number' && Number.isFinite(km0) ? Math.min(km0, this.odometer) : this.odometer, setAt: w.setAt };
+    // A repeat dwell told in this stay isn't told again in it for a new circle: done goes on until they are seen outside (crossing, startSide).
+    mem = { circle, set: Date.parse(w.created ?? '') || m.now, lastAt: last?.at ?? null, lastPlace: last?.place ?? null, km0: typeof km0 === 'number' && Number.isFinite(km0) ? Math.min(km0, this.odometer) : this.odometer, setAt: w.setAt, done: mem?.done };
     this.#mem.set(key, mem);
     try {
       type.start?.(w.when, m, mem);
@@ -1647,7 +1652,14 @@ export class Live {
           continue;
         }
         const type = types.get(w.when?.type);
-        if (!type || !this.#looked(type, scope) || this.#broken(type, w)) continue; // a broken watch never fires; watch_list says why
+        if (!type) continue;
+        const broken = this.#broken(type, w);
+        // A dwell that is broken, or with GPS off, forgets where the user is, never what it told: its minutes would run on for a stay annai
+        // didn't see, so they count from the first fix back inside. The others keep their memory: an enter or a leave its side (a crossing found
+        // then is true, if late), arrived where it was set.
+        const mem = type.type === 'dwell' && (broken || !this.on) ? this.#mem.get(this.#key(scope, w.id)) : undefined;
+        if (mem) mem.inside = undefined;
+        if (broken || !this.#looked(type, scope)) continue; // a broken watch never fires; watch_list says why
         const f = this.#try(type, w, scope, m);
         if (f) fired.push(this.#firedOf(scope, w, type, f, m.now));
       }
