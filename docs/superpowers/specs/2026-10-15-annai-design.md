@@ -948,7 +948,7 @@ A switch the user sees as **GPS** (the user, 2026-10-22: Gemini's "Live" is real
 
 The same setting holds it with GPS off too, while Shiori is at work, whatever started it (the user's U272, 2026-12-06, for plan ahead's
 Prepare this day, "Hold the screen on (Recommended)", its text as relayed by chief: "while a turn you started runs, …"; widened to her turns,
-housekeeping, waits and wakes, whatever started them, as the main session's interim call; the user decides at U281 (Q-CI)): either half has a
+housekeeping, waits and wakes, whatever started them, the user's U281, "As built" (2026-12-06)): either half has a
 turn or housekeeping running or wakes waiting, unless that half waits on her question's card, which has no time limit (a timed wait holds); or
 a Koe · Realtime session is open, until it closes (30 s after its last exchange, Settings → Voice's default; 8 s after her words for one that a
 reminder, a note or the page back in view opened, which listens for an answer). A reminder's turn, a plugin's, a restart's take-up hold it as

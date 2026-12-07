@@ -185,7 +185,7 @@ test("with GPS off, the screen is kept on while she works on a line they tapped 
   assert.equal(lock.released, 3);
 });
 
-test("her own wakes hold the screen too, whatever started them: a plugin's, a reminder's, a recap she was asked to tell aloud, files handed in, Let Shiori merge (U272; as built, the width the user's open U281)", async (t) => {
+test("her own wakes hold the screen too, whatever started them: a plugin's, a reminder's, a recap she was asked to tell aloud, files handed in, Let Shiori merge (U272; any of her work, U281)", async (t) => {
   const { k, held, next, lock, awake } = await heldShiori(t, [done]);
   const wakes = [
     { kind: 'plugin', plugin: 'tides', text: 'Low tide in 30 minutes.' },
@@ -415,7 +415,7 @@ test("Koe · Realtime: a session a reminder opened keeps the screen on by itself
   }
 });
 
-test("a reminder that repeats every minute wakes her with GPS off, and each of its wakes keeps the screen on for her turn and lets it go after it (U272; as built, the width the user's open U281)", async () => {
+test("a reminder that repeats every minute wakes her with GPS off, and each of its wakes keeps the screen on for her turn and lets it go after it (U272; any of her work, U281)", async () => {
   const clock = new ManualClock(at('08:30'));
   /** @type {(() => void)[]} */
   const held = [];

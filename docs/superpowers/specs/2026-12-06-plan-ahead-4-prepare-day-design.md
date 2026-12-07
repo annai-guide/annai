@@ -76,7 +76,7 @@ write pieces."
   when the trip next opens, told her turn was cut off (the approved entry "A reload in the middle of annai's own turn is finished later");
   whether she finishes the day then is the model's, not measured. **The screen is held on while she works** (the user's answer to Open
   question 2, U272, 2026-12-06: "Hold the screen on (Recommended)", for a turn the traveller started; built for her turns, housekeeping, waits
-  and wakes, whatever started them, as the main session's interim call; the user decides at U281 (Q-CI)): the existing keep-awake holds it
+  and wakes, whatever started them, the user's U281, "As built" (2026-12-06)): the existing keep-awake holds it
   while either half runs (a turn, housekeeping or a wake queued), unless that half waits on her question's card, or while a Koe · Realtime
   session is open, with GPS off too, so auto-lock no longer pauses her **(not yet checked on a phone)**; the side button or another app still
   does (Known limitation 1, narrowed to them; the wake lock in the installed app is a device check, §Tests). A reminder repeating every few
@@ -354,7 +354,7 @@ reading, until the phone check: §2.3, Known limitation 1)**.
 
 **The screen held on while she works** (the user's U272, 2026-12-06, Open question 2's answer, "Hold the screen on (Recommended)", its text as
 relayed by chief: "while a turn you started runs, …"; built in plan-ahead-4-next for her turns, housekeeping, waits and wakes, whatever
-started them, wider than the pick's words: built as the main session's interim call; the user decides at U281 (Q-CI)). The existing keep-awake
+started them, wider than the pick's words: as built, the user's U281 (2026-12-06)). The existing keep-awake
 (src/ui/wake-lock.js `keepAwake`) held the screen wake lock while GPS is on, annai is on screen and the setting is on; it now holds it also
 while Shiori is at work (`Halves.atWork`, halves.js:477), whatever GPS is doing, and lets it go when that ends, as it does when GPS goes off.
 "At work", as built:
@@ -579,12 +579,12 @@ For the main session to ask about; it is not written into docs/limitations.md be
   annai keeps no job of its own to resume (RULES #2): her conversation and the plan are what she goes on from.
 - **Revisit when:** the user's phone check shows a job lost at a lock more than now and then, or that the wake lock doesn't hold in the
   installed app (then auto-lock pauses her too, and this entry says so).
-- **Approved:** (docs/limitations.md takes only what U272 approved until U281 is answered: no restart hold, no hold beyond her turns) 2026-12-06, the user's U272 pick, "Hold the screen on
+- **Approved:** 2026-12-06, the user's U272 pick, "Hold the screen on
   (Recommended)", its text as relayed by chief: "while a turn you started runs, in the existing keep-awake; its setting's words change in
   four languages; needs a check on your phone that the wake lock works in the installed app; covers auto-lock only: the side button and
   another app still pause it". The hold for her turns, housekeeping, waits and wakes, whatever started them, wider than those words (and
-  the reminder repeating every few minutes it brings), is built as the main session's interim call; the user decides at U281 (Q-CI, passed
-  to them by chief 2026-12-06); docs/limitations.md and the README take only what U272 approved until U281 is answered.
+  the reminder repeating every few minutes it brings), is the user's U281 (2026-12-06), "As built (Recommended)", its text as relayed by chief:
+  "while Shiori is working on anything: simpler, and nothing she does for you pauses at auto-lock"; written into docs/limitations.md whole.
 
 ---
 
@@ -630,8 +630,7 @@ For the main session to ask about; it is not written into docs/limitations.md be
   places (after a stop, say) and she is asked to go on from what is written. Keep annai on screen while she works."; the condition as §7's
   paragraph puts it; "is asked to" until the named model's rerun measures it, and "or a change" waits for that rerun too: the re-review's
   R2-2), and Known limitation 1's line under the same item (approved by the user's U272 pick, 2026-12-06, narrowed to the side button and
-  another app; the hold for her turns, housekeeping, waits and wakes, whatever started them, pending the user's U281 (Q-CI), kept out
-  of the README until answered), as plan-ahead-4-next's hand-back words them.
+  another app; the hold for her turns, housekeeping, waits and wakes, whatever started them, the user's U281, "As built" (2026-12-06)), as plan-ahead-4-next's hand-back words them.
 - docs/limitations.md: the approved entry (the main session). docs/progress.md: part 4's row (the main session).
 - No lessons entry: no stored format changes, and no module interface changes what it already did (plan.js calls `openOrTell`, `send` and
   `toTalk` as they are). `dockHidesWhileTyping` gains a return value, the press it already followed; its one caller ignored what it returned
@@ -776,7 +775,7 @@ Each ready for chief or the user, with the recommended answer first.
    option (b), its text as relayed by chief: "while a turn you started runs, in the existing keep-awake; its setting's words change in four
    languages; needs a check on your phone that the wake lock works in the installed app; covers auto-lock only: the side button and another
    app still pause it". Built in plan-ahead-4-next (§4.3, §4.4) for her turns, housekeeping, waits and wakes, whatever started them, wider
-   than the pick's words: built as the main session's interim call; the user decides at U281 (Q-CI) (the first review found work of the
+   than the pick's words: as built, the user's U281 (2026-12-06) (the first review found work of the
    traveller's that a rule of "theirs" missed; this needs no second notion of theirs, and a reminder repeating every few minutes may then keep
    the screen on while annai is on screen). Known limitation 1 narrowed to the side button and another app; the device check is the user's
    phone check (§Tests).
@@ -819,6 +818,6 @@ Each place this spec went beyond the user's words, the draft or parts 1 to 3:
     Call 13's revisit.
 16. **The screen held on for her turns, housekeeping, waits and wakes, whatever started them** (§4.3; not a recap written from its own screen:
     with GPS off auto-lock can stop that write, whose status says "This can take a minute", ending "The recap wasn't written"; Deferred),
-    wider than U272's "while a turn you started runs": built as the main session's interim call; the user decides at U281 (Q-CI). A reminder
+    wider than U272's "while a turn you started runs": as built, the user's U281 (2026-12-06). A reminder
     repeating every few minutes may so keep the screen on while annai is on screen, where auto-lock is longer than the gap between her turns
     **(not yet checked on a phone)**; the setting off stops it.
