@@ -50,6 +50,8 @@ function placeWrong(w) {
 }
 /** @param {any} w @returns {number} */
 const radius = (w) => w.radius ?? 200;
+/** The circle a place watch counts in: its point and its radius as read, so writing the default changes nothing. @param {any} w */
+export const circleOf = (w) => `${w.lat},${w.lng},${radius(w)}`;
 /** GPS jitter at the edge doesn't refire a circle (spec §11.3): inside within the radius, outside only beyond this margin. @param {number} r */
 export const margin = (r) => Math.max(25, r / 4);
 /** @param {any} w */
@@ -206,3 +208,5 @@ function startSide(w, m, mem) {
 
 /** The built-in types, in the order watch_set lists them. */
 export const TRIGGERS = Object.freeze([TIME, EVERY, ENTER, LEAVE, DWELL, ARRIVED, MOVED, ACTIVITY]);
+/** The place watches: GPS switched off ends what they count (live.js #look). */
+export const PLACES = Object.freeze([ENTER, LEAVE, DWELL]);
