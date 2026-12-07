@@ -1482,13 +1482,14 @@ test("her voice kept ahead is in no Backup, trip export or Share, nor a content 
   const last = await a.store.tx(['events'], 'readonly', (t) => t.lastSeq(trip));
   const first = crypto.getRandomValues(new Uint8Array(2048));
   const second = crypto.getRandomValues(new Uint8Array(2048));
+  const hashes = [await sha256Hex(first), await sha256Hex(second)];
   await keepClip(a.store, trip, CLIP, mp3(first));
-  await keepClip(a.store, trip, CLIP, mp3(second)); // replaced: the first's content goes, nothing names it
+  await keepClip(a.store, trip, CLIP, mp3(second));
+  assert.equal(await a.store.tx(['blobs'], 'readonly', (t) => t.hasBlob(hashes[0])), false, 'replaced: the first content goes, nothing names it');
   await keepClip(a.store, trip, OTHER, mp3(first));
   assert.equal(await a.store.tx(['events'], 'readonly', (t) => t.lastSeq(trip)), last, 'no log entry');
   assert.deepEqual(await backupState(a.store, trip), { at: 5000, changed: false });
   assert.equal((await changedSince(a.store, Object.fromEntries(before))).changed, false);
-  const hashes = [await sha256Hex(first), await sha256Hex(second)];
   for (const [what, o] of /** @type {const} */ ([
     ['backup', { kind: 'everything', include: PRESETS.backup }],
     ['trip export', { kind: 'trip', scopes: [trip], include: PRESETS.backup }],
