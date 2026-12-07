@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { VoiceAhead, wantedAhead, aheadKey, AHEAD_DIR, AHEAD_FORMAT } from '../../src/core/voice/ahead.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { StorageFullError } from '../../src/core/errors.js';
-import { SYS_SETTINGS } from '../../src/core/scopes.js';
+import { SYS_SETTINGS, recordBackup, backupState } from '../../src/core/scopes.js';
 import { setWords, key } from '../../src/core/l10n.js';
 import { packTrip, fakeAgent } from './pack-kit.js';
 import { useClock } from './clock.js';
@@ -26,7 +26,7 @@ const PLAN = {
 };
 /** What annai says at each, soonest first: the spot's piece, the stop's piece then its notes, the time piece. */
 const SAID = [SPOT, `${MEAL} Park behind the diner.`, SUN];
-const FIRST = { id: 'm-say', name: 'Say', providerId: 'voice', sound: { format: 'auto', style: 'warm' } };
+const FIRST = { id: 'm-say', name: 'Say', providerId: 'voice', baseUrl: 'https://voice.example/v1', sound: { format: 'auto', style: 'warm' }, extra: [{}, {}] };
 
 /**
  * A voice for the run: Speech out's first voice, and its making, which takes makeMs and answers fail(text)'s error when it gives one.
@@ -84,13 +84,24 @@ async function kit(o = {}) {
       }
     },
   });
+  // The screen's hold as each clip is made (it must be held while the run makes them, not only taken and let go).
+  /** @type {number[]} */
+  const during = [];
+  const make = voice.makeAhead;
+  voice.makeAhead = async (text, m) => {
+    try {
+      return await make(text, m);
+    } finally {
+      during.push(holds.now);
+    }
+  };
   /** The kept clips' paths. */
   const kept = async () => (await t.ws.list(t.trip, AHEAD_DIR)).map((/** @type {any} */ f) => f.path).sort();
   /** The paths the plan wants now. */
   const wanted = async () => (await wantedAhead({ ws: t.ws, store: t.store, scope: t.trip, first: voice.first, now: o.now ?? NOW, tz: 'Europe/Berlin' })).map((w) => w.path);
   /** The trip's log. @param {string[]} [types] */
   const log = (types) => t.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(t.trip, types ? { types } : {}));
-  return { ...t, agent, voice, ahead, holds, kept, wanted, log, set: (/** @type {{ connection?: string, visible?: boolean }} */ s) => { connection = s.connection ?? connection; visible = s.visible ?? visible; } };
+  return { ...t, agent, voice, ahead, holds, during, kept, wanted, log, set: (/** @type {{ connection?: string, visible?: boolean }} */ s) => { connection = s.connection ?? connection; visible = s.visible ?? visible; } };
 }
 
 /** Waits on the test's clock until ok, at most ms of it. @param {() => boolean | Promise<boolean>} ok */
@@ -103,36 +114,46 @@ async function until(ok, ms = 60_000) {
 }
 const pass = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 
-test('aheadKey: the same words and voice give the same key; other words, another voice, another provider model, or any of its sound give another (part 5, §2.2)', async () => {
+test('aheadKey: the same words and voice give the same key, whatever order its settings were saved in; other words, another voice, provider model or address, any of its sound or of its Extra request fields give another (part 5, §2.2)', async () => {
   const k = await aheadKey(FIRST, SUN);
-  assert.match(k, /^[0-9a-f]{64}$/);
-  assert.equal(await aheadKey({ ...FIRST, sound: { ...FIRST.sound } }, SUN), k);
+  // Pinned: what is hashed, or how, changing renames every kept clip (and AHEAD_FORMAT is bumped with a change to how a clip is made). The
+  // SHA-256 of [1,"m-say","voice","https://voice.example/v1",{"format":"auto","style":"warm"},[{},{}],"In ten minutes the sun sets behind the point."].
+  assert.equal(k, '1e6bcfe689bd758ee3c9a7e8004221bd8789e9c46897b937cbc38e9b571f4a7a');
+  assert.equal(await aheadKey({ ...FIRST, sound: { style: 'warm', format: 'auto' } }, SUN), k, 'its sound saved in another order');
+  const nested = await aheadKey({ ...FIRST, extra: [{ audio: { rate: 24000, bits: 16 } }, { voice: null }] }, SUN);
+  assert.equal(await aheadKey({ ...FIRST, extra: [{ audio: { bits: 16, rate: 24000 } }, { voice: null }] }, SUN), nested, 'a field inside a field, in another order');
   const others = await Promise.all([
     aheadKey(FIRST, `${SUN} `), aheadKey({ ...FIRST, id: 'm-other' }, SUN), aheadKey({ ...FIRST, providerId: 'voice-2' }, SUN),
+    aheadKey({ ...FIRST, baseUrl: 'https://other.example/v1' }, SUN),
     aheadKey({ ...FIRST, sound: { ...FIRST.sound, style: 'bright' } }, SUN), aheadKey({ ...FIRST, sound: { ...FIRST.sound, speed: 1.1 } }, SUN),
     aheadKey({ ...FIRST, sound: { ...FIRST.sound, quality: 'phone' } }, SUN),
+    // A voice set in Extra request fields, the ability's or the model's (merged over the request's body, where null drops its voice).
+    aheadKey({ ...FIRST, extra: [{ voice: 'nova' }, {}] }, SUN), aheadKey({ ...FIRST, extra: [{}, { voice: 'nova' }] }, SUN),
+    aheadKey({ ...FIRST, extra: [{}, { voice: null }] }, SUN), aheadKey({ ...FIRST, extra: [{}, { speed: 1.5 }] }, SUN), Promise.resolve(nested),
   ]);
-  assert.equal(new Set([k, ...others]).size, 7);
+  assert.equal(new Set([k, ...others]).size, others.length + 1);
   assert.equal(AHEAD_FORMAT, 1);
   assert.equal(AHEAD_DIR, '/offline/voice/');
 });
 
-test('wantedAhead: one clip per piece annai says by itself, from today on in the item\'s own zone, soonest first; an arrival\'s words are its piece then its notes, trimmed (part 5, §2.2)', async () => {
+test('wantedAhead: one clip per piece annai says by itself, from today on in the item\'s own zone, the ones ahead first, soonest first, then those passed today; an arrival\'s words are its piece then its notes, trimmed (part 5, §2.1, §2.2)', async () => {
   const t = await kit({
     plan: {
       ...PLAN,
       // 00:30 on the day in its own zone (Tokyo): already the day after LA's 08:00 there, so today in its zone, wanted; the device is in Berlin.
       '/plan/tokyo.json': { id: 'tokyo', title: 'Tokyo', start: { at: '2026-04-03T00:30', tz: 'Asia/Tokyo' }, piece: 'Tokyo at midnight.' },
       '/plan/yesterday.json': { id: 'yesterday', title: 'Yesterday', start: on('18:00', '2026-04-01'), piece: 'Gone by.' },
+      // Passed at 06:00 today: said again only by Say it, so kept after the ones ahead.
+      '/plan/dawn.json': { id: 'dawn', title: 'Dawn', start: on('06:00'), piece: 'Dawn at the harbour.' },
       '/plan/someday.json': { id: 'someday', title: 'Someday', piece: 'No time yet.' },
       '/plan/beach.json': { id: 'beach', title: 'Beach', kind: 'all-day', start: on('00:00'), place: KESTREL, piece: 'A day at the beach.' },
       '/plan/bare.json': { id: 'bare', title: 'Bare', start: on('10:00'), place: DINER },
-      // Another place's piece is never kept (pending Q-CN 4); the item's own is.
+      // Another place's piece is never kept (Q-CN 4, chief's decision C561); the item's own is.
       '/plan/lunch.json': { id: 'lunch', title: 'Lunch', start: on('13:00', '2026-04-03'), place: DINER, piece: 'Tomorrow\'s lunch.', alternatives: [{ title: 'Harbour Grill', place: KESTREL, piece: 'The grill\'s own piece.' }] },
     },
   });
   const w = await wantedAhead({ ws: t.ws, store: t.store, scope: t.trip, first: FIRST, now: NOW, tz: 'Europe/Berlin' });
-  assert.deepEqual(w.map((x) => x.text), ['Tokyo at midnight.', ...SAID, 'Tomorrow\'s lunch.']);
+  assert.deepEqual(w.map((x) => x.text), ['Tokyo at midnight.', ...SAID, 'Tomorrow\'s lunch.', 'Dawn at the harbour.']);
   for (const x of w) assert.equal(x.path, AHEAD_DIR + (await aheadKey(FIRST, x.text)));
   // The next day, today's are passed.
   const next = await wantedAhead({ ws: t.ws, store: t.store, scope: t.trip, first: FIRST, now: NOW + 86_400_000, tz: 'Europe/Berlin' });
@@ -160,6 +181,7 @@ test('a write of a plan file, /trip.json or a Speech out record starts a run 2 s
   assert.equal(one?.entry.type, 'audio/mpeg');
   assert.equal(new TextDecoder().decode(one?.bytes), `m-say:${SPOT}`);
   assert.equal(k.holds.runs, 1);
+  assert.deepEqual(k.during, [1, 1, 1], 'held while each clip is made');
   assert.equal(k.holds.now, 0, 'let go at its end');
   // Its own writes start nothing; nor does a write in another conversation.
   await pass(10_000);
@@ -232,20 +254,22 @@ test('a piece written during the run is found by it: the plan is read again befo
   k.ahead.dispose();
 });
 
-test('at its end a run deletes the clips no piece wants, and the folder\'s history, in one forget; a run with nothing to do touches nothing (part 5, §2.1)', async (t) => {
+test('at its end a run deletes the clips no piece wants; clips are written and deleted with no log entry, so a trip backed up before reads backed up after; a run with nothing to do writes nothing (part 5, §2.1, §2.4)', async (t) => {
   useClock(t);
   const k = await kit();
+  const start = (await k.log()).at(-1).seq;
+  await recordBackup(k.store, new Map([[k.trip, start]]), 5000);
   k.ahead.look();
   await until(async () => (await k.kept()).length === 3 && !k.ahead.running);
-  const history = await k.log(['file.write', 'file.delete']);
-  assert.ok(!history.some((/** @type {any} */ e) => e.data.path.startsWith(AHEAD_DIR)), 'the clips keep no history');
-  // Nothing to do: the log is as it was.
-  const before = (await k.log()).at(-1).seq;
+  assert.equal((await k.log()).at(-1).seq, start, 'no log entry for a clip');
+  assert.deepEqual(await backupState(k.store, k.trip), { at: 5000, changed: false });
+  // Nothing to do: nothing written.
   k.ahead.look();
   await pass(5000);
-  assert.equal((await k.log()).at(-1).seq, before);
-  // A piece patched: one request for its new words; the old clip goes at the run's end.
+  assert.equal((await k.log()).at(-1).seq, start);
+  // A piece patched: one request for its new words; the old clip goes at the run's end, its content with it, and the log has the patch alone.
   const old = await k.kept();
+  const gone = /** @type {any} */ (await k.ws.read(k.trip, (await k.wanted())[2])).entry.hash;
   await k.ws.write(k.trip, '/plan/sunset.json', { ...PLAN['/plan/sunset.json'], piece: 'The road is closed: the sun sets behind the hill.' }, { author: 'user' });
   await until(() => k.voice.asked.length === 4);
   await until(() => !k.ahead.running);
@@ -253,25 +277,53 @@ test('at its end a run deletes the clips no piece wants, and the folder\'s histo
   const now = await k.kept();
   assert.equal(now.length, 3);
   assert.equal(now.filter((p) => !old.includes(p)).length, 1);
+  assert.equal(await k.store.tx(['blobs'], 'readonly', (/** @type {any} */ x) => x.hasBlob(gone)), false, 'its content freed');
+  assert.equal((await k.log()).at(-1).seq, start + 1);
   // A piece removed: its clip goes at the next run, which makes nothing.
   await k.ws.delete(k.trip, '/plan/kestrel.json', { author: 'user' });
   await until(async () => (await k.kept()).length === 2);
   assert.equal(k.voice.asked.length, 4);
+  assert.equal((await k.log()).at(-1).seq, start + 2);
   k.ahead.dispose();
 });
 
-test('a piece the provider refuses alone is skipped until its words change, and the rest are made; a time-out then a made piece skips the first; two time-outs in a row end the run, nothing skipped (part 5, §2.1)', async (t) => {
+test("the phone's own voice put first: the next run deletes every kept clip and makes none, and the panel's count goes (part 5, §2.1)", async (t) => {
   useClock(t);
-  const refused = await kit({ voice: { fail: (text) => (text === SPOT ? new ProviderError('bad-request', 'No.') : null) } });
-  refused.ahead.look();
-  await until(async () => (await refused.kept()).length === 2 && !refused.ahead.running);
-  assert.deepEqual(refused.voice.asked, SAID);
-  refused.ahead.look();
-  await pass(5000);
-  assert.equal(refused.voice.asked.length, 3, 'not asked again at the next look');
-  await refused.ws.write(refused.trip, '/plan/kestrel.json', { ...PLAN['/plan/kestrel.json'], piece: 'Kestrel Bridge, now with other words.' }, { author: 'user' });
-  await until(() => refused.voice.asked.length === 4);
-  refused.ahead.dispose();
+  const k = await kit();
+  k.ahead.look();
+  await until(async () => (await k.kept()).length === 3 && !k.ahead.running);
+  k.voice.first = null;
+  await k.ws.write(SYS_SETTINGS, '/llm/roles.json', { phone: true }, { author: 'user' });
+  await until(async () => (await k.kept()).length === 0);
+  assert.equal(k.voice.asked.length, 3);
+  assert.equal(await k.ahead.status(k.trip), null);
+  k.ahead.dispose();
+});
+
+test('a piece the provider refuses alone (a bad request, or too long) is skipped until its words or Speech out change, and the rest are made; a time-out passes its piece over for that run only; two time-outs in a row end the run, an answer between them doesn\'t (part 5, §2.1)', async (t) => {
+  useClock(t);
+  for (const kind of /** @type {const} */ (['bad-request', 'context'])) {
+    const refused = await kit({ voice: { fail: (text) => (text === SPOT ? new ProviderError(kind, 'No.') : null) } });
+    refused.ahead.look();
+    await until(async () => (await refused.kept()).length === 2 && !refused.ahead.running);
+    assert.deepEqual(refused.voice.asked, SAID, kind);
+    refused.ahead.look();
+    await pass(5000);
+    assert.equal(refused.voice.asked.length, 3, `${kind}: not asked again at the next look`);
+    await refused.ws.write(refused.trip, '/plan/kestrel.json', { ...PLAN['/plan/kestrel.json'], piece: 'Kestrel Bridge, now with other words.' }, { author: 'user' });
+    await until(() => refused.voice.asked.length === 4);
+    refused.ahead.dispose();
+  }
+  // A refusal of the voice's settings (an address or a field refused for every piece): fixed in Speech out, every piece is asked again.
+  let wrong = true;
+  const settings = await kit({ voice: { fail: () => (wrong ? new ProviderError('bad-request', 'No such voice.') : null) } });
+  settings.ahead.look();
+  await until(() => settings.voice.asked.length === 3 && !settings.ahead.running);
+  wrong = false;
+  await settings.ws.write(SYS_SETTINGS, '/llm/models/m-say.json', { fixed: true }, { author: 'user' });
+  await until(async () => (await settings.kept()).length === 3);
+  assert.deepEqual(settings.voice.asked, [...SAID, ...SAID]);
+  settings.ahead.dispose();
 
   const late = new ProviderError('timeout', 'No answer in time.');
   const once = await kit({ voice: { fail: (text, n) => (text === SPOT && n === 1 ? late : null) } });
@@ -279,8 +331,8 @@ test('a piece the provider refuses alone is skipped until its words change, and 
   await until(async () => (await once.kept()).length === 2 && !once.ahead.running);
   assert.deepEqual(once.voice.asked, SAID, 'passed over for the run, which went on');
   once.ahead.look();
-  await pass(5000);
-  assert.equal(once.voice.asked.length, 3, 'a later piece was made, so the time was the piece\'s: skipped');
+  await until(async () => (await once.kept()).length === 3);
+  assert.deepEqual(once.voice.asked, [...SAID, SPOT], 'asked again at the next look: the time limit is an estimate, and a link may stall once');
   once.ahead.dispose();
 
   const dead = await kit({ voice: { fail: (text, n) => (n === 1 && text !== SUN ? late : null) } });
@@ -294,6 +346,17 @@ test('a piece the provider refuses alone is skipped until its words change, and 
   assert.deepEqual(dead.voice.asked, [SAID[0], SAID[1], ...SAID], 'nothing was skipped: the next look makes them all');
   dead.ahead.dispose();
 
+  // A time-out, a refusal (the provider answered: the link works), a time-out: not two in a row, so the piece after them is made.
+  const NIGHT = 'The stars come out over the bay tonight.';
+  const between = await kit({
+    plan: { ...PLAN, '/plan/night.json': { id: 'night', title: 'Night sky', fixed: true, start: on('21:00'), piece: NIGHT } },
+    voice: { fail: (text, n) => (text === SAID[1] ? new ProviderError('bad-request', 'No.') : n === 1 && (text === SPOT || text === SUN) ? late : null) },
+  });
+  between.ahead.look();
+  await until(async () => (await between.kept()).length === 1 && !between.ahead.running);
+  assert.deepEqual(between.voice.asked, [...SAID, NIGHT]);
+  between.ahead.dispose();
+
   const last = await kit({ plan: { '/plan/sunset.json': PLAN['/plan/sunset.json'] }, voice: { fail: (text, n) => (n === 1 ? late : null) } });
   last.ahead.look();
   await until(() => last.voice.asked.length === 1);
@@ -304,7 +367,7 @@ test('a piece the provider refuses alone is skipped until its words change, and 
   last.ahead.dispose();
 });
 
-test('a link, a limit or a key that fails ends the run: nothing skipped, nothing scheduled; a full phone ends it without a throw (part 5, §2.1)', async (t) => {
+test('a link, a limit or a key that fails ends the run: nothing skipped, nothing scheduled, and a look during it asks nothing more; a full phone ends it quietly (part 5, §2.1)', async (t) => {
   useClock(t);
   for (const kind of ['rate', 'auth', 'network', 'unreachable', 'server']) {
     let down = true;
@@ -323,12 +386,22 @@ test('a link, a limit or a key that fails ends the run: nothing skipped, nothing
     assert.deepEqual(k.voice.asked.slice(2), SAID, `${kind}: nothing was skipped`);
     k.ahead.dispose();
   }
+  // A look that comes while a failing run goes: the run's end asks no other (a voice failing costs one request a look, not a loop).
+  const slow = await kit({ voice: { makeMs: 3000, fail: () => new ProviderError('network', 'Failed.') } });
+  slow.ahead.look();
+  await until(() => slow.voice.asked.length === 1); // at 2 s, failing at 5 s
+  slow.ahead.look(); // comes at 4 s, while it goes
+  await until(() => !slow.ahead.running);
+  await pass(20_000);
+  assert.equal(slow.voice.asked.length, 1);
+  slow.ahead.dispose();
   const full = await kit();
-  const write = full.ws.write.bind(full.ws);
-  full.ws.write = async (scope, path, content, opts) => {
-    if (path.startsWith(AHEAD_DIR)) throw new StorageFullError();
-    return write(scope, path, content, opts);
-  };
+  const tx = full.store.tx.bind(full.store);
+  // A clip's write refused (it stores a content): the phone is full.
+  full.store.tx = /** @type {any} */ (async (/** @type {any} */ names, /** @type {any} */ mode, /** @type {any} */ fn) => {
+    if (mode === 'readwrite' && names.includes('blobs')) throw new StorageFullError();
+    return tx(names, mode, fn);
+  });
   full.ahead.look();
   await until(() => full.voice.asked.length === 1);
   await until(() => !full.ahead.running);
@@ -337,7 +410,7 @@ test('a link, a limit or a key that fails ends the run: nothing skipped, nothing
   full.ahead.dispose();
 });
 
-test('stop() aborts the run and settles after its last write; another trip opened stops it too (part 5, §2.1)', async (t) => {
+test('stop() aborts the run and settles after its last write, and stops the look to come; another trip opened stops it too (part 5, §2.1)', async (t) => {
   useClock(t);
   const k = await kit({ voice: { makeMs: 1000 } });
   k.ahead.look();
@@ -350,6 +423,21 @@ test('stop() aborts the run and settles after its last write; another trip opene
   await pass(5000);
   assert.equal(k.voice.asked.length, 1, 'and nothing after');
   k.ahead.dispose();
+
+  // A piece written, then stop() before its look: no run. And a look that came during a run asks no other once stop() ends it.
+  const pending = await kit({ voice: { makeMs: 3000 } });
+  await pending.ws.write(pending.trip, '/plan/sunset.json', { ...PLAN['/plan/sunset.json'], title: 'Sunset at the point' }, { author: 'user' });
+  await pending.ahead.stop();
+  await pass(5000);
+  assert.equal(pending.voice.asked.length, 0, 'the look to come was stopped');
+  pending.ahead.look();
+  await until(() => pending.voice.asked.length === 1); // at 2 s, until 5 s
+  pending.ahead.look(); // comes at 4 s, while it goes: one more look asked for at its end
+  await pass(2500);
+  await pending.ahead.stop();
+  await pass(10_000);
+  assert.equal(pending.voice.asked.length, 1, 'stop() let go of the look asked for during the run');
+  pending.ahead.dispose();
 
   const away = await kit({ voice: { makeMs: 1000, abortable: true } });
   away.ahead.look();

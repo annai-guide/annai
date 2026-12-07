@@ -391,3 +391,17 @@ test('a kept clip waits its turn behind what is being said (part 5, §3)', async
   await Promise.all([a.done, b.done]);
   assert.deepEqual(plays(p.log), ['v1:First.', 'v1:Second.', `kept:${KEPT_TEXT}`]);
 });
+
+test('a kept clip under an open microphone (Live listening, a tap) plays without setting the session to playback, which would stop the microphone hearing (part 5, §3)', async (t) => {
+  useClock(t);
+  const p = fakePlatform();
+  p.input = { label: 'iPhone Microphone', deviceId: 'phone' };
+  await p.mic.open({ onFrames: () => {}, onError: () => {} });
+  const v = fakeVoices(['v1']);
+  const u = speaker(v, p).begin({ ahead: kept() });
+  u.end(KEPT_TEXT);
+  const done = await u.done;
+  assert.deepEqual(plays(p.log), [`kept:${KEPT_TEXT}`]);
+  assert.equal(done.said, 1);
+  assert.deepEqual(p.sessions, [], 'no playback while the microphone listens');
+});

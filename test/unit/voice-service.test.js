@@ -236,10 +236,10 @@ test('a microphone that fails to open sets the audio session back to playback, a
 // Plan ahead, part 5: her voice made ahead (docs/superpowers/specs/2026-12-07-plan-ahead-5-clips-design.md, §2.3, §3).
 const PIECE = 'Coming up is Kestrel Bridge. Look left as you cross.';
 
-test('firstVoice: Speech out\'s first voice that can speak, rests ignored; null when it is the phone\'s own, none can speak, or its type isn\'t running; its sound leaves out stream and voices (part 5, §2.2, §2.3)', async () => {
+test('firstVoice: Speech out\'s first voice that can speak, rests ignored; null when it is the phone\'s own, none can speak, or its type isn\'t running; its sound leaves out stream and voices; its address and Extra request fields, the ability\'s and its own, change its key (part 5, §2.2, §2.3)', async () => {
   const k = await voiceKit({ style: 'warm' });
   const first = await k.voice.firstVoice();
-  assert.deepEqual(first, { id: 'v1', name: 'tts', providerId: 'tts', sound: { audioOut: ['opus', 'aac', 'mp3', 'flac', 'wav'], format: 'mp3', style: 'warm' } });
+  assert.deepEqual(first, { id: 'v1', name: 'tts', providerId: 'tts', baseUrl: '', sound: { audioOut: ['opus', 'aac', 'mp3', 'flac', 'wav'], format: 'mp3', style: 'warm' }, extra: [{}, {}] });
   k.bench.bench('v1', 180_000, Date.now());
   assert.deepEqual(await k.voice.firstVoice(), first, 'a resting first voice is still the first');
   const cfg = await k.llm.config();
@@ -259,6 +259,19 @@ test('firstVoice: Speech out\'s first voice that can speak, rests ignored; null 
   const travels = await read((c) => { c.models.v1.user.tunables = { style: 'warm', stream: true, voices: ['alloy', 'nova'] }; });
   assert.deepEqual(travels, first, 'how it travels and the voices it offers are no part of how it sounds');
   assert.equal(await aheadKey(/** @type {any} */ (travels), PIECE), await aheadKey(/** @type {any} */ (first), PIECE));
+  // A voice set in the model's or the ability's Extra request fields (a request merges both over its body), or the ability's own address: another
+  // sound, so another key, and no clip of the old one plays.
+  const key = await aheadKey(/** @type {any} */ (first), PIECE);
+  const model = await read((c) => { c.models.v1.user.extraBody = { voice: 'nova', speed: 1.5 }; });
+  assert.deepEqual(model?.extra, [{}, { voice: 'nova', speed: 1.5 }]);
+  const ability = await read((c) => { c.providers.po.user.abilities.voice.extraBody = { voice: 'nova' }; });
+  assert.deepEqual(ability?.extra, [{ voice: 'nova' }, {}]);
+  const address = await read((c) => { c.providers.po.user.abilities.voice.baseUrl = 'https://voices.example/v1'; });
+  assert.equal(address?.baseUrl, 'https://voices.example/v1');
+  const provider = await read((c) => { c.providers.po.user.baseUrl = 'https://other.example/v1'; });
+  assert.equal(provider?.baseUrl, 'https://other.example/v1', "the provider's address, which the ability takes when it has none");
+  const keys = await Promise.all([model, ability, address, provider].map((v) => aheadKey(/** @type {any} */ (v), PIECE)));
+  assert.equal(new Set([key, ...keys]).size, 5);
 });
 
 test('say() with a trip plays the kept clip of the whole text, with no request, even while the first voice rests; with none, a missing content, a failed read, the phone\'s own voice first or a Test, the usual way (part 5, §3)', async () => {
@@ -305,7 +318,7 @@ test('say() with a trip plays the kept clip of the whole text, with no request, 
   assert.deepEqual(k.platform.log.filter((l) => l.startsWith('browser')), ['browser Coming up is Kestrel Bridge.', 'browser Look left as you cross.']);
 });
 
-test('makeAhead: a whole clip in that voice, never a stream though a tap unlocked sound, traced in the trip, with the voice\'s wait plus a second per second of its speech (part 5, §2.3)', async () => {
+test('makeAhead: a whole clip in that voice, never a stream though a tap unlocked sound, traced in the trip, with the voice\'s wait plus a second per second of its estimated speech; an empty reply is a failure, never a clip (part 5, §2.3)', async () => {
   const k = await voiceKit({ streams: true });
   await k.voice.unlock();
   /** @type {any[]} */
@@ -324,4 +337,7 @@ test('makeAhead: a whole clip in that voice, never a stream though a tap unlocke
   assert.equal(asked[1].stream, true);
   assert.equal(asked[1].extraMs, undefined);
   assert.equal(asked[1].scope, 'sys');
+  // A reply with no bytes (a reader of a third party's voice that doesn't check): kept, it would be a file that never plays.
+  k.llm.synthesize = async () => ({ clip: { data: new Uint8Array(0), mediaType: 'audio/mpeg' } });
+  await assert.rejects(k.voice.makeAhead(PIECE, { voice: first, scope: 'trip-1', signal: new AbortController().signal }), (e) => e instanceof ProviderError && e.kind === 'server');
 });

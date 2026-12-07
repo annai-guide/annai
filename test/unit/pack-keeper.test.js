@@ -22,7 +22,9 @@ async function kit(o = {}) {
   const t = await packTrip();
   const agent = fakeAgent(t.trip);
   const net = services();
-  let connection = o.connection ?? 'unknown';
+  // Mobile data the phone names unless a test says: no run by itself, so a test's own downloads never race one (on a connection the browser
+  // doesn't name annai's own downloads go by themselves: onItsOwn).
+  let connection = o.connection ?? 'cellular';
   let visible = o.visible ?? true;
   // A short "hour": it counts from the end of the last run, whoever began it.
   const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent, locale: 'en-US', version: '1.2.3', connection: () => connection, visible: () => visible, fetch: net.fetch, quietMs: 20, pokeMs: 10, autoMs: 30, gapMs: 0, now: o.now });
@@ -213,7 +215,7 @@ test("a pack the release before wrote with Japanese listed (its Wikipedia lists 
   const t = await packTrip();
   const agent = fakeAgent(t.trip);
   const net = services();
-  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent, locale: 'en-US', version: '1', connection: () => 'unknown', fetch: net.fetch, quietMs: 10, pokeMs: 5, gapMs: 0 });
+  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent, locale: 'en-US', version: '1', connection: () => 'cellular', fetch: net.fetch, quietMs: 10, pokeMs: 5, gapMs: 0 });
   try {
     await updateAppSettings(t.ws, { languages: { spoken: ['ja'], answer: 'follow' } });
     await keeper.download(t.trip);
@@ -410,7 +412,7 @@ test("a pack from before editions, with Japanese listed: its English parts count
   const before = /** @type {Record<string, string>} */ (JSON.parse(await readFile(new URL('../fixtures/places/pack-before-editions.json', import.meta.url), 'utf8')));
   for (const [path, text] of Object.entries(before)) await t.ws.write(t.trip, path, text, { author: 'system' });
   const net = services({ overpass: () => ({ elements: [] }) });
-  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => 'unknown', fetch: net.fetch, gapMs: 0, now: () => Date.parse('2026-11-19T09:00:00Z') });
+  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => 'cellular', fetch: net.fetch, gapMs: 0, now: () => Date.parse('2026-11-19T09:00:00Z') });
   try {
     assert.equal((await keeper.status(t.trip)).why, null, 'English alone: as it was');
     await updateAppSettings(t.ws, { languages: { spoken: ['ja', 'en'], answer: 'follow' } });
@@ -428,7 +430,7 @@ test("a pack from before editions, with Japanese listed: its English parts count
 test("a download that stopped before its manifest: the files it left, which the manifest doesn't name, count as missing; the next download names them and the keeper is content", async () => {
   const t = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
   const net = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) });
-  const keeper = (/** @type {string} */ locale) => new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale, version: '1', connection: () => 'unknown', fetch: net.fetch, gapMs: 0 });
+  const keeper = (/** @type {string} */ locale) => new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale, version: '1', connection: () => 'cellular', fetch: net.fetch, gapMs: 0 });
   const english = keeper('en-US');
   const japanese = keeper('ja-JP');
   try {
@@ -888,7 +890,7 @@ test("a language with no Wikivoyage added to a pack whose guides failed (no text
   const t = await packTrip();
   // Both guides come with no text: two failures an answer annai can't use, which wait for Try again; they are not parts of the plan.
   const net = services({ wikivoyage: (url) => (new URL(url).searchParams.get('prop') === 'extracts' ? { query: { pages: [{ title: 'x', extract: '' }] } } : kitGuides(url)) });
-  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => 'unknown', fetch: net.fetch, quietMs: 10, pokeMs: 5, gapMs: 0 });
+  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => 'cellular', fetch: net.fetch, quietMs: 10, pokeMs: 5, gapMs: 0 });
   try {
     await keeper.download(t.trip);
     const before = await keeper.status(t.trip);

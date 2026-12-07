@@ -25,6 +25,8 @@ import { roadText } from '../../src/ui/screens/drive.js';
 import { cameFrom } from '../../src/ui/screens/file.js';
 import { afterDelete, countParts } from '../../src/ui/file-delete.js';
 import { addedWords } from '../../src/ui/bring-in.js';
+import { sayPiece } from '../../src/ui/screens/item.js';
+import { createMemoryStore } from '../fakes/store-memory.js';
 
 /** @param {Parameters<typeof announced>} a */
 const announcement = (...a) => announced(...a).join('');
@@ -1644,4 +1646,16 @@ test("bookingFacts: the Route line is checked only for a side it draws: from in 
   // A side the Route draws still checks it.
   assert.deepEqual(route({ unsure: ['to'], fields: { from: 'Seattle (SEA)', to: 'Anchorage (ANC)' } }), [['route', 'Seattle (SEA) → Anchorage (ANC)', true]]);
   assert.equal(checkCount({ kind: 'flight', unsure: ['to'], fields: { from: 'Seattle (SEA)', to: { code: 'ANC' } } }), 1);
+});
+
+test("Say it says what annai says there, keys blanked as Agent.remind's card blanks them, in the trip: so the kept clip's key is the one looked up (plan ahead, part 5, §4)", async () => {
+  const store = createMemoryStore();
+  await store.tx(['secrets'], 'readwrite', (/** @type {any} */ x) => x.putSecret('provider:x', 'sk-test-AAAABBBBCCCCDDDDEEEEFFFF1234'));
+  /** @type {any[]} */
+  const said = [];
+  const ctx = { store, voice: { say: async (/** @type {string} */ text, /** @type {any} */ o) => { said.push([text, o]); return { failed: null }; } } };
+  await sayPiece(ctx, 'trip-1', 'Your code is sk-test-AAAABBBBCCCCDDDDEEEEFFFF1234.');
+  assert.equal(said.length, 1);
+  assert.ok(!said[0][0].includes('AAAABBBB'), said[0][0]);
+  assert.deepEqual(said[0][1], { trip: 'trip-1' });
 });
