@@ -1,6 +1,6 @@
 import { meters, keep, fixOf, kmText, span, KEEP_M } from './geo.js';
 import { ActivityTracker, STILL_BELOW, WALK_BELOW, FAST_FROM, SETTLE_MS, LEAVE_FAST_MS, waySpeed } from './activity.js';
-import { TRIGGERS, PLACES, SAME_DRIVE_MS, sameDrive, circleOf } from './triggers.js';
+import { TRIGGERS, SAME_DRIVE_MS, sameDrive, circleOf } from './triggers.js';
 import { PLAN, planWatches, planItemWords, planned, plainReminder, onScreen, atEnd } from './plan-watches.js';
 import { readWatches, saveWatch, removeWatch, newWatchId, expired, watchPath, WATCH_FILE, WATCH_DIR } from './watches.js';
 import { realClock } from './clock.js';
@@ -1403,8 +1403,8 @@ export class Live {
     const key = this.#key(scope, w.id);
     let mem = this.#mem.get(key);
     // A place watch (enter, leave, dwell) counts in its circle, its point and radius as read (200 m when none is written), which its id outlives:
-    // rewritten with another (an edit, an Undo), it counts again from where the user is then; so does one mended after being broken, or with GPS
-    // switched off and on (#look drops the count). Its words, name and minutes keep the count. The plan's watches, plugin types and the built-ins
+    // rewritten with another (an edit, an Undo), it counts again from where the user is then; so does one mended after being broken, or a dwell with
+    // GPS switched off and on (#look drops the count). Its words, name and minutes keep the count. The plan's watches, plugin types and the built-ins
     // with no circle keep theirs by id.
     const circle = TRIGGERS.includes(type) ? circleOf(w.when) : '';
     if (mem && (!circle || mem.circle === circle)) return mem;
@@ -1655,8 +1655,9 @@ export class Live {
         const type = types.get(w.when?.type);
         if (!type) continue;
         const broken = this.#broken(type, w);
-        // A broken watch never fires (watch_list says why) and loses its count, as a place watch does with GPS off: mended, or on again, from then (#memFor).
-        if (broken || (!this.on && PLACES.includes(type))) this.#mem.delete(this.#key(scope, w.id));
+        // A broken watch never fires (watch_list says why) and loses its count, as a dwell does with GPS off (its minutes would run on for a stay annai
+        // didn't see; an enter or a leave crossed meanwhile is still true when told): mended, or on again, from then (#memFor).
+        if (broken || (!this.on && type.type === 'dwell')) this.#mem.delete(this.#key(scope, w.id));
         if (broken || !this.#looked(type, scope)) continue;
         const f = this.#try(type, w, scope, m);
         if (f) fired.push(this.#firedOf(scope, w, type, f, m.now));

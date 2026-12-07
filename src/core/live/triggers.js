@@ -208,5 +208,3 @@ function startSide(w, m, mem) {
 
 /** The built-in types, in the order watch_set lists them. */
 export const TRIGGERS = Object.freeze([TIME, EVERY, ENTER, LEAVE, DWELL, ARRIVED, MOVED, ACTIVITY]);
-/** The place watches: GPS switched off ends what they count (live.js #look). */
-export const PLACES = Object.freeze([ENTER, LEAVE, DWELL]);

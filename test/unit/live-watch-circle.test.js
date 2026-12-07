@@ -4,7 +4,8 @@ import { liveKit, at, off, NEPENTHE } from './live-kit.js';
 
 // Her at-a-place watch rewritten under its id (her patch on its file, the user's editor, an Undo): its count is for its circle (its radius as read),
 // so a circle moved starts it over from where the user is then; the words, a rename or the minutes keep it, and a repeat told in this stay isn't told
-// again in it (Live.#memFor). A broken one mended, or GPS switched off and on, counts again from then too (Live.#look); a lock keeps the count.
+// again in it (Live.#memFor). A broken one mended, or a dwell with GPS switched off and on, counts again from then too (Live.#look); an enter or a
+// leave crossed while GPS was off is told when it comes back (true, late), and a lock keeps the count.
 
 const MIN = 60_000;
 const A = { lat: NEPENTHE.lat, lng: NEPENTHE.lng, name: 'Cafe A' };
@@ -190,26 +191,20 @@ test('GPS switched off and on while they sit on in Cafe A: told 20 min after the
   assert.deepEqual(lock.told(), ["you've been at Cafe A for 20 min (late by 10 min: annai was off screen)"], 'GPS on, the page hidden: counted from 10:00');
 });
 
-test('a leave: GPS switched off in Cafe A and on again 1 km away: no "left" for a stretch annai didn\'t see; out of it again: "left"', async () => {
+test('a leave: GPS switched off in Cafe A and on again 1 km away: "left" at the first fix (true, late), as a dwell is not', async () => {
   const { k, told } = await sitting({ type: 'leave', ...circle(A) });
   await k.live.setLive(false);
   await k.to(at('10:30'));
   await k.live.setLive(true);
   await k.fix(at('10:31'), AWAY);
-  assert.deepEqual(told(), [], 'counted from before, it said "you left Cafe A, now 1.0 km away"');
-  await k.fix(at('10:40'), A);
-  await k.fix(at('10:50'), AWAY);
-  assert.deepEqual(told(), ['you left Cafe A, now 1.0 km away']);
+  assert.deepEqual(told(), ['you left Cafe A, now 1.0 km away'], 'they did leave: the GPS switch keeps a leave\'s count');
 });
 
-test('an enter: GPS switched off 1 km out and on again inside Cafe A: no "entered" for a crossing annai didn\'t see; out and in again: "entered"', async () => {
+test('an enter: GPS switched off 1 km out and on again inside Cafe A: "entered" at the first fix (true, late), as a dwell is not', async () => {
   const { k, told } = await sitting({ type: 'enter', ...circle(A) }, false, AWAY);
   await k.live.setLive(false);
   await k.to(at('10:30'));
   await k.live.setLive(true);
   await k.fix(at('10:31'), A);
-  assert.deepEqual(told(), [], 'counted from before, it said "you entered Cafe A"');
-  await k.fix(at('10:40'), AWAY);
-  await k.fix(at('10:50'), A);
-  assert.deepEqual(told(), ['you entered Cafe A']);
+  assert.deepEqual(told(), ['you entered Cafe A'], 'they did come in: the GPS switch keeps an enter\'s count');
 });
