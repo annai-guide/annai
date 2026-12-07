@@ -244,11 +244,9 @@ export class VoiceAhead {
     let missed = false;
     /** Lets the screen go: set once the run has a clip to make. @type {(() => void) | null} */
     let release = null;
-    // Clips are deleted in two turns only, each what that turn's own reading doesn't name (an old voice's, a changed or removed piece's): the
-    // turn that finds no piece left to make, unless one passed over in this run is still missing (an old voice's clips stay until the new
-    // one's are all kept; a refused piece holds nothing), and the turn whose clip a full phone refuses (room for the pieces wanted; the run then
-    // ends on that failure). Neither deletes once the run is stopped or the first voice has changed since that reading (read again just before:
-    // another key is another voice or sound).
+    // Clips go in two turns only, each what that turn's reading doesn't name: the one with no piece left to make, unless one passed over in this
+    // run is still missing (so an old voice's stay until the new one's are kept; a refused one holds none), and the one whose clip a full phone
+    // refuses (for room; the run then ends on it). Neither deletes once the run is stopped or the first voice's key has changed since then.
     const drop = async (/** @type {FirstVoice} */ first, /** @type {Wanted[]} */ wanted, /** @type {Set<string>} */ have) => {
       const want = new Set(wanted.map((w) => w.path));
       if (![...have].some((p) => !want.has(p))) return; // nothing to delete: nothing written

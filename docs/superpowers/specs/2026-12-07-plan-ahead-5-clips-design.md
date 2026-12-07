@@ -41,16 +41,16 @@ Where the sections below differ from this note, this note holds. The code is at 
   the first voice has changed since that reading, read again just before (the rebuild's fix round: the review's B1 and two slices' edges). A
   removed trip's clips go with it. `Voice.phoneFirst` is gone. The bullets below read as rebuilt.
 - **The first voice** (fix round 2, the re-review's B2) is Speech out's first entry as the config has it, rests ignored (this spec's §2.3 first
-  read the first that can speak): a provider's voice there that can speak now is the voice clips are made in and looked up for. With no such voice first (the
-  phone's own, none, or a provider's that can't speak now: its ability off, or its type not running: its plugin held on a page no worker took,
-  failed, or switched off), a run makes none and deletes none, and the kept clips don't play meanwhile; they stay until a provider's voice is
-  first again: their own, when they are the ones wanted and play with no request, or another, whose run deletes them once it has kept its own;
-  or until the trip is removed (the rebuild, chief's C566: fix round 1 had the phone's own voice first delete them all, for a WAV voice's
-  hundreds of MB, reversing deviation 5; the panel's voice line is gone meanwhile). The voice after it is never used in its place, so its clips
-  can't replace the first one's. A first voice that drops during a run deletes nothing, and the next whole run removes a stray. One that
-  changes during a run: the run goes on in the new voice, whose turn with no piece left to make deletes the old voice's clips, as any change of
-  voice does, but not while a piece passed over in the run is still missing (the old voice's stay until the new one's are all kept) and not
-  when the change lands between that turn's reading and its delete.
+  read the first that can speak): a provider's voice there that can speak now is the voice clips are made in and looked up for. With no such
+  voice first (the phone's own, none, or a provider's that can't speak now: its ability off, or its type not running: its plugin held on a page
+  no worker took, failed, or switched off), a run makes none and deletes none, and the kept clips don't play meanwhile; they stay until a
+  provider's voice is first again: their own, when they are the ones wanted and play with no request, or another, whose run deletes them once it
+  has kept its own; or until the trip is removed (the rebuild, chief's C566: fix round 1 had the phone's own voice first delete them all, for a
+  WAV voice's hundreds of MB, reversing deviation 5; the panel's voice line is gone meanwhile). The voice after it is never used in its place,
+  so its clips can't replace the first one's. A first voice that drops during a run deletes nothing, and the next whole run removes a stray. One
+  that changes during a run: the run goes on in the new voice, whose turn with no piece left to make deletes the old voice's clips, as any
+  change of voice does, but not while a piece passed over in the run is still missing (the old voice's stay until the new one's are all kept)
+  and not when the change lands between that turn's reading and its delete.
 - **Failures** (fix round 1, reversing Call 3 below; the rebuild): two classes. The provider refused this piece (`bad-request`, or `context`:
   too long): skipped until its words or voice change, a record of the roles, a model or a provider under `/llm/` changes (a refusal may have
   been the voice's address or a field; not the photo uploads' or the kept turns' lists, written as annai goes), or annai restarts. Anything
@@ -226,8 +226,8 @@ held, as for her turns.
    go to 5.
 3. Check the gate. Make the clip (`Voice.makeAhead`, §2.3) with the run's signal, and write it (`ws.write(scope, path, clip.data, { author:
    'system', type: clip.mediaType })`; as built, `keepClip`, with no log entry: "As built"); tell the listeners (`onChange`), so an open panel
-   draws its count again. A write refused for room (a full phone): step 5's delete, from this turn's reading and with its checks, then the
-   run ends on that failure (below).
+   draws its count again. A write refused for room (a full phone): step 5's delete, from this turn's reading, with its stop and voice checks
+   but not held by a piece passed over (room comes first), then the run ends on that failure (below).
 4. Back to 1: the plan is read again before each clip, so a piece written or patched during the run is found without a list kept in memory
    (a few plan files and one SHA-256 per piece: cheap, my reading).
 5. **Nothing left to make in this run** (each wanted piece kept, skipped or passed over; as rebuilt: in the turn that finds so, never at the
@@ -265,7 +265,7 @@ held, as for her turns.
 - **A plan read that fails** ends the run with nothing deleted (as rebuilt: a failed read used to read as no piece, and that piece's clip was
   deleted), as live mode reads a failed plan read.
 - **A refused write** (a full phone, `StorageFullError`, src/core/errors.js:9): the clips that turn's reading doesn't name are deleted first
-  (step 5's checks: a stop or a changed voice deletes nothing), then the run ends (the rebuild's fix round: otherwise they held the room while
+  (step 5's stop and voice checks: a stop or a changed voice deletes nothing; a piece passed over doesn't hold it), then the run ends (the rebuild's fix round: otherwise they held the room while
   any piece was missing, a new voice's or a new day's, and every look spent a request whose clip was thrown away). It ends quietly, as the
   pack's run by itself does (keeper.js:259, `.catch(() => {})`): the storage card comes when a write of the traveller's own needs the room,
   and the panel's count shows what isn't kept.
