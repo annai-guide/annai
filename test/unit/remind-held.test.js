@@ -166,7 +166,7 @@ for (const [mode, o] of MODES) {
 
   test(`a wake queued behind her turn joins it, and she says its reminder before the page is killed: the next start shows nothing${mode}`, async (t) => {
     useClock(t);
-    // The next start's turn, which takes up the one the kill cut, sleeps (the script's last step, which repeats): no step limit of annai's would end a repeating linger there.
+    // The next start's turn, which takes up the one the kill cut, sleeps (the script's last step, which repeats): without it, its speak-and-linger step would repeat with no step limit of annai's to end it.
     const k = await agentKit([[{ toolCalls: [linger] }, { toolCalls: [speak(`${LEAVE}.`), linger] }, asleep]], o);
     const tool = gates(k.agent.kokoro ?? k.agent);
     k.agent.send('What is near?');
