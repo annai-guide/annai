@@ -91,7 +91,9 @@ the phone's own voice, if it speaks offline, or the card alone). Part 5 keeps a 
 how the text sounds. No clip, or the text changed since: today's path. Part 1 leaves room: a piece is said through one call (the
 reminder path's `voice.say`, below), and a clip is derived content kept beside its source, named by the hash of the words and the
 voice (docs/lessons.md, 2026-10-28), so the plan item needs no clip field and part 5 changes one place. The phone-voice check
-(does the phone's own voice lower the traveller's music?) belongs to part 5.
+(does the phone's own voice lower the traveller's music?) belongs to part 5. Part 5 as built: docs/superpowers/specs/2026-12-07-plan-ahead-5-clips-design.md
+(a clip per piece in Speech out's first voice when that is a provider's, kept under the trip's `/offline/voice/`, made by a run of its own while annai is
+on screen with the trip open on Wi-Fi or a connection the browser doesn't name; the phone-voice option waits for the check, in its own row).
 
 ---
 
