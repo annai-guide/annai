@@ -472,11 +472,12 @@ test("a recap written from its own screen keeps the screen on while it is writte
   assert.deepEqual([lock.requests, lock.released], [1, 1], 'written: let go');
   const abort = new AbortController();
   const { job: stopped } = await started(abort.signal);
+  const stoppedRejects = assert.rejects(stopped);
   abort.abort(); // the screen left (recap.js's hashchange)
-  waiting.shift()?.();
-  await assert.rejects(stopped);
-  await until(() => !awake.held);
+  await until(() => !awake.held); // let go at the leave, while the model's call still waits: not at its answer
   assert.deepEqual([lock.requests, lock.released], [2, 2], 'stopped: let go');
+  waiting.shift()?.();
+  await stoppedRejects;
   assert.equal(await k.ws.readText(k.trip, '/recap.md'), '# Big Sur\n', 'the stopped write wrote nothing');
   const { job: failed } = await started();
   waiting.shift()?.();
