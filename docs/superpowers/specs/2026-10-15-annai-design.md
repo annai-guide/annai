@@ -943,7 +943,14 @@ The user, 2026-10-23: realtime mode "starts speaking spanish suddenly … the mo
 A switch the user sees as **GPS** (the user, 2026-10-22: Gemini's "Live" is realtime voice, so the GPS-following mode took another name; and on 2026-10-23, after "On the road" and "Off the road": "sorry let's use GPS on and off. simple and easy for everyone to understand."). Its chip reads "GPS on" while it's on, with what the user is doing ("GPS on · moving fast"), "GPS off" while it's off; its menu says "Turn GPS on" and "Turn GPS off". Every word the user sees, and every word Shiori is told (her instructions, the watch tool's description), says GPS on or off. Internal ids and event types (`live`, `setLive`, `state` entries with `live: on|off`) keep the name live. While it's on and annai is on screen:
 - GPS tracking runs.
 - Triggers are evaluated.
-- The screen wake lock is the user's choice per situation (on the car charger, yes; walking, probably not).
+- The screen wake lock holds the screen on, under one setting, "Keep the screen on while GPS is on or Shiori works on what you asked"
+  (Settings → Voice, on by default; the second drive's item 3, 2026-11-04, which replaced the choice per situation).
+
+The same setting holds it with GPS off too, while Shiori works on what the traveller asked (the user's U272, 2026-12-06, for plan ahead's
+Prepare this day): a turn they started or joined runs in either half, or a wake of theirs waits for one (§6.6's watched wakes), unless that
+half waits for them (her question's card, her wait for their turn); or a Koe · Realtime session they are in is open, until its quiet spell
+closes it. A turn nobody watches (a reminder, a watch, a plugin's wake, a restart's take-up) holds nothing. Either way only with annai on
+screen, and only auto-lock is kept away: the side button or another app still lock or hide the page, and the browser may refuse the lock.
 
 When the phone locks, the app freezes, and catch-up (§11.4) covers the gap.
 
@@ -1385,7 +1392,7 @@ Eyes-free voice mode also serves users with low vision.
   - steering-wheel media buttons as a talk button (experiment)
   - CarPlay and Android Auto flows; split screen with Maps on Android
   - installing to the Home Screen; storage persistence
-  - wake lock in the installed app
+  - wake lock in the installed app: with GPS on, and with GPS off while she works on a line of theirs (Prepare this day left to auto-lock)
   - push notifications on iOS
   - catch-up after locking the phone
   - airplane-mode offline use
