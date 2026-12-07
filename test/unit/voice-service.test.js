@@ -13,6 +13,9 @@ import { updateAppSettings } from '../../src/core/settings.js';
 import { fakePlatform } from './voice-fakes.js';
 import { pickOut } from '../../src/core/voice/formats.js';
 import { clip, quiet, cat } from './voice-kit.js';
+import { createTrip } from '../../src/core/scopes.js';
+import { AHEAD_DIR, aheadKey } from '../../src/core/voice/ahead.js';
+import { estimateSeconds } from '../../src/core/voice/stream-start.js';
 
 const enc = new TextEncoder();
 
@@ -228,4 +231,97 @@ test('a microphone that fails to open sets the audio session back to playback, a
   const k = await voiceKit({ micFails: 'NotAllowedError' });
   await assert.rejects(k.voice.open({ kind: 'record', onSegment: () => {}, onError: () => {} }), /Permission denied/);
   assert.deepEqual(k.platform.sessions, ['play-and-record', 'playback'], "the car's music leaves the call-quality route");
+});
+
+// Plan ahead, part 5: her voice made ahead (docs/superpowers/specs/2026-12-07-plan-ahead-5-clips-design.md, §2.3, §3).
+const PIECE = 'Coming up is Kestrel Bridge. Look left as you cross.';
+
+test('firstVoice: Speech out\'s first voice that can speak, rests ignored; null when it is the phone\'s own, none can speak, or its type isn\'t running; its sound leaves out stream and voices (part 5, §2.2, §2.3)', async () => {
+  const k = await voiceKit({ style: 'warm' });
+  const first = await k.voice.firstVoice();
+  assert.deepEqual(first, { id: 'v1', name: 'tts', providerId: 'tts', sound: { audioOut: ['opus', 'aac', 'mp3', 'flac', 'wav'], format: 'mp3', style: 'warm' } });
+  k.bench.bench('v1', 180_000, Date.now());
+  assert.deepEqual(await k.voice.firstVoice(), first, 'a resting first voice is still the first');
+  const cfg = await k.llm.config();
+  /** @param {(c: any) => void} change */
+  const read = async (change) => {
+    const c = structuredClone(cfg);
+    change(c);
+    k.llm.config = async () => c;
+    return k.voice.firstVoice();
+  };
+  assert.equal(await read((c) => { c.roles['speech-out'].models = ['browser-voice', 'v1']; }), null, 'the phone\'s own first');
+  assert.equal(await read((c) => { c.roles['speech-out'].models = []; c.roles['speech-out'].models.push('nothing'); }), null, 'none can speak');
+  const types = k.llm.types;
+  k.llm.types = () => new Map([['hear', { speech: 'in' }]]);
+  assert.equal(await read(() => {}), null, 'its type isn\'t running: the phone\'s own is first');
+  k.llm.types = types;
+  const travels = await read((c) => { c.models.v1.user.tunables = { style: 'warm', stream: true, voices: ['alloy', 'nova'] }; });
+  assert.deepEqual(travels, first, 'how it travels and the voices it offers are no part of how it sounds');
+  assert.equal(await aheadKey(/** @type {any} */ (travels), PIECE), await aheadKey(/** @type {any} */ (first), PIECE));
+});
+
+test('say() with a trip plays the kept clip of the whole text, with no request, even while the first voice rests; with none, a missing content, a failed read, the phone\'s own voice first or a Test, the usual way (part 5, §3)', async () => {
+  const k = await voiceKit();
+  const trip = await createTrip(k.ws, { title: 'Big Sur' });
+  const first = /** @type {any} */ (await k.voice.firstVoice());
+  const path = AHEAD_DIR + (await aheadKey(first, PIECE));
+  await k.ws.write(trip, path, enc.encode('kept clip'), { author: 'system', type: 'audio/mpeg' });
+  k.bench.bench('v1', 180_000, Date.now());
+  const done = await k.voice.say(PIECE, { trip });
+  assert.deepEqual(k.platform.log.filter((l) => l.startsWith('play') || l.startsWith('browser')), ['play kept clip']);
+  assert.deepEqual(k.calls, [], 'no voice was asked');
+  assert.deepEqual([done.sentences, done.said, done.voices], [[PIECE], 1, ['tts']]);
+  // A Test never looks one up: v1 rests, so the phone's own voice says it.
+  k.platform.log.length = 0;
+  await k.voice.say(PIECE, { trip, test: true });
+  assert.ok(!k.platform.log.includes('play kept clip'));
+  k.bench.clear('v1');
+  // Other words, or no trip: no clip.
+  for (const [text, o] of /** @type {const} */ ([['Another piece.', { trip }], [PIECE, {}]])) {
+    k.platform.log.length = 0;
+    k.calls.length = 0;
+    await k.voice.say(text, o);
+    assert.ok(!k.platform.log.includes('play kept clip'), text);
+    assert.ok(k.calls.length > 0);
+  }
+  // A file whose content is missing from storage, and a read that fails: the usual way.
+  const entry = /** @type {any} */ (await k.ws.read(trip, path)).entry;
+  await k.ws.store.tx(['blobs'], 'readwrite', (/** @type {any} */ t) => t.deleteBlob(entry.hash));
+  k.calls.length = 0;
+  assert.equal((await k.voice.say(PIECE, { trip })).said, 2);
+  assert.equal(k.calls.length, 2);
+  const read = k.ws.read;
+  k.ws.read = async () => { throw new Error('the store is closed'); };
+  k.calls.length = 0;
+  assert.equal((await k.voice.say(PIECE, { trip })).said, 2);
+  assert.equal(k.calls.length, 2);
+  k.ws.read = read;
+  // The phone's own voice first: nothing is looked up, it speaks.
+  const cfg = await k.llm.config();
+  k.llm.config = async () => ({ ...cfg, roles: { ...cfg.roles, 'speech-out': { models: ['browser-voice', 'v1'], level: 'off' } } });
+  k.platform.log.length = 0;
+  await k.voice.say(PIECE, { trip });
+  assert.deepEqual(k.platform.log.filter((l) => l.startsWith('browser')), ['browser Coming up is Kestrel Bridge.', 'browser Look left as you cross.']);
+});
+
+test('makeAhead: a whole clip in that voice, never a stream though a tap unlocked sound, traced in the trip, with the voice\'s wait plus a second per second of its speech (part 5, §2.3)', async () => {
+  const k = await voiceKit({ streams: true });
+  await k.voice.unlock();
+  /** @type {any[]} */
+  const asked = [];
+  const synthesize = k.llm.synthesize;
+  k.llm.synthesize = async (/** @type {any} */ c) => { asked.push(c); return synthesize(c); };
+  const first = /** @type {any} */ (await k.voice.firstVoice());
+  const clip = await k.voice.makeAhead(PIECE, { voice: first, scope: 'trip-1', signal: new AbortController().signal });
+  assert.equal(new TextDecoder().decode(clip.data), `v1:${PIECE}`);
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].stream, undefined, 'asked whole');
+  assert.equal(asked[0].scope, 'trip-1');
+  assert.equal(asked[0].extraMs, Math.ceil(estimateSeconds(PIECE) * 1000));
+  // Today's path, for the same voice: a stream once unlocked, traced where it always was, no extra wait.
+  await k.voice.say('One more.');
+  assert.equal(asked[1].stream, true);
+  assert.equal(asked[1].extraMs, undefined);
+  assert.equal(asked[1].scope, 'sys');
 });

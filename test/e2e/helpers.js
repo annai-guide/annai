@@ -836,3 +836,13 @@ export const fakeWakeLock = (page) => page.addInitScript(() => {
 });
 /** Whether annai holds the screen wake lock now. @param {import('@playwright/test').Page} page */
 export const screenHeld = (page) => page.evaluate(() => /** @type {any} */ (window).wakeLockSeen.held);
+
+/**
+ * The phone names its connection as mobile data, as Chrome on Android does (neither engine here names one: annai reads that as a connection the
+ * browser doesn't name, every iPhone's). annai's own downloads then don't go by themselves (keeper.js onItsOwn): no offline pack update and no voice
+ * kept ahead (plan ahead, part 5), so a prepared piece is said the way it is before its voice is kept, through the speech-out list.
+ * @param {import('@playwright/test').Page} page
+ */
+export const onMobileData = (page) => page.addInitScript(() => {
+  Object.defineProperty(navigator, 'connection', { configurable: true, value: Object.assign(new EventTarget(), { type: 'cellular' }) });
+});

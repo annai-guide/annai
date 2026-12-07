@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bookingRef, planRows, planDays, legKm, PLAN_FILE, BOOKING_FILE, beforeShiori, shioriUndos, NIGHTS_MAX, fixedWords, timeUnsure, KINDS, kindOf, isSpot, pieceOf, pieceWords, pieceMoment, stopNumbers, heardPieces } from '../../src/core/plan.js';
+import { bookingRef, planRows, planDays, legKm, PLAN_FILE, BOOKING_FILE, beforeShiori, shioriUndos, NIGHTS_MAX, fixedWords, timeUnsure, KINDS, kindOf, isSpot, pieceOf, pieceWords, pieceMoment, pieceSaid, stopNumbers, heardPieces } from '../../src/core/plan.js';
 import { upcoming } from '../../src/core/now.js';
 import { detailsHref } from '../../src/ui/format.js';
 import { tripRows } from '../../src/ui/trip-rows.js';
@@ -1269,4 +1269,18 @@ test("Undo after her swap on an item she prepared brings back the version from b
   await swapPlace(ws, trip, '/plan/added.json', { to: 'Dune Café' }, { author: 'shiori' });
   assert.deepEqual(await ws.readJSON(trip, '/plan/added.json'), swapped({ ...LUNCH, id: 'added' }, 1));
   assert.deepEqual(beforeShiori(await ws.history(trip, '/plan/added.json')), { remove: true });
+});
+
+test("pieceSaid is what annai says by itself for an item's piece: on arriving, the piece then the notes, trimmed; at a spot's circle or a time, or with no moment, the piece alone; '' for none (plan ahead, part 5, §2.2)", () => {
+  const o = { fallbackTz: 'America/Los_Angeles' };
+  const start = { at: '2026-04-02T12:00:00-07:00', tz: 'America/Los_Angeles' };
+  const place = { name: 'Cliffside Diner', lat: 36.2, lng: -121.8 };
+  assert.equal(pieceSaid({ start, place, piece: '  Ask for the window seats.  ', notes: '  Park behind.  ' }, o), 'Ask for the window seats. Park behind.');
+  assert.equal(pieceSaid({ start, place, piece: 'Ask for the window seats', notes: 'Park behind.' }, o), 'Ask for the window seats. Park behind.', 'a piece with no stop of its own is ended as a sentence');
+  assert.equal(pieceSaid({ start, place, piece: 'Ask for the window seats.', notes: ' ' }, o), 'Ask for the window seats.');
+  assert.equal(pieceSaid({ start, place, kind: 'spot', piece: 'Look left.', notes: 'Park behind.' }, o), 'Look left.', 'near');
+  assert.equal(pieceSaid({ start, piece: 'The sun sets.', notes: 'Bring a coat.' }, o), 'The sun sets.', 'start');
+  assert.equal(pieceSaid({ place, piece: 'Someday.', notes: 'Bring a coat.' }, o), 'Someday.', 'no moment: Say it still says the piece');
+  assert.equal(pieceSaid({ start, place, notes: 'Park behind.' }, o), '', 'no piece: nothing, not the notes');
+  assert.equal(pieceSaid(null, o), '');
 });

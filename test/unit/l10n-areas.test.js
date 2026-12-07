@@ -4,7 +4,8 @@ import { setWords, key } from '../../src/core/l10n.js';
 import { stampCount } from '../../src/core/after/stamps.js';
 import { backupText } from '../../src/ui/format.js';
 import { LANGUAGE_WORDS as W } from '../../src/core/languages.js';
-import { packWords } from '../../src/ui/offline-pack.js';
+import { packWords, aheadWords } from '../../src/ui/offline-pack.js';
+import { readFile } from 'node:fs/promises';
 
 // The first areas spoken through t (localization L1): the Trips screen's helpers and the Languages section's words. Their English
 // is what the app showed before; with words set, each message is translated whole.
@@ -69,4 +70,20 @@ test('the offline pack\'s counts are a list in the screens\' language: commas in
     [key('# Wikivoyage guide\0# Wikivoyage guides')]: { other: 'Wikivoyage のガイド#件' },
   });
   assert.match(packWords(pack, 'wifi').lines[0], / · 1,200か所、Wikipedia の要約40件、Wikivoyage のガイド1件\.$/);
+});
+
+test("the Offline pack panel's lines of plan ahead's part 5, in each shipped language: her voice kept, and the pack kept up to date on a connection the browser doesn't name", async () => {
+  const manifest = { at: '', bytes: 1_300_000, places: 1200, summaries: 40, files: [], guides: [], failed: [], stopped: false };
+  const pack = /** @type {any} */ ({ stops: 2, why: null, byItself: false, estimate: 0, running: null, manifest });
+  const expect = {
+    en: ["Shiori's voice for what she says at each stop: 12 of 14 kept on this phone, for when there's no connection.", "annai keeps it up to date by itself while this conversation is open, on any connection: this browser doesn't say whether it is on Wi-Fi."],
+    ja: ['オフラインでも使えるように、各立ち寄り先での案内を14件中12件、Shioriの声でこの端末に保存しています。', 'このブラウザではWi-Fiかどうかを確認できないため、この会話を開いている間は、どの接続でも自動で最新の状態に保たれます。'],
+    'zh-Hans': ['供没有网络时使用：每一站的讲解，已用 Shiori 的声音在这部手机上保存了 12/14 段。', '此浏览器无法告诉 annai 是否连着 Wi-Fi，所以只要这个对话开着，annai 在任何网络下都会自动更新离线包。'],
+    'zh-Hant': ['供沒有網路時使用：每一站的導覽，已用 Shiori 的聲音在這支手機上儲存了 12/14 段。', '此瀏覽器無法告訴 annai 是否連上 Wi-Fi，所以只要這個對話開著，annai 在任何網路下都會自動更新離線資料包。'],
+  };
+  for (const [tag, [voice, any]] of Object.entries(expect)) {
+    setWords(tag, tag === 'en' ? null : JSON.parse(await readFile(new URL(`../../l10n/${tag}.json`, import.meta.url), 'utf8')));
+    assert.equal(aheadWords({ kept: 12, total: 14 }), voice, tag);
+    assert.equal(packWords(pack, 'unknown').lines.at(-1), any, tag);
+  }
 });

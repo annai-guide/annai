@@ -423,3 +423,25 @@ test("the service hands a transcription's onEvent to its call, as the voice pass
   assert.equal(/** @type {any} */ (r).text, 'Where should we eat?');
   assert.deepEqual(seen, ['sending on', 'sending off']);
 });
+
+test("synthesize's extraMs adds to the voice's wait for that call alone (plan ahead, part 5, §2.3): a whole piece made ahead may take longer than a sentence's 10 s; without it, the wait is as before", async (t) => {
+  useClock(t);
+  const { registry, store, ws } = await setup();
+  registry.add('test', 'endpoint-type', speaks);
+  const { p, m } = speechProvider('voice', 'test-out', 'Say', 'https://say.test', 'say-1');
+  await saveProvider(ws, p, [m]);
+  /** A voice whose whole clip comes ms after it is asked. @param {number} ms */
+  const answersAfter = (ms) => (/** @type {any} */ _url, /** @type {any} */ init) => new Promise((done, fail) => {
+    const t = setTimeout(() => done(new Response(new Uint8Array(10), { headers: { 'content-type': 'audio/mpeg' } })), ms);
+    init.signal.addEventListener('abort', () => { clearTimeout(t); fail(init.signal.reason); }, { once: true });
+  });
+  let ms = 12_000;
+  const llm = createLlm({ store, ws, plugins: new PluginHost({ registry, workspace: ws }), fetch: /** @type {any} */ ((/** @type {any} */ u, /** @type {any} */ i) => answersAfter(ms)(u, i)) });
+  const text = 'Coming up is Kestrel Bridge.';
+  assert.equal((await llm.synthesize({ modelId: m.id, text, extraMs: 5_000 })).clip?.data.length, 10, 'after the 10 s wait, within it and the 5 s more');
+  await assert.rejects(llm.synthesize({ modelId: m.id, text }), (e) => e instanceof ProviderError && e.kind === 'timeout', 'without it: the 10 s as before');
+  ms = 16_000;
+  const started = Date.now();
+  await assert.rejects(llm.synthesize({ modelId: m.id, text, extraMs: 5_000 }), (e) => e instanceof ProviderError && e.kind === 'timeout', 'past both');
+  assert.ok(Date.now() - started < 16_000 && Date.now() - started >= 15_000, String(Date.now() - started));
+});

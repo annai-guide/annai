@@ -1207,3 +1207,38 @@ test("a language whose names lookup answers something annai can't use (badvalue)
     keeper.dispose();
   }
 });
+
+test('on a connection the phone doesn\'t name (every iPhone: Safari names none), an outdated pack comes by itself as on Wi-Fi; an update annai began by itself goes on there, and stops on mobile data the phone names or none (plan ahead, part 5, §2.6; pending Q-CN 1)', async () => {
+  const { keeper, trip, ws, net, set } = await kit({ connection: 'unknown' });
+  try {
+    await keeper.download(trip);
+    const asked = net.asked.length;
+    await ws.write(trip, '/plan/nepenthe.json', { ...STOPS.nepenthe, place: { ...STOPS.nepenthe.place, lat: 36.2 } }, { author: 'user' });
+    await until(async () => (await keeper.status(trip)).why === null && net.asked.length > asked);
+    const log = await keeper.o.store.tx(['events'], 'readonly', (t) => t.listEvents(trip, { types: ['pack.download'] }));
+    assert.equal(log.at(-1)?.data.auto, true, 'by itself');
+    set({ connection: 'cellular' });
+  } finally {
+    keeper.dispose();
+  }
+  for (const [connection, stops] of /** @type {const} */ ([['unknown', false], ['cellular', true], ['offline', true]])) {
+    const k = await leaving();
+    try {
+      await k.keeper.download(k.trip); // by hand
+      k.arm();
+      await k.move(36.2);
+      await until(() => k.waiting()); // annai's own update runs, waiting on Overpass
+      k.set(connection);
+      k.keeper.poke(); // the connection changed (main.js pokes on it)
+      await new Promise((r) => setTimeout(r, 60));
+      assert.equal(k.keeper.running === null, stops, connection);
+      if (!stops) {
+        k.release();
+        await until(async () => k.keeper.running === null);
+        assert.equal(k.cutShort(), false, `${connection}: it went on`);
+      }
+    } finally {
+      k.keeper.dispose();
+    }
+  }
+});

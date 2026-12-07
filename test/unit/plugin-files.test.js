@@ -219,6 +219,9 @@ test("the offline pack is annai's, not hers to change: write, edit, patch and de
     await assert.rejects(run('patch', { path, changes: { format: 2 } }), refused, `patch ${path}`);
   }
   await assert.rejects(run('delete', { path: '/trip/offline/pack.json' }), refused);
+  // The folder holds her voice kept for prepared pieces too (plan ahead, part 5, §2.4), which no download replaces: the words say what it holds.
+  await assert.rejects(run('write', { path: '/trip/offline/voice/abc', content: 'x' }), (e) => e instanceof Error
+    && e.message === "The offline folder (/trip/offline/) is annai's: it holds the offline pack and her voice kept for prepared pieces, which annai replaces itself, so it isn't yours to change. Keep your own notes elsewhere in the trip, such as /trip/notes/.");
   assert.equal(await ws.readText(trip, '/offline/pack.json'), '{"format":1}');
   assert.deepEqual(await ws.history(trip, '/offline/pack.json'), before);
   assert.deepEqual((await ws.list(trip, '/offline/')).map((f) => f.path), ['/offline/pack.json']);

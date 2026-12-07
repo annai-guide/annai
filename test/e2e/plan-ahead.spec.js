@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved, modelSetUp, koeSetUp, goToHash, userLines, breakOpen, catchAgent, fakeWakeLock, screenHeld } from './helpers.js';
+import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved, modelSetUp, koeSetUp, goToHash, userLines, breakOpen, catchAgent, fakeWakeLock, screenHeld, onMobileData } from './helpers.js';
 import { readFileSync } from 'node:fs';
 import { startRealtimeServer } from '../fakes/realtime-server.js';
 import { encodeWav } from '../../src/core/voice/pcm.js';
@@ -248,6 +248,8 @@ async function goTo(page, context, p) {
 
 test("before any tap after annai starts, a spot's piece shows on its card, silent, and is marked Not heard; after a tap the next is said through the voice; the Next line drops each spot as its piece is given; no model request (plan ahead, §5, §6.3, §7)", async ({ page, context }) => {
   const server = await startModelServer({ '/b/v1/messages': sse(anthropicToolReply([sleep])), '/voice/audio/speech': wav });
+  // On mobile data the phone names: no voice is kept ahead (part 5), so the pieces go through the speech-out list, counted here.
+  await onMobileData(page);
   try {
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: HARBOR.lat, longitude: HARBOR.lng, accuracy: 10 });
@@ -416,6 +418,8 @@ async function locked(page, hidden) {
 
 test("the Itinerary open while the phone is locked and unlocked inside a spot's circle: the piece annai says in the catch-up is not marked Not heard, as it is said or on a tap of today's tab once its time is over; a spot whose time is over and that wasn't said is (plan ahead, §6.1, §7.1)", async ({ page, context }) => {
   const server = await startModelServer({ '/b/v1/messages': sse(anthropicToolReply([sleep])), '/voice/audio/speech': wav });
+  // On mobile data the phone names: no voice is kept ahead (part 5), so the pieces go through the speech-out list, counted here.
+  await onMobileData(page);
   try {
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: HARBOR.lat, longitude: HARBOR.lng, accuracy: 10 });
@@ -970,3 +974,162 @@ for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
     await expect.poll(() => userLines(page, trip)).toEqual([sent]);
   });
 }
+
+// Plan ahead, part 5: her voice made ahead (docs/superpowers/specs/2026-12-07-plan-ahead-5-clips-design.md, §Tests). Both engines' connection reads as
+// one the browser doesn't name (no connection.type on a desktop), where annai's own downloads go by themselves (pending Q-CN 1).
+/** Every sound the page started, by its size in bytes (the unlock's silent clip is a blob too, a smaller one). @param {import('@playwright/test').Page} page */
+const played = (page) => page.evaluate(() => /** @type {number[]} */ (/** @type {any} */ (window).played));
+/** The kept clips' paths in a trip, as the page's store has them. @param {import('@playwright/test').Page} page @param {string} trip */
+const keptClips = (page, trip) => page.evaluate(async (trip) => {
+  const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
+  const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
+  const store = await createIdbStore();
+  const files = await new Workspace(store).list(trip, '/offline/voice/');
+  store.close();
+  return files.map((/** @type {any} */ f) => f.path).sort();
+}, trip);
+
+test("her voice made ahead: a day's pieces kept in the first voice, said from the phone with no request after a reload with the network gone, a patched piece made again, none in a Backup, none with the phone's own voice first (plan ahead, part 5)", async ({ page, context }) => {
+  test.setTimeout(240_000);
+  const server = await startModelServer({ '/voice/audio/speech': wav });
+  try {
+    await page.addInitScript(() => {
+      const w = /** @type {any} */ (window);
+      w.played = [];
+      /** @type {Map<string, number>} */
+      const sizes = new Map();
+      const make = URL.createObjectURL;
+      URL.createObjectURL = (/** @type {any} */ b) => {
+        const url = make(b);
+        sizes.set(url, b?.size ?? -1);
+        return url;
+      };
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        w.played.push(sizes.get(this.src) ?? -1);
+        return play.call(this);
+      };
+    });
+    /** The kept clip, as the stand-in voice made it: its WAV's bytes. */
+    const CLIP = wav.body.length;
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: HARBOR.lat, longitude: HARBOR.lng, accuracy: 10 });
+    await page.clock.install({ time: new Date(iso('12:00')) });
+    await openApp(page, '#/models');
+    await waitForServiceWorker(page);
+    await speechOut(page, server.origin);
+    await page.goto('/#/voice');
+    await page.getByRole('radio', { name: 'On', exact: true }).check();
+    await expect(page.getByText('Voice is on.')).toBeVisible();
+    await page.goto('/#/trips');
+    const trip = await happeningTrip(page, 'Test coast');
+    const NOTES = 'Park behind the diner.';
+    await writeRecords(page, trip, { write: {
+      '/plan/kestrel.json': { ...PLAN['/plan/kestrel.json'], start: at('12:05') },
+      // A stop with notes: what annai says on arriving is its piece, then its notes. Flexible: no leave reminder of its own.
+      '/plan/diner.json': { ...PLAN['/plan/diner.json'], fixed: false, booking: undefined, notes: NOTES },
+      '/plan/sunset.json': PLAN['/plan/sunset.json'],
+    } });
+    // GPS on (a switch left on), for the spot's circle later.
+    await page.evaluate(async () => {
+      const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
+      const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
+      const { updateAppSettings } = await import(/** @type {string} */ ('/src/core/settings.js'));
+      const store = await createIdbStore();
+      await updateAppSettings(new Workspace(store), { live: { on: true } });
+      store.close();
+    });
+    await page.goto(`/#/trip/${encodeURIComponent(trip)}`);
+    await page.reload();
+    // Kept a couple of seconds after the trip opens, soonest first: the panel's count climbs to 3 of 3.
+    const panel = page.getByRole('region', { name: 'Offline pack' });
+    await expect(panel).toContainText("Shiori's voice for what she says at each stop: 3 of 3 kept on this phone, for when there's no connection.", { timeout: 60_000 });
+    const said = () => server.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input);
+    expect(said()).toEqual([PIECES.kestrel, `${PIECES.diner} ${NOTES}`, PIECES.sunset]);
+    const clips = await keptClips(page, trip);
+    expect(clips).toHaveLength(3);
+    await expect(page.getByRole('link', { name: /^[0-9a-f]{64}$/ })).toHaveCount(0); // not among the trip's files
+
+    // The network gone, and annai started again: the voice's type loads from storage.
+    await context.setOffline(true);
+    await page.reload();
+    for (const [id, words] of /** @type {const} */ ([['kestrel', PIECES.kestrel], ['diner', `${PIECES.diner} ${NOTES}`], ['sunset', PIECES.sunset]])) {
+      await page.goto(`/#/trip/${encodeURIComponent(trip)}/item?path=${encodeURIComponent(`/plan/${id}.json`)}`);
+      const says = page.getByRole('region', { name: 'What Shiori says here' });
+      // What annai says there, as Say it says it: a stop's piece, then its notes.
+      await expect(says.locator('.piece')).toHaveText(words);
+      const before = (await played(page)).length;
+      await says.getByRole('button', { name: 'Say it' }).click();
+      await expect.poll(async () => (await played(page)).slice(before), { timeout: 20_000 }).toContain(CLIP);
+      await expect(says.getByRole('status')).toHaveText('');
+    }
+    expect(said()).toHaveLength(3);
+    // The car passes the spot: its card, and the kept clip plays, with no request.
+    await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
+    await expect(page.locator('.live-chip')).toHaveText(/^GPS on/);
+    const before = (await played(page)).length;
+    await goTo(page, context, { ...south(9300) });
+    await expect(page.locator('.notices .notice', { hasText: PIECES.kestrel })).toContainText('Prepared by Shiori');
+    await expect(page.locator('.convo li.line-piece .line-label')).toHaveText(['Prepared by Shiori for Kestrel Bridge · said aloud']);
+    await expect.poll(async () => (await played(page)).slice(before), { timeout: 20_000 }).toContain(CLIP);
+    expect(said()).toHaveLength(3);
+
+    // A piece patched, then the connection back: one request for its new words; the old clip goes at the run's end.
+    const PATCHED = 'The road to the point is closed today. Watch the sunset from the turnout instead.';
+    await writeRecords(page, trip, { patch: { '/plan/sunset.json': { piece: PATCHED } } });
+    await context.setOffline(false);
+    await page.goto(`/#/trip/${encodeURIComponent(trip)}`);
+    await page.reload();
+    await expect(panel).toContainText(': 3 of 3 kept', { timeout: 60_000 });
+    await expect.poll(() => said().length, { timeout: 30_000 }).toBe(4);
+    expect(said()[3]).toBe(PATCHED);
+    await expect.poll(async () => (await keptClips(page, trip)).filter((p) => !clips.includes(p)).length, { timeout: 30_000 }).toBe(1);
+    expect(await keptClips(page, trip)).toHaveLength(3);
+
+    // In each language, the panel's line.
+    for (const [tag, line] of /** @type {const} */ ([
+      ['ja', 'オフラインでも使えるように、各立ち寄り先での案内を3件中3件、Shioriの声でこの端末に保存しています。'],
+      ['zh-Hans', '供没有网络时使用：每一站的讲解，已用 Shiori 的声音在这部手机上保存了 3/3 段。'],
+      ['zh-Hant', '供沒有網路時使用：每一站的導覽，已用 Shiori 的聲音在這支手機上儲存了 3/3 段。'],
+    ])) {
+      await page.evaluate((t) => localStorage.setItem('annai.ui', t), tag);
+      await page.reload();
+      await expect(page.locator('section.pack')).toContainText(line, { timeout: 30_000 });
+    }
+    await page.evaluate(() => localStorage.setItem('annai.ui', 'en'));
+
+    // A Backup of the trip carries none of it.
+    const backedUp = await page.evaluate(async (trip) => {
+      const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
+      const { exportArchive, PRESETS } = await import(/** @type {string} */ ('/src/core/archive.js'));
+      const store = await createIdbStore();
+      const { manifest } = await exportArchive(store, { kind: 'trip', scopes: [trip], include: PRESETS.backup, app: '0.1.0' });
+      store.close();
+      return manifest.files.map((/** @type {any} */ f) => f.path);
+    }, trip);
+    expect(backedUp.some((p) => p.startsWith('/offline/voice/'))).toBe(false);
+    expect(backedUp).toContain('/plan/sunset.json');
+
+    // The phone's own voice first: nothing is made, and the panel says nothing of her voice.
+    await page.evaluate(async () => {
+      const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
+      const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
+      const { readConfig, saveRoles } = await import(/** @type {string} */ ('/src/core/llm/config.js'));
+      const store = await createIdbStore();
+      const ws = new Workspace(store);
+      const { roles } = await readConfig(ws);
+      const out = roles['speech-out'];
+      await saveRoles(ws, { ...roles, 'speech-out': { ...out, models: ['browser-voice', ...out.models.filter((/** @type {string} */ m) => m !== 'browser-voice')] } });
+      store.close();
+    });
+    await writeRecords(page, trip, { write: { '/plan/hollow.json': { ...PLAN['/plan/hollow.json'] } } });
+    await page.reload();
+    await expect(panel).toBeVisible();
+    await page.clock.fastForward(5000);
+    await page.waitForTimeout(3000);
+    expect(said()).toHaveLength(4);
+    await expect(panel).not.toContainText("Shiori's voice");
+  } finally {
+    await server.stop();
+  }
+});
