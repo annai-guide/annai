@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { liveKit, at, off, NEPENTHE } from './live-kit.js';
 
 // Her at-a-place watch rewritten under its id (her patch on its file, the user's editor, an Undo): its count is for its circle (its radius as read),
-// so a circle moved starts it over from where the user is then; the words, a rename or the minutes keep it (Live.#memFor). A dwell annai doesn't look
-// at (broken, or GPS off) forgets where the user is, never what it told (Live.#look): its minutes count from the first fix back inside, and a repeat
+// so a circle moved counts its minutes again from where the user is then (what it told goes on); the words, a rename or the minutes keep it
+// (Live.#memFor). A dwell that is broken, or with GPS off, forgets where the user is, never what it told (Live.#look): its minutes count from the first fix back inside, and a repeat
 // told in a stay is told again only once annai has seen them outside (crossing and startSide in triggers.js). An enter or a leave keeps its side
 // through a break or GPS off, so one found on the other side at the first fix back is told then (true, late); arrived keeps where it was set; a lock
 // keeps the count.
@@ -136,7 +136,7 @@ test('a repeat dwell told in this stay, edited to another circle that holds them
   }
 });
 
-test('a repeat dwell told in Cafe A, edited to Cafe B while they sit on in A: told 20 min after they reach B, with fixes on the way or none', async () => {
+test('a repeat dwell told in Cafe A, edited to Cafe B while they sit on in A: told 20 min after they reach B, with fixes in A after the edit or none', async () => {
   for (const way of [true, false]) {
     const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }, true);
     await fixes(k, at('10:11'), at('10:25'), A);
@@ -277,7 +277,7 @@ test('a repeat dwell told in Cafe A, seen to leave, then GPS off or broken while
     await fixes(k, at('10:41'), at('11:00'), A);
     assert.deepEqual(told(), ONCE);
     await k.to(at('11:01'));
-    assert.deepEqual(told(), [...ONCE, ...ONCE], `${how}: seen to leave at 10:30, so a new visit (a told stay ended only at a seen way back in loses that exit: never told)`);
+    assert.deepEqual(told(), [...ONCE, ...ONCE], `${how}: seen to leave at 10:30, so a new visit, told 20 min after the first fix back inside`);
   }
 });
 

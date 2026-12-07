@@ -1654,7 +1654,7 @@ export class Live {
         const type = types.get(w.when?.type);
         if (!type) continue;
         const broken = this.#broken(type, w);
-        // A dwell annai doesn't look at (broken, or GPS off) forgets where the user is, never what it told: its minutes would run on for a stay annai
+        // A dwell that is broken, or with GPS off, forgets where the user is, never what it told: its minutes would run on for a stay annai
         // didn't see, so they count from the first fix back inside. The others keep their memory: an enter or a leave its side (a crossing found
         // then is true, if late), arrived where it was set.
         const mem = type.type === 'dwell' && (broken || !this.on) ? this.#mem.get(this.#key(scope, w.id)) : undefined;
