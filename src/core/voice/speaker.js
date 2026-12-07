@@ -27,6 +27,8 @@ import { STAND_IN_NAMES } from './where.js';
  *   synthesize: a clip, or a stream; now: the clock a stream's arrivals are timed by (ms); onBlocked: the page may not play sound now, so a tap
  *   should unlock it again; stallMs: how long past its end a stream may go unplayed (playStream); session: sets the audio session type as her first sentence starts (Voice.session, spec §10.1)
  * @typedef {{ ended: boolean, at: number, failed?: 'no-voice' | 'blocked' }} Said
+ * @typedef {{ clip: Clip, voice: VoiceEntry, text: string }} Kept  her voice kept on the phone for a whole text (plan ahead, part 5: Voice's lookup): the clip,
+ *   the voice it is in, and the text it says
  */
 
 /**
@@ -200,12 +202,12 @@ export class Speaker {
   /**
    * Something to say. It plays after what is already being said. reply: the reply it is part of (the loop's turn, its wake id), whose earlier
    * sentences come before its own (browserOptions' before); a new key is a new reply. Without one (a reminder) nothing comes before it. test: a voice's
-   * Test in Settings → Voice, which the bar doesn't follow (outLoud).
-   * @param {{ reply?: string, test?: boolean }} [o]
+   * Test in Settings → Voice, which the bar doesn't follow (outLoud). ahead: the lookup of the whole text's kept clip (Voice.say), played first.
+   * @param {{ reply?: string, test?: boolean, ahead?: Promise<Kept | null> }} [o]
    */
-  begin({ reply = '', test = false } = {}) {
+  begin({ reply = '', test = false, ahead } = {}) {
     if (reply && reply !== this.#reply.key) this.#reply = { key: reply, sentences: [] };
-    const u = new Utterance(this.deps, this.#last, reply ? this.#reply.sentences : []);
+    const u = new Utterance(this.deps, this.#last, reply ? this.#reply.sentences : [], ahead);
     this.#live.add(u);
     const tell = (/** @type {number} */ by) => {
       this.#aloud += by;
@@ -261,12 +263,18 @@ export class Utterance {
   #failedVoices = [];
   /** The sentences of its reply's earlier utterances. @type {string[][]} */
   #before;
+  /** The lookup of its whole text's kept clip, if any (begin's ahead). @type {Promise<Kept | null> | undefined} */
+  #ahead;
   /** @type {Promise<Spoken>} */
   done;
 
-  /** @param {SpeakerDeps} deps @param {Promise<unknown>} after what is said first @param {string[][]} [reply] its reply's utterances' sentences, which its own join */
-  constructor(deps, after, reply = []) {
+  /**
+   * @param {SpeakerDeps} deps @param {Promise<unknown>} after what is said first @param {string[][]} [reply] its reply's utterances' sentences, which its own join
+   * @param {Promise<Kept | null>} [ahead] begin's
+   */
+  constructor(deps, after, reply = [], ahead = undefined) {
     this.#deps = deps;
+    this.#ahead = ahead;
     this.#before = [...reply];
     reply.push(this.#texts);
     this.#sentences = new Sentences(deps.locale);
@@ -328,6 +336,8 @@ export class Utterance {
     let failed = null;
     let i = 0;
     try {
+      const kept = await this.#kept();
+      if (kept) return kept;
       for (;; i++) {
         const text = await this.#sentence(i);
         if (text === null) break;
@@ -350,6 +360,36 @@ export class Utterance {
     }
     const said = cut ? cut.index : failed ? i : this.#texts.length;
     return { sentences: [...this.#texts], said, cut, heard: heardText(this.#texts, said, cut), failed, voices: this.#voices, failedVoices: this.#failedVoices };
+  }
+
+  /**
+   * Her voice kept for the whole text (plan ahead, part 5), played before any sentence and with no request: one take, so its Spoken counts it as one
+   * sentence. Null to say it sentence by sentence as always: none kept, stopped already, or a clip that won't play (nothing is benched for it). The
+   * page not allowed to play sound fails it as a sentence's clip does. @returns {Promise<Spoken | null>}
+   */
+  async #kept() {
+    const k = await this.#ahead;
+    const platform = this.#deps.platform();
+    if (!k || !platform || this.#stopped) return null;
+    // The session type as a sentence's: playback (ambient with Keep my music playing on), never under an open microphone.
+    if (!platform.mic.inUse?.()) this.#deps.session?.('playback');
+    /** @type {{ ended: boolean, fraction: number }} */
+    let r;
+    try {
+      r = await platform.player.play(k.clip, { signal: this.#abort.signal, onLevel: this.#deps.onLevel });
+    } catch (e) {
+      if (/** @type {any} */ (e)?.name === 'NotAllowedError') {
+        this.#deps.onBlocked?.();
+        return { sentences: [k.text], said: 0, cut: null, heard: '', failed: 'blocked', voices: this.#voices, failedVoices: this.#failedVoices };
+      }
+      if (this.#stopped) r = { ended: false, fraction: 0 };
+      else return null;
+    }
+    this.#spoke(k.voice);
+    const sentences = [k.text];
+    const cut = r.ended ? null : { index: 0, at: wordStart(k.text, r.fraction) };
+    const said = cut ? 0 : 1;
+    return { sentences, said, cut, heard: heardText(sentences, said, cut), failed: null, voices: this.#voices, failedVoices: this.#failedVoices };
   }
 
   /**

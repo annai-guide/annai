@@ -19,6 +19,7 @@ import { record as logEvent } from '../agent/log.js';
 import { readBlob } from '../reach.js';
 import { encodeWav, joinPcm } from './pcm.js';
 import { sha256Hex } from '../hash.js';
+import { AHEAD_DIR, aheadKey } from './ahead.js';
 import { t } from '../l10n.js';
 import { sleep } from '../signals.js';
 
@@ -435,15 +436,20 @@ export class Voice {
     return (cfg.roles['speech-in']?.models ?? []).filter((/** @type {string} */ id) => speechKind(cfg, this.llm.types(), id) === 'in');
   }
 
-  /** Says a text, start to end, through the speech-out list (Settings → Voice). @param {string} text @param {{ test?: boolean }} [o] test: the voice's Test (Speaker.begin) @returns {Promise<Spoken>} */
-  say(text, o) {
-    const u = this.speaker.begin(o);
+  /**
+   * Says a text, start to end, through the speech-out list (Settings → Voice). With trip, her voice kept for it in that trip (plan ahead, part 5) plays
+   * first, from the phone, with no request; with none, or one that won't play, the list as always. @param {string} text
+   * @param {{ test?: boolean, trip?: string }} [o] test: the voice's Test (Speaker.begin), which looks up no clip; trip: a prepared piece's (Agent.remind, Say it)
+   * @returns {Promise<Spoken>}
+   */
+  say(text, { test = false, trip } = {}) {
+    const u = this.speaker.begin({ test, ...(trip && !test ? { ahead: this.#ahead(text, trip) } : {}) });
     u.end(text);
     return u.done;
   }
 
   /**
-   * Speech out's first voice that can speak, rests ignored (plan ahead, part 5): the voice a clip is made in. Null when that is the
+   * Speech out's first voice that can speak, rests ignored (plan ahead, part 5): the voice a clip is made in and looked up for. Null when that is the
    * phone's own, or none can speak (a provider's voice whose type hasn't loaded yet isn't in the list). sound: its tunables as its calls get them,
    * less how it travels (stream) and the voices it offers (voices), keys sorted. @returns {Promise<import('./ahead.js').FirstVoice | null>}
    */
@@ -455,6 +461,21 @@ export class Voice {
     const { stream: _s, voices: _v, ...rest } = tunablesOf(cfg, types, first.id);
     const sound = Object.fromEntries(Object.entries(rest).sort(([a], [b]) => (a < b ? -1 : 1)));
     return { id: first.id, name: first.name, providerId: modelOf(cfg.models[first.id]).providerId, sound };
+  }
+
+  /**
+   * The kept clip of a text in a trip, in Speech out's first voice: what Utterance plays before its sentences. Null for none, a first voice that is
+   * the phone's own, or any failure (a file whose content is missing from storage). @param {string} text @param {string} trip
+   * @returns {Promise<import('./speaker.js').Kept | null>}
+   */
+  async #ahead(text, trip) {
+    try {
+      const first = await this.firstVoice();
+      const got = first ? await this.ws.read(trip, AHEAD_DIR + (await aheadKey(first, text))) : undefined;
+      return got && first ? { clip: { data: got.bytes, mediaType: got.entry.type }, voice: { id: first.id, name: first.name, kind: 'api' }, text } : null;
+    } catch {
+      return null;
+    }
   }
 
   /**

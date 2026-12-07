@@ -2214,7 +2214,8 @@ export class Agent {
       // Every piece has one title, so a drive's cards fold into one stack (spec §16.1).
       const card = await this.#card({ tone: 'info', title: kept.prepared ? t`Prepared by Shiori` : r.answer ? t`Shiori's answer` : t`Reminder`, body: words }, { own: true });
       this.#emit('notice', card);
-      if (loud) this.voice?.say(card.body).catch(() => {});
+      // A piece plays her voice kept for it in the trip it is said for (plan ahead, part 5), from the phone with no request, when there is one.
+      if (loud) this.voice?.say(card.body, kept.prepared ? { trip: scope } : {}).catch(() => {});
       await this.#logIn(scope, ev).catch((e) => this.#notSaved(e));
     }
     return said;
