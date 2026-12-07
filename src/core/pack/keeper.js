@@ -10,7 +10,7 @@ import { readingEditions, guideEditions } from '../wiki.js';
 
 /**
  * Keeps each trip's offline pack (spec §11.5): what it holds and would take, downloading it when
- * asked, and, once a trip has one, bringing it up to date by itself on Wi-Fi while annai and that
+ * asked, and, once a trip has one, bringing it up to date by itself on Wi-Fi, or a connection the browser doesn't name (onItsOwn), while annai and that
  * trip are open ("whenever the phone is on Wi-Fi"): when the plan changed, the run was stopped, a source was down, a guide edition or a part is
  * missing, or it is a month old (but not after an answer annai can't use: that waits for Try again). One rule says when: a change to the plan or
  * the languages that no run has begun since waits only for the plan to be quiet; everything else waits an hour from the end of the last run,
@@ -21,7 +21,7 @@ import { readingEditions, guideEditions } from '../wiki.js';
  * @typedef {import('./download.js').Progress} Progress
  * @typedef {'plan' | 'missing' | 'old' | null} Why
  * @typedef {{ stops: number, manifest: Manifest | null, why: Why, byItself: boolean, estimate: number, running: (Progress & { scope: string }) | null }} PackStatus
- *   why: what an update would bring (null: nothing, or no pack yet); byItself: whether annai brings it by itself on Wi-Fi, or waits for the
+ *   why: what an update would bring (null: nothing, or no pack yet); byItself: whether annai brings it by itself (onItsOwn), or waits for the
  *   traveller's Try again; estimate: about how many bytes downloading takes now (spec §11.5: shown before downloading)
  */
 
@@ -30,6 +30,13 @@ export const QUIET_MS = 60_000;
 const POKE_MS = 2000;
 /** The rest between runs by itself: the pack plan's choice 1, "at most once an hour" (docs/superpowers/plans/2026-10-16-m5c-offline-pack.md): a chosen figure, not a measured one. */
 const AUTO_EVERY_MS = 3_600_000;
+
+/**
+ * Whether annai's own downloads (the pack's, her voice's: voice/ahead.js) go by themselves on this connection: on Wi-Fi, or on one the browser
+ * doesn't name (Safari names none, so every iPhone: "on Wi-Fi" alone would never start one there); never on mobile data the phone names, or none
+ * (plan ahead, part 5, §2.6; pending Q-CN 1: one rule for both, so another answer changes it here). @param {string} c connectionOf's
+ */
+export const onItsOwn = (c) => c === 'wifi' || c === 'unknown';
 
 export class PackKeeper {
   /** @type {(Progress & { scope: string }) | null} */
@@ -40,7 +47,7 @@ export class PackKeeper {
   #abort = null;
   /** @type {Promise<Manifest> | null} */
   #job = null;
-  /** The download that runs is one annai began by itself, which keeps to Wi-Fi: poke() stops it when the phone leaves Wi-Fi; a tap on Download makes it the traveller's. */
+  /** The download that runs is one annai began by itself, which keeps to Wi-Fi or an unnamed connection (onItsOwn): poke() stops it on named mobile data or none; a tap on Download makes it the traveller's. */
   #byItself = false;
   /** @type {ReturnType<typeof setTimeout> | undefined} the one next look at the pack, due at #due (Date.now()'s ms) */
   #timer;
@@ -175,11 +182,11 @@ export class PackKeeper {
 
   /**
    * The connection or the screen changed: maybe the open trip's pack can be brought up to date; and a download annai began by itself stops
-   * when the phone is off Wi-Fi (what came stays, the next look on Wi-Fi goes on): nothing else bounds one that runs over mobile data.
+   * on mobile data the phone names, or none (what came stays, the next look on Wi-Fi, or a connection the browser doesn't name, goes on): nothing else bounds one that runs over mobile data.
    */
   poke() {
     // A look while the stopped run winds down is lost (#auto returns while #job is set): the run's end looks again.
-    if (this.#job && this.#byItself && this.o.connection() !== 'wifi') this.stop().catch(() => {});
+    if (this.#job && this.#byItself && !onItsOwn(this.o.connection())) this.stop().catch(() => {});
     this.#schedule(this.o.pokeMs ?? POKE_MS);
   }
 
@@ -256,7 +263,7 @@ export class PackKeeper {
   async #auto() {
     const scope = this.o.agent.target;
     const now = (this.o.now ?? Date.now)();
-    if (!scope || this.#job || this.o.connection() !== 'wifi' || !(this.o.visible?.() ?? true)) return;
+    if (!scope || this.#job || !onItsOwn(this.o.connection()) || !(this.o.visible?.() ?? true)) return;
     const s = await this.status(scope);
     if (!s.manifest || !s.why || !s.byItself) return;
     const every = this.o.autoMs ?? AUTO_EVERY_MS;
@@ -271,7 +278,7 @@ export class PackKeeper {
     const wait = Math.max((this.o.quietMs ?? QUIET_MS) - Math.max(0, Date.now() - this.#changedAt), rest);
     if (wait > 0) return this.#schedule(wait);
     // The trip, the connection or a download may have changed while the status was read.
-    if (this.#job || scope !== this.o.agent.target || this.o.connection() !== 'wifi') return;
+    if (this.#job || scope !== this.o.agent.target || !onItsOwn(this.o.connection())) return;
     await this.download(scope, { auto: true });
   }
 }
