@@ -25,8 +25,8 @@ Note what you see in the trip's Trace (kind: Live) after each part.
 - [ ] Stop somewhere not on the plan for 20 minutes: she welcomes the detour, says what it costs, and moves flexible items; the Plan shows "Changed by Shiori · Undo", and Undo puts an item back.
 
 ## The screen kept on
-- [ ] Settings → Voice → "Keep the screen on while GPS is on" is checked (it is on until you turn it off). On the car charger, with GPS on, the screen stays on while driving.
-- [ ] Walk somewhere with GPS on: the screen stays on too (one setting, not one per situation). Tap the GPS chip to turn GPS off: the screen turns off as usual. Uncheck the setting, turn GPS on: the screen turns off as usual.
+- [ ] Settings → Voice → "Keep the screen on while GPS is on or Shiori is working" is checked (it is on until you turn it off). On the car charger, with GPS on, the screen stays on while driving.
+- [ ] Walk somewhere with GPS on: the screen stays on too (one setting, not one per situation). Tap the GPS chip to turn GPS off, with Shiori not working: the screen turns off as usual. Uncheck the setting, turn GPS on: the screen turns off as usual.
 - [ ] Installed app on iPhone: the wake lock works there too (it didn't before iOS 18.4).
 
 ## Locked and unlocked: catch-up

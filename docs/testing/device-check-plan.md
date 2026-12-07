@@ -431,7 +431,7 @@ By hand, on either phone unless a line says both. Claude reads the Traces when y
 ### D1. One short walk
 
 Before you leave:
-- [ ] m5 #14, #15 (setup): GPS on (one tap on the chip), with Settings → Voice → "Keep the screen on while GPS is on" checked (it is, unless you turned it off). Both phones; walk to a café or a shop with a menu.
+- [ ] m5 #14, #15 (setup): GPS on (one tap on the chip), with Settings → Voice → "Keep the screen on while GPS is on or Shiori is working" checked (it is, unless you turned it off). Both phones; walk to a café or a shop with a menu.
 
 On the walk:
 - [ ] **m5 #15**: Walking with GPS on: the screen stays on too (one setting, not one per situation). Turning GPS off lets it go; on the next drive (D2), it stays on again.
@@ -459,7 +459,7 @@ GPS on:
 - [ ] **m5 #11**: At a plan stop, after about two minutes stopped, she knows you arrived.
 - [ ] **m5 #12**: The fixed stop's "leave in about 15 min" comes before you need to leave; dawdle, and "running late" comes.
 - [ ] **m5 #13**: Stop 20 minutes somewhere not on the plan: she welcomes the detour, says what it costs, and moves flexible items; the Plan shows "Changed by Shiori · Undo", and Undo puts an item back.
-- [ ] **m5 #14**: On the charger, with GPS on and Keep the screen on checked: the screen stays on while driving, and while walking; turning GPS off lets it go.
+- [ ] **m5 #14**: On the charger, with GPS on and "Keep the screen on while GPS is on or Shiori is working" checked: the screen stays on while driving, and while walking; turning GPS off lets it go once Shiori isn't working.
 - [ ] **m5 #16**: On the way back, the installed app on the iPhone keeps the screen on too.
 - [ ] **m5 #17, #18**: Lock the phone for 15 minutes while driving, then unlock: one catch-up wake (she hears how long annai was off screen and how far you went), and the reminder came late, labelled. Nothing fires inside annai while it's locked. With notifications on, a push may come while locked: note it.
 - [ ] **m5 #28**: An hour of live mode with the screen on, on the charger, and an hour off it: note the battery used and whether the phone got warm. Another day, an hour of Maps navigation, to compare.
