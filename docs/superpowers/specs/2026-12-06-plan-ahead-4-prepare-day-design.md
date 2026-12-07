@@ -73,9 +73,11 @@ write pieces."
   phone check)**, or a tap (Try again, or the button) goes on; after a page iOS ended, a restart turn takes it up when the trip next opens,
   told her turn was cut off (the approved entry "A reload in the middle of annai's own turn is finished later"); whether she finishes the day
   then is the model's, not measured. **The screen is held on while she works** (the user's answer to Open question 2, U272, 2026-12-06: "Hold
-  the screen on (Recommended)"): the existing keep-awake holds it while a turn the traveller started or joined runs, with GPS off too, so
-  auto-lock no longer pauses her; the side button or another app still do (Known limitation 1, narrowed to them; the wake lock in the
-  installed app is a device check, §Tests).
+  the screen on (Recommended)", for a turn the traveller started; built for any of her work, whatever started it, the main session's call,
+  pending chief's Q-CI): the existing keep-awake holds it while either half is busy, unless that half waits on her question's card, or while
+  a Koe · Realtime session is open, with GPS off too, so auto-lock no longer pauses her **(not yet checked on a phone)**; the side button or
+  another app still do (Known limitation 1, narrowed to them; the wake lock in the installed app is a device check, §Tests). A reminder
+  repeating every few minutes can so keep the screen on while annai is in front; the setting off stops it (§4.3).
 - **No Wi-Fi wait** (the traveller's tap runs on any connection, as their own Download does); **the pack changes nothing**: it already
   follows the plan by itself on Wi-Fi once the trip has one (spots and other places are not in it).
 - **Cost** of the 3-item day measured: $0.53 and $1.01 on Opus 5.5 (with a "move lunch" turn); a few cents on a Flash-class model
@@ -103,8 +105,9 @@ working · Stop"), and she stops. The Itinerary shows what she had written: the 
 they tap Prepare this day again. She reads the day, keeps the two spots and the three pieces, and writes the rest: the pieces still missing
 and lunch's other places. "I finished tomorrow: I kept what was there and added …".
 
-**The phone locked.** They tap it and put the phone face down. With "Keep the screen on while GPS is on or Shiori works on what you asked" on
-(the default) the screen stays on while she works, and goes off by itself once she is done (§4.4; the keep-awake, U272). Had they pressed the
+**The phone locked.** They tap it and put the phone face down. With "Keep the screen on while GPS is on or Shiori is working" on (the
+default) the screen stays on while she works, and goes off by itself once she is done **(not yet checked on a phone)** (§4.3; the
+keep-awake, U272). Had they pressed the
 side button (or the setting been off, or the browser refused the lock), iOS stops the page. When they pick it up she
 goes on where she was, or the conversation's note "Shiori can't reach her model" offers Try again until something newer is in the
 conversation (src/ui/screens/talk.js:574-575), and Try again (or the button) goes on **(my reading:
@@ -201,7 +204,7 @@ already. What each case costs the traveller:
 |---|---|---|
 | A Stop (the dock's tap; with two halves, the sign's Stop) | The turn ends; what she wrote stays (§2.2) | Taps the button again |
 | Another conversation opened mid-job | "Shiori was in the middle of something. She picks it up when you come back." (loop.js:2500-2509; docs/limitations.md, "A turn stops when another conversation is tapped"); back in the trip, a restart turn takes it up, told her turn was cut off (loop.js:874-888); whether she finishes the day then is the model's, not measured | Nothing, or the button again if the day isn't whole |
-| The phone locked by the side button, or another app in front, the page kept (auto-lock doesn't lock it while she works: §4.3) | iOS stops the page; a request in flight comes back on return, or fails and ends the turn with "Shiori can't reach her model" and Try again **(my reading: WebKit's handling of a suspended page's request is not measured)**; `away()` cuts only her add-on (loop.js:1576-1581) | Nothing, or Try again, or the button |
+| The phone locked by the side button, or another app in front, the page kept (auto-lock doesn't lock it while she works, with the setting on: §4.3, not yet checked on a phone) | iOS stops the page; a request in flight comes back on return, or fails and ends the turn with "Shiori can't reach her model" and Try again **(my reading: WebKit's handling of a suspended page's request is not measured)**; `away()` cuts only her add-on (loop.js:1576-1581) | Nothing, or Try again, or the button |
 | iOS ends the page, or a reload or an update of annai, mid-job | At the next open of the trip a restart turn takes it up, told her turn was cut off (loop.js:847-889; Spec §6.7; docs/limitations.md, "A reload in the middle of annai's own turn is finished later", whose Why says a reload takes every unfinished turn up); whether she finishes the day then is the model's, not measured | Opens annai; the button again if the day isn't whole |
 | Spend per day reached, or a Steps per wake they set | The budget's card (budgets.js:121-151); what she wrote stays | Raises it, or the button tomorrow |
 | No connection | Her call fails at once: "Shiori can't reach her model", "This device is offline." (fallback.js:107, 196, 779-780) | The button once online |
@@ -342,40 +345,55 @@ All of §2.3's rows: nothing new is drawn for them. The line under the button is
 she's done." It says on screen, not open: behind another app or with the phone locked, annai is still open, and the job pauses **(my
 reading, until the phone check: §2.3, Known limitation 1)**.
 
-**The screen held on while she works** (the user's U272, 2026-12-06, Open question 2's answer; built in plan-ahead-4-next). The existing
-keep-awake (src/ui/wake-lock.js `keepAwake`) held the screen wake lock while GPS is on, annai is on screen and the setting is on; it now holds
-it also while Shiori works on what the traveller asked (`Halves.watching`), whatever GPS is doing, and lets it go when that ends, as it does
-when GPS goes off. "What they asked", as built:
-- **A turn they started or joined runs, in either half** (`isWatched`, loop.js:297 on this branch, as are the lines below: their line typed, tapped or heard, Prepare this day's tap
-  among them, GPS turned on, and Koe's notes and cues from a turn of theirs), or **a wake of theirs waits for its turn** in the open
-  conversation (`Agent.forThem`), so Kokoro's turn on their line, which waits for Koe's first words, holds it from Koe's turn on with no
-  let-go between. A turn nobody watches (a reminder, a watch, a plugin's wake, a restart's take-up) holds nothing.
-- **Not while that half waits for them:** her question's card waits with no time limit (loop.js:3649, `#waitFor(call, 'ask', 0)`), and her
-  wait for their turn; the screen holds nothing of hers then, and their answer holds it again. **(My reading of "while a turn the traveller
-  started runs": she isn't working then, and a card left unanswered would keep the screen on until they came back.)**
-- **Koe · Realtime: a live session they are in is open** (they typed or spoke into it; one a reminder or a note opened is not, until they
-  do): held from their words until the session closes after its quiet spell (Settings → Voice, 30 s by default), so Kokoro's wake on what
-  Koe answered, which comes after her line is written, leaves no gap.
+**The screen held on while she works** (the user's U272, 2026-12-06, Open question 2's answer, "hold the screen on while a turn the
+traveller started runs"; built in plan-ahead-4-next for any of her work, whatever started it: the main session's call, wider than the pick's
+words, pending chief's Q-CI). The existing keep-awake (src/ui/wake-lock.js `keepAwake`) held the screen wake lock while GPS is on, annai is
+on screen and the setting is on; it now holds it also while Shiori is at work (`Halves.atWork`, halves.js:476), whatever GPS is doing, and
+lets it go when that ends, as it does when GPS goes off. "At work", as built:
+- **Either half is busy** (`Agent.busy`, loop.js:1672: a turn or housekeeping runs, wakes wait, or a wake's budgets are being checked): a
+  line of theirs typed, tapped or heard, Prepare this day's tap among them; with two halves Koe's turn, Kokoro's behind it and Koe's own
+  later turn saying Kokoro's answer, with no let-go between (each next wake is queued before the turn before it ends); and her own work: a
+  reminder's or a watch's wake, a plugin's, a recap asked aloud, files handed in, Let Shiori merge, a restart's take-up of a cut turn, her
+  warm housekeeping.
+- **Not while that half waits on her question's card:** it waits with no time limit (loop.js:3643, `#waitFor(call, 'ask', 0)`; the state
+  `waiting` with `wait: 'ask'`), and a card left unanswered would keep the screen on until they came back; their answer holds it again. Her
+  timed wait for their turn (`wait`, 1 to 600 seconds) holds it: she goes on after it.
+- **Koe · Realtime: a session is open** (`Halves.sessionOpen`: opening or open, whoever opened it) until it closes after its quiet spell
+  (Settings → Voice, 30 s by default) or, for one a reminder or a note opened, its wait for an answer; Kokoro's wake on what Koe answered is
+  queued as her line is written, so the close leaves no gap.
+- **A reminder repeating every few minutes can keep the screen on while annai is in front.** An `every` watch (1 to 1440 minutes, with GPS
+  on or off: triggers.js `EVERY`) wakes her at each interval, and each of her turns holds the screen. If the phone restarts its auto-lock
+  count when the lock is let go **(not checked)**, one whose interval is no longer than auto-lock plus her turn wakes her again before the
+  screen goes off, for as long as it repeats: at the iPhone's default 30 s auto-lock, none (a 1-minute reminder would need a turn of over
+  30 s); at 5 minutes, one every 1 to 5 minutes. The setting off stops it. Nothing else wakes her on a schedule in a quiet hour with GPS off:
+  warm housekeeping runs at most once after a stretch of conversation, 45 s before the cache expires (with the 1 h cache, the default where
+  the model offers it, long after any auto-lock but Never; with 5 minutes, it lands on screen only with auto-lock of about 4 minutes or
+  more, once); Kokoro's review comes only after a new line in the conversation; a one-off reminder adds her turn, and up to one auto-lock
+  after it, only if it comes while the screen is still on; none of the shipped plugins wakes her.
 - It keeps only auto-lock away: the side button or another app still stop the page (Known limitation 1), and the browser may refuse the
-  lock (wake-lock.js:40-41, refused on low battery, say). Whether the installed app on an iPhone holds it is the Spec's device check "wake
-  lock in the installed app" (§18), now with GPS off too (§Tests, the user's phone).
+  lock (wake-lock.js:43; a browser may on low battery, for one: not seen here) or let it go; it is asked for again at the next change of
+  GPS, the screen or her work (each half's state change, and each change of the live session's state: opening, open, closed; not each piece
+  of her words), one request per change and none on the release itself. Whether the installed app on an iPhone holds it is the Spec's
+  device check "wake lock in the installed app" (§18), now with GPS off too (§Tests, the user's phone).
 
-The setting keeps its key (`live.keepScreenOn`, on unless turned off) and its place (Settings → Voice, under GPS); its words say both cases
-(§4.4). Nothing is stored, and no state of its own: the lock follows `want()` as before, now `(GPS on or watching) and on screen and
-chosen`, told by Halves' 'watching' event whenever that answer changes (each half's state change, a live session's change).
+The setting keeps its key (`live.keepScreenOn`, on unless turned off) and its place (Settings → Voice, under GPS); its words and the note
+under it say both cases (§4.4). No new state is stored: the lock follows `want()` as before, now `(GPS on or atWork) and on screen and
+chosen`, read again at each 'atWork' event, which Halves sends at each half's state change and each change of the live session's state,
+whether or not the answer changed.
 
 ### 4.4 Words, in four languages
 
 Three new strings (l10n/ja.tsv, zh-Hans.tsv, zh-Hant.tsv, and the .json each makes; the strings check passes), as the native re-read of
 2026-12-06 left them, with "on screen" in the line under the button (fix round 5) and 案内 in its Japanese (fix round 6), and the keep-awake's
-setting reworded (§4.3, U272; the table's last row); each row's note says why it reads so. `{0}` is the date as the tab writes it (4月3日(土), 4月3日周六, 4月3日週六).
+setting and the note under it reworded (§4.3, U272; the table's last two rows); each row's note says why it reads so. `{0}` is the date as the tab writes it (4月3日(土), 4月3日周六, 4月3日週六).
 
 | English (source) | Japanese | Chinese (Simplified) | Chinese (Traditional) |
 |---|---|---|---|
 | Prepare this day | この日の準備をする | 为这一天做准备 | 為這一天做準備 |
 | Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done. | Shioriが、道中の見どころ、各立ち寄り先での案内、食事や立ち寄り先のほかの候補を用意します。終わるまでannaiを画面に表示したままにしてください。 | Shiori 会加上沿途景点、每一站的讲解，以及用餐和停留的备选地点。完成前请让 annai 一直显示在屏幕上。 | Shiori 會加上沿途景點、每一站的導覽，以及用餐和停留的其他選擇。完成前請讓 annai 一直顯示在螢幕上。 |
 | Please prepare {0} for us. (the traveller's line, `asUser`) | {0}の準備をお願いします。 | {0}这天，请帮我们提前准备一下。 | {0}這天，請幫我們提前準備一下。 |
-| Keep the screen on while GPS is on or Shiori works on what you asked (Settings → Voice; was "Keep the screen on while GPS is on") | GPSがオンの間と、頼んだ作業をShioriが進めている間は画面を消さない | GPS 开启或 Shiori 处理你交代的事时保持屏幕常亮 | GPS 開啟或 Shiori 處理你交代的事時保持螢幕開啟 |
+| Keep the screen on while GPS is on or Shiori is working (Settings → Voice; was "Keep the screen on while GPS is on") | GPSがオンの間と、Shioriの作業中は画面を消さない | GPS 开启或 Shiori 正在处理时保持屏幕常亮 | GPS 開啟或 Shiori 正在處理時保持螢幕開啟 |
+| The chip on the dock turns GPS on and off. Keeping the screen on uses more battery: a reminder that repeats every few minutes can keep it on for as long as annai is in front. Off: a locked phone stops following where you are, and pauses Shiori's work. (the note under it; was "… uses more battery; without it, a locked phone stops following where you are.") | ドックのGPSボタンでGPSのオン/オフを切り替えられます。画面をつけたままにするとバッテリーを多く使います。数分ごとに繰り返すリマインダーがあると、annaiを表示している間は画面がついたままになることがあります。オフにすると、端末がロックされたときに現在地を追えなくなり、Shioriの作業も止まります。 | 底栏的 GPS 按钮可以开启或关闭 GPS。屏幕常亮会更耗电：每隔几分钟重复的提醒，可能让 annai 在前台时屏幕一直亮着。关闭后，手机锁屏就无法继续追踪你的位置，Shiori 也会暂停处理。 | 底部列的 GPS 按鈕可以開啟或關閉 GPS。螢幕保持開啟會比較耗電：每隔幾分鐘重複的提醒，可能讓 annai 在前景時螢幕一直保持開啟。關閉後，手機鎖定就無法繼續追蹤你的位置，Shiori 也會暫停處理。 |
 
 The terms follow the app's: ほかの候補 / 备选地点 / 其他選擇 for "Other places" (part 3), 道中の見どころ for a spot (its kind, "Along the way"),
 案内 / 讲解 / 導覽 for a piece (as the conversation calls one: the piece's card, 「Shioriが用意した案内」), and "on screen" as the app's other
@@ -386,12 +404,15 @@ not how it's put), as the Chinese 每一站的讲解 / 導覽; the re-read had k
 the app's word, so a piece is called one thing on every screen (the main session's call, 2026-12-06). Reused, not new: "That conversation
 didn't open".
 
-The setting's row: "what you asked" says it covers only her work on their own lines, and "works" that a card waiting for them doesn't
-count (§4.3); it says nothing of the side button, as the setting only ever kept auto-lock away. The terms follow the app's words for "what you
-ask" in the Steps per wake line (Settings → Shiori): 頼んだ作業 (with the object first, so Shiori reads plainly as the one at work, and the
-switch's plain 画面を消さない kept) and 你交代的事 (one 时 / 時 covering both conditions; 保持屏幕常亮 / 保持螢幕開啟 kept from the switch before).
-Not yet re-read by a native speaker. The line under the button stays: it is still true, since only the side button or another app pause her
-now, and keeping annai on screen is still what makes the job go on.
+The setting's row: "is working" covers any of her work, whatever started it (§4.3); a card waiting for them is no work of hers, and
+the row says nothing of the side button, as the setting only ever kept auto-lock away. The terms are the dock's for her at work, "Working on
+…" (作業中… / 处理中… / 處理中…): Shioriの作業中は, with the comma between the two conditions and the switch's plain 画面を消さない kept; 正在处理 /
+正在處理, as 处理中时 / 處理中時 reads stiffly as a condition, with one 时 / 時 covering both conditions and 保持屏幕常亮 / 保持螢幕開啟 kept from the
+switch before. The note's row says the cost the widening brings (§4.3) and what turning it off does: リマインダー / 提醒 as the glossary's
+reminder; "in front" as annaiを表示している間 / 在前台 / 在前景 (on screen, not behind another app); "pauses Shiori's work" as Shioriの作業も止まります /
+Shiori 也会暂停处理 / 也會暫停處理, 处理 / 處理 as the switch's word. Both rows are drafts until the native re-read that follows this round. The line
+under the button stays: it is still true, since with the setting on and the lock held only the side button or another app pause her **(not
+yet checked on a phone)**, and keeping annai on screen is still what makes the job go on.
 
 ## 5. Connection and the offline pack
 
@@ -504,23 +525,24 @@ For the main session to ask about; it is not written into docs/limitations.md be
   waiting in the list", applied to preparing a day. It falls short of point 4 (2026-11-29): "… and can work async ( in the background ) to
   the user as well."
 - **What the traveller sees:** after a tap on Prepare this day, Shiori works only while annai is on screen. With the phone locked by the side
-  button or another app in front, she pauses (auto-lock doesn't lock it while she works, with "Keep the screen on while GPS is on or Shiori
-  works on what you asked" on, the default: §4.3); back in annai she goes on, or the conversation's note "Shiori can't reach her model"
-  offers Try again until something newer is in the conversation (src/ui/screens/talk.js:574-575), and Try again or the button goes on
-  **(my reading, until the phone check)**. If iOS ended annai
-  meanwhile, a restart turn takes the job up the next time the trip opens, told her turn was cut off (as the approved "A reload in the
-  middle of annai's own turn is finished later"); whether she finishes the day then is the model's, not measured. What she wrote before
-  stays: each write is a file of its own, with its Undo (§2.2). The screen doesn't lock by itself while she works, GPS on or off, so only
-  the side button or another app pauses her **(my reading: the browser may refuse the wake lock, wake-lock.js:40-41 on this branch, and the
-  installed app's is a device check)**; with the setting turned off, auto-lock pauses her too. The line under the button says to keep annai on screen
-  until she's done.
+  button or another app in front, she pauses; auto-lock doesn't lock it while she works, with "Keep the screen on while GPS is on or Shiori
+  is working" on, the default (§4.3) **(not yet checked on a phone)**. Back in annai she goes on, or the conversation's note "Shiori can't
+  reach her model" offers Try again until something newer is in the conversation (src/ui/screens/talk.js:574-575), and Try again or the
+  button goes on **(my reading, until the phone check)**. If iOS ended annai meanwhile, a restart turn takes the job up the next time the
+  trip opens, told her turn was cut off (as the approved "A reload in the middle of annai's own turn is finished later"), with the screen
+  held on while it runs; whether she finishes the day then is the model's, not measured. What she wrote before stays: each write is a file
+  of its own, with its Undo (§2.2). With the setting turned off, or the browser refusing the wake lock (wake-lock.js:43 on this branch; a
+  browser may on low battery, for one: not seen here), auto-lock pauses her too. The setting holds the screen on for any of her work, not
+  only this job, so a reminder repeating every few minutes can keep the screen on while annai is in front (§4.3); turning it off stops
+  that. The line under the button says to keep annai on screen until she's done.
 - **Why:** an iPhone stops a web page it doesn't show **(my reading: WebKit's suspension of a page out of sight, not measured on the
-  user's phone; the phone check)**, and a web page can't keep the phone from being locked by its button or sent behind another app;
+  user's phone; the phone check)**, and a web page can't keep the phone from being locked by its side button or sent behind another app;
   annai keeps no job of its own to resume (RULES #2): her conversation and the plan are what she goes on from.
 - **Revisit when:** the user's phone check shows a job lost at a lock more than now and then, or that the wake lock doesn't hold in the
   installed app (then auto-lock pauses her too, and this entry says so).
 - **Approved:** (waiting for the main session to write it: the user's U272 pick, 2026-12-06, "Hold the screen on (Recommended)", whose text
-  kept this entry for the side button and another app; the proposed entry and README line are in plan-ahead-4-next's hand-back).
+  kept this entry for the side button and another app; the hold for any of her work, not only a turn the traveller started, is the main
+  session's call, pending chief's Q-CI; the proposed entry and README line are in plan-ahead-4-next's hand-back).
 
 ---
 
@@ -540,12 +562,12 @@ For the main session to ask about; it is not written into docs/limitations.md be
 - Not changed: src/ui/today.js (`askIn` and its callers in drive.js).
 
 **The keep-awake** (U272, §4.3)
-- src/core/agent/loop.js: `forThem`, a turn of the user's runs or a wake of theirs waits for one.
-- src/core/agent/halves.js: `watching`, over both halves and a live session, and its 'watching' event, told from `#stateOf` and
-  `#liveChanged` when it changes.
-- src/ui/wake-lock.js: `keepAwake` takes the agent; `want()` is `(GPS on or watching) and on screen and chosen`.
+- src/core/agent/halves.js: `atWork`, either half's `busy` unless that half waits on her card, or a live session open; its 'atWork' event,
+  sent from `#stateOf` at each half's state change and from `#liveChanged` when the live session's state changes, with no memo of the
+  answer. Agent (loop.js) is not changed: its `busy` and `state` are read as they are.
+- src/ui/wake-lock.js: `keepAwake` takes the agent; `want()` is `(GPS on or atWork) and on screen and chosen`, read again at each 'atWork'.
 - src/app/main.js: `keepAwake({ live, ws, agent })`.
-- src/ui/screens/voice.js: the setting's words (§4.4), in four languages. Its key, place and the note under it are unchanged.
+- src/ui/screens/voice.js: the setting's words and the note under it (§4.4), in four languages. Its key and place are unchanged.
 - Read and unchanged: the setting's other reader (voice.js, `ctx.awake.available`, `chosen`, `choose`); the shell passes `awake` to the
   screens (shell.js); nothing else reads `keepAwake` or its `onChange`.
 
@@ -560,19 +582,18 @@ For the main session to ask about; it is not written into docs/limitations.md be
   as words is the user's message, already "watched"); §11.1's wake lock (the setting and both its cases, U272) and §18's device check.
 - Part 1's spec, "Part 4" (:81-85): one sentence pointing here, and that the tap is the traveller's line, so the 50 applies only to a restart.
 - README, "Itinerary and bookings": one sentence after "Prepare a day ahead" ("Or tap Prepare this day on today's or a later day of the
-  Itinerary: the same ask in one tap. Tap it again after a stop and she is asked to go on from what is written. Keep annai on screen while
-  she works."; "is asked to" until the named model's rerun measures it, and "or a change" waits for that rerun too: the re-review's R2-2),
+  Itinerary: the same ask in one tap. Tap it again on a day that already has spots, pieces or other places (after a stop, say) and she
+  is asked to go on from what is written. Keep annai on screen while she works."; the condition as §7's paragraph puts it; "is asked to"
+  until the named model's rerun measures it, and "or a change" waits for that rerun too: the re-review's R2-2),
   and Known limitation 1's line under the same item (approved by the user's U272 pick, 2026-12-06, narrowed to the side button and another
-  app): "  - Prepare this day goes on only while annai is on screen: the screen stays on while she works, but with the phone locked by its
-  button or another app in front she pauses, and Try again or the button again goes on (not yet checked on a phone); what she wrote stays
-  ([docs/limitations.md](docs/limitations.md))."
+  app; the hold for any of her work pending chief's Q-CI), as plan-ahead-4-next's hand-back words them.
 - docs/limitations.md: the approved entry (the main session). docs/progress.md: part 4's row (the main session).
 - No lessons entry: no stored format changes, and no module interface changes what it already did (plan.js calls `openOrTell`, `send` and
   `toTalk` as they are). `dockHidesWhileTyping` gains a return value, the press it already followed; its one caller ignored what it returned
   before, so nothing that relied on it changes: an extension, with nothing in its first design to correct.
 
-**Not touched:** src/core/agent/* (budgets.js keeps `UNWATCHED_STEPS = 50`, loop.js `FORCED_STEPS = 10`), src/core/koe/*, src/core/pack/*,
-her and Koe's instructions and context, plan files' schema, the other skills.
+**Not touched:** src/core/agent/* but halves.js's keep-awake getter and event (budgets.js keeps `UNWATCHED_STEPS = 50`, loop.js
+`FORCED_STEPS = 10`), src/core/koe/*, src/core/pack/*, her and Koe's instructions and context, plan files' schema, the other skills.
 
 The size budget grows by the feature's own bytes (about 1 to 2 KiB: the button, three strings in four files, the skill's paragraph, my
 estimate), with its reason, as parts 1 to 3's did.
@@ -590,11 +611,15 @@ The command: `npm run check` (types, unit tests, size, stamp, catalog, strings),
 - **agent-budgets.test.js:** a tap that comes as words (`send(text, { chose: true })`) runs 60 tool calls with no step card; with two halves,
   Koe passes a `chose` line on and Kokoro's turn runs past 50. (Steps per wake on a `chose` line repeats the typed line's test: dropped in the
   final review's fixes.)
-- **wake-lock.test.js** (U272; the real Halves on the scripted model, its calls held by the test, GPS off): a turn on their line (`chose`)
-  holds the lock and lets it go at its end; a plugin's wake holds nothing; the setting off, nothing; off screen, nothing, and back on screen
-  mid-turn it is asked for again. Her question's card lets it go while it waits, and their answer holds it again. With two halves, Koe's turn
-  on their line and then Kokoro's hold it once, with no let-go between; a plugin's wake, nothing. Koe · Realtime: a session they speak into
-  holds it once, from their words to its close, through Kokoro's turn; one a reminder opened, nothing.
+- **wake-lock.test.js** (U272; the real Halves on the scripted model, its calls held by the test, GPS off): a turn on their line, tapped
+  (`chose`) or typed, holds the lock and lets it go at its end; the setting off, nothing; off screen, nothing, and back on screen mid-turn it
+  is asked for again. Her own wakes hold it too: a plugin's, a reminder's, a recap asked aloud, files handed in, Let Shiori merge. With two
+  halves, Koe's turn on their line, Kokoro's behind it and Koe's own turn saying Kokoro's answer hold it once, with no let-go between. A
+  restart's take-up holds it. Her question's card lets it go while it waits, still waiting after ten minutes on the test's clock, and their
+  answer holds it again; her timed wait holds it. A refused request is asked again at her next state change, once; a lock the browser lets
+  go of on screen, too, and the release itself asks nothing. Koe · Realtime: a session holds it once, from its open to its close, through
+  Kokoro's turn on what Koe answered; one a reminder opened holds it until it closes. On the real live engine with GPS off, a reminder
+  repeating every minute holds it for each of her turns and lets it go after.
 
 ## End to end (test/e2e/plan-ahead.spec.js)
 
@@ -697,8 +722,10 @@ Each ready for chief or the user, with the recommended answer first.
    installed app"); it covers auto-lock only, so Known limitation 1 stays for the side button and another app. What waits on it: Known
    limitation 1's text and the README line.
    **Answered:** the user, U272 (2026-12-06, through chief): "Hold the screen on (Recommended)", option (b) as worded above. Built in
-   plan-ahead-4-next (§4.3, §4.4); Known limitation 1 narrowed to the side button and another app; the device check is the user's phone
-   check (§Tests).
+   plan-ahead-4-next (§4.3, §4.4) for any of her work, whatever started it, wider than the pick's words: the main session's call, pending
+   chief's Q-CI (every review found work of the traveller's that a rule of "theirs" missed; this needs no second notion of theirs, and a
+   reminder repeating every few minutes can then keep the screen on while annai is in front). Known limitation 1 narrowed to the side
+   button and another app; the device check is the user's phone check (§Tests).
 
 # Calls to confirm
 
@@ -736,3 +763,6 @@ Each place this spec went beyond the user's words, the draft or parts 1 to 3:
 15. **A tap while she waits on an answer becomes her answer** ("The user chose: …"), with no rule of its own (§4.1). In a turn annai began
     (a reminder, a restart, her add-on) the job then keeps that turn's 50: an answer doesn't make a turn watched. No code change; it joins
     Call 13's revisit.
+16. **The screen held on for any of her work** (§4.3), wider than U272's "while a turn the traveller started runs": the main session's
+    call, pending chief's Q-CI. A reminder repeating every few minutes can so keep the screen on while annai is in front; the setting off
+    stops it.
