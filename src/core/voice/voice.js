@@ -451,8 +451,8 @@ export class Voice {
   /**
    * Speech out's first voice as the config has it, rests ignored (plan ahead, part 5): the voice a clip is made in and looked up for, with all that
    * changes how it sounds. Null when that first entry is the phone's own, none, or a provider's voice that can't speak now (its ability off, or its
-   * type not running: its plugin held, failed or switched off): never the voice after it, whose clips would replace its own; then no clip is made,
-   * deleted or played (voice/ahead.js), and the kept ones wait for it. baseUrl:
+   * type not running: its plugin held, failed or switched off): never the voice after it, whose clips would replace its own; then no clip is made
+   * or deleted (voice/ahead.js) or played (#ahead), and the kept ones wait for it. baseUrl:
    * the address its calls go to (its ability's, else its provider's); sound: its tunables as its calls get them, less how it travels (stream) and
    * the voices it offers (voices); extra: its ability's and its own Extra request fields as the config gives them (a request merges them over its
    * body). aheadKey sorts their keys. @returns {Promise<import('./ahead.js').FirstVoice | null>}

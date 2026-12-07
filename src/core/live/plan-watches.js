@@ -245,7 +245,8 @@ export function planWatches(items, bookings, { fallbackTz }) {
 
 /**
  * A trip's plan as it stands: its items, and the watches they make (planWatches), with its bookings and its zone. A read that fails rejects. One
- * reading for live mode and her voice kept ahead (voice/ahead.js), so both take each piece, its time and its window from the same watches.
+ * reading for live mode and her voice kept ahead (voice/ahead.js), so, outside a simulation (which gives live mode its own zone), both take each
+ * piece, its time and its window from the same watches.
  * @param {import('../workspace.js').Workspace} ws @param {string} trip @param {string} tz the device's zone, for a trip that names none
  * @returns {Promise<{ items: { path: string, item: any }[], watches: Watch[] }>}
  */

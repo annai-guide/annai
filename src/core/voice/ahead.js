@@ -5,16 +5,18 @@ import { plainWords } from '../markdown.js';
 import { shownWithoutSecrets } from '../agent/net.js';
 import { keepBlob } from '../workspace.js';
 import { ProviderError } from '../llm/contract.js';
+import { StorageFullError } from '../errors.js';
 import { SYS_SETTINGS, kindOf } from '../scopes.js';
 import { onItsOwn } from '../pack/keeper.js';
 import { planOf, windowCloses } from '../live/plan-watches.js';
 
 /**
- * Her voice made ahead (plan ahead, part 5): a spoken clip of each prepared piece of the open trip, from today on, in the first voice of Speech
- * out when that is a provider's, kept as a file in the trip and named by the hash of the words and the voice. The file is the whole record:
- * present means kept. A run of its own makes the missing ones, one at a time, upcoming first, while annai is on screen with the trip open on a
- * connection annai's own downloads take (onItsOwn), and once none is missing deletes the ones no piece names; with no provider's voice first that
- * can speak now (the phone's own first, or a provider's switched off or not running) it makes none and deletes none. Voice.say plays a kept clip
+ * Her voice made ahead (plan ahead, part 5): a spoken clip of each prepared piece of the open trip, from today on and any whose window is still
+ * open (a stay's check-in until its check-out), in the first voice of Speech out when that is a provider's, kept as a file in the trip and named
+ * by the hash of the words and the voice. The file is the whole record: present means kept. A run of its own makes the missing ones, one at a
+ * time, upcoming first, while annai is on screen with the trip open on a connection annai's own downloads take (onItsOwn), and deletes the ones
+ * no piece names once no piece is left to make, or when a full phone refuses a clip (#run); with no provider's voice first that can speak now
+ * (the phone's own first, or a provider's switched off or not running) it makes none and deletes none. Voice.say plays a kept clip
  * before any request. Clips are written and deleted with no log entry (keepClip), and their making requests are traced where every speech-out request is,
  * the system's log (Voice.makeAhead): each device makes its own, so none is part of what the trip holds, and making them never makes the trip
  * read changed since its backup.
@@ -68,8 +70,8 @@ export function dropClips(store, scope, keep) {
 /**
  * The clips a trip wants, the ones still to come first, then those whose window closed, each soonest first: one for each piece annai says by
  * itself, as the plan's watches have it (planOf: a watch marked prepared, with its words, its time, its zone and its window, a stay's check-in
- * open until its booking's check-out), but those whose window closed before today in their zone. The text is what Agent.remind gives the voice:
- * plain words, keys blanked. A plan read that fails rejects.
+ * open until its booking's check-out), but those whose window has closed and whose time is before today in their zone. The text is what
+ * Agent.remind gives the voice: plain words, keys blanked. A plan read that fails rejects.
  * @param {{ ws: import('../workspace.js').Workspace, store: import('../types.js').Store, scope: string, first: FirstVoice, now: number, tz: string }} o
  *   tz: the device's zone, for a trip that names none
  * @returns {Promise<Wanted[]>}
@@ -226,10 +228,10 @@ export class VoiceAhead {
   }
 
   /**
-   * One run: makes the missing clips one at a time, the plan and the first voice read again before each (a piece written meanwhile is found), and
-   * in the turn that finds none missing deletes what that turn's reading doesn't name; with no first voice it makes none and deletes none. The
-   * screen is held from its first clip to its end. A piece the provider refuses alone (a bad request, or too long) is skipped; any other failure
-   * passes its piece over for this run, and a second in a row ends it, nothing retried. A plan read that fails, or a clip's write, ends it too.
+   * One run: makes the missing clips one at a time, the plan and the first voice read again before each (a piece written meanwhile is found);
+   * with no first voice it makes none and deletes none. The screen is held from its first clip to its end. A piece the provider refuses alone
+   * (a bad request, or too long) is skipped; any other failure passes its piece over for this run, and a second in a row ends it, nothing
+   * retried. A plan read that fails, a clip's write or a clean-up refused ends it too.
    * @param {string} scope @param {AbortSignal} signal @returns {Promise<boolean>} whether it ended on a failure
    */
   async #run(scope, signal) {
@@ -242,20 +244,30 @@ export class VoiceAhead {
     let missed = false;
     /** Lets the screen go: set once the run has a clip to make. @type {(() => void) | null} */
     let release = null;
+    // Clips are deleted in two turns only, each what that turn's own reading doesn't name (an old voice's, a changed or removed piece's): the
+    // turn that finds no piece left to make, unless one passed over in this run is still missing (an old voice's clips stay until the new
+    // one's are all kept; a refused piece holds nothing), and the turn whose clip a full phone refuses (room for the pieces wanted; the run then
+    // ends on that failure). Neither deletes once the run is stopped or the first voice has changed since that reading (read again just before:
+    // another key is another voice or sound).
+    const drop = async (/** @type {FirstVoice} */ first, /** @type {Wanted[]} */ wanted, /** @type {Set<string>} */ have) => {
+      const want = new Set(wanted.map((w) => w.path));
+      if (![...have].some((p) => !want.has(p))) return; // nothing to delete: nothing written
+      const now = await this.o.voice.firstVoice();
+      if (signal.aborted || !now || (await aheadKey(now, '')) !== (await aheadKey(first, ''))) return;
+      await dropClips(this.o.store, scope, want);
+    };
     try {
       for (;;) {
         if (signal.aborted || !this.#gate(scope)) return false;
         // No voice to make or look up a clip in (the phone's own first, none, or a provider's that can't speak now: held, failed, switched off):
-        // none is made and none deleted; the kept ones play again once a provider's voice is first and can speak.
+        // none is made and none deleted; the kept ones play again once their voice is first and can speak.
         const first = await this.o.voice.firstVoice();
         if (!first) return false;
         const wanted = await this.#wanted(scope, first);
         const have = await this.#have(scope);
         const next = wanted.find((w) => !have.has(w.path) && !this.#skipped.has(w.path) && !passed.has(w.path));
         if (!next) {
-          // Nothing missing: what this reading doesn't name goes (an old voice's, a changed or removed piece's); a run with nothing to do writes nothing.
-          const want = new Set(wanted.map((w) => w.path));
-          if ([...have].some((p) => !want.has(p))) await dropClips(this.o.store, scope, want);
+          if (!wanted.some((w) => passed.has(w.path) && !have.has(w.path))) await drop(first, wanted, have);
           return false;
         }
         if (signal.aborted || !this.#gate(scope)) return false;
@@ -285,7 +297,12 @@ export class VoiceAhead {
           continue;
         }
         // Written even when the run was stopped as it came: it is whole, and a removed trip waits for this write (stop()).
-        await keepClip(this.o.store, scope, next.path, clip);
+        try {
+          await keepClip(this.o.store, scope, next.path, clip);
+        } catch (e) {
+          if (e instanceof StorageFullError) await drop(first, wanted, have);
+          throw e;
+        }
         missed = false;
         this.#emit();
       }
