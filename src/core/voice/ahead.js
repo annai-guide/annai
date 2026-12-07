@@ -1,5 +1,5 @@
-import { PLAN_FILE, pieceSaid, pieceMoment } from '../plan.js';
-import { validZone, instantAt, dayIn } from '../time.js';
+import { PLAN_FILE } from '../plan.js';
+import { dayIn } from '../time.js';
 import { sha256Hex } from '../hash.js';
 import { plainWords } from '../markdown.js';
 import { shownWithoutSecrets } from '../agent/net.js';
@@ -7,16 +7,17 @@ import { keepBlob } from '../workspace.js';
 import { ProviderError } from '../llm/contract.js';
 import { SYS_SETTINGS, kindOf } from '../scopes.js';
 import { onItsOwn } from '../pack/keeper.js';
-import { windowCloses } from '../live/plan-watches.js';
+import { planOf, windowCloses } from '../live/plan-watches.js';
 
 /**
  * Her voice made ahead (plan ahead, part 5): a spoken clip of each prepared piece of the open trip, from today on, in the first voice of Speech
  * out when that is a provider's, kept as a file in the trip and named by the hash of the words and the voice. The file is the whole record:
  * present means kept. A run of its own makes the missing ones, one at a time, upcoming first, while annai is on screen with the trip open on a
- * connection annai's own downloads take (onItsOwn), and deletes the ones no piece names (all of them with the phone's own voice first); Voice.say
- * plays a kept clip before any request. Clips are written and deleted with no log entry (keepClip), and their making requests are traced where
- * every voice request is, the system's log (Voice.makeAhead): each device makes its own, so none is part of what the trip holds, and making them
- * never makes the trip read changed since its backup.
+ * connection annai's own downloads take (onItsOwn), and once none is missing deletes the ones no piece names; with no provider's voice first that
+ * can speak now (the phone's own first, or a provider's switched off or not running) it makes none and deletes none. Voice.say plays a kept clip
+ * before any request. Clips are written and deleted with no log entry (keepClip), and their making requests are traced where every speech-out request is,
+ * the system's log (Voice.makeAhead): each device makes its own, so none is part of what the trip holds, and making them never makes the trip
+ * read changed since its backup.
  * @typedef {{ id: string, name: string, providerId: string, baseUrl: string, sound: Record<string, any>, extra: Record<string, any>[] }} FirstVoice
  *   Speech out's first voice (Voice.firstVoice): annai's model id, its name, its provider's model id, the address its calls go to, its tunables as
  *   its calls get them, less how it travels and its list of voices, and its ability's and its own Extra request fields as the config gives them:
@@ -65,33 +66,25 @@ export function dropClips(store, scope, keep) {
 }
 
 /**
- * The clips a trip wants, the ones still to come first, then those whose time passed today, each soonest first: one for each plan item whose
- * piece annai says by itself (pieceSaid, pieceMoment), on its zone's today or later (its start's zone, else the trip's as live mode reads it).
- * A piece's time has passed once its window closes (windowCloses, the plan watches' own: an arrival can still be said to a traveller late for
- * it). The text is what Agent.remind gives the voice: plain words, keys blanked.
+ * The clips a trip wants, the ones still to come first, then those whose window closed, each soonest first: one for each piece annai says by
+ * itself, as the plan's watches have it (planOf: a watch marked prepared, with its words, its time, its zone and its window, a stay's check-in
+ * open until its booking's check-out), but those whose window closed before today in their zone. The text is what Agent.remind gives the voice:
+ * plain words, keys blanked. A plan read that fails rejects.
  * @param {{ ws: import('../workspace.js').Workspace, store: import('../types.js').Store, scope: string, first: FirstVoice, now: number, tz: string }} o
  *   tz: the device's zone, for a trip that names none
  * @returns {Promise<Wanted[]>}
  */
 export async function wantedAhead({ ws, store, scope, first, now, tz }) {
-  const info = await ws.readJSON(scope, '/trip.json').catch(() => null);
-  const fallbackTz = [info?.timezones?.[0], tz].find(validZone) ?? 'UTC';
   /** @type {(Wanted & { at: number, gone: boolean })[]} */
   const out = [];
-  for (const f of await ws.list(scope, '/plan/')) {
-    if (!PLAN_FILE.test(f.path)) continue;
-    const item = await ws.readJSON(scope, f.path).catch(() => null);
-    const said = pieceSaid(item, { fallbackTz });
-    const moment = said ? pieceMoment(item, { fallbackTz }) : null;
-    if (!moment) continue;
-    const zone = validZone(item.start?.tz) ? item.start.tz : fallbackTz;
-    const at = instantAt(item.start?.at, zone);
-    if (/** @type {string} */ (dayIn(at, zone)) < /** @type {string} */ (dayIn(now, zone))) continue;
-    const end = instantAt(item.end?.at, validZone(item.end?.tz) ? item.end.tz : zone); // as the plan watches read it
-    const text = await shownWithoutSecrets(store, plainWords(said), { own: true });
-    out.push({ at, gone: windowCloses({ event: moment, at, end: end > at ? end : null }) < now, path: AHEAD_DIR + (await aheadKey(first, text)), text });
+  for (const { prepared, fallback, when } of (await planOf(ws, scope, tz)).watches) {
+    if (!prepared) continue;
+    const gone = windowCloses(/** @type {any} */ (when)) < now;
+    if (gone && /** @type {string} */ (dayIn(when.at, when.tz)) < /** @type {string} */ (dayIn(now, when.tz))) continue;
+    const text = await shownWithoutSecrets(store, plainWords(fallback), { own: true });
+    out.push({ at: when.at, gone, path: AHEAD_DIR + (await aheadKey(first, text)), text });
   }
-  // A piece whose time has passed is said again only by Say it: on a link that keeps failing, the ones still to come are kept first.
+  // A piece whose window has closed is said again only by Say it: on a link that keeps failing, the ones whose window is open are kept first.
   return out.sort((a, b) => Number(a.gone) - Number(b.gone) || a.at - b.at).map(({ path, text }) => ({ path, text }));
 }
 
@@ -115,7 +108,7 @@ export class VoiceAhead {
 
   /**
    * @param {{ store: import('../types.js').Store, ws: import('../workspace.js').Workspace, agent: { target: string | null, on: (kind: 'open', fn: () => void) => () => unknown },
-   *   voice: { firstVoice: () => Promise<FirstVoice | null>, phoneFirst: () => Promise<boolean>, makeAhead: (text: string, o: { voice: FirstVoice, signal: AbortSignal }) => Promise<{ data: Uint8Array, mediaType: string }>, llm?: { ready?: Promise<unknown> } },
+   *   voice: { firstVoice: () => Promise<FirstVoice | null>, makeAhead: (text: string, o: { voice: FirstVoice, signal: AbortSignal }) => Promise<{ data: Uint8Array, mediaType: string }>, llm?: { ready?: Promise<unknown> } },
    *   connection: () => string, visible?: () => boolean, hold?: (job: Promise<unknown>) => Promise<unknown>, tz: () => string, now?: () => number, lookMs?: number }} o
    *   connection: connectionOf's; hold: the keep-awake's `during`, so auto-lock doesn't stop a run; tz: the device's zone
    */
@@ -178,7 +171,8 @@ export class VoiceAhead {
   /**
    * A piece written, patched or removed in the open trip, its zones, or the voices changed (a record of the roles, a model or a provider, as
    * halves.js reads them; not the uploads' or the kept turns' lists, written as annai goes): then a refusal may have been the voice's settings'
-   * (its address, a field), so every piece is asked again. Its own clips are neither. @param {{ scope: string, path: string }} c
+   * (its address, a field), which a change in Speech out mends (the roles' record orders its voices), so every piece is asked again. Its own
+   * clips are neither. @param {{ scope: string, path: string }} c
    */
   #changed(c) {
     if (c.scope === SYS_SETTINGS && /^\/llm\/(roles\.json$|models\/|providers\/)/.test(c.path)) this.#skipped.clear();
@@ -202,12 +196,14 @@ export class VoiceAhead {
     const abort = new AbortController();
     this.#abort = abort;
     this.running = scope;
-    this.#job = this.#run(scope, abort.signal).catch(() => false).then((failed) => {
+    // A run that throws ended on a failure: a plan read, a clip's write (a full phone) or a clean-up refused.
+    this.#job = this.#run(scope, abort.signal).catch(() => true).then((failed) => {
       this.#job = null;
       this.#abort = null;
       this.running = null;
       this.#emit();
-      // A piece written after the run's last plan read: looked at once more, unless the run ended on a failure (a voice failing costs one request a look, not a loop).
+      // A look that came while it went (a piece written after its last plan read, a run that waited for the voices' plugins or ended as another
+      // trip opened): one more, unless the run ended on a failure (a voice failing costs two requests a look, not a loop).
       const again = this.#again;
       this.#again = false;
       if (again && !failed) this.look();
@@ -230,83 +226,71 @@ export class VoiceAhead {
   }
 
   /**
-   * One run: makes the missing clips one at a time, the plan read again before each (a piece written meanwhile is found), then deletes what no piece
-   * names. The screen is held from its first clip to its end. A piece the provider refuses alone is skipped; a time-out, a server error or an
-   * empty reply passes its piece over for this run, and a second in a row ends it; any other failure ends the run, nothing retried.
+   * One run: makes the missing clips one at a time, the plan and the first voice read again before each (a piece written meanwhile is found), and
+   * in the turn that finds none missing deletes what that turn's reading doesn't name; with no first voice it makes none and deletes none. The
+   * screen is held from its first clip to its end. A piece the provider refuses alone (a bad request, or too long) is skipped; any other failure
+   * passes its piece over for this run, and a second in a row ends it, nothing retried. A plan read that fails, or a clip's write, ends it too.
    * @param {string} scope @param {AbortSignal} signal @returns {Promise<boolean>} whether it ended on a failure
    */
   async #run(scope, signal) {
     // The voices' types load with the plugins (llm.ready, settled however their start ends): until then a provider's first voice can't speak, and
     // the run would end with nothing made and no look to come once it can.
     await this.o.voice.llm?.ready;
-    /** @type {Set<string> | null} what the last plan read wanted, for the end's clean-up (null: never read, nothing is deleted) */
-    let want = null;
-    let failed = false;
     /** Passed over in this run (missed). @type {Set<string>} */
     const passed = new Set();
-    /** Whether the last making request was passed over (a time-out, a server error or an empty reply). */
+    /** Whether the last making request failed other than by the provider refusing its piece. */
     let missed = false;
     /** Lets the screen go: set once the run has a clip to make. @type {(() => void) | null} */
     let release = null;
     try {
       for (;;) {
-        if (signal.aborted || !this.#gate(scope)) break;
+        if (signal.aborted || !this.#gate(scope)) return false;
+        // No voice to make or look up a clip in (the phone's own first, none, or a provider's that can't speak now: held, failed, switched off):
+        // none is made and none deleted; the kept ones play again once a provider's voice is first and can speak.
         const first = await this.o.voice.firstVoice();
-        if (!first) {
-          // The phone's own voice first: no clip is wanted, so the end deletes them. A provider's voice first that can't speak now (its plugin held,
-          // failed or switched off) makes none and deletes none: its clips play again once it can.
-          if (await this.o.voice.phoneFirst()) want = new Set();
-          break;
-        }
+        if (!first) return false;
         const wanted = await this.#wanted(scope, first);
-        want = new Set(wanted.map((w) => w.path));
         const have = await this.#have(scope);
         const next = wanted.find((w) => !have.has(w.path) && !this.#skipped.has(w.path) && !passed.has(w.path));
-        if (!next || signal.aborted || !this.#gate(scope)) break;
+        if (!next) {
+          // Nothing missing: what this reading doesn't name goes (an old voice's, a changed or removed piece's); a run with nothing to do writes nothing.
+          const want = new Set(wanted.map((w) => w.path));
+          if ([...have].some((p) => !want.has(p))) await dropClips(this.o.store, scope, want);
+          return false;
+        }
+        if (signal.aborted || !this.#gate(scope)) return false;
         if (!release) {
           let done = () => {};
           const held = new Promise((r) => { done = () => r(undefined); });
           release = done;
           void this.o.hold?.(held); // held as her work is (U281): auto-lock doesn't stop it; let go however the run ends
         }
+        let clip;
         try {
-          const clip = await this.o.voice.makeAhead(next.text, { voice: first, signal });
-          // Written even when the run was stopped as it came: it is whole, and a removed trip waits for this write (stop()).
-          await keepClip(this.o.store, scope, next.path, clip);
-          missed = false;
-          this.#emit();
+          clip = await this.o.voice.makeAhead(next.text, { voice: first, signal });
         } catch (e) {
-          if (signal.aborted) break;
-          const kind = e instanceof ProviderError ? e.kind : '';
-          // The provider refused this piece's words (a bad request, or too long): skipped. The provider answered, so the link works.
-          if (kind === 'bad-request' || kind === 'context') {
+          if (signal.aborted) return false;
+          if (e instanceof ProviderError && (e.kind === 'bad-request' || e.kind === 'context')) {
+            // The provider refused this piece's words: skipped. It answered, so the link works.
             this.#skipped.add(next.path);
             missed = false;
             continue;
           }
-          // A time-out, a server error or an empty reply (makeAhead's 'server') may be this piece's alone (the limit is an estimate; a voice may
-          // fail on one text), so the piece is passed over for this run only and the rest go on; a second in a row is the link's or the voice's
-          // (a dead spot with the connection up, a server down), and ends it.
-          if ((kind === 'timeout' || kind === 'server') && !missed) {
-            missed = true;
-            passed.add(next.path);
-            continue;
-          }
-          failed = true;
-          break;
+          // Anything else (a time-out, a server error or an empty reply, a limit, a key, the link) may be this piece's alone (the limit is an
+          // estimate; a voice may fail on one text), so the piece is passed over for this run and the rest go on; a second in a row is the
+          // link's or the voice's, and ends it.
+          if (missed) return true;
+          missed = true;
+          passed.add(next.path);
+          continue;
         }
+        // Written even when the run was stopped as it came: it is whole, and a removed trip waits for this write (stop()).
+        await keepClip(this.o.store, scope, next.path, clip);
+        missed = false;
+        this.#emit();
       }
     } finally {
-      try {
-        // Deletes the clips no piece wants: only when there is one, so a run with nothing to do writes nothing.
-        const keep = want;
-        if (keep && [...(await this.#have(scope))].some((p) => !keep.has(p))) await dropClips(this.o.store, scope, keep);
-      } catch {
-        // a clean-up refused (a full phone) is the next run's
-      } finally {
-        release?.();
-      }
+      release?.();
     }
-    return failed;
   }
 }

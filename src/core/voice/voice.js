@@ -450,8 +450,9 @@ export class Voice {
 
   /**
    * Speech out's first voice as the config has it, rests ignored (plan ahead, part 5): the voice a clip is made in and looked up for, with all that
-   * changes how it sounds. Null when that first entry is the phone's own (phoneFirst), none, or a provider's voice that can't speak now (its ability
-   * off, or its type not running: its plugin held, failed or switched off): never the voice after it, whose clips would replace its own. baseUrl:
+   * changes how it sounds. Null when that first entry is the phone's own, none, or a provider's voice that can't speak now (its ability off, or its
+   * type not running: its plugin held, failed or switched off): never the voice after it, whose clips would replace its own; then no clip is made,
+   * deleted or played (voice/ahead.js), and the kept ones wait for it. baseUrl:
    * the address its calls go to (its ability's, else its provider's); sound: its tunables as its calls get them, less how it travels (stream) and
    * the voices it offers (voices); extra: its ability's and its own Extra request fields as the config gives them (a request merges them over its
    * body). aheadKey sorts their keys. @returns {Promise<import('./ahead.js').FirstVoice | null>}
@@ -465,11 +466,6 @@ export class Voice {
     const model = modelOf(cfg.models[id]);
     const a = abilityOf(cfg, id);
     return { id, name: model.name, providerId: model.providerId, baseUrl: a?.baseUrl ?? '', sound, extra: [a?.extraBody ?? {}, model.extraBody ?? {}] };
-  }
-
-  /** Whether Speech out's first entry as the config has it, rests ignored, is the phone's own voice (plan ahead, part 5): then no clip is wanted. */
-  async phoneFirst() {
-    return speechOutIds(await this.llm.config())[0] === 'browser-voice';
   }
 
   /**
@@ -490,10 +486,10 @@ export class Voice {
   /**
    * A piece's clip made ahead (plan ahead, part 5), whole, in that voice: as #clip makes one, but never a stream, and given the voice's wait plus a
    * second per second of its estimated speech (estimateSeconds): a whole clip has the wait until its headers and again to its last byte
-   * (speech.js), and a piece is 20 to 40 s of speech where the wait was set for a sentence; the repo's probe made a whole MP3 at about half a
-   * second per second of speech, so this is twice that, and the real check (2026-12-07, a free voice) ended all 28 makings under half of that
-   * limit. Traced where every voice request is (scope, the system's log), never in the trip: each device makes its own clips, so making them is
-   * no change to the trip. It benches no voice.
+   * (speech.js), and a piece is 20 to 40 s of speech where the wait was set for a sentence; the repo's probe (speech-openai/index.js) made a
+   * whole MP3 at about half a second per second of speech, so this is twice that, and the real check (2026-12-07, a free voice; its report is
+   * kept outside the repo) ended all 28 makings under half of that limit. Traced where every speech-out request is (scope, the system's
+   * log), never in the trip: each device makes its own clips, so making them is no change to the trip. It benches no voice.
    * @param {string} text @param {{ voice: import('./ahead.js').FirstVoice, signal: AbortSignal }} o @returns {Promise<import('./platform.js').Clip>}
    */
   async makeAhead(text, { voice, signal }) {

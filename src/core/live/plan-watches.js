@@ -1,9 +1,10 @@
 import { meters, travelMinutes, modeFor, kmText, TRAVEL } from './geo.js';
 import { timeIn, validZone, instantAt, dayIn, dueWords, isoInZone } from '../time.js';
-import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, kindOf, kindWord, anotherThing, CARRIERS, isSpot, pieceSaid, pieceMoment } from '../plan.js';
+import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, kindOf, kindWord, anotherThing, CARRIERS, isSpot, pieceSaid, pieceMoment, PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { t } from '../l10n.js';
 import { sentences, num, when as clockAt, dayClock } from '../intl.js';
 import { plainWords } from '../markdown.js';
+import { notJSON } from '../workspace.js';
 
 /**
  * The plan's own watches (spec §11.3): leave in X minutes, arrived, running late, coming up, an item's end; and off plan (§11.5). Worked out from
@@ -240,6 +241,33 @@ export function planWatches(items, bookings, { fallbackTz }) {
     });
   }
   return out;
+}
+
+/**
+ * A trip's plan as it stands: its items, and the watches they make (planWatches), with its bookings and its zone. A read that fails rejects. One
+ * reading for live mode and her voice kept ahead (voice/ahead.js), so both take each piece, its time and its window from the same watches.
+ * @param {import('../workspace.js').Workspace} ws @param {string} trip @param {string} tz the device's zone, for a trip that names none
+ * @returns {Promise<{ items: { path: string, item: any }[], watches: Watch[] }>}
+ */
+export async function planOf(ws, trip, tz) {
+  /** @type {{ path: string, item: any }[]} */
+  const items = [];
+  /** @type {Map<string, any>} */
+  const bookings = new Map();
+  const read = (/** @type {string} */ path) => ws.readJSON(trip, path).catch(notJSON);
+  for (const f of await ws.list(trip, '/plan/')) {
+    if (!PLAN_FILE.test(f.path)) continue;
+    const item = await read(f.path);
+    if (item && typeof item === 'object') items.push({ path: f.path, item });
+  }
+  for (const f of await ws.list(trip, '/bookings/')) {
+    if (!BOOKING_FILE.test(f.path)) continue;
+    const b = await read(f.path);
+    if (b && typeof b === 'object') bookings.set(f.path, b);
+  }
+  const info = await read('/trip.json');
+  const fallbackTz = [info?.timezones?.[0], tz].find(validZone) ?? 'UTC';
+  return { items, watches: planWatches(items, bookings, { fallbackTz }) };
 }
 
 /**

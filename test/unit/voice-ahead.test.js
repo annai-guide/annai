@@ -29,14 +29,15 @@ const SAID = [SPOT, `${MEAL} Park behind the diner.`, SUN];
 const FIRST = { id: 'm-say', name: 'Say', providerId: 'voice', baseUrl: 'https://voice.example/v1', sound: { format: 'auto', style: 'warm' }, extra: [{}, {}] };
 
 /**
- * A voice for the run: Speech out's first voice (null: none that can speak now), whether the phone's own is first, and its making, which takes
- * makeMs and answers fail(text)'s error when it gives one.
+ * A voice for the run: Speech out's first voice (null: none that can speak now, as with the phone's own first), the plugins' start (llm.ready),
+ * and its making, which takes makeMs and answers fail(text)'s error when it gives one.
  * @param {{ first?: any, makeMs?: number, fail?: (text: string, n: number) => unknown, abortable?: boolean }} [o]
  */
 function fakeVoice({ first = FIRST, makeMs = 10, fail = () => null, abortable = false } = {}) {
   const v = {
     first,
-    phone: false,
+    /** @type {{ ready?: Promise<unknown> } | undefined} */
+    llm: undefined,
     /** @type {string[]} */
     asked: [],
     /** When each was asked (the clock's ms). @type {number[]} */
@@ -45,7 +46,6 @@ function fakeVoice({ first = FIRST, makeMs = 10, fail = () => null, abortable = 
     most: 0,
     flying: 0,
     async firstVoice() { return v.first; },
-    async phoneFirst() { return v.phone; },
     /** @param {string} text @param {{ voice: any, signal: AbortSignal }} o */
     async makeAhead(text, { voice, signal }) {
       v.asked.push(text);
@@ -116,6 +116,12 @@ async function until(ok, ms = 60_000) {
   }
 }
 const pass = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+/** Every failure of a making but the provider refusing its piece: each kind a voice's request can end with, and a plugin's own error. */
+const MISSES = [
+  ...['timeout', 'server', 'overloaded', 'rate', 'credit', 'auth', 'not-found', 'network', 'unreachable'].map((k) => new ProviderError(/** @type {any} */ (k), 'Failed.')),
+  new TypeError('A plugin failed.'),
+];
+const kindOf = (/** @type {unknown} */ e) => (e instanceof ProviderError ? e.kind : 'a plugin\'s own');
 
 test('aheadKey: the same words and voice give the same key, whatever order its settings were saved in; other words, another voice, provider model or address, any of its sound or of its Extra request fields give another (part 5, §2.2)', async () => {
   const k = await aheadKey(FIRST, SUN);
@@ -169,6 +175,26 @@ test('wantedAhead: one clip per piece annai says by itself, from today on in the
   assert.deepEqual(next.map((x) => x.text), ['Tomorrow\'s lunch.']);
 });
 
+test("wantedAhead takes each piece's window from the plan's watches: a stay's check-in piece is still to come until its booking's check-out, wanted past midnight, and gone after it (part 5, §2.1)", async () => {
+  const INN = 'Gull Inn sits above the harbour; the lights of the boats come on at dusk.';
+  const WALK = 'The bluff path starts behind the inn.';
+  const t = await kit({
+    plan: {
+      // A stay with no end of its own: its arrival is said until the booking's check-out (plan-watches.js), not only 3 hours past check-in.
+      '/plan/inn.json': { id: 'inn', title: 'Check in: Gull Inn', kind: 'lodging', fixed: true, start: on('15:00'), place: DINER, booking: '/trip/bookings/inn.json', piece: INN },
+      '/plan/walk.json': { id: 'walk', title: 'Morning walk', start: on('09:00', '2026-04-03'), place: KESTREL, piece: WALK },
+    },
+  });
+  await t.ws.write(t.trip, '/bookings/inn.json', { id: 'inn', kind: 'lodging', status: 'confirmed', source: '/files/inn.pdf', title: 'Gull Inn', start: on('15:00'), end: on('11:00', '2026-04-03') }, { author: 'user' });
+  const texts = async (/** @type {string} */ at, /** @type {string} */ day) => (await wantedAhead({ ws: t.ws, store: t.store, scope: t.trip, first: FIRST, now: Date.parse(`${day}T${at}:00-07:00`), tz: LA })).map((w) => w.text);
+  // 19:00, four hours after check-in, not arrived yet: the check-in is still to come, so it is kept first (it sorted after tomorrow's walk).
+  assert.deepEqual(await texts('19:00', '2026-04-02'), [INN, WALK]);
+  // 00:30 the next day, still not arrived: its day has passed but its window hasn't (its clip was deleted).
+  assert.deepEqual(await texts('00:30', '2026-04-03'), [INN, WALK]);
+  // Past the check-out: gone; the walk's window closed at 12:00, today, so it is still wanted, as one passed.
+  assert.deepEqual(await texts('12:30', '2026-04-03'), [WALK]);
+});
+
 test('wantedAhead blanks a stored key as Agent.remind\'s card does, so the words sent to the voice never hold one (part 5, §2.2)', async () => {
   const t = await kit({ plan: { '/plan/sunset.json': { ...PLAN['/plan/sunset.json'], piece: 'Your code is sk-test-AAAABBBBCCCCDDDDEEEEFFFF1234.' } } });
   await t.store.tx(['secrets'], 'readwrite', (/** @type {any} */ x) => x.putSecret('provider:x', 'sk-test-AAAABBBBCCCCDDDDEEEEFFFF1234'));
@@ -202,7 +228,7 @@ test('a write of a plan file, /trip.json or a Speech out record starts a run 2 s
   await pass(3000);
   assert.equal(k.voice.asked.length, 3);
   assert.equal(k.holds.runs, 1);
-  // A new first voice: every key changes, so the run makes them again, and deletes the old ones at its end.
+  // A new first voice: every key changes, so the run makes them again, and deletes the old ones once none is missing.
   k.voice.first = { ...FIRST, sound: { ...FIRST.sound, style: 'bright' } };
   await k.ws.write(SYS_SETTINGS, '/llm/roles.json', { changed: true }, { author: 'user' });
   await until(async () => k.voice.asked.length === 6 && !k.ahead.running);
@@ -229,6 +255,17 @@ test('the gate: no run with annai hidden, another conversation open, on mobile d
   hidden.ahead.look();
   await until(async () => (await hidden.kept()).length === 3);
   hidden.ahead.dispose();
+  // Hidden while the run reads the plan and the kept clips: the gate is asked again before the request, so none goes.
+  const reading = await kit();
+  const list = reading.ws.list.bind(reading.ws);
+  reading.ws.list = /** @type {any} */ (async (/** @type {string} */ scope, /** @type {string} */ prefix) => {
+    if (prefix === AHEAD_DIR) reading.set({ visible: false });
+    return list(scope, prefix);
+  });
+  reading.ahead.look();
+  await pass(5000);
+  assert.equal(reading.voice.asked.length, 0, 'hidden during the read');
+  reading.ahead.dispose();
   const elsewhere = await kit();
   elsewhere.agent.open('me');
   await pass(5000);
@@ -252,6 +289,22 @@ test('a look during a run looks once more at its end: a run cut short by the gat
   k.ahead.dispose();
 });
 
+test("a run waits for the voices' plugins to start (llm.ready, settled however their start ends): a look before then makes the clips once the first voice can speak (part 5, §2.1)", async (t) => {
+  useClock(t);
+  const k = await kit();
+  let started = () => {};
+  k.voice.llm = { ready: new Promise((r) => { started = () => r(undefined); }) };
+  k.voice.first = null; // its type isn't running until the plugins have started
+  k.ahead.look();
+  await pass(5000);
+  assert.equal(k.voice.asked.length, 0);
+  k.voice.first = FIRST;
+  started();
+  await until(async () => (await k.kept()).length === 3);
+  assert.deepEqual(k.voice.asked, SAID);
+  k.ahead.dispose();
+});
+
 test('a piece written during the run is found by it: the plan is read again before each clip (part 5, §2.1)', async (t) => {
   useClock(t);
   const k = await kit({ voice: { makeMs: 1000 } });
@@ -263,7 +316,7 @@ test('a piece written during the run is found by it: the plan is read again befo
   k.ahead.dispose();
 });
 
-test('at its end a run deletes the clips no piece wants; clips are written and deleted with no log entry, so a trip backed up before still reads backed up after; a run with nothing to do writes nothing (part 5, §2.1, §2.4)', async (t) => {
+test('once none is missing, a run deletes the clips no piece wants; clips are written and deleted with no log entry, so a trip backed up before still reads backed up after; a run with nothing to do writes nothing (part 5, §2.1, §2.4)', async (t) => {
   useClock(t);
   const k = await kit();
   const start = (await k.log()).at(-1).seq;
@@ -276,7 +329,7 @@ test('at its end a run deletes the clips no piece wants; clips are written and d
   k.ahead.look();
   await pass(5000);
   assert.equal((await k.log()).at(-1).seq, start);
-  // A piece patched: one request for its new words; the old clip goes at the run's end, its content with it, and the log has the patch alone.
+  // A piece patched: one request for its new words; the old clip goes once none is missing, its content with it, and the log has the patch alone.
   const old = await k.kept();
   const gone = /** @type {any} */ (await k.ws.read(k.trip, (await k.wanted())[2])).entry.hash;
   await k.ws.write(k.trip, '/plan/sunset.json', { ...PLAN['/plan/sunset.json'], piece: 'The road is closed: the sun sets behind the hill.' }, { author: 'user' });
@@ -296,44 +349,89 @@ test('at its end a run deletes the clips no piece wants; clips are written and d
   k.ahead.dispose();
 });
 
-test("the phone's own voice put first: the next run deletes every kept clip and makes none, and the panel's count goes (part 5, §2.1)", async (t) => {
-  useClock(t);
-  const k = await kit();
-  k.ahead.look();
-  await until(async () => (await k.kept()).length === 3 && !k.ahead.running);
-  k.voice.first = null;
-  k.voice.phone = true;
-  await k.ws.write(SYS_SETTINGS, '/llm/roles.json', { phone: true }, { author: 'user' });
-  await until(async () => (await k.kept()).length === 0);
-  assert.equal(k.voice.asked.length, 3);
-  assert.equal(await k.ahead.status(k.trip), null);
-  k.ahead.dispose();
-});
-
-test("a provider's voice first that can't speak now (its plugin held, failed or switched off): a run makes none and deletes none, and its clips are the ones wanted once it can (part 5, §2.1)", async (t) => {
+test("no first voice (the phone's own first, or a provider's that can't speak now: its plugin held, failed or switched off): a run makes none and deletes none, and the panel's count goes; with a provider's voice first again its kept clips are the ones wanted, with no request (part 5, §2.1; pending Q-CQ)", async (t) => {
   useClock(t);
   const k = await kit();
   k.ahead.look();
   await until(async () => (await k.kept()).length === 3 && !k.ahead.running);
   const kept = await k.kept();
-  // firstVoice null, the phone's own not first: as when a reload past the worker holds the plugins.
+  // The phone's own voice put first, or a reload past the worker holding the plugins: firstVoice null. A record of the roles written looks.
   k.voice.first = null;
-  k.ahead.look();
+  await k.ws.write(SYS_SETTINGS, '/llm/roles.json', { phone: true }, { author: 'user' });
+  await pass(5000);
+  // A piece written meanwhile: still nothing made, nothing deleted.
+  await k.ws.write(k.trip, '/plan/sunset.json', { ...PLAN['/plan/sunset.json'], piece: 'The sun sets behind the point tonight.' }, { author: 'user' });
   await pass(5000);
   assert.ok(!k.ahead.running);
   assert.deepEqual(await k.kept(), kept, 'every kept clip stays');
   assert.equal(k.voice.asked.length, 3, 'none made');
-  assert.equal(await k.ahead.status(k.trip), null);
-  // Running again: nothing to make.
+  assert.equal(await k.ahead.status(k.trip), null, 'the panel says nothing of her voice');
+  // A provider's voice first again, the piece as it was: nothing to make.
+  await k.ws.write(k.trip, '/plan/sunset.json', PLAN['/plan/sunset.json'], { author: 'user' });
   k.voice.first = FIRST;
-  k.ahead.look();
+  await k.ws.write(SYS_SETTINGS, '/llm/roles.json', {}, { author: 'user' });
   await pass(5000);
   assert.deepEqual(await k.kept(), kept);
-  assert.equal(k.voice.asked.length, 3);
+  assert.equal(k.voice.asked.length, 3, 'no request: the kept clips play again');
+  assert.deepEqual(await k.ahead.status(k.trip), { kept: 3, total: 3 });
   k.ahead.dispose();
 });
 
-test('a piece the provider refuses alone (a bad request, or too long) is skipped until its words or the voices\' records change, and the rest are made; a time-out, a server error or an empty reply passes its piece over for that run only; two in a row end the run, an answer between them doesn\'t (part 5, §2.1)', async (t) => {
+test("a first voice that drops during a run deletes no other voice's clip, and the next whole run removes the stray; a change of mind (B, then A, then B before A's run ends) costs one request (part 5, §2.1)", async (t) => {
+  useClock(t);
+  const B = { ...FIRST, id: 'm-b' };
+  for (const then of /** @type {const} */ (['dropped', 'back'])) {
+    const k = await kit({ voice: { first: B, makeMs: 1000 } });
+    k.ahead.look();
+    await until(async () => (await k.kept()).length === 3 && !k.ahead.running);
+    const kept = await k.kept();
+    // Voice A put first: its run makes A's first clip; meanwhile the first voice drops (its plugin held) or goes back to B.
+    k.voice.first = FIRST;
+    k.ahead.look();
+    await until(() => k.voice.asked.length === 4);
+    k.voice.first = then === 'dropped' ? null : B;
+    await until(() => !k.ahead.running);
+    const after = await k.kept();
+    assert.deepEqual(after.filter((p) => kept.includes(p)), kept, `${then}: every clip of B's stays`);
+    assert.equal(after.length, then === 'dropped' ? 4 : 3, `${then}: A's one is kept until a run with a first voice finds none missing`);
+    if (then === 'dropped') {
+      k.voice.first = B;
+      k.ahead.look();
+      await until(async () => (await k.kept()).length === 3);
+    }
+    await pass(5000);
+    assert.deepEqual(await k.kept(), kept, `${then}: B's clips, the stray gone`);
+    assert.equal(k.voice.asked.length, 4, `${then}: one request for the change of mind`);
+    k.ahead.dispose();
+  }
+});
+
+test('a plan read that fails ends the run with nothing deleted; the next look finds the clips kept, with no request (part 5, §2.1)', async (t) => {
+  useClock(t);
+  const k = await kit();
+  k.ahead.look();
+  await until(async () => (await k.kept()).length === 3 && !k.ahead.running);
+  const kept = await k.kept();
+  const readJSON = k.ws.readJSON.bind(k.ws);
+  let fail = true;
+  // A read that fails (not a file that isn't JSON, which reads as no item, as live mode reads it).
+  k.ws.readJSON = /** @type {any} */ (async (/** @type {string} */ scope, /** @type {string} */ path) => {
+    if (fail && path === '/plan/diner.json') throw new Error('The read failed.');
+    return readJSON(scope, path);
+  });
+  k.ahead.look();
+  await pass(5000);
+  assert.ok(!k.ahead.running);
+  assert.deepEqual(await k.kept(), kept, "the stop's clip stays");
+  fail = false;
+  k.ahead.look();
+  await pass(5000);
+  assert.deepEqual(await k.kept(), kept);
+  assert.equal(k.voice.asked.length, 3, 'no request to make it again');
+  k.ahead.dispose();
+});
+
+test('a piece the provider refuses alone (a bad request, or too long) is skipped until its words or the voices\' records (a model, a provider, the roles) change, and the rest are made; any other failure passes its piece over for that run only; two in a row end the run, an answer between them doesn\'t (part 5, §2.1)', async (t) => {
   useClock(t);
   for (const kind of /** @type {const} */ (['bad-request', 'context'])) {
     const refused = await kit({ voice: { fail: (text) => (text === SPOT ? new ProviderError(kind, 'No.') : null) } });
@@ -352,27 +450,31 @@ test('a piece the provider refuses alone (a bad request, or too long) is skipped
     await until(() => refused.voice.asked.length === 4);
     refused.ahead.dispose();
   }
-  // A refusal of the voice's settings (an address or a field refused for every piece): fixed in Speech out, every piece is asked again.
-  let wrong = true;
-  const settings = await kit({ voice: { fail: () => (wrong ? new ProviderError('bad-request', 'No such voice.') : null) } });
-  settings.ahead.look();
-  await until(() => settings.voice.asked.length === 3 && !settings.ahead.running);
-  wrong = false;
-  await settings.ws.write(SYS_SETTINGS, '/llm/models/m-say.json', { fixed: true }, { author: 'user' });
-  await until(async () => (await settings.kept()).length === 3);
-  assert.deepEqual(settings.voice.asked, [...SAID, ...SAID]);
-  settings.ahead.dispose();
+  // A refusal of the voice's settings (an address or a field refused for every piece): fixed in Speech out (its model, its provider, or the
+  // roles' list), every piece is asked again.
+  for (const path of ['/llm/models/m-say.json', '/llm/providers/voice.json', '/llm/roles.json']) {
+    let wrong = true;
+    const settings = await kit({ voice: { fail: () => (wrong ? new ProviderError('bad-request', 'No such voice.') : null) } });
+    settings.ahead.look();
+    await until(() => settings.voice.asked.length === 3 && !settings.ahead.running);
+    wrong = false;
+    await settings.ws.write(SYS_SETTINGS, path, { fixed: true }, { author: 'user' });
+    await until(async () => (await settings.kept()).length === 3);
+    assert.deepEqual(settings.voice.asked, [...SAID, ...SAID], path);
+    settings.ahead.dispose();
+  }
 
   const late = new ProviderError('timeout', 'No answer in time.');
-  // A server error, and an empty reply (makeAhead's 'server'), for one piece: passed over as a time-out is, so one piece can't hold back the rest.
-  for (const miss of [late, new ProviderError('server', 'The voice sent back no audio.')]) {
+  // Every failure but the provider refusing the piece, for one piece: passed over for the run, so one piece can't hold back the rest; a
+  // time-out (the limit is an estimate), an empty reply (makeAhead's 'server'), a server busy or failing, a limit, a key, the link, a plugin's own.
+  for (const miss of MISSES) {
     const once = await kit({ voice: { fail: (text, n) => (text === SPOT && n === 1 ? miss : null) } });
     once.ahead.look();
     await until(async () => (await once.kept()).length === 2 && !once.ahead.running);
-    assert.deepEqual(once.voice.asked, SAID, `${miss.kind}: passed over for the run, which went on`);
+    assert.deepEqual(once.voice.asked, SAID, `${kindOf(miss)}: passed over for the run, which went on`);
     once.ahead.look();
     await until(async () => (await once.kept()).length === 3);
-    assert.deepEqual(once.voice.asked, [...SAID, SPOT], `${miss.kind}: asked again at the next look: the time limit is an estimate, and a link may stall once`);
+    assert.deepEqual(once.voice.asked, [...SAID, SPOT], `${kindOf(miss)}: asked again at the next look`);
     once.ahead.dispose();
   }
 
@@ -418,35 +520,36 @@ test('a piece the provider refuses alone (a bad request, or too long) is skipped
   last.ahead.dispose();
 });
 
-test('a link, a limit or a key that fails ends the run: nothing skipped, nothing scheduled, and a look during it asks nothing more; a full phone ends it quietly (part 5, §2.1)', async (t) => {
+test('a voice that keeps failing, whatever the failure, costs two requests a look and skips nothing; a look during a failing run asks nothing more; a full phone ends the run, quietly, and a look during it asks nothing more (part 5, §2.1)', async (t) => {
   useClock(t);
-  for (const kind of ['rate', 'auth', 'network', 'unreachable', 'overloaded']) {
+  for (const miss of MISSES) {
     let down = true;
-    const k = await kit({ voice: { fail: () => (down ? new ProviderError(/** @type {any} */ (kind), 'Failed.') : null) } });
+    const k = await kit({ voice: { fail: () => (down ? miss : null) } });
     k.ahead.look();
-    await until(() => k.voice.asked.length === 1);
-    await until(() => !k.ahead.running);
-    await k.ws.write(k.trip, '/trip.json', { ...(await k.ws.readJSON(k.trip, '/trip.json')), timezones: [LA] }, { author: 'user' }); // a look comes at an event: one request
     await until(() => k.voice.asked.length === 2);
     await until(() => !k.ahead.running);
+    assert.deepEqual(k.voice.asked, SAID.slice(0, 2), `${kindOf(miss)}: the first passed over, the second ends the run`);
+    await k.ws.write(k.trip, '/trip.json', { ...(await k.ws.readJSON(k.trip, '/trip.json')), timezones: [LA] }, { author: 'user' }); // a look comes at an event
+    await until(() => k.voice.asked.length === 4);
+    await until(() => !k.ahead.running);
     await pass(20_000);
-    assert.equal(k.voice.asked.length, 2, `${kind}: one request a look, no loop`);
+    assert.equal(k.voice.asked.length, 4, `${kindOf(miss)}: two requests a look, no loop`);
     down = false;
     k.ahead.look();
     await until(async () => (await k.kept()).length === 3);
-    assert.deepEqual(k.voice.asked.slice(2), SAID, `${kind}: nothing was skipped`);
+    assert.deepEqual(k.voice.asked.slice(4), SAID, `${kindOf(miss)}: nothing was skipped`);
     k.ahead.dispose();
   }
-  // A look that comes while a failing run goes: the run's end asks no other (a voice failing costs one request a look, not a loop).
+  // A look that comes while a failing run goes: the run's end asks no other (a voice failing costs two requests a look, not a loop).
   const slow = await kit({ voice: { makeMs: 3000, fail: () => new ProviderError('network', 'Failed.') } });
   slow.ahead.look();
-  await until(() => slow.voice.asked.length === 1); // at 2 s, failing at 5 s
+  await until(() => slow.voice.asked.length === 1); // at 2 s, failing at 5 s; the second until 8 s
   slow.ahead.look(); // comes at 4 s, while it goes
   await until(() => !slow.ahead.running);
   await pass(20_000);
-  assert.equal(slow.voice.asked.length, 1);
+  assert.equal(slow.voice.asked.length, 2);
   slow.ahead.dispose();
-  const full = await kit();
+  const full = await kit({ voice: { makeMs: 3000 } });
   const tx = full.store.tx.bind(full.store);
   // A clip's write refused (it stores a content): the phone is full.
   full.store.tx = /** @type {any} */ (async (/** @type {any} */ names, /** @type {any} */ mode, /** @type {any} */ fn) => {
@@ -454,10 +557,11 @@ test('a link, a limit or a key that fails ends the run: nothing skipped, nothing
     return tx(names, mode, fn);
   });
   full.ahead.look();
-  await until(() => full.voice.asked.length === 1);
+  await until(() => full.voice.asked.length === 1); // at 2 s, its write refused at 5 s
+  full.ahead.look(); // comes at 4 s, while it goes
   await until(() => !full.ahead.running);
-  await pass(5000);
-  assert.equal(full.voice.asked.length, 1, 'a full phone ends the run, quietly');
+  await pass(20_000);
+  assert.equal(full.voice.asked.length, 1, 'a full phone ends the run, quietly, and the look that came during it asks nothing more');
   full.ahead.dispose();
 });
 

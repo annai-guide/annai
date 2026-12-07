@@ -236,11 +236,10 @@ test('a microphone that fails to open sets the audio session back to playback, a
 // Plan ahead, part 5: her voice made ahead (docs/superpowers/specs/2026-12-07-plan-ahead-5-clips-design.md, §2.3, §3).
 const PIECE = 'Coming up is Kestrel Bridge. Look left as you cross.';
 
-test('firstVoice: Speech out\'s first voice as the config has it, rests ignored; null when that is the phone\'s own, none, or a voice whose type isn\'t running (never the voice after it); phoneFirst only for the phone\'s own; its sound leaves out stream and voices; its address and Extra request fields, the ability\'s and its own, change its key (part 5, §2.2, §2.3)', async () => {
+test('firstVoice: Speech out\'s first voice as the config has it, rests ignored; null when that is the phone\'s own, none, or a voice whose type isn\'t running (never the voice after it); its sound leaves out stream and voices; its address and Extra request fields, the ability\'s and its own, change its key (part 5, §2.2, §2.3)', async () => {
   const k = await voiceKit({ style: 'warm' });
   const first = await k.voice.firstVoice();
   assert.deepEqual(first, { id: 'v1', name: 'tts', providerId: 'tts', baseUrl: '', sound: { audioOut: ['opus', 'aac', 'mp3', 'flac', 'wav'], format: 'mp3', style: 'warm' }, extra: [{}, {}] });
-  assert.equal(await k.voice.phoneFirst(), false);
   k.bench.bench('v1', 180_000, Date.now());
   assert.deepEqual(await k.voice.firstVoice(), first, 'a resting first voice is still the first');
   const cfg = await k.llm.config();
@@ -252,26 +251,21 @@ test('firstVoice: Speech out\'s first voice as the config has it, rests ignored;
     return k.voice.firstVoice();
   };
   assert.equal(await read((c) => { c.roles['speech-out'].models = ['browser-voice', 'v1']; }), null, 'the phone\'s own first');
-  assert.equal(await k.voice.phoneFirst(), true);
-  // With no speech in this browser the phone's own still comes first by the config: v1 speaks then, but makes no clip.
+  // With no speech in this browser the phone's own still comes first by the config: v1 speaks then, but makes no clip (and deletes none).
   k.platform.synth.available = () => false;
   assert.equal(await k.voice.firstVoice(), null);
-  assert.equal(await k.voice.phoneFirst(), true);
   k.platform.synth.available = () => true;
   assert.equal(await read((c) => { c.roles['speech-out'].models = []; }), null, 'none');
-  assert.equal(await k.voice.phoneFirst(), false);
   // A voice whose type isn't running (its plugin held, failed or switched off), before another provider's that runs: none, never that next one,
-  // whose clips would replace its own; and the phone's own is not first.
+  // whose clips would replace its own.
   assert.equal(await read((c) => {
     c.providers.pz = { id: 'pz', plugin: 'p', template: null, user: { abilities: { voice: { kind: 'voice', type: 'gone' } } } };
     c.models.v0 = { id: 'v0', provider: 'pz', ability: 'voice', template: null, user: { providerId: 'tts-0' } };
     c.roles['speech-out'].models = ['v0', 'v1', 'browser-voice'];
   }), null, 'its type isn\'t running');
-  assert.equal(await k.voice.phoneFirst(), false);
   const types = k.llm.types;
   k.llm.types = () => new Map([['hear', { speech: 'in' }]]);
   assert.equal(await read(() => {}), null, 'its type isn\'t running, the phone\'s own next');
-  assert.equal(await k.voice.phoneFirst(), false);
   k.llm.types = types;
   const travels = await read((c) => { c.models.v1.user.tunables = { style: 'warm', stream: true, voices: ['alloy', 'nova'] }; });
   assert.deepEqual(travels, first, 'how it travels and the voices it offers are no part of how it sounds');
@@ -335,7 +329,7 @@ test('say() with a trip plays the kept clip of the whole text, with no request, 
   assert.deepEqual(k.platform.log.filter((l) => l.startsWith('browser')), ['browser Coming up is Kestrel Bridge.', 'browser Look left as you cross.']);
 });
 
-test('makeAhead: a whole clip in that voice, never a stream though a tap unlocked sound, traced where every voice request is (the system\'s log), with the voice\'s wait plus a second per second of its estimated speech; an empty reply is a failure, never a clip (part 5, §2.3)', async () => {
+test('makeAhead: a whole clip in that voice, never a stream though a tap unlocked sound, traced where every speech-out request is (the system\'s log), with the voice\'s wait plus a second per second of its estimated speech; an empty reply is a failure, never a clip (part 5, §2.3)', async () => {
   const k = await voiceKit({ streams: true });
   await k.voice.unlock();
   /** @type {any[]} */
