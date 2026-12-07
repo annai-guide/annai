@@ -377,11 +377,11 @@ while Shiori is at work (`Halves.atWork`, halves.js:477), whatever GPS is doing,
   after it, only if it comes while the screen is still on; none of the shipped plugins wakes her.
 - **What else holds it, wider than "working" may read:** a Koe · Realtime session while it is open, talking or quiet (above), her warm
   housekeeping (one summary call), and a timed wait of hers (up to 600 s), in a turn nobody started too (a reminder's turn that says
-  something and waits for their answer). Each ends by itself; the setting off stops them all. **Not held:** a recap written from its own
-  screen ("Write the recap", src/ui/screens/recap.js:35, 47): a model call of that screen's (`writeRecap`, src/core/after/recap.js:195-248),
-  not a turn of hers. With GPS off, auto-lock can so stop a write whose status says "This can take a minute" (src/ui/screens/recap.js:33), and it
-  if its request fails, ends "The recap wasn't written" (:50) **(my reading: the page's suspension)**: Deferred (docs/limitations.md, "A recap written from
-  its own screen isn't held by the screen-on setting"), the next version holding the screen while that call runs.
+  something and waits for their answer). Each ends by itself; the setting off stops them all. **Held too since 2026-12-07** (watch-mem-next,
+  which closed the Deferred entry "A recap written from its own screen isn't held by the screen-on setting"): a recap written from its own
+  screen ("Write the recap"), a model call of that screen's (`writeRecap`), not a turn of hers, through the keep-awake's `during`
+  (src/ui/wake-lock.js), until it is written, fails, or is stopped as the screen is left; before, with GPS off, auto-lock could stop a write
+  whose status says "This can take a minute".
 - It keeps only auto-lock away: the side button or another app still stops the page (Known limitation 1), and the browser may refuse the
   lock (wake-lock.js:43; a browser may on low battery, for one: not seen here) or let it go; it is asked for again at the next change Live
   tells of (GPS on or off, each new position while GPS is on, annai on or off screen, and others: a GPS failure, the connection) or of her
@@ -421,8 +421,8 @@ the app's word, so a piece is called one thing on every screen (the main session
 found 「各立ち寄り先での案内」 natural (での reads "given there", not road directions). Reused, not new: "That conversation
 didn't open".
 
-The setting's row: "is working" covers her turns, housekeeping, waits and wakes, whatever started them (§4.3; not a recap written from its own
-screen); a card waiting for them is no work of hers, and the row says nothing of the side button, as the setting only ever kept auto-lock
+The setting's row: "is working" covers her turns, housekeeping, waits and wakes, whatever started them (§4.3; and, since 2026-12-07, a recap
+written from its own screen); a card waiting for them is no work of hers, and the row says nothing of the side button, as the setting only ever kept auto-lock
 away. Its terms: ja 作業中, the dock's for her at work ("Working on …", 作業中…), in Shioriの作業中は with the comma after both conditions and the
 switch's plain 画面を消さない kept; zh 工作, as the Shiori screen's "Working" (工作中, shiori.js:20), Shiori 工作时 / 工作時, with one 时 / 時 covering both
 conditions and 保持屏幕常亮 / 保持螢幕開啟 kept from the switch before (the native re-read of fix round 7). The note's row says the cost the widening may
@@ -560,7 +560,7 @@ For the main session to ask about; it is not written into docs/limitations.md be
   too. The setting holds the screen on for more than this job: her turns (a timed wait in one included, up to 10 minutes), her housekeeping
   and her wakes, whatever started them, and a Koe · Realtime session while it is open, talking or quiet (until its quiet spell, 30 s by
   default, after its last exchange; for one a reminder, a note or the page back in view opened, 8 s after her words while nothing has been
-  said back); not a recap written from its own screen (§4.3). So a reminder repeating every few minutes may keep the screen on while annai is
+  said back), and a recap while it is written from its own screen (§4.3, since 2026-12-07). So a reminder repeating every few minutes may keep the screen on while annai is
   on screen, where auto-lock is longer than the gap between her turns; turning the setting off stops that. The line under the button says to
   keep annai on screen until she's done. **None of this is checked on a phone yet:** that an iPhone stops a page it doesn't show, that the
   screen stays on while she works, how she goes on back in annai, and whether a repeating reminder keeps the screen on.
@@ -810,8 +810,8 @@ Each place this spec went beyond the user's words, the draft or parts 1 to 3:
 15. **A tap while she waits on an answer becomes her answer** ("The user chose: …"), with no rule of its own (§4.1). In a turn annai began
     (a reminder, a restart, her add-on) the job kept that turn's 50 until the user's U282 (2026-12-06), which took it out (Call 13). No
     code change of part 4's.
-16. **The screen held on for her turns, housekeeping, waits and wakes, whatever started them** (§4.3; not a recap written from its own screen:
-    with GPS off auto-lock can stop that write, whose status says "This can take a minute", ending "The recap wasn't written"; Deferred),
+16. **The screen held on for her turns, housekeeping, waits and wakes, whatever started them** (§4.3; a recap written from its own screen
+    too since 2026-12-07, watch-mem-next: before, with GPS off auto-lock could stop that write, ending "The recap wasn't written"),
     wider than U272's "while a turn you started runs": as built, the user's U281 (2026-12-06). A reminder
     repeating every few minutes may so keep the screen on while annai is on screen, where auto-lock is longer than the gap between her turns
     **(not yet checked on a phone)**; the setting off stops it.
