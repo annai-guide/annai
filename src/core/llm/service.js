@@ -651,8 +651,7 @@ export function createLlm({
     },
     /**
      * A live session with one realtime model (K4), traced in scope: annai opens it at the ability's origin, with the key
-     * in the trace's secrets. The provider's refusal at its close rests the model, as a call's would (restOnRefusal: a refused key, a limit or a
-     * server failure; a close read as not found only before a fresh session is ready).
+     * in the trace's secrets. The provider's refusal at its close rests the model (restOnRefusal).
      * @param {string} modelId @param {Omit<import('./contract.js').LiveSetup, 'audioIn' | 'audioOut'> & Partial<import('./contract.js').LiveSetup>} setup
      * @param {{ scope?: string, wake?: string, output?: { sampleRate: number, baseLatency?: number, outputLatency?: number } }} [o] output: the phone's sound, traced as it is ready
      * @returns {Promise<import('../realtime/open.js').LiveSession>}

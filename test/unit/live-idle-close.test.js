@@ -1,4 +1,4 @@
-// idle-close-next: Gemini Live closes a session that had no message from annai for 120 s with 1008 "Session closed due to client inactivity." (real
+// idle-close-next: Gemini Live closes a session 120 s after her last turn ended, with nothing from annai since, with 1008 "Session closed due to client inactivity." (real
 // Gemini 3.8 Live, 2026-12-06: 9 of 9 idle connections; a resume with the handle after it taken 9 of 9). annai reads 1008 as not-found, which rested the
 // live model 3 minutes for a session opened without a handle: the toast "Live is resting; Koe · Chat is answering", and Koe · Chat answered. A model gone or
 // a handle expired closes before the session is ready, so once ready that close rests nothing (U161, the user's pick of 2026-11-30: only a provider's
