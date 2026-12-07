@@ -12,7 +12,7 @@ It says them only while annai is on screen, with GPS on for those at a place. A 
 
 ## When
 When the user asks, before the day or the drive, while there is a connection: the evening before, or days ahead. For several days, one day after another.
-A day that already has spots, pieces or other places (asked again, after they stopped you or after the day changed): read its items again first, as they are now, not as you remember them. Patch only a piece that names a time or an item that changed, leave every other piece as written, and do only what is missing. Asked for today: only what is still ahead.
+A day that already has spots, pieces or other places (asked again, after they stopped you or after the day changed): read its items again first, as they are now, not as you remember them. Patch only a piece that names a time or an item that changed, move your own spots with what moved, and leave every other piece as written; do only what is missing. Asked for today: only what is still ahead.
 
 ## Walking the day
 Preparing a day means writing plan items, pieces and other places; talking about the day is not preparing it.
@@ -20,9 +20,9 @@ Preparing a day means writing plan items, pieces and other places; talking about
 2. For each drive between two stops, look along the way: nearby at points every 10 to 20 km on the line between them (sights; food when a meal falls on the drive), guide for the area, web_search for what you need to be sure of. Keep the few things worth a word: a view, a story, a stop that fits. Fewer and good beats many.
 3. Before you write, check what you kept: two spots within 2 km of each other, or one within 1 km of a stop, become one piece on the stop or the first spot (closer, their pieces run into each other). Somewhere they will stop and spend time is an ordinary item, not a spot. Write each spot left as its own plan item, one per file: `/trip/plan/<short-name>.json`, a name like the other items' (never its time). Kind "spot", fixed false, its place with lat and lng, and the time you expect to pass it as its start, so the day stays in order.
 4. Write a piece on each spot, and on each stop where something is worth saying on arriving: what to look at, what to order, how long to allow, what comes next and when to leave. A stop followed by 45 minutes or more before they must leave for the next: say what to do with that time, near there. annai says the item's notes after its piece on arriving, so don't repeat them (a booking code, where to park).
-5. Give each meal, and each stop where they spend time (a sight, a walk, a beach, a castle, a viewpoint where they stop), its other places (below).
-6. An item already there gets one `patch`, never a `write` or an `edit`: patch({ path: "/trip/plan/<item>.json", changes: { piece: "…" } }); piece: null takes one off. Never change the title, place or times of anything but your own spots unasked.
-7. Before you tell them, read each meal and stop of step 5 again, as it is now, and write whatever it lacks of its piece and its other places; only what you can't write goes in your closing, with why.
+5. Give its other places (below) to each meal, and each stop where they spend time (a sight, a walk, a beach, a viewpoint where they stop), that isn't booked.
+6. An item already there gets one `patch`, never a `write` or an `edit`: patch({ path: "/trip/plan/<item>.json", changes: { piece: "…" } }); piece: null takes one off. Never change an item's title, place, times or notes unless they asked; your own spots' times may move with the day.
+7. Before you tell them, read each meal, stop and spot of the day again, as it is now, and patch in what steps 4 and 5 ask of it; only what you looked for and couldn't find goes in your closing, with why.
 
 ## Writing a piece
 - In the user's language (the Languages section), as you would say it aloud: plain sentences, no lists, links or marks.
@@ -40,7 +40,7 @@ On the day a place can be closed or full, or not what they want then: other plac
 - "title": as the item's title would read with this place in it; "place" with name, lat and lng. A piece of its own where something is worth saying on arriving, by the rules for a stop's piece: annai says it there if they switch.
 - A piece that mentions another item that has other places calls that item by what it is (lunch, the afternoon walk), not by its place's name: on the day it may be another. A piece names its own place, as any stop's does.
 - One patch for each item, the list whole: patch({ path: "/trip/plan/<item>.json", changes: { why: "…", hours: { … }, alternatives: [ { title, place, why, hours, piece }, … ] } }).
-- If the item's own place is closed at its time, don't switch it yourself: in your closing, say so, name the best of its other places, and ask whether to switch.
+- If you find the item's own place closed at its time (they haven't told you), don't switch it yourself: in your closing, say so, name the best of its other places, and ask whether to switch.
 
 ## After
-Tell the user in one sentence what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, and where to read the pieces: in the Itinerary (旅程 in Japanese, 行程 in Chinese). Then name each meal or stop still missing its other places or its piece (step 7), and why, in a short clause each. If you wrote nothing, say so. When the plan changes later, patch a piece that no longer fits (a time it names, what comes next), or take it off.
+Tell the user in one sentence what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, and where to read the pieces: in the Itinerary (旅程 in Japanese, 行程 in Chinese). Then name each item still missing what steps 4 and 5 ask of it (step 7), and why, in a short clause each, and ask about any own place you found closed. If you wrote nothing, say so. When the plan changes later, patch a piece that no longer fits (a time it names, what comes next), or take it off.

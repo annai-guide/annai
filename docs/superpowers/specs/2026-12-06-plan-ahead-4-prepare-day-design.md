@@ -474,7 +474,7 @@ Two changes, each word for word below. A paragraph at the end of "## When" (the 
 or the drive, while there is a connection: the evening before, or days ahead. For several days, one day after another."):
 
 ```markdown
-A day that already has spots, pieces or other places (asked again, after they stopped you or after the day changed): read its items again first, as they are now, not as you remember them; keep what is written and still fits, patch a piece that names a time or an item that changed, and do only the rest. Asked for today: only what is still ahead.
+A day that already has spots, pieces or other places (asked again, after they stopped you or after the day changed): read its items again first, as they are now, not as you remember them. Patch only a piece that names a time or an item that changed, move your own spots with what moved, and leave every other piece as written; do only what is missing. Asked for today: only what is still ahead.
 ```
 
 "## After"'s first two sentences (on main one: "Tell the user in a sentence or two what you wrote: name each spot you added, name the items
@@ -482,7 +482,7 @@ that have other places and say they are in each item's details, name any meal or
 pieces, …"); the section's last two sentences stay as on main, and the unit test pins the section whole:
 
 ```markdown
-Tell the user in one sentence what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, and where to read the pieces: in the Itinerary (旅程 in Japanese, 行程 in Chinese). Then name each meal or stop still missing its other places or its piece (step 4), and why, in a short clause each.
+Tell the user in one sentence what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, and where to read the pieces: in the Itinerary (旅程 in Japanese, 行程 in Chinese). Then name each item still missing what steps 4 and 5 ask of it (step 7), and why, in a short clause each, and ask about any own place you found closed.
 ```
 
 - **Why the paragraph:** the button again is the only "go on" (§2.2), so a second ask must not write a spot twice, rewrite a piece the
@@ -497,6 +497,11 @@ Tell the user in one sentence what you wrote: name each spot you added, name the
   of its own, naming each one. What she wrote takes one sentence and each gap a short clause, so a long list of gaps doesn't make a long
   spoken closing (re-review 3). Where to read the pieces is said once, with the app's word for the Itinerary in each language (the words
   re-read of fix round 4), and "in each item's details" once, of the other places (fix round 6).
+- **Since skill-words-next** (the named model's rerun, 2026-12-07, and its review's fix round 1), the two blocks above are the skill's words.
+  The paragraph patches only a piece that names what changed and leaves the others as written (one run rewrote 3 pieces that named no time),
+  and moves her own spots with what moved. The closing names each item still missing what the walk's steps 4 and 5 ask (its piece, its
+  other places) after step 7, a look at each meal, stop and spot that patches in what is missing (her closing had named 0 of 15 gaps), and
+  asks about an item's own place she found closed instead of switching it (chief's C373).
 - **No line as she starts:** one was added after the real check ("Starting a whole day, first tell the user in one short line what you
   will do.") and taken out after re-review 3 (its S1). With voice on, the line is a `speak` that listens after it; when it was all of her
   first reply and nothing was heard, her turn ended there with nothing written (loop.js:3907-3908; agent-voice-after.test.js:387; the
