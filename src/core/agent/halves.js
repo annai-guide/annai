@@ -467,14 +467,15 @@ export class Halves {
   /** The dock's sign: never for a turn still stopping in the conversation being left. */
   get kokoroWorking() { return this.#works() && this.kokoro.busy && !this.kokoro.switching; }
   /**
-   * Shiori is at work, whatever started it: either half is busy (a turn or housekeeping runs, wakes wait), unless that half waits on her question's
-   * card, which has no time limit (a timed wait counts); or a live session is open (it closes after its quiet spell, or its wait for an answer; Kokoro's
-   * wake for what Koe answered is queued as her line is written, before that, so the close is no gap). Not the dock's sign (kokoroWorking). The keep-awake holds
-   * the screen on meanwhile (wake-lock.js; the user's U272, 2026-12-06, widened to any of her work). 'atWork' is told at each half's state change and
-   * at each change of the live session's state, whether or not this changed.
+   * Shiori is at work, whatever started it: either half runs (Agent.runs: a turn or housekeeping, or wakes wait; not a wake's budgets being checked or
+   * a stopped line being written, which end with no state of hers), unless that half waits on her question's card, which has no time limit (a timed wait
+   * counts); or a live session is open (it closes after its quiet spell, or its wait for an answer; Kokoro's wake for what Koe answered is queued as her
+   * line is written, before that, so the close is no gap). Not the dock's sign (kokoroWorking). The keep-awake holds the screen on meanwhile (wake-lock.js;
+   * the user's U272, 2026-12-06, widened to any of her work). 'atWork' is told at each half's state change and at each change of the live session's
+   * state, whether or not this changed.
    */
   get atWork() {
-    return [this.kokoro, this.koe].some((a) => a.busy && !(a.state.name === 'waiting' && a.state.wait === 'ask')) || this.sessionOpen;
+    return [this.kokoro, this.koe].some((a) => a.runs && !(a.state.name === 'waiting' && a.state.wait === 'ask')) || this.sessionOpen;
   }
   #visible() { return globalThis.document?.visibilityState !== 'hidden'; }
   /** Koe talks with the user: through the loop, or live. */

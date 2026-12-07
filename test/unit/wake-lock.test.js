@@ -201,6 +201,47 @@ test("her own wakes hold the screen too, whatever started them: a plugin's, a re
   assert.deepEqual([lock.requests, lock.released], [5, 5], 'held and let go once for each');
 });
 
+test("a tap on Shiori, the sign's Stop or a Stop while their typed line still gathers (they type on) holds nothing once it ends: writing the stopped line down is no work of hers (U272; the Opus re-review's F1)", async (t) => {
+  const { k, lock, awake } = await heldShiori(t, [done]);
+  for (const [how, stop] of /** @type {[string, () => unknown][]} */ ([
+    ['a tap', () => assert.equal(k.agent.tap(), 'stopped')],
+    ['a Stop', () => k.agent.interrupt()],
+    ["the sign's Stop", () => k.agent.stopKokoro()],
+  ])) {
+    k.agent.typing(true); // they type on: her turn on their line waits for them (GATHER)
+    k.agent.send('Please prepare Sat, Apr 3 for us.', { typed: true });
+    await until(() => k.agent.kokoro.busy);
+    stop();
+    await idleAtOnce(k);
+    await tick();
+    assert.equal(awake.held, false, how);
+    k.agent.typing(false);
+  }
+  assert.equal(lock.requests, lock.released, 'whatever was asked for was let go');
+  assert.equal((k.sent['model-0'] ?? []).length, 0, 'no turn ran');
+});
+
+test("a wake whose budgets are still being checked as her turn ends, then dropped (a quiet hour, the hourly limit), lets the screen go at her turn's end: the check is no work of hers (U272; the src re-review's R1)", async (t) => {
+  const { k, held, next, lock, awake } = await heldShiori(t, [done]);
+  let checking = false;
+  /** @type {(ok: boolean) => void} */
+  let decide = () => {};
+  k.agent.kokoro.admit = () => { checking = true; return new Promise((r) => { decide = r; }); }; // a phone slow to read the budgets
+  k.agent.send('Please prepare Sat, Apr 3 for us.', { chose: true });
+  await until(() => held.length === 1);
+  await until(() => awake.held);
+  k.agent.wake({ kind: 'trigger', text: 'Your watch w-tea (time) fired: the time came.' });
+  await until(() => checking);
+  await next();
+  await until(() => k.agent.kokoro.state.name === 'sleeping'); // her turn ended, the check still running
+  await tick();
+  assert.equal(awake.held, false, "let go at her turn's end");
+  decide(false); // the budgets drop it
+  await idleAtOnce(k);
+  await tick();
+  assert.deepEqual([awake.held, lock.requests, lock.released], [false, 1, 1]);
+});
+
 test("with two halves, Koe's turn on their line, Kokoro's behind it and Koe's own later turn saying Kokoro's answer keep the screen on with no let-go between, and it is let go when the last ends (U272)", async (t) => {
   const koe = { rules: [
     { match: 'the user wrote', reply: { toolCalls: [{ name: 'speak', input: { text: "I'll ask Kokoro." } }, { name: 'tell_kokoro', input: { text: 'Prepare Saturday.' } }, { name: 'sleep', input: {} }] } },
@@ -254,7 +295,7 @@ test("her question's card lets the screen go while it waits for them, with no ti
   await until(() => !awake.held);
   assert.equal(lock.released, 1, 'let go while her card waits');
   await new Promise((r) => setTimeout(r, 600_000)); // ten minutes on the test's clock
-  assert.deepEqual(k.agent.state.name, 'waiting', 'her card still waits: no time limit');
+  assert.equal(k.agent.state.name, 'waiting', 'her card still waits: no time limit');
   assert.equal(awake.held, false);
   assert.equal(lock.requests, 1, 'not asked for while it waits');
   const [card] = await k.events(['out.ask']);
@@ -310,9 +351,8 @@ test('a request the browser refuses is asked for again at her next state change,
   assert.deepEqual([lock.requests, lock.released], [3, 1]);
 });
 
-test("Koe · Realtime: an open live session keeps the screen on from its open to its close, through Kokoro's turn on what Koe answered; one a reminder opened does too (U272)", async () => {
-  // The quiet spell that closes a session: 10 s, 100 ms on the kit's 10 ms second.
-  const k = await liveKit([{ heard: 'Where should we eat?', said: 'A taco stand, two minutes ahead.', audio: tone(0.5) }], { voice: { closeAfterSeconds: 10 } });
+test("Koe · Realtime: an open live session keeps the screen on from its open to its close, through Kokoro's turn on what Koe answered; one a reminder opened does too, past Kokoro's turn on it (U272)", async () => {
+  const k = await liveKit([{ heard: 'Where should we eat?', said: 'A taco stand, two minutes ahead.', audio: tone(0.5) }]);
   try {
     const { awake, lock } = await keptOn(k);
     assert.equal(awake.held, false, 'nothing open, nothing running');
@@ -338,16 +378,19 @@ test("Koe · Realtime: an open live session keeps the screen on from its open to
     await n.agent.channel.send('kokoro', 'It leaves from platform 4.', 'immediate', 'tool');
     await soon(async () => (await n.events(['out.speak'])).length === 1, 8000);
     assert.equal(n.server.connections().length, 1, 'a session opened to say it');
+    assert.notEqual(n.agent.live.state, 'closed');
+    assert.equal(n.agent.kokoro.busy, false, "Kokoro's turn on the reminder is over");
+    assert.deepEqual([awake.held, lock.released], [true, 0], 'held by the open session alone, nothing let go meanwhile');
     await soon(async () => n.agent.live.state === 'closed', 8000); // its wait for an answer ran out
     await idleAtOnce(n);
     await until(() => !awake.held);
-    assert.equal(lock.requests, 1, 'held while it was open');
+    assert.deepEqual([lock.requests, lock.released], [1, 1], 'held once, until it closed');
   } finally {
     await n.done();
   }
 });
 
-test("a reminder that repeats wakes her with GPS off, and each of its wakes keeps the screen on for her turn and lets it go after: one repeating every few minutes can keep it on while annai is in front (U272, widened)", async () => {
+test("a reminder that repeats every minute wakes her with GPS off, and each of its wakes keeps the screen on for her turn and lets it go after it (U272, widened)", async () => {
   const clock = new ManualClock(at('08:30'));
   /** @type {(() => void)[]} */
   const held = [];
@@ -355,25 +398,28 @@ test("a reminder that repeats wakes her with GPS off, and each of its wakes keep
   fakeSensors(k.registry);
   const live = new Live({ store: k.store, ws: k.ws, registry: k.registry, agent: k.agent, clock, timeZone: () => LA });
   await live.start();
-  const lock = fakeLock();
-  const awake = keepAwake({ live, ws: k.ws, agent: k.agent, lock });
-  await awake.ready;
-  assert.deepEqual([live.on, live.shown, awake.held], [false, true, false], 'GPS off, annai on screen, nothing held');
-  await live.setWatch(k.trip, { when: { type: 'every', minutes: 1 }, fallback: 'Stir the pot.' });
-  await live.settled();
-  for (const [i, t] of ['08:31', '08:32'].entries()) {
-    const fired = clock.advanceTo(at(t));
-    await until(() => held.length === 1);
-    await until(() => awake.held);
-    assert.match(JSON.stringify(k.requests.at(-1)), /Stir the pot|every 1 min/, `${t}: her turn on the reminder`);
-    held.shift()?.();
-    await fired;
+  try {
+    const lock = fakeLock();
+    const awake = keepAwake({ live, ws: k.ws, agent: k.agent, lock });
+    await awake.ready;
+    assert.deepEqual([live.on, live.shown, awake.held], [false, true, false], 'GPS off, annai on screen, nothing held');
+    await live.setWatch(k.trip, { when: { type: 'every', minutes: 1 }, fallback: 'Stir the pot.' });
     await live.settled();
-    await idleAtOnce(k);
-    await until(() => !awake.held);
-    assert.deepEqual([lock.requests, lock.released], [i + 1, i + 1], t);
+    for (const [i, t] of ['08:31', '08:32'].entries()) {
+      const fired = clock.advanceTo(at(t));
+      await until(() => held.length === 1);
+      await until(() => awake.held);
+      assert.match(JSON.stringify(k.requests.at(-1)), /Stir the pot|every 1 min/, `${t}: her turn on the reminder`);
+      held.shift()?.();
+      await fired;
+      await live.settled();
+      await idleAtOnce(k);
+      await until(() => !awake.held);
+      assert.deepEqual([lock.requests, lock.released], [i + 1, i + 1], t);
+    }
+  } finally {
+    live.dispose();
   }
-  live.dispose();
 });
 
 test('the live chip says how things stand, in a few words', () => {

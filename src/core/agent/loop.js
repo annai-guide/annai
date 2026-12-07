@@ -1674,6 +1674,14 @@ export class Agent {
   }
 
   /**
+   * Whether she runs: a turn or housekeeping, or wakes wait. Not busy's checks (a wake's budgets, a stopped line's write, a reminder's entry), which end
+   * with no state of hers to tell of it: the keep-awake reads this (Halves' atWork).
+   */
+  get runs() {
+    return this.#busy || this.#queue.length > 0;
+  }
+
+  /**
    * A simulation's clock, zone and connection in place of the device's (spec §13, choice 11), until the returned function puts them back:
    * its own conversation (scope) is stamped in its time, so a replay lines up; anything else keeps the real world's.
    * @param {{ now: () => number, online: () => boolean, timeZone: () => string, scope?: string }} c @returns {() => void}
