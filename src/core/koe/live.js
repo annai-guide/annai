@@ -1193,7 +1193,7 @@ export class LiveKoe {
   }
 
   /**
-   * Kokoro's notes for the user went in: Koe's next turns are watched for them. A trigger's cues are let go: a model has them, as classic voice's; a wake left with
+   * Kokoro's notes for the user went in: they are owed until Koe's next turns pass them on (#passed). A trigger's cues are let go: a model has them, as classic voice's; a wake left with
    * nothing owed is hers to say (#given). @param {(Wake & { line?: string })[]} notes
    */
   #went(notes) {
