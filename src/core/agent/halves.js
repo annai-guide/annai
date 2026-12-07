@@ -38,7 +38,7 @@ const BLOCKS = Object.freeze({
   'koe-up': /* en */ 'Koe is speaking again; use tell_koe.',
   'live-open': /* en */ 'A live voice session opened: Koe speaks natively, and its words reach you as [Koe said aloud].',
   'live-closed': /* en */ 'The live voice session closed.',
-  'live-dropped': /* en */ "The live voice session dropped and couldn't resume: Koe goes on, through its next model if the provider refused it.",
+  'live-dropped': /* en */ 'The live voice session dropped: Koe goes on, through its next model if its live model rests.',
 });
 /** What Koe is told when it asks Kokoro after the user's Stop. */
 export const STOP_HELD = /* en */ "Not sent: the user stopped Kokoro, and hasn't written or spoken since. Don't ask Kokoro again until they do; say you can't check that now.";
@@ -806,10 +806,11 @@ export class Halves {
   }
 
   /**
-   * A live session dropped and couldn't resume: Kokoro is told, and when Koe was cut off mid-sentence and is now on Classic (her live model
-   * resting for a provider's refusal, which the service rests at its close), Koe finishes the answer through the speech pipeline, or Kokoro
-   * does while Koe is down. The drop itself rests nothing (the user's pick, 2026-11-30: a link that fails never rests the live model), so
-   * Koe stays live and the cut answer is left as heard (✂): the next tap asks again.
+   * A live session dropped and Koe didn't connect again (none tried after a refused key, "not found" as at Gemini's idle close, or no answer twice;
+   * else its tries failed): Kokoro is told, and when Koe was cut off mid-sentence and is now on Classic (her live model resting for a provider's
+   * refusal, or for no answer), Koe finishes the answer through the speech pipeline, or Kokoro does while Koe is down. After a link that fails (the
+   * user's pick, 2026-11-30: it never rests the live model) or Gemini's idle close nothing rests: Koe stays live and the cut answer is left as heard (✂):
+   * the next tap asks again.
    * @param {boolean} cut
    */
   #dropped(cut) {
