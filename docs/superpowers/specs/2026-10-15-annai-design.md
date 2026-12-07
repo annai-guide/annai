@@ -948,7 +948,7 @@ A switch the user sees as **GPS** (the user, 2026-10-22: Gemini's "Live" is real
 
 The same setting holds it with GPS off too, while Shiori is at work, whatever started it (the user's U272, 2026-12-06, for plan ahead's
 Prepare this day, "hold the screen on while a turn the traveller started runs"; widened to her turns, housekeeping, waits and wakes,
-whatever started them, the main session's call, pending chief's Q-CI): either half has a turn or housekeeping running or wakes waiting,
+whatever started them, the main session's call, pending the user's U281 (Q-CI)): either half has a turn or housekeeping running or wakes waiting,
 unless that half waits on her question's card, which has no time limit (a timed wait holds); or a Koe · Realtime session is open, until its
 quiet spell, or its wait for an answer, closes it. A reminder's turn, a plugin's, a restart's take-up hold it as a line of theirs does, so a
 reminder repeating every few minutes may keep the screen on while annai is on screen, where auto-lock is longer than the gap between her
