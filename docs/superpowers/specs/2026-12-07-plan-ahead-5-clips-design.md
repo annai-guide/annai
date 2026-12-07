@@ -11,6 +11,44 @@ A file:line reference is a fact read in the code for this spec ("checked"); **(m
 specs of 2026-12-01 and 2026-12-06, "the draft" and "the inventory" the design notes of 2026-11-29 the user answered (kept on the build
 machine, not in the repo). Facts from the user's own voice setup are cited only as "measured on the user's setup (machine-only notes)".
 
+## As built (2026-12-07: the build, its final review and fix round 1)
+
+Where the sections below differ from this note, this note holds. The code is at the head of branch plan-ahead-5-next.
+
+- **Clips keep no log entry** (fix round 1; the review's d-spec 4, s-pack F1): the run writes a clip and deletes the unwanted ones at the
+  store's level (`keepClip`, `dropClips` in src/core/voice/ahead.js: the file entry and its content, freed when nothing else names it), with
+  no `file.write`, `file.delete` or `forget` entry and no touch of the trip's record. So a clip never makes a trip read "changed since its
+  backup" (backupState, changedSince) and no automatic Backup follows one; the archive leaves out only the files under `AHEAD_DIR` (no
+  history filter, the seq its last history entry's as before), and the run's end has no `forget`. The other route, the two readers skipping
+  clip entries, needed a path filter in both (each then reads past every clip entry, where today it reads one), a mark on the clean-up's
+  `forget` entry, and kept the archive's filter and whole-log seq. Cost of this one: clip writes don't pass the workspace's change listeners
+  (nothing listens for them) or its path lock (only the run writes the folder, one clip at a time). §2.1 step 5, §2.4 and the table there read
+  as built below.
+- **The key** holds the voice's ability address and both Extra request fields, the ability's and the model's, each as set (a request merges
+  them over its body, where `null` drops a field: merged, a `null` would be lost), beside its model id, provider model id and sound; its keys
+  are sorted at every depth inside `aheadKey`, so a settings save that reorders them names the same clip (fix round 1: Fable B1, s-ahead 5).
+  `AHEAD_FORMAT` stays 1 (no clip outside the branch).
+- **Failures** (fix round 1, reversing Call 3 below): a piece refused alone is `bad-request` or `context` (too long), skipped until its words
+  or voice change, any record under `/llm/` changes (a refusal may have been the voice's address or a field), or annai restarts. A time-out
+  passes its piece over for that run only, never longer (the limit is an estimate, and a stall once would leave a stop unkept until a
+  restart); a second making request in a row that times out ends the run, and an answer between them (a clip, or a refusal) breaks the row.
+- **Order:** the pieces still ahead first, soonest first, then those passed today (fix round 1, s-ahead 2: a passed piece is said again only by
+  Say it).
+- **The phone's own voice first** (deviation 5 reversed in fix round 1): the next run, with the trip open on a connection it goes on, deletes
+  every kept clip (a WAV voice's clips could be hundreds of MB with nothing on screen); a switch back makes them again.
+- **An empty reply** is a failure (`server`), never a clip. **`stop()`** also stops the look to come, and one a look during the run asked for.
+- **The builder's deviations** that stand: `makeAhead(text, { voice, scope, signal })` takes the voice it makes the clip in; the screen is held
+  from the run's first clip, not for a run with nothing to make; the run waits for `voice.llm.ready` before its gate (before then a provider's
+  voice whose type hasn't loaded is left out of the list, and the first voice could read as the next one); the lookup returns the text too
+  (one sentence); `wantedAhead` takes the device's zone; Remove waits only for a run of that trip; ahead.js was added to sw.js's list by hand.
+- **The making time limit** stays the voice's wait plus a second per second of estimated speech: the real check (OpenRouter's free voice,
+  2026-12-07) ended all 28 making requests under half their limit, Japanese pieces included.
+- **Size:** that voice sends MP3 at 128 kbit/s, 16 KB a second of speech, so a day of 10 to 20 pieces is about 3.2 to 12.8 MB (measured: 3.9 to
+  7.8 MB English, 6.1 to 12.1 MB Japanese), not 1.6 MB at the low end (§6).
+- **Draft 7's "open with a connection"** reads, as built: open with Wi-Fi on Android, any connection where the browser names none, and a
+  provider's voice first (with the phone's own first, the run deletes them all).
+- Q-CN 4 to 7 are chief's decisions C561 to C564 (their entries come with the merge); Q-CN 1 to 3 wait for the user (U298 to U300).
+
 ## The goal, in the user's words (2026-11-29, from the trip; obvious spellings corrected)
 
 1. "plan for a drive / route / trip before hand, pre generate and download what shiori will say on what waypoint where (also maybe at what
@@ -54,12 +92,12 @@ released.
 - **Playback changes in one place:** the utterance `Voice.say` begins plays the kept clip of its whole text first, from the phone, with no
   request; with none, or if it won't play, today's path at once. Every path that says a piece passes there (arriving, a spot's circle, a time,
   Live open, Say it). The kept clip of the first voice plays even while that voice rests after a hang.
-- **Not in a backup, an export or a shared trip:** the archive leaves the folder and its history out (one place).
+- **Not in a backup, an export or a shared trip:** the archive leaves the folder out (one place); clips have no log entries, so no history.
 - **No clips for item-end lines, reminders or other places' pieces** (pending Q-CN 3 and 4). **Say it** says what annai says there (a
   stop's piece, then its notes) and plays the kept clip. The phone-voice option waits for the user's check 4bf, in its own row.
 - **What the traveller sees:** one line in the trip's Offline pack panel, "Shiori's voice for what she says at each stop: 12 of 14 kept on
   this phone, for when there's no connection."; otherwise only that pieces are said in her voice with no connection.
-- **Size and spend:** a day of 10 to 20 pieces is about 1.6 to 13 MB as MP3, 10 to 70 MB for a voice that sends only uncompressed audio
+- **Size and spend:** a day of 10 to 20 pieces is about 3.2 to 13 MB as MP3 at 128 kbit/s, 10 to 70 MB for a voice that sends only uncompressed audio
   (arithmetic, §6; pending Q-CN 2). The making requests are traced and counted in Spending as today's voice calls are; Spend per day isn't
   read. Each piece's text goes to the voice's provider when it is made, ahead of the day, not only when it is said.
 - **The 10 s wait on a dead link** (C526) is gone for a piece whose voice is kept; the entry's words narrow (§7).
@@ -133,24 +171,25 @@ held, as for her turns.
 1. Read what is wanted (§2.2): the trip's pieces from today on, each as its text and its file's path under the first voice.
 2. Take the first wanted path with no file (`ws.list(scope, AHEAD_DIR)`) that isn't skipped (below); none left: go to 5.
 3. Check the gate. Make the clip (`Voice.makeAhead`, §2.3) with the run's signal, and write it (`ws.write(scope, path, clip.data, { author:
-   'system', type: clip.mediaType })`); tell the listeners (`onChange`), so an open panel draws its count again.
+   'system', type: clip.mediaType })`; as built, `keepClip`, with no log entry: "As built"); tell the listeners (`onChange`), so an open panel
+   draws its count again.
 4. Back to 1: the plan is read again before each clip, so a piece written or patched during the run is found without a list kept in memory
    (a few plan files and one SHA-256 per piece: cheap, my reading).
-5. At the run's end, however it ended, **only when it wrote a clip or the folder holds a file no wanted path names** (Opus 3.4: a run with
-   nothing to do touches nothing): one `forget(store, scope, { files: (p) => p.startsWith(AHEAD_DIR) && !wanted.has(p), history: (p) =>
-   p.startsWith(AHEAD_DIR) })`, which deletes the unwanted files and the folder's history in one transaction and frees the bytes nothing
-   else names (forget.js:44-80; the same call as plugins.js:551 and llm/move-over.js:39; the pack's own forget, download.js:197, takes this
-   folder's history too). A failure here is let go: the next run does it. Then, if a look came during the run and the run didn't end on a
-   failure, one more look.
+5. At the run's end, however it ended, **only when the folder holds a file no wanted path names** (Opus 3.4: a run with nothing to do touches
+   nothing): as built, `dropClips(store, scope, wanted)`, which deletes the unwanted files in one transaction with no log entry and frees the
+   content nothing else names (the clips have no history to forget: "As built"). With the phone's own voice first nothing is wanted, so every
+   clip goes. A failure here is let go: the next run does it. Then, if a look came during the run and the run didn't end on a failure, one more
+   look.
 
 **Failures** (Opus 3.2: one piece must neither block the rest nor spend a request at every look):
 
-- **The piece's own:** the provider refused its text (`bad-request`, after the voice's own retries inside the call, §2.3). It is skipped
-  (a `Set` of paths in memory) until its text or voice changes, which is a new path, or annai restarts; the run goes on.
-- **A time-out of the making request** (its own limit, §2.3): the piece is passed over for the rest of the run, which goes on. If the next
-  piece is then made, the timed-out one is skipped as above (the link works, so the time was the piece's); a second time-out in a row ends
-  the run and skips nothing (the link's: a dead spot with the connection still up, C526's case, would otherwise skip every piece until a
-  restart). A time-out of the last missing piece is tried again at the next look. Calls to confirm.
+- **The piece's own:** the provider refused its text (`bad-request`, or `context`: too long; after the voice's own retries inside the call,
+  §2.3). It is skipped (a `Set` of paths in memory) until its text or voice changes, which is a new path, a record under `/llm/` changes (the
+  refusal may have been the voice's address or a field, which a fix in Speech out mends), or annai restarts; the run goes on.
+- **A time-out of the making request** (its own limit, §2.3): the piece is passed over for the rest of that run only, which goes on; the next
+  look asks it again (the limit is an estimate, and a link that stalls once must not leave a stop unkept until a restart). A second making
+  request in a row that times out ends the run and skips nothing (the link's: a dead spot with the connection still up, C526's case); an
+  answer between them, a clip or a refusal, breaks the row.
 - **Anything else ends the run:** the link (`network`, `unreachable`, `cancelled`), the provider's limits or account (`rate`, `credit`,
   `overloaded`, `server`), the key or the model (`auth`, `not-found`, `plugin`, `type-missing`; contract.js:89-108), a full phone
   (`StorageFullError`, src/core/errors.js:9). What was kept stays; nothing rests (the making call benches no voice) and nothing is retried;
@@ -282,14 +321,11 @@ workspace.js:20). Why there:
 **Never in a Backup, an export or a shared trip.** Every Backup, Share and export goes through `exportArchive` → `buildArchive`
 (archive.js:177-186; backup.js:338, ui/export-panel.js:94), which today takes every file of a trip (archive.js:227-231: only memory, watches
 without places and photos are left out) and, with history, every log entry and the blobs they name (:215, 283). It leaves out, in one place,
-files under `AHEAD_DIR` and the `file.write` / `file.delete` entries whose `data.path` is under it (written between a clip and its run's
-forget), and **takes the trip's log position from the unfiltered log** (:272 reads the last entry's seq: from the filtered list, a backup made
-during a clip run would record a seq below the trip's last entry, and the trip would read "hasn't been backed up since it last changed" right
-after it, scopes.js:320-323: Opus 3.5). Because no clip is read, a clip run during an export never makes it list again or fail (the
-one-moment rule, Spec §12.2; my reading of :217-231). Derived content, rebuilt on another device by that device's own run. (The offline pack
-itself does travel in Backups today, docs/limitations.md:1649-1655; part 5 doesn't change that.) A clip run marks the trip changed since its
-last backup, as a pack download does (its writes and its forget are log entries, forget.js:6-8), so an automatic backup "after changes" may
-follow one; the clips aren't in it.
+files under `AHEAD_DIR`; as built, clips have no log entries ("As built"), so the history needs no filter and the trip's log position is the
+archive's last entry, as before. Because no clip is read, a clip run during an export never makes it list again or fail (the one-moment rule,
+Spec §12.2; my reading of :217-231). Derived content, rebuilt on another device by that device's own run. (The offline pack itself does travel
+in Backups today, docs/limitations.md:1649-1655; part 5 doesn't change that.) A clip run leaves the trip's log as it was, so it never makes
+the trip read changed since its last backup, and no automatic backup "after changes" follows one.
 
 **What forgets a clip:**
 
@@ -299,7 +335,8 @@ follow one; the clips aren't in it.
 | the first voice, or its settings, change | the same: every key changes |
 | `AHEAD_FORMAT` is bumped by a later release | the same |
 | the trip is removed | its files go with it (Spec §4.9) |
-| a deleted clip's bytes | freed by the run's own forget, and by the pack's at its end (download.js:197) |
+| a deleted clip's bytes | freed by the run's own delete (`dropClips`), when nothing else names them |
+| the phone's own voice put first | the next run wants none, and deletes them all |
 | a trip that is never opened again | keeps the clips of its last prepared days (pending Q-CN 7, draft 7) |
 
 **A full phone:** a refused write is `StorageFullError` (src/core/errors.js:9; documented at types.js:60); the run ends there, quietly (§2.1).
@@ -465,7 +502,7 @@ Each number with its reason (RULES #11). None of the user's own figures are used
 | a piece | 20 to 40 s of speech | the skill's 60 to 90 words, or 150 to 250 Japanese characters (part 1 §8.2, §10: about 150 words a minute, 6 characters a second; estimates, not measured on a voice) |
 | pieces a day | 10 to 20 (my reading) | part 1's checks wrote 4 to 6 spots in 46 km; part 4's real check put pieces on every meal and stop of 3- to 6-item days; a long drive has more. The real check counts a day |
 | a day's speech | 200 to 800 s | the two rows above (arithmetic) |
-| MP3 | 8 to 16 KB/s: 1.6 to 12.8 MB a day | 64 to 128 kbit/s; 128 is the nominal MP3 rate annai's own speech type compares against (speech-openai/index.js:215-217, checked); providers don't publish theirs (guess: within this range). The real check measures one |
+| MP3 | 16 KB/s at 128 kbit/s: 3.2 to 12.8 MB a day | measured: OpenRouter's free voice sends 128 kbit/s MP3, 16,000 bytes a second of speech, and a day came to 3.9 to 7.8 MB in English, 6.1 to 12.1 MB in Japanese (the real check, 2026-12-07); 128 is also the nominal MP3 rate annai's own speech type compares against (speech-openai/index.js:215-217, checked); a voice at 64 kbit/s would take half |
 | Opus | 3 to 4 KB/s: 0.6 to 3.2 MB a day | 24 to 32 kbit/s (annai's own Opus encoder runs at 24 kbit/s, voice-browser/index.js:13, checked; a provider's Opus is unpublished: guess) |
 | uncompressed (Gemini's full quality, PCM-only voices, a voice with its Stream switch on) | 48 to 88 KB/s: 10 to 70 MB a day | 16-bit mono at 24 or 44.1 kHz (arithmetic); Gemini's phone quality 16 KB/s, 3.2 to 12.8 MB a day (μ-law 8 kHz kept as 16-bit WAV) |
 | days kept | from today on, every prepared day | the goal: kept before going "out in the wild"; a passed day frees its clips at the next run |
@@ -514,9 +551,9 @@ rewritten since the last run with a connection), annai's reminders and end lines
   what follows is said at once; a long dead stretch pays the wait again after each rest. A link that dies mid-line leaves a gap of about 7 s
   and the voice changes; a streamed voice (one with the Stream switch on; not the user's setup) that stalls after starting says its sentence
   again from its start. With no link at all nothing waits. A prepared piece whose voice is kept on the phone (plan ahead's part 5) is said at
-  once in that voice, with no request, also while the voice rests. The wait is Speech out's "Wait for the voice" (10 s unless set).
+  once in that voice when its clip plays, with no request, also while the voice rests. The wait is Speech out's "Wait for the voice" (10 s unless set).
 - **Why:** in the user's trace such hangs are rare and a long sentence's real answer takes several seconds, so a shorter wait would cut
-  healthy answers and put the phone's lesser voice on for 3 minutes; a prepared piece's voice kept on the phone makes no voice request at all.
+  healthy answers and put the phone's lesser voice on for 3 minutes; a prepared piece's voice kept on the phone makes no voice request at all when it plays.
 - **Revisit when:** a drive's trace shows more voice requests ending at the limit, or the user reports a late piece.
 - **Approved:** 2026-12-06, chief's decision C526 (not the user's words), Q-CF option (a); undo: "shorten the wait for the first words". It
   bears on the user's points 1 and 4 (2026-11-29, spotty internet).
