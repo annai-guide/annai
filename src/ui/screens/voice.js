@@ -182,7 +182,7 @@ export async function renderVoice(ctx) {
       h('p', { class: 'sub', text: t`Only with headphones or car audio: on the phone's own speaker the microphone hears her, so there only a tap cuts her off. Off: only a tap, everywhere, for a car whose speakers echo her voice back.` })),
     awake && section(t`GPS`,
       awake.el,
-      h('p', { class: 'sub', text: t`The chip on the dock turns GPS on and off. Keeping the screen on uses more battery, and a reminder that repeats every few minutes may keep it on while annai is on screen. It keeps only auto-lock away: locking with the side button, or another app on screen, still stops annai following where you are and pauses Shiori's work, as any lock does with this off.` })),
+      h('p', { class: 'sub', text: t`The chip on the dock turns GPS on and off. Keeping the screen on uses more battery, and a reminder that repeats every few minutes may keep it on while annai is on screen. This only keeps auto-lock away: locking with the side button, or another app on screen, still stops annai following where you are and pauses Shiori's work, as any lock does with this off.` })),
     section(t`Where your voice goes`,
       h('p', { class: 'sub' }, ...linkIn(t`What you say goes to the first of these that can hear it; what she says, to the first voice that works. To change the order, go to ${models}.`, h('a', { href: '#/models' }, models))),
       h('h3', { class: 'section', text: t`What you say` }), heardWhere,

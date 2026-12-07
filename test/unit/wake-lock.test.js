@@ -30,16 +30,22 @@ function fakeLive(o) {
     },
   };
 }
-/** A screen wake lock that counts, and can be let go as the browser does off screen; it refuses the first `refuse` requests, as a browser may. */
-function fakeLock({ refuse = 0 } = {}) {
+/**
+ * A screen wake lock that counts, and can be let go as the browser does off screen; it refuses the first `refuse` requests, as a browser may. With
+ * `slow`, a request is answered only when the test calls `answer()`, as a browser slow to grant it.
+ */
+function fakeLock({ refuse = 0, slow = false } = {}) {
   /** @type {any} */
   let current = null;
+  /** @type {(() => void)[]} the requests still waiting for their answer (`slow`) */
+  const asked = [];
   const lock = {
     requests: 0, released: 0,
     async request(/** @type {string} */ type) {
       assert.equal(type, 'screen');
-      lock.requests++;
-      if (lock.requests <= refuse) throw new DOMException('The wake lock was refused.', 'NotAllowedError');
+      const n = ++lock.requests;
+      if (slow) await new Promise((r) => asked.push(() => r(undefined)));
+      if (n <= refuse) throw new DOMException('The wake lock was refused.', 'NotAllowedError');
       /** @type {Set<() => void>} */
       const fns = new Set();
       current = {
@@ -50,6 +56,8 @@ function fakeLock({ refuse = 0 } = {}) {
       return current;
     },
     browserRelease: () => current?.browserRelease(),
+    /** The browser answers the oldest request still waiting (`slow`). */
+    answer: () => asked.shift()?.(),
   };
   return lock;
 }
@@ -221,7 +229,7 @@ test("a tap on Shiori, the sign's Stop or a Stop while their typed line still ga
   assert.equal((k.sent['model-0'] ?? []).length, 0, 'no turn ran');
 });
 
-test("a wake whose budgets are still being checked as her turn ends, then dropped (a quiet hour, the hourly limit), lets the screen go at her turn's end: the check is no work of hers (U272; the src re-review's R1)", async (t) => {
+test("a wake whose budget check (a stub the test holds, then answers no) still runs as her turn ends lets the screen go at her turn's end, and nothing is asked for when it drops the wake: the check is no work of hers (U272; the src re-review's R1)", async (t) => {
   const { k, held, next, lock, awake } = await heldShiori(t, [done]);
   let checking = false;
   /** @type {(ok: boolean) => void} */
@@ -351,7 +359,21 @@ test('a request the browser refuses is asked for again at her next state change,
   assert.deepEqual([lock.requests, lock.released], [3, 1]);
 });
 
-test("Koe · Realtime: an open live session keeps the screen on from its open to its close, through Kokoro's turn on what Koe answered; one a reminder opened does too, past Kokoro's turn on it (U272)", async () => {
+test("a lock the browser grants only after her turn has ended is let go at once: nothing of hers runs by then (U272; the code re-review's F4)", async (t) => {
+  const { k, held, next, awake, lock } = await heldShiori(t, [done], { lock: fakeLock({ slow: true }) });
+  k.agent.send('Please prepare Sat, Apr 3 for us.', { chose: true });
+  await until(() => held.length === 1);
+  await until(() => lock.requests === 1);
+  await next();
+  await idleAtOnce(k);
+  await tick();
+  assert.deepEqual([awake.held, lock.requests, lock.released], [false, 1, 0], 'her turn ended with the request still unanswered: nothing more asked');
+  lock.answer(); // the browser grants it now
+  await tick();
+  assert.deepEqual([awake.held, lock.requests, lock.released], [false, 1, 1], 'let go as it is granted');
+});
+
+test("Koe · Realtime: a session opened by a tap keeps the screen on from its open, with nothing said yet, to its close, through Kokoro's turn on what Koe answered, asked for once (U272)", async () => {
   const k = await liveKit([{ heard: 'Where should we eat?', said: 'A taco stand, two minutes ahead.', audio: tone(0.5) }]);
   try {
     const { awake, lock } = await keptOn(k);
@@ -370,6 +392,9 @@ test("Koe · Realtime: an open live session keeps the screen on from its open to
   } finally {
     await k.done();
   }
+});
+
+test("Koe · Realtime: a session a reminder opened keeps the screen on by itself once Kokoro's turn on the reminder is over, nothing let go, until its wait for an answer closes it (U272)", async () => {
   const n = await liveKit([{ said: 'Your train leaves in twenty minutes, from platform 4.', audio: tone(0.3) }]);
   try {
     const { awake, lock } = await keptOn(n);
