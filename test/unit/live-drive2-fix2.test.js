@@ -13,7 +13,7 @@ const RATE = 16_000;
 const FOR_USER = 'The fuel station ahead is open until ten tonight.';
 const NOTE = 'Tell the user the fuel station ahead is open until ten tonight.';
 /** @param {any} k @param {'append' | 'immediate'} [mode] */
-const tell = (k, mode = 'append') => k.agent.channel.send('kokoro', NOTE, mode, 'tool', undefined, undefined, false, FOR_USER);
+const tell = (k, mode = 'append') => k.agent.channel.send('kokoro', NOTE, mode, 'tool', undefined, undefined, FOR_USER);
 const lines = async (/** @type {any} */ k) => (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data);
 const room = (/** @type {number} */ seconds) => quiet(seconds, 0.006);
 const starts = (/** @type {any} */ k) => k.server.received().filter((/** @type {any} */ m) => m.realtimeInput?.activityStart).length;

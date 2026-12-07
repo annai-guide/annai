@@ -16,7 +16,7 @@ const FOR_USER = 'The fuel station ahead is open until ten tonight.';
 const NOTE = 'Tell the user the fuel station ahead is open until ten tonight.';
 const SAID = 'The fuel station ahead is open until ten tonight.';
 /** Kokoro's tell_koe with for_user, as its tool sends it. @param {any} k */
-const tell = (k) => k.agent.channel.send('kokoro', NOTE, 'append', 'tool', undefined, undefined, false, FOR_USER);
+const tell = (k) => k.agent.channel.send('kokoro', NOTE, 'append', 'tool', undefined, undefined, FOR_USER);
 /** What annai showed for Shiori in the conversation open, and whether its own voice said it. @param {any} k */
 const shown = async (k) => (await k.events(['reminder'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.aloud)]);
 /** What a trip's conversation holds of annai's cards for her. @param {any} k @param {string} trip */

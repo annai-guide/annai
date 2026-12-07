@@ -42,8 +42,8 @@ function heldAt(...ns) {
 const SENT = [
   ['a reminder', (k) => k.agent.wake(REMINDER), 'Sunset at 18:40'],
   ['an urgent watch', (k) => k.agent.wake(URGENT), 'Leave now for the ferry.'],
-  ['Kokoro\'s immediate note', (k) => k.agent.channel.send('kokoro', 'Tell the user the fuel station ahead is open until ten tonight.', 'immediate', 'tool', undefined, undefined, false, FOR_USER), FOR_USER],
-  ['Kokoro\'s note said when it is her turn', (k) => k.agent.channel.send('kokoro', 'Tell the user the fuel station ahead is open until ten tonight.', 'append', 'tool', undefined, undefined, false, FOR_USER), FOR_USER],
+  ['Kokoro\'s immediate note', (k) => k.agent.channel.send('kokoro', 'Tell the user the fuel station ahead is open until ten tonight.', 'immediate', 'tool', undefined, undefined, FOR_USER), FOR_USER],
+  ['Kokoro\'s note said when it is her turn', (k) => k.agent.channel.send('kokoro', 'Tell the user the fuel station ahead is open until ten tonight.', 'append', 'tool', undefined, undefined, FOR_USER), FOR_USER],
 ];
 for (const [name, send, card] of SENT) {
   test(`Keep my music playing on: ${name} opens a session by itself; a tap before she has begun stops it: no microphone, the music plays on, the card stands`, async () => {

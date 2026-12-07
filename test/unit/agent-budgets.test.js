@@ -2,8 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, until, idleAtOnce } from './agent-kit.js';
 import { useClock } from './clock.js';
-import { inQuiet, quietEnds, spentToday, spentIn, costs, UNWATCHED_STEPS } from '../../src/core/agent/budgets.js';
-import { isWatched } from '../../src/core/agent/loop.js';
+import { inQuiet, quietEnds, spentToday, spentIn, costs } from '../../src/core/agent/budgets.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
@@ -340,12 +339,12 @@ test("Spend per day counts both halves' turns, and stops either at the budget, w
   assert.equal(k.notices.filter((/** @type {any} */ n) => n.title === "Shiori stopped: today's budget is spent").length, 1, 'one card, not one a half');
 });
 
-// Steps per wake empty: a turn nobody is watching stops after UNWATCHED_STEPS model calls; one the user started or joined has no limit.
+// No step limit of annai's on any turn (the user's U282, 2026-12-06: "Take it out (Recommended)"): with Steps per wake empty, a turn runs
+// until it ends, whoever began it. A set Steps per wake stops every turn at its number; a set Spend per day stops any turn at the day's spend.
 /** n tool calls that differ from the one before (three identical ones in a row are stopped as stuck), then the end. @param {number} n @param {any} [end] */
 const calls = (n, end = done) => [...Array.from({ length: n }, (_, i) => ({ toolCalls: [{ name: 'list', input: { path: i % 2 ? '/me/' : '/trip/' } }] })), end];
 const stepCard = (/** @type {any} */ k) => k.notices.filter((/** @type {any} */ n) => n.title === 'Shiori stopped: step limit');
-
-test('unwatched steps: 50, a number of annai\'s own', () => assert.equal(UNWATCHED_STEPS, 50));
+const TRIGGER = { kind: /** @type {const} */ ('trigger'), text: 'Your watch w-1 fired: the time came.', fallbacks: [] };
 
 test("a turn the user started (their message) runs 60 tool calls with no step card", async (t) => {
   useClock(t);
@@ -357,7 +356,7 @@ test("a turn the user started (their message) runs 60 tool calls with no step ca
 });
 
 // Plan ahead, part 4 (§3.1): Prepare this day sends the traveller's own line as a tap that comes as words (send(text, { chose: true }), the path of
-// Driving's quick asks): a turn of theirs, so no step limit of annai's, unless they set Steps per wake.
+// Driving's quick asks): it runs as any line of theirs, with no step limit of annai's, unless they set Steps per wake.
 const PREPARE = 'Please prepare Fri, Apr 2 for us.';
 
 test("a tap that comes as words (Prepare this day's line) runs 60 tool calls with no step card", async (t) => {
@@ -369,39 +368,29 @@ test("a tap that comes as words (Prepare this day's line) runs 60 tool calls wit
   assert.deepEqual(k.notices, []);
 });
 
-test('a trigger wake nobody is watching stops at 50 model calls, with the step-limit card', async (t) => {
+test('a turn nobody started (a watch that fired) runs past 50 model calls, with no step card (U282)', async (t) => {
   useClock(t);
   const k = await agentKit([calls(60)]);
-  k.agent.wake({ kind: 'trigger', text: 'Your watch w-1 fired: the time came.', fallbacks: [] });
-  await idleAtOnce(k);
-  assert.equal(k.requests.length, UNWATCHED_STEPS);
-  const [card] = stepCard(k);
-  assert.match(card.body, /She took 50 steps on something she was doing on her own/);
-  assert.match(card.body, /Ask her to go on/);
-  assert.equal((await k.events(['error']))[0].data.which, 'steps');
-  assert.deepEqual(k.agent.transcript.open(), []);
-});
-
-test('a reminder (a plugin wake) stops at 50 too', async (t) => {
-  useClock(t);
-  const k = await agentKit([calls(60)]);
-  k.agent.wake({ kind: 'plugin', plugin: 'tides', text: 'Low tide in 30 minutes.' });
-  await idleAtOnce(k);
-  assert.equal(k.requests.length, UNWATCHED_STEPS);
-  assert.equal(stepCard(k).length, 1);
-});
-
-test("an unwatched turn the user's message joins at step 10 runs past 50", async (t) => {
-  useClock(t);
-  const script = calls(60);
-  script[9] = { delayMs: 200, ...script[9] };
-  const k = await agentKit([script]);
-  k.agent.wake({ kind: 'trigger', text: 'Your watch w-1 fired: the time came.', fallbacks: [] });
-  await until(() => k.requests.length === 10);
-  k.agent.send('What are you doing?');
+  k.agent.wake(TRIGGER);
   await idleAtOnce(k);
   assert.equal(k.requests.length, 61);
   assert.deepEqual(stepCard(k), []);
+  assert.deepEqual(await k.events(['error']), []);
+});
+
+test("annai's other wakes run past 50 too: a plugin's reminder, a catch-up, live mode turned on", async (t) => {
+  useClock(t);
+  for (const w of /** @type {import('../../src/core/agent/loop.js').Wake[]} */ ([
+    { kind: 'plugin', plugin: 'tides', text: 'Low tide in 30 minutes.' },
+    { kind: 'catch-up', text: 'You arrived somewhere.', fallbacks: [] },
+    { kind: 'live', text: 'The user turned live mode on.' },
+  ])) {
+    const k = await agentKit([calls(60)]);
+    k.agent.wake(w);
+    await idleAtOnce(k);
+    assert.equal(k.requests.length, 61, w.kind);
+    assert.deepEqual(stepCard(k), [], w.kind);
+  }
 });
 
 test('a set Steps per wake of 5 stops a turn of the user\'s at 5', async (t) => {
@@ -415,23 +404,39 @@ test('a set Steps per wake of 5 stops a turn of the user\'s at 5', async (t) => 
   assert.match(stepCard(k)[0].body, /5 steps a wake may take/);
 });
 
-test('a set Steps per wake is the limit of an unwatched turn too, not 50', async (t) => {
+test('a set Steps per wake stops a turn nobody started at its number too, with the same card', async (t) => {
   useClock(t);
   const k = await agentKit([calls(60)]);
   await updateAppSettings(k.ws, { shiori: { budgets: { stepsPerWake: 7 } } });
   k.agent.wake({ kind: 'plugin', plugin: 'tides', text: 'Low tide in 30 minutes.' });
   await idleAtOnce(k);
   assert.equal(k.requests.length, 7);
+  assert.equal(stepCard(k).length, 1);
+  assert.match(stepCard(k)[0].body, /7 steps a wake may take/);
+  assert.deepEqual((await k.events(['error'])).map((e) => [e.data.which, e.data.steps]), [['steps', 7]]);
 });
 
-// Behind Koe, Kokoro's turn is watched when it comes from the user's conversation through Koe.
+test("a set Spend per day stops a turn nobody started at the day's spend, with its card", async (t) => {
+  useClock(t);
+  const k = await agentKit([calls(60)], { models: [dear] });
+  await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
+  k.agent.wake(TRIGGER);
+  await idleAtOnce(k);
+  // $0.18 a call: $0.54 after the third, over the $0.5.
+  assert.equal(k.requests.length, 3);
+  assert.equal((await k.events(['error']))[0].data.which, 'spend');
+  assert.equal(k.notices.filter((/** @type {any} */ n) => n.title === "Shiori stopped: today's budget is spent").length, 1);
+  assert.deepEqual(stepCard(k), []);
+});
+
+// Behind Koe: Kokoro's turn has no step limit of annai's either, whatever woke it.
 const KOE = { rules: [{ match: '.', reply: { toolCalls: [{ name: 'sleep', input: {} }] } }] };
 const kokoroOf = (/** @type {any} */ k) => k.sent['model-0'] ?? [];
 
 test("Kokoro's turn woken by Koe's note runs past 50", async (t) => {
   useClock(t);
   const k = await agentKit([calls(60, { toolCalls: [{ name: 'sleep', input: {} }] })], { koe: { type: KOE } });
-  await k.agent.channel.send('koe', 'Is Nepenthe open tonight?', 'append', 'tool', undefined, undefined, true); // from a Koe turn the user watches
+  await k.agent.channel.send('koe', 'Is Nepenthe open tonight?', 'append', 'tool');
   await idleAtOnce(k);
   assert.equal(kokoroOf(k).length, 61);
   assert.deepEqual(stepCard(k), []);
@@ -440,50 +445,38 @@ test("Kokoro's turn woken by Koe's note runs past 50", async (t) => {
 test('Kokoro woken by "Koe answered the user" runs past 50 too', async (t) => {
   useClock(t);
   const k = await agentKit([calls(60, { toolCalls: [{ name: 'sleep', input: {} }] })], { koe: { type: KOE } });
-  k.agent.kokoro.enqueue({ kind: 'cue', text: 'Koe answered the user', logged: true, input: true, watched: true });
+  k.agent.kokoro.enqueue({ kind: 'cue', text: 'Koe answered the user', logged: true, input: true });
   await idleAtOnce(k);
   assert.equal(kokoroOf(k).length, 61);
   assert.deepEqual(stepCard(k), []);
 });
 
-test("Kokoro's 3-minute review cue stops at 50, with the card", async (t) => {
+test("Kokoro's 3-minute review cue runs past 50 too, with no step card (U282)", async (t) => {
   useClock(t);
   const k = await agentKit([calls(60, { toolCalls: [{ name: 'sleep', input: {} }] })], { koe: { type: KOE } });
   k.agent.kokoro.enqueue({ kind: 'cue', text: 'a review: 3 minutes or more of conversation since you last looked.', logged: true });
   await idleAtOnce(k);
-  assert.equal(kokoroOf(k).length, UNWATCHED_STEPS);
-  assert.equal(stepCard(k).length, 1);
+  assert.equal(kokoroOf(k).length, 61);
+  assert.deepEqual(stepCard(k), []);
 });
 
-// Koe's note, and its "answered the user" cue, are watched only when the Koe turn that made them was (it carries `watched`).
 const TELL = { toolCalls: [{ name: 'tell_kokoro', input: { text: 'Is Nepenthe open tonight?' } }, { name: 'sleep', input: {} }] };
 const ASKS = { rules: [{ match: '.', reply: TELL }] };
 const sleeps = { toolCalls: [{ name: 'sleep', input: {} }] };
 
-test('isWatched: a note of Koe\'s or its "answered the user" cue is watched only with the mark of a watched Koe turn', () => {
-  assert.equal(isWatched({ kind: 'note', from: 'koe', text: 'n', watched: true }), true);
-  assert.equal(isWatched({ kind: 'note', from: 'koe', text: 'n', watched: false }), false);
-  assert.equal(isWatched({ kind: 'note', from: 'koe', text: 'n' }), false);
-  assert.equal(isWatched({ kind: 'note', from: 'kokoro', text: 'n', watched: true }), false, 'Kokoro\'s notes are never the user\'s');
-  assert.equal(isWatched({ kind: 'cue', text: 'Koe answered the user', input: true, watched: true }), true);
-  assert.equal(isWatched({ kind: 'cue', text: 'Koe answered the user', input: true, watched: false }), false);
-  assert.equal(isWatched({ kind: 'cue', text: 'Koe answered the user', input: true }), false);
-  assert.equal(isWatched({ kind: 'cue', text: 'a review' }), false);
-});
-
-test('a trigger wakes Koe, Koe tells Kokoro: Kokoro\'s turn is not watched, and stops at 50', async (t) => {
+test("a trigger wakes Koe, Koe tells Kokoro: Kokoro's turn runs past 50, with no step card (U282)", async (t) => {
   useClock(t);
   const k = await agentKit([calls(60, sleeps)], { koe: { type: ASKS } });
   await k.agent.koe.open(k.trip);
-  k.agent.koe.enqueue({ kind: 'trigger', text: 'Your watch w-1 fired: the time came.', fallbacks: [] }); // Koe alone: Kokoro is woken only by its note
+  k.agent.koe.enqueue(TRIGGER); // Koe alone: Kokoro is woken only by its note
   await until(() => (k.sent['model-koe'] ?? []).length > 0);
   await idleAtOnce(k);
   assert.equal(k.sent['model-koe'].length, 1, 'Koe took the wake');
-  assert.equal(kokoroOf(k).length, UNWATCHED_STEPS);
-  assert.equal(stepCard(k).length, 1);
+  assert.equal(kokoroOf(k).length, 61);
+  assert.deepEqual(stepCard(k), []);
 });
 
-test('a message of the user\'s wakes Koe, Koe tells Kokoro: Kokoro\'s turn is watched, and runs past 50', async (t) => {
+test("a message of the user's wakes Koe, Koe tells Kokoro: Kokoro's turn runs past 50", async (t) => {
   useClock(t);
   const k = await agentKit([calls(60, sleeps)], { koe: { type: ASKS } });
   await k.agent.koe.open(k.trip);
@@ -495,7 +488,7 @@ test('a message of the user\'s wakes Koe, Koe tells Kokoro: Kokoro\'s turn is wa
   assert.deepEqual(stepCard(k), []);
 });
 
-test("a tap that comes as words, with two halves: Koe passes it on, and Kokoro's turn is watched and runs past 50 (plan ahead, part 4)", async (t) => {
+test("a tap that comes as words, with two halves: Koe passes it on, and Kokoro's turn runs past 50 (plan ahead, part 4)", async (t) => {
   useClock(t);
   const k = await agentKit([calls(60, sleeps)], { koe: { type: ASKS } });
   k.agent.send(PREPARE, { chose: true });
@@ -505,36 +498,4 @@ test("a tap that comes as words, with two halves: Koe passes it on, and Kokoro's
   assert.match(JSON.stringify(k.sent['model-koe'][0]), /\[the user chose\] \\"Please prepare Fri, Apr 2 for us\.\\"/);
   assert.equal(kokoroOf(k).length, 61);
   assert.deepEqual(stepCard(k), []);
-});
-
-test('an unwatched Kokoro turn tells Koe, Koe (woken by that note) tells it back: Kokoro does not get an unlimited turn, and stops at 50 overall', async (t) => {
-  useClock(t);
-  const tellKoe = { toolCalls: [{ name: 'tell_koe', input: { text: 'Nepenthe is open till 10.' } }] };
-  const k = await agentKit([[tellKoe, ...calls(60, sleeps)]], { koe: { type: { rules: [{ match: 'note from Kokoro', reply: TELL }, { match: '.', reply: sleeps }] } } });
-  k.agent.kokoro.enqueue({ kind: 'cue', text: 'a review: 3 minutes or more of conversation since you last looked.', logged: true });
-  await idleAtOnce(k);
-  assert.ok(k.sent['model-koe'].length >= 1, 'Koe answered the note');
-  assert.equal(kokoroOf(k).length, UNWATCHED_STEPS);
-  assert.equal(stepCard(k).length, 1);
-});
-
-// The user turning live mode on is their own act; live mode's sensing wakes (a watch that fired, a catch-up) are not.
-test('a live wake (the user turned live mode on) is watched: it runs past 50', async (t) => {
-  useClock(t);
-  const k = await agentKit([calls(60)]);
-  k.agent.wake({ kind: 'live', text: 'The user turned live mode on.' });
-  await idleAtOnce(k);
-  assert.equal(k.requests.length, 61);
-  assert.deepEqual(stepCard(k), []);
-});
-
-test("live mode's sensing wakes (a catch-up, a watch that fired) are not: they stop at 50", async (t) => {
-  useClock(t);
-  for (const kind of /** @type {const} */ (['catch-up', 'trigger'])) {
-    const k = await agentKit([calls(60)]);
-    k.agent.wake({ kind, text: 'You arrived somewhere.', fallbacks: [] });
-    await idleAtOnce(k);
-    assert.equal(k.requests.length, UNWATCHED_STEPS, kind);
-    assert.equal(stepCard(k).length, 1, kind);
-  }
 });

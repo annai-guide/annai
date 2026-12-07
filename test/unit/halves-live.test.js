@@ -901,7 +901,7 @@ const noted = async (k, text, why = 'tool', call, forUser = why === 'tool' ? FOR
   k.agent.send('Is Nepenthe open tonight?');
   await soon(async () => (await k.events(['out.speak'])).length === 1);
   await idleAtOnce(k);
-  await k.agent.channel.send('kokoro', text, 'append', why, undefined, call, false, forUser);
+  await k.agent.channel.send('kokoro', text, 'append', why, undefined, call, forUser);
 };
 const CUE = /^\[annai\] "Kokoro's note/;
 /** Time for a turn that would come, to come. */
@@ -1086,7 +1086,7 @@ test('L3: no live session could open for the note: the text Koe has it, and a la
   try {
     const live = k.llm.live;
     k.llm.live = async () => { k.llm.live = live; throw new ProviderError('server', 'The live service refused the session.'); };
-    await k.agent.channel.send('kokoro', 'Say: Nepenthe is open until 10 PM tonight.', 'append', 'tool', undefined, undefined, false, FOR_USER);
+    await k.agent.channel.send('kokoro', 'Say: Nepenthe is open until 10 PM tonight.', 'append', 'tool', undefined, undefined, FOR_USER);
     await soon(async () => (await answers(k)).length === 1, 5000);
     await idleAtOnce(k);
     k.llm.bench.clear('m-live');
@@ -1157,7 +1157,7 @@ test("a tap that closes a live session with Kokoro's note still owed says and sh
     const lunch = await clip('where-lunch');
     k.platform.mic.feed(cat(quiet(0.5), lunch.subarray(0, lunch.length >> 1)), 16_000); // the user is still speaking
     await until(() => k.agent.live.view.name === 'hearing');
-    await k.agent.channel.send('kokoro', STORY, 'append', 'tool', undefined, undefined, false, 'Highway 1 through Big Sur took from 1919 to 1937 to build.');
+    await k.agent.channel.send('kokoro', STORY, 'append', 'tool', undefined, undefined, 'Highway 1 through Big Sur took from 1919 to 1937 to build.');
     await new Promise((r) => setTimeout(r, 50));
     assert.equal(k.agent.tap(), 'stopped');
     await settled(k);
@@ -1182,7 +1182,7 @@ test("a sleep (Koe's, from Kokoro or the user) that closes a live session with K
     const lunch = await clip('where-lunch');
     k.platform.mic.feed(cat(quiet(0.5), lunch.subarray(0, lunch.length >> 1)), 16_000); // the user is still speaking
     await until(() => k.agent.live.view.name === 'hearing');
-    await k.agent.channel.send('kokoro', STORY, 'append', 'tool', undefined, undefined, false, 'Highway 1 took from 1919 to 1937 to build.');
+    await k.agent.channel.send('kokoro', STORY, 'append', 'tool', undefined, undefined, 'Highway 1 took from 1919 to 1937 to build.');
     await until(() => k.agent.live.owing);
     k.agent.live.close('sleep');
     await settled(k);
@@ -1205,7 +1205,7 @@ test("review S3: the session a tap opens holds a kept note while the user starts
     await until(() => k.agent.live.listening && k.platform.log.includes('mic open'));
     k.platform.mic.feed(cat(quiet(0.5), lunch.subarray(0, lunch.length >> 1)), 16_000);
     await until(() => k.agent.live.view.name === 'hearing');
-    await k.agent.channel.send('kokoro', STORY, 'append', 'tool', undefined, undefined, false, 'Highway 1 took from 1919 to 1937 to build.');
+    await k.agent.channel.send('kokoro', STORY, 'append', 'tool', undefined, undefined, 'Highway 1 took from 1919 to 1937 to build.');
     await until(() => k.agent.live.owing);
     assert.equal(k.agent.tap(), 'stopped');
     await settled(k);
@@ -1233,7 +1233,7 @@ test("review S4: switching to another trip with Kokoro's note still owed shows i
     await until(() => k.agent.live.listening && k.platform.log.includes('mic open'));
     k.platform.mic.feed(cat(quiet(0.5), lunch.subarray(0, lunch.length >> 1)), 16_000); // still speaking: the notes wait
     await until(() => k.agent.live.view.name === 'hearing');
-    await k.agent.channel.send('kokoro', STORY, 'append', 'tool', undefined, undefined, false, 'Highway 1 took from 1919 to 1937 to build.');
+    await k.agent.channel.send('kokoro', STORY, 'append', 'tool', undefined, undefined, 'Highway 1 took from 1919 to 1937 to build.');
     await k.agent.channel.send('kokoro', 'Tell them to check the tide table too.', 'append', 'tool');
     await until(() => k.agent.live.owing);
     const other = await createTrip(k.ws, { title: 'Carmel' });
@@ -1297,7 +1297,7 @@ test("Kokoro's note that comes while the user is still speaking goes in once Koe
     const lunch = await clip('where-lunch');
     k.platform.mic.feed(cat(quiet(0.5), lunch.subarray(0, lunch.length >> 1)), 16_000);
     await until(() => k.agent.live.view.name === 'hearing');
-    await k.agent.channel.send('kokoro', 'Say: Nepenthe is open until 10 PM tonight.', 'append', 'tool', undefined, undefined, false, FOR_USER);
+    await k.agent.channel.send('kokoro', 'Say: Nepenthe is open until 10 PM tonight.', 'append', 'tool', undefined, undefined, FOR_USER);
     await new Promise((r) => setTimeout(r, 50));
     assert.ok(!texts(k).length, 'not while they speak');
     k.platform.mic.feed(cat(lunch.subarray(lunch.length >> 1), quiet(1)), 16_000);
@@ -1321,7 +1321,7 @@ test("Start fresh with Kokoro's note still owed shows its words for the user (fo
     await until(() => k.agent.live.listening && k.platform.log.includes('mic open'));
     k.platform.mic.feed(cat(quiet(0.5), lunch.subarray(0, lunch.length >> 1)), 16_000); // still speaking: the notes wait
     await until(() => k.agent.live.view.name === 'hearing');
-    await k.agent.channel.send('kokoro', STORY, 'append', 'tool', undefined, undefined, false, 'Highway 1 took from 1919 to 1937 to build.');
+    await k.agent.channel.send('kokoro', STORY, 'append', 'tool', undefined, undefined, 'Highway 1 took from 1919 to 1937 to build.');
     await until(() => k.agent.live.owing);
     assert.equal(await k.agent.startFresh(), 'done');
     const all = await k.events(['reminder', 'compaction']);
@@ -1382,7 +1382,7 @@ test("a note that comes while Start fresh runs waits for it: the session it open
     const fresh = k.agent.kokoro.startFresh.bind(k.agent.kokoro);
     k.agent.kokoro.startFresh = async () => { await gate; return fresh(); };
     const started = k.agent.startFresh();
-    await k.agent.channel.send('kokoro', 'The weather turns at four.', 'append', 'tool', undefined, undefined, false, 'Rain comes at four.');
+    await k.agent.channel.send('kokoro', 'The weather turns at four.', 'append', 'tool', undefined, undefined, 'Rain comes at four.');
     await new Promise((r) => setTimeout(r, 300));
     assert.equal(setups(k).length, 1, 'no session opens while Start fresh runs');
     go();
@@ -1456,7 +1456,7 @@ test("Kokoro's note for the user while Start fresh runs, then a switch to anothe
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     await idleAtOnce(k);
     const { started, go } = gated(k);
-    await k.agent.channel.send('kokoro', 'The weather turns at four.', 'append', 'tool', undefined, undefined, false, 'Rain comes at four.');
+    await k.agent.channel.send('kokoro', 'The weather turns at four.', 'append', 'tool', undefined, undefined, 'Rain comes at four.');
     await new Promise((r) => setTimeout(r, 100));
     const { createTrip } = await import('../../src/core/scopes.js');
     const other = await createTrip(k.ws, { title: 'Yosemite' });

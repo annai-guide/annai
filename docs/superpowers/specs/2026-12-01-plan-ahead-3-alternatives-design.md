@@ -164,8 +164,8 @@ a one-line change. What it rests on, each labelled:
 - A plan fails in a few ways (closed, full, not what they want now, weather for an outdoor stop): one fallback covers "closed", and a choice of
   kind needs more (**my judgement**, not measured).
 - Each alternative costs her one hours look-up that evening, about $0.01 to $0.04 warm a step (part 2 §3.5's arithmetic); look-ups can run side
-  by side in one step **(my reading)**. A day of four such items is up to twenty look-ups at five, which part 4's job must fit in the 50 model
-  calls of a turn nobody watches (Spec §6.6). The real check (Tests) counts steps, look-ups, time and cost per day at five, and how many she
+  by side in one step **(my reading)**. A day of four such items is up to twenty look-ups at five, which part 4's job runs in one turn of the traveller's
+  with no step limit of annai's (Spec §6.6; since U282 no turn has one). The real check (Tests) counts steps, look-ups, time and cost per day at five, and how many she
   actually keeps per item, so the number can be set from a measurement, not this guess.
 - Each alternative is about five lines on the details screen (name, why, hours, its piece's first sentence, buttons): five are a little over
   one phone screen **(my reading)**.

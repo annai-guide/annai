@@ -329,7 +329,7 @@ test("a note cut off by sound: no cue goes in, What each half sees shows none, a
     await soon(async () => (await k.events(['out.speak'])).length === 1, 4000);
     await idleAtOnce({ agent: k.agent.live });
     k.platform.mic.feed(quiet(0.5), RATE);
-    await k.agent.channel.send('kokoro', FUEL, 'append', 'tool', undefined, undefined, false, 'The fuel station ahead is open until ten tonight.');
+    await k.agent.channel.send('kokoro', FUEL, 'append', 'tool', undefined, undefined, 'The fuel station ahead is open until ten tonight.');
     await soon(async () => k.agent.live.view.name === 'speaking', 3000);
     k.platform.mic.feed(cat(hum(0.8), quiet(1)), RATE);
     await soon(async () => (await k.events(['reminder'])).length === 1, 6000);

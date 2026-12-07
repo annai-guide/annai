@@ -166,7 +166,8 @@ for (const [mode, o] of MODES) {
 
   test(`a wake queued behind her turn joins it, and she says its reminder before the page is killed: the next start shows nothing${mode}`, async (t) => {
     useClock(t);
-    const k = await agentKit([[{ toolCalls: [linger] }, { toolCalls: [speak(`${LEAVE}.`), linger] }]], o);
+    // The next start's turn, which takes up the one the kill cut, sleeps (the script's last step, which repeats): without it, its speak-and-linger step would repeat with no step limit of annai's to end it.
+    const k = await agentKit([[{ toolCalls: [linger] }, { toolCalls: [speak(`${LEAVE}.`), linger] }, asleep]], o);
     const tool = gates(k.agent.kokoro ?? k.agent);
     k.agent.send('What is near?');
     await until(() => tool.calls === 1);
@@ -1599,7 +1600,7 @@ const ANSWER = 'The Bixby bridge viewpoint is open until ten tonight.';
 /** The cards of Kokoro's answers annai shows, by their words. @param {any[]} cards */
 const answers = (cards) => cards.filter((n) => n.title === "Shiori's answer").map((n) => n.body);
 /** Kokoro tells Koe something for the user (tell_koe with for_user): logged in the conversation open, then given to Koe. @param {any} k */
-const tellKoe = (k) => k.agent.channel.send('kokoro', ANSWER, 'append', 'tool', undefined, undefined, false, ANSWER);
+const tellKoe = (k) => k.agent.channel.send('kokoro', ANSWER, 'append', 'tool', undefined, undefined, ANSWER);
 /**
  * annai's entries in a conversation that carry the answer. A Koe turn or speech that has it is no entry of its own: the tests check those where they matter,
  * by what Koe's chat model was asked (koeAsked) and what was said (k.said). @param {any} k @param {string} scope
@@ -1708,7 +1709,7 @@ const notSaved = (cards) => cards.filter((n) => n.title === "Something for Shior
 for (const [mode, koe] of /** @type {[string, any][]} */ ([[' (Koe on a chat model)', { koe: { type: [asleep, asleep, asleep] } }], [' (no Koe model)', {}]])) {
   for (const [what, send] of /** @type {[string, (k: any) => unknown][]} */ ([
     ["a note of Kokoro's for the user", tellKoe],
-    ["an immediate note of Kokoro's for the user", (k) => k.agent.channel.send('kokoro', ANSWER, 'immediate', 'tool', undefined, undefined, false, ANSWER)],
+    ["an immediate note of Kokoro's for the user", (k) => k.agent.channel.send('kokoro', ANSWER, 'immediate', 'tool', undefined, undefined, ANSWER)],
   ])) {
     test(`Koe live: open() throws while ${what} waits on it: its words are shown once and said, the failure is told, and a session that opens later is never given it${mode}`, async () => {
       const k = await liveKit([{ said, audio: tone(1) }], { pace: 1, ...koe });
@@ -1802,7 +1803,7 @@ for (const [read, which] of READS) {
     ["Kokoro's final text", (k) => k.agent.channel.send('kokoro', FINAL, 'append', 'final-text'), FINAL],
     ['"nothing to add"', (k) => k.agent.channel.send('kokoro', 'Kokoro has nothing to add.', 'append', 'nothing-to-add'), 'nothing to add'],
     ["a watch's wake", (k) => k.agent.wake(train()), 'Train in 20 minutes'],
-    ["an immediate note of Kokoro's for the user", (k) => k.agent.channel.send('kokoro', ANSWER, 'immediate', 'tool', undefined, undefined, false, ANSWER), 'Bixby'],
+    ["an immediate note of Kokoro's for the user", (k) => k.agent.channel.send('kokoro', ANSWER, 'immediate', 'tool', undefined, undefined, ANSWER), 'Bixby'],
     ['the recap asked aloud', (k) => k.agent.wake(RECAP), 'Tell the recap'],
   ])) {
     test(`Koe live: a read of ${which}, for ${what}: the session is given it once, and annai shows nothing of its own`, async () => {
@@ -2209,7 +2210,7 @@ test("Koe · Chat: an immediate note of Kokoro's for the user, for the conversat
     let cuts = 0;
     const cutIn = k.agent.koe.cutIn.bind(k.agent.koe);
     k.agent.koe.cutIn = () => { cuts++; cutIn(); };
-    const sending = k.agent.channel.send('kokoro', ANSWER, 'immediate', 'tool', undefined, undefined, false, ANSWER);
+    const sending = k.agent.channel.send('kokoro', ANSWER, 'immediate', 'tool', undefined, undefined, ANSWER);
     await soon(async () => (await recordsIn(k, k.trip, 'note')).length > 0);
     await inTime(k.agent.open(other), 'the open did not finish', 5000);
     k.agent.send('Is the viewpoint open?'); // Koe · Chat's call for it is held: its answer is in flight

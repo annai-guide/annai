@@ -232,7 +232,7 @@ test('a note waiting when the user taps to stop her goes in once 2 s pass with n
 test('a tap after Kokoro\'s immediate note went in and before she has begun: the note is shown on a silent card, not kept for the next session', async () => {
   const { k, w } = await quietSession([{ said: 'The station is open until ten.', audio: tone(0.8), delayMs: 4000 }, OKAY]);
   try {
-    await k.agent.channel.send('kokoro', 'Tell the user the fuel station ahead is open until ten tonight.', 'immediate', 'tool', undefined, undefined, false, FOR_USER);
+    await k.agent.channel.send('kokoro', 'Tell the user the fuel station ahead is open until ten tonight.', 'immediate', 'tool', undefined, undefined, FOR_USER);
     await wait(500);
     assert.equal(k.agent.live.view.name, 'thinking');
     assert.equal(k.agent.tap(), 'stopped');

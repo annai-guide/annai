@@ -40,7 +40,7 @@ test('drive 3 at the live session, the phone\'s speaker in a noisy car: a bump b
     for (let i = 0; i < 3; i++) k.platform.mic.feed(cat(still(0.3), burst(0.06, 0.4), still(0.3)), RATE); // the car: noises thrown away
     const starts = () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityStart).length;
     assert.equal(starts(), 1, 'the question\'s turn');
-    await k.agent.channel.send('kokoro', NOTE, 'append', 'tool', undefined, undefined, false, FOR_USER);
+    await k.agent.channel.send('kokoro', NOTE, 'append', 'tool', undefined, undefined, FOR_USER);
     await hear(k, cat(still(0.75), bump, still(4.5)));
     await soon(async () => starts() > 1 || (await k.events(['out.speak'])).length >= 2, 15_000); // a turn for the bump, or her line
     await new Promise((r) => setTimeout(r, 1500)); // and what follows it

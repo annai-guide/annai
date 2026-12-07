@@ -13,7 +13,7 @@ const RATE = 16_000;
 const FOR_USER = 'The fuel station ahead is open until ten tonight.';
 const NOTE = 'Tell the user the fuel station ahead is open until ten tonight.';
 /** Kokoro's tell_koe with for_user, as its tool sends it. @param {any} k @param {'append' | 'immediate'} [mode] */
-const tell = (k, mode = 'append') => k.agent.channel.send('kokoro', NOTE, mode, 'tool', undefined, undefined, false, FOR_USER);
+const tell = (k, mode = 'append') => k.agent.channel.send('kokoro', NOTE, mode, 'tool', undefined, undefined, FOR_USER);
 const shown = async (/** @type {any} */ k) => (await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.text);
 const CUE = /^\[annai\] /;
 /** Lyrics at the microphone: the room, then a rise and fall that never stops, until stop() says so. @param {any} k @param {() => boolean} stop */
@@ -186,7 +186,7 @@ test("item 13: in a session a note opened, her first answer is a lookup she spea
 test('item 13: a session opened after a sleep is fresh: the sleep note is not in its context', async () => {
   const k = await liveKit([{ tool: { name: 'sleep', args: {} }, handle: 'kept-after-sleep' }, { said: 'The fuel station is open until ten.', audio: tone(0.1) }]);
   try {
-    await k.agent.channel.send('kokoro', 'Go to sleep.', 'append', 'tool', undefined, undefined, false, '');
+    await k.agent.channel.send('kokoro', 'Go to sleep.', 'append', 'tool', undefined, undefined, '');
     await soon(async () => (await lives(k, 'closed')).length === 1, 3000);
     await idleAtOnce(k);
     await tell(k);

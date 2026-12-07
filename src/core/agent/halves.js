@@ -120,12 +120,11 @@ export class Channel {
    * append reaches the other half before its next model call, or starts its turn; immediate also cuts its call.
    * @param {Side} from @param {string} text @param {'append' | 'immediate'} mode @param {NoteWhy} why @param {string} [wake]
    * @param {{ name: string, input: any }} [call] the gated call of Kokoro's it stands for
-   * @param {boolean} [watched] Koe's turn that sends it is one the user is watching (isWatched): a note of Koe's is the user's only then
    * @param {string} [forUser] Kokoro's exact words for the user (tell_koe's for_user)
    * @param {{ by?: any }} [o] by: the model whose words it is, when not the sender's call running now (Kokoro's final text, after its turn)
    * @returns {Promise<string>} 'sent', or what skip says
    */
-  async send(from, text, mode, why, wake, call, watched = false, forUser = '', o = {}) {
+  async send(from, text, mode, why, wake, call, forUser = '', o = {}) {
     const skipped = this.skip?.({ from, why, ...(wake ? { wake } : {}), forUser });
     if (skipped) return skipped;
     const to = from === 'koe' ? 'kokoro' : 'koe';
@@ -133,7 +132,7 @@ export class Channel {
     const by = ANNAI_NOTES.includes(why) ? null : o.by !== undefined ? o.by : this.by?.[from]() ?? null;
     const e = await this.log[from]({ type: 'note', actor: 'shiori', data: { id: newId('n'), from, mode, why, ...(wake ? { wake } : {}), by }, texts: [['text', text], ...(forUser ? /** @type {[string, string][]} */ ([['forUser', forUser]]) : [])] });
     // The other half's "woke for": Koe never mentions Kokoro, so its says only that a note came. It keeps the conversation it was written in (scope).
-    const here = this.deliver[to]({ kind: 'note', logged: true, from, note: text, mode, why, seq: e?.seq, by, ...(e?.scope ? { scope: e.scope } : {}), ...(wake ? { turn: wake } : {}), ...(call ? { call } : {}), ...(from === 'koe' ? { watched } : {}), ...(forUser ? { forUser } : {}), text: from === 'koe' ? /* en */ `Koe ${asksOrNotes(text)}: ${quote(text.length > 120 ? `${text.slice(0, 120)}…` : text)}` : /* en */ 'a note from Kokoro' });
+    const here = this.deliver[to]({ kind: 'note', logged: true, from, note: text, mode, why, seq: e?.seq, by, ...(e?.scope ? { scope: e.scope } : {}), ...(wake ? { turn: wake } : {}), ...(call ? { call } : {}), ...(forUser ? { forUser } : {}), text: from === 'koe' ? /* en */ `Koe ${asksOrNotes(text)}: ${quote(text.length > 120 ? `${text.slice(0, 120)}…` : text)}` : /* en */ 'a note from Kokoro' });
     if (mode === 'immediate' && here !== false) this.cut[to](); // a note that stayed in its own conversation cuts nothing in the one open
     return 'sent';
   }
@@ -153,7 +152,7 @@ export function channelTool(from, channel, refuse = () => null) {
       const text = String(i.text ?? '').trim();
       const no = text ? refuse() : /* en */ `Error: ${name} needs the text to pass on.`;
       if (no) return { content: no, isError: true };
-      return channel.send(from, text, i.mode === 'immediate' ? 'immediate' : 'append', 'tool', call.wake, undefined, Boolean(call.watched), koe ? '' : String(i.for_user ?? '').trim());
+      return channel.send(from, text, i.mode === 'immediate' ? 'immediate' : 'append', 'tool', call.wake, undefined, koe ? '' : String(i.for_user ?? '').trim());
     },
   };
 }
@@ -1419,9 +1418,6 @@ export class Halves {
     return (/** @type {import('../llm/contract.js').Message[]} */ messages) => messages.map((m) => ({ role: m.role, parts: m.parts.map((p) => (p.type === 'image' ? { type: /** @type {const} */ ('text'), text: /* en */ '[a photo; Kokoro sees it]' } : p)) }));
   }
 
-  /** The user is watching Koe's turn (or its live session) that is answering now. */
-  #koeWatched() { return this.koeState === 'live' ? this.live.watched : this.koe.watched; }
-
   /** Its next call reads every line so far. @param {Wake} w */
   #wakeKokoro(w) {
     this.#cue = this.#owed = false;
@@ -1453,7 +1449,7 @@ export class Halves {
     // lyrics as loud as the user cost one, until an exchange.
     if (e.type === 'heard' && e.data?.dismissed && e.data.source === 'live' && e.data.ownLevel && !this.#stopHeld && !this.#ownCued) {
       this.#ownCued = true;
-      this.#wakeKokoro({ kind: 'cue', text: /* en */ "Koe didn't answer what was just heard", logged: true, input: true, watched: this.#koeWatched() });
+      this.#wakeKokoro({ kind: 'cue', text: /* en */ "Koe didn't answer what was just heard", logged: true, input: true });
     }
     // The user's next words: Kokoro's notes Koe left unsaid go to Koe again, with them (live, as their turn ends: spoke); Koe
     // reaching the user meanwhile has passed them on.
@@ -1480,7 +1476,7 @@ export class Halves {
     // A hand-over typed to Koe is Kokoro's to file: its turn carries it, so what it does can be undone.
     if (typed) this.#koeOwes = Date.now();
     if (typed) this.#wakeKokoro({ kind: 'user', text: String(r.texts.text ?? e.data.text ?? ''), logged: true, ...(e.data.handover ? { handover: e.data.handover } : {}) });
-    else if (answered) this.#wakeKokoro({ kind: 'cue', text: /* en */ 'Koe answered the user', logged: true, input: true, watched: this.#koeWatched() });
+    else if (answered) this.#wakeKokoro({ kind: 'cue', text: /* en */ 'Koe answered the user', logged: true, input: true });
     else if (e.type === 'heard') this.#cue ||= !e.data?.dismissed;
     if (typed || answered || !LINES.includes(e.type) || !this.#works()) return;
     const now = this.clock();
@@ -1692,7 +1688,7 @@ export class Halves {
    * @param {() => void} [refused] what a refused note undoes
    */
   #note(text, why, wake, by, refused) {
-    const p = this.channel.send('kokoro', text, 'append', why, wake, undefined, false, '', by === undefined ? {} : { by }).catch((e) => { refused?.(); return this.#gone(e); });
+    const p = this.channel.send('kokoro', text, 'append', why, wake, undefined, '', by === undefined ? {} : { by }).catch((e) => { refused?.(); return this.#gone(e); });
     this.#sending.add(p);
     p.finally(() => this.#sending.delete(p));
   }
