@@ -80,11 +80,11 @@ arrival is spent only for the place it was made at (part 3 §3.3: docs/superpowe
 
 **Part 4, Prepare the day, as one job.** A button on the Itinerary: Shiori walks the day, proposes spots, writes the pieces and
 alternatives, and the offline pack downloads round the new stops by itself (the pack's stops are the plan items with a place,
-src/core/pack/plan.js `planStops`, :100; spots are not among them, §3). It can stop and go on. A turn nobody watches stops after 50
-model calls today (Spec §6.6, per the inventory), so a long day's job needs that sized from a real run. Part 1 leaves room: the job runs
+src/core/pack/plan.js `planStops`, :100; spots are not among them, §3). It can stop and go on. A turn nobody watches stopped after 50
+model calls then (Spec §6.6, per the inventory; taken out by the user's U282, 2026-12-06), so a long day's job needed that sized from a real run. Part 1 leaves room: the job runs
 the skill part 1 adds (prepare-a-day), so part 4 adds a button, its progress and its budget, not a second way to write pieces. Part 4's own
 spec (2026-12-06-plan-ahead-4-prepare-day-design.md) makes the tap the traveller's own line ("Please prepare Fri, Apr 2 for us."), so the job is
-a turn of theirs with no step limit, and the 50 meets it only in a restart; its progress and its budget are pending Q-CB.
+a turn of theirs with no step limit; since U282 no turn has a step limit of annai's, a restart included; its progress and its budget are pending Q-CB.
 
 **Part 5, her voice made ahead.** Until then a piece goes through today's voice list (Koe's voice with a connection; without one,
 the phone's own voice, if it speaks offline, or the card alone). Part 5 keeps a spoken clip per piece, made on Wi-Fi: a saved copy of

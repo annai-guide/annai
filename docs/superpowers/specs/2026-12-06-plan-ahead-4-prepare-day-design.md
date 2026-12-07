@@ -56,12 +56,12 @@ write pieces."
   she wrote stays (each write is a file and its Undo), and the skill asks her, on a day that already has spots, pieces or other places, to
   read it again as it is, keep what fits, patch a piece that names a time or an item that changed, and do only the rest; asked for today,
   only what is still ahead (§7).
-- **The 50-call cap doesn't apply to it, and doesn't change.** A turn the traveller started has no step limit of annai's (checked:
-  budgets.js:121-128; loop.js:267, 297; Spec §6.6), with one Shiori or two halves (Kokoro is woken by the line as the user's: halves.js:341,
-  1481). The 50 meets the job only in a restart, which takes up a turn cut by another conversation opened mid-job, a reload or an update of
-  annai, or iOS ending the page (a restart is not watched: Spec §6.6), and does only what was left; the 50 also meets it when the line
-  answers her wait in a turn annai began (§4.1). Measured whole days took 5 to 22 model calls in parts 1 and 3's checks, and part 4's
-  up to 42, for the rest of a day from 10:00 on the substitute model (a fresh tap, not a restart); none reached 50, and no restart was measured (§3.3).
+- **No step limit of annai's on it, nor on any turn** (the user's U282, 2026-12-06: "Take it out (Recommended)"; Spec §6.6). A turn the
+  traveller started never had one, with one Shiori or two halves (Kokoro is woken by the line as the user's: halves.js:341, 1481). The
+  50-call stop of a turn nobody watches, which met the job only in a restart (a turn cut by another conversation opened mid-job, a reload or
+  an update of annai, or iOS ending the page, taken up with only what was left) or when the line answered her wait in a turn annai began
+  (§4.1), is gone since U282, its own build (unwatched-out-next). Measured whole days took 5 to 22 model calls in parts 1 and 3's checks, and
+  part 4's up to 42, for the rest of a day from 10:00 on the substitute model (a fresh tap, not a restart); no restart was measured (§3.3).
 - **A long day can end part-done with no cap reached** (`FORCED_STEPS`, §3.1): after 10 forced calls, or once she has reached the traveller or
   told Koe, a reply in words ends her turn. The real check counts the days whole after one tap; the button again goes on from what is
   written (§7; the named model's rerun measures it). No design change now.
@@ -153,12 +153,11 @@ old time), and she patched none of the stale pieces (0 of 2)).
   another conversation while the tap's open runs; the open in flight is let go and resolves all the same (loop.js:809, 836), so the line is
   sent with the Itinerary's trip as its scope (loop.js:1154; `Halves.send` passes it on, halves.js:968-971): it is written into that trip's
   log and waits there, and a restart turn takes it up when the trip next opens, told "Another conversation was opened before you answered."
-  (after a reload meanwhile, "annai restarted before you answered.": loop.js:874-888; §2.3), with the restart's 50 (Call 13). The tap then
+  (after a reload meanwhile, "annai restarted before you answered.": loop.js:874-888; §2.3). The tap then
   shows no conversation: the traveller stays where their own open took them (`toTalk` only while the Itinerary's trip is the open one).
   The trade-off, Not an issue (the main session's call): the line waits in the Itinerary's trip and is answered when it next opens, the rule
   of the approved entry "A turn stops when another conversation is tapped" ("She picks it up when you come back"); what the traveller sees
-  is their own last choice; the step-limit card's words ("something she was doing on her own") come only past 50 calls, which no measured
-  day reaches (§3.2). Not Driving's `askIn`: with a Live session open it sends into the open
+  is their own last choice. Not Driving's `askIn`: with a Live session open it sends into the open
   conversation instead (today.js:94-98), here another trip's. `askIn` is unchanged.
 - **Where it lands:** the conversation (`toTalk`, open-trip.js:40-45, checked), as Ask Shiori about this does, while the Itinerary's trip
   is the open one (above). Why not stay on the Itinerary as Driving's quick asks do: the conversation is where her answer, any question of
@@ -209,11 +208,12 @@ already. What each case costs the traveller:
 | Another conversation opened mid-job | "Shiori was in the middle of something. She picks it up when you come back." (loop.js:2508-2517; docs/limitations.md, "A turn stops when another conversation is tapped"); back in the trip, a restart turn takes it up, told her turn was cut off (loop.js:874-888); whether she finishes the day then is the model's, not measured | Nothing, or the button again if the day isn't whole |
 | The phone locked by the side button, or another app on screen, the page suspended, not ended **(my reading)** (auto-lock doesn't lock it while she works, with the setting on: §4.3, not yet checked on a phone) | iOS stops the page; a request in flight comes back on return, or fails and ends the turn with "Shiori can't reach her model" (and Try again with one Shiori) **(my reading: WebKit's handling of a suspended page's request is not measured)**; `away()` cuts only her add-on (loop.js:1576-1581) | Nothing, or Try again, or the button |
 | iOS ends the page, or a reload or an update of annai, mid-job | At the next open of the trip a restart turn takes it up, told her turn was cut off (loop.js:847-889; Spec §6.7; docs/limitations.md, "A reload in the middle of annai's own turn is finished later", whose Why says a reload takes every unfinished turn up); whether she finishes the day then is the model's, not measured | Opens annai; the button again if the day isn't whole |
-| Spend per day reached, or a Steps per wake they set | The budget's card (budgets.js:121-151); what she wrote stays | Raises it, or the button tomorrow |
+| Spend per day reached, or a Steps per wake they set | The budget's card (budgets.js `budgetStop`, `budgetWords`); what she wrote stays | Raises it, or the button tomorrow |
 | No connection | Her call fails at once: "Shiori can't reach her model", "This device is offline." (fallback.js:107, 196, 779-780) | The button once online |
 | Two devices | Each keeps its own copy of the trip (no sync: docs/progress.md, "Backups as a sync between two devices", not started); nothing of the job is stored to disagree | Prepares on the device they will carry |
 
-A restart is one of annai's own turns, not watched (Spec §6.6; `isWatched`, loop.js:297, checked), so it stops at 50 model calls (§3.3).
+A restart is one of annai's own turns; since the user's U282 (2026-12-06) it has no step limit of annai's, as no turn has (§3.3). Before, it
+stopped at 50 model calls, as a turn nobody watched.
 
 A job record (which day, which items done, running or stopped) would add a state every case above must keep right, a reader to resume
 from it, and rules for when it and the plan disagree (a stop after which the traveller edits the day). The plan already says what is done.
@@ -222,17 +222,15 @@ from it, and rules for when it and the plan disagree (a stop after which the tra
 
 ### 3.1 What the code does (checked)
 
-- `UNWATCHED_STEPS = 50` (budgets.js:112). `budgetStop` (:121-128) ends a turn at it only when no Steps per wake is set **and** the turn is
-  not watched (`!watched`); a set Steps per wake applies to every turn.
-- A turn is watched when a wake of the user's began or joined it: `isWatched` (loop.js:297) is `isTheirs` (:267: `kind` user, choice, a heard
-  line not judged chatter, Try again), live mode turned on, or Koe's note or "answered" cue from a watched Koe turn; the turn's flag is set at
-  its start and by every wake that joins (:2439, :2606), and read before each model call (:2673).
+- **Since the user's U282 (2026-12-06), no turn has a step limit of annai's:** `budgetStop` (budgets.js) ends a turn only at a Steps per
+  wake or a Spend per day the traveller set, whoever began the turn. Before it, `UNWATCHED_STEPS = 50` ended a turn nobody watched (one no
+  wake of the user's began or joined: a reminder, a watch, a plugin, Kokoro's review, a restart) while Steps per wake was empty; U282's own
+  build (unwatched-out-next) took the 50 out, with the `watched` mark that fed it.
 - With two halves, a line of the traveller's reaches Kokoro as `kind: 'user'` (halves.js:341 marks every msg.user Koe writes `split`; :1481
-  wakes Kokoro with it), and Koe's note from a watched turn is watched too. The tests already pin a user's message running 60 calls with no
-  card, and a user's message through Koe giving Kokoro a turn past 50 (test/unit/agent-budgets.test.js:350, 486).
-- Spec §6.6: "Reminders, triggers, catch-ups …, recaps, restarts, live-mode sensing and housekeeping are not watched." A restart takes up a
-  turn cut by another conversation opened mid-job (`#paused` marks it, loop.js:2508-2517; the restart wake, :874-888) or by a page that
-  ended (a reload, an update of annai, iOS ending it: :847-889).
+  wakes Kokoro with it). The tests pin a user's message running 60 calls with no card, a user's message through Koe giving Kokoro a turn
+  past 50, and, since U282, a turn nobody started running past 50 too (test/unit/agent-budgets.test.js).
+- A restart takes up a turn cut by another conversation opened mid-job (`#paused` marks it, loop.js:2508-2517; the restart wake, :874-888)
+  or by a page that ended (a reload, an update of annai, iOS ending it: :847-889).
 - **Forcing a tool call ends early** (`FORCED_STEPS = 10`, loop.js:191-192, 2697-2717): a request asks the model for a tool call only until
   she has reached the traveller (a line of hers shown or said) or told the other half (`#facts.told`, set at her first `tell_koe`, :3316), and
   for 10 forced calls at most (Koe, in Classic while it owes the user, is the exception: forced until it reaches them, bounded by its cue;
@@ -245,7 +243,7 @@ from it, and rules for when it and the plan disagree (a stop after which the tra
   docs/progress/plan-ahead.md:385)**.
 
 So the button's line, like "prepare tomorrow" typed today, makes a turn with **no step limit of annai's**. The draft's premise ("a turn nobody
-watches") holds for the job only in a restart (§2.3).
+watches") held for the job only in a restart (§2.3), and since U282 a restart has none either.
 
 ### 3.2 What a day takes (measured)
 
@@ -265,27 +263,20 @@ What they don't measure: **a long day** (7 or more items, 3 or more drives, spot
 check she stopped after the first stop on 2 of 6 days, so its counts are low ones for a day prepared whole; in its third, she covered 21 of
 24 stops with other places, and her closing sentence named the gaps 0 of 2 times (docs/progress/plan-ahead.md:492).
 
-### 3.3 The number for this job: none of its own; 50 stays
+### 3.3 The number for this job: none, and since U282 none for any turn
 
 - **The job's turn gets no cap of its own.** RULES #11: "No limit until there is a problem: a cap goes in when something real needs it, never
-  in advance." The traveller is there and can stop it, as for anything they type; what bounds a turn they watch today still bounds it: the
+  in advance." The traveller is there and can stop it, as for anything they type; what bounds any turn still bounds it: the
   Stop, the stuck check (three identical calls, Spec §6.6), Spend per day and Steps per wake when they set them, and the skill, which walks
   the day's items once. A day of a cloud model took 5 to 18 calls in parts 1 and 3's checks (§3.2, a "move lunch" turn included in part 1's),
   and up to 42 in part 4's long day on the substitute model (below).
-- **50 stays for annai's own turns, a restart included, and no new rule for it.** A restart (another conversation opened mid-job, a reload, an
-  update, iOS ending the page: §3.1) takes up only what the cut turn left, and every measured day, the local model's 22 and part 4's 42 (cell E, from 10:00)
-  included, is under 50; a resumed day's count was not measured (below). A resumed job reaching 50 is not yet an issue (RULES, the ladder's
-  first step: no concrete failure on any day measured), so the cap and the step-limit card's words stay as they are.
-- **What would bring it back:** the real check's long day (§3.4). If its largest run passes about 40 calls, a resumed day could reach 50, and
-  the card would then say "something she was doing on her own, with no one asking" (budgets.js:146-150) of a job they asked for; the main
-  session runs that down the ladder then. Why 40 (my margin, not measured): a cut at the job's first calls leaves the restart nearly the whole
-  day, after a few calls reading it back (her conversation and the day's files). **Met in part 4's real check, on the substitute model:**
-  its largest run, cell E's "today" (the button on today's tab at 10:00, the day's start and breakfast past), took 42 calls, 29 of them
-  file reads, past about 40; it was a fresh tap, a watched turn with no cap, not a restart. Cell A's (the whole day, one tap) took 30 at
-  most; no run reached 50. No restart was measured: one cut at the first calls of a day like cell E's could pass 50 and show the step-limit
-  card's "on her own" words for a job they asked for, and the button again goes on with no cap. Down the ladder (the main session's call,
-  2026-12-06): not an issue until a restart is seen reaching 50, so the 50 and the card's words stay as they are; whether the 50 stays at
-  all is the user's U282 (Q-CH).
+- **No 50 for annai's own turns either, a restart included** (the user's U282, 2026-12-06: "Take it out (Recommended)", on Q-CH; its own
+  build, unwatched-out-next). Until then a restart (another conversation opened mid-job, a reload, an update, iOS ending the page: §3.1),
+  which takes up only what the cut turn left, stopped at 50 calls with the step-limit card's "something she was doing on her own" words,
+  and this section kept that, not an issue on any day measured. What the user had to go on: every measured day under 50, the local model's
+  22 and part 4's real check's largest run, cell E's "today" (the button on today's tab at 10:00, the day's start and breakfast past), 42
+  calls on the substitute model, 29 of them file reads, a fresh tap, not a restart; cell A's (the whole day, one tap) 30 at most; no restart
+  measured. Their revisit: a trace showing a turn nobody started running long.
 - **A day ended part-done by forcing (§3.1): no design change now.** It keeps what she wrote; the skill's "## After" asks her closing words
   to name what is left (a meal or stop left without other places: named 0 of 2 times in part 3's third check, §3.2, and on 0 of 9 part-done
   days in part 4's real check on the substitute model, so it is now a sentence of its own, a short clause for each: §7; the named model's
@@ -298,12 +289,12 @@ check she stopped after the first stop on 2 of 6 days, so its counts are low one
 ### 3.4 What the real check measures for it
 
 A long day, on one Shiori and on two halves (§Tests, "Real things"): model calls, look-ups, wall time, input, cached and output tokens and
-annai's own cost figure per day; the largest run's calls against 40 and 50 (§3.3). **The pass bar of a run:** prepare-a-day loaded on the
+annai's own cost figure per day; the largest run's calls (§3.3). **The pass bar of a run:** prepare-a-day loaded on the
 button's line, and **the day whole after one tap**: every drive looked along (a look-up between its two stops), each stop's piece and each
 meal's and stop's other places where the skill asks for them, or a gap her closing words name. Each run also records where its turn ended
 against its 10th forced call and its first `tell_koe` (one Shiori: her first line to the traveller). The main session reads the largest run's
-calls over every cell (all under 40 leave §3.3 as it is; in part 4's real check, on the substitute model, cell E's "today" with 42, past
-40 and under 50, answered in §3.3; cell A's largest 30) and the count of days whole after one tap per cell (Open question 1).
+calls over every cell (in part 4's real check, on the substitute model, cell E's "today" 42 and cell A's largest 30; since U282 no count
+changes a limit, §3.3) and the count of days whole after one tap per cell (Open question 1).
 
 ## 4. On the screens
 
@@ -321,10 +312,9 @@ calls over every cell (all under 40 leave §3.3 as it is; in part 4's real check
   turn (§2.1's readings) or starts the next, and the skill's sentences make it harmless (she keeps what is written). A tap while she waits on
   an answer (her question, or a wait) becomes her answer, as any line typed then: the tool's result reads "The user chose: Please prepare
   Fri, Apr 2 for us." (loop.js:1155-1161, 324-327, 3959-3965, checked), and the turn goes on as the turn it is **(my reading: she reads it
-  as the traveller moving on to the day; nothing is lost)**: one the traveller began, with no step limit; one annai began that she waits in
-  (a reminder, a restart, her add-on), with its 50, as an answer never makes a turn watched, only a wake does (loop.js:2439, 2606, checked;
-  the final review's probe stopped such a turn at 50, with the step-limit card). No rule of its own, and no code change: it joins Call 13's
-  revisit (§3.3).
+  as the traveller moving on to the day; nothing is lost)**: one the traveller began, or one annai began that she waits in (a reminder, a
+  restart, her add-on), each with no step limit of annai's since the user's U282 (2026-12-06; before it, such a turn of annai's kept its 50:
+  the final review's probe stopped one at 50, with the step-limit card). No rule of its own, and no code change.
 - **Nothing else changes on the Itinerary:** the numbers, piece lines, "Not heard", "N other places" and Undo chips are parts 1 and 3's; they
   are the day's progress, read whenever the Itinerary opens and, while it is on screen, again once the app is idle after a change to them,
   whoever made it (§2.1).
@@ -535,8 +525,8 @@ Tell the user in one sentence what you wrote: name each spot you added, name the
 
 | Number | Value | Reason | Revisit |
 |---|---|---|---|
-| the job's own step limit | none | a turn the traveller started has none of annai's (Spec §6.6; budgets.js:121-128); RULES #11, no cap before a real need; measured days took 5 to 22 calls in parts 1 and 3's checks, up to 42 in part 4's (cell E, from 10:00, a fresh tap; §3.3) | the real check's long day passes about 40 calls on the named model: 50 less the few a restart spends reading the day back (§3.3) |
-| a restart's limit | 50, unchanged (`UNWATCHED_STEPS`) | annai's own turns, Spec §6.6; a restart (a switch, a reload, an update, iOS ending the page) does only the rest of a day; days measured at up to 42 calls (cell E, from 10:00, a fresh tap), a restart's count not measured (§3.3) | the same |
+| the job's own step limit | none | no turn has a step limit of annai's (the user's U282, 2026-12-06; Spec §6.6); RULES #11, no cap before a real need; measured days took 5 to 22 calls in parts 1 and 3's checks, up to 42 in part 4's (cell E, from 10:00, a fresh tap; §3.3) | a trace shows a turn nobody started running long (U282's revisit) |
+| a restart's limit | none since U282 (was 50, `UNWATCHED_STEPS`, taken out by U282's own build) | as any turn's (above); a restart (a switch, a reload, an update, iOS ending the page) does only the rest of a day; a restart's count not measured (§3.3) | the same |
 | forcing a tool call | 10 forced calls, unchanged (`FORCED_STEPS`) | as built: far past any real plan's look-ups before her first word (loop.js:191) | the named model's rerun's days whole after one tap: part-done often was the main session's design question, answered with the skill's lines (§3.3) |
 | the button's days | today and later | a past day has nothing ahead to prepare | — |
 | a Wi-Fi wait | none | the traveller's tap, as their own Download (keeper.js:44) | — |
@@ -544,7 +534,7 @@ Tell the user in one sentence what you wrote: name each spot you added, name the
 ## 10. Not in part 4
 
 A job record, a progress bar or count of the job's own, a Stop of the job's own on the Itinerary, a step limit of the job's own (Open
-question 1); a new rule for a restart of a job, or new words on its step-limit card
+question 1); a new rule for a restart of a job
 (§3.3); a change to forcing (§3.3); preparing several days or the whole trip in one tap (the skill does "one day after another" when asked in
 words); a first offline-pack download from the button; a cost estimate before the tap; clips (part 5); the tap and Stop button (their own
 build).
@@ -622,9 +612,10 @@ For the main session to ask about; it is not written into docs/limitations.md be
 - l10n/ja.tsv, zh-Hans.tsv, zh-Hant.tsv (and the .json `npm run strings` makes of each): §4.4's three strings; the native re-read.
 
 **Docs**
-- The Spec: §16.2 (the Itinerary: Prepare this day on a day's tab, what it sends and where it lands); §6.6 needs nothing (a tap that comes
-  as words is the user's message, already "watched"); §11.1's wake lock (the setting and both its cases, U272) and §18's device check.
-- Part 1's spec, "Part 4" (:81-85): one sentence pointing here, and that the tap is the traveller's line, so the 50 applies only to a restart.
+- The Spec: §16.2 (the Itinerary: Prepare this day on a day's tab, what it sends and where it lands); §6.6 needs nothing for part 4 (a tap that comes
+  as words is the user's message; since U282 no turn has a step limit of annai's, U282's own build); §11.1's wake lock (the setting and both its cases, U272) and §18's device check.
+- Part 1's spec, "Part 4" (:81-85): one sentence pointing here, and that the tap is the traveller's line, so the 50 applied only to a restart
+  (since U282, to no turn).
 - README, "Itinerary and bookings": one sentence after "Prepare a day ahead" ("Or tap Prepare this day on a day of the Itinerary that has
   items, today or later (not with a plugin's dock): the same ask in one tap. Tap it again on a day that already has spots, pieces or other
   places (after a stop, say) and she is asked to go on from what is written. Keep annai on screen while she works."; the condition as §7's
@@ -636,8 +627,8 @@ For the main session to ask about; it is not written into docs/limitations.md be
   `toTalk` as they are). `dockHidesWhileTyping` gains a return value, the press it already followed; its one caller ignored what it returned
   before, so nothing that relied on it changes: an extension, with nothing in its first design to correct.
 
-**Not touched:** src/core/agent/* but halves.js's keep-awake getter and event and loop.js's `runs` (budgets.js keeps `UNWATCHED_STEPS = 50`,
-loop.js `FORCED_STEPS = 10`), src/core/koe/*, src/core/pack/*, her and Koe's instructions and context, plan files' schema, the other skills.
+**Not touched:** src/core/agent/* but halves.js's keep-awake getter and event and loop.js's `runs` (loop.js keeps `FORCED_STEPS = 10`;
+budgets.js's `UNWATCHED_STEPS = 50` went later, in U282's own build), src/core/koe/*, src/core/pack/*, her and Koe's instructions and context, plan files' schema, the other skills.
 
 The size budget grows by the feature's own bytes (about 1 to 2 KiB: the button, three strings in four files, the skill's paragraph, my
 estimate), with its reason, as parts 1 to 3's did.
@@ -719,7 +710,7 @@ Google turns deleted at the end of each run.
 
 | Cell | Runs | It must show |
 |---|---|---|
-| A. A long day, one Shiori | 3 English, 3 Japanese, named model; 1 English on the local model | a made-up schedule over public places: 8 items (a start, 2 meals, 3 stops with time, a booked dinner, a stay), 4 drives of 30 to 80 km; counted: **model calls** (the largest run against 40 and 50, §3.3), look-ups, wall time, input, cached and output tokens, annai's own cost figure; spots, pieces and other places written as parts 1 and 3's checks count them; **§3.4's pass bar** (prepare-a-day loaded on the button's line; the day whole after one tap); where the turn ended against its 10th forced call and her first line to the traveller; her closing line reached the traveller |
+| A. A long day, one Shiori | 3 English, 3 Japanese, named model; 1 English on the local model | a made-up schedule over public places: 8 items (a start, 2 meals, 3 stops with time, a booked dinner, a stay), 4 drives of 30 to 80 km; counted: **model calls** (the largest run, §3.3), look-ups, wall time, input, cached and output tokens, annai's own cost figure; spots, pieces and other places written as parts 1 and 3's checks count them; **§3.4's pass bar** (prepare-a-day loaded on the button's line; the day whole after one tap); where the turn ended against its 10th forced call and her first line to the traveller; her closing line reached the traveller |
 | B. Stop and go on | 2 English, 1 Japanese | the harness stops the turn (the dock's Stop: `interrupt()`) after about a third of A's median calls, then sends the line again: no spot written twice, no piece written before the stop rewritten (count each), the rest done, the second turn's calls |
 | C. The day changed | 2 English | after A's day, lunch moved an hour (the traveller's Change it: a patch by the harness), the line again: the pieces that name lunch's time patched (count), nothing else rewritten (count), no new look-up of what is done |
 | D. Two halves | 2 English, 1 Japanese, Koe · Chat and Kokoro on the named model; 1 English more, stopped by the sign | Koe passes the line on and says nothing of the day of its own; Kokoro's line on what she is doing reaches the traveller; Kokoro's turn runs with no step-limit card; **§3.4's pass bar**; where Kokoro's turn ended against its 10th forced call and its first `tell_koe`; its calls and cost beside A's; the run more: the sign's Stop (`stopKokoro()`) after about a third of A's median calls, then the line again, counted as B |
@@ -758,7 +749,10 @@ Each ready for chief or the user, with the recommended answer first.
    Itinerary, and a step limit of the job's own set from the real check's largest day with a margin. What waits on it: the build (§4.1, §10).
    **Answered:** the user, U271 (2026-12-06, through chief; docs/progress.md, Q-CB): option (a), "as specified, but why do we need the 50
    model calls limit? if we need it, make it configurable. but doubt the necessity of its existence"; their question on the 50 is the user's
-   U282 (Q-CH), and the count of days whole after one tap goes back to them with the named model's rerun.
+   U282 (Q-CH), and the count of days whole after one tap goes back to them with the named model's rerun. **U282 answered** (the user,
+   2026-12-06, through chief): "Take it out (Recommended)", its text as relayed: "no limit of annai's on any turn; "Steps per wake" and
+   "Spend per day" stay for whoever wants a stop; revisit if a trace shows an unwatched turn running long". Its own build
+   (unwatched-out-next) took the 50 out.
 
 2. **Prepare the day while the phone would lock (Known limitation 1).** Point 4 (2026-11-29): "… and can work async ( in the background ) to
    the user as well."; limit (a), accepted 2026-11-30: "pieces, GPS and her voice only with annai in front, passed pieces waiting in the
@@ -784,8 +778,8 @@ Each ready for chief or the user, with the recommended answer first.
 
 Each place this spec went beyond the user's words, the draft or parts 1 to 3:
 
-1. **The tap is the traveller's line, not a wake of annai's own** (§2.1): it makes the job watched, so the draft's "50 model calls" meets
-   it only in a restart (Open question 1).
+1. **The tap is the traveller's line, not a wake of annai's own** (§2.1): it made the job watched, so the draft's "50 model calls" met
+   it only in a restart (Open question 1); since the user's U282 (2026-12-06) no turn has a step limit of annai's.
 2. **The tap lands in the conversation,** not on the Itinerary as Driving's quick asks stay (§2.1).
 3. **No job state, no progress and no Stop of its own** (§2.3; Open question 1): "as the pack does" is met by today's Stops (the dock's tap
    with one Shiori; the sign "Kokoro is working · Stop" with two halves) and the button again, not by a Stop and "Download the rest" of its
@@ -805,17 +799,17 @@ Each place this spec went beyond the user's words, the draft or parts 1 to 3:
     Driving's `askIn` is not used and not changed (§2.1).
 11. **The line's wording** ("Please prepare {day} for us.") and **its date as the tab shows it**, in the screens' language: an English line
     on Japanese screens carries "4月2日(金)" (§2.1, §4.4).
-12. **The real check's long day** (8 items, 4 drives) is my choice of "long", and **about 40 calls** is my margin for when a restart's 50
-    comes back (§3.3); so are its run count (about 16), the local model's one cell, and the pass bar's reading of "whole" (§3.4).
-13. **A resumed job keeps the restart's 50 and its card's words** ("something she was doing on her own, with no one asking"), after a switch,
-    a reload, an update or iOS ending the page: not yet an issue on the days measured (§3.3), so no rule and no limitation for it. Its
-    revisit (§3.3) covers the job's line answering her wait in a turn annai began too (Call 15).
+12. **The real check's long day** (8 items, 4 drives) is my choice of "long" (its 40-call margin for a restart's 50 went with the 50,
+    U282: §3.3); so are its run count (about 16), the local model's one cell, and the pass bar's reading of "whole" (§3.4).
+13. **A resumed job kept the restart's 50 and its card's words** ("something she was doing on her own, with no one asking"), after a switch,
+    a reload, an update or iOS ending the page. Settled by the user's U282 (2026-12-06): the 50 and those words are gone, so a resumed job,
+    and the job's line answering her wait in a turn annai began (Call 15), have no step limit of annai's (§3.3).
 14. **Forcing is left as built** (`FORCED_STEPS`, §3.1): a long day that ends part-done keeps what she wrote and goes on with the button; the
     real check counts it, and part-done days often go to the main session as a design question (§3.3: found often, answered with the
     skill's lines, no design change).
 15. **A tap while she waits on an answer becomes her answer** ("The user chose: …"), with no rule of its own (§4.1). In a turn annai began
-    (a reminder, a restart, her add-on) the job then keeps that turn's 50: an answer doesn't make a turn watched. No code change; it joins
-    Call 13's revisit.
+    (a reminder, a restart, her add-on) the job kept that turn's 50 until the user's U282 (2026-12-06), which took it out (Call 13). No
+    code change of part 4's.
 16. **The screen held on for her turns, housekeeping, waits and wakes, whatever started them** (§4.3; not a recap written from its own screen:
     with GPS off auto-lock can stop that write, whose status says "This can take a minute", ending "The recap wasn't written"; Deferred),
     wider than U272's "while a turn you started runs": as built, the user's U281 (2026-12-06). A reminder
