@@ -1,5 +1,5 @@
 {
-  "build": "3ece3f8e1660",
+  "build": "f64d86db867e",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -41,7 +41,7 @@
     "/src/core/agent/budgets.js": "a7804d7ea6b2",
     "/src/core/agent/compaction.js": "a27dec310ee4",
     "/src/core/agent/context.js": "b062b6fbd2cd",
-    "/src/core/agent/halves.js": "d86292f9f482",
+    "/src/core/agent/halves.js": "39b0e271fd54",
     "/src/core/agent/instructions.js": "545d40b8380f",
     "/src/core/agent/listen.js": "41cbb9219102",
     "/src/core/agent/log.js": "58b0e11f6639",
@@ -302,7 +302,7 @@
     "/src/ui/unlock.js": "c1b491262a90",
     "/src/ui/updates.js": "36bb5806910f",
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
-    "/src/ui/wake-lock.js": "fa0d8712424e",
+    "/src/ui/wake-lock.js": "14c31340bbf9",
     "/src/ui/welcome.js": "80a43482358a",
     "/l10n/ja.json": "82d0556ec4dc",
     "/l10n/zh-Hans.json": "f5132aabb5d3",

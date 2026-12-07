@@ -60,8 +60,8 @@ write pieces."
   budgets.js:121-128; loop.js:267, 297; Spec §6.6), with one Shiori or two halves (Kokoro is woken by the line as the user's: halves.js:341,
   1481). The 50 meets the job only in a restart, which takes up a turn cut by another conversation opened mid-job, a reload or an update of
   annai, or iOS ending the page (a restart is not watched: Spec §6.6), and does only what was left; the 50 also meets it when the line
-  answers her wait in a turn annai began (§4.1). Measured whole days took 5 to 22 model calls in parts 1 to 3's checks, and up to 42 in part 4's
-  long day on the substitute model (a fresh tap, not a restart); none reached 50, and no restart was measured (§3.3).
+  answers her wait in a turn annai began (§4.1). Measured whole days took 5 to 22 model calls in parts 1 and 3's checks, and part 4's
+  up to 42, for the rest of a day from 10:00 on the substitute model (a fresh tap, not a restart); none reached 50, and no restart was measured (§3.3).
 - **A long day can end part-done with no cap reached** (`FORCED_STEPS`, §3.1): after 10 forced calls, or once she has reached the traveller or
   told Koe, a reply in words ends her turn. The real check counts the days whole after one tap; the button again goes on from what is
   written (§7; the named model's rerun measures it). No design change now.
@@ -114,7 +114,7 @@ the screen stays on while she works, and goes off by itself once she is done **(
 Had they pressed the side button (or the setting been off, or the browser refused the lock), iOS stops the page **(my reading: WebKit's
 suspension of a page out of sight is not measured on the user's phone)**. When they pick it up she goes on where she was **(my reading, until
 the phone check)**, or the button goes on **(my reading: WebKit's handling of a suspended page's request is not measured; the user's phone
-check, §Tests)**; with one Shiori, not Koe and Kokoro, the conversation's note "Shiori can't reach her model" also offers Try again until
+check, §Tests)**; the conversation's note "Shiori can't reach her model" also offers Try again, except while Koe is talking, until
 something newer is in the conversation (src/ui/screens/talk.js:575); on the rare night iOS ended annai while locked, a restart turn takes the
 job up when they open the trip again, told her turn was cut off, and whether she finishes the day then is the model's, not measured (§2.3).
 
@@ -207,7 +207,7 @@ already. What each case costs the traveller:
 |---|---|---|
 | A Stop (the dock's tap; with two halves, the sign's Stop) | The turn ends; what she wrote stays (§2.2) | Taps the button again |
 | Another conversation opened mid-job | "Shiori was in the middle of something. She picks it up when you come back." (loop.js:2508-2517; docs/limitations.md, "A turn stops when another conversation is tapped"); back in the trip, a restart turn takes it up, told her turn was cut off (loop.js:874-888); whether she finishes the day then is the model's, not measured | Nothing, or the button again if the day isn't whole |
-| The phone locked by the side button, or another app on screen, the page suspended, not ended (auto-lock doesn't lock it while she works, with the setting on: §4.3, not yet checked on a phone) | iOS stops the page; a request in flight comes back on return, or fails and ends the turn with "Shiori can't reach her model" (and Try again with one Shiori) **(my reading: WebKit's handling of a suspended page's request is not measured)**; `away()` cuts only her add-on (loop.js:1576-1581) | Nothing, or Try again, or the button |
+| The phone locked by the side button, or another app on screen, the page suspended, not ended **(my reading)** (auto-lock doesn't lock it while she works, with the setting on: §4.3, not yet checked on a phone) | iOS stops the page; a request in flight comes back on return, or fails and ends the turn with "Shiori can't reach her model" (and Try again with one Shiori) **(my reading: WebKit's handling of a suspended page's request is not measured)**; `away()` cuts only her add-on (loop.js:1576-1581) | Nothing, or Try again, or the button |
 | iOS ends the page, or a reload or an update of annai, mid-job | At the next open of the trip a restart turn takes it up, told her turn was cut off (loop.js:847-889; Spec §6.7; docs/limitations.md, "A reload in the middle of annai's own turn is finished later", whose Why says a reload takes every unfinished turn up); whether she finishes the day then is the model's, not measured | Opens annai; the button again if the day isn't whole |
 | Spend per day reached, or a Steps per wake they set | The budget's card (budgets.js:121-151); what she wrote stays | Raises it, or the button tomorrow |
 | No connection | Her call fails at once: "Shiori can't reach her model", "This device is offline." (fallback.js:107, 196, 779-780) | The button once online |
@@ -240,7 +240,7 @@ from it, and rules for when it and the plan disagree (a stop after which the tra
   owes the traveller an answer, :2631-2644). One Shiori loses forcing at her first line to the traveller or at her 10th forced call (the skill
   asks for no line as she starts, §4.2; in part 4's real check on the substitute model her first line came at her last call); Kokoro at her
   first `tell_koe`, which her instructions ask for as she starts something the user waits for (koe/instructions.js:73). A day took 5 to 22
-  calls in parts 1 to 3's checks (§3.2), up to 42 in part 4's (§3.3), so a long day's turn can end in words, part-done, with no cap reached:
+  calls in parts 1 and 3's checks (§3.2), up to 42 in part 4's (cell E, from 10:00; §3.3), so a long day's turn can end in words, part-done, with no cap reached:
   the likelier way a long day ends part-done **(my reading; part 3's first check: she stopped after the first stop on 2 of 6 days,
   docs/progress/plan-ahead.md:385)**.
 
@@ -273,7 +273,7 @@ check she stopped after the first stop on 2 of 6 days, so its counts are low one
   the day's items once. A day of a cloud model took 5 to 18 calls in parts 1 and 3's checks (§3.2, a "move lunch" turn included in part 1's),
   and up to 42 in part 4's long day on the substitute model (below).
 - **50 stays for annai's own turns, a restart included, and no new rule for it.** A restart (another conversation opened mid-job, a reload, an
-  update, iOS ending the page: §3.1) takes up only what the cut turn left, and every measured whole day, the local model's 22 and part 4's 42
+  update, iOS ending the page: §3.1) takes up only what the cut turn left, and every measured day, the local model's 22 and part 4's 42 (cell E, from 10:00)
   included, is under 50; a resumed day's count was not measured (below). A resumed job reaching 50 is not yet an issue (RULES, the ladder's
   first step: no concrete failure on any day measured), so the cap and the step-limit card's words stay as they are.
 - **What would bring it back:** the real check's long day (§3.4). If its largest run passes about 40 calls, a resumed day could reach 50, and
@@ -369,7 +369,7 @@ while Shiori is at work (`Halves.atWork`, halves.js:477), whatever GPS is doing,
   one asked aloud that heard no answer; the state `waiting` with `wait: 'ask'`), so holding the screen for a card left unanswered would keep it on
   until they came back; their answer holds it again. Her timed wait for their turn (`wait`, 1 to 600 seconds) holds it: she goes on after it. In a
   Koe · Realtime session no call waits on a card: her question is shown and her call returns at once (loop.js:3647; Kokoro's comes to Koe
-  as a note), and the open session holds the screen, so this exception doesn't apply there (the code re-review's probe).
+  as a note), and the open session holds the screen, so this exception doesn't apply there.
 - **Koe · Realtime: a session is open** (`Halves.sessionOpen`: opening or open, whoever opened it), whether anything is said or not, until it
   closes: after its quiet spell with no exchange, re-armed at each one (Settings → Voice, 30 s by default: koe/live.js:282, 541; the re-arm,
   koe/live.js:2219-2222), or, for one opened without a tap or typing (a reminder, a note, the page back in view: koe/live.js:1310), 8 s after
@@ -390,7 +390,7 @@ while Shiori is at work (`Halves.atWork`, halves.js:477), whatever GPS is doing,
   something and waits for their answer). Each ends by itself; the setting off stops them all. **Not held:** a recap written from its own
   screen ("Write the recap", src/ui/screens/recap.js:35, 47): a model call of that screen's (`writeRecap`, src/core/after/recap.js:195-248),
   not a turn of hers. With GPS off, auto-lock can so stop a write whose status says "This can take a minute" (src/ui/screens/recap.js:33), and it
-  ends "The recap wasn't written" (:50) **(my reading: the page's suspension)**: Deferred (docs/limitations.md, "A recap written from
+  if its request fails, ends "The recap wasn't written" (:50) **(my reading: the page's suspension)**: Deferred (docs/limitations.md, "A recap written from
   its own screen isn't held by the screen-on setting"), the next version holding the screen while that call runs.
 - It keeps only auto-lock away: the side button or another app still stops the page (Known limitation 1), and the browser may refuse the
   lock (wake-lock.js:43; a browser may on low battery, for one: not seen here) or let it go; it is asked for again at the next change Live
@@ -535,8 +535,8 @@ Tell the user in one sentence what you wrote: name each spot you added, name the
 
 | Number | Value | Reason | Revisit |
 |---|---|---|---|
-| the job's own step limit | none | a turn the traveller started has none of annai's (Spec §6.6; budgets.js:121-128); RULES #11, no cap before a real need; measured days took 5 to 22 calls in parts 1 to 3's checks, up to 42 in part 4's (a fresh tap, §3.3) | the real check's long day passes about 40 calls on the named model: 50 less the few a restart spends reading the day back (§3.3) |
-| a restart's limit | 50, unchanged (`UNWATCHED_STEPS`) | annai's own turns, Spec §6.6; a restart (a switch, a reload, an update, iOS ending the page) does only the rest of a day; whole days measured at up to 42 calls as a fresh tap, a restart's count not measured (§3.3) | the same |
+| the job's own step limit | none | a turn the traveller started has none of annai's (Spec §6.6; budgets.js:121-128); RULES #11, no cap before a real need; measured days took 5 to 22 calls in parts 1 and 3's checks, up to 42 in part 4's (cell E, from 10:00, a fresh tap; §3.3) | the real check's long day passes about 40 calls on the named model: 50 less the few a restart spends reading the day back (§3.3) |
+| a restart's limit | 50, unchanged (`UNWATCHED_STEPS`) | annai's own turns, Spec §6.6; a restart (a switch, a reload, an update, iOS ending the page) does only the rest of a day; days measured at up to 42 calls (cell E, from 10:00, a fresh tap), a restart's count not measured (§3.3) | the same |
 | forcing a tool call | 10 forced calls, unchanged (`FORCED_STEPS`) | as built: far past any real plan's look-ups before her first word (loop.js:191) | the named model's rerun's days whole after one tap: part-done often was the main session's design question, answered with the skill's lines (§3.3) |
 | the button's days | today and later | a past day has nothing ahead to prepare | — |
 | a Wi-Fi wait | none | the traveller's tap, as their own Download (keeper.js:44) | — |
@@ -561,7 +561,7 @@ For the main session to ask about; it is not written into docs/limitations.md be
   the user as well."
 - **What the traveller sees:** after a tap on Prepare this day, Shiori works only while annai is on screen. With the phone locked by the side
   button, or another app on screen, she pauses; auto-lock doesn't lock it while she works, with "Keep the screen on while GPS is on or Shiori
-  is working" on, the default (§4.3). Back in annai she goes on, or the button does (with one Shiori, not Koe and Kokoro, the conversation's
+  is working" on, the default (§4.3). Back in annai she goes on, or a tap on Prepare this day again does (except while Koe is talking, the conversation's
   note "Shiori can't reach her model" also offers Try again until something newer is in the conversation: src/ui/screens/talk.js:575). If iOS
   ended annai meanwhile, a restart turn takes the job up the next time the trip opens, told her turn was cut off (as the approved "A reload in
   the middle of annai's own turn is finished later"), with the screen held on while it runs; whether she finishes the day then is the model's,
@@ -765,7 +765,7 @@ Each ready for chief or the user, with the recommended answer first.
    the user as well."; limit (a), accepted 2026-11-30: "pieces, GPS and her voice only with annai in front, passed pieces waiting in the
    list". The job runs only while annai is on screen: locked (auto-lock included) or behind another app, it pauses, and goes on when annai is
    back **(my reading, until the phone check)**, or with Try again or the button; nothing written is lost. With GPS on and "Keep the screen on
-   while GPS is on" (on by default: voice.js:61; wake-lock.js:25, main's lines), the screen already doesn't lock by itself **(my reading: the
+   while GPS is on" (on by default: voice.js:61; wake-lock.js:15, 55 here, :10, 50 on main), the screen already doesn't lock by itself **(my reading: the
    wake lock can be refused, wake-lock.js:37-38 on main)**; with GPS off, the evening before at the inn, it does. *Recommended:* (a) Known
    limitation 1 as drafted, with the line under the button ("Keep annai on screen until she's done."), until the user's phone check shows how
    often a lock loses the job. Other answer: (b) hold the screen on while a turn the traveller started runs, in the existing keep-awake

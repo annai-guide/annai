@@ -950,7 +950,7 @@ The same setting holds it with GPS off too, while Shiori is at work, whatever st
 Prepare this day, "Hold the screen on (Recommended)", its text as relayed by chief: "while a turn you started runs, …"; widened to her turns,
 housekeeping, waits and wakes, whatever started them, as the main session's interim call; the user decides at U281 (Q-CI)): either half has a
 turn or housekeeping running or wakes waiting, unless that half waits on her question's card, which has no time limit (a timed wait holds); or
-a Koe · Realtime session is open, until it closes (30 s after its last exchange, Settings → Voice's default; 8 s after her words for one a
+a Koe · Realtime session is open, until it closes (30 s after its last exchange, Settings → Voice's default; 8 s after her words for one that a
 reminder, a note or the page back in view opened, which listens for an answer). A reminder's turn, a plugin's, a restart's take-up hold it as
 a line of theirs does, so a reminder repeating every few minutes may keep the screen on while annai is on screen, where auto-lock is longer
 than the gap between her turns (not yet checked on a phone); the setting off stops it. Either way only with annai on screen, and only
