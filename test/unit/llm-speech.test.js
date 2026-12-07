@@ -450,7 +450,7 @@ test("synthesize's extraMs adds to the voice's wait for that call alone (plan ah
   assert.ok(Date.now() - started < 16_000 && Date.now() - started >= 15_000, String(Date.now() - started));
 });
 
-test("her voice made ahead through the real service (plan ahead, part 5, §2.3, §2.4): the run's making request is traced where every voice request is, the system's log, and its clip kept with no log entry, so a trip backed up before the run reads backed up after it and no automatic backup is due", async () => {
+test("her voice made ahead through the real service (plan ahead, part 5, §2.3, §2.4): the run's making request is traced where every speech-out request is, the system's log, and its clip kept with no log entry, so a trip backed up before the run reads backed up after it and no automatic backup is due", async () => {
   const { registry, store, ws } = await setup();
   registry.add('test', 'endpoint-type', speaks);
   const { p, m } = speechProvider('voice', 'test-out', 'Say', 'https://say.test', 'say-1');

@@ -1474,7 +1474,7 @@ const OTHER = `${CLIP.slice(0, -1)}0`;
 /** @param {Uint8Array} data */
 const mp3 = (data) => ({ data, mediaType: 'audio/mpeg' });
 
-test("her voice kept ahead is in no Backup, trip export or Share, nor a content only it names; its clips are written, replaced and dropped with no log entry and no touch of the trip's record, so a trip backed up before them reads backed up, no automatic backup is due, and the trips list keeps its order (plan ahead, part 5, §2.4)", async () => {
+test("her voice kept ahead's clip files are in no Backup, trip export or Share, nor a content only they name (a full Backup with history carries the system's log, with their making requests); its clips are written, replaced and dropped with no log entry and no touch of the trip's record, so a trip backed up before them reads backed up, no automatic backup is due, and the trips list keeps its order (plan ahead, part 5, §2.4)", async () => {
   const a = await device();
   const trip = await sampleTrip(a.ws);
   const { seqs: before } = await exportArchive(a.store, { kind: 'everything', include: PRESETS.backup, app: '0.1.0' });
