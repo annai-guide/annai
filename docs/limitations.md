@@ -641,6 +641,34 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a drive's trace shows a walk-in arrival, or its piece, lost this way.
 - **Approved:** 2026-12-02, chief's decision C402 (not the user's words), Q-BQ option (a); undo: "count from before the stretch again".
 
+### A repeating stay reminder already told isn't told again for a return annai didn't see
+- **Kind:** known limitation.
+- **What the traveller sees:** Shiori's own "every time we've been somewhere N minutes" reminder (a repeating dwell watch), once told for a stay, isn't told again for a return annai didn't see: if they step out and come back while annai can't see them (GPS off, the watch broken, or annai off screen: the phone locked or in a pocket the whole time they're out), annai takes it as the same stay. If annai sees them outside at any point (on screen with GPS on), the next visit is told as usual.
+- **Why:** annai can't tell a stay that went on from one that ended and began again unseen; telling it again would tell one stay twice, the fault the stay rule exists to stop.
+- **Revisit when:** a trace shows a repeating stay reminder missed this way, or the user asks for it.
+- **Approved:** 2026-12-06, chief's decision C522 (not the user's words), Q-CJ option (a); undo: "tell a repeating stay again after an unseen return".
+
+### A stay reminder counts again from the first fix back after GPS is switched off and on
+- **Kind:** known limitation.
+- **What the traveller sees:** a stay reminder of Shiori's ("after 20 minutes at the café") counts its minutes again from the first GPS fix that finds them inside once GPS is switched back on: sitting from 10:00, GPS switched off and on at 10:15, it is told at about 10:36, not 10:20; if they leave within those minutes, never. A repeating one already told in that stay isn't told again. Before watch-circle-next (2026-12-06) it was told at once when GPS came back on, wherever they were.
+- **Why:** with GPS off annai doesn't know whether they stayed; counting across the switch told "you've been at the café for an hour" in the car a kilometre away. The plan's arrival has the same rule ("A walk-in annai lost track of starts its arrival over").
+- **Revisit when:** a trace shows a stay reminder lost this way.
+- **Approved:** 2026-12-06, chief's decision C523 (not the user's words), Q-CK option (a); undo: "count a stay across a GPS switch".
+
+### A stay reminder rewritten or mended while GPS is quiet waits for the next fix
+- **Kind:** known limitation.
+- **What the traveller sees:** a stay reminder of Shiori's rewritten under its own name with another place or radius, or broken and then mended (by her edit, the Files editor or an Undo), counts its minutes again from where they are then; when no GPS fix of the last 10 minutes places them (sitting still, GPS on but quiet), it waits for the next fix that does: a mended 20-minute reminder is told 20 minutes after that fix, and lost if they leave first. Nothing wrong is told.
+- **Why:** without a recent fix annai can't tell where they are, and carrying the old count into a new place told a place they weren't at. Rare: it needs a reminder rewritten under its own name (none in the user's trace).
+- **Revisit when:** a trace shows a reminder rewritten under its own name and lost this way.
+- **Approved:** 2026-12-06, chief's decision C524 (not the user's words), Q-CL option (a); undo: "count a mended stay reminder from the kept point".
+
+### A stay reminder counts again from a page that starts during the stay
+- **Kind:** known limitation.
+- **What the traveller sees:** when the phone ends annai's page, or it reloads, during a stay, a stay reminder of Shiori's not yet told counts from the restart: told N minutes later than it would have been, or not at all if they leave sooner; a repeating one already told is told again N minutes after the restart if they are still there with annai on screen. A locked phone whose page is kept loses nothing.
+- **Why:** annai can't tell a stay that went on from one that ended and began again unseen; the smallest fix tried (reading the last kept point at the restart) told a stay at the same place the next day at its first fix, and never told a later stay after leaving and coming back unseen; an exact fix needs a visit kept across restarts (new stored state) for a reminder that is best-effort already. How often the phone ends annai's page mid-stay is not measured.
+- **Revisit when:** a trace shows it, or page starts inside stays prove common.
+- **Approved:** 2026-12-06, chief's decision C525 (not the user's words), Q-CG option (a); undo: "keep a visit across restarts".
+
 ### After Shiori changes an item, the row's Undo takes back all her changes to it since the traveller's last
 - **Kind:** deferred.
 - **What the traveller sees:** after "Cliffside is full" and her switch, the row's "Changed by Shiori · Undo" brings lunch back as it was before all her writes on it in a row: on a prepared day that is before the evening's prepare, so lunch returns to its first place without its piece, why, hours or other places; on a lunch she added, the chip ("Added by Shiori · Undo") offers to remove it. Go here instead under the old place gives back exactly the lunch before her switch, and Change it's history holds every version. The same holds since plan ahead part 1 for any change of hers on the day to an item she prepared the evening before (lunch moved later, say).
@@ -1813,10 +1841,24 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### An answer of Koe's that a dropped link cut stays cut
 - **Kind:** known limitation.
-- **What the traveller sees:** with Koe · Realtime, a live session drops while she is answering and annai can't connect again (three tries fail: a dead spot, a tunnel): her words stop where the link died (written, marked ✂), Koe stays live, and nothing finishes the answer; the traveller taps and asks again. Until 2026-11-30 the drop rested the live model for 3 minutes and Koe · Chat (or Kokoro) finished it briefly. A drop the provider closes with a refusal it names (a server error, a rate limit, a refused key in its words) still rests the model, and Koe · Chat finishes the answer (or Kokoro while Koe is down; another Realtime model in Koe's list takes over with the answer left cut, as before); so does a session that is up and answers a text with nothing twice (the model's failure, not the link's).
+- **What the traveller sees:** with Koe · Realtime, a live session drops while she is answering and annai can't connect again (three tries fail: a dead spot, a tunnel): her words stop where the link died (written, marked ✂), Koe stays live, and nothing finishes the answer; the traveller taps and asks again. Until 2026-11-30 the drop rested the live model for 3 minutes and Koe · Chat (or Kokoro) finished it briefly. A drop the provider closes with a refusal it names (a server error, a rate limit, a refused key in its words) still rests the model, and Koe · Chat finishes the answer (or Kokoro while Koe is down; another Realtime model in Koe's list takes over with the answer left cut, as before); so does a session that is up and answers a text, or annai's answer to a call of hers, with nothing twice (the model's failure, not the link's).
 - **Why:** the user's pick U161 (2026-11-30, "Only provider refusals (Recommended)"): a link that fails never rests the live model, so a dead spot no longer puts live voice off for 3 minutes. Koe · Chat finished the answer only because the rest moved Koe to it; with Koe staying live, the answer goes to no other model, and a fresh live session sent to finish it would wait on the same dead link (up to its 15 s connect limit) and give up.
 - **Revisit when:** a trace shows answers cut by drops often, or the traveller asks for them finished.
-- **Approved:** 2026-11-30, the user: "Accept it (Recommended)" (in the main session's tab, found by the U161 build).
+- **Approved:** 2026-11-30, the user: "Accept it (Recommended)" (in the main session's tab, found by the U161 build). Widened 2026-12-06 by chief's decision C527 (not the user's words), Q-CE option (a): "or annai's answer to a call of hers" (the rule as built since U161); undo: "leave that entry's words as approved".
+
+### With Gemini Live, a live session closes after about 2 minutes with nothing said
+- **Kind:** known limitation.
+- **What the traveller sees:** with Gemini Live, a live session ends after about 2 minutes with nothing sent from annai (Google closes it 120 s after her last turn ended), whatever Settings → Voice → "Close a live session after" says above 120 s: Koe stops listening and the dock sleeps; the next tap, line or Kokoro's note takes it up again with its handle, and nothing rests. The default (30 s) and any setting up to 120 s are untouched.
+- **Why:** it is Google's own limit (1008 "Session closed due to client inactivity.", 9 of 9 on real Gemini 3.8 Live, 2026-12-06); keeping a session open past it would mean resuming it by itself, so a refusal after it was ready would get automatic resumes, and Google's live minutes would run for a session nobody speaks in. Not measured: whether what annai sends while Koe listens to silence counts.
+- **Revisit when:** the user sets a longer "Close a live session after" and wants it kept.
+- **Approved:** 2026-12-06, chief's decision C528 (not the user's words), Q-CD option (a); undo: "keep a Gemini Live session open to the setting's time".
+
+### A spoken line on a link that reads online but doesn't answer starts about 10 s late
+- **Kind:** known limitation.
+- **What the traveller sees:** on a link that reads online but doesn't answer (a captive Wi-Fi, a tunnel's edge, a dead spot with the connection still up), the first spoken sentence after a quiet spell (a prepared piece, annai's reminder or end line, Shiori's line) starts about 10 s late, up to about 20 s when the voice's headers come just in time or two network voices are ahead; the dock is busy and silent meanwhile, and a piece's or reminder's card is already shown; then the phone's own voice says it. The network voice then rests 3 minutes, so what follows is said at once; a long dead stretch pays the wait again after each rest. A link that dies mid-piece leaves a gap of about 7 s and the voice changes; a streamed voice (not the user's) that stalls after starting says its sentence again from its start. With no link at all nothing waits. The wait is Settings → Models → Speech out → "Wait for the first words" (10 s).
+- **Why:** in the user's trace such hangs are rare and a long sentence's real answer takes several seconds, so a shorter wait would cut healthy answers and put the phone's lesser voice on for 3 minutes; plan ahead's kept clips (part 5) will take pieces off the voice request.
+- **Revisit when:** a drive's trace shows more voice requests ending at the limit, or the user reports a late piece.
+- **Approved:** 2026-12-06, chief's decision C526 (not the user's words), Q-CF option (a); undo: "shorten the wait for the first words". It bears on the user's points 1 and 4 (2026-11-29, spotty internet).
 
 ### A key refused at the live connection's handshake reads as a dead link
 - **Kind:** known limitation.
