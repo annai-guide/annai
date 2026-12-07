@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { liveKit, at, off, NEPENTHE } from './live-kit.js';
 
 // Her at-a-place watch rewritten under its id (her patch on its file, the user's editor, an Undo): its count is for its circle (its radius as read),
-// so a circle moved counts its minutes again from where the user is then (what it told goes on); the words, a rename or the minutes keep it
+// so a circle moved counts its minutes again from where the user is then (what it told goes on, until a fix finds them outside the new circle); the words, a rename or the minutes keep it
 // (Live.#memFor). A dwell that is broken, or with GPS off, forgets where the user is, never what it told (Live.#look): its minutes count from the first fix back inside, and a repeat
 // told in a stay is told again only once annai has seen them outside (crossing and startSide in triggers.js). An enter or a leave keeps its side
 // through a break or GPS off, so one found on the other side at the first fix back is told then (true, late); arrived keeps where it was set; a lock
