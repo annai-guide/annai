@@ -65,16 +65,24 @@ export function packWords(s, connection) {
     lines.push(t`It is more than a month old.`);
     button = t`Update (about ${about})`;
   }
-  // Not true where the pack waits for the traveller's Try again.
+  // Not true where the pack waits for the traveller's Try again. A browser that names no connection (Safari: every iPhone) is one annai's own
+  // downloads go on by themselves (keeper.js onItsOwn), so it says so.
   const waits = s.why !== null && !s.byItself;
-  if (connection === 'unknown') lines.push(t`This browser doesn't tell annai when it is on Wi-Fi, so update it here.`);
-  else if (!waits) lines.push(t`On Wi-Fi, annai keeps it up to date by itself while this conversation is open.`);
+  if (!waits) {
+    lines.push(connection === 'unknown' ? t`annai keeps it up to date by itself while this conversation is open, on any connection: this browser doesn't say whether it is on Wi-Fi.`
+      : t`On Wi-Fi, annai keeps it up to date by itself while this conversation is open.`);
+  }
   return { lines, button };
 }
 
+/** The panel's line on her voice kept ahead (plan ahead, part 5): how many of the trip's pieces from today on are kept. @param {{ kept: number, total: number }} a */
+export function aheadWords(a) {
+  return t`Shiori's voice for what she says at each stop: ${num(a.kept)} of ${num(a.total)} kept on this phone, for when there's no connection.`;
+}
+
 /**
- * The trip's Offline pack panel: what packWords says, its button, Stop while downloading, and the
- * sources' credits. It follows the download as it goes.
+ * The trip's Offline pack panel: what packWords says, how many pieces her voice is kept for (aheadWords), its button, Stop while downloading,
+ * and the sources' credits. It follows the download, and her voice being kept, as they go.
  * @param {any} ctx @param {string} id the trip @returns {Promise<HTMLElement>}
  */
 export async function packPanel(ctx, id) {
@@ -90,6 +98,8 @@ export async function packPanel(ctx, id) {
   const draw = async () => {
     const s = await keeper.status(id);
     const { lines, button } = packWords(s, connectionOf(navigator));
+    const voice = await ctx.ahead?.status(id).catch(() => null);
+    if (voice) lines.push(aheadWords(voice));
     // replaceChildren, unlike h, would show a null as the word.
     box.replaceChildren(...[
       h('h2', { class: 'section', text: t`Offline pack` }),
@@ -101,13 +111,17 @@ export async function packPanel(ctx, id) {
     ].filter((n) => n !== null));
   };
   let drawing = Promise.resolve();
-  const off = keeper.onChange(() => {
+  /** @type {(() => void)[]} */
+  const offs = [];
+  const again = () => {
     if (!box.isConnected) {
-      off();
+      for (const off of offs) off();
       return;
     }
     drawing = drawing.then(draw).catch(() => {});
-  });
+  };
+  offs.push(keeper.onChange(again));
+  if (ctx.ahead) offs.push(ctx.ahead.onChange(again));
   await draw();
   return box;
 }
