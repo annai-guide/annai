@@ -449,18 +449,21 @@ export class Voice {
   }
 
   /**
-   * Speech out's first voice that can speak, rests ignored (plan ahead, part 5): the voice a clip is made in and looked up for. Null when that is the
-   * phone's own, or none can speak (a provider's voice whose type hasn't loaded yet isn't in the list). sound: its tunables as its calls get them,
-   * less how it travels (stream) and the voices it offers (voices), keys sorted. @returns {Promise<import('./ahead.js').FirstVoice | null>}
+   * Speech out's first voice that can speak, rests ignored (plan ahead, part 5): the voice a clip is made in and looked up for, with all that changes
+   * how it sounds. Null when that is the phone's own, or none can speak (a provider's voice whose type hasn't loaded yet isn't in the list). baseUrl:
+   * its ability's address; sound: its tunables as its calls get them, less how it travels (stream) and the voices it offers (voices); extra: its
+   * ability's and its own Extra request fields, each as set (a request merges them over its body, where null drops a field: merged, a null would be
+   * lost). aheadKey sorts their keys. @returns {Promise<import('./ahead.js').FirstVoice | null>}
    */
   async firstVoice() {
     const cfg = await this.llm.config();
     const types = this.llm.types();
     const [first] = speechOutEntries(cfg, { types, until: () => 0, now: this.now(), browser: Boolean(this.platform?.synth.available()) });
     if (first?.kind !== 'api') return null;
-    const { stream: _s, voices: _v, ...rest } = tunablesOf(cfg, types, first.id);
-    const sound = Object.fromEntries(Object.entries(rest).sort(([a], [b]) => (a < b ? -1 : 1)));
-    return { id: first.id, name: first.name, providerId: modelOf(cfg.models[first.id]).providerId, sound };
+    const { stream: _s, voices: _v, ...sound } = tunablesOf(cfg, types, first.id);
+    const model = modelOf(cfg.models[first.id]);
+    const a = abilityOf(cfg, first.id);
+    return { id: first.id, name: first.name, providerId: model.providerId, baseUrl: a?.baseUrl ?? '', sound, extra: [a?.extraBody ?? {}, model.extraBody ?? {}] };
   }
 
   /**
@@ -480,13 +483,16 @@ export class Voice {
 
   /**
    * A piece's clip made ahead (plan ahead, part 5), whole, in that voice: as #clip makes one, but never a stream, traced in the trip, and given
-   * the voice's wait plus a second per second of its speech (estimateSeconds): a whole clip has the wait until its headers and again to its last
-   * byte (speech.js), and a piece is 20 to 40 s of speech where the wait was set for a sentence; the repo's probe made a whole MP3 at about half
-   * a second per second of speech, so this is twice that (the real check's pass line settles it). It benches no voice.
+   * the voice's wait plus a second per second of its estimated speech (estimateSeconds): a whole clip has the wait until its headers and again to
+   * its last byte (speech.js), and a piece is 20 to 40 s of speech where the wait was set for a sentence; the repo's probe made a whole MP3 at about
+   * half a second per second of speech, so this is twice that, and the real check (2026-12-07, a free voice) ended all 28 makings under half of
+   * it. It benches no voice.
    * @param {string} text @param {{ voice: import('./ahead.js').FirstVoice, scope: string, signal: AbortSignal }} o @returns {Promise<import('./platform.js').Clip>}
    */
   async makeAhead(text, { voice, scope, signal }) {
-    return /** @type {import('./platform.js').Clip} */ (await this.#clip(voice.id, text, signal, { scope, extraMs: Math.ceil(estimateSeconds(text) * 1000) }));
+    const clip = /** @type {import('./platform.js').Clip} */ (await this.#clip(voice.id, text, signal, { scope, extraMs: Math.ceil(estimateSeconds(text) * 1000) }));
+    if (!clip.data?.byteLength) throw new ProviderError('server', /* en */ 'The voice sent back no audio.'); // never kept: a file that won't play would stay
+    return clip;
   }
 
   /** One voice's clip of a text, or its stream, played: that voice's Test. @param {string} modelId @param {string} text */

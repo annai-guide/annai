@@ -77,7 +77,7 @@ export function packWords(s, connection) {
 
 /** The panel's line on her voice kept ahead (plan ahead, part 5): how many of the trip's pieces from today on are kept. @param {{ kept: number, total: number }} a */
 export function aheadWords(a) {
-  return t`Shiori's voice for what she says at each stop: ${num(a.kept)} of ${num(a.total)} kept on this phone, for when there's no connection.`;
+  return t`Shiori's voice for what she says at each stop from today on: ${num(a.kept)} of ${num(a.total)} kept on this phone, for when there's no connection.`;
 }
 
 /**

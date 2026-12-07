@@ -173,7 +173,7 @@ const EVENT_SCHEMA = {
  *   anything was, whatever include.history says; madeBy: who made it, for "Show who made it", on the copy's record alone.
  * @returns {Promise<{ blob: Blob, filename: string, manifest: Manifest, skipped: string[], seqs: Map<string, number> }>}
  *   skipped: photos left out of a Share because their location couldn't be removed;
- *   seqs: scope id → the last entry of its log as the archive was made (empty without history): what the archive holds, and her voice kept ahead's entries, which it leaves out
+ *   seqs: scope id → the last history entry the archive holds (empty without history)
  */
 export async function exportArchive(store, opts) {
   // Nothing is saved or sent until the archive is whole, so starting again leaves nothing behind. A download's end, Delete for good or a
@@ -211,13 +211,12 @@ async function buildArchive(store, opts) {
 
   for (const scope of scopes) {
     const dir = dirFor(scope.id);
-    const { rec, files, events, last } = await store.tx(['scopes', 'files', 'events'], 'readonly', async (t) => {
+    const { rec, files, events } = await store.tx(['scopes', 'files', 'events'], 'readonly', async (t) => {
       const rec = await t.getScope(scope.id); // none: the trip is gone
-      const log = include.history ? await t.listEvents(scope.id) : [];
-      // Her voice kept for the plan's pieces (plan ahead, part 5) is made again by each device's own run: never in a Backup, an export or a Share, nor
-      // its history. The log's position is the whole log's, so a trip backed up during a clip run reads backed up (scopes.js backupState).
-      const own = log.filter((e) => !((e.type === 'file.write' || e.type === 'file.delete') && String(e.data?.path ?? '').startsWith(AHEAD_DIR)));
-      return { rec, files: rec ? (await t.listFiles(scope.id, '/')).filter((f) => !f.path.startsWith(AHEAD_DIR)) : [], events: own.map((e) => withoutPhotoMeta(e, include)), last: log.at(-1)?.seq };
+      // Her voice kept for the plan's pieces (plan ahead, part 5) is made again by each device's own run: never in a Backup, an export or a Share.
+      // Its files have no log entries (voice/ahead.js keepClip), so the history needs no filter.
+      const files = rec ? (await t.listFiles(scope.id, '/')).filter((f) => !f.path.startsWith(AHEAD_DIR)) : [];
+      return { rec, files, events: include.history ? (await t.listEvents(scope.id)).map((e) => withoutPhotoMeta(e, include)) : [] };
     });
     if (!rec) return null;
     // A backup note belongs to the device that made it; the mirror is read again from what comes (backfillTrips).
@@ -274,7 +273,7 @@ async function buildArchive(store, opts) {
       current.add(out.hash);
     }
     if (events.length) {
-      seqs.set(scope.id, /** @type {number} */ (last));
+      seqs.set(scope.id, events[events.length - 1].seq);
       const name = `${dir}/.annai/events.jsonl`;
       const body = utf8(events.map((e) => JSON.stringify(e)).join('\n') + '\n');
       await zip.add(name, body, { mtime: now });

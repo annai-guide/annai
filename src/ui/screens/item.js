@@ -79,6 +79,12 @@ function timeText(time, tz, dayOnly) {
 
 
 /**
+ * Say it (part 5, §4): the words Agent.remind says, keys blanked as there, in the trip, so the kept clip's key is the one looked up and its clip plays.
+ * @param {any} ctx @param {string} trip @param {string} words a piece's plain words (pieceSaid)
+ */
+export const sayPiece = async (ctx, trip, words) => ctx.voice.say(await shownWithoutSecrets(ctx.store, words, { own: true }), { trip });
+
+/**
  * What Shiori says here (plan ahead, §7.2): what annai says there by itself (pieceSaid: the piece, and on arriving the item's notes after it), as the
  * plain words annai says; when annai says it, from pieceMoment (the one answer the reminders' watches take); and Say it, which says it now through the
  * voice, with voice on or off (a direct ask), and writes nothing: in her voice kept on the phone when there is one (part 5, §4), offline too, so it is
@@ -101,8 +107,7 @@ async function pieceSection(ctx, id, item, tz, mine) {
       status.textContent = '';
       try {
         // Not the voice's Test (test): the speaking bar follows it, and a tap stops it. A failure is told as the Test's is.
-        // The words Agent.remind says, keys blanked as there, so the kept clip's key is the one looked up.
-        const r = await ctx.voice.say(await shownWithoutSecrets(ctx.store, piece, { own: true }), { trip: id });
+        const r = await sayPiece(ctx, id, piece);
         if (r.failed === 'blocked') status.textContent = t`This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.`;
         else if (r.failed) status.textContent = t`No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.`;
       } catch (e) {
