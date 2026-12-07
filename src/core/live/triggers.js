@@ -70,15 +70,16 @@ function side(w, fix) {
 }
 
 /**
- * Follows inside and outside with where annai knows the user is at each look (a fix of the last 10 minutes, m.fix: the one held when a watch it
- * didn't look at, in a conversation not open or broken, is looked at again), and says which way it crossed. A fix that can't tell changes
- * nothing; the first one only sets where it is. A catch-up's first look is where they were, not where they are.
+ * Follows inside and outside with where annai knows the user is at each look (a fix of the last 10 minutes, or a place they gave, m.fix: the one
+ * held when a watch it didn't look at, in a conversation not open, or a broken watch, is looked at again), and says which way it crossed. A fix
+ * that can't tell changes nothing; the first one only sets where it is. A catch-up's first look is where they were, not where they are.
  * @param {any} w @param {Moment} m @param {Record<string, any>} mem @returns {'in' | 'out' | null}
  */
 function crossing(w, m, mem) {
   if (m.past || !m.fix) return null;
   // A repeat dwell's told stay ends only when a fix finds them outside the circle it was told in, whatever circle it watches now: through GPS off,
-  // a break, an edit with no fix, or a rewrite away and back, it may go on; a first fix back outside it, in a place it was moved to, ends it.
+  // a break, an edit with no fix, or a rewrite away and back, it may go on; any fix outside it ends it (the first fix back in a place it was
+  // moved to, too).
   if (mem.told && side(mem.told, m.fix) === false) mem.told = undefined;
   const s = side(w, m.fix);
   if (s === null) return null;
@@ -161,7 +162,8 @@ function startSide(w, m, mem) {
   validate: (w) => (w?.minutes === undefined || num(w.minutes, 1, 240) ? null : 'minutes must be a number from 1 to 240'),
   describe: (w) => `on stopping somewhere new for ${w.minutes ?? 5} min`,
   start: (w, m, mem) => {
-    // Where it was set isn't new: the fix of now, else the stop kept through a GPS-on silence (set with no fix for over 10 minutes, it is where they stopped).
+    // Where it was set isn't new: the fix annai holds (of the last 10 minutes, or a place they gave), else the stop kept through a GPS-on silence
+    // (set with no fix for over 10 minutes, it is where annai last saw them stop).
     const p = m.fix ?? m.stop;
     if (p && !mem.from) mem.from = { lat: p.lat, lng: p.lng };
   },
