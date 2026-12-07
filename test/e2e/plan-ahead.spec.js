@@ -493,8 +493,10 @@ test("with Live open and her turn sounding, a spot's piece cuts her (✂), annai
     onText: { match: /written ahead for/, turn: { tool: { name: 'already_told', args: {} }, usage } },
   });
   const kokoro = await startModelServer({ '/kokoro/v1/messages': sse(anthropicToolReply([sleep])), '/voice/audio/speech': wav });
-  // On a connection the browser doesn't name (neither engine here names one), the spot's voice is kept ahead (part 5): the one request to the
-  // stand-in voice is its making, and Live's cut plays the kept clip.
+  // On a connection the browser doesn't name (neither engine here names one), the spot's voice is kept ahead (part 5) about 2 s after the trip
+  // opens: the car comes within its circle once its clip is there, so the one request to the stand-in voice is its making, and Live's cut plays
+  // the kept clip. (Sooner, as this test did before fix round 2 of part 5, the piece goes through the speech-out list: a piece written moments
+  // before its spot isn't kept yet.)
   try {
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: HARBOR.lat, longitude: HARBOR.lng, accuracy: 10 });
@@ -532,6 +534,7 @@ test("with Live open and her turn sounding, a spot's piece cuts her (✂), annai
     await expect(page.locator('.live-chip')).toHaveText(/^GPS on/);
     await expect(page.locator('.dock .talk-label')).toHaveText('Tap to interrupt', { timeout: 20_000 });
     await page.waitForTimeout(800);
+    await expect.poll(() => keptClips(page, trip), { timeout: 20_000 }).toHaveLength(1);
     const before = kokoro.bodies('/kokoro/v1/messages').length; // GPS coming on may have reached Kokoro already: the piece adds none to it
     await context.setGeolocation({ latitude: south(9300).lat, longitude: south(9300).lng, accuracy: 10 });
     await expect.poll(() => kokoro.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input).join(' '), { timeout: 20_000 }).toBe(PIECES.kestrel);
@@ -550,6 +553,8 @@ test("with Live open and her turn sounding, a spot's piece cuts her (✂), annai
     await expect(page.locator('.convo .shiori.said')).toHaveCount(1);
     expect(texts().filter((/** @type {string} */ x) => /written ahead for/.test(x))).toHaveLength(1);
     expect(kokoro.bodies('/kokoro/v1/messages')).toHaveLength(before);
+    // One speech request in all, the spot's making as the trip opened: the cut played the kept clip, with no request of its own.
+    expect(kokoro.bodies('/voice/audio/speech')).toHaveLength(1);
   } finally {
     await s.stop();
     await kokoro.stop();
@@ -980,8 +985,8 @@ for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
 }
 
 // Plan ahead, part 5: her voice made ahead (docs/superpowers/specs/2026-12-07-plan-ahead-5-clips-design.md, §Tests). Neither engine here names its
-// connection (Chromium's NetworkInformation gives a type only on Android and ChromeOS, not in the Pixel 7 the config emulates; WebKit has none), so
-// annai reads it as one the browser doesn't name, where its own downloads go by themselves (pending Q-CN 1).
+// connection (Chrome names it on Android, src/ui/platform.js connectionOf; this Chromium on Linux gives no type though it emulates a Pixel 7; WebKit
+// has none), so annai reads it as one the browser doesn't name, where its own downloads go by themselves (pending Q-CN 1).
 /** Every sound the page started, by its size in bytes (the unlock's silent clip is a blob too, a smaller one). @param {import('@playwright/test').Page} page */
 const played = (page) => page.evaluate(() => /** @type {number[]} */ (/** @type {any} */ (window).played));
 /** The kept clips' paths in a trip, as the page's store has them. @param {import('@playwright/test').Page} page @param {string} trip */
@@ -1103,16 +1108,20 @@ test("her voice made ahead: a day's pieces kept in the first voice, said from th
       await expect(says.getByRole('status')).toHaveText('');
     }
     expect(said()).toHaveLength(4);
-    // The car passes a spot it never passed before, with annai's server still gone: after a reload the drive takes about 30 s to settle
-    // (docs/limitations.md, "Voice comes back about 30 s late after a reload"), so the car stays near it a while: its card, the kept clip, no request.
+    // The car passes a spot it never passed before, with annai's server still gone: after a reload a new activity holds 30 s before it counts
+    // (SETTLE_MS, src/core/live/activity.js), so the car stays near it a while: its card, the kept clip, no request.
     await goToHash(page, `#/trip/${encodeURIComponent(trip)}/talk`);
     await expect(page.locator('.live-chip')).toHaveText(/^GPS on/);
     const passing = (await played(page)).length;
-    await context.setGeolocation({ latitude: south(29_300).lat, longitude: south(29_300).lng, accuracy: 10 });
-    // The rig's, not annai's: Playwright's WebKit gives a watch started after a reload only its first position, whatever setGeolocation says next,
-    // until the page asks for one itself (probed 2026-12-07 on a bare page, with and without the clock; Chromium's watch gets each). A phone's GPS
-    // has no such step, so the test asks once, and annai's own watch gets the positions from then on.
-    await page.evaluate(() => { navigator.geolocation.getCurrentPosition(() => {}, () => {}); });
+    if (testInfo.project.name === 'webkit') {
+      // The rig's: in Playwright's WebKit, after this reload the positions setGeolocation gives next never reached annai's watch until the page
+      // asked for one itself, which brings them from then on (without these two lines 0 of 3 runs passed, 2026-12-07; Chromium 3 of 3). Fix round
+      // 1's probe on a bare page saw a watch started after a reload get only its first position; the file's other reload tests move with no such
+      // call, so the rule is narrower than every reload, and what in this one stops them wasn't found. Whether a phone's GPS ever stalls so after
+      // a reload is unverified (the phone check).
+      await context.setGeolocation({ latitude: south(29_300).lat, longitude: south(29_300).lng, accuracy: 10 });
+      await page.evaluate(() => { navigator.geolocation.getCurrentPosition(() => {}, () => {}); });
+    }
     for (let i = 0; i < 9; i++) await goTo(page, context, { ...south(29_300 + (i % 2) * 20) });
     await expect(page.locator('.notices .notice', { hasText: PIECES.hollow })).toContainText('Prepared by Shiori', { timeout: 20_000 });
     await expect.poll(async () => (await played(page)).slice(passing), { timeout: 20_000 }).toContain(CLIP);
