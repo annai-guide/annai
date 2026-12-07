@@ -201,7 +201,7 @@ async function boot() {
   agent.sense = () => live.nowInfo();
   // Koe's view of the trip names the open conversation's next reminder.
   agent.next = async () => (await live.reminders())?.find((r) => r.scope === agent.scope && r.due >= Date.now()) ?? null;
-  const awake = keepAwake({ live, ws });
+  const awake = keepAwake({ live, ws, agent });
   // Developer → Simulate a trip (spec §13): one at a time, shared by its screen and the live chip.
   const sim = new SimRun({ store, ws, registry, agent, live, llm });
   // The offline pack (spec §11.5): downloaded when asked, then kept up to date on Wi-Fi; it names places for live mode.

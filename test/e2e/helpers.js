@@ -595,12 +595,21 @@ export async function happeningTrip(page, title) {
   return id;
 }
 
-/** From now on no conversation opens, as when the store fails: the page's own class, as modules are shared. @param {import('@playwright/test').Page} page */
+/**
+ * From now on no conversation opens, as when the store fails: the page's own class, as modules are shared. What it returns reads how many opens were
+ * tried since, for a test that counts them. @param {import('@playwright/test').Page} page @returns {Promise<() => Promise<number>>}
+ */
 export async function breakOpen(page) {
   await page.evaluate(async () => {
     const { Halves } = await import(/** @type {string} */ ('/src/core/agent/halves.js'));
-    Halves.prototype.open = () => Promise.reject(new Error('The store failed.'));
+    const w = /** @type {any} */ (window);
+    w.opensTried = 0;
+    Halves.prototype.open = () => {
+      w.opensTried++;
+      return Promise.reject(new Error('The store failed.'));
+    };
   });
+  return () => page.evaluate(() => /** @type {number} */ (/** @type {any} */ (window).opensTried));
 }
 
 /** Keeps the page's agent as window.agent from the next open on, to say what only a microphone could. @param {import('@playwright/test').Page} page */

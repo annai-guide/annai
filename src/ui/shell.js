@@ -38,6 +38,7 @@ import { isStandalone } from './platform.js';
 import { dockHidesWhileTyping } from './dock-hides.js';
 import { keepAtEnd } from './at-end.js';
 import { followDrive, followPlay, isField, drivingTrip } from './today.js';
+import { PLAN_FILE, BOOKING_FILE } from '../core/plan.js';
 import { renderExt, renderPluginPage, renderTripTab } from './screens/ext.js';
 import { renderMcp } from './screens/mcp.js';
 import { renderWelcome } from './screens/welcome.js';
@@ -64,7 +65,7 @@ export function startShell(root, core) {
   const notices = createNotices();
   const main = h('main', { class: 'view', id: 'view', tabindex: '-1' });
   tapKeepsKeyboard();
-  dockHidesWhileTyping(document);
+  const pressing = dockHidesWhileTyping(document);
   const ctx = {
     ...core, notices,
     go: (/** @type {string} */ hash) => { if (location.hash === hash) render(); else location.hash = hash; },
@@ -270,7 +271,8 @@ export function startShell(root, core) {
   // What the traveller does on the screen, in order (beats): typing or choosing in a control, the caret put in a field, a tap on a button or a
   // link. A draw again of the screen on show waits while it would take from under their hands what they did since their last tap (holds), and a
   // tap made meanwhile ends it: the tap's own action draws, if it does. What a tap used up (a Save's key, an Add's model id) is not waited for.
-  // A draw nobody asked for (redraw) counts no tap, and waits on through one. Nothing is copied from one screen to the next.
+  // A draw nobody asked for (redraw) counts no tap, and waits on through one, and while a finger or a button is down: a row drawn anew under a press
+  // is another element by its release, and the tap would be lost. Nothing is copied from one screen to the next.
   let beat = 0;
   let tappedAt = 0;
   /** When each control was last typed or chosen in, until a save stores it, and each field took the caret. @type {WeakMap<EventTarget, number>} */
@@ -286,7 +288,8 @@ export function startShell(root, core) {
   main.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button, a[href], summary, [role=button], input[type=submit], input[type=button]')) tappedAt = ++beat; }, true);
   /**
    * Would a draw again take what the traveller is doing: a control typed or chosen in and not stored (a save says so: `stored`), the caret in a
-   * field they entered; with no tap asking (unasked), all of it, the caret in any field, an error shown (not data-kept) or a list being dragged.
+   * field they entered; with no tap asking (unasked), all of it, the caret in any field, an error shown (not data-kept), a list being dragged or a
+   * press on (dock-hides.js: until its click, or a moment after it is up).
    * @param {{ unasked?: boolean }} o
    */
   const holds = (o) => {
@@ -295,7 +298,7 @@ export function startShell(root, core) {
     const a = caretIn();
     return (a !== null && (enteredAt.get(a) ?? 0) > since)
       || [...main.querySelectorAll('input:not([type=file]), select, textarea')].some((el) => (typedAt.get(el) ?? 0) > since)
-      || (o.unasked === true && main.querySelector('.role-item.dragging, [role=alert]:not([hidden]):not(:empty):not([data-kept])') !== null);
+      || (o.unasked === true && (pressing() || main.querySelector('.role-item.dragging, [role=alert]:not([hidden]):not(:empty):not([data-kept])') !== null));
   };
   /** @param {{ moved?: boolean, unasked?: boolean }} [o] moved: a new screen or an entry of the history, not a redraw of this one; unasked: no tap asked for it */
   async function render(o = {}) {
@@ -492,6 +495,17 @@ export function startShell(root, core) {
   /** @type {any} */ (core.agent)?.on?.('went', (/** @type {{ trip: string }} */ { trip }) => {
     if (parseHash(location.hash).name !== 'trips') return redraw();
     whenFree(() => { if (parseHash(location.hash).name === 'trips' && core.agent?.target === trip) ctx.go(talkHref(trip)); });
+  });
+  // An Itinerary on screen is drawn again once the app is idle after a change to its plan, a booking or the trip's record, whoever made it (her turn,
+  // however it began: its button, the dock, Koe, live mode, a plugin's send; or the traveller); never at each write, which would move the rows under the
+  // traveller's finger. One bit for the app, no listener per draw. The listener returns nothing: the workspace awaits what one returns, and her write
+  // would wait for her own turn's end.
+  let planChanged = false;
+  core.ws?.onChange((/** @type {import('../core/workspace.js').Change} */ c) => {
+    if (planChanged || shown.name !== 'plan' || !(c.path === '/trip.json' || PLAN_FILE.test(c.path) || BOOKING_FILE.test(c.path))) return;
+    planChanged = true;
+    const draw = () => { planChanged = false; if (shown.name === 'plan') redraw(); };
+    (core.agent?.idle() ?? Promise.resolve()).then(draw, draw);
   });
   render({ moved: true });
   // Driving, or a plugin's screen for the activity, takes over once per drive. The dock's box is outside main, so typing there counts here.

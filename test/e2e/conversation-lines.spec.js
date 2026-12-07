@@ -501,7 +501,7 @@ test.describe('the GPS chip', () => {
     await chip.click();
     await expect(chip).toHaveText('GPS off');
     await page.goto('/#/voice');
-    const keep = page.getByLabel('Keep the screen on while GPS is on');
+    const keep = page.getByLabel('Keep the screen on while GPS is on or Shiori is working');
     if (await page.evaluate(() => 'wakeLock' in navigator)) await expect(keep).toBeChecked();
   });
 });

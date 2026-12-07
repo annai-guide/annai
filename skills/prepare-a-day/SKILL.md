@@ -12,6 +12,7 @@ It says them only while annai is on screen, with GPS on for those at a place. A 
 
 ## When
 When the user asks, before the day or the drive, while there is a connection: the evening before, or days ahead. For several days, one day after another.
+A day that already has spots, pieces or other places (asked again, after they stopped you or after the day changed): read its items again first, as they are now, not as you remember them; keep what is written and still fits, patch a piece that names a time or an item that changed, and do only the rest. Asked for today: only what is still ahead.
 
 ## Walking the day
 Preparing a day means writing plan items and pieces; talking about the day is not preparing it.
@@ -41,4 +42,4 @@ On the day a place can be closed or full, or not what they want then. A meal, an
 - If the item's own place is closed at its time, say so, and offer the best of its other places.
 
 ## After
-Tell the user in a sentence or two what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, name any meal or stop left without them and why, and say where to read the pieces, the Itinerary by the name the app shows in their language (Japanese 旅程, Chinese 行程) and each item's details. If you wrote nothing, say so. When the plan changes later, patch a piece that no longer fits (a time it names, what comes next), or take it off.
+Tell the user in one sentence what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, and where to read the pieces: in the Itinerary (旅程 in Japanese, 行程 in Chinese). Then name each meal or stop still missing its other places or its piece (step 4), and why, in a short clause each. If you wrote nothing, say so. When the plan changes later, patch a piece that no longer fits (a time it names, what comes next), or take it off.
