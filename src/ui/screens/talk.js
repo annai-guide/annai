@@ -231,7 +231,8 @@ function reminderWords(d, mine, hers, make) {
 export function errorWords(d, { names } = {}) {
   if (d.kind === 'model' && d.why) return whyWords(d.why, false, { names });
   if (d.kind === 'compaction' && d.why) return tidyFailed(d.why, false, { names });
-  if (d.kind === 'budget' && (d.which === 'steps' ? typeof d.steps === 'number' : typeof d.perDay === 'number')) return budgetWords(d).body;
+  // own: a stop by annai's own 50-call limit on a turn nobody watched, taken out by the user's U282 (2026-12-06): shown as stored.
+  if (d.kind === 'budget' && !d.own && (d.which === 'steps' ? typeof d.steps === 'number' : typeof d.perDay === 'number')) return budgetWords(d).body;
   if (d.kind === 'silent') return t`Her model finished without saying anything to you.`;
   if (d.kind === 'stuck') return t`Three identical tool calls in a row with identical results.`;
   // A watch is named briefly, as the user knows it, never by its id or its trigger's code: a plan watch by its item's title, another

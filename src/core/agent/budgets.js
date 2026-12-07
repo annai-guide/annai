@@ -108,29 +108,21 @@ export async function costs(store, scope) {
   return { total, byWake };
 }
 
-/** With no Steps per wake set, a turn nobody is watching stops after this many model calls: no one is there to tap Stop on a wake a web page talked into calling tools forever (spec §6.6). */
-export const UNWATCHED_STEPS = 50;
-
 /**
- * Whether a budget ends the turn before the next model call. watched: the user started the turn or joined it (isWatched); only
- * a turn nobody watches has annai's own step limit, and only while Steps per wake is empty. What stopped it is data (which, the
- * steps, whether annai's own limit, the spend), kept in the log, with the card's words made from it.
- * @param {{ budgets: Budgets, steps: number, spent: number, watched?: boolean }} c
+ * Whether a budget ends the turn before the next model call. With none set, no turn has a step limit of annai's, whoever began it (the user's
+ * U282, 2026-12-06). What stopped it is data (which, the steps, the spend), kept in the log, with the card's words made from it.
+ * @param {{ budgets: Budgets, steps: number, spent: number }} c
  * @returns {(BudgetStop & { title: string, body: string }) | null}
  */
-export function budgetStop({ budgets, steps, spent, watched = true }) {
+export function budgetStop({ budgets, steps, spent }) {
   /** @type {BudgetStop | null} */
   let over = null;
   if (budgets.stepsPerWake && steps >= budgets.stepsPerWake) over = { which: 'steps', steps: budgets.stepsPerWake };
-  else if (!budgets.stepsPerWake && !watched && steps >= UNWATCHED_STEPS) over = { which: 'steps', steps: UNWATCHED_STEPS, own: true };
   else if (budgets.spendPerDay && spent >= budgets.spendPerDay) over = { which: 'spend', spent, perDay: budgets.spendPerDay };
   return over && { ...over, ...budgetWords(over) };
 }
 
-/**
- * @typedef {{ which: 'steps', steps: number, own?: boolean } | { which: 'spend', spent: number, perDay: number }} BudgetStop
- *   own: annai's own limit on a turn nobody watches
- */
+/** @typedef {{ which: 'steps', steps: number } | { which: 'spend', spent: number, perDay: number }} BudgetStop */
 
 /**
  * A budget's card, from what stopped the turn: in the screens' language, or (plain) annai's English for the log.
@@ -143,10 +135,6 @@ export function budgetWords(over, plain = false) {
     return { title: t`Shiori stopped: today's budget is spent`, body: t`Today's model calls, voices and live talk cost ${money(over.spent)} of the ${money(over.perDay)} a day you set. She can go on tomorrow, or you can raise it in Settings → Models → Spend per day.` };
   }
   /* en */
-  if (plain) return { title: 'Shiori stopped: step limit', body: over.own ? `She took ${over.steps} steps on something she was doing on her own, with no one asking, so she stopped there. Ask her to go on if you want more.` : `She took the ${over.steps} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.` };
-  return {
-    title: t`Shiori stopped: step limit`,
-    body: over.own ? t`She took ${num(over.steps)} steps on something she was doing on her own, with no one asking, so she stopped there. Ask her to go on if you want more.`
-      : t`She took the ${num(over.steps)} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.`,
-  };
+  if (plain) return { title: 'Shiori stopped: step limit', body: `She took the ${over.steps} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.` };
+  return { title: t`Shiori stopped: step limit`, body: t`She took the ${num(over.steps)} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.` };
 }

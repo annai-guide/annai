@@ -72,6 +72,8 @@ test("a budget's stop is data: its card in the screens' words, the log's English
   const data = { which: /** @type {const} */ ('steps'), steps: 25 };
   assert.match(budgetWords(data, true).body, /^She took the 25 steps a wake may take/);
   assert.equal(errorWords({ kind: 'budget', ...data, message: 'x' }), budgetWords(data).body);
+  // A stop by annai's own 50-call limit on a turn nobody watched (taken out by the user's U282, 2026-12-06): its entry is shown as stored, in annai's English.
+  assert.equal(errorWords({ kind: 'budget', which: 'steps', steps: 50, own: true, message: 'She took 50 steps on something she was doing on her own, with no one asking, so she stopped there. Ask her to go on if you want more.' }), null);
 });
 
 test("the dock's states and the voice chip's line are the screens' words", () => {

@@ -1213,7 +1213,7 @@ test("Start fresh in Koe · Classic shows Kokoro's words for the user that Koe s
     k.agent.send('Hello');
     await idleAtOnce(k);
     const asked = k.sent['model-koe'].length;
-    await k.agent.channel.send('kokoro', 'Tell them about Highway 1.', 'append', 'tool', undefined, undefined, false, 'Highway 1 took from 1919 to 1937 to build.');
+    await k.agent.channel.send('kokoro', 'Tell them about Highway 1.', 'append', 'tool', undefined, undefined, 'Highway 1 took from 1919 to 1937 to build.');
     if (when === 'in its turn') await until(() => k.sent['model-koe'].length > asked);
     assert.equal(await k.agent.startFresh(), 'done', when);
     await idleAtOnce(k);
@@ -1227,7 +1227,7 @@ test("Start fresh in Koe · Classic shows Kokoro's words for the user that Koe s
 // Fix pass 3: what the verification's probes found in Start fresh, Koe · Classic.
 const reminders = async (/** @type {any} */ k) => (await k.events(['reminder', 'compaction'])).map((/** @type {any} */ e) => [e.type, (e.data.answer && "Shiori's answer") ?? e.data.mode, e.data.text ?? '']);
 const HIGHWAY = 'Highway 1 took from 1919 to 1937 to build.';
-const noteForUser = (/** @type {any} */ k) => k.agent.channel.send('kokoro', 'Tell them about Highway 1.', 'append', 'tool', undefined, undefined, false, HIGHWAY);
+const noteForUser = (/** @type {any} */ k) => k.agent.channel.send('kokoro', 'Tell them about Highway 1.', 'append', 'tool', undefined, undefined, HIGHWAY);
 
 test("Start fresh in the first moments of Koe's turn for Kokoro's note, before it reads it: the note's words are shown above the divider, once (fix pass 3, item 1)", async (t) => {
   useClock(t);
@@ -1283,7 +1283,7 @@ for (const [kind, when, again] of /** @type {['words' | 'card', string, number][
     await until(() => k.agent.koe.waiting);
     const [why, text, call, forUser] = HELD[kind];
     if (when === 'queued') k.agent.koe.interrupt(); // its wait stopped: the note comes to a Koe with no turn, and waits in its queue
-    await k.agent.channel.send('kokoro', text, 'append', why, undefined, call, false, forUser);
+    await k.agent.channel.send('kokoro', text, 'append', why, undefined, call, forUser);
     if (when !== 'queued') await until(() => koeCalls === 2 && (when.endsWith('still at work') || !k.agent.kokoro.busy));
     const left = k.trip;
     const other = await createTrip(k.ws, { title: 'Carmel' });

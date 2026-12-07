@@ -11,11 +11,11 @@ export const SAID = 'The fuel station ahead is open until ten tonight.';
 export const PASS = 'The pass closes at nine.';
 export const FERRY = 'The ferry leaves at four.';
 /** Kokoro's tell_koe with for_user, as its tool sends it. @param {any} k */
-export const tell = (k) => k.agent.channel.send('kokoro', NOTE, 'append', 'tool', undefined, undefined, false, FOR_USER);
+export const tell = (k) => k.agent.channel.send('kokoro', NOTE, 'append', 'tool', undefined, undefined, FOR_USER);
 /** @param {any} k */
-export const tell2 = (k) => k.agent.channel.send('kokoro', 'Tell the user the pass closes at nine.', 'append', 'tool', undefined, undefined, false, PASS);
+export const tell2 = (k) => k.agent.channel.send('kokoro', 'Tell the user the pass closes at nine.', 'append', 'tool', undefined, undefined, PASS);
 /** @param {any} k */
-export const tell3 = (k) => k.agent.channel.send('kokoro', 'Tell the user the ferry leaves at four.', 'append', 'tool', undefined, undefined, false, FERRY);
+export const tell3 = (k) => k.agent.channel.send('kokoro', 'Tell the user the ferry leaves at four.', 'append', 'tool', undefined, undefined, FERRY);
 /** What annai showed for Shiori in the conversation open, and whether its own voice said it. @param {any} k */
 export const shown = async (k) => (await k.events(['reminder'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.aloud)]);
 /** Her lines, as written: words, cut, voiced, and when. @param {any} k @returns {Promise<{ text: string, cut: boolean, voice: boolean, ts: number }[]>} */

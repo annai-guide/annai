@@ -1,6 +1,6 @@
 import { LiveInput } from '../realtime/input.js';
 import { escapeTags, wrapNote, theirs, koeLine } from '../agent/blocks.js';
-import { LABELS, NOTE_UNSAID, isWatched, STALL_MIN_MS, reminderData, told } from '../agent/loop.js';
+import { LABELS, NOTE_UNSAID, STALL_MIN_MS, reminderData, told } from '../agent/loop.js';
 import { newId, SYS_DEVICE, ensureDeviceScope, ME } from '../scopes.js';
 import { forget } from '../forget.js';
 import { resolveEvent } from '../agent/transcript.js';
@@ -193,8 +193,6 @@ export class LiveKoe {
   #scope = '';
   /** What the user speaks, the browser's language where they chose none: a very short transcript in another language is flagged against it. @type {import('../languages.js').LanguageSettings | null} */
   #languages = null;
-  /** The user is in this session (they typed, or spoke, or turned it on), so what Koe tells Kokoro is watched (isWatched); a session a trigger opened is not, until they do. */
-  #watched = false;
   /** @type {LiveInput | null} */
   #input = null;
   /** Speaking may cut her off now: "Cut her off by speaking" is on, and the microphone in use is headphones' or the car's. */
@@ -436,8 +434,6 @@ export class LiveKoe {
     if (ok && this.state === 'open') this.#idle(); // what waited for a session (Kokoro's notes kept at a tap's close) goes in
     return ok;
   }
-
-  get watched() { return this.#watched; }
 
   /** Kokoro was told of a stretch of sound that never stops, and it goes on: no exchange since, no close. */
   get stretching() { return this.#stretch !== null; }
@@ -814,7 +810,6 @@ export class LiveKoe {
     if (this.#input?.active) this.#s?.activity('end', {});
     this.#answer(undefined);
     this.state = 'closed';
-    this.#watched = false;
     this.#unmark();
     this.#lapsed = false;
     this.#stretch = null; // its note ends with it
@@ -1039,7 +1034,6 @@ export class LiveKoe {
    */
   async write(text, { photos = [], chose = false, claim, handed = [], handover, scope } = {}) {
     this.#exchanged();
-    this.#watched = true;
     await this.c.held?.(); // typed while Start fresh runs: written below its divider
     return this.c.koe.logUser(text, photos, { chose, handed, scope, ...(handover ? { handover } : {}), ...(claim ? { claim } : {}) });
   }
@@ -1066,7 +1060,6 @@ export class LiveKoe {
 
   /** A wake Koe answers (a trigger, the recap asked aloud), as annai's text turn; not said, its reminders are annai's (Halves). @param {import('../agent/loop.js').Wake} w */
   wake(w) {
-    if (isWatched(w)) this.#watched = true;
     // The words as the loop gives a model (told): a held wake's "annai already showed its reminder" note too, or she says it a second time.
     const text = `[annai] ${escapeTags(JSON.stringify(String(told(w) ?? '')))}`;
     // Its conversation goes with it, for a close that hands it on (Halves.remind's names none: the open one's).
@@ -1930,7 +1923,6 @@ export class LiveKoe {
     if (!h || !text || text === h.logged) return this.#chain;
     const first = h.logged === null;
     h.logged = text;
-    if (first && !dismissed) this.#watched = true;
     const modelId = this.modelId; // as it is now: a close clears it before the write below runs
     return this.#write(async () => {
       if (!first) {
@@ -1981,7 +1973,7 @@ export class LiveKoe {
     try {
       await this.#answered(false, false);
       // Always answered: the model waits for it.
-      /* en */ const out = await this.c.koe.liveCall(e, this.#wake, this.#watched).catch((err) => ({ content: `Error: ${err?.message ?? err}`, isError: true }));
+      /* en */ const out = await this.c.koe.liveCall(e, this.#wake).catch((err) => ({ content: `Error: ${err?.message ?? err}`, isError: true }));
       // A card or question annai showed passes Kokoro's notes on, and answers the user; one it refused does neither. Her already_told is her word that
       // the user has the note, which she may have said of another (real Gemini, 2026-11-12: she said note 1, and called it for note 2, lost): the
       // note is shown on a silent card, at worst something the user heard (the user's pick).

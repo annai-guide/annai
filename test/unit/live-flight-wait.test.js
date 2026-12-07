@@ -189,7 +189,7 @@ test('Kokoro\'s immediate note answered by a lookup and no continuation: she is 
   const { k, t0, w } = await quietSession([NO_MORE, { said: SAID, audio: tone(1) }, { said: 'Okay.', audio: tone(0.3) }]);
   try {
     const sent = Date.now() - t0;
-    await k.agent.channel.send('kokoro', NOTE, 'immediate', 'tool', undefined, undefined, false, FOR_USER);
+    await k.agent.channel.send('kokoro', NOTE, 'immediate', 'tool', undefined, undefined, FOR_USER);
     await soon(async () => cues(k).length > 0, 25_000);
     const asked = w.at(/^\[annai\] .*Kokoro/) - sent;
     assert.ok(asked > 7500 && asked < 12_000, `asked once more ${asked} ms after the note`);

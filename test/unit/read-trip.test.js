@@ -2991,7 +2991,7 @@ for (const [card, first] of /** @type {[string, any][]} */ ([['read_trip', { nam
 /** Koe's tell_kokoro, run as Koe's turn would after a Stop: refused while the Stop holds. @param {any} k */
 const tellKokoro = async (k) => {
   const tool = k.agent.koe.loopTools().find((/** @type {any} */ x) => x.name === 'tell_kokoro');
-  const r = await tool.run({ text: 'Anything new on that?' }, { wake: 'w-after-stop', watched: false });
+  const r = await tool.run({ text: 'Anything new on that?' }, { wake: 'w-after-stop' });
   return /^Not sent: the user stopped Kokoro/.test(String(typeof r === 'string' ? r : r?.content)) ? 'held' : 'sent';
 };
 /** A watch that fires after a Stop: Kokoro's turn for it asks annai's card, and Koe, a chat model in classic voice, says it and waits. */

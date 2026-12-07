@@ -81,7 +81,7 @@ test('Kokoro\'s immediate note cuts in while she says a note, and a tap stops he
   const { k, w } = await start({ turns: [{ said: SAID, audio: tone(3) }, { said: NOW, audio: tone(3) }, OKAY] });
   try {
     await wait(800);
-    await k.agent.channel.send('kokoro', `Tell the user: ${NOW}`, 'immediate', 'tool', undefined, undefined, false, NOW);
+    await k.agent.channel.send('kokoro', `Tell the user: ${NOW}`, 'immediate', 'tool', undefined, undefined, NOW);
     await soon(async () => k.platform.streams.length === 3, 8000); // her answer to it plays
     await wait(800);
     k.agent.tap();
@@ -106,7 +106,7 @@ test('Kokoro\'s immediate note replaces Kokoro\'s notes still waiting too: one f
     await tell2(k); // waits behind it, owed to the user
     await k.agent.channel.send('kokoro', 'Mention that it is windy on the pass.', 'append', 'tool'); // waits too, for Koe alone
     await wait(300);
-    await k.agent.channel.send('kokoro', `Tell the user: ${NOW}`, 'immediate', 'tool', undefined, undefined, false, NOW);
+    await k.agent.channel.send('kokoro', `Tell the user: ${NOW}`, 'immediate', 'tool', undefined, undefined, NOW);
     await soon(async () => (await words(k)).includes(NOW), 10_000);
     await wait(2500); // what waits would go in now
     await idleAtOnce(k);
@@ -130,7 +130,7 @@ test('Kokoro\'s immediate note cuts in while she says annai\'s reminder: the rem
     await k.agent.wake({ kind: 'trigger', text: 'Leave soon', fallbacks: [{ watch: 'ferry', text: REMIND }] });
     await soon(async () => k.agent.live.view.name === 'speaking', 8000);
     await wait(400);
-    await k.agent.channel.send('kokoro', `Tell the user: ${NOW}`, 'immediate', 'tool', undefined, undefined, false, NOW);
+    await k.agent.channel.send('kokoro', `Tell the user: ${NOW}`, 'immediate', 'tool', undefined, undefined, NOW);
     await soon(async () => (await words(k)).includes(NOW), 8000);
     await wait(500);
     await idleAtOnce(k);

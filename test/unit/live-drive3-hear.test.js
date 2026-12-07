@@ -11,7 +11,7 @@ import { updateAppSettings } from '../../src/core/settings.js';
 const FOR_USER = 'The fuel station ahead is open until ten tonight.';
 const NOTE = 'Tell the user the fuel station ahead is open until ten tonight.';
 /** @param {any} k */
-const tell = (k) => k.agent.channel.send('kokoro', NOTE, 'append', 'tool', undefined, undefined, false, FOR_USER);
+const tell = (k) => k.agent.channel.send('kokoro', NOTE, 'append', 'tool', undefined, undefined, FOR_USER);
 const STUCK = 'Tap the screen so Shiori can speak';
 
 /** Something the test lets go of when it says. @returns {[Promise<void>, () => void]} */

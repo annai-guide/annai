@@ -248,7 +248,7 @@ test("a note of Kokoro's for the user waits while she speaks; a piece cuts her: 
     await k.voice.unlock();
     k.agent.send('Tell me about the lighthouse');
     await until(() => k.agent.live.view.name === 'speaking');
-    await k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, false, FOR_USER);
+    await k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, FOR_USER);
     await new Promise((r) => setTimeout(r, 400));
     assert.equal(texts(k).length, 1, 'the note waits while she speaks');
     const at = Date.now();
@@ -340,7 +340,7 @@ test("nowhere with a note in flight: a note of Kokoro's for the user gone in, he
   const k = await liveKit([{ said: FOR_USER, audio: tone(0.3), delayMs: 600 }], { server: answersTold });
   try {
     await k.voice.unlock();
-    await k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, false, FOR_USER);
+    await k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, FOR_USER);
     await soon(async () => texts(k).some((x) => /diner closes early/.test(x)));
     await new Promise((r) => setTimeout(r, 150));
     await k.agent.remind([piece()], k.trip, { aloud: true });
@@ -450,7 +450,7 @@ test("an urgent note of Kokoro's that no answer has begun (its session waits for
     await idleAtOnce(k);
     void k.voice.say('The weather for tomorrow is fine, with a little cloud in the morning.');
     await until(() => voiced(k).includes('The weather')); // annai's voice is under way: the note's open waits for it before it opens the microphone (#listen)
-    void k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'immediate', 'tool', undefined, undefined, false, FOR_USER);
+    void k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'immediate', 'tool', undefined, undefined, FOR_USER);
     await new Promise((r) => setTimeout(r, 100));
     await k.agent.remind([piece()], k.trip, { aloud: true });
     await new Promise((r) => setTimeout(r, 300));
@@ -496,7 +496,7 @@ test("silence asks nothing: a session that says nothing back to the told text is
     await k.agent.remind([piece()], k.trip, { aloud: true });
     await soon(async () => toldTurns(k) === 1);
     // A note for the user waits for her answer to the told text, which never comes: it goes in once its wait has run out (SILENT_S).
-    await k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, false, FOR_USER);
+    await k.agent.channel.send('kokoro', 'Tell them the diner closes early today.', 'append', 'tool', undefined, undefined, FOR_USER);
     await soon(async () => (await k.events(['out.speak'])).some((e) => e.data.text === FOR_USER));
     await quiet(k);
     assert.equal(k.server.connections().length, 1, 'no fresh session');

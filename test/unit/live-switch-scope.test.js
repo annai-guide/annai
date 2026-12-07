@@ -30,7 +30,7 @@ async function noteBegun(turns) {
   await soon(async () => (await k.events(['out.speak'])).length === 1, 4000);
   await idleAtOnce({ agent: k.agent.live });
   k.platform.mic.feed(quiet(0.5), RATE);
-  await k.agent.channel.send('kokoro', NOTE, 'append', 'tool', undefined, undefined, false, SAID);
+  await k.agent.channel.send('kokoro', NOTE, 'append', 'tool', undefined, undefined, SAID);
   await soon(async () => k.agent.live.view.name === 'speaking', 3000);
   return k;
 }

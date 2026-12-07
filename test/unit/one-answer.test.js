@@ -15,7 +15,7 @@ const FOR_USER = 'The fuel station ahead is open until ten tonight.';
 const NOTE = 'Tell the user the fuel station ahead is open until ten tonight.';
 const SAID = 'The fuel station ahead is open until ten tonight.';
 /** Kokoro's tell_koe with for_user, as its tool sends it. @param {any} k */
-const tell = (k) => k.agent.channel.send('kokoro', NOTE, 'append', 'tool', undefined, undefined, false, FOR_USER);
+const tell = (k) => k.agent.channel.send('kokoro', NOTE, 'append', 'tool', undefined, undefined, FOR_USER);
 /** What annai showed for Shiori (the note's words for the user, a reminder), and whether annai's own voice said it. @param {any} k */
 const shown = async (k) => (await k.events(['reminder'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.aloud)]);
 /** The text turns annai sent asking her once more about a note (the plain ask, or any other). @param {any} k */
@@ -419,7 +419,7 @@ for (const kind of /** @type {const} */ (['speak', 'show', 'ask'])) {
   for (const by of /** @type {const} */ (['a sound', 'a tap'])) {
     test(`Kokoro's gated ${kind}, which Koe is saying, cut by ${by}: annai shows it at once, silently, once; nothing is said or asked`, async () => {
       const { why, text, call } = GATED[kind];
-      const k = await noteSaid({ first: (x) => x.agent.channel.send('kokoro', text, 'append', why, undefined, call, false, ''), turns: [{ delayMs: 400 }] });
+      const k = await noteSaid({ first: (x) => x.agent.channel.send('kokoro', text, 'append', why, undefined, call, ''), turns: [{ delayMs: 400 }] });
       try {
         if (by === 'a tap') assert.equal(k.agent.live.tap(), 'cut');
         else await bump(k);
@@ -441,7 +441,7 @@ for (const kind of /** @type {const} */ (['speak', 'show', 'ask'])) {
 // to another trip moves the open conversation at once, while the first card is still being written.
 const COAST = 'The coast road is closed at the bridge until noon.';
 /** Kokoro's note with words for the user (for_user), as its tool sends it. @param {any} k @param {string} words */
-const tellWords = (k, words) => k.agent.channel.send('kokoro', `Tell the user: ${words}`, 'append', 'tool', undefined, undefined, false, words);
+const tellWords = (k, words) => k.agent.channel.send('kokoro', `Tell the user: ${words}`, 'append', 'tool', undefined, undefined, words);
 /** What a conversation holds of what annai showed for Shiori: the words, and whether they were hers. @param {any} k @param {string | null} trip */
 const entries = async (k, trip) => (await k.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(trip, { types: ['reminder'] }))).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.answer)]);
 
@@ -507,7 +507,7 @@ for (const how of /** @type {const} */ (['a switch to another trip', 'Start fres
   for (const kind of /** @type {const} */ (['show', 'ask', 'speak'])) {
     test(`Kokoro's gated ${kind} still held for Koe at ${how}: ${kind === 'ask' ? 'let go, with only a Trace line' : 'written, silently, into the conversation left'}; nothing anywhere else, nothing said`, async () => {
       const { why, text, call } = GATED[kind];
-      const k = await owing((x) => x.agent.channel.send('kokoro', text, 'append', why, undefined, call, false, ''));
+      const k = await owing((x) => x.agent.channel.send('kokoro', text, 'append', why, undefined, call, ''));
       try {
         const { createTrip } = await import('../../src/core/scopes.js');
         const other = await createTrip(k.ws, { title: 'Carmel' });
@@ -564,7 +564,7 @@ test("two notes with words for the user at once, and the user begins before her 
 // A note with no words for the user (a correction or an instruction for Koe): its text is for Koe, so annai can't show it, and it isn't sent again at
 // the end of the cutting turn (that second input is what doubled a note). What Kokoro reads of it is Koe's own cut line, with its ✂: she decides.
 const CORRECTION = 'Correction: the fuel station closes at nine, not ten. Say so.';
-const correct = (/** @type {any} */ k) => k.agent.channel.send('kokoro', CORRECTION, 'append', 'tool', undefined, undefined, false, '');
+const correct = (/** @type {any} */ k) => k.agent.channel.send('kokoro', CORRECTION, 'append', 'tool', undefined, undefined, '');
 const closes = { said: 'Correction: it closes at nine, not ten.', audio: tone(3) };
 /** Koe's lines as Kokoro's transcript holds them, from the user's first words on. @param {any} k */
 const kokoroLines = (k) => k.agent.kokoro.transcript.messages.flatMap((/** @type {any} */ m) => m.parts.map((/** @type {any} */ p) => (p.type === 'text' ? p.text : '')));

@@ -291,8 +291,8 @@ for (const full of [false, true]) {
     const store = refusing(k);
     k.agent.send('Where is fuel?');
     await until(() => k.agent.koe.waiting);
-    await k.agent.channel.send('kokoro', 'Kokoro wants to show: Fuel: Open until ten tonight.', 'append', 'gated:show', undefined, { name: 'show', input: { card } }, false, '');
-    await k.agent.channel.send('kokoro', 'Say: The pump takes cards.', 'append', 'tool', undefined, undefined, false, 'The pump takes cards.'); // a note after it, with words for the user
+    await k.agent.channel.send('kokoro', 'Kokoro wants to show: Fuel: Open until ten tonight.', 'append', 'gated:show', undefined, { name: 'show', input: { card } }, '');
+    await k.agent.channel.send('kokoro', 'Say: The pump takes cards.', 'append', 'tool', undefined, undefined, 'The pump takes cards.'); // a note after it, with words for the user
     await until(() => koeCalls === 2 && !k.agent.kokoro.busy);
     const left = k.trip;
     const other = await createTrip(k.ws, { title: 'Carmel' });
@@ -470,7 +470,7 @@ for (const full of [false, true]) {
       await soon(async () => (await k.events(['out.speak'])).length === 1);
       await idleAtOnce(k);
       if (full) store.full((ev) => ev.type === 'out.show');
-      await k.agent.channel.send('kokoro', 'Kokoro wants to show: Nepenthe: Open 11:30–22:00 today.', 'append', 'gated:show', undefined, { name: 'show', input: { card } }, false, '');
+      await k.agent.channel.send('kokoro', 'Kokoro wants to show: Nepenthe: Open 11:30–22:00 today.', 'append', 'gated:show', undefined, { name: 'show', input: { card } }, '');
       if (full) await soon(async () => told(cards).length > 0, 10_000);
       else await soon(async () => (await k.events(['out.show'])).length === 1);
       await idleAtOnce(k);
@@ -497,7 +497,7 @@ for (const full of [false, true]) {
       const cards = raw(k);
       const store = refusing(k);
       if (full) store.full((ev) => ev.type === 'out.show');
-      await k.agent.channel.send('kokoro', 'Kokoro wants to show: Nepenthe: Open 11:30–22:00 today.', 'append', 'gated:show', undefined, { name: 'show', input: { card } }, false, '');
+      await k.agent.channel.send('kokoro', 'Kokoro wants to show: Nepenthe: Open 11:30–22:00 today.', 'append', 'gated:show', undefined, { name: 'show', input: { card } }, '');
       if (full) await soon(async () => told(cards).length > 0, 10_000);
       else await soon(async () => (await k.events(['out.show'])).length === 1, 10_000);
       await idleAtOnce(k);
@@ -593,7 +593,7 @@ for (const reads of [false, true]) {
       const cards = raw(k);
       const store = refusing(k);
       k.llm.live = async () => { store.full(reads ? 'reads' : (ev) => ev.type === 'halves'); throw new ProviderError('server', 'The live service refused the session.'); };
-      await k.agent.channel.send('kokoro', 'Say: Nepenthe is open until 10 PM tonight.', 'append', 'tool', undefined, undefined, false, 'Nepenthe is open until 10 tonight.');
+      await k.agent.channel.send('kokoro', 'Say: Nepenthe is open until 10 PM tonight.', 'append', 'tool', undefined, undefined, 'Nepenthe is open until 10 tonight.');
       if (reads) await soon(async () => told(cards).length > 0, 10_000);
       else await soon(async () => k.agent.koeState === 'down', 10_000);
       await idleAtOnce(k);
@@ -711,7 +711,7 @@ for (const full of [false, true]) {
     const store = refusing(k);
     k.agent.send('Which fuel?');
     await until(() => k.agent.koe.waiting);
-    await k.agent.channel.send('kokoro', 'Kokoro wants to ask: Diesel or petrol? (Diesel, Petrol)', 'append', 'gated:ask', undefined, { name: 'ask', input: ask }, false, '');
+    await k.agent.channel.send('kokoro', 'Kokoro wants to ask: Diesel or petrol? (Diesel, Petrol)', 'append', 'gated:ask', undefined, { name: 'ask', input: ask }, '');
     await until(() => koeCalls === 2 && !k.agent.kokoro.busy);
     const left = k.trip;
     const other = await createTrip(k.ws, { title: 'Carmel' });

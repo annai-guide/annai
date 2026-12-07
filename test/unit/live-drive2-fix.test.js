@@ -15,7 +15,7 @@ const WORDS = 'The bridge ahead was built in 1932.';
 const FOR_USER = 'The fuel station ahead is open until ten tonight.';
 const NOTE = 'Tell the user the fuel station ahead is open until ten tonight.';
 /** @param {any} k @param {'append' | 'immediate'} [mode] */
-const tell = (k, mode = 'append') => k.agent.channel.send('kokoro', NOTE, mode, 'tool', undefined, undefined, false, FOR_USER);
+const tell = (k, mode = 'append') => k.agent.channel.send('kokoro', NOTE, mode, 'tool', undefined, undefined, FOR_USER);
 const shown = async (/** @type {any} */ k) => (await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.text);
 const lines = async (/** @type {any} */ k) => (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data);
 const CUE = /^\[annai\] /;
