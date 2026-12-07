@@ -632,7 +632,25 @@ test("Prepare this day (plan ahead, part 4): on a day's tab from today on, with 
   }
 });
 
-test("Prepare this day: an Itinerary opened while she works draws what she wrote once her turn ends, without leaving it (plan ahead, part 4)", async ({ page }) => {
+/** The screen wake lock, as a stand-in the page asks in place of the browser's: `held` says whether annai holds it now. @param {import('@playwright/test').Page} page */
+const fakeWakeLock = (page) => page.addInitScript(() => {
+  const w = /** @type {any} */ (window);
+  w.wakeLockSeen = { requests: 0, held: false };
+  const lock = {
+    request: async () => {
+      w.wakeLockSeen.requests++;
+      w.wakeLockSeen.held = true;
+      /** @type {Set<() => void>} */
+      const fns = new Set();
+      return { addEventListener: (/** @type {string} */ _type, /** @type {() => void} */ fn) => fns.add(fn), release: async () => { w.wakeLockSeen.held = false; for (const fn of fns) fn(); } };
+    },
+  };
+  Object.defineProperty(Navigator.prototype, 'wakeLock', { configurable: true, get: () => lock });
+});
+/** Whether annai holds the screen wake lock now. @param {import('@playwright/test').Page} page */
+const screenHeld = (page) => page.evaluate(() => /** @type {any} */ (window).wakeLockSeen.held);
+
+test("Prepare this day: an Itinerary opened while she works draws what she wrote once her turn ends, without leaving it; with GPS off, the screen is kept on while she works and let go when her turn ends (plan ahead, part 4; the user's U272)", async ({ page }) => {
   const sse = (/** @type {any[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
   /** @type {() => void} */
   let release = () => {};
@@ -642,16 +660,20 @@ test("Prepare this day: an Itinerary opened while she works draws what she wrote
     sse([{ name: 'speak', input: { text: 'Saturday is prepared.' } }, sleep]),
   ] });
   try {
+    await fakeWakeLock(page);
     await page.clock.install({ time: new Date(iso('12:00')) });
     await modelSetUp(page, server.origin, 'Test coast', { dates: PREP_DATES });
     const trip = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
     await writeRecords(page, trip, { write: PREP });
     await goToHash(page, `#/trip/${encodeURIComponent(trip)}/plan`);
+    await expect(page.locator('.live-chip')).toHaveText('GPS off');
+    expect(await screenHeld(page)).toBe(false);
     const day = page.getByRole('tabpanel');
     await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
     await day.getByRole('button', { name: 'Prepare this day' }).click();
     await expect(page.locator('.talk-label')).toHaveText('Thinking · tap to stop');
     await expect.poll(() => server.bodies('/b/v1/messages').length).toBe(1);
+    await expect.poll(() => screenHeld(page), 'held while she works on their line').toBe(true);
     // The Itinerary, opened while she works: Saturday as it was.
     await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
     await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
@@ -665,6 +687,7 @@ test("Prepare this day: an Itinerary opened while she works draws what she wrote
     await expect(page.getByRole('tab', { name: 'Sat, Apr 3' })).toHaveAttribute('aria-selected', 'true');
     expect(new URL(page.url()).hash).toBe(`#/trip/${encodeURIComponent(trip)}/plan`);
     expect(server.bodies('/b/v1/messages')).toHaveLength(2);
+    await expect.poll(() => screenHeld(page), 'let go when her turn ends').toBe(false);
   } finally {
     release();
     await server.stop();

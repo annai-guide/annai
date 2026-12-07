@@ -58,7 +58,7 @@ export async function renderVoice(ctx) {
     .map((/** @type {string} */ id) => providerOf(cfg.providers[cfg.models[id].provider]).name))];
   const closeAfter = h('input', { id: 'voice-close-after', inputmode: 'numeric', value: numField(s.closeAfterSeconds) });
   // One setting, on by default: on a phone that can keep its screen on.
-  const awake = ctx.awake?.available ? savedCheck(t`Keep the screen on while GPS is on`, ctx.awake.chosen, (on) => ctx.awake.choose(on)) : null;
+  const awake = ctx.awake?.available ? savedCheck(t`Keep the screen on while GPS is on or Shiori works on what you asked`, ctx.awake.chosen, (on) => ctx.awake.choose(on)) : null;
   const bargeIn = savedCheck(t`Cut her off by speaking`, s.bargeIn, (on) => save({ bargeIn: on }));
   // Only where annai can set the audio session (Safari's), the one place it does anything (spec §10.1).
   const music = voice.platform?.mixes?.() ? savedCheck(t`Keep my music playing`, s.keepMusic, (on) => save({ keepMusic: on })) : null;

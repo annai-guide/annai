@@ -500,13 +500,13 @@ bo3wjk	ok	Shiori stopped: today's budget is spent	Shiori 已停止：今天的�
 1o4yqf3	ok	She took the {0} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.	这次唤醒最多可以做 {0} 步（设置 → Shiori → 她主动行动的频率），她已经做完了。想让她继续，告诉她就行。	src/core/agent/budgets.js:150	{0} = num(over.steps); Note: "Ask her to go on" is the verb (告诉她), not the glossary's Ask, Safari's 询问 choice; the setting's path as the screens name it.
 jkajtp	ok	Thinking	思考中	src/core/agent/halves.js:96	
 1sq4zpb	draft	Sending…	发送中…	src/core/agent/halves.js:98	Note: the dock's words while Kokoro's request sends photos, a PDF or a recording behind a Koe at rest, until the model has them; then Thinking.
-1vskjkw	ok	Live is resting; Koe · Chat is answering	实时语音暂停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:648	
-13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暂时由 Shiori 直接回答。原因见“记录”中的“模型”；Koe 几分钟后会自动重试。	src/core/agent/halves.js:750	Note: Models is the Trace's Kind filter, as it is named there.
-yvabm6	ok	Koe's live voice couldn't start	Koe 的实时语音无法启动	src/core/agent/halves.js:750	Note: "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
-bzrasi	ok	Shiori answers as one half for now	Shiori 暂时独自回答	src/core/agent/halves.js:965	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
-o0lfar	ok	annai couldn't pass your message to Koe: {0}	无法把消息转给 Koe：{0}	src/core/agent/halves.js:965	{0} = String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)
-9vjc08	ok	Tap to try again.	请轻点重试。	src/core/agent/halves.js:1093	
-13548dd	ok	That conversation didn't open	没能打开那段对话	src/core/agent/halves.js:1302	Note: 对话 as the glossary's Conversation.
+1vskjkw	ok	Live is resting; Koe · Chat is answering	实时语音暂停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:668	
+13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暂时由 Shiori 直接回答。原因见“记录”中的“模型”；Koe 几分钟后会自动重试。	src/core/agent/halves.js:770	Note: Models is the Trace's Kind filter, as it is named there.
+yvabm6	ok	Koe's live voice couldn't start	Koe 的实时语音无法启动	src/core/agent/halves.js:770	Note: "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
+bzrasi	ok	Shiori answers as one half for now	Shiori 暂时独自回答	src/core/agent/halves.js:985	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
+o0lfar	ok	annai couldn't pass your message to Koe: {0}	无法把消息转给 Koe：{0}	src/core/agent/halves.js:985	{0} = String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)
+9vjc08	ok	Tap to try again.	请轻点重试。	src/core/agent/halves.js:1113	
+13548dd	ok	That conversation didn't open	没能打开那段对话	src/core/agent/halves.js:1322	Note: 对话 as the glossary's Conversation.
 15junxn	ok	One moment…	请稍候…	src/core/agent/loop.js:152	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	轻点说话	src/core/agent/loop.js:152	
 1ldobgc	ok	Tap to interrupt	轻点打断	src/core/agent/loop.js:152	
@@ -2743,7 +2743,7 @@ sns8o2	ok	Voice is on.	语音已开启。	src/ui/screens/voice.js:46
 fceyoz	ok	Voice	语音	src/ui/screens/voice.js:47	context: voice mode; Note: voice on or off (the glossary's Voice on, Voice off).
 12k3pw4	ok	Show what she says	显示她说的话	src/ui/screens/voice.js:54	
 3gprw9	ok	Keep voice clips	保留语音片段	src/ui/screens/voice.js:55	Note: Voice clips are recordings of what you said (语音片段), not a voice she speaks with (声音).
-1r528n6	ok	Keep the screen on while GPS is on	GPS 开启时保持屏幕常亮	src/ui/screens/voice.js:61	
+dc3hfn	ok	Keep the screen on while GPS is on or Shiori works on what you asked	GPS 开启或 Shiori 处理你交代的事时保持屏幕常亮	src/ui/screens/voice.js:61	Note: the switch in Settings → Voice: the screen stays on while GPS is on, and while Shiori works on something the traveller asked (not while she waits for their answer); 你交代的事 as the Steps per wake line says what you ask, one 时 covering both conditions, and 保持屏幕常亮 kept from the switch before.
 o7g54g	ok	Cut her off by speaking	说话即可打断她	src/ui/screens/voice.js:62	
 mylzwr	draft	Keep my music playing	保持音乐播放	src/ui/screens/voice.js:64	Note: a switch label: 保持……播放, as a setting reads.
 1maeag1	ok	Speaking…	正在朗读…	src/ui/screens/voice.js:72	

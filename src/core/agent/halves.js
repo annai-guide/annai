@@ -248,7 +248,9 @@ export class Halves {
   /** The settings read as annai starts: no turn runs before. @type {Promise<unknown>} */
   #ready;
   /** @type {Record<string, Set<(x: any) => void>>} */
-  #on = { state: new Set(), event: new Set(), notice: new Set(), open: new Set(), halves: new Set(), clear: new Set(), saying: new Set(), went: new Set(), unsaved: new Set() };
+  #on = { state: new Set(), event: new Set(), notice: new Set(), open: new Set(), halves: new Set(), clear: new Set(), saying: new Set(), went: new Set(), unsaved: new Set(), watching: new Set() };
+  /** `watching` as it was told last (#tellWatching). */
+  #watching = false;
 
   /** @param {ConstructorParameters<typeof Agent>[0]} c what each half is made with: one voice, the talking half's (plan decision 17) */
   constructor(c) {
@@ -464,6 +466,15 @@ export class Halves {
   get sessionOpen() { return this.live.state !== 'closed'; }
   /** The dock's sign: never for a turn still stopping in the conversation being left. */
   get kokoroWorking() { return this.#works() && this.kokoro.busy && !this.kokoro.switching; }
+  /**
+   * She works on what the traveller asked: in either half a turn they started or joined runs, or a wake of theirs waits for one (Agent.forThem), and
+   * that half isn't waiting for them (her question's card waits with no limit, her wait for their turn); or a live session they are in is open (it
+   * closes after its quiet spell, and Kokoro's wake for what Koe answered comes after her line is written, so its end is no gap). The keep-awake holds
+   * the screen on meanwhile (wake-lock.js; the user's U272, 2026-12-06). Told as 'watching' whenever it changes (#tellWatching).
+   */
+  get watching() {
+    return [this.kokoro, this.koe].some((a) => a.forThem && a.state.name !== 'waiting') || (this.sessionOpen && this.live.watched);
+  }
   #visible() { return globalThis.document?.visibilityState !== 'hidden'; }
   /** Koe talks with the user: through the loop, or live. */
   #works() { return this.koeState === 'text' || this.koeState === 'live'; }
@@ -514,8 +525,8 @@ export class Halves {
 
   /**
    * saying: a live Koe's words so far, while she speaks them; went: a trip opened on the user's choice on annai's card ({ trip });
-   * unsaved: words typed in the box that no write kept, for the box again ({ words, error }: Agent's #unsaved)
-   * @param {'state' | 'event' | 'notice' | 'open' | 'halves' | 'clear' | 'saying' | 'went' | 'unsaved'} kind @param {(x: any) => void} fn
+   * unsaved: words typed in the box that no write kept, for the box again ({ words, error }: Agent's #unsaved); watching: `watching`, as it changes
+   * @param {'state' | 'event' | 'notice' | 'open' | 'halves' | 'clear' | 'saying' | 'went' | 'unsaved' | 'watching'} kind @param {(x: any) => void} fn
    */
   on(kind, fn) {
     this.#on[kind].add(fn);
@@ -547,6 +558,7 @@ export class Halves {
     if (half === this.koe) this.kokoro.poke(); // the user speaking to Koe holds Kokoro
     if (half === this.talking && this.koeState !== 'live') this.#emitState();
     if (half === this.kokoro) this.#emitHalves(); // the dock's words too, when Kokoro's own change them (#restate)
+    this.#tellWatching(); // a turn starts or ends with a state (its first step's, the drain's rest), as a wait for the traveller does
     // Koe waits on a Kokoro with nothing to do: nothing to add (the wait is set up right after its state).
     if (half === this.koe && (s.name === 'waiting' || s.name === 'listening')) queueMicrotask(() => { if (this.koe.waiting && !this.kokoro.busy && this.koeState === 'text') this.#nothingToAdd(); });
   }
@@ -580,6 +592,15 @@ export class Halves {
     this.#endTapHold();
     this.kokoro.poke(); // the user speaking into it holds Kokoro
     this.#emitHalves();
+    this.#tellWatching();
+  }
+
+  /** 'watching', when `watching` changed since it was told last. */
+  #tellWatching() {
+    const now = this.watching;
+    if (now === this.#watching) return;
+    this.#watching = now;
+    this.#emit('watching', now);
   }
 
   /** A route that carried something for the user or Shiori failed, so it is gone: a card says so, with the error (Agent.notSaved). @param {unknown} e */
