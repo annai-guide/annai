@@ -26,7 +26,7 @@ import { cameFrom } from '../../src/ui/screens/file.js';
 import { afterDelete, countParts } from '../../src/ui/file-delete.js';
 import { addedWords } from '../../src/ui/bring-in.js';
 import { sayPiece } from '../../src/ui/screens/item.js';
-import { createMemoryStore } from '../fakes/store-memory.js';
+import { createMemoryStore, keysUnread } from '../fakes/store-memory.js';
 
 /** @param {Parameters<typeof announced>} a */
 const announcement = (...a) => announced(...a).join('');
@@ -1658,4 +1658,13 @@ test("Say it says what annai says there, keys blanked as Agent.remind's card bla
   assert.equal(said.length, 1);
   assert.ok(!said[0][0].includes('AAAABBBB'), said[0][0]);
   assert.deepEqual(said[0][1], { trip: 'trip-1' });
+  // The keys' list unreadable: her own words are said as they are, as Agent.remind says them (own), not the note that they couldn't be checked,
+  // which would miss the kept clip.
+  const back = keysUnread(store);
+  try {
+    await sayPiece(ctx, 'trip-1', 'Coming up is Kestrel Bridge.');
+  } finally {
+    back();
+  }
+  assert.equal(said[1][0], 'Coming up is Kestrel Bridge.');
 });

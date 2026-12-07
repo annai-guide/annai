@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
-import { kindOf, ensureBaseScopes, SYS } from '../../src/core/scopes.js';
+import { kindOf, ensureBaseScopes, SYS, createTrip, recordBackup, backupState } from '../../src/core/scopes.js';
 import { Registry } from '../../src/core/registry.js';
 import { PluginHost } from '../../src/core/plugins.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
@@ -17,6 +17,10 @@ import { callRole, Bench } from '../../src/core/llm/fallback.js';
 import { sendMs } from '../../src/core/llm/uploads.js';
 import { Voice } from '../../src/core/voice/voice.js';
 import { useClock } from './clock.js';
+import { VoiceAhead, AHEAD_DIR } from '../../src/core/voice/ahead.js';
+import { exportArchive, PRESETS } from '../../src/core/archive.js';
+import { changedSince } from '../../src/core/backup-auto.js';
+import { fakeAgent } from './pack-kit.js';
 
 /** A speech type of each direction, as a plugin would register them. */
 const hears = {
@@ -444,4 +448,41 @@ test("synthesize's extraMs adds to the voice's wait for that call alone (plan ah
   const started = Date.now();
   await assert.rejects(llm.synthesize({ modelId: m.id, text, extraMs: 5_000 }), (e) => e instanceof ProviderError && e.kind === 'timeout', 'past both');
   assert.ok(Date.now() - started < 16_000 && Date.now() - started >= 15_000, String(Date.now() - started));
+});
+
+test("her voice made ahead through the real service (plan ahead, part 5, §2.3, §2.4): the run's making request is traced where every voice request is, the system's log, and its clip kept with no log entry, so a trip backed up before the run reads backed up after it and no automatic backup is due", async () => {
+  const { registry, store, ws } = await setup();
+  registry.add('test', 'endpoint-type', speaks);
+  const { p, m } = speechProvider('voice', 'test-out', 'Say', 'https://say.test', 'say-1');
+  await saveProvider(ws, p, [m]);
+  await saveRoles(ws, { ...(await readConfig(ws)).roles, 'speech-out': { models: [m.id], level: 'off' } });
+  /** @type {string[]} */
+  const asked = [];
+  const fetch = async (/** @type {any} */ _url, /** @type {any} */ init) => {
+    asked.push(JSON.parse(init.body).text);
+    return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'audio/mpeg' } });
+  };
+  const llm = createLlm({ store, ws, plugins: new PluginHost({ registry, workspace: ws }), fetch: /** @type {any} */ (fetch) });
+  const voice = new Voice({ llm, ws, registry, store, locale: 'en' });
+  const trip = await createTrip(ws, { title: 'Big Sur' });
+  const PIECE = 'In ten minutes the sun sets behind the point.';
+  const day = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  await ws.write(trip, '/plan/sunset.json', { id: 'sunset', title: 'Sunset', fixed: true, start: { at: `${day}T18:00`, tz: 'UTC' }, piece: PIECE }, { author: 'user' });
+  const { seqs } = await exportArchive(store, { kind: 'everything', include: PRESETS.backup, app: '0.1.0' });
+  await recordBackup(store, seqs, 5000);
+  const before = (await traced(store)).length;
+  const ahead = new VoiceAhead({ store, ws, agent: fakeAgent(trip), voice, connection: () => 'wifi', tz: () => 'UTC', lookMs: 1 });
+  ahead.look();
+  const end = Date.now() + 30_000;
+  while ((await ws.list(trip, AHEAD_DIR)).length === 0 || ahead.running) {
+    if (Date.now() > end) throw new Error('no clip kept');
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  ahead.dispose();
+  assert.deepEqual(asked, [PIECE]);
+  const requests = await traced(store);
+  assert.equal(requests.length, before + 1, 'traced in the system\'s log');
+  assert.equal(requests.at(-1).data.kind, 'speech-out');
+  assert.deepEqual(await backupState(store, trip), { at: 5000, changed: false });
+  assert.equal((await changedSince(store, Object.fromEntries(seqs))).changed, false);
 });

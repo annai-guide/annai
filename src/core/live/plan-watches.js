@@ -362,14 +362,21 @@ const now = (m) => (m.fix && !m.past ? m.fix : null);
  */
 const inside = (w, fix) => fix.accuracy <= (w.event === 'near' ? NEAR_FIX_M : Math.max(w.radius, 200)) && meters(fix, w.place) <= w.radius;
 /**
+ * When a watch's window closes, after which it never fires: an arrival's and a spot's circle (inPlace) at its end (the item's, or a stay's
+ * check-out), else WINDOW_MIN after its start; a piece at a time (start) WINDOW_MIN after it. One answer for the watches and her voice kept
+ * ahead (voice/ahead.js: a piece whose window is open is still to come, kept before those passed).
+ * @param {{ event: string, at: number, end?: number | null }} w
+ */
+export const windowCloses = (w) => (w.event === 'start' ? null : w.end) ?? w.at + WINDOW_MIN * MIN;
+/**
  * Whether the traveller is inside an item's place now: a fix of now (not a catch-up's first look), inside the arrival window (from WINDOW_MIN
- * before the start until the end, else WINDOW_MIN after the start), and inside it (inside). One check path for arrived and a spot's near.
+ * before the start until it closes: windowCloses), and inside it (inside). One check path for arrived and a spot's near.
  * Null: no fix of now, or outside the window. @param {any} w @param {Moment} m
  * @returns {{ fix: import('./geo.js').Fix, inside: boolean } | null}
  */
 const inPlace = (w, m) => {
   const fix = now(m);
-  if (!fix || m.now < w.at - WINDOW_MIN * MIN || m.now > (w.end ?? w.at + WINDOW_MIN * MIN)) return null;
+  if (!fix || m.now < w.at - WINDOW_MIN * MIN || m.now > windowCloses(w)) return null;
   return { fix, inside: inside(w, fix) };
 };
 /** Since when an arrival's time inside counts: its start (mem.since), or the opening of the item's arrival window if that is later. @param {any} w @param {Record<string, any>} mem */
@@ -483,7 +490,7 @@ const CHECK = {
   },
   // A piece on an item with no place: from its start until WINDOW_MIN after it, with its time, so a catch-up can tell it is late (live.js #firedOf).
   start(w, m) {
-    if (m.now < w.at || m.now > w.at + WINDOW_MIN * MIN) return null;
+    if (m.now < w.at || m.now > windowCloses(w)) return null;
     return { text: `Plan: "${w.title}"${tag(w)} starts at ${hhmm(w)}`, at: w.at };
   },
   late(w, m) {

@@ -31,6 +31,9 @@ import { STAND_IN_NAMES } from './where.js';
  *   the voice it is in, and the text it says
  */
 
+/** Speech out's list as the config has it, in the user's order (Settings → Voice), resting or not, able to speak now or not. @param {import('../llm/config.js').ModelConfig} cfg @returns {readonly string[]} */
+export const speechOutIds = (cfg) => cfg.roles?.['speech-out']?.models ?? SPEECH_DEFAULTS['speech-out'];
+
 /**
  * The speech-out entries that can speak now, in the user's order (spec §9.6, §10.1): the browser
  * voice where the browser has one, and voices whose ability is on, whose type runs and that aren't resting.
@@ -41,7 +44,7 @@ import { STAND_IN_NAMES } from './where.js';
 export function speechOutEntries(cfg, { types, until, now, browser }) {
   /** @type {VoiceEntry[]} */
   const out = [];
-  for (const id of cfg.roles?.['speech-out']?.models ?? SPEECH_DEFAULTS['speech-out']) {
+  for (const id of speechOutIds(cfg)) {
     if (until(id) > now) continue;
     if (id === 'browser-voice') {
       if (browser) out.push({ id, name: STAND_IN_NAMES['browser-voice'], kind: 'browser' }); // its name in the screens' words: only they show it
