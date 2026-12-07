@@ -1403,16 +1403,15 @@ export class Live {
     const key = this.#key(scope, w.id);
     let mem = this.#mem.get(key);
     // A place watch (enter, leave, dwell) counts in its circle, its point and radius as read (200 m when none is written), which its id outlives:
-    // rewritten with another (an edit, an Undo), it counts again from where the user is then; so does one mended after being broken, or a dwell with
-    // GPS switched off and on (#look drops the count). Its words, name and minutes keep the count. The plan's watches, plugin types and the built-ins
-    // with no circle keep theirs by id.
+    // rewritten with another (an edit, an Undo), it counts again from where the user is then. Its words, name and minutes keep the count. The plan's
+    // watches, plugin types and the built-ins with no circle keep theirs by id.
     const circle = TRIGGERS.includes(type) ? circleOf(w.when) : '';
     if (mem && (!circle || mem.circle === circle)) return mem;
     const last = this.#fired.get(key);
     // A moved watch counts from the odometer at its last firing, else at its setting; above the odometer (a backup from another phone), from now.
     const km0 = last ? last.km : w.setAt?.km;
-    // A repeat dwell told in this stay isn't told again in it for a new circle that holds them too: done goes on from an old circle that held them.
-    mem = { circle, set: Date.parse(w.created ?? '') || m.now, lastAt: last?.at ?? null, lastPlace: last?.place ?? null, km0: typeof km0 === 'number' && Number.isFinite(km0) ? Math.min(km0, this.odometer) : this.odometer, setAt: w.setAt, done: mem?.inside && mem.done };
+    // A repeat dwell told in this stay isn't told again in it for a new circle: done goes on until they are seen outside (crossing, startSide).
+    mem = { circle, set: Date.parse(w.created ?? '') || m.now, lastAt: last?.at ?? null, lastPlace: last?.place ?? null, km0: typeof km0 === 'number' && Number.isFinite(km0) ? Math.min(km0, this.odometer) : this.odometer, setAt: w.setAt, done: mem?.done };
     this.#mem.set(key, mem);
     try {
       type.start?.(w.when, m, mem);
@@ -1655,10 +1654,12 @@ export class Live {
         const type = types.get(w.when?.type);
         if (!type) continue;
         const broken = this.#broken(type, w);
-        // A broken watch never fires (watch_list says why) and loses its count, as a dwell does with GPS off (its minutes would run on for a stay annai
-        // didn't see; an enter or a leave crossed meanwhile is still true when told): mended, or on again, from then (#memFor).
-        if (broken || (!this.on && type.type === 'dwell')) this.#mem.delete(this.#key(scope, w.id));
-        if (broken || !this.#looked(type, scope)) continue;
+        // A dwell annai doesn't look at (broken, or GPS off) forgets where the user is, never what it told: its minutes would run on for a stay annai
+        // didn't see, so they count from the first fix back inside. The others keep their memory: an enter or a leave its side (a crossing found
+        // then is true, if late), arrived where it was set.
+        const mem = type.type === 'dwell' && (broken || !this.on) ? this.#mem.get(this.#key(scope, w.id)) : undefined;
+        if (mem) mem.inside = undefined;
+        if (broken || !this.#looked(type, scope)) continue; // a broken watch never fires; watch_list says why
         const f = this.#try(type, w, scope, m);
         if (f) fired.push(this.#firedOf(scope, w, type, f, m.now));
       }

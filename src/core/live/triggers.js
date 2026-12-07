@@ -80,22 +80,23 @@ function crossing(w, m, mem) {
   if (s === null) return null;
   const was = mem.inside;
   mem.inside = s;
-  if (s && was !== true) {
-    mem.since = m.fix.at;
-    mem.done = false;
+  if (s && was !== true) mem.since = m.fix.at;
+  if (!s) {
+    mem.since = null;
+    mem.done = false; // a told stay ends only when they are seen outside: through GPS off, a break or an edit with no fix it may go on
   }
-  if (!s) mem.since = null;
   if (was === undefined) return null;
   return was === s ? null : s ? 'in' : 'out';
 }
 
-/** Inside or outside, from where the user is when the watch is first seen. @param {any} w @param {Moment} m @param {Record<string, any>} mem */
+/** Inside or outside, from where the user is when the watch is first seen (outside, a told stay is over). @param {any} w @param {Moment} m @param {Record<string, any>} mem */
 function startSide(w, m, mem) {
   if (!m.fix) return;
   const s = side(w, m.fix);
   if (s === null) return;
   mem.inside = s;
   mem.since = s ? m.now : null;
+  if (!s) mem.done = false;
 }
 
 /** @type {TriggerType} */
