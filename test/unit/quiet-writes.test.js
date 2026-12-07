@@ -749,7 +749,7 @@ test("Kokoro's gated card a closing session hands on, the store refusing reads: 
   }
 });
 
-// halves.js #dropped's route: a session dropped and couldn't resume, its close the provider's refusal (the live model rested by hand, as the service does at
+// halves.js #dropped's route: a session dropped and Koe didn't connect again, its close the provider's refusal (the live model rested by hand, as the service does at
 // such a close; a drop alone rests nothing since U161), Classic resting: Koe is down (Kokoro's block). Cut mid-answer, Kokoro finishes it
 // (#talkDirectly), so a route that fails there is told; not cut, the route only reads Koe's way again and carries nothing, so it stays quiet. Kokoro's
 // block refused is annai's own record, quiet either way: the route goes on, and Kokoro finishes a cut answer all the same.

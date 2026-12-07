@@ -3,9 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
-import { liveKit, texts, soon, tone, say, sleep, lives } from './koe-live-kit.js';
-import { hum, quiet, cat } from './voice-kit.js';
-import { SAID, tell, notesIn, watch, lineAt } from './live-flight-kit.js';
+import { liveKit, texts, soon, tone, say, sleep, lives, got } from './koe-live-kit.js';
+import { hum, quiet, cat, clip } from './voice-kit.js';
+import { SAID, tell, notesIn, watch, lineAt, silences } from './live-flight-kit.js';
 
 const wait = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 const RATE = 16_000;
@@ -26,12 +26,12 @@ async function feedWhile(k, stop, amp = 0.1) {
  */
 const MUSIC = hum(120);
 
-/** Sound with no gap in it (music, talk radio), fed 5 times faster than it plays, until stop() says so. @param {any} k @param {() => boolean} stop */
-async function feedOn(k, stop) {
+/** Sound with no gap in it (music, talk radio), fed 5 times faster than it plays, until stop() says so; round and round with loop. @param {any} k @param {() => boolean} stop */
+async function feedOn(k, stop, loop = false) {
   if (k.platform.mic.isOpen()) k.platform.mic.feed(quiet(0.3), RATE);
   const pcm = MUSIC;
-  for (let i = 0; i < pcm.length && !stop(); i += 1600) {
-    if (k.platform.mic.isOpen()) k.platform.mic.feed(pcm.subarray(i, i + 1600), RATE);
+  for (let i = 0; (loop || i < pcm.length) && !stop(); i += 1600) {
+    if (k.platform.mic.isOpen()) k.platform.mic.feed(pcm.subarray(i % pcm.length, (i % pcm.length) + 1600), RATE);
     await wait(20);
   }
 }
@@ -91,6 +91,76 @@ test("Kokoro's note telling Koe to sleep, on non-stop sound, has live Koe call s
     assert.equal((await lives(k, 'closed'))[0].data.why, 'sleep');
     assert.equal(k.agent.live.listening, false);
     assert.equal(k.platform.mic.isOpen(), false, 'the microphone is off');
+  } finally {
+    await k.done();
+  }
+});
+
+// A GoAway during sound that never stops (car music, talk radio): each turn's end sets an answer due and the next turn clears it at once, so no rest comes and the session
+// doesn't move (live.js #idle); Kokoro's note telling Koe to sleep goes into the connection it is on, and her sleep closes it there. Held for the move, the note waited for
+// a rest that never came, and she never slept (the re-review's R1, 2026-12-06); a move with an answer due lost the answer (re-review 2's B1; the design check, 2026-12-06).
+test("a GoAway in the first turn of sound that never stops: the session doesn't move, and Kokoro's note telling Koe to sleep goes into the connection it is on and closes it (sleep)", async () => {
+  const { updateAppSettings } = await import('../../src/core/settings.js');
+  const k = await liveKit([{ heard: 'la la', delayMs: 500 }, { heard: 'la la', delayMs: 500 }, { heard: 'la', delayMs: 8000 }], {
+    server: { onText: { match: /go to sleep/, turn: { tool: { name: 'sleep', args: {} } } } },
+    agent: { secondMs: 250 }, // as in the test above
+    kokoro: [{ rules: [{ match: 'non-stop sound', reply: { toolCalls: [{ name: 'tell_koe', input: { text: 'Only music is playing: go to sleep.' } }, { name: 'sleep', input: {} }] } }, { match: '.', reply: sleep }] }],
+  });
+  try {
+    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 10 } });
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    let done = false;
+    const feeding = feedOn(k, () => done, true); // it never stops by itself
+    try {
+      await until(() => k.agent.live.view.name === 'hearing', 5000);
+      k.server.goAway(300);
+      await until(() => k.agent.live.state === 'closed', 100_000);
+    } finally {
+      done = true;
+      await feeding;
+    }
+    assert.equal((await lives(k, 'goaway')).length, 1, 'told to go');
+    assert.equal(got(k, 'setup').length, 1, 'no move while the sound went on: one connection');
+    assert.ok(texts(k).some((x) => /go to sleep/.test(x)), 'the note went into it');
+    await soon(async () => (await lives(k, 'closed')).length === 1);
+    assert.equal((await lives(k, 'closed'))[0].data.why, 'sleep');
+    assert.equal(k.platform.mic.isOpen(), false, 'the microphone is off');
+  } finally {
+    await k.done();
+  }
+});
+
+// Sound that never rests after a GoAway, longer than a turn (its 15 s cap) and its 8 s wait, then the traveller's question: the session stays where it is however long that
+// goes, so the question is answered on the connection it was asked on, and the move comes at the rest after her answer. A move at a bound from the GoAway (23 s) went with
+// the answer due, and it was never heard (re-review 2's B1, 2026-12-06). The stand-in's one turn answers every piece (its last turn repeats), 500 ms after the piece ends: the
+// next piece, begun at once (58 to 64 ms later, 2026-12-06), drops it, so only the question, with nothing after it, is answered.
+test("a GoAway, then sound that never rests for longer than a turn and its wait, then a question: answered on the connection it was asked on, then the session moves", async () => {
+  const k = await liveKit([{ heard: 'Where should we eat?', said: 'There is a taco stand ahead.', audio: tone(0.2), delayMs: 500 }], { agent: { secondMs: 250 } });
+  try {
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    let done = false;
+    const feeding = feedOn(k, () => done, true);
+    try {
+      await until(() => k.agent.live.view.name === 'hearing', 5000);
+      k.server.goAway(300);
+      await soon(async () => (await lives(k, 'goaway')).length === 1);
+      await wait(21_000); // past where that bound moved it: 17 s on this second (8 s of 250 ms, and 15 s), then the end of the piece going on (3 s each)
+      assert.equal(got(k, 'setup').length, 1, 'no move while the sound went on');
+    } finally {
+      done = true;
+      await feeding;
+    }
+    const before = (await k.events(['out.speak'])).length;
+    k.platform.mic.feed(cat(await clip('where-eat'), quiet(1)), RATE); // the question, straight after the sound: its pause ends the turn
+    await soon(async () => (await k.events(['out.speak'])).length > before, 10_000);
+    await until(() => got(k, 'setup').length === 2 && k.agent.live.state === 'open' && !k.agent.live.busy, 10_000);
+    assert.deepEqual(got(k, 'setup').map((/** @type {any} */ m) => m.setup.sessionResumption?.handle ?? 'fresh'), ['fresh', 'stand-in-1'], 'then moved, resumed');
+    const all = k.server.received();
+    const moved = all.findLastIndex((/** @type {any} */ m) => m.setup);
+    assert.deepEqual(all.slice(moved + 1).filter((/** @type {any} */ m) => m.clientContent || m.realtimeInput?.activityStart || m.realtimeInput?.activityEnd), [], 'nothing asked again on the new one');
+    assert.deepEqual(await silences(k), [], 'nothing taken as let go');
   } finally {
     await k.done();
   }

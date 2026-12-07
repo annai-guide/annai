@@ -6,7 +6,9 @@ import { createHash } from 'node:crypto';
  * dependencies (the handshake, masked client frames, fragments, pings and close frames), on 127.0.0.1 port 0.
  * The `gemini` flavour answers as Gemini Live was measured to on 2026-10-19 (gemini-3.8-live): its JSON in
  * binary frames; setupComplete after a valid setup; a wrong key closed with 1007 "API key not valid", an
- * unknown model with 1008, and `proactivity` on v1beta with 1007 "Unknown name"; a resumption handle at once
+ * unknown model with 1008, and `proactivity` on v1beta with 1007 "Unknown name"; a resume while the connection its handle was last given on
+ * is still open (not closing) with 1008 "already connected", as real Gemini 3.8 Live did (2026-11-30: 3 of 3 GoAway rotations opened beside the
+ * old connection, 26 of 26 drops where Google's side of the old one lived 5 s or more); a resumption handle at once
  * and after each turn; each turn's audio in a burst, its transcripts beside it, and turnComplete, with the
  * turn's usage, only when playing it in real time would end; `interrupted` when an activityStart or a
  * clientContent comes before that, and then the cut turn's turnComplete. Every input that makes a turn gets a whole
@@ -139,9 +141,11 @@ export async function startRealtimeServer(o) {
   const received = [];
   /** @type {{ version: string | null, path: string, model?: string | null, key: string | null, origin: string | undefined, protocols: string[] }[]} */
   const connections = [];
-  /** @type {Set<{ close(code: number, reason: string): void }>} */
+  /** @type {Set<ReturnType<typeof link>>} */
   const open = new Set();
   const counter = { next: 0, calls: 0, ids: 0, ended: 0 };
+  /** Each resumption handle, and the connection it was last given on (Gemini's). @type {Map<string, ReturnType<typeof link>>} */
+  const handles = new Map();
   /** Turns whose words heard first were sent: once, whatever connection. @type {Set<Turn>} */
   const early = new Set();
   const turnAt = () => turns[Math.min(counter.next, turns.length - 1)];
@@ -170,7 +174,7 @@ export async function startRealtimeServer(o) {
     open.add(conn);
     socket.on('close', () => open.delete(conn));
     socket.on('error', () => {});
-    const c = { conn, received, turns, turnAt, counter, early, key, given, models, closeWith, pace, chunkBytes, url, version: version ?? '', expired: Boolean(o.expired), noLanguageCodes: Boolean(o.noLanguageCodes), noProactivity: Boolean(o.noProactivity), noLanguages: o.noLanguages ?? false, onText: o.onText, hold: o.holdSetup?.(connections.length - 1) };
+    const c = { conn, received, turns, turnAt, counter, early, key, given, models, closeWith, pace, chunkBytes, url, version: version ?? '', expired: Boolean(o.expired), noLanguageCodes: Boolean(o.noLanguageCodes), noProactivity: Boolean(o.noProactivity), noLanguages: o.noLanguages ?? false, onText: o.onText, hold: o.holdSetup?.(connections.length - 1), handles, open };
     const session = isOpenai ? openaiSession(c) : geminiSession(c);
     /** @type {Buffer} */
     let buf = Buffer.alloc(0);
@@ -229,6 +233,10 @@ export async function startRealtimeServer(o) {
     close(code, reason) {
       for (const x of [...open]) x.close(code, reason);
     },
+    /** Tells every open session to move, this many seconds left, at a moment the test picks, as Gemini's GoAway comes at any time, not only after a turn (seen 0.6 to 16 s after a session came up, 2026-11-30). @param {number} seconds */
+    goAway(seconds) {
+      for (const x of [...open]) x.send({ goAway: { timeLeft: `${seconds}s` } });
+    },
     async stop() {
       for (const x of [...open]) x.close(1001, 'Going away.');
       server.closeAllConnections?.();
@@ -239,13 +247,19 @@ export async function startRealtimeServer(o) {
 
 /**
  * @typedef {{ conn: ReturnType<typeof link>, received: any[], turns: Turn[], turnAt: () => Turn | undefined, counter: { next: number, calls: number, ids: number, ended: number }, early: Set<Turn>,
- *   key?: string, given: string | null, models?: string[], closeWith?: { code: number, reason: string }, pace: number, chunkBytes: number, url: URL, version: string, expired?: boolean, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn }, hold?: Promise<unknown> }} Ctx
+ *   key?: string, given: string | null, models?: string[], closeWith?: { code: number, reason: string }, pace: number, chunkBytes: number, url: URL, version: string, expired?: boolean, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn }, hold?: Promise<unknown>,
+ *   handles: Map<string, ReturnType<typeof link>>, open: Set<unknown> }} Ctx
  */
 
 /** Gemini Live, as measured. @param {Ctx} c @returns {{ handle(m: any): void, stop(): void }} */
 function geminiSession(c) {
-  const { conn, turns, turnAt, counter, early, key, models, closeWith, pace, chunkBytes, url, version, expired, noLanguageCodes, noProactivity, onText, hold } = c;
+  const { conn, turns, turnAt, counter, early, key, models, closeWith, pace, chunkBytes, url, version, expired, noLanguageCodes, noProactivity, onText, hold, handles, open: links } = c;
   const send = conn.send;
+  /** A handle given on this connection: a resume with it is this session's. @param {string} h */
+  const give = (h) => {
+    handles.set(h, conn);
+    send({ sessionResumptionUpdate: { newHandle: h, resumable: true } });
+  };
   let ready = false;
   let setting = false; // its setup taken, its setupComplete held (holdSetup)
   /** The turn being made or played: its timers, and whether its answer has begun (a delayMs turn's hasn't yet). @type {{ timers: NodeJS.Timeout[], turn: Turn, begun: boolean } | null} */
@@ -331,7 +345,7 @@ function geminiSession(c) {
       send({ serverContent: { turnComplete: true }, ...(turn.usage ? { usageMetadata: turn.usage } : {}) });
       if (turn.heardAfter) send({ serverContent: { inputTranscription: { text: turn.heardAfter } } });
       if (turn.saidAfter) send({ serverContent: { outputTranscription: { text: turn.saidAfter } } });
-      if (turn.handle) send({ sessionResumptionUpdate: { newHandle: turn.handle, resumable: true } });
+      if (turn.handle) give(turn.handle);
       if (turn.goAway !== undefined) send({ goAway: { timeLeft: `${turn.goAway}s` } });
       if (turn.andThen) waiting.unshift(turns[Math.min(counter.next++, turns.length - 1)]);
       pump();
@@ -377,10 +391,12 @@ function geminiSession(c) {
         if ((version === 'v1beta' || noProactivity) && s.proactivity) return conn.close(1007, 'Invalid JSON payload received. Unknown name "proactivity" at \'setup\': Cannot find field.');
         if (noLanguageCodes && s.inputAudioTranscription?.languageCodes) return conn.close(1007, 'Invalid JSON payload received. Unknown name "languageCodes" at \'setup.input_audio_transcription\': Cannot find field.');
         if (expired && s.sessionResumption?.handle) return conn.close(1008, 'BidiGenerateContent session not found or expired');
+        const held = handles.get(s.sessionResumption?.handle);
+        if (held && held !== conn && links.has(held) && !held.closing) return conn.close(1008, 'BidiGenerateContent session is already connected to an existing client');
         const complete = () => {
           ready = true;
           send({ setupComplete: {} });
-          send({ sessionResumptionUpdate: { newHandle: s.sessionResumption?.handle ?? `stand-in-${++counter.ids}`, resumable: true } });
+          give(s.sessionResumption?.handle ?? `stand-in-${++counter.ids}`);
         };
         if (!hold) return complete();
         if (setting) return undefined;

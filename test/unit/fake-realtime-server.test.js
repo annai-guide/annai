@@ -131,6 +131,32 @@ test('the stand-in refuses as Gemini does: a wrong key 1007, an unknown model 10
   }
 });
 
+test('the stand-in refuses a resume while its session\'s connection is still open, 1008 "already connected", as Gemini did (2026-11-30), and takes it once that one is closed', async () => {
+  const s = await startRealtimeServer({ flavour: 'gemini', key: KEY, turns: [] });
+  try {
+    const url = `${s.ws}${GEMINI_PATH('v1alpha')}?key=${KEY}`;
+    const first = client(url);
+    await first.opened;
+    first.send(setup());
+    await first.until(() => first.got.some((g) => g.json.sessionResumptionUpdate));
+    const handle = first.got.find((g) => g.json.sessionResumptionUpdate)?.json.sessionResumptionUpdate.newHandle;
+    const beside = client(url);
+    await beside.opened;
+    beside.send(setup({ sessionResumption: { handle } }));
+    await beside.until(() => beside.closed !== null);
+    assert.deepEqual(beside.closed, { code: 1008, reason: 'BidiGenerateContent session is already connected to an existing client' });
+    first.ws.close();
+    await first.until(() => first.closed !== null);
+    const after = client(url);
+    await after.opened;
+    after.send(setup({ sessionResumption: { handle } }));
+    await after.until(() => after.got.some((g) => g.json.setupComplete));
+    after.ws.close();
+  } finally {
+    await s.stop();
+  }
+});
+
 test('a tool call, goAway, and a close the test asks for; tool answers are recorded', async () => {
   const s = await startRealtimeServer({ flavour: 'gemini', key: KEY, pace: 0, turns: [{ said: 'Checking.', tool: { name: 'tell_kokoro', args: { text: 'Is Nepenthe open?' } }, goAway: 9 }] });
   try {
