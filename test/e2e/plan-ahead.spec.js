@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved, modelSetUp, koeSetUp, goToHash, userLines, breakOpen, catchAgent } from './helpers.js';
+import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved, modelSetUp, koeSetUp, goToHash, userLines, breakOpen, catchAgent, fakeWakeLock, screenHeld } from './helpers.js';
 import { readFileSync } from 'node:fs';
 import { startRealtimeServer } from '../fakes/realtime-server.js';
 import { encodeWav } from '../../src/core/voice/pcm.js';
@@ -631,24 +631,6 @@ test("Prepare this day (plan ahead, part 4): on a day's tab from today on, with 
     await server.stop();
   }
 });
-
-/** The screen wake lock, as a stand-in the page asks in place of the browser's: `held` says whether annai holds it now. @param {import('@playwright/test').Page} page */
-const fakeWakeLock = (page) => page.addInitScript(() => {
-  const w = /** @type {any} */ (window);
-  w.wakeLockSeen = { requests: 0, held: false };
-  const lock = {
-    request: async () => {
-      w.wakeLockSeen.requests++;
-      w.wakeLockSeen.held = true;
-      /** @type {Set<() => void>} */
-      const fns = new Set();
-      return { addEventListener: (/** @type {string} */ _type, /** @type {() => void} */ fn) => fns.add(fn), release: async () => { w.wakeLockSeen.held = false; for (const fn of fns) fn(); } };
-    },
-  };
-  Object.defineProperty(Navigator.prototype, 'wakeLock', { configurable: true, get: () => lock });
-});
-/** Whether annai holds the screen wake lock now. @param {import('@playwright/test').Page} page */
-const screenHeld = (page) => page.evaluate(() => /** @type {any} */ (window).wakeLockSeen.held);
 
 test("Prepare this day: an Itinerary opened while she works draws what she wrote once her turn ends, without leaving it; with GPS off, the screen is kept on while she works and let go when her turn ends (plan ahead, part 4; the user's U272)", async ({ page }) => {
   const sse = (/** @type {any[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });

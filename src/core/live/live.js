@@ -1410,8 +1410,8 @@ export class Live {
     const last = this.#fired.get(key);
     // A moved watch counts from the odometer at its last firing, else at its setting; above the odometer (a backup from another phone), from now.
     const km0 = last ? last.km : w.setAt?.km;
-    // A repeat dwell told in this stay isn't told again in it for a new circle: done goes on until they are seen outside (crossing, startSide).
-    mem = { circle, set: Date.parse(w.created ?? '') || m.now, lastAt: last?.at ?? null, lastPlace: last?.place ?? null, km0: typeof km0 === 'number' && Number.isFinite(km0) ? Math.min(km0, this.odometer) : this.odometer, setAt: w.setAt, done: mem?.done };
+    // A repeat dwell told in this stay isn't told again in it for a new circle: the circle it was told in goes on until a fix finds them outside it (triggers.js crossing).
+    mem = { circle, set: Date.parse(w.created ?? '') || m.now, lastAt: last?.at ?? null, lastPlace: last?.place ?? null, km0: typeof km0 === 'number' && Number.isFinite(km0) ? Math.min(km0, this.odometer) : this.odometer, setAt: w.setAt, told: mem?.told };
     this.#mem.set(key, mem);
     try {
       type.start?.(w.when, m, mem);
@@ -1655,8 +1655,9 @@ export class Live {
         if (!type) continue;
         const broken = this.#broken(type, w);
         // A dwell that is broken, or with GPS off, forgets where the user is, never what it told: its minutes would run on for a stay annai
-        // didn't see, so they count from the first fix back inside. The others keep their memory: an enter or a leave its side (a crossing found
-        // then is true, if late), arrived where it was set.
+        // didn't see (broken, they may have left, and with GPS quiet for over 10 minutes since, no fix says so at the mend), so they count from
+        // the first fix that finds them inside once it is looked at again: at a mend, the one annai holds when it is of the last 10 minutes. The
+        // others keep their memory: an enter or a leave its side (a crossing found then is true, if late), arrived where it was set.
         const mem = type.type === 'dwell' && (broken || !this.on) ? this.#mem.get(this.#key(scope, w.id)) : undefined;
         if (mem) mem.inside = undefined;
         if (broken || !this.#looked(type, scope)) continue; // a broken watch never fires; watch_list says why

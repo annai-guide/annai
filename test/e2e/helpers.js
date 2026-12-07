@@ -818,3 +818,21 @@ export const fillDisk = (page, browserName, { held = false, stores = ['events'] 
     return t;
   });
 }, { held, stores, chromium: browserName === 'chromium' });
+
+/** The screen wake lock, as a stand-in the page asks in place of the browser's: `held` says whether annai holds it now. @param {import('@playwright/test').Page} page */
+export const fakeWakeLock = (page) => page.addInitScript(() => {
+  const w = /** @type {any} */ (window);
+  w.wakeLockSeen = { requests: 0, held: false };
+  const lock = {
+    request: async () => {
+      w.wakeLockSeen.requests++;
+      w.wakeLockSeen.held = true;
+      /** @type {Set<() => void>} */
+      const fns = new Set();
+      return { addEventListener: (/** @type {string} */ _type, /** @type {() => void} */ fn) => fns.add(fn), release: async () => { w.wakeLockSeen.held = false; for (const fn of fns) fn(); } };
+    },
+  };
+  Object.defineProperty(Navigator.prototype, 'wakeLock', { configurable: true, get: () => lock });
+});
+/** Whether annai holds the screen wake lock now. @param {import('@playwright/test').Page} page */
+export const screenHeld = (page) => page.evaluate(() => /** @type {any} */ (window).wakeLockSeen.held);

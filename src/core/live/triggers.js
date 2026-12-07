@@ -70,33 +70,33 @@ function side(w, fix) {
 }
 
 /**
- * Follows inside and outside with each new fix and says which way it crossed. A fix that can't
- * tell changes nothing; the first one only sets where it is.
+ * Follows inside and outside with where annai knows the user is at each look (a fix of the last 10 minutes, m.fix: the one held when a watch it
+ * didn't look at, in a conversation not open or broken, is looked at again), and says which way it crossed. A fix that can't tell changes
+ * nothing; the first one only sets where it is. A catch-up's first look is where they were, not where they are.
  * @param {any} w @param {Moment} m @param {Record<string, any>} mem @returns {'in' | 'out' | null}
  */
 function crossing(w, m, mem) {
-  if (!m.newFix || !m.fix) return null;
+  if (m.past || !m.fix) return null;
+  // A repeat dwell's told stay ends only when a fix finds them outside the circle it was told in, whatever circle it watches now: through GPS off,
+  // a break, an edit with no fix, or a rewrite away and back, it may go on; a first fix back outside it, in a place it was moved to, ends it.
+  if (mem.told && side(mem.told, m.fix) === false) mem.told = undefined;
   const s = side(w, m.fix);
   if (s === null) return null;
   const was = mem.inside;
   mem.inside = s;
   if (s && was !== true) mem.since = m.fix.at;
-  if (!s) {
-    mem.since = null;
-    mem.done = false; // a told stay ends only when they are seen outside: through GPS off, a break or an edit with no fix it may go on
-  }
+  if (!s) mem.since = null;
   if (was === undefined) return null;
   return was === s ? null : s ? 'in' : 'out';
 }
 
-/** Inside or outside, from where the user is when the watch is first seen (outside, a told stay is over). @param {any} w @param {Moment} m @param {Record<string, any>} mem */
+/** Inside or outside, from where the user is when the watch is first seen. @param {any} w @param {Moment} m @param {Record<string, any>} mem */
 function startSide(w, m, mem) {
   if (!m.fix) return;
   const s = side(w, m.fix);
   if (s === null) return;
   mem.inside = s;
   mem.since = s ? m.now : null;
-  if (!s) mem.done = false;
 }
 
 /** @type {TriggerType} */
@@ -146,11 +146,11 @@ function startSide(w, m, mem) {
   validate: (w) => placeWrong(w) ?? minutesWrong(w),
   describe: (w) => `after ${w.minutes} min at ${named(w)}`,
   start: startSide,
-  next: (w, m, mem) => (mem.inside && !mem.done && mem.since ? mem.since + w.minutes * MIN : null),
+  next: (w, m, mem) => (mem.inside && !mem.told && mem.since ? mem.since + w.minutes * MIN : null),
   check: (w, m, mem) => {
     crossing(w, m, mem);
-    if (m.past || !mem.inside || mem.done || !mem.since || m.now - mem.since < w.minutes * MIN) return null;
-    mem.done = true;
+    if (m.past || !mem.inside || mem.told || !mem.since || m.now - mem.since < w.minutes * MIN) return null;
+    mem.told = { lat: w.lat, lng: w.lng, radius: radius(w) }; // a repeat's stay is told: not again until a fix finds them outside this circle (crossing)
     /* en */ return { text: `you've been at ${named(w)} for ${w.minutes} min`, at: mem.since + w.minutes * MIN, place: placeOf(w) };
   },
 };
@@ -161,7 +161,9 @@ function startSide(w, m, mem) {
   validate: (w) => (w?.minutes === undefined || num(w.minutes, 1, 240) ? null : 'minutes must be a number from 1 to 240'),
   describe: (w) => `on stopping somewhere new for ${w.minutes ?? 5} min`,
   start: (w, m, mem) => {
-    if (m.fix && !mem.from) mem.from = { lat: m.fix.lat, lng: m.fix.lng }; // where it was set isn't new
+    // Where it was set isn't new: the fix of now, else the stop kept through a GPS-on silence (set with no fix for over 10 minutes, it is where they stopped).
+    const p = m.fix ?? m.stop;
+    if (p && !mem.from) mem.from = { lat: p.lat, lng: p.lng };
   },
   next: (w, m) => (m.stop ? m.stop.since + (w.minutes ?? 5) * MIN : null),
   check: (w, m, mem) => {
