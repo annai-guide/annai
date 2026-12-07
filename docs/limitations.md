@@ -1279,6 +1279,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller with Han screens and the other Han language listed first reports it.
 - **Approved:** 2026-11-19, chief's decision C126 (not the user's words), "Accept as a known limitation (Recommended)".
 
+### A turn nobody started has no step limit of annai's
+- **Kind:** known limitation.
+- **What the traveller sees:** with Settings → Shiori → "Steps per wake" empty (the default), no turn of Shiori's has a step limit of annai's, whoever started it (a reminder, a watch, a plugin, a file handed over, Kokoro's 3-minute review, a restart). A turn that a web page or a tool's answer talks into calling tools again and again, or a model stuck in a loop the stuck check doesn't catch (it stops only three identical calls in a row), keeps calling the model on the traveller's key until "Spend per day" (Settings → Models, if set; calls to a model with no prices don't count toward it) stops it, they tap Stop, or the page ends. "Steps per wake", once set, stops every turn at its number.
+- **Why:** the user's pick: no runaway had been seen, and no limit goes in before a real need (RULES #11).
+- **Revisit when:** a trace shows a turn nobody started running long.
+- **Approved:** 2026-12-06, the user's U282, "Take it out (Recommended)", its text as relayed by chief: "no limit of annai's on any turn; "Steps per wake" and "Spend per day" stay for whoever wants a stop; revisit if a trace shows an unwatched turn running long" (it reverses their pick of 2026-10-21, "Limit only unwatched wakes").
+
 ### After a turn in which Claude thought and read something large, the next turn pays to write that turn again
 - **Kind:** known limitation.
 - **What the traveller sees:** nothing on screen; in Trace, the next turn's first step writes the turn before it to the provider's cache again, at the write price. Claude's thinking and each step's now block (the time, place and state it was sent with) stay in a turn's requests only within that turn, so the next turn's request matches the cache only up to where the turn before began. About $0.08 a turn on Opus after a 10,000-token tool result, $0.36 after 44,000. In 26 days of real use (the model calls traced from 2026-10-22 to 11-17), about $1.3 to $1.4 of $13.47 on Opus (about 10%), most of it in 7 turns that followed a big read.

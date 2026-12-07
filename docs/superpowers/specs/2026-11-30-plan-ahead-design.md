@@ -84,7 +84,7 @@ src/core/pack/plan.js `planStops`, :100; spots are not among them, §3). It can 
 model calls then (Spec §6.6, per the inventory; taken out by the user's U282, 2026-12-06), so a long day's job needed that sized from a real run. Part 1 leaves room: the job runs
 the skill part 1 adds (prepare-a-day), so part 4 adds a button, its progress and its budget, not a second way to write pieces. Part 4's own
 spec (2026-12-06-plan-ahead-4-prepare-day-design.md) makes the tap the traveller's own line ("Please prepare Fri, Apr 2 for us."), so the job is
-a turn of theirs with no step limit; since U282 no turn has a step limit of annai's, a restart included; its progress and its budget are pending Q-CB.
+a turn of theirs with no step limit; since U282 no turn has a step limit of annai's, a restart included; its progress is the dock's and it has no budget of its own (the user's U271, Q-CB, 2026-12-06).
 
 **Part 5, her voice made ahead.** Until then a piece goes through today's voice list (Koe's voice with a connection; without one,
 the phone's own voice, if it speaks offline, or the card alone). Part 5 keeps a spoken clip per piece, made on Wi-Fi: a saved copy of
