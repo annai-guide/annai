@@ -167,7 +167,7 @@ export async function renderPlan(ctx, route) {
 
 /**
  * Prepare this day (plan ahead, part 4) and its line; none with a plugin's dock, as Ask Shiori about this. No state: the dock is its progress and Stop,
- * a tap again goes on (pending Q-CB); the line asks to keep annai on screen, and the keep-awake holds it on while she works (U272). @param {any} ctx @param {string} id @param {string} label its day
+ * a tap again goes on (the user's U271, Q-CB); the line asks to keep annai on screen, and the keep-awake holds it on while she works (U272). @param {any} ctx @param {string} id @param {string} label its day
  */
 function prepareButton(ctx, id, label) {
   if (!canAsk(ctx)) return null;

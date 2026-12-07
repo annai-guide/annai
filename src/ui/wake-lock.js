@@ -6,7 +6,7 @@ import { readAppSettings, updateAppSettings } from '../core/settings.js';
  * says so, and let go once neither is (GPS off, and her work done or waiting on her card). A reminder repeating every few minutes may so keep the
  * screen on while annai is on screen, where auto-lock is longer than the gap between her turns (not checked on a phone). It is asked for at every
  * change of GPS, the screen or her work while it is wanted and not held, so a lock the browser refused or let go is asked for again at the next
- * one; the browser lets it go off screen. It keeps only auto-lock away: the side button or another app still stop the page.
+ * one; the browser lets it go off screen. It keeps only auto-lock away: the side button or another app still stops the page.
  * @param {{ live: { on: boolean, shown: boolean, onChange: (fn: () => void) => unknown },
  *   agent?: { atWork: boolean, on: (kind: 'atWork', fn: () => void) => unknown } | null,
  *   ws: import('../core/workspace.js').Workspace, lock?: { request: (type: 'screen') => Promise<any> } | null }} c

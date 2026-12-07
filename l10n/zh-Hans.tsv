@@ -503,10 +503,10 @@ jkajtp	ok	Thinking	思考中	src/core/agent/halves.js:96
 1vskjkw	ok	Live is resting; Koe · Chat is answering	实时语音暂停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:666	
 13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暂时由 Shiori 直接回答。原因见“记录”中的“模型”；Koe 几分钟后会自动重试。	src/core/agent/halves.js:768	Note: Models is the Trace's Kind filter, as it is named there.
 yvabm6	ok	Koe's live voice couldn't start	Koe 的实时语音无法启动	src/core/agent/halves.js:768	Note: "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
-bzrasi	ok	Shiori answers as one half for now	Shiori 暂时独自回答	src/core/agent/halves.js:983	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
-o0lfar	ok	annai couldn't pass your message to Koe: {0}	无法把消息转给 Koe：{0}	src/core/agent/halves.js:983	{0} = String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)
-9vjc08	ok	Tap to try again.	请轻点重试。	src/core/agent/halves.js:1111	
-13548dd	ok	That conversation didn't open	没能打开那段对话	src/core/agent/halves.js:1320	Note: 对话 as the glossary's Conversation.
+bzrasi	ok	Shiori answers as one half for now	Shiori 暂时独自回答	src/core/agent/halves.js:984	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
+o0lfar	ok	annai couldn't pass your message to Koe: {0}	无法把消息转给 Koe：{0}	src/core/agent/halves.js:984	{0} = String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)
+9vjc08	ok	Tap to try again.	请轻点重试。	src/core/agent/halves.js:1112	
+13548dd	ok	That conversation didn't open	没能打开那段对话	src/core/agent/halves.js:1321	Note: 对话 as the glossary's Conversation.
 15junxn	ok	One moment…	请稍候…	src/core/agent/loop.js:152	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	轻点说话	src/core/agent/loop.js:152	
 1ldobgc	ok	Tap to interrupt	轻点打断	src/core/agent/loop.js:152	
@@ -899,12 +899,12 @@ ido0tg	ok	The phone's push service says this subscription no longer exists.	手�
 1eeb6fm	ok	There's no annai push relay at {0} (it answered 404). Check the relay address.	{0} 上没有 annai 推送中继（返回 404）。请检查中继地址。	src/core/push/relay-client.js:41	{0} = host
 12gfn9	ok	The relay at {0} sent a key annai can't use. Is this the address of an annai push relay?	中继 {0} 发来了 annai 无法使用的密钥。这是 annai 推送中继的地址吗？	src/core/push/relay-client.js:42	{0} = host
 n5y19n	ok	The relay at {0} refused it ({1}).	中继 {0} 拒绝了请求（{1}）。	src/core/push/relay-client.js:43	{0} = host; {1} = status
-3hb2ch	ok	The key works.	密钥有效。	src/core/realtime/open.js:298	
-r6odk7	ok	annai can open a live session at this address from the browser.	浏览器可以在此地址开启实时会话。	src/core/realtime/open.js:298	
-4u7tr8	ok	It answered aloud: {0}	它用语音回答了：“{0}”	src/core/realtime/open.js:329	{0} = words; Note: the stop after the quote is the screens' own (asSentence), left off here so a "?" or "!" the model ended with is not followed by a second one.
-ip7w4y#other	ok	It didn't answer aloud within # seconds.	# 秒内没有语音回答。	src/core/realtime/open.js:329	plural; # = ms / 1000; English: "It didn't answer aloud within # second." (one), "It didn't answer aloud within # seconds." (other)
-1x3q9c3	ok	The session closed before it answered.	还没回答，会话就关闭了。	src/core/realtime/open.js:330	
-9sqs1k	ok	It answered, but not aloud in words.	它回答了，但没有用语音说出来。	src/core/realtime/open.js:330	
+3hb2ch	ok	The key works.	密钥有效。	src/core/realtime/open.js:311	
+r6odk7	ok	annai can open a live session at this address from the browser.	浏览器可以在此地址开启实时会话。	src/core/realtime/open.js:311	
+4u7tr8	ok	It answered aloud: {0}	它用语音回答了：“{0}”	src/core/realtime/open.js:342	{0} = words; Note: the stop after the quote is the screens' own (asSentence), left off here so a "?" or "!" the model ended with is not followed by a second one.
+ip7w4y#other	ok	It didn't answer aloud within # seconds.	# 秒内没有语音回答。	src/core/realtime/open.js:342	plural; # = ms / 1000; English: "It didn't answer aloud within # second." (one), "It didn't answer aloud within # seconds." (other)
+1x3q9c3	ok	The session closed before it answered.	还没回答，会话就关闭了。	src/core/realtime/open.js:343	
+9sqs1k	ok	It answered, but not aloud in words.	它回答了，但没有用语音说出来。	src/core/realtime/open.js:343	
 ntqu7n	ok	annai's own plugin uses this name, so a package from elsewhere can't have it. Ask its author to rename it.	这个名称已被 annai 官方插件使用，其他来源的插件不能再用。请联系作者改名。	src/core/registry.js:17	Note: "Ask its author" is asking a person (请让作者…), not the phones' permission choice Ask (询问).
 1euv2cd	ok	annai's own plugin uses this name, but the one installed came from elsewhere, so annai won't use it. Remove it in Settings → Plugins, then try again.	这个名称属于 annai 官方插件，但已安装的同名插件来自其他来源，因此不会使用它。请在设置 → 插件中移除它，然后重试。	src/core/registry.js:18	
 oabrye	ok	Turn it on in Settings → Plugins, then try again.	请在设置 → 插件中开启它，然后重试。	src/core/registry.js:19	
@@ -2794,7 +2794,7 @@ lqovw2	ok	While she listens, set her voice's volume with the iPhone's volume but
 csv386	ok	Close a live session after (seconds with no exchange)	多久无交流后结束实时会话（秒）	src/ui/screens/voice.js:180	
 w195po	ok	Only with headphones or car audio: on the phone's own speaker the microphone hears her, so there only a tap cuts her off. Off: only a tap, everywhere, for a car whose speakers echo her voice back.	仅在使用耳机或车载音响时有效。用手机扬声器时，麦克风会听到她的声音，所以只能轻点打断。关闭：无论在哪里都只能轻点打断，适合扬声器会把她的声音传回麦克风的车。	src/ui/screens/voice.js:182	
 10ndarn	ok	GPS	GPS	src/ui/screens/voice.js:183	
-rrasck	draft	The chip on the dock turns GPS on and off. Keeping the screen on uses more battery, and a reminder that repeats every few minutes may keep it on while annai is on screen. This only keeps auto-lock away: locking with the side button, or another app on screen, still stops annai following where you are and pauses Shiori's work, as any lock does with this off.	底栏的 GPS 按钮可以开启或关闭 GPS。屏幕常亮会更耗电。如果有每隔几分钟重复一次的提醒，只要 annai 显示在屏幕上，手机就可能一直不会自动锁屏。此设置只能防止自动锁屏。按侧边按钮锁屏或切换到其他应用时，仍会和关闭时锁屏一样，停止追踪你的位置，Shiori 的工作也会暂停。	src/ui/screens/voice.js:185	Note: the note under that switch; 提醒 as the glossary's reminder; 自动锁屏 for iOS's auto-lock; 显示在屏幕上 as the app's "on screen"; "This only keeps auto-lock away" as 此设置只能防止自动锁屏, the setting named (开启后 could read as GPS on), as do1m5o's 此设置; 仍 for "still"; 侧边按钮 as Apple names the side button; 其他应用 as the microphone row says it; the English colons as 。 (zh-style rule 1; the native re-read, 2026-12-06)
+rrasck	draft	The chip on the dock turns GPS on and off. Keeping the screen on uses more battery, and a reminder that repeats every few minutes may keep it on while annai is on screen. This only keeps auto-lock away: locking with the side button, or another app on screen, still stops annai following where you are and pauses Shiori's work, as any lock does with this off.	底栏的 GPS 按钮可以开启或关闭 GPS。屏幕常亮会更耗电。如果有每隔几分钟重复一次的提醒，只要 annai 显示在屏幕上，手机就可能一直不会自动锁屏。此设置只能防止自动锁屏。按侧边按钮锁屏或切换到其他应用时，仍会停止追踪你的位置，Shiori 的工作也会暂停，就和关闭此设置时锁屏一样。	src/ui/screens/voice.js:185	Note: the note under that switch; 提醒 as the glossary's reminder; 自动锁屏 for iOS's auto-lock; 显示在屏幕上 as the app's "on screen"; "This only keeps auto-lock away" as 此设置只能防止自动锁屏, the setting named (开启后 could read as GPS on), as do1m5o's 此设置; 仍 for "still"; 侧边按钮 as Apple names the side button; 其他应用 as the microphone row says it; the English colons as 。 (zh-style rule 1; the native re-read, 2026-12-06); "as any lock does with this off" put last, as 就和关闭此设置时锁屏一样 (仍会和关闭时锁屏一样，停止… read as a calque: the final re-read's native reader, 2026-12-06)
 ph6h35	ok	Where your voice goes	语音的去向	src/ui/screens/voice.js:186	
 rfzxba	ok	What you say goes to the first of these that can hear it; what she says, to the first voice that works. To change the order, go to {0}.	你说的话会交给下面第一个能识别的；她说的话，由第一个能用的声音朗读。要调整顺序，请前往{0}。	src/ui/screens/voice.js:187	{0} = models
 283rev	ok	What you say	你说的话	src/ui/screens/voice.js:188	

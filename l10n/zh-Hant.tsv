@@ -503,10 +503,10 @@ jkajtp	ok	Thinking	思考中	src/core/agent/halves.js:96
 1vskjkw	ok	Live is resting; Koe · Chat is answering	即時語音暫停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:666	
 13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暫時由 Shiori 直接回答。原因請見「記錄」中的「模型」；Koe 幾分鐘後會自動重試。	src/core/agent/halves.js:768	Note: Models is the Trace's Kind filter, as it is named there.
 yvabm6	ok	Koe's live voice couldn't start	Koe 的即時語音無法啟動	src/core/agent/halves.js:768	Note: "live voice" is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
-bzrasi	ok	Shiori answers as one half for now	Shiori 暫時獨自回答	src/core/agent/halves.js:983	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
-o0lfar	ok	annai couldn't pass your message to Koe: {0}	無法把訊息轉給 Koe：{0}	src/core/agent/halves.js:983	{0} = String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)
-9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1111	
-13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1320	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
+bzrasi	ok	Shiori answers as one half for now	Shiori 暫時獨自回答	src/core/agent/halves.js:984	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
+o0lfar	ok	annai couldn't pass your message to Koe: {0}	無法把訊息轉給 Koe：{0}	src/core/agent/halves.js:984	{0} = String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)
+9vjc08	ok	Tap to try again.	請點一下重試。	src/core/agent/halves.js:1112	
+13548dd	ok	That conversation didn't open	無法開啟那段對話	src/core/agent/halves.js:1321	Note: Taiwan wording: 開啟 for open, 對話 as the glossary's Conversation.
 15junxn	ok	One moment…	請稍候…	src/core/agent/loop.js:152	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	點一下說話	src/core/agent/loop.js:152	
 1ldobgc	ok	Tap to interrupt	點一下打斷	src/core/agent/loop.js:152	
@@ -899,12 +899,12 @@ ido0tg	ok	The phone's push service says this subscription no longer exists.	手�
 1eeb6fm	ok	There's no annai push relay at {0} (it answered 404). Check the relay address.	{0} 上沒有 annai 推播中繼（傳回 404）。請檢查中繼網址。	src/core/push/relay-client.js:41	{0} = host
 12gfn9	ok	The relay at {0} sent a key annai can't use. Is this the address of an annai push relay?	中繼 {0} 傳來了 annai 無法使用的金鑰。這是 annai 推播中繼的網址嗎？	src/core/push/relay-client.js:42	{0} = host
 n5y19n	ok	The relay at {0} refused it ({1}).	中繼 {0} 拒絕了請求（{1}）。	src/core/push/relay-client.js:43	{0} = host; {1} = status
-3hb2ch	ok	The key works.	金鑰有效。	src/core/realtime/open.js:298	
-r6odk7	ok	annai can open a live session at this address from the browser.	瀏覽器可以在這個網址開啟即時連線。	src/core/realtime/open.js:298	Note: a live session is 即時連線; 會話 reads as a spoken conversation in Taiwan.
-4u7tr8	ok	It answered aloud: {0}	它用語音回答了：「{0}」	src/core/realtime/open.js:329	{0} = words; Note: the stop after the quote is the screens' own (asSentence), left off here so a "?" or "!" the model ended with is not followed by a second one.
-ip7w4y#other	ok	It didn't answer aloud within # seconds.	# 秒內沒有語音回答。	src/core/realtime/open.js:329	plural; # = ms / 1000; English: "It didn't answer aloud within # second." (one), "It didn't answer aloud within # seconds." (other)
-1x3q9c3	ok	The session closed before it answered.	還沒回答，連線就關閉了。	src/core/realtime/open.js:330	Note: a live session is 即時連線; 會話 reads as a spoken conversation in Taiwan.
-9sqs1k	ok	It answered, but not aloud in words.	它回答了，但沒有用語音說出來。	src/core/realtime/open.js:330	
+3hb2ch	ok	The key works.	金鑰有效。	src/core/realtime/open.js:311	
+r6odk7	ok	annai can open a live session at this address from the browser.	瀏覽器可以在這個網址開啟即時連線。	src/core/realtime/open.js:311	Note: a live session is 即時連線; 會話 reads as a spoken conversation in Taiwan.
+4u7tr8	ok	It answered aloud: {0}	它用語音回答了：「{0}」	src/core/realtime/open.js:342	{0} = words; Note: the stop after the quote is the screens' own (asSentence), left off here so a "?" or "!" the model ended with is not followed by a second one.
+ip7w4y#other	ok	It didn't answer aloud within # seconds.	# 秒內沒有語音回答。	src/core/realtime/open.js:342	plural; # = ms / 1000; English: "It didn't answer aloud within # second." (one), "It didn't answer aloud within # seconds." (other)
+1x3q9c3	ok	The session closed before it answered.	還沒回答，連線就關閉了。	src/core/realtime/open.js:343	Note: a live session is 即時連線; 會話 reads as a spoken conversation in Taiwan.
+9sqs1k	ok	It answered, but not aloud in words.	它回答了，但沒有用語音說出來。	src/core/realtime/open.js:343	
 ntqu7n	ok	annai's own plugin uses this name, so a package from elsewhere can't have it. Ask its author to rename it.	這個名稱已被 annai 官方外掛程式使用，其他來源的外掛程式不能再用。請聯絡作者改名。	src/core/registry.js:17	Note: "Ask its author" is asking a person (請讓作者…), not the phones' permission choice Ask (詢問).
 1euv2cd	ok	annai's own plugin uses this name, but the one installed came from elsewhere, so annai won't use it. Remove it in Settings → Plugins, then try again.	這個名稱屬於 annai 官方外掛程式，但已安裝的同名外掛程式來自其他來源，因此不會使用它。請在設定 → 外掛程式中移除它，然後重試。	src/core/registry.js:18	Note: Remove → 移除, as annai's Remove buttons say.
 oabrye	ok	Turn it on in Settings → Plugins, then try again.	請在設定 → 外掛程式中開啟它，然後重試。	src/core/registry.js:19	
@@ -2794,7 +2794,7 @@ lqovw2	ok	While she listens, set her voice's volume with the iPhone's volume but
 csv386	ok	Close a live session after (seconds with no exchange)	多久無交流後結束即時連線（秒）	src/ui/screens/voice.js:180	Note: a live session is 即時連線.
 w195po	ok	Only with headphones or car audio: on the phone's own speaker the microphone hears her, so there only a tap cuts her off. Off: only a tap, everywhere, for a car whose speakers echo her voice back.	只在使用耳機或車用音響時有效。用手機喇叭時，麥克風會聽到她的聲音，所以只能點一下打斷。關閉：不論在哪裡都只能點一下打斷，適合喇叭會把她的聲音傳回麥克風的車。	src/ui/screens/voice.js:182	
 10ndarn	ok	GPS	GPS	src/ui/screens/voice.js:183	
-rrasck	draft	The chip on the dock turns GPS on and off. Keeping the screen on uses more battery, and a reminder that repeats every few minutes may keep it on while annai is on screen. This only keeps auto-lock away: locking with the side button, or another app on screen, still stops annai following where you are and pauses Shiori's work, as any lock does with this off.	底部列的 GPS 按鈕可以開啟或關閉 GPS。螢幕保持開啟會比較耗電。如果有每隔幾分鐘重複一次的提醒，只要 annai 顯示在螢幕上，手機就可能一直不會自動鎖定。此設定只能防止自動鎖定。按側邊按鈕鎖定或切換到其他 App 時，仍會和關閉時鎖定一樣，停止追蹤你的位置，Shiori 的工作也會暫停。	src/ui/screens/voice.js:185	Note: the note under that switch; 提醒 as the glossary's reminder; 自動鎖定 as Taiwan's iPhone names auto-lock; 顯示在螢幕上 as the app's "on screen"; "This only keeps auto-lock away" as 此設定只能防止自動鎖定, the setting named (開啟後 could read as GPS on), as do1m5o's 此設定; 仍 for "still"; 側邊按鈕 as Apple Taiwan names the side button; 其他 App as the microphone row says it; the English colons as 。 (zh-style rule 1; the native re-read, 2026-12-06)
+rrasck	draft	The chip on the dock turns GPS on and off. Keeping the screen on uses more battery, and a reminder that repeats every few minutes may keep it on while annai is on screen. This only keeps auto-lock away: locking with the side button, or another app on screen, still stops annai following where you are and pauses Shiori's work, as any lock does with this off.	底部列的 GPS 按鈕可以開啟或關閉 GPS。螢幕保持開啟會比較耗電。如果有每隔幾分鐘重複一次的提醒，只要 annai 顯示在螢幕上，手機就可能一直不會自動鎖定。此設定只能防止自動鎖定。按側邊按鈕鎖定或切換到其他 App 時，仍會停止追蹤你的位置，Shiori 的工作也會暫停，就和關閉此設定時鎖定一樣。	src/ui/screens/voice.js:185	Note: the note under that switch; 提醒 as the glossary's reminder; 自動鎖定 as Taiwan's iPhone names auto-lock; 顯示在螢幕上 as the app's "on screen"; "This only keeps auto-lock away" as 此設定只能防止自動鎖定, the setting named (開啟後 could read as GPS on), as do1m5o's 此設定; 仍 for "still"; 側邊按鈕 as Apple Taiwan names the side button; 其他 App as the microphone row says it; the English colons as 。 (zh-style rule 1; the native re-read, 2026-12-06); "as any lock does with this off" put last, as 就和關閉此設定時鎖定一樣 (仍會和關閉時鎖定一樣，停止… read as a calque: the final re-read's native reader, 2026-12-06)
 ph6h35	ok	Where your voice goes	語音的去向	src/ui/screens/voice.js:186	
 rfzxba	ok	What you say goes to the first of these that can hear it; what she says, to the first voice that works. To change the order, go to {0}.	你說的話會交給下面第一個能辨識的；她說的話，由第一個能用的聲音朗讀。要調整順序，請前往{0}。	src/ui/screens/voice.js:187	{0} = models
 283rev	ok	What you say	你說的話	src/ui/screens/voice.js:188	
