@@ -999,7 +999,7 @@ const keptClips = (page, trip) => page.evaluate(async (trip) => {
   return files.map((/** @type {any} */ f) => f.path).sort();
 }, trip);
 
-test("her voice made ahead: a day's pieces kept in the first voice, said from the phone with no request after a reload with annai's server gone, Say it and a spot never passed before included; a patched piece made again; none in a Backup; with the phone's own voice first none is made and the kept ones stay, played again with no request once the provider's voice is first again (plan ahead, part 5; pending Q-CQ)", async ({ page, context }, testInfo) => {
+test("her voice made ahead: a day's pieces kept in the first voice, said from the phone with no request after a reload with annai's server gone, Say it and a spot never passed before included; a patched piece made again; none in a Backup; with the phone's own voice first none is made and the kept ones stay, played again with no request once the provider's voice is first again (plan ahead, part 5; chief's C566)", async ({ page, context }, testInfo) => {
   test.setTimeout(240_000);
   // annai from a server of the test's own, so annai's own origin can go for real by stopping it (WebKit's offline mode also blocks what the service
   // worker answers). The stand-in voice is another server, left running.
@@ -1166,10 +1166,10 @@ test("her voice made ahead: a day's pieces kept in the first voice, said from th
     expect(backedUp.some((p) => p.startsWith('/offline/voice/'))).toBe(false);
     expect(backedUp).toContain('/plan/sunset.json');
 
-    // The phone's own voice first: nothing is made, the kept clips stay (pending Q-CQ), and the panel says nothing of her voice.
+    // The phone's own voice first: nothing is made, the kept clips stay (chief's C566), and the panel says nothing of her voice.
     const kept = await keptClips(page, trip);
     /** Puts the phone's own voice first in Speech out, or back after the stand-in. @param {boolean} phone */
-    const phoneFirst = (phone) => page.evaluate(async (phone) => {
+    const setPhoneFirst = (phone) => page.evaluate(async (phone) => {
       const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
       const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
       const { readConfig, saveRoles } = await import(/** @type {string} */ ('/src/core/llm/config.js'));
@@ -1181,7 +1181,7 @@ test("her voice made ahead: a day's pieces kept in the first voice, said from th
       await saveRoles(ws, { ...roles, 'speech-out': { ...out, models: phone ? ['browser-voice', ...rest] : [...rest, 'browser-voice'] } });
       store.close();
     }, phone);
-    await phoneFirst(true);
+    await setPhoneFirst(true);
     await writeRecords(page, trip, { write: { '/plan/gull.json': { ...PLAN['/plan/gull.json'] } } });
     await page.reload();
     await expect(panel).toBeVisible();
@@ -1190,11 +1190,19 @@ test("her voice made ahead: a day's pieces kept in the first voice, said from th
     expect(await keptClips(page, trip)).toEqual(kept);
     expect(said()).toHaveLength(5);
     // The stand-in first again: the kept clips are the ones wanted, so the one request is the piece written meanwhile.
-    await phoneFirst(false);
+    await setPhoneFirst(false);
     await page.reload();
     await expect(panel).toContainText(': 5 of 5 kept', { timeout: 60_000 });
     expect(said()).toEqual([PIECES.kestrel, PIECES.hollow, `${PIECES.diner} ${NOTES}`, PIECES.sunset, PATCHED, PIECES.gull]);
     expect((await keptClips(page, trip)).filter((p) => kept.includes(p))).toEqual(kept);
+    // And a kept one plays again from the phone: Say it on the spot kept since the first run, with no request.
+    await goToHash(page, `#/trip/${encodeURIComponent(trip)}/item?path=${encodeURIComponent('/plan/kestrel.json')}`);
+    const again = page.getByRole('region', { name: 'What Shiori says here' });
+    const replayed = (await played(page)).length;
+    await again.getByRole('button', { name: 'Say it' }).click();
+    await expect.poll(async () => (await played(page)).slice(replayed), { timeout: 20_000 }).toContain(CLIP);
+    await expect(again.getByRole('status')).toHaveText('');
+    expect(said()).toHaveLength(6);
   } finally {
     await server?.stop();
     await app?.stop();
