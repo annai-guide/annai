@@ -1383,3 +1383,46 @@ main session's calls:
   arrival (1 idea), beside live-alternatives.test.js:597-:718. Test only; they go with the next src branch's fix round (addon-late-next).
 - limitations.md:3 said every entry was approved by the user; it now names chief's decisions and deferred entries.
 - Its round-1 re-read (qbu-reread1-haiku.md): two wording faults (a switch back says a piece only after an arrival at the other place; edge (1) also when nothing was said there), taken in 5d8ce48da with an old entry's Approved words; the re-read of those goes with addon-late-next's review, which reads main's docs since 794d9f2e0.
+
+# Part 5, her voice made ahead (clips): the spec check and the main session's calls (2026-12-07)
+
+The spec: docs/superpowers/specs/2026-12-07-plan-ahead-5-clips-design.md (b1b20f4b4, before its revision). Its check (RULES' "Spec check"): a fresh
+Opus xhigh agent and a Haiku max beside it (machine-only notes: plan-ahead-5-spec-check-opus.md, -haiku.md). Both: the writer's central finding holds
+(Safari names no connection, so on an iPhone `connectionOf` says `unknown` and the pack keeper's by-itself run, which needs `wifi`, never starts:
+src/ui/platform.js:79-86, src/core/pack/keeper.js:259; MDN's compatibility data); most code claims check out. The questions it raises are Q-CN in
+docs/progress.md, built meanwhile in their recommended forms, marked pending. Everything below is the main session's call, for the spec's revision, each
+in its Calls to confirm.
+
+- **The making request gets its own time limit** (both checks; the main session read speech.js:100-120: a whole clip has the voice's wait until its
+  headers and again from them to its last byte; the repo's probe in speech-openai/index.js:216-220 shows a whole MP3 ending about half a second per
+  second of speech, so a 30 s piece passes the 10 s meant for one sentence): the voice's wait plus the piece's estimated length of speech
+  (`estimateSeconds`, stream-start.js), its reason written beside it and checked by the real check (Japanese pieces of about 250 characters included).
+  One clip per piece stays (Q2 (a)); the traveller's "Wait for the voice" is unchanged (raising it would lengthen C526's wait).
+- **A failure of one piece doesn't block the rest** (Opus 3.2): a link failure, a rate limit or a refused key ends the run; a refusal of that piece
+  (another 4xx, its own time limit) skips it until its text or voice changes or annai restarts (kept in memory only), so one piece can't spend a request
+  at every look. The voice's own retries inside a request (without the style; MP3 then WAV) are said (Haiku 3.3).
+- **Its own run, not inside the keeper's `#auto`** (both: :259 returns on a running download, any connection but `wifi` and a hidden page, :261 on a
+  trip with no pack): the reviser picks the fewer parts (a run in the clip module poked by the keeper's existing events, or its own listeners) and says
+  why; PackKeeper changes as little as the run needs. The run's end asks for one more look when the plan changed during it (Opus 3.6). Not named
+  `keepClips` (Settings → Voice's "Keep voice clips" is the traveller's recordings: Haiku 3.5).
+- **The run holds the screen while it runs**: one more job of the keep-awake, through watch-mem-next's `during(job)` (so part 5 builds after that
+  branch merges). Making her voice for the day is work she does for them (U281, "As built": held while Shiori works on anything); otherwise a run still
+  going after her turn stops at auto-lock (Opus 2.1). Draft 1 narrows to the side button and another app.
+- **No Spend per day gate** (Q6 (b), Opus): a clip request replaces the one saying the piece would make, Spending counts it as a voice call, and the
+  turns that write pieces already stop at the limit; it saves an option, its wiring and a store-wide read before each clip.
+- **Other places' pieces are not kept** (Q4 (b), Opus; Haiku agreed with (a)): up to five per meal and stop, mostly never taken, would double a day's
+  requests and storage against the free voice's daily cap; a swapped-in place's piece is said as today. A narrowing of "a clip per piece": put to chief
+  (Q-CN 4).
+- **No `whole` option** (both): the making call asks as today's path does when not streaming; a voice with its Stream switch on keeps what it sends
+  (inside draft 3's range).
+- **Say it says the piece, then a stop's notes, from the clip** (Q3 (a), both agree; it changes the main session's own call of part 1); §4's text made
+  to match (Opus 2.5). **The panel line stays** (Q8 (a), both).
+- **The phone-voice option gets its own row**, waiting on the user's check 4bf (Opus 1.3), so the pick isn't lost when part 5 closes.
+- Smaller, for the reviser: step 5's delete and `forget` only when the run wrote a clip or found an unwanted one (Opus 3.4); the archive's seq from the
+  unfiltered log (3.5); "today" in the item's zone (3.7); `heard` said plainly for a whole clip (empty for Japanese and Chinese; nothing on these
+  paths reads it: 3.8, Haiku 3.7); the lookup's mapping of a missing file and a missing blob (Haiku 3.6); `pieceSaid` trims notes as plan-watches does
+  (Haiku 3.8); tests: a reload with the network gone, clips re-made after her patches counted in the real check, the helper is `speechOut` (Opus 3.9);
+  the files tool's words on the offline folder (3.10); the Ambient caveat with the phone locked or Maps in front (Haiku 1.7); the citations (Haiku 3.9);
+  the "20 requests a minute" claim checked or dropped, and draft 4 naming the 50 a day shared with Shiori's own requests on free models (Haiku 3.10, Opus
+  2.2); a fresh install with the phone's voice first makes nothing (one line, Haiku 1.8); the text of every kept piece goes to the voice provider ahead,
+  not only when said (one line, Haiku 1.6).
