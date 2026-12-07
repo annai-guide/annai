@@ -61,7 +61,7 @@ test("the prepare-a-day skill (plan ahead): its kind words are words of the remi
   assert.match(skill.text, /1\. `list` \/trip\/plan\/ and read the day's plan items in time order, their file names too\./);
   assert.match(skill.text, /An item already there gets one `patch`, never a `write` or an `edit`:/);
   assert.match(skill.text, /Before you write, check what you kept: two spots within 2 km of each other, or one within 1 km of a stop, become one piece on the stop or the first spot/);
-  assert.match(skill.text, /Preparing a day means writing plan items and pieces; talking about the day is not preparing it\./);
+  assert.match(skill.text, /Preparing a day means writing plan items, pieces and other places; talking about the day is not preparing it\./);
   assert.match(skill.text, /name each spot you added[^\n]*If you wrote nothing, say so\./);
   // Where to look is said as an instruction, with no sentence for her to repeat (LESSONS, "Never quote words for a model to say").
   assert.match(skill.text, /it says where to look first \(which side, ahead, what it looks like\), then what it is, then the story/);
@@ -188,8 +188,8 @@ test("other places' words (plan ahead, part 3, §5): prepare-a-day writes altern
   assert.doesNotMatch(of('prepare-a-day'), /In any piece, call an item/);
   assert.match(of('prepare-a-day'), /name the items that have other places and say they are in each item's details, and where to read the pieces: /);
   // Every meal and stop they spend time at gets other places, or is named in her closing words with why (the real check: 16 of 24 stops covered, two days
-  // of six stopped after the first, and nothing said of the rest).
-  assert.match(of('prepare-a-day'), /\n- Give every such meal and stop other places, or name the ones you leave without, and why, when you tell the user what you wrote \(After\)\.\n/);
+  // of six stopped after the first, and nothing said of the rest). Since the named model's rerun (2026-12-07) it is the walk's steps 5 and 7, pinned below.
+  assert.doesNotMatch(of('prepare-a-day'), /Give every such meal and stop other places/);
   // Q-BP 2 (does she switch by herself): chief's decision C373: told a place is closed or full, or a clear "not this one", she switches without asking
   // first and says which; replanning on her own, she proposes and asks. Hours checked on another day are looked up first when she can (the final review's
   // code-1 F6), so she doesn't send them to a place closed today. Asked what else there is, the item's other places come first (the real check: in
@@ -218,7 +218,8 @@ test("other places' words (plan ahead, part 3, §5): prepare-a-day writes altern
 });
 
 // Plan ahead, part 4 (§7): Prepare this day sends the same ask again after a Stop or a change, and is on today's tab too, so the skill says what a
-// second ask does (keep what is written and still fits, do only the rest) and what today's does (only what is still ahead), at the end of "## When".
+// second ask does (patch only a piece that names what changed, leave the rest as written, do only what is missing; the rerun's words, below) and what
+// today's does (only what is still ahead), at the end of "## When".
 // The real check (2026-12-06, on the substitute model) asked for two more: asked again after later stops she said the day was prepared without reading
 // it (3 of 4 ended in 1 to 3 calls), never noticed lunch moved (0 of 2) and left pieces naming its old time (0 of 2), so the second ask reads the day
 // again as it is and patches what names a change; part-done days were common (9 of 16) and her closing words named what was left in none, so "## After"
@@ -227,7 +228,27 @@ test("other places' words (plan ahead, part 3, §5): prepare-a-day writes altern
 // keeps it out.
 test("prepare-a-day's \"## When\" ends with what a second ask and an ask for today do, its walk starts with no line to the user, and \"## After\" names each gap (plan ahead, part 4, §7), word for word", async () => {
   const skill = (await loadBuiltinSkills(read)).find((s) => s.name === 'prepare-a-day');
-  assert.match(String(skill?.text), /\n## When\nWhen the user asks, before the day or the drive, while there is a connection: the evening before, or days ahead\. For several days, one day after another\.\nA day that already has spots, pieces or other places \(asked again, after they stopped you or after the day changed\): read its items again first, as they are now, not as you remember them; keep what is written and still fits, patch a piece that names a time or an item that changed, and do only the rest\. Asked for today: only what is still ahead\.\n\n## Walking the day\nPreparing a day means writing plan items and pieces; talking about the day is not preparing it\.\n1\. /);
+  assert.match(String(skill?.text), /\n## When\nWhen the user asks, before the day or the drive, while there is a connection: the evening before, or days ahead\. For several days, one day after another\.\nA day that already has spots, pieces or other places \(asked again, after they stopped you or after the day changed\): read its items again first, as they are now, not as you remember them\. Patch only a piece that names a time or an item that changed, leave every other piece as written, and do only what is missing\. Asked for today: only what is still ahead\.\n\n## Walking the day\nPreparing a day means writing plan items, pieces and other places; talking about the day is not preparing it\.\n1\. /);
   // "## After" whole: it is the skill's last section, so the pin runs to the text's end.
-  assert.match(String(skill?.text), /\n## After\nTell the user in one sentence what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, and where to read the pieces: in the Itinerary \(旅程 in Japanese, 行程 in Chinese\)\. Then name each meal or stop still missing its other places or its piece \(step 4\), and why, in a short clause each\. If you wrote nothing, say so\. When the plan changes later, patch a piece that no longer fits \(a time it names, what comes next\), or take it off\.$/);
+  assert.match(String(skill?.text), /\n## After\nTell the user in one sentence what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, and where to read the pieces: in the Itinerary \(旅程 in Japanese, 行程 in Chinese\)\. Then name each meal or stop still missing its other places or its piece \(step 7\), and why, in a short clause each\. If you wrote nothing, say so\. When the plan changes later, patch a piece that no longer fits \(a time it names, what comes next\), or take it off\.$/);
+});
+
+// The named model's rerun (gemini-3-flash-preview, 2026-12-07; .superpowers/briefs/plan-ahead-4-real2-report.md): the day was whole after one tap in 1 of
+// 6 runs. Other places on each meal and stop 15 of 30 (meals 11 of 12, stops 4 of 18: the rock, McWay and the castle mostly without; the walk's steps
+// never named other places, and their section named stops only as "a sight, a walk, a beach"), so the walk gives them a step that names stops plainly (step 5). Her closing
+// named 0 of 15 missing items on 5 days with gaps, and asked again after a Stop she said "prepared" with things missing 2 of 2: she never looked, so the
+// walk ends with a look that writes what is missing and leaves only what she can't write for her closing (step 7, which "## After" points to). With lunch
+// moved, one run rewrote 3 pieces that named no time: a second ask patches only a piece that names what changed and leaves the others (pinned above).
+// Twice in 6 she changed the traveller's own breakfast item unasked (once its title and place after a search said it was closed): chief's C373 has her
+// propose and ask when she replans on her own, so she never changes an item's title, place or times unasked, and a closed place is said and asked about.
+test("prepare-a-day's walk gives stops their other places by name, never changes an item's title, place or times unasked, and ends with a look that writes what is missing; a closed place is asked about, not switched (the named model's rerun, 2026-12-07), word for word", async () => {
+  const text = String((await loadBuiltinSkills(read)).find((s) => s.name === 'prepare-a-day')?.text);
+  assert.match(text, /\n5\. Give each meal, and each stop where they spend time \(a sight, a walk, a beach, a castle, a viewpoint where they stop\), its other places \(below\)\.\n6\. An item already there gets one `patch`/);
+  assert.match(text, /; piece: null takes one off\. Never change its title, place or times unasked\.\n7\. /);
+  // The look is the walk's last step: it reads and writes, so the closing names only what is left.
+  assert.match(text, /\n7\. Before you tell them, read each meal and stop of step 5 again, as it is now, and write whatever it lacks of its piece and its other places; only what you can't write goes in your closing, with why\.\n\n## Writing a piece\n/);
+  assert.match(text, /\n- If the item's own place is closed at its time, don't switch it yourself: in your closing, say so, name the best of its other places, and ask whether to switch\.\n/);
+  assert.doesNotMatch(text, /offer the best of its other places|keep what is written and still fits/);
+  // The section's opening says what other places are for; which items get them is step 5's and the section's first bullet's.
+  assert.match(text, /\n## Other places for a meal or a stop\nOn the day a place can be closed or full, or not what they want then: other places let them switch with one tap, with no connection\.\n- Only on items with a place/);
 });
