@@ -55,7 +55,7 @@ const LET_GO_MS = 500;
 
 /**
  * @param {HTMLElement} root
- * @param {{ store: any, ws: any, registry: any, plugins: any, llm?: any, agent?: any, voice?: any, live?: any, awake?: any, pack?: any, presets?: Record<string, string>, backups?: any, sim?: any, push?: any,
+ * @param {{ store: any, ws: any, registry: any, plugins: any, llm?: any, agent?: any, voice?: any, live?: any, awake?: any, pack?: any, ahead?: any, presets?: Record<string, string>, backups?: any, sim?: any, push?: any,
  *   updates: import('./updates.js').Updates, chats?: import('../core/chats.js').Chats, appended?: (fn: (evs: import('../core/types.js').EventRecord[]) => void) => () => void,
  *   moveWaiting: () => Promise<string | null>, version: string }} core
  *   appended: follows the log entries each committed write appended, until what it returns is called; moveWaiting: the files waiting with Shiori into a

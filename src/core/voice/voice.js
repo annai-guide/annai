@@ -442,6 +442,32 @@ export class Voice {
     return u.done;
   }
 
+  /**
+   * Speech out's first voice that can speak, rests ignored (plan ahead, part 5): the voice a clip is made in. Null when that is the
+   * phone's own, or none can speak (a provider's voice whose type hasn't loaded yet isn't in the list). sound: its tunables as its calls get them,
+   * less how it travels (stream) and the voices it offers (voices), keys sorted. @returns {Promise<import('./ahead.js').FirstVoice | null>}
+   */
+  async firstVoice() {
+    const cfg = await this.llm.config();
+    const types = this.llm.types();
+    const [first] = speechOutEntries(cfg, { types, until: () => 0, now: this.now(), browser: Boolean(this.platform?.synth.available()) });
+    if (first?.kind !== 'api') return null;
+    const { stream: _s, voices: _v, ...rest } = tunablesOf(cfg, types, first.id);
+    const sound = Object.fromEntries(Object.entries(rest).sort(([a], [b]) => (a < b ? -1 : 1)));
+    return { id: first.id, name: first.name, providerId: modelOf(cfg.models[first.id]).providerId, sound };
+  }
+
+  /**
+   * A piece's clip made ahead (plan ahead, part 5), whole, in that voice: as #clip makes one, but never a stream, traced in the trip, and given
+   * the voice's wait plus a second per second of its speech (estimateSeconds): a whole clip has the wait until its headers and again to its last
+   * byte (speech.js), and a piece is 20 to 40 s of speech where the wait was set for a sentence; the repo's probe made a whole MP3 at about half
+   * a second per second of speech, so this is twice that (the real check's pass line settles it). It benches no voice.
+   * @param {string} text @param {{ voice: import('./ahead.js').FirstVoice, scope: string, signal: AbortSignal }} o @returns {Promise<import('./platform.js').Clip>}
+   */
+  async makeAhead(text, { voice, scope, signal }) {
+    return /** @type {import('./platform.js').Clip} */ (await this.#clip(voice.id, text, signal, { scope, extraMs: Math.ceil(estimateSeconds(text) * 1000) }));
+  }
+
   /** One voice's clip of a text, or its stream, played: that voice's Test. @param {string} modelId @param {string} text */
   async sample(modelId, text) {
     const platform = this.platform;
@@ -455,17 +481,18 @@ export class Voice {
   /**
    * One voice's clip, in the smallest format it offers that the phone plays (spec §10.6). One that refuses it (Speaches refuses opus and aac) is asked
    * for MP3, then WAV, until annai restarts; one that refuses its style is asked without it, as long. A voice streams only once a tap has unlocked
-   * sound (G3): before then the stream player might never sound (an iPhone), where a whole clip's refusal says so.
-   * @param {string} id @param {string} text @param {AbortSignal} [signal]
+   * sound (G3): before then the stream player might never sound (an iPhone), where a whole clip's refusal says so. A clip made ahead (extraMs) is
+   * whole, traced in its scope, with that much more than the voice's wait (makeAhead).
+   * @param {string} id @param {string} text @param {AbortSignal} [signal] @param {{ scope?: string, extraMs?: number }} [o]
    * @returns {Promise<import('./platform.js').Clip | import('../llm/contract.js').SpeechStream>}
    */
-  async #clip(id, text, signal) {
+  async #clip(id, text, signal, { scope = this.scope, extraMs } = {}) {
     const t = tunablesOf(await this.llm.config(), this.llm.types(), id);
     const asked = (/** @type {string[]} */ plays) => (t.format === 'auto' ? pickOut([].concat(t.audioOut ?? []), plays) : t.format);
-    const stream = Boolean(this.#unlocked && this.platform?.player.stream);
+    const stream = extraMs === undefined && Boolean(this.#unlocked && this.platform?.player.stream);
     for (let plays = this.voicePlays.get(id) ?? this.plays(); ;) {
       try {
-        const r = await this.llm.synthesize({ modelId: id, text, signal, scope: this.scope, plays, ...(stream ? { stream } : {}), ...(this.unstyled.has(id) ? { unstyled: true } : {}) });
+        const r = await this.llm.synthesize({ modelId: id, text, signal, scope, plays, ...(stream ? { stream } : {}), ...(this.unstyled.has(id) ? { unstyled: true } : {}), ...(extraMs === undefined ? {} : { extraMs }) });
         return r.stream ?? r.clip;
       } catch (e) {
         // A server that has no instructions field says so in a 400: asked again without the style, once.

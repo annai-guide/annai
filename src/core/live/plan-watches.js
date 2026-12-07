@@ -1,6 +1,6 @@
 import { meters, travelMinutes, modeFor, kmText, TRAVEL } from './geo.js';
 import { timeIn, validZone, instantAt, dayIn, dueWords, isoInZone } from '../time.js';
-import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, kindOf, kindWord, anotherThing, CARRIERS, isSpot, pieceOf, pieceMoment } from '../plan.js';
+import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, kindOf, kindWord, anotherThing, CARRIERS, isSpot, pieceSaid, pieceMoment } from '../plan.js';
 import { t } from '../l10n.js';
 import { sentences, num, when as clockAt, dayClock } from '../intl.js';
 import { plainWords } from '../markdown.js';
@@ -154,10 +154,11 @@ export function planWatches(items, bookings, { fallbackTz }) {
     // The item's piece (plan ahead, §4, §5): annai says it as written at its moment (pieceMoment's), and wakes nobody (live.js #deliver). Its watch
     // carries the piece as its fallback and `prepared` (the item's path in the form her tools take, and its title), and no `say`, which would make
     // annai's own words from the plan's data instead. Which event says it is pieceMoment's (the one answer the screens read too); its parameters are here.
-    const piece = pieceOf(it);
-    const moment = piece ? pieceMoment(it, { fallbackTz }) : null;
-    /** @param {string} event @param {Record<string, any>} [extra] @param {string} [words] what is said: the piece, unless an arrival adds the item's notes after it */
-    const addPiece = (event, extra = {}, words = piece) => out.push({ id: `plan:${base.item}:${event}`, owner: 'system', repeat: false, fallback: words, prepared: { path: `/trip${x.path}`, title }, when: { ...base, event, ...extra } });
+    // What is said is pieceSaid's: the piece, or on arriving the piece then the item's notes (one answer with her kept voice's key, part 5).
+    const said = pieceSaid(it, { fallbackTz });
+    const moment = said ? pieceMoment(it, { fallbackTz }) : null;
+    /** @param {string} event @param {Record<string, any>} [extra] */
+    const addPiece = (event, extra = {}) => out.push({ id: `plan:${base.item}:${event}`, owner: 'system', repeat: false, fallback: said, prepared: { path: `/trip${x.path}`, title }, when: { ...base, event, ...extra } });
     if (isSpot(it)) {
       // A spot is no stop (plan ahead, §3): none of the plan's reminders, and never the stop before the next item (a leave counted from a
       // viewpoint passed on the way would come late); only its piece's watch, when it has one: a spot with no piece fires nothing. It is still a
@@ -197,7 +198,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
       // With a piece, the arrival still does all it does (running late and off plan stop at it, a catch-up drops the leave line, a stamp), but
       // what annai says there is the piece, then the item's notes as the arrival said them (a booking code, where to park reached the traveller at arrival
       // before, and a piece takes none of it away), in place of "place: title. notes"; and it wakes nobody.
-      if (moment) addPiece(moment, arriving, sentences(piece, notes));
+      if (moment) addPiece(moment, arriving);
       else add('arrived', `${place.name}: ${title}.${notes ? ` ${notes}` : ''}`, { event: 'arrived', title, place: place.name, ...(notes ? { notes } : {}) }, arriving);
       // Its end (part 2), not a carrier's (it ends elsewhere). Its words, and whether she may add to them, come as it fires (CHECK.ended).
       if (base.end !== null && !carrier) add('ended', `${title}: its planned time is over.`, { event: 'ended', title }, { ...there, upcoming, unsure: timeUnsure([it.start, it.end], marked, { fallbackTz }), ...(moment ? { piece: true } : {}) });
