@@ -579,7 +579,7 @@ For the main session to ask about; it is not written into docs/limitations.md be
   annai keeps no job of its own to resume (RULES #2): her conversation and the plan are what she goes on from.
 - **Revisit when:** the user's phone check shows a job lost at a lock more than now and then, or that the wake lock doesn't hold in the
   installed app (then auto-lock pauses her too, and this entry says so).
-- **Approved:** (for the main session to write into docs/limitations.md) 2026-12-06, the user's U272 pick, "Hold the screen on
+- **Approved:** (docs/limitations.md takes only what U272 approved until U281 is answered: no restart hold, no hold beyond her turns) 2026-12-06, the user's U272 pick, "Hold the screen on
   (Recommended)", its text as relayed by chief: "while a turn you started runs, in the existing keep-awake; its setting's words change in
   four languages; needs a check on your phone that the wake lock works in the installed app; covers auto-lock only: the side button and
   another app still pause it". The hold for her turns, housekeeping, waits and wakes, whatever started them, wider than those words (and
