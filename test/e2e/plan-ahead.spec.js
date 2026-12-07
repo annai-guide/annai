@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved, modelSetUp, koeSetUp, goToHash, userLines, breakOpen, catchAgent, fakeWakeLock, screenHeld, onMobileData, startServer } from './helpers.js';
+import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved, modelSetUp, koeSetUp, goToHash, userLines, breakOpen, catchAgent, fakeWakeLock, screenHeld, onMobileData, startServer, allFiles } from './helpers.js';
 import { readFileSync } from 'node:fs';
 import { startRealtimeServer } from '../fakes/realtime-server.js';
 import { encodeWav } from '../../src/core/voice/pcm.js';
@@ -493,8 +493,8 @@ test("with Live open and her turn sounding, a spot's piece cuts her (✂), annai
     onText: { match: /written ahead for/, turn: { tool: { name: 'already_told', args: {} }, usage } },
   });
   const kokoro = await startModelServer({ '/kokoro/v1/messages': sse(anthropicToolReply([sleep])), '/voice/audio/speech': wav });
-  // On mobile data the phone names: no voice is kept ahead (part 5), so the pieces go through the speech-out list, counted here.
-  await onMobileData(page);
+  // On a connection the browser doesn't name (neither engine here names one), the spot's voice is kept ahead (part 5): the one request to the
+  // stand-in voice is its making, and Live's cut plays the kept clip.
   try {
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: HARBOR.lat, longitude: HARBOR.lng, accuracy: 10 });
@@ -979,8 +979,9 @@ for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
   });
 }
 
-// Plan ahead, part 5: her voice made ahead (docs/superpowers/specs/2026-12-07-plan-ahead-5-clips-design.md, §Tests). Both engines' connection reads as
-// one the browser doesn't name (no connection.type on a desktop), where annai's own downloads go by themselves (pending Q-CN 1).
+// Plan ahead, part 5: her voice made ahead (docs/superpowers/specs/2026-12-07-plan-ahead-5-clips-design.md, §Tests). Neither engine here names its
+// connection (Chromium's NetworkInformation gives a type only on Android and ChromeOS, not in the Pixel 7 the config emulates; WebKit has none), so
+// annai reads it as one the browser doesn't name, where its own downloads go by themselves (pending Q-CN 1).
 /** Every sound the page started, by its size in bytes (the unlock's silent clip is a blob too, a smaller one). @param {import('@playwright/test').Page} page */
 const played = (page) => page.evaluate(() => /** @type {number[]} */ (/** @type {any} */ (window).played));
 /** The kept clips' paths in a trip, as the page's store has them. @param {import('@playwright/test').Page} page @param {string} trip */
@@ -993,14 +994,20 @@ const keptClips = (page, trip) => page.evaluate(async (trip) => {
   return files.map((/** @type {any} */ f) => f.path).sort();
 }, trip);
 
-test("her voice made ahead: a day's pieces kept in the first voice, said from the phone with no request after a reload with the network gone, a patched piece made again, none in a Backup, none with the phone's own voice first (plan ahead, part 5)", async ({ page, context }, testInfo) => {
+test("her voice made ahead: a day's pieces kept in the first voice, said from the phone with no request after a reload with annai's server gone, Say it and a spot never passed before included; a patched piece made again; none in a Backup; the phone's own voice first deletes them (plan ahead, part 5)", async ({ page, context }, testInfo) => {
   test.setTimeout(240_000);
-  // annai from a server of the test's own, so the network can go for real by stopping it (WebKit's offline mode also blocks what the service worker answers).
+  // annai from a server of the test's own, so annai's own origin can go for real by stopping it (WebKit's offline mode also blocks what the service
+  // worker answers). The stand-in voice is another server, left running.
   const port = 8861 + testInfo.parallelIndex;
-  let app = await startServer(port);
   const routes = /** @type {Record<string, any>} */ ({ '/voice/audio/speech': wav });
-  const server = await startModelServer(routes);
+  /** @type {{ origin: string, stop: () => Promise<void> } | undefined} */
+  let app;
+  /** @type {Awaited<ReturnType<typeof startModelServer>> | undefined} */
+  let server;
   try {
+    app = await startServer(port);
+    server = await startModelServer(routes);
+    const voices = server;
     await page.addInitScript(() => {
       const w = /** @type {any} */ (window);
       w.played = [];
@@ -1026,7 +1033,7 @@ test("her voice made ahead: a day's pieces kept in the first voice, said from th
     await page.goto(`${app.origin}/#/models`);
     await expect(page.locator('main.view > *')).toBeVisible({ timeout: 30_000 });
     await waitForServiceWorker(page);
-    await speechOut(page, server.origin);
+    await speechOut(page, voices.origin);
     await goToHash(page, '#/voice');
     await page.getByRole('radio', { name: 'On', exact: true }).check();
     await expect(page.getByText('Voice is on.')).toBeVisible();
@@ -1035,11 +1042,13 @@ test("her voice made ahead: a day's pieces kept in the first voice, said from th
     const NOTES = 'Park behind the diner.';
     await writeRecords(page, trip, { write: {
       '/plan/kestrel.json': { ...PLAN['/plan/kestrel.json'], start: at('12:05') },
+      // A spot passed only after the reload with annai's server gone.
+      '/plan/hollow.json': PLAN['/plan/hollow.json'],
       // A stop with notes: what annai says on arriving is its piece, then its notes. Flexible: no leave reminder of its own.
       '/plan/diner.json': { ...PLAN['/plan/diner.json'], fixed: false, booking: undefined, notes: NOTES },
       '/plan/sunset.json': PLAN['/plan/sunset.json'],
     } });
-    // GPS on (a switch left on), for the spot's circle later.
+    // GPS on (a switch left on), for the spots' circles later.
     await page.evaluate(async () => {
       const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
       const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
@@ -1050,16 +1059,22 @@ test("her voice made ahead: a day's pieces kept in the first voice, said from th
     });
     await goToHash(page, `#/trip/${encodeURIComponent(trip)}`);
     await page.reload();
-    // Kept a couple of seconds after the trip opens, soonest first: the panel's count climbs to 3 of 3.
+    // Kept a couple of seconds after the trip opens, soonest first: the panel's count climbs to 4 of 4.
     const panel = page.getByRole('region', { name: 'Offline pack' });
-    await expect(panel).toContainText("Shiori's voice for what she says at each stop: 3 of 3 kept on this phone, for when there's no connection.", { timeout: 60_000 });
-    const said = () => server.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input);
-    expect(said()).toEqual([PIECES.kestrel, `${PIECES.diner} ${NOTES}`, PIECES.sunset]);
+    await expect(panel).toContainText("Shiori's voice for what she says at each stop from today on: 4 of 4 kept on this phone, for when there's no connection.", { timeout: 60_000 });
+    const said = () => voices.bodies('/voice/audio/speech').map((/** @type {any} */ b) => b.input);
+    expect(said()).toEqual([PIECES.kestrel, PIECES.hollow, `${PIECES.diner} ${NOTES}`, PIECES.sunset]);
     const clips = await keptClips(page, trip);
-    expect(clips).toHaveLength(3);
-    await expect(page.getByRole('link', { name: /^[0-9a-f]{64}$/ })).toHaveCount(0); // not among the trip's files
+    expect(clips).toHaveLength(4);
+    // Not among the trip's files, which the same page lists.
+    await allFiles(page);
+    const files = page.getByRole('region', { name: 'All files' });
+    await expect(files).toContainText('kestrel.json');
+    for (const clip of clips) await expect(files).not.toContainText(/** @type {string} */ (clip.split('/').pop()));
+    await expect(files).not.toContainText('offline/');
 
-    // The car passes the spot, after a tap in annai (sound may play): its card, and the kept clip plays, with no request to the stand-in, which still answers.
+    // The car passes the first spot, after a tap in annai (sound may play): its card, and the kept clip plays, with no request to the stand-in,
+    // which still answers.
     await goToHash(page, `#/trip/${encodeURIComponent(trip)}/talk`);
     await expect(page.locator('.live-chip')).toHaveText(/^GPS on/);
     await page.getByText('This trip so far').click();
@@ -1069,15 +1084,15 @@ test("her voice made ahead: a day's pieces kept in the first voice, said from th
     await expect(page.locator('.notices .notice', { hasText: PIECES.kestrel })).toContainText('Prepared by Shiori');
     await expect(page.locator('.convo li.line-piece .line-label')).toHaveText(['Prepared by Shiori for Kestrel Bridge · said aloud']);
     await expect.poll(async () => (await played(page)).slice(before), { timeout: 20_000 }).toContain(CLIP);
-    expect(said()).toHaveLength(3);
+    expect(said()).toHaveLength(4);
 
-    // The network gone, and annai started again: its files from the service worker, the voice's type from storage. The stand-in answers nothing now,
-    // and any request that reaches it is counted.
+    // annai's own server stopped, and annai started again: its files from the service worker, the voice's type from storage. The stand-in voice
+    // has no speech route now, so any speech request that reaches it is refused (a 404), and counted.
     await app.stop();
     delete routes['/voice/audio/speech'];
     await page.reload();
     await expect(page.locator('main.view > *')).toBeVisible({ timeout: 30_000 });
-    for (const [id, words] of /** @type {const} */ ([['kestrel', PIECES.kestrel], ['diner', `${PIECES.diner} ${NOTES}`], ['sunset', PIECES.sunset]])) {
+    for (const [id, words] of /** @type {const} */ ([['kestrel', PIECES.kestrel], ['hollow', PIECES.hollow], ['diner', `${PIECES.diner} ${NOTES}`], ['sunset', PIECES.sunset]])) {
       await goToHash(page, `#/trip/${encodeURIComponent(trip)}/item?path=${encodeURIComponent(`/plan/${id}.json`)}`);
       const says = page.getByRole('region', { name: 'What Shiori says here' });
       // What annai says there, as Say it says it: a stop's piece, then its notes.
@@ -1087,26 +1102,42 @@ test("her voice made ahead: a day's pieces kept in the first voice, said from th
       await expect.poll(async () => (await played(page)).slice(before), { timeout: 20_000 }).toContain(CLIP);
       await expect(says.getByRole('status')).toHaveText('');
     }
-    expect(said()).toHaveLength(3);
+    expect(said()).toHaveLength(4);
+    // The car passes a spot it never passed before, with annai's server still gone: after a reload the drive takes about 30 s to settle
+    // (docs/limitations.md, "Voice comes back about 30 s late after a reload"), so the car stays near it a while: its card, the kept clip, no request.
+    await goToHash(page, `#/trip/${encodeURIComponent(trip)}/talk`);
+    await expect(page.locator('.live-chip')).toHaveText(/^GPS on/);
+    const passing = (await played(page)).length;
+    await context.setGeolocation({ latitude: south(29_300).lat, longitude: south(29_300).lng, accuracy: 10 });
+    // The rig's, not annai's: Playwright's WebKit gives a watch started after a reload only its first position, whatever setGeolocation says next,
+    // until the page asks for one itself (probed 2026-12-07 on a bare page, with and without the clock; Chromium's watch gets each). A phone's GPS
+    // has no such step, so the test asks once, and annai's own watch gets the positions from then on.
+    await page.evaluate(() => { navigator.geolocation.getCurrentPosition(() => {}, () => {}); });
+    for (let i = 0; i < 9; i++) await goTo(page, context, { ...south(29_300 + (i % 2) * 20) });
+    await expect(page.locator('.notices .notice', { hasText: PIECES.hollow })).toContainText('Prepared by Shiori', { timeout: 20_000 });
+    await expect.poll(async () => (await played(page)).slice(passing), { timeout: 20_000 }).toContain(CLIP);
+    expect(said()).toHaveLength(4);
+    // Driving may have taken the screen once the car moved fast: the conversation keeps both lines.
+    await goToHash(page, `#/trip/${encodeURIComponent(trip)}/talk`);
+    await expect(page.locator('.convo li.line-piece .line-label')).toHaveText(['Prepared by Shiori for Kestrel Bridge · said aloud', 'Prepared by Shiori for Hollow Creek viewpoint · said aloud']);
 
-    // A piece patched, then the connection back: one request for its new words; the old clip goes at the run's end.
+    // A piece patched, then annai's server back: one request for its new words; the old clip goes at the run's end.
     const PATCHED = 'The road to the point is closed today. Watch the sunset from the turnout instead.';
     await writeRecords(page, trip, { patch: { '/plan/sunset.json': { piece: PATCHED } } });
     app = await startServer(port);
     routes['/voice/audio/speech'] = wav;
     await goToHash(page, `#/trip/${encodeURIComponent(trip)}`);
     await page.reload();
-    await expect(panel).toContainText(': 3 of 3 kept', { timeout: 60_000 });
-    await expect.poll(() => said().length, { timeout: 30_000 }).toBe(4);
-    expect(said()[3]).toBe(PATCHED);
-    await expect.poll(async () => (await keptClips(page, trip)).filter((p) => !clips.includes(p)).length, { timeout: 30_000 }).toBe(1);
-    expect(await keptClips(page, trip)).toHaveLength(3);
+    await expect(panel).toContainText(': 4 of 4 kept', { timeout: 60_000 });
+    // The run's end deletes the old clip: then one clip is new, and its words were asked for once.
+    await expect.poll(async () => { const now = await keptClips(page, trip); return [now.length, now.filter((p) => !clips.includes(p)).length]; }, { timeout: 30_000 }).toEqual([4, 1]);
+    expect(said()).toEqual([PIECES.kestrel, PIECES.hollow, `${PIECES.diner} ${NOTES}`, PIECES.sunset, PATCHED]);
 
     // In each language, the panel's line.
     for (const [tag, line] of /** @type {const} */ ([
-      ['ja', 'オフラインでも使えるように、各立ち寄り先での案内を3件中3件、Shioriの声でこの端末に保存しています。'],
-      ['zh-Hans', '供没有网络时使用：每一站的讲解，已用 Shiori 的声音在这部手机上保存了 3/3 段。'],
-      ['zh-Hant', '供沒有網路時使用：每一站的導覽，已用 Shiori 的聲音在這支手機上儲存了 3/3 段。'],
+      ['ja', '今日以降の各立ち寄り先での案内は、4件中4件がShioriの声でこの端末に保存済みです。オフラインでも再生できます。'],
+      ['zh-Hans', '今天及以后每一站的讲解已用 Shiori 的声音保存在这部手机上（4/4 段），没有网络时也能播放。'],
+      ['zh-Hant', '今天及之後每一站的導覽已用 Shiori 的聲音儲存在這支手機上（4/4 段），沒有網路時也能播放。'],
     ])) {
       await page.evaluate((t) => localStorage.setItem('annai.ui', t), tag);
       await page.reload();
@@ -1126,7 +1157,7 @@ test("her voice made ahead: a day's pieces kept in the first voice, said from th
     expect(backedUp.some((p) => p.startsWith('/offline/voice/'))).toBe(false);
     expect(backedUp).toContain('/plan/sunset.json');
 
-    // The phone's own voice first: nothing is made, and the panel says nothing of her voice.
+    // The phone's own voice first: the kept clips are deleted, nothing is made, and the panel says nothing of her voice.
     await page.evaluate(async () => {
       const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
       const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
@@ -1138,15 +1169,15 @@ test("her voice made ahead: a day's pieces kept in the first voice, said from th
       await saveRoles(ws, { ...roles, 'speech-out': { ...out, models: ['browser-voice', ...out.models.filter((/** @type {string} */ m) => m !== 'browser-voice')] } });
       store.close();
     });
-    await writeRecords(page, trip, { write: { '/plan/hollow.json': { ...PLAN['/plan/hollow.json'] } } });
+    await writeRecords(page, trip, { write: { '/plan/gull.json': { ...PLAN['/plan/gull.json'] } } });
     await page.reload();
     await expect(panel).toBeVisible();
     await page.clock.fastForward(5000);
-    await page.waitForTimeout(3000);
-    expect(said()).toHaveLength(4);
+    await expect.poll(() => keptClips(page, trip), { timeout: 30_000 }).toEqual([]);
+    expect(said()).toHaveLength(5);
     await expect(panel).not.toContainText("Shiori's voice");
   } finally {
-    await server.stop();
-    await app.stop();
+    await server?.stop();
+    await app?.stop();
   }
 });
