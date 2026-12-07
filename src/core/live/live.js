@@ -1402,11 +1402,14 @@ export class Live {
   #memFor(type, w, scope, m) {
     const key = this.#key(scope, w.id);
     let mem = this.#mem.get(key);
-    if (mem) return mem;
+    // A place watch counts in its circle, which its id outlives: rewritten with another (an edit, an Undo), it starts over from where the user is, as
+    // the plan's arrival does; words, name or minutes keep it. Other types go by id.
+    const circle = TRIGGERS.includes(type) ? `${w.when?.lat},${w.when?.lng},${w.when?.radius}` : '';
+    if (mem && (!circle || mem.circle === circle)) return mem;
     const last = this.#fired.get(key);
     // A moved watch counts from the odometer at its last firing, else at its setting; above the odometer (a backup from another phone), from now.
     const km0 = last ? last.km : w.setAt?.km;
-    mem = { set: Date.parse(w.created ?? '') || m.now, lastAt: last?.at ?? null, lastPlace: last?.place ?? null, km0: typeof km0 === 'number' && Number.isFinite(km0) ? Math.min(km0, this.odometer) : this.odometer, setAt: w.setAt };
+    mem = { circle, set: Date.parse(w.created ?? '') || m.now, lastAt: last?.at ?? null, lastPlace: last?.place ?? null, km0: typeof km0 === 'number' && Number.isFinite(km0) ? Math.min(km0, this.odometer) : this.odometer, setAt: w.setAt };
     this.#mem.set(key, mem);
     try {
       type.start?.(w.when, m, mem);
