@@ -1,12 +1,14 @@
 import { readAppSettings, updateAppSettings } from '../core/settings.js';
 
 /**
- * The screen kept on while GPS is on, or while Shiori works on what the traveller asked (Halves' `watching`: the user's U272, 2026-12-06): one
+ * The screen kept on while GPS is on, or while Shiori is at work, whatever started it (Halves' `atWork`: the user's U272, 2026-12-06, widened): one
  * setting, on unless the user turned it off, kept in the app settings. The lock is held while either is so, annai is on screen, and the setting
- * says so, and let go once neither is (GPS off, and her work for them ended or waiting for their answer). The browser lets it go off screen, and
- * it is asked for again on coming back. It keeps only auto-lock away: the side button or another app still stop the page.
+ * says so, and let go once neither is (GPS off, and her work done or waiting on her card). A reminder repeating every few minutes can so keep the
+ * screen on while annai is in front. It is asked for at every change of GPS, the screen or her work while it is wanted and not held, so a lock
+ * the browser refused or let go is asked for again at the next one; the browser lets it go off screen. It keeps only auto-lock away: the side
+ * button or another app still stop the page.
  * @param {{ live: { on: boolean, shown: boolean, onChange: (fn: () => void) => unknown },
- *   agent?: { watching: boolean, on: (kind: 'watching', fn: () => void) => unknown } | null,
+ *   agent?: { atWork: boolean, on: (kind: 'atWork', fn: () => void) => unknown } | null,
  *   ws: import('../core/workspace.js').Workspace, lock?: { request: (type: 'screen') => Promise<any> } | null }} c
  */
 export function keepAwake({ live, agent = null, ws, lock = /** @type {any} */ (globalThis.navigator)?.wakeLock ?? null }) {
@@ -25,7 +27,7 @@ export function keepAwake({ live, agent = null, ws, lock = /** @type {any} */ (g
       }
     }
   };
-  const want = () => Boolean((live.on || agent?.watching) && live.shown && chosen);
+  const want = () => Boolean((live.on || agent?.atWork) && live.shown && chosen);
   const apply = async () => {
     if (want() && !held && lock && !asking) {
       asking = true;
@@ -38,7 +40,7 @@ export function keepAwake({ live, agent = null, ws, lock = /** @type {any} */ (g
           tell();
         });
       } catch {
-        held = null; // refused (low battery, say): the screen goes off as usual
+        held = null; // refused (a browser may, on low battery for one; not seen here): the screen goes off as usual, and the next change asks again
       } finally {
         asking = false;
       }
@@ -52,7 +54,7 @@ export function keepAwake({ live, agent = null, ws, lock = /** @type {any} */ (g
   };
   const ready = readAppSettings(ws).then((s) => { chosen = s.live?.keepScreenOn !== false; }, () => {}).then(apply);
   live.onChange(() => { apply().catch(() => {}); });
-  agent?.on('watching', () => { apply().catch(() => {}); });
+  agent?.on('atWork', () => { apply().catch(() => {}); });
   return {
     ready,
     available: Boolean(lock),
@@ -62,7 +64,7 @@ export function keepAwake({ live, agent = null, ws, lock = /** @type {any} */ (g
     get chosen() {
       return chosen;
     },
-    /** Keep the screen on while GPS is on or she works on what they asked, or not. @param {boolean} on */
+    /** Keep the screen on while GPS is on or she is at work, or not. @param {boolean} on */
     async choose(on) {
       chosen = on;
       await updateAppSettings(ws, { live: { keepScreenOn: on } });

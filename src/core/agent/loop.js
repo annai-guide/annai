@@ -1491,12 +1491,6 @@ export class Agent {
   /** The user is watching this half's turn (its wakes include one of theirs, isWatched): its notes to the other half say so. */
   get watched() { return this.#facts.watched; }
 
-  /**
-   * This half works on what the user asked: a turn they started or joined runs (isWatched), or a wake of theirs waits for its turn in the open
-   * conversation (Kokoro's, while Koe answers first): Halves' `watching`, which keeps the screen on.
-   */
-  get forThem() { return (this.#turning && this.#facts.watched) || this.#queue.some((w) => w.scope === this.scope && isWatched(w)); }
-
   /** A live session's tool call, run and recorded as this half's own, and answered at once (plan decision 10). @param {{ id: string, name: string, input: any }} c @param {string} wake @param {boolean} watched the session is one the user is in */
   async liveCall(c, wake, watched) {
     return this.#runCall(c, await this.liveTools(), { wakeId: wake, signal: new AbortController().signal, model: null, sleeping: false, live: true, watched });
