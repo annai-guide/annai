@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { liveKit, at, off, NEPENTHE } from './live-kit.js';
 
 // Her at-a-place watch rewritten under its id (her patch on its file, the user's editor, an Undo): its count is for its circle (its radius as read),
-// so a circle moved counts its minutes again from where the user is then (what it told goes on, until a fix finds them outside the circle it was told
-// in); the words, a rename or the minutes keep it (Live.#memFor). Each look reads where annai knows they are (a fix of the last 10 minutes), so a watch
-// annai didn't look at (its conversation not open, or broken) finds its side when it is looked at again (crossing in triggers.js). A dwell that is
-// broken, or with GPS off, forgets where the user is, never what it told (Live.#look): its minutes count from the first fix that finds them inside
-// (at a mend to the same circle, the one annai holds; a mend to another is a rewrite), and a repeat told in a stay is told again only once annai
-// has seen them outside the circle it was told in (mem.told). An enter or a leave keeps its side through a break or GPS off, so one found on the
-// other side when it is looked at again is told then (true, late); arrived keeps where it was set (with no fix of now, the stop kept through the
-// silence); a lock keeps the count.
+// so a circle moved counts its minutes again from where the user is then (what it told goes on, until a fix finds them beyond the margin of the
+// circle it was told in); the words, a rename or the minutes keep it (Live.#memFor). Each look reads where annai knows they are (a fix of the last 10
+// minutes, or a place they gave), so a watch annai didn't look at (in a conversation other than the trip in play that isn't open, or broken) finds
+// its side when it is looked at again (crossing in triggers.js). A dwell that is broken, or with GPS off, forgets where the user is, never what it
+// told (Live.#look): its minutes count from the first fix that finds them inside (at a mend to the same circle, the one annai holds; a mend to
+// another is a rewrite), and a repeat told in a stay is told again only once annai has seen them outside the circle it was told in (mem.told). An
+// enter or a leave keeps its side through a break or GPS off, so one found on the other side when it is looked at again is told then (true, late);
+// arrived keeps where it was set (with no fix of now, the stop kept through the silence); a lock keeps the count.
 
 const MIN = 60_000;
 const A = { lat: NEPENTHE.lat, lng: NEPENTHE.lng, name: 'Cafe A' };
@@ -456,8 +456,9 @@ test('a mend that moves the circle counts as a rewrite does, from where they are
     await enter.edit({ when: { lat: null, lng: null } });
     await fixes(enter.k, at('10:11'), at('10:15'), A); // they come in while it is broken, unseen by it
     await enter.edit({ when: mend });
+    assert.deepEqual(enter.told(), moved ? [] : ['you entered Cafe A'], `enter, ${how}: ${moved ? 'inside at the mend, so nothing' : 'told at the mend, by the fix of 10:15'}`);
     await enter.k.fix(at('10:16'), A);
-    assert.deepEqual(enter.told(), moved ? [] : ['you entered Cafe A'], `enter, ${how}: ${moved ? 'inside at the mend, so nothing, and nothing at the next fix inside' : 'told at the mend, by the fix of 10:15'}`);
+    assert.deepEqual(enter.told(), moved ? [] : ['you entered Cafe A'], `enter, ${how}: nothing more at the next fix inside`);
 
     const dwell = await sitting({ type: 'dwell', ...circle(A), minutes: 20 }); // fixes in A to 10:10, GPS quiet after
     await dwell.k.to(at('10:12'));

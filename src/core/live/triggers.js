@@ -11,8 +11,8 @@ import { dueWords } from '../time.js';
  *   change: { from: string, to: string, at?: number } | null, odometer: number, stop: Stop | null,
  *   gap: { since: number | null, from: Fix | null } | null, fastEnded: number | null, near?: (p: { lat: number, lng: number }) => { name: string } | null,
  *   fired: (id: string, place?: Place) => boolean }} Moment
- *   fix: where the user is, when annai knows (live mode on, and not too old); newFix: this check came with that fix; lost: before that fix annai
- *   didn't know where they were (none before it, or one too old to say);
+ *   fix: where the user is, when annai knows (live mode on; a fix of the last 10 minutes, or a place they gave); newFix: this check came with
+ *   that fix; lost: before that fix annai didn't know where they were (none before it, or one too old to say);
  *   past: a catch-up's first look, from where the user was when annai went off screen (spec §11.4): only what the clock makes due fires;
  *   change: the activity just changed; at: when, for one found late on a stale record; odometer: km travelled while live; stop: where the user has stayed, while live;
  *   gap: annai was off screen, or closed, and is catching up; fastEnded: when moving fast last ended (live mode's, one for all watches and voice);
@@ -71,15 +71,16 @@ function side(w, fix) {
 
 /**
  * Follows inside and outside with where annai knows the user is at each look (a fix of the last 10 minutes, or a place they gave, m.fix: the one
- * held when a watch it didn't look at, in a conversation not open, or a broken watch, is looked at again), and says which way it crossed. A fix
- * that can't tell changes nothing; the first one only sets where it is. A catch-up's first look is where they were, not where they are.
+ * held when a watch it didn't look at, in a conversation other than the trip in play that isn't open, or a broken watch, is looked at again),
+ * and says which way it crossed. A fix that can't tell changes nothing; the first one only sets where it is. A catch-up's first look is where
+ * they were, not where they are.
  * @param {any} w @param {Moment} m @param {Record<string, any>} mem @returns {'in' | 'out' | null}
  */
 function crossing(w, m, mem) {
   if (m.past || !m.fix) return null;
-  // A repeat dwell's told stay ends only when a fix finds them outside the circle it was told in, whatever circle it watches now: through GPS off,
-  // a break, an edit with no fix, or a rewrite away and back, it may go on; any fix outside it ends it (the first fix back in a place it was
-  // moved to, too).
+  // A repeat dwell's told stay ends when a fix finds them outside the circle it was told in, beyond its margin, whatever circle it watches now (a
+  // page start keeps nothing of it: C525): through GPS off, a break, an edit with no fix, or a rewrite away and back, it may go on; any such fix
+  // ends it (the first fix in a place it was moved to, too).
   if (mem.told && side(mem.told, m.fix) === false) mem.told = undefined;
   const s = side(w, m.fix);
   if (s === null) return null;
@@ -163,7 +164,7 @@ function startSide(w, m, mem) {
   describe: (w) => `on stopping somewhere new for ${w.minutes ?? 5} min`,
   start: (w, m, mem) => {
     // Where it was set isn't new: the fix annai holds (of the last 10 minutes, or a place they gave), else the stop kept through a GPS-on silence
-    // (set with no fix for over 10 minutes, it is where annai last saw them stop).
+    // (set with no fix for over 10 minutes, the last point annai kept for them: a stop, or a point passed in a walk).
     const p = m.fix ?? m.stop;
     if (p && !mem.from) mem.from = { lat: p.lat, lng: p.lng };
   },

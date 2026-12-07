@@ -6,7 +6,7 @@ const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-st
 const sleep = { name: 'sleep', input: {} };
 /**
  * How long the screen may take to be let go once the page shows the write ended: it is let go as the write ends (`during`'s finally in
- * src/ui/wake-lock.js), so 2 s is ample on a loaded run, and shorter than the stand-in model's answer to a stopped write (3 s after its request),
+ * src/ui/wake-lock.js), so it can be short, and 2 s is shorter than the stand-in model's answer to a stopped write (3 s after its request),
  * so a let-go that waits for that answer, or comes seconds late, fails. Given in expect.poll's options form, as a message string alone takes the
  * expect's 10 s.
  */
