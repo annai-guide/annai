@@ -109,7 +109,7 @@ export async function costs(store, scope) {
 }
 
 /**
- * Whether a budget ends the turn before the next model call. With none set, no turn has a step limit of annai's, whoever began it (the user's
+ * Whether a budget ends the turn before the next model call. With Steps per wake unset, no turn has a step limit of annai's, whoever began it (the user's
  * U282, 2026-12-06). What stopped it is data (which, the steps, the spend), kept in the log, with the card's words made from it.
  * @param {{ budgets: Budgets, steps: number, spent: number }} c
  * @returns {(BudgetStop & { title: string, body: string }) | null}
