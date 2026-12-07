@@ -240,11 +240,11 @@ test("prepare-a-day's \"## When\" ends with what a second ask and an ask for tod
 // walk ends with a look that writes what is missing and leaves only what she can't write for her closing (step 7, which "## After" points to). With lunch
 // moved, one run rewrote 3 pieces that named no time: a second ask patches only a piece that names what changed and leaves the others (pinned above).
 // Twice in 6 she changed the traveller's own breakfast item unasked (once its title and place after a search said it was closed): chief's C373 has her
-// propose and ask when she replans on her own, so she never changes an item's title, place or times unasked, and a closed place is said and asked about.
-test("prepare-a-day's walk gives stops their other places by name, never changes an item's title, place or times unasked, and ends with a look that writes what is missing; a closed place is asked about, not switched (the named model's rerun, 2026-12-07), word for word", async () => {
+// propose and ask when she replans on her own, so she never changes the title, place or times of an item that isn't her own spot unasked (her spots may move with a changed day), and a closed place is said and asked about.
+test("prepare-a-day's walk gives stops their other places by name, never changes the traveller's items unasked, and ends with a look that writes what is missing; a closed place is asked about, not switched (the named model's rerun, 2026-12-07), word for word", async () => {
   const text = String((await loadBuiltinSkills(read)).find((s) => s.name === 'prepare-a-day')?.text);
   assert.match(text, /\n5\. Give each meal, and each stop where they spend time \(a sight, a walk, a beach, a castle, a viewpoint where they stop\), its other places \(below\)\.\n6\. An item already there gets one `patch`/);
-  assert.match(text, /; piece: null takes one off\. Never change its title, place or times unasked\.\n7\. /);
+  assert.match(text, /; piece: null takes one off\. Never change the title, place or times of anything but your own spots unasked\.\n7\. /);
   // The look is the walk's last step: it reads and writes, so the closing names only what is left.
   assert.match(text, /\n7\. Before you tell them, read each meal and stop of step 5 again, as it is now, and write whatever it lacks of its piece and its other places; only what you can't write goes in your closing, with why\.\n\n## Writing a piece\n/);
   assert.match(text, /\n- If the item's own place is closed at its time, don't switch it yourself: in your closing, say so, name the best of its other places, and ask whether to switch\.\n/);
