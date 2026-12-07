@@ -357,7 +357,7 @@ test('callRole skips a realtime model as not-chat; a chat role never sends it a 
   assert.ok(!JSON.stringify(await events(store)).includes(KEY));
 });
 
-// U161 (the user's pick, 2026-11-30, "Only provider refusals"): a session that drops once ready rests its model only for the provider's refusal (here a
+// U161 (the user's pick, 2026-11-30, "Only provider refusals"): a session that drops once ready rests its model for the provider's refusal (here a
 // server error, 1011; a refused key or a rate limit rest too; Koe's own rule rests it after no answer twice, koe/live.js #silent); a close with no
 // frame (1006, the link) rests nothing, nor does Gemini's 1008 120 s after her last turn ended with nothing from annai since (real Gemini 3.8 Live,
 // 2026-12-06: 9 of 9 idle connections, a resume after it taken 9 of 9; idle-close-next): read as not-found, which rests only before a fresh session is ready.

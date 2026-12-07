@@ -64,8 +64,8 @@ export function closeKind(type, code, reason, onBug = () => {}) {
 
 /**
  * Rests a live session's model for the provider's refusal at its close (U161, the user's pick of 2026-11-30): a refused key, a limit or a server failure;
- * a close read as not found only before a fresh session is ready, where a model gone closes it (a resume's is an expired handle: Koe opens a fresh
- * session). The one not-found close seen once ready is Gemini's 1008 120 s after her last turn ended, which a resume takes. A link rests nothing. @param {Pick<LiveSession, 'ready' | 'closed'>} session @param {boolean} resumed @param {() => void} rest
+ * a close read as not found only before a fresh session is ready, where a model gone closes it (a resume's, an expired handle or Gemini's "already
+ * connected", rests nothing: Koe opens a fresh session). The one not-found close seen once ready is Gemini's 1008 120 s after her last turn ended, which a resume takes. A link rests nothing. @param {Pick<LiveSession, 'ready' | 'closed'>} session @param {boolean} resumed @param {() => void} rest
  */
 export function restOnRefusal(session, resumed, rest) {
   let up = false; // set as ready resolves, before a later close settles `closed`
