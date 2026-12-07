@@ -495,8 +495,8 @@ test("with Live open and her turn sounding, a spot's piece cuts her (✂), annai
   const kokoro = await startModelServer({ '/kokoro/v1/messages': sse(anthropicToolReply([sleep])), '/voice/audio/speech': wav });
   // On a connection the browser doesn't name (neither engine here names one), the spot's voice is kept ahead (part 5) about 2 s after the trip
   // opens: the car comes within its circle once its clip is there, so the one request to the stand-in voice is its making, and Live's cut plays
-  // the kept clip. (Sooner, as this test did before fix round 2 of part 5, the piece goes through the speech-out list: a piece written moments
-  // before its spot isn't kept yet.)
+  // the kept clip. (Sooner, the piece goes through the speech-out list: a piece written moments before its spot isn't kept yet, and the cut
+  // asks the voice for its sentences.)
   try {
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: HARBOR.lat, longitude: HARBOR.lng, accuracy: 10 });
@@ -999,7 +999,7 @@ const keptClips = (page, trip) => page.evaluate(async (trip) => {
   return files.map((/** @type {any} */ f) => f.path).sort();
 }, trip);
 
-test("her voice made ahead: a day's pieces kept in the first voice, said from the phone with no request after a reload with annai's server gone, Say it and a spot never passed before included; a patched piece made again; none in a Backup; the phone's own voice first deletes them (plan ahead, part 5)", async ({ page, context }, testInfo) => {
+test("her voice made ahead: a day's pieces kept in the first voice, said from the phone with no request after a reload with annai's server gone, Say it and a spot never passed before included; a patched piece made again; none in a Backup; with the phone's own voice first none is made and the kept ones stay, played again with no request once the provider's voice is first again (plan ahead, part 5; pending Q-CQ)", async ({ page, context }, testInfo) => {
   test.setTimeout(240_000);
   // annai from a server of the test's own, so annai's own origin can go for real by stopping it (WebKit's offline mode also blocks what the service
   // worker answers). The stand-in voice is another server, left running.
@@ -1115,9 +1115,9 @@ test("her voice made ahead: a day's pieces kept in the first voice, said from th
     const passing = (await played(page)).length;
     if (testInfo.project.name === 'webkit') {
       // The rig's: in Playwright's WebKit, after this reload the positions setGeolocation gives next never reached annai's watch until the page
-      // asked for one itself, which brings them from then on (without these two lines 0 of 3 runs passed, 2026-12-07; Chromium 3 of 3). Fix round
-      // 1's probe on a bare page saw a watch started after a reload get only its first position; the file's other reload tests move with no such
-      // call, so the rule is narrower than every reload, and what in this one stops them wasn't found. Whether a phone's GPS ever stalls so after
+      // asked for one itself, which brings them from then on (without these two lines 0 of 3 runs passed, 2026-12-07; Chromium 3 of 3). A probe
+      // on a bare page (2026-12-07) saw a watch started after a reload get only its first position; the file's other reload tests move with no
+      // such call, so the rule is narrower than every reload, and what in this one stops them wasn't found. Whether a phone's GPS ever stalls so after
       // a reload is unverified (the phone check).
       await context.setGeolocation({ latitude: south(29_300).lat, longitude: south(29_300).lng, accuracy: 10 });
       await page.evaluate(() => { navigator.geolocation.getCurrentPosition(() => {}, () => {}); });
@@ -1166,8 +1166,10 @@ test("her voice made ahead: a day's pieces kept in the first voice, said from th
     expect(backedUp.some((p) => p.startsWith('/offline/voice/'))).toBe(false);
     expect(backedUp).toContain('/plan/sunset.json');
 
-    // The phone's own voice first: the kept clips are deleted, nothing is made, and the panel says nothing of her voice.
-    await page.evaluate(async () => {
+    // The phone's own voice first: nothing is made, the kept clips stay (pending Q-CQ), and the panel says nothing of her voice.
+    const kept = await keptClips(page, trip);
+    /** Puts the phone's own voice first in Speech out, or back after the stand-in. @param {boolean} phone */
+    const phoneFirst = (phone) => page.evaluate(async (phone) => {
       const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
       const { Workspace } = await import(/** @type {string} */ ('/src/core/workspace.js'));
       const { readConfig, saveRoles } = await import(/** @type {string} */ ('/src/core/llm/config.js'));
@@ -1175,16 +1177,24 @@ test("her voice made ahead: a day's pieces kept in the first voice, said from th
       const ws = new Workspace(store);
       const { roles } = await readConfig(ws);
       const out = roles['speech-out'];
-      await saveRoles(ws, { ...roles, 'speech-out': { ...out, models: ['browser-voice', ...out.models.filter((/** @type {string} */ m) => m !== 'browser-voice')] } });
+      const rest = out.models.filter((/** @type {string} */ m) => m !== 'browser-voice');
+      await saveRoles(ws, { ...roles, 'speech-out': { ...out, models: phone ? ['browser-voice', ...rest] : [...rest, 'browser-voice'] } });
       store.close();
-    });
+    }, phone);
+    await phoneFirst(true);
     await writeRecords(page, trip, { write: { '/plan/gull.json': { ...PLAN['/plan/gull.json'] } } });
     await page.reload();
     await expect(panel).toBeVisible();
     await page.clock.fastForward(5000);
-    await expect.poll(() => keptClips(page, trip), { timeout: 30_000 }).toEqual([]);
-    expect(said()).toHaveLength(5);
     await expect(panel).not.toContainText("Shiori's voice");
+    expect(await keptClips(page, trip)).toEqual(kept);
+    expect(said()).toHaveLength(5);
+    // The stand-in first again: the kept clips are the ones wanted, so the one request is the piece written meanwhile.
+    await phoneFirst(false);
+    await page.reload();
+    await expect(panel).toContainText(': 5 of 5 kept', { timeout: 60_000 });
+    expect(said()).toEqual([PIECES.kestrel, PIECES.hollow, `${PIECES.diner} ${NOTES}`, PIECES.sunset, PATCHED, PIECES.gull]);
+    expect((await keptClips(page, trip)).filter((p) => kept.includes(p))).toEqual(kept);
   } finally {
     await server?.stop();
     await app?.stop();
