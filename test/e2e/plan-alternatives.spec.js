@@ -179,6 +179,19 @@ test("a list reordered after the details were drawn: the tap still swaps the pla
   expect(await stored(page, trip)).toBeUndefined();
 });
 
+test("Change it, another place's name typed over the diner's in lunch's text: stored as typed, the diner's why, hours, piece, other places and point kept beside the new name (only her patch takes them off: docs/lessons-full.md, 2026-12-08; docs/limitations.md)", async ({ page }) => {
+  const trip = await itinerary(page);
+  const day = page.getByRole('tabpanel');
+  await day.getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
+  await page.getByRole('link', { name: 'Change it' }).click();
+  const text = page.getByLabel('Content');
+  await expect(text).toHaveValue(/"name": "Cliffside Diner"/);
+  await text.fill((await text.inputValue()).replace('"name": "Cliffside Diner"', '"name": "Gull Café"'));
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('.toast', { hasText: 'Saved' })).toBeVisible();
+  expect(await stored(page, trip)).toEqual({ ...LUNCH, place: { ...CLIFF, name: 'Gull Café' } });
+});
+
 /** A speech-out voice at the stand-in, so what annai says can be counted. @param {import('@playwright/test').Page} page @param {string} origin */
 async function speechOut(page, origin) {
   await addProvider(page, 'Custom provider', { ability: 'Voice', name: 'Voice', url: `${origin}/voice`, key: 'sk-voice-test', model: 'voice' });

@@ -3,6 +3,7 @@ import { checkOf, dropsAtPlace, there, eq } from './bookings.js';
 import { zone, sortWords, sentences } from './intl.js';
 import { t } from './l10n.js';
 import { plainWords } from './markdown.js';
+import { mergePatch } from './patch.js';
 
 /**
  * The Plan screen's timetable (spec §16.2): rows by local day with ● fixed and ○ flexible, the legs between stops, and each booking on
@@ -243,6 +244,40 @@ export function swapped(item, k) {
   // The list last, so the file reads as the item, then its other places.
   const { alternatives: _, ...fields } = out;
   return { ...fields, alternatives: list.map((a, i) => (i === k ? { ...own, ...rest } : a)) };
+}
+
+/** What was found for a plan item's place: her why, its dated hours, the piece for arriving there, the other places picked near it. */
+export const FOUND_FIELDS = Object.freeze(['why', 'hours', 'piece', 'alternatives']);
+
+/**
+ * A plan item's stored place, when the item as a write leaves it has another place (another name, as nameKey reads it) or none; else null.
+ * @param {unknown} before @param {unknown} next @returns {Record<string, any> | null}
+ */
+export function oldPlace(before, next) {
+  const old = record(record(before)?.place);
+  const now = record(next);
+  const place = record(now?.place);
+  return now && old && !(place && nameKey(place.name) === nameKey(old.name)) ? old : null;
+}
+
+/**
+ * A plan item as her patch leaves it (next: merged; changes: the patch, which says what it gives): when its place becomes another or goes (oldPlace),
+ * what was found is what the patch itself gives, and the place is as the patch gave it. A whole write is stored as written. Why: docs/lessons-full.md,
+ * 2026-12-08. Pure: next itself when nothing goes. @param {unknown} before @param {unknown} next @param {Record<string, any>} changes
+ */
+export function withNewPlace(before, next, changes) {
+  if (!oldPlace(before, next)) return next;
+  const now = /** @type {Record<string, any>} */ (next);
+  // An append gives its own entries only; a partial hours is then the format check's.
+  const given = mergePatch({}, Object.fromEntries(Object.entries(changes).filter(([k]) => FOUND_FIELDS.includes(k.replace(/\+$/u, '')))), { append: true });
+  /** @type {Record<string, any>} */
+  const out = { ...now };
+  for (const f of FOUND_FIELDS) {
+    if (Object.hasOwn(given, f)) out[f] = given[f];
+    else delete out[f];
+  }
+  if (record(now.place)) out.place = mergePatch({}, changes.place);
+  return eq(out, now) ? next : out;
 }
 
 /**

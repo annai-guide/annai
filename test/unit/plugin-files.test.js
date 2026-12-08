@@ -12,6 +12,7 @@ import { runTool, RESULT_MAX, READ_ON } from '../../src/core/agent/tools.js';
 import { utf8 } from '../../src/core/bytes.js';
 import { wellFormed } from '../../src/core/web-search.js';
 import { checkOf } from '../../src/core/bookings.js';
+import { swapped, shioriUndos } from '../../src/core/plan.js';
 
 async function setup() {
   const registry = new Registry();
@@ -531,4 +532,216 @@ test("swap_place (plan ahead, part 3, §5.4): by title, by its place's name, in 
   assert.match(tools.swap_place.description, /"alternatives"/);
   assert.match(tools.swap_place.description, /says the planned place is closed or full: then switch without asking first \(one tap switches back\) to the one that fits best, looking its hours up first if not checked today and you can, and say which/);
   assert.deepEqual(tools.swap_place.input.required, ['path', 'to']);
+});
+
+// A place changed other than by a switch (place-change-next): her patch that makes a plan item's place another place, or takes it away, takes off what
+// was found for the old one that the patch doesn't give (its why, hours, piece and other places) and the old place's address and point; her whole write
+// (write, edit) is stored as written, and her result names what in it is still the old place's. The rule is her tools' guard, not the workspace's.
+// Lunch at the diner as the prepare-a-day skill leaves it.
+const DINER = { name: 'Cliffside Diner', lat: 12.3456, lng: 98.7654, address: '1 Cliff Road' };
+const NEPENTHE = { name: 'Nepenthe', lat: 12.4011, lng: 98.7012 };
+const PREPARED = {
+  id: 'lunch', title: 'Lunch at Cliffside Diner', kind: 'meal', fixed: false, start: { at: '2027-04-02T12:00:00Z', tz: 'UTC' }, end: { at: '2027-04-02T13:00:00Z', tz: 'UTC' },
+  place: DINER, why: 'Chowder on the cliff edge.', hours: { text: '11:30–15:00', checked: '2027-04-01' }, piece: 'On your left as you park is the lookout.',
+  notes: 'Window table if they have one.',
+  alternatives: [{ title: 'Lunch at Harbour Grill', place: { name: 'Harbour Grill', lat: 12.3511, lng: 98.7702 }, why: 'Fish soup.', hours: { text: '11:00–21:00', checked: '2027-04-01' } }],
+};
+/** The prepared lunch without what was found for its place. */
+const { why: _why, hours: _hours, piece: _piece, alternatives: _alternatives, ...UNFOUND } = PREPARED;
+/**
+ * What her tool's result says (a write's result says what it left out), in words she can say: the place it is now (none: taken away), what of the
+ * diner's went (a patch) or is still the diner's (a whole write, `whole`), how to take those off (a whole write), that its lat, lng and address come
+ * back only when given (a patch that took them off and left a place), Prepare this day when found fields are among them and there is a place, the
+ * title and notes when the write left the title as it was. `list` empty: the place it is now alone.
+ * @param {string} list @param {{ to?: string | null, prepare?: boolean, title?: boolean, whole?: boolean }} [o]
+ */
+const taken = (list, { to = 'Nepenthe', prepare = true, title = true, whole = false } = {}) => {
+  const back = list.split(', ').filter((w) => /^its (lat|lng|address)/.test(w)).join(', ');
+  const now = to ? `Its place is now ${to}` : 'Its place was taken away';
+  return [
+    !list ? `${now}.` : whole ? `${now}, but these are still Cliffside Diner's: ${list}. To take one off, patch it to null.` : `${now}, so what was Cliffside Diner's was taken off: ${list}.`,
+    ...(!whole && to && back ? [`These come back only when you give them: ${back}.`] : []),
+    ...(prepare ? [`${whole ? 'Once a patch takes them off, ' : ''}Prepare this day, for today or a later day, finds its why, hours, piece and other places again.`] : []),
+    ...(title ? ['Its title and notes are as written, and may still name the old place.'] : []),
+  ].join(' ');
+};
+/** setup()'s, the prepared lunch written by the traveller; `fresh` writes it again. */
+async function lunchSetup() {
+  const s = await setup();
+  const fresh = (/** @type {Record<string, any>} */ item = PREPARED) => s.ws.write(s.trip, '/plan/lunch.json', item, { author: 'user' });
+  await fresh();
+  return { ...s, fresh, lunch: () => s.ws.readJSON(s.trip, '/plan/lunch.json') };
+}
+
+test("her patch of a plan item's place alone (\"make lunch Nepenthe\") takes off what was found for the old place, its why, hours, piece and other places; the place is the one she gave, with none of the old one's address or point beside the new name; the title, time, notes and the rest stay; her result says what went (place-change-next)", async () => {
+  const { run, fresh, lunch } = await lunchSetup();
+  const said = await run('patch', { path: '/trip/plan/lunch.json', changes: { place: NEPENTHE } });
+  assert.deepEqual(await lunch(), { ...UNFOUND, place: NEPENTHE });
+  assert.equal(said, `Patched /trip/plan/lunch.json. ${taken('why to go, its hours, its piece, its other places, its address')}`);
+  // A name alone: the diner's address, lat and lng don't stay on Nepenthe, and she is told.
+  await fresh();
+  const named = await run('patch', { path: '/trip/plan/lunch.json', changes: { place: { name: 'Nepenthe' } } });
+  assert.deepEqual(await lunch(), { ...UNFOUND, place: { name: 'Nepenthe' } });
+  assert.equal(named, `Patched /trip/plan/lunch.json. ${taken('why to go, its hours, its piece, its other places, its lat and lng, its address')}`);
+  // An item with nothing found for its place: the address, lat and lng alone.
+  await fresh(UNFOUND);
+  assert.equal(await run('patch', { path: '/trip/plan/lunch.json', changes: { place: { name: 'Nepenthe' } } }), `Patched /trip/plan/lunch.json. ${taken('its lat and lng, its address', { prepare: false })}`);
+});
+
+test("her patch, or her whole write, that makes a plan item's place another place, with nothing of the old place's to take off (nothing found yet, the new place given whole), still says the place it is now and that its title and notes are as written; with the title changed too, nothing more", async () => {
+  const { run, fresh, lunch } = await lunchSetup();
+  const { address: _, ...bare } = DINER;
+  await fresh({ ...UNFOUND, place: bare });
+  assert.equal(await run('patch', { path: '/trip/plan/lunch.json', changes: { place: NEPENTHE } }), `Patched /trip/plan/lunch.json. ${taken('', { prepare: false })}`);
+  assert.deepEqual(await lunch(), { ...UNFOUND, place: NEPENTHE });
+  await fresh({ ...UNFOUND, place: bare });
+  assert.equal(await run('patch', { path: '/trip/plan/lunch.json', changes: { place: NEPENTHE, title: 'Lunch at Nepenthe' } }), 'Patched /trip/plan/lunch.json.');
+  await fresh({ ...UNFOUND, place: bare });
+  const whole = await run('write', { path: '/trip/plan/lunch.json', content: { ...UNFOUND, place: NEPENTHE } });
+  assert.match(whole, /^Wrote \/trip\/plan\/lunch\.json \(\d+ bytes\)\. Its place is now Nepenthe\. Its title and notes are as written, and may still name the old place\.$/);
+  assert.deepEqual(await lunch(), { ...UNFOUND, place: NEPENTHE });
+});
+
+test("her patch to one of a plan item's own other places takes off what was found for the old place, that list too, as for any other place (swap_place is the tool that keeps that place's finds); nothing else is stored", async () => {
+  const { run, lunch } = await lunchSetup();
+  const grill = PREPARED.alternatives[0].place;
+  const said = await run('patch', { path: '/trip/plan/lunch.json', changes: { place: grill } });
+  assert.deepEqual(await lunch(), { ...UNFOUND, place: grill });
+  assert.equal(said, `Patched /trip/plan/lunch.json. ${taken('why to go, its hours, its piece, its other places, its address', { to: 'Harbour Grill' })}`);
+});
+
+test("her patch that gives a placeless plan item a place keeps what the item held, and her result names those, as maybe another place's (its place taken out earlier, or never given), and how to take them off; what the patch gives again, even as it was, isn't named; an item that held none: nothing more", async () => {
+  const { run, fresh, lunch } = await lunchSetup();
+  const { place: _, ...placeless } = PREPARED;
+  await fresh(placeless);
+  const said = await run('patch', { path: '/trip/plan/lunch.json', changes: { place: NEPENTHE } });
+  assert.deepEqual(await lunch(), { ...placeless, place: NEPENTHE });
+  const kept = (/** @type {string} */ list) => `Its place is now Nepenthe, but these were there before it had a place, so they may be another place's: ${list}. To take one off, patch it to null. Once a patch takes them off, Prepare this day, for today or a later day, finds its why, hours, piece and other places again.`;
+  assert.equal(said, `Patched /trip/plan/lunch.json. ${kept('why to go, its hours, its piece, its other places')}`);
+  await fresh(placeless);
+  assert.equal(await run('patch', { path: '/trip/plan/lunch.json', changes: { place: NEPENTHE, why: 'Burgers.' } }), `Patched /trip/plan/lunch.json. ${kept('its hours, its piece, its other places')}`);
+  await fresh(placeless);
+  assert.equal(await run('patch', { path: '/trip/plan/lunch.json', changes: { place: NEPENTHE, why: PREPARED.why } }), `Patched /trip/plan/lunch.json. ${kept('its hours, its piece, its other places')}`);
+  const { place: __, ...nothing } = UNFOUND;
+  await fresh(nothing);
+  assert.equal(await run('patch', { path: '/trip/plan/lunch.json', changes: { place: NEPENTHE } }), 'Patched /trip/plan/lunch.json.');
+});
+
+test("her patch to another place that gives one coordinate names only what went: the other coordinate and the address, and that they come back only when she gives them", async () => {
+  const { run, lunch } = await lunchSetup();
+  const said = await run('patch', { path: '/trip/plan/lunch.json', changes: { place: { name: 'Nepenthe', lat: 12.4011 } } });
+  assert.deepEqual((await lunch()).place, { name: 'Nepenthe', lat: 12.4011 });
+  assert.equal(said, `Patched /trip/plan/lunch.json. ${taken('why to go, its hours, its piece, its other places, its lng, its address')}`);
+});
+
+test("her patch of a plan item's place with a why keeps her why; the old place's hours, piece and other places go; given again, even as they were, they all stay (place-change-next)", async () => {
+  const { run, fresh, lunch } = await lunchSetup();
+  const why = 'Burgers on a terrace high over the coast.';
+  const said = await run('patch', { path: '/trip/plan/lunch.json', changes: { place: NEPENTHE, why } });
+  assert.deepEqual(await lunch(), { ...UNFOUND, place: NEPENTHE, why });
+  assert.equal(said, `Patched /trip/plan/lunch.json. ${taken('its hours, its piece, its other places, its address')}`);
+  await fresh();
+  const { why: w, hours, piece, alternatives } = PREPARED;
+  // The diner's address alone went: Nepenthe's place has none.
+  assert.equal(await run('patch', { path: '/trip/plan/lunch.json', changes: { place: NEPENTHE, why: w, hours, piece, alternatives } }), `Patched /trip/plan/lunch.json. ${taken('its address', { prepare: false })}`);
+  assert.deepEqual(await lunch(), { ...PREPARED, place: NEPENTHE });
+});
+
+test("her patch that keeps a plan item's place keeps everything: its title only, its hours for the same place, its notes, its place's name in another case and spacing, its pin moved, an address added (place-change-next)", async () => {
+  const { run, fresh, lunch } = await lunchSetup();
+  const hours = { text: '11:00–16:00', checked: '2027-04-02' };
+  /** @type {[Record<string, any>, Record<string, any>][]} a patch, and the lunch it leaves */
+  const shapes = [
+    [{ title: 'Long lunch' }, { ...PREPARED, title: 'Long lunch' }],
+    [{ hours }, { ...PREPARED, hours }],
+    [{ notes: 'Ask for Ana.' }, { ...PREPARED, notes: 'Ask for Ana.' }],
+    [{ place: { name: '  cliffside   DINER ' } }, { ...PREPARED, place: { ...DINER, name: '  cliffside   DINER ' } }],
+    [{ place: { lat: 12.35, lng: 98.76 } }, { ...PREPARED, place: { ...DINER, lat: 12.35, lng: 98.76 } }],
+    [{ place: { address: '1 Cliff Road, Gull Bay' } }, { ...PREPARED, place: { ...DINER, address: '1 Cliff Road, Gull Bay' } }],
+  ];
+  for (const [changes, after] of shapes) {
+    await fresh();
+    assert.equal(await run('patch', { path: '/trip/plan/lunch.json', changes }), 'Patched /trip/plan/lunch.json.', JSON.stringify(changes));
+    assert.deepEqual(await lunch(), after, JSON.stringify(changes));
+  }
+});
+
+test("her whole-file write that makes a plan item's place another place is stored as written, as an object and as JSON text; her result names what in it is still the old place's as she copied it (its hours, piece, other places), not what she wrote new (her why, her title); with the place taken out, the same; a whole write that keeps the place says nothing more (place-change-next)", async () => {
+  const { run, fresh, lunch } = await lunchSetup();
+  const why = 'Burgers on a terrace high over the coast.';
+  const content = { ...PREPARED, title: 'Lunch at Nepenthe', place: NEPENTHE, why };
+  for (const given of [content, JSON.stringify(content)]) {
+    await fresh();
+    const said = await run('write', { path: '/trip/plan/lunch.json', content: given });
+    assert.deepEqual(await lunch(), content);
+    assert.match(said, /^Wrote \/trip\/plan\/lunch\.json \(\d+ bytes\)\. /);
+    assert.ok(said.endsWith(taken('its hours, its piece, its other places', { title: false, whole: true })), said);
+  }
+  await fresh();
+  const { place: _, ...placeless } = PREPARED;
+  const away = await run('write', { path: '/trip/plan/lunch.json', content: placeless });
+  assert.deepEqual(await lunch(), placeless);
+  assert.ok(away.endsWith(taken('why to go, its hours, its piece, its other places', { to: null, prepare: false, whole: true })), away);
+  await fresh();
+  assert.match(await run('write', { path: '/trip/plan/lunch.json', content: { ...PREPARED, title: 'Long lunch' } }), /^Wrote \/trip\/plan\/lunch\.json \(\d+ bytes\)\.$/);
+  assert.deepEqual(await lunch(), { ...PREPARED, title: 'Long lunch' });
+});
+
+test("her edit of a plan item's place's name in its text is stored as she left it, the diner's address, point, why, hours, piece and other places under the new name; her result names them, the diner by name, and how to take them off (place-change-next)", async () => {
+  const { run, lunch } = await lunchSetup();
+  const said = await run('edit', { path: '/trip/plan/lunch.json', old: '"name": "Cliffside Diner"', new: '"name": "Nepenthe"' });
+  assert.deepEqual(await lunch(), { ...PREPARED, place: { ...DINER, name: 'Nepenthe' } });
+  assert.equal(said, `Edited /trip/plan/lunch.json. ${taken('why to go, its hours, its piece, its other places, its lat and lng, its address', { whole: true })}`);
+});
+
+test("her write of a plan item as the text null gets the format check's own answer, and nothing is written (place-change-next: her tools read an item's place only on an item)", async () => {
+  const { run, lunch } = await lunchSetup();
+  await assert.rejects(run('write', { path: '/trip/plan/lunch.json', content: 'null' }), (/** @type {Error} */ e) => e.message.startsWith("/trip/plan/lunch.json doesn't match its format, so it wasn't written: "));
+  assert.deepEqual(await lunch(), PREPARED);
+});
+
+test("her patch that names another place takes what was found from the patch alone: \"alternatives+\" gives its own entries, not the old place's list with them; a partial hours is refused by the format check, as for any item, and nothing is written (place-change-next, fix round 1)", async () => {
+  const { run, fresh, lunch } = await lunchSetup();
+  const bar = { title: 'Lunch at Bar Ten', place: { name: 'Bar Ten', lat: 12.402, lng: 98.701 } };
+  const said = await run('patch', { path: '/trip/plan/lunch.json', changes: { place: NEPENTHE, 'alternatives+': [bar] } });
+  assert.deepEqual(await lunch(), { ...UNFOUND, place: NEPENTHE, alternatives: [bar] });
+  assert.equal(said, `Patched /trip/plan/lunch.json. ${taken('why to go, its hours, its piece, its other places, its address')}`);
+  await fresh();
+  await assert.rejects(run('patch', { path: '/trip/plan/lunch.json', changes: { place: NEPENTHE, hours: { text: '09:00–17:00' } } }), /doesn't match its format, so it wasn't written: .*hours/);
+  assert.deepEqual(await lunch(), PREPARED);
+});
+
+test("her patch that takes a plan item's place away takes off what was found for it, its piece too (written for that place), unless the patch gives it again; her result says so, the old place's lat, lng and address with them, also when nothing was found (place-change-next, fix round 1; the final review's docs 1)", async () => {
+  const { run, fresh, lunch } = await lunchSetup();
+  const { place: _, ...nowhere } = UNFOUND;
+  const said = await run('patch', { path: '/trip/plan/lunch.json', changes: { place: null } });
+  assert.deepEqual(await lunch(), nowhere);
+  assert.equal(said, `Patched /trip/plan/lunch.json. ${taken('why to go, its hours, its piece, its other places, its lat and lng, its address', { to: null, prepare: false })}`);
+  await fresh(UNFOUND);
+  assert.equal(await run('patch', { path: '/trip/plan/lunch.json', changes: { place: null } }), `Patched /trip/plan/lunch.json. ${taken('its lat and lng, its address', { to: null, prepare: false })}`);
+  assert.deepEqual(await lunch(), nowhere);
+  await fresh();
+  await run('patch', { path: '/trip/plan/lunch.json', changes: { place: null, piece: 'Lunch wherever the soup is.' } });
+  assert.deepEqual(await lunch(), { ...nowhere, piece: 'Lunch wherever the soup is.' });
+});
+
+test("swap_place is as it was: an other place with the same why and hours as the item's takes them with it, and swapping back gives the item back, value for value (place-change-next: the rule is her patch's, which a swap doesn't pass)", async () => {
+  const { run, fresh, lunch } = await lunchSetup();
+  const same = { ...PREPARED, alternatives: [{ ...PREPARED.alternatives[0], why: PREPARED.why, hours: PREPARED.hours }] };
+  await fresh(same);
+  await run('swap_place', { path: '/trip/plan/lunch.json', to: 'Harbour Grill' });
+  assert.deepEqual(await lunch(), swapped(same, 0));
+  assert.deepEqual([(await lunch()).why, (await lunch()).hours], [PREPARED.why, PREPARED.hours]);
+  await run('swap_place', { path: '/trip/plan/lunch.json', to: 'Cliffside Diner' });
+  assert.deepEqual(await lunch(), same);
+});
+
+test("Undo of her patch that changed a plan item's place gives back the item as it was, whole: its place with its address, why, hours, piece and other places (place-change-next)", async () => {
+  const { ws, trip, run, lunch } = await lunchSetup();
+  await run('patch', { path: '/trip/plan/lunch.json', changes: { place: { name: 'Nepenthe' } } });
+  assert.deepEqual(await lunch(), { ...UNFOUND, place: { name: 'Nepenthe' } });
+  // The Itinerary's Undo: the version from before her writes, put back (src/ui/screens/plan.js).
+  const undo = /** @type {{ restore: string }} */ ((await shioriUndos(ws, trip, [{ path: '/plan/lunch.json', author: 'shiori' }])).get('/plan/lunch.json'));
+  await ws.restore(trip, '/plan/lunch.json', undo.restore, { author: 'user' });
+  assert.deepEqual(await lunch(), PREPARED);
 });

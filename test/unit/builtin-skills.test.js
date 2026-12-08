@@ -69,7 +69,9 @@ test("the prepare-a-day skill (plan ahead): its kind words are words of the remi
   // A piece is said again once when its item gains or loses a place or a spot becomes a stop, which the old "one is said once" left out (re-review 2's P4);
   // and, since plan ahead part 3, when its place moves or is renamed (an arrival is spent for the place it was made at), on arriving there. Each case
   // names its own moment (the final review's finding 1): a spot's is within about 1 km, an item with no place's is its start; not all "on arriving there".
-  assert.match(skill.text, /but giving its item a place, moving or renaming a stop's place \(swap_place too\), or turning a spot into a stop says it once more, on arriving there \(not when they switch to another place and back before reaching it\); taking its place away says it at the item's start, and turning a stop into a spot, within about 1 km of it\./);
+  // Since 2026-12-08 (docs/lessons-full.md) her patch that renames the place, or takes it away, takes off what was found for the old place (the piece too,
+  // written for it) and the place's lat, lng and address, unless it gives them again (withNewPlace).
+  assert.match(skill.text, /but giving its item a place, moving or renaming a stop's place \(swap_place too\), or turning a spot into a stop says it once more, on arriving there \(not when they switch to another place and back before reaching it\); taking its place away says it at the item's start, and turning a stop into a spot, within about 1 km of it\. Your patch that renames its place or takes it away takes off its why, hours, piece and other places, and the place's lat, lng and address, unless the same patch gives them again\./);
   // The Itinerary's name is the app's own word in each language: the skill's copy is checked against the rows of the three words' files, so a retranslation of that one word fails this until the skill is edited by hand (SKILL.md is static).
   const ownWord = async (/** @type {string} */ lang) => {
     const row = String(await read(`/l10n/${lang}.tsv`)).split('\n').map((l) => l.split('\t')).find((c) => c[2] === 'Itinerary');

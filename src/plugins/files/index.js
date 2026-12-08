@@ -6,11 +6,11 @@ import { kindOf } from '../../core/scopes.js';
 import { ValidationError, NotFoundError } from '../../core/workspace.js';
 import { photoLine, healRegion } from '../../core/request-photos.js';
 import { readPass } from '../../core/pkpass.js';
-import { isBookingPath, shioriBooking, unalias, checkNote } from '../../core/bookings.js';
+import { isBookingPath, shioriBooking, unalias, checkNote, eq } from '../../core/bookings.js';
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
-import { swapPlace, SwapRefused } from '../../core/plan.js';
+import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record } from '../../core/plan.js';
 
 export const manifest = {
   id: 'files',
@@ -28,6 +28,48 @@ const TEXT_MAX = RESULT_MAX - READ_ON;
 const OTHER_TRIPS = "These are only this conversation's files: what isn't here may be in another of their trips (list_trips).";
 /* en */
 const PATH = { type: 'string', description: 'A path starting with /trip/ (the open trip) or /me/ (your profile, memory and notes).' };
+/** What was a plan item's old place's, in her result's words. @type {Record<string, string>} */
+/* en */
+const WENT = { why: 'why to go', hours: 'its hours', piece: 'its piece', alternatives: 'its other places', address: 'its address' };
+/** Keys in her result's words: lat and lng together when both are among them. @param {string[]} keys */
+const wentWords = (keys) => [...new Set(keys.map((k) => (k === 'lat' || k === 'lng' ? (keys.includes('lat') && keys.includes('lng') ? 'its lat and lng' : `its ${k}`) : Object.hasOwn(WENT, k) ? WENT[k] : k)))].join(', ');
+
+/**
+ * What her write of a plan item says of its place, in words she can say (2026-11-18 "A write's result says what it left out"). When its place becomes
+ * another or goes (oldPlace): her patch, what went; her whole write, what in it is still the old place's; either, the title and notes left as written.
+ * A placeless item her patch gives a place: the finds it kept, which may be a place's it had before. Else nothing.
+ * @param {any} before as stored @param {any} next as written, or merged @param {any} out as it will be stored @param {any} changes her patch's; none for a whole write
+ * @returns {string[]}
+ */
+function placeNotes(before, next, out, changes) {
+  const was = record(record(before)?.place);
+  const place = record(record(out)?.place);
+  const old = oldPlace(before, next);
+  if (!old && (was || !place || !changes || !record(before))) return [];
+  const went = Boolean(old && changes);
+  /** a's keys but its name, as b has them (kept) or not. @param {any} a @param {any} b @param {boolean} kept */
+  const pick = (a, b, kept) => (record(a) ? Object.keys(a).filter((k) => k !== 'name' && eq(a[k], b?.[k]) === kept) : []);
+  // A placeless item's finds her patch gives again aren't named as maybe another place's.
+  const found = pick(next, went ? out : before, !went).filter((k) => FOUND_FIELDS.includes(k) && (old || !Object.hasOwn(changes ?? {}, k)));
+  const where = went ? pick(record(next.place) ?? old, place, false) : pick(next.place, was, true);
+  const list = wentWords([...found, ...where]);
+  const back = wentWords(where.filter((k) => k === 'lat' || k === 'lng' || k === 'address'));
+  const title = Boolean(old) && eq(next.title, before.title);
+  if (!list && !title) return [];
+  /* en */
+  const lead = place ? `Its place is now ${place.name}` : 'Its place was taken away';
+  /* en */
+  const kept = old ? `but these are still ${old.name}'s` : "but these were there before it had a place, so they may be another place's";
+  /* en */
+  const said = [!list ? `${lead}.` : went ? `${lead}, so what was ${old?.name}'s was taken off: ${list}.` : `${lead}, ${kept}: ${list}. To take one off, patch it to null.`];
+  /* en */
+  if (went && place && back) said.push(`These come back only when you give them: ${back}.`);
+  /* en */
+  if (found.length && place) said.push(`${went ? '' : 'Once a patch takes them off, '}Prepare this day, for today or a later day, finds its why, hours, piece and other places again.`);
+  /* en */
+  if (title) said.push('Its title and notes are as written, and may still name the old place.');
+  return said;
+}
 
 /** @param {any} annai */
 export function activate(annai) {
@@ -68,11 +110,20 @@ export function activate(annai) {
   /**
    * Shiori's rule for bookings (spec §4.4), as a guard the workspace runs inside the file's lock, on what is stored and on the value as
    * it will be read, so no wording of the text and no timing gets around it. The booking schema in force is the one the format check
-   * uses. Not a booking: none.
-   * @param {string} scope @param {string} path @param {any} [changes] a patch's changes, as renamed
+   * uses. A plan item's, when the write makes its place another place or takes it away (oldPlace): her patch, which says what it gives, leaves out
+   * what was found for the old place that it doesn't give (withNewPlace); her whole write is stored as written. The result's notes say what of its
+   * place she should know (placeNotes). Anything else: none.
+   * @param {string} scope @param {string} path @param {any} changes a patch's, as renamed; none for a whole write @param {string[]} notes the result's
    * @returns {((before: any, next: any) => any) | undefined}
    */
-  const guardOf = (scope, path, changes) => {
+  const guardOf = (scope, path, changes, notes) => {
+    if (kindOf(scope) === 'trip' && PLAN_FILE.test(path)) {
+      return (before, next) => {
+        const out = changes ? withNewPlace(before, next, changes) : next;
+        notes.push(...placeNotes(before, next, out, changes));
+        return out;
+      };
+    }
     if (!isBookingPath(scope, path)) return undefined;
     const schema = ws.schemaFor(scope, path);
     return (before, next) => shioriBooking(before, next, { schema, changes });
@@ -216,14 +267,14 @@ export function activate(annai) {
         const { scope, path } = where(i.path, call);
         writable(scope, path);
         recordPlace(scope, path);
-        const guard = guardOf(scope, path);
+        /** @type {string[]} */
+        const notes = [];
+        const guard = guardOf(scope, path, undefined, notes);
         // JSON text (as Gemini writes it) is renamed as the value it is; text that isn't JSON is the format check's.
         let value = i.content;
         try {
           value = typeof value === 'string' && guard ? JSON.parse(value) : value;
         } catch {}
-        /** @type {string[]} */
-        const notes = [];
         const renamed = (await ownOf(scope, path))(value, { notes });
         const e = await ws.write(scope, path, renamed === value ? i.content : renamed, { author: 'shiori', guard, ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
         return [`Wrote ${i.path} (${e.size} bytes).`, ...notes].join(' ');
@@ -251,8 +302,10 @@ export function activate(annai) {
         const n = count(old);
         if (n === 0) throw new Error(`That text isn't in ${i.path}, so it wasn't changed. read it to see what is.`);
         if (n > 1) throw new Error(`That text appears ${n} times in ${i.path}, so it wasn't changed. Give more of it, so it appears once.`);
-        await ws.write(scope, path, now.replace(old, () => next), { author: 'shiori', guard: guardOf(scope, path), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
-        return `Edited ${i.path}.`;
+        /** @type {string[]} */
+        const notes = [];
+        await ws.write(scope, path, now.replace(old, () => next), { author: 'shiori', guard: guardOf(scope, path, undefined, notes), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
+        return [`Edited ${i.path}.`, ...notes].join(' ');
       }),
     },
     {
@@ -270,7 +323,7 @@ export function activate(annai) {
         /** @type {string[]} */
         const notes = [];
         const changes = (await ownOf(scope, path))(i.changes, { append: true, notes });
-        await ws.patch(scope, path, changes, { author: 'shiori', append: true, create: path === NAMES_FILE, guard: guardOf(scope, path, changes), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
+        await ws.patch(scope, path, changes, { author: 'shiori', append: true, create: path === NAMES_FILE, guard: guardOf(scope, path, changes, notes), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
         return [`Patched ${i.path}.`, ...notes].join(' ');
       }),
     },
