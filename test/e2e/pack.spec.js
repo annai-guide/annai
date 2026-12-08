@@ -34,8 +34,9 @@ async function services(page) {
   return asked;
 }
 
-test('the offline pack: its size before downloading, then OpenStreetMap, Wikipedia and Wikivoyage into the trip (spec §11.5)', async ({ page }) => {
+test('the offline pack: its size before downloading, then OpenStreetMap, Wikipedia and Wikivoyage into the trip; on a connection the browser doesn\'t name, kept up to date by itself (spec §11.5; plan ahead, part 5, §2.6)', async ({ page }) => {
   const asked = await services(page);
+  await page.clock.install();
   await openApp(page);
   const trip = await startTrip(page, 'Big Sur');
   await writeRecords(page, trip, { write: STOPS });
@@ -48,6 +49,8 @@ test('the offline pack: its size before downloading, then OpenStreetMap, Wikiped
   await download.click();
   await expect(panel).toContainText(/Downloaded just now · [\d.]+ (bytes|kB) · 2 places, 1 Wikipedia summary, 1 Wikivoyage guide\./, { timeout: 30_000 });
   await expect(panel).toContainText('Guides: Big Sur.');
+  // Neither engine names its connection here, as Safari never does (every iPhone): annai's own downloads go by themselves on it (Q-CN 1: the user's U298).
+  await expect(panel).toContainText("annai keeps it up to date by itself while this conversation is open, on any connection: this browser doesn't say whether it is on Wi-Fi.");
   await expect(panel).not.toContainText('null'); // nothing left out shows as a word
   await expect(panel.getByRole('link', { name: 'OpenStreetMap contributors' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
   const overpass = asked.filter((a) => a.host === 'overpass-api.de').map((a) => a.body);
@@ -65,6 +68,14 @@ test('the offline pack: its size before downloading, then OpenStreetMap, Wikiped
   await page.goto(`/#/trip/${encodeURIComponent(trip)}`);
   await expect(panel).toContainText('The itinerary changed since.');
   await expect(panel.getByRole('button', { name: /^Update \(about \d+(\.\d)? kB\)$/ })).toBeVisible();
+  // By itself: a change this page didn't make (written here past annai's own files) waits for the hour since the last run, then the update comes.
+  const before = asked.length;
+  await page.reload();
+  await expect(panel).toContainText('The itinerary changed since.');
+  await page.clock.fastForward(3_700_000);
+  await expect(panel).not.toContainText('The itinerary changed since.', { timeout: 30_000 });
+  await expect(panel).toContainText(/Downloaded just now · /);
+  expect(asked.length).toBeGreaterThan(before);
 });
 
 test('a trip with no places in its plan says how the pack works, and offers no download', async ({ page }) => {

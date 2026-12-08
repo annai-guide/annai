@@ -299,3 +299,109 @@ test("onSpeaking tells each change of outLoud: on as the first begins, off once 
   await d.done;
   assert.deepEqual(told, [true, false, true, false], 'let go: told nothing');
 });
+
+// Plan ahead, part 5: her voice kept for a whole text, played before any sentence (docs/superpowers/specs/2026-12-07-plan-ahead-5-clips-design.md, §3).
+const KEPT_TEXT = 'Coming up is Kestrel Bridge. Look left as you cross.';
+/** A lookup that found the whole text kept, in v1. @param {string} [text] @param {string} [bytes] */
+const kept = (text = KEPT_TEXT, bytes = `kept:${text}`) => Promise.resolve({ clip: { data: new TextEncoder().encode(bytes), mediaType: 'audio/mpeg' }, voice: { id: 'v1', name: 'v1', kind: /** @type {const} */ ('api') }, text });
+
+test('a kept clip plays its whole text with no request: one take, one sentence said; the session as a sentence\'s (part 5, §3)', async (t) => {
+  useClock(t);
+  const p = fakePlatform();
+  const v = fakeVoices(['v1']);
+  const u = speaker(v, p).begin({ ahead: kept() });
+  u.end(KEPT_TEXT);
+  const done = await u.done;
+  assert.deepEqual(plays(p.log), [`kept:${KEPT_TEXT}`]);
+  assert.deepEqual(v.log, [], 'nothing was asked of any voice');
+  assert.deepEqual(done.sentences, [KEPT_TEXT]);
+  assert.equal(done.said, 1);
+  assert.equal(done.cut, null);
+  assert.equal(done.failed, null);
+  assert.equal(done.heard, KEPT_TEXT);
+  assert.deepEqual(done.voices, ['v1']);
+  assert.deepEqual(p.sessions, ['playback']);
+});
+
+test('a kept clip stopped mid-way: cut at the word the fraction reaches, heard up to there; none in Japanese, which has no spaces (part 5, §3)', async (t) => {
+  useClock(t);
+  const p = fakePlatform({ playMs: 100 });
+  const v = fakeVoices(['v1']);
+  const u = speaker(v, p).begin({ ahead: kept() });
+  u.end(KEPT_TEXT);
+  await tick(30);
+  u.stop();
+  const done = await u.done;
+  assert.deepEqual(done.cut, { index: 0, at: wordStart(KEPT_TEXT, 0.5) });
+  assert.equal(done.said, 0);
+  assert.equal(done.heard, `${KEPT_TEXT.slice(0, wordStart(KEPT_TEXT, 0.5))}…`);
+  const ja = '間もなくケストレル橋です。渡るときに左をご覧ください。';
+  const pj = fakePlatform({ playMs: 100 });
+  const uj = speaker(fakeVoices(['v1']), pj).begin({ ahead: kept(ja) });
+  uj.end(ja);
+  await tick(30);
+  uj.stop();
+  const dj = await uj.done;
+  assert.deepEqual(dj.cut, { index: 0, at: 0 });
+  assert.equal(dj.heard, '');
+});
+
+test('a kept clip the page may not play fails as blocked and tells onBlocked; one that won\'t play otherwise goes the usual way from the first sentence, benching nothing; none found, the usual way (part 5, §3)', async (t) => {
+  useClock(t);
+  const blocked = fakePlatform({ blocked: true });
+  let told = 0;
+  const v = fakeVoices(['v1']);
+  const s = new Speaker({ entries: v.entries, synthesize: v.synthesize, bench: v.bench, platform: () => /** @type {any} */ (blocked), locale: 'en', onBlocked: () => { told++; } });
+  const b = s.begin({ ahead: kept() });
+  b.end(KEPT_TEXT);
+  const bd = await b.done;
+  assert.equal(bd.failed, 'blocked');
+  assert.equal(told, 1);
+  assert.deepEqual(v.log, []);
+  // A file that won't decode: the player refuses it with an error of its own.
+  const p = fakePlatform();
+  const play = p.player.play;
+  p.player.play = (clip, o) => (new TextDecoder().decode(clip.data).startsWith('kept:') ? Promise.reject(new Error("The voice's audio couldn't be played.")) : play(clip, o));
+  const w = fakeVoices(['v1']);
+  const u = speaker(w, p).begin({ ahead: kept() });
+  u.end(KEPT_TEXT);
+  const done = await u.done;
+  assert.deepEqual(plays(p.log), ['v1:Coming up is Kestrel Bridge.', 'v1:Look left as you cross.']);
+  assert.deepEqual(w.benched, []);
+  assert.equal(done.said, 2);
+  assert.equal(done.failed, null);
+  // No clip kept: the usual way.
+  const q = fakePlatform();
+  const x = fakeVoices(['v1']);
+  const n = speaker(x, q).begin({ ahead: Promise.resolve(null) });
+  n.end(KEPT_TEXT);
+  assert.equal((await n.done).said, 2);
+  assert.deepEqual(plays(q.log), ['v1:Coming up is Kestrel Bridge.', 'v1:Look left as you cross.']);
+});
+
+test('a kept clip waits its turn behind what is being said (part 5, §3)', async (t) => {
+  useClock(t);
+  const p = fakePlatform();
+  const v = fakeVoices(['v1']);
+  const s = speaker(v, p);
+  const a = s.begin();
+  const b = s.begin({ ahead: kept() });
+  b.end(KEPT_TEXT);
+  a.end('First. Second.');
+  await Promise.all([a.done, b.done]);
+  assert.deepEqual(plays(p.log), ['v1:First.', 'v1:Second.', `kept:${KEPT_TEXT}`]);
+});
+
+test('a kept clip under an open microphone (Live listening, a tap) plays without setting the session to playback, which would stop the microphone hearing (part 5, §3)', async (t) => {
+  useClock(t);
+  const p = fakePlatform();
+  p.input = { label: 'iPhone Microphone', deviceId: 'phone' };
+  await p.mic.open({ onFrames: () => {}, onError: () => {} });
+  const v = fakeVoices(['v1']);
+  const u = speaker(v, p).begin({ ahead: kept() });
+  u.end(KEPT_TEXT);
+  const done = await u.done;
+  assert.deepEqual(plays(p.log), [`kept:${KEPT_TEXT}`]);
+  assert.equal(done.said, 1);
+  assert.deepEqual(p.sessions, [], 'no playback while the microphone listens');
+});

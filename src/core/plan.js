@@ -1,6 +1,6 @@
 import { dayIn, timeIn, validZone, offsetMinutes, instantAt } from './time.js';
 import { checkOf, dropsAtPlace, there, eq } from './bookings.js';
-import { zone, sortWords } from './intl.js';
+import { zone, sortWords, sentences } from './intl.js';
 import { t } from './l10n.js';
 import { plainWords } from './markdown.js';
 
@@ -146,6 +146,19 @@ export function pieceMoment(it, { fallbackTz }) {
   if (!Number.isFinite(momentOf(x.start, fallbackTz))) return null;
   if (!hasPoint(x.place)) return 'start';
   return isSpot(x) ? 'near' : 'arrived';
+}
+
+/**
+ * The words annai says for an item's piece by itself (plan ahead, §5; part 5, §2.2), '' for none: on arriving, the piece then the item's notes,
+ * trimmed, as the arrival said them; at a spot's circle or a time, the piece alone. One answer for the reminders' watches (planWatches), the kept
+ * voice's key (voice/ahead.js) and Say it, so the clip the run keeps is the one the voice looks up. Joined in the screens' language (sentences).
+ * @param {unknown} it @param {{ fallbackTz: string }} o
+ */
+export function pieceSaid(it, { fallbackTz }) {
+  const piece = pieceOf(it);
+  if (!piece || pieceMoment(it, { fallbackTz }) !== 'arrived') return piece;
+  const notes = /** @type {any} */ (it).notes;
+  return sentences(piece, typeof notes === 'string' ? notes.trim() : '');
 }
 
 /**

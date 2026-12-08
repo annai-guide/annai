@@ -44,6 +44,7 @@ import { SimRun, recoverSimulation } from '../core/live/sim-run.js';
 import { tellGps } from '../ui/live-help.js';
 import { keepAwake } from '../ui/wake-lock.js';
 import { PackKeeper } from '../core/pack/keeper.js';
+import { VoiceAhead } from '../core/voice/ahead.js';
 import { createBackups } from '../core/backup.js';
 import { ensureProvided } from '../core/llm/official.js';
 import { startBackups } from '../ui/auto-backup.js';
@@ -207,9 +208,15 @@ async function boot() {
   // The offline pack (spec §11.5): downloaded when asked, then kept up to date on Wi-Fi; it names places for live mode.
   const pack = new PackKeeper({ store, ws, agent, version: VERSION, locale: navigator.language, connection: () => connectionOf(navigator), visible: () => document.visibilityState === 'visible' });
   live.namers.push((p) => pack.name(p));
-  addEventListener('online', () => pack.poke());
-  /** @type {any} */ (navigator).connection?.addEventListener?.('change', () => pack.poke());
-  document.addEventListener('visibilitychange', () => pack.poke());
+  // Her voice made ahead for the open trip's pieces (plan ahead, part 5), on the same connections, held on screen as her work is.
+  const ahead = new VoiceAhead({ store, ws, agent, voice, connection: () => connectionOf(navigator), visible: () => document.visibilityState === 'visible', hold: (job) => awake.during(job), tz: deviceZone });
+  const looks = () => {
+    pack.poke();
+    ahead.look();
+  };
+  addEventListener('online', looks);
+  /** @type {any} */ (navigator).connection?.addEventListener?.('change', looks);
+  document.addEventListener('visibilitychange', looks);
   const presets = await loadPresets();
   // The conversation starts opening before the first screen, which waits for it (agent.opening).
   // A simulation the page went away in the middle of is over: the trip open before it comes back (spec §13).
@@ -268,7 +275,7 @@ async function boot() {
   updates.agent = agent;
   updates.voice = voice;
   const appended = (/** @type {(evs: any[]) => void} */ fn) => { followers.add(fn); return () => followers.delete(fn); };
-  const shell = startShell(root, { store, ws, registry, plugins, llm, agent, voice, live, awake, pack, presets, backups, sim, push, updates, chats, appended, moveWaiting, version: VERSION });
+  const shell = startShell(root, { store, ws, registry, plugins, llm, agent, voice, live, awake, pack, ahead, presets, backups, sim, push, updates, chats, appended, moveWaiting, version: VERSION });
   updates.notices = shell.notices;
   // Steering-wheel and headset buttons tap Shiori while voice is on (spec §18, an experiment), as the dock's button: the shell's tap.
   mediaKeys({ session: /** @type {any} */ (navigator).mediaSession, tap: shell.tap, voice });

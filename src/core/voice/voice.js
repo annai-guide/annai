@@ -4,7 +4,7 @@ import { SYS, SYS_DEVICE, ensureDeviceScope, newId } from '../scopes.js';
 import { ProviderError } from '../llm/contract.js';
 import { COOLDOWN_MS, chatCandidates, nextStep, restOf, noLink } from '../llm/fallback.js';
 import { speechKind, modelOf, modelNames, abilityOf, STAND_INS } from '../llm/config.js';
-import { Speaker, speechOutEntries, Arrivals, playStream } from './speaker.js';
+import { Speaker, speechOutEntries, speechOutIds, Arrivals, playStream } from './speaker.js';
 import { estimateSeconds } from './stream-start.js';
 import { voicePlatform } from './platform.js';
 import { voiceSettings } from './settings.js';
@@ -19,6 +19,7 @@ import { record as logEvent } from '../agent/log.js';
 import { readBlob } from '../reach.js';
 import { encodeWav, joinPcm } from './pcm.js';
 import { sha256Hex } from '../hash.js';
+import { AHEAD_DIR, aheadKey } from './ahead.js';
 import { t } from '../l10n.js';
 import { sleep } from '../signals.js';
 
@@ -435,11 +436,66 @@ export class Voice {
     return (cfg.roles['speech-in']?.models ?? []).filter((/** @type {string} */ id) => speechKind(cfg, this.llm.types(), id) === 'in');
   }
 
-  /** Says a text, start to end, through the speech-out list (Settings → Voice). @param {string} text @param {{ test?: boolean }} [o] test: the voice's Test (Speaker.begin) @returns {Promise<Spoken>} */
-  say(text, o) {
-    const u = this.speaker.begin(o);
+  /**
+   * Says a text, start to end, through the speech-out list (Settings → Voice). With trip, her voice kept for it in that trip (plan ahead, part 5) plays
+   * first, from the phone, with no request; with none, or one that won't play, the list as always. @param {string} text
+   * @param {{ test?: boolean, trip?: string }} [o] test: the voice's Test (Speaker.begin), which looks up no clip; trip: a prepared piece's (Agent.remind, Say it)
+   * @returns {Promise<Spoken>}
+   */
+  say(text, { test = false, trip } = {}) {
+    const u = this.speaker.begin({ test, ...(trip && !test ? { ahead: this.#ahead(text, trip) } : {}) });
     u.end(text);
     return u.done;
+  }
+
+  /**
+   * Speech out's first voice as the config has it, rests ignored (plan ahead, part 5): the voice a clip is made in and looked up for, with all that
+   * changes how it sounds. Null when that first entry is the phone's own, none, or a provider's voice that can't speak now (its ability off, or its
+   * type not running: its plugin held, failed or switched off): never the voice after it, whose clips would replace its own; then no clip is made
+   * or deleted (voice/ahead.js) or played (#ahead), and the kept ones wait for it. baseUrl:
+   * the address its calls go to (its ability's, else its provider's); sound: its tunables as its calls get them, less how it travels (stream) and
+   * the voices it offers (voices); extra: its ability's and its own Extra request fields as the config gives them (a request merges them over its
+   * body). aheadKey sorts their keys. @returns {Promise<import('./ahead.js').FirstVoice | null>}
+   */
+  async firstVoice() {
+    const cfg = await this.llm.config();
+    const types = this.llm.types();
+    const [id] = speechOutIds(cfg);
+    if (!id || speechKind(cfg, types, id) !== 'out') return null;
+    const { stream: _s, voices: _v, ...sound } = tunablesOf(cfg, types, id);
+    const model = modelOf(cfg.models[id]);
+    const a = abilityOf(cfg, id);
+    return { id, name: model.name, providerId: model.providerId, baseUrl: a?.baseUrl ?? '', sound, extra: [a?.extraBody ?? {}, model.extraBody ?? {}] };
+  }
+
+  /**
+   * The kept clip of a text in a trip, in Speech out's first voice: what Utterance plays before its sentences. Null for none, a first voice that is
+   * no provider's that can speak now (firstVoice), or any failure (a file whose content is missing from storage). @param {string} text @param {string} trip
+   * @returns {Promise<import('./speaker.js').Kept | null>}
+   */
+  async #ahead(text, trip) {
+    try {
+      const first = await this.firstVoice();
+      const got = first ? await this.ws.read(trip, AHEAD_DIR + (await aheadKey(first, text))) : undefined;
+      return got && first ? { clip: { data: got.bytes, mediaType: got.entry.type }, voice: { id: first.id, name: first.name, kind: 'api' }, text } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * A piece's clip made ahead (plan ahead, part 5), whole, in that voice: as #clip makes one, but never a stream, and given the voice's wait plus a
+   * second per second of its estimated speech (estimateSeconds): a whole clip has the wait until its headers and again to its last byte
+   * (speech.js), and a piece is 20 to 40 s of speech where the wait was set for a sentence; the repo's probe (speech-openai/index.js) made a
+   * whole MP3 at about half a second per second of speech, so this is twice that, and the real check (2026-12-07, a free voice; its report is
+   * kept outside the repo) ended all 28 makings under half of that limit. Traced where every speech-out request is (scope, the system's
+   * log), never in the trip: each device makes its own clips, so making them is no change to the trip. It benches no voice.
+   * @param {string} text @param {{ voice: import('./ahead.js').FirstVoice, signal: AbortSignal }} o @returns {Promise<import('./platform.js').Clip>}
+   */
+  async makeAhead(text, { voice, signal }) {
+    const clip = /** @type {import('./platform.js').Clip} */ (await this.#clip(voice.id, text, signal, Math.ceil(estimateSeconds(text) * 1000)));
+    if (!clip.data?.byteLength) throw new ProviderError('server', /* en */ 'The voice sent back no audio.'); // never kept: a file that won't play would stay
+    return clip;
   }
 
   /** One voice's clip of a text, or its stream, played: that voice's Test. @param {string} modelId @param {string} text */
@@ -455,17 +511,18 @@ export class Voice {
   /**
    * One voice's clip, in the smallest format it offers that the phone plays (spec §10.6). One that refuses it (Speaches refuses opus and aac) is asked
    * for MP3, then WAV, until annai restarts; one that refuses its style is asked without it, as long. A voice streams only once a tap has unlocked
-   * sound (G3): before then the stream player might never sound (an iPhone), where a whole clip's refusal says so.
-   * @param {string} id @param {string} text @param {AbortSignal} [signal]
+   * sound (G3): before then the stream player might never sound (an iPhone), where a whole clip's refusal says so. A clip made ahead (extraMs) is
+   * whole, with that much more than the voice's wait (makeAhead).
+   * @param {string} id @param {string} text @param {AbortSignal} [signal] @param {number} [extraMs]
    * @returns {Promise<import('./platform.js').Clip | import('../llm/contract.js').SpeechStream>}
    */
-  async #clip(id, text, signal) {
+  async #clip(id, text, signal, extraMs) {
     const t = tunablesOf(await this.llm.config(), this.llm.types(), id);
     const asked = (/** @type {string[]} */ plays) => (t.format === 'auto' ? pickOut([].concat(t.audioOut ?? []), plays) : t.format);
-    const stream = Boolean(this.#unlocked && this.platform?.player.stream);
+    const stream = extraMs === undefined && Boolean(this.#unlocked && this.platform?.player.stream);
     for (let plays = this.voicePlays.get(id) ?? this.plays(); ;) {
       try {
-        const r = await this.llm.synthesize({ modelId: id, text, signal, scope: this.scope, plays, ...(stream ? { stream } : {}), ...(this.unstyled.has(id) ? { unstyled: true } : {}) });
+        const r = await this.llm.synthesize({ modelId: id, text, signal, scope: this.scope, plays, ...(stream ? { stream } : {}), ...(this.unstyled.has(id) ? { unstyled: true } : {}), ...(extraMs === undefined ? {} : { extraMs }) });
         return r.stream ?? r.clip;
       } catch (e) {
         // A server that has no instructions field says so in a 400: asked again without the style, once.

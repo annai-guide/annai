@@ -1,7 +1,7 @@
 import { meters, keep, fixOf, kmText, span, KEEP_M } from './geo.js';
 import { ActivityTracker, STILL_BELOW, WALK_BELOW, FAST_FROM, SETTLE_MS, LEAVE_FAST_MS, waySpeed } from './activity.js';
 import { TRIGGERS, SAME_DRIVE_MS, sameDrive, circleOf } from './triggers.js';
-import { PLAN, planWatches, planItemWords, planned, plainReminder, onScreen, atEnd } from './plan-watches.js';
+import { PLAN, planOf, planItemWords, planned, plainReminder, onScreen, atEnd } from './plan-watches.js';
 import { readWatches, saveWatch, removeWatch, newWatchId, expired, watchPath, WATCH_FILE, WATCH_DIR } from './watches.js';
 import { realClock } from './clock.js';
 import { readAppSettings, updateAppSettings } from '../settings.js';
@@ -1350,29 +1350,9 @@ export class Live {
     }
   }
 
-  /**
-   * A trip's plan as it stands: its items, and the watches they make (planWatches), with its bookings and its zone. A read that fails rejects.
-   * @param {string} trip @returns {Promise<{ items: { path: string, item: any }[], watches: Watch[] }>}
-   */
+  /** A trip's plan as it stands (planOf), in the device's zone as Live has it; a read that fails rejects. @param {string} trip */
   async #planOf(trip) {
-    /** @type {{ path: string, item: any }[]} */
-    const items = [];
-    /** @type {Map<string, any>} */
-    const bookings = new Map();
-    const read = (/** @type {string} */ path) => this.ws.readJSON(trip, path).catch(notJSON);
-    for (const f of await this.ws.list(trip, '/plan/')) {
-      if (!PLAN_FILE.test(f.path)) continue;
-      const item = await read(f.path);
-      if (item && typeof item === 'object') items.push({ path: f.path, item });
-    }
-    for (const f of await this.ws.list(trip, '/bookings/')) {
-      if (!BOOKING_FILE.test(f.path)) continue;
-      const b = await read(f.path);
-      if (b && typeof b === 'object') bookings.set(f.path, b);
-    }
-    const info = await read('/trip.json');
-    const fallbackTz = [info?.timezones?.[0], this.timeZone()].find(validZone) ?? 'UTC';
-    return { items, watches: planWatches(items, bookings, { fallbackTz }) };
+    return planOf(this.ws, trip, this.timeZone());
   }
 
   /** Forgets the memories and firings of watches that are gone: hers that fired or were cancelled, plan items no longer planned, other trips' plans. */

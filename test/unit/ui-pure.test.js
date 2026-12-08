@@ -25,6 +25,8 @@ import { roadText } from '../../src/ui/screens/drive.js';
 import { cameFrom } from '../../src/ui/screens/file.js';
 import { afterDelete, countParts } from '../../src/ui/file-delete.js';
 import { addedWords } from '../../src/ui/bring-in.js';
+import { sayPiece } from '../../src/ui/screens/item.js';
+import { createMemoryStore, keysUnread } from '../fakes/store-memory.js';
 
 /** @param {Parameters<typeof announced>} a */
 const announcement = (...a) => announced(...a).join('');
@@ -1059,10 +1061,11 @@ test('the Offline pack panel: the estimate before anything is downloaded, then w
   assert.equal(done.lines[0], 'Downloaded just now · 1.2 MB · 1,200 places, 40 Wikipedia summaries, 1 Wikivoyage guide.');
   assert.equal(done.lines[1], 'Guides: Big Sur.');
   assert.equal(done.lines.at(-1), 'On Wi-Fi, annai keeps it up to date by itself while this conversation is open.');
-  const changed = packWords(/** @type {any} */ ({ ...base, manifest, why: 'plan', estimate: 30 * 1024 }), 'unknown');
+  const changed = packWords(/** @type {any} */ ({ ...base, manifest, why: 'plan', byItself: true, estimate: 30 * 1024 }), 'unknown');
   assert.equal(changed.button, 'Update (about 30 kB)');
   assert.ok(changed.lines.includes('The itinerary changed since.'));
-  assert.equal(changed.lines.at(-1), "This browser doesn't tell annai when it is on Wi-Fi, so update it here.");
+  // A browser that names no connection (every iPhone) brings it by itself on any (plan ahead, part 5, §2.6; Q-CN 1: the user's U298), and says so.
+  assert.equal(changed.lines.at(-1), "annai keeps it up to date by itself while this conversation is open, on any connection: this browser doesn't say whether it is on Wi-Fi.");
   const failed = packWords(/** @type {any} */ ({ ...base, manifest: { ...manifest, failed: [{ label: 'OpenStreetMap around Nepenthe', why: 'overpass-api.de answered 504.' }] }, why: 'missing' }), 'wifi');
   assert.equal(failed.button, 'Try again (about 120 kB)');
   assert.ok(failed.lines.includes("One part didn't download: OpenStreetMap around Nepenthe (overpass-api.de answered 504)."));
@@ -1080,7 +1083,10 @@ test("the Offline pack panel says annai keeps it up to date by itself only where
   assert.ok(!packWords(status({}), 'wifi').lines.includes(by), 'an answer annai can\'t use waits for Try again');
   assert.ok(packWords(status({ byItself: true }), 'wifi').lines.includes(by), 'a source that was down comes by itself');
   assert.ok(packWords(status({ why: null }), 'wifi').lines.includes(by), 'up to date, and kept so');
-  assert.equal(packWords(status({}), 'unknown').lines.at(-1), "This browser doesn't tell annai when it is on Wi-Fi, so update it here.");
+  const any = "annai keeps it up to date by itself while this conversation is open, on any connection: this browser doesn't say whether it is on Wi-Fi.";
+  assert.ok(!packWords(status({}), 'unknown').lines.includes(any), 'on a connection the browser doesn\'t name, the same: nothing by itself while it waits for Try again');
+  assert.equal(packWords(status({ byItself: true }), 'unknown').lines.at(-1), any);
+  assert.ok(!packWords(status({ byItself: true }), 'unknown').lines.includes(by), 'its Wi-Fi line is for a phone that names its connection');
 });
 
 test("a pack whose manifest doesn't say when it was downloaded says only that it was, never \"just now\"", () => {
@@ -1640,4 +1646,25 @@ test("bookingFacts: the Route line is checked only for a side it draws: from in 
   // A side the Route draws still checks it.
   assert.deepEqual(route({ unsure: ['to'], fields: { from: 'Seattle (SEA)', to: 'Anchorage (ANC)' } }), [['route', 'Seattle (SEA) → Anchorage (ANC)', true]]);
   assert.equal(checkCount({ kind: 'flight', unsure: ['to'], fields: { from: 'Seattle (SEA)', to: { code: 'ANC' } } }), 1);
+});
+
+test("Say it says what annai says there, keys blanked as Agent.remind's card blanks them, in the trip: so the kept clip's key is the one looked up (plan ahead, part 5, §4)", async () => {
+  const store = createMemoryStore();
+  await store.tx(['secrets'], 'readwrite', (/** @type {any} */ x) => x.putSecret('provider:x', 'sk-test-AAAABBBBCCCCDDDDEEEEFFFF1234'));
+  /** @type {any[]} */
+  const said = [];
+  const ctx = { store, voice: { say: async (/** @type {string} */ text, /** @type {any} */ o) => { said.push([text, o]); return { failed: null }; } } };
+  await sayPiece(ctx, 'trip-1', 'Your code is sk-test-AAAABBBBCCCCDDDDEEEEFFFF1234.');
+  assert.equal(said.length, 1);
+  assert.ok(!said[0][0].includes('AAAABBBB'), said[0][0]);
+  assert.deepEqual(said[0][1], { trip: 'trip-1' });
+  // The keys' list unreadable: her own words are said as they are, as Agent.remind says them (own), not the note that they couldn't be checked,
+  // which would miss the kept clip.
+  const back = keysUnread(store);
+  try {
+    await sayPiece(ctx, 'trip-1', 'Coming up is Kestrel Bridge.');
+  } finally {
+    back();
+  }
+  assert.equal(said[1][0], 'Coming up is Kestrel Bridge.');
 });

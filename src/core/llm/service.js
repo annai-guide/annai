@@ -687,11 +687,13 @@ export function createLlm({
     },
     /**
      * A voice clip of one text from one voice (spec §10.1), traced in scope. plays: what the device plays, for a format of 'auto';
-     * stream: the caller plays a stream, which a voice that streams gives (G3).
-     * @param {{ modelId: string, text: string, scope?: string, signal?: AbortSignal, wake?: string, plays?: string[], stream?: boolean, unstyled?: boolean }} c
+     * stream: the caller plays a stream, which a voice that streams gives (G3); extraMs: added to the voice's wait for this call, for a whole
+     * piece made ahead (plan ahead, part 5: its speech's length), so the traveller's "Wait for the voice" stays as it is for what is said now.
+     * @param {{ modelId: string, text: string, scope?: string, signal?: AbortSignal, wake?: string, plays?: string[], stream?: boolean, unstyled?: boolean, extraMs?: number }} c
      */
-    async synthesize({ modelId, text, scope = SYS, signal, wake, plays, stream, unstyled }) {
-      return speechCall({ ...(await speechOf(modelId, 'out', scope)), text, fetch: get, signal, registry: plugins.registry, wake, plays, stream, unstyled });
+    async synthesize({ modelId, text, scope = SYS, signal, wake, plays, stream, unstyled, extraMs = 0 }) {
+      const speech = await speechOf(modelId, 'out', scope);
+      return speechCall({ ...speech, timeoutMs: speech.timeoutMs + extraMs, text, fetch: get, signal, registry: plugins.registry, wake, plays, stream, unstyled });
     },
     /**
      * The quick-decision gate (spec §10.4): one decision whose question may carry heard speech,

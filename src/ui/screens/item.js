@@ -1,6 +1,8 @@
 import { h, t, tc, messageOf } from '../dom.js';
 import { BOOKING_KINDS, kindName, fileHref, itemHref, bookingHref, when, distance, wording, brief, day } from '../format.js';
-import { PLAN_FILE, bookingRef, pieceWords, pieceMoment, alternativesOf, swapPlace, SwapRefused } from '../../core/plan.js';
+import { PLAN_FILE, bookingRef, pieceWords, pieceSaid, pieceMoment, alternativesOf, swapPlace, SwapRefused } from '../../core/plan.js';
+import { plainWords } from '../../core/markdown.js';
+import { shownWithoutSecrets } from '../../core/agent/net.js';
 import { isDate } from '../../core/schema.js';
 import { NotFoundError } from '../../core/workspace.js';
 import { explainStorageFull } from '../storage-full.js';
@@ -56,7 +58,7 @@ export async function renderItem(ctx, route) {
     facts.length ? h('dl', { class: 'facts' }, ...facts.flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { dir: 'auto', text: v })])) : null,
     ...placeLines(item, mine),
     typeof item.notes === 'string' && item.notes.trim() ? h('section', { 'aria-label': t`Notes` }, h('h2', { class: 'section', text: t`Notes` }), h('p', { class: 'notes', dir: 'auto', text: item.notes })) : null,
-    await pieceSection(ctx, item, tz, mine),
+    await pieceSection(ctx, id, item, tz, mine),
     otherPlaces(ctx, id, path, item, mine),
     has ? h('p', {}, h('a', { href: bookingHref(id, /** @type {string} */ (ref), here) }, t`Booked: ${String(booking.title || BOOKING_KINDS[booking.kind] || t`Booking`)}`)) : null,
     await original(ctx, id, source, here),
@@ -77,13 +79,20 @@ function timeText(time, tz, dayOnly) {
 
 
 /**
- * What Shiori says here (plan ahead, §7.2): the piece in full, as the plain words annai says; when annai says it, from pieceMoment (the one answer the
- * reminders' watches take); and Say it, which says it now through the voice, with voice on or off (a direct ask), and writes nothing. Its tap
- * unlocks sound as any tap does. Null for an item with no piece. @param {any} ctx @param {Record<string, any>} item @param {string} tz the trip's zone
- * @param {(text: string) => Record<string, any>} mine her words' attributes (wording)
+ * Say it (part 5, §4): the words Agent.remind says, keys blanked as there, in the trip, so the kept clip's key is the one looked up and its clip plays.
+ * @param {any} ctx @param {string} trip @param {string} words a piece's plain words (pieceSaid)
  */
-async function pieceSection(ctx, item, tz, mine) {
-  const piece = pieceWords(item);
+export const sayPiece = async (ctx, trip, words) => ctx.voice.say(await shownWithoutSecrets(ctx.store, words, { own: true }), { trip });
+
+/**
+ * What Shiori says here (plan ahead, §7.2): what annai says there by itself (pieceSaid: the piece, and on arriving the item's notes after it), as the
+ * plain words annai says; when annai says it, from pieceMoment (the one answer the reminders' watches take); and Say it, which says it now through the
+ * voice, with voice on or off (a direct ask), and writes nothing: in her voice kept on the phone when there is one (part 5, §4), offline too, so it is
+ * the real thing. Its tap unlocks sound as any tap does. Null for an item with no piece. @param {any} ctx @param {string} id the trip
+ * @param {Record<string, any>} item @param {string} tz the trip's zone @param {(text: string) => Record<string, any>} mine her words' attributes (wording)
+ */
+async function pieceSection(ctx, id, item, tz, mine) {
+  const piece = plainWords(pieceSaid(item, { fallbackTz: tz }));
   if (!piece) return null;
   const moment = pieceMoment(item, { fallbackTz: tz });
   const own = validZone(item.start?.tz) ? item.start.tz : tz;
@@ -98,7 +107,7 @@ async function pieceSection(ctx, item, tz, mine) {
       status.textContent = '';
       try {
         // Not the voice's Test (test): the speaking bar follows it, and a tap stops it. A failure is told as the Test's is.
-        const r = await ctx.voice.say(piece);
+        const r = await sayPiece(ctx, id, piece);
         if (r.failed === 'blocked') status.textContent = t`This browser didn't let annai play sound yet. Tap anywhere on the page, then try again.`;
         else if (r.failed) status.textContent = t`No voice could speak. The Trace shows what each voice answered; check them in Settings → Models.`;
       } catch (e) {
