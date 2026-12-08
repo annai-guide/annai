@@ -160,7 +160,8 @@ function startSide(w, m, mem) {
     // didn't see (GPS quiet or off, a lock, a break, its conversation not open) keeps the count; only a fix that finds them outside ends it.
     if (m.past || !m.fix || side(w, m.fix) !== true || mem.told || !mem.since || m.now - mem.since < w.minutes * MIN) return null;
     mem.told = { lat: w.lat, lng: w.lng, radius: radius(w) }; // a repeat's stay is told: not again until a fix finds them outside this circle (crossing)
-    /* en */ return { text: `you've been at ${named(w)} for ${w.minutes} min`, at: mem.since + w.minutes * MIN, place: placeOf(w) };
+    // How long they have been there, as arrived says: one told late (no fix to place them until now) says so.
+    /* en */ return { text: `you've been at ${named(w)} for ${Math.round((m.now - mem.since) / MIN)} min`, at: mem.since + w.minutes * MIN, place: placeOf(w) };
   },
 };
 
