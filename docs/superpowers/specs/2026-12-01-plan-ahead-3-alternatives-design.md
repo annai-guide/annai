@@ -540,7 +540,7 @@ before merge (Tests).
 ## Other places for a meal or a stop
 On the day a place can be closed or full, or not what they want then: other places let them switch with one tap, with no connection.
 - Only on items with a place, fixed false and no booking: not a spot, a stay, a flight, train, ferry, bus or coach.
-- Up to five, fewer where fewer are worth going to: places you would be glad to send them to, open at the item's time that day as far as you can find, near the item's place or on the way, that differ from each other and from the plan (for a meal another kind of food, quick or sit-down; for a stop another viewpoint, a short walk or a beach near it; indoors if it rains). Use nearby at the item's place (kinds sights for a stop), guide and web_search.
+- Up to five, fewer where fewer are worth going to: places you would be glad to send them to, open at the item's time that day as far as you can find, near the item's place or on the way, that differ from each other and from the plan (for a meal another kind of food, quick or sit-down; for a stop another viewpoint, a short walk or a beach near it; indoors when the plan is outdoors). Use nearby at the item's place (kinds sights for a stop), guide and web_search.
 - For each, and for the item's own place: look up its opening hours now (web_search, or fetch its own page or listing), for the item's day of the week. Write what you found, short and in the user's language, with today's date where the trip is: "hours": { "text": "…", "checked": "YYYY-MM-DD" }. Found none: leave hours out. Never write hours you didn't find.
 - "why": one line in the user's language: what it is known for, and what it gives that the plan doesn't. Write one for the item's own place too.
 - "title": as the item's title would read with this place in it; "place" with name, lat and lng. A piece of its own where something is worth saying on arriving, by the rules for a stop's piece: annai says it there if they switch.
@@ -554,12 +554,14 @@ On the day a place can be closed or full, or not what they want then: other plac
 
 Why every meal and stop, or a word on the ones left out (fix round 4): the real check (substitute model, 6 days) gave other places to 16 of 24
 stops, and two days of six stopped after the first, so a traveller would find a stop with nothing to switch to on the day. The count per stop stays the user's pick (U197, "Up to five, fewer where fewer are worth going to").
-Since skill-words-next (the named model's rerun, 2026-12-07: other places on 4 of 18 stops, and her closing named 0 of 15 gaps), the block
-above is the section as the skill holds it: which items get other places is the walk's step 5 (each meal, and each stop where they spend
-time, that isn't booked), the ones still without are named in her closing after its last look ("## After"), and a closed place she finds
-herself is said and asked about, not switched (chief's C373), in "## After"'s words. Since the named model's real check of those words
-(2026-12-08: stops got other places 0 of 18, meals 10 of 12, while this section's examples were all food), a stop has examples of its own and
-is looked for with nearby's sights at its place.
+The block above is the section as the skill holds it since skill-words-next. Its first words (284c4b4c5, from the named model's rerun,
+2026-12-07: other places on 4 of 18 stops, and her closing named 0 of 15 gaps): which items get other places is the walk's step 5 (each meal,
+and each stop where they spend time, that isn't booked), the ones still without are named in her closing after step 7's look ("## After"),
+and a closed place she finds herself is said and asked about, not switched (chief's C373). The named model's real check of those words
+(2026-12-08: stops got other places 0 of 18, meals 10 of 12, while this section's examples were all food) gave a stop examples of its own,
+looked for with nearby's sights at its place, and put the closed place's question in "## After"'s words, where the look moved too
+(e99278d06; part 4's §7). Its own real check (2026-12-08: stops 9 of 18, meals 12 of 12) and re-read: the rain clause those examples ended on
+needed a forecast the skill never asks for, and had taken out the meal's "indoors when the plan is outdoors", which is back, for a stop too.
 
 The number "five" is Open question 1's (a test pins it with the answer). Why a piece per alternative only where worth it: it is what makes the
 new place speak on arrival with no connection (the draft's own day); without one, online she is woken at the arrival (on-the-day), offline annai

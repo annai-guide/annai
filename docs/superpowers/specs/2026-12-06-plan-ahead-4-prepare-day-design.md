@@ -193,8 +193,9 @@ old time), and she patched none of the stale pieces (0 of 2)).
   kept with its Undo chip (ui plan.js:292, 326-348, checked), and the pack follows them (§5). Nothing is half-written: a write is one file.
   Undo is per file: it brings the file back as it was before all her writes in a row on it (`beforeShiori`, core/plan.js:541-549, checked),
   so on an item she wrote before a Stop and again after the button (a piece, then its other places), one Undo takes back both.
-- **Go on is the button again.** A new line, a new turn: §7's paragraph (and, since the real check of 2026-12-08, the walk's step 4) asks her
-  to read the day's items again as they are, keep what fits, patch a piece that names a time or an item that changed, and do the rest. Her earlier look-ups are still in the conversation, unless a
+- **Go on is the button again.** A new line, a new turn: §7's paragraph asks her to read the day's items again as they are, move her own
+  spots with what moved, and do only what is missing or out of date; the walk's step 4 (since the real check of 2026-12-08) keeps a piece
+  unless it names a time or an item that changed, and then patches it. Her earlier look-ups are still in the conversation, unless a
   summary has cut them, so going on mostly re-reads rather than re-searches **(my reading)**.
 
 ### 2.3 No stored state, and what that costs
@@ -470,66 +471,88 @@ go on.
 
 ## 7. The skill text (skills/prepare-a-day/SKILL.md)
 
-Two changes, each word for word below. A paragraph at the end of "## When" (the section reads on main: "When the user asks, before the day
-or the drive, while there is a connection: the evening before, or days ahead. For several days, one day after another."):
+Two changes, each word for word below, as the skill holds them since skill-words-next. A paragraph at the end of "## When", after "When the
+user asks, before the day or the drive, while there is a connection: the evening before, or days ahead. For several days, one day after
+another." (part 4 added it, a4af082d5; main holds its form after part 4's real check: "A day that already has spots, pieces or other places
+(asked again, after they stopped you or after the day changed): read its items again first, as they are now, not as you remember them; keep
+what is written and still fits, patch a piece that names a time or an item that changed, and do only the rest. Asked for today: only what is
+still ahead."):
 
 ```markdown
-A day that already has spots, pieces or other places (asked again, after they stopped you or after the day changed): read its items again first, as they are now, not as you remember them. Move your own spots with what moved, and do only what is missing. Asked for today: only what is still ahead.
+A day that already has spots, pieces or other places (asked again, after they stopped you or after the day changed): read its items again first, as they are now, not as you remember them. Move your own spots with what moved, and do only what is missing or out of date (step 4). Asked for today: only what is still ahead.
 ```
 
-"## After" up to its last two sentences (on main one: "Tell the user in a sentence or two what you wrote: name each spot you added, name the
-items that have other places and say they are in each item's details, name any meal or stop left without them and why, and say where to read
-the pieces, …"); the section's last two sentences stay as on main, and the unit test pins the section whole:
+"## After", whole (on main: "Tell the user in one sentence what you wrote: name each spot you added, name the items that have other places
+and say they are in each item's details, and where to read the pieces: in the Itinerary (旅程 in Japanese, 行程 in Chinese). Then name each
+meal or stop still missing its other places or its piece (step 4), and why, in a short clause each. If you wrote nothing, say so. When the
+plan changes later, patch a piece that no longer fits (a time it names, what comes next), or take it off."); its last sentence stays as on
+main, and the unit test pins the section whole:
 
 ```markdown
-Your closing never shares a reply with a write. When the walk's writes are done, `read` each meal, stop and spot of the day again, in a reply of its own, and patch in what steps 4 and 5 still ask of it.
-Only then tell the user in one sentence what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, and where to read the pieces: in the Itinerary (旅程 in Japanese, 行程 in Chinese). Then name each item still missing what steps 4 and 5 ask of it, and why, in a short clause each: only what you looked for and couldn't find. An item's own place you found closed: say so, and end by asking whether to switch it to the best of its other places, by name.
+Your closing never shares a reply with a write. When the walk's writes are done, `read` again each of the day's meals, stops and spots still ahead, in a reply of its own; once the results are back, patch in only what steps 4 and 5 still ask of it.
+Only then tell the user in one sentence what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, and where to read the pieces: in the Itinerary (旅程 in Japanese, 行程 in Chinese). If you wrote nothing, say so. Then name each item still missing what steps 4 and 5 ask of it, and why, in a short clause each: only what you looked for and couldn't find. An item's own place you found closed: say so, and, when it has other places, end by asking whether to switch it to the best of them, by name. When the plan changes later, patch a piece that no longer fits (a time it names, what comes next), or take it off.
 ```
 
 - **Why the paragraph:** the button again is the only "go on" (§2.2), so a second ask must not write a spot twice, rewrite a piece the
   traveller may have read or changed, or look up again what is done. "Asked for today" because the button is on today's tab too, and a
-  piece for a stop already behind them is never said. Its first form ("read its items first, keep what is written and still fits, and do
-  only the rest") fell short in part 4's real check (on the substitute model): asked again after a Stop at a later point, she said the day
+  piece for a stop already behind them is never said. Its first form (a4af082d5: "read its items first, keep what is written and still fits,
+  and do only the rest") fell short in part 4's real check (on the substitute model): asked again after a Stop at a later point, she said the day
   was prepared after 1 to 3 calls in 3 of 4 runs, and read it again first in 0 of 4; with lunch moved an hour she never noticed (0 of
   2); with pieces naming lunch's old time she patched none (0 of 2). "## After"'s "When the plan changes later, patch a piece that no longer
-  fits" did not reach a second ask, so the paragraph says to read the day as it is and names the patch.
+  fits" did not reach a second ask, so the paragraph says to read the day as it is, and the patch is named: in the paragraph on main, in the
+  walk's step 4 since the real check of 2026-12-08 (below), which "out of date (step 4)" points to.
 - **Why the sentence in "## After":** in part 4's real check on the substitute model, 9 of 16 days were part-done after one tap, and her
   closing words named what was left in none of the 9: the clause inside the first sentence (part 3's) was passed over, so it is a sentence
   of its own, naming each one. What she wrote takes one sentence and each gap a short clause, so a long list of gaps doesn't make a long
   spoken closing (re-review 3). Where to read the pieces is said once, with the app's word for the Itinerary in each language (the words
   re-read of fix round 4), and "in each item's details" once, of the other places (fix round 6).
-- **Since skill-words-next** (the named model's rerun, 2026-12-07, and its review's fix round 1), the two blocks above are the skill's words.
-  The paragraph patches only a piece that names what changed and leaves the others as written (one run rewrote 3 pieces that named no time),
-  and moves her own spots with what moved. The closing names each item still missing what the walk's steps 4 and 5 ask (its piece, its
-  other places) after a look at each meal, stop and spot that patches in what is missing (her closing had named 0 of 15 gaps), and
-  asks about an item's own place she found closed instead of switching it (chief's C373).
-- **Since the named model's real check of those words** (2026-12-08: the traveller's items changed unasked 0 of 12, the day whole after one
-  tap 0 of 6), the look is "## After"'s first line, not the walk's step 7: 0 of 12 runs read an item after writing and before speaking (she
-  wrote the day in one batch and spoke in the next reply, or spoke between writes, and twice retried failed patches after speaking), so her
-  closing never shares a reply with a write and comes after a reply of reads. The piece rule of a second ask moved into the walk's step 4
-  (with lunch moved, one run rewrote all five pieces, three naming no time, and another left one naming the old time), so the paragraph
-  keeps only her own spots and "only what is missing". A closed place was said and never asked about, so the closing ends on that question.
+- **Skill-words-next's first words** (284c4b4c5, from the named model's rerun, 2026-12-07, and its review's fix round 1): the paragraph
+  patched only a piece that named what changed and left the others as written (one run rewrote 3 pieces that named no time), and moved her
+  own spots with what moved. The closing named each item still missing what the walk's steps 4 and 5 ask (its piece, its other places)
+  after step 7, a look at each meal, stop and spot that patched in what was missing (her closing had named 0 of 15 gaps), and asked about an
+  item's own place she found closed instead of switching it (chief's C373).
+- **The named model's real check of 284c4b4c5's words** (2026-12-08: the traveller's items changed unasked 0 of 12, the day whole after one
+  tap 0 of 6) moved the look out of the walk's step 7 into "## After"'s first line (e99278d06): 0 of 12 runs read an item after writing and
+  before speaking (she wrote the day in one batch and spoke in the next reply, or spoke between writes, and twice retried failed patches
+  after speaking), so her closing was not to share a reply with a write and was to come after a reply of reads. The piece rule of a second
+  ask moved into the walk's step 4 (with lunch moved, one run rewrote all five pieces, three naming no time, and another left one naming the
+  old time), so the paragraph kept only her own spots and "only what is missing". A closed place was said and never asked about, so the
+  closing was to end on that question.
+- **The named model's real check of e99278d06's words** (2026-12-08; cell A's 6 runs and cell F's 2; cell B, cut by the free keys' daily
+  limit, not counted): **the look was not taken**: 0 of 8 runs read or listed a plan item after their first write, 0 of 20 over its two
+  placements (step 7, then "## After"'s first line). The look as a sentence in the skill is not borne out on the named model; what comes next
+  waits on the user's answer to Q-CX (docs/progress.md), which may change "## After" with code. The day whole after one tap 1 of 6 when a
+  drive counts as looked along with any nearby look-up within 15 km of its line, 0 of 6 when that look-up must also be 3 km or more from both
+  ends; other places on stops 9 of 18 (from 0 of 18), on meals 12 of 12; gaps named on 0 of 5 days with gaps, and two English closings
+  claimed other places for their "meals and stops" that weren't there; an own place she found closed was asked about by name, 1 of 1.
+- **The words after it** (the re-reads of e99278d06, 2026-12-08, with no model run): the look's patches wait for the reads' results and add
+  only what is missing (the walk's one patch per item stays), the look reaches only what is still ahead (as an ask for today does), the
+  paragraph's "only what is missing" became "only what is missing or out of date (step 4)" (a piece naming an old time isn't missing), "If
+  you wrote nothing, say so." comes before the question the closing ends on, and that question only when the item has other places. The two
+  blocks above are the skill's words after them.
 - **No line as she starts:** one was added after the real check ("Starting a whole day, first tell the user in one short line what you
   will do.") and taken out after re-review 3 (its S1). With voice on, the line is a `speak` that listens after it; when it was all of her
   first reply and nothing was heard, her turn ended there with nothing written (loop.js:3907-3908; agent-voice-after.test.js:387; the
   probe of re-review 3: one call, then the end), and the traveller would tap the button again. It also ended her forced tool calls at once
   (§3.1). With one Shiori nothing reaches the traveller until her closing words (in part 4's real check on the substitute model, at her
   last call; the median run took 209 s), and the dock's "Thinking · tap to stop" is the job's progress meanwhile (§4.2; Open question 1,
-  (a)). The walk's first line, "Preparing a day means writing plan items and pieces; talking about the day is not preparing it.", is main's
-  (part 1's real check) and stays.
+  (a)). The walk's first line is main's (part 1's real check), with "other places" added since skill-words-next (8c1cf6a12): "Preparing a
+  day means writing plan items, pieces and other places; talking about the day is not preparing it."
 - **What it doesn't say:** a second ask doesn't check the stored hours again (part 3: hours carry the date she checked them; asked in words,
   she checks again). "Write them all again" is the traveller's to say in words. The drives not looked along (no run covered all four long
   drives) wait for the named model's rerun: step 2 already says "for each drive".
-- 345 characters more than main; the skill is read only when she loads it. No change to her core instructions (instructions.js), the
-  replanning, on-the-day or driving-companion skills, or the skills' manifest description.
-- Checked against the real model before merge (§Tests): the named model's rerun reads these two.
+- Part 4 added 345 characters (7,233 before it, 7,578 on main); skill-words-next adds 766 more (8,344 characters, 8,362 bytes); the skill
+  is read only when she loads it. No change to her core instructions (instructions.js), the replanning, on-the-day or driving-companion
+  skills, or the skills' manifest description.
+- Checked against the real model before merge (§Tests): the named model's rerun, then the two real checks of skill-words-next's words above;
+  the words after the second had no real check of their own.
 
 ## 8. Her context and Koe's
 
 | What | Carried | Why |
 |---|---|---|
 | Kokoro's and one Shiori's requests | the traveller's line, once (about 40 characters); nothing in the now block or the system text | point 2: nothing grows every request; the user asked to measure request sizes after plan ahead is done |
-| the skill | about 350 characters more, only in a turn that loads it | the same |
+| the skill | about 350 characters more with part 4, and about 770 more with skill-words-next (§7), only in a turn that loads it | the same |
 | Koe's `<today>` view and instructions | nothing new | Koe passes the line on, as any typed request (koe/instructions.js:27-55, checked) |
 | the job's look-ups | stay in the conversation until a summary, as a typed "prepare tomorrow"'s do today; she already marks a finished task (`mark_done`, instructions.js:32, checked) so a summary may cut there | the measurement after plan ahead counts them (docs/progress.md, "Smaller requests"); running the look-ups in `task` helpers so the conversation keeps only their results is a lead for that measurement, not built here |
 
