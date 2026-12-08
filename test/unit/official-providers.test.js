@@ -93,7 +93,8 @@ test("today's 22 templates are all somewhere: models, prices, notes and roles ke
     free: { main: ['google/gemma-4-31b-it:free'], utility: ['google/gemma-4-26b-a4b-it:free'], decide: ['google/gemma-4-26b-a4b-it:free'] },
     recommended: { main: ['anthropic/claude-sonnet-5.5'], utility: ['anthropic/claude-haiku-5.5'], decide: ['anthropic/claude-haiku-5.5'], 'speech-in': ['openai/whisper-large-v3-turbo'], 'speech-out': ['fish-audio/s2.1-pro-free:free', 'x-ai/grok-voice-tts-1.0'] },
   });
-  assert.deepEqual((await official('provider-openai')).provider.roles?.recommended, { main: ['gpt-6.1-sol'], utility: ['gpt-6-luna'], decide: ['gpt-6-luna'], 'speech-in': ['gpt-transcribe'], 'speech-out': ['gpt-4o-mini-tts'] });
+  // No voice of OpenAI's is recommended: all three stop on 2027-01-06 (OpenAI's deprecations page), so "Use the recommended models" puts none first (the user's U315, 2026-12-08).
+  assert.deepEqual((await official('provider-openai')).provider.roles?.recommended, { main: ['gpt-6.1-sol'], utility: ['gpt-6-luna'], decide: ['gpt-6-luna'], 'speech-in': ['gpt-transcribe'] });
 });
 
 test("every official voice model has one fixed voice, never the provider's pick, its own or its ability's or its type's; a model that takes a style has one, a model that doesn't says so (phone1-voices)", async () => {
