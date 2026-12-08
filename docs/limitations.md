@@ -433,6 +433,27 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the real check of Prepare this day's gaps on the named model, which also runs that line in words, leaves a piece saying an old time; or a traveller reports one.
 - **Approved:** 2026-12-08, chief's decision C606 (not the user's words), Q-DB option (a); undo: "name the hand-changed items in Prepare's line".
 
+### A drive Shiori didn't look along shows as a gap nowhere
+- **Kind:** known limitation.
+- **What the traveller sees:** on a prepared day, the Itinerary marks a meal or stop that has no piece yet ("Nothing to say here yet") or no other places ("No other places"), and Prepare this day's line names it ("Still missing: …"). A drive between two stops shows no mark and is never named: one she didn't look along for spots looks the same as one where she looked and found nothing worth a word.
+- **Why:** a look along a drive leaves nothing in the plan when nothing was worth a word, so telling the two apart would need a record of her look-ups kept beside the plan (stored state), which the design keeps out: the gaps are worked out from the plan alone (the design check of 2026-12-08: "every drive looked along" leaves no trace; a drive not looked along costs a quieter drive, not a wrong one).
+- **Revisit when:** a real check or a traveller shows drives prepared with no spots where something was worth a word.
+- **Approved:** 2026-12-08, the user's pick U312, "Name gaps, tap fills (Recommended)" (Q-CX option (a); shown inside the option, not asked one by one).
+
+### A meal or stop where Shiori found nothing stays marked, and is asked for at each tap
+- **Kind:** known limitation.
+- **What the traveller sees:** a meal or stop where Shiori looked for other places and found none worth going to keeps "No other places" on the Itinerary, and each Prepare this day on that day names it again in "Still missing: …", so she looks again, and her closing says she couldn't find any. The same for one where she found nothing worth saying on arriving ("Nothing to say here yet").
+- **Why:** "looked and found none" would be a mark stored beside the plan (an empty list read as it was ruled out: it would still say "found none" after the day changed); the marks are worked out from what the plan holds, so a gap she couldn't fill stays a gap.
+- **Revisit when:** travellers tap again and again on days where nothing more is found, or a real check shows a second tap spending most of its calls on stops with none.
+- **Approved:** 2026-12-08, the user's pick U312, "Name gaps, tap fills (Recommended)" (Q-CX option (a); shown inside the option, not asked one by one).
+
+### A stop with no end time isn't marked
+- **Kind:** known limitation.
+- **What the traveller sees:** a stop with a start time and no end (where the day starts, say, or a sight written with a start alone) gets no "Nothing to say here yet" or "No other places" on the Itinerary, and Prepare this day's line doesn't name it, though Shiori may give it a piece or other places; a meal is marked with an end or without.
+- **Why:** the skill gives other places to a meal and to a stop where they spend time; a stop with no end can't be told from where a day starts or a place passed through, which need neither, so marking it would mark those too.
+- **Revisit when:** a traveller or a real check shows stops with no end time left without what they needed.
+- **Approved:** 2026-12-08, the user's pick U312, "Name gaps, tap fills (Recommended)" (Q-CX option (a); shown inside the option, not asked one by one).
+
 ### Her voice is kept only while annai is on screen with that trip open
 - **Kind:** known limitation.
 - **What the traveller sees:** with a provider's voice first in Speech out, annai keeps Shiori's voice for each prepared piece by itself only while annai is on the phone's screen with that trip's conversation open and a connection (where the browser names its connection, as Chrome on Android does, Wi-Fi; where it names none, as on every iPhone, any: the entry "On an iPhone, the offline pack and her voice download over mobile data too"). While it makes them the screen stays on (with "Keep the screen on while GPS is on or Shiori is working" on, as it is unless turned off), so auto-lock doesn't stop it; the side button, another app in front or another conversation pause it, and it goes on the next time annai is on screen with the trip open. While that voice is first and a prepared piece is ahead, the trip's Offline pack panel says how many are kept. A piece without its kept voice is said as today: in the provider's voice online, in the phone's own voice offline where it speaks, else on its card. A piece whose making failed (a time-out, a server error, a link that died) is asked again only at annai's next look (back on screen with the trip open, the connection changing, a plan change), not after a while by itself; meanwhile, with no signal, it is said in the phone's own voice.

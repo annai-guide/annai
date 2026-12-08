@@ -208,6 +208,30 @@ export function alternativesOf(it) {
   return list.flatMap((a, at) => (record(a) && typeof a.title === 'string' && a.title.trim() ? [{ at, entry: /** @type {Record<string, any>} */ (a) }] : []));
 }
 
+/**
+ * Whether Prepare this day asks a plan item for its piece and other places (the user's U312): a meal, or a stop with an end, at a time, with a point,
+ * not fixed or booked; never a spot, a stay, a ride or all day. A stop with no end (where a day starts) is left out: a known limitation. @param {unknown} it
+ */
+export function prepares(it) {
+  const x = record(it);
+  if (!x || x.fixed || x.booking || x.kind === 'all-day' || !hasPoint(x.place) || !Number.isFinite(momentOf(x.start, 'UTC'))) return false;
+  const kind = kindOf(x, null);
+  if (kind === 'spot' || kind === 'lodging' || CARRIERS.has(kind)) return false;
+  return kind === 'meal' || kind === 'restaurant' || Number.isFinite(momentOf(x.end, 'UTC'));
+}
+
+/**
+ * What an item prepares asks of still lacks (U312), null for nothing or not asked; from the item alone, nothing stored, so one where she found none still
+ * lacks it (a known limitation). One answer for her write's result, the Itinerary's marks and Prepare this day's line.
+ * @param {unknown} it @returns {{ piece: boolean, others: boolean } | null}
+ */
+export function lacks(it) {
+  if (!prepares(it)) return null;
+  const piece = !pieceOf(it);
+  const others = !alternativesOf(it).length;
+  return piece || others ? { piece, others } : null;
+}
+
 /** A name as her tool matches it: case and runs of spaces don't count. @param {unknown} s */
 const nameKey = (s) => (typeof s === 'string' ? s.replace(/\s+/gu, ' ').trim().toLowerCase() : '');
 

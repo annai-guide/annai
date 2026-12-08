@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bookingRef, planRows, planDays, legKm, PLAN_FILE, BOOKING_FILE, beforeShiori, shioriUndos, NIGHTS_MAX, fixedWords, timeUnsure, KINDS, kindOf, isSpot, pieceOf, pieceWords, pieceMoment, pieceSaid, stopNumbers, heardPieces } from '../../src/core/plan.js';
+import { bookingRef, planRows, planDays, legKm, PLAN_FILE, BOOKING_FILE, beforeShiori, shioriUndos, NIGHTS_MAX, fixedWords, timeUnsure, KINDS, kindOf, isSpot, pieceOf, pieceWords, pieceMoment, pieceSaid, stopNumbers, heardPieces, prepares, lacks } from '../../src/core/plan.js';
 import { upcoming } from '../../src/core/now.js';
 import { detailsHref } from '../../src/ui/format.js';
 import { tripRows } from '../../src/ui/trip-rows.js';
@@ -1085,6 +1085,52 @@ test('stopNumbers numbers the rows with a place of a prepared day only, spots an
   assert.deepEqual(third.map((/** @type {any} */ r) => [r.from, r.item.title, stopNumbers(third).get(r) ?? null]), [
     ['line', 'Cliffside Test Lodge', null], ['item', 'Gull Point', 1], ['item', 'Tide pools', null],
   ]);
+});
+
+// Prepare this day's gaps (the user's U312, 2026-12-08: "Name gaps, tap fills (Recommended)"): what each meal or stop still lacks, worked out from the item
+// alone, nothing stored; her write's result, the Itinerary's marks and Prepare this day's line all read lacks. Asked: what the skill gives a piece and
+// other places, a meal, or a stop with an end, at a time, with a point, not fixed or booked. Not asked, three known limitations among them: a stop with no
+// end (the day's start), and nothing of drives.
+test('prepares and lacks: which plan items Prepare this day asks for their piece and other places, and what each still lacks; null for one that lacks neither or is not asked (U312)', () => {
+  const t = (/** @type {string} */ hhmm) => ({ at: `2027-04-02T${hhmm}:00-07:00`, tz: PA });
+  const place = pt(36.3, -121.9, 'Cliffside Diner');
+  const other = { title: 'Lunch at Harbour Grill', place: pt(36.31, -121.9, 'Harbour Grill') };
+  const meal = { id: 'lunch', title: 'Lunch', kind: 'meal', fixed: false, start: t('12:00'), place };
+  const stop = { id: 'rock', title: 'Morro Rock', fixed: false, start: t('15:00'), end: t('16:00'), place };
+  /** @type {[string, unknown, boolean, { piece: boolean, others: boolean } | null][]} what it is, the item, prepares, lacks */
+  const table = [
+    ['a meal with nothing yet', meal, true, { piece: true, others: true }],
+    ['a meal with its piece', { ...meal, piece: 'Ask for the window seats.' }, true, { piece: false, others: true }],
+    ['a meal with other places', { ...meal, alternatives: [other] }, true, { piece: true, others: false }],
+    ['a meal with both', { ...meal, piece: 'Ask for the window seats.', alternatives: [other] }, true, null],
+    ['a meal whose piece is only spaces, and whose list holds no titled entry', { ...meal, piece: '  ', alternatives: [{ place: other.place }, 'x'] }, true, { piece: true, others: true }],
+    ['a restaurant item, in another case', { ...meal, kind: ' Restaurant ' }, true, { piece: true, others: true }],
+    ['a meal with an end', { ...meal, end: t('13:00') }, true, { piece: true, others: true }],
+    ['a stop with an end', stop, true, { piece: true, others: true }],
+    ["a stop of a kind annai doesn't know", { ...stop, kind: 'beach' }, true, { piece: true, others: true }],
+    ['a stop with an event kind', { ...stop, kind: 'event' }, true, { piece: true, others: true }],
+    ['a stop with no end: where the day starts', { ...stop, end: undefined }, false, null],
+    ['a stop whose end is no time', { ...stop, end: { at: 'soon', tz: PA } }, false, null],
+    ['a spot', { ...stop, kind: 'spot' }, false, null],
+    ['a stay', { ...stop, kind: 'hotel' }, false, null],
+    ['a flight', { ...stop, kind: 'flight' }, false, null],
+    ['a ferry', { ...stop, kind: 'Ferry' }, false, null],
+    ['a train', { ...stop, kind: 'train' }, false, null],
+    ['an all-day item', { ...meal, kind: 'all-day' }, false, null],
+    ['a fixed meal', { ...meal, fixed: true }, false, null],
+    ['a booked meal', { ...meal, booking: '/trip/bookings/lunch.json' }, false, null],
+    ['a meal linking no booking', { ...meal, booking: '' }, true, { piece: true, others: true }],
+    ['a meal with a name only', { ...meal, place: { name: 'Cliffside Diner' } }, false, null],
+    ['a meal with no place', { ...meal, place: undefined }, false, null],
+    ['a meal with no time', { ...meal, start: undefined }, false, null],
+    ['a meal whose time is no time', { ...meal, start: { at: 'noon', tz: PA } }, false, null],
+    ['no item', null, false, null],
+    ['not an object', 'lunch', false, null],
+  ];
+  for (const [what, item, asked, gap] of table) {
+    assert.equal(prepares(item), asked, what);
+    assert.deepEqual(lacks(item), gap, what);
+  }
 });
 
 test('heardPieces reads the conversation\'s reminder entries: the paths of pieces said aloud, never one shown silently or a reminder that is no piece (plan ahead, §7.1; Q-BF 2)', () => {

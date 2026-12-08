@@ -1,7 +1,7 @@
 import { h, crumb, t, plural, asUser } from '../dom.js';
 import { component, mount } from '../slots.js';
 import { packLine } from '../offline-pack.js';
-import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNumbers, heardPieces, isSpot, pieceWords, alternativesOf } from '../../core/plan.js';
+import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNumbers, heardPieces, isSpot, pieceWords, alternativesOf, lacks } from '../../core/plan.js';
 import { isOver } from '../../core/now.js';
 import { planToIcs } from '../../core/ics.js';
 import { loadLinks, expandLink } from '../../core/links.js';
@@ -25,7 +25,8 @@ export const startTab = (tabs, today, keep) => tabs.find((x) => x.key === keep) 
  * The Itinerary (spec §16.2): "Not on a day" (bookings with no time), day tabs, today's top, a timetable with ● fixed and ○ flexible, every booking on
  * its day with a quiet line for each night of a stay, the legs between stops, the check marks (§7.3), and "Add to calendar" (§8). A
  * tap on a row opens its details (the bookings-and-trips design, goal 6). A prepared day (plan ahead, §7.1) numbers its stops, shows each piece's
- * first sentence under its row, and marks a passed one the traveller didn't hear "Not heard". A day from today on opens with Prepare this day (part 4).
+ * first sentence under its row, marks a passed one the traveller didn't hear "Not heard", and marks what a meal or stop still lacks (lacks: the user's
+ * U312). A day from today on opens with Prepare this day (part 4), whose line on a part-prepared day names those gaps.
  * @param {any} ctx @param {{ parts: string[] }} route
  */
 export async function renderPlan(ctx, route) {
@@ -115,7 +116,7 @@ export async function renderPlan(ctx, route) {
     panel.setAttribute('aria-label', tab.label);
     if (hasToday) top.hidden = tab.key !== today;
     // Not "No time yet" (key '') or a past day.
-    const prepare = tab.key && today !== null && tab.key >= today && tab.rows.length ? prepareButton(ctx, id, tab.label) : null;
+    const prepare = tab.key && today !== null && tab.key >= today && tab.rows.length ? prepareButton(ctx, id, tab) : null;
     // Only a day is numbered, never "No time yet".
     panel.replaceChildren(...(prepare ? [prepare] : []), tab.rows.length ? timetable(ctx, id, tab.rows, links, undo, here, fallbackTz, pieces, tab.key !== '') : h('p', { class: 'empty', text: t`Nothing planned this day.` }));
   }
@@ -167,27 +168,48 @@ export async function renderPlan(ctx, route) {
 
 /**
  * Prepare this day (plan ahead, part 4) and its line; none with a plugin's dock, as Ask Shiori about this. No state: the dock is its progress and Stop,
- * a tap again goes on (the user's U271, Q-CB); the line asks to keep annai on screen, and the keep-awake holds it on while she works (U272). @param {any} ctx @param {string} id @param {string} label its day
+ * a tap again goes on (the user's U271, Q-CB); the line asks to keep annai on screen, and the keep-awake holds it on while she works (U272).
+ * @param {any} ctx @param {string} id @param {{ label: string, rows: import('../../core/plan.js').PlanRow[] }} tab its day
  */
-function prepareButton(ctx, id, label) {
+function prepareButton(ctx, id, tab) {
   if (!canAsk(ctx)) return null;
   return h('div', { class: 'prepare-day' },
-    h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onclick: () => prepareDay(ctx, id, label) }, t`Prepare this day`)),
+    h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onclick: () => prepareDay(ctx, id, tab) }, t`Prepare this day`)),
     h('p', { class: 'sub', text: t`Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.` }));
 }
 
 /**
  * The traveller's own line, sent as a tap that comes as words: a turn of theirs. Into the Itinerary's trip only: opened first if it isn't the open one,
- * as askAbout does, nothing sent if it won't open, and kept there if another opens meanwhile (scope). @param {any} ctx @param {string} id @param {string} label
+ * as askAbout does, nothing sent if it won't open, and kept there if another opens meanwhile (scope); with what is still missing (stillMissing).
+ * @param {any} ctx @param {string} id @param {{ label: string, rows: import('../../core/plan.js').PlanRow[] }} tab
  */
-async function prepareDay(ctx, id, label) {
-  const line = asUser(speaksScreens(await readAppSettings(ctx.ws)))`Please prepare ${label} for us.`;
+async function prepareDay(ctx, id, { label, rows }) {
+  const speaks = speaksScreens(await readAppSettings(ctx.ws));
+  const line = sentences(asUser(speaks)`Please prepare ${label} for us.`, stillMissing(ctx, id, rows, speaks));
   if (ctx.agent.target !== id) {
     await updateAppSettings(ctx.ws, { activeTrip: id });
     if (!(await openOrTell(ctx, id))) return;
   }
   ctx.agent.send(line, { chose: true, scope: id });
   if (ctx.agent.target === id) toTalk(ctx); // else the traveller opened another meanwhile: they stay where that took them
+}
+
+/** What a row still lacks (lacks): a plan item's own row only. @param {import('../../core/plan.js').PlanRow} r */
+const gapOf = (r) => (r.from === 'item' ? lacks(r.item) : null);
+
+/**
+ * On a prepared day, what its rows still ahead lack, by name, as the traveller's words after their line (U312: "Still missing: …"); '' for none.
+ * @param {any} ctx @param {string} id @param {import('../../core/plan.js').PlanRow[]} rows the day's, as drawn @param {boolean} speaks
+ */
+function stillMissing(ctx, id, rows, speaks) {
+  if (!stopNumbers(rows).size) return '';
+  const [now, passed] = [nowOf(ctx.live), ctx.live?.passed?.(id)];
+  const ahead = rows.filter((r) => !isOver(r, now, { passed }));
+  const named = (/** @type {'piece' | 'others'} */ k) => list(ahead.filter((r) => gapOf(r)?.[k]).map(rowName));
+  const [noWords, noOthers] = [named('piece'), named('others')];
+  if (noWords && noOthers) return asUser(speaks)`Still missing: what to say at ${noWords}, and other places for ${noOthers}.`;
+  if (noOthers) return asUser(speaks)`Still missing: other places for ${noOthers}.`;
+  return noWords ? asUser(speaks)`Still missing: what to say at ${noWords}.` : '';
 }
 
 /**
@@ -256,7 +278,8 @@ function timetable(ctx, id, rows, links, undo, here, fallbackTz, pieces, onDay) 
     const stop = r.from !== 'line' && !isSpot(r.item);
     const km = stop && from ? legKm(from, r) : null;
     if (from && km !== null) out.push(leg(from, r, km, links));
-    out.push(row(ctx, id, r, undo, here, fallbackTz, pieces, numbers.get(r)));
+    // Only a prepared day marks gaps (U312): on one nobody prepared, every row would be one.
+    out.push(row(ctx, id, r, undo, here, fallbackTz, pieces, numbers.get(r), numbers.size ? gapOf(r) : null));
     if (stop) from = r;
   }
   return h('ol', { class: 'timetable' }, ...out);
@@ -265,8 +288,9 @@ function timetable(ctx, id, rows, links, undo, here, fallbackTz, pieces, onDay) 
 /**
  * @param {any} ctx @param {string} id @param {import('../../core/plan.js').PlanRow} r @param {Map<string, { restore: string } | { remove: true }>} undo @param {string} here
  * @param {string} fallbackTz @param {Pieces} pieces @param {number} [n] its number on a prepared day
+ * @param {{ piece: boolean, others: boolean } | null} [gap] what it still lacks on a prepared day (gapOf)
  */
-function row(ctx, id, r, undo, here, fallbackTz, pieces, n) {
+function row(ctx, id, r, undo, here, fallbackTz, pieces, n, gap = null) {
   const it = r.item;
   // "Staying at Hotel Aurora Test · night 2 of 7", "Car · day 3 of 8": a quiet line, not a link.
   if (r.line) return h('li', { class: 'plan-row night' }, h('span', { class: 'stay', text: lineName(r) }));
@@ -283,8 +307,8 @@ function row(ctx, id, r, undo, here, fallbackTz, pieces, n) {
       ...(c.word ? [h('span', { class: 'visually-hidden', text: c.word }), ' '] : []),
       h('span', { class: 'name', dir: 'auto' }, ...(n ? [h('span', { class: 'stop-n', text: num(n) }), ' '] : []), rowName(r)),
       it.place?.name ? h('span', { class: 'sub', dir: 'auto', text: String(it.place.name) }) : null,
-      pieceLine(r, pieces),
-      othersLine(r)),
+      pieceLine(r, pieces) ?? (gap?.piece ? h('span', { class: 'gap', text: t`Nothing to say here yet` }) : null),
+      othersLine(r, gap)),
     checks || r.missing || undo.has(r.path) ? h('span', { class: 'chips' },
       // The fields Shiori is unsure of (an old booking's: every part it has): the details mark which.
       checks ? h('a', { class: 'chip check', href: detailsHref(id, r, here) }, plural(checks, 'Check # detail', 'Check # details')) : null,
@@ -311,11 +335,13 @@ function pieceLine(r, pieces) {
 
 /**
  * How many other places a plan item keeps (plan ahead, part 3, §4.2), a quiet line inside its row's link, on every day: previewing the day is reading the
- * Itinerary, and at a closed place it says where they are. Only the item's own row, never a set's end. @param {import('../../core/plan.js').PlanRow} r
+ * Itinerary, and at a closed place it says where they are. Only the item's own row, never a set's end; none, on a prepared day, says so (U312).
+ * @param {import('../../core/plan.js').PlanRow} r @param {{ others: boolean } | null} [gap] gapOf's, on a prepared day
  */
-function othersLine(r) {
+function othersLine(r, gap) {
   const n = r.from === 'item' ? alternativesOf(r.item).length : 0;
-  return n ? h('span', { class: 'others-line', text: plural(n, '# other place', '# other places') }) : null;
+  if (n) return h('span', { class: 'others-line', text: plural(n, '# other place', '# other places') });
+  return gap?.others ? h('span', { class: 'gap', text: t`No other places` }) : null;
 }
 
 /**

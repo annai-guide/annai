@@ -576,6 +576,8 @@ const PREP_DATES = { start: '2027-04-01', end: '2027-04-04' };
 /** The spot Shiori writes on tomorrow's drive, with its piece. */
 const SPOT = { id: 'gull', title: 'Gull Point', kind: 'spot', fixed: false, start: at('11:00', '2027-04-03'), place: GULL, piece: PIECES.gull };
 const SAT = 'Please prepare Sat, Apr 3 for us.';
+/** The line again once the spot made Saturday a prepared day, with lunch still lacking both (the user's U312). */
+const SAT_GAPS = `${SAT} Still missing: what to say at Lunch at Cliffside Diner, and other places for Lunch at Cliffside Diner.`;
 /** How many times a request holds a text. @param {any} body @param {string} text */
 const times = (body, text) => JSON.stringify(body?.messages ?? []).split(text).length - 1;
 
@@ -624,23 +626,101 @@ test("Prepare this day (plan ahead, part 4): on a day's tab from today on, with 
     await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
     await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
     await expect(day.locator('.plan-row', { hasText: 'Gull Point' }).getByRole('button', { name: 'Added by Shiori · Undo' })).toBeVisible();
+    // Saturday is a prepared day now: lunch is marked with what it still lacks (U312); the inn, where the day starts, and the spot are not.
+    await expect(day.locator('.plan-row', { hasText: 'Lunch at Cliffside Diner' }).locator('.gap')).toHaveText(['Nothing to say here yet', 'No other places']);
+    await expect(day.locator('.gap')).toHaveCount(2);
 
-    // Go on: the button again, a second line; her next request holds both lines and the spot's write.
+    // Go on: the button again, a second line naming what is still missing; her next request holds both lines and the spot's write.
     await prepare.click();
-    await expect(page.locator('.convo .you p')).toHaveText([SAT, SAT]);
+    await expect(page.locator('.convo .you p')).toHaveText([SAT, SAT_GAPS]);
     await expect(page.locator('.convo .shiori p').last()).toHaveText('Saturday is prepared: I kept Gull Point.');
     const again = server.bodies('/b/v1/messages')[2];
     expect(times(again, SAT)).toBe(2);
+    expect(times(again, SAT_GAPS)).toBe(1);
     expect(JSON.stringify(again.messages)).toContain('/trip/plan/gull.json');
     expect(server.bodies('/b/v1/messages')).toHaveLength(3);
 
-    // The Itinerary, opened again: the day numbered, the inn, the spot and lunch, with the pieces' lines.
+    // The Itinerary, opened again: the day numbered, the inn, the spot and lunch, with the pieces' lines; lunch still has no other places.
     await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
     await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
     await expect(day.locator('.plan-row .stop-n')).toHaveText(['1', '2', '3']);
     await expect(day.locator('.piece-line .piece')).toHaveText([first(PIECES.gull), first(PIECES.diner)]);
+    await expect(day.locator('.gap')).toHaveText(['No other places']);
   } finally {
     release();
+    await server.stop();
+  }
+});
+
+// Prepare this day's gaps (the user's U312, 2026-12-08: "Name gaps, tap fills (Recommended)"): a prepared day marks what each meal or stop still lacks, and
+// the button's line on it names those still ahead. Today (Fri) has a breakfast already over that lacks both and a stop ahead that lacks nothing; Saturday a
+// lunch with its piece and no other places, a stop with other places and no piece, and the rows nothing is asked of (where the day starts, two spots, a
+// booked dinner); Sunday, nobody prepared it, a lunch with nothing.
+const QUAY = { name: 'Quay Café', ...south(500) };
+const LIGHT = { name: 'Test Lighthouse', ...south(45_000) };
+const GRILL = { name: 'Harbor Grill', ...south(41_000) };
+const DUNE = { name: 'Dune Café', ...south(39_000) };
+const GAPS = {
+  '/plan/breakfast.json': { id: 'breakfast', title: 'Breakfast at Quay Café', kind: 'meal', fixed: false, start: at('08:00'), end: at('09:00'), place: QUAY },
+  '/plan/kestrel.json': { id: 'kestrel', title: 'Kestrel Bridge walk', fixed: false, start: at('14:00'), end: at('15:00'), place: KESTREL, piece: PIECES.kestrel, alternatives: [{ title: 'Gull Point walk', place: GULL }] },
+  '/plan/inn.json': { id: 'inn', title: 'Harbor Test Inn', fixed: false, start: at('09:00', '2027-04-03'), place: HARBOR },
+  '/plan/gull.json': SPOT,
+  '/plan/hollow.json': { id: 'hollow', title: 'Hollow Creek viewpoint', kind: 'spot', fixed: false, start: at('11:30', '2027-04-03'), place: HOLLOW },
+  '/plan/lunch.json': { id: 'lunch', title: 'Lunch at Cliffside Diner', kind: 'meal', fixed: false, start: at('13:00', '2027-04-03'), end: at('14:00', '2027-04-03'), place: DINER, piece: PIECES.diner },
+  '/plan/light.json': { id: 'light', title: 'Test Lighthouse', fixed: false, start: at('15:00', '2027-04-03'), end: at('16:00', '2027-04-03'), place: LIGHT, alternatives: [{ title: 'Hollow Creek walk', place: HOLLOW }] },
+  '/plan/dinner.json': { id: 'dinner', title: 'Dinner at Harbor Grill', kind: 'meal', fixed: false, start: at('19:00', '2027-04-03'), end: at('20:30', '2027-04-03'), place: GRILL, booking: '/trip/bookings/dinner.json' },
+  '/bookings/dinner.json': { id: 'dinner', kind: 'restaurant', status: 'confirmed', source: '/files/dinner.pdf', title: 'Harbor Grill', start: at('19:00', '2027-04-03'), place: GRILL },
+  '/plan/dune.json': { id: 'dune', title: 'Lunch at Dune Café', kind: 'meal', fixed: false, start: at('12:00', '2027-04-04'), end: at('13:00', '2027-04-04'), place: DUNE },
+};
+
+test("Prepare this day's gaps (the user's U312): a prepared day marks a meal or stop with no piece and one with no other places where their lines would be, never a row where the day starts, a spot or a booked meal, nor a day nobody prepared; the button's line on a prepared day names what is still missing ahead, by name, and is plain on a day with nothing missing ahead or not prepared", async ({ page }) => {
+  const done = sse(anthropicToolReply([{ name: 'speak', input: { text: 'Done.' } }, sleep]));
+  const server = await startModelServer({ '/b/v1/messages': [done, done, done] });
+  try {
+    await page.clock.install({ time: new Date(iso('12:00')) });
+    await modelSetUp(page, server.origin, 'Test coast', { dates: PREP_DATES });
+    const trip = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
+    await writeRecords(page, trip, { write: GAPS });
+    await goToHash(page, `#/trip/${encodeURIComponent(trip)}/plan`);
+    const day = page.getByRole('tabpanel');
+    const gaps = (/** @type {string} */ title) => day.locator('.plan-row', { hasText: title }).locator('.gap');
+    const prepare = day.getByRole('button', { name: 'Prepare this day' });
+    /** Taps Prepare this day on a tab, then back to the Itinerary once her turn (the nth request) is over. @param {string} tab @param {number} n */
+    const tap = async (tab, n) => {
+      await page.getByRole('tab', { name: tab }).click();
+      await prepare.click();
+      await expect(page.locator('.talk-head')).toBeVisible();
+      await expect.poll(() => server.bodies('/b/v1/messages').length).toBe(n);
+      await expect(page.locator('.talk-label')).toHaveText('Tap to talk');
+      await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
+    };
+
+    // Today: prepared (the walk has its piece); breakfast, over, is marked with both; the walk, with both, with nothing.
+    await expect(page.getByRole('tab', { name: 'Fri, Apr 2' })).toHaveAttribute('aria-selected', 'true');
+    await expect(gaps('Breakfast at Quay Café')).toHaveText(['Nothing to say here yet', 'No other places']);
+    await expect(gaps('Kestrel Bridge walk')).toHaveCount(0);
+    await expect(day.locator('.plan-row', { hasText: 'Kestrel Bridge walk' }).locator('.others-line')).toHaveText('1 other place');
+    // Saturday: lunch has its piece, not other places; the lighthouse its other places, not a piece; nothing under the inn, the spots or the booked dinner.
+    await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
+    await expect(gaps('Lunch at Cliffside Diner')).toHaveText(['No other places']);
+    await expect(gaps('Test Lighthouse')).toHaveText(['Nothing to say here yet']);
+    await expect(day.locator('.plan-row', { hasText: 'Test Lighthouse' }).locator('.others-line')).toHaveText('1 other place');
+    for (const title of ['Harbor Test Inn', 'Gull Point', 'Hollow Creek viewpoint', 'Dinner at Harbor Grill']) await expect(gaps(title), title).toHaveCount(0);
+    await expect(day.locator('.gap')).toHaveCount(2);
+    // Sunday: nobody prepared it; its lunch, with nothing, has no marks.
+    await page.getByRole('tab', { name: 'Sun, Apr 4' }).click();
+    await expect(day).toContainText('Lunch at Dune Café');
+    await expect(day.locator('.gap')).toHaveCount(0);
+
+    // The button on each: today names nothing (breakfast is over), Saturday its two gaps, Sunday nothing (not prepared).
+    await tap('Fri, Apr 2', 1);
+    await tap('Sat, Apr 3', 2);
+    await tap('Sun, Apr 4', 3);
+    const lines = ['Please prepare Fri, Apr 2 for us.', 'Please prepare Sat, Apr 3 for us. Still missing: what to say at Test Lighthouse, and other places for Lunch at Cliffside Diner.', 'Please prepare Sun, Apr 4 for us.'];
+    expect(await userLines(page, trip)).toEqual(lines);
+    // Each reached her as the traveller's own line, the last message of its request.
+    expect(server.bodies('/b/v1/messages').map((/** @type {any} */ b) => lines.findIndex((l) => JSON.stringify(b.messages.at(-1)).includes(l)))).toEqual([0, 1, 2]);
+  } finally {
     await server.stop();
   }
 });
@@ -937,9 +1017,14 @@ test("Prepare this day while the Itinerary's trip is still opening and the trave
   }
 });
 
-// The new words in each language annai's screens are in (localization design: what ships is l10n/<tag>.json).
+// The new words in each language annai's screens are in (localization design: what ships is l10n/<tag>.json). Today, prepared, also has a tea with its
+// piece and no other places and a walk with other places and no piece, both ahead (Prepare this day's gaps, the user's U312).
+const WORDS_GAPS = {
+  '/plan/tea.json': { id: 'tea', title: 'Tea at Test Tea House', kind: 'meal', fixed: false, start: at('16:00'), place: { name: 'Test Tea House', ...south(25_000) }, piece: PIECES.diner },
+  '/plan/cove.json': { id: 'cove', title: 'Test Cove walk', fixed: false, start: at('17:00'), end: at('17:30'), place: { name: 'Test Cove', ...south(35_000) }, alternatives: [{ title: 'Test Dunes walk', place: { name: 'Test Dunes', ...south(36_000) } }] },
+};
 for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
-  test(`plan ahead's words in ${tag}: the item's section, Say it, a spot's kind, "Not heard" and a piece's line in the conversation; Prepare this day, its line, and the traveller's line it sends, in their language when they speak it (part 4)`, async ({ page }) => {
+  test(`plan ahead's words in ${tag}: the item's section, Say it, a spot's kind, "Not heard" and a piece's line in the conversation; Prepare this day, its line, and the traveller's line it sends, in their language when they speak it (part 4), with what is still missing named and marked (U312)`, async ({ page }) => {
     const words = /** @type {Record<string, string>} */ (JSON.parse(readFileSync(new URL(`../../l10n/${tag}.json`, import.meta.url), 'utf8')));
     /** A word of annai's in this language. @param {string} en @param {string} [context] */
     const w = (en, context) => {
@@ -951,7 +1036,7 @@ for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
     await page.clock.install({ time: new Date(iso('12:00')) });
     await openApp(page, '#/trips');
     const trip = await happeningTrip(page, 'Test coast');
-    await writeRecords(page, trip, { write: PLAN });
+    await writeRecords(page, trip, { write: { ...PLAN, ...WORDS_GAPS } });
     await writeEvent(page, trip, { type: 'reminder', data: { watch: 'plan:kestrel:near', text: PIECES.kestrel, prepared: { path: '/trip/plan/kestrel.json', title: 'Kestrel Bridge' }, aloud: true } });
     await page.goto(`/#/trip/${encodeURIComponent(trip)}/plan`);
     const day = page.getByRole('tabpanel');
@@ -976,9 +1061,12 @@ for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
     }, { ja: 'ja', 'zh-Hans': 'zh', 'zh-Hant': 'zh-Hant' }[tag]); // the Languages list's ids
     await page.goto(`/#/trip/${encodeURIComponent(trip)}/plan`);
     await expect(day.getByText(w("Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done."))).toBeVisible();
+    // What the tea and the walk still lack, marked; the line names both, after the day's sentence (no space between them in Japanese and Chinese).
+    await expect(day.locator('.plan-row', { hasText: 'Test Tea House' }).locator('.gap')).toHaveText([w('No other places')]);
+    await expect(day.locator('.plan-row', { hasText: 'Test Cove walk' }).locator('.gap')).toHaveText([w('Nothing to say here yet')]);
     const label = String(await page.getByRole('tab', { selected: true }).textContent());
     await day.getByRole('button', { name: w('Prepare this day') }).click();
-    const sent = w('Please prepare {0} for us.').replace('{0}', label);
+    const sent = `${w('Please prepare {0} for us.').replace('{0}', label)}${w('Still missing: what to say at {0}, and other places for {1}.').replace('{0}', 'Test Cove walk').replace('{1}', 'Tea at Test Tea House')}`;
     await expect(page.locator('.convo .you p')).toHaveText([sent]);
     await expect.poll(() => userLines(page, trip)).toEqual([sent]);
   });

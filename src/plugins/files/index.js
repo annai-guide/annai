@@ -10,7 +10,8 @@ import { isBookingPath, shioriBooking, unalias, checkNote, eq } from '../../core
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
-import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record } from '../../core/plan.js';
+import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, lacks, pieceOf, alternativesOf } from '../../core/plan.js';
+import { mergePatch } from '../../core/patch.js';
 
 export const manifest = {
   id: 'files',
@@ -71,6 +72,19 @@ function placeNotes(before, next, out, changes) {
   return said;
 }
 
+/**
+ * What a plan item her write gives a piece or other places still lacks (lacks, U312), and the way out, so she writes it before her closing; nothing for
+ * a write that gives neither (piece: null gives none). @param {any} given her patch's changes, or her whole write @param {boolean} patched
+ * @param {any} out the item as it will be stored @returns {string[]}
+ */
+function gapNotes(given, patched, out) {
+  const gives = patched ? mergePatch({}, given, { append: true }) : given;
+  const gap = pieceOf(gives) || alternativesOf(gives).length ? lacks(out) : null;
+  if (!gap) return [];
+  /* en */
+  return [gap.piece ? 'It still has no piece: patch one in before your closing, or name it there and why.' : 'It still has no other places: patch them in before your closing, or name it there and why.'];
+}
+
 /** @param {any} annai */
 export function activate(annai) {
   const ws = annai.files;
@@ -112,7 +126,7 @@ export function activate(annai) {
    * it will be read, so no wording of the text and no timing gets around it. The booking schema in force is the one the format check
    * uses. A plan item's, when the write makes its place another place or takes it away (oldPlace): her patch, which says what it gives, leaves out
    * what was found for the old place that it doesn't give (withNewPlace); her whole write is stored as written. The result's notes say what of its
-   * place she should know (placeNotes). Anything else: none.
+   * place she should know (placeNotes), and what a write that gives a piece or other places leaves it still lacking (gapNotes). Anything else: none.
    * @param {string} scope @param {string} path @param {any} changes a patch's, as renamed; none for a whole write @param {string[]} notes the result's
    * @returns {((before: any, next: any) => any) | undefined}
    */
@@ -120,7 +134,7 @@ export function activate(annai) {
     if (kindOf(scope) === 'trip' && PLAN_FILE.test(path)) {
       return (before, next) => {
         const out = changes ? withNewPlace(before, next, changes) : next;
-        notes.push(...placeNotes(before, next, out, changes));
+        notes.push(...placeNotes(before, next, out, changes), ...gapNotes(changes ?? next, Boolean(changes), out));
         return out;
       };
     }
