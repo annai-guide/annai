@@ -257,7 +257,7 @@ export class Live {
   }
 
   async #start() {
-    this.on = Boolean((await readAppSettings(this.ws).catch((e) => { this.#missed(e); return null; }))?.live?.on); // a failed read: Live starts with GPS off, rather than not at all
+    this.on = Boolean((await readAppSettings(this.ws)).live?.on);
     this.#restore(); // before anyone can read the activity
     this.#offs.push(
       this.registry.add('live', 'activity', {

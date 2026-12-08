@@ -319,12 +319,12 @@ export function screensCards({ settings, kept, running, failed, phone = navigato
   return { copy: settings, cards };
 }
 
-/** At start: the device's copy written if the settings differ, and the cards, whether or not the settings can be read. @param {{ ws: any, notices: { card: (c: any) => unknown }, restart: () => unknown }} o */
+/** At start: the device's copy written if the settings differ, and the cards. @param {{ ws: any, notices: { card: (c: any) => unknown }, restart: () => unknown }} o */
 export async function screensAtStart({ ws, notices, restart }) {
-  const app = await readAppSettings(ws).catch(() => null);
+  const app = await readAppSettings(ws);
   let kept = '';
   try { kept = localStorage.getItem('annai.ui') ?? ''; } catch { /* storage blocked */ }
-  const got = screensCards({ settings: app ? chosenUi(app) : kept, kept, running: screensLang(), failed: document.documentElement.dataset.l10nFailed, restart });
+  const got = screensCards({ settings: chosenUi(app), kept, running: screensLang(), failed: document.documentElement.dataset.l10nFailed, restart });
   if (got.copy !== null) keepUiChoice(got.copy);
   for (const c of got.cards) notices.card(c);
 }

@@ -263,7 +263,7 @@ async function boot() {
   });
   // The welcome, once per device, at annai's plain start: a link that opens a screen
   // (a shared trip, a share, the sign-in coming back) is never interrupted. Decided before the first draw.
-  if (await shouldWelcome(ws, location).catch(() => false)) history.replaceState(history.state, '', '#/welcome');
+  if (await shouldWelcome(ws, location)) history.replaceState(history.state, '', '#/welcome');
   else {
     // Otherwise a plain start opens the conversation that was open, if it was talked in under 12 hours ago or is happening; else home.
     const back = await screenToResume({ ws, store }, location).catch(() => null);

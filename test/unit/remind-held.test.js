@@ -20,9 +20,9 @@ import { Halves } from '../../src/core/agent/halves.js';
 import { selfTools } from '../../src/core/agent/self-tools.js';
 import { Transcript } from '../../src/core/agent/transcript.js';
 import { record } from '../../src/core/agent/log.js';
-import { ME, createTrip, removeTrip } from '../../src/core/scopes.js';
+import { ME, SYS_SETTINGS, createTrip, removeTrip } from '../../src/core/scopes.js';
 import { readConfig, saveRoles } from '../../src/core/llm/config.js';
-import { updateAppSettings } from '../../src/core/settings.js';
+import { updateAppSettings, APP } from '../../src/core/settings.js';
 import { Live } from '../../src/core/live/live.js';
 import { SILENT_S } from '../../src/core/koe/live.js';
 import { ManualClock } from '../../src/core/live/clock.js';
@@ -1763,13 +1763,15 @@ for (const [mode, koe] of /** @type {[string, any][]} */ ([[' (Koe on a chat mod
 }
 
 // A read the phone refuses as a live session opens says nothing of the setting it reads, so the session opens with what it holds (the design check
-// go-fail-design, (d)): the spend (#over, which the session's usage check asks again) and the settings in #start, the pause in #listen. What waited on it goes
-// in once, as with no refusal: nothing for annai to place, and no "wasn't saved" card. On 7b995be58 open() threw at each of the three: a final text and
-// "nothing to add" were said by no one, a watch's reminder, a note for the traveller and the recap were annai's with a failure card, a typed line was never
-// answered, a tap's microphone never started, and a session refused at #start's read was left "opening" with its socket open.
+// go-fail-design, (d)): the spend (#over, which the session's usage check asks again); the settings in #start and the pause in #listen, whose refused read
+// of the settings file answers with the last one read (readAppSettings, settings-last-next). What waited on it goes in once, as with no refusal: nothing for
+// annai to place, and no "wasn't saved" card. On 7b995be58 open() threw at each of the three: a final text and "nothing to add" were said by no one, a
+// watch's reminder, a note for the traveller and the recap were annai's with a failure card, a typed line was never answered, a tap's microphone never
+// started, and a session refused at #start's read was left "opening" with its socket open.
 /**
- * Refuses one of the live session's reads once: the spend's (its budgets'), the settings' in #start (the session opening) or the pause's in #listen (the
- * session open, its microphone starting). @param {any} k @param {'spend' | 'start' | 'listen'} read @returns {() => number} how many were refused
+ * Refuses one of the live session's reads once: the spend's (its budgets'), or the settings file's read beneath the settings' in #start (the session
+ * opening) or the pause's in #listen (the session open, its microphone starting). @param {any} k @param {'spend' | 'start' | 'listen'} read
+ * @returns {() => number} how many were refused
  */
 function refuseRead(k, read) {
   let refused = 0;
@@ -1786,8 +1788,15 @@ function refuseRead(k, read) {
     k.voice.settings = (/** @type {any[]} */ ...a) => {
       if (live.state !== (read === 'start' ? 'opening' : 'open')) return settings.apply(k.voice, a);
       k.voice.settings = settings;
-      refused++;
-      return Promise.reject(new Error('the phone refused a read'));
+      // Its read of the settings file is the next one made (readAppSettings asks the store at once).
+      const readJSON = k.ws.readJSON;
+      k.ws.readJSON = async (/** @type {string} */ scope, /** @type {string} */ path) => {
+        if (scope !== SYS_SETTINGS || path !== APP) return readJSON.call(k.ws, scope, path);
+        k.ws.readJSON = readJSON;
+        refused++;
+        throw new DOMException('The read was refused.', 'UnknownError');
+      };
+      return settings.apply(k.voice, a);
     };
   }
   return () => refused;
@@ -1933,9 +1942,9 @@ for (const [how, close] of /** @type {[string, (k: any) => unknown][]} */ ([['a 
   });
 }
 
-// "The settings it last had" (spec §10.8, Opening): a read refused as the next session opens leaves it the quiet spell and the pause the last one had, not the
-// defaults (30 s, 700 ms). The kit's spell is 3 s, not the default's 0.3 s; the pause test below sets the pause to 1.5 s.
-test("Koe live: a read of the settings refused as the next session opens: it closes on the last one's quiet spell, not the default's", async () => {
+// A read of the settings refused as the next session opens answers with the last one read (spec §4.6), so the session takes the quiet spell and the pause
+// they hold, not the defaults (30 s, 700 ms). The kit's spell is 3 s, not the default's 0.3 s; the pause test below sets the pause to 1.5 s.
+test("Koe live: a read of the settings refused as the next session opens: it closes on the last read's quiet spell, not the default's", async () => {
   const k = await liveKit([{ said, audio: tone(0.3) }, { said, audio: tone(0.3) }], { pace: 1 });
   try {
     await k.voice.unlock();
@@ -1956,7 +1965,7 @@ test("Koe live: a read of the settings refused as the next session opens: it clo
   }
 });
 
-test("Koe live: a read of the pause refused as the next session's microphone starts: it ends a turn on the last one's pause, not the default's", async () => {
+test("Koe live: a read of the pause refused as the next session's microphone starts: it ends a turn on the last read's pause, not the default's", async () => {
   const { quiet } = await import('./voice-kit.js');
   const k = await liveKit([{ said, audio: tone(0.3) }], { pace: 1 });
   try {
@@ -1974,7 +1983,48 @@ test("Koe live: a read of the pause refused as the next session's microphone sta
     assert.equal(refused(), 1, 'the read was refused');
     await sayClip(k, 'where-eat'); // a sentence, then 1 s of quiet: a turn's end at 700 ms, not at 1.5 s
     await new Promise((r) => setTimeout(r, 300));
-    assert.equal(turnEnds(k), 0, "the turn is not over: the last session's pause, not the default's 700 ms");
+    assert.equal(turnEnds(k), 0, "the turn is not over: the last read's pause, not the default's 700 ms");
+    k.platform.mic.feed(quiet(1), 16_000);
+    await soon(async () => turnEnds(k) === 1, 5000).catch(() => assert.fail('the turn never ended'));
+  } finally {
+    await k.done();
+  }
+});
+
+// The same refusals in the page's first session, which has no last session's values: what it takes comes from the settings' last read, not from what a
+// session starts with (a 30 s spell, a 700 ms pause), which 7c3628a9f kept.
+test("Koe live: a read of the settings refused as the first session opens: it closes on the quiet spell they hold, not the 30 s a session starts with", async () => {
+  const k = await liveKit([{ said, audio: tone(0.3) }], { pace: 1 });
+  try {
+    await k.voice.unlock();
+    const refused = refuseRead(k, 'start');
+    k.agent.send('Hi');
+    await soon(async () => texts(k).length === 1);
+    assert.equal(refused(), 1, 'the read was refused');
+    await new Promise((r) => setTimeout(r, 1500)); // past the default's 0.3 s after her short answer, short of the kit's 3 s
+    assert.equal(k.agent.live.state, 'open', 'still open: the default spell would have closed it');
+    await soon(async () => (await lives(k, 'closed')).length === 1, 10_000).catch(() => assert.fail('still open after 10 s: not the kit\'s 3 s spell'));
+    assert.deepEqual((await lives(k, 'closed')).map((/** @type {any} */ e) => e.data.why), ['quiet'], 'it closes on the quiet spell');
+  } finally {
+    await k.done();
+  }
+});
+
+test("Koe live: a read of the pause refused as the first session's microphone starts: it ends a turn on the pause the settings hold, not the 700 ms a session starts with", async () => {
+  const { quiet } = await import('./voice-kit.js');
+  const k = await liveKit([{ said, audio: tone(0.3) }], { pace: 1 });
+  try {
+    await updateAppSettings(k.ws, { voice: { pauseMs: 1500 } });
+    await k.voice.unlock();
+    /** @param {any} k */
+    const turnEnds = (k) => k.server.received().filter((/** @type {any} */ m) => m.realtimeInput?.activityEnd).length;
+    const refused = refuseRead(k, 'listen');
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    assert.equal(refused(), 1, 'the read was refused');
+    await sayClip(k, 'where-eat'); // a sentence, then 1 s of quiet: a turn's end at 700 ms, not at 1.5 s
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(turnEnds(k), 0, 'the turn is not over: the pause the settings hold, not the 700 ms a session starts with');
     k.platform.mic.feed(quiet(1), 16_000);
     await soon(async () => turnEnds(k) === 1, 5000).catch(() => assert.fail('the turn never ended'));
   } finally {

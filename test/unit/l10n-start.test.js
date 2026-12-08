@@ -115,7 +115,7 @@ async function atStart({ failed, kept, app }) {
   Object.defineProperty(globalThis, 'document', { configurable: true, value: { documentElement: { dataset: failed ? { l10nFailed: failed } : {} } } });
   /** @type {any[]} */
   const cards = [];
-  await screensAtStart({ ws: /** @type {any} */ ({ readJSON: async () => { if (app === undefined) throw new Error('storage'); return app; } }), notices: { card: (/** @type {any} */ c) => cards.push(c) }, restart: () => {} });
+  await screensAtStart({ ws: /** @type {any} */ ({ readJSON: async () => app }), notices: { card: (/** @type {any} */ c) => cards.push(c) }, restart: () => {} });
   return { held, cards };
 }
 
@@ -124,8 +124,9 @@ test('the start writes the device\'s copy from the settings, or takes it away', 
   assert.deepEqual((await atStart({ app: {}, kept: 'ja' })).held.has('annai.ui'), false);
 });
 
-test('words that failed to load get their card even when the settings cannot be read', async () => {
-  const got = await atStart({ failed: 'ja', kept: 'ja' });
+// The settings are read at start before this (main.js), so a refused read here answers with that one (readAppSettings).
+test('words that failed to load get their card', async () => {
+  const got = await atStart({ failed: 'ja', kept: 'ja', app: { languages: { ui: 'ja' } } });
   assert.equal(got.cards.length, 1);
   assert.equal(got.cards[0].title, '日本語 couldn\'t be loaded');
   assert.equal(got.held.get('annai.ui'), 'ja', 'and the copy is left as it is');

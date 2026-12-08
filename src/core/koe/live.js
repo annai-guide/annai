@@ -519,8 +519,8 @@ export class LiveKoe {
     this.#changed();
     await this.c.koe.opening.catch(() => {}); // its lines go into Koe's conversation
     // The settings are read before the connection, so nothing is awaited between the close check after it and 'open' (a close in that moment left it open with no socket).
-    // A refused read (null) doesn't fail it, as in #route: the session keeps the last one's quiet spell and clips switch (the defaults at first). No voice: the defaults.
-    const settings = await this.c.voice?.settings().catch(() => null);
+    // No voice: the defaults.
+    const settings = await this.c.voice?.settings();
     // Spend per day reached: its own card says why, and the model isn't at fault. A refused read of the spend (#over) says nothing of it: the session opens, and its usage check asks again (#on).
     const over = await this.#over();
     // One still wanted that can't open rests its model (Koe's next model answers meanwhile), but never for the link's failure, annai's own refused read or
@@ -533,10 +533,8 @@ export class LiveKoe {
       if (asked === this.#gen) this.state = 'closed';
       return false;
     }
-    if (settings !== null) {
-      this.#quietMs = (settings?.closeAfterSeconds ?? 30) * (this.c.secondMs ?? 1000);
-      this.#keep = Boolean(settings?.keepClips);
-    }
+    this.#quietMs = (settings?.closeAfterSeconds ?? 30) * (this.c.secondMs ?? 1000);
+    this.#keep = Boolean(settings?.keepClips);
     this.#answerMs = this.answerSeconds * (this.c.secondMs ?? 1000);
     this.modelId = id;
     this.state = 'open';
@@ -637,10 +635,9 @@ export class LiveKoe {
     const v = this.c.voice;
     const input = this.#input;
     if (!v) return;
-    /** @type {[boolean, string]} */
-    const [duplex, route] = await Promise.all([v.settings(), v.route()]).then(([{ bargeIn }, r]) => [Boolean(bargeIn && DUPLEX.includes(r)), r], () => [false, 'unknown']);
+    const [{ bargeIn }, route] = await Promise.all([v.settings(), v.route()]);
     if (this.#input !== input) return;
-    this.#duplex = duplex;
+    this.#duplex = Boolean(bargeIn && DUPLEX.includes(route));
     if (route !== this.#routeName) { // another microphone: what was learned says nothing about it
       this.level.reset();
       this.#floorDb = null;
@@ -661,7 +658,7 @@ export class LiveKoe {
     const v = this.c.voice;
     const p = v?.platform;
     if (this.#input || !this.#s || !p || !v.on || !this.c.visible()) return;
-    const pauseMs = await v.settings().then((x) => x.pauseMs, () => this.#pauseMs); // a refused read doesn't fail it, as in #route: the last pause (the default at first)
+    const { pauseMs } = await v.settings();
     this.#pauseMs = pauseMs;
     await this.c.voiceOut?.(); // a reminder finishes first; a tap has stopped it
     // A close may have come meanwhile.

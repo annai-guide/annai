@@ -355,13 +355,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the Trace shows it (an `error` entry of kind `read` in the device's log).
 - **Approved:** 2026-11-06, the user picked "Accept for now (Recommended)", for a deleted stop. Widened: 2026-11-06, the user picked "Yes, widen it (Recommended)": a stop moved or changed, with its reload and retry failing, is said once at the old time, in the old words, if reads are still failing then.
 
-### Live starts with GPS off when its settings can't be read at start
-- **Kind:** known limitation.
-- **What the user sees:** the phone's storage fails to read annai's settings at the moment Live starts, past the store's own retry: Live starts with GPS off for that page load, even if it was on, and runs as it does with GPS off. A reload, or turning GPS on, brings it back. Nothing writes the "off" back: the saved setting stays as it was.
-- **Why:** a failed read says nothing of the setting. Before, the same failure left no Live at all for that page load; starting with GPS off keeps everything else running.
-- **Revisit when:** the Trace shows it (an `error` entry of kind `read` in the device's log), or the user meets it.
-- **Approved:** 2026-11-07, the user picked "Accept for now (Recommended)".
-
 ### Back shows Trips once more when a trip removed elsewhere had only Trips before it
 - **Kind:** known limitation.
 - **What the user sees:** annai opened on Trips, the user opened a trip, then came back to Trips, and the trip was removed somewhere other than its own screen (in a second annai tab, for example). Back on Trips passes the trip's entries and shows Trips once more, in place; the next Back leaves annai.
@@ -1962,12 +1955,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** with Koe · Realtime, a reminder's, an urgent watch's or a typed line's session still connecting (seconds on a spotty link): the dock says "Thinking · tap to stop", but a tap makes her listen ("One moment…", then the microphone opens and she says it); with Keep my music playing on, that stops the music. On main. Found by the design check of Live's tap without a microphone (2026-11-28, probed on main).
 - **Why:** the tap's stop branch (`tap()` in src/core/koe/live.js) reads only a tap's own open (`#readying`) as a session still starting. Its fix is one more term there and a look again at the mark in `#now` before it says the note (it sets the mark before the open and never asks again: mictap-next's second opinion, by reading), and the tap's close would then show the reminder the session was opened for on a silent card (U160, 2026-11-30); the user's tap redesign (its row in docs/progress.md, "Tap always talks", 2026-11-30) makes it unneeded.
 - **Revisit when:** the tap's build (the user's pick of 2026-11-30, "Tap always talks": a tap on her always means "I want to talk", Stop its own button), which makes listening what a tap means and closes this entry; meanwhile, at a tap that does close a session, a reminder shows on a silent card (U160, 2026-11-30).
-
-### With the app settings read refused as her turn starts, the turn fails and a heard line it carries isn't written
-- **Kind:** deferred.
-- **What the traveller sees:** when the phone refuses every read of annai's settings file (rare), a turn of Shiori's fails as it starts (whether voice is on, `Voice.refresh`; her first words' limit), so a heard line that turn would have saved isn't written and the traveller says it again; the turn's transcription reads the languages too (`Voice.languages`), so a refused read there leaves the line's words not written down. The reads made as a heard line is saved and written down by the loop no longer fail it (clip-read-next, 2026-11-26), and a line written after such a refused read is checked against the default languages, so one word in a language the traveller listed can be noted as stray. On main too.
-- **Why:** found by clip-read-next's own test and its second opinion's re-read (2026-11-26, measured with the settings reads refused; RULES' step back: three rounds in the same reads, so no further code round there). Many places read the settings (about 70 calls of `readAppSettings`), each with no catch. A catch in `readAppSettings` itself would hand the defaults to callers that read a list, change it and save it back: `setSearchOn` (src/ui/search-panel.js) saves the switched-off search services whole, so a refused read there would turn the others back on. So the fix needs a look first: what a refused settings read means in a turn (the defaults, or the last settings read), in one place.
-- **Revisit when:** the next version, a look first; or a trace shows a refused settings read.
 
 ### With every spend read refused, a live session doesn't stop at Spend per day
 - **Kind:** deferred.
