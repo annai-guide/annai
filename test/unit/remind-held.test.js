@@ -1991,6 +1991,47 @@ test("Koe live: a read of the pause refused as the next session's microphone sta
   }
 });
 
+// The same refusals in the page's first session, which has no last session's values: what it takes comes from the settings' last read, not from what a
+// session starts with (a 30 s spell, a 700 ms pause), which 7c3628a9f kept.
+test("Koe live: a read of the settings refused as the first session opens: it closes on the quiet spell they hold, not the 30 s a session starts with", async () => {
+  const k = await liveKit([{ said, audio: tone(0.3) }], { pace: 1 });
+  try {
+    await k.voice.unlock();
+    const refused = refuseRead(k, 'start');
+    k.agent.send('Hi');
+    await soon(async () => texts(k).length === 1);
+    assert.equal(refused(), 1, 'the read was refused');
+    await new Promise((r) => setTimeout(r, 1500)); // past the default's 0.3 s after her short answer, short of the kit's 3 s
+    assert.equal(k.agent.live.state, 'open', 'still open: the default spell would have closed it');
+    await soon(async () => (await lives(k, 'closed')).length === 1, 10_000).catch(() => assert.fail('still open after 10 s: not the kit\'s 3 s spell'));
+    assert.deepEqual((await lives(k, 'closed')).map((/** @type {any} */ e) => e.data.why), ['quiet'], 'it closes on the quiet spell');
+  } finally {
+    await k.done();
+  }
+});
+
+test("Koe live: a read of the pause refused as the first session's microphone starts: it ends a turn on the pause the settings hold, not the 700 ms a session starts with", async () => {
+  const { quiet } = await import('./voice-kit.js');
+  const k = await liveKit([{ said, audio: tone(0.3) }], { pace: 1 });
+  try {
+    await updateAppSettings(k.ws, { voice: { pauseMs: 1500 } });
+    await k.voice.unlock();
+    /** @param {any} k */
+    const turnEnds = (k) => k.server.received().filter((/** @type {any} */ m) => m.realtimeInput?.activityEnd).length;
+    const refused = refuseRead(k, 'listen');
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    assert.equal(refused(), 1, 'the read was refused');
+    await sayClip(k, 'where-eat'); // a sentence, then 1 s of quiet: a turn's end at 700 ms, not at 1.5 s
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(turnEnds(k), 0, 'the turn is not over: the pause the settings hold, not the 700 ms a session starts with');
+    k.platform.mic.feed(quiet(1), 16_000);
+    await soon(async () => turnEnds(k) === 1, 5000).catch(() => assert.fail('the turn never ended'));
+  } finally {
+    await k.done();
+  }
+});
+
 // A note of Kokoro's for the traveller is with the session that is connecting when voice goes off, and the traveller opens another conversation just after:
 // the note carries the conversation it was written in (Channel.send), so #live, after its refresh, shows it there (#elsewhere, as a switch shows what it
 // leaves), and nothing of it goes to the one opened: no card's entry, no Koe turn. Voice is off, so nothing is said either way: that the note is shown silently
