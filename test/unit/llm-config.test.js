@@ -232,6 +232,19 @@ test('Extra request fields keep their nulls through every layer, a description\'
   assert.deepEqual(providerBase(p).abilities.voice.extraBody, { seed: 1 });
 });
 
+test('Extra request fields keep a nested null through the layers too: a field typed null inside a description\'s object, and an ability\'s', () => {
+  const m = newModel('pv-1', 'voice', { template: { id: 'p/voice/x', version: '1.0.0', values: { providerId: 'x', extraBody: { generation_config: { seed: 7, top_p: 1 } } } } });
+  const typed = { generation_config: { seed: 7, top_p: null, temperature: null } };
+  const mine = { ...m, user: diffLayer({ extraBody: typed }, modelBase(m)) };
+  assert.deepEqual(mine.user, { extraBody: { generation_config: { top_p: null, temperature: null } } }, 'as the model page stores it');
+  assert.deepEqual(modelOf(mine).extraBody, typed);
+  const p = newProvider('x', {
+    template: { version: '1.0.0', values: { name: 'X', baseUrl: 'https://x', abilities: { voice: { kind: 'voice', type: 't', extraBody: { generation_config: { seed: 1, top_k: 3 } } } } } },
+    user: { abilities: { voice: { extraBody: { generation_config: { seed: null, speech_config: null } } } } },
+  });
+  assert.deepEqual(endpointOf(p, 'voice').extraBody, { generation_config: { seed: null, top_k: 3, speech_config: null } });
+});
+
 // The user, 2026-11-16: "I have official a\\ api and openrouter, they both have opus 5.5 and stuff, hard to distinguish which one if from
 // openrouter and which one if from official api". Every screen names a model by its provider's name, then its own.
 test("a model is named by its provider's name first, from the one rule every screen takes: Anthropic's Opus and OpenRouter's are told apart", async () => {

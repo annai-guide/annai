@@ -331,7 +331,7 @@ src/core/hash.js's); the file is `AHEAD_DIR + key`, where
   choose from, refreshed from the provider). Any other change (voice, style, speed, quality) makes new clips; a spurious one costs a
   re-make, never a wrong voice;
 - `extra`: its ability's and its model's Extra request fields as the config gives them, nulls included (an OpenAI-compatible voice's request
-  merges them over its body, the ability's then the model's: speech-openai/index.js:232; Gemini's voice too, since voice-null-next), so a
+  merges them over its body, the ability's then the model's: speech-openai/index.js:232; Gemini's voice too, since 2026-12-07), so a
   voice set there is another sound;
 - `text`: the words above.
 
