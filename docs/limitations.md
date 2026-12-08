@@ -335,12 +335,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** anyone reports it.
 - **Approved:** 2026-11-06, the user picked "Accept for now (Recommended)".
 
-### `item.says ??= hash` in the push mirror can go
-- **Kind:** deferred.
-- **What the user sees:** nothing. A copy sent before copies carried `says` takes the plan's digest at its first sync, once; the line that does it stays in the code.
-- **Why:** a copy waits at the relay 29 days at most, so after 30 days from the release that added `says` no such copy is left.
-- **Revisit when:** 30 days after this release ships: remove the line in `#wanted` and its adoption tests.
-
 ### An edit or a new reminder can miss the relay if annai closes right after a failed read
 - **Kind:** known limitation.
 - **What the user sees:** reads are failing, and annai is closed before the retry. An edit to a stop in any trip, the one in play too, can leave its old words at the relay, and they can arrive until annai next opens. A reminder just set may not reach the relay at all, so it doesn't arrive while annai is closed. One failed read of any trip stops the whole sync, which is why the trip in play and a new reminder are caught too. A locked phone may count as closed; that is traced in the code, not tried on a phone.
