@@ -1,6 +1,7 @@
 import { SYS_SETTINGS, SYS_DEVICE } from './scopes.js';
 import { mergePatch } from './patch.js';
 import { logEvent } from './events.js';
+import { StoppedError } from './errors.js';
 
 /** @typedef {import('./workspace.js').Workspace} Workspace */
 export const APP = '/app.json';
@@ -9,7 +10,7 @@ export const APP = '/app.json';
 const lastRead = new WeakMap();
 
 /**
- * The app settings, {} before anything is saved. A refused read (any error) gets the last one read, with this page's changes since, and a
+ * The app settings, {} before anything is saved. A refused read (any error but a stopped tab's) gets the last one read, with this page's changes since, and a
  * Trace line if it can be written (spec §4.6); with none read yet, it fails as the read did. @param {Workspace} ws @returns {Promise<Record<string, any>>}
  */
 export async function readAppSettings(ws) {
@@ -19,7 +20,7 @@ export async function readAppSettings(ws) {
     return read;
   } catch (e) {
     const last = lastRead.get(ws);
-    if (!last) throw e;
+    if (!last || e instanceof StoppedError) throw e;
     logEvent(ws.store, SYS_DEVICE, { type: 'error', data: { kind: 'read', message: `settings: ${e}` } }).catch(() => {}); // the store may refuse it too
     return structuredClone(last);
   }
