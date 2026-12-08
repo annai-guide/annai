@@ -304,10 +304,10 @@ export function openLive(c) {
       ws?.close(1000);
     },
   });
-  // Its protocol out of use (its plugin stopped): refused, or dropped once open.
+  // Its protocol out of use (its plugin stopped, or another took its type name): refused, or dropped once open.
   const off = registry?.onChange(() => {
     if (done || asked || registry.list('endpoint-type').find((t) => t.type === type.type)?.pluginId === type.pluginId) return;
-    refuse(new ProviderError('type-missing', /* en */ `${type.name} isn't running.`));
+    refuse(new ProviderError('type-missing', /* en */ `${type.name} is no longer in use.`));
     session.close(/* en */ 'its protocol is out of use');
     finish(1000, '', 'type-missing');
   });

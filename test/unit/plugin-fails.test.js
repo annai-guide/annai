@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { utf8 } from '../../src/core/bytes.js';
+import { sha256Hex } from '../../src/core/hash.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
@@ -204,35 +205,38 @@ const gate = (name) => {
 };
 
 // One fence for a start that is over (plugin-life-fix1, item 1): once given up at its limit, or its plugin stopped, what its annai registers reaches no
-// registry and its settings and secrets writes write nothing. Before, a late activate()'s tool was offered while the card said it didn't start.
-for (const off of [false, true]) {
-  test(`an activate() given up at the start limit${off ? ', its plugin then turned off,' : ''} registers a tool after it: the tool is never offered (plugin-life-fix1, item 1)`, async () => {
-    const s = await storage({ startTimeout: 50 });
-    await s.installer.install(inline('a-after', `export async function activate(annai) {
-      await globalThis.__late;
-      annai.tools.register({ name: 'late-tool', description: 'x', input: { type: 'object' }, run() {} });
-      await globalThis.__end;
-    }`));
-    const late = gate('__late');
-    const end = gate('__end');
-    const host = s.host();
-    try {
-      assert.deepEqual((await host.startInstalled()).map((f) => f.id), ['a-after'], "its card says it didn't start");
-      if (off) await host.setEnabled('a-after', false);
-      late(); // it goes on: registers its tool, and runs on
-      await tick();
-      assert.deepEqual([host.registry.list('tool').map((t) => t.name), host.active.has('a-after')], [[], false]);
-    } finally {
-      end();
-      for (const k of ['__late', '__end']) delete (/** @type {any} */ (globalThis))[k];
-    }
-  });
-}
-
-test('Remove during an activate() given up at the start limit, and during a running tool call: what either writes after it leaves no settings file and no secret (plugin-life-fix1, item 1)', async () => {
+// registry and its settings, secrets and log writes write nothing. Before, a late activate()'s tool was offered while the card said it didn't start.
+test('an activate() given up at the start limit registers a tool after it: the tool is never offered (plugin-life-fix1, item 1)', async () => {
   const s = await storage({ startTimeout: 50 });
-  const writes = "await annai.settings.set({ left: true }); await annai.secrets.set('k', 'K-SECRET');";
-  await s.installer.install(inline('a-late-rm', `export async function activate(annai) { await globalThis.__lateRm; ${writes} globalThis.__lateRmDone = true; }`));
+  await s.installer.install(inline('a-after', `export async function activate(annai) {
+    globalThis.__afterBegan = true;
+    await globalThis.__late;
+    annai.tools.register({ name: 'late-tool', description: 'x', input: { type: 'object' }, run() {} });
+    await globalThis.__end;
+  }`));
+  const late = gate('__late');
+  const end = gate('__end');
+  const g = /** @type {any} */ (globalThis);
+  const host = s.host();
+  try {
+    assert.deepEqual((await host.startInstalled()).map((f) => f.id), ['a-after'], "its card says it didn't start");
+    assert.equal(g.__afterBegan, true, 'activate() began before the limit: this is a late activate, not a late load');
+    late(); // it goes on: registers its tool, and runs on
+    await tick();
+    assert.deepEqual([host.registry.list('tool').map((t) => t.name), host.active.has('a-after')], [[], false]);
+  } finally {
+    end();
+    for (const k of ['__late', '__end', '__afterBegan']) delete g[k];
+  }
+});
+
+// A long text kept by events.append is content named in the entry's refs: Remove forgets the entries and their content once, so one appended after it stayed
+// (plugin-life-fix2, item 3).
+test('Remove during an activate() given up at the start limit, and during a running tool call: what either writes after it leaves no settings file, no secret and no kept log text (plugin-life-fix1, item 1; plugin-life-fix2, item 3)', async () => {
+  const s = await storage({ startTimeout: 50 });
+  const long = 'tide '.repeat(600);
+  const writes = `await annai.settings.set({ left: true }); await annai.secrets.set('k', 'K-SECRET'); await annai.events.append('sys', 'rm.note', {}, { texts: [['table', '${long}']] });`;
+  await s.installer.install(inline('a-late-rm', `export async function activate(annai) { globalThis.__lateRmBegan = true; await globalThis.__lateRm; ${writes} globalThis.__lateRmDone = true; }`));
   await s.installer.install(inline('a-tool-rm', `export function activate(annai) {
     annai.tools.register({ name: 'slow-tool', description: 'x', input: { type: 'object' }, async run() { await globalThis.__toolRm; ${writes} return 'done'; } });
   }`));
@@ -242,20 +246,25 @@ test('Remove during an activate() given up at the start limit, and during a runn
   const host = s.host();
   try {
     assert.deepEqual((await host.startInstalled()).map((f) => f.id), ['a-late-rm']);
+    assert.equal(g.__lateRmBegan, true, 'activate() began before the limit');
     const call = host.registry.list('tool').find((t) => t.name === 'slow-tool').run({}, {});
     for (const id of ['a-late-rm', 'a-tool-rm']) await host.uninstall(id);
     late();
     tool();
     await call;
     await until(() => g.__lateRmDone === true, 1_000);
+    assert.equal(g.__lateRmDone, true, 'the late activate() reached its writes');
     for (const id of ['a-late-rm', 'a-tool-rm']) {
       const secret = await s.ws.store.tx(['secrets'], 'readonly', (/** @type {any} */ t) => t.getSecret(`plugin:${id}:k`));
       assert.deepEqual([await s.ws.readJSON(SYS_SETTINGS, `/plugin-settings/${id}.json`), secret ?? null], [undefined, null], id);
     }
+    const notes = await s.ws.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(SYS, { types: ['rm.note'] }));
+    const kept = await s.ws.store.tx(['blobs'], 'readonly', async (/** @type {any} */ t) => t.hasBlob(await sha256Hex(utf8(long))));
+    assert.deepEqual([notes.length, kept], [0, false], 'no entry, and its text not kept');
   } finally {
     late();
     tool();
-    for (const k of ['__lateRm', '__toolRm', '__lateRmDone']) delete g[k];
+    for (const k of ['__lateRm', '__toolRm', '__lateRmDone', '__lateRmBegan']) delete g[k];
   }
 });
 
@@ -282,6 +291,100 @@ test("the traveller turning a plugin off while its activate() still runs, in tim
     assert.deepEqual([host.active.has('a-off'), host.registry.list('tool').map((t) => t.name), g.__cleaned, enabled, tools], [false, [], 2, false, ['after', 'early']]);
   } finally {
     for (const k of ['__mid', '__cleaned']) delete g[k];
+  }
+});
+
+// The traveller's taps on the plugin's page while one activate() runs (plugin-life-fix2, item 1): a Turn on after a Turn off joined the start the Turn off
+// had stopped, so it ended not running while its record said On (before, on main, it ran without the tools it had registered before the Turn off). Now
+// it starts again once the stopped start has ended; a Turn off after it stops that one too.
+for (const taps of [3, 4]) {
+  test(`the traveller turning a plugin on, off, on${taps === 4 ? ', off' : ''} while its first activate() still runs: it ends ${taps === 4 ? 'off, not running' : 'running with all its tools, its record On'} (plugin-life-fix2, item 1)`, async () => {
+    const s = await storage();
+    await s.installer.install(inline('a-taps', `export async function activate(annai) {
+      globalThis.__tapsRan = (globalThis.__tapsRan ?? 0) + 1;
+      annai.tools.register({ name: 'early', description: 'x', input: { type: 'object' }, run() {} });
+      await globalThis.__tapsMid;
+      annai.tools.register({ name: 'after', description: 'x', input: { type: 'object' }, run() {} });
+      return () => { globalThis.__tapsCleaned = (globalThis.__tapsCleaned ?? 0) + 1; };
+    }`));
+    const g = /** @type {any} */ (globalThis);
+    const host = s.host();
+    const mid = gate('__tapsMid');
+    try {
+      const first = host.setEnabled('a-taps', true);
+      await until(() => host.registry.list('tool').length === 1, 1_000);
+      await host.setEnabled('a-taps', false);
+      const again = host.setEnabled('a-taps', true);
+      for (const end = Date.now() + 1_000; !(await host.installed())['a-taps'].enabled && Date.now() < end;) await tick();
+      await tick(); // its start is asked in the microtasks after its record's write, the first activate() still waiting
+      if (taps === 4) await host.setEnabled('a-taps', false);
+      mid();
+      await Promise.all([first, again]);
+      const { enabled } = (await host.installed())['a-taps'];
+      const tools = host.registry.list('tool').map((t) => t.name).sort();
+      if (taps === 3) assert.deepEqual([host.active.has('a-taps'), tools, enabled, g.__tapsRan, g.__tapsCleaned], [true, ['after', 'early'], true, 2, 1]);
+      else assert.deepEqual([host.active.has('a-taps'), tools, enabled, g.__tapsRan, g.__tapsCleaned], [false, [], false, 1, 1]);
+    } finally {
+      mid();
+      for (const k of ['__tapsMid', '__tapsRan', '__tapsCleaned']) delete g[k];
+    }
+  });
+}
+
+test('a stop right after a start is asked, before the start has read its record: it stays stopped, its activate() never run (plugin-life-fix2, item 1)', async () => {
+  const s = await storage();
+  await s.installer.install(inline('a-quick', "export function activate(annai) { globalThis.__quickRan = true; annai.tools.register({ name: 'quick', description: 'x', input: { type: 'object' }, run() {} }); }"));
+  const g = /** @type {any} */ (globalThis);
+  const host = s.host();
+  try {
+    const started = host.start('a-quick');
+    await host.stop('a-quick');
+    await started;
+    assert.deepEqual([host.active.has('a-quick'), host.registry.list('tool').length, g.__quickRan ?? false], [false, 0, false]);
+  } finally {
+    delete g.__quickRan;
+  }
+});
+
+// A cleanup's own calls as Turn off calls it land, as on main: a plugin saves its state or forgets a key as it stops; what it leaves for later doesn't
+// (plugin-life-fix2, item 2: the fence of fix round 1 marked the start over before the cleanup ran).
+test("the cleanup a plugin returned, called at Turn off: the setting it saves and the secret it forgets at once are kept so; a setting it writes after an await isn't (plugin-life-fix2, item 2)", async () => {
+  const s = await storage();
+  await s.installer.install(inline('a-save', `export async function activate(annai) {
+    await annai.secrets.set('token', 'T-123');
+    return () => {
+      globalThis.__saved = Promise.all([annai.settings.set({ savedAtStop: true }), annai.secrets.set('token', null)]);
+      globalThis.__later = (async () => { await null; await annai.settings.set({ later: true }); })();
+    };
+  }`));
+  const g = /** @type {any} */ (globalThis);
+  const host = s.host();
+  try {
+    await host.start('a-save');
+    await host.setEnabled('a-save', false);
+    await Promise.all([g.__saved, g.__later]);
+    const token = await s.ws.store.tx(['secrets'], 'readonly', (/** @type {any} */ t) => t.getSecret('plugin:a-save:token'));
+    assert.deepEqual([await s.ws.readJSON(SYS_SETTINGS, '/plugin-settings/a-save.json'), token ?? null], [{ savedAtStop: true }, null]);
+  } finally {
+    for (const k of ['__saved', '__later']) delete g[k];
+  }
+});
+
+// The fence of a start that failed (plugin-life-fix2, item 6 T5): before, a timer an activate() set before it threw registered its tool after the card.
+test('an activate() that sets a timer to register a tool, then throws: the start failed, and the tool its timer registers after is never offered (plugin-life-fix2, item 6)', async () => {
+  const s = await storage();
+  await s.installer.install(inline('a-throws', `export function activate(annai) {
+    setTimeout(() => { annai.tools.register({ name: 'timer-tool', description: 'x', input: { type: 'object' }, run() {} }); globalThis.__timerRan = true; }, 30);
+    throw new Error('The tide table is gone.');
+  }`));
+  const g = /** @type {any} */ (globalThis);
+  const host = s.host();
+  try {
+    assert.deepEqual((await host.startInstalled()).map((f) => f.id), ['a-throws']);
+    await until(() => g.__timerRan === true, 1_000);
+    assert.deepEqual([g.__timerRan, host.registry.list('tool').length, host.active.has('a-throws')], [true, 0, false]);
+  } finally {
+    delete g.__timerRan;
   }
 });
 
@@ -571,7 +674,8 @@ test("a live protocol whose classifyClose throws is that plugin's crash: the ses
     const s = openLive({ type: type(), endpoint, model, key: null, tunables: {}, setup: SETUP, trace: null, socket: () => new Sock(), registry: down.registry });
     await tick();
     /** @type {Sock} */ (Sock.made.at(-1)).drop(1011, 'Internal error');
-    // The third's crash switches its plugin off as it closes: it ends as its plugin stopped, as any session of a plugin switched off does (plugin-life-next).
+    // The third's crash switches its plugin off as it closes, so its protocol is out of use: it closes as type-missing, as any session of a plugin
+    // switched off does (plugin-life-next).
     assert.equal(/** @type {any} */ (await within(s.closed, 1_000)).kind, i < 2 ? 'server' : 'type-missing');
   }
   assert.deepEqual([down.lines(), down.registry.isDisabled('tide-live')], [[1, 2, 3], true]);
