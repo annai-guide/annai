@@ -454,8 +454,7 @@ a plan stop like any, and the keeper downloads round it at the next Wi-Fi by its
   same tap undoes it (RULES #6).
 - **Shiori, asked aloud or typed** ("Cliffside is full", "go with the second one"), with a connection: a new tool, `swap_place`, over
   `swapPlace` (§5.4). Why a tool and not her `patch`: a swap by `patch` means rewriting the whole list by hand (arrays are replaced whole), the
-  old place's fields copied in, which a model gets wrong and pays output for; a merge patch leaves the old place's keys on the new one (§3.1);
-  and two code paths for one swap can disagree (the lessons above). (Since place-change-next, 2026-12-08, her `patch` of a plan item that
+  old place's fields copied in, which a model gets wrong and pays output for; and two code paths for one swap can disagree (the lessons above). (Since place-change-next, 2026-12-08, her `patch` of a plan item that
   makes its place another place or takes it away takes off the old place's why, hours, piece and other places that the patch doesn't give,
   and its place stands as the patch gave it, none of the old address and point beside the new name: `withNewPlace`, run by her patch tool's
   guard. A whole write (her write and edit, the traveller's Change it, a calendar import, the swap) is stored as written; her write and edit
