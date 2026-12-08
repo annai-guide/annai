@@ -62,12 +62,12 @@ const placeOf = (w) => ({ ...(w.name ? { name: String(w.name) } : {}), lat: w.la
 /** @param {string} a */
 const words = (a) => (a === 'moving-fast' ? /* en */ 'moving fast' : a === 'unknown' ? /* en */ 'not known yet' : a);
 
-/** Inside, outside, or can't tell (in the margin, or the fix too vague for this circle). @param {any} w @param {Fix} fix */
-function side(w, fix) {
+/** Inside, outside, or can't tell (the fix too vague for this circle, or in the margin: then band). @param {any} w @param {Fix} fix @param {boolean | null} [band] */
+function side(w, fix, band = null) {
   const r = radius(w);
   if (fix.accuracy > Math.max(r, 100)) return null;
   const d = meters(w, fix);
-  return d <= r ? true : d > r + margin(r) ? false : null;
+  return d <= r ? true : d > r + margin(r) ? false : band;
 }
 
 /**
@@ -93,10 +93,13 @@ function crossing(w, m, mem) {
   return was === s ? null : s ? 'in' : 'out';
 }
 
-/** Inside or outside, from where the user is when the watch is first seen. @param {any} w @param {Moment} m @param {Record<string, any>} mem */
+/**
+ * Inside or outside, from where the user is when the watch is first seen; the margin counts as outside, so an enter set there is told on coming in
+ * (spec §11.3). @param {any} w @param {Moment} m @param {Record<string, any>} mem
+ */
 function startSide(w, m, mem) {
   if (!m.fix) return;
-  const s = side(w, m.fix);
+  const s = side(w, m.fix, false);
   if (s === null) return;
   mem.inside = s;
   mem.since = s ? m.now : null;

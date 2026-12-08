@@ -1,0 +1,80 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { liveKit, at, off, NEPENTHE } from './live-kit.js';
+
+// A place watch first seen with the user in its margin (beyond the radius, within margin(r) = max(25, r/4) of it: 200 to 250 m for the 200 m a
+// watch gets with no radius) counts them outside (startSide in triggers.js): "tell me when I get there" asked 225 m short of the place is told on
+// coming in, as when asked from farther out. On main the margin left the side unknown at the start, so the first fix inside only set it and the
+// entry was never told. Once a side is known the margin still keeps GPS jitter at the edge from refiring a circle (crossing).
+
+const MIN = 60_000;
+const A = { lat: NEPENTHE.lat, lng: NEPENTHE.lng, name: 'Cafe A' };
+const circle = { lat: A.lat, lng: A.lng, name: A.name }; // no radius: 200 m as read
+
+/**
+ * A watch set at 09:55 from a fix at 09:50 `from` metres east of Cafe A (accuracy 8 m).
+ * @param {Record<string, any>} when @param {number} from @param {boolean} [repeat]
+ */
+async function setFrom(when, from, repeat = false) {
+  const k = await liveKit({ start: at('09:50') });
+  await k.fix(at('09:50'), off(A, from, 0));
+  await k.to(at('09:55'));
+  const w = await k.live.setWatch(k.trip, { when, repeat, fallback: 'A reminder.' });
+  /** Her wakes for this watch, by what fired. */
+  const told = () => k.agent.wakes.filter((x) => x.text.includes(w.id)).map((x) => String(x.text).replace(/^.* fired: (.*?)\. Its reminder: .*$/s, '$1'));
+  return { k, told };
+}
+
+/** A fix a minute from t0, one at each distance east of Cafe A. @param {any} k @param {number} t0 @param {number[]} metres */
+const walk = async (k, t0, metres) => {
+  for (const [i, d] of metres.entries()) await k.fix(t0 + i * MIN, off(A, d, 0));
+};
+
+test('an enter set 225 m from a 200 m circle (in its margin) is told at the first fix inside', async () => {
+  const { k, told } = await setFrom({ type: 'enter', ...circle }, 225);
+  await walk(k, at('10:00'), [235, 210]);
+  assert.deepEqual(told(), [], 'nothing while still in the margin');
+  await walk(k, at('10:02'), [190, 150, 100]);
+  assert.deepEqual(told(), ['you entered Cafe A'], 'on main: never told (the first fix inside only set the side)');
+});
+
+test('the same enter set 300 m out (beyond the margin) is told at the first fix inside, as before', async () => {
+  const { k, told } = await setFrom({ type: 'enter', ...circle }, 300);
+  await walk(k, at('10:00'), [235, 210, 190, 150]);
+  assert.deepEqual(told(), ['you entered Cafe A']);
+});
+
+test('an enter set at both ends of the margin, 201 m and 249 m out, is told on coming in', async () => {
+  for (const from of [201, 249]) {
+    const { k, told } = await setFrom({ type: 'enter', ...circle }, from);
+    await walk(k, at('10:00'), [190]);
+    assert.deepEqual(told(), ['you entered Cafe A'], `set ${from} m out`);
+  }
+});
+
+test('an enter set inside the circle is not told while they stay inside', async () => {
+  const { k, told } = await setFrom({ type: 'enter', ...circle }, 150);
+  await walk(k, at('10:00'), [190, 150, 100]);
+  assert.deepEqual(told(), []);
+});
+
+test('an enter set in the margin, the user standing still there with fixes wandering 205 to 245 m: nothing told', async () => {
+  const { k, told } = await setFrom({ type: 'enter', ...circle }, 225, true);
+  await walk(k, at('10:00'), [205, 245, 215, 240, 210, 230, 205, 245]);
+  assert.deepEqual(told(), []);
+});
+
+test('a leave set in the margin is told only once they have been inside and go out beyond it', async () => {
+  const { k, told } = await setFrom({ type: 'leave', ...circle }, 225);
+  await walk(k, at('10:00'), [240, 190, 150]);
+  assert.deepEqual(told(), [], 'coming in tells no leave');
+  await walk(k, at('10:03'), [220, 260]);
+  assert.deepEqual(told(), ['you left Cafe A, now 260 m away']);
+});
+
+test('a dwell set in the margin counts its minutes from the first fix inside', async () => {
+  const { k, told } = await setFrom({ type: 'dwell', ...circle, minutes: 20 }, 225);
+  for (let t = at('10:00'); t <= at('10:30'); t += MIN) await k.fix(t, A);
+  await k.to(at('10:30'));
+  assert.deepEqual(told(), ["you've been at Cafe A for 20 min"]);
+});
