@@ -74,7 +74,7 @@ function side(w, fix, band = null) {
  * Follows inside and outside with where annai knows the user is at each look (a fix of the last 10 minutes, or a place they gave, m.fix: the one held
  * when a watch it didn't look at, in a conversation other than the trip in play (unless it is open and its trip isn't happening), or a broken watch,
  * is looked at again), and says which way it crossed. A fix that can't tell changes nothing; the first one only sets where it is (while no side is
- * known, the margin counts as outside: startSide). A catch-up's first look is where they were, not where they are.
+ * known, the margin counts as outside, as at its start). A catch-up's first look is where they were, not where they are.
  * @param {any} w @param {Moment} m @param {Record<string, any>} mem @returns {'in' | 'out' | null}
  */
 function crossing(w, m, mem) {
