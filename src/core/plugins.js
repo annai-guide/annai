@@ -108,7 +108,7 @@ export class PluginHost {
   #late = new Map();
   /** @type {Map<string, { over: boolean }>} each installed plugin's last start, made where it is asked (#api; a built-in never stops) */
   #runs = new Map();
-  /** @type {Set<string>} ids being removed: they don't start again, and their record takes no more writes */
+  /** @type {Set<string>} ids being removed: they don't start again, and their record, settings, secrets and system log take no more writes (#api) */
   #removing = new Set();
   /** @type {Map<string, ReturnType<typeof wordsOf>>} each running plugin's words for the screens */
   #words = new Map();
@@ -461,7 +461,7 @@ export class PluginHost {
     this.#words.delete(id);
   }
 
-  /** A start ended, not running: its cleanup called, then its run over (what the cleanup does at once lands), what it registered gone. @param {string} id @param {Function} [dispose] @param {{ over: boolean }} [run] */
+  /** A start ended, not running: its cleanup called, then its run over, what it registered gone. @param {string} id @param {Function} [dispose] @param {{ over: boolean }} [run] */
   #end(id, dispose, run) {
     try {
       dispose?.();
@@ -826,7 +826,7 @@ export class PluginHost {
     this.#services = { ...this.#services, ...services };
   }
 
-  /** The object a plugin's activate() receives (spec §5.4); once its start is over (failed, given up or stopped), what it registers, sets or appends goes nowhere. @param {string} id @param {any} manifest @param {{ over: boolean }} start */
+  /** The object a plugin's activate() receives (spec §5.4); what it registers once its start is over (failed, given up or stopped), and what it sets or appends to the system log once it is being removed, go nowhere. @param {string} id @param {any} manifest @param {{ over: boolean }} start */
   #api(id, manifest, start) {
     const registry = this.registry;
     const add = (/** @type {[string, any]} */ ...a) => (start.over ? () => {} : registry.add(id, ...a));
@@ -908,7 +908,7 @@ export class PluginHost {
         append: async (/** @type {string} */ scope, /** @type {string} */ type, /** @type {any} */ data, /** @type {any} */ keep = {}) => {
           const texts = keep.texts ?? [];
           const [words, ...kept] = await theirs([data ?? {}, ...texts.map((/** @type {any} */ x) => x?.[1])]);
-          return start.over ? undefined : record(store, scope, { type, actor: `plugin:${id}`, data: words, texts: texts.map((/** @type {any} */ x, /** @type {number} */ i) => [x?.[0], kept[i]]), blobs: keep.blobs ?? [] });
+          return this.#removing.has(id) && scope === SYS ? undefined : record(store, scope, { type, actor: `plugin:${id}`, data: words, texts: texts.map((/** @type {any} */ x, /** @type {number} */ i) => [x?.[0], kept[i]]), blobs: keep.blobs ?? [] });
         },
       }),
       /** Log appends, as frozen copies, never this plugin's own (spec §5.4: read-only in v1). */
@@ -965,7 +965,7 @@ export class PluginHost {
       settings: Object.freeze({
         /** What is saved, over the schema's defaults: what the form shows. */
         get: async () => ({ ...defaultsOf(manifest.settings), ...(await this.ws.readJSON(SYS_SETTINGS, SETTINGS(id))) }),
-        set: async (/** @type {Record<string, any>} */ changes) => (start.over ? undefined : this.ws.patch(SYS_SETTINGS, SETTINGS(id), changes, { author: `plugin:${id}`, create: true })),
+        set: async (/** @type {Record<string, any>} */ changes) => (this.#removing.has(id) ? undefined : this.ws.patch(SYS_SETTINGS, SETTINGS(id), changes, { author: `plugin:${id}`, create: true })),
       }),
       /** As of the last time annai read the settings (searchProvidersAsync reads them now): switched-off providers left out. */
       searchProviders: () => {
@@ -1027,7 +1027,7 @@ export class PluginHost {
         /** A secret of this plugin's own, such as a key; never in files or the trace (spec §9.9). */
         get: async (/** @type {string} */ name) => (await this.ws.store.tx(['secrets'], 'readonly', (/** @type {any} */ t) => t.getSecret(`plugin:${id}:${name}`))) ?? null,
         /** null removes it. */
-        set: async (/** @type {string} */ name, /** @type {any} */ value) => (start.over ? undefined : this.ws.store.tx(['secrets'], 'readwrite', (/** @type {any} */ t) => (value === null || value === undefined
+        set: async (/** @type {string} */ name, /** @type {any} */ value) => (this.#removing.has(id) ? undefined : this.ws.store.tx(['secrets'], 'readwrite', (/** @type {any} */ t) => (value === null || value === undefined
           ? t.deleteSecret(`plugin:${id}:${name}`) : t.putSecret(`plugin:${id}:${name}`, value)))),
         /** A copy of value with every secret annai keeps, and anything shaped like a credential, blanked in every string (spec §9.9); it rejects when they can't be read. */
         blank: (/** @type {any} */ value) => withoutSecretsIn(this.ws.store, value, { strict: true }),

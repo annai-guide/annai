@@ -145,7 +145,7 @@ for (const [mode, koe, who] of MODES) {
 
 // A session whose protocol's plugin is turned off ends as a drop of kind type-missing (plugin-life-next): its one try to connect again finds no protocol
 // running, and what it owed is handed on by the drop's own path, once (plugin-life-fix1, item 5).
-test("Koe live: the session is saying the recap asked aloud when its protocol's plugin is turned off: the drop hands it on, once, and nothing connects again", async () => {
+test("Koe live: the session is saying the recap asked aloud when its protocol's plugin is turned off: the drop hands it on, once, nothing connects again, and no model rests", async () => {
   const registry = new Registry();
   const k = await liveKit([{ said: SAID, audio: tone(5) }], { pace: 1, kokoro: KOKORO, live: { registry } });
   try {
@@ -160,7 +160,7 @@ test("Koe live: the session is saying the recap asked aloud when its protocol's 
     await quiet(k);
     assert.equal(of(seen, 'Tell the recap').length, 1, 'the drop handed it on, once');
     assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), ['kokoro'], 'Kokoro has it, once');
-    assert.equal(k.server.connections().length, 1, 'no connection after it');
+    assert.deepEqual([k.server.connections().length, k.llm.bench.until('m-live')], [1, 0], 'no connection after it, and no model rests');
   } finally {
     await k.done();
   }
