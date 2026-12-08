@@ -364,6 +364,7 @@ const TIDES = files({
     await annai.settings.set({ station: 'Monterey' });
     await annai.secrets.set('key', 'tide-secret-123456');
     await annai.events.append('sys', 'tides.cache', {}, { texts: [['table', 'x'.repeat(3000)]] });
+    await annai.events.append('sys', 'tides.note', { text: 'Kyoto hotel' });
     return annai.tools.register({ name: 'tide_times', description: 'Tides.', input: { type: 'object' }, run: () => 'low 05:40' });
   }`,
 });
@@ -386,6 +387,7 @@ test('host: removing a package removes everything it stored and gives the space 
   assert.equal((await readAppSettings(ws)).tools?.tide_times, undefined);
   const sys = await log();
   assert.equal(sys.filter((e) => e.type === 'tides.cache').length, 0);
+  assert.deepEqual(sys.filter((e) => e.type === 'tides.note'), [], 'a plain line it appended goes too: its text is in the entry, which names no content (plugin-life-fix4)');
   assert.deepEqual(sys.filter((e) => e.type === 'plugin.remove').map((e) => [e.data.plugin, e.data.bytes]), [['tides', bytes]]);
   assert.equal(await ws.readText(trip, '/notes/tides.md'), 'from the plugin');
   assert.deepEqual(registry.list('tool'), []);

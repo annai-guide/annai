@@ -1,5 +1,5 @@
 {
-  "build": "c35ba57f444d",
+  "build": "b80d9547ed72",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -142,7 +142,7 @@
     "/src/core/wiki.js": "4b89139cc63e",
     "/src/core/paths.js": "5e352c868ea6",
     "/src/core/plan.js": "c912dbd40a17",
-    "/src/core/plugins.js": "1eb1581fbc96",
+    "/src/core/plugins.js": "65bd0d1eb639",
     "/src/core/push/mirror.js": "aad416ea3ec5",
     "/src/core/push/relay-client.js": "a2f4fe58a177",
     "/src/core/push/webpush.js": "7273918284c6",

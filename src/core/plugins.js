@@ -543,7 +543,8 @@ export class PluginHost {
   /**
    * Removes a package and everything it stored (choice 4; the user's rule: removing means removing):
    * its files and their history, its settings file and its history, its secrets and the address it came
-   * from, its tools' switches, and what it kept in the system log. What it wrote into a trip is the trip's, and stays. The space
+   * from, its tools' switches, and every system-log entry signed plugin:<id> (what it appended, plain lines too, and the plugin.error lines
+   * annai wrote of it). What it wrote into a trip is the trip's, and stays. The space
    * comes back at once; the system log says how much.
    * @param {string} id @returns {Promise<{ bytes: number }>}
    */
@@ -565,7 +566,7 @@ export class PluginHost {
     let bytes = (await forget(this.ws.store, SYS_PLUGINS, { files: inPackage, history: inPackage })).bytes;
     await this.ws.write(SYS_PLUGINS, STATE, state, { author: 'system' });
     bytes += (await forget(this.ws.store, SYS_SETTINGS, { files: isSettings, history: isSettings })).bytes;
-    bytes += (await forget(this.ws.store, SYS, { events: (e) => e.actor === `plugin:${id}` && Boolean(e.refs?.length) })).bytes;
+    bytes += (await forget(this.ws.store, SYS, { events: (e) => e.actor === `plugin:${id}` })).bytes;
     await this.ws.store.tx(['secrets'], 'readwrite', async (t) => {
       for (const s of await t.listSecretIds()) if (s.startsWith(`plugin:${id}:`)) await t.deleteSecret(s);
       await t.deleteSecret(ADDRESS(id));
