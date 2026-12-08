@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { readConfig, modelOf, removeModel, newModel, saveModel } from '../../src/core/llm/config.js';
+import { readConfig, modelOf, providerOf, removeModel, newModel, saveModel, saveProvider } from '../../src/core/llm/config.js';
 import { createLlm } from '../../src/core/llm/service.js';
 import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js';
 import { REQUEST_MS } from '../../src/core/llm/uploads.js';
@@ -186,6 +186,31 @@ test("An id the list doesn't have, and a model its list names no voice for (Byte
   assert.equal(or.said.at(-1).voice, KATKAT);
   assert.deepEqual([r.e.kind, r.e.status], ['bad-request', 400]);
   assert.equal(r.words, `The provider didn't accept the request: "Provider rejected the request: speaker ${KATKAT} not found in speaker_map, speaker_audio, or meg…".`, 'cut at 120, the voice named whole');
+});
+
+test('ByteDance\'s voice speaks with "voice": null in its Extra request fields, as the README and its page say: saved by its page, it stays on the page and its request carries no voice; on the provider page, it does so for every voice of the ability', async () => {
+  const or = openRouter();
+  const o = await added(or);
+  const seed = await o.llm.addModelById(o.id, 'voice', 'bytedance-seed/seed-audio-1-0');
+  const { fieldSaver } = await import('../../src/ui/screens/model.js');
+  const save = fieldSaver(/** @type {any} */ ({ ws: o.k.ws, llm: { bench: { clear() {} } } }), seed);
+  // The model page's Extra request fields (JSON) shows what its save gives back: the null stays, where the record's merge once dropped it.
+  assert.deepEqual((await save('extraBody', { voice: null })).extraBody, { voice: null });
+  assert.deepEqual((await readConfig(o.k.ws)).models[seed].user.extraBody, { voice: null });
+  await sample(o, seed);
+  assert.equal(Object.hasOwn(or.said.at(-1), 'voice'), false, 'a null removes the field: none is sent, as the probe sent ByteDance\'s none');
+  assert.equal(or.said.at(-1).model, 'bytedance-seed/seed-audio-1-0');
+  // The field emptied again, the voice goes again: the ability's Women KatKat, which ByteDance refuses.
+  await save('extraBody', {});
+  await refusedWith(o, sample(o, seed));
+  assert.equal(or.said.at(-1).voice, KATKAT);
+  // The provider page's Extra request fields for the Voice ability: every voice of it sends none.
+  const cfg = await readConfig(o.k.ws);
+  const rec = cfg.providers[o.id];
+  await saveProvider(o.k.ws, { ...rec, user: { ...rec.user, abilities: { ...rec.user.abilities, voice: { ...rec.user.abilities?.voice, extraBody: { voice: null } } } } });
+  assert.deepEqual(providerOf((await readConfig(o.k.ws)).providers[o.id]).abilities.voice.extraBody, { voice: null });
+  await sample(o, seed);
+  assert.equal(Object.hasOwn(or.said.at(-1), 'voice'), false);
 });
 
 test("The list's voice is used only if the connection it was read under is the one the add lands under (the screen's check, asked after the read)", async () => {

@@ -22,7 +22,7 @@ async function still(/** @type {import('@playwright/test').Page} */ page) {
   }));
 }
 
-test("a Gemini voice's page: Sulafat and the default style (young, cheerful and lively, yet calm and gentle), Google's voices to pick from; what is typed is saved and sent by the sample", async ({ page }) => {
+test("a Gemini voice's page: Sulafat and the default style (young, cheerful and lively, yet calm and gentle), Google's voices to pick from; what is typed is saved and sent by the sample, its Extra request fields too; the note under Voice offers no \"voice\": null, which would remove nothing from a Gemini voice's request", async ({ page }) => {
   const s = await startGeminiServer({ key: KEY });
   try {
     await openApp(page, '#/models');
@@ -83,11 +83,21 @@ test("a Gemini voice's page: Sulafat and the default style (young, cheerful and 
     await page.getByRole('combobox', { name: 'Voice' }).fill('');
     await leaveSaved(page.getByRole('combobox', { name: 'Voice' }));
     await expect(page.getByRole('combobox', { name: 'Voice' })).toHaveAttribute('placeholder', 'Sulafat');
+    // Its voice is in speech_config, so "voice": null in Extra request fields would remove nothing: the note doesn't offer it.
+    await expect(page.getByText("Sent with every request. Emptied, the model's default (grey) is used.", { exact: true })).toBeVisible();
+    await expect(page.getByText('"voice": null')).toHaveCount(0);
     await page.getByRole('button', { name: 'Play a sample' }).click();
     await expect.poll(() => asked().length).toBe(4);
     expect(asked()[3].generation_config).toEqual({ speech_config: [{ voice: 'Sulafat' }] });
     await page.getByRole('combobox', { name: 'Voice' }).fill('Achird');
     await leaveSaved(page.getByRole('combobox', { name: 'Voice' }));
+    // Its Extra request fields go over the request, as an OpenAI-compatible voice's do.
+    const extra = page.getByLabel('Extra request fields (JSON)');
+    await extra.fill(JSON.stringify({ generation_config: { temperature: 1.2 } }));
+    await leaveSaved(extra);
+    await page.getByRole('button', { name: 'Play a sample' }).click();
+    await expect.poll(() => asked().length).toBe(5);
+    expect(asked()[4].generation_config).toEqual({ speech_config: [{ voice: 'Achird' }], temperature: 1.2 });
     // Saving the other tunables keeps the voices listed and the voice and style typed.
     const json = page.getByLabel('Tunables (JSON)');
     await json.fill(JSON.stringify({ format: 'mulaw8' }));
@@ -156,6 +166,16 @@ test("an OpenAI-compatible voice's page: the voice and the style go as voice and
     await still(page);
     await expect(page.getByRole('combobox', { name: 'Voice' })).toHaveValue('marin');
     expect(JSON.parse(await page.getByLabel('Tunables (JSON)').inputValue())).toEqual({ styled: false });
+    // To send none, as the note under the Voice says: "voice": null in Extra request fields. It stays there, and the request has no voice.
+    await expect(page.getByText('unless Extra request fields hold "voice": null, which sends none: only a maker that takes no voice accepts that')).toBeVisible();
+    await page.getByLabel('Extra request fields (JSON)').fill(JSON.stringify({ voice: null }));
+    await leaveSaved(page.getByLabel('Extra request fields (JSON)'));
+    await page.reload();
+    await still(page);
+    expect(JSON.parse(await page.getByLabel('Extra request fields (JSON)').inputValue())).toEqual({ voice: null });
+    await page.getByRole('button', { name: 'Play a sample' }).click();
+    await expect.poll(() => server.bodies('/voice/audio/speech').length).toBe(4);
+    expect(Object.hasOwn(server.bodies('/voice/audio/speech')[3], 'voice')).toBe(false);
   } finally {
     await server.stop();
   }

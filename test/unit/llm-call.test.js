@@ -6,6 +6,7 @@ import { Registry } from '../../src/core/registry.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { callOnce, applyPatches, withTail, photoHash } from '../../src/core/llm/call.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
+import { newProvider, newModel, endpointOf, modelOf } from '../../src/core/llm/config.js';
 import { text as textOf } from '../../src/core/bytes.js';
 import { SLOW_UPLINK } from '../../src/core/llm/uploads.js';
 import { useClock } from './clock.js';
@@ -76,6 +77,25 @@ test("patches: the endpoint's extra fields, then the model's, then the reasoning
   assert.equal(sent.init.method, 'POST');
   assert.equal(sent.init.headers.authorization, 'Bearer sk-1');
   assert.deepEqual(JSON.parse(sent.init.body), { model: 'test-1', messages: request.messages, a: 2, b: 2, tools: [2], effort: 'high' });
+});
+
+test("a chat request from the stored records: a null in the ability's or the model's Extra request fields removes that field (spec §9.4), and a null under a \"+\" key adds nothing", async () => {
+  // The description's ability adds a tool; the traveller removed it on the provider page (stored as "tools+": null) and set temperature: null there,
+  // and max_tokens: null on the model's page.
+  const p = newProvider('x', {
+    template: { version: '1.0.0', values: { name: 'X', baseUrl: 'https://llm.test', abilities: { chat: { kind: 'chat', type: 'test', extraBody: { 'tools+': [{ type: 'search' }] } } } } },
+    user: { abilities: { chat: { extraBody: { 'tools+': null, temperature: null } } } },
+  });
+  const m = newModel(p.id, 'chat', { user: { providerId: 'test-1', extraBody: { max_tokens: null } } });
+  const ep = endpointOf(p, 'chat');
+  assert.deepEqual([ep.extraBody, modelOf(m).extraBody], [{ 'tools+': null, temperature: null }, { max_tokens: null }], 'the config keeps them');
+  /** @type {any} */
+  let sent = null;
+  const type = httpType([{ type: 'text', text: 'ok' }, { type: 'stop', reason: 'end' }], {
+    build: (/** @type {any} */ c) => ({ url: `${c.endpoint.baseUrl}/v1/chat`, headers: {}, body: { model: c.model.providerId, messages: c.request.messages, max_tokens: 1000, temperature: 0.5, tools: [{ type: 'own' }] } }),
+  });
+  await callOnce({ type, endpoint: ep, model: modelOf(m), key: 'sk-1', request, fetch: async (url, init) => { sent = { url, init }; return new Response('streamed'); } });
+  assert.deepEqual(JSON.parse(sent.init.body), { model: 'test-1', messages: request.messages, tools: [{ type: 'own' }] });
 });
 
 test('an error response becomes a ProviderError, sharpened by the endpoint type', async () => {

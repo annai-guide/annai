@@ -156,6 +156,13 @@ test("a model's extraBody still wins over voice and style (spec §9.2): a user c
   assert.equal('voice' in JSON.parse(say.speechRequest({ ...none, text: 'Hi.' }).body), false, 'no voice at all: the provider picks');
 });
 
+test('Extra request fields take the "+" extension, as a chat request does (spec §9.4): the ability\'s, then the model\'s, append to a list; a null there appends nothing', () => {
+  const s = spec(say, { model: { id: 'm', name: 'x', providerId: 'tts-1', tunables: {}, extraBody: { 'tags+': 'b', 'more+': null } } });
+  const body = JSON.parse(say.speechRequest({ ...s, endpoint: { ...s.endpoint, extraBody: { 'tags+': ['a'] } }, text: 'Hi.' }).body);
+  assert.deepEqual(body.tags, ['a', 'b']);
+  assert.deepEqual(['tags+', 'more+', 'more'].filter((k) => k in body), []);
+});
+
 test("OpenRouter's speech list (its entries carry supported_voices): each model's voices become its suggestions and its first voice, a vendor that ignores instructions is marked styled: false (OpenRouter's audio docs: only OpenAI gpt-4o-mini-tts, Gemini and Fish Audio take them); no other server's list is guessed at", () => {
   const got = say.readList({ data: [
     { id: 'fish-audio/s2.1-pro-free:free', name: 'Fish', supported_voices: null },

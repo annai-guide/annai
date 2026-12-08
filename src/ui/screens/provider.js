@@ -376,7 +376,8 @@ async function abilityBody(view, abilityId) {
   const addressWarn = h('p', { class: 'sub' });
   if (type.keeps) address.addEventListener('input', () => warnKept(ctx, addressWarn, { provider: id }, true));
   const tunables = jsonField(t`Tunables (JSON)`, /* en */ `ability-${abilityId}-tunables`, a.tunables);
-  const extra = jsonField(t`Extra request fields (JSON)`, /* en */ `ability-${abilityId}-extra`, a.extraBody);
+  // Only chat and voice types read them (docs/plugins.md).
+  const extra = a.kind === 'chat' || a.kind === 'voice' ? jsonField(t`Extra request fields (JSON)`, /* en */ `ability-${abilityId}-extra`, a.extraBody) : null;
   // Where the protocol stores files, photos go there once, then by id (spec §4.8). The switch is a tunable. Where the files stay until
   // annai deletes them (the type lists and deletes), it shows only where uploads are on without the user's changes (the provider's
   // description turns them on): annai reads only the files lists it knows. Turned off there, they all go.
@@ -438,7 +439,7 @@ async function abilityBody(view, abilityId) {
       tunables.show(saved);
       showChoices(saved);
     })),
-    h('div', { class: 'saving' }, extra.el, ...autosave(extra.area, extra.read, async (x) => extra.show((await saveAbility({ extraBody: x })).extraBody))),
+    extra ? h('div', { class: 'saving' }, extra.el, ...autosave(extra.area, extra.read, async (x) => extra.show((await saveAbility({ extraBody: x })).extraBody))) : null,
     modelsPart(ctx, id, abilityId, models),
     old,
     first && speech ? speechTestPanel(ctx, first, speech, cfg.models[first.id].verified, t`Test ${first.name}`) : null,

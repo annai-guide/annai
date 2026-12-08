@@ -1,5 +1,5 @@
 {
-  "build": "45e79dbd5f51",
+  "build": "e8b46ef9bf0d",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -78,7 +78,7 @@
     "/src/core/html-text.js": "ad9b5709befa",
     "/src/core/llm/call.js": "7e5f312ca311",
     "/src/core/llm/check.js": "7c6996785ed9",
-    "/src/core/llm/config.js": "e4c8d101857c",
+    "/src/core/llm/config.js": "da7a31352341",
     "/src/core/llm/contract.js": "8e0b542b03dd",
     "/src/core/llm/decide.js": "4aff39cf2ab3",
     "/src/core/llm/fallback.js": "6592b81fefca",
@@ -133,7 +133,7 @@
     "/src/core/pack/osm.js": "758b9dbf29f2",
     "/src/core/pack/plan.js": "22d16ff550cc",
     "/src/core/pack/read.js": "96d55e47a6b9",
-    "/src/core/patch.js": "bf353eb88c60",
+    "/src/core/patch.js": "4979b901cdaa",
     "/src/core/pdf-pages.js": "dbede6cb6600",
     "/src/core/photo-meta.js": "7021827cca8d",
     "/src/core/pkpass.js": "b3e3dc6d825a",
@@ -264,14 +264,14 @@
     "/src/ui/screens/import.js": "519456f8b4cb",
     "/src/ui/screens/item.js": "afbcef3c49dc",
     "/src/ui/screens/mcp.js": "8594db2419e8",
-    "/src/ui/screens/model.js": "6976470d905a",
+    "/src/ui/screens/model.js": "48bb92a9d4b4",
     "/src/ui/screens/models.js": "c9928a33216b",
     "/src/ui/screens/notifications.js": "d1de25d1c4ae",
     "/src/ui/screens/plan.js": "3d9f24886169",
     "/src/ui/screens/plugin-install.js": "00ac186440d9",
     "/src/ui/screens/plugin.js": "db6dce86872f",
     "/src/ui/screens/plugins.js": "feec46a0f15e",
-    "/src/ui/screens/provider.js": "943ce7c195fd",
+    "/src/ui/screens/provider.js": "ed2f1c58c310",
     "/src/ui/screens/recap.js": "117626d8f971",
     "/src/ui/screens/replay.js": "e4648e86a038",
     "/src/ui/screens/settings.js": "f8d507e910bd",
@@ -305,8 +305,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "8348dc7ac6ca",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "f9023648cebd",
-    "/l10n/zh-Hans.json": "f819aff0693e",
-    "/l10n/zh-Hant.json": "2034f9747106"
+    "/l10n/ja.json": "6563e3d24f0c",
+    "/l10n/zh-Hans.json": "186a457fb652",
+    "/l10n/zh-Hant.json": "367d194b5796"
   }
 }

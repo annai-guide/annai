@@ -330,9 +330,9 @@ src/core/hash.js's); the file is `AHEAD_DIR + key`, where
 - `sound`: the voice's tunables as its calls get them (`tunablesOf`, voice.js:47-51), less `stream` (how it travels) and `voices` (a list to
   choose from, refreshed from the provider). Any other change (voice, style, speed, quality) makes new clips; a spurious one costs a
   re-make, never a wrong voice;
-- `extra`: its ability's and its model's Extra request fields as the config gives them (an OpenAI-compatible voice's request merges them
-  over its body, the ability's then the model's: speech-openai/index.js:232; Gemini's voice sends neither yet, a change of its own beside the
-  row for Extra request fields that don't reach a request), so a voice set there is another sound;
+- `extra`: its ability's and its model's Extra request fields as the config gives them, nulls included (an OpenAI-compatible voice's request
+  merges them over its body, the ability's then the model's: speech-openai/index.js:232; Gemini's voice too, since 2026-12-07), so a
+  voice set there is another sound;
 - `text`: the words above.
 
 Not in it: the language (no voice API annai calls takes one: speech.js:31-32, checked; a multilingual voice follows the text), the format the
