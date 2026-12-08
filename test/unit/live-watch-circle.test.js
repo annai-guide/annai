@@ -192,7 +192,7 @@ test('a repeat dwell told in Cafe A, edited to Cafe B after they walked there: a
   }
 });
 
-test('a dwell broken while they sit in Cafe A, then mended while they are 1 km away: nothing at the mend; a fix at the mend that finds them away ends the stay (told 20 min after the first fix back); with none of the last 10 minutes, their return is one stay with the first (told at the first fix back inside, "for 30 min": as built; Q-CS 1 open)', async () => {
+test('a dwell broken while they sit in Cafe A, then mended while they are 1 km away: nothing at the mend; a fix at the mend that finds them away ends the stay (told 20 min after the first fix back); with none of the last 10 minutes, their return is one stay with the first (told at the first fix back inside, "for 30 min": chief's C569)', async () => {
   for (const [breaks, mends] of [[{ lat: null, lng: null }, { lat: A.lat, lng: A.lng }], [{ radius: 10 }, { radius: 200 }]]) {
     for (const last of ['10:25', '10:14']) { // the last fix 1 km away: at the mend, or 11 minutes before it (no fix of now to say they left)
       const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 });
@@ -204,7 +204,7 @@ test('a dwell broken while they sit in Cafe A, then mended while they are 1 km a
       assert.deepEqual(told(), [], `${JSON.stringify(breaks)}, last fix ${last}: 1 km away, or no fix to place them (told with no fix, its count from 10:00 tells at the mend)`);
       if (last === '10:14') {
         await k.fix(at('10:30'), A);
-        assert.deepEqual(told(), [stayed('Cafe A', 30)], `${JSON.stringify(breaks)}: neither the broken watch nor a fix at the mend saw them away, so it is one stay from 10:00, told at the first fix back inside (as built; Q-CS 1 open; on 5e69eca47, which forgot at a break: at 10:50)`);
+        assert.deepEqual(told(), [stayed('Cafe A', 30)], `${JSON.stringify(breaks)}: neither the broken watch nor a fix at the mend saw them away, so it is one stay from 10:00, told at the first fix back inside (chief's C569; on 5e69eca47, which forgot at a break: at 10:50)`);
         continue;
       }
       await fixes(k, at('10:30'), at('10:49'), A);
@@ -469,7 +469,7 @@ test("an enter or a leave in a quick chat, crossed while the trip's conversation
   }
 });
 
-test("a dwell in a quick chat, they leave while the trip's conversation is open (a fix 1 km away at 10:15): opened again at 10:40 with no fix of the last 10 minutes, nothing (on 5e69eca47: told, 1 km away), and back in Cafe A at 11:20 it is one stay with the first visit, told at that fix \"for 80 min\" (as built; Q-CS 1 open); opened again at 10:24, the fix of 10:15 ends the stay (as on 5e69eca47), and 11:20 starts a new one", async () => {
+test("a dwell in a quick chat, they leave while the trip's conversation is open (a fix 1 km away at 10:15): opened again at 10:40 with no fix of the last 10 minutes, nothing (on 5e69eca47: told, 1 km away), and back in Cafe A at 11:20 it is one stay with the first visit, told at that fix \"for 80 min\" (chief's C569); opened again at 10:24, the fix of 10:15 ends the stay (as on 5e69eca47), and 11:20 starts a new one", async () => {
   for (const open of ['10:40', '10:24']) {
     const { k, w, back } = await inChat();
     await k.fix(at('10:15'), AWAY); // the chat isn't open: its watch isn't looked at
