@@ -192,7 +192,7 @@ test('a repeat dwell told in Cafe A, edited to Cafe B after they walked there: a
   }
 });
 
-test('a dwell broken while they sit in Cafe A, then mended while they are 1 km away: nothing at the mend; a fix at the mend that finds them away ends the stay (told 20 min after the first fix back); with none of the last 10 minutes, their return is one stay with the first (told at the first fix back inside, "for 30 min": chief's C569)', async () => {
+test('a dwell broken while they sit in Cafe A, then mended while they are 1 km away: nothing at the mend; a fix at the mend that finds them away ends the stay (told 20 min after the first fix back); with none of the last 10 minutes, their return is one stay with the first (told at the first fix back inside, "for 30 min": chief\'s C569)', async () => {
   for (const [breaks, mends] of [[{ lat: null, lng: null }, { lat: A.lat, lng: A.lng }], [{ radius: 10 }, { radius: 200 }]]) {
     for (const last of ['10:25', '10:14']) { // the last fix 1 km away: at the mend, or 11 minutes before it (no fix of now to say they left)
       const { k, told, edit } = await sitting({ type: 'dwell', ...circle(A), minutes: 20 });
