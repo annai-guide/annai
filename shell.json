@@ -1,5 +1,5 @@
 {
-  "build": "f148842eadaf",
+  "build": "5b6ee19956b1",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -25,7 +25,7 @@
     "/skills/driving-companion/SKILL.md": "e69590e65d34",
     "/skills/on-the-day/SKILL.md": "a91fec63bd9b",
     "/skills/plan-a-trip/SKILL.md": "74890aa76cd4",
-    "/skills/prepare-a-day/SKILL.md": "dfeaa230534d",
+    "/skills/prepare-a-day/SKILL.md": "6563f354f8af",
     "/skills/replanning/SKILL.md": "ce3f3c523793",
     "/src/app/boot.js": "58bba933ce37",
     "/src/app/claim.js": "fc9e510c391d",
