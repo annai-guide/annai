@@ -3,7 +3,8 @@
 A builder's guide to part 5: a spoken clip of each prepared piece, in Koe's voice, made ahead and kept on the phone, and said from there.
 Places in the examples are made up. Written 2026-12-07 from the code at main 659e5eb80; revised the same day from its spec check (the main
 session's calls in docs/progress/plan-ahead.md, "Part 5"; chief's questions Q-CN 1 to 7 in docs/progress.md, written here in their
-recommended forms and marked "pending Q-CN n", so another answer is one small change), the code read again at main 341fad12d. **Part 5
+recommended forms, each answered so on 2026-12-07: Q-CN 1 to 3 by the user's picks U298 to U300, Q-CN 4 to 7 by chief's decisions C561 to
+C564, and Q-CQ by chief's C566; each place names its answer), the code read again at main 341fad12d. **Part 5
 builds after watch-mem-next merges:** its run holds the screen through that branch's `during` (§2.1).
 
 A file:line reference is a fact read in the code for this spec ("checked"); **(my reading)** marks an inference; a platform fact is
@@ -45,19 +46,22 @@ Where the sections below differ from this note, this note holds. The code is at 
   voice first (the phone's own, none, or a provider's that can't speak now: its ability off, or its type not running: its plugin held on a page
   no worker took, failed, or switched off), a run makes none and deletes none, and the kept clips don't play meanwhile; they stay until a
   provider's voice is first again: their own, when they are the ones wanted and play with no request, or another, whose run deletes them once it
-  has kept its own; or until the trip is removed (the rebuild, chief's C566: fix round 1 had the phone's own voice first delete them all, for a
-  WAV voice's hundreds of MB, reversing deviation 5; the panel's voice line is gone meanwhile). The voice after it is never used in its place,
-  so its clips can't replace the first one's. A first voice that drops during a run deletes nothing, and the next whole run removes a stray. One
-  that changes during a run: the run goes on in the new voice, whose turn with no piece left to make deletes the old voice's clips, as any
-  change of voice does, but not while a piece passed over in the run is still missing (the old voice's stay until the new one's are all kept)
-  and not when the change lands between that turn's reading and its delete.
+  has kept its own, or had them refused; or until the trip is removed (the rebuild, chief's C566: the build kept them too, the builder's
+  deviation 5, and fix round 1 had the phone's own voice first delete them all, for a WAV voice's hundreds of MB; the panel's voice line is
+  hidden meanwhile). The voice after it is never used in its place, so its clips can't replace the first one's. A first voice that drops during a
+  run deletes nothing, and the next whole run removes a stray. One that changes during a run: the run goes on in the new voice, whose turn with
+  no piece left to make deletes the old voice's clips, as any change of voice does, but not while a piece passed over in the run is still
+  missing (the old voice's stay until the new one's are all kept or refused), and not when the first voice's re-read just before the delete
+  sees the change.
 - **Failures** (fix round 1, reversing Call 3 below; the rebuild): two classes. The provider refused this piece (`bad-request`, or `context`:
   too long): skipped until its words or voice change, a record of the roles, a model or a provider under `/llm/` changes (a refusal may have
   been the voice's address or a field; not the photo uploads' or the kept turns' lists, written as annai goes), or annai restarts. Anything
-  else (a time-out, a server error or an empty reply, makeAhead's `server`, a server busy, a limit, the account, the key, the address, the
-  link, a plugin's own error): the piece is passed over for that run only, never longer (the limit is an estimate, and a voice may fail on one
-  text, so one piece can't hold back the rest at every look); a second making request in a row so passed over ends the run, skipping nothing,
-  and an answer between them (a clip, or a refusal) breaks the row. So a voice that is down costs two requests a look, where fix round 2's
+  else (a time-out, a server error or an empty reply (`server`, the empty one makeAhead's own), a server busy, a limit, the account, the key,
+  an address the provider doesn't know or that doesn't answer annai (`not-found`, `unreachable`, `blocked`, `redirect`; an address that is
+  none, or a request built for another, is `bad-request`, so skipped), the link, a plugin's own error): the piece is passed over for that run
+  only, never longer (the limit is an estimate, and a voice may fail on one text, so one piece can't hold back the rest at every look); a
+  second making request in a row so passed over ends the run, skipping nothing, and an answer between them (a clip, or a refusal) breaks the
+  row. So a voice that is down costs two requests a look, where fix round 2's
   run spent two only for a time-out, a server error or an empty reply and one for the rest (a server busy, the link, a limit, the account, the
   key), and a `rate` refusal gets a second request (the design check's Call 3). A plugin's own error also counts toward that plugin's
   switch-off, as on any call of it (§2.1). A plan read that fails or a refused clean-up ends the run with nothing deleted (a failed plan read
@@ -80,7 +84,8 @@ Where the sections below differ from this note, this note holds. The code is at 
   can); the lookup returns the text too (one sentence); `wantedAhead` takes the device's zone (`planOf`'s, as Live's); Remove waits only for a
   run of that trip; ahead.js was added to sw.js's list by hand; and deviation 7, an import cycle (ahead.js → pack/keeper.js → pack/download.js
   → ahead.js; nothing runs at load). Deviations 8 to 10 are the tests' (the `extraMs` test in llm-speech.test.js; the e2e on named mobile data,
-  and annai's own server stopped for the cut; pack.spec.js fast-forwarding the keeper's hour), and deviation 5 is reversed above.
+  and annai's own server stopped for the cut; pack.spec.js fast-forwarding the keeper's hour). Deviation 5, the kept clips staying while the
+  phone's own voice is first, was reversed in fix round 1 and stands again since the rebuild (chief's C566, "The first voice" above).
 - **The making time limit** stays the voice's wait plus a second per second of estimated speech: the real check (OpenRouter's free voice,
   2026-12-07; its report is kept on the build machine, not in the repo) ended all 28 making requests under half of that limit, Japanese
   pieces included.
@@ -93,8 +98,6 @@ Where the sections below differ from this note, this note holds. The code is at 
   provider's voice first; with the phone's own voice first the kept clips stay, unplayed, until a provider's voice is first again or the
   trip is removed (chief's C566: Draft 7 widened by that clause).
 - **Calls to confirm 3, 5, 7 and 10** below say, each in its own line, what was built in their place.
-- Q-CN 1 to 3 are the user's picks U298 to U300 (2026-12-07, each its recommended option) and Q-CN 4 to 7 chief's decisions C561 to C564:
-  the "pending Q-CN" marks below read as those answers, whose entries come with the merge. Q-CQ is chief's decision C566 (2026-12-07).
 
 ## The goal, in the user's words (2026-11-29, from the trip; obvious spellings corrected)
 
@@ -134,19 +137,19 @@ released.
   whole record: present means kept. No manifest, no field on the plan item, no job record.
 - **A run of its own makes them** (`VoiceAhead`, src/core/voice/ahead.js), looking on the events the offline pack's keeper already answers
   (a plan change, the trip opened, annai back on screen, the connection changing) and on a change to Speech out. With annai on screen and the
-  trip's conversation open, on Wi-Fi or a connection the phone doesn't name (every iPhone; pending Q-CN 1, which lets the pack's own runs go
-  there too), it makes the clips the trip's pieces from today on lack, one at a time, soonest first, and once no piece is left to make in
+  trip's conversation open, on Wi-Fi or a connection the phone doesn't name (every iPhone; Q-CN 1: the user's U298, which lets the pack's own
+  runs go there too), it makes the clips the trip's pieces from today on lack, one at a time, soonest first, and once no piece is left to make in
   the run deletes the ones no piece names. It holds the screen on while it runs, as her work does.
 - **Playback changes in one place:** the utterance `Voice.say` begins plays the kept clip of its whole text first, from the phone, with no
   request; with none, or if it won't play, today's path at once. Every path that says a piece passes there (arriving, a spot's circle, a time,
   Live open, Say it). The kept clip of the first voice plays even while that voice rests after a hang.
 - **Not in a backup, an export or a shared trip:** the archive leaves the folder out (one place); clips have no log entries, so no history.
-- **No clips for item-end lines, reminders or other places' pieces** (pending Q-CN 3 and 4). **Say it** says what annai says there (a
+- **No clips for item-end lines, reminders or other places' pieces** (Q-CN 3: the user's U300; Q-CN 4: chief's C561). **Say it** says what annai says there (a
   stop's piece, then its notes) and plays the kept clip. The phone-voice option waits for the user's check 4bf, in its own row.
 - **What the traveller sees:** one line in the trip's Offline pack panel, "Shiori's voice for what she says at each stop from today on: 12 of
   14 kept on this phone, for when there's no connection."; otherwise only that pieces are said in her voice with no connection.
 - **Size and spend:** a day of 10 to 20 pieces is about 3.2 to 13 MB as MP3 at 128 kbit/s, 10 to 70 MB for a voice that sends only uncompressed audio
-  (arithmetic, §6; pending Q-CN 2). The making requests are traced and counted in Spending as today's voice calls are; Spend per day isn't
+  (arithmetic, §6; Q-CN 2: the user's U299). The making requests are traced and counted in Spending as today's voice calls are; Spend per day isn't
   read. Each piece's text goes to the voice's provider when it is made, ahead of the day, not only when it is said.
 - **The 10 s wait on a dead link** (C526) is gone for a piece whose voice is kept; the entry's words narrow (§7).
 
@@ -161,7 +164,7 @@ this phone, for when there's no connection." Nothing asks them anything.
 
 On the day, in the hills with no signal, annai says Kestrel Bridge's piece a kilometre before it in Koe's voice, as it would online, at once:
 no request, no 10-second wait, no change to the phone's own voice. At Cliffside Diner, full, they swap in Harbour Grill (part 3): its piece
-wasn't kept ahead (pending Q-CN 4), so with no signal it is said in the phone's own voice; the next run with a connection keeps it.
+wasn't kept ahead (Q-CN 4: chief's C561), so with no signal it is said in the phone's own voice; the next run with a connection keeps it.
 
 In the afternoon, with a connection, Shiori patches Gull Point's piece (a road closed). The old clip no longer matches the words, so until the
 new one is kept (a few seconds later, with a connection) Gull Point's piece goes the way it goes today; the old clip is deleted at the run's
@@ -182,19 +185,19 @@ failure, stop and hourly-rest rules a second kind of part, keeper.js:110-119, 26
 "prepare tomorrow", her patches and Change it: a second trigger for one job); a cache of the network voice by sentence, warmed ahead (five
 times the requests, §2.2, and a rule for when a line's entry goes, where a piece's clip goes with its piece).
 
-**Not a step in the keeper's `#auto`** (both checks): its guard returns on a running download, any connection but Wi-Fi and a hidden page
-(keeper.js:259), and on a trip with no pack (:261); a step before the guard would share the pack's one timer, whose earliest look stands and
-is then put off to the quiet minute or the hour (:244-254, 271-272), for nothing. **Nor poked through the keeper:** that adds an option and
+**Not a step in the keeper's `#auto`** (both checks): its guard returns on a running download, a connection annai's own downloads don't take
+(`onItsOwn`) and a hidden page (keeper.js:266), and on a trip with no pack (:268); a step before the guard would share the pack's one timer,
+whose earliest look stands and is then put off to the quiet minute or the hour (:252-261, 275-279), for nothing. **Nor poked through the keeper:** that adds an option and
 three calls to `PackKeeper`; its own two listeners, and main.js's three existing listeners calling one more function, leave `PackKeeper`
 unchanged by clips (it changes only for Q-CN 1, §2.6).
 
 **When it looks.** `VoiceAhead` (made in main.js beside `PackKeeper`, main.js:212) listens itself to:
 
-- `ws.onChange`: a plan file or `/trip.json` of the open conversation (the keeper's own test, keeper.js:226-228: a piece written, patched or
+- `ws.onChange`: a plan file or `/trip.json` of the open conversation (the keeper's own test, keeper.js:233-235: a piece written, patched or
   removed, or the trip's zones), and a model record (a path under `/llm/` in `SYS_SETTINGS`, where `readConfig` reads Speech out, config.js:320-330:
   the first voice or its settings may have changed; as built, the roles, a model or a provider, as halves.js reads them, not the photo
   uploads' or kept turns' lists). Its own writes under `/offline/voice/` are neither.
-- `agent.on('open')`: another trip, or none (Remove trip opens none first, trip.js:204-206): a run for the old one is aborted, and a look comes.
+- `agent.on('open')`: another trip, or none (Remove trip opens none first, trip.js:205-207): a run for the old one is aborted, and a look comes.
 - main.js's `online`, connection `change` and `visibilitychange` listeners (main.js:217-219) call `ahead.look()` beside `pack.poke()`.
 
 Each look comes in **2 s** through one timer, the earliest standing, as the keeper's look after a poke (`POKE_MS`, keeper.js:30): a patch
@@ -207,8 +210,9 @@ rebuilt, the run reads the plan again before each clip, so a piece written earli
 
 - the open conversation (`agent.target`) is a trip, and annai is on screen (`visible()`);
 - the connection is one annai's own downloads go on by themselves: Wi-Fi, **or one the phone doesn't name** (`unknown`: every iPhone, a
-  desktop Safari), never `cellular` or `offline` (**pending Q-CN 1**; one helper for the pack and the clips, §2.6: "made on Wi-Fi" would
-  never run on the user's phone). Under Q-CN 1 (c) instead: Wi-Fi only, and a tap on the pack's Download or Update also calls `ahead.look()`;
+  desktop Safari), never `cellular` or `offline` (**Q-CN 1: the user's U298**; one helper for the pack and the clips, §2.6: "made on Wi-Fi"
+  would never run on the user's phone). Q-CN 1 (c), not taken: Wi-Fi only, and a tap on the pack's Download or Update also calling
+  `ahead.look()`;
 - Speech out's first voice is a provider's (§2.3).
 
 A pack download doesn't hold it back (different hosts); the pack's Download, Stop and hour of rest stay exactly as they are.
@@ -232,7 +236,7 @@ held, as for her turns.
    (a few plan files and one SHA-256 per piece: cheap, my reading).
 5. **Nothing left to make in this run** (each wanted piece kept, skipped or passed over; as rebuilt: in the turn that finds so, never at the
    run's end however it ended), **unless a piece passed over in this run is still missing** (the rebuild's fix round: an old voice's clips
-   stay until the new voice's are all kept; a skipped piece holds nothing), **and only when the folder holds a file that turn's reading
+   stay until the new voice's are all kept or refused; a skipped piece holds nothing), **and only when the folder holds a file that turn's reading
    doesn't name** (Opus 3.4: a run with nothing to do touches nothing): the first voice is read again and the stop signal checked, and a stop,
    or a first voice that is none or names other keys, deletes nothing (the rebuild's fix round: a change landing during the turn's reads);
    else `dropClips(store, scope, wanted)`, which deletes the unwanted files in one transaction with no log entry and frees the content nothing
@@ -240,7 +244,8 @@ held, as for her turns.
    places a run deletes clips (a removed trip's go with it, §2.4): a run that ends on the gate, a stop, any other failure or no first voice
    deletes nothing, so with the phone's own voice first the kept clips stay (chief's C566), and a voice dropping during a run deletes no other
    voice's; one that changes during a run goes on in the new voice, whose turn with nothing left to make deletes the old one's. A refused
-   delete ends the run on a failure; the next run does it. Then, if a look came during the run and the run didn't end on a failure, one more
+   delete (a full disk that refuses deletes too, as WebKit's does) ends the run on a failure, the clips staying; only once there is room
+   again does a later run that comes to this turn delete them. Then, if a look came during the run and the run didn't end on a failure, one more
    look.
 
 **Failures** (Opus 3.2: one piece must neither block the rest nor spend a request at every look):
@@ -304,14 +309,14 @@ not null, :143-149) and whose start's day, in the item's own zone (its `start.tz
 /trip.json's `timezones`, else the device's), is that zone's today or later (`dayIn`, src/core/time.js:109), soonest first. As rebuilt
 ("As built"): the plan watches marked prepared (`planOf`), so also one of an earlier day whose window is still open (a stay's check-in with
 a place until its check-out); the pieces whose window is still open first, each group soonest first.
-**Not other places' pieces** (part 3; pending Q-CN 4): up to five other places per meal and stop, mostly never taken, would double a day's
-requests and room against a free voice's daily cap. A swap writes the item (`swapped`, plan.js:217), so a swapped-in piece is wanted at the
+**Not other places' pieces** (part 3; Q-CN 4: chief's C561): up to five other places per meal and stop, mostly never taken, would double a day's
+requests and room against a free voice's daily cap. A swap writes the item (`swapped`, plan.js:230, called at :291), so a swapped-in piece is wanted at the
 next look and kept with a connection; until then it is said as today. A piece of a past day whose window has closed is not wanted, so its
-clip goes at the next run.
+clip goes in the first run that finds nothing left to make (§2.1 step 5).
 
 **The key:** `aheadKey(first, text)` = `sha256Hex(JSON.stringify(sorted([AHEAD_FORMAT, id, providerId, baseUrl, sound, extra, text])))`, where
-`sorted` sorts every object's keys at every depth and keeps each array's order (as built in fix round 1; `sha256Hex`, src/core/hash.js); the
-file is `AHEAD_DIR + key`, where
+`sorted` (ahead.js) sorts every object's keys at every depth and keeps each array's order (as built in fix round 1; `sha256Hex` is
+src/core/hash.js's); the file is `AHEAD_DIR + key`, where
 
 - `AHEAD_FORMAT = 1`: bumped with any change to how a clip is made or what it holds, so every old clip stops matching and goes at the next run
   (LESSONS.md: "Bump a cache's format version with every change, and never teach the reader old caches"; a clip is a cache annai can make
@@ -331,8 +336,8 @@ phone asked for (it changes at run time: `voicePlays`, voice.js:78, 533-536; the
 refused the style (`unstyled`, voice.js:80, 529-532: the clip made so is what that server gives).
 
 **When the traveller's first voice changes after clips were made:** no key matches, so pieces go today's way until the run keeps them in the
-new voice (a look comes 2 s after the Settings change) and, once no piece is left to make in the run and none passed over in it is still
-missing, deletes the old ones. Nothing is migrated.
+new voice (a look comes 2 s after the Settings change) and, once no piece is left to make in the run and no piece still wanted was passed
+over in it, deletes the old ones. Nothing is migrated.
 
 ### 2.3 Which voice, and the making
 
@@ -349,7 +354,7 @@ src/core/llm/config.js:83), and a provider's voice comes ahead of it only when a
 (`withSpeech`, src/core/llm/providers.js:78-82, checked). So part 5 does nothing for a traveller who never put a provider's voice first, a
 fresh install included.
 
-**Making:** `Voice.makeAhead(text, { voice, signal })` = today's `#clip` (voice.js:519-541) for `firstVoice()`, with two differences: it
+**Making:** `Voice.makeAhead(text, { voice, signal })` = today's `#clip` (voice.js:519-539) for `firstVoice()`, with two differences: it
 never asks for a stream (today asked only once a tap unlocked sound, :522); and its own time limit (below). It is traced where today's voice
 requests are (`this.scope`, the system's log), so Spending counts it and the trip's own Trace doesn't list it (as built in fix round 2: this
 spec first traced it in the trip, which made the trip read changed since its backup). Everything else is today's: the smallest
@@ -379,7 +384,7 @@ voice" is unchanged (raising it would lengthen C526's wait).
   doesn't stream, so such a voice is kept as WAV, inside §6's uncompressed range (the switch is off by default: speech-openai/index.js:214, and
   in OpenRouter's free voice's record, annai-plugin.json:399). HeyGen's and Gemini's voices through OpenRouter send only PCM whatever is asked
   (`pcmOnly`, annai-plugin.json:400-403, checked): kept as WAV, 24 kHz 48 KB/s, 44.1 kHz 88.2 KB/s (arithmetic).
-- **Kept as they come, no encoder** (pending Q-CN 2; the draft said "re-encoded first"): annai's encoder (WebCodecs `AudioEncoder`,
+- **Kept as they come, no encoder** (Q-CN 2: the user's U299; the draft said "re-encoded first"): annai's encoder (WebCodecs `AudioEncoder`,
   src/plugins/voice-browser/index.js:12-63, checked) runs at 16 kHz, and whether Safari's (added in Safari 26, documented:
   webkit.org/blog/17333) makes Opus or AAC from 24 kHz on an iPhone is unknown (the device checklist warns of 48 kHz only,
   docs/testing/device-checklist-koe.md:46-48, unchecked on a phone). Re-encoding adds a decode, a resample and a failure path for voices that
@@ -421,11 +426,11 @@ follows one.
 | `AHEAD_FORMAT` is bumped by a later release | the same |
 | the trip is removed | its files go with it (Spec §4.9) |
 | a deleted clip's bytes | freed by the run's own delete (`dropClips`), when nothing else names them |
-| the phone's own voice put first | nothing: no run makes or deletes any, and they wait unplayed until their voice is first again, when they play, or another provider's is, whose run deletes them once its own are kept (as rebuilt, chief's C566; a provider's voice first that can't speak now the same) |
-| a trip that is never opened again | keeps the clips of its last prepared days (pending Q-CN 7, draft 7) |
+| the phone's own voice put first | nothing: no run makes or deletes any; they wait unplayed until their voice is first again (then they play), or until another provider's voice is first, whose run deletes them once its own are kept or refused (as rebuilt, chief's C566; a provider's voice first that can't speak now the same) |
+| a trip that is never opened again | keeps the clips of its last prepared days (Q-CN 7: chief's C564, widened by C566; draft 7) |
 
 **A full phone:** a refused write is `StorageFullError` (src/core/errors.js:9; documented at types.js:60); the clips that turn's reading
-doesn't name are deleted, and the run ends there, quietly (§2.1).
+doesn't name are deleted (unless the full disk refuses the delete too: §2.1 step 5), and the run ends there, quietly (§2.1).
 On an iPhone the origin may use up to 60% of the disk, and a Home Screen app the same; an origin is evicted under pressure, least recently
 used first, unless `storage.persist()` is granted, which annai asks for (documented: webkit.org/blog/14403, per the inventory §3.4; annai's
 ask, src/ui/platform.js:20-27). A day's clips are far below that quota (§6); a phone that is simply full is the storage card's case.
@@ -438,13 +443,13 @@ ask, src/ui/platform.js:20-27). A day's clips are far below that quota (§6); a 
 
 Nothing else: no stored job, no "stopped" mark, no per-trip progress (the panel's count is read from the plan and the folder, §5).
 
-### 2.6 The pack's own runs on a connection the phone doesn't name (pending Q-CN 1)
+### 2.6 The pack's own runs on a connection the phone doesn't name (Q-CN 1: the user's U298)
 
 Safari has no `navigator.connection`, so on an iPhone `connectionOf` says `unknown` (src/ui/platform.js:79-86, checked; documented: MDN
 browser-compat-data, api/Navigator.json `connection`: Safari `version_added: false`, iOS mirrors it; both checks confirmed it). The same
 finding stops the offline pack: its runs by themselves need `wifi` (keeper.js:259, 274), so on an iPhone an update after a plan
 change, Prepare this day's new stops and a stopped download's hour-later run never start; only a tap on Download does (docs/progress.md, its
-row under "The user's asks from the trip"). Q-CN 1 (a) gives both one answer (RULES #10), built with part 5:
+row under "The user's asks from the trip"). Q-CN 1 (a), the user's U298, gives both one answer (RULES #10), built with part 5:
 
 - src/core/pack/keeper.js: `export const onItsOwn = (c) => c === 'wifi' || c === 'unknown'`, "whether annai's own downloads (the pack's,
   her voice's) go by themselves on this connection", used where it asks `connection() !== 'wifi'` today: `poke()` stops a by-itself download
@@ -454,7 +459,7 @@ row under "The user's asks from the trip"). Q-CN 1 (a) gives both one answer (RU
   `unknown` the panel shows, where :71's line shows (not while the pack waits for Try again), the line of §5.
 - The words that say "on Wi-Fi" for the pack: §"Entries part 5 changes".
 
-Under Q-CN 1 (b) (the backups' rule, backup-auto.js:76-83: by themselves up to 25 MB on an unnamed connection, beyond that a tap) both would
+Not taken: under Q-CN 1 (b) (the backups' rule, backup-auto.js:76-83: by themselves up to 25 MB on an unnamed connection, beyond that a tap) both would
 need a size count and a hold; under (c) nothing here changes, and a tap on Download makes both on an iPhone.
 
 ---
@@ -513,12 +518,12 @@ No music is built in, and nothing here touches the audio session's types (the us
 
 ## 4. Item-end lines, reminders, Say it, the phone-voice option
 
-**Item-end lines: no clips** (pending Q-CN 3). annai's line at an item's end is made as it fires from where the traveller is: the distance to
+**Item-end lines: no clips** (Q-CN 3: the user's U300). annai's line at an item's end is made as it fires from where the traveller is: the distance to
 the next stop from the fix, the minutes, and the time to leave (`endWords`, plan-watches.js:540-584, checked). Only its first two sentences
 ("…: its planned time is over.", "Next on the plan: … at …") are known ahead. A clip would need sentence keys (§2.2) and would switch voice
 mid-line on a dead link. Offline the phone's voice says it, as today; on a dead link C526's wait stays for it (§7). Draft 3.
 
-**Reminders: no clips** (pending Q-CN 3). Online, Shiori's own reminders wake her and she says her own words (live.js:1724, per part 1 §5);
+**Reminders: no clips** (Q-CN 3: the user's U300). Online, Shiori's own reminders wake her and she says her own words (live.js:1724, per part 1 §5);
 the plan's own (leave, late, coming-up) are made from the plan and the fix at the moment (plan-watches.js). A kept fallback would play only
 offline or on a dead link, from a watch file (`/watches/`, a second source for the run), and most would never be used. Draft 3.
 
@@ -541,10 +546,10 @@ made: the switch off, or the music switch off, they play again. If 4bf says no, 
 
 ## 5. On the screens, and the words in four languages
 
-**One line in the trip's Offline pack panel** (`packPanel`, src/ui/offline-pack.js:80-112; Q8 (a), the main session's call), after the
+**One line in the trip's Offline pack panel** (`packPanel`, src/ui/offline-pack.js:88-127; Q8 (a), the main session's call), after the
 pack's own lines, read from `ctx.ahead.status(trip)` → `{ kept, total } | null`: the trip's wanted pieces (§2.2) and how many of their paths
 have a file. Null, and no line, when the first voice is no provider's that can speak now (the phone's own first, say) or no piece is
-ahead. The panel draws again (offline-pack.js:98-110) on the run's `onChange` as on the keeper's (:116-124), so the count climbs while it is
+ahead. The panel draws again (`draw`, offline-pack.js:98-112) on the run's `onChange` as on the keeper's (:116-124), so the count climbs while it is
 open. No progress line, no button, no failure text (the Trace
 shows each making request and its error under System or Everything, not in the trip's own Trace: speech.js:79-84, as built). The Itinerary's
 pack line is unchanged.
@@ -564,7 +569,7 @@ translations (l10n/*.tsv, fg3aku, checked); "for when there's no connection" ope
 ja-style's "this phone", 这部手机 / 這支手機 the zh files' (voice.js's lines, checked); 件 counts items (ja-style rule 6), 段 a spoken passage
 (zh-style rule 6 leaves it open; my reading). `{0}` = kept, `{1}` = total (`num()`); no plural forms.
 
-**The pack's line on a connection the phone doesn't name** (pending Q-CN 1, §2.6), in place of 1vwbp7l and beside p6stxk (whose Wi-Fi
+**The pack's line on a connection the phone doesn't name** (Q-CN 1: the user's U298, §2.6), in place of 1vwbp7l and beside p6stxk (whose Wi-Fi
 wording stays for Android):
 
 | | The line |
@@ -595,7 +600,7 @@ Each number with its reason (RULES #11). None of the user's own figures are used
 | MP3 | 16 KB/s at 128 kbit/s: 3.2 to 12.8 MB a day | measured: OpenRouter's free voice sends 128 kbit/s MP3, 16,000 bytes a second of speech, and a day came to 3.9 to 7.8 MB in English, 6.1 to 12.1 MB in Japanese (the real check, 2026-12-07); 128 is also the nominal MP3 rate annai's own speech type compares against (speech-openai/index.js:215-217, checked); a voice at 64 kbit/s would take half |
 | Opus | 3 to 4 KB/s: 0.6 to 3.2 MB a day | 24 to 32 kbit/s (annai's own Opus encoder runs at 24 kbit/s, voice-browser/index.js:13, checked; a provider's Opus is unpublished: guess) |
 | uncompressed (Gemini's full quality, PCM-only voices, a voice with its Stream switch on) | 48 to 88 KB/s: 10 to 70 MB a day | 16-bit mono at 24 or 44.1 kHz (arithmetic); Gemini's phone quality 16 KB/s, 3.2 to 12.8 MB a day (μ-law 8 kHz kept as 16-bit WAV) |
-| days kept | from today on, every prepared day | the goal: kept before going "out in the wild"; a passed day frees its clips at the next run |
+| days kept | from today on, every prepared day | the goal: kept before going "out in the wild"; a passed day frees its clips at the next run that finds nothing left to make |
 | a phone's room | far below the quota | up to 60% of the disk for the origin (documented, webkit.org/blog/14403, per the inventory) |
 | requests | 1 a piece, one at a time (up to 4 where the voice first refuses its style and its format, once per voice) | §2.2, §2.3; one at a time as the pack (download.js:61, "no service is asked twice at once"), under a free voice's 20 a minute when a piece takes 3 s or more to make (my reading); the real check measures the making time and says whether more at once is worth it |
 | a making request's limit | the voice's wait + 1 s per second of the piece's estimated speech | §2.3: twice the repo's probe's rate; the real check's pass line settles the factor |
@@ -619,7 +624,7 @@ store-wide read before each clip.
 reach it, and where Shiori runs on OpenRouter's free models her own requests share the same 50 a day: the run ends at the second refusal in
 a row (`rate`; as rebuilt, the first passes its piece over),
 and that day the free voice's live speaking, and Shiori's on free models, fall to the next in their lists (documented: the limits page above).
-Pending Q-CN 6, draft 6.
+Q-CN 6: chief's C563, draft 6.
 
 ---
 
@@ -657,8 +662,9 @@ about 10 s late…".
 
 # Known-limitation drafts
 
-For chief's questions Q-CN 1 to 7 (docs/progress.md, "Waiting for the user"), one each, in their recommended answers; none is written until
-chief or the user agrees (RULES, "Known limitations"), and another answer drops or changes its draft. Each also gets a README line if agreed.
+For chief's questions Q-CN 1 to 7 (docs/progress.md), one each, in their recommended answers. Each was answered so on 2026-12-07 (Q-CN 1 to 3
+by the user's picks U298 to U300, Q-CN 4 to 7 by chief's decisions C561 to C564, draft 7 widened by chief's C566) and is written in
+docs/limitations.md as built, each with its README line; where an entry and its draft differ, the entry holds.
 
 ### 1. On an iPhone, the offline pack and her voice download over mobile data too (Q-CN 1)
 - **Kind:** known limitation.
@@ -733,7 +739,7 @@ chief or the user agrees (RULES, "Known limitations"), and another answer drops 
 - **What the traveller sees:** nothing on screen. A trip's kept voice for days that have passed goes the next time that trip is open with a
   connection and a provider's voice first; a trip never opened again keeps it (a few MB a day) until the trip is removed. With the phone's own
   voice put first in Speech out, every trip keeps its kept voice, unplayed, until a provider's voice is first again or the trip is removed,
-  and the panel's voice line is gone meanwhile (chief's C566, widening chief's C564). It is never in a Backup.
+  and the panel's voice line is hidden meanwhile (chief's C566, widening chief's C564). It is never in a Backup.
 - **Why:** the clean-up runs with the trip open, as the offline pack's does (the approved entry "A past trip whose pack is never downloaded
   again keeps its older pack copies", C155); a sweep over every trip at each start would read every trip's plan for a small amount.
 - **Revisit when:** a phone runs short with past trips kept.
@@ -767,7 +773,7 @@ chief or the user agrees (RULES, "Known limitations"), and another answer drops 
   "kept": Settings → Voice's "Keep voice clips" is the traveller's recordings (src/core/voice/settings.js:3-6, src/ui/screens/voice.js:55,
   src/core/voice/voice.js:247), and src/core/llm/kept.js exists (Haiku 3.5).
 - src/core/plan.js: `pieceSaid(item, { fallbackTz })` (§2.2).
-- src/core/live/plan-watches.js: `addPiece` takes its words from `pieceSaid` (:159, used at :167, 202, 219); nothing said changes. As built:
+- src/core/live/plan-watches.js: `addPiece` (called at :167, 202, 219) takes its words from `pieceSaid` (:159); nothing said changes. As built:
   `windowCloses` (fix round 2), and `planOf(ws, trip, tz)` (the rebuild), Live's `#planOf` moved as is and shared.
 - src/core/live/live.js (the rebuild): `#planOf` is one call to `planOf`.
 - src/core/voice/voice.js: `firstVoice()`; `makeAhead(text, { voice, signal })` (today's `#clip` for that voice, no stream and the `extraMs`;
@@ -776,12 +782,12 @@ chief or the user agrees (RULES, "Known limitations"), and another answer drops 
 - src/core/voice/speaker.js: `Speaker.begin({ reply, test, ahead })`; `Utterance` takes `ahead` and plays it before its loop, its `Spoken` one
   sentence (§3).
 - src/core/agent/loop.js: `remind` passes `{ trip: scope }` to `voice.say` for a prepared reminder (:2217).
-- src/core/pack/keeper.js (pending Q-CN 1, §2.6): `onItsOwn`, at :182, 259, 274, and its comments. Nothing for clips.
+- src/core/pack/keeper.js (Q-CN 1: the user's U298, §2.6): `onItsOwn`, at :189, 266, 281, and its comments. Nothing for clips.
 - src/core/pack/download.js: `have` (:208) leaves `AHEAD_DIR` out, so `gone` (:491) never deletes a clip.
 - src/core/archive.js: `buildArchive` leaves out files under `AHEAD_DIR` (as built, the files only: clips have no log entries, so the
   history is unfiltered and the seq is its last entry's, as before).
 - src/plugins/files/index.js:47: the refusal's words (§2.4).
-- src/app/main.js: `VoiceAhead` beside `PackKeeper` (:212, the keeper :209), with `voice`, `connection` and `visible` as the keeper's and
+- src/app/main.js: `VoiceAhead` beside `PackKeeper` (:212, the keeper :209), with `connection` and `visible` as the keeper's, `voice`, and
   `hold: (job) => awake.during(job)` (watch-mem-next's main.js:204); the three listeners (:217-219) call `ahead.look()` too; `ahead` in the
   shell's context
   beside `pack`.
@@ -822,9 +828,9 @@ rows with a note); the files tool's refusal is a model's English. The strings ch
   window still open, the open windows first, each soonest first; "today" in the item's own zone (an item at 00:30 in its zone, the device in
   another); none for a past day whose window has closed, an untimed or all-day item, an item with no piece; none for other places' pieces; an
   arrival's text is the piece then its trimmed notes, a spot's and a time piece's the piece alone; a stay's check-in with a place wanted,
-  among those still to come, until its booking's check-out, past midnight too (as rebuilt); with no first voice (the phone's own, none, or
-  one whose ability is off or whose type isn't running) none made and none deleted, and no request for the kept clips once their voice is
-  first again (as rebuilt); a resting first voice still counts.
+  among those still to come, until its booking's check-out, past midnight too (as rebuilt); with no first voice (`firstVoice` null, as for
+  the phone's own, none, or one whose ability is off or whose type isn't running) none made and none deleted, and no request for the kept
+  clips once their voice is first again (as rebuilt).
   `VoiceAhead`: a write of a plan file, `/trip.json` or a `/llm/` record (the roles, a model or a provider) starts a run 2 s later, its own
   clip writes and a photo upload's record don't;
   the gate (hidden, not a trip, `cellular`, `offline`: no run; `wifi`, `unknown`: a run); one run at a time, and a look during a run looks
@@ -835,23 +841,26 @@ rows with a note); the files tool's refusal is a model's English. The strings ch
   voice's clip, and a change of mind costs one request (as rebuilt); a plan read that fails ends the run with nothing deleted (as rebuilt);
   `bad-request` and `context` skip that piece until its text or the voices' records change, the rest are made; any other failure (each kind
   §2.1's list names, and a plugin's own error) passes its piece over for that run only, and a second in a row ends it, nothing skipped,
-  nothing scheduled, an answer between them breaking the row (as rebuilt); a full phone deletes what that turn's reading doesn't name and ends
-  the run quietly (the rebuild's fix round), and a look during it asks nothing more; the run waits for `llm.ready`; `stop()` aborts and
-  settles after the run's last write; each run goes through `hold` (a fake counts it).
+  nothing scheduled, an answer between them breaking the row (as rebuilt); a full phone deletes what that turn's reading doesn't name, a piece
+  passed over in the run holding none, and ends the run quietly (the rebuild's fix round), and a look during it asks nothing more; a full disk
+  that refuses the delete too ends the run on the failure with the old clips kept, and a run with room deletes them; the run waits for
+  `llm.ready`; `stop()` aborts and settles after the run's last write; each run that makes a clip goes through `hold` (a fake counts it).
 - **The same text both ways:** for a stop with notes, a spot and a time piece, the text the run sends the voice equals what `Agent.remind`
   passes to `voice.say` (agent kit with a fake voice), a piece holding a stored key included (both blanked), in English and Japanese.
 - **voice-speaker.test.js:** an utterance with a kept clip plays it through `player.play` and calls `synthesize` for nothing; it ends with
   `sentences: [text]` and `said: 1`; a stop mid-clip gives `cut: { index: 0, at }`, `heard` the words to there in English and '' in Japanese;
   `NotAllowedError` gives `failed: 'blocked'` and `onBlocked`; any other failure plays today's loop from the first sentence and benches
   nothing; null plays today's loop; queued behind an utterance already speaking; a test utterance never looks one up.
-- **voice tests:** the lookup resolves null for no file, a missing blob, a read that throws and a phone's-own first voice; `makeAhead` asks
-  no stream with sound unlocked, traces in the system's log (as built), and passes the estimate as `extraMs` (voice-service.test.js).
+- **voice tests:** `firstVoice` is null for the phone's own first, none, an ability switched off or a type not running, never the voice
+  after it, and a resting first voice is still the first; the lookup resolves null for no file, a missing blob, a read that throws and a
+  phone's-own first voice; `makeAhead` asks no stream with sound unlocked, traces in the system's log (as built), and passes the estimate as
+  `extraMs` (voice-service.test.js).
 - **agent-voice.test.js / halves-voice.test.js:** a prepared reminder's `say` carries `{ trip }`; another reminder's doesn't; with the first
   voice benched, a piece with a kept clip plays it (no request) while a reminder goes to the next voice.
-- **pack-keeper.test.js** (pending Q-CN 1): on `unknown` an outdated pack comes by itself as on Wi-Fi; a run annai began by itself stops on
+- **pack-keeper.test.js** (Q-CN 1: the user's U298): on `unknown` an outdated pack comes by itself as on Wi-Fi; a run annai began by itself stops on
   `cellular` or `offline`, not on `unknown`. The kit's default connection is `unknown` (pack-keeper.test.js:25): tests that mean "no run by
   itself" take `cellular`.
-- **offline-pack's words** (pending Q-CN 1): `packWords` on `unknown` gives §5's line, not 1vwbp7l's.
+- **offline-pack's words** (Q-CN 1: the user's U298): `packWords` on `unknown` gives §5's line, not 1vwbp7l's.
 - **pack-download.test.js:** a download leaves `/offline/voice/` files as they were.
 - **llm-speech.test.js:** `synthesize` with `extraMs` times out at the voice's wait plus it (a fake fetch answering after the wait but within
   it succeeds; after both fails as `timeout`); without, as today.
@@ -868,10 +877,14 @@ With the stand-in voice first in Speech out (the spec's `speechOut` helper, plan
 has two spots, a stop with notes and a time piece. Both engines' connection reads `unknown` (no `connection.type` on a desktop), so the run goes
 there under Q-CN 1 (a); Wi-Fi is the unit tests'.
 - The panel's line climbs to "4 of 4", with four requests to the stand-in whose `input`s are the four texts (the stop's with its notes).
-- **A reload with the network gone:** `waitForServiceWorker` (helpers.js:156), then `context.setOffline(true)`, the stand-in stopped, and
-  `page.reload()`, so the voice's type loads from storage (config.js:577-580): Say it on each item plays (a spy on
-  `HTMLMediaElement.prototype.play` added by `addInitScript` sees a blob source; the speaking bar shows) and the stand-in gets nothing; the
-  simulation passes the spot: the "Prepared by Shiori" card, the clip plays, no request, the conversation's line "said aloud".
+- **A reload with annai's server gone** (as built: annai comes from a server of the test's own, stopped for the cut, as WebKit's offline mode
+  also blocks what the service worker answers; the stand-in voice runs on with its speech route deleted, so a speech request that reaches it
+  is refused and counted): the simulation passes a spot before the cut (its card, the clip plays, no request); after `waitForServiceWorker`
+  (helpers.js:156), annai's server stopped and `page.reload()`, so its files come from the service worker and the voice's type loads from
+  storage (config.js:577-580): Say it on each item plays the clip (a spy on `HTMLMediaElement.prototype.play`, added by `addInitScript`, sees a
+  blob of the clip's size) and its status region stays empty, with no speech request; and the simulation passes a spot never passed before
+  (a new activity after a reload holds 30 s, so the car stays near it): the "Prepared by Shiori" card, the clip plays, no request, the
+  conversation's line "said aloud".
 - A piece patched online: one request for its new text, the old file gone once no piece is left to make; the count back to "4 of 4".
 - With the phone's own voice first: no request, no line, and the kept clips stay; with the provider's voice first again, only a piece
   written meanwhile is made, and a kept one plays from Say it with no request (as rebuilt, chief's C566).
@@ -918,20 +931,21 @@ The command: `npm run check`, then the e2e specs above with Playwright.
 
 # Open questions: where each stands
 
-Every question of the first draft is settled for the build; the ones put to chief say so, and another answer is a small change before merge.
+Every question of the first draft is settled; the ones put to chief are answered (2026-12-07), each as recommended.
 
 1. **Making where the phone can't say it's on Wi-Fi:** (a) on Wi-Fi where the phone says, on any connection where it can't, the pack's own
-   runs too: **pending Q-CN 1** (§2.1, §2.6, draft 1).
+   runs too: **answered, Q-CN 1: the user's U298** (§2.1, §2.6, draft 1).
 2. **The unit:** (a) a clip per piece: the main session's call (2026-12-07), with the making call's own time limit (§2.3).
 3. **Say it:** (a) what annai says there, from the clip: the main session's call (§4).
-4. **Other places' pieces:** (b) not kept: the main session's call, **pending Q-CN 4** (draft 4).
-5. **Free voices:** (a) kept with them too: **pending Q-CN 6** (draft 6).
+4. **Other places' pieces:** (b) not kept: the main session's call, **answered, Q-CN 4: chief's C561** (draft 4).
+5. **Free voices:** (a) kept with them too: **answered, Q-CN 6: chief's C563** (draft 6).
 6. **Spend per day:** (b) not read: the main session's call (§6).
-7. **Uncompressed voices:** (a) kept as they come: **pending Q-CN 2** (draft 2).
+7. **Uncompressed voices:** (a) kept as they come: **answered, Q-CN 2: the user's U299** (draft 2).
 8. **Where the traveller sees it:** (a) one line in the Offline pack panel: the main session's call (§5).
 
 Q-CN 3 (end lines and reminders, draft 3), 5 (on screen with the trip open, draft 5) and 7 (a past trip, draft 7) are the first draft's
-choices put to chief as limitations.
+choices put to chief as limitations, answered: Q-CN 3 the user's U300, Q-CN 5 chief's C562, Q-CN 7 chief's C564, widened by chief's C566
+(Q-CQ: the kept clips also stay while the phone's own voice is first).
 
 # Calls to confirm
 
@@ -967,8 +981,8 @@ Each place this spec goes beyond the user's words, the draft, the earlier specs 
     phone-voice option only as a conditional (§4). As built (fix round 1): clips have no history, so the archive leaves out only their files.
 11. **New from the check's smaller points:** "today" in the item's own zone; the archive's seq from the unfiltered log; a stop's piece and
     notes are joined in the screens' language, so changing it re-makes those clips (§2.2, §2.4).
-12. **Words change in approved entries:** C526's and limit (a)'s narrow; under Q-CN 1, the pack's entries and README lines widen to "on an
-    iPhone, on any connection" with their approvals kept (§7, "Entries part 5 changes"). Whether those need chief again is the main session's
-    call.
+12. **Words change in approved entries:** C526's and limit (a)'s narrow; under Q-CN 1 (the user's U298), the pack's entries and README lines
+    widen to "on an iPhone, on any connection" with their approvals kept (§7, "Entries part 5 changes"), C159's and C163's Approved lines
+    quoting U298 for those clauses.
 13. **The pack's line on `unknown` in four languages** (§5), from the existing translations; native re-reads before merge.
 14. **Names:** `ahead.js`, `VoiceAhead`, `AHEAD_DIR`, `aheadKey`, `makeAhead`, `onItsOwn`, `extraMs` (§"Every place").
