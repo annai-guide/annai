@@ -67,7 +67,7 @@ export function fakeCodec(formats) {
  *   voice?: { mode?: 'on' | 'off' | 'auto', speechIn?: string[], hears?: string[], failing?: string[], decide?: any[], gateHears?: boolean, dictation?: boolean, keepClips?: boolean, playMs?: number, micFails?: string,
  *     encoder?: { makes: string[] }, plays?: string[], closeAfterSeconds?: number, speechOut?: string[] },
  *   halves?: boolean, koe?: { type?: any[] | Record<string, any>, talk?: any[] | Record<string, any>, input?: string[], model?: Record<string, any> },
- *   live?: { origin: string, first?: boolean, second?: boolean, key?: string, tunables?: Record<string, any>, type?: 'gemini-live' | 'openai-realtime', made?: false, model?: Record<string, any> }, fetch?: import('../../src/core/llm/call.js').Fetch,
+ *   live?: { origin: string, first?: boolean, second?: boolean, key?: string, tunables?: Record<string, any>, type?: 'gemini-live' | 'openai-realtime', made?: false, model?: Record<string, any>, registry?: any }, fetch?: import('../../src/core/llm/call.js').Fetch,
  *   hold?: (c: any) => Promise<unknown>, waits?: boolean }} [opts]
  *   hold: a scripted call waits for this before it answers, so a test sets an order without a delay
  *   waits: a model's call and a transcription wait before they are sent again, as the app's do (else at once)
@@ -80,7 +80,7 @@ export function fakeCodec(formats) {
  *   Koe · Classic, talk's (m-koet, model-koet) before type's (m-koe, model-koe), and the inputs Koe's models take;
  *   live: a realtime model (m-live, Gemini Live's protocol) at the stand-in realtime server's origin, in Koe · Realtime, the mode chosen;
  *   first false chooses Koe · Classic; key and tunables, for the real service (test/live); type: OpenAI's protocol
- *   (gpt-realtime-2.1, at <origin>/v1) in place of Gemini's
+ *   (gpt-realtime-2.1, at <origin>/v1) in place of Gemini's; registry: the one its sessions watch for their protocol (openLive), so a test can stop it
  */
 export async function agentKit(scripts, { models = [], open = true, agent: agentOpts = {}, utility, utilityModel = {}, codecFormats, voice: v, halves = false, koe, live, fetch, hold, ready, waits = false } = {}) {
   const registry = new Registry();
@@ -213,7 +213,7 @@ export async function agentKit(scripts, { models = [], open = true, agent: agent
       const endpoint = endpointOf(pRec, rec.ability, type.tunables);
       const s = openLive({
         type, endpoint, model: modelOf(rec), key: live?.key ?? 'k-live', tunables: { ...type.tunables, proactive: false, ...live?.tunables },
-        setup: { audioIn: type.audio.in[0], audioOut: type.audio.out[0], ...setup }, trace: modelTrace(store, o.scope ?? SYS), wake: o.wake, output: o.output,
+        setup: { audioIn: type.audio.in[0], audioOut: type.audio.out[0], ...setup }, trace: modelTrace(store, o.scope ?? SYS), wake: o.wake, output: o.output, registry: live?.registry,
         socket: (/** @type {string} */ url, /** @type {string[]} */ protocols) => { const w = new WebSocket(url, protocols); sockets.push(w); return w; },
       });
       restOnRefusal(s, Boolean(setup.resume), () => bench.bench(modelId, COOLDOWN_MS));

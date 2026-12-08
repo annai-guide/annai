@@ -1,5 +1,6 @@
 // What rests the live model when a session can't open (open-reads-next's re-reviews, 2026-11-25): an open still wanted, as a failed call's does; not a
-// connection that fails after the traveller's tap let it go (which, since tap-again-next, put the next tap's own session on a resting model).
+// connection that fails after the traveller's tap let it go (which, since tap-again-next, put the next tap's own session on a resting model), nor its
+// protocol not running (plugin-life-fix1).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, inTime } from './agent-kit.js';
@@ -31,6 +32,28 @@ test("a tap's open that a tap stopped, whose connection then fails at the provid
     release();
     await until(() => k.agent.live.state === 'open' && k.agent.live.listening, 5000);
     assert.equal(resting(k), false);
+  } finally {
+    await k.done();
+  }
+});
+
+// A protocol not running is annai's own state, not the provider's refusal (the user's pick of 2026-11-30, U161: only those rest): turned on again, the
+// plugin's model answers the next tap at once, not 3 minutes later (plugin-life-fix1, item 3).
+test("a tap's open that fails because the live model's protocol plugin isn't running rests nothing: the next tap opens a live session on it", async () => {
+  const k = await liveKit([]);
+  try {
+    const llm = k.agent.live.c.llm;
+    const live = llm.live;
+    llm.live = async () => {
+      llm.live = live; // once: then it is on again
+      throw new ProviderError('type-missing', "Google Gemini's Live needs its plugin, which isn't running.");
+    };
+    k.agent.tap();
+    const first = k.agent.live.tapping;
+    await inTime(first, 'the tap\'s open never ended', 5000);
+    assert.deepEqual([await first, resting(k)], ['failed', false]);
+    k.agent.tap();
+    await until(() => k.agent.live.state === 'open', 5000);
   } finally {
     await k.done();
   }

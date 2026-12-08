@@ -181,7 +181,7 @@ test('Gemini Live turned off in Settings → Plugins while its session is open: 
     await page.goto('/#/trace');
     await filterTrace(page, { kind: 'Models', type: 'live.session' });
     const closed = page.getByText(/live session closed · Google Gemini \/ Gemini 3\.8 Live/).first();
-    await expect(closed).toContainText('its plugin stopped');
+    await expect(closed).toContainText('its protocol is out of use');
     await expect(closed).toContainText('type-missing');
   } finally {
     await s.stop();

@@ -304,11 +304,11 @@ export function openLive(c) {
       ws?.close(1000);
     },
   });
-  // Its plugin stopped: a drop whose next connection finds no protocol.
+  // Its protocol out of use (its plugin stopped): refused, or dropped once open.
   const off = registry?.onChange(() => {
     if (done || asked || registry.list('endpoint-type').find((t) => t.type === type.type)?.pluginId === type.pluginId) return;
     refuse(new ProviderError('type-missing', /* en */ `${type.name} isn't running.`));
-    session.close(/* en */ 'its plugin stopped');
+    session.close(/* en */ 'its protocol is out of use');
     finish(1000, '', 'type-missing');
   });
   if (off) closed.then(off);

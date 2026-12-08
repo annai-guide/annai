@@ -13,6 +13,8 @@ import { liveKit, soon, tone, texts, lives } from './koe-live-kit.js';
 import { wait, join, zeros } from './live-flight-kit.js';
 import { clip, quiet as hush, cat } from './voice-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
+import { Registry } from '../../src/core/registry.js';
+import { ProviderError } from '../../src/core/llm/contract.js';
 
 const asleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 const RECAP = { kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' };
@@ -140,6 +142,29 @@ for (const [mode, koe, who] of MODES) {
     }
   });
 }
+
+// A session whose protocol's plugin is turned off ends as a drop of kind type-missing (plugin-life-next): its one try to connect again finds no protocol
+// running, and what it owed is handed on by the drop's own path, once (plugin-life-fix1, item 5).
+test("Koe live: the session is saying the recap asked aloud when its protocol's plugin is turned off: the drop hands it on, once, nothing connects again, and no model rests", async () => {
+  const registry = new Registry();
+  const k = await liveKit([{ said: SAID, audio: tone(5) }], { pace: 1, kokoro: KOKORO, live: { registry } });
+  try {
+    const off = registry.add('gemini-live', 'endpoint-type', k.llm.types().get('gemini-live'));
+    const seen = handedOn(k);
+    await saying(k, (x) => x.agent.wake(RECAP), 'Tell the recap');
+    // Turned off: its type leaves the registry, and a connection's look-up finds none (service.js resolve).
+    k.llm.types().delete('gemini-live');
+    k.llm.live = async () => { throw new ProviderError('type-missing', "Google Gemini's Live needs its plugin, which isn't running."); };
+    off();
+    await until(() => k.agent.live.state === 'closed', 10_000);
+    await quiet(k);
+    assert.equal(of(seen, 'Tell the recap').length, 1, 'the drop handed it on, once');
+    assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), ['kokoro'], 'Kokoro has it, once');
+    assert.deepEqual([k.server.connections().length, k.llm.bench.until('m-live')], [1, 0], 'no connection after it, and no model rests');
+  } finally {
+    await k.done();
+  }
+});
 
 // A watch with no reminder (the phone's notification showed it), or only a cue: Kokoro has the wake from the start, as ever, and Koe · Chat answers what the cut
 // session didn't say. With no Koe model, Kokoro alone answers, as it had it already: nothing more (never twice).

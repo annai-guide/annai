@@ -75,8 +75,8 @@ const BARE = [...SILENT, 'silent'].map((w) => w.replace(/_/g, ' '));
 const HINTS = '/voice-hints.json';
 /** Where her voice doesn't reach the microphone, so speaking may cut her off (spec §10.4): elsewhere, half-duplex. */
 const DUPLEX = ['headphones', 'car'];
-/** The link's failures at an open: no reason to rest the live model (the user's pick, 2026-11-30: only a provider's refusals rest it). */
-const LINK = new Set(['unreachable', 'timeout', 'network', 'cancelled']);
+/** The link's failures at an open, and no protocol: no reason to rest the live model (the user's pick, 2026-11-30: only a provider's refusals rest it). */
+const LINK = new Set(['unreachable', 'timeout', 'network', 'cancelled', 'type-missing']);
 /** A turn ends once its streamed transcript (heardLive) stops growing this long past the pause, STALL_MIN_MS at least, if the microphone agrees. */
 const STALL_MS = 1500;
 const HEARD_AFTER_MS = 1000;

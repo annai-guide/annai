@@ -7,10 +7,10 @@ import { utf8 } from '../../src/core/bytes.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
-import { kindOf, ensureBaseScopes, SYS, SYS_PLUGINS } from '../../src/core/scopes.js';
+import { kindOf, ensureBaseScopes, SYS, SYS_PLUGINS, SYS_SETTINGS } from '../../src/core/scopes.js';
 import { Registry, PluginError, isBadAddress, isPluginBug } from '../../src/core/registry.js';
 import { PluginHost } from '../../src/core/plugins.js';
-import { openLive } from '../../src/core/realtime/open.js';
+import { openLive, testLive } from '../../src/core/realtime/open.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { deliverHooks } from '../../src/core/hooks.js';
 import { adjusted } from '../../src/core/llm/setup.js';
@@ -152,7 +152,8 @@ const until = async (f, ms) => {
 };
 
 test("a start while an earlier activate() runs past the limit waits for it, then starts with its own registrations: the late one's take-down takes none of them (plugin-life-next, item 2)", async () => {
-  // 300 ms: the second start waits up to 50 ms for main's way (an activate() of its own at once), then the late one is let go, all inside its limit.
+  // 300 ms: the test gives the second start 50 ms in which, before this branch, it ran its own activate() beside the late one at once; here it waits.
+  // Then the late one is let go, all inside the second start's limit.
   const s = await storage({ startTimeout: 300 });
   await s.installer.install(inline('a-twice', `export async function activate(annai) {
     const n = globalThis.__twice = (globalThis.__twice ?? 0) + 1;
@@ -192,6 +193,95 @@ test('an activate() that never ends: each later start fails at its own limit, in
     assert.deepEqual([/** @type {any} */ (globalThis).__hung, host.active.has('a-hung')], [1, false], 'one activate() only');
   } finally {
     delete (/** @type {any} */ (globalThis)).__hung;
+  }
+});
+
+/** A promise a plugin's code awaits as globalThis[name], let go by the function returned. @param {string} name */
+const gate = (name) => {
+  let open = () => {};
+  /** @type {any} */ (globalThis)[name] = new Promise((r) => { open = () => r(undefined); });
+  return open;
+};
+
+// One fence for a start that is over (plugin-life-fix1, item 1): once given up at its limit, or its plugin stopped, what its annai registers reaches no
+// registry and its settings and secrets writes write nothing. Before, a late activate()'s tool was offered while the card said it didn't start.
+for (const off of [false, true]) {
+  test(`an activate() given up at the start limit${off ? ', its plugin then turned off,' : ''} registers a tool after it: the tool is never offered (plugin-life-fix1, item 1)`, async () => {
+    const s = await storage({ startTimeout: 50 });
+    await s.installer.install(inline('a-after', `export async function activate(annai) {
+      await globalThis.__late;
+      annai.tools.register({ name: 'late-tool', description: 'x', input: { type: 'object' }, run() {} });
+      await globalThis.__end;
+    }`));
+    const late = gate('__late');
+    const end = gate('__end');
+    const host = s.host();
+    try {
+      assert.deepEqual((await host.startInstalled()).map((f) => f.id), ['a-after'], "its card says it didn't start");
+      if (off) await host.setEnabled('a-after', false);
+      late(); // it goes on: registers its tool, and runs on
+      await tick();
+      assert.deepEqual([host.registry.list('tool').map((t) => t.name), host.active.has('a-after')], [[], false]);
+    } finally {
+      end();
+      for (const k of ['__late', '__end']) delete (/** @type {any} */ (globalThis))[k];
+    }
+  });
+}
+
+test('Remove during an activate() given up at the start limit, and during a running tool call: what either writes after it leaves no settings file and no secret (plugin-life-fix1, item 1)', async () => {
+  const s = await storage({ startTimeout: 50 });
+  const writes = "await annai.settings.set({ left: true }); await annai.secrets.set('k', 'K-SECRET');";
+  await s.installer.install(inline('a-late-rm', `export async function activate(annai) { await globalThis.__lateRm; ${writes} globalThis.__lateRmDone = true; }`));
+  await s.installer.install(inline('a-tool-rm', `export function activate(annai) {
+    annai.tools.register({ name: 'slow-tool', description: 'x', input: { type: 'object' }, async run() { await globalThis.__toolRm; ${writes} return 'done'; } });
+  }`));
+  const late = gate('__lateRm');
+  const tool = gate('__toolRm');
+  const g = /** @type {any} */ (globalThis);
+  const host = s.host();
+  try {
+    assert.deepEqual((await host.startInstalled()).map((f) => f.id), ['a-late-rm']);
+    const call = host.registry.list('tool').find((t) => t.name === 'slow-tool').run({}, {});
+    for (const id of ['a-late-rm', 'a-tool-rm']) await host.uninstall(id);
+    late();
+    tool();
+    await call;
+    await until(() => g.__lateRmDone === true, 1_000);
+    for (const id of ['a-late-rm', 'a-tool-rm']) {
+      const secret = await s.ws.store.tx(['secrets'], 'readonly', (/** @type {any} */ t) => t.getSecret(`plugin:${id}:k`));
+      assert.deepEqual([await s.ws.readJSON(SYS_SETTINGS, `/plugin-settings/${id}.json`), secret ?? null], [undefined, null], id);
+    }
+  } finally {
+    late();
+    tool();
+    for (const k of ['__lateRm', '__toolRm', '__lateRmDone']) delete g[k];
+  }
+});
+
+test("the traveller turning a plugin off while its activate() still runs, in time: the start ends stopped: its cleanup called, nothing of it offered, its record off with the tools it had (plugin-life-fix1, item 2)", async () => {
+  const s = await storage();
+  await s.installer.install(inline('a-off', `export async function activate(annai) {
+    annai.tools.register({ name: 'early', description: 'x', input: { type: 'object' }, run() {} });
+    await globalThis.__mid;
+    annai.tools.register({ name: 'after', description: 'x', input: { type: 'object' }, run() {} });
+    return () => { globalThis.__cleaned = (globalThis.__cleaned ?? 0) + 1; };
+  }`));
+  const g = /** @type {any} */ (globalThis);
+  const host = s.host();
+  try {
+    await host.start('a-off'); // nothing to wait for: its record keeps its two tools
+    await host.setEnabled('a-off', false);
+    const mid = gate('__mid');
+    const on = host.setEnabled('a-off', true); // Turn on: its activate() is under way, waiting
+    await until(() => host.registry.list('tool').length === 1, 1_000);
+    await host.setEnabled('a-off', false); // Turn off before it ends
+    mid();
+    await on;
+    const { enabled, tools } = (await host.installed())['a-off'];
+    assert.deepEqual([host.active.has('a-off'), host.registry.list('tool').map((t) => t.name), g.__cleaned, enabled, tools], [false, [], 2, false, ['after', 'early']]);
+  } finally {
+    for (const k of ['__mid', '__cleaned']) delete g[k];
   }
 });
 
@@ -424,6 +514,22 @@ test("the traveller turning a live protocol off in Settings → Plugins ends its
     const next = await session(host.registry, type());
     assert.equal(await within(next.s.closed, 50), 'still waiting');
     next.s.close();
+  } finally {
+    delete (/** @type {any} */ (globalThis)).__tideClosed;
+  }
+});
+
+test("the Models Test of a live model whose plugin is turned off while it waits for the answer ends then, in the words of a protocol not running, not at its own limit (plugin-life-fix1, item 5)", async () => {
+  const { host, type } = await running({ 'tide-live': TIDE });
+  try {
+    const { s } = await session(host.registry, type());
+    const result = testLive(s, { ms: 2_000 });
+    await tick();
+    await host.setEnabled('tide-live', false);
+    const got = /** @type {any} */ (await within(result, 1_000));
+    assert.notEqual(got, 'still waiting', 'it ended then');
+    assert.equal(got.ok, false);
+    assert.match(got.steps.at(-1).detail, /^The session closed before it answered\. This model's protocol plugin isn't running\./);
   } finally {
     delete (/** @type {any} */ (globalThis)).__tideClosed;
   }
