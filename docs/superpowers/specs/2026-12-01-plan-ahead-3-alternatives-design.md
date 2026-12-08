@@ -455,7 +455,10 @@ a plan stop like any, and the keeper downloads round it at the next Wi-Fi by its
 - **Shiori, asked aloud or typed** ("Cliffside is full", "go with the second one"), with a connection: a new tool, `swap_place`, over
   `swapPlace` (§5.4). Why a tool and not her `patch`: a swap by `patch` means rewriting the whole list by hand (arrays are replaced whole), the
   old place's fields copied in, which a model gets wrong and pays output for; a merge patch leaves the old place's keys on the new one (§3.1);
-  and two code paths for one swap can disagree (the lessons above).
+  and two code paths for one swap can disagree (the lessons above). (Since place-change-next, 2026-12-08, a write of a plan item that makes
+  its place another place, hers or the traveller's Change it, takes off the old place's why, hours, piece and other places it doesn't give again,
+  and a patch's place stands as the patch gave it: `withNewPlace`, which the workspace runs on every write of a plan item and a swap passes
+  as it came.)
 - **Koe asks Kokoro.** Koe's light changes are one flexible item's start, end, notes or priority, or one new flexible item with no piece
   (src/core/koe/tools.js:30-46, checked); a patch of a place or a title is "a bigger change", and Koe has no `swap_place` (its tools are a fixed
   list, tools.js:5, checked). Why not give it Koe: Koe's view holds no alternatives, so it would read the file first or guess a title (the

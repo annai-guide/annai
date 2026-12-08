@@ -3,6 +3,8 @@ import { checkOf, dropsAtPlace, there, eq } from './bookings.js';
 import { zone, sortWords, sentences } from './intl.js';
 import { t } from './l10n.js';
 import { plainWords } from './markdown.js';
+import { mergePatch } from './patch.js';
+import { kindOf as scopeKind } from './scopes.js';
 
 /**
  * The Plan screen's timetable (spec §16.2): rows by local day with ● fixed and ○ flexible, the legs between stops, and each booking on
@@ -244,6 +246,54 @@ export function swapped(item, k) {
   const { alternatives: _, ...fields } = out;
   return { ...fields, alternatives: list.map((a, i) => (i === k ? { ...own, ...rest } : a)) };
 }
+
+/** What was found for a plan item's place (part 3): her why, its dated hours, the piece for arriving there, the other places picked near it. */
+const FOUND_FIELDS = Object.freeze(['why', 'hours', 'piece', 'alternatives']);
+
+/**
+ * Another place: another name, case and runs of spaces aside (nameKey, as swap_place reads one): a place's one required key, and what is changed to
+ * mean another ("make lunch Nepenthe"). Not its point: a town's other places share an arrival circle and two stalls in a hall share a point (part 3,
+ * §3.3), and a pin moved for the same place keeps what was found there. @param {Record<string, any>} a @param {Record<string, any>} b
+ */
+const anotherPlace = (a, b) => nameKey(a.name) !== nameKey(b.name);
+
+/**
+ * A plan item as a write leaves it (place-change-next; before: what is stored; next: what the write stores; changes: a merge patch's, else the write is
+ * whole). When the write makes its place another place, each of FOUND_FIELDS it doesn't give again goes, so no other place's hours, piece or nearby
+ * places stay under the new one. A patch gives what it names (her patch of place and why keeps her why); a whole write (her write and edit, Change it)
+ * what differs from what is stored: a value left as it was is the old place's (equal hours go too: none shown, never another place's). Either gives what
+ * is the new place's own among the item's other places, so a swap passes as it came and stays its own Undo. A patch's place stands as given (merged, the
+ * old address and point would stay beside the new name); a whole write's as written, the address and point in sight beside the name. Title and notes
+ * stay: notes may be the traveller's own words, which nothing finds again (the swap moves them into its list). Prepare this day fills what went. The
+ * workspace runs it on every write of a plan item (placeRule); an Undo or a Restore runs none. Pure: next itself when nothing goes.
+ * @param {unknown} before @param {unknown} next @param {Record<string, any>} [changes]
+ */
+export function withNewPlace(before, next, changes) {
+  const was = record(before);
+  const now = record(next);
+  const old = record(was?.place);
+  const place = record(now?.place);
+  if (!was || !now || !old || !place || !anotherPlace(old, place)) return next;
+  const own = alternativesOf(was).filter(({ entry }) => eq(entry.place, place));
+  // Her patch's "alternatives+" (append) names the list too.
+  const given = (/** @type {string} */ f) => (changes ? Object.hasOwn(changes, f) || Object.hasOwn(changes, `${f}+`) : !eq(now[f], was[f]))
+    || own.some(({ entry }) => eq(entry[f], now[f]));
+  const gone = FOUND_FIELDS.filter((f) => Object.hasOwn(now, f) && !given(f));
+  const named = changes ? record(changes.place) : null;
+  if (!gone.length && !named) return next;
+  /** @type {Record<string, any>} */
+  const out = { ...now };
+  for (const f of gone) delete out[f];
+  // As the patch gave it, its nulls read as a merge patch reads them (none).
+  if (named) out.place = mergePatch({}, named);
+  return out;
+}
+
+/**
+ * The workspace's ruleFor, as main.js gives it: withNewPlace on every write of a trip's plan item, whoever writes it; none for other files.
+ * @param {string} scope @param {string} path @returns {typeof withNewPlace | undefined}
+ */
+export const placeRule = (scope, path) => (scopeKind(scope) === 'trip' && PLAN_FILE.test(path) ? withNewPlace : undefined);
 
 /**
  * Why a swap wasn't made (part 3, §3.1); nothing was written. `not-among`: the other place named isn't in the item's list (the tap's entry changed or

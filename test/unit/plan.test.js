@@ -1187,6 +1187,75 @@ test('swapping twice at the same index gives back the same values, for every ind
   }
 });
 
+test("withNewPlace: a write that makes a plan item's place another place (another name, case and runs of spaces aside) leaves out what was found for the old one that it doesn't give again, its why, hours, piece and other places; a patch's place stands as the patch gave it, a whole write's as written; the same place, or none before or after, is the write itself (place-change-next)", async () => {
+  const { withNewPlace } = await part3();
+  const { mergePatch } = await import('../../src/core/patch.js');
+  const before = structuredClone(LUNCH);
+  const NEW = { name: 'Nepenthe', lat: 12.4011, lng: 98.7012 };
+  const { why, hours, piece, alternatives, ...rest } = LUNCH;
+  const patched = (/** @type {Record<string, any>} */ changes) => withNewPlace(LUNCH, mergePatch(LUNCH, changes), changes);
+  // Her patch of the place alone: the old place's go; the place is the patch's, none of the diner's address, lat or lng beside the new name.
+  assert.deepEqual(patched({ place: NEW }), { ...rest, place: NEW });
+  assert.deepEqual(patched({ place: { name: 'Nepenthe' } }), { ...rest, place: { name: 'Nepenthe' } });
+  assert.deepEqual(patched({ place: { ...NEW, address: null } }), { ...rest, place: NEW });
+  // What the patch gives stays, even as it was ("alternatives+" gives the list too).
+  assert.deepEqual(patched({ place: NEW, why: 'Burgers.' }), { ...rest, place: NEW, why: 'Burgers.' });
+  assert.deepEqual(patched({ place: NEW, why, hours, piece, alternatives }), { ...LUNCH, place: NEW });
+  assert.deepEqual(withNewPlace(LUNCH, { ...LUNCH, place: NEW }, { place: NEW, 'alternatives+': [] }), { ...rest, alternatives, place: NEW });
+  // The same place: the write itself, untouched.
+  for (const changes of [{ title: 'Long lunch' }, { hours: { text: '11:00–16:00', checked: '2027-04-02' } }, { notes: 'Ask for Ana.' }, { place: { name: '  cliffside   DINER ' } }, { place: { lat: 12.35, lng: 98.76 } }]) {
+    const next = mergePatch(LUNCH, changes);
+    assert.equal(withNewPlace(LUNCH, next, changes), next, JSON.stringify(changes));
+  }
+  // A whole write (her write or edit, the traveller's Change it): a value as it was is the old place's; one that differs is given. Its place as written.
+  assert.deepEqual(withNewPlace(LUNCH, { ...LUNCH, place: NEW, why: 'Burgers.' }), { ...rest, place: NEW, why: 'Burgers.' });
+  assert.deepEqual(withNewPlace(LUNCH, { ...LUNCH, place: { ...CLIFF, name: 'Nepenthe' } }), { ...rest, place: { ...CLIFF, name: 'Nepenthe' } });
+  const titled = { ...LUNCH, title: 'Long lunch' };
+  assert.equal(withNewPlace(LUNCH, titled), titled);
+  // No place before or after, nothing stored, not an item: the write itself.
+  const { place: _, ...placeless } = LUNCH;
+  for (const [b, n] of [[placeless, LUNCH], [LUNCH, placeless], [undefined, LUNCH], [LUNCH, 'text'], [[LUNCH], LUNCH]]) assert.equal(withNewPlace(b, n), n);
+  assert.deepEqual(LUNCH, before, 'pure: the items given are left as they were');
+});
+
+test("withNewPlace passes a swap as it came, both ways, for every other place, also one with the same why, hours and piece as the item's: what the new place brings is its own; a patch to one of its other places' place alone still takes off the old place's why, hours and piece (place-change-next)", async () => {
+  const { withNewPlace, swapped } = await part3();
+  const { mergePatch } = await import('../../src/core/patch.js');
+  const same = { ...LUNCH, alternatives: LUNCH.alternatives.map((a) => ({ ...a, why: LUNCH.why, hours: LUNCH.hours, piece: LUNCH.piece })) };
+  for (const item of [LUNCH, same]) {
+    for (let k = 0; k < item.alternatives.length; k++) {
+      const to = swapped(item, k);
+      const back = swapped(to, k);
+      assert.equal(withNewPlace(item, to), to, `k=${k}`);
+      assert.equal(withNewPlace(to, back), back, `k=${k}, back`);
+      assert.deepEqual(back, item, `k=${k}, back`);
+    }
+  }
+  // Harbour Grill's place patched in by hand: the diner's why, hours and piece aren't Harbour Grill's, so they go, and the list picked near the diner.
+  const changes = { place: HARBOUR };
+  const { why: _w, hours: _h, piece: _p, alternatives: _a, ...rest } = LUNCH;
+  assert.deepEqual(withNewPlace(LUNCH, mergePatch(LUNCH, changes), changes), { ...rest, place: HARBOUR });
+});
+
+test("the traveller's Change it of a plan item's place, in its text, through a workspace built as main.js builds it: what was found for the old place goes and the rest stays as typed (the point and address they see beside the name); a text that keeps the place is stored as typed, byte for byte; the rule is a trip's plan items' only (place-change-next)", async () => {
+  const { placeRule } = await part3();
+  const ws = new Workspace(createMemoryStore(), { ruleFor: placeRule });
+  await ensureBaseScopes(ws);
+  const trip = await createTrip(ws, { title: 'Big Sur' });
+  const path = '/plan/lunch.json';
+  await ws.write(trip, path, LUNCH, { author: 'user' });
+  // As the file screen's Save writes (src/ui/screens/file.js): the text, as the user, nothing more.
+  const save = (/** @type {string} */ text) => ws.write(trip, path, text, { author: 'user', type: 'application/json' });
+  const typed = String(await ws.readText(trip, path)).replace('"title": "Lunch at Cliffside Diner"', '"title":"Long lunch"');
+  await save(typed);
+  assert.equal(await ws.readText(trip, path), typed);
+  await save(typed.replace('"name": "Cliffside Diner"', '"name": "Nepenthe"'));
+  const { why: _w, hours: _h, piece: _p, alternatives: _a, ...rest } = LUNCH;
+  assert.deepEqual(await ws.readJSON(trip, path), { ...rest, title: 'Long lunch', place: { ...CLIFF, name: 'Nepenthe' } });
+  for (const p of ['/bookings/lunch.json', '/notes/lunch.md', '/plan/old/lunch.json', '/trip.json']) assert.equal(placeRule(trip, p), undefined, p);
+  assert.equal(placeRule('me', path), undefined);
+});
+
 test("swapPlace through a workspace: in the file's lock, the tap's entry is found again by what it holds, wherever the list now has it (found: swapped, even in a list reordered or added to; changed or gone: not-among, nothing written); her name matching two is ambiguous, nothing written; the write is recorded under the author who swapped; a write the format refuses leaves the file as it was (part 3, §3.1)", async () => {
   const { swapPlace, swapped, SwapRefused } = await part3();
   const { liveKit } = await import('./live-kit.js');

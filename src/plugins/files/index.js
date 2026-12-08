@@ -10,7 +10,7 @@ import { isBookingPath, shioriBooking, unalias, checkNote } from '../../core/boo
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
-import { swapPlace, SwapRefused } from '../../core/plan.js';
+import { swapPlace, SwapRefused, placeRule } from '../../core/plan.js';
 
 export const manifest = {
   id: 'files',
@@ -68,11 +68,20 @@ export function activate(annai) {
   /**
    * Shiori's rule for bookings (spec §4.4), as a guard the workspace runs inside the file's lock, on what is stored and on the value as
    * it will be read, so no wording of the text and no timing gets around it. The booking schema in force is the one the format check
-   * uses. Not a booking: none.
-   * @param {string} scope @param {string} path @param {any} [changes] a patch's changes, as renamed
-   * @returns {((before: any, next: any) => any) | undefined}
+   * uses. A plan item's only says, into notes, what the workspace's rule for it (placeRule) took off: a write's result says what it left out.
+   * Anything else: none.
+   * @param {string} scope @param {string} path @param {any} [changes] a patch's changes, as renamed @param {string[]} [notes] the result's
+   * @returns {((before: any, next: any, given?: any) => any) | undefined}
    */
-  const guardOf = (scope, path, changes) => {
+  const guardOf = (scope, path, changes, notes) => {
+    if (notes && placeRule(scope, path)) {
+      return (_before, next, given) => {
+        const gone = given && typeof given === 'object' ? Object.keys(given).filter((k) => !Object.hasOwn(next, k)) : [];
+        /* en */
+        if (gone.length) notes.push(`Its place is another place now, so what was found for the old one was taken off, as this write didn't give it again: ${gone.join(', ')}. Preparing its day again finds them for the new place.`);
+        return next;
+      };
+    }
     if (!isBookingPath(scope, path)) return undefined;
     const schema = ws.schemaFor(scope, path);
     return (before, next) => shioriBooking(before, next, { schema, changes });
@@ -216,14 +225,14 @@ export function activate(annai) {
         const { scope, path } = where(i.path, call);
         writable(scope, path);
         recordPlace(scope, path);
-        const guard = guardOf(scope, path);
+        /** @type {string[]} */
+        const notes = [];
+        const guard = guardOf(scope, path, undefined, notes);
         // JSON text (as Gemini writes it) is renamed as the value it is; text that isn't JSON is the format check's.
         let value = i.content;
         try {
           value = typeof value === 'string' && guard ? JSON.parse(value) : value;
         } catch {}
-        /** @type {string[]} */
-        const notes = [];
         const renamed = (await ownOf(scope, path))(value, { notes });
         const e = await ws.write(scope, path, renamed === value ? i.content : renamed, { author: 'shiori', guard, ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
         return [`Wrote ${i.path} (${e.size} bytes).`, ...notes].join(' ');
@@ -251,8 +260,10 @@ export function activate(annai) {
         const n = count(old);
         if (n === 0) throw new Error(`That text isn't in ${i.path}, so it wasn't changed. read it to see what is.`);
         if (n > 1) throw new Error(`That text appears ${n} times in ${i.path}, so it wasn't changed. Give more of it, so it appears once.`);
-        await ws.write(scope, path, now.replace(old, () => next), { author: 'shiori', guard: guardOf(scope, path), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
-        return `Edited ${i.path}.`;
+        /** @type {string[]} */
+        const notes = [];
+        await ws.write(scope, path, now.replace(old, () => next), { author: 'shiori', guard: guardOf(scope, path, undefined, notes), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
+        return [`Edited ${i.path}.`, ...notes].join(' ');
       }),
     },
     {
@@ -270,7 +281,7 @@ export function activate(annai) {
         /** @type {string[]} */
         const notes = [];
         const changes = (await ownOf(scope, path))(i.changes, { append: true, notes });
-        await ws.patch(scope, path, changes, { author: 'shiori', append: true, create: path === NAMES_FILE, guard: guardOf(scope, path, changes), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
+        await ws.patch(scope, path, changes, { author: 'shiori', append: true, create: path === NAMES_FILE, guard: guardOf(scope, path, changes, notes), ...turnOf(call) }).catch((/** @type {unknown} */ x) => { throw plain(x, i.path); });
         return [`Patched ${i.path}.`, ...notes].join(' ');
       }),
     },
