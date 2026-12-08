@@ -917,7 +917,7 @@ test("the Models Test of a live model whose plugin is turned off while it waits 
     const got = /** @type {any} */ (await within(result, 1_000));
     assert.notEqual(got, 'still waiting', 'it ended then');
     assert.equal(got.ok, false);
-    assert.match(got.steps.at(-1).detail, /^The session closed before it answered\. This model's protocol plugin isn't running\./);
+    assert.match(got.steps.at(-1).detail, /^The session closed before it answered\. This model's protocol plugin isn't running\. Turn it on in Settings → Plugins, or open its provider/);
   } finally {
     delete (/** @type {any} */ (globalThis)).__tideClosed;
   }
