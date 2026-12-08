@@ -17,9 +17,7 @@ import { swapped, shioriUndos } from '../../src/core/plan.js';
 async function setup() {
   const registry = new Registry();
   const store = createMemoryStore();
-  // As main.js builds it: a plan item's place rule on every write (read when it runs, so this file loads where plan.js has none).
-  const { placeRule } = /** @type {any} */ (await import('../../src/core/plan.js'));
-  const ws = new Workspace(store, { schemaFor: makeSchemaFor(registry, kindOf), ruleFor: placeRule });
+  const ws = new Workspace(store, { schemaFor: makeSchemaFor(registry, kindOf) });
   await ensureBaseScopes(ws);
   const host = new PluginHost({ registry, workspace: ws, importModule: (/** @type {string} */ u) => import(u) });
   await host.addBuiltin(new URL('../../src/plugins/core-schemas/index.js', import.meta.url).href);
@@ -536,9 +534,10 @@ test("swap_place (plan ahead, part 3, §5.4): by title, by its place's name, in 
   assert.deepEqual(tools.swap_place.input.required, ['path', 'to']);
 });
 
-// A place changed other than by a switch (place-change-next): a write of hers that makes a plan item's place another place takes off what was found for
-// the old one and isn't given again in that write: its why, hours, piece and other places (the workspace's rule for plan items, as setup() builds it, as
-// main.js does). Lunch at the diner as the prepare-a-day skill leaves it.
+// A place changed other than by a switch (place-change-next): her patch that makes a plan item's place another place, or takes it away, takes off what
+// was found for the old one that the patch doesn't give (its why, hours, piece and other places) and the old place's address and point; her whole write
+// (write, edit) is stored as written, and her result names what in it is still the old place's. The rule is her tools' guard, not the workspace's.
+// Lunch at the diner as the prepare-a-day skill leaves it.
 const DINER = { name: 'Cliffside Diner', lat: 12.3456, lng: 98.7654, address: '1 Cliff Road' };
 const NEPENTHE = { name: 'Nepenthe', lat: 12.4011, lng: 98.7012 };
 const PREPARED = {
@@ -550,15 +549,19 @@ const PREPARED = {
 /** The prepared lunch without what was found for its place. */
 const { why: _why, hours: _hours, piece: _piece, alternatives: _alternatives, ...UNFOUND } = PREPARED;
 /**
- * What her tool's result says went (a write's result says what it left out), in words she can say: the place it is now (none: taken away), what of
- * the diner's went, Prepare this day when found fields went from a place, the title when the write left it as it was.
- * @param {string} list @param {{ to?: string | null, prepare?: boolean, title?: boolean }} [o]
+ * What her tool's result says (a write's result says what it left out), in words she can say: the place it is now (none: taken away), what of the
+ * diner's went (a patch) or is still the diner's (a whole write, `whole`), Prepare this day when found fields are among them and there is a place, the
+ * title when the write left it as it was.
+ * @param {string} list @param {{ to?: string | null, prepare?: boolean, title?: boolean, whole?: boolean }} [o]
  */
-const taken = (list, { to = 'Nepenthe', prepare = true, title = true } = {}) => [
-  `${to ? `Its place is now ${to}` : 'Its place was taken away'}, so what was Cliffside Diner's was taken off: ${list}.`,
-  ...(prepare ? ['Prepare this day, for today or a later day, finds its why, hours, piece and other places again.'] : []),
-  ...(title ? ['Its title is as written: change it too if it names the old place.'] : []),
-].join(' ');
+const taken = (list, { to = 'Nepenthe', prepare = true, title = true, whole = false } = {}) => {
+  const now = to ? `Its place is now ${to}` : 'Its place was taken away';
+  return [
+    whole ? `${now}, but these are still Cliffside Diner's: ${list}. A patch giving null takes one off.` : `${now}, so what was Cliffside Diner's was taken off: ${list}.`,
+    ...(prepare ? [`Prepare this day, for today or a later day, ${whole ? 'then ' : ''}finds its why, hours, piece and other places again.`] : []),
+    ...(title ? ['Its title is as written: change it too if it names the old place.'] : []),
+  ].join(' ');
+};
 /** setup()'s, the prepared lunch written by the traveller; `fresh` writes it again. */
 async function lunchSetup() {
   const s = await setup();
@@ -614,29 +617,38 @@ test("her patch that keeps a plan item's place keeps everything: its title only,
   }
 });
 
-test("her whole-file write that changes a plan item's place: what she copied from the old place as she read it goes (its hours, piece, other places), what she wrote new stays (her why), as an object and as JSON text; a whole write that keeps the place is stored as written (place-change-next)", async () => {
+test("her whole-file write that makes a plan item's place another place is stored as written, as an object and as JSON text; her result names what in it is still the old place's as she copied it (its hours, piece, other places), not what she wrote new (her why, her title); with the place taken out, the same; a whole write that keeps the place says nothing more (place-change-next)", async () => {
   const { run, fresh, lunch } = await lunchSetup();
   const why = 'Burgers on a terrace high over the coast.';
   const content = { ...PREPARED, title: 'Lunch at Nepenthe', place: NEPENTHE, why };
-  const expected = { ...UNFOUND, title: 'Lunch at Nepenthe', place: NEPENTHE, why };
   for (const given of [content, JSON.stringify(content)]) {
     await fresh();
     const said = await run('write', { path: '/trip/plan/lunch.json', content: given });
-    assert.deepEqual(await lunch(), expected);
+    assert.deepEqual(await lunch(), content);
     assert.match(said, /^Wrote \/trip\/plan\/lunch\.json \(\d+ bytes\)\. /);
-    // What she copied as it was is said as taken off, as it was the diner's; her new title needs no word.
-    assert.ok(said.endsWith(taken('its hours, its piece, its other places', { title: false })), said);
+    assert.ok(said.endsWith(taken('its hours, its piece, its other places', { title: false, whole: true })), said);
   }
+  await fresh();
+  const { place: _, ...placeless } = PREPARED;
+  const away = await run('write', { path: '/trip/plan/lunch.json', content: placeless });
+  assert.deepEqual(await lunch(), placeless);
+  assert.ok(away.endsWith(taken('why to go, its hours, its piece, its other places', { to: null, prepare: false, whole: true })), away);
   await fresh();
   assert.match(await run('write', { path: '/trip/plan/lunch.json', content: { ...PREPARED, title: 'Long lunch' } }), /^Wrote \/trip\/plan\/lunch\.json \(\d+ bytes\)\.$/);
   assert.deepEqual(await lunch(), { ...PREPARED, title: 'Long lunch' });
 });
 
-test("her edit of a plan item's place's name in its text: what was found for the old place goes, and its address and point left beside the new name, as her patch of the name alone leaves; the rest of the text stays as she left it (place-change-next)", async () => {
+test("her edit of a plan item's place's name in its text is stored as she left it, the diner's address, point, why, hours, piece and other places under the new name; her result names them, the diner by name, and how to take them off (place-change-next)", async () => {
   const { run, lunch } = await lunchSetup();
   const said = await run('edit', { path: '/trip/plan/lunch.json', old: '"name": "Cliffside Diner"', new: '"name": "Nepenthe"' });
-  assert.deepEqual(await lunch(), { ...UNFOUND, place: { name: 'Nepenthe' } });
-  assert.equal(said, `Edited /trip/plan/lunch.json. ${taken('why to go, its hours, its piece, its other places, its point, its address')}`);
+  assert.deepEqual(await lunch(), { ...PREPARED, place: { ...DINER, name: 'Nepenthe' } });
+  assert.equal(said, `Edited /trip/plan/lunch.json. ${taken('why to go, its hours, its piece, its other places, its point, its address', { whole: true })}`);
+});
+
+test("her write of a plan item as the text null gets the format check's own answer, and nothing is written (place-change-next: her tools read an item's place only on an item)", async () => {
+  const { run, lunch } = await lunchSetup();
+  await assert.rejects(run('write', { path: '/trip/plan/lunch.json', content: 'null' }), (/** @type {Error} */ e) => e.message.startsWith("/trip/plan/lunch.json doesn't match its format, so it wasn't written: "));
+  assert.deepEqual(await lunch(), PREPARED);
 });
 
 test("her patch that names another place takes what was found from the patch alone: \"alternatives+\" gives its own entries, not the old place's list with them; a partial hours is refused by the format check, as for any item, and nothing is written (place-change-next, fix round 1)", async () => {
@@ -661,7 +673,7 @@ test("her patch that takes a plan item's place away takes off what was found for
   assert.deepEqual(await lunch(), { ...nowhere, piece: 'Lunch wherever the soup is.' });
 });
 
-test("swap_place is as it was: an other place with the same why and hours as the item's takes them with it, and swapping back gives the item back, value for value (place-change-next: the swap passes the plan items' rule as it came)", async () => {
+test("swap_place is as it was: an other place with the same why and hours as the item's takes them with it, and swapping back gives the item back, value for value (place-change-next: the rule is her patch's, which a swap doesn't pass)", async () => {
   const { run, fresh, lunch } = await lunchSetup();
   const same = { ...PREPARED, alternatives: [{ ...PREPARED.alternatives[0], why: PREPARED.why, hours: PREPARED.hours }] };
   await fresh(same);

@@ -102,7 +102,7 @@ test("online, a swapped-in place with no piece wakes her at its arrival, naming 
 test("an arrival is spent for the place's lat, lng and name: renamed at the same point it is a new place and comes again; two places at one point arrive each (part 3, §3.3: draft 2's \"moves or is renamed\"; the final review's code-1 F4)", async () => {
   const k = await liveKit({ plan: PLAN });
   await atCliff(k);
-  // A rename takes the piece off unless the same write gives it again (place-change-next): this one does.
+  // Her patch tool takes the piece off a rename unless the patch gives it again (place-change-next): this one gives it, as hers must for it to be said.
   await k.ws.patch(k.trip, '/plan/lunch.json', { place: { ...CLIFF, name: 'Cliffside Diner & Bar' }, piece: PIECES.cliff }, { author: 'shiori' });
   await k.settle();
   await k.stay(CLIFF, at('12:10'), at('12:16'));
@@ -557,13 +557,9 @@ const passingThrough = async (k, here, change) => {
 };
 
 test("a rename made as the car drives back through the place it arrived at earlier: no arrival from the earlier visit's time inside; parked there later, the renamed place's arrival and piece (part 3, §3.3: the count starts over when the place changes, a rename too; the re-review's tests-3 F1, probe 2)", async () => {
-  // A patch giving its piece again: a rename takes the piece off otherwise, and a whole write its point too (place-change-next).
-  const renamed = { place: { ...CLIFF, name: 'Cliffside Diner & Bar' }, piece: PIECES.cliff };
+  const renamed = { ...AT.cliff, place: { ...CLIFF, name: 'Cliffside Diner & Bar' } };
   const k = await liveKit({ plan: PLAN });
-  await passingThrough(k, CLIFF, async () => {
-    await k.ws.patch(k.trip, '/plan/lunch.json', renamed, { author: 'user' });
-    await k.settle();
-  });
+  await passingThrough(k, CLIFF, () => swapTo(k, lunch(renamed, AT.harbour, AT.dune)));
   assert.deepEqual(said(k), [PIECES.cliff], 'driving through is no arrival, whatever the earlier visit counted');
   assert.deepEqual(await arrivals(k), ['Cliffside Diner']);
   await k.stay(CLIFF, at('12:40'), at('12:46'));

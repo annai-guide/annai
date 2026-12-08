@@ -2,7 +2,6 @@ import { VERSION } from './version.js';
 import { createIdbStore } from '../core/store-idb.js';
 import { Workspace } from '../core/workspace.js';
 import { makeSchemaFor } from '../core/schema.js';
-import { placeRule } from '../core/plan.js';
 import { kindOf, ensureBaseScopes, syncTripTitles, backfillTrips, removeLeftovers, SYS } from '../core/scopes.js';
 import { Registry } from '../core/registry.js';
 import { PluginHost } from '../core/plugins.js';
@@ -129,8 +128,7 @@ async function boot() {
   // What plugins say when they fail can echo a key: the log keeps none (spec §9.9).
   const registry = new Registry({ log: secretFreeLog(store, SYS) });
   deliver = (evs) => deliverHooks(registry, evs);
-  // A plan item's new place drops what belonged to the old one (placeRule).
-  const ws = new Workspace(store, { schemaFor: makeSchemaFor(registry, kindOf), ruleFor: placeRule });
+  const ws = new Workspace(store, { schemaFor: makeSchemaFor(registry, kindOf) });
   await ensureBaseScopes(ws, { locale: navigator.language });
   // What a late request wrote into a removed trip goes now; if this fails, it goes at the next start (spec §4.9).
   await removeLeftovers(store).catch(() => {});

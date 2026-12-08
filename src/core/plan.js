@@ -4,7 +4,6 @@ import { zone, sortWords, sentences } from './intl.js';
 import { t } from './l10n.js';
 import { plainWords } from './markdown.js';
 import { mergePatch } from './patch.js';
-import { kindOf as scopeKind } from './scopes.js';
 
 /**
  * The Plan screen's timetable (spec §16.2): rows by local day with ● fixed and ○ flexible, the legs between stops, and each booking on
@@ -248,45 +247,38 @@ export function swapped(item, k) {
 }
 
 /** What was found for a plan item's place: her why, its dated hours, the piece for arriving there, the other places picked near it. */
-const FOUND_FIELDS = Object.freeze(['why', 'hours', 'piece', 'alternatives']);
+export const FOUND_FIELDS = Object.freeze(['why', 'hours', 'piece', 'alternatives']);
 
 /**
- * A plan item as a write leaves it (before: stored; next: as written; changes: a patch's, else the write is whole): when its place becomes another
- * (another name, as nameKey reads it) or goes, what belonged to the old place goes unless the write gives it again: a patch, by holding it; a whole
- * write, by a value other than the stored one, or the new place's own among its other places (a swap). Why: docs/lessons-full.md, 2026-12-08.
- * Pure: next itself when nothing goes. @param {unknown} before @param {unknown} next @param {unknown} [changes]
+ * A plan item's stored place, when the item as a write leaves it has another place (another name, as nameKey reads it) or none; else null.
+ * @param {unknown} before @param {unknown} next @returns {Record<string, any> | null}
  */
-export function withNewPlace(before, next, changes) {
-  const was = record(before);
+export function oldPlace(before, next) {
+  const old = record(record(before)?.place);
   const now = record(next);
-  const old = record(was?.place);
   const place = record(now?.place);
-  if (!now || !old || (place && nameKey(place.name) === nameKey(old.name))) return next;
-  const patch = record(changes);
-  /** @type {Record<string, any>} */
-  const out = { ...now };
-  if (patch) {
-    // An append gives its own entries only; a partial hours is then the format check's.
-    const given = mergePatch({}, Object.fromEntries(Object.entries(patch).filter(([k]) => FOUND_FIELDS.includes(k.replace(/\+$/u, '')))), { append: true });
-    for (const f of FOUND_FIELDS) {
-      if (Object.hasOwn(given, f)) out[f] = given[f];
-      else delete out[f];
-    }
-    if (place) out.place = mergePatch({}, patch.place);
-  } else {
-    const own = alternativesOf(was).filter(({ entry }) => eq(entry.place, now.place));
-    for (const f of FOUND_FIELDS) if (eq(now[f], was?.[f]) && !own.some(({ entry }) => eq(entry[f], now[f]))) delete out[f];
-    // Not a swap: the old place's address and point, left beside the new name, go.
-    if (place && !own.length) out.place = Object.fromEntries(Object.entries(place).filter(([k, v]) => k === 'name' || !eq(v, old[k])));
-  }
-  return eq(out, now) ? next : out;
+  return now && old && !(place && nameKey(place.name) === nameKey(old.name)) ? old : null;
 }
 
 /**
- * The workspace's ruleFor (main.js): withNewPlace on a trip's plan items; restore, writeMany, writeAcross and an archive's import run none.
- * @param {string} scope @param {string} path @returns {typeof withNewPlace | undefined}
+ * A plan item as her patch leaves it (next: merged; changes: the patch, which says what it gives): when its place becomes another or goes (oldPlace),
+ * what was found is what the patch itself gives, and the place is as the patch gave it. A whole write is stored as written. Why: docs/lessons-full.md,
+ * 2026-12-08. Pure: next itself when nothing goes. @param {unknown} before @param {unknown} next @param {Record<string, any>} changes
  */
-export const placeRule = (scope, path) => (scopeKind(scope) === 'trip' && PLAN_FILE.test(path) ? withNewPlace : undefined);
+export function withNewPlace(before, next, changes) {
+  const now = record(next);
+  if (!now || !oldPlace(before, next)) return next;
+  // An append gives its own entries only; a partial hours is then the format check's.
+  const given = mergePatch({}, Object.fromEntries(Object.entries(changes).filter(([k]) => FOUND_FIELDS.includes(k.replace(/\+$/u, '')))), { append: true });
+  /** @type {Record<string, any>} */
+  const out = { ...now };
+  for (const f of FOUND_FIELDS) {
+    if (Object.hasOwn(given, f)) out[f] = given[f];
+    else delete out[f];
+  }
+  if (record(now.place)) out.place = mergePatch({}, changes.place);
+  return eq(out, now) ? next : out;
+}
 
 /**
  * Why a swap wasn't made (part 3, §3.1); nothing was written. `not-among`: the other place named isn't in the item's list (the tap's entry changed or

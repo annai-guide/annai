@@ -17,7 +17,7 @@ export function notJSON(e) {
  * @typedef {import('./types.js').Store} Store
  * @typedef {import('./types.js').Tx} Tx
  * @typedef {import('./types.js').FileEntry} FileEntry
- * @typedef {{ author: string, type?: string, source?: string, meta?: import('./types.js').PhotoMeta, guard?: (before: any, next: any, given?: any) => any, handover?: string,
+ * @typedef {{ author: string, type?: string, source?: string, meta?: import('./types.js').PhotoMeta, guard?: (before: any, next: any) => any, handover?: string,
  *   moved?: { to?: string, from?: string, path: string, source?: string }, undo?: string, with?: string, name?: string }} WriteOptions
  *   handover: the hand-over a write of Shiori's was made for (the user's message with files), kept on its log entry so Undo can find it;
  *   moved: this write or delete is one end of a move (waiting.js moveFile): where the file went (to, path) or came from (from, path), and
@@ -25,9 +25,7 @@ export function notJSON(e) {
  *   made this write or delete for, so no Undo takes it for anyone's work; with: the file the user gave that this change went with, on
  *   each entry of one operation over several files (Delete in Files: the file, its bookings and plan items), so Restore brings them all back; name: what the user knew the file by (its short name), on its delete, as the name goes with the file
  *   guard: for a JSON file, called inside the path's lock with what is stored (undefined if nothing, or not JSON) and the
- *   value about to be stored, read as the format check reads it; what it returns is stored, and what it throws stops the write. Third: the
- *   value as the write gave it, before the path's rule (ruleFor)
- * @typedef {(before: any, next: any, changes?: any) => any} PathRule ruleFor's: as a guard, run before it, with a patch's changes
+ *   value about to be stored, read as the format check reads it; what it returns is stored, and what it throws stops the write
  * @typedef {{ op: 'write'|'delete', scope: string, path: string, entry?: FileEntry }} Change
  * @typedef {{ hash: string, type: string, size: number, bytes?: Uint8Array }} Version
  * @typedef {{ seq: number, ts: number, actor: string, type: string, old: string | null, new: string | null, was?: { old?: string, new?: string } }} HistoryEntry
@@ -64,13 +62,11 @@ export class Workspace {
 
   /**
    * @param {Store} store
-   * @param {{ schemaFor?: (scope: string, path: string) => any, ruleFor?: (scope: string, path: string) => PathRule | undefined, now?: () => number }} [opts]
-   *   ruleFor: a path's own rule, run on every write, patch and update of a JSON file there (plan.js placeRule); restore and writeAcross run none.
+   * @param {{ schemaFor?: (scope: string, path: string) => any, now?: () => number }} [opts]
    */
   constructor(store, opts = {}) {
     this.store = store;
     this.schemaFor = opts.schemaFor ?? (() => null);
-    this.ruleFor = opts.ruleFor ?? (() => undefined);
     this.now = opts.now ?? (() => Date.now());
   }
 
@@ -136,7 +132,7 @@ export class Workspace {
         if (!opts.create) throw new NotFoundError(p);
         current = {};
       }
-      return this.#write(scope, p, mergePatch(current, changes, { append: Boolean(opts.append) }), opts, changes);
+      return this.#write(scope, p, mergePatch(current, changes, { append: Boolean(opts.append) }), opts);
     });
   }
 
@@ -145,7 +141,7 @@ export class Workspace {
    * lost (a Test's result recorded while a field is saved, say). It reads by the type the write will store: a JSON file's value, another's text
    * (JSON at a path with no extension needs opts.type). A file that is not there is not found.
    * @param {string} scope @param {string} path @param {(current: any) => any | Promise<any>} fn @param {WriteOptions} opts
-   * @returns {Promise<any>} the new content as fn gave it, before the path's rule (ruleFor)
+   * @returns {Promise<any>} the new content
    */
   async update(scope, path, fn, opts) {
     const p = normPath(path);
@@ -181,7 +177,7 @@ export class Workspace {
 
   /**
    * Changes files in any scopes in one transaction: all of them, with their log entries, or none (a move's two ends). A change writes content
-   * (null deletes) or merges patch into a JSON file (missing: {}), with its own options, no guard nor the path's rule (ruleFor); one per path. Each path's lock is taken in
+   * (null deletes) or merges patch into a JSON file (missing: {}), with its own options, no guard; one per path. Each path's lock is taken in
    * sorted order, as writeMany's were. inTx: more in the same transaction, Tx calls only (a forget); what it returns is returned.
    * @template T
    * @param {{ scope: string, path: string, content?: string | Uint8Array | ArrayBuffer | object | null, patch?: object, opts: WriteOptions }[]} changes
@@ -282,17 +278,14 @@ export class Workspace {
     return by;
   }
 
-  /** @param {string} scope @param {string} path @param {any} content @param {WriteOptions} opts @param {any} [changes] a patch's */
-  async #write(scope, path, content, opts, changes) {
+  /** @param {string} scope @param {string} path @param {any} content @param {WriteOptions} opts */
+  async #write(scope, path, content, opts) {
     const type = opts.type ?? typeForPath(path);
     let bytes = contentBytes(content);
-    const rule = type === 'application/json' ? this.ruleFor(scope, path) : undefined;
-    if (type === 'application/json' && (rule || opts.guard)) {
-      // Inside the path's lock (write, patch and update hold it), so nothing changes the file between this read and the write.
+    if (opts.guard && type === 'application/json') {
+      // Inside the path's lock (write and patch hold it), so nothing changes the file between this read and the write.
       const next = parseJSON(path, bytes);
-      const stored = await this.readJSON(scope, path).catch(() => undefined);
-      const ruled = rule ? rule(stored, next, changes) : next;
-      const value = opts.guard ? opts.guard(stored, ruled, next) : ruled;
+      const value = opts.guard(await this.readJSON(scope, path).catch(() => undefined), next);
       if (value !== next) bytes = contentBytes(value);
     }
     if (type === 'application/json') this.#validateJSON(scope, path, bytes);
