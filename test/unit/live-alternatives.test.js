@@ -102,8 +102,7 @@ test("online, a swapped-in place with no piece wakes her at its arrival, naming 
 test("an arrival is spent for the place's lat, lng and name: renamed at the same point it is a new place and comes again; two places at one point arrive each (part 3, §3.3: draft 2's \"moves or is renamed\"; the final review's code-1 F4)", async () => {
   const k = await liveKit({ plan: PLAN });
   await atCliff(k);
-  // Her patch tool takes the piece off a rename unless the patch gives it again (place-change-next): this one gives it, as hers must for it to be said.
-  await k.ws.patch(k.trip, '/plan/lunch.json', { place: { ...CLIFF, name: 'Cliffside Diner & Bar' }, piece: PIECES.cliff }, { author: 'shiori' });
+  await k.ws.patch(k.trip, '/plan/lunch.json', { place: { ...CLIFF, name: 'Cliffside Diner & Bar' } }, { author: 'shiori' });
   await k.settle();
   await k.stay(CLIFF, at('12:10'), at('12:16'));
   assert.deepEqual(said(k), [PIECES.cliff, PIECES.cliff], 'a rename at the same point is another place: its piece again on arriving there');

@@ -127,7 +127,7 @@ test('importCalendar writes plan items from a file in the trip, and the same fil
   await assert.rejects(importCalendar(ws, trip, '/files/huge.ics', { defaultTz: NY }), (/** @type {Error} */ e) => e.message === '/files/huge.ics is too large (over 2.0 MB). Export only the dates you need from your calendar, and add that file.');
 });
 
-test("the same file again after an event's place text changed, its GEO line not: the item's place as the file now gives it, its point kept, through a workspace built as main.js builds it (place-change-next: a whole write is stored as written)", async () => {
+test("the same file again after an event's place text changed, its GEO line not: the item's place as the file now gives it, its point kept, through a workspace built as main.js builds it (a whole write is stored as written: docs/lessons-full.md, 2026-12-08)", async () => {
   const { liveKit } = await import('./live-kit.js');
   const { ws, trip, live } = await liveKit({ live: false });
   live.dispose();

@@ -179,7 +179,7 @@ test("a list reordered after the details were drawn: the tap still swaps the pla
   expect(await stored(page, trip)).toBeUndefined();
 });
 
-test("Change it, another place's name typed over the diner's in lunch's text: stored as typed, the diner's why, hours, piece, other places and point kept beside the new name (place-change-next: only her patch takes them off; docs/limitations.md)", async ({ page }) => {
+test("Change it, another place's name typed over the diner's in lunch's text: stored as typed, the diner's why, hours, piece, other places and point kept beside the new name (only her patch takes them off: docs/lessons-full.md, 2026-12-08; docs/limitations.md)", async ({ page }) => {
   const trip = await itinerary(page);
   const day = page.getByRole('tabpanel');
   await day.getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
