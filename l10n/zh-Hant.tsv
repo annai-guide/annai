@@ -1898,7 +1898,7 @@ a9aiht	ok	How she should sound, in a few words, such as calm, warm and friendly.
 1gq0a8x	ok	A transcription model: it turns what you say into text.	語音轉文字模型：把你說的話變成文字。	src/ui/screens/model.js:189	
 1jork18	ok	A live voice: it hears and speaks in one stream, as Koe.	即時語音：作為 Koe，在同一個串流中邊聽邊說。	src/ui/screens/model.js:189	Note: A live voice is the glossary's Live voice (即時語音), not a voice she speaks with (聲音).
 1r9buge	ok	A voice: Shiori speaks with it.	聲音：Shiori 用它說話。	src/ui/screens/model.js:189	
-15fymnc	ok	Sent with every request. Emptied, the model's default (grey) is used; to send none, put "voice": null in Extra request fields.	隨每次請求傳送。清空則使用模型的預設值（灰色顯示）；如果什麼都不想傳送，請在「額外請求欄位」中填寫 "voice": null。	src/ui/screens/model.js:196	Note: "voice": null is a JSON field, typed as written.
+9g5144	ok	Sent with every request unless Extra request fields hold "voice": null, which sends none: only a maker that takes no voice accepts that (Fish Audio's and ByteDance's do). Emptied, the model's default (grey) is used.	除非「額外請求欄位」中有 "voice": null，否則隨每次請求傳送。填寫 "voice": null 後不傳送聲音，只有不需要指定聲音的廠商（如 Fish Audio 和 ByteDance）才接受。清空則使用模型的預設值（灰色顯示）。	src/ui/screens/model.js:196	Note: "voice": null is a JSON field, typed as written.
 npxab3	ok	Sent with every request. Emptied, the model's default (grey) is used.	隨每次請求傳送。清空則使用模型的預設值（灰色顯示）。	src/ui/screens/model.js:196	
 nf3vcm	ok	Style	風格	src/ui/screens/model.js:197	
 18b8wh7	ok	Prices, USD per million tokens (JSON: input, cacheRead, audioIn, cacheReadAudio, image, cacheReadImage, output, audioOut)	價格（美元 / 百萬 token，JSON：input、cacheRead、audioIn、cacheReadAudio、image、cacheReadImage、output、audioOut）	src/ui/screens/model.js:199	Note: The prices are in US dollars for each million tokens; the JSON keys stay as typed.

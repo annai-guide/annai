@@ -193,7 +193,7 @@ function renderSpeechModel(ctx, rec, kind, ep, back, of) {
       voice ? savedField(t`Voice`, voice, () => voice.value.trim(), saveFields) : null,
       list,
       // Gemini's voice is in speech_config: a null "voice" removes nothing there.
-      voice ? h('p', { class: 'sub', text: ep.type === 'openai-speech' ? t`Sent with every request. Emptied, the model's default (grey) is used; to send none, put "voice": null in Extra request fields.` : t`Sent with every request. Emptied, the model's default (grey) is used.` }) : null,
+      voice ? h('p', { class: 'sub', text: ep.type === 'openai-speech' ? t`Sent with every request unless Extra request fields hold "voice": null, which sends none: only a maker that takes no voice accepts that (Fish Audio's and ByteDance's do). Emptied, the model's default (grey) is used.` : t`Sent with every request. Emptied, the model's default (grey) is used.` }) : null,
       style ? savedField(t`Style`, style, () => style.value.trim(), saveFields) : null,
       style ? note : null,
       modelJson(save, { in: t`Prices, USD (JSON: perMinute, minSeconds)`, out: t`Prices, USD (JSON: perMillionChars)`, live: t`Prices, USD per million tokens (JSON: input, cacheRead, audioIn, cacheReadAudio, image, cacheReadImage, output, audioOut)` }[kind], 'model-prices', 'prices', m.prices ?? {}, pricesInto),

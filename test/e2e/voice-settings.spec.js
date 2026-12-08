@@ -167,7 +167,7 @@ test("an OpenAI-compatible voice's page: the voice and the style go as voice and
     await expect(page.getByRole('combobox', { name: 'Voice' })).toHaveValue('marin');
     expect(JSON.parse(await page.getByLabel('Tunables (JSON)').inputValue())).toEqual({ styled: false });
     // To send none, as the note under the Voice says: "voice": null in Extra request fields. It stays there, and the request has no voice.
-    await expect(page.getByText('to send none, put "voice": null in Extra request fields')).toBeVisible();
+    await expect(page.getByText('unless Extra request fields hold "voice": null, which sends none: only a maker that takes no voice accepts that')).toBeVisible();
     await page.getByLabel('Extra request fields (JSON)').fill(JSON.stringify({ voice: null }));
     await leaveSaved(page.getByLabel('Extra request fields (JSON)'));
     await page.reload();

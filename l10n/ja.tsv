@@ -1898,7 +1898,7 @@ a9aiht	ok	How she should sound, in a few words, such as calm, warm and friendly.
 1gq0a8x	ok	A transcription model: it turns what you say into text.	文字起こしのモデルです。話した内容を文字にします。	src/ui/screens/model.js:189	
 1jork18	ok	A live voice: it hears and speaks in one stream, as Koe.	ライブ音声のモデルです。Koeとして、1つのストリームで聞いて話します。	src/ui/screens/model.js:189	
 1r9buge	ok	A voice: Shiori speaks with it.	声のモデルです。Shioriはこの声で話します。	src/ui/screens/model.js:189	
-15fymnc	ok	Sent with every request. Emptied, the model's default (grey) is used; to send none, put "voice": null in Extra request fields.	すべてのリクエストで送信されます。空欄にするとモデルの既定値（灰色で表示）が使われます。何も送らない場合は、「リクエストの追加フィールド」に "voice": null と入力してください。	src/ui/screens/model.js:196	Note: "voice" here is the JSON field's name, typed as it is.
+9g5144	ok	Sent with every request unless Extra request fields hold "voice": null, which sends none: only a maker that takes no voice accepts that (Fish Audio's and ByteDance's do). Emptied, the model's default (grey) is used.	「リクエストの追加フィールド」に "voice": null がない限り、すべてのリクエストで送信されます。"voice": null にすると声は送られず、受け付けるのは声の指定が不要なメーカー（Fish AudioやByteDance）だけです。空欄にするとモデルの既定値（灰色で表示）が使われます。	src/ui/screens/model.js:196	Note: "voice" here is the JSON field's name, typed as it is.
 npxab3	ok	Sent with every request. Emptied, the model's default (grey) is used.	すべてのリクエストで送信されます。空欄にするとモデルの既定値（灰色で表示）が使われます。	src/ui/screens/model.js:196	
 nf3vcm	ok	Style	スタイル	src/ui/screens/model.js:197	
 18b8wh7	ok	Prices, USD per million tokens (JSON: input, cacheRead, audioIn, cacheReadAudio, image, cacheReadImage, output, audioOut)	料金（100万トークンあたりのUSD、JSON：input、cacheRead、audioIn、cacheReadAudio、image、cacheReadImage、output、audioOut）	src/ui/screens/model.js:199	

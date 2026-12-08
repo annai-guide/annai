@@ -23,7 +23,7 @@ import { readFileSync } from 'node:fs';
  *
  * Not recorded, so a request for it throws here rather than make an answer up: a voice that is neither one the list gives nor Women KatKat's,
  * and a request with no voice to any other model (the probe of 2026-11-20 saw HeyGen, Google, xAI, Mistral and Kokoro answer it with a
- * 400, as the design spec's "One voice, every sentence" says; their words weren't kept).
+ * 400, as the design spec's "One voice, every sentence" says; their full words weren't kept; the probe's note has the start).
  */
 const fixture = (/** @type {string} */ name) => JSON.parse(readFileSync(new URL(`../fixtures/voices/${name}`, import.meta.url), 'utf8'));
 /** @type {{ id: string, name: string, supported_voices: string[] | null }[]} */
