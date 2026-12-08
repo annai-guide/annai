@@ -258,6 +258,13 @@ test('firstVoice: Speech out\'s first voice as the config has it, rests ignored;
   assert.equal(await read((c) => { c.roles['speech-out'].models = []; }), null, 'none');
   // Its ability switched off on its provider's page: it can't speak, so none, though Speech out still lists it first.
   assert.equal(await read((c) => { c.providers.po.user.abilities.voice.on = false; }), null, 'its ability switched off');
+  // The same before another provider's voice that can speak: none, never that next one, whose clips would replace its own.
+  assert.equal(await read((c) => {
+    c.providers.po.user.abilities.voice.on = false;
+    c.providers.pv = { id: 'pv', plugin: 'p', template: null, user: { abilities: { voice: { kind: 'voice', type: 'say' } } } };
+    c.models.v2 = { id: 'v2', provider: 'pv', ability: 'voice', template: null, user: { providerId: 'tts-2' } };
+    c.roles['speech-out'].models = ['v1', 'v2', 'browser-voice'];
+  }), null, 'its ability switched off, another provider\'s voice next');
   // A voice whose type isn't running (its plugin held, failed or switched off), before another provider's that runs: none, never that next one,
   // whose clips would replace its own.
   assert.equal(await read((c) => {

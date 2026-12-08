@@ -652,10 +652,11 @@ test("a full phone: a clip's write refused for room deletes what that turn's rea
   // room, though the spot is still missing.
   k.voice.first = { ...FIRST, id: 'm-b' };
   k.ahead.look();
-  // At least the new voice's two requests, not exactly: a run that carries on after the refused write fails on the count below, not by timing out.
-  await until(() => k.voice.asked.length >= 5);
+  // At least the new voice's first request, not exactly: a run that stops after the spot's time-out, or carries on after the refused write,
+  // fails on the count below, not by timing out.
+  await until(() => k.voice.asked.length >= 4);
   await pass(20_000);
-  assert.equal(k.voice.asked.length, 5, 'the run ended on the refused write');
+  assert.equal(k.voice.asked.length, 5, "the run went on past the spot's time-out to the stop, and ended on its refused write");
   assert.ok(!k.ahead.running);
   assert.deepEqual(k.voice.asked.slice(3), SAID.slice(0, 2), "the spot passed over, the stop's write refused");
   assert.deepEqual(await k.kept(), [], "the old voice's clips are gone");
@@ -667,13 +668,14 @@ test("a full phone: a clip's write refused for room deletes what that turn's rea
   k.ahead.dispose();
 });
 
-test("a full disk that refuses the delete too (WebKit's refuses every write when full, deletes included): the run ends on the failure with the old voice's clips kept, a look during it asks nothing more, and with room again the next run that finds no piece left to make deletes them (part 5, §2.1)", async (t) => {
+test("a full disk that refuses the delete too (as WebKit's did in the builder's probe, a Linux WebKit, not yet on a phone): the run ends on the failure with the old voice's clips kept, a look during it asks nothing more, and with room again the next run that finds no piece left to make deletes them (part 5, §2.1)", async (t) => {
   useClock(t);
   const k = await kit({ voice: { makeMs: 3000 } });
   k.ahead.look();
   await until(async () => (await k.kept()).length === 3 && !k.ahead.running);
   const old = await k.kept();
-  // The phone fills up, and its store refuses every write, a delete's too (src/ui/storage-full.js: WebKit's, by the builder's probe).
+  // The phone fills up, and its store refuses the clip's write and the delete too (src/ui/storage-full.js: WebKit's refused a delete when full
+  // in the builder's probe, a Linux WebKit, not yet on a phone).
   let full = true;
   const tx = k.store.tx.bind(k.store);
   k.store.tx = /** @type {any} */ (async (/** @type {any} */ names, /** @type {any} */ mode, /** @type {any} */ fn) => {
