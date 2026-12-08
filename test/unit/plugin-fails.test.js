@@ -463,6 +463,8 @@ test('start, stop and start while the first activate() runs, then start while th
     await until(() => c.ran === 1, 1_000);
     await host.stop('a-join');
     const again = host.start('a-join'); // after the stopped start
+    // 50 ms: a start that didn't wait would have run its activate() by then: one reaches it in about 2 ms with a first import and under 1 ms after
+    // (the slowest 6 ms in 600 starts at a load of 38 on 32 cores; plugin-life-fix5). Slower still, the check below passes unproven; it never fails for it.
     await new Promise((r) => setTimeout(r, 50));
     assert.equal(c.ran, 1, 'the second start waits while the first activate() still runs: none beside it (plugin-life-fix4)');
     one.open();
@@ -994,10 +996,11 @@ test("a live protocol whose classifyClose throws is that plugin's crash: the ses
   assert.deepEqual([down.lines(), down.registry.isDisabled('tide-live')], [[1, 2, 3], true]);
 });
 
-/** A socket still connecting: it never opens, so no driver is attached to its session. */
+/** A socket still connecting: it never opens, so no driver is attached to its session; its close still comes, which ends the session's 15 s ready timer. */
 const connecting = () => {
   const s = new Sock();
-  s.emit = () => {};
+  const emit = s.emit.bind(s);
+  s.emit = (type, e) => { if (type !== 'open') emit(type, e); };
   return s;
 };
 
