@@ -6,6 +6,7 @@ import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { ensureBaseScopes, SYS_SETTINGS, SYS_DEVICE } from '../../src/core/scopes.js';
 import { readAppSettings, updateAppSettings, APP } from '../../src/core/settings.js';
+import { StoppedError } from '../../src/core/errors.js';
 
 // A read of annai's settings the phone refuses is answered with the last one read on the page, as the page's own changes since left it
 // (docs/lessons.md, 2026-12-08 "A refused read of the settings answers with the last one read"). Each refusal here is the store's, beneath
@@ -135,6 +136,17 @@ test('updateAppSettings: a refused write leaves the last read as it was, so a re
   assert.deepEqual(await readAppSettings(ws), { units: 'metric' }, 'the change that was never stored is not in it');
   r.heal();
   assert.deepEqual(await readAppSettings(ws), { units: 'metric' }, 'as stored');
+});
+
+test('readAppSettings: a tab another took over (StoppedError) reads nothing more: its refused read fails as the read did, though it has a last read', async () => {
+  const ws = new Workspace(createMemoryStore());
+  await ensureBaseScopes(ws);
+  await updateAppSettings(ws, { units: 'metric' });
+  assert.deepEqual(await readAppSettings(ws), { units: 'metric' });
+  const read = ws.readJSON;
+  ws.readJSON = async () => { throw new StoppedError(); };
+  await assert.rejects(readAppSettings(ws), (e) => e instanceof StoppedError);
+  ws.readJSON = read;
 });
 
 test('readAppSettings: with nothing read yet on the page, a refused read fails as the read did; an update before any read keeps nothing', async () => {

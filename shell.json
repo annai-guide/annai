@@ -1,5 +1,5 @@
 {
-  "build": "b125466cb992",
+  "build": "cfc3c5b9f68d",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -155,7 +155,7 @@
     "/src/core/search.js": "62a0a393233e",
     "/src/core/scopes.js": "1650ca6c0568",
     "/src/core/chats.js": "19d89fc09c55",
-    "/src/core/settings.js": "d3a46d644e83",
+    "/src/core/settings.js": "4339171842b2",
     "/src/core/shown.js": "450af0a8c563",
     "/src/core/signals.js": "db7ce4e06a72",
     "/src/core/skills.js": "f53f24999247",
