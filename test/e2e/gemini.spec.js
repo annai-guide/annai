@@ -72,7 +72,12 @@ test('Google Gemini from the catalog speaks Gemini\'s own API: Fetch model list,
     // "Use the recommended models" switches Live voice on and puts its model in Koe · Live, and says so; Chat stays Koe's mode until Live is picked on the chip.
     await page.getByRole('button', { name: 'Use the recommended models' }).click();
     await expect(page.locator('.toast', { hasText: 'Roles updated. Live voice switched on.' })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole('region', { name: 'Live voice', exact: true }).getByLabel('Use Live voice')).toBeChecked();
+    const live = page.getByRole('region', { name: 'Live voice', exact: true });
+    await expect(live.getByLabel('Use Live voice')).toBeChecked();
+    // Extra request fields are offered where a type reads them, Chat's, never Live voice's: its panel drawn (its Tunables), without them.
+    await expect(live.getByLabel('Tunables (JSON)')).toBeVisible();
+    await expect(live.getByLabel('Extra request fields (JSON)')).toHaveCount(0);
+    await expect(chat.getByLabel('Extra request fields (JSON)')).toBeVisible();
     await page.getByRole('region', { name: 'Chat', exact: true }).getByRole('link', { name: /^Gemini 3\.8 Flash/ }).click();
     await tryIt.getByLabel('Message', { exact: true }).fill('Hello again');
     await tryIt.getByRole('button', { name: 'Send', exact: true }).click();
@@ -162,9 +167,9 @@ test("Gemini's voice and transcription (G3): a sample streams Google's PCM throu
     // The transcription Test: the phone's Opus, in Ogg, to Google's transcription model with its transcription_config, or to Flash Lite told to write it down.
     const ears = page.getByRole('region', { name: 'Transcription', exact: true });
     await expect(ears.getByText('Gemini API transcription', { exact: true })).toBeVisible();
-    // Extra request fields are offered where a type reads them, Voice's (and Chat's), never Transcription's or Live voice's.
+    // Extra request fields are offered where a type reads them, Voice's, never Transcription's (Live voice's: the first test, where it is on).
     await expect(voice.getByLabel('Extra request fields (JSON)')).toBeVisible();
-    for (const name of ['Transcription', 'Live voice']) await expect(page.getByRole('region', { name, exact: true }).getByLabel('Extra request fields (JSON)')).toHaveCount(0);
+    await expect(ears.getByLabel('Extra request fields (JSON)')).toHaveCount(0);
     await ears.getByRole('button', { name: 'Say something' }).click();
     await expect(ears.getByText('It heard: "Where should we eat?"')).toBeVisible({ timeout: 20_000 });
     const heard = s.bodies().find((b) => b.input?.[0]?.content?.some((/** @type {any} */ c) => c.type === 'audio'));
