@@ -292,7 +292,8 @@ test('a suggested speech model joins its list: transcription after "Send audio t
   const cfg = await readConfig(ws);
   const name = (/** @type {string} */ id) => (cfg.models[id] ? modelOf(cfg.models[id]).name : id);
   assert.deepEqual(cfg.roles['speech-in'].models.map(name), ['send-audio', 'dictation', 'Whisper large v3 turbo', 'GPT Transcribe']);
-  assert.deepEqual(cfg.roles['speech-out'].models.map(name), ['browser-voice', 'GPT-4o mini TTS (Marin)']);
+  // OpenAI recommends no voice since its three stop on 2027-01-06 (the user's U315), so adding it leaves Speech out as it was.
+  assert.deepEqual(cfg.roles['speech-out'].models.map(name), ['browser-voice']);
   assert.deepEqual(cfg.roles.main.models.map(name), ['GPT-6.1 Sol'], "Groq suggests nothing for chat roles; OpenAI has nothing free, so Main, which must not stay empty, gets its recommended model");
 });
 
