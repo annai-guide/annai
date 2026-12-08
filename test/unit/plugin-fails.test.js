@@ -285,6 +285,19 @@ test("the traveller turning a plugin off while its activate() still runs, in tim
   }
 });
 
+// Before, install() stopped the plugin first and refused after: the official one stayed on in its record, not running, its tool gone (plugin-life-fix2, item 5).
+test("an install refused for its id (a package from elsewhere with annai's own plugin's, or annai's own over one from elsewhere) leaves the plugin running with that id as it was, its tool offered (plugin-life-fix2, item 5)", async () => {
+  const s = await storage();
+  const tool = (/** @type {string} */ name) => `export function activate(annai) { annai.tools.register({ name: '${name}', description: 'x', input: { type: 'object' }, run() {} }); }`;
+  await s.installer.install(inline('a-own', tool('own-tool')), { source: 'official' });
+  await s.installer.install(inline('a-theirs', tool('their-tool')), { source: 'file' });
+  const host = s.host();
+  assert.deepEqual(await host.startInstalled(), []);
+  await assert.rejects(host.install(inline('a-own', tool('own-tool')), { source: 'file' }), /annai's own plugin uses this name, so a package from elsewhere can't have it/);
+  await assert.rejects(host.install(inline('a-theirs', tool('their-tool')), { source: 'official' }), /came from elsewhere, so annai won't use it/);
+  assert.deepEqual([['a-own', 'a-theirs'].map((id) => host.active.has(id)), host.registry.list('tool').map((t) => t.name).sort()], [[true, true], ['own-tool', 'their-tool']]);
+});
+
 test("a plugin the registry switches off at run time (three crashes of a tool) writes nothing to the record: it stays on there, and the next launch starts it again (plugin-fails-fix1; U148: annai never writes the switch)", async () => {
   const s = await storage();
   await s.installer.install(inline('tools', "export function activate(annai) { annai.tools.register({ name: 'bad', description: 'x', input: { type: 'object' }, run() { return undefined.x; } }); }"));

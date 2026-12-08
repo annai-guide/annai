@@ -268,13 +268,13 @@ export class PluginHost {
     /** @type {Map<string, Uint8Array>} */
     const toWrite = new Map([...pkg.files].map(([rel, bytes]) => [`/${id}/${rel}`, bytes]));
     await this.#settled(id);
-    this.#removing.delete(id);
-    await this.stop(id);
     const state = await this.installed();
     const before = state[id];
-    // annai's own plugin keeps its name: a package from elsewhere never replaces it, nor annai's one from elsewhere.
+    // annai's own plugin keeps its name: a package from elsewhere never replaces it, nor annai's one from elsewhere. Refused before it stops: what runs runs on.
     if (before?.source === 'official' && source !== 'official') throw new PluginError(id, TAKEN, { shown: takenShown() });
     if (before && before.source !== 'official' && source === 'official') throw new PluginError(id, NOT_OWN, { shown: notOwnShown() });
+    this.#removing.delete(id);
+    await this.stop(id);
     // An address's keys go to the package's secret; installed.json and the log keep it with «key» in their places.
     const shown = await this.#keepAddress(id, url);
     state[id] = {
