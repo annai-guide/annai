@@ -57,7 +57,7 @@ Where the sections below differ from this note, this note holds. The code is at 
   too long): skipped until its words or voice change, a record of the roles, a model or a provider under `/llm/` changes (a refusal may have
   been the voice's address or a field; not the photo uploads' or the kept turns' lists, written as annai goes), or annai restarts. Anything
   else (a time-out, a server error or an empty reply (`server`, the empty one makeAhead's own), a server busy, a limit, the account, the key,
-  a model or an address the provider doesn't know (`not-found`), an address that doesn't answer annai or answers with a redirect
+  a model or an address that isn't there (`not-found`: a 404 from the provider, or annai's own record of the model gone, service.js:194), an address that doesn't answer annai or answers with a redirect
   (`unreachable`, `redirect`; an address that is none, or a request built for another, is `bad-request`, so skipped), the link, a plugin's own error): the piece is passed over for that run
   only, never longer (the limit is an estimate, and a voice may fail on one text, so one piece can't hold back the rest at every look); a
   second making request in a row so passed over ends the run, skipping nothing, and an answer between them (a clip, or the provider refusing the piece) breaks
@@ -219,7 +219,7 @@ rebuilt, the run reads the plan again before each clip, so a piece written earli
 
 A pack download doesn't hold it back (different hosts); the pack's Download, Stop and hour of rest stay exactly as they are.
 
-**One run** (`#run(scope, signal)`) is passed through `hold(job)`, which main.js gives as the keep-awake's `during` (from branch watch-mem-next,
+**One run** (`#run(scope, signal)`) is passed through `hold(job)`, which main.js gives as the keep-awake's `during` (from watch-mem-next (merged, d4b8e10b1),
 merged; src/ui/wake-lock.js:81: it holds the screen on while the job runs and lets it go however the job ends; the recap screen uses it,
 src/ui/screens/recap.js:49). So a run still going after her turn doesn't stop at auto-lock: making her voice for the day is work she does for
 them (U281, "As built": held while Shiori works on anything). With "Keep the screen on while GPS is on or Shiori is working" off, nothing is
@@ -259,8 +259,8 @@ held, as for her turns.
   and kept turns' lists there change as annai goes, and don't count), or annai restarts; the run goes on.
 - **Anything else** (as rebuilt; before the rebuild the run ended at once on all but a time-out, a server error and an empty reply): a
   time-out of the making request (its own limit, §2.3), a server error or an empty reply (`server`), the link (`network`, `unreachable`), the
-  provider's limits or account (`rate`, `credit`, `overloaded`), the key or the model's type (`auth`, `plugin`, `type-missing`;
-  contract.js:79-80), a model or an address the provider doesn't know (`not-found`), an address that answers with a redirect (`redirect`; the
+  provider's limits or account (`rate`, `credit`, `overloaded`), the key or the model's type (`auth`, `type-missing`;
+  contract.js:79-80), a model or an address that isn't there (`not-found`: a 404 from the provider, or annai's own record of the model gone, service.js:194), an address that answers with a redirect (`redirect`; the
   address check's `blocked` never comes from a making request), a plugin's own error: the piece is passed over for the rest of that run only, which
   goes on; the next look asks it again (the limit is an estimate, a link that stalls once must not leave a stop unkept until a restart, and a
   voice failing on one text must not hold back the rest at every look). A second making request in a row so passed over ends the run and
@@ -457,7 +457,7 @@ row under "The user's asks from the trip"). Q-CN 1 (a), the user's U298, gives b
 
 - src/core/pack/keeper.js: `export const onItsOwn = (c) => c === 'wifi' || c === 'unknown'`, "whether annai's own downloads (the pack's,
   her voice's) go by themselves on this connection", used where it asks `connection() !== 'wifi'` today: `poke()` stops a by-itself download
-  only on `cellular` or `offline` (on the branch :189), and `#auto`'s two checks (:266, :281). Its comments (:12-14, :50, :184-185) say "on Wi-Fi, or a
+  only on `cellular` or `offline` (on the branch :189), and `#auto`'s two checks (:266, :281). Its comments (:12-14, :184-185) say "on Wi-Fi, or a
   connection the browser doesn't name". Nothing else in it changes.
 - src/ui/offline-pack.js:70-71: the line "This browser doesn't tell annai when it is on Wi-Fi, so update it here." is no longer true; on
   `unknown` the panel shows, where :71's line shows (not while the pack waits for Try again), the line of §5.
@@ -604,10 +604,10 @@ Each number with its reason (RULES #11). None of the user's own figures are used
 | MP3 | 16 KB/s at 128 kbit/s: 3.2 to 12.8 MB a day | measured: OpenRouter's free voice sends 128 kbit/s MP3, 16,000 bytes a second of speech, and a day came to 3.9 to 7.8 MB in English, 6.1 to 12.1 MB in Japanese (the real check, 2026-12-07); 128 is also the nominal MP3 rate annai's own speech type compares against (speech-openai/index.js:215-217, checked); a voice at 64 kbit/s would take half |
 | Opus | 3 to 4 KB/s: 0.6 to 3.2 MB a day | 24 to 32 kbit/s (annai's own Opus encoder runs at 24 kbit/s, voice-browser/index.js:13, checked; a provider's Opus is unpublished: guess) |
 | uncompressed (Gemini's full quality, PCM-only voices, a voice with its Stream switch on) | 48 to 88 KB/s: 10 to 70 MB a day | 16-bit mono at 24 or 44.1 kHz (arithmetic); Gemini's phone quality 16 KB/s, 3.2 to 12.8 MB a day (μ-law 8 kHz kept as 16-bit WAV) |
-| days kept | from today on, every prepared day | the goal: kept before going "out in the wild"; a piece whose window has closed and whose time is before today frees its clip at the next run that finds nothing left to make (a stay's check-in with a place keeps its clip until its check-out, §2.2) |
+| days kept | from today on, every prepared day | the goal: kept before going "out in the wild"; a piece whose window has closed and whose time is before today frees its clip at the first run that finds nothing left to make with none passed over in it still missing (§2.1 step 5) (a stay's check-in with a place keeps its clip until its check-out, §2.2) |
 | a phone's room | far below the quota | up to 60% of the disk for the origin (documented, webkit.org/blog/14403, per the inventory) |
 | requests | 1 a piece, one at a time (up to 4 where the voice first refuses its style and its format, once per voice) | §2.2, §2.3; one at a time as the pack (download.js:61, "no service is asked twice at once"), under a free voice's 20 a minute when a piece takes 3 s or more to make (my reading); the real check measures the making time and says whether more at once is worth it |
-| a making request's limit | the voice's wait + 1 s per second of the piece's estimated speech, to the answer's headers and again from them to its last byte | §2.3: twice the repo's probe's rate; the real check's pass line settles the factor (every making ended, whole, under half of one such limit) |
+| a making request's limit | the voice's wait + 1 s per second of the piece's estimated speech, to the answer's headers (plus the time the request takes to go up) and again from them to its last byte | §2.3: twice the repo's probe's rate; the real check's pass line settles the factor (every making ended, whole, under half of one such limit) |
 | a look after an event | 2 s | as the keeper's after a poke (keeper.js:30): a burst of writes settles into one look; a piece patched again after it costs one more request (my reading) |
 | caps | none on clips, bytes or a run | no cap until a real need (RULES #11); a run is bounded by the pieces wanted |
 
@@ -794,7 +794,7 @@ docs/limitations.md as built, each with its README line; where an entry and its 
   history is unfiltered and the seq is its last entry's, as before).
 - src/plugins/files/index.js:47: the refusal's words (§2.4).
 - src/app/main.js: `VoiceAhead` beside `PackKeeper` (:212, the keeper :209), with `connection` and `visible` as the keeper's, `voice`, and
-  `hold: (job) => awake.during(job)` (main.js:212, the keep-awake :205); the three listeners (:217-219) call `ahead.look()` too; `ahead` in the
+  `hold: (job) => awake.during(job)` (the branch's main.js:212, the keep-awake :205); the three listeners (:217-219) call `ahead.look()` too; `ahead` in the
   shell's context
   beside `pack`.
 
@@ -849,8 +849,8 @@ rows with a note); the files tool's refusal is a model's English. The strings ch
   §2.1's list names, and a plugin's own error) passes its piece over for that run only, and a second in a row ends it, nothing skipped,
   nothing scheduled, an answer between them breaking the row (as rebuilt); a full phone deletes what that turn's reading doesn't name, not held
   back by a piece passed over in the run, and ends the run quietly (the rebuild's fix round), and a look during it asks nothing more; a full disk
-  that refuses the delete too ends the run on the failure with the old clips kept, and with room again the next run that finds no piece
-  left to make deletes them; the run waits for
+  that refuses the delete too ends the run on the failure with the old clips kept, and with room again the first run that finds no piece
+  left to make, with none passed over in it still missing, deletes them; the run waits for
   `llm.ready`; `stop()` aborts and settles after the run's last write; each run that makes a clip goes through `hold` (a fake counts it).
 - **The same text both ways:** for a stop with notes, a spot and a time piece, the text the run sends the voice equals what `Agent.remind`
   passes to `voice.say` (agent kit with a fake voice), a piece holding a stored key included (both blanked), in English and Japanese.
@@ -888,7 +888,7 @@ there under Q-CN 1 (a); Wi-Fi is the unit tests'.
   also blocks what the service worker answers; the stand-in voice runs on with its speech route deleted, so a speech request that reaches it
   is refused and counted): the simulation passes a spot before the cut (its card, the clip plays, no request); after `waitForServiceWorker`
   (helpers.js:156), annai's server stopped and `page.reload()`, so its files come from the service worker and the voice's type loads from
-  storage (the service worker serves an installed plugin's files from its stored package: sw.js:509-510, :575-583), so the first voice can
+  storage (the service worker serves an installed, switched-on plugin's files from its stored package: sw.js:509-510, :575-583), so the first voice can
   speak (config.js:577-580): Say it on each item plays the clip (a spy on `HTMLMediaElement.prototype.play`, added by `addInitScript`, sees a
   blob of the clip's size) and its status region stays empty, with no speech request; and the simulation passes a spot never passed before
   (a new activity after a reload holds 30 s, so the car stays near it): the "Prepared by Shiori" card, the clip plays, no request, the
@@ -919,7 +919,7 @@ in Playwright Chromium and WebKit on the build machine.
   reload with the network gone in the real app (Say it and the spot's circle; zero speech-out requests in the Trace) in Chromium, and in
   WebKit where it plays MP3 on this machine (if its build can't, say so: the phone check covers it).
 - **Pass line for the time limit:** every making request ends, whole, in under half of one limit (the voice's wait plus the piece's
-  estimated seconds; the request has it to its headers and again to its last byte), Japanese pieces included. A request past that sets the factor to twice the worst measured seconds of making per second of speech, and the
+  estimated seconds; the request has it to its headers, plus its upload time, and again to its last byte), Japanese pieces included. A request past that sets the factor to twice the worst measured seconds of making per second of speech, and the
   check runs again.
 - The free voice's requests are counted as they go and stop before 45 (the free 50 a day, less room for a retry); a Gemini voice only if the
   main session wants the uncompressed case measured (the free Gemini keys through scripts/realtime/keys.mjs, two pieces), else §6's
@@ -945,7 +945,7 @@ Every question of the first draft is settled; the ones put to chief are answered
    and the pack's own runs too: **answered, Q-CN 1: the user's U298** (§2.1, §2.6, draft 1).
 2. **The unit:** (a) a clip per piece: the main session's call (2026-12-07), with the making call's own time limit (§2.3).
 3. **Say it:** (a) what annai says there, from the clip: the main session's call (§4).
-4. **Other places' pieces:** (b) not kept: the main session's call, put to chief as Q-CN 4 (its option (a)), **answered: chief's C561**
+4. **Other places' pieces:** not kept, the main session's call: Q-CN 4's option (a), **answered: chief's C561**
    (draft 4).
 5. **Free voices:** (a) kept with them too: **answered, Q-CN 6: chief's C563** (draft 6).
 6. **Spend per day:** (b) not read: the main session's call (§6).
