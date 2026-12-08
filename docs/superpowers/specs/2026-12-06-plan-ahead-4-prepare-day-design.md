@@ -193,8 +193,8 @@ old time), and she patched none of the stale pieces (0 of 2)).
   kept with its Undo chip (ui plan.js:292, 326-348, checked), and the pack follows them (§5). Nothing is half-written: a write is one file.
   Undo is per file: it brings the file back as it was before all her writes in a row on it (`beforeShiori`, core/plan.js:541-549, checked),
   so on an item she wrote before a Stop and again after the button (a piece, then its other places), one Undo takes back both.
-- **Go on is the button again.** A new line, a new turn: §7's paragraph asks her to read the day's items again as they are, keep what fits,
-  patch a piece that names a time or an item that changed, and do the rest. Her earlier look-ups are still in the conversation, unless a
+- **Go on is the button again.** A new line, a new turn: §7's paragraph (and, since the real check of 2026-12-08, the walk's step 4) asks her
+  to read the day's items again as they are, keep what fits, patch a piece that names a time or an item that changed, and do the rest. Her earlier look-ups are still in the conversation, unless a
   summary has cut them, so going on mostly re-reads rather than re-searches **(my reading)**.
 
 ### 2.3 No stored state, and what that costs
@@ -474,15 +474,16 @@ Two changes, each word for word below. A paragraph at the end of "## When" (the 
 or the drive, while there is a connection: the evening before, or days ahead. For several days, one day after another."):
 
 ```markdown
-A day that already has spots, pieces or other places (asked again, after they stopped you or after the day changed): read its items again first, as they are now, not as you remember them. Patch only a piece that names a time or an item that changed, move your own spots with what moved, and leave every other piece as written; do only what is missing. Asked for today: only what is still ahead.
+A day that already has spots, pieces or other places (asked again, after they stopped you or after the day changed): read its items again first, as they are now, not as you remember them. Move your own spots with what moved, and do only what is missing. Asked for today: only what is still ahead.
 ```
 
-"## After"'s first two sentences (on main one: "Tell the user in a sentence or two what you wrote: name each spot you added, name the items
-that have other places and say they are in each item's details, name any meal or stop left without them and why, and say where to read the
-pieces, …"); the section's last two sentences stay as on main, and the unit test pins the section whole:
+"## After" up to its last two sentences (on main one: "Tell the user in a sentence or two what you wrote: name each spot you added, name the
+items that have other places and say they are in each item's details, name any meal or stop left without them and why, and say where to read
+the pieces, …"); the section's last two sentences stay as on main, and the unit test pins the section whole:
 
 ```markdown
-Tell the user in one sentence what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, and where to read the pieces: in the Itinerary (旅程 in Japanese, 行程 in Chinese). Then name each item still missing what steps 4 and 5 ask of it (step 7), and why, in a short clause each, and ask about any own place you found closed.
+Your closing never shares a reply with a write. When the walk's writes are done, `read` each meal, stop and spot of the day again, in a reply of its own, and patch in what steps 4 and 5 still ask of it.
+Only then tell the user in one sentence what you wrote: name each spot you added, name the items that have other places and say they are in each item's details, and where to read the pieces: in the Itinerary (旅程 in Japanese, 行程 in Chinese). Then name each item still missing what steps 4 and 5 ask of it, and why, in a short clause each: only what you looked for and couldn't find. An item's own place you found closed: say so, and end by asking whether to switch it to the best of its other places, by name.
 ```
 
 - **Why the paragraph:** the button again is the only "go on" (§2.2), so a second ask must not write a spot twice, rewrite a piece the
@@ -500,8 +501,14 @@ Tell the user in one sentence what you wrote: name each spot you added, name the
 - **Since skill-words-next** (the named model's rerun, 2026-12-07, and its review's fix round 1), the two blocks above are the skill's words.
   The paragraph patches only a piece that names what changed and leaves the others as written (one run rewrote 3 pieces that named no time),
   and moves her own spots with what moved. The closing names each item still missing what the walk's steps 4 and 5 ask (its piece, its
-  other places) after step 7, a look at each meal, stop and spot that patches in what is missing (her closing had named 0 of 15 gaps), and
+  other places) after a look at each meal, stop and spot that patches in what is missing (her closing had named 0 of 15 gaps), and
   asks about an item's own place she found closed instead of switching it (chief's C373).
+- **Since the named model's real check of those words** (2026-12-08: the traveller's items changed unasked 0 of 12, the day whole after one
+  tap 0 of 6), the look is "## After"'s first line, not the walk's step 7: 0 of 12 runs read an item after writing and before speaking (she
+  wrote the day in one batch and spoke in the next reply, or spoke between writes, and twice retried failed patches after speaking), so her
+  closing never shares a reply with a write and comes after a reply of reads. The piece rule of a second ask moved into the walk's step 4
+  (with lunch moved, one run rewrote all five pieces, three naming no time, and another left one naming the old time), so the paragraph
+  keeps only her own spots and "only what is missing". A closed place was said and never asked about, so the closing ends on that question.
 - **No line as she starts:** one was added after the real check ("Starting a whole day, first tell the user in one short line what you
   will do.") and taken out after re-review 3 (its S1). With voice on, the line is a `speak` that listens after it; when it was all of her
   first reply and nothing was heard, her turn ended there with nothing written (loop.js:3907-3908; agent-voice-after.test.js:387; the

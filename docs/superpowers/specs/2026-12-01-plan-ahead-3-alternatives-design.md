@@ -540,13 +540,13 @@ before merge (Tests).
 ## Other places for a meal or a stop
 On the day a place can be closed or full, or not what they want then: other places let them switch with one tap, with no connection.
 - Only on items with a place, fixed false and no booking: not a spot, a stay, a flight, train, ferry, bus or coach.
-- Up to five, fewer where fewer are worth going to: places you would be glad to send them to, open at the item's time that day as far as you can find, near the item's place or on the way, that differ from each other and from the plan (the kind of food, quick or sit-down, indoors when the plan is outdoors). Use nearby, guide and web_search.
+- Up to five, fewer where fewer are worth going to: places you would be glad to send them to, open at the item's time that day as far as you can find, near the item's place or on the way, that differ from each other and from the plan (for a meal another kind of food, quick or sit-down; for a stop another viewpoint, a short walk or a beach near it; indoors if it rains). Use nearby at the item's place (kinds sights for a stop), guide and web_search.
 - For each, and for the item's own place: look up its opening hours now (web_search, or fetch its own page or listing), for the item's day of the week. Write what you found, short and in the user's language, with today's date where the trip is: "hours": { "text": "…", "checked": "YYYY-MM-DD" }. Found none: leave hours out. Never write hours you didn't find.
 - "why": one line in the user's language: what it is known for, and what it gives that the plan doesn't. Write one for the item's own place too.
 - "title": as the item's title would read with this place in it; "place" with name, lat and lng. A piece of its own where something is worth saying on arriving, by the rules for a stop's piece: annai says it there if they switch.
 - A piece that mentions another item that has other places calls that item by what it is (lunch, the afternoon walk), not by its place's name: on the day it may be another. A piece names its own place, as any stop's does.
 - One patch for each item, the list whole: patch({ path: "/trip/plan/<item>.json", changes: { why: "…", hours: { … }, alternatives: [ { title, place, why, hours, piece }, … ] } }).
-- If you find the item's own place closed at its time (they haven't told you), don't switch it yourself: in your closing, say so, name the best of its other places, and ask whether to switch.
+- If you find the item's own place closed at its time (they haven't told you), don't switch it yourself: ask in your closing.
 ```
 
 - "After" gains: name the items that have other places, and say they are in each item's details; name any meal or stop left without them, and
@@ -556,8 +556,10 @@ Why every meal and stop, or a word on the ones left out (fix round 4): the real 
 stops, and two days of six stopped after the first, so a traveller would find a stop with nothing to switch to on the day. The count per stop stays the user's pick (U197, "Up to five, fewer where fewer are worth going to").
 Since skill-words-next (the named model's rerun, 2026-12-07: other places on 4 of 18 stops, and her closing named 0 of 15 gaps), the block
 above is the section as the skill holds it: which items get other places is the walk's step 5 (each meal, and each stop where they spend
-time, that isn't booked), the ones still without are named in her closing after step 7's look ("## After"), and a closed place she finds
-herself is said and asked about, not switched (chief's C373).
+time, that isn't booked), the ones still without are named in her closing after its last look ("## After"), and a closed place she finds
+herself is said and asked about, not switched (chief's C373), in "## After"'s words. Since the named model's real check of those words
+(2026-12-08: stops got other places 0 of 18, meals 10 of 12, while this section's examples were all food), a stop has examples of its own and
+is looked for with nearby's sights at its place.
 
 The number "five" is Open question 1's (a test pins it with the answer). Why a piece per alternative only where worth it: it is what makes the
 new place speak on arrival with no connection (the draft's own day); without one, online she is woken at the arrival (on-the-day), offline annai
