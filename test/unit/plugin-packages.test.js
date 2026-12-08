@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SYS_PLUGINS, SYS_SETTINGS, createTrip } from '../../src/core/scopes.js';
+import { SYS, SYS_PLUGINS, SYS_SETTINGS, createTrip } from '../../src/core/scopes.js';
+import { logEvent } from '../../src/core/events.js';
 import { setToolSwitch } from '../../src/core/agent/tools.js';
 import { readAppSettings, updateAppSettings } from '../../src/core/settings.js';
 import { PluginError } from '../../src/core/registry.js';
@@ -364,6 +365,7 @@ const TIDES = files({
     await annai.settings.set({ station: 'Monterey' });
     await annai.secrets.set('key', 'tide-secret-123456');
     await annai.events.append('sys', 'tides.cache', {}, { texts: [['table', 'x'.repeat(3000)]] });
+    await annai.events.append('sys', 'tides.note', { text: 'Check the tide before the walk.' });
     return annai.tools.register({ name: 'tide_times', description: 'Tides.', input: { type: 'object' }, run: () => 'low 05:40' });
   }`,
 });
@@ -375,6 +377,7 @@ test('host: removing a package removes everything it stored and gives the space 
   await setToolSwitch(ws, 'tide_times', false);
   const trip = await createTrip(ws, { title: 'Big Sur' });
   await ws.write(trip, '/notes/tides.md', 'from the plugin', { author: 'plugin:tides' });
+  await logEvent(store, SYS, { type: 'plugin.error', actor: 'plugin:tides', data: { name: 'tide_times', message: 'boom' } });
   const { bytes } = await host.uninstall('tides');
   assert.ok(bytes >= 3000);
   assert.equal((await host.installed()).tides, undefined);
@@ -386,6 +389,8 @@ test('host: removing a package removes everything it stored and gives the space 
   assert.equal((await readAppSettings(ws)).tools?.tide_times, undefined);
   const sys = await log();
   assert.equal(sys.filter((e) => e.type === 'tides.cache').length, 0);
+  assert.deepEqual(sys.filter((e) => e.type === 'tides.note'), [], 'a plain line it appended goes too: its text is in the entry itself, with no kept content (no refs) (plugin-life-fix4)');
+  assert.deepEqual(sys.filter((e) => e.type === 'plugin.error'), [], 'a plugin.error line about it goes too (plugin-life-fix5)');
   assert.deepEqual(sys.filter((e) => e.type === 'plugin.remove').map((e) => [e.data.plugin, e.data.bytes]), [['tides', bytes]]);
   assert.equal(await ws.readText(trip, '/notes/tides.md'), 'from the plugin');
   assert.deepEqual(registry.list('tool'), []);
@@ -399,6 +404,43 @@ test('host: removing a package that is off still removes its tool switches', asy
   await host.setEnabled('tides', false);
   await host.uninstall('tides');
   assert.equal((await readAppSettings(ws)).tools?.tide_times, undefined);
+});
+
+test('a plugin switched off for three crashes of its tool, removed and installed again in the same run of annai, starts: the Remove cleared its switch-off (plugin-life-fix5, item 1)', async () => {
+  const { host, registry } = await hostKit();
+  const crashes = codePlugin('crashes', "annai.tools.register({ name: 'crashing', description: 'x', input: { type: 'object' }, run() { return undefined.x; } });");
+  await host.install(crashes);
+  await host.start('crashes');
+  const [tool] = registry.list('tool');
+  for (let i = 0; i < 3; i++) await assert.rejects(tool.run({}), PluginError);
+  assert.equal(registry.isDisabled('crashes'), true, 'switched off for this run');
+  await host.uninstall('crashes');
+  await host.install(crashes);
+  await host.start('crashes');
+  assert.deepEqual([host.active.has('crashes'), registry.isDisabled('crashes'), registry.list('tool').map((t) => t.name)], [true, false, ['crashing']]);
+});
+
+test("a plugin whose start fails, removed and installed again in the same run of annai: the same failure at the new start writes its plugin.error line again, as the Remove took the first (plugin-life-fix5, item 1)", async () => {
+  /** @type {Promise<unknown>[]} */
+  const writes = [];
+  /** @type {any} */
+  let kit = null;
+  // The registry's lines go to the system log, as main.js has it.
+  kit = await hostKit({ log: (/** @type {any} */ ev) => { const w = logEvent(kit.store, SYS, ev); writes.push(w); return w; } });
+  const { host, log } = kit;
+  const unset = codePlugin('unset', "throw new Error('Set a station first.');");
+  const lines = async () => {
+    await Promise.all(writes);
+    return (await log()).filter((/** @type {any} */ e) => e.type === 'plugin.error' && e.actor === 'plugin:unset').map((/** @type {any} */ e) => e.data.message);
+  };
+  await host.install(unset);
+  await assert.rejects(host.start('unset'), /Set a station first/);
+  assert.deepEqual(await lines(), ['Set a station first.']);
+  await host.uninstall('unset');
+  assert.deepEqual(await lines(), [], 'the Remove took it');
+  await host.install(unset);
+  await assert.rejects(host.start('unset'), /Set a station first/);
+  assert.deepEqual(await lines(), ['Set a station first.'], "the new start's failure is in the Trace again");
 });
 
 test('host: removing a skill takes it from Shiori and frees its files', async () => {

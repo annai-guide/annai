@@ -75,8 +75,8 @@ const BARE = [...SILENT, 'silent'].map((w) => w.replace(/_/g, ' '));
 const HINTS = '/voice-hints.json';
 /** Where her voice doesn't reach the microphone, so speaking may cut her off (spec §10.4): elsewhere, half-duplex. */
 const DUPLEX = ['headphones', 'car'];
-/** The link's failures at an open: no reason to rest the live model (the user's pick, 2026-11-30: only a provider's refusals rest it). */
-const LINK = new Set(['unreachable', 'timeout', 'network', 'cancelled']);
+/** The link's failures at an open, and no protocol: no reason to rest the live model (the user's pick, 2026-11-30: only a provider's refusals rest it). */
+const LINK = new Set(['unreachable', 'timeout', 'network', 'cancelled', 'type-missing']);
 /** A turn ends once its streamed transcript (heardLive) stops growing this long past the pause, STALL_MIN_MS at least, if the microphone agrees. */
 const STALL_MS = 1500;
 const HEARD_AFTER_MS = 1000;
@@ -523,8 +523,8 @@ export class LiveKoe {
     const settings = await this.c.voice?.settings().catch(() => null);
     // Spend per day reached: its own card says why, and the model isn't at fault. A refused read of the spend (#over) says nothing of it: the session opens, and its usage check asks again (#on).
     const over = await this.#over();
-    // One still wanted that can't open rests its model (Koe's next model answers meanwhile), but never for the link's failure or annai's own refused read, which
-    // aren't the model's (the user's pick, 2026-11-30): a dead spot no longer puts live voice off. One a close let go of rests nothing.
+    // One still wanted that can't open rests its model (Koe's next model answers meanwhile), but never for the link's failure, annai's own refused read or
+    // its protocol not running (type-missing), which aren't the model's (the user's pick, 2026-11-30): a dead spot no longer puts live voice off. One a close let go of rests nothing.
     const s = over ? null : await this.#resume(id, this.#handle, why, asked).catch((e) => { if (asked === this.#gen && e instanceof ProviderError && !LINK.has(e.kind)) this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
     if (s) await this.c.voiceOut?.(); // one that began while the socket connected finishes first too: the session hasn't let go of the speech pipeline yet
     if (asked !== this.#gen || !s) {

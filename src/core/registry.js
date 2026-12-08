@@ -229,7 +229,7 @@ export class Registry {
     return this.#disabled.has(pluginId);
   }
 
-  /** Clears a plugin's failure count and switches it back on. @param {string} pluginId */
+  /** Clears a plugin's failure count and its last plugin.error line, and switches it back on: its Turn on, and its Remove. @param {string} pluginId */
   enable(pluginId) {
     this.#failures.delete(pluginId);
     this.#said.delete(pluginId);
@@ -319,7 +319,7 @@ export class Registry {
 
   /** @param {string} pluginId @param {string} name @param {any} e */
   #fail(pluginId, name, e) {
-    // Switched off already (its code may still run: an open live session, a late timer): it has failed enough, so nothing more is counted.
+    // Switched off already (its code may still run: a live driver's close() as its session ends, a late timer): it has failed enough, so nothing more is counted.
     if (this.#disabled.has(pluginId)) return this.#note(pluginId, { name, message: String(e?.message ?? e) });
     const n = (this.#failures.get(pluginId) ?? 0) + 1;
     this.#failures.set(pluginId, n);

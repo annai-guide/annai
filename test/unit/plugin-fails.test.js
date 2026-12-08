@@ -4,13 +4,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { utf8 } from '../../src/core/bytes.js';
+import { sha256Hex } from '../../src/core/hash.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
-import { kindOf, ensureBaseScopes, SYS, SYS_PLUGINS } from '../../src/core/scopes.js';
+import { kindOf, ensureBaseScopes, ME, SYS, SYS_PLUGINS, SYS_SETTINGS } from '../../src/core/scopes.js';
 import { Registry, PluginError, isBadAddress, isPluginBug } from '../../src/core/registry.js';
 import { PluginHost } from '../../src/core/plugins.js';
-import { openLive } from '../../src/core/realtime/open.js';
+import { openLive, testLive } from '../../src/core/realtime/open.js';
+import { ProviderError } from '../../src/core/llm/contract.js';
 import { deliverHooks } from '../../src/core/hooks.js';
 import { adjusted } from '../../src/core/llm/setup.js';
 import { liveKit, at, MONTEREY } from './live-kit.js';
@@ -25,7 +27,7 @@ const inline = (id, code) => new Map([
 /**
  * Plugins installed on one storage, and each launch of annai on it: a new host with a new registry. Installed modules load from storage as data:
  * addresses (Node has no service worker); importing one listed in `fails` throws what it names, one in `hangs` never settles, and one in `slow`
- * comes after that many ms.
+ * comes after that many ms. `imports` counts each id's imports asked.
  * @param {{ fails?: Record<string, unknown>, hangs?: string[], slow?: Record<string, number>, startTimeout?: number }} [o]
  */
 async function storage({ fails = {}, hangs = [], slow = {}, startTimeout } = {}) {
@@ -35,8 +37,11 @@ async function storage({ fails = {}, hangs = [], slow = {}, startTimeout } = {})
   const done = {};
   /** Resolves when the slow import of each id in `slow` has ended: a test waits for it, not for a time. @type {Record<string, Promise<void>>} */
   const loaded = Object.fromEntries(Object.keys(slow).map((id) => [id, new Promise((r) => { done[id] = () => r(undefined); })]));
+  /** @type {Record<string, number>} */
+  const imports = {};
   const importModule = async (/** @type {string} */ url) => {
     const [, id, file] = /** @type {RegExpExecArray} */ (/^\/plugins\/([^/]+)\/(.+)$/.exec(url));
+    imports[id] = (imports[id] ?? 0) + 1;
     if (id in fails) throw fails[id];
     if (hangs.includes(id)) return new Promise(() => {});
     if (id in slow) await new Promise((r) => setTimeout(r, slow[id]));
@@ -46,7 +51,7 @@ async function storage({ fails = {}, hangs = [], slow = {}, startTimeout } = {})
     return mod;
   };
   const host = () => new PluginHost({ registry: new Registry(), workspace: ws, importModule, ...(startTimeout ? { startTimeout } : {}) });
-  return { ws, host, installer: host(), loaded };
+  return { ws, host, installer: host(), loaded, imports };
 }
 
 /** Whether a promise settles within ms: its value, or 'still waiting'. @template T @param {Promise<T>} p @param {number} ms */
@@ -143,6 +148,572 @@ test('an activate() that began before the start limit and throws after it has wh
     delete (/** @type {any} */ (globalThis)).__gate;
     delete (/** @type {any} */ (globalThis)).__began;
   }
+});
+
+/** Ticks until f() holds or ms have passed. @param {() => boolean} f @param {number} ms */
+const until = async (f, ms) => {
+  for (const end = Date.now() + ms; !f() && Date.now() < end;) await tick();
+};
+
+test("a start while an earlier activate() runs past the limit waits for it, then starts with its own registrations: the late one's end removes none of them (plugin-life-next, item 2)", async () => {
+  // 300 ms: the test gives the second start 50 ms in which, before this branch, it ran its own activate() beside the late one at once; here it waits.
+  // Then the late one is let go, all inside the second start's limit.
+  const s = await storage({ startTimeout: 300 });
+  await s.installer.install(inline('a-twice', `export async function activate(annai) {
+    const n = globalThis.__twice = (globalThis.__twice ?? 0) + 1;
+    if (n === 1) await globalThis.__late;
+    annai.tools.register({ name: 'tool-' + n, description: 'x', input: { type: 'object' }, run() {} });
+    if (n === 2) await globalThis.__second;
+  }`));
+  const g = /** @type {any} */ (globalThis);
+  let late = () => {};
+  let second = () => {};
+  g.__late = new Promise((r) => { late = () => r(undefined); });
+  g.__second = new Promise((r) => { second = () => r(undefined); });
+  const host = s.host();
+  try {
+    await assert.rejects(host.start('a-twice'), (e) => /didn't finish starting within 0\.3 seconds/.test(String(/** @type {any} */ (e).cause?.message)), 'the first start fails at its limit');
+    const again = host.start('a-twice'); // turned on again while the first activate() still runs
+    await until(() => g.__twice === 2, 50);
+    assert.equal(g.__twice, 1, 'the second start waits for the late activate() to end: none runs beside it (plugin-life-fix4)');
+    late(); // the first activate() goes on: its tool-1 reaches no registry (its start is over), and it returns
+    await tick();
+    second();
+    await again;
+    assert.deepEqual([host.registry.list('tool').map((t) => t.name), host.active.has('a-twice')], [['tool-2'], true], 'on, with the second start\'s tool');
+  } finally {
+    for (const k of ['__twice', '__late', '__second']) delete g[k];
+  }
+});
+
+test('an activate() that never ends: each later start fails at its own limit, in the time limit\'s words, and runs no second activate() beside it (plugin-life-next, item 2)', async () => {
+  const s = await storage({ startTimeout: 50 });
+  await s.installer.install(inline('a-hung', 'export function activate() { globalThis.__hung = (globalThis.__hung ?? 0) + 1; return new Promise(() => {}); }'));
+  const host = s.host();
+  try {
+    for (let i = 0; i < 3; i++) {
+      const got = await within(host.start('a-hung').then(() => 'started', (e) => String(e?.cause?.message)), 2_000);
+      assert.match(String(got), /didn't finish starting within 0\.1 seconds/, `start ${i + 1}`);
+    }
+    assert.deepEqual([/** @type {any} */ (globalThis).__hung, host.active.has('a-hung')], [1, false], 'one activate() only');
+  } finally {
+    delete (/** @type {any} */ (globalThis)).__hung;
+  }
+});
+
+/** A promise a plugin's code awaits as globalThis[name], let go by the function returned. @param {string} name */
+const gate = (name) => {
+  let open = () => {};
+  /** @type {any} */ (globalThis)[name] = new Promise((r) => { open = () => r(undefined); });
+  return open;
+};
+
+test("a start that waits for an earlier activate() run past the limit, stopped while it waits: it runs no activate() of its own once that one ends, and the plugin isn't running (plugin-life-fix4, item 4)", async () => {
+  // 300 ms, as above: the second start's own limit leaves room for its wait, the stop and the late one's end.
+  const s = await storage({ startTimeout: 300 });
+  await s.installer.install(inline('a-wait', `export async function activate(annai) {
+    globalThis.__waitRan = (globalThis.__waitRan ?? 0) + 1;
+    await globalThis.__waitLate;
+    annai.tools.register({ name: 'wait-tool', description: 'x', input: { type: 'object' }, run() {} });
+    return () => { globalThis.__waitCleaned = (globalThis.__waitCleaned ?? 0) + 1; };
+  }`));
+  const late = gate('__waitLate');
+  const g = /** @type {any} */ (globalThis);
+  const host = s.host();
+  // Each start's activate() step, as #start asks it of the registry: the second one's means it is waiting for the late one.
+  const registry = /** @type {any} */ (host.registry);
+  const guard = registry.guard.bind(registry);
+  let steps = 0;
+  registry.guard = (/** @type {string} */ id, /** @type {string} */ what, /** @type {any} */ fn) => {
+    if (what === 'starting') steps++;
+    return guard(id, what, fn);
+  };
+  try {
+    await assert.rejects(host.start('a-wait'), (e) => /didn't finish starting within 0\.3 seconds/.test(String(/** @type {any} */ (e).cause?.message)), 'the first start fails at its limit');
+    const again = host.start('a-wait').then(() => 'ended', (e) => String(/** @type {any} */ (e)?.cause?.message ?? e)); // turned on again while the first activate() still runs
+    await until(() => steps === 2, 1_000);
+    await host.stop('a-wait'); // turned off while it waits
+    late(); // the first activate() ends, and its cleanup is called
+    assert.equal(await within(again, 1_000), 'ended');
+    assert.deepEqual([steps, g.__waitRan, g.__waitCleaned, host.active.has('a-wait'), host.registry.list('tool').length], [2, 1, 1, false, 0]);
+  } finally {
+    late();
+    for (const k of ['__waitLate', '__waitRan', '__waitCleaned']) delete g[k];
+  }
+});
+
+// The fence of a start that is over (plugin-life-fix1, item 1): once given up at its limit, or its plugin stopped, what its annai registers reaches no
+// registry. Before, a late activate()'s tool was offered while the card said it didn't start. Its writes are fenced only by a removal (the design check
+// of 2026-12-08: plugin-life-fix3).
+test('an activate() given up at the start limit registers a tool after it: the tool is never offered (plugin-life-fix1, item 1)', async () => {
+  const s = await storage({ startTimeout: 50 });
+  await s.installer.install(inline('a-after', `export async function activate(annai) {
+    globalThis.__afterBegan = true;
+    await globalThis.__late;
+    annai.tools.register({ name: 'late-tool', description: 'x', input: { type: 'object' }, run() {} });
+    await globalThis.__end;
+  }`));
+  const late = gate('__late');
+  const end = gate('__end');
+  const g = /** @type {any} */ (globalThis);
+  const host = s.host();
+  try {
+    assert.deepEqual((await host.startInstalled()).map((f) => f.id), ['a-after'], "its card says it didn't start");
+    assert.equal(g.__afterBegan, true, 'activate() began before the limit: this is a late activate, not a late load');
+    late(); // it goes on: registers its tool, and runs on
+    await tick();
+    assert.deepEqual([host.registry.list('tool').map((t) => t.name), host.active.has('a-after')], [[], false]);
+  } finally {
+    end();
+    for (const k of ['__late', '__end', '__afterBegan']) delete g[k];
+  }
+});
+
+// A long text kept by events.append is content named in the entry's refs: Remove forgets the entries and their content once, so one appended after it stayed
+// (plugin-life-fix2, item 3). A removal fences the plugin's own stored writes, its cleanup's too; what it writes into the traveller's log stays, as what it
+// wrote into a trip does (docs/plugins.md, "Removing"), and a tool it registers after is never offered (on main it was: plugin-life-fix3, test 5).
+test("Remove during an activate() given up at the start limit, and during a running tool call: what either writes after it, and what the cleanup writes as Remove stops it, leave no settings file, no secret and no kept log text, and a tool either registers after it is never offered; what either appends to the traveller's own log lands, its entry returned (plugin-life-fix1, item 1; plugin-life-fix2, item 3; plugin-life-fix3, test 5)", async () => {
+  const s = await storage({ startTimeout: 50 });
+  const long = 'tide '.repeat(600);
+  const sys = `annai.settings.set({ left: true }), annai.secrets.set('k', 'K-SECRET'), annai.events.append('sys', 'rm.note', {}, { texts: [['table', '${long}']] })`;
+  const writes = `await Promise.all([${sys}]); annai.tools.register({ name: 'ghost-' + annai.id, description: 'x', input: { type: 'object' }, run() {} });
+    (globalThis.__rmTrip ??= []).push(await annai.events.append('me', 'rm.trip', {}));`;
+  await s.installer.install(inline('a-late-rm', `export async function activate(annai) { globalThis.__lateRmBegan = true; await globalThis.__lateRm; ${writes} globalThis.__lateRmDone = true; }`));
+  await s.installer.install(inline('a-tool-rm', `export function activate(annai) {
+    annai.tools.register({ name: 'slow-tool', description: 'x', input: { type: 'object' }, async run() { await globalThis.__toolRm; ${writes} return 'done'; } });
+    return () => { globalThis.__rmCleanup = Promise.all([${sys}]); };
+  }`));
+  const late = gate('__lateRm');
+  const tool = gate('__toolRm');
+  const g = /** @type {any} */ (globalThis);
+  const host = s.host();
+  try {
+    assert.deepEqual((await host.startInstalled()).map((f) => f.id), ['a-late-rm']);
+    assert.equal(g.__lateRmBegan, true, 'activate() began before the limit');
+    const call = host.registry.list('tool').find((t) => t.name === 'slow-tool').run({}, {});
+    for (const id of ['a-late-rm', 'a-tool-rm']) await host.uninstall(id);
+    late();
+    tool();
+    await call;
+    await until(() => g.__lateRmDone === true, 1_000);
+    assert.equal(g.__lateRmDone, true, 'the late activate() reached its writes');
+    assert.notEqual(g.__rmCleanup, undefined, 'Remove called the cleanup');
+    await g.__rmCleanup;
+    assert.deepEqual(host.registry.list('tool').map((t) => t.name), [], 'no tool offered');
+    const trip = await s.ws.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(ME, { types: ['rm.trip'] }));
+    assert.deepEqual([g.__rmTrip.map((/** @type {any} */ e) => e?.type), trip.map((/** @type {any} */ e) => e.actor).sort()], [['rm.trip', 'rm.trip'], ['plugin:a-late-rm', 'plugin:a-tool-rm']], 'the traveller\'s log keeps theirs');
+    for (const id of ['a-late-rm', 'a-tool-rm']) {
+      const secret = await s.ws.store.tx(['secrets'], 'readonly', (/** @type {any} */ t) => t.getSecret(`plugin:${id}:k`));
+      assert.deepEqual([await s.ws.readJSON(SYS_SETTINGS, `/plugin-settings/${id}.json`), secret ?? null], [undefined, null], id);
+    }
+    const notes = await s.ws.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(SYS, { types: ['rm.note'] }));
+    const kept = await s.ws.store.tx(['blobs'], 'readonly', async (/** @type {any} */ t) => t.hasBlob(await sha256Hex(utf8(long))));
+    assert.deepEqual([notes.length, kept], [0, false], 'no entry, and its text not kept');
+  } finally {
+    late();
+    tool();
+    for (const k of ['__lateRm', '__toolRm', '__lateRmDone', '__lateRmBegan', '__rmCleanup', '__rmTrip']) delete g[k];
+  }
+});
+
+// Its cleanup's writes land, as any cleanup's at Turn off (on main the cleanup was never called; fix round 2 dropped them: plugin-life-fix3, test 2).
+test("the traveller turning a plugin off while its activate() still runs, in time: the start ends stopped: its cleanup called, its setting and system log entry kept, nothing of it offered, its record off with the tools it had (plugin-life-fix1, item 2; plugin-life-fix3, test 2)", async () => {
+  const s = await storage();
+  await s.installer.install(inline('a-off', `export async function activate(annai) {
+    annai.tools.register({ name: 'early', description: 'x', input: { type: 'object' }, run() {} });
+    await globalThis.__mid;
+    annai.tools.register({ name: 'after', description: 'x', input: { type: 'object' }, run() {} });
+    return () => {
+      const n = globalThis.__cleaned = (globalThis.__cleaned ?? 0) + 1;
+      (globalThis.__offWrites ??= []).push(Promise.all([annai.settings.set({ ['stop' + n]: true }), annai.events.append('sys', 'off.note', { n })]));
+    };
+  }`));
+  const g = /** @type {any} */ (globalThis);
+  const host = s.host();
+  try {
+    await host.start('a-off'); // nothing to wait for: its record keeps its two tools
+    await host.setEnabled('a-off', false);
+    const mid = gate('__mid');
+    const on = host.setEnabled('a-off', true); // Turn on: its activate() is under way, waiting
+    await until(() => host.registry.list('tool').length === 1, 1_000);
+    await host.setEnabled('a-off', false); // Turn off before it ends
+    mid();
+    await on;
+    const { enabled, tools } = (await host.installed())['a-off'];
+    assert.deepEqual([host.active.has('a-off'), host.registry.list('tool').map((t) => t.name), g.__cleaned, enabled, tools], [false, [], 2, false, ['after', 'early']]);
+    const [, [, entry]] = await Promise.all(g.__offWrites);
+    const notes = await s.ws.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(SYS, { types: ['off.note'] }));
+    assert.deepEqual([await s.ws.readJSON(SYS_SETTINGS, '/plugin-settings/a-off.json'), notes.map((/** @type {any} */ e) => e.data.n), entry?.data], [{ stop1: true, stop2: true }, [1, 2], { n: 2 }]);
+  } finally {
+    for (const k of ['__mid', '__cleaned', '__offWrites']) delete g[k];
+  }
+});
+
+/** Ticks until a Turn on's record write has landed and its start is asked. @param {PluginHost} host @param {string} id */
+const turnedOn = async (host, id) => {
+  for (const end = Date.now() + 1_000; !(await host.installed())[id].enabled && Date.now() < end;) await tick();
+  await tick(); // its start is asked in the microtasks after its record's write
+};
+
+// The traveller's taps on the plugin's page while one activate() runs (plugin-life-fix2, item 1): in fix round 1, a Turn on after a Turn off joined the start
+// the Turn off had stopped, so it ended not running while its record said On (on main it ran without the tools it had registered before the Turn off). Now
+// it starts again once the stopped start has ended; a Turn off after it stops that one too.
+for (const taps of [3, 4]) {
+  test(`the traveller turning a plugin on, off, on${taps === 4 ? ', off' : ''} while its first activate() still runs: it ends ${taps === 4 ? 'off, not running' : 'running with all its tools, its record On'} (plugin-life-fix2, item 1)`, async () => {
+    const s = await storage();
+    await s.installer.install(inline('a-taps', `export async function activate(annai) {
+      globalThis.__tapsRan = (globalThis.__tapsRan ?? 0) + 1;
+      annai.tools.register({ name: 'early', description: 'x', input: { type: 'object' }, run() {} });
+      await globalThis.__tapsMid;
+      annai.tools.register({ name: 'after', description: 'x', input: { type: 'object' }, run() {} });
+      return () => { globalThis.__tapsCleaned = (globalThis.__tapsCleaned ?? 0) + 1; };
+    }`));
+    const g = /** @type {any} */ (globalThis);
+    const host = s.host();
+    const mid = gate('__tapsMid');
+    try {
+      const first = host.setEnabled('a-taps', true);
+      await until(() => host.registry.list('tool').length === 1, 1_000);
+      await host.setEnabled('a-taps', false);
+      const again = host.setEnabled('a-taps', true);
+      await turnedOn(host, 'a-taps'); // the first activate() still waiting
+      if (taps === 4) await host.setEnabled('a-taps', false);
+      mid();
+      await Promise.all([first, again]);
+      const { enabled } = (await host.installed())['a-taps'];
+      const tools = host.registry.list('tool').map((t) => t.name).sort();
+      if (taps === 3) assert.deepEqual([host.active.has('a-taps'), tools, enabled, g.__tapsRan, g.__tapsCleaned], [true, ['after', 'early'], true, 2, 1]);
+      else assert.deepEqual([host.active.has('a-taps'), tools, enabled, g.__tapsRan, g.__tapsCleaned], [false, [], false, 1, 1]);
+    } finally {
+      mid();
+      for (const k of ['__tapsMid', '__tapsRan', '__tapsCleaned']) delete g[k];
+    }
+  });
+}
+
+test('a stop right after a start is asked, before the start has read its record: it stays stopped, its activate() never run (plugin-life-fix2, item 1)', async () => {
+  const s = await storage();
+  await s.installer.install(inline('a-quick', "export function activate(annai) { globalThis.__quickRan = true; annai.tools.register({ name: 'quick', description: 'x', input: { type: 'object' }, run() {} }); }"));
+  const g = /** @type {any} */ (globalThis);
+  const host = s.host();
+  try {
+    const started = host.start('a-quick');
+    await host.stop('a-quick');
+    await started;
+    assert.deepEqual([host.active.has('a-quick'), host.registry.list('tool').length, g.__quickRan ?? false], [false, 0, false]);
+  } finally {
+    delete g.__quickRan;
+  }
+});
+
+/** A promise, and the function that lets it go. */
+const held = () => {
+  let open = () => {};
+  const p = new Promise((r) => { open = () => r(undefined); });
+  return { p, open };
+};
+
+/**
+ * A plugin for the start-order tests below, its counts in globalThis[k]: its n-th activate() counts in ran, registers early-n (a tool that crashes), waits
+ * for gates[n] when there is one, throws when throws holds n, else registers after-n and returns a cleanup that counts in cleaned and saves the setting
+ * cleanN (its promise in saves).
+ * @param {string} id @param {string} k
+ */
+const ordered = (id, k) => inline(id, `export async function activate(annai) {
+  const g = globalThis.${k};
+  const n = ++g.ran;
+  annai.tools.register({ name: 'early-' + n, description: 'x', input: { type: 'object' }, run() { return undefined.x; } });
+  await g.gates[n];
+  if (g.throws.includes(n)) throw new Error('The tide table is gone.');
+  annai.tools.register({ name: 'after-' + n, description: 'x', input: { type: 'object' }, run() {} });
+  return () => { g.cleaned.push(n); g.saves.push(annai.settings.set({ ['clean' + n]: true })); };
+}`);
+
+/** The counts an ordered() plugin keeps. @param {string} k @param {Record<number, Promise<unknown>>} gates @param {number[]} [throws] */
+const counts = (k, gates, throws = []) => {
+  const c = { ran: 0, gates, throws, cleaned: /** @type {number[]} */ ([]), saves: /** @type {Promise<unknown>[]} */ ([]) };
+  /** @type {any} */ (globalThis)[k] = c;
+  return c;
+};
+
+// The start lifecycle's own rules, each needed by a tap order (plugin-life-next's second re-review: opus T1 and T2, haiku-test F1 to F4; plugin-life-fix3,
+// tests 6 to 9). start() and stop() are what Turn on and Turn off call after their record's write.
+test("start() on a plugin that is running, with nothing starting (official.js and requires.js ask it for a plugin that may run): no second activate(), its tools once (plugin-life-fix3, test 6)", async () => {
+  const s = await storage();
+  await s.installer.install(ordered('a-once', '__lcOnce'));
+  const c = counts('__lcOnce', {});
+  const host = s.host();
+  try {
+    await host.start('a-once');
+    await host.start('a-once');
+    assert.deepEqual([c.ran, host.registry.list('tool').map((t) => t.name).sort(), host.active.has('a-once')], [1, ['after-1', 'early-1'], true]);
+  } finally {
+    delete (/** @type {any} */ (globalThis)).__lcOnce;
+  }
+});
+
+test('start, stop and start while the first activate() runs, then start while the second runs: the last joins the second, two activate()s in all, never one beside another (plugin-life-fix3, test 7)', async () => {
+  const s = await storage();
+  await s.installer.install(ordered('a-join', '__lcJoin'));
+  const [one, two] = [held(), held()];
+  const c = counts('__lcJoin', { 1: one.p, 2: two.p });
+  const host = s.host();
+  try {
+    const first = host.start('a-join');
+    await until(() => c.ran === 1, 1_000);
+    await host.stop('a-join');
+    const again = host.start('a-join'); // after the stopped start
+    // 50 ms: a start that didn't wait would have run its activate() by then: one reaches it in about 2 ms with a first import and under 1 ms after
+    // (the slowest 6 ms in 600 starts at a load of 38 on 32 cores; plugin-life-fix5). Slower still, the check below passes unproven; it never fails for it.
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal(c.ran, 1, 'the second start waits while the first activate() still runs: none beside it (plugin-life-fix4)');
+    one.open();
+    await until(() => c.ran === 2, 1_000);
+    assert.equal(c.ran, 2, 'it ran once the first ended');
+    const last = host.start('a-join'); // while the second activate() waits
+    two.open();
+    await Promise.all([first, again, last]);
+    assert.deepEqual([c.ran, host.active.has('a-join'), host.registry.list('tool').map((t) => t.name).sort(), c.cleaned], [2, true, ['after-2', 'early-2'], [1]]);
+  } finally {
+    one.open();
+    two.open();
+    delete (/** @type {any} */ (globalThis)).__lcJoin;
+  }
+});
+
+test('start, then stop while its activate() runs, then start: the first activate() throws after the stop, and the second start runs anyway and ends running (plugin-life-fix3, test 8)', async () => {
+  const s = await storage();
+  await s.installer.install(ordered('a-throw', '__lcThrow'));
+  const one = held();
+  const c = counts('__lcThrow', { 1: one.p }, [1]);
+  const host = s.host();
+  try {
+    const first = host.start('a-throw').then(() => 'started', (e) => String(e?.cause?.message ?? e));
+    await until(() => c.ran === 1, 1_000);
+    await host.stop('a-throw');
+    const again = host.start('a-throw').then(() => 'started', (e) => String(e?.cause?.message ?? e));
+    one.open();
+    assert.deepEqual([await first, await again], ['The tide table is gone.', 'started']);
+    assert.deepEqual([c.ran, host.active.has('a-throw'), host.registry.list('tool').map((t) => t.name).sort()], [2, true, ['after-2', 'early-2']]);
+  } finally {
+    one.open();
+    delete (/** @type {any} */ (globalThis)).__lcThrow;
+  }
+});
+
+test('start, stop, start, stop, start over one activate(): the stopped second start loads nothing, so the module is imported twice, for the first start and the last (plugin-life-fix3, test 9)', async () => {
+  const s = await storage();
+  await s.installer.install(ordered('a-loads', '__lcLoads'));
+  const one = held();
+  const c = counts('__lcLoads', { 1: one.p });
+  const host = s.host();
+  try {
+    const first = host.start('a-loads');
+    await until(() => c.ran === 1, 1_000);
+    await host.stop('a-loads');
+    const second = host.start('a-loads');
+    await host.stop('a-loads');
+    const third = host.start('a-loads');
+    one.open();
+    await Promise.all([first, second, third]);
+    assert.deepEqual([s.imports['a-loads'], c.ran, host.active.has('a-loads'), host.registry.list('tool').map((t) => t.name).sort(), c.cleaned], [2, 2, true, ['after-2', 'early-2'], [1]]);
+  } finally {
+    one.open();
+    delete (/** @type {any} */ (globalThis)).__lcLoads;
+  }
+});
+
+// Three orders the second re-review probed (plugin-life-fix3, test 10): each ends with the record and the running state agreeing, each cleanup called once,
+// and every cleanup's setting saved unless the plugin is removed (the start's run fences only what it registers; a removal fences its writes).
+test("a plugin switched off for three crashes of its tool while its activate() still runs, then turned on: it ends running with the second start's tools, the first cleanup called once (plugin-life-fix3, test 10)", async () => {
+  const s = await storage();
+  await s.installer.install(ordered('a-crash', '__lcCrash'));
+  const one = held();
+  const c = counts('__lcCrash', { 1: one.p });
+  const host = s.host();
+  try {
+    const first = host.setEnabled('a-crash', true);
+    await until(() => c.ran === 1 && host.registry.list('tool').length === 1, 1_000);
+    const [early] = host.registry.list('tool');
+    for (let i = 0; i < 3; i++) await assert.rejects(early.run({}, {}), PluginError);
+    await tick();
+    assert.equal(host.registry.isDisabled('a-crash'), true, 'switched off, so stopped');
+    const again = host.setEnabled('a-crash', true);
+    await until(() => !host.registry.isDisabled('a-crash'), 1_000); // its start is asked right after the switch is cleared, the first activate() still waiting
+    one.open();
+    await Promise.all([first, again]);
+    await Promise.all(c.saves);
+    const { enabled } = (await host.installed())['a-crash'];
+    assert.deepEqual([host.active.has('a-crash'), host.registry.list('tool').map((t) => t.name).sort(), c.cleaned, enabled, await s.ws.readJSON(SYS_SETTINGS, '/plugin-settings/a-crash.json')],
+      [true, ['after-2', 'early-2'], [1], true, { clean1: true }]);
+  } finally {
+    one.open();
+    delete (/** @type {any} */ (globalThis)).__lcCrash;
+  }
+});
+
+test("the traveller turning a plugin on, off and on while its first activate() runs, then the same files installed again (an update's install, then its start): it ends running with the newest start's tools, its record On, both cleanups called and their settings saved (plugin-life-fix3, test 10)", async () => {
+  const s = await storage();
+  const files = ordered('a-update', '__lcUpdate');
+  await s.installer.install(files);
+  const one = held();
+  const c = counts('__lcUpdate', { 1: one.p });
+  const host = s.host();
+  try {
+    const first = host.setEnabled('a-update', true);
+    await until(() => c.ran === 1, 1_000);
+    await host.setEnabled('a-update', false);
+    const again = host.setEnabled('a-update', true);
+    await turnedOn(host, 'a-update');
+    const update = host.install(files).then(() => host.start('a-update'));
+    one.open();
+    await Promise.all([first, again, update]);
+    await Promise.all(c.saves);
+    const { enabled } = (await host.installed())['a-update'];
+    assert.deepEqual([host.active.has('a-update'), host.registry.list('tool').map((t) => t.name).sort(), c.cleaned, enabled, await s.ws.readJSON(SYS_SETTINGS, '/plugin-settings/a-update.json')],
+      [true, ['after-3', 'early-3'], [1, 2], true, { clean1: true, clean2: true }]);
+  } finally {
+    one.open();
+    delete (/** @type {any} */ (globalThis)).__lcUpdate;
+  }
+});
+
+test("the traveller turning a plugin on, off and on while its first activate() runs, then removing it: nothing of it is left, the cleanup called once, and the last Turn on says it is being removed (plugin-life-fix3, test 10)", async () => {
+  const s = await storage();
+  await s.installer.install(ordered('a-gone', '__lcGone'));
+  const one = held();
+  const c = counts('__lcGone', { 1: one.p });
+  const host = s.host();
+  try {
+    const first = host.setEnabled('a-gone', true);
+    await until(() => c.ran === 1, 1_000);
+    await host.setEnabled('a-gone', false);
+    const again = host.setEnabled('a-gone', true).then(() => 'started', (e) => String(e?.shown ?? e));
+    await turnedOn(host, 'a-gone');
+    const removed = host.uninstall('a-gone');
+    one.open();
+    await Promise.all([first, removed]);
+    assert.deepEqual(await Promise.all(c.saves), [undefined], "the cleanup's save during the removal writes nothing (plugin-life-fix4)");
+    assert.deepEqual([await again, host.active.has('a-gone'), host.registry.list('tool').length, c.ran, c.cleaned, (await host.installed())['a-gone'], await s.ws.readJSON(SYS_SETTINGS, '/plugin-settings/a-gone.json')],
+      ['It is being removed.', false, 0, 1, [1], undefined, undefined]);
+  } finally {
+    one.open();
+    delete (/** @type {any} */ (globalThis)).__lcGone;
+  }
+});
+
+// A cleanup's calls as Turn off calls it land, as on main, at once or after an await: a plugin saves its state, forgets a key or logs as it stops (plugin-life-fix2,
+// item 2: fix round 1 marked the start over before the cleanup ran; plugin-life-fix3, test 1: fix round 2 still dropped what came after an await, and the entry).
+test("the cleanup a plugin returned, called at Turn off: the setting it saves and the secret it forgets at once, a setting it writes after an await and a system log entry it appends all land, the entry returned (plugin-life-fix2, item 2; plugin-life-fix3, test 1)", async () => {
+  const s = await storage();
+  await s.installer.install(inline('a-save', `export async function activate(annai) {
+    await annai.secrets.set('token', 'T-123');
+    return () => {
+      globalThis.__saved = Promise.all([annai.settings.set({ savedAtStop: true }), annai.secrets.set('token', null), annai.events.append('sys', 'save.note', { at: 'stop' })]);
+      globalThis.__later = (async () => { await null; await annai.settings.set({ later: true }); })();
+    };
+  }`));
+  const g = /** @type {any} */ (globalThis);
+  const host = s.host();
+  try {
+    await host.start('a-save');
+    await host.setEnabled('a-save', false);
+    const [[, , entry]] = await Promise.all([g.__saved, g.__later]);
+    const token = await s.ws.store.tx(['secrets'], 'readonly', (/** @type {any} */ t) => t.getSecret('plugin:a-save:token'));
+    const notes = await s.ws.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(SYS, { types: ['save.note'] }));
+    assert.deepEqual([await s.ws.readJSON(SYS_SETTINGS, '/plugin-settings/a-save.json'), token ?? null, entry?.data, notes.length], [{ savedAtStop: true, later: true }, null, { at: 'stop' }, 1]);
+  } finally {
+    for (const k of ['__saved', '__later']) delete g[k];
+  }
+});
+
+// A start given up at its limit has the cleanup its late activate() returns called (#late): its writes land, as on main (fix round 2 dropped them:
+// plugin-life-fix3, test 3).
+test("an activate() given up at the start limit that returns its cleanup after it: the cleanup is called, and the setting, the secret and the system log entry it writes land; the plugin isn't running (plugin-life-fix3, test 3)", async () => {
+  const s = await storage({ startTimeout: 50 });
+  await s.installer.install(inline('a-late-clean', `export async function activate(annai) {
+    globalThis.__lateCleanBegan = true;
+    await globalThis.__lateClean;
+    return () => { globalThis.__lateCleanWrites = Promise.all([annai.settings.set({ cleaned: true }), annai.secrets.set('k', 'K-1'), annai.events.append('sys', 'clean.note', {})]); };
+  }`));
+  const late = gate('__lateClean');
+  const g = /** @type {any} */ (globalThis);
+  const host = s.host();
+  try {
+    assert.deepEqual((await host.startInstalled()).map((f) => f.id), ['a-late-clean'], "its card says it didn't start");
+    assert.equal(g.__lateCleanBegan, true, 'activate() began before the limit: this is a late activate, not a late load');
+    late();
+    await until(() => g.__lateCleanWrites !== undefined, 1_000);
+    const [, , entry] = await g.__lateCleanWrites;
+    const secret = await s.ws.store.tx(['secrets'], 'readonly', (/** @type {any} */ t) => t.getSecret('plugin:a-late-clean:k'));
+    assert.deepEqual([await s.ws.readJSON(SYS_SETTINGS, '/plugin-settings/a-late-clean.json'), secret, entry?.type, host.active.has('a-late-clean')], [{ cleaned: true }, 'K-1', 'clean.note', false]);
+  } finally {
+    late();
+    for (const k of ['__lateClean', '__lateCleanBegan', '__lateCleanWrites']) delete g[k];
+  }
+});
+
+// A tool call still running as its plugin is turned off finishes its work, as on main: what it saves lands and its log entry is returned (fix round 2 said
+// "saved" with nothing stored: plugin-life-fix3, test 4).
+test("a tool call still running when the traveller turns its plugin off: the setting it saves lands, and events.append returns its entry (plugin-life-fix3, test 4)", async () => {
+  const s = await storage();
+  await s.installer.install(inline('a-busy', `export function activate(annai) {
+    annai.tools.register({ name: 'busy-tool', description: 'x', input: { type: 'object' }, async run() {
+      await globalThis.__busy;
+      await annai.settings.set({ fromTool: true });
+      globalThis.__busyEntry = await annai.events.append('sys', 'busy.note', { done: true });
+      return 'saved';
+    } });
+  }`));
+  const busy = gate('__busy');
+  const g = /** @type {any} */ (globalThis);
+  const host = s.host();
+  try {
+    await host.start('a-busy');
+    const call = host.registry.list('tool').find((t) => t.name === 'busy-tool').run({}, {});
+    await host.setEnabled('a-busy', false);
+    busy();
+    await call;
+    assert.deepEqual([await s.ws.readJSON(SYS_SETTINGS, '/plugin-settings/a-busy.json'), g.__busyEntry?.data, host.active.has('a-busy')], [{ fromTool: true }, { done: true }, false]);
+  } finally {
+    busy();
+    for (const k of ['__busy', '__busyEntry']) delete g[k];
+  }
+});
+
+// The fence of a start that failed (plugin-life-fix2, item 6 T5): before, a timer an activate() set before it threw registered its tool after the card.
+test('an activate() that sets a timer to register a tool, then throws: the start failed, and the tool its timer registers after is never offered (plugin-life-fix2, item 6)', async () => {
+  const s = await storage();
+  await s.installer.install(inline('a-throws', `export function activate(annai) {
+    setTimeout(() => { annai.tools.register({ name: 'timer-tool', description: 'x', input: { type: 'object' }, run() {} }); globalThis.__timerRan = true; }, 30);
+    throw new Error('The tide table is gone.');
+  }`));
+  const g = /** @type {any} */ (globalThis);
+  const host = s.host();
+  try {
+    assert.deepEqual((await host.startInstalled()).map((f) => f.id), ['a-throws']);
+    await until(() => g.__timerRan === true, 1_000);
+    assert.deepEqual([g.__timerRan, host.registry.list('tool').length, host.active.has('a-throws')], [true, 0, false]);
+  } finally {
+    delete g.__timerRan;
+  }
+});
+
+// Before, install() stopped the plugin first and refused after: the official one stayed on in its record, not running, its tool gone (plugin-life-fix2, item 5).
+test("an install refused for its id (a package from elsewhere with the id of annai's own plugin, or annai's own package over one from elsewhere) leaves the plugin running with that id as it was, its record's source and version too, its tool offered (plugin-life-fix2, item 5)", async () => {
+  const s = await storage();
+  const tool = (/** @type {string} */ name) => `export function activate(annai) { annai.tools.register({ name: '${name}', description: 'x', input: { type: 'object' }, run() {} }); }`;
+  /** The same plugin's version 2.0.0. @param {string} id @param {string} code */
+  const newer = (id, code) => new Map([...inline(id, code), ['annai-plugin.json', utf8(JSON.stringify({ id, name: id, version: '2.0.0', api: 1, entry: 'index.js' }))]]);
+  await s.installer.install(inline('a-own', tool('own-tool')), { source: 'official' });
+  await s.installer.install(inline('a-theirs', tool('their-tool')), { source: 'file' });
+  const host = s.host();
+  assert.deepEqual(await host.startInstalled(), []);
+  await assert.rejects(host.install(newer('a-own', tool('own-tool')), { source: 'file' }), /annai's own plugin uses this name, so a package from elsewhere can't have it/);
+  await assert.rejects(host.install(newer('a-theirs', tool('their-tool')), { source: 'official' }), /came from elsewhere, so annai won't use it/);
+  assert.deepEqual([['a-own', 'a-theirs'].map((id) => host.active.has(id)), host.registry.list('tool').map((t) => t.name).sort()], [[true, true], ['own-tool', 'their-tool']]);
+  const kept = await host.installed();
+  assert.deepEqual(['a-own', 'a-theirs'].map((id) => [kept[id].source, kept[id].version]), [['official', '1.0.0'], ['file', '1.0.0']], 'its record as it was (plugin-life-fix4)');
 });
 
 test("a plugin the registry switches off at run time (three crashes of a tool) writes nothing to the record: it stays on there, and the next launch starts it again (plugin-fails-fix1; U148: annai never writes the switch)", async () => {
@@ -312,6 +883,89 @@ test("a session that is ready, and a driver call that returns, each end the plug
   assert.deepEqual([call.registry.isDisabled('tide-live'), call.lines()], [false, [1, 2, 1, 2]], 'a driver call that returned ended the run');
 });
 
+/** The protocol above as a third party's installed plugin: its driver's close() counts in globalThis.__tideClosed, and a message other than these is said. */
+const TIDE = `export function activate(annai) {
+  annai.providers.register({
+    type: 'tide-live', name: 'Tide live', realtime: true, audio: { in: [{ format: 'pcm16', rate: 16000 }], out: [{ format: 'pcm16', rate: 24000 }] },
+    open: () => ({ url: 'wss://live.test/v1' }),
+    attach(io, { emit }) {
+      let ready = () => {};
+      const up = new Promise((r) => { ready = () => r(undefined); });
+      io.on((d) => {
+        if (d === 'ready') return ready();
+        if (d === 'crash') throw new TypeError("Cannot read properties of undefined (reading 'frame')");
+        emit({ type: 'said', text: d });
+        return undefined;
+      });
+      return { ready: up, audio() {}, activity() {}, text() {}, image() {}, answer() {}, close() { globalThis.__tideClosed = (globalThis.__tideClosed ?? 0) + 1; } };
+    },
+  });
+}`;
+
+/** The installed plugins started, and the protocol's type as the registry has it. @param {Record<string, string>} plugins id → code */
+async function running(plugins) {
+  const s = await storage();
+  for (const [id, code] of Object.entries(plugins)) await s.installer.install(inline(id, code));
+  const host = s.host();
+  assert.deepEqual(await host.startInstalled(), []);
+  return { host, type: () => host.registry.list('endpoint-type').find((t) => t.type === 'tide-live') };
+}
+
+test("a live session whose protocol annai switches off after three crashing messages ends then: its socket closed, its driver let go, closed settled as type-missing (no protocol running), nothing more said (plugin-life-next, item 1)", async () => {
+  const { host, type } = await running({ 'tide-live': TIDE });
+  try {
+    const { s, ws } = await session(host.registry, type());
+    /** @type {any[]} */
+    const heard = [];
+    s.on((e) => heard.push(e));
+    for (let i = 0; i < 3; i++) ws.receive('crash');
+    assert.equal(host.registry.isDisabled('tide-live'), true);
+    assert.deepEqual(await within(s.closed, 1_000), { code: 1000, reason: '', kind: 'type-missing' });
+    assert.equal(ws.closedWith?.code, 1000, 'its socket is closed');
+    assert.equal(/** @type {any} */ (globalThis).__tideClosed, 1, 'its driver let go once');
+    ws.receive('Still here.'); // a message a socket already closing would drop: what the driver makes of it reaches no one
+    assert.deepEqual(heard, []);
+  } finally {
+    delete (/** @type {any} */ (globalThis)).__tideClosed;
+  }
+});
+
+test("the traveller turning a live protocol off in Settings → Plugins ends its sessions, a ready one and one still opening; another plugin turned off ends none; turned on again, a session opens on it (plugin-life-next, item 1)", async () => {
+  const { host, type } = await running({ 'tide-live': TIDE, 'tide-tools': "export function activate(annai) { annai.tools.register({ name: 'tides', description: 'x', input: { type: 'object' }, run() {} }); }" });
+  try {
+    const { s } = await session(host.registry, type());
+    await host.setEnabled('tide-tools', false);
+    assert.equal(await within(s.closed, 50), 'still waiting', "another plugin's switch leaves it open");
+    const opening = openLive({ type: type(), endpoint, model, key: null, tunables: {}, setup: SETUP, trace: null, socket: () => new Sock(), registry: host.registry });
+    await host.setEnabled('tide-live', false);
+    assert.deepEqual(await within(s.closed, 1_000), { code: 1000, reason: '', kind: 'type-missing' });
+    await assert.rejects(opening.ready, (e) => e instanceof ProviderError && e.kind === 'type-missing');
+    assert.equal(/** @type {any} */ ((await within(opening.closed, 1_000))).kind, 'type-missing');
+    await host.setEnabled('tide-live', true);
+    const next = await session(host.registry, type());
+    assert.equal(await within(next.s.closed, 50), 'still waiting');
+    next.s.close();
+  } finally {
+    delete (/** @type {any} */ (globalThis)).__tideClosed;
+  }
+});
+
+test("the Models Test of a live model whose plugin is turned off while it waits for the answer ends then, in the words of a protocol not running, not at its own limit (plugin-life-fix1, item 5)", async () => {
+  const { host, type } = await running({ 'tide-live': TIDE });
+  try {
+    const { s } = await session(host.registry, type());
+    const result = testLive(s, { ms: 2_000 });
+    await tick();
+    await host.setEnabled('tide-live', false);
+    const got = /** @type {any} */ (await within(result, 1_000));
+    assert.notEqual(got, 'still waiting', 'it ended then');
+    assert.equal(got.ok, false);
+    assert.match(got.steps.at(-1).detail, /^The session closed before it answered\. This model's protocol plugin isn't running\. Turn it on in Settings → Plugins, or open its provider/);
+  } finally {
+    delete (/** @type {any} */ (globalThis)).__tideClosed;
+  }
+});
+
 test("enable (the plugin's turn-on) clears the repeat memory: a plugin.error line the registry wrote once is written again after it (plugin-fails-fix1, Fable T1)", () => {
   const { registry, lines } = watched();
   const e = new Error('The tide table is not downloaded yet.');
@@ -335,9 +989,62 @@ test("a live protocol whose classifyClose throws is that plugin's crash: the ses
     const s = openLive({ type: type(), endpoint, model, key: null, tunables: {}, setup: SETUP, trace: null, socket: () => new Sock(), registry: down.registry });
     await tick();
     /** @type {Sock} */ (Sock.made.at(-1)).drop(1011, 'Internal error');
-    assert.equal(/** @type {any} */ (await within(s.closed, 1_000)).kind, 'server');
+    // The third's crash switches its plugin off as it closes, so its protocol is out of use: it closes as type-missing, as any session of a plugin
+    // switched off does (plugin-life-next).
+    assert.equal(/** @type {any} */ (await within(s.closed, 1_000)).kind, i < 2 ? 'server' : 'type-missing');
   }
   assert.deepEqual([down.lines(), down.registry.isDisabled('tide-live')], [[1, 2, 3], true]);
+});
+
+/** A socket still connecting: it never opens, so no driver is attached to its session; its close still comes, which ends the session's 15 s ready timer. */
+const connecting = () => {
+  const s = new Sock();
+  const emit = s.emit.bind(s);
+  s.emit = (type, e) => { if (type !== 'open') emit(type, e); };
+  return s;
+};
+
+test("another plugin taking a live session's type name ends the session, a ready one and one still connecting: closed as type-missing, the ready one's driver let go once, each session's registry listener removed (plugin-life-fix4, item 4)", async () => {
+  // Two third parties' plugins provide tide-live; the one installed first outranks the other for the name. Off, it leaves the name to the later one.
+  const { host, type } = await running({ 'tide-first': TIDE, 'tide-later': TIDE });
+  const registry = /** @type {any} */ (host.registry);
+  const listen = registry.onChange.bind(registry);
+  let removed = 0;
+  registry.onChange = (/** @type {() => void} */ fn) => {
+    const off = listen(fn);
+    return () => { removed++; return off(); };
+  };
+  try {
+    await host.setEnabled('tide-first', false);
+    assert.equal(type()?.pluginId, 'tide-later');
+    const { s } = await session(registry, type());
+    const opening = openLive({ type: type(), endpoint, model, key: null, tunables: {}, setup: SETUP, trace: null, socket: connecting, registry });
+    await host.setEnabled('tide-first', true); // the traveller turns the first on: its type takes the name back
+    assert.equal(type()?.pluginId, 'tide-first');
+    assert.deepEqual(await within(s.closed, 1_000), { code: 1000, reason: '', kind: 'type-missing' });
+    await assert.rejects(opening.ready, (e) => e instanceof ProviderError && e.kind === 'type-missing');
+    assert.equal(/** @type {any} */ ((await within(opening.closed, 1_000))).kind, 'type-missing');
+    await tick();
+    assert.deepEqual([/** @type {any} */ (globalThis).__tideClosed, removed], [1, 2], "the ready one's driver let go once (the connecting one had none), each listener removed");
+  } finally {
+    delete (/** @type {any} */ (globalThis)).__tideClosed;
+  }
+});
+
+test("an update and a removal of a live protocol's plugin each end its open session: closed as type-missing, its driver let go (plugin-life-fix4, item 4)", async () => {
+  const { host, type } = await running({ 'tide-live': TIDE });
+  try {
+    const one = await session(host.registry, type());
+    await host.install(inline('tide-live', TIDE)); // an update's install stops the plugin for its write
+    assert.deepEqual(await within(one.s.closed, 1_000), { code: 1000, reason: '', kind: 'type-missing' }, 'the update ends it');
+    await host.start('tide-live'); // as the install screen does after an install whose code needs no restart
+    const two = await session(host.registry, type());
+    await host.uninstall('tide-live');
+    assert.deepEqual(await within(two.s.closed, 1_000), { code: 1000, reason: '', kind: 'type-missing' }, 'the removal ends it');
+    assert.equal(/** @type {any} */ (globalThis).__tideClosed, 2, 'each driver let go once');
+  } finally {
+    delete (/** @type {any} */ (globalThis)).__tideClosed;
+  }
 });
 
 /** Counts the unhandled rejections while fn runs. @param {() => Promise<void>} fn */

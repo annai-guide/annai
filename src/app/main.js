@@ -356,9 +356,9 @@ async function boot() {
   for (const e of liveEarly.splice(0)) liveProblem(e);
   if (isStandalone()) requestPersist();
   registerServiceWorker(store, shell, updates);
-  // Installed plugins start after the shell is up, so a plugin that hangs can never lock the user out of
-  // Settings → Plugins (spec §17 rule 2). A page no worker takes may reload by itself; else none is tried, and one
-  // card names them, with Reload now.
+  // Installed plugins start after the shell is up, so a plugin whose start waits on something that doesn't come can't lock the user out of
+  // Settings → Plugins (spec §17 rule 2); one whose load or activate() loops without yielding holds the page all the same (START_TIMEOUT in
+  // plugins.js). A page no worker takes may reload by itself; else none is tried, and one card names them, with Reload now.
   pluginsMayLoad({ sw: navigator.serviceWorker, session: () => sessionStorage, reload: () => location.reload(), used }).then(async (may) => {
     const unloaded = may ? await startPlugins(plugins, shell) : Object.values(await plugins.installed().catch(() => ({}))).filter((s) => s.enabled).map((s) => s.name);
     gaveUp = !may || unloaded.length > 0;

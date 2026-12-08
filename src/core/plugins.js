@@ -35,7 +35,11 @@ import { encodeWav, pcm16 } from './voice/pcm.js';
 
 export { MANIFEST_FILE, PLUGIN_MAX_BYTES, PLUGIN_MANIFEST_SCHEMA } from './packages.js';
 export { isPluginBug } from './registry.js';
-/** How long a plugin's start (its module's load, then activate()) may take before annai gives up on it: one plugin must not hold annai's start. */
+/**
+ * How long a plugin's start (its module's load, then activate()) may take before annai gives up on it: a start that waits on something that doesn't
+ * come must not hold annai's start. A load or activate() that loops without yielding holds the page all the same: no limit can end code that runs on
+ * the page's own thread (docs/plugins.md, "The entry module").
+ */
 export const START_TIMEOUT = 10_000;
 const STATE = '/installed.json';
 /** Where a package's translations are, inside it: l10n/<tag>.json. */
@@ -104,7 +108,18 @@ export class PluginHost {
   #services = {};
   /** @type {Map<string, Promise<void>>} plugins starting now, so a second start waits instead of activating twice */
   #starting = new Map();
-  /** @type {Set<string>} ids being removed: their start's later writes are skipped, and they don't start again */
+  /** @type {Map<string, Promise<void>>} the end of each plugin's last start given up at its limit (#inTime), its cleanup called */
+  #late = new Map();
+  /**
+   * @type {Map<string, { over: boolean }>} each installed plugin's last start's run, made in start() and handed to #start and its #api; a built-in's is
+   * made in addBuiltin and not kept (a built-in never stops)
+   */
+  #runs = new Map();
+  /**
+   * @type {Set<string>} ids being removed: uninstall() adds one first, and only install() takes it out. Such a plugin doesn't start (#startNow) or reset
+   * (reset()), its record and kept translations take no more writes (#updateState, keepTranslations), and its settings.set, secrets.set and events.append to the system log
+   * write nothing (#api)
+   */
   #removing = new Set();
   /** @type {Map<string, ReturnType<typeof wordsOf>>} each running plugin's words for the screens */
   #words = new Map();
@@ -149,7 +164,7 @@ export class PluginHost {
     const mod = await this.importModule(moduleUrl);
     checkManifest(mod.manifest);
     this.builtins.set(mod.manifest.id, mod.manifest);
-    await this.#start(mod.manifest, () => mod, true);
+    await this.#start(mod.manifest, () => mod, true, { over: false });
     return mod.manifest;
   }
 
@@ -264,13 +279,13 @@ export class PluginHost {
     /** @type {Map<string, Uint8Array>} */
     const toWrite = new Map([...pkg.files].map(([rel, bytes]) => [`/${id}/${rel}`, bytes]));
     await this.#settled(id);
-    this.#removing.delete(id);
-    await this.stop(id);
     const state = await this.installed();
     const before = state[id];
-    // annai's own plugin keeps its name: a package from elsewhere never replaces it, nor annai's one from elsewhere.
+    // annai's own plugin keeps its name: a package from elsewhere never replaces it, nor annai's one from elsewhere. Refused before the stop.
     if (before?.source === 'official' && source !== 'official') throw new PluginError(id, TAKEN, { shown: takenShown() });
     if (before && before.source !== 'official' && source === 'official') throw new PluginError(id, NOT_OWN, { shown: notOwnShown() });
+    this.#removing.delete(id);
+    await this.stop(id);
     // An address's keys go to the package's secret; installed.json and the log keep it with «key» in their places.
     const shown = await this.#keepAddress(id, url);
     state[id] = {
@@ -418,26 +433,32 @@ export class PluginHost {
     this.registry.setRules(this.#rules);
   }
 
-  /** Starts an installed plugin; a second call while it is starting waits for the first. @param {string} id */
+  /** Starts an installed plugin; a second call while it is starting joins the first, or starts after it if it was stopped. @param {string} id */
   start(id) {
     const had = this.#starting.get(id);
-    if (had) return had;
-    const work = this.#startNow(id).finally(() => this.#starting.delete(id));
+    if (had && !this.#runs.get(id)?.over) return had;
+    if (!had && this.active.has(id)) return Promise.resolve();
+    const run = { over: false };
+    this.#runs.set(id, run);
+    const work = Promise.resolve(had).catch(() => {}).then(() => this.#startNow(id, run)).finally(() => {
+      if (this.#starting.get(id) === work) this.#starting.delete(id);
+    });
     this.#starting.set(id, work);
     return work;
   }
 
-  /** @param {string} id */
-  async #startNow(id) {
-    if (this.active.has(id)) return;
+  /** @param {string} id @param {{ over: boolean }} run */
+  async #startNow(id, run) {
+    if (run.over) return;
     if (this.#removing.has(id)) throw new PluginError(id, /* en */ 'is being removed', { shown: t`It is being removed.` });
     if (this.#stale.has(id)) throw new PluginError(id, /* en */ 'was updated. Restart annai to run the new version.', { shown: t`It was updated. Restart annai to run the new version.` });
     const manifest = await this.#stored(id);
     const state = await this.installed();
     this.#words.set(id, await this.words(id, manifest));
     if (manifest.entry) this.#loaded.set(id, state[id]?.fingerprint);
-    await this.#start(manifest, () => (manifest.entry ? this.importModule(this.pluginUrl(id, manifest.entry)) : {}), false);
+    await this.#start(manifest, () => (manifest.entry ? this.importModule(this.pluginUrl(id, manifest.entry)) : {}), false, run);
     // Its tools' names, kept so removing it removes their switches even while it is off (choice 4).
+    if (!this.active.has(id)) return;
     const tools = this.registry.entries('tool', { all: true }).filter((e) => e.pluginId === id).map((e) => String(e.item?.name)).sort();
     const had = (await this.installed())[id]?.tools ?? [];
     if (JSON.stringify(had) !== JSON.stringify(tools)) await this.#updateState(id, { tools }).catch(() => {});
@@ -446,15 +467,19 @@ export class PluginHost {
   /** @param {string} id */
   async stop(id) {
     const a = this.active.get(id);
-    if (a) {
-      this.active.delete(id);
-      try {
-        a.dispose();
-      } catch (e) {
-        /* en */ console.warn(`plugin ${id} failed to stop cleanly`, e);
-      }
-    }
+    this.active.delete(id);
+    this.#end(id, a?.dispose, this.#runs.get(id));
     this.#words.delete(id);
+  }
+
+  /** A start ended, not running: its cleanup called, then its run over, what it registered gone. @param {string} id @param {Function} [dispose] @param {{ over: boolean }} [run] */
+  #end(id, dispose, run) {
+    try {
+      dispose?.();
+    } catch (e) {
+      /* en */ console.warn(`plugin ${id} failed to stop cleanly`, e);
+    }
+    if (run) run.over = true;
     this.registry.removePlugin(id);
   }
 
@@ -529,7 +554,8 @@ export class PluginHost {
   /**
    * Removes a package and everything it stored (choice 4; the user's rule: removing means removing):
    * its files and their history, its settings file and its history, its secrets and the address it came
-   * from, its tools' switches, and what it kept in the system log. What it wrote into a trip is the trip's, and stays. The space
+   * from, its tools' switches, and every system-log entry signed plugin:<id> (what it appended, plain lines too, and the plugin.error lines
+   * annai wrote of it). What it wrote into a trip is the trip's, and stays. The space
    * comes back at once; the system log says how much.
    * @param {string} id @returns {Promise<{ bytes: number }>}
    */
@@ -541,17 +567,21 @@ export class PluginHost {
     const searches = new Set(this.registry.entries('search', { all: true }).filter((e) => e.pluginId === id).map((e) => String(e.item?.id)));
     for (const x of [...(this.#known[id]?.provides?.search ?? []), (await this.#stored(id).catch(() => null))?.search?.id]) if (typeof x === 'string') searches.add(x);
     await this.stop(id);
+    // What this run of annai holds of it goes too: its switch-off after repeated errors, its run of failures and its last plugin.error line, so the
+    // same id installed again in this run starts, and its errors are written again. A call of its code still running that crashes after this counts afresh.
+    this.registry.enable(id);
     const state = await this.installed();
     const was = state[id];
     for (const t of was?.tools ?? []) tools.add(t);
     delete state[id];
     const inPackage = (/** @type {string} */ p) => p.startsWith(`/${id}/`);
     const isSettings = (/** @type {string} */ p) => p === SETTINGS(id);
-    // Its files first: should what follows fail, the record still shows it, and Remove can run again.
+    // Its files first: should what follows fail, the record still shows it, and Remove can run again. That is the intent; the record's write comes
+    // second, so a failure after it leaves the rest with no row (docs/limitations.md, "A Remove that fails partway…": write the record last).
     let bytes = (await forget(this.ws.store, SYS_PLUGINS, { files: inPackage, history: inPackage })).bytes;
     await this.ws.write(SYS_PLUGINS, STATE, state, { author: 'system' });
     bytes += (await forget(this.ws.store, SYS_SETTINGS, { files: isSettings, history: isSettings })).bytes;
-    bytes += (await forget(this.ws.store, SYS, { events: (e) => e.actor === `plugin:${id}` && Boolean(e.refs?.length) })).bytes;
+    bytes += (await forget(this.ws.store, SYS, { events: (e) => e.actor === `plugin:${id}` })).bytes;
     await this.ws.store.tx(['secrets'], 'readwrite', async (t) => {
       for (const s of await t.listSecretIds()) if (s.startsWith(`plugin:${id}:`)) await t.deleteSecret(s);
       await t.deleteSecret(ADDRESS(id));
@@ -762,63 +792,47 @@ export class PluginHost {
   }
 
   /**
-   * A start: its module's load and its activate(), one guarded call under one time limit, so whatever either throws meets the one rule
-   * (Registry.threw) and a load that never ends is given up on as an activate() that never does.
-   * @param {any} manifest @param {() => any} load its module, or a promise of it @param {boolean} builtin
+   * A start: its module's load and its activate(), one guarded call under one time limit, so whatever either throws is at most one plugin.error line (none
+   * when it is the plugin's last line over again) and the card's words, never counted (Registry.guard's 'starting'), and a load that never ends is given up on as an activate() that never does.
+   * @param {any} manifest @param {() => any} load its module, or a promise of it @param {boolean} builtin @param {{ over: boolean }} run
    */
-  async #start(manifest, load, builtin) {
+  async #start(manifest, load, builtin, run) {
     const id = manifest.id;
     let dispose = () => {};
     try {
-      const r = await this.registry.guard(id, 'starting', (/** @type {any} */ api) => this.#inTime(id, load, (/** @type {any} */ mod) => {
+      const r = await this.registry.guard(id, 'starting', (/** @type {any} */ api) => this.#inTime(id, run, load, (/** @type {any} */ mod) => {
         if (typeof mod?.activate === 'function') return mod.activate(api);
         if (manifest.entry) /* en */ throw new PluginError(id, 'Its module has no activate() function');
         return undefined;
-      }))(this.#api(id, manifest));
+      }))(this.#api(id, manifest, run));
       if (typeof r === 'function') dispose = r;
       if (!builtin) await this.#content(id, manifest);
     } catch (e) {
-      try {
-        dispose();
-      } catch {
-        // it failed already; what it registered goes below
-      }
-      this.registry.removePlugin(id); // whatever it registered before failing
+      this.#end(id, dispose, run);
       throw e;
     }
-    this.active.set(id, { manifest, builtin, dispose });
+    if (!run.over) return void this.active.set(id, { manifest, builtin, dispose });
+    this.#end(id, dispose, run); // stopped meanwhile: not stop(), which would mark the run of a start asked since
+    this.#words.delete(id);
   }
 
   /**
-   * Runs a start (its module's load, then activate()), giving up after startTimeout so one plugin can't keep annai from starting. A load that
-   * ends after the limit runs no activate(); an activate() that began before it and ends after it, by returning or by throwing, has what it set up
-   * taken down again.
-   * @param {string} id @param {() => any} load gives its module, or a promise of it @param {(mod: any) => any} activate
+   * Runs a start (its module's load, then activate()), giving up after startTimeout so one plugin that waits can't keep annai from starting (one
+   * that loops without yielding holds the page, START_TIMEOUT): then it is over. Its registrations go then (#start's catch, #end). A
+   * load that ends after that runs no activate(); an activate() that ends after it has the cleanup it returned called, which the next start waits for
+   * within its own limit, so two activate()s never overlap.
+   * @param {string} id @param {{ over: boolean }} run @param {() => any} load gives its module, or a promise of it @param {(mod: any) => any} activate
    */
-  #inTime(id, load, activate) {
-    let over = false;
-    let began = false;
-    const work = Promise.resolve().then(load).then((mod) => {
-      if (over) return undefined;
-      began = true;
-      return activate(mod);
-    });
+  #inTime(id, run, load, activate) {
+    const work = Promise.resolve(this.#late.get(id)).then(load).then((mod) => (run.over ? undefined : activate(mod)));
     /** @type {ReturnType<typeof setTimeout> | undefined} */
     let timer;
     const late = new Promise((_, reject) => {
       timer = setTimeout(() => {
-        over = true;
+        run.over = true;
         const s = Math.round(this.startTimeout / 100) / 10;
         reject(Object.assign(new Error(/* en */ `it didn't finish starting within ${s} seconds`), { shown: plural(s, "It didn't finish within # second.", "It didn't finish within # seconds.") }));
-        const takeDown = (/** @type {any} */ r) => {
-          if (!began || this.active.has(id)) return;
-          try {
-            if (typeof r === 'function') r();
-          } finally {
-            this.registry.removePlugin(id);
-          }
-        };
-        work.then(takeDown, () => takeDown(undefined)).catch(() => {});
+        this.#late.set(id, work.then((r) => typeof r === 'function' && r()).catch(() => {}));
       }, this.startTimeout);
     });
     return Promise.race([work, late]).finally(() => clearTimeout(timer));
@@ -829,9 +843,14 @@ export class PluginHost {
     this.#services = { ...this.#services, ...services };
   }
 
-  /** The object a plugin's activate() receives (spec §5.4). @param {string} id @param {any} manifest */
-  #api(id, manifest) {
+  /**
+   * The object a plugin's activate() receives (spec §5.4). What it registers once its start is over (failed, given up or stopped) goes nowhere, and once it
+   * is being removed, so does what it sets (settings.set, secrets.set) or appends to the system log (events.append); a register call refused as malformed still throws.
+   * @param {string} id @param {any} manifest @param {{ over: boolean }} start
+   */
+  #api(id, manifest, start) {
     const registry = this.registry;
+    const add = (/** @type {[string, any]} */ ...a) => (start.over ? () => {} : registry.add(id, ...a));
     const need = (/** @type {'llm' | 'agent' | 'notices'} */ what) => {
       const svc = this.#services[what];
       if (!svc) /* en */ throw new PluginError(id, `${what} isn't ready yet; use it after annai has started`);
@@ -866,15 +885,15 @@ export class PluginHost {
         if (kind === 'search' && !own && typeof p?.search === 'function') {
           item = Object.create(p, { search: { value: /** @this {any} @param {any[]} a */ async function (...a) { return theirs(await p.search.apply(this, a)); } } });
         }
-        return registry.add(id, kind, item);
+        return add(kind, item);
       },
-      schemas: Object.freeze({ register: (/** @type {any} */ entry) => registry.add(id, 'schema', entry) }),
+      schemas: Object.freeze({ register: (/** @type {any} */ entry) => add('schema', entry) }),
       tools: Object.freeze({
         register: (/** @type {any} */ tool) => {
           const wrong = checkTool(tool);
           if (wrong) throw new PluginError(id, wrong);
           const run = tool.run.bind(tool);
-          return registry.add(id, 'tool', {
+          return add('tool', {
             ...tool,
             run: async (/** @type {any} */ input, /** @type {any} */ call) => {
               /** @type {any} */
@@ -910,14 +929,14 @@ export class PluginHost {
         append: async (/** @type {string} */ scope, /** @type {string} */ type, /** @type {any} */ data, /** @type {any} */ keep = {}) => {
           const texts = keep.texts ?? [];
           const [words, ...kept] = await theirs([data ?? {}, ...texts.map((/** @type {any} */ x) => x?.[1])]);
-          return record(store, scope, { type, actor: `plugin:${id}`, data: words, texts: texts.map((/** @type {any} */ x, /** @type {number} */ i) => [x?.[0], kept[i]]), blobs: keep.blobs ?? [] });
+          return this.#removing.has(id) && scope === SYS ? undefined : record(store, scope, { type, actor: `plugin:${id}`, data: words, texts: texts.map((/** @type {any} */ x, /** @type {number} */ i) => [x?.[0], kept[i]]), blobs: keep.blobs ?? [] });
         },
       }),
       /** Log appends, as frozen copies, never this plugin's own (spec §5.4: read-only in v1). */
       hooks: Object.freeze({
         on: (/** @type {any} */ fn, /** @type {{ types?: string[] }} */ o = {}) => {
           if (typeof fn !== 'function') /* en */ throw new PluginError(id, 'It called hooks.on without a function');
-          return registry.add(id, 'hook', { fn, ...(Array.isArray(o?.types) ? { types: o.types.map(String) } : {}) });
+          return add('hook', { fn, ...(Array.isArray(o?.types) ? { types: o.types.map(String) } : {}) });
         },
       }),
       llm,
@@ -940,34 +959,34 @@ export class PluginHost {
         slot: (/** @type {string} */ slot, /** @type {any} */ item) => {
           const wrong = checkSlot(slot, item);
           if (wrong) throw new PluginError(id, wrong);
-          return registry.add(id, `ui:${slot}`, item);
+          return add(`ui:${slot}`, item);
         },
         cardType: (/** @type {any} */ item) => {
           const wrong = checkCardType(item);
           if (wrong) throw new PluginError(id, wrong);
-          return registry.add(id, 'ui:card-type', item);
+          return add('ui:card-type', item);
         },
         component: (/** @type {string} */ name, /** @type {any} */ impl) => {
           const wrong = checkComponent(name, impl);
           if (wrong) throw new PluginError(id, wrong);
-          return registry.add(id, 'ui:component', { ...impl, name });
+          return add('ui:component', { ...impl, name });
         },
         screen: (/** @type {any} */ item) => {
           const wrong = checkScreen(item);
           if (wrong) throw new PluginError(id, wrong);
-          return registry.add(id, 'ui:screen', item);
+          return add('ui:screen', item);
         },
         theme: (/** @type {string} */ file) => {
           const wrong = checkTheme(file);
           if (wrong) throw new PluginError(id, wrong);
-          return registry.add(id, 'ui:theme', { file, href: this.pluginUrl(id, file) });
+          return add('ui:theme', { file, href: this.pluginUrl(id, file) });
         },
       }),
       cache: Object.freeze({ state: () => need('agent').cacheState() }),
       settings: Object.freeze({
         /** What is saved, over the schema's defaults: what the form shows. */
         get: async () => ({ ...defaultsOf(manifest.settings), ...(await this.ws.readJSON(SYS_SETTINGS, SETTINGS(id))) }),
-        set: (/** @type {Record<string, any>} */ changes) => this.ws.patch(SYS_SETTINGS, SETTINGS(id), changes, { author: `plugin:${id}`, create: true }),
+        set: async (/** @type {Record<string, any>} */ changes) => (this.#removing.has(id) ? undefined : this.ws.patch(SYS_SETTINGS, SETTINGS(id), changes, { author: `plugin:${id}`, create: true })),
       }),
       /** As of the last time annai read the settings (searchProvidersAsync reads them now): switched-off providers left out. */
       searchProviders: () => {
@@ -1004,7 +1023,7 @@ export class PluginHost {
           if (!chat && !hears && !speaks && !type.realtime) {
             /* en */ throw new PluginError(id, `The endpoint type "${type.type}" needs build() and read(), or run(); a speech type needs transcribeRequest() and readTranscript(), or speechRequest() and readSpeech(); a realtime type open() and attach()`);
           }
-          return registry.add(id, 'endpoint-type', Object.freeze({ ...type, name: String(type.name ?? type.type), pluginId: id }));
+          return add('endpoint-type', Object.freeze({ ...type, name: String(type.name ?? type.type), pluginId: id }));
         },
         /** A provider plugin's own setup and quirks, once (decision 15; docs/plugins.md, "Model providers with code"). */
         setup: (/** @type {any} */ item) => {
@@ -1012,7 +1031,7 @@ export class PluginHost {
           const wrong = checkSetup(item);
           if (wrong) throw new PluginError(id, wrong);
           if (registry.entries('provider-setup', { all: true }).some((e) => e.pluginId === id)) /* en */ throw new PluginError(id, 'It called providers.setup twice: a plugin has one setup');
-          return registry.add(id, 'provider-setup', Object.freeze({ ...item, keyField: item.keyField !== false }));
+          return add('provider-setup', Object.freeze({ ...item, keyField: item.keyField !== false }));
         },
       }),
       storage: Object.freeze({
@@ -1020,7 +1039,7 @@ export class PluginHost {
         register: (/** @type {any} */ type) => {
           const wrong = checkStorageType(type);
           if (wrong) throw new PluginError(id, wrong);
-          return registry.add(id, 'storage-type', Object.freeze({ ...type, name: String(type.name).trim(), fields: type.fields ?? [], secret: type.secret ?? [], peek: typeof type.peek === 'function' ? type.peek : undefined, pluginId: id }));
+          return add('storage-type', Object.freeze({ ...type, name: String(type.name).trim(), fields: type.fields ?? [], secret: type.secret ?? [], peek: typeof type.peek === 'function' ? type.peek : undefined, pluginId: id }));
         },
       }),
       helpers: HELPERS,
@@ -1029,8 +1048,8 @@ export class PluginHost {
         /** A secret of this plugin's own, such as a key; never in files or the trace (spec §9.9). */
         get: async (/** @type {string} */ name) => (await this.ws.store.tx(['secrets'], 'readonly', (/** @type {any} */ t) => t.getSecret(`plugin:${id}:${name}`))) ?? null,
         /** null removes it. */
-        set: (/** @type {string} */ name, /** @type {any} */ value) => this.ws.store.tx(['secrets'], 'readwrite', (/** @type {any} */ t) => (value === null || value === undefined
-          ? t.deleteSecret(`plugin:${id}:${name}`) : t.putSecret(`plugin:${id}:${name}`, value))),
+        set: async (/** @type {string} */ name, /** @type {any} */ value) => (this.#removing.has(id) ? undefined : this.ws.store.tx(['secrets'], 'readwrite', (/** @type {any} */ t) => (value === null || value === undefined
+          ? t.deleteSecret(`plugin:${id}:${name}`) : t.putSecret(`plugin:${id}:${name}`, value)))),
         /** A copy of value with every secret annai keeps, and anything shaped like a credential, blanked in every string (spec §9.9); it rejects when they can't be read. */
         blank: (/** @type {any} */ value) => withoutSecretsIn(this.ws.store, value, { strict: true }),
       }),

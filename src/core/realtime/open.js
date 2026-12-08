@@ -17,7 +17,8 @@ import { sentences, asSentence } from '../intl.js';
  * @typedef {Omit<LiveDriver, 'close'> & { closed: Promise<{ code: number, reason: string, kind: ErrorKind | null }>, on(fn: (e: LiveEvent) => void): () => void,
  *   close(why?: string): void, bytes: { in: number, out: number }, handle?: string, tunables: Record<string, any>,
  *   audioIn: LiveSetup['audioIn'], audioOut: LiveSetup['audioOut'], heardLive: boolean, made: boolean }} LiveSession
- *   closed: kind null when annai closed it once ready ('cancelled' before); handle: the latest resume handle, in memory only; tunables: what it opened with; audioIn, audioOut: 16-bit PCM at their rates;
+ *   closed: kind null when annai closed it once ready ('cancelled' before), but 'type-missing' when annai closed it because its protocol went out of use (its
+ *   plugin stopped, or another plugin took its type name); handle: the latest resume handle, in memory only; tunables: what it opened with; audioIn, audioOut: 16-bit PCM at their rates;
  *   heardLive: its tunable heardLive, its transcript of the user streaming in while they speak; made: its type says when each of her turns is all made
  */
 
@@ -80,7 +81,7 @@ export function restOnRefusal(session, resumed, rest) {
  * the session is ready, with the tunables its reopen() gives, twice at most.
  * @param {{ type: EndpointType, endpoint: import('../llm/config.js').Endpoint, ability?: import('../llm/config.js').Ability, model: import('../llm/config.js').Model, key: string | null,
  *   tunables: Record<string, any>, setup: Omit<LiveSetup, 'audioIn' | 'audioOut'> & Partial<LiveSetup>, trace: ReturnType<typeof import('../llm/trace.js').modelTrace> | null,
- *   socket?: (url: string, protocols: string[]) => any, registry?: Pick<import('../registry.js').Registry, 'threw' | 'settled'>, wake?: string, now?: () => number, readyMs?: number,
+ *   socket?: (url: string, protocols: string[]) => any, registry?: Pick<import('../registry.js').Registry, 'threw' | 'settled' | 'onChange' | 'list'>, wake?: string, now?: () => number, readyMs?: number,
  *   output?: { sampleRate: number, baseLatency?: number, outputLatency?: number } }} c  output: the phone's sound (its rate, and its processing and output
  *   latency in s), traced as it is ready
  * @returns {LiveSession}
@@ -304,6 +305,14 @@ export function openLive(c) {
       ws?.close(1000);
     },
   });
+  // Its protocol out of use (its plugin stopped, or another took its type name): refused, or dropped once open.
+  const off = registry?.onChange(() => {
+    if (done || asked || registry.list('endpoint-type').find((t) => t.type === type.type)?.pluginId === type.pluginId) return;
+    refuse(new ProviderError('type-missing', /* en */ `${type.name} is no longer in use.`));
+    session.close(/* en */ 'its protocol is out of use');
+    finish(1000, '', 'type-missing');
+  });
+  if (off) closed.then(off);
   return session;
 }
 

@@ -103,7 +103,7 @@ const PLAIN = Object.freeze({
   timeout: 'The model took too long to start answering.',
   cancelled: 'Stopped.',
   plugin: "The plugin for this model's protocol failed.",
-  'type-missing': "This model's protocol plugin isn't running. Open its provider in Settings → Models to install it.",
+  'type-missing': "This model's protocol plugin isn't running. Turn it on in Settings → Plugins, or open its provider in Settings → Models to install it.",
   forgotten: 'The provider no longer has the earlier turns; annai sends the conversation whole.',
   reasoning: 'The provider refused the reasoning annai sent back.',
 });
@@ -130,7 +130,7 @@ function shown(kind, provider) {
     case 'timeout': return t`The model took too long to start answering.`;
     case 'cancelled': return t`Stopped.`;
     case 'plugin': return t`The plugin for this model's protocol failed.`;
-    case 'type-missing': return t`This model's protocol plugin isn't running. Open its provider in Settings → Models to install it.`;
+    case 'type-missing': return t`This model's protocol plugin isn't running. Turn it on in Settings → Plugins, or open its provider in Settings → Models to install it.`;
     case 'forgotten': return t`The provider no longer has the earlier turns; annai sends the conversation whole.`;
     case 'reasoning': return t`The provider refused the reasoning annai sent back.`;
     case 'redirect': return provider ? t`${provider} answered with a redirect, which annai doesn't follow with your key. Check its address.`
