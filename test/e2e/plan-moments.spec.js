@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, pickProvider, savedBy, leaveSaved } from './helpers.js';
+import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, pickProvider, savedBy, leaveSaved, onMobileData } from './helpers.js';
 import { readFileSync } from 'node:fs';
 import { startRealtimeServer } from '../fakes/realtime-server.js';
 import { encodeWav } from '../../src/core/voice/pcm.js';
@@ -336,6 +336,8 @@ test("offline at its end: the card with annai's line, said; back online, no wake
 for (const connected of [true, false]) {
   test(`a lunch with a piece${connected ? '' : ', offline'}: its piece on arriving, and at its end annai's line, said, with no model request (plan ahead, part 2, §3.1)`, async ({ page, context }) => {
     const server = await startModelServer({ '/b/v1/messages': SHIORI(), '/voice/audio/speech': wav });
+    // On mobile data the phone names: no voice is kept ahead (part 5), whose making request would carry the piece's words before it is said.
+    await onMobileData(page);
     try {
       await ready(page, context, server, { plan: { ...PLAN, '/plan/lunch.json': { ...LUNCH, piece: PIECE } } });
       if (!connected) await online(page, false);
