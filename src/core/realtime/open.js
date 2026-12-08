@@ -80,7 +80,7 @@ export function restOnRefusal(session, resumed, rest) {
  * the session is ready, with the tunables its reopen() gives, twice at most.
  * @param {{ type: EndpointType, endpoint: import('../llm/config.js').Endpoint, ability?: import('../llm/config.js').Ability, model: import('../llm/config.js').Model, key: string | null,
  *   tunables: Record<string, any>, setup: Omit<LiveSetup, 'audioIn' | 'audioOut'> & Partial<LiveSetup>, trace: ReturnType<typeof import('../llm/trace.js').modelTrace> | null,
- *   socket?: (url: string, protocols: string[]) => any, registry?: Pick<import('../registry.js').Registry, 'threw' | 'settled'>, wake?: string, now?: () => number, readyMs?: number,
+ *   socket?: (url: string, protocols: string[]) => any, registry?: Pick<import('../registry.js').Registry, 'threw' | 'settled' | 'onChange' | 'list'>, wake?: string, now?: () => number, readyMs?: number,
  *   output?: { sampleRate: number, baseLatency?: number, outputLatency?: number } }} c  output: the phone's sound (its rate, and its processing and output
  *   latency in s), traced as it is ready
  * @returns {LiveSession}
@@ -304,6 +304,14 @@ export function openLive(c) {
       ws?.close(1000);
     },
   });
+  // Its plugin stopped: a drop whose next connection finds no protocol.
+  const off = registry?.onChange(() => {
+    if (done || asked || registry.list('endpoint-type').find((t) => t.type === type.type)?.pluginId === type.pluginId) return;
+    refuse(new ProviderError('type-missing', /* en */ `${type.name} isn't running.`));
+    session.close(/* en */ 'its plugin stopped');
+    finish(1000, '', 'type-missing');
+  });
+  if (off) closed.then(off);
   return session;
 }
 

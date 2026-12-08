@@ -160,6 +160,35 @@ test('the page out of view: the session closes and the microphone stops; back in
   }
 });
 
+test('Gemini Live turned off in Settings → Plugins while its session is open: the session closes then, the Trace says why, and the next tap opens no session with it (plugin-life-next)', async ({ page }) => {
+  const s = await startRealtimeServer({ flavour: 'gemini', key: KEY, turns: [{ said: 'Hello.', audio: voice(0.3) }] });
+  const kokoro = await startModelServer({ '/kokoro/v1/messages': [sse([sleep]), sse([sleep]), sse([sleep])] });
+  try {
+    await fakeMicrophone(page, [clipPath('where-eat')]);
+    await liveSetUp(page, kokoro.origin, s.origin);
+    const chat = new URL(page.url()).hash;
+    await page.getByRole('button', { name: 'Shiori' }).click();
+    await expect(page.locator('.voice-chip')).toHaveText('Listening live');
+    await expect.poll(() => s.openCount()).toBe(1);
+    await page.goto('/#/plugins');
+    await page.locator('.card').filter({ has: page.getByRole('link', { name: /^Gemini Live / }) }).getByRole('button', { name: 'Turn off' }).click();
+    await expect.poll(() => s.openCount(), { timeout: 10_000 }).toBe(0);
+    await page.goto(`/${chat}`);
+    await expect(page.locator('.voice-chip')).not.toHaveText('Listening live');
+    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.waitForTimeout(1_000);
+    expect(s.connections()).toHaveLength(1);
+    await page.goto('/#/trace');
+    await filterTrace(page, { kind: 'Models', type: 'live.session' });
+    const closed = page.getByText(/live session closed · Google Gemini \/ Gemini 3\.8 Live/).first();
+    await expect(closed).toContainText('its plugin stopped');
+    await expect(closed).toContainText('type-missing');
+  } finally {
+    await s.stop();
+    await kokoro.stop();
+  }
+});
+
 test("on the phone's speaker, her voice coming back into the microphone never cuts her off: one activityStart, her line whole, no ✂ (the iPhone trace, 2026-10-22)", async ({ page }) => {
   const words = 'There is a taco stand two miles ahead, and a diner just after the bridge with a view of the cliffs.';
   const s = await startRealtimeServer({ flavour: 'gemini', key: KEY, turns: [{ heard: 'Where should we eat?', said: words, audio: voice(3), usage }] });

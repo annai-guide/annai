@@ -1969,12 +1969,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** `#over` (src/core/koe/live.js) and the session's usage check pass over a refused read. The fix: the session counts what it spent since it opened, so a refused read can't take it past the cap by more than the day's spend before the open.
 - **Revisit when:** its row in docs/progress.md, in the next version, or when a trace shows the spend read refused.
 
-### A plugin switched off mid-session keeps driving its open live session
-- **Kind:** deferred.
-- **What the traveller sees:** a third-party live voice plugin (no official one) switched off for crashing while one of its sessions is open: the card says it was turned off, and its open session goes on talking until it closes, every message still handled by the plugin's driver. Found by the plugin-failure design check (2026-11-26, measured: 50 crashes in one session all handled by the same driver after the switch-off at the third).
-- **Why:** the registry stops the plugin and takes its type out, but the session holds the type. The fix: the live service closes a session whose plugin is switched off.
-- **Revisit when:** its row in docs/progress.md, in the next version.
-
 ### A hanging transcription model keeps her busy longer with each line not yet written down
 - **Kind:** known limitation.
 - **What the traveller sees:** a transcription model that hangs (no answer in its send's time: a hanging server, a host that never answers, or a link too slow for the recording) while her chat model answers, and nothing else that writes a heard line down (no main model that takes audio, "Send audio to the model" not in the list, or it fails). Each turn while a heard line is not yet written down, typed turns included, waits one hang (about 24 s) in her own call before she answers. After her answer she stays busy one more hang for each line not yet written down: about 48 s after the first heard line, 72 s after the second, 96 s from the third on (each line is given up after three turns that worked); a line said meanwhile waits behind it. Once the traveller types instead, the waits end within two turns (three heard lines, then typing: 14 hangs over 5 turns). A last chance (Start fresh, Summarize now, a summary forced before an overflow) asks each line, a hang each. "Send audio to the model" with a main model that takes audio and hangs costs one hang a line the same way. What the traveller can do: as the entry "A model with nothing else in its list that never answers a request with a photo, a file or a recording is asked again every time" says (Phone dictation above it in Settings → Models, or the model switched off).
@@ -2082,12 +2076,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** a third-party plugin whose code rejects with the browser's own event (an image or a script that wouldn't load, `img.onerror = reject`) counts a crash each time, so three with nothing of it working between switch it off; its card and Trace line read "[object Event]", and a tool's answer to Shiori "Error: [object Event]". The same on main; no official plugin rejects with an Event.
 - **Why:** plugin-fails-next tried an Event as an answer in its first fix pass; its reviews found the rule held at some places and not others (a provider's own request and reply count every error by where it failed), and an `ErrorEvent`'s message lost; RULES' step back stopped further code rounds, so it came out again. About sixty places make a plugin error's words with `String(e?.message ?? e)`, each with its own verdict on whether it counts.
 - **Revisit when:** the next version, with one function at the boundary that gives every caught value its words and its verdict, used by every place that catches a plugin's error.
-
-### A start that overlaps a late activate can lose its registrations
-- **Kind:** deferred.
-- **What the traveller sees:** a third-party plugin whose `activate()` runs past the 10-second start limit, turned on again (or installed, or updated) while that `activate()` still runs: when the old one settles, annai takes down its registrations by the plugin's id, the new start's tools among them, so the plugin is on without its tools until annai starts again. Rare: it needs an `activate()` over 10 seconds and a start during it.
-- **Why:** a start's entry is released at the time limit, before its `activate()` settles (plugins.js `start`, `#inTime`). Found by plugin-fails-next's third re-review (2026-11-26, by reading).
-- **Revisit when:** the next version: keep a start's entry until its `activate()` settles.
 
 ### A third-party hook whose working call returns a promise that settles after the same delivery's later crashes has them counted in a row
 - **Kind:** known limitation.

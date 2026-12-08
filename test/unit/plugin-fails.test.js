@@ -11,6 +11,7 @@ import { kindOf, ensureBaseScopes, SYS, SYS_PLUGINS } from '../../src/core/scope
 import { Registry, PluginError, isBadAddress, isPluginBug } from '../../src/core/registry.js';
 import { PluginHost } from '../../src/core/plugins.js';
 import { openLive } from '../../src/core/realtime/open.js';
+import { ProviderError } from '../../src/core/llm/contract.js';
 import { deliverHooks } from '../../src/core/hooks.js';
 import { adjusted } from '../../src/core/llm/setup.js';
 import { liveKit, at, MONTEREY } from './live-kit.js';
@@ -142,6 +143,55 @@ test('an activate() that began before the start limit and throws after it has wh
   } finally {
     delete (/** @type {any} */ (globalThis)).__gate;
     delete (/** @type {any} */ (globalThis)).__began;
+  }
+});
+
+/** Ticks until f() holds or ms have passed. @param {() => boolean} f @param {number} ms */
+const until = async (f, ms) => {
+  for (const end = Date.now() + ms; !f() && Date.now() < end;) await tick();
+};
+
+test("a start while an earlier activate() runs past the limit waits for it, then starts with its own registrations: the late one's take-down takes none of them (plugin-life-next, item 2)", async () => {
+  // 300 ms: the second start waits up to 50 ms for main's way (an activate() of its own at once), then the late one is let go, all inside its limit.
+  const s = await storage({ startTimeout: 300 });
+  await s.installer.install(inline('a-twice', `export async function activate(annai) {
+    const n = globalThis.__twice = (globalThis.__twice ?? 0) + 1;
+    if (n === 1) await globalThis.__late;
+    annai.tools.register({ name: 'tool-' + n, description: 'x', input: { type: 'object' }, run() {} });
+    if (n === 2) await globalThis.__second;
+  }`));
+  const g = /** @type {any} */ (globalThis);
+  let late = () => {};
+  let second = () => {};
+  g.__late = new Promise((r) => { late = () => r(undefined); });
+  g.__second = new Promise((r) => { second = () => r(undefined); });
+  const host = s.host();
+  try {
+    await assert.rejects(host.start('a-twice'), (e) => /didn't finish starting within 0\.3 seconds/.test(String(/** @type {any} */ (e).cause?.message)), 'the first start fails at its limit');
+    const again = host.start('a-twice'); // turned on again while the first activate() still runs
+    await until(() => g.__twice === 2, 50);
+    late(); // the first activate() goes on: registers tool-1, returns, and is taken down
+    await tick();
+    second();
+    await again;
+    assert.deepEqual([host.registry.list('tool').map((t) => t.name), host.active.has('a-twice')], [['tool-2'], true], 'on, with the second start\'s tool');
+  } finally {
+    for (const k of ['__twice', '__late', '__second']) delete g[k];
+  }
+});
+
+test('an activate() that never ends: each later start fails at its own limit, in the time limit\'s words, and runs no second activate() beside it (plugin-life-next, item 2)', async () => {
+  const s = await storage({ startTimeout: 50 });
+  await s.installer.install(inline('a-hung', 'export function activate() { globalThis.__hung = (globalThis.__hung ?? 0) + 1; return new Promise(() => {}); }'));
+  const host = s.host();
+  try {
+    for (let i = 0; i < 3; i++) {
+      const got = await within(host.start('a-hung').then(() => 'started', (e) => String(e?.cause?.message)), 2_000);
+      assert.match(String(got), /didn't finish starting within 0\.1 seconds/, `start ${i + 1}`);
+    }
+    assert.deepEqual([/** @type {any} */ (globalThis).__hung, host.active.has('a-hung')], [1, false], 'one activate() only');
+  } finally {
+    delete (/** @type {any} */ (globalThis)).__hung;
   }
 });
 
@@ -312,6 +362,73 @@ test("a session that is ready, and a driver call that returns, each end the plug
   assert.deepEqual([call.registry.isDisabled('tide-live'), call.lines()], [false, [1, 2, 1, 2]], 'a driver call that returned ended the run');
 });
 
+/** The protocol above as a third party's installed plugin: its driver's close() counts in globalThis.__tideClosed, and a message other than these is said. */
+const TIDE = `export function activate(annai) {
+  annai.providers.register({
+    type: 'tide-live', name: 'Tide live', realtime: true, audio: { in: [{ format: 'pcm16', rate: 16000 }], out: [{ format: 'pcm16', rate: 24000 }] },
+    open: () => ({ url: 'wss://live.test/v1' }),
+    attach(io, { emit }) {
+      let ready = () => {};
+      const up = new Promise((r) => { ready = () => r(undefined); });
+      io.on((d) => {
+        if (d === 'ready') return ready();
+        if (d === 'crash') throw new TypeError("Cannot read properties of undefined (reading 'frame')");
+        emit({ type: 'said', text: d });
+        return undefined;
+      });
+      return { ready: up, audio() {}, activity() {}, text() {}, image() {}, answer() {}, close() { globalThis.__tideClosed = (globalThis.__tideClosed ?? 0) + 1; } };
+    },
+  });
+}`;
+
+/** The installed plugins started, and the protocol's type as the registry has it. @param {Record<string, string>} plugins id → code */
+async function running(plugins) {
+  const s = await storage();
+  for (const [id, code] of Object.entries(plugins)) await s.installer.install(inline(id, code));
+  const host = s.host();
+  assert.deepEqual(await host.startInstalled(), []);
+  return { host, type: () => host.registry.list('endpoint-type').find((t) => t.type === 'tide-live') };
+}
+
+test("a live session whose protocol annai switches off after three crashing messages ends then: its socket closed, its driver let go, closed settled as type-missing (no protocol running), nothing more said (plugin-life-next, item 1)", async () => {
+  const { host, type } = await running({ 'tide-live': TIDE });
+  try {
+    const { s, ws } = await session(host.registry, type());
+    /** @type {any[]} */
+    const heard = [];
+    s.on((e) => heard.push(e));
+    for (let i = 0; i < 3; i++) ws.receive('crash');
+    assert.equal(host.registry.isDisabled('tide-live'), true);
+    assert.deepEqual(await within(s.closed, 1_000), { code: 1000, reason: '', kind: 'type-missing' });
+    assert.equal(ws.closedWith?.code, 1000, 'its socket is closed');
+    assert.equal(/** @type {any} */ (globalThis).__tideClosed, 1, 'its driver let go once');
+    ws.receive('Still here.'); // a message a socket already closing would drop: what the driver makes of it reaches no one
+    assert.deepEqual(heard, []);
+  } finally {
+    delete (/** @type {any} */ (globalThis)).__tideClosed;
+  }
+});
+
+test("the traveller turning a live protocol off in Settings → Plugins ends its sessions, a ready one and one still opening; another plugin turned off ends none; turned on again, a session opens on it (plugin-life-next, item 1)", async () => {
+  const { host, type } = await running({ 'tide-live': TIDE, 'tide-tools': "export function activate(annai) { annai.tools.register({ name: 'tides', description: 'x', input: { type: 'object' }, run() {} }); }" });
+  try {
+    const { s } = await session(host.registry, type());
+    await host.setEnabled('tide-tools', false);
+    assert.equal(await within(s.closed, 50), 'still waiting', "another plugin's switch leaves it open");
+    const opening = openLive({ type: type(), endpoint, model, key: null, tunables: {}, setup: SETUP, trace: null, socket: () => new Sock(), registry: host.registry });
+    await host.setEnabled('tide-live', false);
+    assert.deepEqual(await within(s.closed, 1_000), { code: 1000, reason: '', kind: 'type-missing' });
+    await assert.rejects(opening.ready, (e) => e instanceof ProviderError && e.kind === 'type-missing');
+    assert.equal(/** @type {any} */ ((await within(opening.closed, 1_000))).kind, 'type-missing');
+    await host.setEnabled('tide-live', true);
+    const next = await session(host.registry, type());
+    assert.equal(await within(next.s.closed, 50), 'still waiting');
+    next.s.close();
+  } finally {
+    delete (/** @type {any} */ (globalThis)).__tideClosed;
+  }
+});
+
 test("enable (the plugin's turn-on) clears the repeat memory: a plugin.error line the registry wrote once is written again after it (plugin-fails-fix1, Fable T1)", () => {
   const { registry, lines } = watched();
   const e = new Error('The tide table is not downloaded yet.');
@@ -335,7 +452,8 @@ test("a live protocol whose classifyClose throws is that plugin's crash: the ses
     const s = openLive({ type: type(), endpoint, model, key: null, tunables: {}, setup: SETUP, trace: null, socket: () => new Sock(), registry: down.registry });
     await tick();
     /** @type {Sock} */ (Sock.made.at(-1)).drop(1011, 'Internal error');
-    assert.equal(/** @type {any} */ (await within(s.closed, 1_000)).kind, 'server');
+    // The third's crash switches its plugin off as it closes: it ends as its plugin stopped, as any session of a plugin switched off does (plugin-life-next).
+    assert.equal(/** @type {any} */ (await within(s.closed, 1_000)).kind, i < 2 ? 'server' : 'type-missing');
   }
   assert.deepEqual([down.lines(), down.registry.isDisabled('tide-live')], [[1, 2, 3], true]);
 });
