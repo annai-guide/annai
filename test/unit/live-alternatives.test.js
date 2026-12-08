@@ -102,7 +102,8 @@ test("online, a swapped-in place with no piece wakes her at its arrival, naming 
 test("an arrival is spent for the place's lat, lng and name: renamed at the same point it is a new place and comes again; two places at one point arrive each (part 3, §3.3: draft 2's \"moves or is renamed\"; the final review's code-1 F4)", async () => {
   const k = await liveKit({ plan: PLAN });
   await atCliff(k);
-  await k.ws.patch(k.trip, '/plan/lunch.json', { place: { ...CLIFF, name: 'Cliffside Diner & Bar' } }, { author: 'shiori' });
+  // A rename takes the piece off unless the same write gives it again (place-change-next): this one does.
+  await k.ws.patch(k.trip, '/plan/lunch.json', { place: { ...CLIFF, name: 'Cliffside Diner & Bar' }, piece: PIECES.cliff }, { author: 'shiori' });
   await k.settle();
   await k.stay(CLIFF, at('12:10'), at('12:16'));
   assert.deepEqual(said(k), [PIECES.cliff, PIECES.cliff], 'a rename at the same point is another place: its piece again on arriving there');
@@ -556,9 +557,13 @@ const passingThrough = async (k, here, change) => {
 };
 
 test("a rename made as the car drives back through the place it arrived at earlier: no arrival from the earlier visit's time inside; parked there later, the renamed place's arrival and piece (part 3, §3.3: the count starts over when the place changes, a rename too; the re-review's tests-3 F1, probe 2)", async () => {
-  const renamed = { ...AT.cliff, place: { ...CLIFF, name: 'Cliffside Diner & Bar' } };
+  // A patch giving its piece again: a rename takes the piece off otherwise, and a whole write its point too (place-change-next).
+  const renamed = { place: { ...CLIFF, name: 'Cliffside Diner & Bar' }, piece: PIECES.cliff };
   const k = await liveKit({ plan: PLAN });
-  await passingThrough(k, CLIFF, () => swapTo(k, lunch(renamed, AT.harbour, AT.dune)));
+  await passingThrough(k, CLIFF, async () => {
+    await k.ws.patch(k.trip, '/plan/lunch.json', renamed, { author: 'user' });
+    await k.settle();
+  });
   assert.deepEqual(said(k), [PIECES.cliff], 'driving through is no arrival, whatever the earlier visit counted');
   assert.deepEqual(await arrivals(k), ['Cliffside Diner']);
   await k.stay(CLIFF, at('12:40'), at('12:46'));

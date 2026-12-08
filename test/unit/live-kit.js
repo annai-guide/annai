@@ -8,6 +8,7 @@ import { updateAppSettings } from '../../src/core/settings.js';
 import { Live } from '../../src/core/live/live.js';
 import { ManualClock } from '../../src/core/live/clock.js';
 import { meters } from '../../src/core/live/geo.js';
+import { placeRule } from '../../src/core/plan.js';
 
 /** Places on the Big Sur drive, and a point some meters away from one. Tests of live mode share these. */
 export const MONTEREY = { lat: 36.6036, lng: -121.8916 };
@@ -109,7 +110,7 @@ export function memoryKeep(first = null) {
 export async function liveKit({ store: given, plan = {}, bookings = {}, live = true, start = at('08:30'), news, problem } = {}) {
   const registry = new Registry();
   const store = given ?? createMemoryStore();
-  const ws = new Workspace(store, { schemaFor: makeSchemaFor(registry, kindOf) });
+  const ws = new Workspace(store, { schemaFor: makeSchemaFor(registry, kindOf), ruleFor: placeRule }); // as main.js builds it
   await ensureBaseScopes(ws);
   syncTripTitles(ws); // main.js's: the record's dates follow trip.json
   const host = new PluginHost({ registry, workspace: ws, importModule: (/** @type {string} */ u) => import(u) });

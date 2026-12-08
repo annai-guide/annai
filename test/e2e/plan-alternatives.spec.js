@@ -179,7 +179,7 @@ test("a list reordered after the details were drawn: the tap still swaps the pla
   expect(await stored(page, trip)).toBeUndefined();
 });
 
-test("Change it, another place's name typed over the diner's in lunch's text: what was found for the diner goes with it (its why, hours, piece and other places), the rest stays as typed; a title typed first changes nothing else (place-change-next)", async ({ page }) => {
+test("Change it, another place's name typed over the diner's in lunch's text: what was the diner's goes with it (its why, hours, piece, other places and point), the rest stays as typed; a title typed first changes nothing else (place-change-next)", async ({ page }) => {
   const trip = await itinerary(page);
   const day = page.getByRole('tabpanel');
   await day.getByRole('link', { name: /Lunch at Cliffside Diner/ }).click();
@@ -197,7 +197,8 @@ test("Change it, another place's name typed over the diner's in lunch's text: wh
   await text.fill((await text.inputValue()).replace('"name": "Cliffside Diner"', '"name": "Gull Café"'));
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(saved).toBeVisible();
-  expect(await stored(page, trip)).toEqual({ ...PLAIN, title: 'Long lunch', place: { ...CLIFF, name: 'Gull Café' } });
+  // The diner's point, left as it was beside the new name, is the diner's and goes too (fix round 1): no directions or arrival at the diner's.
+  expect(await stored(page, trip)).toEqual({ ...PLAIN, title: 'Long lunch', place: { name: 'Gull Café' } });
   // Its details and its row: the new place, nothing of the diner's.
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/plan`);
   await expect(day.locator('.plan-row', { hasText: 'Long lunch' })).toBeVisible();

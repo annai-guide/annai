@@ -129,7 +129,7 @@ async function boot() {
   // What plugins say when they fail can echo a key: the log keeps none (spec §9.9).
   const registry = new Registry({ log: secretFreeLog(store, SYS) });
   deliver = (evs) => deliverHooks(registry, evs);
-  // A write that makes a plan item's place another place drops what was found for the old one, whoever writes it (placeRule).
+  // A plan item's new place drops what belonged to the old one (placeRule).
   const ws = new Workspace(store, { schemaFor: makeSchemaFor(registry, kindOf), ruleFor: placeRule });
   await ensureBaseScopes(ws, { locale: navigator.language });
   // What a late request wrote into a removed trip goes now; if this fails, it goes at the next start (spec §4.9).

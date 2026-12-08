@@ -6,7 +6,7 @@ import { kindOf } from '../../core/scopes.js';
 import { ValidationError, NotFoundError } from '../../core/workspace.js';
 import { photoLine, healRegion } from '../../core/request-photos.js';
 import { readPass } from '../../core/pkpass.js';
-import { isBookingPath, shioriBooking, unalias, checkNote } from '../../core/bookings.js';
+import { isBookingPath, shioriBooking, unalias, checkNote, eq } from '../../core/bookings.js';
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
@@ -28,6 +28,9 @@ const TEXT_MAX = RESULT_MAX - READ_ON;
 const OTHER_TRIPS = "These are only this conversation's files: what isn't here may be in another of their trips (list_trips).";
 /* en */
 const PATH = { type: 'string', description: 'A path starting with /trip/ (the open trip) or /me/ (your profile, memory and notes).' };
+/** What a plan item's place rule took off, in her result's words. @type {Record<string, string>} */
+/* en */
+const WENT = { why: 'why to go', hours: 'its hours', piece: 'its piece', alternatives: 'its other places', address: 'its address', lat: 'its point', lng: 'its point' };
 
 /** @param {any} annai */
 export function activate(annai) {
@@ -68,17 +71,23 @@ export function activate(annai) {
   /**
    * Shiori's rule for bookings (spec §4.4), as a guard the workspace runs inside the file's lock, on what is stored and on the value as
    * it will be read, so no wording of the text and no timing gets around it. The booking schema in force is the one the format check
-   * uses. A plan item's only says, into notes, what the workspace's rule for it (placeRule) took off: a write's result says what it left out.
-   * Anything else: none.
+   * uses. A plan item's says into notes what its place rule (placeRule) took off. Anything else: none.
    * @param {string} scope @param {string} path @param {any} [changes] a patch's changes, as renamed @param {string[]} [notes] the result's
    * @returns {((before: any, next: any, given?: any) => any) | undefined}
    */
   const guardOf = (scope, path, changes, notes) => {
     if (notes && placeRule(scope, path)) {
-      return (_before, next, given) => {
-        const gone = given && typeof given === 'object' ? Object.keys(given).filter((k) => !Object.hasOwn(next, k)) : [];
+      return (before, next, given) => {
+        const off = (/** @type {any} */ a, /** @type {any} */ b) => (a && typeof a === 'object' ? Object.keys(a).filter((k) => !eq(a[k], b?.[k])) : []);
+        const found = off(given, next).filter((k) => k !== 'place');
+        const gone = [...new Set([...found, ...(next.place ? off(given.place, next.place) : [])].map((k) => WENT[k] ?? k))];
+        if (!gone.length) return next;
         /* en */
-        if (gone.length) notes.push(`Its place is another place now, so what was found for the old one was taken off, as this write didn't give it again: ${gone.join(', ')}. Preparing its day again finds them for the new place.`);
+        notes.push(`${next.place ? `Its place is now ${next.place.name}` : 'Its place was taken away'}, so what was ${before.place.name}'s was taken off: ${gone.join(', ')}.`);
+        /* en */
+        if (found.length && next.place) notes.push('Prepare this day, for today or a later day, finds its why, hours, piece and other places again.');
+        /* en */
+        if (eq(next.title, before.title)) notes.push('Its title is as written: change it too if it names the old place.');
         return next;
       };
     }

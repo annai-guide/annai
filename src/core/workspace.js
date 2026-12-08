@@ -26,8 +26,8 @@ export function notJSON(e) {
  *   each entry of one operation over several files (Delete in Files: the file, its bookings and plan items), so Restore brings them all back; name: what the user knew the file by (its short name), on its delete, as the name goes with the file
  *   guard: for a JSON file, called inside the path's lock with what is stored (undefined if nothing, or not JSON) and the
  *   value about to be stored, read as the format check reads it; what it returns is stored, and what it throws stops the write. Third: the
- *   value as the write gave it, before the path's rule (ruleFor), so a writer can say what that took off
- * @typedef {(before: any, next: any, changes?: any) => any} PathRule a path's own rule (ruleFor): as a guard, before it, with a patch's changes
+ *   value as the write gave it, before the path's rule (ruleFor)
+ * @typedef {(before: any, next: any, changes?: any) => any} PathRule ruleFor's: as a guard, run before it, with a patch's changes
  * @typedef {{ op: 'write'|'delete', scope: string, path: string, entry?: FileEntry }} Change
  * @typedef {{ hash: string, type: string, size: number, bytes?: Uint8Array }} Version
  * @typedef {{ seq: number, ts: number, actor: string, type: string, old: string | null, new: string | null, was?: { old?: string, new?: string } }} HistoryEntry
@@ -65,8 +65,7 @@ export class Workspace {
   /**
    * @param {Store} store
    * @param {{ schemaFor?: (scope: string, path: string) => any, ruleFor?: (scope: string, path: string) => PathRule | undefined, now?: () => number }} [opts]
-   *   ruleFor: a path's own rule, run on every write, patch and update of a JSON file there, so no writer has to remember it (plan.js placeRule).
-   *   A restore puts a version back as it was, and writeAcross (a move's two ends, a delete) runs none.
+   *   ruleFor: a path's own rule, run on every write, patch and update of a JSON file there (plan.js placeRule); restore and writeAcross run none.
    */
   constructor(store, opts = {}) {
     this.store = store;
@@ -146,7 +145,7 @@ export class Workspace {
    * lost (a Test's result recorded while a field is saved, say). It reads by the type the write will store: a JSON file's value, another's text
    * (JSON at a path with no extension needs opts.type). A file that is not there is not found.
    * @param {string} scope @param {string} path @param {(current: any) => any | Promise<any>} fn @param {WriteOptions} opts
-   * @returns {Promise<any>} the new content
+   * @returns {Promise<any>} the new content as fn gave it, before the path's rule (ruleFor)
    */
   async update(scope, path, fn, opts) {
     const p = normPath(path);

@@ -247,50 +247,43 @@ export function swapped(item, k) {
   return { ...fields, alternatives: list.map((a, i) => (i === k ? { ...own, ...rest } : a)) };
 }
 
-/** What was found for a plan item's place (part 3): her why, its dated hours, the piece for arriving there, the other places picked near it. */
+/** What was found for a plan item's place: her why, its dated hours, the piece for arriving there, the other places picked near it. */
 const FOUND_FIELDS = Object.freeze(['why', 'hours', 'piece', 'alternatives']);
 
 /**
- * Another place: another name, case and runs of spaces aside (nameKey, as swap_place reads one): a place's one required key, and what is changed to
- * mean another ("make lunch Nepenthe"). Not its point: a town's other places share an arrival circle and two stalls in a hall share a point (part 3,
- * §3.3), and a pin moved for the same place keeps what was found there. @param {Record<string, any>} a @param {Record<string, any>} b
- */
-const anotherPlace = (a, b) => nameKey(a.name) !== nameKey(b.name);
-
-/**
- * A plan item as a write leaves it (place-change-next; before: what is stored; next: what the write stores; changes: a merge patch's, else the write is
- * whole). When the write makes its place another place, each of FOUND_FIELDS it doesn't give again goes, so no other place's hours, piece or nearby
- * places stay under the new one. A patch gives what it names (her patch of place and why keeps her why); a whole write (her write and edit, Change it)
- * what differs from what is stored: a value left as it was is the old place's (equal hours go too: none shown, never another place's). Either gives what
- * is the new place's own among the item's other places, so a swap passes as it came and stays its own Undo. A patch's place stands as given (merged, the
- * old address and point would stay beside the new name); a whole write's as written, the address and point in sight beside the name. Title and notes
- * stay: notes may be the traveller's own words, which nothing finds again (the swap moves them into its list). Prepare this day fills what went. The
- * workspace runs it on every write of a plan item (placeRule); an Undo or a Restore runs none. Pure: next itself when nothing goes.
- * @param {unknown} before @param {unknown} next @param {Record<string, any>} [changes]
+ * A plan item as a write leaves it (before: stored; next: as written; changes: a patch's, else the write is whole): when its place becomes another
+ * (another name, as nameKey reads it) or goes, what belonged to the old place goes unless the write gives it again: a patch, by holding it; a whole
+ * write, by a value other than the stored one, or the new place's own among its other places (a swap). Why: docs/lessons-full.md, 2026-12-08.
+ * Pure: next itself when nothing goes. @param {unknown} before @param {unknown} next @param {unknown} [changes]
  */
 export function withNewPlace(before, next, changes) {
   const was = record(before);
   const now = record(next);
   const old = record(was?.place);
   const place = record(now?.place);
-  if (!was || !now || !old || !place || !anotherPlace(old, place)) return next;
-  const own = alternativesOf(was).filter(({ entry }) => eq(entry.place, place));
-  // Her patch's "alternatives+" (append) names the list too.
-  const given = (/** @type {string} */ f) => (changes ? Object.hasOwn(changes, f) || Object.hasOwn(changes, `${f}+`) : !eq(now[f], was[f]))
-    || own.some(({ entry }) => eq(entry[f], now[f]));
-  const gone = FOUND_FIELDS.filter((f) => Object.hasOwn(now, f) && !given(f));
-  const named = changes ? record(changes.place) : null;
-  if (!gone.length && !named) return next;
+  if (!now || !old || (place && nameKey(place.name) === nameKey(old.name))) return next;
+  const patch = record(changes);
   /** @type {Record<string, any>} */
   const out = { ...now };
-  for (const f of gone) delete out[f];
-  // As the patch gave it, its nulls read as a merge patch reads them (none).
-  if (named) out.place = mergePatch({}, named);
-  return out;
+  if (patch) {
+    // An append gives its own entries only; a partial hours is then the format check's.
+    const given = mergePatch({}, Object.fromEntries(Object.entries(patch).filter(([k]) => FOUND_FIELDS.includes(k.replace(/\+$/u, '')))), { append: true });
+    for (const f of FOUND_FIELDS) {
+      if (Object.hasOwn(given, f)) out[f] = given[f];
+      else delete out[f];
+    }
+    if (place) out.place = mergePatch({}, patch.place);
+  } else {
+    const own = alternativesOf(was).filter(({ entry }) => eq(entry.place, now.place));
+    for (const f of FOUND_FIELDS) if (eq(now[f], was?.[f]) && !own.some(({ entry }) => eq(entry[f], now[f]))) delete out[f];
+    // Not a swap: the old place's address and point, left beside the new name, go.
+    if (place && !own.length) out.place = Object.fromEntries(Object.entries(place).filter(([k, v]) => k === 'name' || !eq(v, old[k])));
+  }
+  return eq(out, now) ? next : out;
 }
 
 /**
- * The workspace's ruleFor, as main.js gives it: withNewPlace on every write of a trip's plan item, whoever writes it; none for other files.
+ * The workspace's ruleFor (main.js): withNewPlace on a trip's plan items; restore, writeMany, writeAcross and an archive's import run none.
  * @param {string} scope @param {string} path @returns {typeof withNewPlace | undefined}
  */
 export const placeRule = (scope, path) => (scopeKind(scope) === 'trip' && PLAN_FILE.test(path) ? withNewPlace : undefined);
