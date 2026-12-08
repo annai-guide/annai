@@ -6,8 +6,8 @@ import { liveKit, at, off, NEPENTHE } from './live-kit.js';
 // fix of the last 10 minutes, or a place they gave) puts them there. What annai didn't see (the phone locked, GPS quiet or off, the reminder broken,
 // its conversation not open) changes nothing in what it remembers: a stay counts from the first fix that finds them inside until a fix finds them
 // away, so a locked stay is told at the first fix back, and with no fix that can place them it waits (not told if the next fix that places them
-// finds them gone). Told, it says how long they have been there, so one told late says so. A page start counts from a fix of now. The plan's own
-// arrival (plan-watches.js) is not these.
+// finds them gone). Told, it says how long annai has counted them there, so one told late says so. A page start counts from a fix of now. The
+// plan's own arrival (plan-watches.js) is not these.
 
 const MIN = 60_000;
 const A = { lat: NEPENTHE.lat, lng: NEPENTHE.lng, name: 'Cafe A' };
