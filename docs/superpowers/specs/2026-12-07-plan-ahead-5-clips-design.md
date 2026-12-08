@@ -219,8 +219,8 @@ rebuilt, the run reads the plan again before each clip, so a piece written earli
 
 A pack download doesn't hold it back (different hosts); the pack's Download, Stop and hour of rest stay exactly as they are.
 
-**One run** (`#run(scope, signal)`) is passed through `hold(job)`, which main.js gives as the keep-awake's `during` (from watch-mem-next (merged, d4b8e10b1),
-merged; src/ui/wake-lock.js:81: it holds the screen on while the job runs and lets it go however the job ends; the recap screen uses it,
+**One run** (`#run(scope, signal)`) is passed through `hold(job)`, which main.js gives as the keep-awake's `during` (from watch-mem-next, merged (d4b8e10b1);
+src/ui/wake-lock.js:81: it holds the screen on while the job runs and lets it go however the job ends; the recap screen uses it,
 src/ui/screens/recap.js:49). So a run still going after her turn doesn't stop at auto-lock: making her voice for the day is work she does for
 them (U281, "As built": held while Shiori works on anything). With "Keep the screen on while GPS is on or Shiori is working" off, nothing is
 held, as for her turns.
@@ -607,7 +607,7 @@ Each number with its reason (RULES #11). None of the user's own figures are used
 | days kept | from today on, every prepared day | the goal: kept before going "out in the wild"; a piece whose window has closed and whose time is before today frees its clip at the first run that finds nothing left to make with none passed over in it still missing (§2.1 step 5) (a stay's check-in with a place keeps its clip until its check-out, §2.2) |
 | a phone's room | far below the quota | up to 60% of the disk for the origin (documented, webkit.org/blog/14403, per the inventory) |
 | requests | 1 a piece, one at a time (up to 4 where the voice first refuses its style and its format, once per voice) | §2.2, §2.3; one at a time as the pack (download.js:61, "no service is asked twice at once"), under a free voice's 20 a minute when a piece takes 3 s or more to make (my reading); the real check measures the making time and says whether more at once is worth it |
-| a making request's limit | the voice's wait + 1 s per second of the piece's estimated speech, to the answer's headers (plus the time the request takes to go up) and again from them to its last byte | §2.3: twice the repo's probe's rate; the real check's pass line settles the factor (every making ended, whole, under half of one such limit) |
+| a making request's limit | the voice's wait + 1 s per second of the piece's estimated speech, to the answer's headers (plus an allowance for the upload from its size, sendMs, uploads.js:165) and again from them to its last byte | §2.3: twice the repo's probe's rate; the real check's pass line settles the factor (every making ended, whole, under half of one such limit) |
 | a look after an event | 2 s | as the keeper's after a poke (keeper.js:30): a burst of writes settles into one look; a piece patched again after it costs one more request (my reading) |
 | caps | none on clips, bytes or a run | no cap until a real need (RULES #11); a run is bounded by the pieces wanted |
 
@@ -919,7 +919,7 @@ in Playwright Chromium and WebKit on the build machine.
   reload with the network gone in the real app (Say it and the spot's circle; zero speech-out requests in the Trace) in Chromium, and in
   WebKit where it plays MP3 on this machine (if its build can't, say so: the phone check covers it).
 - **Pass line for the time limit:** every making request ends, whole, in under half of one limit (the voice's wait plus the piece's
-  estimated seconds; the request has it to its headers, plus its upload time, and again to its last byte), Japanese pieces included. A request past that sets the factor to twice the worst measured seconds of making per second of speech, and the
+  estimated seconds; the request has it to its headers, plus an allowance for its upload, and again to its last byte), Japanese pieces included. A request past that sets the factor to twice the worst measured seconds of making per second of speech, and the
   check runs again.
 - The free voice's requests are counted as they go and stop before 45 (the free 50 a day, less room for a retry); a Gemini voice only if the
   main session wants the uncompressed case measured (the free Gemini keys through scripts/realtime/keys.mjs, two pieces), else §6's
