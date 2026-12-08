@@ -91,9 +91,10 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  *   ask: annai's own card's (confirm): answer: its call's id, its heard lines' mark; armed: the newest listed no
  * @typedef {{ id: string, her?: boolean, kept?: boolean, text?: string, h?: Heard, gate?: string }} AskLine  heard while annai's card waits: her: begun over
  *   her voice; kept: the verdict, once it comes; h: this half's own segment
- * @typedef {{ name: StateName, label: string, detail?: string, wait?: 'ask' | 'wait', over?: StateName, sending?: true }} State  label: the dock's words for it (LABELS); detail: what she is away doing (TIDYING, or a task's words);
+ * @typedef {{ name: StateName, label: string, detail?: string, wait?: 'ask' | 'wait', over?: StateName, sending?: true, rate?: { provider: string, ms: number } }} State  label: the dock's words for it (LABELS); detail: what she is away doing (TIDYING, or a task's words);
  *   wait: what she waits for while waiting, her question's answer (ask) or the user's turn (wait); over: Halves' dock state only, standing over Koe's own state of that name (Halves.state);
- *   sending: thinking while her call's photos, PDF or recording go up, until its uploads are done, the answer's headers come, or it fails or stops (the dock says Sending…: callOnce's sending events)
+ *   sending: thinking while her call's photos, PDF or recording go up, until its uploads are done, the answer's headers come, or it fails or stops (the dock says Sending…: callOnce's sending events);
+ *   rate: thinking while her call waits out a provider's per-minute limit at its list's end, the provider and the wait it stated (the dock names both: callRole's wait events)
  * @typedef {{ tone: 'warn' | 'info', title: string, body: string, actions?: { label: string, primary?: boolean, run: () => void | Promise<void> }[], key?: string, toast?: boolean, error?: unknown, said?: string }} Notice
  *   key: names a card a later turn takes down (the clear event, when that turn works): model, or silent:<its conversation>; error: what stopped it, when a screen has words of its
  *   own for that (the storage card for a full device: main.js shows it in place of this card); said: what that card says first, if not the title
@@ -153,6 +154,11 @@ export const LABELS = Object.freeze({
   /** Thinking's words while her call's photos, PDF or recording go up (State.sending). */
   sending: t`Sending… · tap to stop`,
 });
+/** Thinking's words while her call waits out a provider's per-minute limit (State.rate): the provider, and the seconds it asked for. @param {{ provider: string, ms: number }} r */
+const rateLabel = ({ provider, ms }) => {
+  const seconds = Math.ceil(ms / 1000);
+  return t`${provider} says to wait ${seconds} s · tap to stop`;
+};
 /** What she is away doing while she tidies up the conversation: the dock's words are made from it. */
 const TIDYING = 'tidying';
 /** Shiori's lines: each names the model that wrote it (data.by). */
@@ -504,6 +510,8 @@ export class Agent {
   #callCut = null;
   /** Her turn's call, or a reader's or transcription's for it, is sending a photo's, a PDF's or a recording's bytes, as their sending events say: Thinking says Sending… meanwhile. Each send ends with its own off, so nothing here clears it. */
   #up = false;
+  /** Her turn's call waits out a provider's per-minute limit, as its wait events say: Thinking names the provider and the wait meanwhile. The wait's own off clears it. @type {{ provider: string, ms: number } | null} */
+  #rate = null;
   /** A note cut her speech: speak says so, and doesn't listen. */
   #noteCut = false;
   /** A turn runs. */
@@ -755,8 +763,9 @@ export class Agent {
   /** @param {StateName} name @param {{ detail?: string, wait?: 'ask' | 'wait' }} [o] detail: what she is away doing; wait: what a waiting waits for */
   #setState(name, { detail, wait } = {}) {
     const up = name === 'thinking' && this.#up;
-    const label = up ? LABELS.sending : name === 'waiting' && wait === 'wait' ? t`Your turn` : name !== 'away' || !detail ? LABELS[name] : detail === TIDYING ? t`Working on tidying up the conversation` : t`Working on ${detail}`;
-    this.state = { name, label, ...(detail ? { detail } : {}), ...(wait ? { wait } : {}), ...(up ? { sending: /** @type {const} */ (true) } : {}) };
+    const rate = name === 'thinking' && !up ? this.#rate : null;
+    const label = up ? LABELS.sending : rate ? rateLabel(rate) : name === 'waiting' && wait === 'wait' ? t`Your turn` : name !== 'away' || !detail ? LABELS[name] : detail === TIDYING ? t`Working on tidying up the conversation` : t`Working on ${detail}`;
+    this.state = { name, label, ...(detail ? { detail } : {}), ...(wait ? { wait } : {}), ...(up ? { sending: /** @type {const} */ (true) } : {}), ...(rate ? { rate } : {}) };
     this.#emit('state', this.state);
     this.poke(); // a turn waiting while the user speaks looks again
   }
@@ -3786,6 +3795,12 @@ export class Agent {
    */
   #streamed(ev, wakeId) {
     if (ev.type === 'sending') return void this.#sends(ev);
+    if (ev.type === 'wait') {
+      // A per-minute limit's wait at her list's end (callRole): the dock names it until its off (spec §16.3).
+      this.#rate = ev.on ? { provider: String(ev.provider ?? ''), ms: Number(ev.ms) || 0 } : null;
+      if (this.state.name === 'thinking') this.#setState('thinking');
+      return;
+    }
     if (ev.type === 'restart') {
       this.#cutSpeech(wakeId, ev.by ?? null).catch((e) => this.#notSaved(e)); // what she said aloud, for her transcript: nobody waits on it
       return;

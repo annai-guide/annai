@@ -28,7 +28,19 @@ import { quote } from '../agent/blocks.js';
  */
 
 export const COOLDOWN_MS = 3 * 60_000;
+/**
+ * The longest stated wait of a rate limit that a send waits out once on the same model before it rests (nextStep): chat's and a transcription's
+ * alike. No measurement set it (the M2a plan of 2026-10-15 lists it bare). It stays because Koe's chat, a transcription and side jobs, which the
+ * wait at the end of Shiori's own list (PER_MINUTE_MS) leaves as they were (the user's pick U314, 2026-12-08), still wait out such a wait here:
+ * without it a wait of a few seconds would fail a one-model list of theirs.
+ */
 export const SHORT_WAIT_MS = 10_000;
+/**
+ * The longest stated wait that Shiori's own call waits out once at its list's end, when every model it asked was refused for a rate limit (callRole;
+ * the user's pick U314, 2026-12-08): a per-minute limit's window is a minute, in Gemini's and Anthropic's rate-limit documents and a model router's
+ * (read 2026-12-07), so one never asks for longer; a longer wait is a limit by the day or worse, and the model rests through it as before.
+ */
+export const PER_MINUTE_MS = 60_000;
 export const OVERLOAD_RETRIES = Object.freeze([500, 1500]);
 export const NETWORK_RETRIES = Object.freeze([1000, 3000]);
 
@@ -189,6 +201,8 @@ export function failedText(attempts, { offline = false, now = Date.now(), plain 
     // A model passed over for a file it can't take, then asked again with the file read (callRole's second pass): its later reason is
     // the one that counts; the Trace keeps both.
     if ((a.outcome === 'no-images' || a.outcome === 'no-documents' || a.outcome === 'benched') && attempts.slice(i + 1).some((b) => b.name === a.name)) continue;
+    // One asked, then passed over as resting when the list went once more after a per-minute wait (callRole): its ask's reason counts.
+    if (a.outcome === 'benched' && attempts.slice(0, i).some((b) => b.name === a.name && !NOT_ASKED.has(b.outcome))) continue;
     if (!lines.has(a.name)) lines.set(a.name, new Set());
     lines.get(a.name)?.add(attemptWhy(a, { now, plain }));
   }
@@ -536,7 +550,9 @@ export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutput
  *   readings: what the conversation has kept of its files, put in place of a file a model can't take wherever it is (§7.2)
  *   keepNative: Shiori's own turns want each reply as the provider returned it, to send back within the turn (the keep-reasoning design §4)
  *   askResting: a turn's own call (Shiori's): a resting model goes to the end of the list, whose rest ends soonest first, and at most one is asked; side jobs
- *   (readers, housekeeping, plugins', quick decisions) never are
+ *   (readers, housekeeping, plugins', quick decisions) never are. Not Koe's list (koe-classic), there or below. And when every model it asked was refused
+ *   for a rate limit with a stated wait of PER_MINUTE_MS or less, it waits the shortest once, telling onEvent `wait` on (the provider's name and the wait)
+ *   and off, and the list goes once more (the user's pick U314, 2026-12-08); a Stop ends the wait and the call at once
  *   standIn: a turn's own call (Kokoro's, and Koe's when Kokoro's settings give her no ear or her last call failed, loop.js): after every other pass, the models passed over because nothing in the speech-in list could hear
  *   a segment for them are asked once more, in order, through both passes, with speech still resolved for each (a later model that can hear a
  *   line still gets it: an awake one, or the one resting model a call asks) and a segment nothing can hear sent as "[audio, not transcribed]" (spec §10.3); side jobs pass none, so the gate,
@@ -582,9 +598,13 @@ export async function callRole(c) {
   const first = firstId && config.models[firstId] ? modelOf(config.models[firstId]).name : null;
   // The model holding a warm cache goes first: switching back waits until its cache is cold (spec §9.6).
   const preferred = c.prefer && list.includes(c.prefer) ? [c.prefer, ...list.filter((x) => x !== c.prefer)] : list;
-  // In a turn's own call (Shiori's), a model resting after an error isn't passed over, so a turn doesn't fail while something might answer (§9.6). Not Koe's
-  // list, a rest only the user can end, or a long rest the provider stated (it won't answer, and asking sends the whole request again). Side jobs pass them over.
-  const restingNow = new Set(c.askResting && role !== KOE_CLASSIC ? list.filter((id) => bench.until(id) > now() && !bench.usersToEnd(id) && !bench.why(id)) : []);
+  /** Shiori's own call: a turn's (askResting), and not Koe's list, as Kokoro answers when Koe can't. */
+  const own = Boolean(c.askResting) && role !== KOE_CLASSIC;
+  // In her own call, a model resting after an error isn't passed over, so a turn doesn't fail while something might answer (§9.6). Not a rest only
+  // the user can end, or a long rest the provider stated (it won't answer, and asking sends the whole request again). Side jobs pass them over.
+  const restingNow = new Set(own ? list.filter((id) => bench.until(id) > now() && !bench.usersToEnd(id) && !bench.why(id)) : []);
+  /** The wait each model's last refusal for a rate limit stated, by its id (undefined: none). @type {Map<string, number | undefined>} */
+  const stated = new Map();
   const awake = preferred.filter((id) => !restingNow.has(id));
   // The one whose rest ends soonest first; those that failed when asked in this rest form a group of their own, tried last:
   // a dead model would otherwise take the one resting ask from a live one.
@@ -724,6 +744,7 @@ export async function callRole(c) {
           cost = addCost(cost, err.cost);
         }
         attempts.push({ model: id, name: model.name, outcome: err.kind, ms: now() - started, error: err.message, ...(err.said ? { said: err.said } : {}), ...(spent && err.cost !== undefined ? { cost: err.cost } : {}) });
+        if (err.kind === 'rate') stated.set(id, err.retryAfter);
         if (err.kind === 'cancelled') {
           err.by = byOf(model.name); // what it had begun to say is cut, and named by this model
           await record(null, said + err.partial);
@@ -843,23 +864,46 @@ export async function callRole(c) {
     }
     return null;
   };
-  // Three groups, each through both passes, with at most one resting model asked in all: awake models, resting ones, then resting ones
-  // that failed when asked in this rest (§9.6: a dead photo model at rest mustn't hold up every photo turn).
-  const answer = (await passes(awake, true)) ?? (await passes(fresh)) ?? (await passes(marked));
-  if (answer) return answer;
-  for (const b of blind) {
-    base = b.base;
-    request = said ? continueAfter(base, said) : base;
-    const r = await one(b.id);
-    if (r) return r;
-  }
-  // The last pass (spec §10.3): the models passed over for a line nothing could hear for them, once more, in the order they were tried, with
-  // speech resolved again for each (a line something hears now goes as heard) and a line nothing hears as not transcribed.
-  const deaf = c.standIn ? [...new Set(attempts.filter((a) => a.outcome === 'no-speech').map((a) => a.model))] : [];
-  if (deaf.length) {
+  /** The list once: its answer, or null. */
+  const round = async () => {
+    standIn = false;
+    // Three groups, each through both passes, with at most one resting model asked in all: awake models, resting ones, then resting ones
+    // that failed when asked in this rest (§9.6: a dead photo model at rest mustn't hold up every photo turn).
+    const answer = (await passes(awake, true)) ?? (await passes(fresh)) ?? (await passes(marked));
+    if (answer) return answer;
+    for (const b of blind.splice(0)) {
+      base = b.base;
+      request = said ? continueAfter(base, said) : base;
+      const r = await one(b.id);
+      if (r) return r;
+    }
+    // The last pass (spec §10.3): the models passed over for a line nothing could hear for them, once more, in the order they were tried, with
+    // speech resolved again for each (a line something hears now goes as heard) and a line nothing hears as not transcribed.
+    const deaf = c.standIn ? [...new Set(attempts.filter((a) => a.outcome === 'no-speech').map((a) => a.model))] : [];
+    if (!deaf.length) return null;
     standIn = true;
-    const r = await passes(deaf);
-    if (r) return r;
+    return passes(deaf);
+  };
+  const answer = await round();
+  if (answer) return answer;
+  // Her own call, where every model it asked was refused for a rate limit with a stated wait of a minute or less (§9.6; the user's pick U314,
+  // 2026-12-08): she waits the shortest once, the dock naming its provider and the wait, then the list goes once more, that model awake again.
+  const waits = own ? askedBy(attempts).map((a) => ({ id: a.model, ms: (a.outcome === 'rate' ? stated.get(a.model) : undefined) ?? Infinity })).sort((a, b) => a.ms - b.ms) : [];
+  if (waits.length && /** @type {{ ms: number }} */ (waits.at(-1)).ms <= PER_MINUTE_MS) {
+    const { id, ms } = waits[0];
+    c.onEvent?.({ type: 'wait', on: true, provider: lookUp(id).provider?.name ?? '', ms });
+    await sleep(ms, c.signal);
+    c.onEvent?.({ type: 'wait', on: false });
+    if (c.signal?.aborted) {
+      // A Stop ends the wait at once, and the call: nothing more is sent.
+      const stop = new ProviderError('cancelled', /* en */ 'Stopped.', { said: { code: 'kind' } });
+      stop.by = byOf(last);
+      await record(null, said);
+      throw stop;
+    }
+    bench.clear(id);
+    const again = await round();
+    if (again) return again;
   }
   await record(null, said);
   throw new AllFailedError(attempts, said);

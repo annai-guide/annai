@@ -276,6 +276,47 @@ test("tapping Shiori while her model waits to be sent again ends her turn at onc
   assert.deepEqual((await k.events(['out.speak'])).map((e) => e.data.text), ['Here.']);
 });
 
+/** The dock's states as they change, `name label`. @param {any} k */
+const dockTold = (k) => {
+  /** @type {string[]} */
+  const told = [];
+  k.agent.on('state', (/** @type {any} */ s) => { if (told.at(-1) !== `${s.name} ${s.label}`) told.push(`${s.name} ${s.label}`); });
+  return told;
+};
+/** Google's words for a free key's per-minute limit, with the wait gemini-api reads from them (retryAfter). */
+const PER_MINUTE = { error: 'rate', retryAfter: 54_000, status: 429, message: 'Rate limit exceeded for model gemini-3-flash (limit: 5 requests per minute on Free Tier). Please retry in 54s' };
+
+test("U314: her one model refused for a per-minute limit: the dock names the provider and the wait while she waits it out, then Thinking, and her turn goes on and answers, with no card (rate-wait-next)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[PER_MINUTE, say('Here is the drive.')]], { waits: true });
+  const told = dockTold(k);
+  k.agent.send('Plan the drive with stops for food');
+  await until(() => k.agent.state.label !== 'Thinking · tap to stop' && k.agent.state.name === 'thinking', 20_000);
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'E0 says to wait 54 s · tap to stop', rate: { provider: 'E0', ms: 54_000 } });
+  const at = Date.now();
+  await idleAtOnce(k, 120_000); // twice the wait
+  assert.ok(Date.now() - at >= 53_000, `waited the minute out: ${Date.now() - at} ms`);
+  assert.deepEqual(told.slice(told.indexOf('thinking E0 says to wait 54 s · tap to stop'), told.indexOf('thinking E0 says to wait 54 s · tap to stop') + 2), ['thinking E0 says to wait 54 s · tap to stop', 'thinking Thinking · tap to stop']);
+  assert.deepEqual((await k.events(['out.speak'])).map((e) => e.data.text), ['Here is the drive.']);
+  assert.equal(k.requests.length, 2, 'asked once more, after the wait');
+  assert.deepEqual(k.notices, [], "no card: she didn't fail");
+});
+
+test("U314: a tap during that wait stops her at once: nothing more is sent, no card, and the dock no longer names the wait (rate-wait-next)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[PER_MINUTE, say('Too late.')]], { waits: true });
+  k.agent.send('Plan the drive');
+  await until(() => Boolean(k.agent.state.rate), 20_000);
+  const at = Date.now();
+  k.agent.interrupt();
+  await idleAtOnce(k, 120_000);
+  assert.ok(Date.now() - at < 1000, `over at the tap, not after the 54 s: ${Date.now() - at} ms`);
+  assert.equal(k.requests.length, 1, 'nothing more is sent');
+  assert.deepEqual(k.notices, [], 'a Stop is no failure');
+  assert.deepEqual([k.agent.state.name, k.agent.state.rate], ['sleeping', undefined]);
+  assert.deepEqual(await k.events(['out.speak']), []);
+});
+
 test("an entry written into another conversation (log's scope, as annai writes a held card into the one left) is that one's alone: the turn in the open one doesn't count it as reaching the user, and is asked once more", async (t) => {
   useClock(t);
   /** @type {() => void} */

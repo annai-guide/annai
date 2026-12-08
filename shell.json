@@ -1,5 +1,5 @@
 {
-  "build": "cfc3c5b9f68d",
+  "build": "6af5be11dc2f",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -41,11 +41,11 @@
     "/src/core/agent/budgets.js": "6c76764ba3d6",
     "/src/core/agent/compaction.js": "a27dec310ee4",
     "/src/core/agent/context.js": "b062b6fbd2cd",
-    "/src/core/agent/halves.js": "594baf458cfa",
+    "/src/core/agent/halves.js": "f21e053d61fc",
     "/src/core/agent/instructions.js": "545d40b8380f",
     "/src/core/agent/listen.js": "41cbb9219102",
     "/src/core/agent/log.js": "58b0e11f6639",
-    "/src/core/agent/loop.js": "6434adcb93ac",
+    "/src/core/agent/loop.js": "e41f078507b6",
     "/src/core/agent/reading.js": "507fc007eb79",
     "/src/core/agent/personalities.js": "20c2b7d8981a",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
@@ -76,12 +76,12 @@
     "/src/core/hash.js": "e3cf309df8cf",
     "/src/core/hooks.js": "b340de3a5102",
     "/src/core/html-text.js": "ad9b5709befa",
-    "/src/core/llm/call.js": "7e5f312ca311",
+    "/src/core/llm/call.js": "7077be255752",
     "/src/core/llm/check.js": "7c6996785ed9",
     "/src/core/llm/config.js": "da7a31352341",
-    "/src/core/llm/contract.js": "ca670dda95de",
+    "/src/core/llm/contract.js": "87aca40d9399",
     "/src/core/llm/decide.js": "4aff39cf2ab3",
-    "/src/core/llm/fallback.js": "6592b81fefca",
+    "/src/core/llm/fallback.js": "07f130e17458",
     "/src/core/llm/move-over.js": "9584243ec1f4",
     "/src/core/llm/official.js": "6d6aa4c78857",
     "/src/core/llm/provider-desc.js": "472c12d34b5d",
@@ -305,8 +305,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "da0d73c77989",
-    "/l10n/zh-Hans.json": "a623ce46a787",
-    "/l10n/zh-Hant.json": "b967e991b943"
+    "/l10n/ja.json": "a3a8fd8a26ca",
+    "/l10n/zh-Hans.json": "73660fa55590",
+    "/l10n/zh-Hant.json": "aec048b47f55"
   }
 }
