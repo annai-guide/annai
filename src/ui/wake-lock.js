@@ -56,7 +56,7 @@ export function keepAwake({ live, agent = null, ws, lock = /** @type {any} */ (g
     }
     tell();
   };
-  // Made before annai's own start reads the settings (main.js), so a refused read may find none read yet to answer with (readAppSettings): the screen stays on as by default.
+  // Before boot's read (main.js): a refused one may find none read yet, and the screen stays on.
   const ready = readAppSettings(ws).then((s) => { chosen = s.live?.keepScreenOn !== false; }, () => {}).then(apply);
   live.onChange(() => { apply().catch(() => {}); });
   agent?.on('atWork', () => { apply().catch(() => {}); });

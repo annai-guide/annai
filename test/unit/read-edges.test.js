@@ -282,9 +282,9 @@ for (const shape of ['reads only', 'reads and writes', 'writes heal 20 s before 
 }
 
 // R3. The first read of start() failing: the settings read before answers it (readAppSettings, settings-last-next), so Live starts with GPS as it was
-// left, and nothing goes in the Trace. Before, it started with GPS off for that page load and said so in the Trace.
+// left, and the refusal is a line in the Trace, readAppSettings's. Before, it started with GPS off for that page load (Live wrote the line).
 for (const fail of [false, true]) {
-  test(`R3 the settings read at Live's start failing=${fail}: Live starts with GPS on, the 09:30 watch is said, no Trace line`, () => quiet(async () => {
+  test(`R3 the settings read at Live's start failing=${fail}: Live starts with GPS on, the 09:30 watch is said, ${fail ? 'one' : 'no'} Trace line`, () => quiet(async () => {
     const k = await pushKit({ plan: ROAD, live: true });
     try {
       await k.mirror.turnOn(RELAY);
@@ -299,7 +299,7 @@ for (const fail of [false, true]) {
       await k.to(at('09:40'));
       await k.flush(120_000);
       assert.deepEqual(said(k), ['Call Mum.']);
-      assert.equal((await readLines(k)).length, 0);
+      assert.equal((await readLines(k)).length, fail ? 1 : 0);
     } finally {
       await k.stop();
     }

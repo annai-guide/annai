@@ -246,7 +246,7 @@ function preview(ctx, body, opened, desc, from, fresh, bring = null) {
         // The plugins the providers that came use, in the same step (spec §12.3).
         if (result.settings) status.textContent = t`Installing the plugins your providers use…`;
         // The screens' language came with the settings: its device copy is written before the restart.
-        if (result.settings) await keepUiFrom(ctx.ws).catch(() => {});
+        if (result.settings) await keepUiFrom(ctx.ws);
         const plugged = result.settings && ctx.llm ? pluginsBrought(ctx, await restorePlugins(ctx, result.plugins), result.plugins) : null;
         const titles = desc.trips.map((/** @type {any} */ trip) => trip.title);
         // The import is over: nothing is listening for the user's leaving, and one who left in its last step is told by a toast.

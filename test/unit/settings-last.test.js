@@ -4,12 +4,12 @@ import { agentKit, until, hear, idleAtOnce } from './agent-kit.js';
 import { useClock } from './clock.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
-import { ensureBaseScopes, SYS_SETTINGS } from '../../src/core/scopes.js';
+import { ensureBaseScopes, SYS_SETTINGS, SYS_DEVICE } from '../../src/core/scopes.js';
 import { readAppSettings, updateAppSettings, APP } from '../../src/core/settings.js';
 
 // A read of annai's settings the phone refuses is answered with the last one read on the page, as the page's own changes since left it
-// (settings-last-next: the Deferred entry "With the app settings read refused as her turn starts, the turn fails and a heard line it carries isn't
-// written", and the look of 2026-12-08). Each refusal here is the store's, beneath readAppSettings, as clip-read-next's test made it.
+// (docs/lessons.md, 2026-12-08 "A refused read of the settings answers with the last one read"). Each refusal here is the store's, beneath
+// readAppSettings, as clip-read-next's test made it.
 
 const say = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'speak', input: { text } }, { name: 'sleep', input: {} }] });
 
@@ -89,6 +89,52 @@ test("readAppSettings: a refused read answers with the last read, with the page'
   assert.equal((await readAppSettings(ws)).theme, 'dark', 'what a refused read gives is a copy too');
   assert.equal(r.count(), 2);
   r.heal();
+});
+
+/** Refuses every write of the store beneath ws, from now on. @param {any} ws @returns {() => void} heal */
+function refuseWrites(ws) {
+  const tx = ws.store.tx;
+  ws.store.tx = (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => (mode === 'readwrite' ? Promise.reject(new DOMException('The write was refused.', 'UnknownError')) : tx.call(ws.store, stores, mode, fn));
+  return () => { ws.store.tx = tx; };
+}
+
+const turn = () => new Promise((r) => setTimeout(r, 0));
+
+test("readAppSettings: a refused read the last one answers leaves one read line in this device's Trace, and one that can't be written is dropped", async () => {
+  const ws = new Workspace(createMemoryStore());
+  await ensureBaseScopes(ws);
+  await updateAppSettings(ws, { units: 'metric' });
+  await readAppSettings(ws);
+  const lines = () => ws.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS_DEVICE, { types: ['error'] }));
+  await turn();
+  assert.deepEqual(await lines(), [], 'a read that answers leaves none');
+  const r = refuseSettings(ws, () => true);
+  assert.deepEqual(await readAppSettings(ws), { units: 'metric' });
+  await turn();
+  const got = await lines();
+  assert.deepEqual(got.map((e) => [e.actor, e.data]), [['system', { kind: 'read', message: 'UnknownError: The read was refused.' }]], 'one line: what the Trace says of a refused read');
+  const { traceSummary } = await import('../../src/ui/screens/trace.js');
+  assert.equal(traceSummary(got[0]), 'read: UnknownError: The read was refused.', 'shown as Live\'s read lines are');
+  const heal = refuseWrites(ws);
+  assert.deepEqual(await readAppSettings(ws), { units: 'metric' }, 'answered all the same with the writes refused');
+  await turn();
+  heal();
+  r.heal();
+  assert.equal((await lines()).length, 1, 'the line that could not be written is dropped');
+});
+
+test('updateAppSettings: a refused write leaves the last read as it was, so a refused read after it answers without the change', async () => {
+  const ws = new Workspace(createMemoryStore());
+  await ensureBaseScopes(ws);
+  await updateAppSettings(ws, { units: 'metric' });
+  await readAppSettings(ws);
+  const heal = refuseWrites(ws);
+  await assert.rejects(updateAppSettings(ws, { theme: 'dark' }), (e) => e instanceof DOMException && e.name === 'UnknownError');
+  heal();
+  const r = refuseSettings(ws, () => true);
+  assert.deepEqual(await readAppSettings(ws), { units: 'metric' }, 'the change that was never stored is not in it');
+  r.heal();
+  assert.deepEqual(await readAppSettings(ws), { units: 'metric' }, 'as stored');
 });
 
 test('readAppSettings: with nothing read yet on the page, a refused read fails as the read did; an update before any read keeps nothing', async () => {
