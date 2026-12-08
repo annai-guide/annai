@@ -986,7 +986,7 @@ for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
 
 // Plan ahead, part 5: her voice made ahead (docs/superpowers/specs/2026-12-07-plan-ahead-5-clips-design.md, §Tests). Neither engine here names its
 // connection (Chrome names it on Android, src/ui/platform.js connectionOf; this Chromium on Linux gives no type though it emulates a Pixel 7; WebKit
-// has none), so annai reads it as one the browser doesn't name, where its own downloads go by themselves (pending Q-CN 1).
+// has none), so annai reads it as one the browser doesn't name, where its own downloads go by themselves (Q-CN 1: the user's U298).
 /** Every sound the page started, by its size in bytes (the unlock's silent clip is a blob too, a smaller one). @param {import('@playwright/test').Page} page */
 const played = (page) => page.evaluate(() => /** @type {number[]} */ (/** @type {any} */ (window).played));
 /** The kept clips' paths in a trip, as the page's store has them. @param {import('@playwright/test').Page} page @param {string} trip */

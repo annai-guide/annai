@@ -1210,7 +1210,7 @@ test("a language whose names lookup answers something annai can't use (badvalue)
   }
 });
 
-test('on a connection the phone doesn\'t name (every iPhone: Safari names none), an outdated pack comes by itself as on Wi-Fi; an update annai began by itself goes on there, and stops on mobile data the phone names or none (plan ahead, part 5, §2.6; pending Q-CN 1)', async () => {
+test('on a connection the phone doesn\'t name (every iPhone: Safari names none), an outdated pack comes by itself as on Wi-Fi; an update annai began by itself goes on there, and stops on mobile data the phone names or none (plan ahead, part 5, §2.6; Q-CN 1: the user\'s U298)', async () => {
   const { keeper, trip, ws, net, set } = await kit({ connection: 'unknown' });
   try {
     await keeper.download(trip);

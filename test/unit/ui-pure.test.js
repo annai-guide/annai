@@ -1064,7 +1064,7 @@ test('the Offline pack panel: the estimate before anything is downloaded, then w
   const changed = packWords(/** @type {any} */ ({ ...base, manifest, why: 'plan', byItself: true, estimate: 30 * 1024 }), 'unknown');
   assert.equal(changed.button, 'Update (about 30 kB)');
   assert.ok(changed.lines.includes('The itinerary changed since.'));
-  // A browser that names no connection (every iPhone) brings it by itself on any (plan ahead, part 5, §2.6; pending Q-CN 1), and says so.
+  // A browser that names no connection (every iPhone) brings it by itself on any (plan ahead, part 5, §2.6; Q-CN 1: the user's U298), and says so.
   assert.equal(changed.lines.at(-1), "annai keeps it up to date by itself while this conversation is open, on any connection: this browser doesn't say whether it is on Wi-Fi.");
   const failed = packWords(/** @type {any} */ ({ ...base, manifest: { ...manifest, failed: [{ label: 'OpenStreetMap around Nepenthe', why: 'overpass-api.de answered 504.' }] }, why: 'missing' }), 'wifi');
   assert.equal(failed.button, 'Try again (about 120 kB)');

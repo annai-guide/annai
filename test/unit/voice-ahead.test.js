@@ -191,9 +191,9 @@ test("wantedAhead takes each piece's window from the plan's watches: a stay's ch
   });
   await t.ws.write(t.trip, '/bookings/inn.json', { id: 'inn', kind: 'lodging', status: 'confirmed', source: '/files/inn.pdf', title: 'Gull Inn', start: on('15:00'), end: on('11:00', '2026-04-03') }, { author: 'user' });
   const texts = async (/** @type {string} */ at, /** @type {string} */ day) => (await wantedAhead({ ws: t.ws, store: t.store, scope: t.trip, first: FIRST, now: Date.parse(`${day}T${at}:00-07:00`), tz: LA })).map((w) => w.text);
-  // 19:00, four hours after check-in, not arrived yet: the check-in is still to come, so it is kept first (the old code sorted it after tomorrow's walk).
+  // 19:00, four hours after check-in, not arrived yet: its window is still open, so it is wanted, and it comes first by its time.
   assert.deepEqual(await texts('19:00', '2026-04-02'), [INN, WALK]);
-  // 00:30 the next day, still not arrived: its day has passed but its window hasn't (the old day filter would have deleted its clip).
+  // 00:30 the next day, still not arrived: its day has passed, but its window hasn't, so it is still wanted.
   assert.deepEqual(await texts('00:30', '2026-04-03'), [INN, WALK]);
   // Past the check-out: gone; the walk's window closed at 12:00, today, so it is still wanted, as one passed.
   assert.deepEqual(await texts('12:30', '2026-04-03'), [WALK]);
@@ -240,7 +240,7 @@ test('a write of a plan file, /trip.json or a Speech out record starts a run 2 s
   k.ahead.dispose();
 });
 
-test('the gate: no run with annai hidden, another conversation open, on mobile data the phone names, or offline; a run on Wi-Fi and on a connection the phone doesn\'t name (pending Q-CN 1)', async (t) => {
+test('the gate: no run with annai hidden, another conversation open, on mobile data the phone names, or offline; a run on Wi-Fi and on a connection the phone doesn\'t name (Q-CN 1: the user\'s U298)', async (t) => {
   useClock(t);
   for (const [connection, runs] of /** @type {const} */ ([['cellular', false], ['offline', false], ['wifi', true], ['unknown', true]])) {
     const k = await kit({ connection });
@@ -637,9 +637,10 @@ test('a voice that keeps failing, whatever the failure, costs two requests a loo
   full.ahead.dispose();
 });
 
-test("a full phone: a clip's write refused for room deletes what that turn's reading doesn't name, such as an old voice's, then ends the run on the failure; the next look with room keeps the rest (part 5, §2.1)", async (t) => {
+test("a full phone: a clip's write refused for room deletes what that turn's reading doesn't name, such as an old voice's, though a piece passed over in the run is still missing (room comes first), then ends the run on the failure; the next look with room keeps the rest (part 5, §2.1)", async (t) => {
   useClock(t);
-  const k = await kit();
+  // The spot's piece times out once when asked a second time: its first in the new voice.
+  const k = await kit({ voice: { fail: (text, n) => (text === SPOT && n === 2 ? new ProviderError('timeout', 'No answer in time.') : null) } });
   k.ahead.look();
   await until(async () => (await k.kept()).length === 3 && !k.ahead.running);
   // The phone fills up: a write that stores a content is refused; a delete isn't.
@@ -647,16 +648,51 @@ test("a full phone: a clip's write refused for room deletes what that turn's rea
   const tx = k.store.tx.bind(k.store);
   k.store.tx = /** @type {any} */ ((/** @type {any} */ names, /** @type {any} */ mode, /** @type {any} */ fn) =>
     tx(names, mode, full ? (/** @type {any} */ x) => fn({ ...x, putBlob: async () => { throw new StorageFullError(); } }) : fn));
-  // Another voice first: its first clip's write is refused, and the old voice's, which no piece now names, go for room.
+  // Another voice first: its spot is passed over, its stop's write is refused, and the old voice's clips, which no piece now names, go for
+  // room, though the spot is still missing.
   k.voice.first = { ...FIRST, id: 'm-b' };
   k.ahead.look();
-  await until(() => k.voice.asked.length === 4 && !k.ahead.running);
+  // At least the new voice's two requests, not exactly: a run that carries on after the refused write fails on the count below, not by timing out.
+  await until(() => k.voice.asked.length >= 5);
   await pass(20_000);
+  assert.equal(k.voice.asked.length, 5, 'the run ended on the refused write');
+  assert.ok(!k.ahead.running);
+  assert.deepEqual(k.voice.asked.slice(3), SAID.slice(0, 2), "the spot passed over, the stop's write refused");
   assert.deepEqual(await k.kept(), [], "the old voice's clips are gone");
-  assert.equal(k.voice.asked.length, 4, 'the run ended on the refused write');
   full = false;
   k.ahead.look();
   await until(async () => (await k.kept()).length === 3 && !k.ahead.running);
+  assert.deepEqual(await k.kept(), [...(await k.wanted())].sort());
+  assert.equal(k.voice.asked.length, 8);
+  k.ahead.dispose();
+});
+
+test("a full disk that refuses the delete too (WebKit's refuses every write when full, deletes included): the run ends on the failure with the old voice's clips kept, a look during it asks nothing more, and with room again the next run that finds no piece left to make deletes them (part 5, §2.1)", async (t) => {
+  useClock(t);
+  const k = await kit({ voice: { makeMs: 3000 } });
+  k.ahead.look();
+  await until(async () => (await k.kept()).length === 3 && !k.ahead.running);
+  const old = await k.kept();
+  // The phone fills up, and its store refuses every write, a delete's too (src/ui/storage-full.js: WebKit's, by the builder's probe).
+  let full = true;
+  const tx = k.store.tx.bind(k.store);
+  k.store.tx = /** @type {any} */ (async (/** @type {any} */ names, /** @type {any} */ mode, /** @type {any} */ fn) => {
+    if (full && mode === 'readwrite' && names.includes('files')) throw new StorageFullError();
+    return tx(names, mode, fn);
+  });
+  // Another voice first: its first clip's write is refused, then the delete of the old voice's clips.
+  k.voice.first = { ...FIRST, id: 'm-b' };
+  k.ahead.look();
+  await until(() => k.voice.asked.length >= 4); // at 2 s, its write refused at 5 s
+  k.ahead.look(); // comes at 4 s, while it goes
+  await pass(20_000);
+  assert.equal(k.voice.asked.length, 4, 'the run ended on the refused delete, and the look that came during it asks nothing more');
+  assert.ok(!k.ahead.running);
+  assert.deepEqual(await k.kept(), old, "the old voice's clips stay");
+  // Room again: the next run keeps the new voice's clips, and its turn with no piece left to make deletes the old voice's.
+  full = false;
+  k.ahead.look();
+  await until(() => k.voice.asked.length === 7 && !k.ahead.running);
   assert.deepEqual(await k.kept(), [...(await k.wanted())].sort());
   assert.equal(k.voice.asked.length, 7);
   k.ahead.dispose();

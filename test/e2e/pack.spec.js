@@ -49,7 +49,7 @@ test('the offline pack: its size before downloading, then OpenStreetMap, Wikiped
   await download.click();
   await expect(panel).toContainText(/Downloaded just now · [\d.]+ (bytes|kB) · 2 places, 1 Wikipedia summary, 1 Wikivoyage guide\./, { timeout: 30_000 });
   await expect(panel).toContainText('Guides: Big Sur.');
-  // Neither engine names its connection here, as Safari never does (every iPhone): annai's own downloads go by themselves on it (pending Q-CN 1).
+  // Neither engine names its connection here, as Safari never does (every iPhone): annai's own downloads go by themselves on it (Q-CN 1: the user's U298).
   await expect(panel).toContainText("annai keeps it up to date by itself while this conversation is open, on any connection: this browser doesn't say whether it is on Wi-Fi.");
   await expect(panel).not.toContainText('null'); // nothing left out shows as a word
   await expect(panel.getByRole('link', { name: 'OpenStreetMap contributors' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');

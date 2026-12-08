@@ -15,11 +15,11 @@ import { planOf, windowCloses } from '../live/plan-watches.js';
  * open (a stay's check-in until its check-out), in the first voice of Speech out when that is a provider's, kept as a file in the trip and named
  * by the hash of the words and the voice. The file is the whole record: present means kept. A run of its own makes the missing ones, one at a
  * time, upcoming first, while annai is on screen with the trip open on a connection annai's own downloads take (onItsOwn), and deletes the ones
- * no piece names once no piece is left to make, or when a full phone refuses a clip (#run); with no provider's voice first that can speak now
- * (the phone's own first, or a provider's switched off or not running) it makes none and deletes none. Voice.say plays a kept clip
- * before any request. Clips are written and deleted with no log entry (keepClip), and their making requests are traced where every speech-out request is,
- * the system's log (Voice.makeAhead): each device makes its own, so none is part of what the trip holds, and making them never makes the trip
- * read changed since its backup.
+ * no piece names once no piece is left to make and none passed over in the run is missing, or when a full phone refuses a clip (#run); with no
+ * provider's voice first that can speak now (the phone's own first, or one switched off or not running) it makes none and deletes none.
+ * Voice.say plays a kept clip before any request. Clips are written and deleted with no log entry (keepClip), and their making requests are
+ * traced where every speech-out request is, the system's log (Voice.makeAhead): each device makes its own, so none is part of what the trip
+ * holds, and making them never makes the trip read changed since its backup.
  * @typedef {{ id: string, name: string, providerId: string, baseUrl: string, sound: Record<string, any>, extra: Record<string, any>[] }} FirstVoice
  *   Speech out's first voice (Voice.firstVoice): annai's model id, its name, its provider's model id, the address its calls go to, its tunables as
  *   its calls get them, less how it travels and its list of voices, and its ability's and its own Extra request fields as the config gives them:
@@ -70,7 +70,7 @@ export function dropClips(store, scope, keep) {
 /**
  * The clips a trip wants, the ones still to come first, then those whose window closed, each soonest first: one for each piece annai says by
  * itself, as the plan's watches have it (planOf: a watch marked prepared, with its words, its time, its zone and its window, a stay's check-in
- * open until its booking's check-out), but those whose window has closed and whose time is before today in their zone. The text is what
+ * open until its booking's check-out), leaving out those whose window has closed and whose time is before today in their zone. The text is what
  * Agent.remind gives the voice: plain words, keys blanked. A plan read that fails rejects.
  * @param {{ ws: import('../workspace.js').Workspace, store: import('../types.js').Store, scope: string, first: FirstVoice, now: number, tz: string }} o
  *   tz: the device's zone, for a trip that names none
@@ -244,9 +244,9 @@ export class VoiceAhead {
     let missed = false;
     /** Lets the screen go: set once the run has a clip to make. @type {(() => void) | null} */
     let release = null;
-    // Clips go in two turns only, each what that turn's reading doesn't name: the one with no piece left to make, unless one passed over in this
-    // run is still missing (so an old voice's stay until the new one's are kept; a refused one holds none), and the one whose clip a full phone
-    // refuses (for room; the run then ends on it). Neither deletes once the run is stopped or the first voice's key has changed since then.
+    // Clips are deleted in two turns only, each what that turn's reading doesn't name: the one with no piece left to make, unless one passed over
+    // in this run is still missing (an old voice's stay until the new one's are kept or refused), and the one whose clip a full phone refuses
+    // (for room; the run then ends on it). Neither deletes once the run is stopped or the first voice's key has changed since then.
     const drop = async (/** @type {FirstVoice} */ first, /** @type {Wanted[]} */ wanted, /** @type {Set<string>} */ have) => {
       const want = new Set(wanted.map((w) => w.path));
       if (![...have].some((p) => !want.has(p))) return; // nothing to delete: nothing written

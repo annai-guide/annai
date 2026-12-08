@@ -34,7 +34,7 @@ const AUTO_EVERY_MS = 3_600_000;
 /**
  * Whether annai's own downloads (the pack's, her voice's: voice/ahead.js) go by themselves on this connection: on Wi-Fi, or on one the browser
  * doesn't name (Safari names none, so every iPhone: "on Wi-Fi" alone would never start one there); never on mobile data the phone names, or none
- * (plan ahead, part 5, §2.6; pending Q-CN 1: one rule for both, so another answer changes it here). @param {string} c connectionOf's
+ * (plan ahead, part 5, §2.6: one rule for both; Q-CN 1: the user's U298). @param {string} c connectionOf's
  */
 export const onItsOwn = (c) => c === 'wifi' || c === 'unknown';
 

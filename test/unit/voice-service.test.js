@@ -236,7 +236,7 @@ test('a microphone that fails to open sets the audio session back to playback, a
 // Plan ahead, part 5: her voice made ahead (docs/superpowers/specs/2026-12-07-plan-ahead-5-clips-design.md, §2.3, §3).
 const PIECE = 'Coming up is Kestrel Bridge. Look left as you cross.';
 
-test('firstVoice: Speech out\'s first voice as the config has it, rests ignored; null when that is the phone\'s own, none, or a voice whose type isn\'t running (never the voice after it); its sound leaves out stream and voices; its address and Extra request fields, the ability\'s and its own, change its key (part 5, §2.2, §2.3)', async () => {
+test('firstVoice: Speech out\'s first voice as the config has it, rests ignored; null when that is the phone\'s own, none, or a voice whose ability is switched off or whose type isn\'t running (never the voice after it); its sound leaves out stream and voices; its address and Extra request fields, the ability\'s and its own, change its key (part 5, §2.2, §2.3)', async () => {
   const k = await voiceKit({ style: 'warm' });
   const first = await k.voice.firstVoice();
   assert.deepEqual(first, { id: 'v1', name: 'tts', providerId: 'tts', baseUrl: '', sound: { audioOut: ['opus', 'aac', 'mp3', 'flac', 'wav'], format: 'mp3', style: 'warm' }, extra: [{}, {}] });
@@ -256,6 +256,8 @@ test('firstVoice: Speech out\'s first voice as the config has it, rests ignored;
   assert.equal(await k.voice.firstVoice(), null);
   k.platform.synth.available = () => true;
   assert.equal(await read((c) => { c.roles['speech-out'].models = []; }), null, 'none');
+  // Its ability switched off on its provider's page: it can't speak, so none, though Speech out still lists it first.
+  assert.equal(await read((c) => { c.providers.po.user.abilities.voice.on = false; }), null, 'its ability switched off');
   // A voice whose type isn't running (its plugin held, failed or switched off), before another provider's that runs: none, never that next one,
   // whose clips would replace its own.
   assert.equal(await read((c) => {
