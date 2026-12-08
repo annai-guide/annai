@@ -22,7 +22,7 @@ async function still(/** @type {import('@playwright/test').Page} */ page) {
   }));
 }
 
-test("a Gemini voice's page: Sulafat and the default style (young, cheerful and lively, yet calm and gentle), Google's voices to pick from; what is typed is saved and sent by the sample", async ({ page }) => {
+test("a Gemini voice's page: Sulafat and the default style (young, cheerful and lively, yet calm and gentle), Google's voices to pick from; what is typed is saved and sent by the sample, its Extra request fields too; the note under Voice offers no \"voice\": null, which would remove nothing from a Gemini voice's request", async ({ page }) => {
   const s = await startGeminiServer({ key: KEY });
   try {
     await openApp(page, '#/models');
@@ -83,6 +83,9 @@ test("a Gemini voice's page: Sulafat and the default style (young, cheerful and 
     await page.getByRole('combobox', { name: 'Voice' }).fill('');
     await leaveSaved(page.getByRole('combobox', { name: 'Voice' }));
     await expect(page.getByRole('combobox', { name: 'Voice' })).toHaveAttribute('placeholder', 'Sulafat');
+    // Its voice is in speech_config, so "voice": null in Extra request fields would remove nothing: the note doesn't offer it.
+    await expect(page.getByText("Sent with every request. Emptied, the model's default (grey) is used.", { exact: true })).toBeVisible();
+    await expect(page.getByText('"voice": null')).toHaveCount(0);
     await page.getByRole('button', { name: 'Play a sample' }).click();
     await expect.poll(() => asked().length).toBe(4);
     expect(asked()[3].generation_config).toEqual({ speech_config: [{ voice: 'Sulafat' }] });

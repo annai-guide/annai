@@ -50,6 +50,21 @@ test('without the append option, "k+" is an ordinary key', () => {
   assert.deepEqual(mergePatch({ tools: [1] }, { 'tools+': [2] }), { tools: [1], 'tools+': [2] });
 });
 
+test('append: a null under "k+" appends nothing, and makes no array where there was none (Extra request fields keep their nulls)', () => {
+  assert.deepEqual(mergePatch({ tools: [1] }, { 'tools+': null }, { append: true }), { tools: [1] });
+  assert.deepEqual(mergePatch({ a: 1 }, { 'tools+': null, b: { 'x+': null } }, { append: true }), { a: 1, b: {} });
+  assert.deepEqual(mergePatch({ tools: [1] }, { 'tools+': [null] }, { append: true }), { tools: [1, null] }, 'a list with a null in it is the item typed');
+});
+
+test('keepNull: a null is kept as a value at every depth, so a request patch laid over another still removes the field from the body it is merged into', () => {
+  const layered = mergePatch({ a: 1, b: { c: 2, d: 3 } }, { a: null, b: { c: null }, e: { f: null } }, { keepNull: true });
+  assert.deepEqual(layered, { a: null, b: { c: null, d: 3 }, e: { f: null } });
+  assert.deepEqual(mergePatch({ a: null }, { a: 5 }, { keepNull: true }), { a: 5 }, 'a later layer still sets what a null held');
+  const body = { a: 'x', b: { c: 'y', keep: true }, e: { f: 'z' }, g: 1 };
+  assert.deepEqual(mergePatch(body, layered), { b: { keep: true, d: 3 }, e: {}, g: 1 });
+  assert.deepEqual(mergePatch(body, mergePatch({ a: 1, b: { c: 2, d: 3 } }, { a: null, b: { c: null }, e: { f: null } })), { a: 'x', b: { c: 'y', keep: true, d: 3 }, e: { f: 'z' }, g: 1 }, 'without it, the nulls are gone before the body sees them');
+});
+
 test('a "__proto__" key is plain data: it neither changes the prototype nor pollutes Object', () => {
   const patch = JSON.parse('{"__proto__": {"polluted": 1}, "ok": true}');
   const out = mergePatch({}, patch);

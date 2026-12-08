@@ -124,6 +124,16 @@ test("speechRequest: the ability's Extra request fields, then the model's, are m
   assert.deepEqual(JSON.parse(say.speechRequest({ ...s, endpoint, text: 'Hi.' }).body).generation_config, { speech_config: [{ voice: 'Sulafat' }], seed: 7 }, "the ability's alone");
 });
 
+test('speechRequest: Extra request fields take the "+" extension, as a chat request does (spec §9.4): a "+" key appends to the body\'s list, the ability\'s then the model\'s; a null there appends nothing', () => {
+  const s = spec(say, 'gemini-3.8-flash-lite-tts');
+  const endpoint = { ...s.endpoint, extraBody: { 'input+': [{ type: 'user_input', content: [{ type: 'text', text: 'Two.' }] }] } };
+  const model = { ...s.model, extraBody: { generation_config: { 'speech_config+': null }, 'input+': { type: 'user_input', content: [{ type: 'text', text: 'Three.' }] } } };
+  const body = JSON.parse(say.speechRequest({ ...s, endpoint, model, text: 'One.' }).body);
+  assert.deepEqual(body.input.map((/** @type {any} */ i) => i.content[0].text), ['One.', 'Two.', 'Three.']);
+  assert.deepEqual(body.generation_config, { speech_config: [{ voice: 'Sulafat' }] });
+  assert.equal('input+' in body, false);
+});
+
 test("voice settings (phone1-voices): the voice always goes, the style as Google's speech_metadata annotation on the text (Gemini 3.8 TTS), folded into the text for the older models", () => {
   const body = (/** @type {string} */ id, /** @type {any} */ t, text = 'Your train leaves at nine fifteen.') => JSON.parse(say.speechRequest({ ...spec(say, id, t), text }).body);
   const item = (/** @type {any} */ b) => b.input[0].content[0];

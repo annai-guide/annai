@@ -229,7 +229,7 @@ export function activate(annai) {
         const style = styleOf(t);
         if (style) body.instructions = style;
         if (t.speed) body.speed = t.speed;
-        body = mergePatch(mergePatch(body, endpoint.extraBody ?? {}), model.extraBody ?? {});
+        body = mergePatch(mergePatch(body, endpoint.extraBody ?? {}, { append: true }), model.extraBody ?? {}, { append: true }); // as chat's (spec §9.4)
         return { url: join(endpoint.baseUrl, t.path), headers: { 'content-type': 'application/json', ...auth(endpoint, key) }, body: JSON.stringify(body) };
       },
       /** Raw audio as a WAV clip at the rate its answer names; any other audio as it came. @param {Response} res @param {any} c */

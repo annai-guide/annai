@@ -221,8 +221,8 @@ export function speechType(annai) {
         response_format: { type: 'audio', ...(FORMATS[t.format] ?? FORMATS.pcm24) },
         generation_config: { speech_config: [{ voice: String(t.voice || 'Sulafat') }] },
       };
-      // The ability's Extra request fields, then the model's, as speech-openai's.
-      return post(endpoint, key, mergePatch(mergePatch(body, endpoint.extraBody ?? {}), model.extraBody ?? {}));
+      // The ability's Extra request fields, then the model's, as speech-openai's and chat's (spec §9.4: a "+" key appends).
+      return post(endpoint, key, mergePatch(mergePatch(body, endpoint.extraBody ?? {}, { append: true }), model.extraBody ?? {}, { append: true }));
     },
     /** @param {Response} res */
     readSpeechStream: (res) => pieces(res),

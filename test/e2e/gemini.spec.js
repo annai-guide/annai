@@ -162,6 +162,9 @@ test("Gemini's voice and transcription (G3): a sample streams Google's PCM throu
     // The transcription Test: the phone's Opus, in Ogg, to Google's transcription model with its transcription_config, or to Flash Lite told to write it down.
     const ears = page.getByRole('region', { name: 'Transcription', exact: true });
     await expect(ears.getByText('Gemini API transcription', { exact: true })).toBeVisible();
+    // Extra request fields are offered where a type reads them, Voice's (and Chat's), never Transcription's or Live voice's.
+    await expect(voice.getByLabel('Extra request fields (JSON)')).toBeVisible();
+    for (const name of ['Transcription', 'Live voice']) await expect(page.getByRole('region', { name, exact: true }).getByLabel('Extra request fields (JSON)')).toHaveCount(0);
     await ears.getByRole('button', { name: 'Say something' }).click();
     await expect(ears.getByText('It heard: "Where should we eat?"')).toBeVisible({ timeout: 20_000 });
     const heard = s.bodies().find((b) => b.input?.[0]?.content?.some((/** @type {any} */ c) => c.type === 'audio'));
