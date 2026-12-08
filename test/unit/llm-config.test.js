@@ -216,6 +216,22 @@ test("deleting a reasoning level that came from a description sticks", () => {
   assert.deepEqual(modelOf({ ...m, user: diffLayer({ ...mBase, reasoning: { low: { effort: 'low' } } }, mBase) }).reasoning, { low: { effort: 'low' } });
 });
 
+test('Extra request fields keep their nulls through every layer, a description\'s and the user\'s, the model\'s and the ability\'s: a null there removes the field from the request (spec §9.4); a null elsewhere still removes a setting', () => {
+  const m = newModel('pv-1', 'voice', { template: { id: 'p/voice/x', version: '1.0.0', values: { providerId: 'x', tunables: { voice: 'a' }, extraBody: { speed: null, seed: 1 } } } });
+  assert.deepEqual(modelBase(m).extraBody, { speed: null, seed: 1 });
+  const mine = { ...m, user: diffLayer({ extraBody: { speed: null, voice: null } }, modelBase(m)) };
+  assert.deepEqual(mine.user, { extraBody: { seed: null, voice: null } }, 'as the model page stores it');
+  assert.deepEqual(modelOf(mine).extraBody, { speed: null, seed: null, voice: null });
+  assert.deepEqual(modelOf({ ...m, user: { tunables: { voice: null } } }).tunables, {}, 'a null in Tunables removes the description\'s voice');
+  const p = newProvider('x', {
+    template: { version: '1.0.0', values: { name: 'X', baseUrl: 'https://x', abilities: { voice: { kind: 'voice', type: 't', extraBody: { seed: 1 } } } } },
+    user: { abilities: { voice: { extraBody: { voice: null } } } },
+  });
+  assert.deepEqual(providerOf(p).abilities.voice.extraBody, { seed: 1, voice: null });
+  assert.deepEqual(endpointOf(p, 'voice').extraBody, { seed: 1, voice: null });
+  assert.deepEqual(providerBase(p).abilities.voice.extraBody, { seed: 1 });
+});
+
 // The user, 2026-11-16: "I have official a\\ api and openrouter, they both have opus 5.5 and stuff, hard to distinguish which one if from
 // openrouter and which one if from official api". Every screen names a model by its provider's name, then its own.
 test("a model is named by its provider's name first, from the one rule every screen takes: Anthropic's Opus and OpenRouter's are told apart", async () => {

@@ -114,6 +114,16 @@ test('speechRequest: full quality is 24 kHz PCM; phone quality is μ-law at 8 kH
   assert.deepEqual(JSON.parse(say.speechRequest({ ...spec(say, 'x-tts', { format: 'auto' }), text: 'Hi.' }).body).response_format.mime_type, 'audio/l16', 'a format it has no name for: full quality');
 });
 
+test("speechRequest: the ability's Extra request fields, then the model's, are merged over the body, as the OpenAI-compatible voice's; a null removes a field", () => {
+  const s = spec(say, 'gemini-3.8-flash-lite-tts');
+  const endpoint = { ...s.endpoint, extraBody: { generation_config: { seed: 7 } } };
+  const model = { ...s.model, extraBody: { generation_config: { temperature: 1.2, seed: null } } };
+  const body = JSON.parse(say.speechRequest({ ...s, endpoint, model, text: 'Hi.' }).body);
+  assert.deepEqual(body.generation_config, { speech_config: [{ voice: 'Sulafat' }], temperature: 1.2 });
+  assert.deepEqual([body.model, body.store, body.stream], ['gemini-3.8-flash-lite-tts', false, true], 'the rest as it was');
+  assert.deepEqual(JSON.parse(say.speechRequest({ ...s, endpoint, text: 'Hi.' }).body).generation_config, { speech_config: [{ voice: 'Sulafat' }], seed: 7 }, "the ability's alone");
+});
+
 test("voice settings (phone1-voices): the voice always goes, the style as Google's speech_metadata annotation on the text (Gemini 3.8 TTS), folded into the text for the older models", () => {
   const body = (/** @type {string} */ id, /** @type {any} */ t, text = 'Your train leaves at nine fifteen.') => JSON.parse(say.speechRequest({ ...spec(say, id, t), text }).body);
   const item = (/** @type {any} */ b) => b.input[0].content[0];

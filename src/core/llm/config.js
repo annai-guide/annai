@@ -218,6 +218,13 @@ export function newModel(provider, ability, { template = null, user = {} } = {},
 /** @param {any} v */
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 
+/** A record's layer (§9.2), keeping the nulls of Extra request fields: a request patch's null removes the field (§9.4). @param {any} base @param {any} layer */
+function over(base, layer) {
+  const v = mergePatch(base, layer);
+  if (isObject(layer.extraBody)) v.extraBody = mergePatch(base.extraBody, layer.extraBody, { keepNull: true });
+  return v;
+}
+
 /**
  * A provider as settings and calls see it: the description's layer, then the user's (none for its
  * base). Each ability's tunables start from its type's defaults; its address is its own, else the provider's.
@@ -234,7 +241,7 @@ function build(rec, tunablesFor, withUser) {
     if (!isObject(a)) continue;
     const type = String(a.type ?? '');
     /** @type {AbilityValues} */
-    const eff = mergePatch(mergePatch({ tunables: tunablesFor(type) }, tpl.abilities?.[id] ?? {}), usr.abilities?.[id] ?? {});
+    const eff = over(over({ tunables: tunablesFor(type) }, tpl.abilities?.[id] ?? {}), usr.abilities?.[id] ?? {});
     const kind = String(eff.kind ?? '');
     if (!type || !KIND_NAMES[kind]) continue; // what is left of an ability a description no longer has
     abilities[id] = {
@@ -281,12 +288,12 @@ export function sendKey(endpoint, key, keyHeader) {
 
 /** The model without the user's changes. @param {ModelRecord} rec */
 export function modelBase(rec) {
-  return { ...MODEL_DEFAULTS, ...mergePatch(MODEL_DEFAULTS, rec.template?.values ?? {}) };
+  return { ...MODEL_DEFAULTS, ...over(MODEL_DEFAULTS, rec.template?.values ?? {}) };
 }
 
 /** The model as calls see it; it is named by its provider id until the user names it. @param {ModelRecord} rec @returns {Model} */
 export function modelOf(rec) {
-  const v = { ...MODEL_DEFAULTS, ...mergePatch(modelBase(rec), rec.user ?? {}) };
+  const v = { ...MODEL_DEFAULTS, ...over(modelBase(rec), rec.user ?? {}) };
   // A price the user set stays theirs: the description's schedule does not change that field from its date (a typed input price must
   // not become Google's on 2027-01-01). A schedule of the user's own was made with those prices. One with no entry left is no schedule.
   if (v.prices && Array.isArray(v.prices.schedule)) {

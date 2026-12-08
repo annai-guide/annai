@@ -124,7 +124,7 @@ export function transcriptionType(annai) {
 
 /** @param {any} annai */
 export function speechType(annai) {
-  const { sse, ProviderError, base64, g711, wav } = annai.helpers;
+  const { sse, ProviderError, base64, g711, wav, mergePatch } = annai.helpers;
   const { t } = annai.l10n;
 
   /**
@@ -215,12 +215,14 @@ export function speechType(annai) {
       const style = styleOf(t);
       const sentence = !style || (IN_TEXT.test(id) && !foldable(style)) ? { type: 'text', text }
         : IN_TEXT.test(id) ? { type: 'text', text: `Say ${style}: ${text}` } : { type: 'text', text, annotations: [{ type: 'speech_metadata', style }] };
-      return post(endpoint, key, {
+      const body = {
         model: id, store: false, stream: true,
         input: [{ type: 'user_input', content: [sentence] }],
         response_format: { type: 'audio', ...(FORMATS[t.format] ?? FORMATS.pcm24) },
         generation_config: { speech_config: [{ voice: String(t.voice || 'Sulafat') }] },
-      });
+      };
+      // The ability's Extra request fields, then the model's, as speech-openai's.
+      return post(endpoint, key, mergePatch(mergePatch(body, endpoint.extraBody ?? {}), model.extraBody ?? {}));
     },
     /** @param {Response} res */
     readSpeechStream: (res) => pieces(res),

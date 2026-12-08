@@ -88,6 +88,13 @@ test("a Gemini voice's page: Sulafat and the default style (young, cheerful and 
     expect(asked()[3].generation_config).toEqual({ speech_config: [{ voice: 'Sulafat' }] });
     await page.getByRole('combobox', { name: 'Voice' }).fill('Achird');
     await leaveSaved(page.getByRole('combobox', { name: 'Voice' }));
+    // Its Extra request fields go over the request, as an OpenAI-compatible voice's do.
+    const extra = page.getByLabel('Extra request fields (JSON)');
+    await extra.fill(JSON.stringify({ generation_config: { temperature: 1.2 } }));
+    await leaveSaved(extra);
+    await page.getByRole('button', { name: 'Play a sample' }).click();
+    await expect.poll(() => asked().length).toBe(5);
+    expect(asked()[4].generation_config).toEqual({ speech_config: [{ voice: 'Achird' }], temperature: 1.2 });
     // Saving the other tunables keeps the voices listed and the voice and style typed.
     const json = page.getByLabel('Tunables (JSON)');
     await json.fill(JSON.stringify({ format: 'mulaw8' }));
@@ -156,6 +163,16 @@ test("an OpenAI-compatible voice's page: the voice and the style go as voice and
     await still(page);
     await expect(page.getByRole('combobox', { name: 'Voice' })).toHaveValue('marin');
     expect(JSON.parse(await page.getByLabel('Tunables (JSON)').inputValue())).toEqual({ styled: false });
+    // To send none, as the note under the Voice says: "voice": null in Extra request fields. It stays there, and the request has no voice.
+    await expect(page.getByText('to send none, put "voice": null in Extra request fields')).toBeVisible();
+    await page.getByLabel('Extra request fields (JSON)').fill(JSON.stringify({ voice: null }));
+    await leaveSaved(page.getByLabel('Extra request fields (JSON)'));
+    await page.reload();
+    await still(page);
+    expect(JSON.parse(await page.getByLabel('Extra request fields (JSON)').inputValue())).toEqual({ voice: null });
+    await page.getByRole('button', { name: 'Play a sample' }).click();
+    await expect.poll(() => server.bodies('/voice/audio/speech').length).toBe(4);
+    expect(Object.hasOwn(server.bodies('/voice/audio/speech')[3], 'voice')).toBe(false);
   } finally {
     await server.stop();
   }

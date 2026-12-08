@@ -638,6 +638,8 @@ Precedence: **user setting > description (template) > plugin default.** Roles re
 
 Request patches use JSON Merge Patch (RFC 7396), plus one extension: a key ending in `+` appends to an array. This is how a provider tool is added to `tools` without replacing our own. It applies to `extraBody`, reasoning maps and provider tools. Record patches in §7.2 use plain RFC 7396.
 
+A provider's or model's layers (§9.2) are plain merge patches too, where a null removes a setting, but `extraBody` keeps its nulls through every layer, a description's and the user's, the ability's and the model's: it is a request patch, and its null removes that field from the request (`"voice": null` sends an OpenAI-compatible voice none). A voice type builds its own request, so it merges the ability's `extraBody`, then the model's, itself (docs/plugins.md); chat types get them merged by annai.
+
 ### 9.5 Provider-side tools
 
 - **What a model lists:** its built-in provider tools, such as Anthropic web search and fetch, Gemini Google Search and URL context, OpenRouter web search, and OpenAI web search. Each has a name, a switch, the patch that enables it, and a price per call.
