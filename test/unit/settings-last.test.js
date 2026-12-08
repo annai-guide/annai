@@ -112,9 +112,9 @@ test("readAppSettings: a refused read the last one answers leaves one read line 
   assert.deepEqual(await readAppSettings(ws), { units: 'metric' });
   await turn();
   const got = await lines();
-  assert.deepEqual(got.map((e) => [e.actor, e.data]), [['system', { kind: 'read', message: 'UnknownError: The read was refused.' }]], 'one line: what the Trace says of a refused read');
+  assert.deepEqual(got.map((e) => [e.actor, e.data]), [['system', { kind: 'read', message: 'settings: UnknownError: The read was refused.' }]], 'one line: what the Trace says of a refused read');
   const { traceSummary } = await import('../../src/ui/screens/trace.js');
-  assert.equal(traceSummary(got[0]), 'read: UnknownError: The read was refused.', 'shown as Live\'s read lines are');
+  assert.equal(traceSummary(got[0]), 'read: settings: UnknownError: The read was refused.', 'shown as Live\'s read lines are');
   const heal = refuseWrites(ws);
   assert.deepEqual(await readAppSettings(ws), { units: 'metric' }, 'answered all the same with the writes refused');
   await turn();

@@ -10,7 +10,7 @@ const lastRead = new WeakMap();
 
 /**
  * The app settings, {} before anything is saved. A refused read (any error) gets the last one read, with this page's changes since, and a
- * Trace line (spec §4.6); with none read yet, it fails as the read did. @param {Workspace} ws @returns {Promise<Record<string, any>>}
+ * Trace line if it can be written (spec §4.6); with none read yet, it fails as the read did. @param {Workspace} ws @returns {Promise<Record<string, any>>}
  */
 export async function readAppSettings(ws) {
   try {
@@ -20,7 +20,7 @@ export async function readAppSettings(ws) {
   } catch (e) {
     const last = lastRead.get(ws);
     if (!last) throw e;
-    logEvent(ws.store, SYS_DEVICE, { type: 'error', data: { kind: 'read', message: String(e) } }).catch(() => {}); // the store may refuse it too
+    logEvent(ws.store, SYS_DEVICE, { type: 'error', data: { kind: 'read', message: `settings: ${e}` } }).catch(() => {}); // the store may refuse it too
     return structuredClone(last);
   }
 }

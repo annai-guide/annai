@@ -23,8 +23,8 @@ const titled = (k, title) => k.notices.filter((/** @type {any} */ n) => n.title 
 const count = (cards, title) => cards.filter((n) => n.title === title).length;
 
 /**
- * Whether k's page has a settings read to answer a refused one with (readAppSettings, settings-last-next): one read refused beneath it, which keeps
- * none. Asked before the kit's store refuses anything, so the Trace line it may leave is no refused write. @param {any} k
+ * Whether k's page has a settings read to answer a refused one with (readAppSettings, settings-last-next): one read refused beneath it: the page's copy
+ * answers, if it has one, and the probe adds none. Asked before the kit's store refuses anything, so the Trace line it may leave is no refused write. @param {any} k
  */
 async function hasLastRead(k) {
   const read = k.ws.readJSON;
