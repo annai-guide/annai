@@ -663,10 +663,25 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Approved:** 2026-12-07, chief's decision C561 (not the user's words), Q-CN 4 option (a); undo: "keep clips for other places' pieces too".
 
 ### A place changed in an item's text keeps the old place's why, hours, piece, other places and point
-- **Kind:** deferred.
+- **Kind:** known limitation.
 - **What the traveller sees:** a plan item saved as whole text is stored as written. In the item's Change it, another place's name typed over the old one's shows, under the new name, the old place's line on why, its dated hours and its other places (which Go here instead and her switch when it is full offer); Open in Maps and the arrival go to the old place's point, and the old place's piece is said there. The same when Shiori writes or edits the whole item and doesn't take off what her result names as still the old place's. Her patch of the place takes them off unless it gives them again, except on an item with no place (taken out of its text, or never given one): her patch giving it a place keeps its line on why, hours, other places and piece, and her result names them as maybe another place's.
 - **Why:** a whole text can't say which values it means for the new place: a value left as it was may be the old place's, or a name fixed for the same place, so taking off what was left as it was would take the point and what was found off a typo fixed in Change it, and the point off a calendar event imported again with its location's text changed, with nothing said. Only her patch says what it gives (src/plugins/files/index.js, `guardOf`), and an item with no place has no name to tell another place by.
-- **Revisit when:** the next version, unless chief or the user accepts it as a known limitation (progress Q-DA 3).
+- **Revisit when:** a traveller reports the old place's hours, other places or point under a place typed over it in Change it, or a trace shows Shiori's own whole writes keeping what her result named as the old place's.
+- **Approved:** 2026-12-08, chief's decision C593 (not the user's words), Q-DA 3 option (a); undo: "a value left as it was counts as the old place's".
+
+### A new name for the same place, by Shiori's patch, counts as another place
+- **Kind:** known limitation.
+- **What the traveller sees:** Shiori's patch that gives a plan item's place a new name for the same place ("Nepenthe" to "Nepenthe Big Sur", or its name in a local script added) takes off what was found for it, as for another place: its line on why, its hours, its piece and its other places, and its address and point when the patch names only the new name; her result names each. They stay off until Prepare this day runs again for that day (online: its piece, and its kept voice, made again, its other places picked again); its address and point come back only when given.
+- **Why:** annai tells another place by its name only (case and spaces aside), and nothing simple tells a new name for the same place from another place: two stalls in one hall share a point, and a patch that names only the new place carries no point. Keeping the finds on a new name brings back the old place's hours under another place, the fault place-change-next fixed (2026-12-08).
+- **Revisit when:** a trace or a real-model run of Prepare this day shows her renaming places and their finds lost this way.
+- **Approved:** 2026-12-08, chief's decision C591 (not the user's words), Q-DA 1 option (a); undo: "keep a renamed place's finds while its point stays near".
+
+### Another branch of a chain under the same name keeps the first branch's finds
+- **Kind:** known limitation.
+- **What the traveller sees:** Shiori's patch that moves a plan item to another branch of a place with the same name (the same café chain in another town: a new address and point, the name unchanged) keeps what was found for the first branch: its line on why, its hours, its piece and its other places, so the first branch's hours show and its piece is said on arriving at the new branch.
+- **Why:** annai tells another place by its name only; telling branches apart needs a distance, which would also take what was found off a place whose pin is only corrected. Rare: a meal moved between branches of one chain.
+- **Revisit when:** a traveller reports one branch's hours or piece under another.
+- **Approved:** 2026-12-08, chief's decision C592 (not the user's words), Q-DA 2 option (a); undo: "a distance rule for same-name places".
 
 ### A walk-in annai lost track of starts its arrival over, and gets none if they leave within minutes
 - **Kind:** known limitation.
@@ -681,6 +696,27 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** annai can't tell a stay that went on from one that ended and began again unseen; telling it again would tell one stay twice, the fault the stay rule exists to stop; and telling a seen walk into the new place as a new visit would tell the first place again after a rewrite there and back.
 - **Revisit when:** a trace shows a repeating stay reminder missed this way, or the user asks for it.
 - **Approved:** 2026-12-06, chief's decision C522 (not the user's words), Q-CJ option (a); undo: "tell a repeating stay again after an unseen return". The rewrite into the circle it was told in (from watch-mem-next's review): 2026-12-07, chief's decision C557 (not the user's words), Q-CO 1 option (a); undo: "count a rewrite into the circle as a new visit".
+
+### Someone already inside a place can be told "you entered" as its watch starts
+- **Kind:** known limitation.
+- **What the traveller sees:** Shiori's "tell me when we get there" reminder (an enter watch) that doesn't yet know which side of its circle they are on (just set, set with no fix of the last 10 minutes, GPS off, or after a page reload) counts a reading in the margin just outside the circle (out from its edge by a quarter of its radius, at least 25 m: 200 to 250 m from the point of a 200 m circle) as outside. So someone already inside whose first reading lands there (at 180 m, a fix that reads 210 m; or a reload whose last kept point was there) is told "you entered" at the next fix inside.
+- **Why:** the cost of telling the far likelier case, someone who asks just short of the place: before 2026-12-08 a watch set in the margin was never told on coming in. A look's jitter sweep found no more double tellings than for a watch set from farther out.
+- **Revisit when:** a traveller reports being told they arrived at a place they were already in.
+- **Approved:** 2026-12-08, chief's decision C594 (not the user's words), Q-CZ 1 option (a); undo: "a margin reading never decides a watch's start".
+
+### An enter watch set with no usable fix isn't told when the first usable fix is already inside
+- **Kind:** known limitation.
+- **What the traveller sees:** a "tell me when we get there" reminder set with no usable fix (GPS off, a fix over 10 minutes old, or one too vague) isn't told when the first usable fix is already inside the place's circle: GPS comes back on, or the phone's first good fix comes, only once they are in. The same before 2026-12-08.
+- **Why:** annai can't tell coming in from having been there already. Counting a side it doesn't know as outside would tell "you entered" to someone who asked while already there, and a repeating one again after a reload while they sit inside with no kept point.
+- **Revisit when:** a traveller reports an arrival reminder never told after GPS came back.
+- **Approved:** 2026-12-08, chief's decision C595 (not the user's words), Q-CZ 2 option (a); undo: "count an unknown side as outside".
+
+### A repeating enter reminder can be told again after a page restart
+- **Kind:** known limitation.
+- **What the traveller sees:** a repeating "every time we get there" reminder, told as they came in, can be told again while they are still inside after annai's page restarts (iOS ended it, or a reload), when the point annai kept from before the restart was in the margin outside the circle, from before they came in: walked in from 215 m of a 200 m circle, told at 10:01, the page restarted at 10:06 with its kept point at 215 m, told again at the first fix, 10:07. The same before 2026-12-08 when the kept point was beyond the margin.
+- **Why:** a watch's side isn't kept across restarts (new stored state, which C525 declined for a stay), and leaving the margin rule out at a restart brings back the missed entry 2026-12-08's fix removed. A repeating enter reminder is rare.
+- **Revisit when:** a trace shows a repeating enter reminder told twice for one visit.
+- **Approved:** 2026-12-08, chief's decision C596 (not the user's words), Q-CZ 3 option (a); undo: "keep a watch's side across restarts".
 
 ### A stay reminder counts again from the first fix back after GPS is switched off and on
 - **Kind:** known limitation.
@@ -1716,6 +1752,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** an export reads a trip one moment at a time and starts again once when a change frees what it listed; one fresh start covers one change, and an unbounded retry could hang an export behind a fault.
 - **Revisit when:** a traveller meets it.
 - **Approved:** chief's decision C157 (2026-11-20, not the user's words), accepted as recommended.
+
+### Two devices hand a trip over through a backup place; they don't sync
+- **Kind:** known limitation.
+- **What the traveller sees:** two devices on one trip don't sync. One writes to a backup place at a time; the other sees "A newer backup is here" (in Settings, on that backup place's page, the same place added with its sign-in), takes it in with Import it as a copy, then Add or Replace for each trip (a full download), and its next backup builds on the one it took in, so the two hand a trip back and forth. What both change between hand-overs isn't merged: the one that backs up second pauses and offers the other's backup as a copy, and nothing is overwritten.
+- **Why:** a sync needs each line of a conversation known across devices, a mark for what was removed (a removed file leaves none), merge rules for each kind of file (trip.json, memory and settings are rewritten whole) and a rule for which device's Shiori answers and reminds; the look of 2026-12-08 put it at thousands of lines over several builds, for git places only. The single-writer rule already keeps both copies safe. It doesn't help backups over a spotty link either.
+- **Revisit when:** the user asks for two devices to work on one trip at once.
+- **Approved:** 2026-12-08, the user's pick in chief's dialog, "Drop the sync (Recommended)" (Q-CY option (a)), on their words of 2026-11-29: "is it possible to work the git style backup into a sync feature? so two devices able to sync to each other? if this is too complicated we can drop this."
 
 ### A guide only the traveller's edition has is not in the offline pack
 - **Kind:** deferred (was a known limitation, chief's decision C154; the user's answer to U111 made it planned work, 2026-11-20).
