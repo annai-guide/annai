@@ -10,7 +10,7 @@ import { isBookingPath, shioriBooking, unalias, checkNote, eq } from '../../core
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
-import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, findAlternative, alternativesOf } from '../../core/plan.js';
+import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record } from '../../core/plan.js';
 
 export const manifest = {
   id: 'files',
@@ -30,7 +30,9 @@ const OTHER_TRIPS = "These are only this conversation's files: what isn't here m
 const PATH = { type: 'string', description: 'A path starting with /trip/ (the open trip) or /me/ (your profile, memory and notes).' };
 /** What was a plan item's old place's, in her result's words. @type {Record<string, string>} */
 /* en */
-const WENT = { why: 'why to go', hours: 'its hours', piece: 'its piece', alternatives: 'its other places', address: 'its address', lat: 'its lat and lng', lng: 'its lat and lng' };
+const WENT = { why: 'why to go', hours: 'its hours', piece: 'its piece', alternatives: 'its other places', address: 'its address' };
+/** Keys in her result's words: lat and lng together when both are among them. @param {string[]} keys */
+const wentWords = (keys) => [...new Set(keys.map((k) => (k === 'lat' || k === 'lng' ? (keys.includes('lat') && keys.includes('lng') ? 'its lat and lng' : `its ${k}`) : Object.hasOwn(WENT, k) ? WENT[k] : k)))].join(', ');
 
 /**
  * What her write of a plan item says of its place, in words she can say (2026-11-18 "A write's result says what it left out"). When its place becomes
@@ -47,9 +49,11 @@ function placeNotes(before, next, out, changes) {
   const went = Boolean(old && changes);
   /** a's keys but its name, as b has them (kept) or not. @param {any} a @param {any} b @param {boolean} kept */
   const pick = (a, b, kept) => (record(a) ? Object.keys(a).filter((k) => k !== 'name' && eq(a[k], b?.[k]) === kept) : []);
-  const found = pick(next, went ? out : before, !went).filter((k) => FOUND_FIELDS.includes(k));
+  // A placeless item's finds her patch gives again aren't named as maybe another place's.
+  const found = pick(next, went ? out : before, !went).filter((k) => FOUND_FIELDS.includes(k) && (old || !Object.hasOwn(changes ?? {}, k)));
   const where = went ? pick(record(next.place) ?? old, place, false) : pick(next.place, was, true);
-  const list = [...new Set([...found, ...where].map((k) => WENT[k] ?? k))].join(', ');
+  const list = wentWords([...found, ...where]);
+  const back = wentWords(where.filter((k) => k === 'lat' || k === 'lng' || k === 'address'));
   const title = Boolean(old) && eq(next.title, before.title);
   if (!list && !title) return [];
   /* en */
@@ -59,13 +63,11 @@ function placeNotes(before, next, out, changes) {
   /* en */
   const said = [!list ? `${lead}.` : went ? `${lead}, so what was ${old?.name}'s was taken off: ${list}.` : `${lead}, ${kept}: ${list}. To take one off, patch it to null.`];
   /* en */
-  if (went && place && (where.includes('lat') || where.includes('lng'))) said.push('Its lat and lng come back only when you give them.');
+  if (went && place && back) said.push(`These come back only when you give them: ${back}.`);
   /* en */
   if (found.length && place) said.push(`${went ? '' : 'Once a patch takes them off, '}Prepare this day, for today or a later day, finds its why, hours, piece and other places again.`);
   /* en */
-  if (went && place && findAlternative(alternativesOf(before), place.name).length) said.push(`${place.name} was one of its other places: swap_place would have kept that place's why, hours and piece.`);
-  /* en */
-  if (title) said.push('Its title and notes are as written: change them too if they name the old place.');
+  if (title) said.push('Its title and notes are as written, and may still name the old place.');
   return said;
 }
 
