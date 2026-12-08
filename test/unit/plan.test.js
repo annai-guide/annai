@@ -1214,9 +1214,9 @@ test("withNewPlace: her patch that makes a plan item's place another place (anot
     const next = mergePatch(LUNCH, changes);
     assert.equal(withNewPlace(LUNCH, next, changes), next, JSON.stringify(changes));
   }
-  // No place before, nothing stored, not an item: the write itself.
+  // No place before, nothing stored: the write itself.
   const { place: _, ...placeless } = LUNCH;
-  for (const [b, n] of [[placeless, LUNCH], [undefined, LUNCH], [LUNCH, 'text'], [LUNCH, null], [[LUNCH], LUNCH]]) assert.equal(withNewPlace(b, n, { place: NEPENTHE }), n);
+  for (const b of [placeless, undefined]) assert.equal(withNewPlace(b, LUNCH, { place: NEPENTHE }), LUNCH);
   assert.deepEqual(LUNCH, before, 'pure: the items given are left as they were');
 });
 

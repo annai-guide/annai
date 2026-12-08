@@ -266,8 +266,8 @@ export function oldPlace(before, next) {
  * 2026-12-08. Pure: next itself when nothing goes. @param {unknown} before @param {unknown} next @param {Record<string, any>} changes
  */
 export function withNewPlace(before, next, changes) {
-  const now = record(next);
-  if (!now || !oldPlace(before, next)) return next;
+  if (!oldPlace(before, next)) return next;
+  const now = /** @type {Record<string, any>} */ (next);
   // An append gives its own entries only; a partial hours is then the format check's.
   const given = mergePatch({}, Object.fromEntries(Object.entries(changes).filter(([k]) => FOUND_FIELDS.includes(k.replace(/\+$/u, '')))), { append: true });
   /** @type {Record<string, any>} */

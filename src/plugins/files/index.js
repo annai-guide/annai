@@ -10,7 +10,7 @@ import { isBookingPath, shioriBooking, unalias, checkNote, eq } from '../../core
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
-import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record } from '../../core/plan.js';
+import { swapPlace, SwapRefused, PLAN_FILE, FOUND_FIELDS, oldPlace, withNewPlace, record, findAlternative, alternativesOf } from '../../core/plan.js';
 
 export const manifest = {
   id: 'files',
@@ -30,7 +30,44 @@ const OTHER_TRIPS = "These are only this conversation's files: what isn't here m
 const PATH = { type: 'string', description: 'A path starting with /trip/ (the open trip) or /me/ (your profile, memory and notes).' };
 /** What was a plan item's old place's, in her result's words. @type {Record<string, string>} */
 /* en */
-const WENT = { why: 'why to go', hours: 'its hours', piece: 'its piece', alternatives: 'its other places', address: 'its address', lat: 'its point', lng: 'its point' };
+const WENT = { why: 'why to go', hours: 'its hours', piece: 'its piece', alternatives: 'its other places', address: 'its address', lat: 'its lat and lng', lng: 'its lat and lng' };
+
+/**
+ * What her write of a plan item says of its place, in words she can say (2026-11-18 "A write's result says what it left out"). When its place becomes
+ * another or goes (oldPlace): her patch, what went; her whole write, what in it is still the old place's; either, the title and notes left as written.
+ * A placeless item her patch gives a place: the finds it kept, which may be a place's it had before. Else nothing.
+ * @param {any} before as stored @param {any} next as written, or merged @param {any} out as it will be stored @param {any} changes her patch's; none for a whole write
+ * @returns {string[]}
+ */
+function placeNotes(before, next, out, changes) {
+  const was = record(record(before)?.place);
+  const place = record(record(out)?.place);
+  const old = oldPlace(before, next);
+  if (!old && (was || !place || !changes || !record(before))) return [];
+  const went = Boolean(old && changes);
+  /** a's keys but its name, as b has them (kept) or not. @param {any} a @param {any} b @param {boolean} kept */
+  const pick = (a, b, kept) => (record(a) ? Object.keys(a).filter((k) => k !== 'name' && eq(a[k], b?.[k]) === kept) : []);
+  const found = pick(next, went ? out : before, !went).filter((k) => FOUND_FIELDS.includes(k));
+  const where = went ? pick(record(next.place) ?? old, place, false) : pick(next.place, was, true);
+  const list = [...new Set([...found, ...where].map((k) => WENT[k] ?? k))].join(', ');
+  const title = Boolean(old) && eq(next.title, before.title);
+  if (!list && !title) return [];
+  /* en */
+  const lead = place ? `Its place is now ${place.name}` : 'Its place was taken away';
+  /* en */
+  const kept = old ? `but these are still ${old.name}'s` : "but these were there before it had a place, so they may be another place's";
+  /* en */
+  const said = [!list ? `${lead}.` : went ? `${lead}, so what was ${old?.name}'s was taken off: ${list}.` : `${lead}, ${kept}: ${list}. To take one off, patch it to null.`];
+  /* en */
+  if (went && place && (where.includes('lat') || where.includes('lng'))) said.push('Its lat and lng come back only when you give them.');
+  /* en */
+  if (found.length && place) said.push(`${went ? '' : 'Once a patch takes them off, '}Prepare this day, for today or a later day, finds its why, hours, piece and other places again.`);
+  /* en */
+  if (went && place && findAlternative(alternativesOf(before), place.name).length) said.push(`${place.name} was one of its other places: swap_place would have kept that place's why, hours and piece.`);
+  /* en */
+  if (title) said.push('Its title and notes are as written: change them too if they name the old place.');
+  return said;
+}
 
 /** @param {any} annai */
 export function activate(annai) {
@@ -72,31 +109,16 @@ export function activate(annai) {
    * Shiori's rule for bookings (spec §4.4), as a guard the workspace runs inside the file's lock, on what is stored and on the value as
    * it will be read, so no wording of the text and no timing gets around it. The booking schema in force is the one the format check
    * uses. A plan item's, when the write makes its place another place or takes it away (oldPlace): her patch, which says what it gives, leaves out
-   * what was found for the old place that it doesn't give (withNewPlace); her whole write is stored as written. The result's notes say what went, or
-   * what is still the old place's. Anything else: none.
+   * what was found for the old place that it doesn't give (withNewPlace); her whole write is stored as written. The result's notes say what of its
+   * place she should know (placeNotes). Anything else: none.
    * @param {string} scope @param {string} path @param {any} changes a patch's, as renamed; none for a whole write @param {string[]} notes the result's
    * @returns {((before: any, next: any) => any) | undefined}
    */
   const guardOf = (scope, path, changes, notes) => {
     if (kindOf(scope) === 'trip' && PLAN_FILE.test(path)) {
       return (before, next) => {
-        const old = oldPlace(before, next);
-        if (!old) return next;
         const out = changes ? withNewPlace(before, next, changes) : next;
-        const place = record(out.place);
-        // Named: for a patch, next's values that out took off (unequal); for a whole write, next's values as the old place had them (equal).
-        const keys = (/** @type {any} */ a, /** @type {any} */ b) => (record(a) ? Object.keys(a).filter((k) => k !== 'name' && eq(a[k], b?.[k]) !== Boolean(changes)) : []);
-        const found = keys(next, changes ? out : before).filter((k) => FOUND_FIELDS.includes(k));
-        const list = [...new Set([...found, ...(place ? keys(next.place, changes ? place : old) : [])].map((k) => WENT[k] ?? k))].join(', ');
-        if (!list) return out;
-        /* en */
-        const now = place ? `Its place is now ${place.name}` : 'Its place was taken away';
-        /* en */
-        notes.push(changes ? `${now}, so what was ${old.name}'s was taken off: ${list}.` : `${now}, but these are still ${old.name}'s: ${list}. A patch giving null takes one off.`);
-        /* en */
-        if (found.length && place) notes.push(`Prepare this day, for today or a later day, ${changes ? '' : 'then '}finds its why, hours, piece and other places again.`);
-        /* en */
-        if (eq(next.title, before.title)) notes.push('Its title is as written: change it too if it names the old place.');
+        notes.push(...placeNotes(before, next, out, changes));
         return out;
       };
     }
