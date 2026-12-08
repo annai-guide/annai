@@ -4,20 +4,21 @@ import { liveKit, at, off, NEPENTHE } from './live-kit.js';
 
 // A place watch first seen with the user in its margin (beyond the radius, within margin(r) = max(25, r/4) of it: 200 to 250 m for the 200 m a
 // watch gets with no radius) counts them outside (startSide in triggers.js): "tell me when I get there" asked 225 m short of the place is told on
-// coming in, as when asked from farther out. On main the margin left the side unknown at the start, so the first fix inside only set it and the
-// entry was never told. Once a side is known the margin still keeps GPS jitter at the edge from refiring a circle (crossing).
+// coming in, as when asked from farther out; so does any look while the watch doesn't yet know the side (set with no fix of the last 10 minutes, or
+// across a page reload: crossing). On main the margin left the side unknown, so the first fix inside only set it and the entry was never told. Once
+// a side is known the margin still keeps GPS jitter at the edge from refiring a circle (crossing).
 
 const MIN = 60_000;
 const A = { lat: NEPENTHE.lat, lng: NEPENTHE.lng, name: 'Cafe A' };
 const circle = { lat: A.lat, lng: A.lng, name: A.name }; // no radius: 200 m as read
 
 /**
- * A watch set at 09:55 from a fix at 09:50 `from` metres east of Cafe A (accuracy 8 m).
- * @param {Record<string, any>} when @param {number} from @param {boolean} [repeat]
+ * A watch set at 09:55 from a fix at 09:50 (or fixAt: 09:40 is over 10 minutes old, so not where they are) `from` metres east of Cafe A
+ * (accuracy 8 m). @param {Record<string, any>} when @param {number} from @param {boolean} [repeat] @param {string} [fixAt]
  */
-async function setFrom(when, from, repeat = false) {
-  const k = await liveKit({ start: at('09:50') });
-  await k.fix(at('09:50'), off(A, from, 0));
+async function setFrom(when, from, repeat = false, fixAt = '09:50') {
+  const k = await liveKit({ start: at('09:30') });
+  await k.fix(at(fixAt), off(A, from, 0));
   await k.to(at('09:55'));
   const w = await k.live.setWatch(k.trip, { when, repeat, fallback: 'A reminder.' });
   /** Her wakes for this watch, by what fired. */
@@ -62,6 +63,25 @@ test('an enter set in the margin, the user standing still there with fixes wande
   const { k, told } = await setFrom({ type: 'enter', ...circle }, 225, true);
   await walk(k, at('10:00'), [205, 245, 215, 240, 210, 230, 205, 245]);
   assert.deepEqual(told(), []);
+});
+
+test('an enter set with no fix of the last 10 minutes, the first fix then in the margin: told at the first fix inside', async () => {
+  const { k, told } = await setFrom({ type: 'enter', ...circle }, 1000, false, '09:40');
+  await walk(k, at('10:00'), [225, 190]);
+  assert.deepEqual(told(), ['you entered Cafe A'], 'on main: never told (the margin left the side unknown, the first fix inside only set it)');
+});
+
+test('an enter set in the margin, the page reloaded before any new fix: told on coming in', async () => {
+  const { k, told } = await setFrom({ type: 'enter', ...circle }, 225);
+  await k.reload();
+  await walk(k, at('10:00'), [190, 150]);
+  assert.deepEqual(told(), ['you entered Cafe A']);
+});
+
+test('a repeat enter set from 300 m out, then fixes jittering across the edge (190, 215 m): told once', async () => {
+  const { k, told } = await setFrom({ type: 'enter', ...circle }, 300, true);
+  await walk(k, at('10:00'), [190, 215, 190, 215, 190, 215, 190]);
+  assert.deepEqual(told(), ['you entered Cafe A'], 'the margin keeps the jitter from refiring it once a side is known');
 });
 
 test('a leave set in the margin is told only once they have been inside and go out beyond it', async () => {
