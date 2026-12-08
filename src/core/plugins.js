@@ -35,7 +35,11 @@ import { encodeWav, pcm16 } from './voice/pcm.js';
 
 export { MANIFEST_FILE, PLUGIN_MAX_BYTES, PLUGIN_MANIFEST_SCHEMA } from './packages.js';
 export { isPluginBug } from './registry.js';
-/** How long a plugin's start (its module's load, then activate()) may take before annai gives up on it: one plugin must not hold annai's start. */
+/**
+ * How long a plugin's start (its module's load, then activate()) may take before annai gives up on it: a start that waits on something that doesn't
+ * come must not hold annai's start. A load or activate() that loops without yielding holds the page all the same: no limit can end code that runs on
+ * the page's own thread (docs/plugins.md, "The entry module").
+ */
 export const START_TIMEOUT = 10_000;
 const STATE = '/installed.json';
 /** Where a package's translations are, inside it: l10n/<tag>.json. */
@@ -106,9 +110,16 @@ export class PluginHost {
   #starting = new Map();
   /** @type {Map<string, Promise<void>>} the end of each plugin's last start given up at its limit (#inTime), its cleanup called */
   #late = new Map();
-  /** @type {Map<string, { over: boolean }>} each installed plugin's last start, made where it is asked (#api; a built-in never stops) */
+  /**
+   * @type {Map<string, { over: boolean }>} each installed plugin's last start's run, made in start() and handed to #start and its #api; a built-in's is
+   * made in addBuiltin and not kept (a built-in never stops)
+   */
   #runs = new Map();
-  /** @type {Set<string>} ids being removed: they don't start again, and their record, settings, secrets and system log take no more writes (#api) */
+  /**
+   * @type {Set<string>} ids being removed: uninstall() adds one first, and only install() takes it out. Such a plugin doesn't start (#startNow) or reset
+   * (reset()), its record and kept translations take no more writes (#updateState, keepTranslations), and its settings.set, secrets.set and events.append to the system log
+   * write nothing (#api)
+   */
   #removing = new Set();
   /** @type {Map<string, ReturnType<typeof wordsOf>>} each running plugin's words for the screens */
   #words = new Map();
@@ -777,8 +788,8 @@ export class PluginHost {
   }
 
   /**
-   * A start: its module's load and its activate(), one guarded call under one time limit, so whatever either throws meets the one rule
-   * (Registry.threw) and a load that never ends is given up on as an activate() that never does.
+   * A start: its module's load and its activate(), one guarded call under one time limit, so whatever either throws is one plugin.error line and the
+   * card's words, never counted (Registry.guard's 'starting'), and a load that never ends is given up on as an activate() that never does.
    * @param {any} manifest @param {() => any} load its module, or a promise of it @param {boolean} builtin @param {{ over: boolean }} run
    */
   async #start(manifest, load, builtin, run) {
@@ -802,7 +813,8 @@ export class PluginHost {
   }
 
   /**
-   * Runs a start (its module's load, then activate()), giving up after startTimeout so one plugin can't keep annai from starting: then it is over. A
+   * Runs a start (its module's load, then activate()), giving up after startTimeout so one plugin that waits can't keep annai from starting (one
+   * that loops without yielding holds the page, START_TIMEOUT): then it is over. Its registrations go then (#start's catch, #end). A
    * load that ends after that runs no activate(); an activate() that ends after it has the cleanup it returned called, which the next start waits for
    * within its own limit, so two activate()s never overlap.
    * @param {string} id @param {{ over: boolean }} run @param {() => any} load gives its module, or a promise of it @param {(mod: any) => any} activate
@@ -827,7 +839,11 @@ export class PluginHost {
     this.#services = { ...this.#services, ...services };
   }
 
-  /** The object a plugin's activate() receives (spec §5.4); what it registers once its start is over (failed, given up or stopped), and what it sets or appends to the system log once it is being removed, go nowhere. @param {string} id @param {any} manifest @param {{ over: boolean }} start */
+  /**
+   * The object a plugin's activate() receives (spec §5.4). What it registers once its start is over (failed, given up or stopped) goes nowhere, and once it
+   * is being removed, so does what it sets (settings.set, secrets.set) or appends to the system log (events.append); a register call refused as malformed still throws.
+   * @param {string} id @param {any} manifest @param {{ over: boolean }} start
+   */
   #api(id, manifest, start) {
     const registry = this.registry;
     const add = (/** @type {[string, any]} */ ...a) => (start.over ? () => {} : registry.add(id, ...a));
