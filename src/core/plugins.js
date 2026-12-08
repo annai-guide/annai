@@ -567,13 +567,17 @@ export class PluginHost {
     const searches = new Set(this.registry.entries('search', { all: true }).filter((e) => e.pluginId === id).map((e) => String(e.item?.id)));
     for (const x of [...(this.#known[id]?.provides?.search ?? []), (await this.#stored(id).catch(() => null))?.search?.id]) if (typeof x === 'string') searches.add(x);
     await this.stop(id);
+    // What this run of annai holds of it goes too: its switch-off after repeated errors, its run of failures and its last plugin.error line, so the
+    // same id installed again in this run starts, and its errors are written again. A call of its code still running that crashes after this counts afresh.
+    this.registry.enable(id);
     const state = await this.installed();
     const was = state[id];
     for (const t of was?.tools ?? []) tools.add(t);
     delete state[id];
     const inPackage = (/** @type {string} */ p) => p.startsWith(`/${id}/`);
     const isSettings = (/** @type {string} */ p) => p === SETTINGS(id);
-    // Its files first: should what follows fail, the record still shows it, and Remove can run again.
+    // Its files first: should what follows fail, the record still shows it, and Remove can run again. That is the intent; the record's write comes
+    // second, so a failure after it leaves the rest with no row (docs/limitations.md, "A Remove that fails partway…": write the record last).
     let bytes = (await forget(this.ws.store, SYS_PLUGINS, { files: inPackage, history: inPackage })).bytes;
     await this.ws.write(SYS_PLUGINS, STATE, state, { author: 'system' });
     bytes += (await forget(this.ws.store, SYS_SETTINGS, { files: isSettings, history: isSettings })).bytes;
@@ -788,8 +792,8 @@ export class PluginHost {
   }
 
   /**
-   * A start: its module's load and its activate(), one guarded call under one time limit, so whatever either throws is one plugin.error line and the
-   * card's words, never counted (Registry.guard's 'starting'), and a load that never ends is given up on as an activate() that never does.
+   * A start: its module's load and its activate(), one guarded call under one time limit, so whatever either throws is at most one plugin.error line (none
+   * when it is the plugin's last line over again) and the card's words, never counted (Registry.guard's 'starting'), and a load that never ends is given up on as an activate() that never does.
    * @param {any} manifest @param {() => any} load its module, or a promise of it @param {boolean} builtin @param {{ over: boolean }} run
    */
   async #start(manifest, load, builtin, run) {

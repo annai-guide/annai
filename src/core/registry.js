@@ -229,7 +229,7 @@ export class Registry {
     return this.#disabled.has(pluginId);
   }
 
-  /** Clears a plugin's failure count and switches it back on. @param {string} pluginId */
+  /** Clears a plugin's failure count and its last plugin.error line, and switches it back on: its Turn on, and its Remove. @param {string} pluginId */
   enable(pluginId) {
     this.#failures.delete(pluginId);
     this.#said.delete(pluginId);
