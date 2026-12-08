@@ -152,11 +152,12 @@ test("Koe live: the session is saying the recap asked aloud when its protocol's 
     const off = registry.add('gemini-live', 'endpoint-type', k.llm.types().get('gemini-live'));
     const seen = handedOn(k);
     await saying(k, (x) => x.agent.wake(RECAP), 'Tell the recap');
-    // Turned off: its type leaves the registry, and a connection's look-up finds none (service.js resolve).
+    // Turned off: its type leaves the registry; in the app a connection's look-up then finds none (service.js resolve), which llm.live below stands in for.
     k.llm.types().delete('gemini-live');
     k.llm.live = async () => { throw new ProviderError('type-missing', "Google Gemini's Live needs its plugin, which isn't running."); };
     off();
     await until(() => k.agent.live.state === 'closed', 10_000);
+    assert.deepEqual((await lives(k, 'closed')).map((e) => e.data.kind), ['type-missing'], 'closed by the turn-off, not by its quiet spell (plugin-life-fix4)');
     await quiet(k);
     assert.equal(of(seen, 'Tell the recap').length, 1, 'the drop handed it on, once');
     assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), ['kokoro'], 'Kokoro has it, once');
