@@ -725,8 +725,9 @@ docs/limitations.md as built, each with its README line; where an entry and its 
   speaks, else on its card.
 - **Why:** a web page does no work in the background on an iPhone (the entry "With another app in front, annai only sends its time reminders,
   as notifications"); pieces are kept from 2 s after they are written, while her turn holds the screen, so a day prepared by Prepare this day
-  is kept in the minutes after she is done (the real check, 2026-12-07: she wrote each day's pieces in one call near her turn's end; none
-  kept at her closing line, 6 English pieces about 25 s later, 8 Japanese about 100 s later). Limit (a)'s family.
+  is kept by the time she is done or in the minutes after (the real checks: 2026-12-07, she wrote each day's pieces in one call near her
+  turn's end, none kept at her closing line, 6 English pieces about 25 s later, 8 Japanese about 100 s later; 2026-12-08, English written as
+  she went, 10 of 10 kept at her closing, Japanese 0 of 7, all kept 37 s later). Limit (a)'s family.
 - **Revisit when:** a drive shows pieces said in the phone's voice because their voice wasn't kept, or a native shell is built, or WebKit lets
   an installed web app work in the background.
 
