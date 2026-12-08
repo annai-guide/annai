@@ -8,8 +8,8 @@ import { Bench, COOLDOWN_MS } from '../../src/core/llm/fallback.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
-import { kindOf, ensureBaseScopes } from '../../src/core/scopes.js';
-import { updateAppSettings } from '../../src/core/settings.js';
+import { kindOf, ensureBaseScopes, SYS_SETTINGS } from '../../src/core/scopes.js';
+import { updateAppSettings, APP } from '../../src/core/settings.js';
 import { fakePlatform } from './voice-fakes.js';
 import { pickOut } from '../../src/core/voice/formats.js';
 import { clip, quiet, cat } from './voice-kit.js';
@@ -217,14 +217,19 @@ test('Settings → Voice: defaults, and values outside their range fall back', a
   assert.ok(k.platform.log.includes('play v1:Hi.'));
 });
 
-test("a heard line's clip, when the phone refuses the settings read as it is saved: no clip, and the line is still written (clip-read-next)", async () => {
+test("a heard line's clip, when the phone refuses the settings read as it is saved: kept, as the last read says (clip-read-next, settings-last-next)", async () => {
   const k = await voiceKit();
   await updateAppSettings(k.ws, { voice: { keepClips: true } });
   const heard = { id: 'h-1', pcm: new Int16Array(1600), rate: 16_000 };
   const kept = await k.voice.keep(heard);
   assert.equal(kept.blobs.length, 1, 'with the read, Keep voice clips keeps the clip');
-  k.voice.settings = async () => { throw new DOMException('The read was refused.', 'UnknownError'); };
-  assert.deepEqual(await k.voice.keep(heard), { data: {}, blobs: [] });
+  const read = k.ws.readJSON;
+  k.ws.readJSON = async (/** @type {string} */ scope, /** @type {string} */ path) => {
+    if (scope === SYS_SETTINGS && path === APP) throw new DOMException('The read was refused.', 'UnknownError');
+    return read.call(k.ws, scope, path);
+  };
+  assert.deepEqual(await k.voice.keep(heard), kept, 'refused, the last read answers: the clip is kept');
+  k.ws.readJSON = read;
 });
 
 test('a microphone that fails to open sets the audio session back to playback, and the error goes on (spec §10.1)', async () => {
