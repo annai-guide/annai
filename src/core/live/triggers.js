@@ -62,19 +62,19 @@ const placeOf = (w) => ({ ...(w.name ? { name: String(w.name) } : {}), lat: w.la
 /** @param {string} a */
 const words = (a) => (a === 'moving-fast' ? /* en */ 'moving fast' : a === 'unknown' ? /* en */ 'not known yet' : a);
 
-/** Inside, outside, or can't tell (in the margin, or the fix too vague for this circle). @param {any} w @param {Fix} fix */
-function side(w, fix) {
+/** Inside, outside, or can't tell (the fix too vague for this circle, or in the margin: then band). @param {any} w @param {Fix} fix @param {boolean | null} [band] */
+function side(w, fix, band = null) {
   const r = radius(w);
   if (fix.accuracy > Math.max(r, 100)) return null;
   const d = meters(w, fix);
-  return d <= r ? true : d > r + margin(r) ? false : null;
+  return d <= r ? true : d > r + margin(r) ? false : band;
 }
 
 /**
  * Follows inside and outside with where annai knows the user is at each look (a fix of the last 10 minutes, or a place they gave, m.fix: the one held
  * when a watch it didn't look at, in a conversation other than the trip in play (unless it is open and its trip isn't happening), or a broken watch,
- * is looked at again), and says which way it crossed. A fix that can't tell changes nothing; the first one only sets where it is. A catch-up's first
- * look is where they were, not where they are.
+ * is looked at again), and says which way it crossed. A fix that can't tell changes nothing; the first one only sets where it is (while no side is
+ * known, the margin counts as outside, as at its start). A catch-up's first look is where they were, not where they are.
  * @param {any} w @param {Moment} m @param {Record<string, any>} mem @returns {'in' | 'out' | null}
  */
 function crossing(w, m, mem) {
@@ -83,7 +83,7 @@ function crossing(w, m, mem) {
   // page start keeps nothing of it: C525): through GPS off, a break, an edit with no fix, or a rewrite away and back, it may go on; any such fix
   // the watch looks at ends it (the first fix in a place it was moved to, too).
   if (mem.told && side(mem.told, m.fix) === false) mem.told = undefined;
-  const s = side(w, m.fix);
+  const s = side(w, m.fix, mem.inside === undefined ? false : null);
   if (s === null) return null;
   const was = mem.inside;
   mem.inside = s;
@@ -93,10 +93,13 @@ function crossing(w, m, mem) {
   return was === s ? null : s ? 'in' : 'out';
 }
 
-/** Inside or outside, from where the user is when the watch is first seen. @param {any} w @param {Moment} m @param {Record<string, any>} mem */
+/**
+ * Inside or outside, from where the user is when the watch is first seen; the margin counts as outside, so an enter set there is told on coming in
+ * (spec §11.3; a leave or a dwell tells as before). @param {any} w @param {Moment} m @param {Record<string, any>} mem
+ */
 function startSide(w, m, mem) {
   if (!m.fix) return;
-  const s = side(w, m.fix);
+  const s = side(w, m.fix, false);
   if (s === null) return;
   mem.inside = s;
   mem.since = s ? m.now : null;
