@@ -517,7 +517,6 @@ export class PushMirror {
       const item = items[key];
       if (!item) continue;
       const hash = await this.#hash(says);
-      item.says ??= hash; // sent before copies carried this: it can only be held to what its plan says from now on
       if (item.says === hash) held.add(key);
     }
     const now = this.clock.now();

@@ -343,29 +343,6 @@ test('a sync reads the plan only of the trips with copies at the relay', async (
   } finally { await k.stop(); }
 });
 
-// The release: copies already waiting carry nothing to compare with.
-test('a copy sent before this release: the first sync neither calls it off nor sends it, and from then on a change calls it off', async () => {
-  const later = { ...PLAIN, id: 'later', title: 'Later', start: { at: iso('19:00'), tz: LA } };
-  const gone = { ...PLAIN, id: 'gone', title: 'Gone', start: { at: iso('20:00'), tz: LA } };
-  const { k, side } = await overlap({ plan: { '/plan/cake.json': PLACED, '/plan/later.json': later, '/plan/gone.json': gone } });
-  try {
-    const st = /** @type {any} */ (await k.ws.readJSON(SYS_DEVICE, FILE));
-    for (const item of Object.values(st.items)) delete /** @type {any} */ (item).says;
-    await k.ws.write(SYS_DEVICE, FILE, st, { author: 'system' });
-    await k.ws.delete(side, '/plan/gone.json', { author: 'user' }); // gone while the old copy of annai ran
-    await k.flush();
-    const was = calls(k);
-    await k.mirror.sync();
-    await k.flush();
-    assert.deepEqual(await events(k, side), ['cake:leave', 'later:coming-up'], 'all but the stop already gone stay');
-    assert.deepEqual(calls(k), was);
-    await k.ws.write(side, '/plan/later.json', { ...later, title: 'Much later' }, { author: 'user' });
-    await k.ws.write(side, '/plan/cake.json', { ...PLACED, place: CAFE_B }, { author: 'user' });
-    await k.flush();
-    assert.deepEqual(await copies(k, side), {});
-  } finally { await k.stop(); }
-});
-
 // A restore that changes a trip that isn't open, and isn't in play, by each road a restore has.
 test("a backup restored over a trip that isn't open and isn't in play: the replaced trip's copies go, and the restored trip waits to be talked in", async () => {
   const { k, side } = await overlap({ plan: { '/plan/cake.json': PLAIN } });
