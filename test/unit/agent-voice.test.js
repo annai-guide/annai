@@ -470,6 +470,50 @@ test("a spoken reply breaks off while annai's own piece is being said and the re
   assert.deepEqual(await saidAloud(k), [], 'nothing of hers was heard: no line');
 });
 
+// The mirror: her speech comes first and annai's piece queues behind it. Her reply breaks off (once, or twice, the retry's speak held behind the piece) and the retry
+// only thinks: the dock reads Thinking from the break, whatever the piece's sound (#silentSpeaking asks about her own streamed speech, not the shared speaker), so it
+// does not stay at Speaking after the piece. Before: Speaking, with nothing said, until the next state change.
+for (const breaks of [1, 2]) {
+  test(`her spoken reply breaks off ${breaks === 1 ? 'once' : 'twice'} with annai's own piece queued behind her speech and the retry only thinks: once the piece ends the dock reads Thinking, not Speaking with nothing said (spec §9.6, §16.3)`, async (t) => {
+    useClock(t);
+    const k = await agentKit([[...Array(breaks).fill(speakStep(SAYS_TEA, { breakAt: 4, pieceMs: 100 })), { delayMs: 10_000, toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { playMs: 2000 } });
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await until(() => plays(k).length > 0); // her first sentence is playing
+    const said = k.voice.say('The weather for tomorrow is fine. A little cloud in the morning.'); // behind it
+    await until(() => k.requests.length === breaks + 1);
+    assert.equal(k.voice.speaker.speaking, true, 'the piece is being said while the retry thinks');
+    await said;
+    await until(() => !k.voice.speaker.speaking);
+    assert.equal(k.agent.state.name, 'thinking', 'the piece is over and the retry still thinks: not Speaking with nothing said');
+    await idleAtOnce(k, 30_000); // the retry's thinking takes 10 s
+  });
+}
+
+// A tap while annai's own piece is being said and her speak still streams in behind it stops the piece, and the rest of her speak begins no utterance (#streamed): its call
+// writes it as a bubble, "Not said aloud", as for a later speak of the reply, and not whole as said (voice: true) though nothing played.
+test("a tap stops annai's own piece while her speak still streams in behind it: her line is a bubble, not marked said, and what the user says next reaches her (spec §10.4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(LONG, { pieceMs: 400 }), say('OK, the beach.')]], { voice: { playMs: 2000, speechIn: ['m-hear'], hears: ['tell me about the beach'] } });
+  await k.voice.unlock();
+  const said = k.voice.say('The weather for tomorrow is fine. A little cloud in the morning.');
+  await until(() => plays(k).length > 0);
+  k.agent.send('Hi');
+  await until(() => k.requests.length === 1);
+  await new Promise((r) => setTimeout(r, 1000)); // her speak is streaming in behind the piece (it takes 4 s)
+  assert.equal(k.agent.tap(), 'cut');
+  await said;
+  await until(() => mics(k).includes('mic open')); // the tap's window, which serves her turn while it works
+  await hear(k, 'where-lunch');
+  await idleAtOnce(k, 20_000); // her next line takes 2 s to say
+  assert.equal((await results(k, 'speak'))[0].data.content, 'Not said aloud: the user stopped you. It was shown on screen.');
+  const [line] = await k.events(['out.speak']);
+  assert.deepEqual([line.data.text, line.data.voice, line.data.cut], [LONG, undefined, undefined], 'shown, not said');
+  assert.ok(!plays(k).includes('First sentence here.'), 'nothing of hers played');
+  assert.equal(k.platform.log.filter((/** @type {string} */ l) => l === 'mic open').length, 1, 'one listening window, from the tap');
+  assert.ok(k.requests[1].messages.at(-1).parts.some((/** @type {any} */ p) => p.text === 'tell me about the beach'), 'what the user said reaches her');
+});
+
 test('ask is spoken too, and a spoken answer answers it; wait listens (spec §7.1)', async (t) => {
   useClock(t);
   const k = await agentKit([[

@@ -3799,9 +3799,9 @@ export class Agent {
     if (ev.type === 'sending' && ev.on !== this.#up) this.#sendingNow(ev.on);
   };
 
-  /** The dock says Speaking while nothing is being said: her reply failed part-way (its speech stopped or cut) and her call goes on, waiting or with another model. */
+  /** The dock says Speaking while none of her own speech is being said (annai's own doesn't count): her reply failed part-way and her call goes on, waiting or with another model. */
   #silentSpeaking() {
-    return this.state.name === 'speaking' && !this.voice?.speaker.speaking;
+    return this.state.name === 'speaking' && !this.#utterances.size;
   }
 
   /**
@@ -3830,14 +3830,12 @@ export class Agent {
       // Only the reply's first speak plays as it streams: a later one plays when its turn comes, after the first has listened.
       if (this.#streaming && this.#streaming !== ev.id) return;
       this.#streaming = ev.id;
-      if (this.voice.speaker.speaking) return; // behind other speech (annai's own piece): said when its call runs (#say), so nothing waits on it
+      // Begun only when nothing is being said: annai's own speech (a piece, a reminder) makes it wait, until that ends if it still streams in, else until its call (#say); after a tap (#cut) never (#unsaid).
+      if (this.#cut || this.voice.speaker.speaking) return;
       u = this.voice.speaker.begin({ reply: wakeId });
       this.#utterances.set(ev.id, u);
-      if (this.#cut) u.stop(); // she was stopped: nothing more until she has listened
-      else {
-        this.#closeEar('speaking'); // half-duplex (spec §10.4)
-        this.#setState('speaking');
-      }
+      this.#closeEar('speaking'); // half-duplex (spec §10.4)
+      this.#setState('speaking');
     }
     if (ev.type === 'tool_input') {
       const text = parsePartialJSON(ev.partial)?.text;
