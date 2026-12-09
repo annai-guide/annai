@@ -135,6 +135,24 @@ for (const full of [false, true]) {
   });
 }
 
+// loop.js #turn's catch (#cutSpeech): her words said aloud on the last call of a list that failed on every try, which no restart cuts: written cut, nobody waiting.
+for (const full of [false, true]) {
+  test(`what she said on the last try of a list that failed on every try, ${full ? "its cut line refused: one card says so, and the card that she can't reach her model comes as well" : 'with room: written cut, no card of its own'}`, async (t) => {
+    useClock(t);
+    const k = await agentKit([[{ stream: true, breakAt: 4, pieceMs: 20, toolCalls: [{ name: 'speak', input: { text: 'First sentence here. Second one never comes.' } }] }]], { voice: {} });
+    const cards = raw(k);
+    const store = refusing(k);
+    let cuts = 0;
+    if (full) store.full((ev) => ev.type === 'out.speak' && ev.data?.cut === true && ++cuts === 3); // the third try's: the one no restart cuts
+    k.agent.send('Hi');
+    await idleAtOnce(k, 120_000);
+    await toldOnce(cards, full ? 1 : 0, 'the last try\'s cut line');
+    assert.equal(k.requests.length, 3);
+    assert.ok(cards.some((n) => n.title === "Shiori can't reach her model"), 'the list failed');
+    assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.cut)]), Array(full ? 2 : 3).fill(['First sentence here.', true]));
+  });
+}
+
 // loop.js #afterTurn: what was heard is written down after a turn that worked (heard.text).
 for (const full of [false, true]) {
   test(`what was heard, written down after the turn, ${full ? 'refused: one card says so, the sound is kept and the next turn that works writes the words' : 'with room: written, no card'}`, async (t) => {

@@ -264,6 +264,85 @@ test('a reply that breaks off mid-speak stops what it had begun; the next model 
   assert.equal(k.agent.state.name, 'sleeping');
 });
 
+/** What she said aloud, as the log has it: each out.speak line's text, marked when cut. @param {any} k */
+const saidAloud = async (k) => (await k.events(['out.speak'])).map((/** @type {any} */ e) => `${e.data.text}${e.data.cut ? ' [cut]' : ''}`);
+
+for (const waits of [false, true]) {
+  test(`a spoken reply that breaks off on every try (one model, ${waits ? 'its real retry delays' : 'no delays'}): what she said before each break is written once, cut, the last try's too (spec §9.6)`, async (t) => {
+    useClock(t);
+    const k = await agentKit([[speakStep('First sentence here. Second one never comes.', { breakAt: 4, pieceMs: 20 })]], { voice: {}, waits });
+    k.agent.send('Hi');
+    await idleAtOnce(k, 120_000);
+    assert.equal(k.requests.length, 3, 'one try and its two retries, all broken off');
+    assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["Shiori can't reach her model"]);
+    assert.deepEqual(await saidAloud(k), ['First sentence here. [cut]', 'First sentence here. [cut]', 'First sentence here. [cut]'], 'each try said its first sentence before it broke off; each is written, the last one too');
+  });
+}
+
+test("a spoken reply that breaks off on every try of two models: the last model's words are written too, named by it (spec §9.6)", async (t) => {
+  useClock(t);
+  const broken = (/** @type {string} */ text) => speakStep(`${text} Second one never comes.`, { breakAt: 4, pieceMs: 20 });
+  const k = await agentKit([[broken('Model one says this.')], [broken('Model two says that.')]], { voice: {} });
+  k.agent.send('Hi');
+  await idleAtOnce(k, 120_000);
+  assert.equal(k.requests.length, 6, 'each model, three tries, all broken off');
+  assert.deepEqual(await saidAloud(k), [...Array(3).fill('Model one says this. [cut]'), ...Array(3).fill('Model two says that. [cut]')]);
+  const by = (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.by?.name);
+  assert.deepEqual(by, [...Array(3).fill('model-0'), ...Array(3).fill('model-1')], 'each line names the model whose speech it was');
+});
+
+const LONG = 'First sentence here. Second sentence follows. Third one comes last.';
+
+test("the user's Stop while her reply still streams in and she has said a sentence: that sentence is written once, cut, named by her model (spec §6.7, §10.4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(LONG, { pieceMs: 100 })]], { voice: {} });
+  k.agent.send('Hi');
+  await until(() => plays(k).length > 0);
+  k.agent.interrupt();
+  await idleAtOnce(k);
+  const lines = await k.events(['out.speak']);
+  assert.equal(lines.length, 1);
+  assert.ok(lines[0].data.cut && lines[0].data.text.startsWith('First'), `what was heard of her first sentence, cut: ${lines[0].data.text}`);
+  assert.equal(lines[0].data.by?.name, 'model-0');
+  assert.equal(k.requests.length, 1, 'no try after a Stop');
+});
+
+test('a speak whose call never ran, cut before it began (a Stop while an earlier call of the reply waits): what was said as it streamed is written once, cut, named by the model that answered (spec §10.4)', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ stream: true, pieceMs: 100, toolCalls: [{ name: 'wait', input: { seconds: 30 } }, { name: 'speak', input: { text: LONG } }] }]], { voice: {} });
+  k.agent.send('Hi');
+  await until(() => plays(k).length > 0 && k.agent.state.name !== 'speaking');
+  await until(() => k.agent.state.name === 'listening' || k.agent.state.name === 'waiting');
+  k.agent.interrupt();
+  await idleAtOnce(k);
+  assert.deepEqual((await results(k, 'speak')).map((/** @type {any} */ e) => e.data.content), ['Stopped by the user.'], 'the call never ran');
+  const lines = await k.events(['out.speak']);
+  assert.equal(lines.length, 1);
+  assert.ok(lines[0].data.cut && lines[0].data.text.startsWith('First'), `what was heard of her first sentence, cut: ${lines[0].data.text}`);
+  assert.equal(lines[0].data.by?.name, 'model-0');
+});
+
+// A speak call's own line is the record of its words: what began to play for it and isn't said by #say must not be written again as cut speech.
+test("a speak whose call ran as a bubble because voice went off while it streamed: its one line, and no cut line for what was said before (spec §10.5)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(LONG, { pieceMs: 100 }), { toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { mode: 'on' } });
+  k.agent.send('Hi');
+  await until(() => plays(k).length > 0);
+  await k.voice.choose('off');
+  await idleAtOnce(k);
+  assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.voice), Boolean(e.data.cut)]), [[LONG, false, false]]);
+});
+
+test('a Stop between a speak call\'s line and its saying: its one line, and no cut line for what was said as it streamed (spec §10.4)', async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(LONG, { pieceMs: 100 })]], { voice: {} });
+  k.agent.on('event', (e) => { if (e.type === 'out.speak') k.agent.interrupt(); });
+  k.agent.send('Hi');
+  await idleAtOnce(k);
+  assert.ok(plays(k).length > 0, 'a sentence was said as it streamed');
+  assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.cut)]), [[LONG, false]]);
+});
+
 test('ask is spoken too, and a spoken answer answers it; wait listens (spec §7.1)', async (t) => {
   useClock(t);
   const k = await agentKit([[

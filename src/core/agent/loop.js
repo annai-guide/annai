@@ -2388,7 +2388,7 @@ export class Agent {
 
   /**
    * A write nobody waits on failed (a wake kept for a conversation that isn't open, what a Stop stopped, a reminder's entry, a heard line's route, her
-   * words a restart or a note's cut-in cut and the chatter written in between her steps (neither stops her turn), a turn's end records; the halves' and a
+   * words a cut call's (#cutSpeech) and the chatter written in between her steps (neither stops her turn), a turn's end records; the halves' and a
    * live session's through notSaved): a card says so, with the
    * error, so main.js shows the storage card in its place for a full phone, once for an error the dock showed already (typed words given back). Never rejects.
    * @param {unknown} e
@@ -2465,7 +2465,7 @@ export class Agent {
       this.transcript.dropKept();
       const by = this.#by; // for what the other half is told of this turn once it has ended (Kokoro's final text)
       this.#by = null;
-      await this.#afterTurn(ok, wakeId).catch((e) => this.#notSaved(e)); // the chatter heard and the words written down: the user's lines
+      await this.#afterTurn(ok, wakeId, by).catch((e) => this.#notSaved(e)); // the chatter heard and the words written down: the user's lines
       // A turn that worked takes down the cards about a model failing; a turn of the user's that spoke to them, the card about
       // her saying nothing in its conversation (not a reminder's turn, nor another conversation's).
       if (ok) {
@@ -2798,12 +2798,13 @@ export class Agent {
           this.#rereadDue = false;
           await this.#serially(() => this.reread());
         }
+        // What she said aloud on this call is written, cut: a restart wrote the tries before it, and the last has no next try.
+        const said = await this.#cutSpeech(wakeId, /** @type {any} */ (e)?.by ?? null);
         // Cut in by an immediate note: the turn goes on with what is queued, and knows what it had said.
         if (cut.signal.aborted && !abort.signal.aborted) {
           // The call that was cut was made, and may be billed: a step of this wake, and what its trace says it cost (a cut and a call again would run past the budgets).
           steps++;
           spent = await today();
-          const said = await this.#cutSpeech(wakeId, /** @type {any} */ (e)?.by ?? null);
           if (said && this.#noteCut) this.#push({ kind: 'cue', text: /* en */ `a note stopped you after: ${said}` });
           this.#noteCut = false;
           const more = this.#take();
@@ -3614,6 +3615,8 @@ export class Agent {
           if (voiced && !unsaid) this.#saying = call.id;
           await this.#log({ type: 'out.speak', actor: 'shiori', data: { id: call.id, wake: call.wake, ...(voiced && !unsaid ? { voice: true } : {}) }, texts: [['text', text]] });
           if (unsaid) return unsaid;
+          // Its line is the record of these words: what began to play for it and #say doesn't take is let go, never written again as cut.
+          if (!voiced || call.signal.aborted) this.#letGo(call.id);
           if (voiced && call.signal.aborted) return { content: STOPPED, isError: true }; // its result is written already
           if (voiced) return this.#say(text, call);
           this.#setState('speaking');
@@ -3800,7 +3803,7 @@ export class Agent {
 
   /**
    * Speech streams in while the model writes it, and plays sentence by sentence (spec §10.1). A
-   * call that starts over (another model) drops what it had begun to say. Its sending events are the dock's (#sendingNow). Her turn is one reply: each utterance it begins (here, #say, #askAloud)
+   * call that starts over, fails or is stopped drops what it had begun to say (#cutSpeech writes what was heard). Its sending events are the dock's (#sendingNow). Her turn is one reply: each utterance it begins (here, #say, #askAloud)
    * names its wake (Speaker.begin).
    * @param {any} ev a stream event @param {string} wakeId
    */
@@ -3841,8 +3844,8 @@ export class Agent {
   }
 
   /**
-   * Speech that played but whose call never ran (cut, or started over): what was said aloud is written into
-   * the conversation, marked cut, named by the model whose speech it was.
+   * Speech that played but whose call never ran (cut, started over, failed, or the turn ended first): what was said aloud is written into
+   * the conversation, marked cut, named by the model whose speech it was. Whoever takes an utterance out of #utterances writes it: here, or #say.
    * @param {string} wakeId @param {{ name: string, first: string | null, tried: boolean } | null} by @returns {Promise<string>} what was said
    */
   async #cutSpeech(wakeId, by) {
@@ -3858,6 +3861,12 @@ export class Agent {
       await this.#log({ type: 'out.speak', actor: 'shiori', data: { id, wake: wakeId, voice: true, by, ...(spoken.cut ? { cut: true } : {}) }, texts: [['text', said]] }).catch((e) => this.#notSaved(e)); // said aloud all the same: a refused line is told, the next goes on
     }
     return said;
+  }
+
+  /** Stops what began to play for a speak call (#streamed), and forgets it. @param {string} id */
+  #letGo(id) {
+    this.#utterances.get(id)?.stop();
+    this.#utterances.delete(id);
   }
 
   /**
@@ -4462,13 +4471,12 @@ export class Agent {
   }
 
   /**
-   * The end of a turn: speech streamed but never said stops; the microphone closes unless the user
+   * The end of a turn: speech streamed but never said stops, and is written (#cutSpeech); the microphone closes unless the user
    * tapped to talk (spec §6.2, §10.4); after a turn that worked, the half that hears writes down what was heard.
-   * @param {boolean} ok @param {string} wakeId
+   * @param {boolean} ok @param {string} wakeId @param {{ name: string, first: string | null, tried: boolean } | null} by the model that answered last
    */
-  async #afterTurn(ok, wakeId) {
-    for (const u of this.#utterances.values()) u.stop();
-    this.#utterances.clear();
+  async #afterTurn(ok, wakeId, by) {
+    await this.#cutSpeech(wakeId, by); // a speak cut before its call ran (a Stop)
     // She spoke and didn't sleep: she listens on (the second-drive design), through the gate, while its time is left; sleep, the user's Stop, or none left closes it.
     // Not with Keep my music playing on: a tap's microphone ends with her turn too, and none opens by itself (spec §10.4).
     const listens = ok && !this.#userStop && this.#facts.aloud && !this.#facts.closed && !this.#wentToSleep && !this.#aloudOnly && !this.#cut && this.#half.voice() && Boolean(this.voice?.on)

@@ -113,15 +113,16 @@ export function restText(until, now) {
   return /* en */ `its daily limit is used up; it rests until ${day}${timeIn(until, tz)}`;
 }
 
-/** Every model of a role failed. attempts says how; said is any text a reply had already given. */
+/** Every model of a role failed. attempts says how; said is any text a reply had already given; by, the model asked last (what it began to say aloud is cut, as a stop's). */
 export class AllFailedError extends Error {
-  /** @param {Attempt[]} attempts @param {string} [said] */
-  constructor(attempts, said = '') {
+  /** @param {Attempt[]} attempts @param {string} [said] @param {{ name: string, first: string | null, tried: boolean } | null} [by] */
+  constructor(attempts, said = '', by = null) {
     super(/* en */ "Shiori can't reach her model.");
     this.name = /* en */ 'AllFailedError';
     this.shown = shownFor(this.name);
     this.attempts = attempts;
     this.said = said;
+    this.by = by;
   }
 }
 
@@ -920,5 +921,5 @@ export async function callRole(c) {
     if (again) return again;
   }
   await record(null, said);
-  throw new AllFailedError(attempts, said);
+  throw new AllFailedError(attempts, said, began ? byOf(last) : null);
 }

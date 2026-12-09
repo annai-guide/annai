@@ -795,6 +795,19 @@ async function cutWhileStreaming(correction) {
   return k;
 }
 
+test("Koe's list fails on every try after her first sentence was said aloud: that sentence is written once per try, cut, named by Koe's model, in Koe's half (spec §9.6)", async (t) => {
+  useClock(t);
+  const broken = { stream: true, breakAt: 4, pieceMs: 20, toolCalls: [{ name: 'speak', input: { text: 'First sentence here. Second one never comes.' } }] };
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { talk: [broken] }, voice: { speechIn: ['m-hear'] } });
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening');
+  await hear(k, 'where-eat');
+  await idleAtOnce(k, 120_000);
+  assert.equal(k.sent['model-koet']?.length, 3, 'Koe asked on all three tries, each broken off');
+  const lines = await k.events(['out.speak']);
+  assert.deepEqual(lines.filter((e) => e.data.half === 'koe').map((e) => [e.data.text, Boolean(e.data.cut), e.data.by?.name]), Array(3).fill(['First sentence here.', true, 'model-koet']), JSON.stringify(lines.map((e) => [e.data.half, e.data.text])));
+});
+
 test('an immediate note while Koe streams a speak: what it said aloud is in the conversation and in both halves\' views, marked cut (probe C)', async (t) => {
   useClock(t);
   const k = await cutWhileStreaming("Sorry, I misspoke: it's a 1932 concrete arch.");
