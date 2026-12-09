@@ -126,7 +126,7 @@ test('host: built-in core schemas take effect', async () => {
   assert.deepEqual(rows.map((r) => [r.id, r.builtin, r.active]), [['core-schemas', true, true]]);
 });
 
-test("host: built-ins' registrations stay in the order annai starts them (not by id), ahead of an installed plugin's, and a built-in's later one joins its own, as at the next launch (hang-start-next)", async () => {
+test("host: a built-in's later registration lands at its rank, with that built-in's own, not at the end; the built-ins stay in annai's start order, not their ids', ahead of an installed plugin's (hang-start-next; that second half passes on main too)", async () => {
   const { host } = await setup();
   const tool = (/** @type {string} */ name) => `annai.tools.register({ name: '${name}', description: 'x', input: { type: 'object' }, run() { return 'x'; } });`;
   // Started first, though its id sorts last: as annai's web tools start before its places tools.

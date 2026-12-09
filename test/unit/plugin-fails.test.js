@@ -134,7 +134,7 @@ test("at a launch plugins start side by side: three whose load never settles, ah
   await s.installer.install(inline('b-works', "export function activate(annai) { annai.tools.register({ name: 'b-tool', description: 'x', input: { type: 'object' }, run() { return 'x'; } }); }"));
   seen.length = 0;
   const host = s.host();
-  host.registry.onChange(() => { if (host.registry.list('tool').length && !seen.includes('b-tool')) seen.push('b-tool'); });
+  host.registry.onChange(() => { if (host.registry.list('tool').some((t) => t.name === 'b-tool') && !seen.includes('b-tool')) seen.push('b-tool'); });
   const began = performance.now();
   const failures = await host.startInstalled();
   const took = performance.now() - began;
@@ -144,7 +144,7 @@ test("at a launch plugins start side by side: three whose load never settles, ah
   assert.ok(took < 600, `the launch took ${Math.round(took)} ms`);
 });
 
-test("what plugins register stands in rank order whichever start ends first: a rank-first plugin whose activate() ends after the next one's is still first in Shiori's tools, the hooks, the PDF pages used and the search chain (hang-start-next)", async () => {
+test("what plugins register stands in rank order whichever start ends first: a rank-first plugin whose activate() ends after the next one's is still first in Shiori's tools, the hooks, the PDF pages used and the search chain (hang-start-next; on main it fails at once by the give-up of the first start, which waits for one that isn't started yet; side by side without the registry's rank, by its lists)", async () => {
   const s = await storage({ startTimeout: 1000 });
   await s.installer.install(inline('a-first', everyList('a', true)));
   await s.installer.install(inline('b-second', everyList('b')));

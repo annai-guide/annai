@@ -1,5 +1,5 @@
 {
-  "build": "2fa51815da67",
+  "build": "d2cc9dcdf252",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -151,7 +151,7 @@
     "/src/core/realtime/open.js": "d30c8723422a",
     "/src/core/registry.js": "49a83c020a5f",
     "/src/core/request-photos.js": "a4c9212adc70",
-    "/src/core/schema.js": "f21af27d5902",
+    "/src/core/schema.js": "5760a0632dc2",
     "/src/core/search.js": "62a0a393233e",
     "/src/core/scopes.js": "1650ca6c0568",
     "/src/core/chats.js": "19d89fc09c55",
@@ -288,7 +288,7 @@
     "/src/ui/screens/welcome.js": "f1b00d351dd3",
     "/src/ui/search-panel.js": "a611625f9ce8",
     "/src/ui/shell.js": "00c709f66586",
-    "/src/ui/slots.js": "8b07bc0e5b6f",
+    "/src/ui/slots.js": "2db51cea42ab",
     "/src/ui/stamps.js": "9c0f976db8fa",
     "/src/ui/shiori.css": "2017bb3efc64",
     "/src/ui/speech-check.js": "457b62b37c33",
