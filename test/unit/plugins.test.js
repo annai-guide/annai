@@ -717,13 +717,13 @@ test("search-cache-next: a plugin's quick annai.searchProviders() goes by the la
 
 test("search-cache-next: another plugin's searchProvidersAsync() is annai's read, so a plugin's quick list follows it", async () => {
   const { ws, reader, other } = await searchLaunch();
-  // Written past annai's writes (another tab, say): only a read brings it in.
+  // Written past updateAppSettings (as an import's write, or a plugin's own through annai.files): only a read brings it in.
   await ws.patch(SYS_SETTINGS, APP, { web: { search: ['a', 'b', 'c'], searchOff: ['c'] } }, { author: 'user' });
   assert.deepEqual(ids(await other.annai.searchProvidersAsync()), ['a', 'b']);
   assert.deepEqual(ids(reader.annai.searchProviders()), ['a', 'b']);
 });
 
-test("search-cache-next: what the traveller changes in Settings → Tools → Search (a tick, the order) reaches a plugin's quick list at once, with no read", async () => {
+test("search-cache-next: what the traveller changes in Settings → Tools → Search (a tick, the order) reaches a plugin's quick list at once, with no read after the change", async () => {
   const { ws, reader } = await searchLaunch();
   await setSearchOn(ws, 'b', true);
   await setSearchOn(ws, 'a', false);
