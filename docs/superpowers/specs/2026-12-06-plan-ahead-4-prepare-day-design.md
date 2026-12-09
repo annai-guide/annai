@@ -380,14 +380,14 @@ what a second tap fills and names as looked for and not found, and items changed
 |---|---|---|---|
 | Nothing to say here yet | ここでの案内はまだありません | 还没有讲解 | 還沒有導覽 |
 | No other places | ほかの候補なし | 还没有备选地点 | 還沒有其他選擇 |
-| Still missing: what Shiori says at {0}; other places for {1}. (the traveller's line, `asUser`; the button's line in the screens' language) | まだ案内がないのは{0}、ほかの候補がまだないのは{1}です。 | {0} 还没有讲解，{1} 还没有备选地点。 | {0} 還沒有導覽，{1} 還沒有其他選擇。 |
+| Still missing: what Shiori says at {0}; other places for {1}. (the traveller's line, `asUser`; the button's line in the screens' language) | まだ案内がないのは{0}です。ほかの候補がまだないのは{1}です。 | {0} 还没有讲解，{1} 还没有备选地点。 | {0} 還沒有導覽，{1} 還沒有其他選擇。 |
 | Still missing: other places for {0}. | ほかの候補がまだないのは{0}です。 | {0} 还没有备选地点。 | {0} 還沒有其他選擇。 |
 | Still missing: what Shiori says at {0}. | まだ案内がないのは{0}です。 | {0} 还没有讲解。 | {0} 還沒有導覽。 |
 | Keep annai on screen until Shiori is done. (after it, on the button's line) | 準備が終わるまで、annaiを画面に表示したままにしてください。 | 准备完成前，请让 annai 一直显示在屏幕上。 | 準備完成前，請讓 annai 一直顯示在螢幕上。 |
 
   The terms are §4.4's: 案内 / 讲解 / 導覽 for a piece, ほかの候補 / 备选地点 / 其他選擇 for other places; the zero line in Japanese is the count
   line's own shape (ほかの候補#か所, ほかの候補なし); the traveller's sentence is said as a note they add, in です・ます in Japanese, not as a
-  heading with a colon, with the topic first (まだ案内がないのは…、ほかの候補がまだないのは…です), because a list of titles joined with 、 that holds で
+  heading with a colon, with the topic first, in two sentences (まだ案内がないのは…です。ほかの候補がまだないのは…です。), so the list's 、 and a clause's 、 don't run together, and because a list of titles joined with 、 that holds で
   (「港まつり、ハーバーグリルで夕食での案内と、…」) cannot be parsed before a trailing での案内と (the final review's suggestion, 2026-12-08; no native
   re-read of the rows has been done in place; both clauses say まだ, as the single-kind lines do). The Chinese lines put a half-width space after
   each placeholder, before Chinese (the catalog's convention for title and name placeholders, snj02s and cjb6wo; zh-style.md rule 7 gives the space only to Latin or numeric values, so a Chinese title takes it too). The

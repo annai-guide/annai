@@ -803,6 +803,7 @@ test("her patch or whole write that gives a meal its piece or its other places s
     assert.equal(said.replace(/^Wrote \/trip\/plan\/lunch\.json \(\d+ bytes\)\.\s?/, ''), note, what);
   }
   // A lunch with other places and no piece, its other places written again unchanged with its time moved: nothing; written again changed: its piece lacks.
+  // Dropped, nothing else given: nothing (a note follows what she gives); dropped with a piece given: the other places she dropped lack.
   // Unchanged means the same values: keys in another order, in the entry and in its place, are the same other places (eq, as placeNotes compares them).
   const placed = { ...UNFOUND, alternatives };
   const reversed = (/** @type {Record<string, any>} */ o) => Object.fromEntries(Object.entries(o).reverse());
@@ -810,6 +811,8 @@ test("her patch or whole write that gives a meal its piece or its other places s
     ['its time moved', { ...placed, start: { at: '2027-04-02T13:00:00Z', tz: 'UTC' } }, ''],
     ['its other places written again with their keys in another order, nothing else changed', { ...placed, alternatives: alternatives.map((a) => ({ ...reversed(a), place: reversed(a.place) })) }, ''],
     ['its other places changed', { ...placed, alternatives: [{ ...alternatives[0], why: 'Chowder.' }] }, NO_PIECE],
+    ['its other places dropped, nothing given', UNFOUND, ''],
+    ['a piece given, its other places dropped', { ...UNFOUND, piece }, NO_OTHERS],
   ])) {
     await fresh(placed);
     const said = await run('write', { path: '/trip/plan/lunch.json', content });

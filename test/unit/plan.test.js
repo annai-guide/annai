@@ -1113,8 +1113,8 @@ test('gapsShown: a day is prepared for its gaps when any plan item has a piece o
   const placesOnly = rows([{ ...lunch, alternatives: [other] }, dinner]);
   assert.equal(gapsShown(placesOnly), true);
   assert.equal(stopNumbers(placesOnly).size, 0);
-  // A stay's quiet line and a booking's own row carry neither a piece nor other places: the stay's first day (its own row) and its second (the quiet line)
-  // count for nothing, whatever a plan item on the first day carries.
+  // A stay's quiet line and a booking's own row carry neither a piece nor other places: the stay's own row on its first day and its quiet line on the second
+  // count for nothing; a plan item on the first day still counts for its own day.
   const stay = { id: 'stay', kind: 'lodging', status: 'confirmed', source: '/files/s.pdf', title: 'Cliffside Test Lodge', start: t('09:00'), end: { at: '2027-04-04T11:00:00-07:00', tz: PA }, place: pt(36.2, -121.7, 'Cliffside Test Lodge') };
   const stayed = daysOf([lunch], [{ path: '/bookings/stay.json', booking: stay }]);
   assert.deepEqual(stayed.map((d) => d.rows.map((r) => r.from)), [['booking', 'item'], ['line'], ['end']]);
