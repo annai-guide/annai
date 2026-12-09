@@ -84,7 +84,7 @@ test('overloaded: two quick retries, then the next model', async () => {
 });
 
 test('rate-limited: never waited out on the same model, however short; the model rests for the wait it stated and the next answers at once (short-out-next)', async () => {
-  const s = setup([[{ error: 'rate', retryAfter: 2000 }, { text: 'After the wait.' }], [{ text: 'B at once.' }]]);
+  const s = setup([[{ error: 'rate', retryAfter: 2000 }], [{ text: 'B at once.' }]]);
   assert.equal((await call(s)).reply.text, 'B at once.');
   assert.deepEqual(s.waits, []);
   assert.equal(s.bench.until('m-0'), 1_000_000 + 2000);
@@ -308,7 +308,7 @@ test("U314: in her own call a short stated wait (5 s) isn't waited on the same m
 test("Koe's chat and a side job never wait out a short stated wait (5 s) on the same model: with two models the second answers at once, with no wait, and the first rests its 5 s; with one, the list ends at once, untold (short-out-next)", async () => {
   const short = { error: 'rate', retryAfter: 5_000, message: 'Please retry in 5s.' };
   for (const [how, over] of /** @type {const} */ ([["Koe's chat", { role: 'koe-classic', askResting: true }], ['a side job', {}]])) {
-    const s = setup([[short, { text: 'A after 5 s.' }], [{ text: 'B at once.' }]]);
+    const s = setup([[short], [{ text: 'B at once.' }]]);
     s.config.roles['koe-classic'] = { models: ['m-0', 'm-1'], level: 'off' };
     const w = waitsTold();
     const r = await call(s, { ...over, onEvent: w.onEvent });
@@ -671,7 +671,7 @@ test("a Stop while a model waits to be sent again ends the call at once, not whe
     const at = Date.now();
     setTimeout(() => stop.abort(), 20); // 20 ms on the test clock: the first try failed, and inside the shortest wait (0.5 s)
     await assert.rejects(callRole({ ...base, types: s.types, bench: s.bench, role: 'main', request: hello, signal: stop.signal }), (e) => e instanceof ProviderError && e.kind === 'cancelled', failure.error);
-    assert.equal(Date.now() - at, 20, `${failure.error}: over as the Stop came (before llm-rest-next: at the wait's end, 500 or 1,000)`);
+    assert.equal(Date.now() - at, 20, `${failure.error}: over as the Stop came, 20 ms in, not at the wait's end (500 or 1,000 ms)`);
     assert.equal(s.bench.until('m-0'), 0, `${failure.error}: a Stop rests nothing`);
   }
 });

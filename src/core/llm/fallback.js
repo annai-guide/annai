@@ -545,9 +545,10 @@ export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutput
  *   readings: what the conversation has kept of its files, put in place of a file a model can't take wherever it is (§7.2)
  *   keepNative: Shiori's own turns want each reply as the provider returned it, to send back within the turn (the keep-reasoning design §4)
  *   askResting: a turn's own call (Shiori's): a resting model goes to the end of the list, whose rest ends soonest first, and at most one is asked; side jobs
- *   (readers, housekeeping, plugins', quick decisions) never are. Not Koe's list (koe-classic), there or below. In that call, when no model answered and any it asked was refused for a rate limit with a stated wait of
- *   PER_MINUTE_MS or less, it waits the longest of those waits once, telling onEvent `restart` (what the last model began to say is void), then
- *   `wait` on (the wait's ms) and, after it, off, ends the rests of the models it waited for, and asks only those once more
+ *   (readers, housekeeping, plugins', quick decisions) never are. Not Koe's list (koe-classic), there or below. In that call, when no model
+ *   answered and any it asked was refused for a rate limit with a stated wait of PER_MINUTE_MS or less, it waits the longest of those waits
+ *   once, telling onEvent `restart` (what the last model began to say is void), then `wait` on (the wait's ms) and, after it, off, ends the
+ *   rests of the models it waited for, and asks only those once more
  *   (her second go), through the passes in their order, so one passed over for a photo is read for again as in the first go (the user's pick U314,
  *   2026-12-08); a Stop ends the wait and the call at once
  *   standIn: a turn's own call (Kokoro's, and Koe's when Kokoro's settings give her no ear or her last call failed, loop.js): after every other pass, the models passed over because nothing in the speech-in list could hear
