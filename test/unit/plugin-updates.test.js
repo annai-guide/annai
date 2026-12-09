@@ -13,7 +13,8 @@ import { ensureType, officialUpdates, updateOfficial, installOfficial } from '..
 import { offerCard, applyUpdates, checkPlugins, knownUpdates } from '../../src/ui/plugin-updates.js';
 import { addressUpdates, updateFromAddress } from '../../src/core/package-updates.js';
 import { fetchPackage } from '../../src/core/packages.js';
-import { SKILL, hostKit } from './package-kit.js';
+import { SKILL, hostKit, refuseOnce } from './package-kit.js';
+import { StorageFullError } from '../../src/core/errors.js';
 import { QUIET_MS } from '../../src/core/answer.js';
 import { messageOf } from '../../src/ui/dom.js';
 import { setWords } from '../../src/core/l10n.js';
@@ -305,6 +306,22 @@ test('an update from an address that now requires one of annai\'s plugins instal
   site = kitSite({ ...KIT_V1, version: '1.0.2', provider: LLM('https://llm.trails.example/v1'), requires: [{ id: 'storage-webdav', version: '^0' }] }, SAFETY);
   await assert.rejects(updateFromAddress(host, 'kit', { fetch: get, official: { fetch: async () => { throw new TypeError('Failed to fetch'); } } }), /couldn't be loaded/);
   assert.equal((await host.installed()).kit.version, '1.0.1');
+});
+
+// Update installed what the new version requires first, then wrote its own files: a refused write left the requirement installed and running (plugin-fail-next, haiku-docsb F3).
+test("an update from an address that now requires one of annai's plugins, its own write refused by the store, leaves none of it installed and the plugin as it was; tried again, both go in (plugin-fail-next)", async () => {
+  let site = kitSite({ ...KIT_V1, provider: LLM('https://llm.trails.example/v1') }, SAFETY);
+  const get = (/** @type {string} */ url) => site(url);
+  const { host, ws } = await hostKit();
+  await host.install(await fetchPackage(KIT_ADDR, { fetch: get }), { source: 'url', url: KIT_ADDR });
+  site = kitSite({ ...KIT_V1, version: '1.0.1', provider: LLM('https://llm.trails.example/v1'), requires: [{ id: 'scripted-model', version: '^0' }] }, SAFETY);
+  const [offer] = await addressUpdates(host, { fetch: get });
+  const update = async () => updateFromAddress(host, 'kit', { fetch: get, agreed: offer.added, official: { fetch: await repo() } });
+  refuseOnce(ws, 'putFile', (/** @type {any} */ entry) => entry.path.startsWith('/kit/'));
+  await assert.rejects(update(), StorageFullError);
+  assert.deepEqual([Object.keys(await host.installed()), (await host.installed()).kit.version, host.registry.list('endpoint-type').some((t) => t.type === 'scripted')], [['kit'], '1.0.0', false]);
+  assert.equal(await update(), 'started');
+  assert.deepEqual([Object.keys(await host.installed()).sort(), (await host.installed()).kit.version, host.registry.list('endpoint-type').some((t) => t.type === 'scripted')], [['kit', 'scripted-model'], '1.0.1', true]);
 });
 
 // Fix pass 8a-1: a key in a package's address lives in the package's secret, never in installed.json.

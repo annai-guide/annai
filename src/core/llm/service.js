@@ -230,13 +230,18 @@ export function createLlm({
   };
   /** The types the providers' switched-on abilities use: their protocol plugins stay. @param {import('./config.js').ProviderRecord[]} list */
   const inUse = (list) => new Set(list.flatMap((p) => Object.values(providerOf(p).abilities).filter((a) => a.on).map((a) => a.type)));
+  /** Prunes the protocol plugins nothing needs (decision 10); a refusal leaves them for a later prune, as the removal that asked went through. @returns {Promise<string[]>} the ones removed */
+  const pruned = () => readConfig(ws).then((c) => prune(plugins, inUse(Object.values(c.providers)))).catch((e) => {
+    /* en */ console.warn("unused protocol plugins couldn't be removed", e);
+    return [];
+  });
   /**
    * Uninstalls a provider plugin no provider comes from, then the protocol plugins nothing needs any
    * more (decision 10). @param {string} plugin @returns {Promise<string[]>} the protocols removed
    */
   const drop = async (plugin) => {
     if ((await plugins.installed())[plugin]) await plugins.uninstall(plugin);
-    return prune(plugins, inUse(Object.values((await readConfig(ws)).providers)));
+    return pruned();
   };
   /** Plugins Add's tap installed for their own Add flow, until it is left. @type {Set<string>} */
   const brought = new Set();
@@ -452,10 +457,10 @@ export function createLlm({
       const rec = (await readConfig(ws)).providers[id];
       if (!rec) return { plugin: null, protocols: [] };
       // What it keeps of the conversations is deleted first, while its key is here (spec §4.9); what is left was named before the tap.
-      for (const m of await releasing(id, () => removeProviderRecords(ws, store, id), true)) bench.clear(m);
+      for (const m of await releasing(id, () => removeProviderRecords(ws, id), true)) bench.clear(m);
       uploads.reload(); // removeProviderRecords took its uploads out of the file
       const last = !Object.values((await readConfig(ws)).providers).some((p) => p.plugin === rec.plugin) && Boolean((await plugins.installed())[rec.plugin]);
-      return { plugin: last ? rec.plugin : null, protocols: last ? await drop(rec.plugin) : await prune(plugins, inUse(Object.values((await readConfig(ws)).providers))) };
+      return { plugin: last ? rec.plugin : null, protocols: last ? await drop(rec.plugin) : await pruned() };
     },
     /**
      * What removing a provider would take with it, for the words by Remove: its plugin when it is the

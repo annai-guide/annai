@@ -327,7 +327,7 @@ async function refusedList(page, s, key) {
     const { readConfig, removeProviderRecords } = await import(/** @type {string} */ ('/src/core/llm/config.js'));
     const store = await createIdbStore();
     const ws = new Workspace(store);
-    for (const id of Object.keys((await readConfig(ws)).providers)) await removeProviderRecords(ws, store, id);
+    for (const id of Object.keys((await readConfig(ws)).providers)) await removeProviderRecords(ws, id);
     store.close();
   });
   // A toast lets taps through (pointer-events: none), so hit-testing skips it: let it take them, to see what is on top at its centre.

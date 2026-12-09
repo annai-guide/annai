@@ -2,7 +2,7 @@ import { MANIFEST_FILE, checkManifest, inspectPackage, skillManifest, addedParts
 import { parseSkill, SKILL_FILE } from './skills.js';
 import { forget, forgetWith } from './forget.js';
 import { checkSlot, checkCardType, checkComponent, checkScreen, checkTheme, COMPONENTS } from './ui-slots.js';
-import { normPath, typeForPath } from './paths.js';
+import { normPath } from './paths.js';
 import { ME, SYS, SYS_PLUGINS, SYS_SETTINGS } from './scopes.js';
 import { tracedFetch, withoutSecretsIn } from './agent/net.js';
 import { addressParts, KEY_BLANK } from './address.js';
@@ -48,6 +48,22 @@ const WORDS = 'l10n/';
 const ADDRESS = (id) => /* en */ `package:${id}:address`;
 /** A plugin's settings file in sys:settings (spec §5.4). @param {string} id */
 const SETTINGS = (id) => /* en */ `/plugin-settings/${id}.json`;
+/** An address as installed.json keeps it («key» for each key) and its keys, for the package's secret; one annai can't read stays as it is. @param {string | undefined} url */
+function addressOf(url) {
+  try {
+    const p = url && addressParts(url);
+    if (p && p.keys.length) return p;
+  } catch {
+    // as it is
+  }
+  return { shown: url || undefined, keys: /** @type {string[]} */ ([]) };
+}
+/** What a plugin keeps, gone in the transaction t: its secrets (the address it came from too) and its settings file with its history. @param {import('./types.js').Tx} t @param {string} id */
+async function forgetOwn(t, id) {
+  for (const s of await t.listSecretIds()) if (s.startsWith(`plugin:${id}:`) || s === ADDRESS(id)) await t.deleteSecret(s);
+  const isSettings = (/** @type {string} */ p) => p === SETTINGS(id);
+  return (await forgetWith(t, SYS_SETTINGS, { files: isSettings, history: isSettings })).bytes;
+}
 /** Built-ins whose secrets are no settings: the MCP client's are its servers', which their own screen removes (spec §5.1). */
 const NO_RESET = new Set(['mcp']);
 /** What a settings schema gives a key nothing is saved for: its default, writeOnly ones aside (they are secrets). @param {any} schema */
@@ -264,14 +280,15 @@ export class PluginHost {
 
   /**
    * Installs (or replaces) a package from its files, e.g. an unzipped one. Everything is checked
-   * first, then written in one transaction: all or nothing. A package's files keep no history
+   * first, then written in one transaction (its files, record and address's secret, and with fresh what the installed one kept):
+   * all or nothing, so a write that fails leaves the one installed running. A package's files keep no history
    * (choice 3): an install replaces them outright, and the space old versions took comes back.
    * annai's own plugin's translations are no files of its package: they come from its catalog (fetchTranslations), so what is
    * kept under l10n/ stays, and files under l10n/ handed to it are left out.
    * @param {Map<string, Uint8Array>} files
-   * @param {{ source?: 'file' | 'url' | 'official', file?: string, url?: string }} [opts]
+   * @param {{ source?: 'file' | 'url' | 'official', file?: string, url?: string, fresh?: boolean }} [opts]
    */
-  async install(files, { source = 'file', file, url } = {}) {
+  async install(files, { source = 'file', file, url, fresh = false } = {}) {
     const own = source === 'official';
     if (own) files = new Map([...files].filter(([name]) => !name.startsWith(WORDS)));
     const pkg = await this.inspect(files);
@@ -284,9 +301,9 @@ export class PluginHost {
     // annai's own plugin keeps its name: a package from elsewhere never replaces it, nor annai's one from elsewhere.
     if (before?.source === 'official' && source !== 'official') throw new PluginError(id, TAKEN, { shown: takenShown() });
     if (before && before.source !== 'official' && source === 'official') throw new PluginError(id, NOT_OWN, { shown: notOwnShown() });
-    // An address's keys go to the package's secret; installed.json and the log keep it with «key» in their places.
-    const shown = await this.#keepAddress(id, url);
-    state[id] = {
+    // An address's keys go to the package's secret, in the same transaction; installed.json and the log keep it with «key» in their places.
+    const { shown, keys } = addressOf(url);
+    const record = {
       // A new version of one that is off stays off; it keeps when it was first installed, its rank.
       version: pkg.version, name: pkg.name, kind: pkg.kind, enabled: before ? before.enabled !== false : true, installed: before?.installed ?? this.ws.now(), source, fingerprint: pkg.fingerprint, skills: pkg.skills.map((x) => x.name),
       // Where its provider sends keys, as agreed to now: an update is compared with this.
@@ -294,15 +311,22 @@ export class PluginHost {
       ...(file ? { file } : {}), ...(shown ? { url: shown } : {}), ...(before?.tools ? { tools: before.tools } : {}),
     };
     const gone = (await this.ws.list(SYS_PLUGINS, `/${id}/`)).filter((f) => !toWrite.has(f.path) && !(own && f.path.startsWith(`/${id}/${WORDS}`)));
-    try {
-      await this.ws.writeMany(SYS_PLUGINS, [
-        ...gone.map((f) => ({ path: f.path, content: null })),
-        ...[...toWrite].map(([path, bytes]) => ({ path, content: bytes, type: typeForPath(path) })),
-        { path: STATE, content: state },
-      ], { author: 'system' });
-    } catch (e) {
-      if (!before) await this.#keepAddress(id, undefined).catch(() => {}); // nothing installed: nothing kept
-      throw e;
+    // The record is a patch merged in installed.json's lock: another plugin's change since the read stays.
+    const uses = fresh ? Object.entries((await readAppSettings(this.ws)).uses ?? {}).filter(([, v]) => v === id).map(([k]) => [k, null]) : [];
+    const opts = { author: 'system' };
+    await this.ws.writeAcross([
+      ...gone.map((f) => ({ scope: SYS_PLUGINS, path: f.path, content: null, opts })),
+      ...[...toWrite].map(([path, bytes]) => ({ scope: SYS_PLUGINS, path, content: bytes, opts })),
+      { scope: SYS_PLUGINS, path: STATE, patch: { [id]: diffPatch(before ?? {}, record) }, opts },
+      ...(uses.length ? [{ scope: SYS_SETTINGS, path: APP, patch: { uses: Object.fromEntries(uses) }, opts }] : []),
+    ], { stores: ['secrets'], inTx: async (t) => {
+      if (fresh) await forgetOwn(t, id);
+      await (keys.length ? t.putSecret(ADDRESS(id), { address: url, keys }) : t.deleteSecret(ADDRESS(id)));
+    } });
+    this.#known[id] = record;
+    if (fresh) {
+      this.#uses = (await readAppSettings(this.ws)).uses ?? {};
+      this.registry.setRules(this.#rules);
     }
     // Stopped once written: a failed write leaves it running.
     this.#removing.delete(id);
@@ -317,24 +341,6 @@ export class PluginHost {
     if (this.#loaded.has(id) && pkg.code && this.#loaded.get(id) !== pkg.fingerprint) this.#stale.add(id);
     else this.#stale.delete(id);
     return pkg.manifest;
-  }
-
-  /**
-   * Keeps the address a package came from: in its secret when the address holds a key, so annai can look there for
-   * updates; none, without an address. Returns the address as installed.json and the log keep it.
-   * @param {string} id @param {string | undefined} url
-   */
-  async #keepAddress(id, url) {
-    /** @type {{ shown: string, keys: string[] }} */
-    let parts = { shown: url ?? '', keys: [] };
-    try {
-      if (url) parts = addressParts(url);
-    } catch {
-      // not an address annai can read: kept as it is
-    }
-    await this.ws.store.tx(['secrets'], 'readwrite', (/** @type {any} */ t) => (parts.keys.length
-      ? t.putSecret(ADDRESS(id), { address: url, keys: parts.keys }) : t.deleteSecret(ADDRESS(id))));
-    return parts.keys.length ? parts.shown : url || undefined;
   }
 
   /**
@@ -356,13 +362,15 @@ export class PluginHost {
       /* en */ await t.deleteSecret(`plugin:${id}:address`);
       return old.address;
     });
-    if (kept) return kept;
-    const shown = await this.#keepAddress(id, s.url);
-    if (shown !== s.url) {
+    // Its keys are lost (no secret, «key» still shown): no address to look at, none to keep.
+    if (kept || shownUrl.includes(KEY_BLANK)) return kept;
+    const { shown, keys } = addressOf(shownUrl);
+    if (keys.length) {
+      await this.ws.store.tx(['secrets'], 'readwrite', (/** @type {any} */ t) => t.putSecret(ADDRESS(id), { address: shownUrl, keys }));
       await this.#updateState(id, { url: shown });
       await forget(this.ws.store, SYS_PLUGINS, { history: (p) => p === STATE });
     }
-    return s.url;
+    return shownUrl;
   }
 
   /**
@@ -525,17 +533,6 @@ export class PluginHost {
     return this.#words.get(id)?.lang ?? (this.builtins.has(id) ? lang() : 'en');
   }
 
-  /** Install fresh: what the installed one keeps goes (Reset), and the user's choices naming it. @param {string} id */
-  async forgetKept(id) {
-    await this.reset(id);
-    const uses = (await readAppSettings(this.ws)).uses ?? {};
-    const mine = Object.keys(uses).filter((k) => uses[k] === id);
-    if (!mine.length) return;
-    await updateAppSettings(this.ws, { uses: Object.fromEntries(mine.map((k) => [k, null])) });
-    this.#uses = (await readAppSettings(this.ws)).uses ?? {};
-    this.registry.setRules(this.#rules);
-  }
-
   /** @param {string} id @param {boolean} enabled */
   async setEnabled(id, enabled) {
     await this.#updateState(id, { enabled });
@@ -552,7 +549,8 @@ export class PluginHost {
    * its files and their history, its settings file and its history, its secrets and the address it came
    * from, its tools' switches, and every system-log entry signed plugin:<id> (what it appended, plain lines too, and the plugin.error lines
    * annai wrote of it). What it wrote into a trip is the trip's, and stays. The space
-   * comes back at once; the system log says how much. It goes in one transaction, and stops after it: a Remove that fails changes nothing.
+   * comes back at once; the system log says how much. It goes in one transaction and stops once that has committed (until then it runs, its
+   * tools callable): a Remove that fails changes nothing.
    * @param {string} id @returns {Promise<{ bytes: number }>}
    */
   async uninstall(id) {
@@ -584,7 +582,6 @@ export class PluginHost {
     const was = state[id];
     for (const t of was?.tools ?? []) tools.add(t);
     const inPackage = (/** @type {string} */ p) => p.startsWith(`/${id}/`);
-    const isSettings = (/** @type {string} */ p) => p === SETTINGS(id);
     // Its tools' switches, but not one another has; the choices naming it; its search providers' places in the order and the switched-off list,
     // unless another has that id.
     const app = await readAppSettings(this.ws);
@@ -599,11 +596,8 @@ export class PluginHost {
     const bytes = await this.ws.writeAcross([
       { scope: SYS_PLUGINS, path: STATE, patch: { [id]: null }, opts: { author: 'system' } },
       ...(Object.keys(patch).length ? [{ scope: SYS_SETTINGS, path: APP, patch, opts: { author: 'system' } }] : []),
-    ], { stores: ['secrets'], inTx: async (t) => {
-      for (const s of await t.listSecretIds()) if (s.startsWith(`plugin:${id}:`) || s === ADDRESS(id)) await t.deleteSecret(s);
-      return (await forgetWith(t, SYS_PLUGINS, { files: inPackage, history: inPackage })).bytes + (await forgetWith(t, SYS_SETTINGS, { files: isSettings, history: isSettings })).bytes
-        + (await forgetWith(t, SYS, { events: (e) => e.actor === `plugin:${id}` })).bytes;
-    } });
+    ], { stores: ['secrets'], inTx: async (t) => (await forgetOwn(t, id)) + (await forgetWith(t, SYS_PLUGINS, { files: inPackage, history: inPackage })).bytes
+      + (await forgetWith(t, SYS, { events: (e) => e.actor === `plugin:${id}` })).bytes });
     return { was, bytes: bytes ?? 0 };
   }
 

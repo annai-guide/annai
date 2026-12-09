@@ -951,7 +951,7 @@ test("deletions of a provider that vanished another way (a restore replacing set
     await c.llm.forgetScope(c.tripA);
     await c.llm.drainKept();
     const { removeProviderRecords } = await import('../../src/core/llm/config.js');
-    await removeProviderRecords(c.ws, c.store, c.id); // not through annai's removal
+    await removeProviderRecords(c.ws, c.id); // not through annai's removal
     c.net.online = true;
     assert.deepEqual(await c.llm.drainKept(), { done: 0, left: 1 });
     assert.deepEqual(c.s.deleted(), []);
@@ -1142,10 +1142,10 @@ test('a provider removal that fails leaves the provider as it was: its next turn
   const c = await serviceKit();
   try {
     await c.talk(c.tripA, 1);
-    const many = c.ws.writeMany.bind(c.ws);
-    c.ws.writeMany = async (/** @type {any} */ scope, /** @type {any} */ files, /** @type {any} */ o) => { if (JSON.stringify(files).includes('/llm/providers/')) throw new Error('disk full'); return many(scope, files, o); };
+    const across = c.ws.writeAcross.bind(c.ws);
+    c.ws.writeAcross = async (/** @type {any} */ changes, /** @type {any} */ o) => { if (JSON.stringify(changes).includes('/llm/providers/')) throw new Error('disk full'); return across(changes, o); };
     await assert.rejects(c.llm.removeProvider(c.id));
-    c.ws.writeMany = many;
+    c.ws.writeAcross = across;
     const before = c.s.stored().length;
     await c.talk(c.tripA, 1);
     assert.equal(c.s.stored().length, before + 1, 'the new turn is kept at Google');

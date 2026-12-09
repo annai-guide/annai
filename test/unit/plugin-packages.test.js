@@ -319,7 +319,7 @@ test("M6 fix: fresh, a package from another place gets nothing the installed one
   await host.choose('ui:component', 'avatar', 'look');
   await updateAppSettings(ws, { uses: { 'tool:weather': 'other' } });
   assert.deepEqual(await host.saved('look'), { file: true, keys: ['colour'], secrets: ['token'] });
-  await host.forgetKept('look');
+  await host.install(codePlugin('look', 'return () => {};'), { source: 'file', fresh: true });
   assert.deepEqual(await host.saved('look'), { file: false, keys: [], secrets: [] });
   assert.deepEqual((await readAppSettings(ws)).uses, { 'tool:weather': 'other' });
 });

@@ -55,6 +55,21 @@ test('the switched-off card leaves its last error out when there are no words fo
   assert.equal(body('wait…'), 'It failed 2 times in a row. The last error: wait… You can turn it back on in Settings → Plugins.');
 });
 
+// Install fresh reset the plugin's settings and keys through the host before the install's own write: a refused write left the old version running without them
+// (plugin-fail-next). It hands the install the one write that resets, and asks for no reset of its own.
+test("Install fresh asks the install to reset what the installed one keeps, in its own write, and calls no reset ahead of it (plugin-fail-next)", async () => {
+  const { installPending } = await import('../../src/ui/screens/plugin-install.js');
+  const { setPendingPackage } = await import('../../src/ui/plugin-pending.js');
+  /** @type {any[]} */
+  const cards = [];
+  /** @type {any[]} */
+  const installed = [];
+  setPendingPackage(/** @type {any} */ ({ files: new Map(), pkg: { id: 'hello', name: 'Hello checks' }, from: { source: 'official' } }));
+  const ctx = { plugins: { install: async (/** @type {any} */ _files, /** @type {any} */ from) => { installed.push(from); }, installed: async () => ({ hello: { enabled: true } }), needsRestart: () => false, start: async () => {} }, notices: { card: (/** @type {any} */ c) => cards.push(c), toast() {} }, go() {} };
+  await installPending(ctx, [], { fresh: true });
+  assert.deepEqual([installed, cards], [[{ source: 'official', fresh: true }], []]);
+});
+
 test("the \"installed, but it didn't start\" card ends the start error as a sentence: a plugin's own words (an import that failed) and annai's frame of a start that threw", async () => {
   const { installPending } = await import('../../src/ui/screens/plugin-install.js');
   const { setPendingPackage } = await import('../../src/ui/plugin-pending.js');

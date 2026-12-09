@@ -137,7 +137,7 @@ test('two providers from one plugin: two keys, models named apart; removing one 
   assert.deepEqual([providerOf(cfg.providers[a]).name, providerOf(cfg.providers[b]).name], ['OpenAI (work)', 'OpenAI (home)']);
   assert.deepEqual(names(cfg, 'main'), ['GPT-6.1 Sol'], "the second fills no role the first has filled");
   assert.deepEqual(names(cfg, 'speech-out'), ['browser-voice', 'GPT-4o mini TTS (Marin)', 'GPT-4o mini TTS (Marin) (2)']);
-  await removeProviderRecords(ctx.ws, ctx.store, a);
+  await removeProviderRecords(ctx.ws, a);
   cfg = await readConfig(ctx.ws);
   assert.equal(await getKey(ctx.store, b), 'sk-b');
   assert.equal(await getKey(ctx.store, a), null);
@@ -195,7 +195,7 @@ test("a second provider of one plugin, added with no name of its own, is \"<plug
   assert.deepEqual([of(b), of(c)], [['Big (2)', 'Free voice (2)', 'Paid voice (2)', 'Small (free) (2)'], ['Big (3)', 'Free voice (3)', 'Paid voice (3)', 'Small (free) (3)']]);
   // A name given is the user's, whatever is taken; the next one with none takes the first free number.
   const named = await addProvider(ctx, ROUTER_SRC, { key: 'sk-d', name: 'Router' });
-  await removeProviderRecords(ctx.ws, ctx.store, b);
+  await removeProviderRecords(ctx.ws, b);
   const d = await addProvider(ctx, ROUTER_SRC, { key: 'sk-e' });
   cfg = await readConfig(ctx.ws);
   assert.equal(providerOf(cfg.providers[named]).name, 'Router');
@@ -287,7 +287,7 @@ test("a model added by id or from a list starts with its ability's modelDefaults
 test("a model added to a provider that was removed meanwhile is refused with the words for that, whichever add it was (model-names-next)", async () => {
   const ctx = await setup();
   const id = await addProvider(ctx, OPENAI_SRC, { key: 'sk-o' });
-  await removeProviderRecords(ctx.ws, ctx.store, id);
+  await removeProviderRecords(ctx.ws, id);
   const gone = (/** @type {any} */ e) => e.shown === 'That provider no longer exists.' && e.message === 'That provider no longer exists.' && !e.held;
   await assert.rejects(addModelById(ctx, id, 'chat', 'x'), gone);
   await assert.rejects(addListedModel(ctx, id, 'chat', { providerId: 'x', name: 'X' }), gone);

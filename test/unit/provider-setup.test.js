@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hostKit, files } from './package-kit.js';
+import { hostKit, files, refuseOnce } from './package-kit.js';
+import { StorageFullError } from '../../src/core/errors.js';
 import { site } from './provider-kit.js';
 import { createLlm } from '../../src/core/llm/service.js';
 import { getKey, readConfig, saveRoles, saveProvider, providerOf } from '../../src/core/llm/config.js';
@@ -321,6 +322,40 @@ test("the featured start's plugin installs in the background while no provider e
   Object.assign(k.host, { words: async () => ({ manifest: { name: 'アクメ' } }) });
   await assert.rejects(k.llm.prepareStart('provider-acme'), (/** @type {any} */ e) => e.message === 'Acme was switched off after errors. Turn it on in Settings → Plugins, then try again.' && /^アクメ was switched off/.test(e.shown));
   assert.equal(k.registry.isDisabled('provider-acme'), true);
+});
+
+// A provider's removal was its records in one write, its key in a second and its photos in a third: a refusal at the key left the provider gone and its key stored, out of
+// reach of a retry (plugin-fail-next, haiku-docsa 2).
+test("a provider's removal is one write: refused at its key, it leaves the provider, its models and its key as they were, and tried again takes all of them (plugin-fail-next)", async () => {
+  const k = await kit();
+  const id = await k.llm.addProvider('provider-acme', { key: 'sk-acme-1' });
+  const left = async () => ({ providers: Object.keys((await readConfig(k.ws)).providers), models: Object.keys((await readConfig(k.ws)).models), key: await getKey(k.store, id) });
+  const was = await left();
+  assert.deepEqual([was.providers, was.models.length > 0, was.key], [[id], true, 'sk-acme-1']);
+  refuseOnce(k.ws, 'deleteSecret');
+  await assert.rejects(k.llm.removeProvider(id), StorageFullError);
+  assert.deepEqual(await left(), was);
+  await k.llm.removeProvider(id);
+  assert.deepEqual(await left(), { providers: [], models: [], key: null });
+});
+
+// The prune after the last provider's plugin went ran uncaught: a refusal there said "wasn't removed" about a plugin that was gone, with no row left to try again from
+// (plugin-fail-next, haiku-docsa 4).
+test("a refusal while the protocol plugins nothing needs go, after the last provider's plugin has been removed, is no failure of that removal: the provider and its plugin are gone, the protocol stays for a later prune (plugin-fail-next)", async () => {
+  const k = await kit();
+  const id = await k.llm.addProvider('provider-acme', { key: 'sk-acme-1' });
+  assert.deepEqual(Object.keys(await k.host.installed()).sort(), ['proto-h', 'provider-acme']);
+  refuseOnce(k.ws, 'deleteFile', (/** @type {string} */ _scope, /** @type {string} */ path) => path.startsWith('/proto-h/'));
+  /** @type {unknown[][]} */
+  const warned = [];
+  const warn = console.warn;
+  console.warn = (/** @type {unknown[]} */ ...a) => { warned.push(a); };
+  try {
+    assert.deepEqual(await k.llm.removeProvider(id), { plugin: 'provider-acme', protocols: [] });
+  } finally {
+    console.warn = warn;
+  }
+  assert.deepEqual([Object.keys(await k.host.installed()), Object.keys((await readConfig(k.ws)).providers), warned.length], [['proto-h'], [], 1]);
 });
 
 test("the featured start never uses a copy from elsewhere with annai's id; adding and the start's install wait for each other", async () => {

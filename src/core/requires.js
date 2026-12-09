@@ -182,7 +182,7 @@ export async function checkPackageId(host, id, source, env = {}) {
 
 /**
  * Installs a package with what it requires, all or nothing, and starts them. @param {PluginHost} host
- * @param {Map<string, Uint8Array>} files @param {{ source?: 'file' | 'url' | 'official', file?: string, url?: string }} opts @param {Env} [env]
+ * @param {Map<string, Uint8Array>} files @param {{ source?: 'file' | 'url' | 'official', file?: string, url?: string, fresh?: boolean }} opts @param {Env} [env]
  * @returns {Promise<any>} its manifest
  */
 export async function installWith(host, files, opts, env = {}) {

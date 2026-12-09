@@ -62,3 +62,18 @@ export async function hostKit({ log: registryLog } = {}) {
   const log = () => store.tx(['events'], 'readonly', (t) => t.listEvents(SYS));
   return { registry, store, ws, host, importModule, log, relaunch: () => new PluginHost({ registry: new Registry(), workspace: ws, importModule }) };
 }
+
+/**
+ * Refuses the storage's next call of one step (a Tx method: putBlob for a write's new content, deleteSecret for a secret's removal, putFile or
+ * deleteFile with `when` naming the call), once, as a full phone or a storage error would: the transaction it is in fails whole.
+ * @param {Workspace} ws @param {string} step @param {(...args: any[]) => boolean} [when] which call of that step: by default the next
+ */
+export function refuseOnce(ws, step, when = () => true) {
+  const tx = ws.store.tx.bind(ws.store);
+  let armed = true;
+  ws.store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, (t) => fn({ ...t, [step]: async (/** @type {any[]} */ ...a) => {
+    if (!armed || !when(...a)) return /** @type {any} */ (t)[step](...a);
+    armed = false;
+    throw new DOMException('no space', 'QuotaExceededError');
+  } })));
+}
