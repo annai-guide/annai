@@ -1,7 +1,7 @@
 import { fetchPackage, addedParts, addsAnything, agreedTo, addedWords } from './packages.js';
 import { t } from './l10n.js';
 import { PluginError } from './registry.js';
-import { installRequirements, checkPackageId } from './requires.js';
+import { installRequirements, checkPackageId, refuseBreaking, startUpdated } from './requires.js';
 
 /**
  * Updates for packages installed from an address (spec §5.3: "those installed from a URL get the
@@ -56,9 +56,9 @@ export async function addressUpdates(host, { fetch, failed, unchecked }) {
  * Installs what the address holds now, keeping the package off if it was off. Code that already ran
  * this session runs from the next start, as for annai's own plugins. What it brings that the installed
  * one didn't (code, skills, personalities, where its provider sends keys) must be what the user agreed
- * to (agreed). What it now requires is installed first, from annai's catalog (official: how to reach it).
+ * to (agreed), and a version another installed plugin needs refused. What it now requires is installed first, from annai's catalog (official: how to reach it).
  * @param {PluginHost} host @param {string} id
- * @param {{ fetch: Fetch, agreed?: import('./packages.js').Added, official?: import('./llm/official.js').FetchOptions }} o @returns {Promise<'started' | 'restart'>}
+ * @param {{ fetch: Fetch, agreed?: import('./packages.js').Added, official?: import('./llm/official.js').FetchOptions }} o @returns {ReturnType<typeof startUpdated>}
  */
 export async function updateFromAddress(host, id, { fetch, agreed, official = {} }) {
   const s = (await host.installed())[id];
@@ -74,14 +74,8 @@ export async function updateFromAddress(host, id, { fetch, agreed, official = {}
   /* en */
   if (!agreedTo(agreed, added)) throw new PluginError(id, "this update adds parts you haven't agreed to. Check for updates again and look at what it adds.", { shown: t`This update adds parts you haven't agreed to: ${addedWords(added)}. Check for updates again and look at what it adds.` });
   await checkPackageId(host, id, 'url', official); // annai's own names stay annai's
+  await refuseBreaking(host, id, pkg.version, pkg.name);
   if (pkg.requires.length) await installRequirements(host, pkg.requires, { ...official, tap: true }, { who: pkg.name, id }); // Update is the user's tap
-  const wasOn = s.enabled !== false;
   await host.install(files, { source: 'url', url: address });
-  if (!wasOn) {
-    await host.setEnabled(id, false);
-    return 'started';
-  }
-  if (host.needsRestart(id)) return 'restart';
-  await host.start(id);
-  return 'started';
+  return startUpdated(host, id, pkg.requires);
 }

@@ -112,6 +112,22 @@ async function running(host, id, { tap = false, fresh = false } = {}) {
 }
 
 /**
+ * A plugin's own start after its update's write (§5.5): off stays off; 'restart' when its code, or a requirement's, waits for annai's next start.
+ * @param {PluginHost} host @param {string} id @param {Requirement[]} [requires] @returns {Promise<'started' | 'restart' | { startFailed: unknown }>}
+ */
+export async function startUpdated(host, id, requires = []) {
+  if ((await host.installed())[id]?.enabled !== false) {
+    if (host.needsRestart(id)) return 'restart';
+    try {
+      await host.start(id);
+    } catch (e) {
+      return { startFailed: e };
+    }
+  }
+  return requires.some((r) => host.needsRestart(r.id)) ? 'restart' : 'started';
+}
+
+/**
  * Installs what requires lists, then, with install(), what needs it, and starts them; every download
  * is checked first. When anything fails, what this call newly installed is removed and what it updated put back; an installed
  * one's caller writes after this call, so a write that fails there leaves what this call installed. Offline,
@@ -151,7 +167,7 @@ export async function installRequirements(host, requires, env, { who, id, instal
     await fetchTranslations(host, { fetch: env.fetch, base: env.base, ids: [...got.map(([e]) => e.id), id] });
     for (const x of [...requires.map((r) => r.id).filter((x) => x !== id), ...(install ? [id] : [])]) await running(host, x, { tap: env.tap, fresh: fresh.includes(x) });
   } catch (e) {
-    for (const x of fresh.reverse()) await host.uninstall(x).catch(() => {});
+    for (const x of fresh.reverse()) await host.uninstall(x, { actor: 'system' }).catch(() => {});
     for (const [x, files] of was) {
       await host.install(files, { source: 'official' }).catch(() => {});
       await running(host, x).catch(() => {});
@@ -182,7 +198,7 @@ export async function checkPackageId(host, id, source, env = {}) {
 }
 
 /**
- * Installs a package with what it requires and starts them: a new one all or nothing, an installed one as an update is. @param {PluginHost} host
+ * Installs a package with what it requires and starts them: a new one all or nothing, an installed one as an update is, unstarted. @param {PluginHost} host
  * @param {Map<string, Uint8Array>} files @param {{ source?: 'file' | 'url' | 'official', file?: string, url?: string, fresh?: boolean }} opts @param {Env} [env]
  * @returns {Promise<any>} its manifest
  */
@@ -192,11 +208,9 @@ export async function installWith(host, files, opts, env = {}) {
   const install = () => host.install(files, opts);
   // All or nothing is a new package's: an installed one's write replaces its files, with no copy to put back (as an update's).
   const had = pkg.id in await host.installed();
+  if (had) await refuseBreaking(host, pkg.id, pkg.version, pkg.name);
   await installRequirements(host, pkg.requires, env, { who: pkg.name, id: pkg.id, ...(had ? {} : { install }) });
-  if (had) {
-    await install();
-    await running(host, pkg.id, { tap: env.tap });
-  }
+  if (had) await install();
   return pkg.manifest;
 }
 
@@ -215,13 +229,13 @@ export async function addFromCatalog(host, id, env = {}) {
   /* en */
   if (s?.enabled === false) throw new PluginError(id, `${entry.name}, which is turned off, isn't switched on by adding it. ${TURN_ON}`, { shown: sentences(t`${officialName(entry.id, entry.name)}, which is turned off, isn't switched on by adding it.`, turnOnShown()) });
   const requires = entry.requires ?? [];
-  if (s && s.version === entry.version && (await host.verifyOfficial(id, entry))) {
-    await installRequirements(host, requires, { ...env, catalog }, { who: entry.name, id });
-    await running(host, id, { tap: env.tap });
-    return host.manifestOf(id);
+  if (s && s.version === entry.version && (await host.verifyOfficial(id, entry))) await installRequirements(host, requires, { ...env, catalog }, { who: entry.name, id });
+  else {
+    await checkRequires(host, requires, catalog, { who: entry.name, except: id }); // before any download
+    await installWith(host, await download(entry, env), { source: 'official' }, { ...env, catalog });
   }
-  await checkRequires(host, requires, catalog, { who: entry.name, except: id }); // before any download
-  return installWith(host, await download(entry, env), { source: 'official' }, { ...env, catalog });
+  await running(host, id, { tap: env.tap });
+  return host.manifestOf(id);
 }
 
 /**

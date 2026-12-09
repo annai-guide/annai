@@ -6,7 +6,7 @@ import { addressParts } from '../../core/address.js';
 import { addsAnything, wordsOf } from '../../core/packages.js';
 import { descOrigins } from '../../core/llm/provider-desc.js';
 import { officialPlugins } from '../../core/llm/official.js';
-import { checkRequires, installWith, checkPackageId } from '../../core/requires.js';
+import { checkRequires, installWith, checkPackageId, startUpdated } from '../../core/requires.js';
 import { NAMED } from '../../core/registry.js';
 import { readConfig, providerOf } from '../../core/llm/config.js';
 import { listTargets } from '../../core/backup-targets.js';
@@ -322,42 +322,32 @@ export async function installPending(ctx, buttons, { use = [], fresh = false }) 
   const p = pendingPackage();
   if (!p) return;
   const { pkg } = p;
-  const choose = async () => { for (const s of use) await ctx.plugins.choose(s.kind, s.name, pkg.id); };
   buttons.forEach((b) => { b.disabled = true; });
   try {
     const from = { ...p.from, fresh };
     // What it needs (annai's own, from its catalog) may be code too.
     if (pkg.code || pkg.requires?.length) await serviceFirst(ctx);
-    if (pkg.requires?.length) {
-      // With what it requires, all or nothing, and started (spec §5.3).
-      await installWith(ctx.plugins, p.files, from, { tap: true });
-      await choose();
-      setPendingPackage(null);
-      ctx.notices.toast(t`Installed ${pkg.name}.`);
-      ctx.go('#/plugins');
-      return;
+    // A new one with what it requires all or nothing (spec §5.3); over an installed one as an update is.
+    if (pkg.requires?.length || pkg.previous) await installWith(ctx.plugins, p.files, from, { tap: true });
+    else {
+      await checkPackageId(ctx.plugins, pkg.id, p.from?.source);
+      await ctx.plugins.install(p.files, from);
     }
-    await checkPackageId(ctx.plugins, pkg.id, p.from?.source);
-    await ctx.plugins.install(p.files, from);
-    await choose();
+    for (const s of use) await ctx.plugins.choose(s.kind, s.name, pkg.id);
   } catch (e) {
     if (!explainStorageFull(ctx, e)) ctx.notices.card({ tone: 'warn', title: t`${pkg.name} wasn't installed`, body: message(e), errors: [e] });
     buttons.forEach((b) => { b.disabled = false; });
     return;
   }
   setPendingPackage(null);
-  if ((await ctx.plugins.installed())[pkg.id]?.enabled === false) {
-    // A new version of one that is off stays off, and its code doesn't run.
-    ctx.notices.toast(t`Updated ${pkg.name}. It stays off.`);
-  } else if (ctx.plugins.needsRestart(pkg.id)) {
-    restartCard(ctx, pkg.name);
-  } else {
-    try {
-      await ctx.plugins.start(pkg.id);
-      ctx.notices.toast(t`Installed ${pkg.name}.`);
-    } catch (e) {
-      ctx.notices.card({ tone: 'warn', title: t`${pkg.name} was installed, but it didn't start`, body: sentences(message(e), t`You can turn it off or remove it in Settings → Plugins.`), errors: [e] });
-    }
-  }
+  const how = await startUpdated(ctx.plugins, pkg.id, pkg.requires);
+  // A new version of one that is off stays off, and its code doesn't run.
+  if ((await ctx.plugins.installed())[pkg.id]?.enabled === false) ctx.notices.toast(t`Updated ${pkg.name}. It stays off.`);
+  else if (how === 'restart') restartCard(ctx, pkg.name);
+  else if (how !== 'started') unstartedCard(ctx, t`${pkg.name} was installed, but it didn't start`, how.startFailed);
+  else ctx.notices.toast(t`Installed ${pkg.name}.`);
   ctx.go('#/plugins');
 }
+
+/** @param {any} ctx @param {string} title @param {unknown} e what its start threw, once written */
+export const unstartedCard = (ctx, title, e) => ctx.notices.card({ tone: 'warn', title, body: sentences(message(e), t`You can turn it off or remove it in Settings → Plugins.`), errors: [e] });

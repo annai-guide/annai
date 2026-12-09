@@ -799,11 +799,11 @@ g4h5be	ok	annai's list of plugins couldn't be loaded. Check the connection and t
 1on7jro	ok	The plugin couldn't be downloaded. Check the connection and try again.	無法下載外掛程式。請檢查網路連線，然後重試。	src/core/llm/official.js:169	Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
 n9xh2y	ok	The plugin couldn't be downloaded ({0}: HTTP {1}). Try again later.	無法下載外掛程式（{0}：HTTP {1}）。請稍後再試。	src/core/llm/official.js:172	{0} = name; {1} = res.status; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
 16b6a3q	ok	The plugin wasn't installed: {0} doesn't match annai's catalog.	{0} 與 annai 的目錄不符，所以沒有安裝該外掛程式。	src/core/llm/official.js:173	{0} = name; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
-1mtcl9u	ok	It isn't a kind of backup place annai knows. Install a plugin that provides it.	annai 不支援這種備份位置類型。請安裝提供此類型的外掛程式。	src/core/llm/official.js:286	Note: said of a kind of backup place, whose id comes before it in the log.
-ul2t1z	ok	It isn't an endpoint type annai knows. Install a plugin that provides it.	annai 不支援這種端點類型。請安裝提供此類型的外掛程式。	src/core/llm/official.js:288	Note: said of an endpoint type, whose id comes before it in the log.
-5d81o3	draft	{0}, which is turned off, isn't switched on by this.	{0} 已關閉，此操作不會將其開啟。	src/core/llm/official.js:300	{0} = name
-1rnb3p5	ok	The plugin didn't provide a kind of backup place {0}.	該外掛程式沒有提供備份位置類型 {0}。	src/core/llm/official.js:309	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
-cpehgy	ok	The plugin didn't provide an endpoint type {0}.	該外掛程式沒有提供端點類型 {0}。	src/core/llm/official.js:311	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
+1mtcl9u	ok	It isn't a kind of backup place annai knows. Install a plugin that provides it.	annai 不支援這種備份位置類型。請安裝提供此類型的外掛程式。	src/core/llm/official.js:279	Note: said of a kind of backup place, whose id comes before it in the log.
+ul2t1z	ok	It isn't an endpoint type annai knows. Install a plugin that provides it.	annai 不支援這種端點類型。請安裝提供此類型的外掛程式。	src/core/llm/official.js:281	Note: said of an endpoint type, whose id comes before it in the log.
+5d81o3	draft	{0}, which is turned off, isn't switched on by this.	{0} 已關閉，此操作不會將其開啟。	src/core/llm/official.js:293	{0} = name
+1rnb3p5	ok	The plugin didn't provide a kind of backup place {0}.	該外掛程式沒有提供備份位置類型 {0}。	src/core/llm/official.js:302	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
+cpehgy	ok	The plugin didn't provide an endpoint type {0}.	該外掛程式沒有提供端點類型 {0}。	src/core/llm/official.js:304	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
 1jtsyij	ok	On a phone, localhost is the phone itself. A server on another computer needs an https address: annai calls only https addresses on your network, since browsers block plain http from an https page. One way is Tailscale Serve, with the phone on your tailnet: run {0} where the server is, then give annai {1}. The server must also allow CORS from annai.guide. Chrome 142 and later may ask you to allow local network access.	在手機上，localhost 指的是手機本身。另一台電腦上的伺服器需要 https 網址。瀏覽器會封鎖 https 頁面發出的一般 http 請求，所以 annai 存取區域網路內的伺服器時只使用 https。其中一種方法是使用 Tailscale Serve，並讓手機加入你的 tailnet：在伺服器所在的電腦上執行 {0}，然後在 annai 中填入 {1}。伺服器還必須允許來自 annai.guide 的 CORS 請求。Chrome 142 以上版本可能會要求你允許存取區域網路。	src/core/llm/provider-desc.js:123	{0} = serve(port); {1} = address
 to8c4l	ok	That isn't a web address: give it with https:// in front.	這不是有效的網址，請在前面加上 https://。	src/core/llm/provider-desc.js:167	Note: one whole sentence that holds no part of the typed text, which may be a key pasted by mistake; the same shape as the row for a pasted package address (jg8gk7).
 y6rxxs	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1). Browsers block plain http from an https page, and annai calls only https addresses on your network, so a server on another computer needs one. Tailscale Serve can give it: {0}. The server must also allow CORS from annai.guide.	網址必須以 https:// 開頭（只有 localhost 或 127.0.0.1 可以用 http://）。瀏覽器會封鎖 https 頁面發出的一般 http 請求，而 annai 存取區域網路內的伺服器時只使用 https，所以另一台電腦上的伺服器需要 https 網址。可以用 Tailscale Serve 做到：{0}。伺服器還必須允許來自 annai.guide 的 CORS 請求。	src/core/llm/provider-desc.js:169	{0} = serve(f.port)
@@ -871,10 +871,10 @@ masbkh	ok	A skill with this id is installed already. Remove it first.	已安裝�
 1idb6oe	ok	{0} is handed the keys you give it, so the one used is annai's own, else the one installed first.	{0} 會拿到你提供的金鑰，所以會優先使用 annai 內建的；沒有的話，就用最先安裝的那個。	src/core/plugins.js:272	{0} = name
 7ot8m8	ok	{0} is annai's own, so no plugin replaces it.	{0} 是 annai 內建的，外掛程式不能取代它。	src/core/plugins.js:274	{0} = name
 1bqqotu	draft	The key in its address isn't kept on this phone. Install it again from its address.	網址中的金鑰沒有存在這支手機上。請重新從該網址安裝。	src/core/plugins.js:370	
-1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:466	Note: Remove → 移除, as annai's Remove buttons say.
-u30lhr	ok	It was updated. Restart annai to run the new version.	已更新。請重新啟動 annai 來執行新版本。	src/core/plugins.js:467	
-12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	儲存的是 MCP 伺服器，而不是設定。要移除伺服器，請前往該伺服器的頁面。	src/core/plugins.js:635	Note: Remove → 移除, as annai's Remove buttons say.
-1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒內未完成。	src/core/plugins.js:840	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
+1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:461	Note: Remove → 移除, as annai's Remove buttons say.
+u30lhr	ok	It was updated. Restart annai to run the new version.	已更新。請重新啟動 annai 來執行新版本。	src/core/plugins.js:462	
+12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	儲存的是 MCP 伺服器，而不是設定。要移除伺服器，請前往該伺服器的頁面。	src/core/plugins.js:630	Note: Remove → 移除, as annai's Remove buttons say.
+1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒內未完成。	src/core/plugins.js:835	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
 u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知已開啟。annai 關閉時，提醒會像這樣推播給你。	src/core/push/mirror.js:75	
 1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知已重新開啟：annai 關閉時，提醒會像這樣推播給你。	src/core/push/mirror.js:76	
 dcq7bh	ok	annai has a reminder for you. Open annai to see it.	你有一則提醒，開啟 annai 即可查看。	src/core/push/mirror.js:83	Note: a notification for a reminder the phone couldn't read.
@@ -910,8 +910,8 @@ ip7w4y#other	ok	It didn't answer aloud within # seconds.	# 秒內沒有語音回
 ntqu7n	ok	annai's own plugin uses this name, so a package from elsewhere can't have it. Ask its author to rename it.	這個名稱已被 annai 官方外掛程式使用，其他來源的外掛程式不能再用。請聯絡作者改名。	src/core/registry.js:17	Note: "Ask its author" is asking a person (請讓作者…), not the phones' permission choice Ask (詢問).
 1euv2cd	ok	annai's own plugin uses this name, but the one installed came from elsewhere, so annai won't use it. Remove it in Settings → Plugins, then try again.	這個名稱屬於 annai 官方外掛程式，但已安裝的同名外掛程式來自其他來源，因此不會使用它。請在設定 → 外掛程式中移除它，然後重試。	src/core/registry.js:18	Note: Remove → 移除, as annai's Remove buttons say.
 oabrye	ok	Turn it on in Settings → Plugins, then try again.	請在設定 → 外掛程式中開啟它，然後重試。	src/core/registry.js:19	
-mzoa87	ok	It is switched off after repeated errors.	因多次出錯，已自動關閉。	src/core/registry.js:282	
-dhg5k6	ok	Starting failed: {0}	啟動失敗：{0}	src/core/registry.js:300	{0} = why; Note: the frame of a plugin's start error, in the screens' words; {0} is annai's own sentence, or the plugin's own words as it wrote them (English), after the full-width colon.
+mzoa87	ok	It is switched off after repeated errors.	因多次出錯，已自動關閉。	src/core/registry.js:289	
+dhg5k6	ok	Starting failed: {0}	啟動失敗：{0}	src/core/registry.js:307	{0} = why; Note: the frame of a plugin's start error, in the screens' words; {0} is annai's own sentence, or the plugin's own words as it wrote them (English), after the full-width colon.
 19bu7pw	ok	Version {0} would stop {1} working: it needs {2} {3}. Update {4} first, or keep this version.	版本 {0} 會導致 {1} 無法運作，因為它需要 {2} {3}。請先更新 {4}，或保留目前的版本。	src/core/requires.js:52	{0} = version; {1} = them; {2} = it; {3} = r.version; {4} = them
 14dda2r	draft	It needs {0}, which is turned off.	需要 {0}，但它已關閉。	src/core/requires.js:79	{0} = shown
 8xu6se	ok	It needs {0}, which isn't installed. Install it from {1} first, then try again.	需要 {0}，但尚未安裝。請先從 {1} 安裝，然後再試一次。	src/core/requires.js:82	{0} = r.id; {1} = r.homepage
@@ -920,9 +920,9 @@ dhg5k6	ok	Starting failed: {0}	啟動失敗：{0}	src/core/registry.js:300	{0} =
 zoccwg	ok	It needs annai's {0} ({1}), but the {2} installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins, then try again.	需要 annai 官方的 {0}（{1}），但已安裝的 {2} 來自其他來源，不是 annai 官方的。請在設定 → 外掛程式中移除它，然後再試一次。	src/core/requires.js:90	{0} = shown; {1} = r.id; {2} = r.id; Note: Remove → 移除, as annai's Remove buttons say.
 t7oyho	ok	It needs {0} {1}, and annai's catalog has version {2} ({3} is installed). Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目錄中的版本是 {2}（已安裝 {3}）。請等 annai 提供合適的版本後再試。	src/core/requires.js:93	{0} = shown; {1} = r.version; {2} = e.version; {3} = s.version
 10h6x92	ok	It needs {0} {1}, and annai's catalog has version {2}. Try again once annai has a version that fits.	需要 {0} {1}，但 annai 目錄中的版本是 {2}。請等 annai 提供合適的版本後再試。	src/core/requires.js:95	{0} = shown; {1} = r.version; {2} = e.version
-ubg3u	ok	It isn't in annai's catalog.	不在 annai 的目錄中。	src/core/requires.js:209	
-4umazb	ok	The one installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins to add annai's.	已安裝的版本來自其他來源，不是 annai 官方的。要新增官方版本，請先在設定 → 外掛程式中移除它。	src/core/requires.js:212	Note: Remove → 移除, as annai's Remove buttons say.
-1jm9kgz	draft	{0}, which is turned off, isn't switched on by adding it.	{0} 已關閉，新增時不會自動開啟。	src/core/requires.js:214	{0} = officialName(entry.id, entry.name)
+ubg3u	ok	It isn't in annai's catalog.	不在 annai 的目錄中。	src/core/requires.js:225	
+4umazb	ok	The one installed came from elsewhere, so it isn't annai's own. Remove it in Settings → Plugins to add annai's.	已安裝的版本來自其他來源，不是 annai 官方的。要新增官方版本，請先在設定 → 外掛程式中移除它。	src/core/requires.js:228	Note: Remove → 移除, as annai's Remove buttons say.
+1jm9kgz	draft	{0}, which is turned off, isn't switched on by adding it.	{0} 已關閉，新增時不會自動開啟。	src/core/requires.js:230	{0} = officialName(entry.id, entry.name)
 stkvyf	ok	Me	我	src/core/scopes.js:117	Note: the conversation that is not a trip's (Shiori and you), as the Trace's list names it.
 1imxpae	ok	System log	系統日誌	src/core/scopes.js:118	
 ktdb8o	ok	Settings	設定	src/core/scopes.js:119	
@@ -1468,18 +1468,19 @@ i8x2zk	ok	{0} {1} → {2}	{0} {1} → {2}	src/ui/plugin-updates.js:89	{0} = u.na
 1qhkyk	ok	Nothing changes until you update. An updated plugin that is running now is off until annai restarts.	更新之前不會有任何變動。正在執行的外掛程式更新後會暫時關閉，直到 annai 重新啟動。	src/ui/plugin-updates.js:96	
 1x9jer0	ok	New versions: {0}.	新版本：{0}。	src/ui/plugin-updates.js:96	{0} = list(updates.map(offerWords), 'plain')
 uk4kus	ok	Update	更新	src/ui/plugin-updates.js:97	
-1hwvled	ok	{0} failed with an unknown error.	{0} 因未知的錯誤而未能更新。	src/ui/plugin-updates.js:130	{0} = nameOf(u); Note: one line of the "Some plugins weren't updated" card, for a plugin whose update failed with an empty error; {0} is the plugin's name.
-1agymuw	ok	Some plugins weren't updated	部分外掛程式未能更新	src/ui/plugin-updates.js:134	
-1vsv4vh	ok	Restart annai to use the new versions	重新啟動 annai 即可使用新版本	src/ui/plugin-updates.js:138	
-1k0lt4v	ok	Until then, {0} can't be used.	在此之前，{0} 暫時無法使用。	src/ui/plugin-updates.js:139	{0} = list(waiting)
-2jfvhf	ok	The update is installed and runs the next time annai starts.	更新已安裝，下次啟動 annai 時生效。	src/ui/plugin-updates.js:139	
-nb21do	ok	Restart now	立即重新啟動	src/ui/plugin-updates.js:140	
-1do1igm	ok	Plugins updated.	外掛程式已更新。	src/ui/plugin-updates.js:143	
-eaf3fx	ok	{0} {1} brings something new	{0} {1} 包含新內容	src/ui/plugin-updates.js:160	{0} = u.name; {1} = u.available
-127j3cm	ok	New in this version: {0}.	此版本新增：{0}。	src/ui/plugin-updates.js:161	{0} = semicolons(whatItBrings(added))
-zymqne	ok	Only update if you trust where it came from.	請只在信任其來源時更新。	src/ui/plugin-updates.js:161	
-1dfe53s	ok	Nothing changes until you tap Update.	點一下「更新」之前，不會有任何變動。	src/ui/plugin-updates.js:162	
-15ziixp	ok	Update anyway	仍然更新	src/ui/plugin-updates.js:164	
+d5zcir	draft	{0} was updated, but it didn't start	{0} 已更新，但未能啟動	src/ui/plugin-updates.js:130	{0} = nameOf(u)
+1hwvled	ok	{0} failed with an unknown error.	{0} 因未知的錯誤而未能更新。	src/ui/plugin-updates.js:135	{0} = nameOf(u); Note: one line of the "Some plugins weren't updated" card, for a plugin whose update failed with an empty error; {0} is the plugin's name.
+1agymuw	ok	Some plugins weren't updated	部分外掛程式未能更新	src/ui/plugin-updates.js:139	
+1vsv4vh	ok	Restart annai to use the new versions	重新啟動 annai 即可使用新版本	src/ui/plugin-updates.js:143	
+1k0lt4v	ok	Until then, {0} can't be used.	在此之前，{0} 暫時無法使用。	src/ui/plugin-updates.js:144	{0} = list(waiting)
+2jfvhf	ok	The update is installed and runs the next time annai starts.	更新已安裝，下次啟動 annai 時生效。	src/ui/plugin-updates.js:144	
+nb21do	ok	Restart now	立即重新啟動	src/ui/plugin-updates.js:145	
+1do1igm	ok	Plugins updated.	外掛程式已更新。	src/ui/plugin-updates.js:148	
+eaf3fx	ok	{0} {1} brings something new	{0} {1} 包含新內容	src/ui/plugin-updates.js:165	{0} = u.name; {1} = u.available
+127j3cm	ok	New in this version: {0}.	此版本新增：{0}。	src/ui/plugin-updates.js:166	{0} = semicolons(whatItBrings(added))
+zymqne	ok	Only update if you trust where it came from.	請只在信任其來源時更新。	src/ui/plugin-updates.js:166	
+1dfe53s	ok	Nothing changes until you tap Update.	點一下「更新」之前，不會有任何變動。	src/ui/plugin-updates.js:167	
+15ziixp	ok	Update anyway	仍然更新	src/ui/plugin-updates.js:169	
 vq7cdg#other	ok	# pages	# 頁	src/ui/preview.js:133	plural; # = pages; English: "# page" (one), "# pages" (other); Note: Taiwan wording; a PDF's page count on its file card.
 1cjjnaq	ok	Kept on this device.	儲存在此裝置上。	src/ui/privacy.js:21	
 tct7be	ok	Your trips, files, settings and keys are stored in this browser, on this device. annai has no accounts, and no server of annai's keeps your trips or your keys.	旅行、檔案、設定和金鑰都儲存在這台裝置上的這個瀏覽器裡。annai 沒有帳號系統，annai 的任何伺服器也都不會保存你的旅行或金鑰。	src/ui/privacy.js:21	
@@ -2113,9 +2114,9 @@ zqgoid	ok	Only install it if you trust where it came from.	請只在信任其來
 ifttiw	ok	A skill is instructions for Shiori: she reads them when they fit what you ask, and follows what they say, so install skills you trust. annai never runs anything in it.	技能是給 Shiori 的指示，和你的要求相關時，她會讀取並照著做，所以請只安裝你信任的技能。annai 不會執行其中的任何內容。	src/ui/screens/plugin-install.js:304	
 1q0ylpv	ok	Get a key	取得金鑰	src/ui/screens/plugin-install.js:306	
 syby9s	ok	New in this version	此版本新增	src/ui/screens/plugin-install.js:309	
-6kb5j4	ok	Updated {0}. It stays off.	已更新 {0}，仍維持關閉。	src/ui/screens/plugin-install.js:351	{0} = pkg.name
-7gzgtw	ok	{0} was installed, but it didn't start	{0} 已安裝，但未能啟動	src/ui/screens/plugin-install.js:359	{0} = pkg.name
-qn6t6j	ok	You can turn it off or remove it in Settings → Plugins.	可以在設定 → 外掛程式中關閉或移除它。	src/ui/screens/plugin-install.js:359	
+6kb5j4	ok	Updated {0}. It stays off.	已更新 {0}，仍維持關閉。	src/ui/screens/plugin-install.js:345	{0} = pkg.name
+7gzgtw	ok	{0} was installed, but it didn't start	{0} 已安裝，但未能啟動	src/ui/screens/plugin-install.js:347	{0} = pkg.name
+qn6t6j	ok	You can turn it off or remove it in Settings → Plugins.	可以在設定 → 外掛程式中關閉或移除它。	src/ui/screens/plugin-install.js:353	
 16v75nb	ok	Cleared its settings ({0}) and its secrets ({1}).	已清除它的設定（{0}）和金鑰（{1}）。	src/ui/screens/plugin.js:31	{0} = keys; {1} = secrets
 1qjjp11	ok	Cleared its settings and its secrets ({0}).	已清除它的設定和金鑰（{0}）。	src/ui/screens/plugin.js:31	{0} = secrets
 166l823	ok	Cleared its settings ({0}).	已清除它的設定（{0}）。	src/ui/screens/plugin.js:32	{0} = keys

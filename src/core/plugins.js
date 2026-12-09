@@ -550,9 +550,9 @@ export class PluginHost {
    * annai wrote of it). What it wrote into a trip is the trip's, and stays. The space
    * comes back at once; the system log says how much. It goes in one transaction and stops once that has committed (until then it runs, its
    * tools callable): a Remove that fails changes nothing.
-   * @param {string} id @returns {Promise<{ bytes: number }>}
+   * @param {string} id @param {{ actor?: 'user' | 'system' }} [o] its log line's @returns {Promise<{ bytes: number }>}
    */
-  async uninstall(id) {
+  async uninstall(id, { actor = 'user' } = {}) {
     this.#removing.add(id);
     const { was, bytes } = await this.#forgetAll(id).catch((e) => {
       this.#removing.delete(id);
@@ -565,7 +565,7 @@ export class PluginHost {
     delete this.#known[id];
     this.#uses = (await readAppSettings(this.ws)).uses ?? {};
     this.registry.setRules(this.#rules);
-    await logEvent(this.ws.store, SYS, { type: 'plugin.remove', actor: 'user', data: { plugin: id, name: was?.name ?? id, kind: kindOfState(was), bytes } }).catch(() => {});
+    await logEvent(this.ws.store, SYS, { type: 'plugin.remove', actor, data: { plugin: id, name: was?.name ?? id, kind: kindOfState(was), bytes } }).catch(() => {});
     return { bytes };
   }
 

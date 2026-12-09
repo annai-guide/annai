@@ -1,6 +1,6 @@
 import { sha256Hex } from '../hash.js';
 import { PluginError, NOT_OWN, TURN_ON, notOwnShown, turnOnShown } from '../registry.js';
-import { refuseBreaking, installRequirements } from '../requires.js';
+import { refuseBreaking, installRequirements, startUpdated } from '../requires.js';
 import { t, lang } from '../l10n.js';
 import { sentences } from '../intl.js';
 import { quietly } from '../answer.js';
@@ -217,23 +217,16 @@ export async function officialUpdates(host, opts = {}) {
  * Installs the catalog's version of an official plugin the user chose to update, keeping their on/off choice. What it requires is installed
  * first (spec §5.3); a version another installed plugin doesn't accept is refused, naming it. New code that replaces code already running
  * starts with the next start of annai.
- * @param {PluginHost} host @param {CatalogPlugin} entry @param {FetchOptions} [opts] @returns {Promise<'started' | 'restart'>}
+ * @param {PluginHost} host @param {CatalogPlugin} entry @param {FetchOptions} [opts] @returns {ReturnType<typeof startUpdated>}
  */
 export async function updateOfficial(host, entry, opts = {}) {
   await refuseBreaking(host, entry.id, entry.version, entry.name);
   const files = await download(entry, opts);
   // Update is the user's tap: a requirement annai switched off after errors may start again (spec §5.5).
   if (entry.requires?.length) await installRequirements(host, entry.requires, { ...opts, tap: true }, { who: entry.name, id: entry.id });
-  const wasOn = (await host.installed())[entry.id]?.enabled !== false;
   await host.install(files, { source: 'official' });
   await fetchTranslations(host, { fetch: opts.fetch, base: opts.base, ids: [entry.id] });
-  if (!wasOn) {
-    await host.setEnabled(entry.id, false);
-    return 'started';
-  }
-  if (host.needsRestart(entry.id)) return 'restart';
-  await host.start(entry.id);
-  return 'started';
+  return startUpdated(host, entry.id, entry.requires);
 }
 
 /** The type ids of a kind that running plugins provide. @param {import('../registry.js').Registry} registry @param {string} kind */
