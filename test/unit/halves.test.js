@@ -1804,11 +1804,11 @@ test("U314: Kokoro's call waiting out a per-minute limit behind a Koe that has g
   const told = dockTold(k);
   k.agent.send('Where did we eat?');
   await until(() => Boolean(k.agent.kokoro.state.rate) && k.agent.koe.state.name === 'sleeping' && !k.agent.koe.busy, 20_000);
-  assert.deepEqual(k.agent.kokoro.state, { name: 'thinking', label: 'E0 says to wait 54 s · tap to stop', rate: { provider: 'E0', ms: 54_000 } }, "Kokoro's own");
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'E0 says to wait 54 s', rate: { provider: 'E0', ms: 54_000 }, over: 'sleeping' }, "the dock's");
-  assert.equal(told.at(-1), 'thinking E0 says to wait 54 s', 'the dock was told');
+  assert.deepEqual(k.agent.kokoro.state, { name: 'thinking', label: 'Waiting 54 s for E0 · tap to stop', rate: { provider: 'E0', ms: 54_000 } }, "Kokoro's own");
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s for E0', rate: { provider: 'E0', ms: 54_000 }, over: 'sleeping' }, "the dock's");
+  assert.equal(told.at(-1), 'thinking Waiting 54 s for E0', 'the dock was told');
   await idleAtOnce(k, 120_000);
-  const from = told.indexOf('thinking E0 says to wait 54 s');
+  const from = told.indexOf('thinking Waiting 54 s for E0');
   assert.deepEqual([told[from + 1], told.at(-1)], ['thinking Thinking', 'sleeping Tap to talk']);
 });
 

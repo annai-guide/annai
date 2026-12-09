@@ -160,7 +160,7 @@ export const rateSeconds = (rate) => Math.ceil(rate.ms / 1000);
 const rateLabel = (rate) => {
   const { provider } = rate;
   const seconds = rateSeconds(rate);
-  return t`${provider} says to wait ${seconds} s · tap to stop`;
+  return t`Waiting ${seconds} s for ${provider} · tap to stop`; // the seconds first: the dock's label is cut at its end (176 px), and the number must show
 };
 /** What she is away doing while she tidies up the conversation: the dock's words are made from it. */
 const TIDYING = 'tidying';
@@ -3790,6 +3790,11 @@ export class Agent {
     if (ev.type === 'sending' && ev.on !== this.#up) this.#sendingNow(ev.on);
   };
 
+  /** The dock says Speaking while nothing is being said: her reply failed part-way (its speech stopped or cut) and her call goes on, waiting or with another model. */
+  #silentSpeaking() {
+    return this.state.name === 'speaking' && !this.voice?.speaker.speaking;
+  }
+
   /**
    * Speech streams in while the model writes it, and plays sentence by sentence (spec §10.1). A
    * call that starts over (another model) drops what it had begun to say. Its sending events are the dock's (#sendingNow). Her turn is one reply: each utterance it begins (here, #say, #askAloud)
@@ -3801,11 +3806,12 @@ export class Agent {
     if (ev.type === 'wait') {
       // A per-minute limit's wait at her list's end (callRole): the dock names it until its off (spec §16.3).
       this.#rate = ev.on ? { provider: String(ev.provider ?? ''), ms: Number(ev.ms) || 0 } : null;
-      if (this.state.name === 'thinking') this.#setState('thinking');
+      if (this.state.name === 'thinking' || this.#silentSpeaking()) this.#setState('thinking');
       return;
     }
     if (ev.type === 'restart') {
-      this.#cutSpeech(wakeId, ev.by ?? null).catch((e) => this.#notSaved(e)); // what she said aloud, for her transcript: nobody waits on it
+      // What she said aloud, for her transcript: nobody waits on it. A reply that failed part-way left the dock at Speaking with nothing being said.
+      this.#cutSpeech(wakeId, ev.by ?? null).then(() => { if (this.#silentSpeaking()) this.#setState('thinking'); }).catch((e) => this.#notSaved(e));
       return;
     }
     if (!this.#voiceNow || !this.#half.voice() || !this.voice || (ev.type !== 'tool_input' && ev.type !== 'tool_call') || ev.name !== 'speak') return;

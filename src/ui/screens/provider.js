@@ -651,7 +651,7 @@ function suggestionsPanel(ctx, id, src) {
   /** @type {Record<string, string>} */
   const labels = { free: t`Use the free models`, recommended: t`Use the recommended models` };
   return h('section', { class: 'panel', 'aria-label': t`Suggested models` },
-    h('p', { class: 'sub', text: speech ? t`${src.name} suggests a model for each role. Using them puts a speech model it suggests ahead of the free one in its list (Phone dictation or Browser voice), so one that costs money is tried before the free one.`
+    h('p', { class: 'sub', text: speech ? t`${src.name} suggests a model for each role. Using them puts a speech model it suggests, which may cost money, ahead of the free one in its list (Phone dictation or Browser voice).`
       : t`${src.name} suggests a model for each role.` }),
     h('div', { class: 'acts' }, ...Object.keys(roles).map((which) => h('button', {
       class: 'btn', type: 'button',

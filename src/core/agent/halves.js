@@ -103,7 +103,7 @@ const SENDING = Object.freeze({ name: /** @type {const} */ ('thinking'), label: 
 const waiting = (rate) => {
   const { provider } = rate;
   const seconds = rateSeconds(rate);
-  return { name: /** @type {const} */ ('thinking'), label: t`${provider} says to wait ${seconds} s`, rate };
+  return { name: /** @type {const} */ ('thinking'), label: t`Waiting ${seconds} s for ${provider}`, rate }; // the seconds first: the dock's label is cut at its end (loop.js rateLabel)
 };
 
 /** What the dock shows of a state: a change of either is told. @param {import('./loop.js').State} s */
