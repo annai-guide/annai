@@ -29,13 +29,6 @@ import { quote } from '../agent/blocks.js';
 
 export const COOLDOWN_MS = 3 * 60_000;
 /**
- * The longest stated wait of a rate limit that a send waits out once on the same model before it rests (nextStep): Koe's chat's, a side job's and
- * a transcription's. No measurement set it (the M2a plan of 2026-10-15 lists it bare). It stays: those get no wait at their list's end, so a short
- * stated wait is still waited out here; without it, a wait of a few seconds would fail a one-model list of theirs. Shiori's own call never waits
- * here: it waits only at its list's end (PER_MINUTE_MS), the dock saying so.
- */
-export const SHORT_WAIT_MS = 10_000;
-/**
  * The longest stated wait that Shiori's own call waits out once at its list's end, when a model it asked was refused for a rate limit (callRole;
  * the user's pick U314, 2026-12-08): a per-minute limit's window is a minute, in Gemini's and Anthropic's rate-limit documents and a model router's
  * (read 2026-12-07). A longer wait is most likely a limit by the day (our reading: no document says a per-minute limit never asks for longer), and
@@ -457,9 +450,10 @@ export function continueAfter(request, said) {
 export const noLink = (err, online = deviceOnline()) => (err.kind === 'unreachable' || err.kind === 'network') && !online;
 
 /**
- * What a failed try does next, by the one rule for every send annai retries: chat's (callRole) and a transcription's (voice.js `#hear`), with one
- * exception: Shiori's own call takes her rate limits outside it (the model rests for the wait it stated, and her one wait is at the list's end, §9.6).
- * Wait and go again, rest the model once its retries are done, or neither. With no connection on the device (airplane mode, say) the model did nothing wrong,
+ * What a failed try does next, by the one rule for every send annai retries: chat's (callRole) and a transcription's (voice.js `#hear`).
+ * Wait and go again, rest the model once its retries are done, or neither. A rate limit is never waited out on the same model: it rests for the
+ * wait it stated (none stated: COOLDOWN_MS) and the next is asked at once; Shiori's own call has its one wait at its list's end (callRole, §9.6).
+ * With no connection on the device (airplane mode, say) the model did nothing wrong,
  * so it doesn't rest, and waiting won't help: it is asked again as soon as the connection is back.
  * @param {ProviderError} err @param {number} retry how many times this send was already sent again (0 after the first try) @param {boolean} [online] what the device says (default: the browser's)
  * @returns {{ wait?: number, bench?: number }}
@@ -470,7 +464,7 @@ export function nextStep(err, retry, online = deviceOnline()) {
     case 'overloaded':
       return retry < OVERLOAD_RETRIES.length ? { wait: OVERLOAD_RETRIES[retry] } : { bench: COOLDOWN_MS };
     case 'rate':
-      return err.retryAfter !== undefined && err.retryAfter <= SHORT_WAIT_MS && retry === 0 ? { wait: err.retryAfter } : { bench: err.retryAfter ?? COOLDOWN_MS };
+      return { bench: err.retryAfter ?? COOLDOWN_MS };
     case 'network':
     case 'server':
       return retry < NETWORK_RETRIES.length ? { wait: NETWORK_RETRIES[retry] } : { bench: COOLDOWN_MS };
@@ -551,8 +545,7 @@ export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutput
  *   readings: what the conversation has kept of its files, put in place of a file a model can't take wherever it is (§7.2)
  *   keepNative: Shiori's own turns want each reply as the provider returned it, to send back within the turn (the keep-reasoning design §4)
  *   askResting: a turn's own call (Shiori's): a resting model goes to the end of the list, whose rest ends soonest first, and at most one is asked; side jobs
- *   (readers, housekeeping, plugins', quick decisions) never are. Not Koe's list (koe-classic), there or below. In that call a rate limit never waits on
- *   the same model: the next is asked at once. And when no model answered and any it asked was refused for a rate limit with a stated wait of
+ *   (readers, housekeeping, plugins', quick decisions) never are. Not Koe's list (koe-classic), there or below. In that call, when no model answered and any it asked was refused for a rate limit with a stated wait of
  *   PER_MINUTE_MS or less, it waits the longest of those waits once, telling onEvent `restart` (what the last model began to say is void), then
  *   `wait` on (the wait's ms) and, after it, off, ends the rests of the models it waited for, and asks only those once more
  *   (her second go), through the passes in their order, so one passed over for a photo is read for again as in the first go (the user's pick U314,
@@ -802,9 +795,8 @@ export async function callRole(c) {
           }
         }
         // (With no connection on this device, nextStep says neither wait nor rest: the model is asked again as soon as the connection is back.)
-        // Her own call never waits out a rate limit here, however short: it rests the model for the wait it stated and asks the next, and the
-        // list's end is the one place she waits, the dock saying so (below).
-        const step = hers && err.kind === 'rate' ? { bench: restOf(err) } : nextStep(err, retry, online());
+        // A rate limit rests the model for the wait it stated and the next is asked; her own call's one wait is at the list's end (below).
+        const step = nextStep(err, retry, online());
         if (step.wait !== undefined) {
           await sleep(step.wait, c.signal); // a Stop ends the wait at once; the next try meets the Stop
           continue;
