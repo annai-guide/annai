@@ -146,7 +146,7 @@ test('a 429 carries its wait as retryAfter; the per-day one says when, in words,
   assert.deepEqual(asked, ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash-lite'], 'while it rests, the next turn goes straight to the next flash');
 });
 
-test("U314: Shiori's one Gemini model refused for its per-minute limit (Google's own 429, \"Please retry in 44s\"): her call waits the 44 s once, naming Google Gemini, and asks again (rate-wait-next)", async () => {
+test("U314: Shiori's one Gemini model refused for its per-minute limit (Google's own 429, \"Please retry in 44s\"): her call waits the 44 s once, telling it, and asks again (rate-wait-next)", async () => {
   const body = await fixture('rate-per-minute-429.txt');
   const answer = await fixture('lite-result-chained.sse');
   const { callRole, Bench } = await import('../../src/core/llm/fallback.js');

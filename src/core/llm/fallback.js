@@ -457,8 +457,9 @@ export function continueAfter(request, said) {
 export const noLink = (err, online = deviceOnline()) => (err.kind === 'unreachable' || err.kind === 'network') && !online;
 
 /**
- * What a failed try does next, by the one rule for every send annai retries: chat's (callRole) and a transcription's (voice.js `#hear`). Wait and go
- * again, rest the model once its retries are done, or neither. With no connection on the device (airplane mode, say) the model did nothing wrong,
+ * What a failed try does next, by the one rule for every send annai retries: chat's (callRole) and a transcription's (voice.js `#hear`), with one
+ * exception: Shiori's own call takes her rate limits outside it (the model rests for the wait it stated, and her one wait is at the list's end, §9.6).
+ * Wait and go again, rest the model once its retries are done, or neither. With no connection on the device (airplane mode, say) the model did nothing wrong,
  * so it doesn't rest, and waiting won't help: it is asked again as soon as the connection is back.
  * @param {ProviderError} err @param {number} retry how many times this send was already sent again (0 after the first try) @param {boolean} [online] what the device says (default: the browser's)
  * @returns {{ wait?: number, bench?: number }}
@@ -889,9 +890,9 @@ export async function callRole(c) {
   }
   // The list is through with no answer. Her own call, where a model it asked was refused for a rate limit with a stated wait of a minute or
   // less (§9.6; the user's pick U314, 2026-12-08): she waits once, the dock saying the seconds of the longest wait, ends the rests of the
-  // models she waited for, and asks only those again (her second go: the passes, in their order). Any one such model, though the pick said "every model was
-  // refused for a rate limit": its goal is that a limit freeing within the minute ends no turn, whatever the other models are doing (overloaded,
-  // or at a day's limit). The longest of the waits, so each is asked again once its own wait is over and none early. Only the models waited for:
+  // models she waited for, and asks only those again (her second go: the passes, in their order). One such model is enough, though the pick says
+  // "every model" (Q-DE): the aim is that a limit freeing within the minute ends no turn, whatever the other models do (overloaded, or at a
+  // day's limit). The longest of the waits, so each is asked again once its own wait is over and none early. Only the models waited for:
   // the others failed for something a minute doesn't mend, or rest on; asking them again would send the same request again (a refused photo
   // repaired twice) over state built for one go. So a model whose own rest ends during the wait isn't asked again in this call.
   const waits = hers ? askedBy(attempts).flatMap((a) => {
@@ -914,6 +915,7 @@ export async function callRole(c) {
       throw stop;
     }
     for (const w of waits) bench.clear(w.id);
+    if (c.standIn) standIn = true; // her second go is the last pass too: a line nothing can hear for a waited model goes as not transcribed, not skipped
     const again = await passes(preferred.filter((x) => waits.some((w) => w.id === x)));
     if (again) return again;
   }

@@ -3809,13 +3809,13 @@ export class Agent {
     if (ev.type === 'wait') {
       // A per-minute limit's wait at her list's end (callRole): the dock says it until its off (spec §16.3).
       this.#rate = ev.on ? { ms: Number(ev.ms) || 0 } : null;
-      if (this.state.name === 'thinking') this.#setState('thinking'); // after a reply that broke off, its restart (sent just before) takes the dock out of Speaking
+      if (this.state.name === 'thinking') this.#setState('thinking'); // the same state, drawn again with the label (or without it, after the wait)
       return;
     }
     if (ev.type === 'restart') {
       // What she said aloud, for her transcript: nobody waits on it. A reply that failed part-way left the dock at Speaking with nothing being said:
       // the next model's request, and a wait at her list's end, are each preceded by this (callRole sends it).
-      this.#cutSpeech(wakeId, ev.by ?? null).then(() => { if (this.#silentSpeaking()) this.#setState('thinking'); }).catch((e) => this.#notSaved(e));
+      this.#cutSpeech(wakeId, ev.by ?? null).then(() => { if (this.#silentSpeaking()) this.#setState('thinking'); /* after a reply that broke off, this takes the dock out of Speaking */ }).catch((e) => this.#notSaved(e));
       return;
     }
     if (!this.#voiceNow || !this.#half.voice() || !this.voice || (ev.type !== 'tool_input' && ev.type !== 'tool_call') || ev.name !== 'speak') return;

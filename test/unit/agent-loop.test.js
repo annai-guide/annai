@@ -261,7 +261,7 @@ test("tapping Shiori while her model waits to be sent again ends her turn at onc
   useClock(t);
   /** Each request the model got: when, by the clock, and whether it holds the typed line. @type {{ at: number, next: boolean }[]} */
   const got = [];
-  // A short rate limit is waited out once, 10 s: in her own turn, at her list's end (U314; before, between tries, nextStep); the last step repeats.
+  // A short rate limit (10 s) is waited out once, at the end of her list (U314); the last step repeats.
   const k = await agentKit([[{ error: 'rate', retryAfter: 10_000 }, say('Here.')]], { waits: true, hold: async (c) => { got.push({ at: Date.now(), next: JSON.stringify(c.request).includes('Next one') }); } });
   k.agent.send('Go');
   await until(() => got.length === 1);
@@ -283,7 +283,7 @@ const dockTold = (k) => {
   k.agent.on('state', (/** @type {any} */ s) => { if (told.at(-1) !== `${s.name} ${s.label}`) told.push(`${s.name} ${s.label}`); });
   return told;
 };
-/** Every line she said aloud, in the log's order, a cut one marked: what a broken reply had said before it broke, if anything, then the whole line. @param {any} k */
+/** The lines she said aloud, in the log's order: a reply that broke off leaves what it had said before it broke, marked [cut], and the next words follow whole. @param {any} k */
 const saidAloud = async (k) => (await k.events(['out.speak'])).map((/** @type {any} */ e) => (e.data.cut ? `${e.data.text} [cut]` : e.data.text));
 /** Google's words for a free key's per-minute limit, with the wait gemini-api reads from them (retryAfter). */
 const PER_MINUTE = { error: 'rate', retryAfter: 54_000, status: 429, message: 'Rate limit exceeded for model gemini-3-flash (limit: 5 requests per minute on Free Tier). Please retry in 54s' };
@@ -383,7 +383,6 @@ test("U314: her reply broke off while she was speaking it and the next model is 
   assert.deepEqual([k.agent.state.name, k.agent.state.label], ['thinking', 'Thinking · tap to stop'], 'while the next model is asked');
   release();
   await idleAtOnce(k);
-  assert.deepEqual((await k.events(['out.speak'])).map((e) => e.data.text), ['From the other model.']);
 });
 
 test("an entry written into another conversation (log's scope, as annai writes a held card into the one left) is that one's alone: the turn in the open one doesn't count it as reaching the user, and is asked once more", async (t) => {

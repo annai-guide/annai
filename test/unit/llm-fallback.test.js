@@ -110,8 +110,9 @@ test("U314: Shiori's own call whose one model is refused for a per-minute limit 
   assert.deepEqual(told, [{ type: 'wait', on: true, ms: 54_000 }, { type: 'wait', on: false }]);
   assert.deepEqual(r.attempts.map((a) => a.outcome), ['rate', 'ok']);
   assert.equal(s.bench.until('m-0'), 0, 'its wait waited out, it rests no more');
-  const [turn] = (await s.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['model.turn'] }))).map((e) => e.data);
-  assert.deepEqual([turn.answeredBy, turn.attempts.map((/** @type {any} */ a) => a.outcome)], ['model-0', ['rate', 'ok']], 'one model.turn, with both asks');
+  const turns = (await s.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['model.turn'] }))).map((e) => e.data);
+  assert.equal(turns.length, 1, 'one model.turn');
+  assert.deepEqual([turns[0].answeredBy, turns[0].attempts.map((/** @type {any} */ a) => a.outcome)], ['model-0', ['rate', 'ok']], 'with both asks');
   // Refused again after the wait: it ends as today, after the one wait.
   const again = setup([[{ error: 'rate', retryAfter: 54_000, message: PER_MINUTE }]]);
   await assert.rejects(call(again, { askResting: true }), (e) => e instanceof AllFailedError && e.attempts.map((a) => a.outcome).join() === 'rate,rate');
@@ -277,6 +278,18 @@ test("U314: both refused again after the wait: failedText gives each model its n
   assert.deepEqual(t.waits, [54_000], 'one wait: the second go waits no more');
   assert.deepEqual(e.attempts.map((/** @type {any} */ a) => [a.model, a.error]), [['m-0', 'Please retry in 54s.'], ['m-1', 'Please retry in 20s.'], ['m-0', 'Please retry in 9s.'], ['m-1', 'Please retry in 5s.']]);
   assert.equal(failedText(e.attempts, { plain: true }), 'model-0: Please retry in 9s.\nmodel-1: Please retry in 5s.');
+  const turns = (await t.store.tx(['events'], 'readonly', (x) => x.listEvents(SYS, { types: ['model.turn'] }))).map((x) => x.data);
+  assert.deepEqual(turns.map((d) => d.attempts.map((/** @type {any} */ a) => [a.model, a.error])), [[['m-0', 'Please retry in 54s.'], ['m-1', 'Please retry in 20s.'], ['m-0', 'Please retry in 9s.'], ['m-1', 'Please retry in 5s.']]], 'the Trace keeps both goes in its one model.turn');
+});
+
+test("U314: a rate limit with no stated wait beside one of 54 s: she waits the 54 s, only the model that stated it is asked again and answers, and the other rests (rate-wait-next)", async () => {
+  const s = setup([[{ error: 'rate', message: 'Too many requests.' }, { text: 'Never.' }], [{ error: 'rate', retryAfter: 54_000, message: PER_MINUTE }, { text: 'B after its wait.' }]]);
+  const { told, onEvent } = waitsTold();
+  const r = await call(s, { askResting: true, onEvent });
+  assert.equal(r.reply.text, 'B after its wait.');
+  assert.deepEqual([s.waits, told.map((e) => e.on)], [[54_000], [true, false]]);
+  assert.deepEqual(r.attempts.map((a) => [a.model, a.outcome]), [['m-0', 'rate'], ['m-1', 'rate'], ['m-1', 'ok']], 'the one with no stated wait is not asked again');
+  assert.ok(s.bench.until('m-0') > 1_000_000, 'it rests');
 });
 
 test("U314: in her own call a short stated wait (5 s) isn't waited on the same model: the next is asked at once, and with one model the list's end is her one wait, told; Koe's chat and a side job still wait it out on the same model, untold (rate-wait-next)", async () => {
@@ -337,6 +350,7 @@ test("U314: not Koe's chat, nor a side job: their one model refused for a per-mi
     const { told, onEvent } = waitsTold();
     await assert.rejects(call(s, { ...over, onEvent }), (e) => e instanceof AllFailedError && e.attempts.map((a) => a.outcome).join() === 'rate', how);
     assert.deepEqual([s.waits, told], [[], []], how);
+    assert.ok(s.bench.until('m-0') > 1_000_000, `${how}: it rests, as on main`);
   }
 });
 
