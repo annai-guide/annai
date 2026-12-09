@@ -185,14 +185,16 @@ test('Koe says nothing at all to the user\'s message, only waits, and never pass
   assert.deepEqual((await k.events(['turn.end'])).filter((e) => e.data.half === 'koe').length, 1);
 });
 
-test('Koe owes a note and a message the user wrote in its wait, and says nothing: annai shows the note, and the "didn\'t answer" card still comes', async () => {
+// Changed with the turn-end look's fix round 1: the note annai gives answers the user whatever they wrote, so this one, a line typed into Koe's wait, brings no
+// "didn't answer" card either (it did before: a note shown that way counted only when the user had said nothing new); the card was the same shape's split by timing.
+test('Koe owes a note and a message the user wrote in its wait, and says nothing: annai shows the note, which answers them, and no "didn\'t answer" card comes (spec §7.1)', async () => {
   const k = await agentKit([[{ delayMs: 300, toolCalls: [{ name: 'tell_koe', input: { text: SAY, for_user: FOR_USER } }, { name: 'sleep', input: {} }] }, sleep]], { koe: { type: [CHECK, { delayMs: 600, ...sleep }, sleep] } });
   k.agent.send('A sunset drink in Carmel');
   await until(() => k.agent.koe.waiting);
   k.agent.send('Which day is it?');
   await idleAtOnce(k);
   assert.deepEqual(await backstop(k), [["Shiori's answer", FOR_USER]]);
-  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title).filter((t) => /didn't answer/.test(t)), ["Shiori didn't answer"]);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title).filter((t) => /didn't answer/.test(t)), []);
 });
 
 // The fix pass's security review: what annai shows for Kokoro is checked as Shiori's own show and ask check it.

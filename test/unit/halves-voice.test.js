@@ -835,8 +835,9 @@ test("after a note cut Koe's streaming speak, a later tap-cut says the user stop
   assert.match(last.data.content, /^The user stopped you after: /);
 });
 
-// The note's words annai gives at Koe's turn's end answer the user (spec §7.1, "A note shown this way brings no 'didn't answer' card"). Koe's cut line
-// reached no one, so on main "Shiori didn't answer" came beside them, and Koe's turn's end wasn't written (the turn-end look's 1A).
+// The note's words annai gives at Koe's turn's end answer the user (spec §7.1: "A note shown this way answers the user, so no 'didn't answer' card comes"; on
+// main the sentence read "brings no 'didn't answer' card"). Koe's cut line reached no one, so on main "Shiori didn't answer" came beside them, and Koe's
+// turn's end wasn't written (the turn-end look's 1A).
 test("an immediate note with words for the user cuts Koe's streamed line, and Koe then only sleeps: annai says them as Shiori's answer, with no \"didn't answer\" card, and Koe's turn ends (spec §7.1)", async (t) => {
   useClock(t);
   const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
@@ -859,10 +860,11 @@ test("an immediate note with words for the user cuts Koe's streamed line, and Ko
   assert.deepEqual((await k.events(['error'])).map((e) => e.data.kind), []);
 });
 
-// Kokoro's note, said by Koe in a whole line: the user's tap cuts the line, which then settles nothing, so annai shows the note's words at once on a silent
-// card (U160, "A silent card at the tap"); Koe isn't asked again. Said to its end, nothing more shows. On main the tap showed nothing (the turn-end look's 3c).
+// Kokoro's note, said by Koe in a whole line: the user's tap cuts the line, which then settles nothing, so annai shows the note's words on a silent card
+// (U160, "A silent card at the tap"). Said to its end, nothing more shows. On main the tap showed nothing (the turn-end look's 3c). That Koe isn't asked
+// again is pinned by agent-voice's guard, not here: #owedCut empties the notes, so no one change to the count would show in this row.
 for (const tap of [true, false]) {
-  test(`a note of Kokoro's that Koe says in a whole line, ${tap ? "the user's tap while it plays: its words show at once on a silent card, as Shiori's answer" : 'said to its end: nothing more shows'}, and Koe isn't asked again (spec §7.1, §11.3)`, async (t) => {
+  test(`a note of Kokoro's that Koe says in a whole line, ${tap ? "the user's tap while it plays: its words show on a silent card, as Shiori's answer" : 'said to its end: nothing more shows'} (spec §7.1, §11.3)`, async (t) => {
     useClock(t);
     const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
       koe: { talk: { rules: [
@@ -879,9 +881,30 @@ for (const tap of [true, false]) {
     assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), tap ? [["Shiori's answer", words]] : []);
     assert.deepEqual((await k.events(['reminder'])).map((e) => [e.data.text, Boolean(e.data.aloud)]), tap ? [[words, false]] : []);
     assert.ok(!plays(k).includes(words), 'never said over the user');
-    assert.equal(k.sent['model-koet'].length, 1);
   });
 }
+
+// Kokoro's immediate note replaces the note Koe was saying (spec §6.8, the user's pick "Urgent replaces it"; a card for the first would most often show the claim
+// being corrected), so a note's cut-in on Koe's whole line shows no card for the notes that line owed: Koe says the correction. In the first build of this
+// branch the card read "Shiori's answer: The ferry leaves at five from pier two." beside Koe's "six, not five" (fix round 1; main showed nothing).
+test("Kokoro's immediate correction cuts in on Koe's whole line that says her earlier note: the note it corrects isn't shown on a card (spec §6.8, §7.1)", async (t) => {
+  useClock(t);
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+    koe: { talk: { rules: [
+      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Good news. The ferry leaves at five from pier two, and boarding closes at four forty.' }]) },
+      { match: '.', times: 1, reply: calls(['speak', { text: 'Sorry, a correction: the ferry leaves at six, not five.' }]) },
+      { match: '.', reply: sleep },
+    ] } },
+    voice: { playMs: 1000 },
+  });
+  await k.agent.channel.send('kokoro', 'Ferry at 5 from pier 2.', 'append', 'tool', undefined, undefined, 'The ferry leaves at five from pier two.');
+  await until(() => plays(k).length > 0);
+  await k.agent.channel.send('kokoro', 'Wrong: the ferry leaves at 6 (timetable changed).', 'immediate', 'tool', undefined, undefined, 'The ferry leaves at six, not five.');
+  await idleAtOnce(k, 20_000);
+  assert.ok(plays(k).includes('Sorry, a correction: the ferry leaves at six, not five.'), 'Koe says the correction');
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), [], 'no card for the note it corrects');
+  assert.deepEqual((await k.events(['reminder'])).map((e) => e.data.text), []);
+});
 
 test("typed or heard words can't start a line like annai's labels in Koe's view (probe D)", async (t) => {
   useClock(t);

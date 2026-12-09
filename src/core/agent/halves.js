@@ -500,7 +500,7 @@ export class Halves {
    * @param {string} [scope] where they go, read as they come: a switch moves the open conversation while the first is being written, and each goes where it belongs
    */
   #leftUnsaid(notes, here = false, scope = this.kokoro.target ?? ME) {
-    if (scope === (this.kokoro.target ?? ME)) this.#unsaid = []; // shown: passed on, as #backstop's
+    if (scope === (this.kokoro.target ?? ME)) this.#unsaid = this.#unsaid.filter((x) => !notes.some((w) => w.text === x));
     const shown = (async () => {
       for (const w of notes) {
         try {
@@ -1179,6 +1179,7 @@ export class Halves {
     try {
       this.live.close('fresh', { forget: true }); // its owed notes, a connecting session's too, are shown (left) before anything here waits: read below
       this.#leftUnsaid(this.koe.takeOwed()); // Koe · Classic's, before its turn is stopped
+      this.#unsaid = [];
       this.#retell = [];
       await Promise.all([this.koe.holdStill(), this.kokoro.holdStill()]);
       if (this.kokoro.switching || this.koe.switching) return 'opening'; // what waited stays, for the conversation it was in
@@ -1508,7 +1509,7 @@ export class Halves {
    * own; one they would refuse, as its words, or with none only a Trace line. A note's own text is for Koe, never shown or said: with no
    * for_user, it goes to Koe once more with the user's next words, then only the Trace has it. "Kokoro couldn't check" and a final text
    * were words for Koe: no card (plan decision 21). A wake's reminders annai says; the recap asked aloud is Kokoro's (#annai). @param {Wake[]} notes
-   * @returns {Promise<boolean>} a note was given the user here
+   * @returns {Promise<boolean>}
    */
   async #backstop(notes) {
     this.#unsaid = [];
@@ -1532,7 +1533,7 @@ export class Halves {
   /**
    * What Kokoro meant the user to have of a note Koe never said, as annai shows it: a gated card or question as itself (checked as show and ask check
    * Shiori's own; one they would refuse, as its words, or only a Trace line), a gated speak's words or a note's for_user as "Shiori's answer". A note's
-   * own text is for Koe, never shown: false, as with only a Trace line. @param {Wake} w @param {boolean} silent never aloud
+   * own text is for Koe, never shown: false. @param {Wake} w @param {boolean} silent never aloud
    * @param {string} [scope] the conversation its words go into; the open one if not given @returns {Promise<boolean>}
    */
   async #present(w, silent, scope) {
