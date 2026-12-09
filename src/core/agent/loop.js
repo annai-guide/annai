@@ -3830,7 +3830,7 @@ export class Agent {
       // Only the reply's first speak plays as it streams: a later one plays when its turn comes, after the first has listened.
       if (this.#streaming && this.#streaming !== ev.id) return;
       this.#streaming = ev.id;
-      // Begun only when nothing is being said: annai's own speech (a piece, a reminder) makes it wait, until that ends if it still streams in, else until its call (#say); after a tap (#cut) never (#unsaid).
+      // Begun only when nothing is being said: annai's own speech (a piece, a reminder) makes it wait: its next piece after that ends begins it, else its call (#say); after a tap (#cut) never (#unsaid).
       if (this.#cut || this.voice.speaker.speaking) return;
       u = this.voice.speaker.begin({ reply: wakeId });
       this.#utterances.set(ev.id, u);
