@@ -97,7 +97,7 @@ export function activate(annai) {
 | `annai.hooks.on(fn, { types? })` | follows the log: see "Following the log" below |
 | `annai.cache.state()` | the prefix cache of the model Shiori used last: `{ modelId, ttlMs, expiresAt, warm }`, or null (spec §6.4) |
 | `annai.settings.get()`, `.set(changes)` | your plugin's own settings, a JSON object (merge patch to change); a key nothing is saved for has your schema's `default` |
-| `annai.searchProviders()`, `await annai.searchProvidersAsync()` | the search providers in the order `web_search` tries them: the user's list (Settings → Tools → Search), then keyed ones, the free ones and the knowledge floor. The async one reads the user's order and leaves out those they switched off. |
+| `annai.searchProviders()`, `await annai.searchProvidersAsync()` | the search providers in the order `web_search` tries them: the user's list (Settings → Tools → Search), then keyed ones, the free ones and the knowledge floor, less those the user switched off. The quick one answers as of annai's last read of the settings; the async one reads them now. |
 | `annai.register('skill', { name, description, text, files?, read? })` | a skill: Shiori sees its name and description, and loads the text with the `skill` tool. `text` is a string or a function returning one; `files()` lists its other files, and `read(file)` gives `{ bytes, type }` or null. A name another plugin or annai has isn't used until the user chooses yours (see "Names and conflicts"). Skills in a package's `skills` don't need this. |
 | `annai.register('search', { id, name, kind?, ready?(), search(query, { fetch, signal, limit }) })` | a search provider for `web_search`: see "Search providers" below |
 | `annai.register('pdf-pages', { id, pages(bytes, { from, max, edge, signal }) })` | draws a PDF's pages as pictures, for a model that sees photos but reads no PDFs and for a PDF's preview: see "PDF pages" below |
@@ -631,7 +631,7 @@ export function activate(annai) {
 - **`kind`** is `web`. (`knowledge`, `free` and `always`, which put a provider last, among the keyless ones, or beyond the user's ticks, are annai's own web tools' alone: a plugin's provider is always listed as a keyed or self-hosted web one that the user can untick.)
 - **The order** with nothing set is: keyed providers in the order installed, the free ones, the knowledge ones. Whatever the user drags is kept in `web.search`, and what they untick in `web.searchOff`. A provider installed after the user has reordered goes before the first free service in their list. Removing your plugin takes its id out of both lists.
 - **Time:** `ready()` gets 3 seconds, a `search()` its step (25 seconds, or `limitMs` if less); annai stops waiting at the signal even if your code ignores it, and a whole search ends by 45 seconds, with the last 10 kept for the floor. `search` also gets `session`, one random id for the open conversation, kept in memory (annai's own services use it).
-- **`annai.searchProviders()`** answers as of the last read of the settings, without the switched-off ones; `await annai.searchProvidersAsync()` reads them now.
+- **`annai.searchProviders()`** answers as of annai's last read of the settings, the same for every plugin: the read at the launch, any read since (any plugin's `searchProvidersAsync()` included), and what the user has changed in Settings since; without the switched-off ones. `await annai.searchProvidersAsync()` reads them now.
 
 ### A search provider plugin
 

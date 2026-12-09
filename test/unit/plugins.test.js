@@ -4,7 +4,9 @@ import { readdir, readFile } from 'node:fs/promises';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace, ValidationError, StorageFullError } from '../../src/core/workspace.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
-import { kindOf, ensureBaseScopes, createTrip, SYS_PLUGINS } from '../../src/core/scopes.js';
+import { kindOf, ensureBaseScopes, createTrip, SYS_PLUGINS, SYS_SETTINGS } from '../../src/core/scopes.js';
+import { APP, updateAppSettings } from '../../src/core/settings.js';
+import { setSearchOn } from '../../src/ui/search-panel.js';
 import { Registry, PluginError, isFetchFailure, isPluginBug, isBadAddress } from '../../src/core/registry.js';
 import { AllFailedError } from '../../src/core/llm/fallback.js';
 import { PluginHost, PLUGIN_MAX_BYTES } from '../../src/core/plugins.js';
@@ -685,4 +687,48 @@ test("registry: the last error a card shows is annai's own sentence where the er
   r.fail('read', 'a stream', new Error('x'));
   r.fail('read', 'a stream', Object.assign(new Error('the stream broke'), { shown: 'The stream broke.' }));
   assert.deepEqual(told.map((d) => d.message), ['The table has no row.', 'The stream broke.']);
+});
+
+/**
+ * A launch with search providers a, b and c, and saved past annai's reads and writes (as before a launch) the user's order c, b, a with b
+ * switched off; two installed plugins keep their annai objects, with what the quick list gave in their activate().
+ */
+async function searchLaunch() {
+  const { ws, registry, host } = await setup();
+  for (const id of ['a', 'b', 'c']) registry.add(id, 'search', { id, name: id, search: async () => [] });
+  const keep = (/** @type {string} */ name) => `export function activate(annai) { globalThis.${name} = { annai, atStart: annai.searchProviders().map((p) => p.id) }; }`;
+  await host.install(inline('reader', keep('__searchReader')));
+  await host.install(inline('other', keep('__searchOther')));
+  await ws.patch(SYS_SETTINGS, APP, { web: { search: ['c', 'b', 'a'], searchOff: ['b'] } }, { author: 'user', create: true });
+  assert.deepEqual(await host.startInstalled(), []);
+  const g = /** @type {any} */ (globalThis);
+  const got = { ws, reader: g.__searchReader, other: g.__searchOther };
+  delete g.__searchReader;
+  delete g.__searchOther;
+  return got;
+}
+const ids = (/** @type {any[]} */ list) => list.map((p) => p.id);
+
+test("search-cache-next: a plugin's quick annai.searchProviders() goes by the launch's read of the settings before any plugin has read them: a provider switched off isn't listed, and the user's order holds", async () => {
+  const { reader } = await searchLaunch();
+  assert.deepEqual(reader.atStart, ['c', 'a'], 'in its activate()');
+  assert.deepEqual(ids(reader.annai.searchProviders()), ['c', 'a']);
+});
+
+test("search-cache-next: another plugin's searchProvidersAsync() is annai's read, so a plugin's quick list follows it", async () => {
+  const { ws, reader, other } = await searchLaunch();
+  // Written past updateAppSettings (as an import's write, or a plugin's own through annai.files): only a read brings it in.
+  await ws.patch(SYS_SETTINGS, APP, { web: { search: ['a', 'b', 'c'], searchOff: ['c'] } }, { author: 'user' });
+  assert.deepEqual(ids(await other.annai.searchProvidersAsync()), ['a', 'b']);
+  assert.deepEqual(ids(reader.annai.searchProviders()), ['a', 'b']);
+});
+
+test("search-cache-next: what the traveller changes in Settings → Tools → Search (a tick, the order) reaches a plugin's quick list at once, with no read after the change", async () => {
+  const { ws, reader } = await searchLaunch();
+  await setSearchOn(ws, 'b', true);
+  await setSearchOn(ws, 'a', false);
+  assert.deepEqual(ids(reader.annai.searchProviders()), ['c', 'b']);
+  // The order as the screen's drag saves it.
+  await updateAppSettings(ws, { web: { search: ['b', 'a', 'c'] } });
+  assert.deepEqual(ids(reader.annai.searchProviders()), ['b', 'c']);
 });

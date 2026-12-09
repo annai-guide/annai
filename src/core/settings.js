@@ -26,6 +26,9 @@ export async function readAppSettings(ws) {
   }
 }
 
+/** The app settings as last read, with this page's changes since; {} before any read. For an answer that can't wait for a read. @param {Workspace} ws */
+export const lastAppSettings = (ws) => structuredClone(lastRead.get(ws) ?? {});
+
 /** Merges changes into the app settings (null removes a key), creating the file the first time. @param {Workspace} ws @param {Record<string, any>} changes */
 export async function updateAppSettings(ws, changes) {
   const entry = await ws.patch(SYS_SETTINGS, APP, changes, { author: 'system', create: true });
