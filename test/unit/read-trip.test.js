@@ -1877,6 +1877,8 @@ const readOf = (k) => {
 /** annai's line for a reminder it showed while a question waited, and the line of the wake it came with. @param {string} text */
 const shownLine = (text) => `[annai] Shown by annai itself, since it came due while a question to the user was waiting for their answer: "${text}" The user has it; there is nothing more to tell them about it.`;
 const WAKE_LINE = '[annai] a watch fired (annai has already shown the user its reminder.)';
+/** The line of a wake that began her turn with its reminder owed (told): annai showed it only later, which the line after it says. */
+const SAY_LINE = '[annai] a watch fired Say it to the user in this turn, in your own words, together with anything else you say.';
 const WOKE = 'woke for: a watch fired (annai has already shown the user its reminder.)';
 
 for (const [what, script, waits] of /** @type {[string, any[], (k: any) => Promise<unknown>][]} */ ([
@@ -1984,7 +1986,7 @@ test("with voice on and no Koe model, a turn a reminder began that draws annai's
   await idleAtOnce(k);
   assert.deepEqual(await reminders(k), { filed: [['Leave for the station.', true]], cards: 1 }, 'not again at the turn\'s end');
   const lines = k.requests.at(-1).messages.flatMap((/** @type {any} */ m) => m.parts).filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text).filter((/** @type {string} */ x) => /a watch fired|Shown and said aloud by annai/.test(x));
-  assert.deepEqual(lines, ['[annai] a watch fired', saidLine('Leave for the station.')]);
+  assert.deepEqual(lines, [SAY_LINE, saidLine('Leave for the station.')]);
 });
 
 // A cue (a place, the road, an arrival, a stop off the plan) is hers, which she may let pass; but annai's card may wait for ever, so once it waits for its
@@ -2932,7 +2934,7 @@ for (const [what, script] of /** @type {[string, any[]][]} */ ([["read_trip's ca
     await idleAtOnce(k);
     assert.deepEqual(await shown(k), { filed: [BOTH[0]], cards: [BOTH[0]] }, 'not again once it was answered');
     const lines = k.requests.at(-1).messages.flatMap((/** @type {any} */ m) => m.parts).filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text).filter((/** @type {string} */ x) => /a watch fired|Shown by annai/.test(x));
-    assert.deepEqual(lines, ['[annai] a watch fired', shownLine(BOTH[0])], 'what she reads: the wake that began her turn, then that annai showed its reminder, which the user has');
+    assert.deepEqual(lines, [SAY_LINE, shownLine(BOTH[0])], 'what she reads: the wake that began her turn, then that annai showed its reminder, which the user has');
   });
 }
 

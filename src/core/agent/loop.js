@@ -281,11 +281,14 @@ const owesAnswer = (w) => isTheirs(w) && !w.window;
 /** A wake annai started by itself, no line or act of the user's: GPS turned on, a reminder or watch firing, a catch-up, a plugin's. @param {Wake} w */
 const byAnnai = (w) => w.kind === 'live' || w.kind === 'trigger' || w.kind === 'catch-up' || w.kind === 'plugin';
 /**
- * What a wake tells a model: its words, and that annai showed the user its reminder already, when it did (#remindWaiting, #keepWakes, admit's held copy). The one
+ * What a wake tells a model: its words, and that annai showed the user its reminder already, when it did (#remindWaiting, #keepWakes, admit's held copy), else
+ * for a watch's wake with a reminder owed, that she says it now (SAY_IT; not Koe-down's wake, whose words name none). The one
  * composition of the note: Shiori's request, her wake's record, and a live session's line for it (LiveKoe.wake) all read it. @param {Wake} w
  */
-export const told = (w) => (w.shown ? `${w.text} ${SHOWN}` : w.text);
+export const told = (w) => (w.shown ? `${w.text} ${SHOWN}` : (w.kind === 'trigger' || w.kind === 'catch-up') && w.fallbacks?.some((r) => !r.cue) ? `${w.text} ${SAY_IT}` : w.text);
 const SHOWN = /* en */ '(annai has already shown the user its reminder.)';
+/** Any line of hers settles a reminder (§11.3): with the user's words in that turn, flash-lite answered them and lost it 27 of 27 times, 1 of 27 with this (2026-12-09). */
+const SAY_IT = /* en */ 'Say it to the user in this turn, in your own words, together with anything else you say.';
 /** A reminder as its entry and a wake's record keep it. @param {Reminder} r */
 export const reminderData = (r) => {
   const text = String(r?.text ?? '').trim();
