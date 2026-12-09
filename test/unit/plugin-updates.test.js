@@ -12,6 +12,7 @@ import { utf8 } from '../../src/core/bytes.js';
 import { ensureType, officialUpdates, updateOfficial, installOfficial } from '../../src/core/llm/official.js';
 import { offerCard, applyUpdates, checkPlugins, knownUpdates } from '../../src/ui/plugin-updates.js';
 import { addressUpdates, updateFromAddress } from '../../src/core/package-updates.js';
+import { pruneable } from '../../src/core/requires.js';
 import { fetchPackage } from '../../src/core/packages.js';
 import { SKILL, hostKit, refuseOnce } from './package-kit.js';
 import { StorageFullError } from '../../src/core/errors.js';
@@ -339,16 +340,20 @@ async function probeReq(body) {
   };
 }
 
-// Update installed what the new version requires first, then wrote its own files: a refused write left the requirement installed and running (plugin-fail-next, haiku-docsb F3).
-test("an update from an address that now requires one of annai's plugins, its own write refused by the store, leaves none of it installed and the plugin as it was, running; tried again, both go in (plugin-fail-next)", async () => {
+// An update's requirements are installed and started first, all of them or none; its own write is an installed package's, which can't be taken back, so nothing is undone around
+// it: a refused write leaves the plugin as it was and the requirement installed and running, and Update again finishes both (plugin-fail-next, the design check's route B2;
+// round 2 took the requirement out again here, and the update's write with it, when the store was as full for that as for the write).
+test("an update from an address that now requires one of annai's plugins, its own write refused by the store, leaves the plugin as it was and running and the requirement installed and running, none taken out; Update again finishes both (plugin-fail-next)", async () => {
   const k = await kitThenUpdate({ requires: [{ id: 'scripted-model', version: '^0' }] });
   const was = await kitNow(k.host, k.ws);
   assert.equal(was[2], true);
   refuseOnce(k.ws, 'putFile', (/** @type {any} */ entry) => entry.path.startsWith('/kit/'));
   await assert.rejects(k.update({ fetch: await repo() }), StorageFullError);
-  assert.deepEqual([Object.keys(await k.host.installed()), await kitNow(k.host, k.ws), k.host.registry.list('endpoint-type').some((t) => t.type === 'scripted')], [['kit'], was, false]);
+  assert.deepEqual([Object.keys(await k.host.installed()).sort(), await kitNow(k.host, k.ws), k.host.active.has('scripted-model'), k.host.registry.list('endpoint-type').some((t) => t.type === 'scripted')], [['kit', 'scripted-model'], was, true, true]);
+  assert.deepEqual([(await k.log()).filter((e) => e.type === 'plugin.remove').length, await pruneable(k.host, new Set())], [0, ['scripted-model']], 'nothing was removed; what no installed plugin requires now is a prune\'s to take');
   assert.equal(await k.update({ fetch: await repo() }), 'started');
-  assert.deepEqual([Object.keys(await k.host.installed()).sort(), (await k.host.installed()).kit.version, k.host.registry.list('endpoint-type').some((t) => t.type === 'scripted')], [['kit', 'scripted-model'], '1.0.1', true]);
+  assert.deepEqual([Object.keys(await k.host.installed()).sort(), (await k.host.installed()).kit.version, k.host.active.has('scripted-model'), k.host.registry.list('endpoint-type').some((t) => t.type === 'scripted')], [['kit', 'scripted-model'], '1.0.1', true, true]);
+  assert.deepEqual(await pruneable(k.host, new Set()), [], 'the plugin requires it again');
 });
 
 // Round 1 passed the update's write to installRequirements as its callback: it landed before the requirement started, so the requirement's failing start took the requirement
@@ -372,7 +377,7 @@ test("an update from an address whose new requirement fails to start writes noth
   assert.deepEqual([Object.keys(await k.host.installed()).sort(), (await k.host.installed()).kit.version, k.host.active.has('probe-req')], [['kit', 'probe-req'], '1.0.1', true]);
 });
 
-// The updated plugin's own start is the launch's, as on main: its failing took its requirement out too (probe A2, haiku-srcb F-B).
+// The updated plugin's own start comes after its write, as on main: its failing takes nothing out (round 1 took its requirement out too; probe A2, haiku-srcb F-B).
 test("an update from an address whose own new code fails to start keeps the requirement it brought, running; the update is written and the call says why it didn't start (plugin-fail-next, round 2)", async () => {
   const k = await kitThenUpdate({ entry: 'index.js', requires: [{ id: 'probe-req', version: '^1' }] }, { 'index.js': 'export function activate() { throw new Error("kit boom"); }' });
   await assert.rejects(k.update(await probeReq('')), /kit boom/);

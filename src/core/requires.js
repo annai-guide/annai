@@ -112,8 +112,9 @@ async function running(host, id, { tap = false, fresh = false } = {}) {
 }
 
 /**
- * Installs what requires lists and starts them, then, with install(), what needs them (a new one starts too); every download
- * is checked first. When a step fails, what this call newly installed is removed again and what it updated put back. Offline,
+ * Installs what requires lists, then, with install(), what needs it, and starts them; every download
+ * is checked first. When anything fails, what this call newly installed is removed again: all or nothing is a new package's,
+ * so an installed one's caller writes after this call, and what this call installed stays if that write fails. Offline,
  * requirements all installed in range need nothing from the catalog. Updates use it too (§5.3).
  * @param {PluginHost} host @param {Requirement[]} requires @param {Env} env @param {{ who: string, id: string, install?: () => Promise<unknown> }} o
  */
@@ -142,17 +143,13 @@ export async function installRequirements(host, requires, env, { who, id, instal
       await host.install(files, { source: 'official' });
       if (!before[e.id]) fresh.push(e.id);
     }
-    // annai's own come with their words in the screens' language, before they start (never a reason to stop).
-    const words = (/** @type {string[]} */ ids) => fetchTranslations(host, { fetch: env.fetch, base: env.base, ids });
-    await words([...got.map(([e]) => e.id), id]);
-    for (const r of requires) if (r.id !== id) await running(host, r.id, { tap: env.tap, fresh: fresh.includes(r.id) });
-    // The write is last; an installed package's start is its caller's.
     if (install) {
       await install();
       if (!before[id]) fresh.push(id);
-      await words([id]);
-      if (!before[id]) await running(host, id, { tap: env.tap, fresh: true });
     }
+    // annai's own come with their words in the screens' language, before they start (never a reason to stop).
+    await fetchTranslations(host, { fetch: env.fetch, base: env.base, ids: [...got.map(([e]) => e.id), id] });
+    for (const x of [...requires.map((r) => r.id).filter((x) => x !== id), ...(install ? [id] : [])]) await running(host, x, { tap: env.tap, fresh: fresh.includes(x) });
   } catch (e) {
     for (const x of fresh.reverse()) await host.uninstall(x).catch(() => {});
     for (const [x, files] of was) {
@@ -185,16 +182,21 @@ export async function checkPackageId(host, id, source, env = {}) {
 }
 
 /**
- * Installs a package with what it requires, all or nothing, and starts them (an installed one's own start apart). @param {PluginHost} host
+ * Installs a package with what it requires and starts them: a new one all or nothing, an installed one as an update is. @param {PluginHost} host
  * @param {Map<string, Uint8Array>} files @param {{ source?: 'file' | 'url' | 'official', file?: string, url?: string, fresh?: boolean }} opts @param {Env} [env]
  * @returns {Promise<any>} its manifest
  */
 export async function installWith(host, files, opts, env = {}) {
   const pkg = await host.inspect(files);
   await checkPackageId(host, pkg.id, opts.source, env);
+  const install = () => host.install(files, opts);
+  // All or nothing is a new package's: an installed one's write can't be taken back, so nothing is undone around it (as an update).
   const had = pkg.id in await host.installed();
-  await installRequirements(host, pkg.requires, env, { who: pkg.name, id: pkg.id, install: () => host.install(files, opts) });
-  if (had) await running(host, pkg.id, { tap: env.tap }); // outside the rollback
+  await installRequirements(host, pkg.requires, env, { who: pkg.name, id: pkg.id, ...(had ? {} : { install }) });
+  if (had) {
+    await install();
+    await running(host, pkg.id, { tap: env.tap });
+  }
   return pkg.manifest;
 }
 

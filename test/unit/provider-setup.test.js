@@ -326,7 +326,7 @@ test("the featured start's plugin installs in the background while no provider e
 
 // A provider's removal was its records in one write, its key in a second and its photos in a third: a refusal at the key left the provider gone and its key stored, out of
 // reach of a retry (plugin-fail-next, haiku-docsa 2).
-test("a provider's removal is one write: refused at its key, it leaves the provider, its models and its key as they were, and tried again takes all of them (plugin-fail-next)", async () => {
+test("a provider's removal is one write: refused at its key, it leaves the provider, its models, their places in the roles, its uploads and its key as they were, and tried again takes all of them (plugin-fail-next)", async () => {
   const k = await kit();
   const id = await k.llm.addProvider('provider-acme', { key: 'sk-acme-1' });
   await k.ws.write(SYS_SETTINGS, '/llm/uploads.json', { [`${id}/chat`]: { h1: { id: 'file-1', expiresAt: 9e15 } } }, { author: 'system' });

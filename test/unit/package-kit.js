@@ -69,9 +69,13 @@ const WRITES = ['putBlob', 'deleteBlob', 'putFile', 'deleteFile', 'putEvent', 'a
 
 /**
  * Runs `run` again and again, refusing its n-th write to the storage each time (n = 1, 2, … counting every Tx write of every transaction it opens, as a
- * storage error would), and calls `asWas(n)` after each refusal: whatever the refused write's step, the work must have left everything as it was. It ends when a
- * run gets through, its refusal falling after the last write that fails it (a write whose failure the work swallows, after its commit); that run is the one
- * tried again. @param {Workspace} ws @param {() => Promise<unknown>} run @param {(n: number) => Promise<void>} asWas @returns {Promise<number>} how many writes it refused
+ * storage error would), and calls `asWas(n)` after each refusal that failed the run: whatever the refused write's step, the work must have left everything as it was.
+ * It ends with the first run that gets through, and that run is the one tried again. A run gets through when it has no n-th write, or when the work swallows the
+ * refusal: the writes after a commit are best-effort (an install's forgetting of the old versions' history, its log line and a Remove's), so a refusal there fails
+ * nothing, and the writes from the first swallowed one on are never refused here. Refusing them changes no outcome: the work drops the write, or leaves old history
+ * until the next install or removal. So a transaction under test needs its writes before the first swallowed one, and the count is of refusals, not of the run's writes.
+ * @param {Workspace} ws @param {() => Promise<unknown>} run @param {(n: number) => Promise<void>} asWas @returns {Promise<number>} how many refusals failed the run: fewer than
+ * the run's writes, which go on past the first one the work swallowed
  */
 export async function refuseEach(ws, run, asWas) {
   const tx = ws.store.tx;

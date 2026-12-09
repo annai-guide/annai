@@ -64,6 +64,13 @@ async function storage({ fails = {}, hangs = [], slow = {}, startTimeout, log } 
 const within = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r('still waiting'), ms))]);
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
+const ADDR_A = 'https://example.com/pkgs/ghp1234567890abcdefXYZ/a-addr.zip';
+const ADDR_B = 'https://example.com/pkgs/ghp0987654321fedcbaZYX/a-addr.zip';
+/** A package a-addr at a version. @param {string} version */
+const addrPkg = (version) => new Map([...inline('a-addr', 'export function activate() {}'), ['annai-plugin.json', utf8(JSON.stringify({ id: 'a-addr', name: 'a-addr', version, api: 1, entry: 'index.js' }))]]);
+/** The address a package's secret keeps, or undefined. @param {Workspace} ws @param {string} [id] */
+const addressKept = (ws, id = 'a-addr') => ws.store.tx(['secrets'], 'readonly', (t) => t.getSecret(`package:${id}:address`));
+
 test('a start that crashes, a module with a syntax error, one that throws as it loads and one whose top-level await fails as an offline fetch does: four launches on one storage, a failure at each, the record still on and nothing written of it (plugin-fails-next test 1; route b)', async () => {
   const s = await storage();
   const shapes = {
@@ -809,14 +816,14 @@ test("an update whose write the store refuses, at any of its writes in turn, lea
   assert.equal(was.record.version, '1.0.0');
   // Each write of the update refused in turn (a file's content, the file, the record, the address's secret…): as it was each time; the run that gets through is the one tried again.
   const refused = await refuseEach(s.ws, () => host.install(v2), async (n) => assert.deepEqual([host.active.has('a-upd'), host.registry.list('tool').map((t) => t.name), await stored()], [true, ['tide'], was], `refused at write ${n}`));
-  assert.ok(refused >= 10, `${refused} writes refused (13 when written)`);
+  assert.ok(refused >= 10, `${refused} refusals failed the update (13 when written)`);
   assert.deepEqual([(await host.installed())['a-upd'].version, await s.ws.readText(SYS_PLUGINS, '/a-upd/index.js'), host.needsRestart('a-upd')], ['2.0.0', `${tool}\n// 2.0.0`, true], 'its files differ from the ones that ran: it runs from the next start');
 });
 
 // On main the Remove marked it as being removed and stopped it first, then forgot its files and wrote its record, then the rest: refused at the record's write,
 // its files were gone and it said "Can't start", Turn on and Reset "It is being removed."; refused at its secrets, it had no row and its secret stayed
 // (plugin-fail-next closes the Deferred entry "A Remove that fails partway…"; lessons-full.md, 2026-12-09).
-test("a Remove that fails, at its first write, at its secret's removal or at any other write of its one transaction in turn (a write the store refuses), leaves the plugin as it was: running, its record, files, setting, secret and system-log line, its tool's switch, its search provider's place and the choice naming it; its own writes land again, and Remove tried again leaves nothing (plugin-fail-next)", async () => {
+test("a Remove that fails, at its first write, at its secret's removal or at any other write of its one transaction in turn (a write the store refuses), leaves the plugin as it was: running, its record, files, setting, secret, install address with its key and system-log line, its tool's switch, its search provider's place and the choice naming it; its own writes land again, and Remove tried again leaves nothing (plugin-fail-next)", async () => {
   const s = await storage();
   const g = /** @type {any} */ (globalThis);
   const code = `export function activate(annai) {
@@ -824,7 +831,8 @@ test("a Remove that fails, at its first write, at its secret's removal or at any
     annai.tools.register({ name: 'rm-tool', description: 'x', input: { type: 'object' }, run() {} });
     annai.register('search', { id: 'rm-search', name: 'rm-search', search: async () => [] });
   }`;
-  await s.installer.install(new Map([...inline('a-rm', code), ['annai-plugin.json', utf8(JSON.stringify({ id: 'a-rm', name: 'a-rm', version: '1.0.0', api: 1, entry: 'index.js', provides: { search: ['rm-search'] } }))]]));
+  // Installed from an address, so its Remove also deletes the address's secret, in the same transaction.
+  await s.installer.install(new Map([...inline('a-rm', code), ['annai-plugin.json', utf8(JSON.stringify({ id: 'a-rm', name: 'a-rm', version: '1.0.0', api: 1, entry: 'index.js', provides: { search: ['rm-search'] } }))]]), { source: 'url', url: ADDR_A });
   await updateAppSettings(s.ws, { tools: { 'rm-tool': false }, uses: { 'tool:rm-tool': 'a-rm' }, web: { search: ['rm-search', 'jina'], searchOff: ['rm-search'] } });
   const host = s.host();
   try {
@@ -832,12 +840,12 @@ test("a Remove that fails, at its first write, at its secret's removal or at any
     await g.__rmApi.settings.set({ left: true });
     await g.__rmApi.secrets.set('k', 'K-1');
     await g.__rmApi.events.append(SYS, 'rm.note', {});
-    /** What there is of it: running, its tool, its record, each file's path and hash, its setting, its secret, its log line, the app settings. */
+    /** What there is of it: running, its tool, its record, each file's path and hash, its setting, its secret, its log line, the app settings, its address's secret. */
     const left = async () => [host.active.has('a-rm'), host.registry.list('tool').map((t) => t.name), (await host.installed())['a-rm'], (await s.ws.list(SYS_PLUGINS, '/a-rm/')).map((f) => [f.path, f.hash]),
       await s.ws.readJSON(SYS_SETTINGS, '/plugin-settings/a-rm.json'), (await s.ws.store.tx(['secrets'], 'readonly', (t) => t.getSecret('plugin:a-rm:k'))) ?? null,
-      (await s.ws.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['rm.note'] }))).length, await readAppSettings(s.ws)];
+      (await s.ws.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['rm.note'] }))).length, await readAppSettings(s.ws), await addressKept(s.ws, 'a-rm')];
     const was = await left();
-    assert.deepEqual([was[0], was[1], was[2]?.version, was[3].length, was[4], was[5], was[6]], [true, ['rm-tool'], '1.0.0', 2, { left: true }, 'K-1', 1]);
+    assert.deepEqual([was[0], was[1], was[2]?.version, was[3].length, was[4], was[5], was[6], was[8]?.address], [true, ['rm-tool'], '1.0.0', 2, { left: true }, 'K-1', 1, ADDR_A]);
     for (const step of ['putBlob', 'deleteSecret']) {
       refuseOnce(s.ws, step);
       await assert.rejects(host.uninstall('a-rm'), StorageFullError);
@@ -856,8 +864,8 @@ test("a Remove that fails, at its first write, at its secret's removal or at any
     // Each write of the Remove refused in turn (its record, its files, its settings, its secrets, its log lines): as it was each time; the run that gets through is Remove tried again.
     const again = await left();
     const refused = await refuseEach(s.ws, () => host.uninstall('a-rm'), async (n) => assert.deepEqual(await left(), again, `refused at write ${n}`));
-    assert.ok(refused >= 20, `${refused} writes refused (29 when written)`);
-    assert.deepEqual(await left(), [false, [], undefined, [], undefined, null, 0, { ...was[7], tools: {}, uses: {}, web: { search: ['jina'], searchOff: [] } }]);
+    assert.ok(refused >= 20, `${refused} refusals failed the Remove (29 when written)`);
+    assert.deepEqual(await left(), [false, [], undefined, [], undefined, null, 0, { ...was[7], tools: {}, uses: {}, web: { search: ['jina'], searchOff: [] } }, undefined]);
     assert.deepEqual(await s.ws.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['rm.back'] })), [], 'its later lines went too');
   } finally {
     delete g.__rmApi;
@@ -888,20 +896,13 @@ test("a Remove refused at its first write leaves a plugin that was off off and o
   assert.deepEqual([host.active.has('a-off'), host.active.has('a-bug')], [true, true]);
 });
 
-const ADDR_A = 'https://example.com/pkgs/ghp1234567890abcdefXYZ/a-addr.zip';
-const ADDR_B = 'https://example.com/pkgs/ghp0987654321fedcbaZYX/a-addr.zip';
-/** A package a-addr at a version. @param {string} version */
-const addrPkg = (version) => new Map([...inline('a-addr', 'export function activate() {}'), ['annai-plugin.json', utf8(JSON.stringify({ id: 'a-addr', name: 'a-addr', version, api: 1, entry: 'index.js' }))]]);
-/** The address a-addr's secret keeps, or undefined. @param {Workspace} ws */
-const addressKept = (ws) => ws.store.tx(['secrets'], 'readonly', (t) => t.getSecret('package:a-addr:address'));
-
 // On main install() wrote the address's secret in a transaction of its own ahead of the package's: a file refused over a package from an address deleted the address
 // with its key (every update check then fetched «key»), and one from another address left that address's (plugin-fail-next, fix round 1; haiku-src F1, opus F1).
 test("an install whose write the store refuses, at any of its writes in turn, leaves the address it came from as it was: a file over one from an address, another address over it, and a first install keeps none; the install tried again, a file's drops it (plugin-fail-next)", async () => {
   const first = await storage();
   const firstHost = first.host();
   const none = await refuseEach(first.ws, () => firstHost.install(addrPkg('1.0.0'), { source: 'url', url: ADDR_A }), async (n) => assert.deepEqual([await addressKept(first.ws), (await firstHost.installed())['a-addr']], [undefined, undefined], `a first install refused at write ${n} keeps no address`));
-  assert.ok(none >= 10, `${none} writes refused (13 when written)`);
+  assert.ok(none >= 10, `${none} refusals failed the first install (13 when written)`);
   assert.equal(await firstHost.address('a-addr'), ADDR_A, 'the first install that got through keeps it');
   for (const [from, name] of /** @type {[any, string][]} */ ([[{ source: 'file', file: 'a.zip' }, 'a file'], [{ source: 'url', url: ADDR_B }, 'another address']])) {
     const s = await storage();
@@ -911,7 +912,7 @@ test("an install whose write the store refuses, at any of its writes in turn, le
     const was = [await host.address('a-addr'), (await host.installed())['a-addr'], await addressKept(s.ws)];
     assert.equal(was[0], ADDR_A);
     const refused = await refuseEach(s.ws, () => host.install(addrPkg('2.0.0'), from), async (n) => assert.deepEqual([await host.address('a-addr'), (await host.installed())['a-addr'], await addressKept(s.ws), host.active.has('a-addr')], [...was, true], `${name}, refused at write ${n}`));
-    assert.ok(refused >= 8, `${name}: ${refused} writes refused (9 when written)`);
+    assert.ok(refused >= 8, `${name}: ${refused} refusals failed the install (9 when written)`);
     const now = (await host.installed())['a-addr'];
     if (from.source === 'file') assert.deepEqual([await host.address('a-addr'), await addressKept(s.ws), now.source, now.version, 'url' in now], [null, undefined, 'file', '2.0.0', false], 'a file over it keeps no address, and the record has none of the old keys');
     else assert.deepEqual([await host.address('a-addr'), (await addressKept(s.ws))?.address, now.version], [ADDR_B, ADDR_B, '2.0.0'], 'the other address replaces it');
@@ -946,7 +947,8 @@ test("an install's record and a Remove's are patches in installed.json's lock: a
 });
 
 // With no secret kept and «key» still in the address the record shows, address() took the placeholder for a key and kept it: every update check then fetched «key» (haiku-src F2).
-// A path-shaped key stored no key from the placeholder (it holds no credential-named value), so the second address is one with a query value named token (haiku-testsa N2).
+// Two addresses: with the path-shaped key, addressOf finds no key in the placeholder (no credential-named value), so the old code only answered the placeholder address; with a query
+// value named token it does, so the old code kept «key» as the key, which the throw before addressOf now stops (haiku-testsa N2; haiku-testsb N6).
 test("a package whose address secret is gone, with «key» in the address its record shows, has no address to look at: address() says so, and keeps nothing (plugin-fail-next)", async () => {
   for (const url of [ADDR_A, 'https://example.com/pkgs/a-addr.zip?token=ghp1234567890abcdefXYZ']) {
     const s = await storage();
@@ -961,7 +963,7 @@ test("a package whose address secret is gone, with «key» in the address its re
 });
 
 // Install fresh reset the plugin's settings, secrets and choices first, then installed: a refused write left the old version running on defaults with no keys (opus F4, haiku-src F5).
-test("Install fresh is one write with the install, through install() and installWith: a write the store refuses leaves the running plugin its settings, secrets and choices; tried again, they go with the install (plugin-fail-next)", async () => {
+test("Install fresh is one write with the install, through install() and installWith: a write the store refuses leaves the running plugin its settings, secrets, choices, address and no plugin.reset line; tried again, they go with the install and the log has one such line (plugin-fail-next)", async () => {
   const { installWith } = await import('../../src/core/requires.js');
   const g = /** @type {any} */ (globalThis);
   for (const how of ['install', 'installWith']) {
@@ -975,20 +977,23 @@ test("Install fresh is one write with the install, through install() and install
       await g.__frApi.settings.set({ colour: 'red' });
       await g.__frApi.secrets.set('token', 'T-1');
       await updateAppSettings(s.ws, { uses: { 'tool:fr-tool': 'a-addr', 'tool:other': 'someone' } });
-      /** The system log's plugin.reset lines: what Install fresh cleared, by count (the schema names neither), after the commit and never before it. */
+      /** The system log's plugin.reset lines: what Install fresh cleared, by count (the schema names neither). */
       const resets = async () => (await s.ws.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['plugin.reset'] }))).map((e) => e.data);
-      const kept = async () => [host.active.has('a-addr'), await host.saved('a-addr'), (await readAppSettings(s.ws)).uses, (await host.installed())['a-addr'].version, await resets()];
+      // What the refused write must leave: running, its settings and secrets, the choices, its version, the address's secret (the install's write of it is in the same transaction) and no reset line.
+      const kept = async () => [host.active.has('a-addr'), await host.saved('a-addr'), (await readAppSettings(s.ws)).uses, (await host.installed())['a-addr'].version, await addressKept(s.ws), await resets()];
       const was = await kept();
-      assert.deepEqual(was, [true, { file: true, keys: ['colour'], secrets: ['token'] }, { 'tool:fr-tool': 'a-addr', 'tool:other': 'someone' }, '1.0.0', []]);
+      assert.deepEqual([...was.slice(0, 4), was[4]?.address, was[5]], [true, { file: true, keys: ['colour'], secrets: ['token'] }, { 'tool:fr-tool': 'a-addr', 'tool:other': 'someone' }, '1.0.0', ADDR_A, []]);
       const from = { source: /** @type {const} */ ('file'), file: 'a.zip', fresh: true };
       const go = () => (how === 'install' ? host.install(v('2.0.0'), from) : installWith(host, v('2.0.0'), from, { catalog: [] }));
       // Each write of the install refused in turn (the files, the record, the choices' file, the reset's deletions, the address's secret): as it was each time; the run that gets through is the one tried again.
       const refused = await refuseEach(s.ws, go, async (n) => assert.deepEqual(await kept(), was, `${how}: refused at write ${n}, as it was`));
-      assert.ok(refused >= 15, `${how}: ${refused} writes refused (19 when written)`);
+      assert.ok(refused >= 15, `${how}: ${refused} refusals failed the install (19 when written)`);
       assert.deepEqual([(await host.saved('a-addr')), (await readAppSettings(s.ws)).uses, (await host.installed())['a-addr'].version, await addressKept(s.ws)],
         [{ file: false, keys: [], secrets: [] }, { 'tool:other': 'someone' }, '2.0.0', undefined], `${how}: its settings, secrets, choice and address went with the install`);
-      const [line, ...more] = await resets();
-      assert.deepEqual([more.length, { ...line, bytes: line.bytes > 0 }], [0, { plugin: 'a-addr', name: 'a-addr', settings: [], otherSettings: 1, secrets: [], otherSecrets: 1, bytes: true }], `${how}: the log names how many went, once`);
+      // The line exists before its fields are read: a refused run leaves none (kept() above), the run that got through one.
+      const lines = await resets();
+      assert.equal(lines.length, 1, `${how}: the log names what went, once`);
+      assert.deepEqual({ ...lines[0], bytes: lines[0].bytes > 0 }, { plugin: 'a-addr', name: 'a-addr', settings: [], otherSettings: 1, secrets: [], otherSecrets: 1, bytes: true }, `${how}: the log names how many went`);
     } finally {
       delete g.__frApi;
     }

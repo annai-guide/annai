@@ -74,11 +74,9 @@ export async function updateFromAddress(host, id, { fetch, agreed, official = {}
   /* en */
   if (!agreedTo(agreed, added)) throw new PluginError(id, "this update adds parts you haven't agreed to. Check for updates again and look at what it adds.", { shown: t`This update adds parts you haven't agreed to: ${addedWords(added)}. Check for updates again and look at what it adds.` });
   await checkPackageId(host, id, 'url', official); // annai's own names stay annai's
-  const put = () => host.install(files, { source: 'url', url: address });
-  // Its requirements go in and start first, the write comes last; Update is the user's tap.
-  if (pkg.requires.length) await installRequirements(host, pkg.requires, { ...official, tap: true }, { who: pkg.name, id, install: put });
-  else await put();
+  if (pkg.requires.length) await installRequirements(host, pkg.requires, { ...official, tap: true }, { who: pkg.name, id }); // Update is the user's tap
   const wasOn = s.enabled !== false;
+  await host.install(files, { source: 'url', url: address });
   if (!wasOn) {
     await host.setEnabled(id, false);
     return 'started';

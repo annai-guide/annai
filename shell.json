@@ -1,5 +1,5 @@
 {
-  "build": "c7a80974a9d2",
+  "build": "9f811271e275",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -91,7 +91,7 @@
     "/src/core/llm/partial-json.js": "05dab759f366",
     "/src/core/llm/reasoning.js": "944a3f6e351d",
     "/src/core/llm/retry.js": "11d33952ff69",
-    "/src/core/llm/service.js": "8f7f00e8e8fe",
+    "/src/core/llm/service.js": "8144eae32328",
     "/src/core/llm/speech.js": "8d4a3d56e08e",
     "/src/core/llm/sse.js": "656d2989d833",
     "/src/core/llm/trace.js": "ce4c33d5516e",
@@ -125,9 +125,9 @@
     "/src/core/now.js": "44f444015c98",
     "/src/core/names.js": "0d8fc0903f5c",
     "/src/core/official-names.js": "13fd35baa42b",
-    "/src/core/package-updates.js": "53014280baab",
+    "/src/core/package-updates.js": "79d2f3f92d47",
     "/src/core/packages.js": "5a2f10c69bd1",
-    "/src/core/requires.js": "c4fb1440b7f2",
+    "/src/core/requires.js": "06ab35e75a58",
     "/src/core/pack/download.js": "9d39a452a8a6",
     "/src/core/pack/keeper.js": "22e3f1773402",
     "/src/core/pack/osm.js": "758b9dbf29f2",
