@@ -380,21 +380,24 @@ what a second tap fills and names as looked for and not found, and items changed
 |---|---|---|---|
 | Nothing to say here yet | ここでの案内はまだありません | 还没有讲解 | 還沒有導覽 |
 | No other places | ほかの候補なし | 还没有备选地点 | 還沒有其他選擇 |
-| Still missing: what Shiori says at {0}; other places for {1}. (the traveller's line, `asUser`; the button's line in the screens' language) | まだ案内がないのは{0}、ほかの候補がないのは{1}です。 | {0}还没有讲解，{1}还没有备选地点。 | {0}還沒有導覽，{1}還沒有其他選擇。 |
-| Still missing: other places for {0}. | ほかの候補がまだないのは{0}です。 | {0}还没有备选地点。 | {0}還沒有其他選擇。 |
-| Still missing: what Shiori says at {0}. | まだ案内がないのは{0}です。 | {0}还没有讲解。 | {0}還沒有導覽。 |
+| Still missing: what Shiori says at {0}; other places for {1}. (the traveller's line, `asUser`; the button's line in the screens' language) | まだ案内がないのは{0}、ほかの候補がまだないのは{1}です。 | {0} 还没有讲解，{1} 还没有备选地点。 | {0} 還沒有導覽，{1} 還沒有其他選擇。 |
+| Still missing: other places for {0}. | ほかの候補がまだないのは{0}です。 | {0} 还没有备选地点。 | {0} 還沒有其他選擇。 |
+| Still missing: what Shiori says at {0}. | まだ案内がないのは{0}です。 | {0} 还没有讲解。 | {0} 還沒有導覽。 |
 | Keep annai on screen until Shiori is done. (after it, on the button's line) | 準備が終わるまで、annaiを画面に表示したままにしてください。 | 准备完成前，请让 annai 一直显示在屏幕上。 | 準備完成前，請讓 annai 一直顯示在螢幕上。 |
 
   The terms are §4.4's: 案内 / 讲解 / 導覽 for a piece, ほかの候補 / 备选地点 / 其他選擇 for other places; the zero line in Japanese is the count
   line's own shape (ほかの候補#か所, ほかの候補なし); the traveller's sentence is said as a note they add, in です・ます in Japanese, not as a
-  heading with a colon, with the topic first (まだ案内がないのは…、ほかの候補がないのは…です), because a list of titles joined with 、 that holds で
-  (「港まつり、ハーバーグリルで夕食での案内と、…」) cannot be parsed before a trailing での案内と (the final review's native re-read, 2026-12-08). The
+  heading with a colon, with the topic first (まだ案内がないのは…、ほかの候補がまだないのは…です), because a list of titles joined with 、 that holds で
+  (「港まつり、ハーバーグリルで夕食での案内と、…」) cannot be parsed before a trailing での案内と (the final review's suggestion, 2026-12-08; no native
+  re-read of the rows has been done in place; both clauses say まだ, as the single-kind lines do). The Chinese lines put a half-width space after
+  each placeholder, before Chinese (the values are item titles, often Latin words; zh-style.md rule 7, as the catalog's other title placeholders). The
   Japanese mark says ここでの: 案内 alone can read as directions, on a screen with Directions and Driving (the review of 2026-12-08). The Chinese zero lines say 还没有 / 還沒有 as the button's line does: 沒有其他選擇 alone reads first as
   the saying "had no other choice". The English line says "what Shiori says at", as the item's "What Shiori says here" does: "what to say"
   could read as the traveller's own words, and "what she says", in the line the tap sends to a model that is told it is Shiori ("Please
   prepare Sat, Apr 3 for us. Still missing: what she says at …"), reads as a third person (the re-review of 2026-12-08); a semicolon joins the
-  two kinds, so a long first list doesn't run into the second clause. The Japanese and Chinese lines have no pronoun and are unchanged. "Keep
-  annai on screen until Shiori is done." is the second sentence of the button's line (§4.4), word for word in English, and names Shiori because
+  two kinds, so a long first list doesn't run into the second clause. The Japanese and Chinese lines have no pronoun, so the change to the English
+  pronoun doesn't reach them. "Keep
+  annai on screen until Shiori is done." is the second sentence of the button's line (§4.1's table), word for word in English, and names Shiori because
   after "Still missing: other places for Tea at Test Tea House." a "she" has no one it stands for (the re-review of 2026-12-08, round 2); in
   Japanese and Chinese it gains "準備が" / "准备" / "準備": after a list of what is missing, "until it's done" alone doesn't say what is
   finishing, as it did after the sentence naming Shiori as the one preparing.
@@ -419,7 +422,7 @@ what a second tap fills and names as looked for and not found, and items changed
 ### 4.3 Locked, away, a failure, no connection
 
 All of §2.3's rows: nothing new is drawn for them. The line under the button is the one new word about it: "Keep annai on screen until
-she's done." It says on screen, not open: behind another app or with the phone locked, annai is still open, and the job pauses **(my
+she's done." (on a part-prepared day, "… until Shiori is done.", §4.1). It says on screen, not open: behind another app or with the phone locked, annai is still open, and the job pauses **(my
 reading, until the phone check: §2.3, Known limitation 1)**.
 
 **The screen held on while she works** (the user's U272, 2026-12-06, Open question 2's answer, "Hold the screen on (Recommended)", its text as
@@ -580,9 +583,12 @@ Then tell the user in one sentence what you wrote: name each spot you added, nam
   still has no other places: patch them in before your closing, or name it in your closing, and why." or "It still has no piece: patch one in
   before your closing, or name it in your closing, and why." (the state and the way out, no step numbers; not on `piece: null`, which gives
   nothing; "alternatives+" gives its entries; a whole write counts as giving only what it changes: its piece and other places count only when
-  they differ from the item stored (the guard's `before`), so an edit of a lunch's notes, or a write that moves its time, says nothing (the final
+  they differ from the item stored (the guard's `before`; other places compared by value, `eq`, so the same ones with their keys in another order
+  are not given), so an edit of a lunch's notes, or a write that moves its time, says nothing (the final
   review: a lunch with a piece and no other places drew "It still has no other places" for a change that touched neither); a write that gives
-  one leaves at most the other lacking; nor for an item that links a booking: its
+  one leaves at most the other lacking; a write counts only what it gives, so a whole write that drops the other places (or the piece) draws no
+  sentence, as a patch's `piece: null` gives none (a drop on purpose would draw a nag): the Itinerary's marks and the button's line, which read the
+  item as stored, still name the gap; nor for an item that links a booking: its
   kind may be its booking's, which the guard, being synchronous, can't read, and the skill gives a booked item a piece only, so a write giving it
   other places is not one the sentence is for; the Itinerary's marks and the button's line, which have the row's booking, still name what it
   lacks). The sentence that had her read the day's meals,
@@ -644,7 +650,7 @@ Then tell the user in one sentence what you wrote: name each spot you added, nam
 - Part 4 added 345 characters (7,233 before it, 7,578 on main); skill-words-next adds 766 more (8,344 characters, 8,362 bytes), and its
   re-reads left 8,523 characters (8,541 bytes); gaps-next leaves 8,578 characters (8,596 bytes), 55 more than main's, "## After" 14 of them
   (940 characters against 926); the skill is read only
-  when she loads it. Her write's sentence adds 93 or 101 characters to a result, only on a write that leaves an item lacking. No change to her core
+  when she loads it. Her write's sentence adds 94 or 102 characters to a result (93 or 101, and the space that joins it), only on a write that leaves an item lacking. No change to her core
   instructions (instructions.js), the replanning, on-the-day or driving-companion skills, or the skills' manifest description.
 - Checked against the real model before merge (§Tests): the named model's rerun, then the two real checks of skill-words-next's words above;
   the words after the second had no real check of their own, nor have gaps-next's (its real check, §3.4, follows the build).
@@ -730,6 +736,15 @@ For the main session to ask about; it is not written into docs/limitations.md be
 - src/ui/base.css: only if the button's row needs a rule of its own (the `acts`, `btn` and `sub` classes exist).
 - Not changed: src/ui/today.js (`askIn` and its callers in drive.js).
 
+**The gaps** (U312, §4.1 and §7)
+- src/core/plan.js: `prepares` and `lacks` (which items are asked, and what each still lacks, from the item and the booking it links: nothing
+  stored) and `gapsShown` (a day is prepared for its gaps when one of its own plan items has a piece or other places; `stopNumbers` is unchanged).
+- src/ui/screens/plan.js: `gapOf` (`lacks` of the item as stored and of its row's booking), the marks on a prepared day's rows ("Nothing to
+  say here yet", "No other places"; `timetable` and `row`), and `stillMissing` (the sentence under the button and in the tap's line, for the
+  rows still ahead).
+- src/plugins/files/index.js: `gapNotes`, the sentence her patch's, write's and edit's result ends with (`placeNotes` is the place change's).
+- skills/prepare-a-day/SKILL.md: "## After" (§7); skills/plan-a-trip/SKILL.md: the kind line's "meal" and "car".
+
 **The keep-awake** (U272, §4.3)
 - src/core/agent/halves.js: `atWork`, either half's `runs` unless that half waits on her card, or a live session open; its 'atWork' event,
   sent from `#stateOf` at each half's state change and from `#liveChanged` when the live session's state changes, with no memo of the
@@ -746,7 +761,8 @@ For the main session to ask about; it is not written into docs/limitations.md be
 - skills/prepare-a-day/SKILL.md: §7's two changes; then `npm run stamp`, so shell.json carries the new file's hash for offline use.
 
 **Words**
-- l10n/ja.tsv, zh-Hans.tsv, zh-Hant.tsv (and the .json `npm run strings` makes of each): §4.4's three strings; the native re-read.
+- l10n/ja.tsv, zh-Hans.tsv, zh-Hant.tsv (and the .json `npm run strings` makes of each): §4.4's three strings, and the six of the gaps (§4.1's table: "Nothing to say here yet", "No other places",
+  the three "Still missing: …" lines, and "Keep annai on screen until Shiori is done."); the native re-read.
 
 **Docs**
 - The Spec: §16.2 (the Itinerary: Prepare this day on a day's tab, what it sends and where it lands); §6.6 needs nothing for part 4 (a tap that comes
@@ -759,6 +775,11 @@ For the main session to ask about; it is not written into docs/limitations.md be
   paragraph puts it; "is asked to" until the named model's rerun measures it, and "or a change" waits for that rerun too: the re-review's
   R2-2), and Known limitation 1's line under the same item (approved by the user's U272 pick, 2026-12-06, narrowed to the side button and
   another app; the hold for her turns, housekeeping, waits and wakes, whatever started them, the user's U281, "As built" (2026-12-06)), as plan-ahead-4-next's hand-back words them.
+  From U312 the same README line says what the gaps do: "On a prepared day, the Itinerary marks a meal or stop that still has no piece
+  ("Nothing to say here yet") or no other places ("No other places" …), and Prepare this day's line names those still ahead ("Still missing: …"),
+  and another tap sends that line, which names what is missing" (fix round 4 added the tap's part; round 5 words the numbering as "the stops of
+  a day with a piece", since a day of other places alone is prepared for its gaps and numbers none), and the Known limitation lines of the
+  README and docs/limitations.md that name the three (§4.1; the first of them says "nothing still ahead is missing").
 - docs/limitations.md: the approved entry (the main session). docs/progress.md: part 4's row (the main session).
 - No lessons entry: no stored format changes, and no module interface changes what it already did (plan.js calls `openOrTell`, `send` and
   `toTalk` as they are). `dockHidesWhileTyping` gains a return value, the press it already followed; its one caller ignored what it returned
@@ -767,8 +788,11 @@ For the main session to ask about; it is not written into docs/limitations.md be
 **Not touched:** src/core/agent/* but halves.js's keep-awake getter and event and loop.js's `runs` (loop.js keeps `FORCED_STEPS = 10`;
 budgets.js's `UNWATCHED_STEPS = 50` went later, in U282's own build), src/core/koe/*, src/core/pack/*, her and Koe's instructions and context, plan files' schema, the other skills.
 
-The size budget grows by the feature's own bytes (about 1 to 2 KiB: the button, three strings in four files, the skill's paragraph, my
-estimate), with its reason, as parts 1 to 3's did.
+The size budget grows by the feature's own bytes, with its reason, as parts 1 to 3's did. Measured on gaps-next after fix round 5 (`npm run
+size`, shipped JS and CSS): 3867.9 KiB against main's 3860.0, so +7.9 KiB (8,085 bytes): src/core/plan.js +3,144 (`prepares`, `lacks`,
+`gapsShown` and their docs), src/ui/screens/plan.js +2,981 (the button and its two lines, the marks, `stillMissing`), src/plugins/files/index.js
++1,782 (`gapNotes`) and src/ui/base.css +178 (the marks). The strings (l10n) and the skills' lines are not in that figure. The first estimate
+here, "about 1 to 2 KiB" for the button, three strings and the skill's paragraph, left out the gaps (U312) and was low.
 
 ---
 
@@ -1045,8 +1069,17 @@ Each place this spec went beyond the user's words, the draft or parts 1 to 3:
       unchanged (a piece numbers), and an end row doesn't count (a stop ending on a later day doesn't make that day prepared). A whole write
       gives only what differs from the item stored (`gapNotes`, the guard's `before`), so a write that only moves a lunch's time, or an edit of
       its notes, no longer ends with "It still has no other places"; a patch is as it was. The words: "until Shiori is done." in §4.1; the
-      kind of asked stop in `prepares`, §4.1 and the lessons ("a meal, or a stop with an end; each at a time, with a point"; step 4 also asks a
-      piece for each spot, while the pick and the design leave spots out); prepare-a-day's "## After" says the sentence is for "an item with no
-      booking"; C606's entry and the README say "where nothing is missing"; the first Deferred kind entry says what an "All-Day" item, `spot`
+      kind of asked stop in `prepares`, §4.1 and the lessons (lessons-full's `"meal" or "restaurant", or a stop with an end; each at a time, with a
+      point`; step 4 also asks a piece for each spot, while the pick and the design leave spots out); prepare-a-day's "## After" says the sentence
+      is for "an item with no booking"; C606's entry and the README say "where nothing is missing"; README's Itinerary line, on the button, says
+      "and another tap sends that line, which names what is missing"; the first Deferred kind entry says what an "All-Day" item, `spot`
       and the stay written "inn" come to; the Japanese lines put the topic first. Not changed (rulings of the brief): spots stay unasked; the
       button's line replaces the explanation on a part-prepared day; the marks stay amber; a booking with no plan item is Q-DF's.
+    - **Round 5** (the re-read of round 4 by five slices, 2026-12-08; one small code change, tests, words): `gapNotes` compares other places by
+      value (`eq`), so a whole write that restates the same ones with their keys in another order gives nothing; a whole write that drops other
+      places (or the piece) draws no sentence (Not an issue, §7: a note follows what she gives, and the Itinerary and the button still name the gap);
+      the tests pin the end row's exclusion (a meal 22:00 to 01:00 with a piece: the next day isn't prepared) and the stay's quiet line; README's
+      Itinerary line numbers "the stops of a day with a piece", the gaps' "prepared" being a piece or other places (`gapsShown`), and its
+      "nothing is missing" reads "nothing still ahead is missing", the "reads nothing" run being on a substitute model, with whether a line in
+      words gets her to patch not measured yet; the Japanese line for other places takes まだ as the others do and the Chinese lines a space after
+      each title.
