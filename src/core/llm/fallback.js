@@ -36,7 +36,7 @@ export const COOLDOWN_MS = 3 * 60_000;
  */
 export const SHORT_WAIT_MS = 10_000;
 /**
- * The longest stated wait that Shiori's own call waits out once at its list's end, when every model it asked was refused for a rate limit (callRole;
+ * The longest stated wait that Shiori's own call waits out once at its list's end, when a model it asked was refused for a rate limit (callRole;
  * the user's pick U314, 2026-12-08): a per-minute limit's window is a minute, in Gemini's and Anthropic's rate-limit documents and a model router's
  * (read 2026-12-07). A longer wait is most likely a limit by the day (our reading: no document says a per-minute limit never asks for longer), and
  * the model rests through it as before.
@@ -137,13 +137,13 @@ const PASSED = Object.freeze({
 const NOT_ASKED = new Set([...Object.keys(PASSED), 'type-missing']);
 
 /**
- * The models a call's request went to, each with its last attempt: a model passed over for a file it can't take is asked again with the file read,
- * and a resting or rate-limited one asked again after its wait, so the later attempt is its answer. Those never asked (NOT_ASKED) are left out.
+ * The models a call's request went to, each with its last ask: a model passed over for a file it can't take is asked again with the file read,
+ * and a resting or rate-limited one asked again after its wait, so the later ask is its answer. A pass-over after an ask (one resting, passed over
+ * after the per-minute wait at Shiori's list's end: callRole) doesn't replace it, as on the card (failedText). Those never asked (NOT_ASKED) are left out.
  * @param {Pick<Attempt, 'model' | 'outcome'>[]} attempts @returns {Pick<Attempt, 'model' | 'outcome'>[]}
  */
 export function askedBy(attempts) {
-  const last = new Map(attempts.map((a) => [a.model, a]));
-  return [...last.values()].filter((a) => !NOT_ASKED.has(a.outcome));
+  return [...new Map(attempts.filter((a) => !NOT_ASKED.has(a.outcome)).map((a) => [a.model, a])).values()];
 }
 
 /** The same, for the user, in the screens' language. @param {string} outcome */
@@ -551,9 +551,10 @@ export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutput
  *   keepNative: Shiori's own turns want each reply as the provider returned it, to send back within the turn (the keep-reasoning design §4)
  *   askResting: a turn's own call (Shiori's): a resting model goes to the end of the list, whose rest ends soonest first, and at most one is asked; side jobs
  *   (readers, housekeeping, plugins', quick decisions) never are. Not Koe's list (koe-classic), there or below. In that call a rate limit never waits on
- *   the same model: the next is asked at once. And when every model it asked was refused for a rate limit with a stated wait of PER_MINUTE_MS or less,
- *   it waits the longest of those waits once, telling onEvent `wait` on (that provider's name and the wait) and off, ends those models' rests, and
- *   the list goes once more (the user's pick U314, 2026-12-08); a Stop ends the wait and the call at once
+ *   the same model: the next is asked at once. And when no model answered and any it asked was refused for a rate limit with a stated wait of
+ *   PER_MINUTE_MS or less, it waits the longest of those waits once, telling onEvent `wait` on (that provider's name and the wait) and off, ends
+ *   those models' rests, and the list goes once more, the others resting as they would (the user's pick U314, 2026-12-08); a Stop ends the wait
+ *   and the call at once
  *   standIn: a turn's own call (Kokoro's, and Koe's when Kokoro's settings give her no ear or her last call failed, loop.js): after every other pass, the models passed over because nothing in the speech-in list could hear
  *   a segment for them are asked once more, in order, through both passes, with speech still resolved for each (a later model that can hear a
  *   line still gets it: an awake one, or the one resting model a call asks) and a segment nothing can hear sent as "[audio, not transcribed]" (spec §10.3); side jobs pass none, so the gate,
@@ -836,11 +837,14 @@ export async function callRole(c) {
   const passes = async (/** @type {string[]} */ ids, holdBlind = false) => {
     base = c.request;
     request = said ? continueAfter(base, said) : base;
+    const from = attempts.length;
     for (const id of ids) {
       const r = await one(id);
       if (r) return r;
     }
-    const passed = c.read ? [...new Set(attempts.filter((a) => ids.includes(a.model) && (a.outcome === 'no-images' || a.outcome === 'no-documents')).map((a) => a.model))] : [];
+    // Those passed over for a file in this pass, not an earlier one: in the second go after the per-minute wait, a model read for in the first go
+    // and resting now is passed over once, not read for again.
+    const passed = c.read ? [...new Set(attempts.slice(from).filter((a) => ids.includes(a.model) && (a.outcome === 'no-images' || a.outcome === 'no-documents')).map((a) => a.model))] : [];
     for (const id of passed) {
       // Only one resting model is asked in a call: none is read for once one was.
       if (restingAsked && restingAsked !== id && restingNow.has(id)) continue;
@@ -889,12 +893,18 @@ export async function callRole(c) {
   };
   const answer = await round();
   if (answer) return answer;
-  // Her own call, where every model it asked was refused for a rate limit with a stated wait of a minute or less (§9.6; the user's pick U314,
-  // 2026-12-08): she waits once, the dock naming the provider and the wait, then those models' rests end and the list goes once more. The longest
-  // of their waits, so each is asked again once its own wait is over and none early: after a shorter one, a model that asked for longer would be
-  // passed over as resting, or asked before its time.
-  const waits = hers ? askedBy(attempts).map((a) => ({ id: a.model, ms: (a.outcome === 'rate' ? stated.get(a.model) : undefined) ?? Infinity })).sort((a, b) => b.ms - a.ms) : [];
-  if (waits.length && waits[0].ms <= PER_MINUTE_MS) {
+  // Her own call, where a model it asked was refused for a rate limit with a stated wait of a minute or less (§9.6; the user's pick U314,
+  // 2026-12-08): she waits once, the dock naming the provider of the longest wait and that wait, then those models' rests end and the list goes
+  // once more. Any one such model, though the pick said "every model was refused for a rate limit": its goal is that a limit freeing within the
+  // minute ends no turn, and it frees as soon beside a model overloaded or at a day's limit (the wait per model it replaced waited one of 10 s
+  // or less there too); the others rest as they would and are passed over in the second go. The longest of the waits, so each is asked again
+  // once its own wait is over and none early: after a shorter one, a model that asked for longer would be passed over as resting, or asked
+  // before its time.
+  const waits = hers ? askedBy(attempts).flatMap((a) => {
+    const ms = a.outcome === 'rate' ? stated.get(a.model) : undefined;
+    return ms !== undefined && ms <= PER_MINUTE_MS ? [{ id: a.model, ms }] : [];
+  }).sort((a, b) => b.ms - a.ms) : [];
+  if (waits.length) {
     const { id, ms } = waits[0];
     c.onEvent?.({ type: 'wait', on: true, provider: lookUp(id).provider?.name ?? '', ms });
     await sleep(ms, c.signal);
@@ -907,6 +917,8 @@ export async function callRole(c) {
       throw stop;
     }
     for (const w of waits) bench.clear(w.id);
+    // The resting model this call asked, when the wait didn't end its rest (it failed for something else), is passed over too: a call asks one.
+    if (restingAsked && bench.until(restingAsked) > now()) restingNow.delete(restingAsked);
     const again = await round();
     if (again) return again;
   }
