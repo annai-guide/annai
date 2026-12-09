@@ -631,7 +631,7 @@ test("Prepare this day (plan ahead, part 4): on a day's tab from today on, with 
     await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
     await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
     await expect(day.locator('.plan-row', { hasText: 'Gull Point' }).getByRole('button', { name: 'Added by Shiori · Undo' })).toBeVisible();
-    // Saturday is a prepared day now: lunch is marked with what it still lacks (U312); the inn, a stop with a start and no end time, and the spot are not. The button's
+    // Saturday is a prepared day now: lunch is marked with what it still lacks (U312); the inn, a stop with a start and no end time, and the spots are not. The button's
     // line says first what the tap will ask for.
     await expect(day.locator('.plan-row', { hasText: 'Lunch at Cliffside Diner' }).locator('.gap')).toHaveText(['Nothing to say here yet', 'No other places']);
     await expect(day.locator('.gap')).toHaveCount(2);

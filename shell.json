@@ -1,5 +1,5 @@
 {
-  "build": "911430ddca4b",
+  "build": "0b64656d9852",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -141,7 +141,7 @@
     "/src/core/nominatim.js": "d51fa61a8129",
     "/src/core/wiki.js": "4b89139cc63e",
     "/src/core/paths.js": "5e352c868ea6",
-    "/src/core/plan.js": "951eabfc6669",
+    "/src/core/plan.js": "e8513f183175",
     "/src/core/plugins.js": "98c03af34610",
     "/src/core/push/mirror.js": "aad416ea3ec5",
     "/src/core/push/relay-client.js": "a2f4fe58a177",
@@ -195,7 +195,7 @@
     "/src/core/zip.js": "30b31bdcef45",
     "/src/plugins/core-schemas/index.js": "4427d3773490",
     "/src/plugins/core-schemas/schemas.js": "56de4af5efeb",
-    "/src/plugins/files/index.js": "e2e07494a1e8",
+    "/src/plugins/files/index.js": "5a599d8ccbf6",
     "/src/plugins/go/index.js": "39ee52f39fc1",
     "/src/plugins/mcp/client.js": "8f2bab66c578",
     "/src/plugins/mcp/index.js": "c15b3195ba6a",
@@ -305,8 +305,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "de9192241905",
-    "/l10n/zh-Hans.json": "20a67ac70537",
-    "/l10n/zh-Hant.json": "7a3f63871d48"
+    "/l10n/ja.json": "ecbe2a943163",
+    "/l10n/zh-Hans.json": "0af5474349df",
+    "/l10n/zh-Hant.json": "01677c6e1d75"
   }
 }

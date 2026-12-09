@@ -83,8 +83,8 @@ function placeNotes(before, next, out, changes) {
 function gapNotes(given, patched, out, before) {
   const gives = patched ? mergePatch({}, given, { append: true }) : given;
   const had = patched ? null : before;
-  const others = (/** @type {unknown} */ it) => JSON.stringify(alternativesOf(it).map((a) => a.entry));
-  const gave = (pieceOf(gives) && pieceOf(gives) !== pieceOf(had)) || (alternativesOf(gives).length && others(gives) !== others(had));
+  const others = (/** @type {unknown} */ it) => alternativesOf(it).map((a) => a.entry);
+  const gave = (pieceOf(gives) && pieceOf(gives) !== pieceOf(had)) || (alternativesOf(gives).length && !eq(others(gives), others(had)));
   const gap = !record(out)?.booking && gave ? lacks(out, null) : null;
   if (!gap) return [];
   /* en */

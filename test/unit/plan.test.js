@@ -1090,14 +1090,15 @@ test('stopNumbers numbers the rows with a place of a prepared day only, spots an
 // The one gate for a day's gaps (U312, the final review of gaps-next): the Itinerary's marks and Prepare this day's line count a day as prepared when any of its
 // plan items has a piece or other places, where stopNumbers numbers on a piece alone. A day whose only prepared content is other places showed no marks and a
 // plain button line while her write's result named the missing piece; and a day nobody prepared still marks nothing.
-test('gapsShown: a day is prepared for its gaps when any plan item has a piece or other places; other places alone count, though stopNumbers numbers none; a day of nothing, a piece of spaces, an other place with no title, a booking and a quiet line do not (U312)', () => {
+test('gapsShown: a day is prepared for its gaps when any plan item has a piece or other places; other places alone count, though stopNumbers numbers none; a day of nothing, a piece of spaces, an other place with no title, a booking, a quiet line and the end row of a stop on the next day do not (U312)', () => {
   const t = (/** @type {string} */ hhmm) => ({ at: `2027-04-02T${hhmm}:00-07:00`, tz: PA });
   const place = pt(36.3, -121.9, 'Cliffside Diner');
   const lunch = { id: 'lunch', title: 'Lunch', kind: 'meal', fixed: false, start: t('12:00'), end: t('13:00'), place };
   const dinner = { id: 'dinner', title: 'Dinner', kind: 'meal', fixed: false, start: t('19:00'), end: t('20:00'), place };
   const other = { title: 'Lunch at Harbour Grill', place: pt(36.31, -121.9, 'Harbour Grill') };
-  /** @param {Record<string, any>[]} list the day's plan items @param {any[]} [bookings] */
-  const rows = (list, bookings = []) => planDays(planRows(list.map((item) => ({ path: `/plan/${item.id}.json`, item })), bookings, { fallbackTz: PA }), { start: '2027-04-02', end: '2027-04-02' }).days[0].rows;
+  /** The days from 2027-04-02 (a stay's last day too), each with its rows as drawn. @param {Record<string, any>[]} list the plan items @param {any[]} [bookings] */
+  const daysOf = (list, bookings = []) => planDays(planRows(list.map((item) => ({ path: `/plan/${item.id}.json`, item })), bookings, { fallbackTz: PA }), { start: '2027-04-02', end: '2027-04-03' }).days;
+  const rows = (/** @type {Record<string, any>[]} */ list, /** @type {any[]} */ bookings = []) => daysOf(list, bookings)[0].rows;
   const prepared = [
     ['a piece on one item', [{ ...lunch, piece: 'Ask for the window seats.' }, dinner], true],
     ['other places on one item, no piece anywhere', [{ ...lunch, alternatives: [other] }, dinner], true],
@@ -1112,9 +1113,18 @@ test('gapsShown: a day is prepared for its gaps when any plan item has a piece o
   const placesOnly = rows([{ ...lunch, alternatives: [other] }, dinner]);
   assert.equal(gapsShown(placesOnly), true);
   assert.equal(stopNumbers(placesOnly).size, 0);
-  // A stay's quiet line and a booking's own row carry neither a piece nor other places.
+  // A stay's quiet line and a booking's own row carry neither a piece nor other places: the stay's first day (its own row) and its second (the quiet line)
+  // count for nothing, whatever a plan item on the first day carries.
   const stay = { id: 'stay', kind: 'lodging', status: 'confirmed', source: '/files/s.pdf', title: 'Cliffside Test Lodge', start: t('09:00'), end: { at: '2027-04-04T11:00:00-07:00', tz: PA }, place: pt(36.2, -121.7, 'Cliffside Test Lodge') };
-  assert.equal(gapsShown(rows([lunch], [{ path: '/bookings/stay.json', booking: stay }])), false);
+  const stayed = daysOf([lunch], [{ path: '/bookings/stay.json', booking: stay }]);
+  assert.deepEqual(stayed.map((d) => d.rows.map((r) => r.from)), [['booking', 'item'], ['line'], ['end']]);
+  assert.deepEqual(stayed.map((d) => gapsShown(d.rows)), [false, false, false]);
+  assert.deepEqual(daysOf([{ ...lunch, piece: 'Ask for the window seats.' }], [{ path: '/bookings/stay.json', booking: stay }]).map((d) => gapsShown(d.rows)), [true, false, false]);
+  // A stop's end row on the next day is not a plan item's own row, though it holds the item and its piece: a meal 22:00 to 01:00 with a piece makes its own
+  // day prepared, not the next (r.from is 'end' there).
+  const late = daysOf([{ ...dinner, start: t('22:00'), end: { at: '2027-04-03T01:00:00-07:00', tz: PA }, piece: 'Ask for the window seats.' }]);
+  assert.deepEqual(late.map((d) => d.rows.map((r) => r.from)), [['item'], ['end']]);
+  assert.deepEqual(late.map((d) => gapsShown(d.rows)), [true, false]);
   assert.equal(gapsShown([]), false);
 });
 

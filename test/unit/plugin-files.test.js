@@ -777,16 +777,16 @@ test("her patch or whole write that gives a meal its piece or its other places s
     await fresh(item);
     assert.equal(await run('patch', { path: '/trip/plan/lunch.json', changes }), ['Patched /trip/plan/lunch.json.', note].filter(Boolean).join(' '), JSON.stringify([item, changes]));
   }
-  // A whole write holds the whole item, so it gives only what differs from the item stored (the final review's Call 3): as text too, as Gemini writes it; an
-  // edit, a whole write of its text, too. Over a lunch with nothing found, a piece, other places, or both.
+  // A whole write holds the whole item, so it gives only what differs from the item stored (a note follows what she gives, as a patch's piece: null gives
+  // none): as text too, as Gemini writes it; an edit, a whole write of its text, too. Over a lunch with nothing found, a piece, other places, or both.
   for (const [content, note] of /** @type {[any, string][]} */ ([[{ ...UNFOUND, piece }, NO_OTHERS], [JSON.stringify({ ...UNFOUND, alternatives }), NO_PIECE], [PREPARED, ''], [UNFOUND, '']])) {
     await fresh(UNFOUND);
     const said = await run('write', { path: '/trip/plan/lunch.json', content });
     assert.match(said, /^Wrote \/trip\/plan\/lunch\.json \(\d+ bytes\)\./);
     assert.equal(said.replace(/^Wrote \/trip\/plan\/lunch\.json \(\d+ bytes\)\.\s?/, ''), note, String(content));
   }
-  // A lunch with its piece and no other places, written whole with something else changed (its time, its notes, its title) or nothing: nothing was given,
-  // so nothing is said. One that gives another piece, or other places, still is (the piece changed; the other places added: then it lacks nothing).
+  // A lunch with its piece and no other places, written whole with something else changed (its time, its notes) or nothing: nothing was given, so nothing is
+  // said. Another piece still draws the note (it was given, and the other places are still lacking); other places added lack nothing, so nothing is said.
   const stored = { ...UNFOUND, piece };
   /** @type {[string, Record<string, any>, string][]} */
   const whole = [
@@ -803,9 +803,12 @@ test("her patch or whole write that gives a meal its piece or its other places s
     assert.equal(said.replace(/^Wrote \/trip\/plan\/lunch\.json \(\d+ bytes\)\.\s?/, ''), note, what);
   }
   // A lunch with other places and no piece, its other places written again unchanged with its time moved: nothing; written again changed: its piece lacks.
+  // Unchanged means the same values: keys in another order, in the entry and in its place, are the same other places (eq, as placeNotes compares them).
   const placed = { ...UNFOUND, alternatives };
+  const reversed = (/** @type {Record<string, any>} */ o) => Object.fromEntries(Object.entries(o).reverse());
   for (const [what, content, note] of /** @type {[string, Record<string, any>, string][]} */ ([
     ['its time moved', { ...placed, start: { at: '2027-04-02T13:00:00Z', tz: 'UTC' } }, ''],
+    ['its other places written again with their keys in another order, nothing else changed', { ...placed, alternatives: alternatives.map((a) => ({ ...reversed(a), place: reversed(a.place) })) }, ''],
     ['its other places changed', { ...placed, alternatives: [{ ...alternatives[0], why: 'Chowder.' }] }, NO_PIECE],
   ])) {
     await fresh(placed);
