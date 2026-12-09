@@ -434,6 +434,40 @@ test("a reminder owed and said, 'Time for tea.' whole as it streams in, her voic
   assert.ok(k.notices.some((/** @type {any} */ n) => n.title === "Shiori can't reach her model"));
 });
 
+// A line cut while she says it, her turn going on (a tap, voice going off), settles nothing either: it was written whole and counted as it was written,
+// so what it carried shows at the cut, on a silent card, once, and its entry settles it (U160, "A silent card at the tap"); she isn't asked again. On main
+// every row showed no card and filed no entry (the turn-end look's shape 3).
+const TEA_LINE = 'Time for tea at the pier. It starts at half past three. Bring a coat.';
+for (const [row, stream, how, halves] of /** @type {[string, boolean, string, boolean][]} */ ([['a tap', false, 'tap', false], ['a tap while it streams in', true, 'tap', false], ['voice going off', false, 'off', false], ['Kokoro alone, a tap', false, 'tap', true]])) {
+  test(`a reminder owed and said, ${row} while she says it: the line stays whole, the reminder shows at once, silently, once, and she isn't asked again (spec §11.3)`, async (t) => {
+    useClock(t);
+    const speak = { ...(stream ? { stream: true, pieceMs: 15 } : {}), toolCalls: [{ name: 'speak', input: { text: TEA_LINE } }, { name: 'sleep', input: {} }] };
+    const k = await agentKit([[speak, { toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { playMs: 1000 }, halves });
+    k.agent.wake(tea());
+    await until(() => plays(k).length > 0);
+    if (how === 'tap') assert.equal(k.agent.tap(), 'cut');
+    else await k.voice.choose('off');
+    await idleAtOnce(k, 20_000);
+    assert.deepEqual(await saidAloud(k), [TEA_LINE], 'her line, whole');
+    assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+    assert.ok(!plays(k).includes(TEA), 'shown, not said over the user');
+    assert.equal(k.requests.length, 1, 'not asked again');
+  });
+}
+
+// The rule shows; it takes nothing back: a tap that cuts her answer to the user's own line doesn't have her asked again, as the tap is theirs to talk
+// (the look's shape 3b: #halt's takeback copied into tap() asked her again and she said it all again).
+test("a spoken answer to the user's line, their tap while she says it: she isn't asked again (spec §10.4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[say('Yes, the ferry leaves at five from pier two. Bring your ticket.'), say('AGAIN: the ferry leaves at five.'), { toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { playMs: 1000 } });
+  k.agent.send('When does the ferry leave?');
+  await until(() => plays(k).length > 0);
+  assert.equal(k.agent.tap(), 'cut');
+  await idleAtOnce(k, 20_000);
+  assert.equal(k.requests.length, 1);
+  assert.deepEqual(await saidAloud(k), ['Yes, the ferry leaves at five from pier two. Bring your ticket.']);
+});
+
 // What was never said is nothing to write, and nothing to wait for: her streamed speech begins no utterance behind what annai is saying (a piece, Speaker.begin;
 // #streamed), so cutting it can't wait for the piece to end. Measured before the fix (a probe, 3 sentences of 8 s): the card and idle at 24 s; with none playing, at 0.3 s.
 test("a spoken reply that breaks off on every try while annai's own piece is being said (Voice.say): nothing of hers was heard, so the card that she can't reach her model comes at once, not when the piece ends (spec §9.6)", async (t) => {

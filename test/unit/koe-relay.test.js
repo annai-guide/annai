@@ -173,6 +173,18 @@ test("Kokoro's speak, gated, that Koe never passes on: annai shows it as Shiori'
   assert.deepEqual(await backstop(k), [["Shiori's answer", 'It opens at 11:30 today.']]);
 });
 
+// The note annai gives answers the user's own message too (spec §7.1), whatever Koe said before it: on main, a Koe that had said nothing at all (nor asked
+// Kokoro, which exempts a turn) got the "didn't answer" card beside the note, and its turn's end wasn't written (the turn-end look's observation 4).
+test('Koe says nothing at all to the user\'s message, only waits, and never passes the note on: annai shows the note, which answers them: no "didn\'t answer" card, and Koe\'s turn ends', async () => {
+  const k = await agentKit([kokoro()], { koe: { type: [calls(['wait', { seconds: 600 }]), sleep, sleep] } });
+  k.agent.send('A sunset drink in Carmel');
+  await idleAtOnce(k);
+  assert.deepEqual(await said(k), []);
+  assert.deepEqual(await backstop(k), [["Shiori's answer", FOR_USER]]);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["Shiori's answer"]);
+  assert.deepEqual((await k.events(['turn.end'])).filter((e) => e.data.half === 'koe').length, 1);
+});
+
 test('Koe owes a note and a message the user wrote in its wait, and says nothing: annai shows the note, and the "didn\'t answer" card still comes', async () => {
   const k = await agentKit([[{ delayMs: 300, toolCalls: [{ name: 'tell_koe', input: { text: SAY, for_user: FOR_USER } }, { name: 'sleep', input: {} }] }, sleep]], { koe: { type: [CHECK, { delayMs: 600, ...sleep }, sleep] } });
   k.agent.send('A sunset drink in Carmel');

@@ -835,6 +835,54 @@ test("after a note cut Koe's streaming speak, a later tap-cut says the user stop
   assert.match(last.data.content, /^The user stopped you after: /);
 });
 
+// The note's words annai gives at Koe's turn's end answer the user (spec §7.1, "A note shown this way brings no 'didn't answer' card"). Koe's cut line
+// reached no one, so on main "Shiori didn't answer" came beside them, and Koe's turn's end wasn't written (the turn-end look's 1A).
+test("an immediate note with words for the user cuts Koe's streamed line, and Koe then only sleeps: annai says them as Shiori's answer, with no \"didn't answer\" card, and Koe's turn ends (spec §7.1)", async (t) => {
+  useClock(t);
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+    koe: { talk: { rules: [
+      { match: 'the user spoke', times: 1, reply: { stream: true, pieceMs: 15, toolCalls: [{ name: 'speak', input: { text: 'Bixby Bridge is a steel suspension bridge. It opened in the nineteen fifties, I believe. It is two miles ahead of us now.' } }] } },
+      { match: '.', reply: sleep },
+    ] } },
+    voice: { playMs: 120, speechIn: ['m-hear'] },
+  });
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening');
+  await hear(k, 'where-eat');
+  await until(() => plays(k).length === 1, 4000);
+  await k.agent.channel.send('kokoro', 'Wrong: Bixby Bridge is a 1932 concrete arch (Caltrans).', 'immediate', 'tool', undefined, undefined, 'It is a 1932 concrete arch.');
+  await new Promise((r) => setTimeout(r, 200));
+  await idleAtOnce(k, 20_000);
+  assert.deepEqual(plays(k), ['Bixby Bridge is a steel suspension bridge.', 'It is a 1932 concrete arch.']);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), [["Shiori's answer", 'It is a 1932 concrete arch.']]);
+  assert.deepEqual((await k.events(['turn.end'])).map((e) => e.data.half), ['kokoro', 'koe']);
+  assert.deepEqual((await k.events(['error'])).map((e) => e.data.kind), []);
+});
+
+// Kokoro's note, said by Koe in a whole line: the user's tap cuts the line, which then settles nothing, so annai shows the note's words at once on a silent
+// card (U160, "A silent card at the tap"); Koe isn't asked again. Said to its end, nothing more shows. On main the tap showed nothing (the turn-end look's 3c).
+for (const tap of [true, false]) {
+  test(`a note of Kokoro's that Koe says in a whole line, ${tap ? "the user's tap while it plays: its words show at once on a silent card, as Shiori's answer" : 'said to its end: nothing more shows'}, and Koe isn't asked again (spec §7.1, §11.3)`, async (t) => {
+    useClock(t);
+    const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+      koe: { talk: { rules: [
+        { match: 'a note from Kokoro', times: 1, reply: { toolCalls: [{ name: 'speak', input: { text: 'Good news. Nepenthe is open until ten tonight, and the kitchen closes at nine.' } }, { name: 'sleep', input: {} }] } },
+        { match: '.', reply: sleep },
+      ] } },
+      voice: { playMs: 1000 },
+    });
+    await k.agent.channel.send('kokoro', 'Nepenthe is open till 10; kitchen closes at 9.', 'append', 'tool', undefined, undefined, 'Nepenthe is open until ten tonight.');
+    await until(() => plays(k).length > 0);
+    if (tap) assert.equal(k.agent.tap(), 'cut');
+    await idleAtOnce(k, 20_000);
+    const words = 'Nepenthe is open until ten tonight.';
+    assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), tap ? [["Shiori's answer", words]] : []);
+    assert.deepEqual((await k.events(['reminder'])).map((e) => [e.data.text, Boolean(e.data.aloud)]), tap ? [[words, false]] : []);
+    assert.ok(!plays(k).includes(words), 'never said over the user');
+    assert.equal(k.sent['model-koet'].length, 1);
+  });
+}
+
 test("typed or heard words can't start a line like annai's labels in Koe's view (probe D)", async (t) => {
   useClock(t);
   const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {

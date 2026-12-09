@@ -410,6 +410,41 @@ test("Koe's list fails with voice on, the last try saying a sentence aloud befor
   assert.match(blocks[0].data.text, /^Koe can't speak right now; talk to the user directly\. What you last told Koe didn't reach the user\.$/);
 });
 
+// Only Koe reaching the user, or annai showing the note, passes a note on; Koe's turn ending does not. On main that end cleared what Koe owed, so a note
+// handed to Koe between its last step and its turn's end, then lost with Koe's next turn, was never told to Kokoro (the turn-end look's 1c: the note is
+// handed from Koe's turn.end, as Channel.send hands it after its write).
+test("a note for the user handed to Koe as its turn ends, then Koe's next turn fails: the block tells Kokoro the note didn't reach the user", async (t) => {
+  useClock(t);
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: [calls(['speak', { text: 'Hello there.' }]), { error: 'auth', message: 'bad key' }] } });
+  const words = 'The ferry leaves at five.';
+  let handed = false;
+  const off = k.agent.on('event', (/** @type {any} */ e) => {
+    if (e.type !== 'turn.end' || e.data?.half !== 'koe' || handed) return;
+    handed = true;
+    k.agent.channel.deliver.koe({ kind: 'note', logged: true, from: 'kokoro', note: words, mode: 'append', why: 'tool', seq: e.seq + 1, forUser: words, text: 'a note from Kokoro' });
+  });
+  k.agent.send('Hi');
+  await idleAtOnce(k, 20_000);
+  off();
+  assert.ok(handed);
+  assert.equal(k.agent.koeState, 'down');
+  assert.deepEqual((await k.events(['halves'])).map((e) => e.data.text), ["Koe can't speak right now; talk to the user directly. What you last told Koe didn't reach the user."]);
+});
+
+// A note annai showed on a silent card because Koe said it had told the user (already_told) is passed on: Koe going down later doesn't tell Kokoro it didn't
+// reach them (Kokoro would tell it again). Koe's turn's end cleared it on main; without that, showing it is what clears it, as annai's backstop's does.
+test("Koe says it already told the user Kokoro's note, then goes down: the note shown on a silent card counts as passed on, so the block doesn't say it didn't reach the user", async (t) => {
+  useClock(t);
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: [calls(['already_told', {}]), { error: 'auth', message: 'bad key' }] } });
+  await k.agent.channel.send('kokoro', 'Nepenthe is open till 10.', 'append', 'tool', undefined, undefined, 'Nepenthe is open until ten tonight.');
+  await idleAtOnce(k);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), [["Shiori's answer", 'Nepenthe is open until ten tonight.']]);
+  k.agent.send('And now?');
+  await idleAtOnce(k, 20_000);
+  assert.equal(k.agent.koeState, 'down');
+  assert.deepEqual((await k.events(['halves'])).map((e) => e.data.text), ["Koe can't speak right now; talk to the user directly."]);
+});
+
 test("both halves' lists fail: the user gets one card, \"Shiori can't reach her model\", with each half's reason in words (emulator pass)", async (t) => {
   useClock(t);
   const busy = 'This model is currently experiencing high demand. Please try again later.';
