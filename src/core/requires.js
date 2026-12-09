@@ -113,7 +113,8 @@ async function running(host, id, { tap = false, fresh = false } = {}) {
 
 /**
  * Installs what requires lists, then, with install(), what needs it, and starts them; every download
- * is checked first. When anything fails, what this call newly installed is removed again. Offline,
+ * is checked first. When anything fails, what this call newly installed is removed and what it updated put back; an installed
+ * one's caller writes after this call, so a write that fails there leaves what this call installed. Offline,
  * requirements all installed in range need nothing from the catalog. Updates use it too (§5.3).
  * @param {PluginHost} host @param {Requirement[]} requires @param {Env} env @param {{ who: string, id: string, install?: () => Promise<unknown> }} o
  */
@@ -181,14 +182,21 @@ export async function checkPackageId(host, id, source, env = {}) {
 }
 
 /**
- * Installs a package with what it requires, all or nothing, and starts them. @param {PluginHost} host
- * @param {Map<string, Uint8Array>} files @param {{ source?: 'file' | 'url' | 'official', file?: string, url?: string }} opts @param {Env} [env]
+ * Installs a package with what it requires and starts them: a new one all or nothing, an installed one as an update is. @param {PluginHost} host
+ * @param {Map<string, Uint8Array>} files @param {{ source?: 'file' | 'url' | 'official', file?: string, url?: string, fresh?: boolean }} opts @param {Env} [env]
  * @returns {Promise<any>} its manifest
  */
 export async function installWith(host, files, opts, env = {}) {
   const pkg = await host.inspect(files);
   await checkPackageId(host, pkg.id, opts.source, env);
-  await installRequirements(host, pkg.requires, env, { who: pkg.name, id: pkg.id, install: () => host.install(files, opts) });
+  const install = () => host.install(files, opts);
+  // All or nothing is a new package's: an installed one's write replaces its files, with no copy to put back (as an update's).
+  const had = pkg.id in await host.installed();
+  await installRequirements(host, pkg.requires, env, { who: pkg.name, id: pkg.id, ...(had ? {} : { install }) });
+  if (had) {
+    await install();
+    await running(host, pkg.id, { tap: env.tap });
+  }
   return pkg.manifest;
 }
 

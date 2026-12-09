@@ -178,13 +178,13 @@ export class Workspace {
   /**
    * Changes files in any scopes in one transaction: all of them, with their log entries, or none (a move's two ends). A change writes content
    * (null deletes) or merges patch into a JSON file (missing: {}), with its own options, no guard; one per path. Each path's lock is taken in
-   * sorted order, as writeMany's were. inTx: more in the same transaction, Tx calls only (a forget); what it returns is returned.
+   * sorted order, as writeMany's were. inTx: more in the same transaction, Tx calls only (a forget); what it returns is returned; stores: those it needs too.
    * @template T
    * @param {{ scope: string, path: string, content?: string | Uint8Array | ArrayBuffer | object | null, patch?: object, opts: WriteOptions }[]} changes
-   * @param {{ inTx?: (t: Tx) => Promise<T> }} [o]
+   * @param {{ inTx?: (t: Tx) => Promise<T>, stores?: import('./types.js').StoreName[] }} [o]
    * @returns {Promise<T | undefined>}
    */
-  async writeAcross(changes, { inTx } = {}) {
+  async writeAcross(changes, { inTx, stores = [] } = {}) {
     const list = changes.map((c) => ({ ...c, path: normPath(c.path) }));
     const commit = async () => {
       /** @type {{ c: typeof list[number], version: Version | null }[]} */
@@ -200,7 +200,7 @@ export class Workspace {
         prepared.push({ c, version: { hash: await sha256Hex(bytes), type, size: bytes.byteLength, bytes } });
       }
       const now = this.now();
-      const { out, value } = await this.store.tx(['blobs', 'files', 'events', 'scopes'], 'readwrite', async (t) => {
+      const { out, value } = await this.store.tx(['blobs', 'files', 'events', 'scopes', ...stores], 'readwrite', async (t) => {
         /** @type {Change[]} */
         const out = [];
         for (const { c: { scope, path, opts }, version } of prepared) {

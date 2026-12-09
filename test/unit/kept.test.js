@@ -870,8 +870,8 @@ test('a 429 to a deletion rests that endpoint until later: the next drain sends 
   assert.deepEqual(await k.kept.drain({ fetch: deleting, resolve }), { done: 2, left: 0 });
 });
 
-test('a 429 to a deletion reads its wait as every model call does (retry-after-ms too), and with none stated, or 0, rests a minute', async () => {
-  for (const [headers, rest] of /** @type {[Record<string, string>, number][]} */ ([[{ 'retry-after-ms': '5000' }, 5_000], [{}, 60_000], [{ 'retry-after': '0' }, 60_000]])) {
+test('a 429 to a deletion reads the wait its headers state as a model call does (retry-after-ms too), and with none, 0, less than 0, a date gone by or words, rests a minute', async () => {
+  for (const [headers, rest] of /** @type {[Record<string, string>, number][]} */ ([[{ 'retry-after-ms': '5000' }, 5_000], [{}, 60_000], [{ 'retry-after': '0' }, 60_000], [{ 'retry-after': '-1' }, 60_000], [{ 'retry-after-ms': '-1' }, 60_000], [{ 'retry-after': 'Thu, 01 Jan 1970 00:00:00 GMT' }, 60_000], [{ 'retry-after': 'soon' }, 60_000]])) {
     const k = await keptKit();
     await k.kept.record(turn());
     await k.kept.queue();
@@ -968,7 +968,7 @@ test("deletions of a provider that vanished another way (a restore replacing set
     await c.llm.forgetScope(c.tripA);
     await c.llm.drainKept();
     const { removeProviderRecords } = await import('../../src/core/llm/config.js');
-    await removeProviderRecords(c.ws, c.store, c.id); // not through annai's removal
+    await removeProviderRecords(c.ws, c.id); // not through annai's removal
     c.net.online = true;
     assert.deepEqual(await c.llm.drainKept(), { done: 0, left: 1 });
     assert.deepEqual(c.s.deleted(), []);
@@ -1159,10 +1159,10 @@ test('a provider removal that fails leaves the provider as it was: its next turn
   const c = await serviceKit();
   try {
     await c.talk(c.tripA, 1);
-    const many = c.ws.writeMany.bind(c.ws);
-    c.ws.writeMany = async (/** @type {any} */ scope, /** @type {any} */ files, /** @type {any} */ o) => { if (JSON.stringify(files).includes('/llm/providers/')) throw new Error('disk full'); return many(scope, files, o); };
+    const across = c.ws.writeAcross.bind(c.ws);
+    c.ws.writeAcross = async (/** @type {any} */ changes, /** @type {any} */ o) => { if (JSON.stringify(changes).includes('/llm/providers/')) throw new Error('disk full'); return across(changes, o); };
     await assert.rejects(c.llm.removeProvider(c.id));
-    c.ws.writeMany = many;
+    c.ws.writeAcross = across;
     const before = c.s.stored().length;
     await c.talk(c.tripA, 1);
     assert.equal(c.s.stored().length, before + 1, 'the new turn is kept at Google');

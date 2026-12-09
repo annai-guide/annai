@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { satisfies, checkRequires, installWith, addFromCatalog, prune, checkPackageId } from '../../src/core/requires.js';
 import { updateOfficial } from '../../src/core/llm/official.js';
-import { files, hostKit } from './package-kit.js';
+import { files, hostKit, refuseOnce } from './package-kit.js';
+import { StorageFullError } from '../../src/core/errors.js';
 import { PROTO, PROVIDER, site } from './provider-kit.js';
+import { SYS_PLUGINS } from '../../src/core/scopes.js';
 
 const CATALOG = () => site({
   'proto-a': PROTO('proto-a', 'type-a', '0.3.0'),
@@ -207,4 +209,71 @@ test('fix pass: a requirement this install updated is put back as it was when th
   assert.deepEqual(Object.keys(installed), ['proto-a']);
   assert.equal(installed['proto-a'].version, '0.3.0');
   assert.equal(await host.verifyOfficial('proto-a', /** @type {any} */ (old.entries[0])), true, 'its own files, as before');
+});
+
+/** A code plugin's files as a catalog serves them: its activate() is body. @param {string} id @param {string} body @param {any} [more] manifest changes */
+const code = (id, body, more = {}) => ({ 'annai-plugin.json': JSON.stringify({ id, name: id, version: '1.0.0', api: 1, entry: 'index.js', ...more }), 'index.js': `export function activate() { ${body} }` });
+
+// A package installed again over an installed one, with a requirement: the requirement starts before the package's write, so its failing writes nothing; the package's own
+// start comes after the write, and its failing takes nothing out: its requirement stays, as it does after an update's (plugin-fail-next, round 2; haiku-srcb F-B; the design
+// check's probe S8: on main this took the requirement out of a package whose new version had landed).
+test('an installed package installed again with a requirement: the requirement failing to start leaves the package as it was, running; the package failing to start keeps its write and its requirement', async () => {
+  const { host, ws } = await hostKit();
+  const s = await site({ 'proto-bad': code('proto-bad', 'throw new Error("req boom");'), 'proto-good': code('proto-good', '') });
+  await host.install(files(PROVIDER('provider-q', [], ['type-a'])), { source: 'file' });
+  await host.start('provider-q');
+  const now = async () => [(await host.installed())['provider-q'], (await ws.list(SYS_PLUGINS, '/provider-q/')).map((f) => [f.path, f.hash]), host.active.has('provider-q')];
+  const was = await now();
+  assert.equal(was[2], true);
+  const v2 = (/** @type {string} */ need) => files(PROVIDER('provider-q', [{ id: need, version: '^1' }], ['type-a'], '2.0.0'));
+  await assert.rejects(installWith(host, v2('proto-bad'), { source: 'file' }, { fetch: s.fetch }), /req boom/);
+  assert.deepEqual([Object.keys(await host.installed()), await now()], [['provider-q'], was]);
+  // Its own code now throws on start: the write stands, and so does what it needs.
+  const own = files({ ...code('provider-q', 'throw new Error("own boom");', { version: '2.0.0', requires: [{ id: 'proto-good', version: '^1' }] }) });
+  await assert.rejects(installWith(host, own, { source: 'file' }, { fetch: s.fetch }), /own boom/);
+  assert.deepEqual([Object.keys(await host.installed()).sort(), (await host.installed())['provider-q'].version, host.active.has('proto-good')], [['proto-good', 'provider-q'], '2.0.0', true]);
+});
+
+// All or nothing is a new package's. An installed package's own write can't be taken back, so an update's requirements go in and start first and stay when that write is refused,
+// at annai's own update as at an update from an address, and at the Install screen's door over an installed package: the plugin as it was and running, and Update or Install
+// again finishes both (plugin-fail-next, the design check's route B2, probes S2 and S8; round 2 took the requirement out at the Install screen's door, and not at annai's own update).
+test("an update of annai's own plugin that adds a requirement, its own write refused by the store, leaves the plugin as it was and running and the requirement installed and running; Update again finishes both (plugin-fail-next)", async () => {
+  const { host, ws, log } = await hostKit();
+  const s = await site({ 'proto-a': PROTO('proto-a', 'type-a', '0.3.0'), 'provider-w': PROVIDER('provider-w', [{ id: 'proto-a', version: '^0' }], ['type-a']) });
+  await addFromCatalog(host, 'provider-w', { fetch: s.fetch });
+  const next = await site({
+    'proto-a': PROTO('proto-a', 'type-a', '0.3.0'), 'proto-b': PROTO('proto-b', 'type-b', '0.2.0'),
+    'provider-w': PROVIDER('provider-w', [{ id: 'proto-a', version: '^0' }, { id: 'proto-b', version: '^0' }], ['type-a', 'type-b'], '1.1.0'),
+  });
+  const entry = /** @type {any} */ (next.entries.find((e) => e.id === 'provider-w'));
+  const now = async () => [(await host.installed())['provider-w'], (await ws.list(SYS_PLUGINS, '/provider-w/')).map((f) => [f.path, f.hash]), host.active.has('provider-w')];
+  const was = await now();
+  assert.equal(was[2], true);
+  refuseOnce(ws, 'putFile', (/** @type {any} */ f) => f.path.startsWith('/provider-w/'));
+  await assert.rejects(updateOfficial(host, entry, { fetch: next.fetch }), StorageFullError);
+  assert.deepEqual([Object.keys(await host.installed()).sort(), await now(), host.active.has('proto-b'), (await log()).filter((e) => e.type === 'plugin.remove').length], [['proto-a', 'proto-b', 'provider-w'], was, true, 0]);
+  assert.equal(await updateOfficial(host, entry, { fetch: next.fetch }), 'started');
+  assert.deepEqual([(await host.installed())['provider-w'].version, host.active.has('provider-w'), host.active.has('proto-b')], ['1.1.0', true, true]);
+});
+
+test("an install over an installed package that gains a requirement, its own write refused by the store, leaves the package as it was and running and the requirement installed and running; installed again, both go in; a new package's refused write leaves nothing (plugin-fail-next)", async () => {
+  const { host, ws } = await hostKit();
+  const s = await site({ 'proto-good': code('proto-good', '') });
+  const v2 = () => files(PROVIDER('provider-q', [{ id: 'proto-good', version: '^1' }], ['type-a'], '2.0.0'));
+  const refuseQ = () => refuseOnce(ws, 'putFile', (/** @type {any} */ f) => f.path.startsWith('/provider-q/'));
+  // A new package is all or nothing: the requirement it brought goes with it.
+  refuseQ();
+  await assert.rejects(installWith(host, v2(), { source: 'file' }, { fetch: s.fetch }), StorageFullError);
+  assert.deepEqual(Object.keys(await host.installed()), []);
+  // An installed one is replaced as an update is: nothing is undone around its write.
+  await host.install(files(PROVIDER('provider-q', [], ['type-a'])), { source: 'file' });
+  await host.start('provider-q');
+  const now = async () => [(await host.installed())['provider-q'], (await ws.list(SYS_PLUGINS, '/provider-q/')).map((f) => [f.path, f.hash]), host.active.has('provider-q')];
+  const was = await now();
+  assert.equal(was[2], true);
+  refuseQ();
+  await assert.rejects(installWith(host, v2(), { source: 'file' }, { fetch: s.fetch, tap: true }), StorageFullError);
+  assert.deepEqual([Object.keys(await host.installed()).sort(), await now(), host.active.has('proto-good')], [['proto-good', 'provider-q'], was, true]);
+  await installWith(host, v2(), { source: 'file' }, { fetch: s.fetch, tap: true });
+  assert.deepEqual([(await host.installed())['provider-q'].version, host.active.has('provider-q'), host.active.has('proto-good')], ['2.0.0', true, true]);
 });

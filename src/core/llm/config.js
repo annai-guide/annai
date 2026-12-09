@@ -529,23 +529,22 @@ function without(roles, gone) {
 }
 
 /**
- * Removes a provider with its models and their places in roles, in one transaction, then its key
- * and the photos uploaded to its abilities (spec §4.9: removing means removing).
- * @param {Workspace} ws @param {Store} store @param {string} id @returns {Promise<string[]>} the models removed
+ * Removes a provider with its models and their places in roles, its key and the photos uploaded to its abilities
+ * (spec §4.9: removing means removing), all in one transaction.
+ * @param {Workspace} ws @param {string} id @returns {Promise<string[]>} the models removed
  */
-export async function removeProviderRecords(ws, store, id) {
+export async function removeProviderRecords(ws, id) {
   const cfg = await readConfig(ws);
   const gone = new Set(Object.values(cfg.models).filter((m) => m.provider === id).map((m) => m.id));
-  await ws.writeMany(SYS_SETTINGS, [
-    { path: providerPath(id), content: null },
-    ...[...gone].map((m) => ({ path: modelPath(m), content: null })),
-    { path: ROLES_PATH, content: rolesFile(without(cfg.roles, gone), cfg.koeChosen) },
-  ], { author: 'user' });
-  await setKey(store, id, null);
   const uploads = await ws.readJSON(SYS_SETTINGS, UPLOADS_PATH).catch(() => null);
-  if (isObject(uploads) && Object.keys(uploads).some((k) => k.startsWith(`${id}/`))) {
-    await ws.write(SYS_SETTINGS, UPLOADS_PATH, Object.fromEntries(Object.entries(uploads).filter(([k]) => !k.startsWith(`${id}/`))), { author: 'system' });
-  }
+  const mine = (/** @type {string} */ k) => k.startsWith(`${id}/`);
+  const at = (/** @type {string} */ path, /** @type {any} */ content, author = 'user') => ({ scope: SYS_SETTINGS, path, content, opts: { author } });
+  await ws.writeAcross([
+    at(providerPath(id), null),
+    ...[...gone].map((m) => at(modelPath(m), null)),
+    at(ROLES_PATH, rolesFile(without(cfg.roles, gone), cfg.koeChosen)),
+    ...(isObject(uploads) && Object.keys(uploads).some(mine) ? [at(UPLOADS_PATH, Object.fromEntries(Object.entries(uploads).filter(([k]) => !mine(k))), 'system')] : []),
+  ], { stores: ['secrets'], inTx: (t) => t.deleteSecret(secretId(id)) });
   return [...gone];
 }
 
