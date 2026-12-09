@@ -1,5 +1,5 @@
 {
-  "build": "b547cacd8f72",
+  "build": "5e210c8e90f0",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -79,7 +79,7 @@
     "/src/core/llm/call.js": "7077be255752",
     "/src/core/llm/check.js": "7c6996785ed9",
     "/src/core/llm/config.js": "da7a31352341",
-    "/src/core/llm/contract.js": "fb3bf3f571dd",
+    "/src/core/llm/contract.js": "b54a4d7b3f0f",
     "/src/core/llm/decide.js": "4aff39cf2ab3",
     "/src/core/llm/fallback.js": "54a889b5e9d8",
     "/src/core/llm/move-over.js": "9584243ec1f4",
@@ -96,7 +96,7 @@
     "/src/core/llm/sse.js": "656d2989d833",
     "/src/core/llm/trace.js": "ce4c33d5516e",
     "/src/core/llm/uploads.js": "b19a82907dac",
-    "/src/core/llm/kept.js": "e5400db8b4ef",
+    "/src/core/llm/kept.js": "c04cb50b0f3a",
     "/src/core/live/activity.js": "9e8f9b62e9ad",
     "/src/core/live/clock.js": "e8699d74a329",
     "/src/core/live/geo.js": "f0c643995eb3",

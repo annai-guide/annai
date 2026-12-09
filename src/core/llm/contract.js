@@ -384,10 +384,10 @@ function messageOf(body) {
 /** How long the provider asked to wait, in ms. @param {Headers} [headers] @returns {number | undefined} */
 export function retryAfterOf(headers) {
   const ms = headers?.get('retry-after-ms');
-  if (ms && Number.isFinite(Number(ms))) return Number(ms);
+  if (ms && Number.isFinite(Number(ms))) return Math.max(0, Number(ms));
   const v = headers?.get('retry-after');
   if (!v) return undefined;
-  if (Number.isFinite(Number(v))) return Number(v) * 1000;
+  if (Number.isFinite(Number(v))) return Math.max(0, Number(v) * 1000);
   const at = Date.parse(v);
   return Number.isFinite(at) ? Math.max(0, at - Date.now()) : undefined;
 }
