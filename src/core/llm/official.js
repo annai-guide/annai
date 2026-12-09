@@ -187,11 +187,14 @@ export async function download(entry, { fetch: get = defaultFetch, base = '' } =
   return new Map(names.map((n) => [n, /** @type {Uint8Array} */ (got.get(n))]));
 }
 
-/** Downloads, checks and installs one official plugin, then starts it; with keepOff, not one the user turned off. @param {PluginHost} host @param {CatalogPlugin} entry @param {FetchOptions} [opts] */
+/** The user's tap: a plugin switched off, by the user or after errors, is turned on, to stay on. @param {PluginHost} host @param {string} id */
+const startOrTurnOn = async (host, id) => (await host.installed())[id]?.enabled === false || host.registry.isDisabled(id) ? host.setEnabled(id, true) : host.start(id);
+
+/** Downloads, checks and installs one official plugin, then starts it. @param {PluginHost} host @param {CatalogPlugin} entry @param {FetchOptions} [opts] */
 export async function installOfficial(host, entry, opts = {}) {
   await host.install(await download(entry, opts), { source: 'official' });
   await fetchTranslations(host, { fetch: opts.fetch, base: opts.base, ids: [entry.id] });
-  if (!opts.keepOff || (await host.installed())[entry.id]?.enabled !== false) await host.start(entry.id);
+  await startOrTurnOn(host, entry.id);
 }
 
 /**
@@ -283,20 +286,15 @@ async function ensureNow(host, kind, type, opts) {
   const state = (await host.installed())[entry.id];
   // A package from elsewhere with annai's own id is neither used nor overwritten.
   if (state && state.source !== 'official') throw new PluginError(entry.id, NOT_OWN, { shown: notOwnShown() });
+  // The user's tap turns a switched-off plugin on (spec §5.5); one the user turned off stops here, before any write, when the caller keeps it off (setup taps).
+  if (state && !state.enabled && opts.keepOff) {
+    const name = await pluginName(host, state, entry.id, entry.name);
+    throw new PluginError(entry.id, /* en */ `${entry.name}, which is turned off, isn't switched on by this. ${TURN_ON}`, { shown: sentences(t`${name}, which is turned off, isn't switched on by this.`, turnOnShown()) });
+  }
   // Only files that match the catalog run as an official plugin; anything else, such as a copy a
   // restored backup brought, is fetched again from annai and checked (spec §5.3).
-  if (state && state.version === entry.version && (await host.verifyOfficial(entry.id, entry))) {
-    // Switched off by the user, or by annai after repeated errors (spec §5.5): the user's tap turns it back on,
-    // except one the user turned off when the caller keeps it off (the model service's setup taps).
-    if (!state.enabled && opts.keepOff) {
-      const name = await pluginName(host, state, entry.id, entry.name);
-      throw new PluginError(entry.id, /* en */ `${entry.name}, which is turned off, isn't switched on by this. ${TURN_ON}`, { shown: sentences(t`${name}, which is turned off, isn't switched on by this.`, turnOnShown()) });
-    }
-    if (!state.enabled || host.registry.isDisabled(entry.id)) await host.setEnabled(entry.id, true);
-    else await host.start(entry.id);
-  } else {
-    await installOfficial(host, entry, opts);
-  }
+  if (state && state.version === entry.version && (await host.verifyOfficial(entry.id, entry))) await startOrTurnOn(host, entry.id);
+  else await installOfficial(host, entry, opts);
   if (!provided(host.registry, kind).has(type)) {
     /* en */
     if (kind === 'storage-type') throw new PluginError(entry.id, `didn't provide a kind of backup place ${type}`, { shown: t`The plugin didn't provide a kind of backup place ${type}.` });

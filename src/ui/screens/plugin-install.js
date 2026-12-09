@@ -342,7 +342,7 @@ export async function installPending(ctx, buttons, { use = [], fresh = false }) 
   setPendingPackage(null);
   const how = await startUpdated(ctx.plugins, pkg.id, pkg.requires);
   // A new version of one that is off stays off, and its code doesn't run.
-  if ((await ctx.plugins.installed())[pkg.id]?.enabled === false) ctx.notices.toast(t`Updated ${pkg.name}. It stays off.`);
+  if (how === 'started' && (await ctx.plugins.installed())[pkg.id]?.enabled === false) ctx.notices.toast(t`Updated ${pkg.name}. It stays off.`);
   else installedSaid(ctx, pkg.name, how);
   ctx.go('#/plugins');
 }

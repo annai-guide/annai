@@ -89,7 +89,7 @@ test("the recap's \"No model could write it\" card: a provider's words that end 
 /** A start that throws, as the registry frames it. @param {Error} error */
 const startError = (error) => new Registry().guard('hello', 'starting', () => { throw error; })().catch((e) => e);
 
-test('a plugin whose start throws an empty error: "Starting failed." on the start cards and the install screen, never "Starting failed:."', async () => {
+test('a plugin whose start throws an empty error: "Starting failed." on the start cards and the install screen (whose card goes on "You can turn it on or off, or remove it, in Settings → Plugins."), never "Starting failed:."', async () => {
   const name = () => 'Hello checks';
   const blank = await startError(new Error(''));
   assert.equal(blank.shown, 'Starting failed.');

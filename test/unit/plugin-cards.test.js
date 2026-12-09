@@ -71,7 +71,7 @@ test("Install fresh passes install() the fresh flag, and the screen calls no res
   assert.deepEqual([installed, cards], [[{ source: 'official', fresh: true }], []]);
 });
 
-test("the \"installed, but it didn't start\" card ends the start error as a sentence: a plugin's own words (an import that failed) and annai's frame of a start that threw", async () => {
+test("the \"installed, but it didn't start\" card ends the start error as a sentence, then \"You can turn it on or off, or remove it, in Settings → Plugins.\": a plugin's own words (an import that failed) and annai's frame of a start that threw", async () => {
   const { installPending } = await import('../../src/ui/screens/plugin-install.js');
   const { setPendingPackage } = await import('../../src/ui/plugin-pending.js');
   /** @param {unknown} error */

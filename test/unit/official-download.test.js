@@ -75,19 +75,28 @@ test("a plugin that starts and gives no type of the kind asked for: the screen s
   await assert.rejects(ensureProvided(host, 'endpoint-type', 'void', { fetch }), (/** @type {any} */ e) => messageOf(e) === "The plugin didn't provide an endpoint type void.");
 });
 
-// installOfficial started the plugin whatever its record said: a background type request over an installed copy at another version (ensureType keeps what the user turned off,
-// keepOff) ran code whose record said off. The user's own tap (no keepOff) still starts it, as storage-types.test.js pins for a changed copy (plugin-outcome-next, round 1).
-test("installOfficial over an installed official plugin the user turned off writes the catalog's version and, with keepOff, doesn't start it", async () => {
-  const { host } = await hostKit();
+// A changed copy follows the same rules as the current one (plugin-outcome-next, round 2). A setup action or a backup place's Add (keepOff) over a plugin the user turned off, at another
+// version than the catalog's, wrote the catalog's version over it and said "The plugin didn't provide an endpoint type": untrue, and the wrong fix. The user's own tap (no keepOff) started the
+// code while the record said off, so after a relaunch nothing ran. Now keepOff stops with the turn-on words before any download or write, and the tap turns it on, for good.
+test("ensureProvided over an official plugin the user turned off, at another version than the catalog's: keepOff stops with the turn-on words before any download or write; the user's own tap writes the catalog's version and turns it on, and it runs again after a relaunch", async () => {
+  const k = await hostKit();
   const [old, next] = [await site({ 'proto-a': PROTO('proto-a', 'type-a', '0.3.0') }), await site({ 'proto-a': PROTO('proto-a', 'type-a', '0.4.0') })];
-  await installOfficial(host, /** @type {any} */ (old.entries[0]), { fetch: old.fetch });
-  assert.equal(host.active.has('proto-a'), true, 'on, it starts');
-  await host.setEnabled('proto-a', false);
-  await installOfficial(host, /** @type {any} */ (next.entries[0]), { fetch: next.fetch, keepOff: true });
-  const s = (await host.installed())['proto-a'];
-  assert.deepEqual([s.version, s.enabled, host.active.has('proto-a')], ['0.4.0', false, false]);
-  await installOfficial(host, /** @type {any} */ (old.entries[0]), { fetch: old.fetch });
-  assert.deepEqual([(await host.installed())['proto-a'].enabled, host.active.has('proto-a')], [false, true], "the user's own tap: started");
+  await ensureProvided(k.host, 'endpoint-type', 'type-a', { fetch: old.fetch });
+  await k.host.setEnabled('proto-a', false);
+  // A launch later: the off plugin's code isn't loaded, so a new version of it can start in this run.
+  const host = k.relaunch();
+  await host.startInstalled();
+  assert.equal(host.active.has('proto-a'), false, 'off, it is not started at a launch');
+  await assert.rejects(ensureProvided(host, 'endpoint-type', 'type-a', { fetch: next.fetch, keepOff: true }), (/** @type {any} */ e) => messageOf(e) === "Proto type-a, which is turned off, isn't switched on by this. Turn it on in Settings → Plugins, then try again.");
+  assert.deepEqual(next.asked, ['/catalog/plugins.json'], 'nothing downloaded');
+  const kept = (await host.installed())['proto-a'];
+  assert.deepEqual([kept.version, kept.enabled, host.active.has('proto-a'), (await k.log()).filter((e) => e.type === 'plugin.update').length], ['0.3.0', false, false, 0], 'nothing written, nothing started');
+  await ensureProvided(host, 'endpoint-type', 'type-a', { fetch: next.fetch });
+  const tapped = (await host.installed())['proto-a'];
+  assert.deepEqual([tapped.version, tapped.enabled, host.active.has('proto-a')], ['0.4.0', true, true], "the user's own tap writes it and turns it on");
+  const again = k.relaunch();
+  await again.startInstalled();
+  assert.equal(again.active.has('proto-a'), true, 'on at the next launch');
 });
 
 test("a dead connection ends after QUIET_MS of nothing, with the words annai shows for a download that failed: a request that never answers, and one that sends its headers and 1 KB and then nothing; the catalog's and a plugin's file (dl-limit-next: they waited until annai was restarted)", async (t) => {

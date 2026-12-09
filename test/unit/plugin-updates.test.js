@@ -417,9 +417,9 @@ async function kitAndTrail() {
   return { ...k, get, serve };
 }
 
-// main's card said "Some plugins weren't updated: Kit: Starting failed: kit boom." over the new version written (plugin-outcome-next, the Deferred entry "An update's or a
-// reinstall's own start that fails after its write is reported as not updated"). A plugin that did start in the same tap is updated: the toast says so.
-test("Update of a plugin whose new version is written but doesn't start says so on a card of its own (why, and where to turn it on or off), with no \"weren't updated\" and, alone, no toast; with one that did start in the same tap the toast says so; Update's button counts each (plugin-outcome-next)", async () => {
+// main's card said "Some plugins weren't updated: Kit: Starting failed: kit boom." over the new version written (plugin-outcome-next, which closed that entry). A plugin that did start in
+// the same tap is updated: the toast says so.
+test("Update of a plugin whose new version is written but doesn't start says so on a card of its own, \"Kit was updated, but it didn't start\", whose body ends \"You can turn it on or off, or remove it, in Settings → Plugins.\", with no \"weren't updated\" and, alone, no toast; with one that did start in the same tap the toast says so; Update's button counts each (plugin-outcome-next)", async () => {
   for (const [ids, toasts] of /** @type {[string[], string[]][]} */ ([[['kit'], []], [['kit', 'trail'], ['Plugins updated.']]])) {
     const p = await kitAndTrail();
     // Trail's new version needs nothing: a Kit that won't start would stop an update that needs it, as a requirement that fails to start does.
@@ -452,7 +452,7 @@ test("one Update tap with mixed results: one written but not started, one refuse
 });
 
 // The update of annai's own plugin refuses a version another installed plugin doesn't accept (updateOfficial); an update from an address and an install over the installed plugin
-// do not (plugin-outcome-next, round 1): a third party's requirement must already be installed in range, so with that refusal at these doors two plugins of one author,
+// do not (plugin-outcome-next, round 1; a known limitation in docs/limitations.md, chief's decision C640): a third party's requirement must already be installed in range, so with that refusal at these doors two plugins of one author,
 // Trail needing Kit ^1 and the author shipping Kit 2.0.0 and Trail 2.0.0 (Kit ^2), could never be updated: Kit was refused for Trail, Trail waited for Kit. On main Kit then Trail goes.
 test("two plugins of one author, Trail needing Kit: Kit's update from its address to a major Trail's range doesn't accept is not refused, so Kit then Trail update both, while Trail alone waits for Kit (plugin-outcome-next, round 1)", async () => {
   const p = await kitAndTrail();

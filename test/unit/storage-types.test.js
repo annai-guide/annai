@@ -154,6 +154,7 @@ test("an installed plugin that claims an official id runs only when its files ma
   assert.deepEqual((await k.ws.read(SYS_PLUGINS, '/storage-probe/index.js'))?.bytes, p.code);
   assert.equal(await k.host.verifyOfficial('storage-probe', p.entry), true);
   assert.equal(storageTypes(k.registry).get('probe')?.pluginId, 'storage-probe');
+  assert.equal((await k.host.installed())['storage-probe'].enabled, true, "the user's own tap (no keepOff) turned the switched-off copy on, so it runs at the next launch too (plugin-outcome-next, round 2)");
 });
 
 test('a changed official plugin is offered the catalog\'s files as an update, even at the same version', async () => {

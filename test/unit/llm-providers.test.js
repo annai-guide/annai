@@ -528,7 +528,7 @@ test('a call never installs a protocol plugin: a model whose type is missing is 
   assert.ok(k.host.active.has('proto-a'));
 });
 
-test('removing the last provider of a plugin removes the plugin and the protocol plugins nothing else needs; removing one of two keeps both', async () => {
+test("removing the last provider of a plugin removes the plugin and the protocol plugins nothing else needs, the plugin logged as the user's Remove and the protocols as annai's own take-out; removing one of two keeps both", async () => {
   const k = await serviceKit();
   const a = await k.llm.addProvider('provider-x', { key: 'sk-a' });
   const b = await k.llm.addProvider('provider-x', { key: 'sk-b', name: 'X (home)' });
@@ -1016,7 +1016,7 @@ test('fix pass (Important): remove the last provider (its protocol is pruned), t
   await llm.ensureType('type-a');
 });
 
-test("fix pass: a failed add leaves no provider plugin installed without a provider, nor what it alone brought", async () => {
+test("fix pass: a failed add leaves no provider plugin installed without a provider, nor what it alone brought, and logs what annai took out as its own (system), not the user's Remove", async () => {
   const k = await hostKit();
   const s = await site({
     'proto-a': PROTO('proto-a', 'type-a', '0.3.0'),

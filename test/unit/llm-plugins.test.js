@@ -88,6 +88,35 @@ test("security review: keepOff: a type whose plugin the user turned off isn't sw
   assert.ok(endpointTypes(registry).has('scripted'));
 });
 
+// A copy that isn't the catalog's follows the rules of one that is (plugin-outcome-next, round 2): keepOff over a plugin the user turned off wrote the catalog's files over it and said
+// "The plugin didn't provide an endpoint type scripted."; with no keepOff, the user's own tap, the record said off while the code ran, and a plugin annai switched off after errors met the guard.
+test("keepOff: an official plugin the user turned off, whose copy isn't the catalog's, is neither written over nor switched on, and the words say how, before anything is downloaded; the user's tap writes the catalog's copy and turns it on, as for one switched off after errors", async () => {
+  const { host, ws, importModule } = await setup();
+  const real = repoFetch();
+  await ensureType(host, 'scripted', { fetch: real.get });
+  const manifest = new Uint8Array(await readFile(new URL('plugins-official/scripted-model/annai-plugin.json', root)));
+  const catalogs = new Uint8Array(await readFile(new URL('plugins-official/scripted-model/index.js', root)));
+  const changed = new Map([['annai-plugin.json', manifest], ['index.js', utf8(`${new TextDecoder().decode(catalogs)}\n// another copy`)]]);
+  await host.install(changed, { source: 'official' });
+  await host.setEnabled('scripted-model', false);
+  // A launch later, so that none of this run's code is loaded and a copy written now can start.
+  const launched = () => new PluginHost({ registry: new Registry(), workspace: ws, importModule });
+  const stored = async () => new TextDecoder().decode((await ws.read(SYS_PLUGINS, '/scripted-model/index.js'))?.bytes);
+  const off = launched();
+  const asked = repoFetch();
+  await assert.rejects(ensureType(off, 'scripted', { fetch: asked.get, keepOff: true }), (/** @type {any} */ e) => /is turned off.*Turn it on in Settings → Plugins/s.test(e.message) && /^Scripted model, which is turned off, isn't switched on by this\. Turn it on in Settings → Plugins, then try again\.$/.test(e.shown));
+  assert.deepEqual(asked.asked, ['/catalog/plugins.json'], 'nothing downloaded');
+  assert.deepEqual([(await off.installed())['scripted-model'].enabled, (await stored()).endsWith('// another copy')], [false, true], 'not written, not switched on');
+  await ensureType(off, 'scripted', { fetch: asked.get });
+  assert.deepEqual([(await off.installed())['scripted-model'].enabled, (await stored()).endsWith('// another copy'), endpointTypes(off.registry).has('scripted')], [true, false, true], "the user's tap: the catalog's copy, on and running");
+  // The same copy changed again, this time switched off after errors: it starts again, with or without keepOff.
+  await off.install(changed, { source: 'official' });
+  const failed = launched();
+  failed.registry.disable('scripted-model', { kind: 'failed', count: 3 });
+  await ensureType(failed, 'scripted', { fetch: asked.get, keepOff: true });
+  assert.deepEqual([(await stored()).endsWith('// another copy'), failed.registry.isDisabled('scripted-model'), endpointTypes(failed.registry).has('scripted')], [false, false, true]);
+});
+
 test("security review: a package from elsewhere holding the id of the official plugin for a type is neither used nor overwritten: ensureType stops and says so", async () => {
   const { host } = await setup();
   const fake = new Map([['annai-plugin.json', utf8(JSON.stringify({ id: 'scripted-model', name: 'Scripted model', version: '0.0.1', api: 1, entry: 'index.js' }))], ['index.js', utf8('export function activate() {}')]]);

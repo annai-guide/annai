@@ -1,5 +1,5 @@
 {
-  "build": "3d3656e3325c",
+  "build": "4944f95b102c",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -83,7 +83,7 @@
     "/src/core/llm/decide.js": "4aff39cf2ab3",
     "/src/core/llm/fallback.js": "54a889b5e9d8",
     "/src/core/llm/move-over.js": "9584243ec1f4",
-    "/src/core/llm/official.js": "fb407f46781f",
+    "/src/core/llm/official.js": "351a08415839",
     "/src/core/llm/provider-desc.js": "472c12d34b5d",
     "/src/core/llm/providers.js": "dc53e485745f",
     "/src/core/llm/setup.js": "972093f637f0",
@@ -268,7 +268,7 @@
     "/src/ui/screens/models.js": "c9928a33216b",
     "/src/ui/screens/notifications.js": "d1de25d1c4ae",
     "/src/ui/screens/plan.js": "637c20bc6b31",
-    "/src/ui/screens/plugin-install.js": "96446bf96263",
+    "/src/ui/screens/plugin-install.js": "13c0ce053a4b",
     "/src/ui/screens/plugin.js": "db6dce86872f",
     "/src/ui/screens/plugins.js": "feec46a0f15e",
     "/src/ui/screens/provider.js": "cf81458b1f93",

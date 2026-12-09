@@ -452,7 +452,7 @@ test("Add on a provider whose plugin draws its own Add flow installs it, with wh
   assert.equal((await k.host.installed())['provider-acme'].enabled, false);
 });
 
-test("leaving a plugin's own Add flow without a provider takes away what Add's tap installed, and only that", async () => {
+test("leaving a plugin's own Add flow without a provider takes away what Add's tap installed, and only that, logged as annai's own take-out (system)", async () => {
   const k = await kit();
   const ids = async () => Object.keys(await k.host.installed()).sort();
   assert.equal(await k.llm.startAdd('provider-acme', { official: true }), null);
@@ -476,7 +476,7 @@ test("leaving a plugin's own Add flow without a provider takes away what Add's t
   assert.deepEqual(await ids(), ['proto-h', 'provider-acme'], 'a plugin no tap brought is left as it is');
 });
 
-test("review M1: a provider record's missing plugin is installed from the provider's page only when annai's catalog says it makes a model provider; one that then gives none is removed again", async () => {
+test("review M1: a provider record's missing plugin is installed from the provider's page only when annai's catalog says it makes a model provider; one that then gives none is removed again, logged as annai's own take-out (system)", async () => {
   const HOLLOW = {
     'annai-plugin.json': JSON.stringify({ id: 'provider-hollow', name: 'Hollow', version: '1.0.0', api: 1, entry: 'index.js', requires: [{ id: 'proto-h', version: '^0' }],
       provider: { baseUrl: 'https://hollow.test/v1', key: 'required', abilities: { chat: { kind: 'chat', type: 'type-h' } } } }),
