@@ -1,6 +1,6 @@
 import { callOnce, enabledProviderTools, withoutNatives } from './call.js';
 import { t } from '../l10n.js';
-import { when, sentences, asSentence } from '../intl.js';
+import { when, asSentence } from '../intl.js';
 import { dayIn, timeIn, deviceZone } from '../time.js';
 import { ProviderError, portable, nativeExtra, explain, explainPlain, saidWords } from './contract.js';
 import { NO_USAGE, addUsage, addCost } from './cost.js';
@@ -29,16 +29,17 @@ import { quote } from '../agent/blocks.js';
 
 export const COOLDOWN_MS = 3 * 60_000;
 /**
- * The longest stated wait of a rate limit that a send waits out once on the same model before it rests (nextStep): chat's and a transcription's
- * alike. No measurement set it (the M2a plan of 2026-10-15 lists it bare). It stays because Koe's chat, a transcription and side jobs, which the
- * wait at the end of Shiori's own list (PER_MINUTE_MS) leaves as they were (the user's pick U314, 2026-12-08), still wait out such a wait here:
- * without it a wait of a few seconds would fail a one-model list of theirs.
+ * The longest stated wait of a rate limit that a send waits out once on the same model before it rests (nextStep): Koe's chat's, a side job's and
+ * a transcription's. No measurement set it (the M2a plan of 2026-10-15 lists it bare). It stays: those get no wait at their list's end, so a short
+ * stated wait is still waited out here; without it, a wait of a few seconds would fail a one-model list of theirs. Shiori's own call never waits
+ * here: it waits only at its list's end (PER_MINUTE_MS), the dock saying so.
  */
 export const SHORT_WAIT_MS = 10_000;
 /**
  * The longest stated wait that Shiori's own call waits out once at its list's end, when every model it asked was refused for a rate limit (callRole;
  * the user's pick U314, 2026-12-08): a per-minute limit's window is a minute, in Gemini's and Anthropic's rate-limit documents and a model router's
- * (read 2026-12-07), so one never asks for longer; a longer wait is a limit by the day or worse, and the model rests through it as before.
+ * (read 2026-12-07). A longer wait is most likely a limit by the day (our reading: no document says a per-minute limit never asks for longer), and
+ * the model rests through it as before.
  */
 export const PER_MINUTE_MS = 60_000;
 export const OVERLOAD_RETRIES = Object.freeze([500, 1500]);
@@ -194,21 +195,20 @@ export function attemptWhy(a, { now = Date.now(), plain = false } = {}) {
  *   do); names: the screens' names for models (config.js modelNames)
  */
 export function failedText(attempts, { offline = false, now = Date.now(), plain = false, names = (n) => n } = {}) {
-  /** @type {Map<string, Set<string>>} */
+  // Each model's newest words; the Trace keeps every attempt. A later ask replaces an earlier one (asked again after a retry's wait, after the
+  // per-minute wait at Shiori's list's end, or with a file it can't take read for it: callRole), and a pass-over replaces only a pass-over, never
+  // what the model said when it was asked.
+  /** @type {Map<string, { asked: boolean, why: string }>} */
   const lines = new Map();
-  for (const [i, a] of attempts.entries()) {
+  for (const a of attempts) {
     if (a.outcome === 'ok' || (offline && (a.outcome === 'unreachable' || a.outcome === 'network'))) continue;
-    // A model passed over for a file it can't take, then asked again with the file read (callRole's second pass): its later reason is
-    // the one that counts; the Trace keeps both.
-    if ((a.outcome === 'no-images' || a.outcome === 'no-documents' || a.outcome === 'benched') && attempts.slice(i + 1).some((b) => b.name === a.name)) continue;
-    // One asked, then passed over as resting when the list went once more after a per-minute wait (callRole): its ask's reason counts.
-    if (a.outcome === 'benched' && attempts.slice(0, i).some((b) => b.name === a.name && !NOT_ASKED.has(b.outcome))) continue;
-    if (!lines.has(a.name)) lines.set(a.name, new Set());
-    lines.get(a.name)?.add(attemptWhy(a, { now, plain }));
+    const asked = !NOT_ASKED.has(a.outcome);
+    if (!asked && lines.get(a.name)?.asked) continue;
+    lines.set(a.name, { asked, why: attemptWhy(a, { now, plain }) });
   }
   /* en */
   const offlineLine = plain ? 'This device is offline.' : t`This device is offline.`;
-  return [...(offline ? [offlineLine] : []), ...[...lines].map(([name, why]) => named(names(name), plain ? [...why].join(' ') : sentences(...why), plain))].join('\n');
+  return [...(offline ? [offlineLine] : []), ...[...lines].map(([name, { why }]) => named(names(name), why, plain))].join('\n');
 }
 
 /** "Name: words", a label and what it says: in the screens' punctuation, or annai's English for a model. @param {string} name @param {string} words @param {boolean} plain */
@@ -550,9 +550,10 @@ export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutput
  *   readings: what the conversation has kept of its files, put in place of a file a model can't take wherever it is (§7.2)
  *   keepNative: Shiori's own turns want each reply as the provider returned it, to send back within the turn (the keep-reasoning design §4)
  *   askResting: a turn's own call (Shiori's): a resting model goes to the end of the list, whose rest ends soonest first, and at most one is asked; side jobs
- *   (readers, housekeeping, plugins', quick decisions) never are. Not Koe's list (koe-classic), there or below. And when every model it asked was refused
- *   for a rate limit with a stated wait of PER_MINUTE_MS or less, it waits the shortest once, telling onEvent `wait` on (the provider's name and the wait)
- *   and off, and the list goes once more (the user's pick U314, 2026-12-08); a Stop ends the wait and the call at once
+ *   (readers, housekeeping, plugins', quick decisions) never are. Not Koe's list (koe-classic), there or below. In that call a rate limit never waits on
+ *   the same model: the next is asked at once. And when every model it asked was refused for a rate limit with a stated wait of PER_MINUTE_MS or less,
+ *   it waits the longest of those waits once, telling onEvent `wait` on (that provider's name and the wait) and off, ends those models' rests, and
+ *   the list goes once more (the user's pick U314, 2026-12-08); a Stop ends the wait and the call at once
  *   standIn: a turn's own call (Kokoro's, and Koe's when Kokoro's settings give her no ear or her last call failed, loop.js): after every other pass, the models passed over because nothing in the speech-in list could hear
  *   a segment for them are asked once more, in order, through both passes, with speech still resolved for each (a later model that can hear a
  *   line still gets it: an awake one, or the one resting model a call asks) and a segment nothing can hear sent as "[audio, not transcribed]" (spec §10.3); side jobs pass none, so the gate,
@@ -598,11 +599,11 @@ export async function callRole(c) {
   const first = firstId && config.models[firstId] ? modelOf(config.models[firstId]).name : null;
   // The model holding a warm cache goes first: switching back waits until its cache is cold (spec §9.6).
   const preferred = c.prefer && list.includes(c.prefer) ? [c.prefer, ...list.filter((x) => x !== c.prefer)] : list;
-  /** Shiori's own call: a turn's (askResting), and not Koe's list, as Kokoro answers when Koe can't. */
-  const own = Boolean(c.askResting) && role !== KOE_CLASSIC;
+  /** Shiori's own call: a turn's (askResting), and not Koe's (koe-classic) list. */
+  const hers = Boolean(c.askResting) && role !== KOE_CLASSIC;
   // In her own call, a model resting after an error isn't passed over, so a turn doesn't fail while something might answer (§9.6). Not a rest only
   // the user can end, or a long rest the provider stated (it won't answer, and asking sends the whole request again). Side jobs pass them over.
-  const restingNow = new Set(own ? list.filter((id) => bench.until(id) > now() && !bench.usersToEnd(id) && !bench.why(id)) : []);
+  const restingNow = new Set(hers ? list.filter((id) => bench.until(id) > now() && !bench.usersToEnd(id) && !bench.why(id)) : []);
   /** The wait each model's last refusal for a rate limit stated, by its id (undefined: none). @type {Map<string, number | undefined>} */
   const stated = new Map();
   const awake = preferred.filter((id) => !restingNow.has(id));
@@ -798,7 +799,9 @@ export async function callRole(c) {
           }
         }
         // (With no connection on this device, nextStep says neither wait nor rest: the model is asked again as soon as the connection is back.)
-        const step = nextStep(err, retry, online());
+        // Her own call never waits out a rate limit here, however short: it rests the model for the wait it stated and asks the next, and the
+        // list's end is the one place she waits, the dock saying so (below).
+        const step = nextStep(err, hers && err.kind === 'rate' ? Infinity : retry, online());
         if (step.wait !== undefined) {
           await sleep(step.wait, c.signal); // a Stop ends the wait at once; the next try meets the Stop
           continue;
@@ -887,9 +890,11 @@ export async function callRole(c) {
   const answer = await round();
   if (answer) return answer;
   // Her own call, where every model it asked was refused for a rate limit with a stated wait of a minute or less (§9.6; the user's pick U314,
-  // 2026-12-08): she waits the shortest once, the dock naming its provider and the wait, then the list goes once more, that model awake again.
-  const waits = own ? askedBy(attempts).map((a) => ({ id: a.model, ms: (a.outcome === 'rate' ? stated.get(a.model) : undefined) ?? Infinity })).sort((a, b) => a.ms - b.ms) : [];
-  if (waits.length && /** @type {{ ms: number }} */ (waits.at(-1)).ms <= PER_MINUTE_MS) {
+  // 2026-12-08): she waits once, the dock naming the provider and the wait, then those models' rests end and the list goes once more. The longest
+  // of their waits, so each is asked again once its own wait is over and none early: after a shorter one, a model that asked for longer would be
+  // passed over as resting, or asked before its time.
+  const waits = hers ? askedBy(attempts).map((a) => ({ id: a.model, ms: (a.outcome === 'rate' ? stated.get(a.model) : undefined) ?? Infinity })).sort((a, b) => b.ms - a.ms) : [];
+  if (waits.length && waits[0].ms <= PER_MINUTE_MS) {
     const { id, ms } = waits[0];
     c.onEvent?.({ type: 'wait', on: true, provider: lookUp(id).provider?.name ?? '', ms });
     await sleep(ms, c.signal);
@@ -901,7 +906,7 @@ export async function callRole(c) {
       await record(null, said);
       throw stop;
     }
-    bench.clear(id);
+    for (const w of waits) bench.clear(w.id);
     const again = await round();
     if (again) return again;
   }

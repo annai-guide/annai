@@ -1,4 +1,4 @@
-import { Agent, GATHER, isTheirs, isForUser, checkCard, checkAsk, CAPS, capped, soundStuck, asWritten } from './loop.js';
+import { Agent, GATHER, isTheirs, isForUser, checkCard, checkAsk, CAPS, capped, soundStuck, asWritten, rateSeconds } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
 import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, wrapNote, theirs, conversationLines } from './blocks.js';
 import { linesOf, STOPPED } from './transcript.js';
@@ -102,7 +102,7 @@ const SENDING = Object.freeze({ name: /** @type {const} */ ('thinking'), label: 
  */
 const waiting = (rate) => {
   const { provider } = rate;
-  const seconds = Math.ceil(rate.ms / 1000);
+  const seconds = rateSeconds(rate);
   return { name: /** @type {const} */ ('thinking'), label: t`${provider} says to wait ${seconds} s`, rate };
 };
 

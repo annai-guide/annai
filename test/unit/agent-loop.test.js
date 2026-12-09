@@ -261,7 +261,7 @@ test("tapping Shiori while her model waits to be sent again ends her turn at onc
   useClock(t);
   /** Each request the model got: when, by the clock, and whether it holds the typed line. @type {{ at: number, next: boolean }[]} */
   const got = [];
-  // A short rate limit is waited out once, 10 s, the longest wait between tries (nextStep); the last step repeats.
+  // A short rate limit is waited out once, 10 s: in her own turn, at her list's end (U314; before, between tries, nextStep); the last step repeats.
   const k = await agentKit([[{ error: 'rate', retryAfter: 10_000 }, say('Here.')]], { waits: true, hold: async (c) => { got.push({ at: Date.now(), next: JSON.stringify(c.request).includes('Next one') }); } });
   k.agent.send('Go');
   await until(() => got.length === 1);
@@ -315,6 +315,22 @@ test("U314: a tap during that wait stops her at once: nothing more is sent, no c
   assert.deepEqual(k.notices, [], 'a Stop is no failure');
   assert.deepEqual([k.agent.state.name, k.agent.state.rate], ['sleeping', undefined]);
   assert.deepEqual(await k.events(['out.speak']), []);
+});
+
+test("U314: refused again after that wait: two requests, one card with the newest refusal's words, and the dock no longer names the wait (rate-wait-next)", async (t) => {
+  useClock(t);
+  const longer = { ...PER_MINUTE, retryAfter: 300_000, message: 'Rate limit exceeded for model gemini-3-flash (limit: 5 requests per minute on Free Tier). Please retry in 300s' };
+  const k = await agentKit([[PER_MINUTE, longer]], { waits: true });
+  const told = dockTold(k);
+  k.agent.send('Plan the drive');
+  await idleAtOnce(k, 120_000); // twice the wait
+  assert.equal(k.requests.length, 2, 'asked once more, after the one wait');
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["Shiori can't reach her model"]);
+  assert.match(k.notices[0].body, /retry in 300s/);
+  assert.doesNotMatch(k.notices[0].body, /retry in 54s/, "the first refusal's words are the Trace's, not the card's");
+  assert.ok(told.includes('thinking E0 says to wait 54 s · tap to stop'), told.join(' | '));
+  assert.doesNotMatch(/** @type {string} */ (told.at(-1)), /says to wait/);
+  assert.equal(k.agent.state.rate, undefined);
 });
 
 test("an entry written into another conversation (log's scope, as annai writes a held card into the one left) is that one's alone: the turn in the open one doesn't count it as reaching the user, and is asked once more", async (t) => {

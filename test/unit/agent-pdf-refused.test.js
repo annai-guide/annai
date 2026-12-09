@@ -241,12 +241,14 @@ test('a model that refuses every request and another rate-limited once are no re
 
 test("a model rate-limited for a moment is asked again, and its last answer counts: refused then, it is one of the models that refused, and the test runs", async (t) => {
   useClock(t);
-  // The first model asks for a short wait (a second) at the PDF's first request, then refuses it as too long, as the second does.
-  let limited = false;
+  // Each model asks for a short wait (a second) at the PDF's first request; after her one wait at the list's end (U314: her own call waits a
+  // rate limit out only there, once every model asked was refused for one), each refuses it as too long.
+  /** @type {Set<string>} */
+  const limited = new Set();
   const hold = async (/** @type {any} */ c) => {
     if (!hasPdf(c.request)) return;
-    if (c.model.providerId === 'model-0' && !limited) {
-      limited = true;
+    if (!limited.has(c.model.providerId)) {
+      limited.add(c.model.providerId);
       throw new ProviderError('rate', 'Rate limited', { status: 429, retryAfter: 1000 });
     }
     throw new ProviderError(TOO_LONG.kind, TOO_LONG.message, { status: 400 });

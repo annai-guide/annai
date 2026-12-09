@@ -140,20 +140,70 @@ test("U314: with two models, the first refused for a per-minute limit, the secon
   assert.deepEqual([s.waits, told, r.attempts.map((a) => a.outcome)], [[], [], ['rate', 'ok']]);
 });
 
-test("U314: every model refused for a minute or less: the shortest wait, its provider named; then the one whose wait is over is asked, the other still resting, and its card says each model's own words once (rate-wait-next)", async () => {
-  const s = setup([[{ error: 'rate', retryAfter: 54_000, message: 'Please retry in 54s.' }], [{ error: 'rate', retryAfter: 20_000, message: 'Please retry in 20s.' }, { text: 'B after 20 s.' }]]);
+test("U314: every model refused for a minute or less: she waits the longest of their waits once, its provider named; then each is asked again, none before its own wait is over (rate-wait-next)", async () => {
+  const s = setup([[{ error: 'rate', retryAfter: 54_000, message: 'Please retry in 54s.' }, { error: 'credit', status: 402 }], [{ error: 'rate', retryAfter: 20_000, message: 'Please retry in 20s.' }, { text: 'B after the wait.' }]]);
   const { told, onEvent } = waitsTold();
   const r = await call(s, { askResting: true, onEvent });
-  assert.equal(r.reply.text, 'B after 20 s.');
-  assert.deepEqual(s.waits, [20_000]);
-  assert.deepEqual(told[0], { type: 'wait', on: true, provider: 'E1', ms: 20_000 });
-  assert.deepEqual(r.attempts.map((a) => [a.model, a.outcome]), [['m-0', 'rate'], ['m-1', 'rate'], ['m-0', 'benched'], ['m-1', 'ok']], 'the first still rests (its 54 s), and is passed over');
-  // Both refused again: the card says what each provider said, not that the first was resting.
-  const t = setup([[{ error: 'rate', retryAfter: 54_000, message: 'Please retry in 54s.' }], [{ error: 'rate', retryAfter: 20_000, message: 'Please retry in 20s.' }]]);
+  assert.equal(r.reply.text, 'B after the wait.');
+  assert.deepEqual(s.waits, [54_000], 'the longest, once: the first asked for 54 s');
+  assert.deepEqual(told, [{ type: 'wait', on: true, provider: 'E0', ms: 54_000 }, { type: 'wait', on: false }]);
+  assert.deepEqual(r.attempts.map((a) => [a.model, a.outcome]), [['m-0', 'rate'], ['m-1', 'rate'], ['m-0', 'credit'], ['m-1', 'ok']], 'both asked again after it, the first not passed over as resting');
+});
+
+test("U314: a model resting from an earlier error, asked and refused for a longer wait than the awake one: both are asked again only after the longer wait (rate-wait-next)", async () => {
+  const s = setup([[{ error: 'rate', retryAfter: 30_000, message: 'Please retry in 30s.' }, { error: 'credit', status: 402 }], [{ error: 'rate', retryAfter: 50_000, message: 'Please retry in 50s.' }, { text: 'B after its 50 s.' }]]);
+  s.bench.bench('m-1', COOLDOWN_MS, 1_000_000); // a server error's rest, 3 minutes: she asks it at her list's end
+  const { told, onEvent } = waitsTold();
+  const r = await call(s, { askResting: true, onEvent });
+  assert.equal(r.reply.text, 'B after its 50 s.');
+  assert.deepEqual(s.waits, [50_000], "the resting one's 50 s, not the awake one's 30 s");
+  assert.deepEqual(told[0], { type: 'wait', on: true, provider: 'E1', ms: 50_000 });
+  assert.deepEqual(r.attempts.map((a) => [a.model, a.outcome]), [['m-0', 'rate'], ['m-1', 'rate'], ['m-0', 'credit'], ['m-1', 'ok']]);
+});
+
+test("U314: both refused again after the wait: failedText gives each model its newest words, once, and the Trace keeps both goes (rate-wait-next)", async () => {
+  const t = setup([[{ error: 'rate', retryAfter: 54_000, message: 'Please retry in 54s.' }, { error: 'rate', retryAfter: 9_000, message: 'Please retry in 9s.' }], [{ error: 'rate', retryAfter: 20_000, message: 'Please retry in 20s.' }, { error: 'rate', retryAfter: 5_000, message: 'Please retry in 5s.' }]]);
   const e = await call(t, { askResting: true }).catch((x) => x);
   assert.ok(e instanceof AllFailedError);
-  assert.deepEqual(t.waits, [20_000]);
-  assert.equal(failedText(e.attempts, { plain: true }), 'model-0: Please retry in 54s.\nmodel-1: Please retry in 20s.');
+  assert.deepEqual(t.waits, [54_000], 'one wait: the second go waits no more');
+  assert.deepEqual(e.attempts.map((/** @type {any} */ a) => [a.model, a.error]), [['m-0', 'Please retry in 54s.'], ['m-1', 'Please retry in 20s.'], ['m-0', 'Please retry in 9s.'], ['m-1', 'Please retry in 5s.']]);
+  assert.equal(failedText(e.attempts, { plain: true }), 'model-0: Please retry in 9s.\nmodel-1: Please retry in 5s.');
+});
+
+test("U314: in her own call a short stated wait (5 s) isn't waited on the same model: the next is asked at once, and with one model the list's end is her one wait, told; Koe's chat and a side job still wait it out on the same model, untold (rate-wait-next)", async () => {
+  const short = { error: 'rate', retryAfter: 5_000, message: 'Please retry in 5s.' };
+  const two = setup([[short, { text: 'A after 5 s.' }], [{ text: 'B at once.' }]]);
+  const r = await call(two, { askResting: true });
+  assert.deepEqual([r.reply.text, two.waits], ['B at once.', []]);
+  const one = setup([[short]]);
+  const { told, onEvent } = waitsTold();
+  await assert.rejects(call(one, { askResting: true, onEvent }), (e) => e instanceof AllFailedError && e.attempts.map((a) => a.outcome).join() === 'rate,rate');
+  assert.deepEqual(one.waits, [5_000], 'once, at the end of her list');
+  assert.deepEqual(told.map((e) => [e.on, e.ms]), [[true, 5_000], [false, undefined]]);
+  for (const [how, over] of /** @type {const} */ ([["Koe's chat", { role: 'koe-classic', askResting: true }], ['a side job', {}]])) {
+    const s = setup([[short, { text: 'After 5 s.' }]]);
+    s.config.roles['koe-classic'] = { models: ['m-0'], level: 'off' };
+    const w = waitsTold();
+    assert.equal((await call(s, { ...over, onEvent: w.onEvent })).reply.text, 'After 5 s.', how);
+    assert.deepEqual([s.waits, w.told], [[5_000], []], how);
+  }
+});
+
+test('U314: a stated wait of exactly a minute is waited out; 61 s is not (rate-wait-next)', async () => {
+  const minute = setup([[{ error: 'rate', retryAfter: 60_000 }, { text: 'After the minute.' }]]);
+  assert.equal((await call(minute, { askResting: true })).reply.text, 'After the minute.');
+  assert.deepEqual(minute.waits, [60_000]);
+  const over = setup([[{ error: 'rate', retryAfter: 61_000 }, { text: 'Never.' }]]);
+  await assert.rejects(call(over, { askResting: true }), AllFailedError);
+  assert.deepEqual(over.waits, []);
+});
+
+test("U314: the wait ends the rests of the models it waited for, an older rest too: one resting 3 minutes after a server error, asked and refused for 20 s, is asked again after the 20 s and rests no more (rate-wait-next)", async () => {
+  const s = setup([[{ error: 'rate', retryAfter: 20_000 }, { error: 'context', message: 'Too long.' }]]);
+  s.bench.bench('m-0', COOLDOWN_MS, 1_000_000);
+  await assert.rejects(call(s, { askResting: true }), (e) => e instanceof AllFailedError && e.attempts.map((a) => a.outcome).join() === 'rate,context');
+  assert.deepEqual(s.waits, [20_000]);
+  assert.equal(s.bench.until('m-0'), 0, "its 3-minute rest ended with the wait (a refusal as too long rests nothing)");
 });
 
 test("U314: a Stop during that wait ends it and the call at once: nothing more is sent, the wait's off is told, and the turn is recorded (rate-wait-next)", async (t) => {

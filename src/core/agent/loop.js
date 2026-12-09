@@ -154,9 +154,12 @@ export const LABELS = Object.freeze({
   /** Thinking's words while her call's photos, PDF or recording go up (State.sending). */
   sending: t`Sending… · tap to stop`,
 });
-/** Thinking's words while her call waits out a provider's per-minute limit (State.rate): the provider, and the seconds it asked for. @param {{ provider: string, ms: number }} r */
-const rateLabel = ({ provider, ms }) => {
-  const seconds = Math.ceil(ms / 1000);
+/** The seconds a per-minute wait asked for (State.rate), rounded up, as the dock says them: Thinking's words here and Halves' over a Koe at rest. @param {{ ms: number }} rate */
+export const rateSeconds = (rate) => Math.ceil(rate.ms / 1000);
+/** Thinking's words while her call waits out a provider's per-minute limit (State.rate): the provider, and the seconds it asked for. @param {{ provider: string, ms: number }} rate */
+const rateLabel = (rate) => {
+  const { provider } = rate;
+  const seconds = rateSeconds(rate);
   return t`${provider} says to wait ${seconds} s · tap to stop`;
 };
 /** What she is away doing while she tidies up the conversation: the dock's words are made from it. */

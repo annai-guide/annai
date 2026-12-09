@@ -1,5 +1,5 @@
 {
-  "build": "b06d7188a9ff",
+  "build": "b65c83e1437d",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -41,11 +41,11 @@
     "/src/core/agent/budgets.js": "6c76764ba3d6",
     "/src/core/agent/compaction.js": "a27dec310ee4",
     "/src/core/agent/context.js": "b062b6fbd2cd",
-    "/src/core/agent/halves.js": "f21e053d61fc",
+    "/src/core/agent/halves.js": "16993bcffbfd",
     "/src/core/agent/instructions.js": "545d40b8380f",
     "/src/core/agent/listen.js": "41cbb9219102",
     "/src/core/agent/log.js": "58b0e11f6639",
-    "/src/core/agent/loop.js": "e41f078507b6",
+    "/src/core/agent/loop.js": "5ae1716a3642",
     "/src/core/agent/reading.js": "507fc007eb79",
     "/src/core/agent/personalities.js": "20c2b7d8981a",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
@@ -81,7 +81,7 @@
     "/src/core/llm/config.js": "da7a31352341",
     "/src/core/llm/contract.js": "87aca40d9399",
     "/src/core/llm/decide.js": "4aff39cf2ab3",
-    "/src/core/llm/fallback.js": "07f130e17458",
+    "/src/core/llm/fallback.js": "844642c57038",
     "/src/core/llm/move-over.js": "9584243ec1f4",
     "/src/core/llm/official.js": "6d6aa4c78857",
     "/src/core/llm/provider-desc.js": "472c12d34b5d",
@@ -271,7 +271,7 @@
     "/src/ui/screens/plugin-install.js": "00ac186440d9",
     "/src/ui/screens/plugin.js": "db6dce86872f",
     "/src/ui/screens/plugins.js": "feec46a0f15e",
-    "/src/ui/screens/provider.js": "b472b1485223",
+    "/src/ui/screens/provider.js": "0f802bf28b1d",
     "/src/ui/screens/recap.js": "117626d8f971",
     "/src/ui/screens/replay.js": "e4648e86a038",
     "/src/ui/screens/settings.js": "f8d507e910bd",
@@ -305,8 +305,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "52d671959247",
-    "/l10n/zh-Hans.json": "4bb1bf09acb5",
-    "/l10n/zh-Hant.json": "682307660584"
+    "/l10n/ja.json": "dc6258d49c4e",
+    "/l10n/zh-Hans.json": "1241f8f61ab2",
+    "/l10n/zh-Hant.json": "36dfef2e6219"
   }
 }
