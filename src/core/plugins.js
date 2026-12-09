@@ -7,7 +7,7 @@ import { ME, SYS, SYS_PLUGINS, SYS_SETTINGS } from './scopes.js';
 import { tracedFetch, withoutSecretsIn } from './agent/net.js';
 import { addressParts, KEY_BLANK } from './address.js';
 import { record } from './agent/log.js';
-import { readAppSettings, updateAppSettings, APP } from './settings.js';
+import { readAppSettings, updateAppSettings, lastAppSettings, APP } from './settings.js';
 import { logEvent } from './events.js';
 import { ZipReader, ZipWriter } from './zip.js';
 import { xmlElements, xmlText } from './xml.js';
@@ -857,9 +857,12 @@ export class PluginHost {
       if (!svc) /* en */ throw new PluginError(id, `${what} isn't ready yet; use it after annai has started`);
       return svc;
     };
-    /** @type {Record<string, any>} */
-    let searchWeb = {};
-    const ordered = () => orderSearch(trusted(registry.entries('search')), searchWeb);
+    /** The search providers in the user's order (web.search, then keyed, free, knowledge), less those they switched off (web.searchOff). @param {any} web */
+    const inOrder = (web) => {
+      const all = orderSearch(trusted(registry.entries('search')), web);
+      const off = searchOffIn(web, all);
+      return all.filter((p) => !off.includes(p.id));
+    };
     const llm = Object.assign(
       async (/** @type {string} */ role, /** @type {any} */ request) => (await need('llm').call({ role, request, scope: SYS, record: { tag: `plugin:${id}` } })).reply,
       { decide: (/** @type {any} */ c) => need('llm').decide({ ...c, scope: SYS, tag: `plugin:${id}` }) },
@@ -989,17 +992,10 @@ export class PluginHost {
         get: async () => ({ ...defaultsOf(manifest.settings), ...(await this.ws.readJSON(SYS_SETTINGS, SETTINGS(id))) }),
         set: async (/** @type {Record<string, any>} */ changes) => (this.#removing.has(id) ? undefined : this.ws.patch(SYS_SETTINGS, SETTINGS(id), changes, { author: `plugin:${id}`, create: true })),
       }),
-      /** As of the last time annai read the settings (searchProvidersAsync reads them now): switched-off providers left out. */
-      searchProviders: () => {
-        const off = searchOffIn(searchWeb, ordered());
-        return ordered().filter((p) => !off.includes(p.id));
-      },
-      /** The search providers in the user's order (web.search, then keyed, free, knowledge), less those they switched off (web.searchOff). */
-      searchProvidersAsync: async () => {
-        searchWeb = (await readAppSettings(this.ws)).web ?? {};
-        const off = searchOffIn(searchWeb, ordered());
-        return ordered().filter((p) => !off.includes(p.id));
-      },
+      /** As annai last read the settings, one answer for every plugin: the launch's read, any since (any plugin's searchProvidersAsync too), and Settings' changes since. */
+      searchProviders: () => inOrder(lastAppSettings(this.ws).web),
+      /** Reads the settings now. */
+      searchProvidersAsync: async () => inOrder((await readAppSettings(this.ws)).web),
       providers: Object.freeze({
         /** An endpoint type (spec §9.1): build() and read(), or run() for types that need no network; a realtime one open() and attach(). */
         register: (/** @type {any} */ type) => {
