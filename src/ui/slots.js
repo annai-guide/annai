@@ -194,6 +194,6 @@ export function syncThemes(registry, head) {
     if (want.has(key) && !have.has(key)) have.set(key, l);
     else l.remove();
   }
-  let next = null;
-  for (const [key, href] of [...want].reverse()) next = have.get(key) ?? head.insertBefore(h('link', { rel: 'stylesheet', href, dataset: { pluginTheme: key } }), next);
+  let before = null;
+  for (const [key, href] of [...want].reverse()) before = have.get(key) ?? head.insertBefore(h('link', { rel: 'stylesheet', href, dataset: { pluginTheme: key } }), before);
 }

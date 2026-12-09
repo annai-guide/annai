@@ -1,5 +1,5 @@
 {
-  "build": "d2cc9dcdf252",
+  "build": "bd0f73c742a5",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -288,7 +288,7 @@
     "/src/ui/screens/welcome.js": "f1b00d351dd3",
     "/src/ui/search-panel.js": "a611625f9ce8",
     "/src/ui/shell.js": "00c709f66586",
-    "/src/ui/slots.js": "2db51cea42ab",
+    "/src/ui/slots.js": "3c041d6be8d1",
     "/src/ui/stamps.js": "9c0f976db8fa",
     "/src/ui/shiori.css": "2017bb3efc64",
     "/src/ui/speech-check.js": "457b62b37c33",

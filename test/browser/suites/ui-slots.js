@@ -118,15 +118,22 @@ export default function (test, assert) {
     // The later-ranked one's start ended first: its link is there when the higher-ranked one's arrives.
     registry.add('third', 'ui:theme', { file: 'c.css', href: '/plugins/third/c.css' });
     syncThemes(registry, head);
-    const loaded = head.querySelector('link[href="/plugins/third/c.css"]');
+    const loaded = /** @type {Element} */ (head.querySelector('link[href="/plugins/third/c.css"]'));
+    // A move takes a link out of head and puts it back (its sheet is dropped and loaded again), which the element's identity can't show: watch head's removals.
+    const watch = new MutationObserver(() => {});
+    watch.observe(head, { childList: true });
+    const loadedWasTakenOut = () => watch.takeRecords().some((r) => [...r.removedNodes].includes(loaded));
     registry.add('first', 'ui:theme', { file: 'a.css', href: '/plugins/first/a.css' });
     syncThemes(registry, head);
     assert.deepEqual(links(), ['/plugins/first/a.css', '/plugins/third/c.css'], 'the later in rank order stays last, so its colours win, as at the next launch');
+    assert.equal(loadedWasTakenOut(), false, 'a link already loaded is not moved');
     registry.add('second', 'ui:theme', { file: 'b.css', href: '/plugins/second/b.css' });
     registry.add('first', 'ui:theme', { file: 'a2.css', href: '/plugins/first/a2.css' });
     syncThemes(registry, head);
     assert.deepEqual(links(), ['/plugins/first/a.css', '/plugins/first/a2.css', '/plugins/second/b.css', '/plugins/third/c.css']);
-    assert.equal(head.querySelector('link[href="/plugins/third/c.css"]'), loaded, 'a link already loaded is not moved');
+    assert.equal(loadedWasTakenOut(), false, 'a link already loaded is not moved');
+    assert.equal(head.querySelector('link[href="/plugins/third/c.css"]'), loaded, 'it is the same element');
+    watch.disconnect();
   });
 
   test('8b gaps: dockKey changes only when the dock or the avatar a plugin replaces changes', () => {
