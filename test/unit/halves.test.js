@@ -1797,6 +1797,21 @@ test("Kokoro's call sending the photo behind a Koe that has gone to sleep: the d
   assert.ok(link.bodies[0].messages.some((/** @type {any} */ m) => m.content.some((/** @type {any} */ b) => b.type === 'image')), 'the photo went in her request');
 });
 
+test("U314: Kokoro's call waiting out a per-minute limit behind a Koe that has gone to sleep: the dock says the wait's seconds over Koe's state, with no tap to stop (a tap talks to Koe), then Thinking (rate-wait-next)", async (t) => {
+  useClock(t);
+  const limited = { error: 'rate', retryAfter: 54_000, status: 429, message: 'Rate limit exceeded (limit: 5 requests per minute on Free Tier). Please retry in 54s' };
+  const k = await agentKit([[limited, { toolCalls: [{ name: 'sleep', input: {} }] }]], { koe: { type: koeAsks({ name: 'sleep', input: {} }) }, waits: true });
+  const told = dockTold(k);
+  k.agent.send('Where did we eat?');
+  await until(() => Boolean(k.agent.kokoro.state.rate) && k.agent.koe.state.name === 'sleeping' && !k.agent.koe.busy, 20_000);
+  assert.deepEqual(k.agent.kokoro.state, { name: 'thinking', label: 'Waiting 54 s · tap to stop', rate: { ms: 54_000 } }, "Kokoro's own");
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s', rate: { ms: 54_000 }, over: 'sleeping' }, "the dock's");
+  assert.equal(told.at(-1), 'thinking Waiting 54 s', 'the dock was told');
+  await idleAtOnce(k, 120_000);
+  const from = told.indexOf('thinking Waiting 54 s');
+  assert.deepEqual([told[from + 1], told.at(-1)], ['thinking Thinking', 'sleeping Tap to talk']);
+});
+
 test("Koe's own call sending the photo: the dock says Sending… · tap to stop, Koe's own state, then Thinking, then its answer (sending-next)", async (t) => {
   useClock(t);
   const link = claudeBehind(true);

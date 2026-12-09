@@ -146,6 +146,30 @@ test('a 429 carries its wait as retryAfter; the per-day one says when, in words,
   assert.deepEqual(asked, ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash-lite'], 'while it rests, the next turn goes straight to the next flash');
 });
 
+test("U314: Shiori's one Gemini model refused for its per-minute limit (Google's own 429, \"Please retry in 44s\"): her call waits the 44 s once, telling it, and asks again (rate-wait-next)", async () => {
+  const body = await fixture('rate-per-minute-429.txt');
+  const answer = await fixture('lite-result-chained.sse');
+  const { callRole, Bench } = await import('../../src/core/llm/fallback.js');
+  const config = /** @type {any} */ ({
+    providers: { 'pv-g': { id: 'pv-g', plugin: 'provider-gemini', template: null, user: { name: 'Google Gemini', baseUrl: 'https://generativelanguage.googleapis.com', abilities: { chat: { kind: 'chat', type: 'gemini' } } }, created: 0 } },
+    models: { 'm-g': { id: 'm-g', provider: 'pv-g', ability: 'chat', template: null, user: { providerId: 'gemini-3.6-flash' }, created: 0 } },
+    roles: { main: { models: ['m-g'], level: 'off' } },
+  });
+  let asked = 0;
+  /** @type {number[]} */
+  const waits = [];
+  /** @type {any[]} */
+  const told = [];
+  const r = await callRole({
+    role: 'main', config, types: new Map([['gemini', type]]), bench: new Bench(), keyFor: async () => KEY, askResting: true,
+    sleep: async (ms) => { waits.push(ms); }, onEvent: (e) => { if (e.type === 'wait') told.push(e); },
+    request: { messages: [{ role: 'user', parts: [{ type: 'text', text: 'Plan the drive' }] }] },
+    fetch: async () => (asked++ ? new Response(answer, { headers: { 'content-type': 'text/event-stream' } }) : new Response(body, { status: 429 })),
+  });
+  assert.deepEqual([asked, waits, r.modelId], [2, [44_000], 'm-g']);
+  assert.deepEqual(told, [{ type: 'wait', on: true, ms: 44_000 }, { type: 'wait', on: false }]);
+});
+
 test('the model list: chat models with their windows, output limits and thinking levels; speech, live, image and other models left out', async () => {
   const listed = type.readList(JSON.parse(await fixture('models.json')));
   assert.deepEqual(listed.map((/** @type {any} */ m) => m.providerId), [

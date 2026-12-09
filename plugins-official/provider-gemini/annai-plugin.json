@@ -1,7 +1,7 @@
 {
   "id": "provider-gemini",
   "name": "Google Gemini",
-  "version": "2.8.1",
+  "version": "2.8.2",
   "api": 1,
   "description": "Gemini models through Google's own API, with Google Search on a paid key, its transcription and voices, and Gemini Live for a voice conversation.",
   "category": "providers",
@@ -16,7 +16,7 @@
     "key": "required",
     "keyUrl": "https://aistudio.google.com/apikey",
     "freeTier": "Google",
-    "note": "Uses Gemini's own API. AI Studio shows each key's tier: a free key's requests are limited per minute and per day. Add more models with Fetch model list.",
+    "note": "Uses Gemini's own API. AI Studio shows each key's tier: a free key's requests are limited per minute and per day. A free key does best with two or more models in Main: when one is at its limit, the next is asked at once. Add more models with Fetch model list.",
     "abilities": {
       "chat": {
         "kind": "chat",

@@ -448,6 +448,11 @@ test("a transcription's retries are chat's one rule (fallback.js nextStep), not 
   const long = await fails(err('rate', { retryAfter: 600_000 }));
   assert.deepEqual([long.tries, long.waits], [1, []]);
   assert.ok(long.rest > 599_000);
+  // A per-minute limit's 54 s is waited out only at the end of Shiori's own list (callRole; the user's pick U314, 2026-12-08): a transcription
+  // rests the model at once, as before (rate-wait-next).
+  const minute = await fails(err('rate', { retryAfter: 54_000 }));
+  assert.deepEqual([minute.tries, minute.waits], [1, []]);
+  assert.ok(minute.rest > 53_000 && minute.rest <= 54_000, `rests what it asked for, ${minute.rest} ms`);
   // Nothing else is sent again: a failure to connect (a cut: rests nothing alone), a bug in the plugin, a refused key.
   for (const kind of ['unreachable', 'plugin', 'auth']) {
     const r = await fails(err(kind));
