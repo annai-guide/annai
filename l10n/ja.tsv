@@ -2236,7 +2236,7 @@ uizt0x	ok	{0} · loaded	{0} · 読み込み済み	src/ui/screens/provider.js:612
 11pl9jr	ok	Use the free models	無料のモデルを使う	src/ui/screens/provider.js:652	
 vam64u	ok	Use the recommended models	おすすめのモデルを使う	src/ui/screens/provider.js:652	
 1b2yx8m	ok	Suggested models	おすすめのモデル	src/ui/screens/provider.js:653	
-y5yzjn	ok	{0} suggests a model for each role. Its speech models then go ahead of Phone dictation and Browser voice, which are free, so any that cost money are tried before them.	{0}は役割ごとにおすすめのモデルを用意しています。これを使うと、音声のモデルが端末の音声入力とブラウザの声（どちらも無料）より前に並ぶため、有料のモデルが先に試されます。	src/ui/screens/provider.js:654	{0} = src.name; Note: 端末の音声入力 and ブラウザの声 as the Roles list names them (Phone dictation, Browser voice): one name for each everywhere.
+164l5qr	draft	{0} suggests a model for each role. A speech model it suggests then goes ahead of the free one in its list (Phone dictation or Browser voice), so one that costs money is tried first.	{0}は役割ごとにおすすめのモデルを用意しています。これを使うと、おすすめの音声のモデルがそれぞれのリストで無料のもの（端末の音声入力かブラウザの声）より前に並ぶため、有料のモデルが先に試されます。	src/ui/screens/provider.js:654	{0} = src.name; Note: 端末の音声入力 and ブラウザの声 as the Roles list names them (Phone dictation, Browser voice)
 1x5hwmk	ok	{0} suggests a model for each role.	{0}は役割ごとにおすすめのモデルを用意しています。	src/ui/screens/provider.js:655	{0} = src.name
 1iffu2j	ok	{0} switched on.	{0}をオンにしました。	src/ui/screens/provider.js:662	{0} = n
 1szeqxt	ok	Roles updated.	役割を更新しました。	src/ui/screens/provider.js:662	
