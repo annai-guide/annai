@@ -14,6 +14,9 @@ import { PluginHost } from '../../src/core/plugins.js';
 import { openLive, testLive } from '../../src/core/realtime/open.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { deliverHooks } from '../../src/core/hooks.js';
+import { toolList } from '../../src/core/agent/tools.js';
+import { runningPdfPages } from '../../src/core/pdf-pages.js';
+import { orderSearch, trusted } from '../../src/core/web-search.js';
 import { adjusted } from '../../src/core/llm/setup.js';
 import { liveKit, at, MONTEREY } from './live-kit.js';
 import { device, memoryPlace, TOKEN } from './backup-kit.js';
@@ -27,10 +30,10 @@ const inline = (id, code) => new Map([
 /**
  * Plugins installed on one storage, and each launch of annai on it: a new host with a new registry. Installed modules load from storage as data:
  * addresses (Node has no service worker); importing one listed in `fails` throws what it names, one in `hangs` never settles, and one in `slow`
- * comes after that many ms. `imports` counts each id's imports asked.
- * @param {{ fails?: Record<string, unknown>, hangs?: string[], slow?: Record<string, number>, startTimeout?: number }} [o]
+ * comes after that many ms. `imports` counts each id's imports asked. log: each launch's registry's.
+ * @param {{ fails?: Record<string, unknown>, hangs?: string[], slow?: Record<string, number>, startTimeout?: number, log?: (ev: any) => void }} [o]
  */
-async function storage({ fails = {}, hangs = [], slow = {}, startTimeout } = {}) {
+async function storage({ fails = {}, hangs = [], slow = {}, startTimeout, log } = {}) {
   const ws = new Workspace(createMemoryStore(), { schemaFor: makeSchemaFor(new Registry(), kindOf) });
   await ensureBaseScopes(ws);
   /** @type {Record<string, () => void>} */
@@ -50,7 +53,7 @@ async function storage({ fails = {}, hangs = [], slow = {}, startTimeout } = {})
     done[id]?.();
     return mod;
   };
-  const host = () => new PluginHost({ registry: new Registry(), workspace: ws, importModule, ...(startTimeout ? { startTimeout } : {}) });
+  const host = () => new PluginHost({ registry: new Registry({ log }), workspace: ws, importModule, ...(startTimeout ? { startTimeout } : {}) });
   return { ws, host, installer: host(), loaded, imports };
 }
 
@@ -102,6 +105,77 @@ test('a module whose load never settles is given up on at the start limit, and t
   assert.deepEqual(got.map((/** @type {any} */ f) => f.id), ['a-hangs']);
   assert.match(String(got[0].error?.cause?.message), /didn't finish starting within 0\.1 seconds/);
   assert.equal(host.active.has('b-after'), true, 'the plugin after it is running');
+});
+
+/**
+ * A plugin that registers what a launch's ordered lists read: a tool, a hook, PDF pages and a search provider, each named by x; gated: once
+ * globalThis.__gate resolves. @param {string} x @param {boolean} [gated]
+ */
+const everyList = (x, gated = false) => `export async function activate(annai) {
+  ${gated ? 'await globalThis.__gate;' : ''}
+  annai.tools.register({ name: '${x}-tool', description: 'x', input: { type: 'object' }, run() { return 'x'; } });
+  annai.hooks.on(() => {});
+  annai.register('pdf-pages', { pages: async () => ({ count: 1, pages: [] }) });
+  annai.register('search', { id: 's${x}', name: 'S${x}', kind: 'web', async search() { return []; } });
+}`;
+/** What each ordered list reads, by plugin: Shiori's tools, the hooks, the PDF pages used, the search chain. @param {PluginHost} host */
+const lists = (host) => ({
+  tools: toolList({ registry: host.registry, switches: {} }).map((t) => t.pluginId),
+  hooks: host.registry.entries('hook').map((e) => e.pluginId),
+  pdfPages: runningPdfPages(host.registry)?.pluginId,
+  search: orderSearch(trusted(host.registry.entries('search')), {}).map((p) => p.id),
+});
+
+test("at a launch plugins start side by side: three whose load never settles, ahead of one that works: its tool is there before any start is given up, the launch ends at one limit, not three, and the failures come back in rank order (hang-start-next)", async () => {
+  /** @type {string[]} */
+  const seen = [];
+  const s = await storage({ hangs: ['a1-hangs', 'a2-hangs', 'a3-hangs'], startTimeout: 300, log: (ev) => seen.push(`${ev.type} ${ev.actor}`) });
+  for (const id of ['a1-hangs', 'a2-hangs', 'a3-hangs']) await s.installer.install(inline(id, 'export function activate() {}'));
+  await s.installer.install(inline('b-works', "export function activate(annai) { annai.tools.register({ name: 'b-tool', description: 'x', input: { type: 'object' }, run() { return 'x'; } }); }"));
+  seen.length = 0;
+  const host = s.host();
+  host.registry.onChange(() => { if (host.registry.list('tool').length && !seen.includes('b-tool')) seen.push('b-tool'); });
+  const began = performance.now();
+  const failures = await host.startInstalled();
+  const took = performance.now() - began;
+  assert.deepEqual(seen, ['b-tool', 'plugin.error plugin:a1-hangs', 'plugin.error plugin:a2-hangs', 'plugin.error plugin:a3-hangs'], "the working plugin's tool came before the first start was given up");
+  assert.deepEqual(failures.map((f) => f.id), ['a1-hangs', 'a2-hangs', 'a3-hangs']);
+  // One limit is 300 ms; three in turn would be 900 at least.
+  assert.ok(took < 600, `the launch took ${Math.round(took)} ms`);
+});
+
+test("what plugins register stands in rank order whichever start ends first: a rank-first plugin whose activate() ends after the next one's is still first in Shiori's tools, the hooks, the PDF pages used and the search chain (hang-start-next)", async () => {
+  const s = await storage({ startTimeout: 1000 });
+  await s.installer.install(inline('a-first', everyList('a', true)));
+  await s.installer.install(inline('b-second', everyList('b')));
+  const host = s.host();
+  /** @type {string[]} */
+  const came = [];
+  let open = () => {};
+  /** @type {any} */ (globalThis).__gate = new Promise((r) => { open = () => r(undefined); });
+  // a-first's activate() goes on once b-second's tool is there: its start ends second, whatever the machine's load.
+  host.registry.onChange(() => { for (const t of host.registry.list('tool')) if (!came.includes(t.name) && came.push(t.name) && t.name === 'b-tool') open(); });
+  try {
+    assert.deepEqual(await host.startInstalled(), []);
+  } finally {
+    delete (/** @type {any} */ (globalThis)).__gate;
+  }
+  assert.deepEqual(came, ['b-tool', 'a-tool'], "b-second's start ended first");
+  assert.deepEqual(lists(host), { tools: ['a-first', 'b-second'], hooks: ['a-first', 'b-second'], pdfPages: 'a-first', search: ['sa', 'sb'] });
+});
+
+test("a plugin turned on in mid-session stands at its rank, as at the next launch, not after the plugins already running (hang-start-next)", async () => {
+  const s = await storage();
+  await s.installer.install(inline('a-first', everyList('a')));
+  await s.installer.install(inline('b-second', everyList('b')));
+  await s.installer.setEnabled('a-first', false);
+  const host = s.host();
+  assert.deepEqual(await host.startInstalled(), []);
+  await host.setEnabled('a-first', true);
+  const next = s.host();
+  assert.deepEqual(await next.startInstalled(), []);
+  assert.deepEqual(lists(host), { tools: ['a-first', 'b-second'], hooks: ['a-first', 'b-second'], pdfPages: 'a-first', search: ['sa', 'sb'] });
+  assert.deepEqual(lists(host), lists(next));
 });
 
 test("a launch and two setup taps that each fail to start, in WebKit's words for a failed import and as a crash, are three failed starts in one run of annai and leave the plugin on: a start is never counted (plugin-fails-fix1, item 1)", async () => {

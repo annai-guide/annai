@@ -55,6 +55,23 @@ test('registry: add, list, remove one, remove a plugin, onChange', () => {
   assert.equal(changes, 5);
 });
 
+test("registry: an entry stands at its plugin's rank, after that plugin's earlier ones, whichever plugin registers first; with no rules it is appended (hang-start-next)", () => {
+  const plain = new Registry();
+  plain.add('b', 'tool', { name: 'b1' });
+  plain.add('a', 'tool', { name: 'a1' });
+  assert.deepEqual(plain.list('tool').map((t) => t.name), ['b1', 'a1'], 'no rules: in the order added');
+  const r = new Registry();
+  /** @type {Record<string, (number | string)[]>} */
+  const ranks = { a: [1, 0, 'a'], b: [2, 5, 'b'], c: [2, 7, 'c'] };
+  r.setRules({ rank: (id) => ranks[id], choice: () => undefined, reserved: () => null });
+  r.add('c', 'hook', { n: 'c1' });
+  r.add('a', 'hook', { n: 'a1' });
+  r.add('b', 'hook', { n: 'b1' });
+  r.add('a', 'hook', { n: 'a2' });
+  r.add('c', 'hook', { n: 'c2' });
+  assert.deepEqual(r.list('hook').map((h) => h.n), ['a1', 'a2', 'b1', 'c1', 'c2']);
+});
+
 test('registry: guard logs failures and switches a plugin off after three crashes in a row', async () => {
   /** @type {any[]} */
   const logged = [];
@@ -107,6 +124,27 @@ test('host: built-in core schemas take effect', async () => {
   await assert.rejects(createTrip(ws, { title: 'Big Sur', start: 'not a date' }), ValidationError);
   const rows = await host.describe();
   assert.deepEqual(rows.map((r) => [r.id, r.builtin, r.active]), [['core-schemas', true, true]]);
+});
+
+test("host: built-ins' registrations stay in the order annai starts them (not by id), ahead of an installed plugin's, and a built-in's later one joins its own, as at the next launch (hang-start-next)", async () => {
+  const { host } = await setup();
+  const tool = (/** @type {string} */ name) => `annai.tools.register({ name: '${name}', description: 'x', input: { type: 'object' }, run() { return 'x'; } });`;
+  // Started first, though its id sorts last: as annai's web tools start before its places tools.
+  for (const id of ['zz-first', 'aa-second']) {
+    const code = `export const manifest = { id: '${id}', name: '${id}', version: '1.0.0', api: 1 };\nexport function activate(annai) { globalThis.__api_${id.replace('-', '_')} = annai; ${tool(`${id}-tool`)} }`;
+    await host.addBuiltin(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+  }
+  await host.install(new Map([['annai-plugin.json', utf8(JSON.stringify({ id: 'p-third', name: 'P', version: '1.0.0', api: 1, entry: 'index.js' }))], ['index.js', utf8(`export function activate(annai) { ${tool('p-tool')} }`)]]));
+  try {
+    assert.deepEqual(await host.startInstalled(), []);
+    assert.deepEqual(host.registry.list('tool').map((t) => t.name), ['zz-first-tool', 'aa-second-tool', 'p-tool']);
+    // A built-in's tool added later (as the MCP client's for a server added now): with its own, where its start would have put it.
+    /** @type {any} */ (globalThis).__api_zz_first.tools.register({ name: 'zz-late', description: 'x', input: { type: 'object' }, run() { return 'x'; } });
+    assert.deepEqual(host.registry.list('tool').map((t) => t.name), ['zz-first-tool', 'zz-late', 'aa-second-tool', 'p-tool']);
+  } finally {
+    delete (/** @type {any} */ (globalThis)).__api_zz_first;
+    delete (/** @type {any} */ (globalThis)).__api_aa_second;
+  }
 });
 
 test('host: install, start, turn off, turn on and uninstall a plugin', async () => {
