@@ -454,6 +454,27 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller or a real check shows stops with no end time left without what they needed.
 - **Approved:** 2026-12-08, the user's pick U312, "Name gaps, tap fills (Recommended)" (Q-CX option (a); shown inside the option, not asked one by one).
 
+### A meal or stop with no start time or no place, and a booking with no plan item, are never marked
+- **Kind:** known limitation.
+- **What the traveller sees:** a meal or stop with no start time (it sits under "No time yet", on no day) and one with a start but no place (a name only) show neither "Nothing to say here yet" nor "No other places", Prepare this day's line doesn't name them, and her write's result says nothing of them. The same for a booking saved with no plan item for it (a dinner reservation only).
+- **Why:** an item with no time has no day for Prepare this day to work on, and the skill writes no piece on it; the skill asks a point for every place, and other places need one, so only a timed place-less item's piece could be asked: a second rule for a rare item. The gaps answer plan items only, as the skill reads only the plan.
+- **Revisit when:** a traveller or a real check shows a prepared day with a meal written as a name only, or a booked dinner with no plan item, left without a piece.
+- **Approved:** 2026-12-08, chief's decision C613 (not the user's words), Q-DF option (a); undo: "ask a place-less timed item for its piece".
+
+### After her per-minute wait, only the models she waited for are asked again
+- **Kind:** known limitation.
+- **What the traveller sees:** with two or more models in Shiori's list (three for the resting case), when every model she waited for refuses again after the wait, the card "Shiori can't reach her model" comes, though another model in her list might have answered by then: one that failed for something that rests nothing (a reply cut part-way, a request too long for it), or, with three, one whose earlier rest ended during the wait. Sending again asks it.
+- **Why:** asking the others too is the whole-list second go the design check of 2026-12-08 removed: it sent a too-long request again, repaired a refused photo twice and needed three guards. Before the wait was built no model was asked again at all, so nothing is lost against that.
+- **Revisit when:** a Trace shows a turn ended after the wait with a model awake by then.
+- **Approved:** 2026-12-08, chief's decision C614 (not the user's words), Q-DD option (a); undo: "after her wait, ask every model again".
+
+### A spoken reply retried on the same model can say its first sentence again
+- **Kind:** known limitation.
+- **What the traveller sees:** with Koe · Chat or Shiori speaking (not Koe · Realtime), when the link drops right after her first sentence was spoken and comes back within a few seconds, annai asks the same model again (after 1 s, then 3 s), and the retried reply says that sentence again, or its point in other words; the conversation shows a short cut line above the whole reply. With a provider's voice, which fetches each sentence before it sounds, the first copy may be cut before it sounds (not measured).
+- **Why:** her voice says each sentence as the model writes it, so the first is heard before the reply is whole, and a retry starts the reply over. Skipping a repeated sentence adds state and catches only the same words; holding her voice until each step of hers is whole makes every spoken reply start later, for a rare case.
+- **Revisit when:** a Trace shows a spoken reply cut after a sentence and retried on the same model, or a traveller hears it.
+- **Approved:** 2026-12-08, chief's decision C612 (not the user's words), Q-DG option (a); undo: "fix the sentence said twice on a retry".
+
 ### Her voice is kept only while annai is on screen with that trip open
 - **Kind:** known limitation.
 - **What the traveller sees:** with a provider's voice first in Speech out, annai keeps Shiori's voice for each prepared piece by itself only while annai is on the phone's screen with that trip's conversation open and a connection (where the browser names its connection, as Chrome on Android does, Wi-Fi; where it names none, as on every iPhone, any: the entry "On an iPhone, the offline pack and her voice download over mobile data too"). While it makes them the screen stays on (with "Keep the screen on while GPS is on or Shiori is working" on, as it is unless turned off), so auto-lock doesn't stop it; the side button, another app in front or another conversation pause it, and it goes on the next time annai is on screen with the trip open. While that voice is first and a prepared piece is ahead, the trip's Offline pack panel says how many are kept. A piece without its kept voice is said as today: in the provider's voice online, in the phone's own voice offline where it speaks, else on its card. A piece whose making failed (a time-out, a server error, a link that died) is asked again only at annai's next look (back on screen with the trip open, the connection changing, a plan change), not after a while by itself; meanwhile, with no signal, it is said in the phone's own voice.
