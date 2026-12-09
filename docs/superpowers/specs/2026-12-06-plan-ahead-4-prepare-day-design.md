@@ -357,11 +357,11 @@ what a second tap fills and names as looked for and not found, and items changed
   a meal. `lacks(item, booking)` is `{ piece, others }` for such an item still without its piece, or, when it is neither fixed nor booked
   (step 5), its other places (an entry with a title), else null. Pure, from the item and its booking alone, asked of the item as stored and of the
   row's booking (null for none, and for an item that is another thing than its booking, as `kindOf` reads it; renderPlan holds the plan's items by
-  path: a set's start row is drawn without its end, and asked of, a stop that ends after midnight or on another day would read as a stop with no end,
-  where her write's result names a gap): no stored state, so "looked, found none" can't be told from "never looked", and three known limitations
+  path, because a set's start row is drawn without its end: asked of that row, a stop that ends after midnight or on another day would read as a stop
+  with no end, where her write's result names a gap): no stored state, so "looked, found none" can't be told from "never looked", and three known limitations
   come with it (docs/limitations.md: a drive Shiori didn't look along is never shown as a gap; a meal or stop where she found nothing stays marked,
   and is asked for at each tap; a stop with no end time isn't marked). A meal is known by its kind, "meal" or "restaurant": "meal" is the skills'
-  word (plan-a-trip's kind line and prepare-a-day's step 3 say a meal's kind is "meal", a rental car's "car") and "restaurant" the app's own (a
+  word (plan-a-trip's kind line says a meal's kind is "meal", a rental car's "car"; prepare-a-day's step 3 names "meal") and "restaurant" the app's own (a
   restaurant booking's kind, which an item with none of its own takes; no list of words in the code: it couldn't cover her languages). A word of
   her own the table lacks ("rental car", "taxi", "lunch") on an item that links no booking is read as an ordinary item, which `prepares` can't
   tell from a stop: the two Deferred kind entries in docs/limitations.md say so. A day nobody prepared marks nothing: every row
@@ -390,7 +390,7 @@ what a second tap fills and names as looked for and not found, and items changed
   heading with a colon, with the topic first (まだ案内がないのは…、ほかの候補がまだないのは…です), because a list of titles joined with 、 that holds で
   (「港まつり、ハーバーグリルで夕食での案内と、…」) cannot be parsed before a trailing での案内と (the final review's suggestion, 2026-12-08; no native
   re-read of the rows has been done in place; both clauses say まだ, as the single-kind lines do). The Chinese lines put a half-width space after
-  each placeholder, before Chinese (the values are item titles, often Latin words; zh-style.md rule 7, as the catalog's other title placeholders). The
+  each placeholder, before Chinese (the catalog's convention for title and name placeholders, snj02s and cjb6wo; zh-style.md rule 7 gives the space only to Latin or numeric values, so a Chinese title takes it too). The
   Japanese mark says ここでの: 案内 alone can read as directions, on a screen with Directions and Driving (the review of 2026-12-08). The Chinese zero lines say 还没有 / 還沒有 as the button's line does: 沒有其他選擇 alone reads first as
   the saying "had no other choice". The English line says "what Shiori says at", as the item's "What Shiori says here" does: "what to say"
   could read as the traveller's own words, and "what she says", in the line the tap sends to a model that is told it is Shiori ("Please
@@ -586,9 +586,10 @@ Then tell the user in one sentence what you wrote: name each spot you added, nam
   they differ from the item stored (the guard's `before`; other places compared by value, `eq`, so the same ones with their keys in another order
   are not given), so an edit of a lunch's notes, or a write that moves its time, says nothing (the final
   review: a lunch with a piece and no other places drew "It still has no other places" for a change that touched neither); a write that gives
-  one leaves at most the other lacking; a write counts only what it gives, so a whole write that drops the other places (or the piece) draws no
+  one leaves at most the other lacking; a write counts only what it gives, so a whole write that only drops the other places (or the piece) draws no
   sentence, as a patch's `piece: null` gives none (a drop on purpose would draw a nag): the Itinerary's marks and the button's line, which read the
-  item as stored, still name the gap; nor for an item that links a booking: its
+  item as stored, still name the gap; one that gives a piece and drops the other places (or the reverse) names the kind it dropped, as any write that
+  gives one names what the item still lacks; nor for an item that links a booking: its
   kind may be its booking's, which the guard, being synchronous, can't read, and the skill gives a booked item a piece only, so a write giving it
   other places is not one the sentence is for; the Itinerary's marks and the button's line, which have the row's booking, still name what it
   lacks). The sentence that had her read the day's meals,
@@ -781,7 +782,7 @@ For the main session to ask about; it is not written into docs/limitations.md be
   a day with a piece", since a day of other places alone is prepared for its gaps and numbers none), and the Known limitation lines of the
   README and docs/limitations.md that name the three (§4.1; the first of them says "nothing still ahead is missing").
 - docs/limitations.md: the approved entry (the main session). docs/progress.md: part 4's row (the main session).
-- No lessons entry: no stored format changes, and no module interface changes what it already did (plan.js calls `openOrTell`, `send` and
+- No lessons entry for the first build (the gaps have one: docs/lessons-full.md, "What a prepared day still lacks is worked out from the plan, and said where each reader looks"): no stored format changes, and no module interface changes what it already did (plan.js calls `openOrTell`, `send` and
   `toTalk` as they are). `dockHidesWhileTyping` gains a return value, the press it already followed; its one caller ignored what it returned
   before, so nothing that relied on it changes: an extension, with nothing in its first design to correct.
 
@@ -1076,8 +1077,9 @@ Each place this spec went beyond the user's words, the draft or parts 1 to 3:
       and the stay written "inn" come to; the Japanese lines put the topic first. Not changed (rulings of the brief): spots stay unasked; the
       button's line replaces the explanation on a part-prepared day; the marks stay amber; a booking with no plan item is Q-DF's.
     - **Round 5** (the re-read of round 4 by five slices, 2026-12-08; one small code change, tests, words): `gapNotes` compares other places by
-      value (`eq`), so a whole write that restates the same ones with their keys in another order gives nothing; a whole write that drops other
-      places (or the piece) draws no sentence (Not an issue, §7: a note follows what she gives, and the Itinerary and the button still name the gap);
+      value (`eq`), so a whole write that restates the same ones with their keys in another order gives nothing; a whole write that only drops other
+      places (or the piece) draws no sentence (Not an issue, §7: a note follows what she gives, and the Itinerary and the button still name the gap; one that
+      also gives the other kind names the one it dropped);
       the tests pin the end row's exclusion (a meal 22:00 to 01:00 with a piece: the next day isn't prepared) and the stay's quiet line; README's
       Itinerary line numbers "the stops of a day with a piece", the gaps' "prepared" being a piece or other places (`gapsShown`), and its
       "nothing is missing" reads "nothing still ahead is missing", the "reads nothing" run being on a substitute model, with whether a line in
