@@ -500,7 +500,7 @@ export class Halves {
    * @param {string} [scope] where they go, read as they come: a switch moves the open conversation while the first is being written, and each goes where it belongs
    */
   #leftUnsaid(notes, here = false, scope = this.kokoro.target ?? ME) {
-    if (scope === (this.kokoro.target ?? ME)) this.#unsaid = this.#unsaid.filter((x) => !notes.some((w) => w.text === x));
+    if (scope === (this.kokoro.target ?? ME)) this.#unsaid = []; // shown: passed on, as #backstop's
     const shown = (async () => {
       for (const w of notes) {
         try {
@@ -1509,7 +1509,7 @@ export class Halves {
    * own; one they would refuse, as its words, or with none only a Trace line. A note's own text is for Koe, never shown or said: with no
    * for_user, it goes to Koe once more with the user's next words, then only the Trace has it. "Kokoro couldn't check" and a final text
    * were words for Koe: no card (plan decision 21). A wake's reminders annai says; the recap asked aloud is Kokoro's (#annai). @param {Wake[]} notes
-   * @returns {Promise<boolean>}
+   * @returns {Promise<boolean>} a note was given the user here
    */
   async #backstop(notes) {
     this.#unsaid = [];

@@ -127,7 +127,7 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  * @property {(names: string[]) => void} [replied] a reply's tool calls, before they run
  * @property {() => Promise<boolean>} [restart] whether it takes up what a conversation owes as it opens
  * @property {(t: TurnEnd) => void} [ended] @property {() => boolean} [hushed]  another voice plays (a live session): annai's reminders are shown, not said
- * @property {(notes: Wake[]) => Promise<boolean>} [unsaid]  Kokoro's notes for the user that its turn never passed on (Koe's): annai shows what it can of them
+ * @property {(notes: Wake[]) => Promise<boolean>} [unsaid]  Kokoro's notes for the user that its turn never passed on (Koe's): annai shows what it can of them (true: some)
  * @property {(notes: Wake[], here?: boolean) => void} [left]  those a turn Start fresh stopped still owed: shown above its divider; here: those Koe says it already told, shown in the conversation open
  * @property {(wakes: Wake[]) => number} [hold]  how long a turn about to start waits for the user, in ms (Infinity: until their input changes); 0: go
  * @property {() => boolean} [paused]  false: a turn of this half that an open cut is said by the other half (the paused line)
@@ -426,7 +426,7 @@ export class Agent {
   #owing = null;
   /** The reminders the turn running still owes, taken (#remindWaiting). @type {(() => Reminder[]) | null} */
   #owedNow = null;
-  /** What the turn owes, shown silently at a cut that leaves it going. @type {(() => void) | null} */
+  /** The reminders the turn still owes, shown silently at a speak line cut while it is said, the turn going on (#say). @type {(() => void) | null} */
   #owedCut = null;
   /** Whether the turn running owes the user a note of Kokoro's it hasn't reached them with (Koe's). */
   #noteOwed = () => false;
@@ -564,7 +564,8 @@ export class Agent {
   #cutAway = false;
   /**
    * Counts what of hers reached the user (speak, show, ask, a reply shown as written; never annai's own card, nor a cut line): what was owed before it is settled.
-   * A line counts as it is written; one a Stop or an open cuts no longer does (#halt); one cut otherwise does, and what it owed shows (#say, #askAloud, a note's cut-in).
+   * A line counts as it is written; one a Stop or an open cuts no longer does (#halt); one a tap, voice going off or a note's cut-in cuts still does, and #say shows
+   * the reminders it owed (#owedCut).
    */
   #reached = 0;
   /** The call whose line she is saying now (speak, or ask aloud), until it is said to the end or cut. @type {string | null} */
@@ -2593,11 +2594,11 @@ export class Agent {
       owed = [];
       return taken;
     };
+    // A speak line cut while it is said, the turn going on, was written whole and counted, so nothing else would show what it owed: its reminders show here, silently
+    // (U160), and their entry settles them. Kokoro's notes it may have carried are not shown: annai can't tell which, and the chat Koe's later lines may deliver them.
     this.#owedCut = () => {
       if (owed.length) this.#remindCounted(owed, this.scope, { unsaid: true, silent: true });
-      if (notes.length && !this.#noteCut) this.#half.left?.(notes, true); // replaced, not shown (§6.8)
       owed = [];
-      notes = [];
     };
     const owes = () => notes.length > 0 || wrote;
     /**
@@ -2813,7 +2814,9 @@ export class Agent {
           steps++;
           spent = await today();
           if (said && this.#noteCut) this.#push({ kind: 'cue', text: /* en */ `a note stopped you after: ${said}` });
-          if (said || this.#noteCut) this.#owedCut?.(); // begun: shown; unheard, the call goes again
+          // Her line, begun, is written cut and settles nothing, so the reminders stay owed for the call that goes again. The note that cut in replaces the notes she was
+          // still to pass on (§7.1): annai neither shows them nor asks her for them, not even at a silent end of the turn. Only a note cuts in here with a line begun.
+          if (said || this.#noteCut) notes = [];
           this.#noteCut = false;
           const more = this.#take();
           settle();
@@ -3912,7 +3915,7 @@ export class Agent {
     }
     // Cut with the turn (an open, the user's Stop): its result is written already, and it listens for nothing.
     if (call.signal.aborted) return spokenText(spoken);
-    // Cut, the turn going on: what it owed shows, silently (U160).
+    // Cut (a tap, voice going off, a note's cut-in), the turn going on: the reminders it owed show, silently (U160).
     if (spoken.cut) this.#owedCut?.();
     if (spoken.failed) {
       await this.#notice(spoken.failed === 'blocked'
@@ -3957,7 +3960,7 @@ export class Agent {
     if (this.#saying === call.id) this.#saying = null;
     // Cut with the turn: its result is written already, and the user's next line is a turn of its own, not this question's answer.
     if (call.signal.aborted) return { content: STOPPED, isError: true };
-    if (spoken.cut) this.#owedCut?.();
+    if (spoken.cut) this.#noteCut = false; // the question stands, written whole and counted: a cut-in's flag is spent, so a later tap isn't read as a note's
     /** @type {Got} */
     let got = spoken.failed ? {} : await this.#listenFor(call, 'ask', LISTEN_S);
     if (!(got.heard || got.text !== undefined || got.chosen !== undefined || got.stopped || got.earlier)) {

@@ -1361,8 +1361,8 @@ for (const [kind, when, again] of /** @type {['words' | 'card', string, number][
   });
 }
 
-// What a switch shows in the conversation left counts as passed on (#leftUnsaid takes the texts it shows out of what Kokoro was told, and only those): Koe going
-// down in the conversation opened doesn't say that what Kokoro last told Koe didn't reach the user. On main the switch left the note's text there.
+// What a switch shows in the conversation left counts as passed on (#leftUnsaid takes what Kokoro was told out of its record): Koe going down in the
+// conversation opened doesn't say that what Kokoro last told Koe didn't reach the user. On main the switch left the note's text there.
 test("opening another conversation while Koe owes Kokoro's words, then Koe goes down in the one opened: they were shown in the conversation left, so the block doesn't say they didn't reach the user", async (t) => {
   useClock(t);
   /** @type {() => void} */
@@ -1380,6 +1380,7 @@ test("opening another conversation while Koe owes Kokoro's words, then Koe goes 
   const [why, text, call, forUser] = HELD.words;
   await k.agent.channel.send('kokoro', text, 'append', why, undefined, call, forUser);
   await until(() => koeCalls === 2 && !k.agent.kokoro.busy);
+  const left = k.trip;
   const other = await createTrip(k.ws, { title: 'Carmel' });
   await k.agent.open(other);
   release();
@@ -1387,8 +1388,9 @@ test("opening another conversation while Koe owes Kokoro's words, then Koe goes 
   k.agent.send('And now?');
   await idleAtOnce(k, 20_000);
   assert.equal(k.agent.koeState, 'down');
-  const blocks = (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(other, { types: ['halves'] }))).map((/** @type {any} */ e) => e.data.text);
-  assert.deepEqual(blocks, ["Koe can't speak right now; talk to the user directly."]);
+  const of = async (/** @type {string} */ trip, /** @type {string} */ type) => (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(trip, { types: [type] }))).map((/** @type {any} */ e) => e.data.text);
+  assert.deepEqual(await of(left, 'reminder'), [FUEL], 'shown in the conversation left');
+  assert.deepEqual(await of(other, 'halves'), ["Koe can't speak right now; talk to the user directly."]);
 });
 
 test("Start fresh while annai shows Kokoro's note Koe never passed on: shown once, not twice (fix pass 3, item 2)", async (t) => {
