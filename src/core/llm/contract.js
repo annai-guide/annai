@@ -382,7 +382,7 @@ function messageOf(body) {
 }
 
 /** How long the provider asked to wait, in ms. @param {Headers} [headers] @returns {number | undefined} */
-function retryAfterOf(headers) {
+export function retryAfterOf(headers) {
   const ms = headers?.get('retry-after-ms');
   if (ms && Number.isFinite(Number(ms))) return Number(ms);
   const v = headers?.get('retry-after');

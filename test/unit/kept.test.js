@@ -870,6 +870,23 @@ test('a 429 to a deletion rests that endpoint until later: the next drain sends 
   assert.deepEqual(await k.kept.drain({ fetch: deleting, resolve }), { done: 2, left: 0 });
 });
 
+test('a 429 to a deletion reads its wait as every model call does (retry-after-ms too), and with none stated rests a minute', async () => {
+  for (const [headers, rest] of /** @type {[Record<string, string>, number][]} */ ([[{ 'retry-after-ms': '5000' }, 5_000], [{}, 60_000]])) {
+    const k = await keptKit();
+    await k.kept.record(turn());
+    await k.kept.queue();
+    let busy = true;
+    const deleting = async () => (busy ? new Response('{}', { status: 429, headers }) : new Response('{}'));
+    const resolve = async () => ({ type, endpoint: endpointOf(type), key: KEY, print: 'K' });
+    assert.deepEqual(await k.kept.drain({ fetch: deleting, resolve }), { done: 0, left: 1 });
+    busy = false;
+    k.clock.t += rest - 1;
+    assert.deepEqual(await k.kept.drain({ fetch: deleting, resolve }), { done: 0, left: 1 }, `${JSON.stringify(headers)}: still resting`);
+    k.clock.t += 1;
+    assert.deepEqual(await k.kept.drain({ fetch: deleting, resolve }), { done: 1, left: 0 }, `${JSON.stringify(headers)}: rested ${rest} ms`);
+  }
+});
+
 // ---- Removals racing with a turn still being answered (the review's RACE 1–3) ----
 
 test('RACE 1: the provider is removed while a turn is answered: the turn, kept during the removal, is deleted with the key its call holds', async () => {
