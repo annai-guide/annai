@@ -185,13 +185,15 @@ export function dockKey(ctx) {
   }));
 }
 
-/** One stylesheet link per plugin theme, added and removed as they come and go. @param {import('../core/registry.js').Registry} registry @param {HTMLElement} head */
+/** One stylesheet link per plugin theme, added and removed as they come and go; a new one stands where the registry's order puts it (the later wins), no loaded one moved. @param {import('../core/registry.js').Registry} registry @param {HTMLElement} head */
 export function syncThemes(registry, head) {
   const want = new Map(registry.entries('ui:theme').map((e) => [`${e.pluginId}|${e.item.href}`, e.item.href]));
+  const have = new Map();
   for (const l of [...head.querySelectorAll('link[data-plugin-theme]')]) {
     const key = /** @type {HTMLLinkElement} */ (l).dataset.pluginTheme ?? '';
-    if (want.has(key)) want.delete(key);
+    if (want.has(key) && !have.has(key)) have.set(key, l);
     else l.remove();
   }
-  for (const [key, href] of want) head.append(h('link', { rel: 'stylesheet', href, dataset: { pluginTheme: key } }));
+  let before = null;
+  for (const [key, href] of [...want].reverse()) before = have.get(key) ?? head.insertBefore(h('link', { rel: 'stylesheet', href, dataset: { pluginTheme: key } }), before);
 }

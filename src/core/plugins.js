@@ -127,9 +127,9 @@ export class PluginHost {
   #known = {};
   /** @type {Record<string, string>} the user's choices of who owns a name, "<kind>:<name>" → plugin id (app settings' uses) */
   #uses = {};
-  /** Who owns a name: ranks, the user's choices, annai's own names. @type {import('./registry.js').Rules} */
+  /** Who owns a name: ranks (built-ins in the order annai starts them), the user's choices, annai's own names. @type {import('./registry.js').Rules} */
   #rules = {
-    rank: (id) => (this.builtins.has(id) ? [0, 0, id] : [this.#known[id]?.source === 'official' ? 1 : 2, Number(this.#known[id]?.installed ?? 0), id]),
+    rank: (id) => (this.builtins.has(id) ? [0, [...this.builtins.keys()].indexOf(id), id] : [this.#known[id]?.source === 'official' ? 1 : 2, Number(this.#known[id]?.installed ?? 0), id]),
     choice: (kind, name) => this.#uses[`${kind}:${name}`],
     reserved: (kind, name) => {
       if (kind === 'tool' && [...TALK, ...ALWAYS_ON, ...(this.#services.agent?.loopTools?.() ?? []).map((/** @type {any} */ t) => t.name)].includes(name)) return 'only';
@@ -383,9 +383,9 @@ export class PluginHost {
   }
 
   /**
-   * Starts every enabled installed plugin, in rank order (official first, then by when each was first
-   * installed), and returns the ones that failed: each isn't running, and is tried again at the next launch. Nothing is kept of a
-   * failed start: on or off is the user's alone (a startFailures an older annai wrote is read as nothing).
+   * Starts every enabled installed plugin side by side, each within its own limit, so one whose start waits holds none of the others (what they
+   * register is kept in rank order, Registry.add), and returns the ones that failed, in rank order: each isn't running, and is tried again at the
+   * next launch. Nothing is kept of a failed start: on or off is the user's alone (a startFailures an older annai wrote is read as nothing).
    * @returns {Promise<{ id: string, error: unknown }[]>}
    */
   async startInstalled() {
@@ -400,14 +400,9 @@ export class PluginHost {
     }
     const rank = this.#rules.rank;
     const state = await this.installed();
-    for (const [id, s] of Object.entries(state).sort(([a], [b]) => compareRanks(rank(a), rank(b)))) {
-      if (!s.enabled) continue;
-      try {
-        await this.start(id);
-      } catch (error) {
-        failures.push({ id, error });
-      }
-    }
+    const order = Object.keys(state).filter((id) => state[id].enabled).sort((a, b) => compareRanks(rank(a), rank(b)));
+    const done = await Promise.allSettled(order.map((id) => this.start(id)));
+    done.forEach((r, i) => { if (r.status === 'rejected') failures.push({ id: order[i], error: r.reason }); });
     // Once every plugin has started (else the next start tries again).
     if (!failures.length) await this.#keepOwners(Object.keys(state)).catch(() => {});
     return failures;

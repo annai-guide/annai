@@ -135,11 +135,18 @@ export class Registry {
     this.maxFailures = opts.maxFailures ?? 3;
   }
 
-  /** @param {string} pluginId @param {string} kind @param {any} item @returns {() => void} removes this contribution */
+  /**
+   * Kept at its plugin's rank, after that plugin's earlier ones, whichever plugin's start ends first (they start side by side): every list read
+   * in order (Shiori's tools, hooks, the first pdf-pages) reads as at the next launch. @param {string} pluginId @param {string} kind @param {any} item
+   * @returns {() => void} removes this contribution
+   */
   add(pluginId, kind, item) {
     const entry = { pluginId, item, seq: this.#seq++ };
     const list = this.#items.get(kind) ?? [];
-    list.push(entry);
+    const rank = this.#rules.rank(pluginId);
+    let at = list.length;
+    while (at > 0 && compareRanks(this.#rules.rank(list[at - 1].pluginId), rank) > 0) at--;
+    list.splice(at, 0, entry);
     this.#items.set(kind, list);
     this.#emit();
     return () => {
