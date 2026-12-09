@@ -1,5 +1,5 @@
 {
-  "build": "bfeca697ad9e",
+  "build": "911430ddca4b",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -25,7 +25,7 @@
     "/skills/driving-companion/SKILL.md": "e69590e65d34",
     "/skills/on-the-day/SKILL.md": "a91fec63bd9b",
     "/skills/plan-a-trip/SKILL.md": "ffc70b3c2cef",
-    "/skills/prepare-a-day/SKILL.md": "1f5c520dd6d1",
+    "/skills/prepare-a-day/SKILL.md": "bb5e029df8d2",
     "/skills/replanning/SKILL.md": "ce3f3c523793",
     "/src/app/boot.js": "58bba933ce37",
     "/src/app/claim.js": "fc9e510c391d",
@@ -141,7 +141,7 @@
     "/src/core/nominatim.js": "d51fa61a8129",
     "/src/core/wiki.js": "4b89139cc63e",
     "/src/core/paths.js": "5e352c868ea6",
-    "/src/core/plan.js": "d1b6d20f1537",
+    "/src/core/plan.js": "951eabfc6669",
     "/src/core/plugins.js": "98c03af34610",
     "/src/core/push/mirror.js": "aad416ea3ec5",
     "/src/core/push/relay-client.js": "a2f4fe58a177",
@@ -195,7 +195,7 @@
     "/src/core/zip.js": "30b31bdcef45",
     "/src/plugins/core-schemas/index.js": "4427d3773490",
     "/src/plugins/core-schemas/schemas.js": "56de4af5efeb",
-    "/src/plugins/files/index.js": "db34d7081175",
+    "/src/plugins/files/index.js": "e2e07494a1e8",
     "/src/plugins/go/index.js": "39ee52f39fc1",
     "/src/plugins/mcp/client.js": "8f2bab66c578",
     "/src/plugins/mcp/index.js": "c15b3195ba6a",
@@ -267,7 +267,7 @@
     "/src/ui/screens/model.js": "48bb92a9d4b4",
     "/src/ui/screens/models.js": "c9928a33216b",
     "/src/ui/screens/notifications.js": "d1de25d1c4ae",
-    "/src/ui/screens/plan.js": "2710518f8400",
+    "/src/ui/screens/plan.js": "637c20bc6b31",
     "/src/ui/screens/plugin-install.js": "00ac186440d9",
     "/src/ui/screens/plugin.js": "db6dce86872f",
     "/src/ui/screens/plugins.js": "feec46a0f15e",
@@ -305,7 +305,7 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "d8fed0d72a16",
+    "/l10n/ja.json": "de9192241905",
     "/l10n/zh-Hans.json": "20a67ac70537",
     "/l10n/zh-Hant.json": "7a3f63871d48"
   }
