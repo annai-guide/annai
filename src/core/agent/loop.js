@@ -520,7 +520,7 @@ export class Agent {
   #up = false;
   /** Her turn's call waits out a provider's per-minute limit, as its wait events say: Thinking says the wait meanwhile. The wait's own off clears it. @type {{ ms: number } | null} */
   #rate = null;
-  /** A note cut her speech: speak says so, and doesn't listen. */
+  /** A note cut her own line: speak says so, and doesn't listen. */
   #noteCut = false;
   /** A turn runs. */
   #turning = false;
@@ -564,7 +564,7 @@ export class Agent {
   #cutAway = false;
   /**
    * Counts what of hers reached the user (speak, show, ask, a reply shown as written; never annai's own card, nor a cut line): what was owed before it is settled.
-   * A line counts as it is written; one a Stop or an open cuts no longer does (#halt); one a tap, voice going off or a note's cut-in cuts still does, and #say shows
+   * A line counts as it is written; one a Stop or an open cuts no longer does (#takeBack); one a tap, voice going off or a note's cut-in cuts still does, and #say shows
    * the reminders it owed (#owedCut).
    */
   #reached = 0;
@@ -1459,7 +1459,7 @@ export class Agent {
   cutIn() {
     this.#callCut?.abort();
     if (this.voice && this.#half.voice() && this.voice.speaker.speaking) {
-      this.#noteCut = true;
+      if (this.#saying !== null || this.#utterances.size) this.#noteCut = true; // her own line, not annai's: else a later tap reads as a note's cut
       this.voice.speaker.stop();
       for (const u of this.#utterances.values()) u.stop();
     }
@@ -1648,14 +1648,17 @@ export class Agent {
       });
   }
 
+  /** Her line still being said didn't reach the user: what it would settle stays owed (a reminder it carried shows at the cut). */
+  #takeBack() {
+    if (this.#saying === null) return;
+    this.#saying = null;
+    this.#reached--;
+    this.#cutSaying = true;
+  }
+
   /** Stops the turn: the user's stop, or another conversation opening; a summary under way is cut too (a due one is made again). */
   #halt() {
-    // Her line still being said didn't reach the user: what it would settle stays owed (a reminder it carried shows at the cut).
-    if (this.#saying !== null) {
-      this.#saying = null;
-      this.#reached--;
-      this.#cutSaying = true;
-    }
+    this.#takeBack();
     this.#abort?.abort();
     this.#tidy?.abort();
     if (this.#half.voice()) this.voice?.speaker.stop();
@@ -2580,6 +2583,7 @@ export class Agent {
      */
     let ended = false;
     this.#owing = () => {
+      this.#takeBack(); // an open takes what she owed before its Stop comes
       settle(); // not those she has reached the user with since
       const taken = notes;
       notes = [];
@@ -2619,7 +2623,10 @@ export class Agent {
       for (const h of [this.#handover, ...more.map((w) => w.handover)]) if (h && !this.#handovers.includes(h)) this.#handovers.push(h);
       theirs ||= more.some(owesAnswer);
       const read = this.#reachedTo.scope === this.scope ? this.#reachedTo.to : 0;
-      notes.push(...more.filter((w) => isForUser(w) && !((w.seq ?? Infinity) <= read)));
+      // An immediate note replaces the notes before it, begun or not, and a question or card of Kokoro's still waiting (tell_koe; §7.1, as in Live).
+      const from = more.findLastIndex((w) => isForUser(w) && w.mode === 'immediate');
+      if (from >= 0) notes = [];
+      notes.push(...more.filter((w, i) => i >= from && isForUser(w) && !((w.seq ?? Infinity) <= read)));
       if (!first && this.#handover !== had) await this.#log({ type: 'wake', actor: 'system', data: { id: wakeId, meanwhile: true, reasons: [], handover: this.#handover } });
     };
     await join(wakes, true);
@@ -2814,9 +2821,7 @@ export class Agent {
           steps++;
           spent = await today();
           if (said && this.#noteCut) this.#push({ kind: 'cue', text: /* en */ `a note stopped you after: ${said}` });
-          // Her line, begun, is written cut and settles nothing, so the reminders stay owed for the call that goes again. The note that cut in replaces the notes she was
-          // still to pass on (§7.1): annai neither shows them nor asks her for them, not even at a silent end of the turn. Only a note cuts in here with a line begun.
-          if (said || this.#noteCut) notes = [];
+          // Her line, begun, is written cut and settles nothing, so the reminders stay owed for the call that goes again.
           this.#noteCut = false;
           const more = this.#take();
           settle();
