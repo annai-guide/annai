@@ -4,6 +4,7 @@ import { agentKit, until, hear, idleAtOnce } from './agent-kit.js';
 import { clip, quiet, cat } from './voice-kit.js';
 import { useClock } from './clock.js';
 import { createTrip } from '../../src/core/scopes.js';
+import { ProviderError } from '../../src/core/llm/contract.js';
 
 /** speak, as a model whose arguments stream would send it. @param {string} text @param {any} [more] */
 const speakStep = (text, more = {}) => ({ stream: true, toolCalls: [{ name: 'speak', input: { text } }], ...more });
@@ -411,6 +412,26 @@ test('a reminder owed and said, the first try breaks off after its first sentenc
   await idleAtOnce(k, 120_000);
   assert.deepEqual(await saidAloud(k), ['Time for tea. [cut]']);
   assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+});
+
+// cut means "her call for this line never ran", on every line #cutSpeech writes, not only one the speaker stopped mid-text: her voice failing after a whole
+// sentence is no stop (Spoken.cut is null), yet the line was heard and its call never ran, so it settles nothing she owed (the design check's probe 2).
+test("a reminder owed and said, 'Time for tea.' whole as it streams in, her voice then fails on the second sentence and the stream breaks on every try: the line is written cut, and the reminder shows once (spec §6.7)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep('Time for tea. Second sentence follows. Third sentence follows too. Fourth one never comes.', { breakAt: 12, pieceMs: 20 })]], { voice: {} });
+  const synthesize = k.llm.synthesize;
+  k.llm.synthesize = async (/** @type {any} */ c) => {
+    if (c.text.startsWith('Second')) throw new ProviderError('server', 'The voice is down.');
+    return synthesize(c);
+  };
+  k.agent.wake(tea());
+  await idleAtOnce(k, 120_000);
+  assert.equal(k.requests.length, 3, 'one try and its two retries, all broken off');
+  assert.deepEqual(plays(k), ['Time for tea.'], 'her voice said the first sentence whole and failed on the second; it rests for the tries after, which say nothing');
+  assert.deepEqual(await saidAloud(k), ['Time for tea. [cut]'], 'the line is flagged cut, though the speaker stopped nothing');
+  assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.deepEqual(await logOrder(k), ['out.speak', 'reminder'], 'the cut line is written before the reminder');
+  assert.ok(k.notices.some((/** @type {any} */ n) => n.title === "Shiori can't reach her model"));
 });
 
 // What was never said is nothing to write, and nothing to wait for: her streamed speech queues behind what annai is saying (a piece, Speaker.begin), so
