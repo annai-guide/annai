@@ -612,8 +612,8 @@ export class Voice {
           return this.#hear(id, kept, scope, wake, signal, shared, onEvent, plain);
         }
         if (kind === 'bad-request' && audio.format !== 'wav' && audioIn(cfg, this.llm.types(), id).includes('wav')) return this.#hear(id, kept, scope, wake, signal, shared, onEvent, true);
-        // Whether to send again, and after how long, is chat's rule and no list of ours (nextStep): a dropped reply isn't, offline; a 5xx, an overloaded server
-        // and a short rate limit are, as chat's are. What it leaves is rested by restOf, the same rule.
+        // Whether to send again, and after how long, is chat's rule, no list of ours (nextStep): never for a rate limit, for a dropped reply only
+        // while online, as chat's are for a 5xx or an overloaded server. What it leaves is rested by restOf.
         const wait = e instanceof ProviderError ? nextStep(e, retry).wait : undefined;
         if (wait === undefined) throw e;
         await this.sleep(wait, signal);

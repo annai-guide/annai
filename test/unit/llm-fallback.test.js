@@ -9,7 +9,7 @@ import { sse } from '../../src/core/llm/sse.js';
 import { parsePartialJSON } from '../../src/core/llm/partial-json.js';
 import { retry } from '../../src/core/llm/retry.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
-import { callRole, photosAsWords, candidates, Bench, AllFailedError, COOLDOWN_MS, continueAfter, failedText, attemptWhy, restText, whyWords, estimateTokens, restOf } from '../../src/core/llm/fallback.js';
+import { callRole, photosAsWords, candidates, Bench, AllFailedError, COOLDOWN_MS, continueAfter, failedText, attemptWhy, restText, whyWords, estimateTokens, restOf, nextStep } from '../../src/core/llm/fallback.js';
 import { activate as scripted } from '../../plugins-official/scripted-model/index.js';
 import { useClock } from './clock.js';
 
@@ -83,10 +83,11 @@ test('overloaded: two quick retries, then the next model', async () => {
   assert.deepEqual(t.waits, [500, 1500]);
 });
 
-test('rate-limited: a short wait is waited out; a long one benches the model for that long', async () => {
-  const s = setup([[{ error: 'rate', retryAfter: 2000 }, { text: 'After the wait.' }]]);
-  assert.equal((await call(s)).reply.text, 'After the wait.');
-  assert.deepEqual(s.waits, [2000]);
+test('rate-limited: never waited out on the same model, however short; the model rests for the wait it stated and the next answers at once (short-out-next)', async () => {
+  const s = setup([[{ error: 'rate', retryAfter: 2000 }], [{ text: 'B at once.' }]]);
+  assert.equal((await call(s)).reply.text, 'B at once.');
+  assert.deepEqual(s.waits, []);
+  assert.equal(s.bench.until('m-0'), 1_000_000 + 2000);
   const t = setup([[{ error: 'rate', retryAfter: 60_000 }], [{ text: 'B.' }]]);
   assert.equal((await call(t)).reply.text, 'B.');
   assert.deepEqual(t.waits, []);
@@ -292,7 +293,7 @@ test("U314: a rate limit with no stated wait beside one of 54 s: she waits the 5
   assert.ok(s.bench.until('m-0') >= 1_000_000 + COOLDOWN_MS, 'it rests its 3 minutes');
 });
 
-test("U314: in her own call a short stated wait (5 s) isn't waited on the same model: the next is asked at once, and with one model the list's end is her one wait, told; Koe's chat and a side job still wait it out on the same model, untold (rate-wait-next)", async () => {
+test("U314: in her own call a short stated wait (5 s) isn't waited on the same model: the next is asked at once, and with one model the list's end is her one wait, told (rate-wait-next)", async () => {
   const short = { error: 'rate', retryAfter: 5_000, message: 'Please retry in 5s.' };
   const two = setup([[short, { text: 'A after 5 s.' }], [{ text: 'B at once.' }]]);
   const r = await call(two, { askResting: true });
@@ -302,12 +303,24 @@ test("U314: in her own call a short stated wait (5 s) isn't waited on the same m
   await assert.rejects(call(one, { askResting: true, onEvent }), (e) => e instanceof AllFailedError && e.attempts.map((a) => a.outcome).join() === 'rate,rate');
   assert.deepEqual(one.waits, [5_000], 'once, at the end of her list');
   assert.deepEqual(told.map((e) => [e.on, e.ms]), [[true, 5_000], [false, undefined]]);
+});
+
+test("Koe's chat and a side job never wait out a short stated wait (5 s) on the same model: with two models the second answers at once, with no wait, and the first rests its 5 s; with one, the list ends at once, untold (short-out-next)", async () => {
+  const short = { error: 'rate', retryAfter: 5_000, message: 'Please retry in 5s.' };
   for (const [how, over] of /** @type {const} */ ([["Koe's chat", { role: 'koe-classic', askResting: true }], ['a side job', {}]])) {
-    const s = setup([[short, { text: 'After 5 s.' }]]);
-    s.config.roles['koe-classic'] = { models: ['m-0'], level: 'off' };
+    const s = setup([[short], [{ text: 'B at once.' }]]);
+    s.config.roles['koe-classic'] = { models: ['m-0', 'm-1'], level: 'off' };
     const w = waitsTold();
-    assert.equal((await call(s, { ...over, onEvent: w.onEvent })).reply.text, 'After 5 s.', how);
-    assert.deepEqual([s.waits, w.told], [[5_000], []], how);
+    const r = await call(s, { ...over, onEvent: w.onEvent });
+    assert.deepEqual([r.reply.text, r.attempts.map((a) => [a.model, a.outcome])], ['B at once.', [['m-0', 'rate'], ['m-1', 'ok']]], how);
+    assert.deepEqual([s.waits, w.told], [[], []], `${how}: no wait`);
+    assert.equal(s.bench.until('m-0'), 1_000_000 + 5_000, `${how}: the first rests the 5 s it stated`);
+    const one = setup([[short, { text: 'Never.' }]]);
+    one.config.roles['koe-classic'] = { models: ['m-0'], level: 'off' };
+    const o = waitsTold();
+    await assert.rejects(call(one, { ...over, onEvent: o.onEvent }), (e) => e instanceof AllFailedError && e.attempts.map((a) => a.outcome).join() === 'rate', how);
+    assert.deepEqual([one.waits, o.told], [[], []], `${how}, one model: no wait`);
+    assert.equal(one.bench.until('m-0'), 1_000_000 + 5_000, `${how}, one model: it rests the 5 s`);
   }
 });
 
@@ -650,15 +663,15 @@ test('stopping a call stops the fallback too', async () => {
 
 test("a Stop while a model waits to be sent again ends the call at once, not when the wait is over: the wait ends on the call's signal (llm-rest-next)", async (t) => {
   useClock(t);
-  // Each wait nextStep gives: a dropped reply's 1 s, an overloaded server's 0.5 s, a short rate limit's 10 s (the longest).
-  for (const failure of [{ error: 'network' }, { error: 'overloaded' }, { error: 'rate', retryAfter: 10_000 }]) {
+  // Each wait nextStep gives: a dropped reply's 1 s, an overloaded server's 0.5 s (a rate limit is never waited out on the same model).
+  for (const failure of [{ error: 'network' }, { error: 'overloaded' }]) {
     const s = setup([[failure, { text: 'Too late.' }]]);
     const { sleep: _, ...base } = s.base(); // the call's own wait, on the test clock
     const stop = new AbortController();
     const at = Date.now();
     setTimeout(() => stop.abort(), 20); // 20 ms on the test clock: the first try failed, and inside the shortest wait (0.5 s)
     await assert.rejects(callRole({ ...base, types: s.types, bench: s.bench, role: 'main', request: hello, signal: stop.signal }), (e) => e instanceof ProviderError && e.kind === 'cancelled', failure.error);
-    assert.equal(Date.now() - at, 20, `${failure.error}: over as the Stop came (main: at the wait's end, 500 to 10,000)`);
+    assert.equal(Date.now() - at, 20, `${failure.error}: over as the Stop came, 20 ms in, not at the wait's end (500 or 1,000 ms)`);
     assert.equal(s.bench.until('m-0'), 0, `${failure.error}: a Stop rests nothing`);
   }
 });
@@ -1046,8 +1059,9 @@ test("restOf, what a failure rests once its retries are done, by nextStep's tabl
   assert.deepEqual([rest('unreachable'), rest('network'), rest('server'), rest('overloaded'), rest('timeout', { said: { code: 'late' } }), rest('rate'), rest('rate', { retryAfter: 600_000 })], [180_000, 180_000, 180_000, 180_000, 180_000, 180_000, 600_000]);
   // Offline, only a failure to connect says nothing about the model: a model that was reached and timed out rests.
   assert.equal(rest('timeout', { said: { code: 'late' } }, false), 180_000);
-  // A short rate limit: its own time, as after chat's one retry (nextStep waits a Retry-After of up to 10 s once, then rests by it).
+  // A short rate limit: its own time, as nextStep rests it at once (it is never waited out on the same model).
   assert.equal(rest('rate', { retryAfter: 5_000 }), 5_000);
+  assert.deepEqual([nextStep(new ProviderError('rate', 'rate', { retryAfter: 5_000 }), 0, true), nextStep(new ProviderError('rate', 'rate'), 0, true)], [{ bench: 5_000 }, { bench: COOLDOWN_MS }]);
   // A 5xx's Retry-After doesn't set the rest: chat's rule, kept (the Fable review, Call 4); a change belongs in nextStep, for chat too.
   assert.deepEqual([rest('server', { retryAfter: 20_000 }), rest('server', { retryAfter: 600_000 }), rest('overloaded', { retryAfter: 5_000 })], [180_000, 180_000, 180_000]);
 });
