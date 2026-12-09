@@ -981,10 +981,12 @@ for (const [row, reply] of /** @type {[string, any][]} */ ([
       ] } },
       voice: { playMs: 1000 },
     });
+    let asked = false;
+    k.agent.on('event', (/** @type {any} */ e) => { if (e.type === 'out.ask') asked = true; });
     await k.agent.channel.send('kokoro', `Kokoro wants to ask: ${Q.question} (${Q.options.join(', ')})`, 'append', /** @type {any} */ ('gated:ask'), undefined, { name: 'ask', input: Q });
     await until(() => plays(k).length > 0);
     assert.equal(k.agent.tap(), 'cut');
-    await until(async () => (await k.events(['out.ask'])).length > 0, 10_000);
+    await until(() => asked, 10_000);
     await new Promise((r) => setTimeout(r, 300));
     const asks = async () => (await k.events(['out.ask'])).map((e) => [e.data.half ?? '', e.data.question]);
     assert.deepEqual(await asks(), [['koe', Q.question]], 'once, as Koe asks it');
