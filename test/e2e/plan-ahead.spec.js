@@ -631,7 +631,7 @@ test("Prepare this day (plan ahead, part 4): on a day's tab from today on, with 
     await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
     await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
     await expect(day.locator('.plan-row', { hasText: 'Gull Point' }).getByRole('button', { name: 'Added by Shiori · Undo' })).toBeVisible();
-    // Saturday is a prepared day now: lunch is marked with what it still lacks (U312); the inn, where the day starts, and the spot are not. The button's
+    // Saturday is a prepared day now: lunch is marked with what it still lacks (U312); the inn, a stop with a start and no end time, and the spot are not. The button's
     // line says first what the tap will ask for.
     await expect(day.locator('.plan-row', { hasText: 'Lunch at Cliffside Diner' }).locator('.gap')).toHaveText(['Nothing to say here yet', 'No other places']);
     await expect(day.locator('.gap')).toHaveCount(2);
@@ -665,7 +665,7 @@ test("Prepare this day (plan ahead, part 4): on a day's tab from today on, with 
 // that lacks nothing; Saturday a lunch with its piece and no other places, a stop with other places and no piece, a booked dinner with no piece (asked for
 // its piece, never its other places; it has no kind and no end of its own, so it is a meal only by its restaurant booking's kind, which the Itinerary
 // reads as the Plan's rows do: without it the dinner would not be asked), a two-day festival with other places and no piece, stargazing that ends after midnight with nothing, and the rows
-// nothing is asked of (where the day starts, two spots); Sunday, nobody prepared it, a lunch with nothing (and the ends of the festival and the stargazing).
+// nothing is asked of (a stop with a start and no end time, the inn; two spots); Sunday, nobody prepared it, a lunch with nothing (and the ends of the festival and the stargazing).
 const QUAY = { name: 'Quay Café', ...south(500) };
 const LIGHT = { name: 'Test Lighthouse', ...south(45_000) };
 const GRILL = { name: 'Harbor Grill', ...south(41_000) };
@@ -691,7 +691,7 @@ const SAT_LACKS = 'Still missing: what Shiori says at Harbor festival, Test Ligh
 /** Her result for the piece she writes on the stargazing in her turn: it still has no other places. */
 const STARS_PATCHED = 'Patched /trip/plan/stars.json. It still has no other places: patch them in before your closing, or name it in your closing, and why.';
 
-test("Prepare this day's gaps (the user's U312): a prepared day marks a meal or stop with no piece and one with no other places where their lines would be, a booked meal for its piece alone, never a row where the day starts or a spot, nor a day nobody prepared; a stop that ends after midnight or on another day is marked as her write's result says (the item as stored, not its row's view), on its start row and never on its end row; the button's line on a prepared day, and the line its tap sends, name what is still missing ahead, by name, in one sentence for both kinds or one for each alone, and are plain on a day with nothing missing ahead or not prepared", async ({ page }) => {
+test("Prepare this day's gaps (the user's U312): a prepared day marks a meal or stop with no piece and one with no other places where their lines would be, a booked meal for its piece alone, never a stop with a start and no end time (the inn, say) or a spot, nor a day nobody prepared; a stop that ends after midnight or on another day is marked as her write's result says (the item as stored, not its row's view), on its start row and never on its end row; the button's line on a prepared day, and the line its tap sends, name what is still missing ahead, by name, in one sentence for both kinds or one for each alone, and are plain on a day with nothing missing ahead or not prepared; a day whose only prepared content is other places counts as prepared", async ({ page }) => {
   const done = sse(anthropicToolReply([{ name: 'speak', input: { text: 'Done.' } }, sleep]));
   const stars = sse(anthropicToolReply([{ name: 'patch', input: { path: '/trip/plan/stars.json', changes: { piece: PIECES.sunset } } }, { name: 'speak', input: { text: 'Done.' } }, sleep]));
   const server = await startModelServer({ '/b/v1/messages': [done, stars, done] });
@@ -789,6 +789,23 @@ test("Prepare this day's gaps (the user's U312): a prepared day marks a meal or 
     }
     await expect(day.locator('.gap')).toHaveText(['No other places']);
     await expect(line).toHaveText(`Still missing: other places for Lunch at Dune Café. ${KEEP}`);
+
+    // A day whose only prepared content is other places is a prepared day too (the final review): the dune lunch has them and no piece, so it is marked for
+    // its piece and the line names it, as her write's result does; no stop is numbered (a piece numbers).
+    await writeRecords(page, trip, { patch: { '/plan/dune.json': { piece: null, alternatives: [{ title: 'Lunch at Harbor Grill', place: GRILL }] } } });
+    await page.reload();
+    await page.getByRole('tab', { name: 'Sun, Apr 4' }).click();
+    await expect(day.locator('.plan-row', { hasText: 'Lunch at Dune Café' }).locator('.others-line')).toHaveText('1 other place');
+    await expect(day.locator('.gap')).toHaveText(['Nothing to say here yet']);
+    await expect(line).toHaveText(`Still missing: what Shiori says at Lunch at Dune Café. ${KEEP}`);
+    await expect(day.locator('.plan-row .stop-n')).toHaveCount(0);
+    // Taken away again, nothing on Sunday is prepared: no marks and the plain line.
+    await writeRecords(page, trip, { patch: { '/plan/dune.json': { alternatives: [] } } });
+    await page.reload();
+    await page.getByRole('tab', { name: 'Sun, Apr 4' }).click();
+    await expect(day.locator('.plan-row', { hasText: 'Lunch at Dune Café' })).toHaveCount(1);
+    await expect(day.locator('.gap')).toHaveCount(0);
+    await expect(line).toHaveText(PREPARE_LINE);
   } finally {
     await server.stop();
   }

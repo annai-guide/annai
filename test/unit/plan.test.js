@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bookingRef, planRows, planDays, legKm, PLAN_FILE, BOOKING_FILE, beforeShiori, shioriUndos, NIGHTS_MAX, fixedWords, timeUnsure, KINDS, kindOf, isSpot, pieceOf, pieceWords, pieceMoment, pieceSaid, stopNumbers, heardPieces, prepares, lacks } from '../../src/core/plan.js';
+import { bookingRef, planRows, planDays, legKm, PLAN_FILE, BOOKING_FILE, beforeShiori, shioriUndos, NIGHTS_MAX, fixedWords, timeUnsure, KINDS, kindOf, isSpot, pieceOf, pieceWords, pieceMoment, pieceSaid, stopNumbers, gapsShown, heardPieces, prepares, lacks } from '../../src/core/plan.js';
 import { upcoming } from '../../src/core/now.js';
 import { detailsHref } from '../../src/ui/format.js';
 import { tripRows } from '../../src/ui/trip-rows.js';
@@ -1085,6 +1085,37 @@ test('stopNumbers numbers the rows with a place of a prepared day only, spots an
   assert.deepEqual(third.map((/** @type {any} */ r) => [r.from, r.item.title, stopNumbers(third).get(r) ?? null]), [
     ['line', 'Cliffside Test Lodge', null], ['item', 'Gull Point', 1], ['item', 'Tide pools', null],
   ]);
+});
+
+// The one gate for a day's gaps (U312, the final review of gaps-next): the Itinerary's marks and Prepare this day's line count a day as prepared when any of its
+// plan items has a piece or other places, where stopNumbers numbers on a piece alone. A day whose only prepared content is other places showed no marks and a
+// plain button line while her write's result named the missing piece; and a day nobody prepared still marks nothing.
+test('gapsShown: a day is prepared for its gaps when any plan item has a piece or other places; other places alone count, though stopNumbers numbers none; a day of nothing, a piece of spaces, an other place with no title, a booking and a quiet line do not (U312)', () => {
+  const t = (/** @type {string} */ hhmm) => ({ at: `2027-04-02T${hhmm}:00-07:00`, tz: PA });
+  const place = pt(36.3, -121.9, 'Cliffside Diner');
+  const lunch = { id: 'lunch', title: 'Lunch', kind: 'meal', fixed: false, start: t('12:00'), end: t('13:00'), place };
+  const dinner = { id: 'dinner', title: 'Dinner', kind: 'meal', fixed: false, start: t('19:00'), end: t('20:00'), place };
+  const other = { title: 'Lunch at Harbour Grill', place: pt(36.31, -121.9, 'Harbour Grill') };
+  /** @param {Record<string, any>[]} list the day's plan items @param {any[]} [bookings] */
+  const rows = (list, bookings = []) => planDays(planRows(list.map((item) => ({ path: `/plan/${item.id}.json`, item })), bookings, { fallbackTz: PA }), { start: '2027-04-02', end: '2027-04-02' }).days[0].rows;
+  const prepared = [
+    ['a piece on one item', [{ ...lunch, piece: 'Ask for the window seats.' }, dinner], true],
+    ['other places on one item, no piece anywhere', [{ ...lunch, alternatives: [other] }, dinner], true],
+    ['both', [{ ...lunch, piece: 'Ask for the window seats.', alternatives: [other] }], true],
+    ['nothing on any item', [lunch, dinner], false],
+    ['a piece of spaces', [{ ...lunch, piece: '   ' }, dinner], false],
+    ['an empty list of other places', [{ ...lunch, alternatives: [] }, dinner], false],
+    ['other places with no title', [{ ...lunch, alternatives: [{ place: other.place }, { title: '  ' }] }, dinner], false],
+  ];
+  for (const [what, items, shown] of /** @type {[string, Record<string, any>[], boolean][]} */ (prepared)) assert.equal(gapsShown(rows(items)), shown, what);
+  // Other places alone: the gate says prepared, and no stop is numbered (stopNumbers is the piece's, unchanged).
+  const placesOnly = rows([{ ...lunch, alternatives: [other] }, dinner]);
+  assert.equal(gapsShown(placesOnly), true);
+  assert.equal(stopNumbers(placesOnly).size, 0);
+  // A stay's quiet line and a booking's own row carry neither a piece nor other places.
+  const stay = { id: 'stay', kind: 'lodging', status: 'confirmed', source: '/files/s.pdf', title: 'Cliffside Test Lodge', start: t('09:00'), end: { at: '2027-04-04T11:00:00-07:00', tz: PA }, place: pt(36.2, -121.7, 'Cliffside Test Lodge') };
+  assert.equal(gapsShown(rows([lunch], [{ path: '/bookings/stay.json', booking: stay }])), false);
+  assert.equal(gapsShown([]), false);
 });
 
 // Prepare this day's gaps (the user's U312, 2026-12-08: "Name gaps, tap fills (Recommended)"): what each meal or stop still lacks, worked out from the item

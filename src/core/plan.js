@@ -210,7 +210,8 @@ export function alternativesOf(it) {
 
 /**
  * Whether Prepare this day asks a plan item for its piece (the user's U312), as the skill's step 4 does, booked or fixed or not: a meal ("meal" or
- * "restaurant"), or a stop with an end, at a time, with a point; never a spot, a stay, a ride, a car or an all-day item. The kind is kindOf's, as the
+ * "restaurant"), or a stop with an end; each at a time, with a point. Never a spot (step 4 also asks a piece for each spot, but the pick's "each meal
+ * or stop" and the design leave spots out: she writes one with its piece), a stay, a ride, a car or an all-day item. The kind is kindOf's, as the
  * Plan's rows and the reminders read it (the item's own word, else its booking's), so a flight with no kind on its booking is no stop. A stop with a start
  * and no end (where a day starts, or a visit written with a start alone) is left out: a known limitation. Other places only of one not fixed or booked (lacks).
  * @param {unknown} it @param {any} booking the booking it links (null for none, and for an item that is another thing than its booking)
@@ -236,6 +237,15 @@ export function lacks(it, booking) {
   const piece = !pieceOf(x);
   const others = !x.fixed && !x.booking && !alternativesOf(x).length;
   return piece || others ? { piece, others } : null;
+}
+
+/**
+ * Whether a day counts as prepared for its gaps (U312): any of its plan items carries a piece or other places, so someone has been through it and what
+ * is still missing is worth naming. One gate for the Itinerary's marks and Prepare this day's line, on a day nobody prepared every row would be a gap.
+ * Not stopNumbers' (a piece alone numbers the stops). @param {PlanRow[]} rows a day's rows, as drawn
+ */
+export function gapsShown(rows) {
+  return rows.some((r) => r.from === 'item' && (pieceOf(r.item) || alternativesOf(r.item).length));
 }
 
 /** A name as her tool matches it: case and runs of spaces don't count. @param {unknown} s */

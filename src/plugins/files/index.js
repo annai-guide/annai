@@ -75,12 +75,17 @@ function placeNotes(before, next, out, changes) {
 /**
  * What a plan item her write gives a piece or other places still lacks (lacks, U312), and the way out, so she writes it before her closing; nothing for
  * a write that gives neither (piece: null gives none), and nothing for an item that links a booking: its kind may be its booking's, which this synchronous
- * guard can't read, and the skill gives a booked item a piece only. @param {any} given her patch's changes, or her whole write @param {boolean} patched
- * @param {any} out the item as it will be stored @returns {string[]}
+ * guard can't read, and the skill gives a booked item a piece only. A patch gives what it says; a whole write holds the whole item, so it gives only what
+ * differs from the stored one: a lunch with a piece and no other places, moved or its notes edited, was given nothing and is told nothing.
+ * @param {any} given her patch's changes, or her whole write @param {boolean} patched @param {any} out the item as it will be stored
+ * @param {any} before the item as stored (undefined for none) @returns {string[]}
  */
-function gapNotes(given, patched, out) {
+function gapNotes(given, patched, out, before) {
   const gives = patched ? mergePatch({}, given, { append: true }) : given;
-  const gap = !record(out)?.booking && (pieceOf(gives) || alternativesOf(gives).length) ? lacks(out, null) : null;
+  const had = patched ? null : before;
+  const others = (/** @type {unknown} */ it) => JSON.stringify(alternativesOf(it).map((a) => a.entry));
+  const gave = (pieceOf(gives) && pieceOf(gives) !== pieceOf(had)) || (alternativesOf(gives).length && others(gives) !== others(had));
+  const gap = !record(out)?.booking && gave ? lacks(out, null) : null;
   if (!gap) return [];
   /* en */
   return [gap.piece ? 'It still has no piece: patch one in before your closing, or name it in your closing, and why.' : 'It still has no other places: patch them in before your closing, or name it in your closing, and why.'];
@@ -135,7 +140,7 @@ export function activate(annai) {
     if (kindOf(scope) === 'trip' && PLAN_FILE.test(path)) {
       return (before, next) => {
         const out = changes ? withNewPlace(before, next, changes) : next;
-        notes.push(...placeNotes(before, next, out, changes), ...gapNotes(changes ?? next, Boolean(changes), out));
+        notes.push(...placeNotes(before, next, out, changes), ...gapNotes(changes ?? next, Boolean(changes), out, before));
         return out;
       };
     }

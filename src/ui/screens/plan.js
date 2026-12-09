@@ -1,7 +1,7 @@
 import { h, crumb, t, plural, asUser } from '../dom.js';
 import { component, mount } from '../slots.js';
 import { packLine } from '../offline-pack.js';
-import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNumbers, heardPieces, isSpot, pieceWords, alternativesOf, lacks } from '../../core/plan.js';
+import { planRows, planDays, legKm, shioriUndos, PLAN_FILE, BOOKING_FILE, stopNumbers, gapsShown, heardPieces, isSpot, pieceWords, alternativesOf, lacks } from '../../core/plan.js';
 import { isOver } from '../../core/now.js';
 import { planToIcs } from '../../core/ics.js';
 import { loadLinks, expandLink } from '../../core/links.js';
@@ -208,7 +208,7 @@ async function prepareDay(ctx, id, { label, rows }, gapOf) {
  * @param {boolean} speaks in the screens' language, else English (asUser) @param {GapOf} gapOf
  */
 function stillMissing(ctx, id, rows, speaks, gapOf) {
-  if (!stopNumbers(rows).size) return '';
+  if (!gapsShown(rows)) return '';
   const [now, passed] = [nowOf(ctx.live), ctx.live?.passed?.(id)];
   const ahead = rows.filter((r) => !isOver(r, now, { passed }));
   const named = (/** @type {'piece' | 'others'} */ k) => list(ahead.filter((r) => gapOf(r)?.[k]).map(rowName));
@@ -271,13 +271,15 @@ async function records(ctx, id, prefix, shape) {
 
 /**
  * @param {any} ctx @param {string} id @param {import('../../core/plan.js').PlanRow[]} rows @param {any} links @param {Map<string, { restore: string } | { remove: true }>} undo
- * @param {string} here @param {string} fallbackTz @param {Pieces} pieces @param {boolean} onDay a day's tab, which a piece numbers (stopNumbers)
+ * @param {string} here @param {string} fallbackTz @param {Pieces} pieces @param {boolean} onDay a day's tab, which a piece numbers (stopNumbers) and which marks gaps (gapsShown)
  * @param {GapOf} gapOf
  */
 function timetable(ctx, id, rows, links, undo, here, fallbackTz, pieces, onDay, gapOf) {
   /** @type {HTMLElement[]} */
   const out = [];
   const numbers = onDay ? stopNumbers(rows) : new Map();
+  // Only a prepared day marks gaps (U312; gapsShown: a piece or other places on any item): on one nobody prepared, every row would be one.
+  const marks = onDay && gapsShown(rows);
   /** The last row that is neither a spot nor a quiet line: a leg goes from it. @type {import('../../core/plan.js').PlanRow | null} */
   let from = null;
   for (const r of rows) {
@@ -285,8 +287,7 @@ function timetable(ctx, id, rows, links, undo, here, fallbackTz, pieces, onDay, 
     const stop = r.from !== 'line' && !isSpot(r.item);
     const km = stop && from ? legKm(from, r) : null;
     if (from && km !== null) out.push(leg(from, r, km, links));
-    // Only a prepared day marks gaps (U312): on one nobody prepared, every row would be one.
-    out.push(row(ctx, id, r, undo, here, fallbackTz, pieces, numbers.get(r), numbers.size ? gapOf(r) : null));
+    out.push(row(ctx, id, r, undo, here, fallbackTz, pieces, numbers.get(r), marks ? gapOf(r) : null));
     if (stop) from = r;
   }
   return h('ol', { class: 'timetable' }, ...out);
