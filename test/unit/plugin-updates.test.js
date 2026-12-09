@@ -342,7 +342,7 @@ async function probeReq(body) {
 
 // An update's requirements are installed and started first, all of them or none; its own write is an installed package's, which can't be taken back, so nothing is undone around
 // it: a refused write leaves the plugin as it was and the requirement installed and running, and Update again finishes both (plugin-fail-next, the design check's route B2;
-// round 2 took the requirement out again here, and the update's write with it, when the store was as full for that as for the write).
+// round 2 took the requirement out again after the refused write, and a store as full for that as for the write could refuse that too).
 test("an update from an address that now requires one of annai's plugins, its own write refused by the store, leaves the plugin as it was and running and the requirement installed and running, none taken out; Update again finishes both (plugin-fail-next)", async () => {
   const k = await kitThenUpdate({ requires: [{ id: 'scripted-model', version: '^0' }] });
   const was = await kitNow(k.host, k.ws);

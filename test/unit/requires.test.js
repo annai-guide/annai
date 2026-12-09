@@ -216,7 +216,7 @@ const code = (id, body, more = {}) => ({ 'annai-plugin.json': JSON.stringify({ i
 
 // A package installed again over an installed one, with a requirement: the requirement starts before the package's write, so its failing writes nothing; the package's own
 // start comes after the write, and its failing takes nothing out: its requirement stays, as it does after an update's (plugin-fail-next, round 2; haiku-srcb F-B; the design
-// check's probe D: on main this took the requirement out of a package whose new version had landed).
+// check's probe S8: on main this took the requirement out of a package whose new version had landed).
 test('an installed package installed again with a requirement: the requirement failing to start leaves the package as it was, running; the package failing to start keeps its write and its requirement', async () => {
   const { host, ws } = await hostKit();
   const s = await site({ 'proto-bad': code('proto-bad', 'throw new Error("req boom");'), 'proto-good': code('proto-good', '') });

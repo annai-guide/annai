@@ -159,7 +159,7 @@ export function createLlm({
       return out;
     } finally {
       // A removal that is done stays; any other release ends its own part, and the provider is going until the last of them has (a removal
-      // that failed leaves the provider as it was, its turns and uploads not: they were queued for deletion and swept before the work).
+      // that failed leaves the provider as it was, its turns drained and its uploads swept first).
       if (!gone || !done) {
         const left = (removing.get(id) ?? 1) - 1;
         if (left) removing.set(id, left);

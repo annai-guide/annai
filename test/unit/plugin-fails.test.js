@@ -802,7 +802,7 @@ test("an install refused for its id (a package from elsewhere with the id of ann
 
 // On main install() stopped the plugin before its write and nothing started it again: "On, but it didn't start", its tool gone, until Turn off and on or
 // the next launch (plugin-fail-next closes the Deferred entry "An update whose write fails leaves the plugin stopped"; lessons-full.md, 2026-12-09).
-test("an update whose write the store refuses, at any of its writes in turn, leaves the plugin as it was: running, its tool offered, its record and every file the old version's; the update tried again goes through (plugin-fail-next)", async () => {
+test("an update whose write the store refuses, at each of its writes that can fail it in turn, leaves the plugin as it was: running, its tool offered, its record and every file the old version's; the run that gets through writes the new version (plugin-fail-next)", async () => {
   const s = await storage();
   const tool = `export function activate(annai) { annai.tools.register({ name: 'tide', description: 'x', input: { type: 'object' }, run() {} }); }`;
   // Its code changes too, so an update that wrote any of its files shows in index.js as well as in the manifest.
@@ -814,7 +814,7 @@ test("an update whose write the store refuses, at any of its writes in turn, lea
   const stored = async () => ({ record: (await host.installed())['a-upd'], files: await Promise.all((await s.ws.list(SYS_PLUGINS, '/a-upd/')).map(async (f) => [f.path, await s.ws.readText(SYS_PLUGINS, f.path)])) });
   const was = await stored();
   assert.equal(was.record.version, '1.0.0');
-  // Each write of the update refused in turn (a file's content, the file, the record, the address's secret…): as it was each time; the run that gets through is the one tried again.
+  // Each write of the update refused in turn (a file's content, the file, the record, the address's secret…): as it was each time; the first run that gets through ends the loop, the update done.
   const refused = await refuseEach(s.ws, () => host.install(v2), async (n) => assert.deepEqual([host.active.has('a-upd'), host.registry.list('tool').map((t) => t.name), await stored()], [true, ['tide'], was], `refused at write ${n}`));
   assert.ok(refused >= 10, `${refused} refusals failed the update (13 when written)`);
   assert.deepEqual([(await host.installed())['a-upd'].version, await s.ws.readText(SYS_PLUGINS, '/a-upd/index.js'), host.needsRestart('a-upd')], ['2.0.0', `${tool}\n// 2.0.0`, true], 'its files differ from the ones that ran: it runs from the next start');
@@ -823,7 +823,7 @@ test("an update whose write the store refuses, at any of its writes in turn, lea
 // On main the Remove marked it as being removed and stopped it first, then forgot its files and wrote its record, then the rest: refused at the record's write,
 // its files were gone and it said "Can't start", Turn on and Reset "It is being removed."; refused at its secrets, it had no row and its secret stayed
 // (plugin-fail-next closes the Deferred entry "A Remove that fails partway…"; lessons-full.md, 2026-12-09).
-test("a Remove that fails, at its first write, at its secret's removal or at any other write of its one transaction in turn (a write the store refuses), leaves the plugin as it was: running, its record, files, setting, secret, install address with its key and system-log line, its tool's switch, its search provider's place and the choice naming it; its own writes land again, and Remove tried again leaves nothing (plugin-fail-next)", async () => {
+test("a Remove that fails, at its first write, at its secret's removal or at any other write of its one transaction in turn (a write the store refuses), leaves the plugin as it was: running, its record, files, setting, secret, install address with its key and system-log line, its tool's switch, its search provider's place and the choice naming it; its own writes land again, and the Remove that gets through leaves nothing (plugin-fail-next)", async () => {
   const s = await storage();
   const g = /** @type {any} */ (globalThis);
   const code = `export function activate(annai) {
@@ -861,10 +861,10 @@ test("a Remove that fails, at its first write, at its secret's removal or at any
       assert.equal(host.active.has('a-rm'), true, `${step}: turned off and on, it starts`);
       assert.equal((await g.__rmApi.events.append(SYS, 'rm.back', {}))?.type, 'rm.back', `${step}: no longer being removed`);
     }
-    // Each write of the Remove refused in turn (its record, its files, its settings, its secrets, its log lines): as it was each time; the run that gets through is Remove tried again.
+    // Each write of the Remove refused in turn (its record, its files, its settings, its secrets, its log lines): as it was each time; the first run that gets through ends the loop, the Remove done.
     const again = await left();
     const refused = await refuseEach(s.ws, () => host.uninstall('a-rm'), async (n) => assert.deepEqual(await left(), again, `refused at write ${n}`));
-    assert.ok(refused >= 20, `${refused} refusals failed the Remove (29 when written)`);
+    assert.ok(refused >= 20, `${refused} refusals failed the Remove (30 when written)`);
     assert.deepEqual(await left(), [false, [], undefined, [], undefined, null, 0, { ...was[7], tools: {}, uses: {}, web: { search: ['jina'], searchOff: [] } }, undefined]);
     assert.deepEqual(await s.ws.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['rm.back'] })), [], 'its later lines went too');
   } finally {
@@ -898,7 +898,7 @@ test("a Remove refused at its first write leaves a plugin that was off off and o
 
 // On main install() wrote the address's secret in a transaction of its own ahead of the package's: a file refused over a package from an address deleted the address
 // with its key (every update check then fetched «key»), and one from another address left that address's (plugin-fail-next, fix round 1; haiku-src F1, opus F1).
-test("an install whose write the store refuses, at any of its writes in turn, leaves the address it came from as it was: a file over one from an address, another address over it, and a first install keeps none; the install tried again, a file's drops it (plugin-fail-next)", async () => {
+test("an install whose write the store refuses, at each of its writes that can fail it in turn, leaves the address it came from as it was: a file over one from an address, another address over it, and a first install keeps none; the install that gets through keeps the address it came from, and a file's drops it (plugin-fail-next)", async () => {
   const first = await storage();
   const firstHost = first.host();
   const none = await refuseEach(first.ws, () => firstHost.install(addrPkg('1.0.0'), { source: 'url', url: ADDR_A }), async (n) => assert.deepEqual([await addressKept(first.ws), (await firstHost.installed())['a-addr']], [undefined, undefined], `a first install refused at write ${n} keeps no address`));
@@ -917,6 +917,31 @@ test("an install whose write the store refuses, at any of its writes in turn, le
     if (from.source === 'file') assert.deepEqual([await host.address('a-addr'), await addressKept(s.ws), now.source, now.version, 'url' in now], [null, undefined, 'file', '2.0.0', false], 'a file over it keeps no address, and the record has none of the old keys');
     else assert.deepEqual([await host.address('a-addr'), (await addressKept(s.ws))?.address, now.version], [ADDR_B, ADDR_B, '2.0.0'], 'the other address replaces it');
   }
+});
+
+// Install fresh's reset deletes the package's address secret with the rest, so the install's own write of its address must come after the reset in the one transaction: put
+// first, a fresh install from an address kept none (plugin-fail-next, round 3; haiku-testsa F4).
+test("Install fresh from an address keeps that address: the reset deletes the old one, and the install's write of the new one comes after it (plugin-fail-next)", async () => {
+  const s = await storage();
+  const host = s.host();
+  await host.install(addrPkg('1.0.0'), { source: 'url', url: ADDR_A });
+  await host.install(addrPkg('2.0.0'), { source: 'url', url: ADDR_B, fresh: true });
+  assert.deepEqual([await host.address('a-addr'), (await addressKept(s.ws))?.address, (await host.installed())['a-addr'].version], [ADDR_B, ADDR_B, '2.0.0']);
+});
+
+// The address's secret is written in the install's one transaction. A sweep with refuseEach stops refusing at the first write the install swallows (the forgetting of the old
+// versions' history, after the commit), so it cannot tell that write from one made after the commit: this one refuses that write alone (plugin-fail-next, round 3; haiku-testsa F5).
+test("an install whose write of the package's address secret is the one the store refuses fails whole: the plugin, its record, its files and its address as they were (plugin-fail-next)", async () => {
+  const s = await storage();
+  const host = s.host();
+  await host.install(addrPkg('1.0.0'), { source: 'url', url: ADDR_A });
+  assert.deepEqual(await host.startInstalled(), []);
+  const now = async () => [await host.address('a-addr'), (await host.installed())['a-addr'], (await s.ws.list(SYS_PLUGINS, '/a-addr/')).map((f) => [f.path, f.hash]), host.active.has('a-addr')];
+  const was = await now();
+  assert.equal(was[0], ADDR_A);
+  refuseOnce(s.ws, 'putSecret', (/** @type {string} */ name) => name === 'package:a-addr:address');
+  await assert.rejects(host.install(addrPkg('2.0.0'), { source: 'url', url: ADDR_B }), StorageFullError);
+  assert.deepEqual(await now(), was);
 });
 
 // On main the install read installed.json first and wrote the whole object afterwards: another plugin's Turn off in between was written back over (opus F2,
@@ -946,9 +971,9 @@ test("an install's record and a Remove's are patches in installed.json's lock: a
   assert.deepEqual([Object.keys(await host.installed()), (await host.installed())['b-y'].enabled, host.active.has('b-y')], [['b-y'], true, true], 'a Remove: the Turn on between its read and its write stays');
 });
 
-// With no secret kept and «key» still in the address the record shows, address() took the placeholder for a key and kept it: every update check then fetched «key» (haiku-src F2).
-// Two addresses: with the path-shaped key, addressOf finds no key in the placeholder (no credential-named value), so the old code only answered the placeholder address; with a query
-// value named token it does, so the old code kept «key» as the key, which the throw before addressOf now stops (haiku-testsa N2; haiku-testsb N6).
+// With no secret kept and «key» still in the address the record shows, address() took the placeholder for the key (haiku-src F2). Two addresses: with the path-shaped key,
+// addressOf finds no key in the placeholder (no credential-named value), so the old code only answered the placeholder address; with a query value named token it does, so the old
+// code kept «key» as the key and every update check then fetched «key»; the throw before addressOf now stops both (haiku-testsa N2; haiku-testsb N6).
 test("a package whose address secret is gone, with «key» in the address its record shows, has no address to look at: address() says so, and keeps nothing (plugin-fail-next)", async () => {
   for (const url of [ADDR_A, 'https://example.com/pkgs/a-addr.zip?token=ghp1234567890abcdefXYZ']) {
     const s = await storage();
@@ -963,7 +988,7 @@ test("a package whose address secret is gone, with «key» in the address its re
 });
 
 // Install fresh reset the plugin's settings, secrets and choices first, then installed: a refused write left the old version running on defaults with no keys (opus F4, haiku-src F5).
-test("Install fresh is one write with the install, through install() and installWith: a write the store refuses leaves the running plugin its settings, secrets, choices, address and no plugin.reset line; tried again, they go with the install and the log has one such line (plugin-fail-next)", async () => {
+test("Install fresh is one write with the install, through install() and installWith: a write the store refuses leaves the running plugin its settings, secrets, choices, address and no plugin.reset line; the install that gets through takes them with it, and the log has one such line (plugin-fail-next)", async () => {
   const { installWith } = await import('../../src/core/requires.js');
   const g = /** @type {any} */ (globalThis);
   for (const how of ['install', 'installWith']) {
@@ -985,7 +1010,7 @@ test("Install fresh is one write with the install, through install() and install
       assert.deepEqual([...was.slice(0, 4), was[4]?.address, was[5]], [true, { file: true, keys: ['colour'], secrets: ['token'] }, { 'tool:fr-tool': 'a-addr', 'tool:other': 'someone' }, '1.0.0', ADDR_A, []]);
       const from = { source: /** @type {const} */ ('file'), file: 'a.zip', fresh: true };
       const go = () => (how === 'install' ? host.install(v('2.0.0'), from) : installWith(host, v('2.0.0'), from, { catalog: [] }));
-      // Each write of the install refused in turn (the files, the record, the choices' file, the reset's deletions, the address's secret): as it was each time; the run that gets through is the one tried again.
+      // Each write of the install refused in turn (the files, the record, the choices' file, the reset's deletions, the address's secret): as it was each time; the first run that gets through ends the loop, the install done.
       const refused = await refuseEach(s.ws, go, async (n) => assert.deepEqual(await kept(), was, `${how}: refused at write ${n}, as it was`));
       assert.ok(refused >= 15, `${how}: ${refused} refusals failed the install (19 when written)`);
       assert.deepEqual([(await host.saved('a-addr')), (await readAppSettings(s.ws)).uses, (await host.installed())['a-addr'].version, await addressKept(s.ws)],

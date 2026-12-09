@@ -113,8 +113,8 @@ async function running(host, id, { tap = false, fresh = false } = {}) {
 
 /**
  * Installs what requires lists, then, with install(), what needs it, and starts them; every download
- * is checked first. When anything fails, what this call newly installed is removed again: all or nothing is a new package's,
- * so an installed one's caller writes after this call, and what this call installed stays if that write fails. Offline,
+ * is checked first. When anything fails, what this call newly installed is removed and what it updated put back; an installed
+ * one's caller writes after this call, so a write that fails there leaves what this call installed. Offline,
  * requirements all installed in range need nothing from the catalog. Updates use it too (§5.3).
  * @param {PluginHost} host @param {Requirement[]} requires @param {Env} env @param {{ who: string, id: string, install?: () => Promise<unknown> }} o
  */
