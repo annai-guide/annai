@@ -1,7 +1,7 @@
 import { SYS_DEVICE, ensureDeviceScope } from '../scopes.js';
 import { forget as forgetHistory } from '../forget.js';
 import { sha256Hex } from '../hash.js';
-import { safeId, sameOrigin, noRedirect } from './contract.js';
+import { safeId, sameOrigin, noRedirect, retryAfterOf } from './contract.js';
 import { anySignal } from '../signals.js';
 import { REQUEST_MS } from './uploads.js';
 
@@ -335,7 +335,7 @@ export class Kept {
       if (!to || to.print !== d.key) continue;
       const res = await deleteTurn({ ...to, id: d.id, fetch, signal, trace, now: this.now });
       if (res.done) done.add(d.id);
-      // None stated: a per-minute limit's window, a minute (PER_MINUTE_MS's reason, fallback.js).
+      // None stated: a per-minute limit's window (PER_MINUTE_MS, fallback.js); a daily one gets the same.
       else if (res.status === 429) this.#rest.set(d.endpoint, this.now() + (res.retryAfter ?? 60_000));
       else if (!res.status) known.set(d.endpoint, null);
     }
@@ -364,7 +364,7 @@ export async function deleteTurn({ type, endpoint, key, id, fetch, signal, trace
     sameOrigin(endpoint, r.url);
     const res = await fetch(r.url, { method: r.method, headers: r.headers, redirect: 'manual', signal: anySignal([signal ?? new AbortController().signal, AbortSignal.timeout(REQUEST_MS)]) });
     status = res.status;
-    retryAfter = Number(res.headers.get('retry-after')) * 1000 || undefined;
+    retryAfter = retryAfterOf(res.headers);
     noRedirect(res, endpoint);
   } catch {
     // no answer: it waits
