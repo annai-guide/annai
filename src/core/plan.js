@@ -208,15 +208,18 @@ export function alternativesOf(it) {
   return list.flatMap((a, at) => (record(a) && typeof a.title === 'string' && a.title.trim() ? [{ at, entry: /** @type {Record<string, any>} */ (a) }] : []));
 }
 
+/** Whether a kind word is "all-day", read as the kind table reads a word: "All-day" and " all-day " too. @param {unknown} k */
+const allDay = (k) => typeof k === 'string' && k.trim().toLowerCase() === 'all-day';
+
 /**
- * Whether Prepare this day asks a plan item for its piece (the user's U312), as the skill's step 4 does, booked or fixed or not: a meal (kind "meal", or
- * its booking's "restaurant"), or a stop with an end, at a time, with a point; never a spot, a stay, a ride, a car or all day. A stop with a start and no
- * end (where a day starts, or a visit written with a start alone) is left out: a known limitation. Other places only of one not fixed or booked (lacks).
- * @param {unknown} it
+ * Whether Prepare this day asks a plan item for its piece (the user's U312), as the skill's step 4 does, booked or fixed or not: a meal (the item's own
+ * kind, "meal" or "restaurant", never its booking's), or a stop with an end, at a time, with a point; never a spot, a stay, a ride, a car or all day, each
+ * by the item's own word, case and spaces aside ("All-day" too). A stop with a start and no end (where a day starts, or a visit written with a start
+ * alone) is left out: a known limitation. Other places only of one not fixed or booked (lacks). @param {unknown} it
  */
 export function prepares(it) {
   const x = record(it);
-  if (!x || x.kind === 'all-day' || !hasPoint(x.place) || !Number.isFinite(momentOf(x.start, 'UTC'))) return false;
+  if (!x || allDay(x.kind) || !hasPoint(x.place) || !Number.isFinite(momentOf(x.start, 'UTC'))) return false;
   const kind = kindOf(x, null);
   if (kind === 'spot' || kind === 'lodging' || kind === 'car' || CARRIERS.has(kind)) return false;
   return kind === 'meal' || kind === 'restaurant' || Number.isFinite(momentOf(x.end, 'UTC'));

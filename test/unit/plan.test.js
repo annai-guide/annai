@@ -1091,8 +1091,11 @@ test('stopNumbers numbers the rows with a place of a prepared day only, spots an
 // alone, nothing stored; her write's result, the Itinerary's marks and Prepare this day's line all read lacks, of the item as stored. Asked, as the skill
 // asks: a piece of a meal, or a stop with an end, at a time, with a point, booked or fixed or not (its step 4), and other places of one neither fixed nor
 // booked (step 5). Not asked: a spot, a stay, a ride, a car (the skill gives none of them other places), all day; a stop with a start and no end (where a
-// day starts, or a visit written with a start alone: a known limitation); and nothing of drives (another).
-test('prepares and lacks: which plan items Prepare this day asks for their piece, which also for their other places, and what each still lacks; null for one that lacks neither or is not asked (U312)', () => {
+// day starts, or a visit written with a start alone: a known limitation); and nothing of drives (another). Every kind is the item's own word, as the
+// table reads it (case and spaces aside), never its booking's: a word of her own the table lacks ("rental car", "transport", none) is asked as a stop,
+// which plan-a-trip's kind line closes at the source (a rental car's is "car", a booked item's its booking's); the Deferred kind entries
+// (docs/limitations.md) say so, and the rows below pin it as built.
+test("prepares and lacks: Prepare this day asks a plan item for its piece, and for its other places when it is neither fixed nor booked, by the item's own kind; what it still lacks, or null when it lacks neither or isn't asked (U312)", () => {
   const t = (/** @type {string} */ hhmm) => ({ at: `2027-04-02T${hhmm}:00-07:00`, tz: PA });
   const place = pt(36.3, -121.9, 'Cliffside Diner');
   const other = { title: 'Lunch at Harbour Grill', place: pt(36.31, -121.9, 'Harbour Grill') };
@@ -1119,6 +1122,11 @@ test('prepares and lacks: which plan items Prepare this day asks for their piece
     ['a train', { ...stop, kind: 'train' }, false, null],
     ['a car, in another case', { ...stop, kind: 'Car' }, false, null],
     ['an all-day item, with an end', { ...stop, kind: 'all-day' }, false, null],
+    ['an all-day item, in another case and with spaces (read as the other kinds are)', { ...stop, kind: ' All-Day ' }, false, null],
+    // A word of her own, outside the table, is an ordinary item (as built; plan-a-trip's kind line names "car" and a booked item's its booking's):
+    ['a car written "rental car": asked as a stop', { ...stop, kind: 'rental car' }, true, { piece: true, others: true }],
+    ["a booked item with no kind: asked as a stop, its booking's kind not read", { ...stop, kind: undefined, booking: '/trip/bookings/flight.json' }, true, { piece: true, others: false }],
+    ["a booked dinner with no kind and no end: its booking's restaurant not read, so not asked", { ...meal, kind: undefined, booking: '/trip/bookings/dinner.json' }, false, null],
     // Booked or fixed: its piece is asked (step 4), its other places not (step 5).
     ['a fixed meal', { ...meal, fixed: true }, true, { piece: true, others: false }],
     ['a booked meal', { ...meal, booking: '/trip/bookings/lunch.json' }, true, { piece: true, others: false }],

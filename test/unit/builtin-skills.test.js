@@ -22,14 +22,15 @@ test('a built-in skill that is missing is left out; the others still load', asyn
   assert.deepEqual(skills.map((s) => s.name), ['driving-companion', 'plan-a-trip', 'prepare-a-day', 'on-the-day']);
 });
 
-// A meal's kind is "meal", said as a rule, not an example: Prepare this day asks a meal with no end for its piece and other places only by that word
-// (prepares, src/core/plan.js; the gaps-next review: a "lunch" or "dinner" kind was never marked), and no list of words in the code can cover the
-// languages she writes in.
-test("the plan-a-trip skill's line on a plan item's kind is pinned, and each kind it names is a word of the reminders' table (a stay with no place still gets \"coming up\", so it says no leave or running-late reminder, not none); a meal's is \"meal\", as Prepare this day's gaps read it (U312)", async () => {
+// A meal's kind is "meal" (or "restaurant"), said as a rule, not an example: Prepare this day asks a meal with no end for its piece and other places only
+// by those words (prepares, src/core/plan.js; the gaps-next review: a "lunch" or "dinner" kind was never marked), and no list of words in the code can
+// cover the languages she writes in. A rental car's is "car", which prepares never asks (the skill gives a car no other places), and a booked item's is
+// its booking's, so an item the skill asks nothing of is not asked by a word of her own either (the re-review: a car "rental car", a flight "transport").
+test("the plan-a-trip skill's line on a plan item's kind is pinned, and each kind it names is a word of the reminders' table (a stay with no place still gets \"coming up\", so it says no leave or running-late reminder, not none); a meal's is \"meal\", a rental car's \"car\" and a booked item's its booking's, as Prepare this day's gaps read them (U312)", async () => {
   const { KINDS } = await import('../../src/core/plan.js');
   const skill = (await loadBuiltinSkills(read)).find((s) => s.name === 'plan-a-trip');
   const line = skill?.text.split('\n').find((l) => l.startsWith('- kind is "flight"'));
-  assert.equal(line, `- kind is "flight" for a flight, "rail" for a train, "ferry", "bus" or "coach" for those rides, and "lodging" for a stay's check-in or check-out: annai times reminders by these (a flight's leave reminder aims at the airport 2 hours early; a stay gets no leave or running-late reminder). A meal's is "meal"; anything else takes a word of your own.`);
+  assert.equal(line, `- kind is "flight" for a flight, "rail" for a train, "ferry", "bus" or "coach" for those rides, and "lodging" for a stay's check-in or check-out: annai times reminders by these (a flight's leave reminder aims at the airport 2 hours early; a stay gets no leave or running-late reminder). A meal's is "meal", a rental car's "car"; a booked item's is its booking's; anything else takes a word of your own.`);
   for (const w of [...String(line).matchAll(/"([^"]+)"/g)].map((m) => m[1])) assert.ok(KINDS.has(w), w);
 });
 
@@ -185,7 +186,8 @@ test("other places' words (plan ahead, part 3, §5): prepare-a-day writes altern
   const prepare = skills.find((s) => s.name === 'prepare-a-day');
   assert.match(String(prepare?.description), /other places for meals and stops/);
   assert.match(of('prepare-a-day'), /\n## Other places for a meal or a stop\n/);
-  assert.match(of('prepare-a-day'), /- Only on items with a place, fixed false and no booking: not a spot, a stay, a flight, train, ferry, bus or coach\./);
+  // A car is named among the ones that get none: prepares (core plan.js) never asks one, so its mark would never clear (the gaps-next re-review).
+  assert.match(of('prepare-a-day'), /- Only on items with a place, fixed false and no booking: not a spot, a stay, a car, a flight, train, ferry, bus or coach\./);
   // Q-BP 1 (how many): pending the user's or chief's answer; the recommended form is written here, in this one line of the skill.
   assert.match(of('prepare-a-day'), /\n- Up to five, fewer where fewer are worth going to: /);
   assert.match(of('prepare-a-day'), /"hours": \{ "text": "…", "checked": "YYYY-MM-DD" \}\. Found none: leave hours out\. Never write hours you didn't find\./);
@@ -275,7 +277,8 @@ test("prepare-a-day's walk keeps a piece unless it names what changed, gives eac
   const text = String((await loadBuiltinSkills(read)).find((s) => s.name === 'prepare-a-day')?.text);
   assert.match(text, / An item that already has a piece keeps it, unless the piece names a time or an item that changed: then patch it\.\n5\. /);
   // Step 5 by its rule: the stops it names as examples may change (the review: "a castle" named the test day's own castle, so it went).
-  assert.match(text, /\n5\. Give its other places \(below\) to each meal, and each stop where they spend time \([^)\n]+\), that isn't booked\.\n6\. An item already there gets one `patch`/);
+  // "booked or fixed", as the Other places bullet and lacks (core plan.js) read it: a fixed item is given none either.
+  assert.match(text, /\n5\. Give its other places \(below\) to each meal, and each stop where they spend time \([^)\n]+\), that isn't booked or fixed\.\n6\. An item already there gets one `patch`/);
   assert.match(text, /; piece: null takes one off\. Never change an item's title, place, times or notes unless they asked; your own spots' times may move with the day\.\n\n## Writing a piece\n/);
   assert.match(text, /\(for a meal another kind of food, quick or sit-down; for a stop another viewpoint, a short walk or a beach near it; indoors when the plan is outdoors\)\. Use nearby at the item's place \(kinds sights for a stop\), guide and web_search\.\n/);
   assert.match(text, /\n- If you find the item's own place closed at its time \(they haven't told you\), don't switch it yourself: ask in your closing\.\n/);

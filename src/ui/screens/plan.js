@@ -45,7 +45,7 @@ export async function renderPlan(ctx, route) {
   const bookings = await records(ctx, id, '/bookings/', BOOKING_FILE);
   const rows = planRows(plan.list.map((x) => ({ path: x.path, item: x.value })), bookings.list.map((x) => ({ path: x.path, booking: x.value })), { fallbackTz });
   const { days, untimed, notOnDay } = planDays(rows, trip);
-  // What a row still lacks (lacks, U312), asked of its item as stored, as her write's result asks: a set's start row draws it without its end.
+  // What a row still lacks (lacks, U312), asked of its stored item: a set's start row is drawn without its end, so lacks on that view would not ask it.
   const stored = new Map(plan.list.map((x) => [x.path, x.value]));
   /** @type {GapOf} */
   const gapOf = (r) => (r.from === 'item' ? lacks(stored.get(r.path)) : null);
@@ -213,9 +213,9 @@ function stillMissing(ctx, id, rows, speaks, gapOf) {
   const ahead = rows.filter((r) => !isOver(r, now, { passed }));
   const named = (/** @type {'piece' | 'others'} */ k) => list(ahead.filter((r) => gapOf(r)?.[k]).map(rowName));
   const [noWords, noOthers] = [named('piece'), named('others')];
-  if (noWords && noOthers) return asUser(speaks)`Still missing: what she says at ${noWords}, and other places for ${noOthers}.`;
+  if (noWords && noOthers) return asUser(speaks)`Still missing: what Shiori says at ${noWords}; other places for ${noOthers}.`;
   if (noOthers) return asUser(speaks)`Still missing: other places for ${noOthers}.`;
-  return noWords ? asUser(speaks)`Still missing: what she says at ${noWords}.` : '';
+  return noWords ? asUser(speaks)`Still missing: what Shiori says at ${noWords}.` : '';
 }
 
 /**

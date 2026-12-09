@@ -805,10 +805,15 @@ test("her write says what an item lacks only of what Prepare this day asks for: 
     ['a ferry', { kind: 'ferry', end: at('13:00') }, ''],
     ['a car', { kind: 'car', end: at('13:00') }, ''],
     ['all day', { kind: 'all-day', end: at('13:00') }, ''],
+    ['all day, in another case', { kind: ' All-Day ', end: at('13:00') }, ''],
+    // A word of her own outside the table is an ordinary item, as built (the Deferred kind entries; plan-a-trip's kind line names "car" and a booked item's booking's).
+    ['a car written "rental car"', { kind: 'rental car', end: at('13:00') }, NO_OTHERS],
+    ["a booked item with no kind, given other places and no piece: its piece (its booking's kind not read)", { booking: '/trip/bookings/flight.json', end: at('13:00'), piece: null, alternatives }, NO_PIECE],
     // Its piece is asked, booked or not (the skill's step 4), its other places not (step 5): given its piece, it lacks nothing; given other places alone, its piece.
     ['a fixed meal', { kind: 'meal', fixed: true }, ''],
     ['a booked meal', { kind: 'meal', booking: '/trip/bookings/lunch.json' }, ''],
     ['a fixed stop given other places and no piece', { fixed: true, end: at('13:00'), piece: null, alternatives }, NO_PIECE],
+    ['a booked meal given other places and no piece', { kind: 'meal', booking: '/trip/bookings/lunch.json', piece: null, alternatives }, NO_PIECE],
     ['a meal with a name only', { kind: 'meal', place: { name: DINER.name } }, ''],
     ['a meal with no time', { kind: 'meal', start: null }, ''],
   ];
