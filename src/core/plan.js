@@ -208,6 +208,48 @@ export function alternativesOf(it) {
   return list.flatMap((a, at) => (record(a) && typeof a.title === 'string' && a.title.trim() ? [{ at, entry: /** @type {Record<string, any>} */ (a) }] : []));
 }
 
+/**
+ * Whether Prepare this day asks a plan item for its piece (the user's U312), as the skill's step 4 does, booked or fixed or not: a meal ("meal" or
+ * "restaurant"), or a stop with an end; each at a time, with a point. Never a spot (step 4 also asks a piece for each spot, but the pick's "each meal
+ * or stop" and the design leave spots out: she writes one with its piece), a stay, a ride, a car, or an item of the exact kind "all-day" (one written
+ * "All-Day" is timed everywhere, and asked as a stop when it has an end and a point: the first Deferred kind entry, docs/limitations.md). The kind is kindOf's, as the
+ * Plan's rows and the reminders read it (the item's own word, else its booking's), so a flight with no kind on its booking is no stop. A stop with a start
+ * and no end (where a day starts, or a visit written with a start alone) is left out: a known limitation. Other places only of one not fixed or booked (lacks).
+ * @param {unknown} it @param {any} booking the booking it links (null for none, and for an item that is another thing than its booking)
+ */
+export function prepares(it, booking) {
+  const x = record(it);
+  if (!x || x.kind === 'all-day' || !hasPoint(x.place) || !Number.isFinite(momentOf(x.start, 'UTC'))) return false;
+  const kind = kindOf(x, booking);
+  if (kind === 'spot' || kind === 'lodging' || kind === 'car' || CARRIERS.has(kind)) return false;
+  return kind === 'meal' || kind === 'restaurant' || Number.isFinite(momentOf(x.end, 'UTC'));
+}
+
+/**
+ * What an item prepares asks of still lacks (U312), null for nothing or not asked: its piece, and its other places when it is not fixed or booked (the
+ * skill's step 5). From the item and its booking alone, nothing stored, so one where she found none still lacks it (a known limitation). One answer for
+ * her write's result, the Itinerary's marks and Prepare this day's line, each asking of the item as stored. @param {unknown} it @param {any} booking the
+ * booking it links (null for none; her write asks only items that link none)
+ * @returns {{ piece: boolean, others: boolean } | null}
+ */
+export function lacks(it, booking) {
+  if (!prepares(it, booking)) return null;
+  const x = /** @type {Record<string, any>} */ (it);
+  const piece = !pieceOf(x);
+  const others = !x.fixed && !x.booking && !alternativesOf(x).length;
+  return piece || others ? { piece, others } : null;
+}
+
+/**
+ * Whether a day counts as prepared for its gaps (U312): one of its own plan items carries a piece or other places, so someone has been through it and what
+ * is still missing is worth naming. Only the plan items' own rows count (from "item"): the end row a stop draws on a later day, and a booking's rows, do
+ * not make that day prepared. One gate for the Itinerary's marks and Prepare this day's line; on a day nobody prepared, every row would be a gap.
+ * It is not stopNumbers' gate: that numbers the stops of a day with a piece, and other places alone number none. @param {PlanRow[]} rows a day's rows, as drawn
+ */
+export function gapsShown(rows) {
+  return rows.some((r) => r.from === 'item' && (pieceOf(r.item) || alternativesOf(r.item).length));
+}
+
 /** A name as her tool matches it: case and runs of spaces don't count. @param {unknown} s */
 const nameKey = (s) => (typeof s === 'string' ? s.replace(/\s+/gu, ' ').trim().toLowerCase() : '');
 

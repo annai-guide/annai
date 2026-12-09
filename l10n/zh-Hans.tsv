@@ -862,7 +862,7 @@ tqmba2	ok	an address your searches are sent to: {0}	会接收搜索内容的地�
 d57q3n	ok	Flight	航班	src/core/plan.js:73	
 jj8u9s	ok	Stay	住宿	src/core/plan.js:73	Note: A kind of booking: a hotel or other lodging.
 sksosh	ok	Car	租车	src/core/plan.js:73	Note: A kind of booking: a car, nearly always a rental.
-1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	无法识别时区“{0}”，按 {1} 显示。	src/core/plan.js:381	{0} = String(own ?? ''); {1} = fallbackTz
+1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	无法识别时区“{0}”，按 {1} 显示。	src/core/plan.js:423	{0} = String(own ?? ''); {1} = fallbackTz
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	“{0}”已被 annai 自身的某个部分使用，不能用作技能名称。	src/core/plugins.js:194	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	与 annai 内置插件的 ID 相同。	src/core/plugins.js:195	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名称“{0}”与 annai 或其某个部分的名称相同。请联系作者改名。	src/core/plugins.js:199	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -984,8 +984,8 @@ mf44l1	ok	Her words go to {0}, which sends back the sound.	她的话会发给 {0
 jy2arc	draft	Waiting with Shiori	交给 Shiori 的文件	src/core/waiting.js:46	context: a conversation's name; Note: the name annai gives the conversation the files handed to Shiori while no trip was open move into (timeline stage 7); a name, short; 交给 (handed to), 文件 for files.
 1izzjz4	ok	Trip record checks	旅行数据检查	src/plugins/core-schemas/index.js:7	
 19upcdj	ok	Checks trip.json, itinerary items, bookings and watches when they are saved.	保存时检查 trip.json、行程项目、预订和提醒条件。	src/plugins/core-schemas/index.js:10	Note: A watch is what live mode watches for (a time, a place, a change); no screen names one yet, so ja ウォッチ and zh 监测项 are a first pick.
-6t16a0	ok	File tools	文件工具	src/plugins/files/index.js:17	
-1dyo7ln	ok	Shiori's tools for the trip's files and your own: list, read, write, edit, patch, search and delete.	Shiori 用来处理旅行文件和个人文件的工具：list、read、write、edit、patch、search 和 delete。	src/plugins/files/index.js:20	Note: The tools' names stay as written: Settings → Tools lists them by those names.
+6t16a0	ok	File tools	文件工具	src/plugins/files/index.js:18	
+1dyo7ln	ok	Shiori's tools for the trip's files and your own: list, read, write, edit, patch, search and delete.	Shiori 用来处理旅行文件和个人文件的工具：list、read、write、edit、patch、search 和 delete。	src/plugins/files/index.js:21	Note: The tools' names stay as written: Settings → Tools lists them by those names.
 jh5a9s	ok	Go tools	出行工具	src/plugins/go/index.js:7	Note: Go as its tool group is named in Settings → Tools (移動 / 出行).
 1xge7qy	ok	maps_link and search_link: directions, and prefilled flight, hotel and car searches for you to book.	maps_link 和 search_link：导航路线，以及预先填好的航班、酒店和租车搜索，方便你预订。	src/plugins/go/index.js:10	
 13a1ine	ok	The MCP server {0} speaks an unknown version of MCP; annai speaks 2025-03-26 to 2025-11-25.	MCP 服务器“{0}”使用的 MCP 版本未知；annai 支持 2025-03-26 至 2025-11-25 的版本。	src/plugins/mcp/client.js:86	{0} = this.server; Note: A server's name is quoted (「」, “”) so it stands apart from the words around it.
@@ -2001,33 +2001,39 @@ u3pgdz	ok	annai encrypts every reminder on this phone, and makes each the same s
 1cg5akv	ok	Each reminder is deleted at the relay once it is sent, or when you cancel it, turn notifications off, or remove its trip.	每条提醒发送后，或在你取消提醒、关闭通知、移除所属旅行时，都会从中继删除。	src/ui/screens/notifications.js:166	
 1iz3xsa	ok	With annai open on screen, annai says a reminder itself, and the relay's copy is called off: you never get it twice.	annai 在屏幕上打开时会直接说出提醒，并取消中继发送的那一条，所以不会重复收到。	src/ui/screens/notifications.js:167	
 qkddms	ok	Every request to the relay is in Trace, under System · This device.	发往中继的每个请求都可以在“记录”的“系统 · 这台设备”下查看。	src/ui/screens/notifications.js:168	Note: The Trace's own list name, "System · {0}" with the scope "This device" (这台设备).
-tctj7k	ok	Open a trip to see its itinerary.	打开旅行后即可查看行程。	src/ui/screens/plan.js:37	
-ow5t4g	ok	No time yet ({0})	未定时间（{0}）	src/ui/screens/plan.js:62	{0} = num(untimed.length)
-u71m40	ok	Nothing planned this day.	这一天没有安排。	src/ui/screens/plan.js:120	
-g3ei4k	ok	Saved the itinerary.	已保存行程。	src/ui/screens/plan.js:145	
-g48b3l#other	ok	# items have no time yet, so they aren't in it.	有 # 项还没定时间，所以没有包含在内。	src/ui/screens/plan.js:145	plural; # = left; English: "# item has no time yet, so it isn't in it." (one), "# items have no time yet, so they aren't in it." (other)
-foy2yl	ok	Add to calendar	添加到日历	src/ui/screens/plan.js:147	
-1ot147o#other	ok	# booking files	# 个预订文件	src/ui/screens/plan.js:150	plural; # = bookings.broken; English: "# booking file" (one), "# booking files" (other)
-3rvc64#other	ok	# itinerary files	# 个行程文件	src/ui/screens/plan.js:150	plural; # = plan.broken; English: "# itinerary file" (one), "# itinerary files" (other)
-1rs1ez2	ok	Not on a day	不限日期	src/ui/screens/plan.js:157	Note: a heading above the day tabs, for bookings with no day of their own (an open ticket, a pass for the whole trip).
-pxfr8q	ok	Days	日期	src/ui/screens/plan.js:160	
-wk7g53	ok	No itinerary yet. Ask Shiori to plan with you, or add a calendar file (.ics) in Details.	还没有行程。可以让 Shiori 和你一起安排，或在“详情”中添加日历文件（.ics）。	src/ui/screens/plan.js:163	Note: "Ask" here is asking Shiori, not the permission setting's Ask.
-15yqwep	ok	{0} couldn't be read. Open the files in Details to fix them.	{0} 无法读取。请在“详情”中打开这些文件进行修复。	src/ui/screens/plan.js:164	{0} = unread
-1hvcdro	ok	{0} couldn't be read. Open the files in Details to fix it.	{0} 无法读取。请在“详情”中打开该文件进行修复。	src/ui/screens/plan.js:164	{0} = unread
-1qgtqyi	ok	Prepare this day	为这一天做准备	src/ui/screens/plan.js:175	Note: a button at the top of a day's tab on the Itinerary (plan ahead, part 4): Shiori prepares that day; 为这一天做准备, as a day isn't a natural object of 准备 (native re-read, 2026-12-06).
-fg3aku	ok	Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.	Shiori 会加上沿途景点、每一站的讲解，以及用餐和停留的备选地点。完成前请让 annai 一直显示在屏幕上。	src/ui/screens/plan.js:176	Note: the one line under Prepare this day: spots are places passed on the road (沿途景点), what she says is each stop's piece (讲解, as the conversation calls a piece), other places as the glossary's Other places (备选地点); 一直显示在屏幕上 as the app says on screen (显示在屏幕上), as she pauses with the phone locked or another app in front, which 保持打开 (open) doesn't say (as far as known: not yet checked on a phone).
-1bsiuib	ok	Please prepare {0} for us.	{0}这天，请帮我们提前准备一下。	src/ui/screens/plan.js:184	{0} = label; Note: what the traveller says to Shiori, sent as their words by a tap on Prepare this day; {0} is the day as its tab names it (4月3日周六: Chinese words, so no space before 这天); 准备一下, not 准备{0}的行程, which reads as making the itinerary, and 提前 for ahead (native re-read, 2026-12-06).
-wioqt8#other	ok	Check # details	请核对 # 项	src/ui/screens/plan.js:290	plural; # = checks; English: "Check # detail" (one), "Check # details" (other); Note: a chip on a Plan row: how many checks the booking's details show, one beside each detail Shiori is unsure of (a flight's route is one); 请核对 as the glossary's Check this.
-1ropcog	ok	Booking missing	缺少预订	src/ui/screens/plan.js:291	
-1wvtfne	ok	Not heard	没听到	src/ui/screens/plan.js:307	Note: a quiet mark beside a piece's line on the Itinerary: annai passed it while the traveller didn't hear it (the phone locked, annai away, voice off).
-1fxy0gs#other	ok	# other places	另有 # 个备选地点	src/ui/screens/plan.js:318	plural; # = n; English: "# other place" (one), "# other places" (other); Note: a quiet line in an Itinerary row: how many other places (alternatives) the meal or stop keeps.
-1u7blsq	ok	Shiori added this to the itinerary. Remove it?	这一项是 Shiori 加入行程的。要移除吗？	src/ui/screens/plan.js:333	
-kmmqyh	ok	Undone: {0} is off the itinerary.	已撤销，“{0}”已从行程中移除。	src/ui/screens/plan.js:335	{0} = title
-19uog97	ok	Added by Shiori · Undo	Shiori 添加 · 撤销	src/ui/screens/plan.js:338	
-1j6c9nb	ok	Undone: {0} is back as it was before Shiori changed it.	已撤销，“{0}”已恢复为 Shiori 修改前的样子。	src/ui/screens/plan.js:344	{0} = title
-1qeof2p	ok	Changed by Shiori · Undo	Shiori 修改 · 撤销	src/ui/screens/plan.js:347	
-pgaz5s	ok	≈ {0} apart	相距 ≈ {0}	src/ui/screens/plan.js:358	{0} = distance(km)
-1gjwkfv	ok	Directions	路线	src/ui/screens/plan.js:359	
+tctj7k	ok	Open a trip to see its itinerary.	打开旅行后即可查看行程。	src/ui/screens/plan.js:38	
+ow5t4g	ok	No time yet ({0})	未定时间（{0}）	src/ui/screens/plan.js:67	{0} = num(untimed.length)
+u71m40	ok	Nothing planned this day.	这一天没有安排。	src/ui/screens/plan.js:125	
+g3ei4k	ok	Saved the itinerary.	已保存行程。	src/ui/screens/plan.js:150	
+g48b3l#other	ok	# items have no time yet, so they aren't in it.	有 # 项还没定时间，所以没有包含在内。	src/ui/screens/plan.js:150	plural; # = left; English: "# item has no time yet, so it isn't in it." (one), "# items have no time yet, so they aren't in it." (other)
+foy2yl	ok	Add to calendar	添加到日历	src/ui/screens/plan.js:152	
+1ot147o#other	ok	# booking files	# 个预订文件	src/ui/screens/plan.js:155	plural; # = bookings.broken; English: "# booking file" (one), "# booking files" (other)
+3rvc64#other	ok	# itinerary files	# 个行程文件	src/ui/screens/plan.js:155	plural; # = plan.broken; English: "# itinerary file" (one), "# itinerary files" (other)
+1rs1ez2	ok	Not on a day	不限日期	src/ui/screens/plan.js:162	Note: a heading above the day tabs, for bookings with no day of their own (an open ticket, a pass for the whole trip).
+pxfr8q	ok	Days	日期	src/ui/screens/plan.js:165	
+wk7g53	ok	No itinerary yet. Ask Shiori to plan with you, or add a calendar file (.ics) in Details.	还没有行程。可以让 Shiori 和你一起安排，或在“详情”中添加日历文件（.ics）。	src/ui/screens/plan.js:168	Note: "Ask" here is asking Shiori, not the permission setting's Ask.
+15yqwep	ok	{0} couldn't be read. Open the files in Details to fix them.	{0} 无法读取。请在“详情”中打开这些文件进行修复。	src/ui/screens/plan.js:169	{0} = unread
+1hvcdro	ok	{0} couldn't be read. Open the files in Details to fix it.	{0} 无法读取。请在“详情”中打开该文件进行修复。	src/ui/screens/plan.js:169	{0} = unread
+1qgtqyi	ok	Prepare this day	为这一天做准备	src/ui/screens/plan.js:185	Note: a button at the top of a day's tab on the Itinerary (plan ahead, part 4): Shiori prepares that day; 为这一天做准备, as a day isn't a natural object of 准备 (native re-read, 2026-12-06).
+1nuoyn2	draft	Keep annai on screen until Shiori is done.	准备完成前，请让 annai 一直显示在屏幕上。	src/ui/screens/plan.js:186	Note: the line under Prepare this day on a part-prepared day, after what is still missing (the row Still missing: …): the second sentence of the line it stands for (row fg3aku), with 准备 added: after a list of what is missing, 完成前 alone doesn't say what is finishing, as it did after the sentence naming Shiori as the one preparing.
+fg3aku	ok	Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.	Shiori 会加上沿途景点、每一站的讲解，以及用餐和停留的备选地点。完成前请让 annai 一直显示在屏幕上。	src/ui/screens/plan.js:186	Note: the one line under Prepare this day: spots are places passed on the road (沿途景点), what she says is each stop's piece (讲解, as the conversation calls a piece), other places as the glossary's Other places (备选地点); 一直显示在屏幕上 as the app says on screen (显示在屏幕上), as she pauses with the phone locked or another app in front, which 保持打开 (open) doesn't say (as far as known: not yet checked on a phone).
+1bsiuib	ok	Please prepare {0} for us.	{0}这天，请帮我们提前准备一下。	src/ui/screens/plan.js:196	{0} = label; Note: what the traveller says to Shiori, sent as their words by a tap on Prepare this day; {0} is the day as its tab names it (4月3日周六: Chinese words, so no space before 这天); 准备一下, not 准备{0}的行程, which reads as making the itinerary, and 提前 for ahead (native re-read, 2026-12-06).
+qqaltr	draft	Still missing: what Shiori says at {0}; other places for {1}.	{0} 还没有讲解，{1} 还没有备选地点。	src/ui/screens/plan.js:216	{0} = noWords; {1} = noOthers; Note: the traveller's own words after “{日期}这天，请帮我们提前准备一下。” on a part-prepared day (Prepare this day's second tap), and the same words under the button before the tap: which items have no piece yet ({0}) and which no other places ({1}), each a list of item titles joined as the screens join a list (A、B和C). Said as a traveller adds a note, not a heading with a colon; the piece as the app calls it (每一站的讲解), other places as the glossary's (备选地点). A half-width space after each placeholder, before Chinese, as the catalog's other title placeholders have it (snj02s, cjb6wo; l10n/zh-style.md rule 7): the values are item titles, which are often Latin words.
+zyje6i	draft	Still missing: other places for {0}.	{0} 还没有备选地点。	src/ui/screens/plan.js:217	{0} = noOthers; Note: as the row before, with other places alone missing.
+ckre7w	draft	Still missing: what Shiori says at {0}.	{0} 还没有讲解。	src/ui/screens/plan.js:218	{0} = noWords; Note: as the row before, with the piece alone missing.
+4pe2yc	draft	Nothing to say here yet	还没有讲解	src/ui/screens/plan.js:318	Note: a quiet mark in an Itinerary row of a prepared day, where a piece's first sentence would be: the meal or stop has no piece yet (讲解, as the line under Prepare this day calls each stop's piece: 每一站的讲解, row fg3aku).
+wioqt8#other	ok	Check # details	请核对 # 项	src/ui/screens/plan.js:322	plural; # = checks; English: "Check # detail" (one), "Check # details" (other); Note: a chip on a Plan row: how many checks the booking's details show, one beside each detail Shiori is unsure of (a flight's route is one); 请核对 as the glossary's Check this.
+1ropcog	ok	Booking missing	缺少预订	src/ui/screens/plan.js:323	
+1wvtfne	ok	Not heard	没听到	src/ui/screens/plan.js:339	Note: a quiet mark beside a piece's line on the Itinerary: annai passed it while the traveller didn't hear it (the phone locked, annai away, voice off).
+1fxy0gs#other	ok	# other places	另有 # 个备选地点	src/ui/screens/plan.js:351	plural; # = n; English: "# other place" (one), "# other places" (other); Note: a quiet line in an Itinerary row: how many other places (alternatives) the meal or stop keeps.
+zpxk10	draft	No other places	还没有备选地点	src/ui/screens/plan.js:352	Note: a quiet mark in an Itinerary row of a prepared day, where "# other places" (另有 # 个备选地点) would be: the meal or stop has none yet (还没有, as the line under Prepare this day says it: {1}还没有备选地点).
+1u7blsq	ok	Shiori added this to the itinerary. Remove it?	这一项是 Shiori 加入行程的。要移除吗？	src/ui/screens/plan.js:367	
+kmmqyh	ok	Undone: {0} is off the itinerary.	已撤销，“{0}”已从行程中移除。	src/ui/screens/plan.js:369	{0} = title
+19uog97	ok	Added by Shiori · Undo	Shiori 添加 · 撤销	src/ui/screens/plan.js:372	
+1j6c9nb	ok	Undone: {0} is back as it was before Shiori changed it.	已撤销，“{0}”已恢复为 Shiori 修改前的样子。	src/ui/screens/plan.js:378	{0} = title
+1qeof2p	ok	Changed by Shiori · Undo	Shiori 修改 · 撤销	src/ui/screens/plan.js:381	
+pgaz5s	ok	≈ {0} apart	相距 ≈ {0}	src/ui/screens/plan.js:392	{0} = distance(km)
+1gjwkfv	ok	Directions	路线	src/ui/screens/plan.js:393	
 1a9dl1b	ok	This plugin gets full access to your trips and API keys.	此插件可以完全访问所有旅行和 API 密钥。	src/ui/screens/plugin-install.js:17	
 h65i2c	ok	It can read every key saved in annai and send it anywhere: now your keys for {0}.	它能读取 annai 中保存的所有密钥，并发送到任何地方，包括目前已保存的 {0} 密钥。	src/ui/screens/plugin-install.js:44	{0} = list(names)
 7jgsq6	ok	It can read every key saved in annai and send it anywhere.	它能读取 annai 中保存的所有密钥，并发送到任何地方。	src/ui/screens/plugin-install.js:45	

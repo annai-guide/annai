@@ -548,6 +548,9 @@ const PREPARED = {
 };
 /** The prepared lunch without what was found for its place. */
 const { why: _why, hours: _hours, piece: _piece, alternatives: _alternatives, ...UNFOUND } = PREPARED;
+/** What her result says of a plan item her write gave a piece or other places and that still lacks the other (U312: Prepare this day's gaps). */
+const NO_PIECE = 'It still has no piece: patch one in before your closing, or name it in your closing, and why.';
+const NO_OTHERS = 'It still has no other places: patch them in before your closing, or name it in your closing, and why.';
 /**
  * What her tool's result says (a write's result says what it left out), in words she can say: the place it is now (none: taken away), what of the
  * diner's went (a patch) or is still the diner's (a whole write, `whole`), how to take those off (a whole write), that its lat, lng and address come
@@ -700,12 +703,13 @@ test("her write of a plan item as the text null gets the format check's own answ
   assert.deepEqual(await lunch(), PREPARED);
 });
 
-test("her patch that names another place takes what was found from the patch alone: \"alternatives+\" gives its own entries, not the old place's list with them; a partial hours is refused by the format check, as for any item, and nothing is written (place-change-next, fix round 1)", async () => {
+test("her patch that names another place takes what was found from the patch alone: \"alternatives+\" gives its own entries, not the old place's list with them, and her result ends with what the item still lacks, its piece gone with the old place (U312); a partial hours is refused by the format check, as for any item, and nothing is written (place-change-next, fix round 1)", async () => {
   const { run, fresh, lunch } = await lunchSetup();
   const bar = { title: 'Lunch at Bar Ten', place: { name: 'Bar Ten', lat: 12.402, lng: 98.701 } };
   const said = await run('patch', { path: '/trip/plan/lunch.json', changes: { place: NEPENTHE, 'alternatives+': [bar] } });
   assert.deepEqual(await lunch(), { ...UNFOUND, place: NEPENTHE, alternatives: [bar] });
-  assert.equal(said, `Patched /trip/plan/lunch.json. ${taken('why to go, its hours, its piece, its other places, its address')}`);
+  // Its other places given, its piece gone with the diner: what it still lacks comes last (U312).
+  assert.equal(said, `Patched /trip/plan/lunch.json. ${taken('why to go, its hours, its piece, its other places, its address')} ${NO_PIECE}`);
   await fresh();
   await assert.rejects(run('patch', { path: '/trip/plan/lunch.json', changes: { place: NEPENTHE, hours: { text: '09:00–17:00' } } }), /doesn't match its format, so it wasn't written: .*hours/);
   assert.deepEqual(await lunch(), PREPARED);
@@ -744,4 +748,114 @@ test("Undo of her patch that changed a plan item's place gives back the item as 
   const undo = /** @type {{ restore: string }} */ ((await shioriUndos(ws, trip, [{ path: '/plan/lunch.json', author: 'shiori' }])).get('/plan/lunch.json'));
   await ws.restore(trip, '/plan/lunch.json', undo.restore, { author: 'user' });
   assert.deepEqual(await lunch(), PREPARED);
+});
+
+// Prepare this day's gaps (the user's U312, 2026-12-08: "Name gaps, tap fills (Recommended)"): her write that gives a meal or a stop its piece or its other
+// places, and leaves it lacking the other (lacks, src/core/plan.js, worked out from the item as stored), says so in its result, with the way out, so she
+// writes it before her closing; the skill's "## After" points at it. The design check's probe: today's batch read back "Patched …" five times, nothing
+// more, and her closing claimed other places that weren't there.
+test("her patch or whole write that gives a meal its piece or its other places says what it still lacks, and the way out; one that gives both, or neither (its why, hours, notes or end, an empty list), piece: null, and one on an item that already has the other say nothing more; an append of one entry counts; a later piece patch too; a whole write (a write, an edit) counts as giving only what differs from the item stored, so one that moves its time or edits its notes says nothing (U312)", async () => {
+  const { run, fresh } = await lunchSetup();
+  const { piece, alternatives } = PREPARED;
+  /** @type {[Record<string, any>, Record<string, any>, string][]} the item as stored, her patch, what her result says after "Patched …." */
+  const cases = [
+    [UNFOUND, { piece }, NO_OTHERS],
+    [UNFOUND, { alternatives }, NO_PIECE],
+    [UNFOUND, { 'alternatives+': alternatives }, NO_PIECE],
+    [UNFOUND, { 'alternatives+': alternatives[0] }, NO_PIECE], // one entry, not in a list: merge patch's "+" appends it as one
+    [UNFOUND, { piece, alternatives }, ''],
+    [{ ...UNFOUND, alternatives }, { piece }, ''],
+    [{ ...UNFOUND, piece }, { 'alternatives+': alternatives }, ''],
+    [UNFOUND, { why: PREPARED.why, hours: PREPARED.hours }, ''],
+    [UNFOUND, { notes: 'Ask for Ana.', end: { at: '2027-04-02T13:30:00Z', tz: 'UTC' } }, ''],
+    [UNFOUND, { alternatives: [] }, ''],
+    [PREPARED, { piece: null }, ''],
+    // Outside a prepare too: the traveller's "change what annai says at lunch" (the design check's Call 6).
+    [{ ...UNFOUND, piece }, { piece: 'Ask for the window seats.' }, NO_OTHERS],
+  ];
+  for (const [item, changes, note] of cases) {
+    await fresh(item);
+    assert.equal(await run('patch', { path: '/trip/plan/lunch.json', changes }), ['Patched /trip/plan/lunch.json.', note].filter(Boolean).join(' '), JSON.stringify([item, changes]));
+  }
+  // A whole write holds the whole item, so it gives only what differs from the item stored (a note follows what she gives, as a patch's piece: null gives
+  // none): as text too, as Gemini writes it; an edit, a whole write of its text, too. Over a lunch with nothing found, a piece, other places, or both.
+  for (const [content, note] of /** @type {[any, string][]} */ ([[{ ...UNFOUND, piece }, NO_OTHERS], [JSON.stringify({ ...UNFOUND, alternatives }), NO_PIECE], [PREPARED, ''], [UNFOUND, '']])) {
+    await fresh(UNFOUND);
+    const said = await run('write', { path: '/trip/plan/lunch.json', content });
+    assert.match(said, /^Wrote \/trip\/plan\/lunch\.json \(\d+ bytes\)\./);
+    assert.equal(said.replace(/^Wrote \/trip\/plan\/lunch\.json \(\d+ bytes\)\.\s?/, ''), note, String(content));
+  }
+  // A lunch with its piece and no other places, written whole with something else changed (its time, its notes) or nothing: nothing was given, so nothing is
+  // said. Another piece still draws the note (it was given, and the other places are still lacking); other places added lack nothing, so nothing is said.
+  const stored = { ...UNFOUND, piece };
+  /** @type {[string, Record<string, any>, string][]} */
+  const whole = [
+    ['its time moved', { ...stored, start: { at: '2027-04-02T13:00:00Z', tz: 'UTC' }, end: { at: '2027-04-02T14:00:00Z', tz: 'UTC' } }, ''],
+    ['its notes written again', { ...stored, notes: 'Ask for Ana.' }, ''],
+    ['its piece written again with spaces around it', { ...stored, piece: `  ${piece} ` }, ''],
+    ['nothing changed', stored, ''],
+    ['another piece', { ...stored, piece: 'Ask for the window seats.' }, NO_OTHERS],
+    ['other places added', { ...stored, alternatives }, ''],
+  ];
+  for (const [what, content, note] of whole) {
+    await fresh(stored);
+    const said = await run('write', { path: '/trip/plan/lunch.json', content });
+    assert.equal(said.replace(/^Wrote \/trip\/plan\/lunch\.json \(\d+ bytes\)\.\s?/, ''), note, what);
+  }
+  // A lunch with other places and no piece, its other places written again unchanged with its time moved: nothing; written again changed: its piece lacks.
+  // Unchanged means the same values: keys in another order, in the entry and in its place, are the same other places (eq, as placeNotes compares them).
+  const placed = { ...UNFOUND, alternatives };
+  const reversed = (/** @type {Record<string, any>} */ o) => Object.fromEntries(Object.entries(o).reverse());
+  for (const [what, content, note] of /** @type {[string, Record<string, any>, string][]} */ ([
+    ['its time moved', { ...placed, start: { at: '2027-04-02T13:00:00Z', tz: 'UTC' } }, ''],
+    ['its other places written again with their keys in another order, nothing else changed', { ...placed, alternatives: alternatives.map((a) => ({ ...reversed(a), place: reversed(a.place) })) }, ''],
+    ['its other places changed', { ...placed, alternatives: [{ ...alternatives[0], why: 'Chowder.' }] }, NO_PIECE],
+  ])) {
+    await fresh(placed);
+    const said = await run('write', { path: '/trip/plan/lunch.json', content });
+    assert.equal(said.replace(/^Wrote \/trip\/plan\/lunch\.json \(\d+ bytes\)\.\s?/, ''), note, what);
+  }
+  // An edit of the notes of a lunch with its piece and no other places: nothing; of the piece: the other places lack.
+  await fresh({ ...stored, piece: 'Old words.' });
+  assert.equal(await run('edit', { path: '/trip/plan/lunch.json', old: 'Window table if they have one.', new: 'Ask for Ana.' }), 'Edited /trip/plan/lunch.json.');
+  assert.equal(await run('edit', { path: '/trip/plan/lunch.json', old: 'Old words.', new: 'New words.' }), `Edited /trip/plan/lunch.json. ${NO_OTHERS}`);
+});
+
+test("her write says what an item lacks only of what Prepare this day asks for: a piece of a meal, or a stop with an end, at a time, with a point, booked or fixed or not, and other places of one neither fixed nor booked; never of a spot, a stay, a ride, a car, an all-day item, one with a name only or no time, or a stop with no end, such as where the day starts; and nothing of an item that links a booking, whose kind may be its booking's (U312; the Deferred entry on an item with no kind, or one annai doesn't know, linked to a flight, train or ride booking, docs/limitations.md)", async () => {
+  const { run } = await setup();
+  const at = (/** @type {string} */ hhmm) => ({ at: `2027-04-02T${hhmm}:00Z`, tz: 'UTC' });
+  const base = { id: 'x', title: 'Somewhere', fixed: false, start: at('12:00'), place: DINER, piece: 'On your left as you park is the lookout.' };
+  const alternatives = [{ title: 'Lunch at Harbour Grill', place: { name: 'Harbour Grill', lat: 12.3511, lng: 98.7702 } }];
+  /** @type {[string, Record<string, any>, string][]} what it is, its own fields over base (null: none), what her result says after "Wrote …." */
+  const items = [
+    ['a meal with no end', { kind: 'meal' }, NO_OTHERS],
+    ['a restaurant, in another case', { kind: ' Restaurant ' }, NO_OTHERS],
+    ['a stop with an end', { end: at('13:00') }, NO_OTHERS],
+    ["a stop of a kind annai doesn't know, with an end", { kind: 'viewpoint', end: at('13:00') }, NO_OTHERS],
+    ['a stop with no end', {}, ''],
+    ['a spot', { kind: 'spot', end: at('12:05') }, ''],
+    ['a stay', { kind: 'hotel', end: at('13:00') }, ''],
+    ['a ferry', { kind: 'ferry', end: at('13:00') }, ''],
+    ['a car', { kind: 'car', end: at('13:00') }, ''],
+    ['all day', { kind: 'all-day', end: at('13:00') }, ''],
+    // A word of her own outside the table, on an item that links no booking, is an ordinary item, as built (the Deferred kind entries; plan-a-trip's kind line names "car").
+    ['a car written "rental car"', { kind: 'rental car', end: at('13:00') }, NO_OTHERS],
+    // An item that links a booking draws no note: its kind may be its booking's, which this guard can't read (the Itinerary's marks and the button's line do), and the
+    // skill gives a booked item a piece only. So a flight with no kind on its booking, given other places and no piece, is said nothing of, as is a booked meal.
+    ['a booked item with no kind, given other places and no piece: nothing (its kind may be its booking\'s)', { booking: '/trip/bookings/flight.json', end: at('13:00'), piece: null, alternatives }, ''],
+    // Its piece is asked, booked or not (the skill's step 4), its other places not (step 5): given its piece, it lacks nothing.
+    ['a fixed meal', { kind: 'meal', fixed: true }, ''],
+    ['a booked meal', { kind: 'meal', booking: '/trip/bookings/lunch.json' }, ''],
+    ['a fixed stop given other places and no piece', { fixed: true, end: at('13:00'), piece: null, alternatives }, NO_PIECE],
+    ['a booked meal given other places and no piece: nothing', { kind: 'meal', booking: '/trip/bookings/lunch.json', piece: null, alternatives }, ''],
+    ['an item linking no booking (an empty link), given other places and no piece', { kind: 'meal', booking: '', piece: null, alternatives }, NO_PIECE],
+    ['a meal with a name only', { kind: 'meal', place: { name: DINER.name } }, ''],
+    ['a meal with no time', { kind: 'meal', start: null }, ''],
+  ];
+  // Each in a file of its own: a whole write over the item before it would give only what differs from it.
+  for (const [n, [what, own, note]] of items.entries()) {
+    const content = Object.fromEntries(Object.entries({ ...base, ...own }).filter(([, v]) => v !== null));
+    const said = await run('write', { path: `/trip/plan/x${n}.json`, content });
+    assert.equal(said.replace(/^Wrote \/trip\/plan\/x\d+\.json \(\d+ bytes\)\.\s?/, ''), note, `${what}: ${said}`);
+  }
 });
