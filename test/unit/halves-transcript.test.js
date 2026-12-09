@@ -399,6 +399,31 @@ test("one Shiori owes no line Koe answered aloud: a live Koe's (no model turn of
   }), true);
 });
 
+// The two turn-taking readers (the one-Shiori half's heard line, Koe's own `unanswered`) ask whether Koe answered, so they read any out. line, a cut one too, on purpose; what
+// she owed (a reminder, Kokoro's note) is `reaches`' question, which a cut line fails. Moved to `reaches`, a line cut by the traveller or a dropped link would leave what
+// they said unanswered in the log, and the next open would answer it again over what they cut off (the design check's probe 1; the ruling "An answer of Koe's that a dropped link cut stays cut", docs/limitations.md, approved 2026-11-30).
+test("a cut line settles what Koe was asked, as a whole one does: the heard line one Shiori owes and what Koe owes of a line typed to it (transcript.js, on purpose, not `reaches`)", async () => {
+  const typed = { type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', 'What is check-in time?']] };
+  const heard = { type: 'heard', actor: 'user', data: { id: 's1', half: 'koe', source: 'live', text: 'when is check-in' } };
+  const line = (/** @type {any} */ data) => ({ type: 'out.speak', actor: 'shiori', data: { id: 'c1', voice: true, ...data }, texts: /** @type {[string, string][]} */ ([['text', 'Check-in is at']]) });
+  const rows = /** @type {[string, 'koe' | 'one', any, any][]} */ ([
+    ["Koe: typed to it, then a live Koe line", 'koe', typed, { half: 'koe', live: true }],
+    ["Koe: typed to it, then Kokoro's line", 'koe', typed, { half: 'kokoro' }],
+    ['one Shiori: heard by Koe, then a live Koe line', 'one', heard, { half: 'koe', live: true }],
+    ["one Shiori: heard by Koe, then a text Koe's line", 'one', heard, { half: 'koe' }],
+  ]);
+  for (const [what, half, first, data] of rows) {
+    for (const cut of [false, true]) {
+      const store = createMemoryStore();
+      const owes = async () => (await Transcript.load(store, SCOPE, { half, nonce: NONCE })).unanswered;
+      await record(store, SCOPE, first);
+      assert.equal(await owes(), true, `${what}: owed before the line`);
+      await record(store, SCOPE, line({ ...data, ...(cut ? { cut: true } : {}) }));
+      assert.equal(await owes(), false, `${what}, ${cut ? 'cut' : 'whole'}: answered`);
+    }
+  }
+});
+
 test("one Shiori: an error ending a turn of Kokoro's (no model, a budget) settles what Kokoro owed, not a line Koe heard and hadn't answered yet (second opinion of the re-review: 1)", async () => {
   const store = createMemoryStore();
   const log = (/** @type {any} */ ev) => record(store, SCOPE, ev);

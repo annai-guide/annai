@@ -561,7 +561,7 @@ export class Agent {
   /** The page went out of view during it: let go (#lettingGo). */
   #cutAway = false;
   /**
-   * Counts what of hers reached the user (speak, show, ask, a reply shown as written; never annai's own card): what was owed before it is settled.
+   * Counts what of hers reached the user (speak, show, ask, a reply shown as written; never annai's own card, nor a cut line): what was owed before it is settled.
    * A line counts as it is written; one the user's Stop or an open cuts while she is still saying it no longer does (#halt).
    */
   #reached = 0;
@@ -2388,7 +2388,7 @@ export class Agent {
 
   /**
    * A write nobody waits on failed (a wake kept for a conversation that isn't open, what a Stop stopped, a reminder's entry, a heard line's route, her
-   * words a restart or a note's cut-in cut and the chatter written in between her steps (neither stops her turn), a turn's end records; the halves' and a
+   * words said on a call that never ran (#cutSpeech) and the chatter written in between her steps (neither stops her turn), a turn's end records; the halves' and a
    * live session's through notSaved): a card says so, with the
    * error, so main.js shows the storage card in its place for a full phone, once for an error the dock showed already (typed words given back). Never rejects.
    * @param {unknown} e
@@ -2465,7 +2465,7 @@ export class Agent {
       this.transcript.dropKept();
       const by = this.#by; // for what the other half is told of this turn once it has ended (Kokoro's final text)
       this.#by = null;
-      await this.#afterTurn(ok, wakeId).catch((e) => this.#notSaved(e)); // the chatter heard and the words written down: the user's lines
+      await this.#afterTurn(ok, wakeId, by).catch((e) => this.#notSaved(e)); // the chatter heard and the words written down: the user's lines
       // A turn that worked takes down the cards about a model failing; a turn of the user's that spoke to them, the card about
       // her saying nothing in its conversation (not a reminder's turn, nor another conversation's).
       if (ok) {
@@ -2798,12 +2798,12 @@ export class Agent {
           this.#rereadDue = false;
           await this.#serially(() => this.reread());
         }
+        const said = await this.#cutSpeech(wakeId, /** @type {any} */ (e)?.by ?? null);
         // Cut in by an immediate note: the turn goes on with what is queued, and knows what it had said.
         if (cut.signal.aborted && !abort.signal.aborted) {
           // The call that was cut was made, and may be billed: a step of this wake, and what its trace says it cost (a cut and a call again would run past the budgets).
           steps++;
           spent = await today();
-          const said = await this.#cutSpeech(wakeId, /** @type {any} */ (e)?.by ?? null);
           if (said && this.#noteCut) this.#push({ kind: 'cue', text: /* en */ `a note stopped you after: ${said}` });
           this.#noteCut = false;
           const more = this.#take();
@@ -3336,6 +3336,7 @@ export class Agent {
         photos: { copy: (/** @type {any} */ source, /** @type {any} */ crop) => this.#copy(source, crop, scope) },
       };
       ({ output, ms } = await runTool(tool, input, call, this.store));
+      if (this.#saying === c.id) this.#saying = null; // its line refused or cut: #say never reset it
       // A photo or PDF by its hash alone must be this conversation's (reach.js): another trip's is the tool's error.
       /* en */
       if (!(await this.#readable(output, scope, c.name))) output = { content: `Error: ${c.name} gave back an image annai can't read, so its answer was left out.`, isError: true };
@@ -3610,11 +3611,16 @@ export class Agent {
           // The other half may have the voice now; words already playing are said to the end.
           const voiced = call.voice && this.voice && (this.#half.voice() || this.#utterances.has(call.id));
           const unsaid = voiced ? this.#unsaid(call.id) : '';
-          // Being said from before its write: a cut during it takes the line back (#halt), and it never plays.
+          // Being said from before its write: a cut during it (#halt) takes back its count, not the line, and it never plays.
           if (voiced && !unsaid) this.#saying = call.id;
           await this.#log({ type: 'out.speak', actor: 'shiori', data: { id: call.id, wake: call.wake, ...(voiced && !unsaid ? { voice: true } : {}) }, texts: [['text', text]] });
           if (unsaid) return unsaid;
-          if (voiced && call.signal.aborted) return { content: STOPPED, isError: true }; // its result is written already
+          // Its line is the record: what began for it is let go, not written again as cut.
+          if (!voiced || call.signal.aborted) {
+            this.#utterances.get(call.id)?.stop();
+            this.#utterances.delete(call.id);
+            if (voiced) return { content: STOPPED, isError: true }; // its result is written already
+          }
           if (voiced) return this.#say(text, call);
           this.#setState('speaking');
           return call.sleeping ? 'shown' : SPEAK_RESULT;
@@ -3793,9 +3799,9 @@ export class Agent {
     if (ev.type === 'sending' && ev.on !== this.#up) this.#sendingNow(ev.on);
   };
 
-  /** The dock says Speaking while nothing is being said: her reply failed part-way (its speech stopped or cut) and her call goes on, waiting or with another model. */
+  /** The dock says Speaking while none of her own speech is being said (annai's own doesn't count): her reply failed part-way and her call goes on, waiting or with another model. */
   #silentSpeaking() {
-    return this.state.name === 'speaking' && !this.voice?.speaker.speaking;
+    return this.state.name === 'speaking' && !this.#utterances.size;
   }
 
   /**
@@ -3824,13 +3830,12 @@ export class Agent {
       // Only the reply's first speak plays as it streams: a later one plays when its turn comes, after the first has listened.
       if (this.#streaming && this.#streaming !== ev.id) return;
       this.#streaming = ev.id;
+      // Begun only when nothing is being said: annai's own speech (a piece, a reminder) makes it wait: its next piece after that ends begins it, else its call (#say); after a tap (#cut) never (#unsaid).
+      if (this.#cut || this.voice.speaker.speaking) return;
       u = this.voice.speaker.begin({ reply: wakeId });
       this.#utterances.set(ev.id, u);
-      if (this.#cut) u.stop(); // she was stopped: nothing more until she has listened
-      else {
-        this.#closeEar('speaking'); // half-duplex (spec §10.4)
-        this.#setState('speaking');
-      }
+      this.#closeEar('speaking'); // half-duplex (spec §10.4)
+      this.#setState('speaking');
     }
     if (ev.type === 'tool_input') {
       const text = parsePartialJSON(ev.partial)?.text;
@@ -3841,9 +3846,9 @@ export class Agent {
   }
 
   /**
-   * Speech that played but whose call never ran (cut, or started over): what was said aloud is written into
+   * Speech that played but whose call never ran (cut, started over, failed, or the turn ended first): what was said aloud is written into
    * the conversation, marked cut, named by the model whose speech it was.
-   * @param {string} wakeId @param {{ name: string, first: string | null, tried: boolean } | null} by @returns {Promise<string>} what was said
+   * @param {string} wakeId @param {TurnEnd['by']} by @returns {Promise<string>} what was said
    */
   async #cutSpeech(wakeId, by) {
     const begun = [...this.#utterances];
@@ -3855,7 +3860,7 @@ export class Agent {
       const spoken = await u.done;
       if (!spoken.heard) continue;
       said = spoken.heard;
-      await this.#log({ type: 'out.speak', actor: 'shiori', data: { id, wake: wakeId, voice: true, by, ...(spoken.cut ? { cut: true } : {}) }, texts: [['text', said]] }).catch((e) => this.#notSaved(e)); // said aloud all the same: a refused line is told, the next goes on
+      await this.#log({ type: 'out.speak', actor: 'shiori', data: { id, wake: wakeId, voice: true, by, cut: true }, texts: [['text', said]] }).catch((e) => this.#notSaved(e)); // said aloud all the same: a refused line is told, the next goes on
     }
     return said;
   }
@@ -4462,13 +4467,12 @@ export class Agent {
   }
 
   /**
-   * The end of a turn: speech streamed but never said stops; the microphone closes unless the user
+   * The end of a turn: speech streamed whose call never ran stops, and what was heard of it is written (#cutSpeech); the microphone closes unless the user
    * tapped to talk (spec §6.2, §10.4); after a turn that worked, the half that hears writes down what was heard.
-   * @param {boolean} ok @param {string} wakeId
+   * @param {boolean} ok @param {string} wakeId @param {TurnEnd['by']} by
    */
-  async #afterTurn(ok, wakeId) {
-    for (const u of this.#utterances.values()) u.stop();
-    this.#utterances.clear();
+  async #afterTurn(ok, wakeId, by) {
+    await this.#cutSpeech(wakeId, by);
     // She spoke and didn't sleep: she listens on (the second-drive design), through the gate, while its time is left; sleep, the user's Stop, or none left closes it.
     // Not with Keep my music playing on: a tap's microphone ends with her turn too, and none opens by itself (spec §10.4).
     const listens = ok && !this.#userStop && this.#facts.aloud && !this.#facts.closed && !this.#wentToSleep && !this.#aloudOnly && !this.#cut && this.#half.voice() && Boolean(this.voice?.on)

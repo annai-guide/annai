@@ -894,7 +894,12 @@ for (const [what, log, owed] of /** @type {[string, any[], any[]][]} */ ([
   ["an urgent reminder held as Koe's live line for an earlier one ends (her quiet tail): that whole line, written after it, settles nothing", [ev('reminder.held', { reminders: [URGENT], page: PAGE }, 'system'), line({ half: 'koe', live: true })], [{ ...URGENT, held: PAGE }]],
   ["an old log's record of Koe's live session (its wake, with page, before reminder.told) reads by the plain rule: Kokoro's line leaves it owed, to every page", [carried({ meanwhile: true, reasons: [], half: 'koe', page: PAGE }), line({ half: 'kokoro' })], [R]],
   ["and Koe's line settles it", [carried({ meanwhile: true, reasons: [], half: 'koe', page: PAGE }), line({ half: 'koe' })], []],
-  ["a cut line of a text Koe's (no live session) still settles what Koe took, as before", [carried({ half: 'koe' }), line({ half: 'koe', cut: true })], []],
+  // A line cut while she said it settles nothing she owes (transcript.js reaches; spec §11.3, "a double rather than a loss"). On main a text Koe's cut line settled it, and so did a
+  // live Koe line the traveller cut (✂); now both leave it owed.
+  ["a cut line of a text Koe's (no live session) settles nothing: what Koe took stays owed", [carried({ half: 'koe' }), line({ half: 'koe', cut: true })], [R]],
+  ["a cut live line of Koe's (the traveller cut her short) settles nothing either", [carried({ half: 'koe' }), line({ half: 'koe', live: true, cut: true })], [R]],
+  ['a cut line of hers leaves what the turn took owed', [carried(), line({ cut: true })], [R]],
+  ['a cut line, then her whole line: the whole line settles it', [carried(), line({ cut: true }), line()], []],
 ])) {
   test(`the read of what is still owed, held by a page: ${what}`, async (t) => {
     useClock(t);

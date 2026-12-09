@@ -1,7 +1,7 @@
 import { Agent, GATHER, isTheirs, isForUser, checkCard, checkAsk, CAPS, capped, soundStuck, asWritten, rateSeconds } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
 import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, wrapNote, theirs, conversationLines } from './blocks.js';
-import { linesOf, STOPPED } from './transcript.js';
+import { linesOf, STOPPED, reaches } from './transcript.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { systemText, nowBlock, takeSnapshot } from './context.js';
 import { ME, SYS_SETTINGS, newId } from '../scopes.js';
@@ -1449,10 +1449,8 @@ export class Halves {
     if (e.type === 'heard') this.kokoro.confirmHeard({ id: e.data.id, ...words, kept: !e.data.dismissed });
     else if (e.type === 'heard.text') this.kokoro.confirmHeard({ id: e.data.of, ...words });
     const typed = e.type === 'msg.user' && e.data?.split;
-    if (e.type.startsWith('out.')) {
-      this.#unsaid = []; // Koe reached the user: what it was told is passed on
-      this.#koeSaid();
-    }
+    if (reaches(e)) this.#unsaid = []; // Koe reached the user (never by a cut line): what it was told is passed on
+    if (e.type.startsWith('out.')) this.#koeSaid();
     if (e.type === 'heard' && !e.data?.dismissed) this.#heardNow(false);
     // Koe didn't answer something at the user's own level (the second-drive design, section 2): Kokoro hears now, not at the review. Lyrics, quieter, cost no call;
     // lyrics as loud as the user cost one, until an exchange.
@@ -1462,7 +1460,7 @@ export class Halves {
     }
     // The user's next words: Kokoro's notes Koe left unsaid go to Koe again, with them (live, as their turn ends: spoke); Koe
     // reaching the user meanwhile has passed them on.
-    if (e.type.startsWith('out.')) this.#retell = [];
+    if (reaches(e)) this.#retell = [];
     if (typed || (e.type === 'heard' && !e.data?.dismissed && this.koeState !== 'live')) this.#retold();
     if (typed || (e.type === 'heard' && !e.data?.dismissed)) {
       this.#answered = false;

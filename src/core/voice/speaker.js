@@ -297,7 +297,7 @@ export class Utterance {
     this.#wake();
   }
 
-  /** Stops now (spec §10.4); done settles with what was said. */
+  /** Stops now (spec §10.4); done settles with what was said, after what was before it ends. */
   stop() {
     if (this.#stopped) return;
     this.#stopped = true;

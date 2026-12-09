@@ -47,8 +47,12 @@ export const NOT_SAID = new Set(['location', 'trigger.fired']);
  * read by type: a day of location points is never walked. A type apply() learns goes here too.
  */
 export const SAID = Object.freeze(['wake', 'msg.user', 'model.turn', 'photo.replace', 'error', 'heard', 'heard.text', 'reminder', 'tool.result', 'note', 'halves', 'out.speak', 'out.show', 'out.ask', 'handover.undo', 'conversation.moved', 'turn.end', 'grounded', 'reminder.held', 'reminder.told']);
-/** A line of hers that reached the user (never annai's own card), or a reply shown as written: the loop's count and #owing share it. @param {{ type: string, actor?: string }} e */
-export const reaches = (e) => (e.type.startsWith('out.') && e.actor !== 'system') || e.type === 'grounded';
+/**
+ * Was what she owed delivered: her line that reached the user, or a reply shown as written; not annai's own card, nor a cut line (one whose call never ran, or a live Koe line cut short). The loop's count, #owing,
+ * halves' #unsaid and #retell ask it. Turn-taking (#koeSaid, #up('koe'), #cue, apply()'s two readers) reads any out. line, a cut one too, on purpose.
+ * @param {{ type: string, actor?: string, data?: { cut?: boolean } }} e
+ */
+export const reaches = (e) => (e.type.startsWith('out.') && e.actor !== 'system' && !e.data?.cut) || e.type === 'grounded';
 /** Koe's window (plan decision 5): its last 12 exchanges, its start moving in jumps of 6. */
 export const KOE_WINDOW = 12;
 export const KOE_JUMP = 6;
