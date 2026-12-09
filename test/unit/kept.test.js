@@ -870,8 +870,8 @@ test('a 429 to a deletion rests that endpoint until later: the next drain sends 
   assert.deepEqual(await k.kept.drain({ fetch: deleting, resolve }), { done: 2, left: 0 });
 });
 
-test('a 429 to a deletion reads its wait as every model call does (retry-after-ms too), and with none stated rests a minute', async () => {
-  for (const [headers, rest] of /** @type {[Record<string, string>, number][]} */ ([[{ 'retry-after-ms': '5000' }, 5_000], [{}, 60_000]])) {
+test('a 429 to a deletion reads its wait as every model call does (retry-after-ms too), and with none stated, or 0, rests a minute', async () => {
+  for (const [headers, rest] of /** @type {[Record<string, string>, number][]} */ ([[{ 'retry-after-ms': '5000' }, 5_000], [{}, 60_000], [{ 'retry-after': '0' }, 60_000]])) {
     const k = await keptKit();
     await k.kept.record(turn());
     await k.kept.queue();

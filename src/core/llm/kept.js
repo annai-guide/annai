@@ -364,7 +364,7 @@ export async function deleteTurn({ type, endpoint, key, id, fetch, signal, trace
     sameOrigin(endpoint, r.url);
     const res = await fetch(r.url, { method: r.method, headers: r.headers, redirect: 'manual', signal: anySignal([signal ?? new AbortController().signal, AbortSignal.timeout(REQUEST_MS)]) });
     status = res.status;
-    retryAfter = retryAfterOf(res.headers);
+    retryAfter = retryAfterOf(res.headers) || undefined; // 0: as none
     noRedirect(res, endpoint);
   } catch {
     // no answer: it waits
