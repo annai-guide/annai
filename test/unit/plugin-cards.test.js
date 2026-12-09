@@ -83,7 +83,7 @@ test("the \"installed, but it didn't start\" card ends the start error as a sent
     await installPending(ctx, [], {});
     return cards[0].body;
   };
-  const turnOff = 'You can turn it off or remove it in Settings → Plugins.';
+  const turnOff = 'You can turn it on or off, or remove it, in Settings → Plugins.';
   assert.equal(await bodyOf(new Error('Failed to fetch dynamically imported module')), `Failed to fetch dynamically imported module. ${turnOff}`);
   assert.equal(await bodyOf(new Error('boom.')), `boom. ${turnOff}`);
   assert.equal(await bodyOf(new Error('')), turnOff);

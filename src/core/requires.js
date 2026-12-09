@@ -11,7 +11,7 @@ import { SYS_PLUGINS } from './scopes.js';
  * @typedef {import('./plugins.js').PluginHost} PluginHost
  * @typedef {import('./llm/official.js').CatalogPlugin} CatalogPlugin
  * @typedef {import('./llm/official.js').FetchOptions & { catalog?: CatalogPlugin[], tap?: boolean }} Env
- *   tap: the user's own tap asked for this, so a plugin annai switched off after errors may start again (§5.5)
+ *   tap: the user's own tap asked for this, so a plugin annai switched off after errors may start again (§5.5), unless this call writes over it (startUpdated)
  * @typedef {import('./packages.js').Requirement} Requirement
  */
 
@@ -208,7 +208,6 @@ export async function installWith(host, files, opts, env = {}) {
   const install = () => host.install(files, opts);
   // All or nothing is a new package's: an installed one's write replaces its files, with no copy to put back (as an update's).
   const had = pkg.id in await host.installed();
-  if (had) await refuseBreaking(host, pkg.id, pkg.version, pkg.name);
   await installRequirements(host, pkg.requires, env, { who: pkg.name, id: pkg.id, ...(had ? {} : { install }) });
   if (had) await install();
   return pkg.manifest;
@@ -217,7 +216,7 @@ export async function installWith(host, files, opts, env = {}) {
 /**
  * An official catalog entry with what it requires; one installed and current is started, with any
  * requirement it misses. One from elsewhere, or switched off by the user, is refused, saying so.
- * @param {PluginHost} host @param {string} id @param {Env} [env] @returns {Promise<any>} its manifest
+ * @param {PluginHost} host @param {string} id @param {Env} [env] @returns {ReturnType<typeof startUpdated>} as an update's
  */
 export async function addFromCatalog(host, id, env = {}) {
   const catalog = env.catalog ?? await officialPlugins(env);
@@ -229,13 +228,14 @@ export async function addFromCatalog(host, id, env = {}) {
   /* en */
   if (s?.enabled === false) throw new PluginError(id, `${entry.name}, which is turned off, isn't switched on by adding it. ${TURN_ON}`, { shown: sentences(t`${officialName(entry.id, entry.name)}, which is turned off, isn't switched on by adding it.`, turnOnShown()) });
   const requires = entry.requires ?? [];
-  if (s && s.version === entry.version && (await host.verifyOfficial(id, entry))) await installRequirements(host, requires, { ...env, catalog }, { who: entry.name, id });
-  else {
+  if (s && s.version === entry.version && (await host.verifyOfficial(id, entry))) {
+    await installRequirements(host, requires, { ...env, catalog }, { who: entry.name, id });
+    await running(host, id, { tap: env.tap });
+  } else {
     await checkRequires(host, requires, catalog, { who: entry.name, except: id }); // before any download
     await installWith(host, await download(entry, env), { source: 'official' }, { ...env, catalog });
   }
-  await running(host, id, { tap: env.tap });
-  return host.manifestOf(id);
+  return startUpdated(host, id, requires);
 }
 
 /**
@@ -252,9 +252,9 @@ export async function pruneable(host, inUseTypes, gone = new Set()) {
   }).map(([id]) => id).sort();
 }
 
-/** Removes the protocol plugins pruneable() names. @param {PluginHost} host @param {Set<string>} inUseTypes @returns {Promise<string[]>} the ids removed */
+/** Removes the protocol plugins pruneable() names, as annai's take-out. @param {PluginHost} host @param {Set<string>} inUseTypes @returns {Promise<string[]>} the ids removed */
 export async function prune(host, inUseTypes) {
   const removed = await pruneable(host, inUseTypes);
-  for (const id of removed) await host.uninstall(id);
+  for (const id of removed) await host.uninstall(id, { actor: 'system' });
   return removed;
 }

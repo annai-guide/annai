@@ -327,8 +327,8 @@ export async function installPending(ctx, buttons, { use = [], fresh = false }) 
     const from = { ...p.from, fresh };
     // What it needs (annai's own, from its catalog) may be code too.
     if (pkg.code || pkg.requires?.length) await serviceFirst(ctx);
-    // A new one with what it requires all or nothing (spec §5.3); over an installed one as an update is.
-    if (pkg.requires?.length || pkg.previous) await installWith(ctx.plugins, p.files, from, { tap: true });
+    // With what it requires, all or nothing (spec §5.3); over an installed package, its own start is the tail's below.
+    if (pkg.requires?.length) await installWith(ctx.plugins, p.files, from, { tap: true });
     else {
       await checkPackageId(ctx.plugins, pkg.id, p.from?.source);
       await ctx.plugins.install(p.files, from);
@@ -343,11 +343,16 @@ export async function installPending(ctx, buttons, { use = [], fresh = false }) 
   const how = await startUpdated(ctx.plugins, pkg.id, pkg.requires);
   // A new version of one that is off stays off, and its code doesn't run.
   if ((await ctx.plugins.installed())[pkg.id]?.enabled === false) ctx.notices.toast(t`Updated ${pkg.name}. It stays off.`);
-  else if (how === 'restart') restartCard(ctx, pkg.name);
-  else if (how !== 'started') unstartedCard(ctx, t`${pkg.name} was installed, but it didn't start`, how.startFailed);
-  else ctx.notices.toast(t`Installed ${pkg.name}.`);
+  else installedSaid(ctx, pkg.name, how);
   ctx.go('#/plugins');
 }
 
+/** What an install's start came to, said: the restart card, the card for one that didn't start, or the toast. @param {any} ctx @param {string} name @param {Awaited<ReturnType<typeof startUpdated>>} how */
+export function installedSaid(ctx, name, how) {
+  if (how === 'restart') restartCard(ctx, name);
+  else if (how !== 'started') unstartedCard(ctx, t`${name} was installed, but it didn't start`, how.startFailed);
+  else ctx.notices.toast(t`Installed ${name}.`);
+}
+
 /** @param {any} ctx @param {string} title @param {unknown} e what its start threw, once written */
-export const unstartedCard = (ctx, title, e) => ctx.notices.card({ tone: 'warn', title, body: sentences(message(e), t`You can turn it off or remove it in Settings → Plugins.`), errors: [e] });
+export const unstartedCard = (ctx, title, e) => ctx.notices.card({ tone: 'warn', title, body: sentences(message(e), t`You can turn it on or off, or remove it, in Settings → Plugins.`), errors: [e] });

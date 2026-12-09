@@ -12,7 +12,7 @@ import { logEvent } from './events.js';
 import { ZipReader, ZipWriter } from './zip.js';
 import { xmlElements, xmlText } from './xml.js';
 import { TargetError, checkStorageType, backupFileName, parseBackupFileName, readAnswer } from './storage-types.js';
-import { PluginError, TAKEN, NOT_OWN, KEYED, NAMED, isPluginBug, compareRanks, takenShown, notOwnShown } from './registry.js';
+import { PluginError, TAKEN, NOT_OWN, KEYED, NAMED, isPluginBug, compareRanks, takenShown, notOwnShown, restartNeeded } from './registry.js';
 import { t, plural, lang, dir, wordsOver } from './l10n.js';
 import { num, size, list, sentences } from './intl.js';
 import { ProviderError, errorFromResponse } from './llm/contract.js';
@@ -459,7 +459,7 @@ export class PluginHost {
   async #startNow(id, run) {
     if (run.over) return;
     if (this.#removing.has(id)) throw new PluginError(id, /* en */ 'is being removed', { shown: t`It is being removed.` });
-    if (this.#stale.has(id)) throw new PluginError(id, /* en */ 'was updated. Restart annai to run the new version.', { shown: t`It was updated. Restart annai to run the new version.` });
+    if (this.#stale.has(id)) throw restartNeeded(id);
     const manifest = await this.#stored(id);
     const state = await this.installed();
     this.#words.set(id, await this.words(id, manifest));

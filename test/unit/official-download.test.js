@@ -6,7 +6,7 @@ import { messageOf } from '../../src/ui/dom.js';
 import { sha256Hex } from '../../src/core/hash.js';
 import { setWords } from '../../src/core/l10n.js';
 import { hostKit } from './package-kit.js';
-import { site } from './provider-kit.js';
+import { site, PROTO } from './provider-kit.js';
 import { dead, watch, turns, siteOn } from './dead-kit.js';
 
 const bytes = (/** @type {string} */ s) => new TextEncoder().encode(s);
@@ -73,6 +73,21 @@ test("a plugin that starts and gives no type of the kind asked for: the screen s
   const fetch = async () => new Response(JSON.stringify(catalog));
   await assert.rejects(ensureProvided(host, 'storage-type', 'void', { fetch }), (/** @type {any} */ e) => messageOf(e) === "The plugin didn't provide a kind of backup place void.");
   await assert.rejects(ensureProvided(host, 'endpoint-type', 'void', { fetch }), (/** @type {any} */ e) => messageOf(e) === "The plugin didn't provide an endpoint type void.");
+});
+
+// installOfficial started the plugin whatever its record said: a background type request over an installed copy at another version (ensureType keeps what the user turned off,
+// keepOff) ran code whose record said off. The user's own tap (no keepOff) still starts it, as storage-types.test.js pins for a changed copy (plugin-outcome-next, round 1).
+test("installOfficial over an installed official plugin the user turned off writes the catalog's version and, with keepOff, doesn't start it", async () => {
+  const { host } = await hostKit();
+  const [old, next] = [await site({ 'proto-a': PROTO('proto-a', 'type-a', '0.3.0') }), await site({ 'proto-a': PROTO('proto-a', 'type-a', '0.4.0') })];
+  await installOfficial(host, /** @type {any} */ (old.entries[0]), { fetch: old.fetch });
+  assert.equal(host.active.has('proto-a'), true, 'on, it starts');
+  await host.setEnabled('proto-a', false);
+  await installOfficial(host, /** @type {any} */ (next.entries[0]), { fetch: next.fetch, keepOff: true });
+  const s = (await host.installed())['proto-a'];
+  assert.deepEqual([s.version, s.enabled, host.active.has('proto-a')], ['0.4.0', false, false]);
+  await installOfficial(host, /** @type {any} */ (old.entries[0]), { fetch: old.fetch });
+  assert.deepEqual([(await host.installed())['proto-a'].enabled, host.active.has('proto-a')], [false, true], "the user's own tap: started");
 });
 
 test("a dead connection ends after QUIET_MS of nothing, with the words annai shows for a download that failed: a request that never answers, and one that sends its headers and 1 KB and then nothing; the catalog's and a plugin's file (dl-limit-next: they waited until annai was restarted)", async (t) => {

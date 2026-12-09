@@ -187,11 +187,11 @@ export async function download(entry, { fetch: get = defaultFetch, base = '' } =
   return new Map(names.map((n) => [n, /** @type {Uint8Array} */ (got.get(n))]));
 }
 
-/** Downloads, checks and installs one official plugin, then starts it. @param {PluginHost} host @param {CatalogPlugin} entry @param {FetchOptions} [opts] */
+/** Downloads, checks and installs one official plugin, then starts it; with keepOff, not one the user turned off. @param {PluginHost} host @param {CatalogPlugin} entry @param {FetchOptions} [opts] */
 export async function installOfficial(host, entry, opts = {}) {
   await host.install(await download(entry, opts), { source: 'official' });
   await fetchTranslations(host, { fetch: opts.fetch, base: opts.base, ids: [entry.id] });
-  await host.start(entry.id);
+  if (!opts.keepOff || (await host.installed())[entry.id]?.enabled !== false) await host.start(entry.id);
 }
 
 /**

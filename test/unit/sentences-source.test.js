@@ -113,7 +113,7 @@ test('a plugin whose start throws an empty error: "Starting failed." on the star
   setPendingPackage(/** @type {any} */ ({ files: new Map(), pkg: { id: 'hello', name: 'Hello checks' }, from: { source: 'official' } }));
   const ctx = { plugins: { install: async () => {}, installed: async () => ({ hello: { enabled: true } }), needsRestart: () => false, start: async () => { throw blank; } }, notices: { card: (/** @type {any} */ c) => cards.push(c), toast() {} }, go() {} };
   await installPending(ctx, [], {});
-  assert.equal(cards[0].body, 'Starting failed. You can turn it off or remove it in Settings → Plugins.');
+  assert.equal(cards[0].body, 'Starting failed. You can turn it on or off, or remove it, in Settings → Plugins.');
 });
 
 /** The failed-updates card for two address plugins whose updates throw these, in turn. @param {Error[]} errors */

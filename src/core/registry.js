@@ -105,6 +105,9 @@ export class PluginError extends Error {
   }
 }
 
+/** A plugin whose new code waits for annai's next start. @param {string} id */
+export const restartNeeded = (id) => new PluginError(id, /* en */ 'was updated. Restart annai to run the new version.', { shown: t`It was updated. Restart annai to run the new version.` });
+
 /**
  * Everything plugins contribute, grouped by kind ("schema", "tool", …), and the one answer to "has this plugin failed enough" (spec §5.5):
  * what a call of its code throws, or a promise annai reads rejects with, is a plugin.error event (threw), written once while it repeats; a plugin

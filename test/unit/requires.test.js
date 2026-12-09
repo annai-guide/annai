@@ -101,14 +101,16 @@ test("an update that changes requires installs what it needs on Update; an updat
   const entry = (/** @type {string} */ id) => /** @type {any} */ (next.entries.find((e) => e.id === id));
   await assert.rejects(updateOfficial(host, entry('proto-a'), { fetch: next.fetch }), /Provider provider-w.*\^0/s);
   assert.equal((await host.installed())['proto-a'].version, '0.3.0');
+  // Refused before anything is downloaded or written, with the plugin still running (the one door with this check, plugin-outcome-next round 1).
+  assert.deepEqual([next.asked.filter((p) => p.startsWith('/plugins-official/')), host.active.has('proto-a')], [[], true]);
   // provider-w 1.1.0 needs proto-b too, and proto-a ^0: proto-a stays at 0.3.0, which is in range.
   assert.equal(await updateOfficial(host, entry('provider-w'), { fetch: next.fetch }), 'started');
   const installed = await host.installed();
   assert.deepEqual([installed['provider-w'].version, installed['proto-b']?.version, installed['proto-a'].version], ['1.1.0', '0.2.0', '0.3.0']);
 });
 
-test('prune removes official protocol plugins nothing requires and no ability uses; a third-party protocol plugin stays', async () => {
-  const { host } = await hostKit();
+test("prune removes official protocol plugins nothing requires and no ability uses; a third-party protocol plugin stays; each is logged as annai's own take-out (system), the user's Remove as the user's", async () => {
+  const { host, log } = await hostKit();
   const s = await site({
     'proto-a': PROTO('proto-a', 'type-a', '0.3.0'), 'proto-b': PROTO('proto-b', 'type-b', '0.2.0'), 'proto-c': PROTO('proto-c', 'type-c', '0.1.0'),
     'provider-v': PROVIDER('provider-v', [{ id: 'proto-a', version: '^0' }], ['type-a']),
@@ -120,6 +122,8 @@ test('prune removes official protocol plugins nothing requires and no ability us
   await host.uninstall('provider-v');
   assert.deepEqual(await prune(host, new Set()), ['proto-a', 'proto-c']);
   assert.deepEqual(Object.keys(await host.installed()), ['proto-mine']);
+  // main logged the prune's take-outs as the user's Remove, though the traveller removed none of them (plugin-outcome-next, round 1).
+  assert.deepEqual((await log()).filter((e) => e.type === 'plugin.remove').map((e) => [e.data.plugin, e.actor]), [['proto-b', 'system'], ['provider-v', 'user'], ['proto-a', 'system'], ['proto-c', 'system']]);
 });
 
 test("an official install over a third-party package with that id is refused, saying so", async () => {
@@ -313,7 +317,7 @@ test("the install screen's Install with requirements over an installed package: 
   await host.start('provider-q');
   const own = files(code('provider-q', 'throw new Error("own boom");', { version: '2.0.0', requires: [{ id: 'proto-good', version: '^1' }] }));
   const failed = await installTap(host, own, s);
-  assert.deepEqual([failed.cards.map((c) => [c.title, c.body]), failed.toasts], [[["provider-q was installed, but it didn't start", 'Starting failed: own boom. You can turn it off or remove it in Settings → Plugins.']], []]);
+  assert.deepEqual([failed.cards.map((c) => [c.title, c.body]), failed.toasts], [[["provider-q was installed, but it didn't start", 'Starting failed: own boom. You can turn it on or off, or remove it, in Settings → Plugins.']], []]);
   assert.deepEqual([(await host.installed())['provider-q'].version, host.active.has('provider-q'), host.active.has('proto-good')], ['2.0.0', false, true]);
   // proto-a 0.3.0 runs, and provider-r's next version needs its next major: proto-a's new code waits for annai's next start.
   const old = await site({ 'proto-a': PROTO('proto-a', 'type-a', '0.3.0') });
@@ -323,6 +327,62 @@ test("the install screen's Install with requirements over an installed package: 
   const waits = await installTap(host, files(PROVIDER('provider-r', [{ id: 'proto-a', version: '^1' }], ['type-a'], '2.0.0')), s);
   assert.deepEqual([waits.cards.map((c) => c.title), waits.toasts], [['Restart annai to run the new version of Provider provider-r.'], []]);
   assert.deepEqual([(await host.installed())['proto-a'].version, host.needsRestart('proto-a'), host.active.has('provider-r')], ['1.0.0', true, true]);
+});
+
+// The tail of the tap (installPending), for each way the start can go. Call 2 (plugin-outcome-next): an Install with requirements turned on a plugin annai switched off after
+// errors on main (running() with the tap); it stays off now, as after an install without requirements and as at the Update door, and the card says how to turn it on.
+test("the install screen's Install says how it ended: \"Installed X.\" when it started; \"Updated X. It stays off.\" over one the user turned off, started by no one; over one annai switched off after errors it stays off and the card says how to turn it on (plugin-outcome-next, round 1)", async () => {
+  const { host, registry } = await hostKit();
+  const s = await site({ 'proto-good': code('proto-good', '') });
+  const q = (/** @type {string} */ version) => files(PROVIDER('provider-q', [{ id: 'proto-good', version: '^1' }], ['type-a'], version));
+  const first = await installTap(host, q('1.0.0'), s);
+  assert.deepEqual([first.cards, first.toasts, host.active.has('provider-q'), host.active.has('proto-good')], [[], ['Installed Provider provider-q.'], true, true]);
+  const over = await installTap(host, q('1.1.0'), s);
+  assert.deepEqual([over.cards, over.toasts, (await host.installed())['provider-q'].version, host.active.has('provider-q')], [[], ['Installed Provider provider-q.'], '1.1.0', true]);
+  await host.setEnabled('provider-q', false);
+  const off = await installTap(host, q('1.2.0'), s);
+  assert.deepEqual([off.cards, off.toasts, (await host.installed())['provider-q'].version, (await host.installed())['provider-q'].enabled, host.active.has('provider-q')], [[], ['Updated Provider provider-q. It stays off.'], '1.2.0', false, false]);
+  await host.setEnabled('provider-q', true);
+  registry.disable('provider-q', { kind: 'failed', count: 3 });
+  const failing = await installTap(host, q('1.3.0'), s);
+  assert.deepEqual([failing.cards.map((c) => [c.title, c.body]), failing.toasts, registry.isDisabled('provider-q'), host.active.has('provider-q')], [[["Provider provider-q was installed, but it didn't start", 'It is switched off after repeated errors. You can turn it on or off, or remove it, in Settings → Plugins.']], [], true, false]);
+});
+
+/**
+ * annai's catalog with provider-q at a version, and the requirement proto-good: provider-q's activate() runs body, or with null it is data only (no code that could wait for a restart).
+ * @param {string} version @param {string | null} body
+ */
+const qAt = (version, body) => site({
+  'proto-good': code('proto-good', ''),
+  'provider-q': body === null ? PROVIDER('provider-q', [{ id: 'proto-good', version: '^1' }], ['type-a'], version) : code('provider-q', body, { version, requires: [{ id: 'proto-good', version: '^1' }] }),
+});
+
+// The catalog's Install (Add's Install button) over a copy that isn't current wrote it, then started it through running(): a failed start threw as a failed install over the new
+// version written, and new code waiting for annai's next start came back as if done, to a toast "Installed X." (plugin-outcome-next, round 1; haiku-src F2, F3).
+test("the catalog's Install over an installed copy that isn't current returns the start's outcome and says it as the install screen does: a start that failed is installed but didn't start, new code that waits is the restart card, neither is \"Installed X.\" (plugin-outcome-next, round 1)", async () => {
+  const { installedSaid } = await import('../../src/ui/screens/plugin-install.js');
+  /** @param {any} how */
+  const said = (how) => {
+    /** @type {{ cards: any[], toasts: string[] }} */
+    const n = { cards: [], toasts: [] };
+    installedSaid({ notices: { card: (/** @type {any} */ c) => n.cards.push(c), toast: (/** @type {string} */ t) => n.toasts.push(t) } }, 'provider-q', how);
+    return [n.cards.map((c) => [c.title, c.body]), n.toasts];
+  };
+  const { host } = await hostKit();
+  const first = await qAt('1.0.0', null);
+  assert.equal(await addFromCatalog(host, 'provider-q', { fetch: first.fetch }), 'started');
+  assert.deepEqual(said('started'), [[], ['Installed provider-q.']]);
+  // New code that throws as it starts: main threw it as the Install's own failure, over the version written.
+  const boom = await qAt('2.0.0', 'throw new Error("own boom");');
+  const failed = /** @type {any} */ (await addFromCatalog(host, 'provider-q', { fetch: boom.fetch }));
+  assert.match(String(failed.startFailed?.message), /own boom/);
+  assert.deepEqual([(await host.installed())['provider-q'].version, host.active.has('provider-q'), host.active.has('proto-good')], ['2.0.0', false, true]);
+  assert.deepEqual(said(failed), [[["provider-q was installed, but it didn't start", 'Starting failed: own boom. You can turn it on or off, or remove it, in Settings → Plugins.']], []]);
+  // New code over code that ran this session waits for annai's next start: main returned as if it had started.
+  const later = await qAt('3.0.0', 'globalThis.__never = 1;');
+  assert.equal(await addFromCatalog(host, 'provider-q', { fetch: later.fetch }), 'restart');
+  assert.deepEqual([(await host.installed())['provider-q'].version, host.needsRestart('provider-q')], ['3.0.0', true]);
+  assert.deepEqual(said('restart'), [[['Restart annai to run the new version of provider-q.', 'The browser keeps the old code until annai starts again.']], []]);
 });
 
 // main returned 'started' (the toast "Plugins updated.") while the requirement's new code waited for a restart with its endpoint type gone, and threw a failed own start, which
@@ -341,6 +401,17 @@ test("annai's own update says 'restart' when a requirement's next major replaces
   const how = /** @type {any} */ (await updateOfficial(host, entry(later, 'provider-w'), { fetch: later.fetch }));
   assert.match(String(how.startFailed?.shown), /switched off after repeated errors/);
   assert.equal((await host.installed())['provider-w'].version, '2.1.0');
+});
+
+// The title of the test before this one said "returns its own failed start", but pinned only the refusal of a plugin annai switched off: its own new code throwing is the
+// ordinary case (plugin-outcome-next, round 1).
+test("annai's own update whose new code throws as it starts returns that as its outcome: the new version written, the requirement it needs kept and running (plugin-outcome-next, round 1)", async () => {
+  const { host } = await hostKit();
+  await addFromCatalog(host, 'provider-q', { fetch: (await qAt('1.0.0', null)).fetch });
+  const boom = await qAt('2.0.0', 'throw new Error("own boom");');
+  const how =/** @type {any} */ (await updateOfficial(host, /** @type {any} */ (boom.entries.find((e) => e.id === 'provider-q')), { fetch: boom.fetch }));
+  assert.match(String(how.startFailed?.message), /own boom/);
+  assert.deepEqual([(await host.installed())['provider-q'].version, host.active.has('provider-q'), host.active.has('proto-good')], ['2.0.0', false, true]);
 });
 
 // main logged each with actor 'user', as if the traveller had removed it (plugin-outcome-next, the Deferred entry "What annai takes out again when an install or an update fails is

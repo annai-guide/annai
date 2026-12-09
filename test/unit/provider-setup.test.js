@@ -459,6 +459,8 @@ test("leaving a plugin's own Add flow without a provider takes away what Add's t
   assert.deepEqual(await ids(), ['proto-h', 'provider-acme']);
   await k.llm.leaveAdd('provider-acme');
   assert.deepEqual(await ids(), [], 'as before the tap: the plugin, and what only it required');
+  // Leaving is annai's take-out of what its tap brought, not the user's Remove in the Trace (plugin-outcome-next, round 1).
+  assert.deepEqual((await k.log()).filter((e) => e.type === 'plugin.remove').map((e) => [e.data.plugin, e.actor]), [['provider-acme', 'system'], ['proto-h', 'system']]);
   // A provider added from it keeps it.
   await k.llm.startAdd('provider-acme', { official: true });
   const id = await setupUi(k.ctx, 'provider-acme').add({ key: 'sk-acme-1' });
@@ -495,6 +497,8 @@ test("review M1: a provider record's missing plugin is installed from the provid
   entry('remote-trace-like').abilities = ['chat'];
   await assert.rejects(installMissing(ctx, entry('remote-trace-like')), /didn't provide a model provider/);
   assert.equal((await k.host.installed())['remote-trace-like'], undefined, 'installed, it gave no provider, so it went again');
+  // That cleanup is annai's own take-out, as the rollback of a start that failed is (plugin-outcome-next, round 1).
+  assert.deepEqual((await k.log()).filter((e) => e.type === 'plugin.remove').map((e) => [e.data.plugin, e.actor]), [['provider-hollow', 'system'], ['proto-h', 'system'], ['remote-trace-like', 'system']]);
 });
 
 test('the page says which roles an add filled: free models, those that cost money by name, the speech lists behind the free entries', async () => {
