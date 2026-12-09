@@ -98,7 +98,7 @@ const THINKING = Object.freeze({ name: /** @type {const} */ ('thinking'), label:
 const SENDING = Object.freeze({ name: /** @type {const} */ ('thinking'), label: t`Sending…`, sending: /** @type {const} */ (true) });
 /**
  * The same while Kokoro's call waits out a provider's per-minute limit (its own state's `rate`): the dock says the seconds it asked for (the user's pick
- * U314, 2026-12-08), not the provider (loop.js rateLabel says why). @param {{ provider: string, ms: number }} rate
+ * U314, 2026-12-08), not the provider (loop.js rateLabel says why). @param {{ ms: number }} rate
  */
 const waiting = (rate) => {
   const seconds = rateSeconds(rate);

@@ -283,7 +283,7 @@ const dockTold = (k) => {
   k.agent.on('state', (/** @type {any} */ s) => { if (told.at(-1) !== `${s.name} ${s.label}`) told.push(`${s.name} ${s.label}`); });
   return told;
 };
-/** Every line she said aloud, in the log's order, a cut one marked: what each broken reply had said before it broke, then the whole line. @param {any} k */
+/** Every line she said aloud, in the log's order, a cut one marked: what a broken reply had said before it broke, if anything, then the whole line. @param {any} k */
 const saidAloud = async (k) => (await k.events(['out.speak'])).map((/** @type {any} */ e) => (e.data.cut ? `${e.data.text} [cut]` : e.data.text));
 /** Google's words for a free key's per-minute limit, with the wait gemini-api reads from them (retryAfter). */
 const PER_MINUTE = { error: 'rate', retryAfter: 54_000, status: 429, message: 'Rate limit exceeded for model gemini-3-flash (limit: 5 requests per minute on Free Tier). Please retry in 54s' };
@@ -294,7 +294,7 @@ test("U314: her one model refused for a per-minute limit: the dock says the seco
   const told = dockTold(k);
   k.agent.send('Plan the drive with stops for food');
   await until(() => k.agent.state.label !== 'Thinking · tap to stop' && k.agent.state.name === 'thinking', 20_000);
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s · tap to stop', rate: { provider: 'E0', ms: 54_000 } });
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s · tap to stop', rate: { ms: 54_000 } });
   const at = Date.now();
   await idleAtOnce(k, 120_000); // twice the wait
   assert.ok(Date.now() - at >= 53_000, `waited the minute out: ${Date.now() - at} ms`);
@@ -331,7 +331,7 @@ test("U314: refused again after that wait: two requests, one card with the newes
   assert.match(k.notices[0].body, /retry in 300s/);
   assert.doesNotMatch(k.notices[0].body, /retry in 54s/, "the first refusal's words are the Trace's, not the card's");
   assert.ok(told.includes('thinking Waiting 54 s · tap to stop'), told.join(' | '));
-  assert.doesNotMatch(/** @type {string} */ (told.at(-1)), /Waiting \d+ s for/);
+  assert.doesNotMatch(/** @type {string} */ (told.at(-1)), /Waiting \d+ s/);
   assert.equal(k.agent.state.rate, undefined);
 });
 
@@ -343,7 +343,7 @@ test("U314: her reply broke off while she was speaking it, and the next model is
   const told = dockTold(k);
   k.agent.send('Hi');
   await until(() => Boolean(k.agent.state.rate), 20_000);
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s · tap to stop', rate: { provider: 'E1', ms: 54_000 } });
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s · tap to stop', rate: { ms: 54_000 } });
   assert.ok(told.some((s) => s.startsWith('speaking ')), `the broken reply had the dock at Speaking: ${told.join(' | ')}`);
   await idleAtOnce(k, 120_000);
   assert.deepEqual(await saidAloud(k), ['First sentence here. [cut]', 'First sentence here. [cut]', 'From the other model.'], "each broken reply's first sentence, said aloud before the next try cut it (the third try's cut came at once, with nothing said); then the next model's own, whole");
@@ -358,11 +358,11 @@ test("U314: the model refused for a per-minute limit comes first and the one aft
   const told = dockTold(k);
   k.agent.send('Hi');
   await until(() => Boolean(k.agent.state.rate), 20_000);
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s · tap to stop', rate: { provider: 'E0', ms: 54_000 } });
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s · tap to stop', rate: { ms: 54_000 } });
   assert.ok(told.some((s) => s.startsWith('speaking ')), `the broken reply had the dock at Speaking: ${told.join(' | ')}`);
   assert.equal(k.requests.length, 4, 'the first model refused, the second broke off on all of its three tries, and nothing more is sent during the wait');
   await idleAtOnce(k, 120_000);
-  assert.deepEqual(await saidAloud(k), ['First sentence here. [cut]', 'First sentence here. [cut]', 'From the first model.'], "each broken reply's first sentence, cut by the next try (the last one by the wait's own restart); then the first model's words, whole, after the wait");
+  assert.deepEqual(await saidAloud(k), ['First sentence here. [cut]', 'First sentence here. [cut]', 'From the first model.'], "each broken reply's first sentence, said aloud before the next try cut it (the third try's cut, by the wait's own restart, came at once, with nothing said); then the first model's words, whole, after the wait");
   assert.deepEqual(k.notices, [], 'no card');
 });
 

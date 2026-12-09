@@ -553,7 +553,7 @@ export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutput
  *   (readers, housekeeping, plugins', quick decisions) never are. Not Koe's list (koe-classic), there or below. In that call a rate limit never waits on
  *   the same model: the next is asked at once. And when no model answered and any it asked was refused for a rate limit with a stated wait of
  *   PER_MINUTE_MS or less, it waits the longest of those waits once, telling onEvent `restart` (what the last model began to say is void), then
- *   `wait` on (that provider's name and the wait) and, after it, off, ends the rests of the models it waited for, and asks only those once more
+ *   `wait` on (the wait's ms) and, after it, off, ends the rests of the models it waited for, and asks only those once more
  *   (her second go), through the passes in their order, so one passed over for a photo is read for again as in the first go (the user's pick U314,
  *   2026-12-08); a Stop ends the wait and the call at once
  *   standIn: a turn's own call (Kokoro's, and Koe's when Kokoro's settings give her no ear or her last call failed, loop.js): after every other pass, the models passed over because nothing in the speech-in list could hear
@@ -899,11 +899,11 @@ export async function callRole(c) {
     return ms !== undefined && ms <= PER_MINUTE_MS ? [{ id: a.model, ms }] : [];
   }).sort((a, b) => b.ms - a.ms) : [];
   if (waits.length) {
-    const { id, ms } = waits[0];
+    const { ms } = waits[0];
     // What the last model began to say is void, as when another model is asked (above): a reply that broke off mid-speech would otherwise keep the
     // dock at Speaking through the wait, whichever order the models are in. (A model was asked, so `last` is set: one of them was refused for a rate limit.)
     c.onEvent?.({ type: 'restart', by: byOf(last) });
-    c.onEvent?.({ type: 'wait', on: true, provider: lookUp(id).provider?.name ?? '', ms });
+    c.onEvent?.({ type: 'wait', on: true, ms });
     await sleep(ms, c.signal);
     c.onEvent?.({ type: 'wait', on: false });
     if (c.signal?.aborted) {

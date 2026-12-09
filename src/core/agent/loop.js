@@ -91,10 +91,10 @@ import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
  *   ask: annai's own card's (confirm): answer: its call's id, its heard lines' mark; armed: the newest listed no
  * @typedef {{ id: string, her?: boolean, kept?: boolean, text?: string, h?: Heard, gate?: string }} AskLine  heard while annai's card waits: her: begun over
  *   her voice; kept: the verdict, once it comes; h: this half's own segment
- * @typedef {{ name: StateName, label: string, detail?: string, wait?: 'ask' | 'wait', over?: StateName, sending?: true, rate?: { provider: string, ms: number } }} State  label: the dock's words for it (LABELS); detail: what she is away doing (TIDYING, or a task's words);
+ * @typedef {{ name: StateName, label: string, detail?: string, wait?: 'ask' | 'wait', over?: StateName, sending?: true, rate?: { ms: number } }} State  label: the dock's words for it (LABELS); detail: what she is away doing (TIDYING, or a task's words);
  *   wait: what she waits for while waiting, her question's answer (ask) or the user's turn (wait); over: Halves' dock state only, standing over Koe's own state of that name (Halves.state);
  *   sending: thinking while her call's photos, PDF or recording go up, until its uploads are done, the answer's headers come, or it fails or stops (the dock says Sending…: callOnce's sending events);
- *   rate: thinking while her call waits out a provider's per-minute limit at its list's end, the provider and the wait it stated (callRole's wait events; the dock says the seconds)
+ *   rate: thinking while her call waits out a provider's per-minute limit at its list's end, the wait it stated, in ms (callRole's wait events; the dock says the seconds)
  * @typedef {{ tone: 'warn' | 'info', title: string, body: string, actions?: { label: string, primary?: boolean, run: () => void | Promise<void> }[], key?: string, toast?: boolean, error?: unknown, said?: string }} Notice
  *   key: names a card a later turn takes down (the clear event, when that turn works): model, or silent:<its conversation>; error: what stopped it, when a screen has words of its
  *   own for that (the storage card for a full device: main.js shows it in place of this card); said: what that card says first, if not the title
@@ -516,7 +516,7 @@ export class Agent {
   #callCut = null;
   /** Her turn's call, or a reader's or transcription's for it, is sending a photo's, a PDF's or a recording's bytes, as their sending events say: Thinking says Sending… meanwhile. Each send ends with its own off, so nothing here clears it. */
   #up = false;
-  /** Her turn's call waits out a provider's per-minute limit, as its wait events say: Thinking says the wait meanwhile. The wait's own off clears it. @type {{ provider: string, ms: number } | null} */
+  /** Her turn's call waits out a provider's per-minute limit, as its wait events say: Thinking says the wait meanwhile. The wait's own off clears it. @type {{ ms: number } | null} */
   #rate = null;
   /** A note cut her speech: speak says so, and doesn't listen. */
   #noteCut = false;
@@ -3808,13 +3808,13 @@ export class Agent {
     if (ev.type === 'sending') return void this.#sends(ev);
     if (ev.type === 'wait') {
       // A per-minute limit's wait at her list's end (callRole): the dock says it until its off (spec §16.3).
-      this.#rate = ev.on ? { provider: String(ev.provider ?? ''), ms: Number(ev.ms) || 0 } : null;
+      this.#rate = ev.on ? { ms: Number(ev.ms) || 0 } : null;
       if (this.state.name === 'thinking') this.#setState('thinking'); // after a reply that broke off, its restart (sent just before) takes the dock out of Speaking
       return;
     }
     if (ev.type === 'restart') {
       // What she said aloud, for her transcript: nobody waits on it. A reply that failed part-way left the dock at Speaking with nothing being said:
-      // the next model's request, or a wait at her list's end (callRole), each send this first.
+      // the next model's request, and a wait at her list's end, are each preceded by this (callRole sends it).
       this.#cutSpeech(wakeId, ev.by ?? null).then(() => { if (this.#silentSpeaking()) this.#setState('thinking'); }).catch((e) => this.#notSaved(e));
       return;
     }

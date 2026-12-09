@@ -167,7 +167,7 @@ test("U314: Shiori's one Gemini model refused for its per-minute limit (Google's
     fetch: async () => (asked++ ? new Response(answer, { headers: { 'content-type': 'text/event-stream' } }) : new Response(body, { status: 429 })),
   });
   assert.deepEqual([asked, waits, r.modelId], [2, [44_000], 'm-g']);
-  assert.deepEqual(told, [{ type: 'wait', on: true, provider: 'Google Gemini', ms: 44_000 }, { type: 'wait', on: false }]);
+  assert.deepEqual(told, [{ type: 'wait', on: true, ms: 44_000 }, { type: 'wait', on: false }]);
 });
 
 test('the model list: chat models with their windows, output limits and thinking levels; speech, live, image and other models left out', async () => {
