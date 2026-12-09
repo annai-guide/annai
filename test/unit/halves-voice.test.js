@@ -1,7 +1,7 @@
 // K2: voice through the speech pipeline (the Koe and Kokoro design; plan decisions 8, 15, 17).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, hear, idleAtOnce } from './agent-kit.js';
+import { agentKit, until, hear, idleAtOnce, holdAtDoor } from './agent-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { clip, quiet, cat } from './voice-kit.js';
 import { useClock } from './clock.js';
@@ -834,6 +834,454 @@ test("after a note cut Koe's streaming speak, a later tap-cut says the user stop
   const last = (await results(k, 'speak')).at(-1);
   assert.match(last.data.content, /^The user stopped you after: /);
 });
+
+// The note's words annai gives at Koe's turn's end answer the user (spec §7.1: "A note shown this way answers the user, so no 'didn't answer' card comes"; on
+// main the sentence read "brings no 'didn't answer' card"). Koe's cut line reached no one, so on main "Shiori didn't answer" came beside them, and Koe's
+// turn's end wasn't written (the turn-end look's 1A).
+test("an immediate note with words for the user cuts Koe's streamed line, and Koe then only sleeps: annai says them as Shiori's answer, with no \"didn't answer\" card, and Koe's turn ends (spec §7.1)", async (t) => {
+  useClock(t);
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+    koe: { talk: { rules: [
+      { match: 'the user spoke', times: 1, reply: { stream: true, pieceMs: 15, toolCalls: [{ name: 'speak', input: { text: 'Bixby Bridge is a steel suspension bridge. It opened in the nineteen fifties, I believe. It is two miles ahead of us now.' } }] } },
+      { match: '.', reply: sleep },
+    ] } },
+    voice: { playMs: 120, speechIn: ['m-hear'] },
+  });
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening');
+  await hear(k, 'where-eat');
+  await until(() => plays(k).length === 1, 4000);
+  await k.agent.channel.send('kokoro', 'Wrong: Bixby Bridge is a 1932 concrete arch (Caltrans).', 'immediate', 'tool', undefined, undefined, 'It is a 1932 concrete arch.');
+  await new Promise((r) => setTimeout(r, 200));
+  await idleAtOnce(k, 20_000);
+  assert.deepEqual(plays(k), ['Bixby Bridge is a steel suspension bridge.', 'It is a 1932 concrete arch.']);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), [["Shiori's answer", 'It is a 1932 concrete arch.']]);
+  assert.deepEqual((await k.events(['turn.end'])).map((e) => e.data.half), ['kokoro', 'koe']);
+  assert.deepEqual((await k.events(['error'])).map((e) => e.data.kind), []);
+});
+
+// Kokoro's note, said by Koe in a whole line: the user's tap cuts the line, and that is all: the line stands whole in the conversation, annai shows no card for
+// the note (it can't tell what the line carried, or what Koe's reply still delivers), and Koe isn't asked again; as when it is said to its end (spec §7.1: its notes
+// count as passed on once Koe has reached the user at all). The design check's route R, as on main (the turn-end look's 3c had a card here).
+for (const tap of [true, false]) {
+  test(`a note of Kokoro's that Koe says in a whole line, ${tap ? "the user's tap while it plays" : 'said to its end'}: Koe's line stands whole, no card, Koe isn't asked again (spec §7.1)`, async (t) => {
+    useClock(t);
+    const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+      koe: { talk: { rules: [
+        { match: 'a note from Kokoro', times: 1, reply: { toolCalls: [{ name: 'speak', input: { text: 'Good news. Nepenthe is open until ten tonight, and the kitchen closes at nine.' } }, { name: 'sleep', input: {} }] } },
+        { match: '.', reply: sleep },
+      ] } },
+      voice: { playMs: 1000 },
+    });
+    await k.agent.channel.send('kokoro', 'Nepenthe is open till 10; kitchen closes at 9.', 'append', 'tool', undefined, undefined, 'Nepenthe is open until ten tonight.');
+    await until(() => plays(k).length > 0);
+    if (tap) assert.equal(k.agent.tap(), 'cut');
+    await idleAtOnce(k, 20_000);
+    assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), []);
+    assert.deepEqual((await k.events(['reminder'])).map((e) => e.data.text), []);
+    assert.deepEqual((await k.events(['out.speak'])).map((e) => [e.data.text, Boolean(e.data.cut)]), [['Good news. Nepenthe is open until ten tonight, and the kitchen closes at nine.', false]], "Koe's line, whole");
+    assert.equal(k.sent['model-koet'].length, 1, 'Koe is not asked again');
+  });
+}
+
+// Kokoro's immediate note replaces the note Koe was saying (spec §7.1, "One input at a time"; the user's pick "Urgent replaces it"; a card for the first would most
+// often show the claim being corrected), so a note's cut-in on Koe's whole line shows no card for the notes that line owed: Koe says the correction. In the first
+// build of this branch the card read "Shiori's answer: The ferry leaves at five from pier two." beside Koe's "six, not five" (fix round 1; main showed nothing).
+test("Kokoro's immediate correction cuts in on Koe's whole line that says her earlier note: the note it corrects isn't shown on a card (spec §7.1)", async (t) => {
+  useClock(t);
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+    koe: { talk: { rules: [
+      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Good news. The ferry leaves at five from pier two, and boarding closes at four forty.' }]) },
+      { match: '.', times: 1, reply: calls(['speak', { text: 'Sorry, a correction: the ferry leaves at six, not five.' }]) },
+      { match: '.', reply: sleep },
+    ] } },
+    voice: { playMs: 1000 },
+  });
+  await k.agent.channel.send('kokoro', 'Ferry at 5 from pier 2.', 'append', 'tool', undefined, undefined, 'The ferry leaves at five from pier two.');
+  await until(() => plays(k).length > 0);
+  await k.agent.channel.send('kokoro', 'Wrong: the ferry leaves at 6 (timetable changed).', 'immediate', 'tool', undefined, undefined, 'The ferry leaves at six, not five.');
+  await idleAtOnce(k, 20_000);
+  assert.ok(plays(k).includes('Sorry, a correction: the ferry leaves at six, not five.'), 'Koe says the correction');
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), [], 'no card for the note it corrects');
+  assert.deepEqual((await k.events(['reminder'])).map((e) => e.data.text), []);
+});
+
+// The same, when Koe's speech had ended already and its call still streams (a long tell_kokoro, any slow tail): the correction cuts the call, so the line it said
+// is written cut and the notes it was to pass on are replaced, neither shown nor said: not as "Shiori's answer" beside Koe's correction (R1-late: the branch
+// after round 1 showed "The ferry leaves at five from pier two." there), and not at a silent turn's end either (G: main too showed the corrected note then, and the
+// correction beside it, as two cards; now only the correction). A whole line cut while it plays is the same at a silent end (it counted as reaching the user).
+const LONG = 'The user may also want the ferry fare and whether pier two has parking; please look up both and the walk from the car park to the pier, and anything else they need for the crossing tonight.';
+const GOOD = 'Good news. The ferry leaves at five from pier two.';
+const SIX = 'Sorry, a correction: the ferry leaves at six, not five.';
+for (const [row, streamed, rerun] of /** @type {[string, boolean, any][]} */ ([
+  ["Koe's streamed line heard whole, its call still streaming, Koe says the correction", true, calls(['speak', { text: SIX }])],
+  ["Koe's streamed line heard whole, its call still streaming, Koe stays silent: annai gives the notes at its turn's end, the correction only", true, sleep],
+  ["Koe's whole line still playing, Koe stays silent: annai gives the notes at its turn's end, the correction only (a guard: main does this too, the line's reach settles the first note)", false, sleep],
+])) {
+  test(`Kokoro's immediate correction cuts in on ${row}: the note it corrects is never shown as her answer (spec §7.1)`, async (t) => {
+    useClock(t);
+    const first = streamed
+      ? { stream: true, pieceMs: 30, toolCalls: [{ name: 'speak', input: { text: GOOD } }, { name: 'tell_kokoro', input: { text: LONG } }, { name: 'sleep', input: {} }] }
+      : calls(['speak', { text: `${GOOD} Boarding closes at four forty.` }]);
+    const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+      koe: { talk: { rules: [
+        { match: 'a note from Kokoro', times: 1, reply: first },
+        { match: '.', times: 1, reply: rerun },
+        { match: '.', reply: sleep },
+      ] } },
+      voice: { playMs: streamed ? 60 : 1000 },
+    });
+    await k.agent.channel.send('kokoro', 'Ferry at 5 from pier 2.', 'append', 'tool', undefined, undefined, 'The ferry leaves at five from pier two.');
+    await until(() => plays(k).length > 0, 10_000);
+    if (streamed) await until(() => plays(k).length >= 2 && !k.agent.voice.speaker.speaking && k.agent.koe.busy, 10_000); // her speech ended, the call still streams
+    await k.agent.channel.send('kokoro', 'Wrong: the ferry leaves at 6 (timetable changed).', 'immediate', 'tool', undefined, undefined, 'The ferry leaves at six, not five.');
+    await idleAtOnce(k, 20_000);
+    const shown = rerun === sleep ? ['The ferry leaves at six, not five.'] : [];
+    assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), shown.map((x) => ["Shiori's answer", x]));
+    assert.deepEqual((await k.events(['reminder'])).map((e) => e.data.text), shown);
+  });
+}
+
+// Kokoro's immediate note replaces the notes Koe was still to pass on, begun or not (tell_koe's promise; spec §7.1, as in Live), so the correction cutting in while
+// Koe's call for the first note is still out, nothing of it streamed and nothing playing, leaves the first note neither said nor shown (Q0a-Q0c). Before, the call
+// went again with both notes: Koe silent, annai showed the corrected note then the correction; already_told, the corrected note on a silent card (§6.8).
+const FIVE_WORDS = 'The ferry leaves at five from pier two.';
+const SIX_WORDS = 'The ferry leaves at six, not five.';
+for (const [row, rerun, shown] of /** @type {[string, any, string[]][]} */ ([
+  ['Koe stays silent: annai gives the correction at its turn\'s end, only', sleep, [SIX_WORDS]],
+  ['Koe says it already told the user: annai shows the correction on a silent card, only', calls(['already_told', {}]), [SIX_WORDS]],
+  ['Koe says the correction: nothing is shown', calls(['speak', { text: SIX }]), []],
+])) {
+  test(`Kokoro's immediate correction cuts in on Koe's call for her earlier note, nothing of it begun: ${row} (spec §7.1)`, async (t) => {
+    useClock(t);
+    const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+      koe: { talk: { rules: [
+        { match: 'a note from Kokoro', times: 1, reply: { delayMs: 3000, ...calls(['speak', { text: GOOD }]) } },
+        { match: '.', times: 1, reply: rerun },
+        { match: '.', reply: sleep },
+      ] } },
+      voice: { playMs: 1000 },
+    });
+    await k.agent.channel.send('kokoro', 'Ferry at 5 from pier 2.', 'append', 'tool', undefined, undefined, FIVE_WORDS);
+    await until(() => (k.sent['model-koet'] ?? []).length === 1, 10_000);
+    assert.equal(plays(k).length, 0, 'nothing of Koe\'s first call begun');
+    await k.agent.channel.send('kokoro', 'Wrong: the ferry leaves at 6 (timetable changed).', 'immediate', 'tool', undefined, undefined, SIX_WORDS);
+    await idleAtOnce(k, 20_000);
+    assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), shown.map((x) => ["Shiori's answer", x]));
+    assert.deepEqual((await k.events(['reminder'])).map((e) => e.data.text), shown);
+    // Koe's first call never began, and its rerun wrote no line (or only the correction): annai's own speech of the card may begin after idle, so plays isn't read when Koe was silent.
+    assert.equal((await k.events(['out.speak'])).length, shown.length ? 0 : 1, shown.length ? 'Koe wrote no line' : 'Koe wrote the correction only');
+    assert.ok(!plays(k).some((p) => p.startsWith('Good news')), 'her first line never played');
+    if (!shown.length) assert.deepEqual(plays(k), [SIX]);
+  });
+}
+
+// What join keeps of notes that arrive together, while Koe's call for an earlier note is out (the order of one batch, not of the notes before it): an immediate note
+// replaces what came before it, so a normal note after it in the same batch is kept, and of two immediate notes only the later is.
+const SEVEN_WORDS = 'The ferry leaves at seven now, not six.';
+const PARKING = 'Parking at the pier is full.';
+for (const [row, batch, shown] of /** @type {[string, [string, string, string][], string[]][]} */ ([
+  ['an immediate note and a normal one after it', [['immediate', 'Wrong: the ferry leaves at 6.', SIX_WORDS], ['append', 'Parking at the pier is full.', PARKING]], [SIX_WORDS, PARKING]],
+  ['two immediate notes', [['immediate', 'Wrong: the ferry leaves at 6.', SIX_WORDS], ['immediate', 'Wrong again: the ferry leaves at 7.', SEVEN_WORDS]], [SEVEN_WORDS]],
+])) {
+  test(`Kokoro's notes come together while Koe's call for her earlier note is out, ${row}, and Koe stays silent: annai gives ${shown.length > 1 ? 'both' : 'the later one only'}, not the earlier note (spec §7.1)`, async (t) => {
+    useClock(t);
+    const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+      koe: { talk: { rules: [
+        { match: 'a note from Kokoro', times: 1, reply: { delayMs: 3000, ...calls(['speak', { text: GOOD }]) } },
+        { match: '.', reply: sleep },
+      ] } },
+      voice: { playMs: 1000 },
+    });
+    await k.agent.channel.send('kokoro', 'Ferry at 5 from pier 2.', 'append', 'tool', undefined, undefined, FIVE_WORDS);
+    await until(() => (k.sent['model-koet'] ?? []).length === 1, 10_000);
+    await Promise.all(batch.map(([mode, text, words]) => k.agent.channel.send('kokoro', text, /** @type {any} */ (mode), 'tool', undefined, undefined, words)));
+    await idleAtOnce(k, 20_000);
+    assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), shown.map((x) => ["Shiori's answer", x]));
+    assert.deepEqual((await k.events(['reminder'])).map((e) => e.data.text), shown);
+  });
+}
+
+// The same with a whole line begun: Koe's line for the first note plays, a second note joins while it plays, and Kokoro's correction of the second cuts in. The first
+// note's line counted, the second was owed: the second is replaced by its correction, so Koe's silence shows the correction only (Q0d; before, the corrected note
+// was said and shown as her answer, then the correction).
+test("Kokoro's immediate correction of a second note cuts in on Koe's whole line for the first, Koe stays silent: annai gives the correction only (spec §7.1)", async (t) => {
+  useClock(t);
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+    koe: { talk: { rules: [
+      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Good news. Nepenthe is open until ten tonight, and the kitchen closes at nine.' }]) },
+      { match: '.', reply: sleep },
+    ] } },
+    voice: { playMs: 1000 },
+  });
+  const COST = 'Parking at Nepenthe costs five dollars; it is never free.';
+  await k.agent.channel.send('kokoro', 'Nepenthe is open till 10.', 'append', 'tool', undefined, undefined, 'Nepenthe is open until ten tonight.');
+  await until(() => plays(k).length > 0);
+  await k.agent.channel.send('kokoro', 'Parking at Nepenthe is free after 6.', 'append', 'tool', undefined, undefined, 'Parking at Nepenthe is free after six.');
+  await k.agent.channel.send('kokoro', 'Wrong: parking at Nepenthe is never free; it is 5 dollars.', 'immediate', 'tool', undefined, undefined, COST);
+  await idleAtOnce(k, 20_000);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), [["Shiori's answer", COST]]);
+  assert.deepEqual((await k.events(['reminder'])).map((e) => e.data.text), [COST]);
+  assert.ok(!plays(k).some((p) => p.includes('free after six')), 'the note it corrects is never said, by Koe or by annai');
+});
+
+// What Live does (spec §7.1: "begun or not, and those still waiting"): an unrelated immediate note also drops a question of Kokoro's still waiting, so annai doesn't
+// ask it at a silent end (Q1). Not begun: Koe's call for the question is out, the note comes, Koe stays silent: before, the question was shown with its buttons beside
+// the note. Begun (a guard, the branch did this already): Koe's line before its call's end is cut by the note.
+for (const [row, begun] of /** @type {[string, boolean][]} */ ([['Koe\'s call for it is out, nothing begun', false], ['Koe\'s line is begun and cut by the note', true]])) {
+  test(`Kokoro's question for the user waits, an unrelated immediate note comes while ${row}, and Koe stays silent: annai gives the note only, not the question (spec §7.1)`, async (t) => {
+    useClock(t);
+    const Q = { question: 'Stop for lunch at Nepenthe?', options: ['Yes', 'No'] };
+    const first = begun
+      ? { stream: true, pieceMs: 30, toolCalls: [{ name: 'speak', input: { text: 'Kokoro found a place on the way. It has a terrace over the sea.' } }, { name: 'tell_kokoro', input: { text: LONG } }, { name: 'sleep', input: {} }] }
+      : { delayMs: 3000, ...sleep };
+    const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+      koe: { talk: { rules: [
+        { match: 'a note from Kokoro', times: 1, reply: first },
+        { match: '.', reply: sleep },
+      ] } },
+      voice: { playMs: 1000 },
+    });
+    await k.agent.channel.send('kokoro', `Kokoro wants to ask: ${Q.question} (${Q.options.join(', ')})`, 'append', /** @type {any} */ ('gated:ask'), undefined, { name: 'ask', input: Q });
+    if (begun) await until(() => plays(k).length > 0, 10_000);
+    else await until(() => (k.sent['model-koet'] ?? []).length === 1, 10_000);
+    await k.agent.channel.send('kokoro', 'The pier car park is full.', 'immediate', 'tool', undefined, undefined, 'The pier car park is full.');
+    await idleAtOnce(k, 20_000);
+    assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), [["Shiori's answer", 'The pier car park is full.']]);
+    assert.deepEqual((await k.events(['out.ask'])).map((e) => e.data.question), [], 'her question is not asked');
+    assert.ok(!plays(k).some((p) => p.includes('Stop for lunch')), 'nor said aloud, by Koe or by annai');
+  });
+}
+
+// An immediate note cutting in while annai's own speech plays (a reminder, a piece) cuts nothing of Koe's: a later tap on Koe's line in the same reply is the user's cut,
+// and Koe is told so, not "A note stopped you" (the flag was set for any speech; the line after it was then said over the tap).
+test("annai's own speech plays while Koe waits in a tool, a note cuts in, and the user then taps on Koe's line of the same reply: Koe is told the user stopped it, not a note", async (t) => {
+  useClock(t);
+  /** @type {() => void} */
+  let release = () => {};
+  const go = new Promise((r) => { release = () => r(undefined); });
+  let koeCalls = 0;
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+    koe: { talk: { rules: [
+      { match: 'the user wrote', times: 1, reply: { toolCalls: [{ name: 'wait', input: { seconds: 30 } }, { name: 'speak', input: { text: 'First line here. And a second sentence follows it.' } }, { name: 'sleep', input: {} }] } },
+      { match: '.', reply: sleep },
+    ] } },
+    voice: { playMs: 1000 },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koet' && ++koeCalls === 1) await go; },
+  });
+  k.agent.send('Where is fuel?');
+  await until(() => koeCalls === 1, 10_000);
+  k.voice.say('Train at five. Platform two. Bring your ticket. Mind the gap.');
+  await until(() => k.voice.speaker.speaking, 5_000);
+  release();
+  await until(() => k.agent.koe.waiting, 10_000);
+  await k.agent.channel.send('kokoro', 'The pier car park is full.', 'immediate', 'tool', undefined, undefined, 'The pier car park is full.');
+  await until(() => plays(k).some((p) => p.startsWith('First line')), 20_000);
+  assert.equal(k.agent.tap(), 'cut');
+  await idleAtOnce(k, 20_000);
+  assert.match((await results(k, 'speak'))[0].data.content, /^The user stopped you after: /);
+});
+
+// Opening another conversation while Koe's classic line plays (counted when written, not yet heard) takes back the line's count before annai takes what Koe owes
+// (§11.3: "a Stop or an open while such a line is still being said … takes back the line's count of reaching the user, so the reminder shows"): the reminder and the
+// note Koe owed show at the switch, in the conversation left, once (F3b, F3r). Before, the open took what Koe owed first, the count settled it, and neither showed
+// at the switch nor on reopening (a Stop showed both).
+const OLD = 'Nepenthe closes at nine tonight.';
+const FERRY = 'Leave for the ferry at 5.';
+const FIVE_O_CLOCK = { kind: 'trigger', text: 'A reminder came.', fallbacks: [{ watch: 'r1', text: FERRY }] };
+for (const [row, reminder] of /** @type {[string, boolean][]} */ ([['the reminder and the note she owed show', true], ['the note she owed shows', false]])) {
+  test(`Koe's classic line plays (counted, not yet heard) and the user opens another conversation: ${row} in the conversation left, once, at the switch (spec §11.3, §7.1)`, async (t) => {
+    useClock(t);
+    const { createTrip: create } = await import('../../src/core/scopes.js');
+    let arrived = 0;
+    /** @type {() => void} */
+    let release = () => {};
+    const gate = new Promise((r) => { release = () => r(undefined); });
+    const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+      koe: { talk: { rules: [
+        { match: reminder ? 'A reminder came' : 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Good news. Nepenthe is open until ten tonight, and the kitchen closes at nine.' }]) },
+        { match: '.', reply: sleep },
+      ] } },
+      voice: { playMs: 1000 },
+      hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koet') { arrived++; await gate; } },
+    });
+    const left = k.trip;
+    if (reminder) await k.agent.wake(FIVE_O_CLOCK);
+    else await k.agent.channel.send('kokoro', 'Nepenthe note.', 'append', 'tool', undefined, undefined, OLD);
+    await until(() => arrived >= 1, 10_000);
+    if (reminder) await k.agent.channel.send('kokoro', 'Nepenthe note.', 'append', 'tool', undefined, undefined, OLD);
+    release();
+    await until(() => plays(k).length >= 1, 10_000);
+    await k.agent.open(await create(k.ws, { title: 'Elsewhere' }));
+    await idleAtOnce(k, 20_000);
+    const owedWords = reminder ? [OLD, FERRY] : [OLD];
+    // The cards are the screen's notices, one list for every conversation: that they show at the switch is read there, and that they belong to the conversation left, in its entries.
+    const cards = () => k.notices.map((/** @type {any} */ n) => n.body).sort();
+    const entries = async () => (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(left, { types: ['reminder'] }))).map((/** @type {any} */ e) => e.data.text).sort();
+    assert.deepEqual(cards(), owedWords.slice().sort(), 'shown at the switch');
+    assert.deepEqual(await entries(), owedWords.slice().sort());
+    await k.agent.open(left);
+    await idleAtOnce(k, 20_000);
+    assert.deepEqual(cards(), owedWords.slice().sort(), 'not shown again on reopening it');
+    assert.deepEqual(await entries(), owedWords.slice().sort());
+  });
+}
+
+// The same, earlier: her classic line is still being written (it is `saying` before its write, its count comes with the write), so an open or Start fresh has no count
+// of the line to take back and must not settle what she owed (B1; before, the take back dropped the count below the one the owing compared with, the write added it
+// back, and the reminder, or the note, she owed was lost: no card, no entry, nothing on reopening). The kit holds the line's write (the first write after her speak
+// call is recorded) at the door, as on a phone slow to write. The legs are apart: a reminder is `owed`, a note she took in with her turn is `notes`.
+for (const [how, row] of /** @type {[string, string][]} */ ([['open', 'the user opens another conversation'], ['fresh', 'the user starts fresh']])) {
+  for (const [what, reminder] of /** @type {[string, boolean][]} */ ([['the reminder she owed shows', true], ['the note she owed shows', false]])) {
+    test(`Koe's classic line is being written (not yet counted) and ${row}: ${what} in the conversation left, once (spec §11.3, §7.1)`, async (t) => {
+      useClock(t);
+      const { createTrip: create } = await import('../../src/core/scopes.js');
+      let arrived = 0;
+      /** @type {() => void} */
+      let release = () => {};
+      const gate = new Promise((r) => { release = () => r(undefined); });
+      const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+        koe: { talk: { rules: [
+          { match: reminder ? 'A reminder came' : 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Good news. Nepenthe is open until ten tonight, and the kitchen closes at nine.' }]) },
+          { match: '.', reply: sleep },
+        ] } },
+        voice: { playMs: 1000 },
+        hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koet') { arrived++; await gate; } },
+      });
+      const left = k.trip;
+      const elsewhere = await create(k.ws, { title: 'Elsewhere' }); // before the door shuts: a write queues behind a held one
+      let armed = false;
+      let held = false;
+      // Her speak call is recorded, her line's write is the next one: the door holds it.
+      k.agent.on('event', (/** @type {any} */ e) => { if (e.type === 'tool.call' && e.data.name === 'speak') armed = true; });
+      const door = holdAtDoor(k, (_stores, mode) => armed && mode === 'readwrite' && (armed = false, held = true));
+      if (reminder) await k.agent.wake(FIVE_O_CLOCK);
+      else await k.agent.channel.send('kokoro', 'Nepenthe note.', 'append', 'tool', undefined, undefined, OLD);
+      await until(() => arrived >= 1, 10_000);
+      release();
+      await until(() => held, 10_000);
+      assert.deepEqual((await k.events(['out.speak'])).map((e) => e.data.id), [], 'her line is not written yet: the door holds its write');
+      const going = how === 'open' ? k.agent.open(elsewhere) : k.agent.startFresh();
+      door.open();
+      await going;
+      await idleAtOnce(k, 20_000);
+      const owedWords = [reminder ? FERRY : OLD];
+      // The cards are the screen's notices, one list for every conversation: that they show at the switch is read there, and that they belong to the conversation left, in its entries.
+      const cards = () => k.notices.map((/** @type {any} */ n) => n.body).sort();
+      const entries = async () => (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(left, { types: ['reminder'] }))).map((/** @type {any} */ e) => e.data.text).sort();
+      assert.deepEqual(cards(), owedWords, 'shown at the switch');
+      assert.deepEqual(await entries(), owedWords);
+      if (how === 'open') {
+        await k.agent.open(left);
+        await idleAtOnce(k, 20_000);
+        assert.deepEqual(cards(), owedWords, 'not shown again on reopening it');
+        assert.deepEqual(await entries(), owedWords);
+      }
+    });
+  }
+}
+
+// The same for her question said aloud (an ask is `saying` before its write too, #askAloud): the open during its write shows what she owed once at the switch, in the
+// conversation left, and not again on reopening it (the Opus re-review's shape c; before fix 4 the open lost both, and main shows them once).
+for (const [what, reminder] of /** @type {[string, boolean][]} */ ([['the reminder she owed shows', true], ['the note she owed shows', false]])) {
+  test(`Koe's question is being written (said aloud, not yet counted) and the user opens another conversation: ${what} in the conversation left, once, at the switch, not again on reopening it (spec §11.3, §7.1)`, async (t) => {
+    useClock(t);
+    const { createTrip: create } = await import('../../src/core/scopes.js');
+    let arrived = 0;
+    /** @type {() => void} */
+    let release = () => {};
+    const gate = new Promise((r) => { release = () => r(undefined); });
+    const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+      koe: { talk: { rules: [
+        { match: reminder ? 'A reminder came' : 'a note from Kokoro', times: 1, reply: calls(['ask', { question: 'Stop for lunch at Nepenthe?', options: ['Yes', 'No'] }]) },
+        { match: '.', reply: sleep },
+      ] } },
+      voice: { playMs: 1000 },
+      hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koet') { arrived++; await gate; } },
+    });
+    const left = k.trip;
+    const elsewhere = await create(k.ws, { title: 'Elsewhere' }); // before the door shuts: a write queues behind a held one
+    let armed = false;
+    let held = false;
+    // Her ask call is recorded, its write is the next one: the door holds it.
+    k.agent.on('event', (/** @type {any} */ e) => { if (e.type === 'tool.call' && e.data.name === 'ask') armed = true; });
+    const door = holdAtDoor(k, (_stores, mode) => armed && mode === 'readwrite' && (armed = false, held = true));
+    if (reminder) await k.agent.wake(FIVE_O_CLOCK);
+    else await k.agent.channel.send('kokoro', 'Nepenthe note.', 'append', 'tool', undefined, undefined, OLD);
+    await until(() => arrived >= 1, 10_000);
+    release();
+    await until(() => held, 10_000);
+    assert.deepEqual((await k.events(['out.ask'])).length, 0, 'her question is not written yet: the door holds its write');
+    const going = k.agent.open(elsewhere);
+    door.open();
+    await going;
+    await idleAtOnce(k, 20_000);
+    const owedWords = [reminder ? FERRY : OLD];
+    const cards = () => k.notices.map((/** @type {any} */ n) => n.body).sort();
+    const entries = async () => (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(left, { types: ['reminder'] }))).map((/** @type {any} */ e) => e.data.text).sort();
+    assert.deepEqual(cards(), owedWords, 'shown at the switch');
+    assert.deepEqual(await entries(), owedWords);
+    await k.agent.open(left);
+    await idleAtOnce(k, 20_000);
+    assert.deepEqual(cards(), owedWords, 'not shown again on reopening it');
+    assert.deepEqual(await entries(), owedWords);
+  });
+}
+
+// What Koe says to the user in a line the traveller then cuts is not shown for it: the line stands whole, and Kokoro's block still says what Koe was told and
+// never passed on. Two notes, the first said in a whole line, the second queued as the tap comes; Koe's next turn fails: the block reads "What you last told Koe
+// didn't reach the user" (R2: the branch's card for the first note took Kokoro's whole record of what Koe was told with it, and the block lost the sentence).
+test("two notes for the user while Koe says the first in a whole line, the user's tap, then Koe goes down: no card, and Kokoro's block says what Koe was last told didn't reach the user", async (t) => {
+  useClock(t);
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+    koe: { talk: { rules: [
+      { match: 'a note from Kokoro', times: 1, reply: { toolCalls: [{ name: 'speak', input: { text: 'Good news. Nepenthe is open until ten tonight, and the kitchen closes at nine.' } }, { name: 'sleep', input: {} }] } },
+      { match: '.', reply: { error: 'auth', message: 'bad key' } },
+    ] } },
+    voice: { playMs: 1000 },
+  });
+  await k.agent.channel.send('kokoro', 'Nepenthe is open till 10; kitchen closes at 9.', 'append', 'tool', undefined, undefined, 'Nepenthe is open until ten tonight.');
+  await until(() => plays(k).length > 0);
+  await k.agent.channel.send('kokoro', 'Parking at Nepenthe is free after 6.', 'append', 'tool', undefined, undefined, 'Parking there is free after six.');
+  assert.equal(k.agent.tap(), 'cut');
+  await idleAtOnce(k, 20_000);
+  assert.equal(k.agent.koeState, 'down');
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title).filter((/** @type {string} */ x) => x === "Shiori's answer"), [], 'no card for either note');
+  assert.deepEqual((await k.events(['halves'])).map((e) => e.data.text), ["Koe can't speak right now; talk to the user directly. What you last told Koe didn't reach the user."]);
+});
+
+// Kokoro's question for the user (a gated ask, taken by Koe while it talks): Koe asks it aloud itself, and a tap while it asks, or while Koe's line before it plays,
+// shows no second copy with live buttons beside Koe's (R3, R4: the branch showed it twice, and a later tap on the copy sent "Yes" again).
+for (const [row, reply] of /** @type {[string, any][]} */ ([
+  ['Koe asks it aloud, a tap during the question', [{ name: 'ask', input: { question: 'Stop for lunch at Nepenthe?', options: ['Yes', 'No'] } }]],
+  ['Koe says a line and then asks it, a tap during the line', [{ name: 'speak', input: { text: 'Kokoro found a place on the way. Nepenthe has a terrace over the sea.' } }, { name: 'ask', input: { question: 'Stop for lunch at Nepenthe?', options: ['Yes', 'No'] } }]],
+])) {
+  test(`Kokoro's question for the user, ${row}: it is on screen once, with its buttons (spec §7.1, §11.3)`, async (t) => {
+    useClock(t);
+    const Q = { question: 'Stop for lunch at Nepenthe?', options: ['Yes', 'No'] };
+    const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+      koe: { talk: { rules: [
+        { match: 'a note from Kokoro', times: 1, reply: { toolCalls: reply } },
+        { match: '.', times: 1, reply: calls(['speak', { text: 'Lunch at Nepenthe it is.' }]) },
+        { match: '.', reply: sleep },
+      ] } },
+      voice: { playMs: 1000 },
+    });
+    let asked = false;
+    k.agent.on('event', (/** @type {any} */ e) => { if (e.type === 'out.ask') asked = true; });
+    await k.agent.channel.send('kokoro', `Kokoro wants to ask: ${Q.question} (${Q.options.join(', ')})`, 'append', /** @type {any} */ ('gated:ask'), undefined, { name: 'ask', input: Q });
+    await until(() => plays(k).length > 0);
+    assert.equal(k.agent.tap(), 'cut');
+    await until(() => asked, 10_000);
+    await new Promise((r) => setTimeout(r, 300));
+    const asks = async () => (await k.events(['out.ask'])).map((e) => [e.data.half ?? '', e.data.question]);
+    assert.deepEqual(await asks(), [['koe', Q.question]], 'once, as Koe asks it');
+    k.agent.send('Yes');
+    await idleAtOnce(k, 20_000);
+    assert.deepEqual(await asks(), [['koe', Q.question]], 'still once');
+    assert.deepEqual((await k.events(['reminder'])).map((e) => e.data.text), []);
+  });
+}
 
 test("typed or heard words can't start a line like annai's labels in Koe's view (probe D)", async (t) => {
   useClock(t);
