@@ -45,6 +45,10 @@ export async function renderPlan(ctx, route) {
   const bookings = await records(ctx, id, '/bookings/', BOOKING_FILE);
   const rows = planRows(plan.list.map((x) => ({ path: x.path, item: x.value })), bookings.list.map((x) => ({ path: x.path, booking: x.value })), { fallbackTz });
   const { days, untimed, notOnDay } = planDays(rows, trip);
+  // What a row still lacks (lacks, U312), asked of its item as stored, as her write's result asks: a set's start row draws it without its end.
+  const stored = new Map(plan.list.map((x) => [x.path, x.value]));
+  /** @type {GapOf} */
+  const gapOf = (r) => (r.from === 'item' ? lacks(stored.get(r.path)) : null);
   // Plan files Shiori changed last, and what Undo does, from one read of the log.
   const undo = await shioriUndos(ctx.ws, id, plan.list);
   // What the piece lines read (plan ahead; Q-BF 2: pending the user's or chief's answer; the recommended form is written here): the pieces heard, from the
@@ -116,9 +120,9 @@ export async function renderPlan(ctx, route) {
     panel.setAttribute('aria-label', tab.label);
     if (hasToday) top.hidden = tab.key !== today;
     // Not "No time yet" (key '') or a past day.
-    const prepare = tab.key && today !== null && tab.key >= today && tab.rows.length ? prepareButton(ctx, id, tab) : null;
+    const prepare = tab.key && today !== null && tab.key >= today && tab.rows.length ? prepareButton(ctx, id, tab, gapOf) : null;
     // Only a day is numbered, never "No time yet".
-    panel.replaceChildren(...(prepare ? [prepare] : []), tab.rows.length ? timetable(ctx, id, tab.rows, links, undo, here, fallbackTz, pieces, tab.key !== '') : h('p', { class: 'empty', text: t`Nothing planned this day.` }));
+    panel.replaceChildren(...(prepare ? [prepare] : []), tab.rows.length ? timetable(ctx, id, tab.rows, links, undo, here, fallbackTz, pieces, tab.key !== '', gapOf) : h('p', { class: 'empty', text: t`Nothing planned this day.` }));
   }
   /** The piece lines again, in place (Pieces.lines): read anew, and those no longer on the page forgotten. */
   async function redraw() {
@@ -166,26 +170,30 @@ export async function renderPlan(ctx, route) {
     h('div', { class: 'acts' }, save));
 }
 
+/** @typedef {(r: import('../../core/plan.js').PlanRow) => { piece: boolean, others: boolean } | null} GapOf  what a row still lacks (lacks) */
+
 /**
  * Prepare this day (plan ahead, part 4) and its line; none with a plugin's dock, as Ask Shiori about this. No state: the dock is its progress and Stop,
- * a tap again goes on (the user's U271, Q-CB); the line asks to keep annai on screen, and the keep-awake holds it on while she works (U272).
- * @param {any} ctx @param {string} id @param {{ label: string, rows: import('../../core/plan.js').PlanRow[] }} tab its day
+ * a tap again goes on (the user's U271, Q-CB); the line asks to keep annai on screen, and the keep-awake holds it on while she works (U272). On a
+ * part-prepared day the line says first what is still missing, the sentence the tap adds (U312: "on the button of a part-prepared day").
+ * @param {any} ctx @param {string} id @param {{ label: string, rows: import('../../core/plan.js').PlanRow[] }} tab its day @param {GapOf} gapOf
  */
-function prepareButton(ctx, id, tab) {
+function prepareButton(ctx, id, tab, gapOf) {
   if (!canAsk(ctx)) return null;
+  const missing = stillMissing(ctx, id, tab.rows, true, gapOf);
   return h('div', { class: 'prepare-day' },
-    h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onclick: () => prepareDay(ctx, id, tab) }, t`Prepare this day`)),
-    h('p', { class: 'sub', text: t`Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.` }));
+    h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onclick: () => prepareDay(ctx, id, tab, gapOf) }, t`Prepare this day`)),
+    h('p', { class: 'sub', text: missing ? sentences(missing, t`Keep annai on screen until she's done.`) : t`Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.` }));
 }
 
 /**
  * The traveller's own line, sent as a tap that comes as words: a turn of theirs. Into the Itinerary's trip only: opened first if it isn't the open one,
  * as askAbout does, nothing sent if it won't open, and kept there if another opens meanwhile (scope); with what is still missing (stillMissing).
- * @param {any} ctx @param {string} id @param {{ label: string, rows: import('../../core/plan.js').PlanRow[] }} tab
+ * @param {any} ctx @param {string} id @param {{ label: string, rows: import('../../core/plan.js').PlanRow[] }} tab @param {GapOf} gapOf
  */
-async function prepareDay(ctx, id, { label, rows }) {
+async function prepareDay(ctx, id, { label, rows }, gapOf) {
   const speaks = speaksScreens(await readAppSettings(ctx.ws));
-  const line = sentences(asUser(speaks)`Please prepare ${label} for us.`, stillMissing(ctx, id, rows, speaks));
+  const line = sentences(asUser(speaks)`Please prepare ${label} for us.`, stillMissing(ctx, id, rows, speaks, gapOf));
   if (ctx.agent.target !== id) {
     await updateAppSettings(ctx.ws, { activeTrip: id });
     if (!(await openOrTell(ctx, id))) return;
@@ -194,22 +202,20 @@ async function prepareDay(ctx, id, { label, rows }) {
   if (ctx.agent.target === id) toTalk(ctx); // else the traveller opened another meanwhile: they stay where that took them
 }
 
-/** What a row still lacks (lacks): a plan item's own row only. @param {import('../../core/plan.js').PlanRow} r */
-const gapOf = (r) => (r.from === 'item' ? lacks(r.item) : null);
-
 /**
- * On a prepared day, what its rows still ahead lack, by name, as the traveller's words after their line (U312: "Still missing: …"); '' for none.
- * @param {any} ctx @param {string} id @param {import('../../core/plan.js').PlanRow[]} rows the day's, as drawn @param {boolean} speaks
+ * On a prepared day, what its rows still ahead lack, by name (U312: "Still missing: …"): the traveller's words after their line, and the button's line
+ * before the tap; '' for none. @param {any} ctx @param {string} id @param {import('../../core/plan.js').PlanRow[]} rows the day's, as drawn
+ * @param {boolean} speaks in the screens' language, else English (asUser) @param {GapOf} gapOf
  */
-function stillMissing(ctx, id, rows, speaks) {
+function stillMissing(ctx, id, rows, speaks, gapOf) {
   if (!stopNumbers(rows).size) return '';
   const [now, passed] = [nowOf(ctx.live), ctx.live?.passed?.(id)];
   const ahead = rows.filter((r) => !isOver(r, now, { passed }));
   const named = (/** @type {'piece' | 'others'} */ k) => list(ahead.filter((r) => gapOf(r)?.[k]).map(rowName));
   const [noWords, noOthers] = [named('piece'), named('others')];
-  if (noWords && noOthers) return asUser(speaks)`Still missing: what to say at ${noWords}, and other places for ${noOthers}.`;
+  if (noWords && noOthers) return asUser(speaks)`Still missing: what she says at ${noWords}, and other places for ${noOthers}.`;
   if (noOthers) return asUser(speaks)`Still missing: other places for ${noOthers}.`;
-  return noWords ? asUser(speaks)`Still missing: what to say at ${noWords}.` : '';
+  return noWords ? asUser(speaks)`Still missing: what she says at ${noWords}.` : '';
 }
 
 /**
@@ -266,8 +272,9 @@ async function records(ctx, id, prefix, shape) {
 /**
  * @param {any} ctx @param {string} id @param {import('../../core/plan.js').PlanRow[]} rows @param {any} links @param {Map<string, { restore: string } | { remove: true }>} undo
  * @param {string} here @param {string} fallbackTz @param {Pieces} pieces @param {boolean} onDay a day's tab, which a piece numbers (stopNumbers)
+ * @param {GapOf} gapOf
  */
-function timetable(ctx, id, rows, links, undo, here, fallbackTz, pieces, onDay) {
+function timetable(ctx, id, rows, links, undo, here, fallbackTz, pieces, onDay, gapOf) {
   /** @type {HTMLElement[]} */
   const out = [];
   const numbers = onDay ? stopNumbers(rows) : new Map();

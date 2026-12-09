@@ -82,7 +82,7 @@ function gapNotes(given, patched, out) {
   const gap = pieceOf(gives) || alternativesOf(gives).length ? lacks(out) : null;
   if (!gap) return [];
   /* en */
-  return [gap.piece ? 'It still has no piece: patch one in before your closing, or name it there and why.' : 'It still has no other places: patch them in before your closing, or name it there and why.'];
+  return [gap.piece ? 'It still has no piece: patch one in before your closing, or name it in your closing, and why.' : 'It still has no other places: patch them in before your closing, or name it in your closing, and why.'];
 }
 
 /** @param {any} annai */

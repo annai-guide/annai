@@ -1,5 +1,5 @@
 {
-  "build": "593c29cfca77",
+  "build": "93c11bab8de5",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -24,8 +24,8 @@
     "/assets/simulations/big-sur.json": "60b158f1e9ab",
     "/skills/driving-companion/SKILL.md": "e69590e65d34",
     "/skills/on-the-day/SKILL.md": "a91fec63bd9b",
-    "/skills/plan-a-trip/SKILL.md": "74890aa76cd4",
-    "/skills/prepare-a-day/SKILL.md": "ea2ca95e594e",
+    "/skills/plan-a-trip/SKILL.md": "1fd46ce0c0b9",
+    "/skills/prepare-a-day/SKILL.md": "147d8473bdda",
     "/skills/replanning/SKILL.md": "ce3f3c523793",
     "/src/app/boot.js": "58bba933ce37",
     "/src/app/claim.js": "fc9e510c391d",
@@ -141,7 +141,7 @@
     "/src/core/nominatim.js": "d51fa61a8129",
     "/src/core/wiki.js": "4b89139cc63e",
     "/src/core/paths.js": "5e352c868ea6",
-    "/src/core/plan.js": "af058f515eee",
+    "/src/core/plan.js": "4220323360ae",
     "/src/core/plugins.js": "98c03af34610",
     "/src/core/push/mirror.js": "aad416ea3ec5",
     "/src/core/push/relay-client.js": "a2f4fe58a177",
@@ -195,7 +195,7 @@
     "/src/core/zip.js": "30b31bdcef45",
     "/src/plugins/core-schemas/index.js": "4427d3773490",
     "/src/plugins/core-schemas/schemas.js": "56de4af5efeb",
-    "/src/plugins/files/index.js": "a27f2c8ed4cc",
+    "/src/plugins/files/index.js": "c4fa0dd1541f",
     "/src/plugins/go/index.js": "39ee52f39fc1",
     "/src/plugins/mcp/client.js": "8f2bab66c578",
     "/src/plugins/mcp/index.js": "c15b3195ba6a",
@@ -267,7 +267,7 @@
     "/src/ui/screens/model.js": "48bb92a9d4b4",
     "/src/ui/screens/models.js": "c9928a33216b",
     "/src/ui/screens/notifications.js": "d1de25d1c4ae",
-    "/src/ui/screens/plan.js": "3f011c497206",
+    "/src/ui/screens/plan.js": "eb4e327eb732",
     "/src/ui/screens/plugin-install.js": "00ac186440d9",
     "/src/ui/screens/plugin.js": "db6dce86872f",
     "/src/ui/screens/plugins.js": "feec46a0f15e",
@@ -305,8 +305,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "e81deae78526",
-    "/l10n/zh-Hans.json": "51807619c75b",
-    "/l10n/zh-Hant.json": "b47604b93e6f"
+    "/l10n/ja.json": "bec0cbe356e5",
+    "/l10n/zh-Hans.json": "fac87560c090",
+    "/l10n/zh-Hant.json": "7ac1ff71ae94"
   }
 }

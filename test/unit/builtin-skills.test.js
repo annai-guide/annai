@@ -22,11 +22,14 @@ test('a built-in skill that is missing is left out; the others still load', asyn
   assert.deepEqual(skills.map((s) => s.name), ['driving-companion', 'plan-a-trip', 'prepare-a-day', 'on-the-day']);
 });
 
-test("the plan-a-trip skill's line on a plan item's kind is pinned, and each kind it names is a word of the reminders' table (a stay with no place still gets \"coming up\", so it says no leave or running-late reminder, not none)", async () => {
+// A meal's kind is "meal", said as a rule, not an example: Prepare this day asks a meal with no end for its piece and other places only by that word
+// (prepares, src/core/plan.js; the gaps-next review: a "lunch" or "dinner" kind was never marked), and no list of words in the code can cover the
+// languages she writes in.
+test("the plan-a-trip skill's line on a plan item's kind is pinned, and each kind it names is a word of the reminders' table (a stay with no place still gets \"coming up\", so it says no leave or running-late reminder, not none); a meal's is \"meal\", as Prepare this day's gaps read it (U312)", async () => {
   const { KINDS } = await import('../../src/core/plan.js');
   const skill = (await loadBuiltinSkills(read)).find((s) => s.name === 'plan-a-trip');
   const line = skill?.text.split('\n').find((l) => l.startsWith('- kind is "flight"'));
-  assert.equal(line, `- kind is "flight" for a flight, "rail" for a train, "ferry", "bus" or "coach" for those rides, and "lodging" for a stay's check-in or check-out: annai times reminders by these (a flight's leave reminder aims at the airport 2 hours early; a stay gets no leave or running-late reminder). Anything else takes a word of your own, such as "meal".`);
+  assert.equal(line, `- kind is "flight" for a flight, "rail" for a train, "ferry", "bus" or "coach" for those rides, and "lodging" for a stay's check-in or check-out: annai times reminders by these (a flight's leave reminder aims at the airport 2 hours early; a stay gets no leave or running-late reminder). A meal's is "meal"; anything else takes a word of your own.`);
   for (const w of [...String(line).matchAll(/"([^"]+)"/g)].map((m) => m[1])) assert.ok(KINDS.has(w), w);
 });
 
@@ -63,6 +66,9 @@ test("the prepare-a-day skill (plan ahead): its kind words are words of the remi
   assert.match(skill.text, /1\. `list` \/trip\/plan\/ and `read` every item of the day in time order, one read each, none left out, their file names too\./);
   assert.match(skill.text, /An item already there gets one `patch`, never a `write` or an `edit`:/);
   assert.match(skill.text, /Before you write, check what you kept: two spots within 2 km of each other, or one within 1 km of a stop, become one piece on the stop or the first spot/);
+  // A meal she adds on the drive is a meal by its kind word, as plan-a-trip's (Prepare this day's gaps read a meal by it: U312).
+  assert.match(skill.text, /Somewhere they will stop and spend time is an ordinary item, not a spot; a meal's kind is "meal"\./);
+  assert.ok(KINDS.has('meal'));
   assert.match(skill.text, /name each spot you added[^\n]*If you wrote nothing, say so\./);
   // Where to look is said as an instruction, with no sentence for her to repeat (LESSONS, "Never quote words for a model to say").
   assert.match(skill.text, /it says where to look first \(which side, ahead, what it looks like\), then what it is, then the story/);
@@ -238,11 +244,11 @@ test("other places' words (plan ahead, part 3, §5): prepare-a-day writes altern
 // points at that result instead; her closing names each item with other places by its own name, never as a group (two English closings had claimed other
 // places for their meals and stops that weren't there), and where to read what annai says at each stop, not "the pieces" (two Japanese closings said
 // 「ピース」). Neither word is quoted to her: a model repeats quoted words (docs/lessons.md, 2026-11-14 "Her words come in the user's language").
-test("prepare-a-day's \"## When\" ends with what a second ask and an ask for today do, its walk starts with no line to the user, and \"## After\" says a write's result names what its item still lacks, to be written before her closing, which never shares a reply with a write, names items with other places one by one and names each gap (plan ahead, part 4, §7; the user's U312), word for word", async () => {
+test("prepare-a-day's \"## When\" ends with what a second ask and an ask for today do, its walk starts with no line to the user, and \"## After\" says the result of a write that gives a piece or other places names what its item still lacks, to be filled in with a patch before her closing, which never shares a reply with a write, names items with other places one by one and names each gap (plan ahead, part 4, §7; the user's U312), word for word", async () => {
   const skill = (await loadBuiltinSkills(read)).find((s) => s.name === 'prepare-a-day');
   assert.match(String(skill?.text), /\n## When\nWhen the user asks, before the day or the drive, while there is a connection: the evening before, or days ahead\. For several days, one day after another\.\nA day that already has spots, pieces or other places \(asked again, after they stopped you or after the day changed\): read its items again first, as they are now, not as you remember them\. Move your own spots with what moved, and do only what is missing or out of date \(step 4\)\. Asked for today: only what is still ahead\.\n\n## Walking the day\nPreparing a day means writing plan items, pieces and other places; talking about the day is not preparing it\.\n1\. /);
   // "## After" whole: it is the skill's last section, so the pin runs to the text's end.
-  assert.match(String(skill?.text), /\n## After\nYour closing never shares a reply with a write\. A write's result says what its item still lacks: write that before your closing\.\nThen tell the user in one sentence what you wrote: name each spot you added, name each item that has other places by its own name, one by one, never as a group, and say they are in each item's details, and where to read what annai says at each stop: in the Itinerary \(旅程 in Japanese, 行程 in Chinese\)\. If you wrote nothing, say so\. Then name each item still missing what steps 4 and 5 ask of it, and why, in a short clause each: only what you looked for and couldn't find\. An item's own place you found closed: say so, and, when it has other places, end by asking whether to switch it to the best of them, by name\. When the plan changes later, patch a piece that no longer fits \(a time it names, what comes next\), or take it off\.$/);
+  assert.match(String(skill?.text), /\n## After\nYour closing never shares a reply with a write\. A write that gives a piece or other places says in its result what its item still lacks: fill it in with a patch before your closing\.\nThen tell the user in one sentence what you wrote: name each spot you added, name each item that has other places by its own name, one by one, never as a group, and say they are in each item's details, and where to read what annai says at each stop: in the Itinerary \(旅程 in Japanese, 行程 in Chinese\)\. If you wrote nothing, say so\. Then name each item still missing what steps 4 and 5 ask of it, and why, in a short clause each: only what you looked for and couldn't find\. An item's own place you found closed: say so, and, when it has other places, end by asking whether to switch it to the best of them, by name\. When the plan changes later, patch a piece that no longer fits \(a time it names, what comes next\), or take it off\.$/);
   // The look as a sentence goes (0 of 20 on the named model): the write's result carries the gap instead. Her closing's sentence no longer calls them
   // pieces.
   assert.doesNotMatch(String(skill?.text), /`read` again each of the day's meals|Only then tell the user|where to read the pieces/);

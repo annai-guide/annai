@@ -433,7 +433,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the real check of Prepare this day's gaps on the named model, which also runs that line in words, leaves a piece saying an old time; or a traveller reports one.
 - **Approved:** 2026-12-08, chief's decision C606 (not the user's words), Q-DB option (a); undo: "name the hand-changed items in Prepare's line".
 
-### A drive Shiori didn't look along shows as a gap nowhere
+### A drive Shiori didn't look along is never shown as a gap
 - **Kind:** known limitation.
 - **What the traveller sees:** on a prepared day, the Itinerary marks a meal or stop that has no piece yet ("Nothing to say here yet") or no other places ("No other places"), and Prepare this day's line names it ("Still missing: …"). A drive between two stops shows no mark and is never named: one she didn't look along for spots looks the same as one where she looked and found nothing worth a word.
 - **Why:** a look along a drive leaves nothing in the plan when nothing was worth a word, so telling the two apart would need a record of her look-ups kept beside the plan (stored state), which the design keeps out: the gaps are worked out from the plan alone (the design check of 2026-12-08: "every drive looked along" leaves no trace; a drive not looked along costs a quieter drive, not a wrong one).
@@ -442,15 +442,15 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A meal or stop where Shiori found nothing stays marked, and is asked for at each tap
 - **Kind:** known limitation.
-- **What the traveller sees:** a meal or stop where Shiori looked for other places and found none worth going to keeps "No other places" on the Itinerary, and each Prepare this day on that day names it again in "Still missing: …", so she looks again, and her closing says she couldn't find any. The same for one where she found nothing worth saying on arriving ("Nothing to say here yet").
+- **What the traveller sees:** a meal or stop where Shiori looked for other places and found none worth going to keeps "No other places" on the Itinerary, and while the stop is still ahead each Prepare this day on that day names it again in "Still missing: …", and she is asked again. The same for one where she found nothing worth saying on arriving ("Nothing to say here yet").
 - **Why:** "looked and found none" would be a mark stored beside the plan (an empty list read as it was ruled out: it would still say "found none" after the day changed); the marks are worked out from what the plan holds, so a gap she couldn't fill stays a gap.
 - **Revisit when:** travellers tap again and again on days where nothing more is found, or a real check shows a second tap spending most of its calls on stops with none.
-- **Approved:** 2026-12-08, the user's pick U312, "Name gaps, tap fills (Recommended)" (Q-CX option (a); shown inside the option, not asked one by one).
+- **Approved:** 2026-12-08, the user's pick U312, "Name gaps, tap fills (Recommended)" (Q-CX option (a); shown inside the option, not asked one by one). The sentence on a stop with nothing worth saying ("Nothing to say here yet"): 2026-12-08, chief's decision C608 (not the user's words), Q-DC option (a); undo: "store a mark for a stop she looked at and found nothing to say".
 
 ### A stop with no end time isn't marked
 - **Kind:** known limitation.
-- **What the traveller sees:** a stop with a start time and no end (where the day starts, say, or a sight written with a start alone) gets no "Nothing to say here yet" or "No other places" on the Itinerary, and Prepare this day's line doesn't name it, though Shiori may give it a piece or other places; a meal is marked with an end or without.
-- **Why:** the skill gives other places to a meal and to a stop where they spend time; a stop with no end can't be told from where a day starts or a place passed through, which need neither, so marking it would mark those too.
+- **What the traveller sees:** a stop with a start time and no end (where the day starts, say, or a sight written with a start alone) gets no "Nothing to say here yet" or "No other places" on the Itinerary, and Prepare this day's line doesn't name it, though Shiori may give it a piece or other places; a meal (kind "meal") is marked with an end or without.
+- **Why:** the skill gives other places to a meal and to a stop where they spend time; a stop with no end can't be told from where a day starts or a place passed through, which the skill gives no other places, so marking it would mark those too.
 - **Revisit when:** a traveller or a real check shows stops with no end time left without what they needed.
 - **Approved:** 2026-12-08, the user's pick U312, "Name gaps, tap fills (Recommended)" (Q-CX option (a); shown inside the option, not asked one by one).
 

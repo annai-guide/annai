@@ -105,8 +105,10 @@ the coast road, wrote what annai says at each stop, and kept other places for lu
 Itinerary." The Itinerary now numbers the day, shows each piece's first sentence and "2 other places" under lunch, as parts 1 and 3 draw.
 
 **Stopped and gone on.** Halfway, a friend calls; they tap Shiori ("Thinking · tap to stop"; with two halves, Stop on the sign "Kokoro is
-working · Stop"), and she stops. The Itinerary shows what she had written: the two spots and three pieces, Undo beside each. After the call
-they tap Prepare this day again. She reads the day, keeps the two spots and the three pieces, and writes the rest: the pieces still missing
+working · Stop"), and she stops. The Itinerary shows what she had written: the two spots and three pieces, Undo beside each, with "Nothing to
+say here yet" and "No other places" where something is still missing, and the line under the button now says it first ("Still missing: what
+she says at Gull Point, and other places for Lunch at Cliffside Diner and Gull Point. Keep annai on screen until she's done."; since U312,
+§4.1). After the call they tap Prepare this day again, and their line carries that sentence. She reads the day, keeps the two spots and the three pieces, and writes the rest: the pieces still missing
 and lunch's other places. "I finished tomorrow: I kept what was there and added …".
 
 **The phone locked.** They tap it and put the phone face down. With "Keep the screen on while GPS is on or Shiori is working" on (the default)
@@ -147,11 +149,14 @@ old time), and she patched none of the stale pieces (0 of 2)).
   Q-CX: "annai works out from the plan what each meal or stop still lacks (no stored state) and shows it to her before she speaks, in the
   Itinerary ("No other places"), and on the button of a part-prepared day ("Still missing: ..."), so a second tap asks for exactly that"). On
   a prepared day (one `stopNumbers` numbers: an item of it has a piece), a second sentence follows the line, from the same answer the
-  Itinerary's marks read (`lacks`, core plan.js, §4.1), for the day's rows still ahead (on today's tab, those not over: `isOver`, as the
-  "Not heard" marks read it): "Please prepare Sat, Apr 3 for us. Still missing: what to say at Test Lighthouse, and other places for Lunch at
-  Cliffside Diner." (one clause when only one kind is missing), by each row's name as the Itinerary shows it, joined as the screens' language
-  joins a list. A day nobody prepared, or one with nothing missing ahead, sends the line alone. It is worked out at the tap from the rows as
-  drawn, nothing stored; in the line's language (`asUser`, as the line). Why: on a prepared day the line alone was answered "already
+  Itinerary's marks read (`lacks`, core plan.js, §4.1, asked of each item as stored), for the day's rows still ahead (on today's tab, those
+  not over: `isOver`, as the "Not heard" marks read it): "Please prepare Sat, Apr 3 for us. Still missing: what she says at Test Lighthouse,
+  and other places for Lunch at Cliffside Diner." (one sentence of its own when only one kind is missing), by each row's name as the
+  Itinerary shows it, joined as the screens' language joins a list. A day nobody prepared, or one with nothing missing ahead, sends the line
+  alone. It is worked out at the tap from the day's rows, nothing stored; in the line's language (`asUser`, as the line). Before the tap the
+  button's own line says the same sentence first, in the screens' language, then "Keep annai on screen until she's done." in place of what
+  the tap does (§4.1; the gaps-next review of 2026-12-08 read the pick's "on the button" as the button, not only its tap: the main session's
+  call). Why: on a prepared day the line alone was answered "already
   prepared" in 1 to 2 model calls with nothing read (plan-ahead-5's follow-up, 3 of 3), while stops still lacked other places, and her
   closing had named a gap on 1 of 16 gap days over three rounds, and a second ask after a Stop filled 0 of 4 (cell B; both as the design
   check of 2026-12-08 counts them).
@@ -309,8 +314,8 @@ against its 10th forced call and its first `tell_koe` (one Shiori: her first lin
 calls over every cell (in part 4's real check, on the substitute model, cell E's "today" 42 and cell A's largest 30; since U282 no count
 changes a limit, §3.3) and the count of days whole after one tap per cell (Open question 1).
 
-**The bar since the user's U312 (2026-12-08):** no gap is ever silent, by construction, and one more tap asks for exactly what is missing;
-the day whole after one tap stays a count reported to the user, no longer the bar. The design check of 2026-12-08 found the old bar the wrong
+**The bar since the user's U312 (2026-12-08):** no meal, and no stop with an end, is silent (the known limitations of §4.1 aside), and one
+more tap asks for exactly what is missing; the day whole after one tap stays a count reported to the user, no longer the bar. The design check of 2026-12-08 found the old bar the wrong
 one to gate on: "every drive looked along" leaves no trace when nothing was worth a word (half the runs failed on it, and no route touches
 it), the parts cost differently on the day (other places on a meal, costly if missing at a closed place offline; a drive not looked along, a
 quieter drive), and "whole" was this spec's reading (Call 12), not the user's words; what hurt was the silent gap (named on 1 of 16 gap days
@@ -340,13 +345,21 @@ what a second tap fills and names as looked for and not found, and items changed
   the final review's probe stopped one at 50, with the step-limit card). No rule of its own, and no code change.
 - **What a prepared day still lacks is marked** (the user's U312, 2026-12-08, §2.1's words): on a day `stopNumbers` numbers, a row a plan
   item stands for that `lacks` names (core plan.js) shows "Nothing to say here yet" where its piece's line would be, and "No other places"
-  where "N other places" would be, a quiet amber line each (class `gap`). `prepares(item)` says which items are asked: a meal, or a stop with
-  an end, at a time, with a point, not fixed and not booked; never a spot, a stay, a flight, train, ferry, bus or coach, or an all-day item.
-  `lacks(item)` is `{ piece, others }` for such an item still without its piece or its other places (an entry with a title), else null. Pure,
-  from the item alone: no stored state, so "looked, found none" can't be told from "never looked", and three known limitations come with it
-  (docs/limitations.md: a drive Shiori didn't look along shows as a gap nowhere; a meal or stop where she found nothing stays marked, and is
-  asked for at each tap; a stop with no end time isn't marked). A day nobody prepared marks nothing: every row of it would be a gap. The
-  marks are drawn with the rows, over or not; the button's line (§2.1) names only those still ahead.
+  where "N other places" would be, a quiet amber line each (class `gap`). `prepares(item)` says which items are asked for their piece, as the
+  skill's step 4 asks, booked or fixed or not: a meal (kind "meal", or a booking's "restaurant"), or a stop with an end, at a time, with a
+  point; never a spot, a stay, a car, a flight, train, ferry, bus or coach, or an all-day item. `lacks(item)` is `{ piece, others }` for such
+  an item still without its piece, or, when it is neither fixed nor booked (step 5), its other places (an entry with a title), else null.
+  Pure, from the item alone, asked of the item as stored (renderPlan holds the plan's items by path: a set's start row is drawn without its
+  end, and asked of, a stop that ends after midnight or on another day would read as a stop with no end, where her write's result names a
+  gap): no stored state, so "looked, found none" can't be told from "never looked", and three known limitations come with it
+  (docs/limitations.md: a drive Shiori didn't look along is never shown as a gap; a meal or stop where she found nothing stays marked, and is
+  asked for at each tap; a stop with no end time isn't marked). A meal is known by its kind "meal" alone, which plan-a-trip's kind line and
+  prepare-a-day's step 3 say (no list of words in the code: it couldn't cover her languages). A day nobody prepared marks nothing: every row
+  of it would be a gap. The marks are drawn with the rows, over or not; the button's line (§2.1) names only those still ahead.
+- **On a part-prepared day the button's line says what is missing** (U312, "on the button of a part-prepared day ("Still missing: ...")"):
+  the same sentence the tap adds (§2.1; one function, `stillMissing`, for both), in the screens' language, then "Keep annai on screen until
+  she's done." (its second sentence, U272), in place of "Shiori adds spots on the way, …", which says what the tap does; any other day keeps
+  that line as it was.
 - **Nothing else changes on the Itinerary:** the numbers, piece lines, "Not heard", "N other places" and Undo chips are parts 1 and 3's; they
   are the day's progress, read whenever the Itinerary opens and, while it is on screen, again once the app is idle after a change to them,
   whoever made it (§2.1).
@@ -355,15 +368,20 @@ what a second tap fills and names as looked for and not found, and items changed
 
 | English (source) | Japanese | Chinese (Simplified) | Chinese (Traditional) |
 |---|---|---|---|
-| Nothing to say here yet | まだ案内がありません | 还没有讲解 | 還沒有導覽 |
-| No other places | ほかの候補なし | 没有备选地点 | 沒有其他選擇 |
-| Still missing: what to say at {0}, and other places for {1}. (the traveller's line, `asUser`) | {0}での案内と、{1}のほかの候補がまだありません。 | {0}还没有讲解，{1}还没有备选地点。 | {0}還沒有導覽，{1}還沒有其他選擇。 |
+| Nothing to say here yet | ここでの案内はまだありません | 还没有讲解 | 還沒有導覽 |
+| No other places | ほかの候補なし | 还没有备选地点 | 還沒有其他選擇 |
+| Still missing: what she says at {0}, and other places for {1}. (the traveller's line, `asUser`; the button's line in the screens' language) | {0}での案内と、{1}のほかの候補がまだありません。 | {0}还没有讲解，{1}还没有备选地点。 | {0}還沒有導覽，{1}還沒有其他選擇。 |
 | Still missing: other places for {0}. | {0}のほかの候補がまだありません。 | {0}还没有备选地点。 | {0}還沒有其他選擇。 |
-| Still missing: what to say at {0}. | {0}での案内がまだありません。 | {0}还没有讲解。 | {0}還沒有導覽。 |
+| Still missing: what she says at {0}. | {0}での案内がまだありません。 | {0}还没有讲解。 | {0}還沒有導覽。 |
+| Keep annai on screen until she's done. (after it, on the button's line) | 終わるまでannaiを画面に表示したままにしてください。 | 完成前请让 annai 一直显示在屏幕上。 | 完成前請讓 annai 一直顯示在螢幕上。 |
 
   The terms are §4.4's: 案内 / 讲解 / 導覽 for a piece, ほかの候補 / 备选地点 / 其他選擇 for other places; the zero line in Japanese is the count
   line's own shape (ほかの候補#か所, ほかの候補なし); the traveller's sentence is said as a note they add, in です・ます in Japanese, not as a
-  heading with a colon.
+  heading with a colon. The Japanese mark says ここでの as the lines' {0}での: 案内 alone can read as directions, on a screen with Directions and
+  Driving (the review of 2026-12-08). The Chinese zero lines say 还没有 / 還沒有 as the button's line does: 沒有其他選擇 alone reads first as
+  the saying "had no other choice". The English line says "what she says at", as the button's first line ("what she says at each stop") and
+  the item's "What Shiori says here": "what to say" could read as the traveller's own words. "Keep annai on screen until she's done." is the
+  second sentence of the button's line (§4.4), word for word.
 
 ### 4.2 While she works
 
@@ -535,7 +553,7 @@ name the items that have other places and say they are in each item's details, a
 as below); its last sentence stays as on main, and the unit test pins the section whole:
 
 ```markdown
-Your closing never shares a reply with a write. A write's result says what its item still lacks: write that before your closing.
+Your closing never shares a reply with a write. A write that gives a piece or other places says in its result what its item still lacks: fill it in with a patch before your closing.
 Then tell the user in one sentence what you wrote: name each spot you added, name each item that has other places by its own name, one by one, never as a group, and say they are in each item's details, and where to read what annai says at each stop: in the Itinerary (旅程 in Japanese, 行程 in Chinese). If you wrote nothing, say so. Then name each item still missing what steps 4 and 5 ask of it, and why, in a short clause each: only what you looked for and couldn't find. An item's own place you found closed: say so, and, when it has other places, end by asking whether to switch it to the best of them, by name. When the plan changes later, patch a piece that no longer fits (a time it names, what comes next), or take it off.
 ```
 
@@ -543,10 +561,11 @@ Then tell the user in one sentence what you wrote: name each spot you added, nam
   look as a sentence was never taken on the named model (0 of 20 runs over its two placements, below), and her write's result said only
   "Patched /trip/plan/x.json." So annai says it: her `patch` or `write` of a plan item (and her `edit`, a whole write of its text) that gives a
   piece or other places ends its result with one sentence when the item, as stored, still lacks the other (`lacks`, core plan.js, §4.1): "It
-  still has no other places: patch them in before your closing, or name it there and why." or "It still has no piece: patch one in before
-  your closing, or name it there and why." (the state and the way out, no step numbers; not on `piece: null`, which gives nothing;
-  "alternatives+" gives its entries; a write that gives one leaves at most the other lacking). The read sentence went for one that points at
-  that result; her closing names each item with other places by its own name, never as a group (two English closings had claimed other
+  still has no other places: patch them in before your closing, or name it in your closing, and why." or "It still has no piece: patch one in
+  before your closing, or name it in your closing, and why." (the state and the way out, no step numbers; not on `piece: null`, which gives
+  nothing; "alternatives+" gives its entries; a write that gives one leaves at most the other lacking). The read sentence went for one that
+  points at that result, and says which writes' results say it (one that gives a piece or other places: a patch of a meal's hours or place
+  says nothing of it) and how to fill it (a patch, as step 6 has her change an item already there: the review of 2026-12-08); her closing names each item with other places by its own name, never as a group (two English closings had claimed other
   places for their "meals and stops" that weren't there), and where to read what annai says at each stop, not "the pieces" (two Japanese
   closings said 「ピース」); neither word is quoted in the skill, as a model repeats quoted words (docs/lessons.md, 2026-11-14 "Her words come in
   the user's language"). What it misses: an item she never wrote (the Itinerary's marks and the button's line name it, §4.1, §2.1), and a
@@ -754,6 +773,17 @@ The command: `npm run check` (types, unit tests, size, stamp, catalog, strings),
   Kokoro's turn on what Koe answered; one a reminder opened holds it by itself once Kokoro's turn on it is over, nothing let go, until its
   wait for an answer closes it. On the real live engine with GPS off, a reminder repeating every minute holds it for each of her turns and
   lets it go after.
+- **plan.test.js** (U312): `prepares` and `lacks` as a table: a meal with nothing, its piece, its other places, both, a piece of spaces and a
+  list with no titled entry; a "restaurant" in another case; a stop with an end, of a kind annai doesn't know, of an event kind; booked or
+  fixed meals and stops asked for their piece and never their other places; never a stop with a start and no end, a stop whose end is no
+  time, a spot, a stay, a flight, a ferry, a train, a car, an all-day item with an end, a meal with a name only, no place or no time.
+- **plugin-files.test.js** (U312): her patch, whole write (as an object and as text) and edit of a meal that give a piece or other places
+  end their result with the sentence for what it still lacks; none for a write giving both or neither, an empty list, `piece: null`, or an
+  item that already has the other; one appended entry counts; a later piece patch draws it too. Which items draw it, by kind and booking
+  (a fixed stop given other places and no piece: no piece; a fixed or booked meal given its piece: nothing; a car: nothing). A patch that
+  names another place ends with what the item lacks once the old place's finds went. Bookings' results unchanged (booking-ends.test.js).
+- **builtin-skills.test.js** (U312): "## After" whole, with the sentence on a write that gives a piece or other places; plan-a-trip's kind
+  line ("A meal's is "meal"") and prepare-a-day's step 3 ("a meal's kind is "meal"").
 
 ## End to end (test/e2e/plan-ahead.spec.js)
 
@@ -784,6 +814,14 @@ playwright.config.js:23), so the tab and the line read the same date:
 - The keep-awake (U272), in the test of an Itinerary opened while she works: a stand-in for the browser's wake lock (`navigator.wakeLock`,
   made before the page loads) is held while she works on the tap's line with GPS off, and let go when her turn ends.
 - conversation-lines.spec.js: the setting's new words in Settings → Voice, checked by default.
+- Prepare this day's gaps (U312): on a prepared day, "Nothing to say here yet" and "No other places" under each meal or stop lacking them
+  (rows over too), a booked meal marked for its piece alone, a two-day stop and one ending after midnight marked on their start rows as the
+  items stored; none under where the day starts or a spot (each row found first), none on a day nobody prepared. The button's line on a
+  part-prepared day says what is missing, then "Keep annai on screen until she's done."; plain on a prepared day with nothing missing ahead
+  and on one nobody prepared. Its tap sends the same sentence after the traveller's line; her piece patch on the stargazing during that turn
+  returns "It still has no other places: …", and the Itinerary and the button's line then show it lacking only those. Both kinds in one
+  sentence and each alone (her own spot's tap in the Stop test, then records changed by hand), in English and, in the words loop, in
+  Japanese, Chinese (Simplified) and Chinese (Traditional), with the button's plain line once nothing is missing.
 
 Run with them, unchanged: plan.spec.js, plan-alternatives.spec.js, plan-moments.spec.js, koe.spec.js, voice-talk.spec.js, l10n.spec.js;
 and, for the shell's draws nobody asks for and the dock's press, shell-render.spec.js (a shell started with no workspace), drive.spec.js,
@@ -910,3 +948,30 @@ Each place this spec went beyond the user's words, the draft or parts 1 to 3:
     wider than U272's "while a turn you started runs": as built, the user's U281 (2026-12-06). A reminder
     repeating every few minutes may so keep the screen on while annai is on screen, where auto-lock is longer than the gap between her turns
     **(not yet checked on a phone)**; the setting off stops it.
+17. **Prepare this day's gaps** (the user's U312, 2026-12-08; gaps-next, its build and fix round 1), the readings and calls in it:
+    - **Which items are asked** (§4.1): a piece of a meal (kind "meal", or "restaurant", a booking's kind an item may carry) or a stop with an
+      end, at a time, with a point, booked or fixed or not, as the skill's step 4 asks; other places only of one neither fixed nor booked, as
+      step 5 asks. A car is not asked (the skill never gives one other places, so its mark would never clear: fix round 1 reversed the
+      build's reading). A meal written with another kind word ("lunch") isn't a meal: plan-a-trip and prepare-a-day say a meal's kind is
+      "meal", and no word list is kept in the code. A meal or stop with no start time is not asked (the skill's "no piece on an item with no
+      start"; it sits under "No time yet", which has no button). Stays stay out (the design's scope).
+    - **One answer for every reader**: the screen asks `lacks` of the item as stored, as her write's result does, not of the row's view (a
+      stop that ends after midnight, or on another day, is drawn without its end on its start row: fix round 1).
+    - **The button's line before the tap** (§4.1, §2.1): on a part-prepared day the same "Still missing: …" sentence, in the screens' language,
+      then "Keep annai on screen until she's done." (the main session's reading of "on the button of a part-prepared day"; the build had put
+      it only in the line the tap sends). Where the traveller doesn't speak the screens' language the tap sends it in English, as the line.
+    - **Her result's sentence also on `edit`** (a whole write of its text, sharing the guard); never on `piece: null`, an empty list, a
+      booking, or `swap_place` (the Itinerary and the button's line still show what it lacks); the sentence never says both.
+    - **The marks show on rows already over** on today's tab and on every prepared day after the trip; only the button's line is limited to
+      rows still ahead (the review: not an issue).
+    - **The combined line may name an item twice** ("what she says at Lunch at Cliffside Diner, and other places for Lunch at Cliffside
+      Diner"): kept, grouped by kind.
+    - **A plugin's own Itinerary row** (plan-row) draws no marks; the button's line still names that row.
+    - **Two existing results change:** a place-change patch giving "alternatives+" now ends with the no-piece sentence; a later piece patch
+      outside a prepare draws the sentence too (the design check's Call 6), both tested.
+    - **Three known limitations** (docs/limitations.md, approved with U312; limitation 2's sentence on a stop with nothing worth saying by
+      chief's decision C608, 2026-12-08).
+    - **What the real check measures for it** moves to cells (§3.4): whether her result's sentence pulls a piece onto a day nobody prepared,
+      and two writes to one item in one reply (the review's B2 and B3).
+    - **Words:** drafts in three languages for a native re-read (§4.1's table); "what she says at" in English; ここでの in the Japanese mark;
+      还没有 / 還沒有 in the Chinese zero lines.

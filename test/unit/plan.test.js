@@ -1088,10 +1088,11 @@ test('stopNumbers numbers the rows with a place of a prepared day only, spots an
 });
 
 // Prepare this day's gaps (the user's U312, 2026-12-08: "Name gaps, tap fills (Recommended)"): what each meal or stop still lacks, worked out from the item
-// alone, nothing stored; her write's result, the Itinerary's marks and Prepare this day's line all read lacks. Asked: what the skill gives a piece and
-// other places, a meal, or a stop with an end, at a time, with a point, not fixed or booked. Not asked, three known limitations among them: a stop with no
-// end (the day's start), and nothing of drives.
-test('prepares and lacks: which plan items Prepare this day asks for their piece and other places, and what each still lacks; null for one that lacks neither or is not asked (U312)', () => {
+// alone, nothing stored; her write's result, the Itinerary's marks and Prepare this day's line all read lacks, of the item as stored. Asked, as the skill
+// asks: a piece of a meal, or a stop with an end, at a time, with a point, booked or fixed or not (its step 4), and other places of one neither fixed nor
+// booked (step 5). Not asked: a spot, a stay, a ride, a car (the skill gives none of them other places), all day; a stop with a start and no end (where a
+// day starts, or a visit written with a start alone: a known limitation); and nothing of drives (another).
+test('prepares and lacks: which plan items Prepare this day asks for their piece, which also for their other places, and what each still lacks; null for one that lacks neither or is not asked (U312)', () => {
   const t = (/** @type {string} */ hhmm) => ({ at: `2027-04-02T${hhmm}:00-07:00`, tz: PA });
   const place = pt(36.3, -121.9, 'Cliffside Diner');
   const other = { title: 'Lunch at Harbour Grill', place: pt(36.31, -121.9, 'Harbour Grill') };
@@ -1109,16 +1110,21 @@ test('prepares and lacks: which plan items Prepare this day asks for their piece
     ['a stop with an end', stop, true, { piece: true, others: true }],
     ["a stop of a kind annai doesn't know", { ...stop, kind: 'beach' }, true, { piece: true, others: true }],
     ['a stop with an event kind', { ...stop, kind: 'event' }, true, { piece: true, others: true }],
-    ['a stop with no end: where the day starts', { ...stop, end: undefined }, false, null],
+    ['a stop with a start and no end (where a day starts, or a visit written with a start alone)', { ...stop, end: undefined }, false, null],
     ['a stop whose end is no time', { ...stop, end: { at: 'soon', tz: PA } }, false, null],
     ['a spot', { ...stop, kind: 'spot' }, false, null],
     ['a stay', { ...stop, kind: 'hotel' }, false, null],
     ['a flight', { ...stop, kind: 'flight' }, false, null],
     ['a ferry', { ...stop, kind: 'Ferry' }, false, null],
     ['a train', { ...stop, kind: 'train' }, false, null],
-    ['an all-day item', { ...meal, kind: 'all-day' }, false, null],
-    ['a fixed meal', { ...meal, fixed: true }, false, null],
-    ['a booked meal', { ...meal, booking: '/trip/bookings/lunch.json' }, false, null],
+    ['a car, in another case', { ...stop, kind: 'Car' }, false, null],
+    ['an all-day item, with an end', { ...stop, kind: 'all-day' }, false, null],
+    // Booked or fixed: its piece is asked (step 4), its other places not (step 5).
+    ['a fixed meal', { ...meal, fixed: true }, true, { piece: true, others: false }],
+    ['a booked meal', { ...meal, booking: '/trip/bookings/lunch.json' }, true, { piece: true, others: false }],
+    ['a booked meal with its piece', { ...meal, booking: '/trip/bookings/lunch.json', piece: 'Ask for the window seats.' }, true, null],
+    ['a fixed stop', { ...stop, fixed: true }, true, { piece: true, others: false }],
+    ['a booked stop with its piece', { ...stop, booking: '/trip/bookings/rock.json', piece: 'Look for the otters.' }, true, null],
     ['a meal linking no booking', { ...meal, booking: '' }, true, { piece: true, others: true }],
     ['a meal with a name only', { ...meal, place: { name: 'Cliffside Diner' } }, false, null],
     ['a meal with no place', { ...meal, place: undefined }, false, null],
