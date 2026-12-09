@@ -495,7 +495,7 @@ test('a reminder owed and her question said aloud, a tap while she asks it: the 
   assert.equal((await k.events(['out.ask'])).length, 1, 'asked once');
 });
 
-test('a reminder owed and said as it streams in, a note cutting in during its first sentence, then she only sleeps: no card at the cut; annai says the reminder at her turn\'s end, once (spec §11.3)', async (t) => {
+test('a reminder owed and said as it streams in, a note cutting in during its first sentence, then she only sleeps: no card at the cut; annai says the reminder at her turn\'s end, once (spec §11.3; a guard: the branch\'s first fix showed a card at the cut)', async (t) => {
   useClock(t);
   let requests = 0;
   /** @type {() => void} */
@@ -529,9 +529,13 @@ test("a reminder owed and a first line that doesn't carry it, a tap while she sa
   k.agent.wake(tea());
   await until(() => plays(k).length > 0);
   assert.equal(k.agent.tap(), 'cut');
+  await until(() => k.notices.some((/** @type {any} */ n) => n.body === TEA), 20_000); // at the cut, not after her turn went on
   await idleAtOnce(k, 20_000);
   assert.deepEqual(await saidAloud(k), [MENU], 'her line, whole');
   assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.ok(!plays(k).includes(TEA), 'shown, not said over the user');
+  assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => Boolean(e.data.aloud)), [false], 'silent: annai\'s entry says it was not said');
+  assert.equal((await k.events(['reminder', 'turn.end'])).at(-1)?.type, 'turn.end', 'at the cut: its entry is written before her turn ends');
   assert.equal(k.requests.length, 1, 'she is not asked again');
 });
 
@@ -544,6 +548,8 @@ test("a reminder owed and a streamed line that doesn't carry it, voice going off
   await idleAtOnce(k, 20_000);
   assert.deepEqual(await saidAloud(k), [MENU], 'her line, whole');
   assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.ok(!plays(k).includes(TEA), 'shown, not said (voice is off)');
+  assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => Boolean(e.data.aloud)), [false], 'silent: annai\'s entry says it was not said');
 });
 
 test("a reminder owed, a first line said whole, then a tap while she says a second line of the same reply: the reminder shows silently, once, beside the lines, a double rather than a loss (spec §11.3, Q-DL)", async (t) => {
@@ -556,6 +562,8 @@ test("a reminder owed, a first line said whole, then a tap while she says a seco
   await idleAtOnce(k, 20_000);
   assert.deepEqual(await saidAloud(k), ['Here is the menu for tonight.', second]);
   assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.ok(!plays(k).includes(TEA), 'shown, not said over the user');
+  assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => Boolean(e.data.aloud)), [false], 'silent: annai\'s entry says it was not said');
   assert.equal(k.requests.length, 1);
 });
 

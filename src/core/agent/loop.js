@@ -1648,7 +1648,7 @@ export class Agent {
       });
   }
 
-  /** Her line still being said didn't reach the user: what it would settle stays owed (a reminder it carried shows at the cut). */
+  /** Her line still being said didn't reach the user: what it would settle stays owed (a reminder it carried shows at the cut). Its write may not have counted it yet: see #owing. */
   #takeBack() {
     if (this.#saying === null) return;
     this.#saying = null;
@@ -2584,7 +2584,9 @@ export class Agent {
     let ended = false;
     this.#owing = () => {
       this.#takeBack(); // an open takes what she owed before its Stop comes
-      settle(); // not those she has reached the user with since
+      // Not those she has reached the user with since: only a count that rose settles. A line taken back before its write counted it (#saying is set first) leaves the
+      // count below `reached`, and the write adds it back: no reaching, and settling would clear what she owed.
+      if (this.#reached > reached) settle();
       const taken = notes;
       notes = [];
       if (taken.length && !unanswered()) ended = true; // annai shows them (a switch, Start fresh): nothing is left for her turn to do
