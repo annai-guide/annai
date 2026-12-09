@@ -1181,6 +1181,53 @@ for (const [how, row] of /** @type {[string, string][]} */ ([['open', 'the user 
   }
 }
 
+// The same for her question said aloud (an ask is `saying` before its write too, #askAloud): the open during its write shows what she owed once at the switch, in the
+// conversation left, and not again on reopening it (the Opus re-review's shape c; before fix 4 the open lost both, and main shows them once).
+for (const [what, reminder] of /** @type {[string, boolean][]} */ ([['the reminder she owed shows', true], ['the note she owed shows', false]])) {
+  test(`Koe's question is being written (said aloud, not yet counted) and the user opens another conversation: ${what} in the conversation left, once, at the switch, not again on reopening it (spec §11.3, §7.1)`, async (t) => {
+    useClock(t);
+    const { createTrip: create } = await import('../../src/core/scopes.js');
+    let arrived = 0;
+    /** @type {() => void} */
+    let release = () => {};
+    const gate = new Promise((r) => { release = () => r(undefined); });
+    const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+      koe: { talk: { rules: [
+        { match: reminder ? 'A reminder came' : 'a note from Kokoro', times: 1, reply: calls(['ask', { question: 'Stop for lunch at Nepenthe?', options: ['Yes', 'No'] }]) },
+        { match: '.', reply: sleep },
+      ] } },
+      voice: { playMs: 1000 },
+      hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koet') { arrived++; await gate; } },
+    });
+    const left = k.trip;
+    const elsewhere = await create(k.ws, { title: 'Elsewhere' }); // before the door shuts: a write queues behind a held one
+    let armed = false;
+    let held = false;
+    // Her ask call is recorded, its write is the next one: the door holds it.
+    k.agent.on('event', (/** @type {any} */ e) => { if (e.type === 'tool.call' && e.data.name === 'ask') armed = true; });
+    const door = holdAtDoor(k, (_stores, mode) => armed && mode === 'readwrite' && (armed = false, held = true));
+    if (reminder) await k.agent.wake(FIVE_O_CLOCK);
+    else await k.agent.channel.send('kokoro', 'Nepenthe note.', 'append', 'tool', undefined, undefined, OLD);
+    await until(() => arrived >= 1, 10_000);
+    release();
+    await until(() => held, 10_000);
+    assert.deepEqual((await k.events(['out.ask'])).length, 0, 'her question is not written yet: the door holds its write');
+    const going = k.agent.open(elsewhere);
+    door.open();
+    await going;
+    await idleAtOnce(k, 20_000);
+    const owedWords = [reminder ? FERRY : OLD];
+    const cards = () => k.notices.map((/** @type {any} */ n) => n.body).sort();
+    const entries = async () => (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(left, { types: ['reminder'] }))).map((/** @type {any} */ e) => e.data.text).sort();
+    assert.deepEqual(cards(), owedWords, 'shown at the switch');
+    assert.deepEqual(await entries(), owedWords);
+    await k.agent.open(left);
+    await idleAtOnce(k, 20_000);
+    assert.deepEqual(cards(), owedWords, 'not shown again on reopening it');
+    assert.deepEqual(await entries(), owedWords);
+  });
+}
+
 // What Koe says to the user in a line the traveller then cuts is not shown for it: the line stands whole, and Kokoro's block still says what Koe was told and
 // never passed on. Two notes, the first said in a whole line, the second queued as the tap comes; Koe's next turn fails: the block reads "What you last told Koe
 // didn't reach the user" (R2: the branch's card for the first note took Kokoro's whole record of what Koe was told with it, and the block lost the sentence).
