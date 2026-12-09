@@ -15,6 +15,8 @@ import { openLive, testLive } from '../../src/core/realtime/open.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { deliverHooks } from '../../src/core/hooks.js';
 import { adjusted } from '../../src/core/llm/setup.js';
+import { readAppSettings, updateAppSettings } from '../../src/core/settings.js';
+import { StorageFullError } from '../../src/core/errors.js';
 import { liveKit, at, MONTEREY } from './live-kit.js';
 import { device, memoryPlace, TOKEN } from './backup-kit.js';
 
@@ -714,6 +716,103 @@ test("an install refused for its id (a package from elsewhere with the id of ann
   assert.deepEqual([['a-own', 'a-theirs'].map((id) => host.active.has(id)), host.registry.list('tool').map((t) => t.name).sort()], [[true, true], ['own-tool', 'their-tool']]);
   const kept = await host.installed();
   assert.deepEqual(['a-own', 'a-theirs'].map((id) => [kept[id].source, kept[id].version]), [['official', '1.0.0'], ['file', '1.0.0']], 'its record as it was (plugin-life-fix4)');
+});
+
+/**
+ * Refuses the storage's next call of one step (a Tx method: putBlob for a write's new content, deleteSecret for a secret's removal), once, as a full
+ * phone or a storage error would: the transaction it is in fails whole. @param {Workspace} ws @param {string} step
+ */
+function refuseOnce(ws, step) {
+  const tx = ws.store.tx.bind(ws.store);
+  let armed = true;
+  ws.store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx(stores, mode, (t) => fn({ ...t, [step]: async (/** @type {any[]} */ ...a) => {
+    if (!armed) return /** @type {any} */ (t)[step](...a);
+    armed = false;
+    throw new DOMException('no space', 'QuotaExceededError');
+  } })));
+}
+
+// On main install() stopped the plugin before its write and nothing started it again: "On, but it didn't start", its tool gone, until Turn off and on or
+// the next launch (plugin-fail-next closes the Deferred entry "An update whose write fails leaves the plugin stopped"; lessons-full.md, 2026-12-09).
+test("an update whose write fails (a full phone) leaves the plugin as it was: running, its tool offered, its record and files the old version's; the update tried again goes through (plugin-fail-next)", async () => {
+  const s = await storage();
+  const tool = `export function activate(annai) { annai.tools.register({ name: 'tide', description: 'x', input: { type: 'object' }, run() {} }); }`;
+  const v2 = new Map([...inline('a-upd', tool), ['annai-plugin.json', utf8(JSON.stringify({ id: 'a-upd', name: 'a-upd', version: '2.0.0', api: 1, entry: 'index.js' }))]]);
+  await s.installer.install(inline('a-upd', tool));
+  const host = s.host();
+  assert.deepEqual(await host.startInstalled(), []);
+  refuseOnce(s.ws, 'putBlob');
+  await assert.rejects(host.install(v2), StorageFullError);
+  assert.deepEqual([host.active.has('a-upd'), host.registry.list('tool').map((t) => t.name), (await host.installed())['a-upd'].version, (await s.ws.readJSON(SYS_PLUGINS, '/a-upd/annai-plugin.json')).version],
+    [true, ['tide'], '1.0.0', '1.0.0']);
+  await host.install(v2);
+  assert.deepEqual([(await host.installed())['a-upd'].version, host.needsRestart('a-upd')], ['2.0.0', true], 'as any update of code that ran');
+});
+
+// On main the Remove marked it as being removed and stopped it first, then forgot its files and wrote its record, then the rest: refused at the record's write,
+// its files were gone and it said "Can't start", Turn on and Reset "It is being removed."; refused at its secrets, it had no row and its secret stayed
+// (plugin-fail-next closes the Deferred entry "A Remove that fails partway…"; lessons-full.md, 2026-12-09).
+test("a Remove that fails, at its first write (a full phone) or at its last step (a secret's removal refused), leaves the plugin as it was: running, its record, files, setting, secret and system-log line, its tool's switch, its search provider's place and the choice naming it; its own writes land again, and Remove tried again leaves nothing (plugin-fail-next)", async () => {
+  const s = await storage();
+  const g = /** @type {any} */ (globalThis);
+  const code = `export function activate(annai) {
+    globalThis.__rmApi = annai;
+    annai.tools.register({ name: 'rm-tool', description: 'x', input: { type: 'object' }, run() {} });
+    annai.register('search', { id: 'rm-search', name: 'rm-search', search: async () => [] });
+  }`;
+  await s.installer.install(new Map([...inline('a-rm', code), ['annai-plugin.json', utf8(JSON.stringify({ id: 'a-rm', name: 'a-rm', version: '1.0.0', api: 1, entry: 'index.js', provides: { search: ['rm-search'] } }))]]));
+  await updateAppSettings(s.ws, { tools: { 'rm-tool': false }, uses: { 'tool:rm-tool': 'a-rm' }, web: { search: ['rm-search', 'jina'], searchOff: ['rm-search'] } });
+  const host = s.host();
+  try {
+    assert.deepEqual(await host.startInstalled(), []);
+    await g.__rmApi.settings.set({ left: true });
+    await g.__rmApi.secrets.set('k', 'K-1');
+    await g.__rmApi.events.append(SYS, 'rm.note', {});
+    /** What there is of it: running, its tool, its record, its files, its setting, its secret, its log line, the app settings. */
+    const left = async () => [host.active.has('a-rm'), host.registry.list('tool').map((t) => t.name), Boolean((await host.installed())['a-rm']), (await s.ws.list(SYS_PLUGINS, '/a-rm/')).length,
+      await s.ws.readJSON(SYS_SETTINGS, '/plugin-settings/a-rm.json'), (await s.ws.store.tx(['secrets'], 'readonly', (t) => t.getSecret('plugin:a-rm:k'))) ?? null,
+      (await s.ws.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['rm.note'] }))).length, await readAppSettings(s.ws)];
+    const was = await left();
+    assert.deepEqual(was.slice(0, 7), [true, ['rm-tool'], true, 2, { left: true }, 'K-1', 1]);
+    for (const step of ['putBlob', 'deleteSecret']) {
+      refuseOnce(s.ws, step);
+      await assert.rejects(host.uninstall('a-rm'), StorageFullError);
+      assert.deepEqual(await left(), was, step);
+      await host.setEnabled('a-rm', false);
+      await host.setEnabled('a-rm', true);
+      assert.equal(host.active.has('a-rm'), true, `${step}: turned off and on, it starts`);
+      assert.equal((await g.__rmApi.events.append(SYS, 'rm.back', {}))?.type, 'rm.back', `${step}: no longer being removed`);
+    }
+    await host.uninstall('a-rm');
+    assert.deepEqual(await left(), [false, [], false, 0, undefined, null, 0, { ...was[7], tools: {}, uses: {}, web: { search: ['jina'], searchOff: [] } }]);
+    assert.deepEqual(await s.ws.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['rm.back'] })), [], 'its later lines went too');
+  } finally {
+    delete g.__rmApi;
+  }
+});
+
+// On main the Remove switched annai's switch-off back on and marked the plugin as being removed before the refused write: the one switched off after errors
+// was no longer, and Turn on answered "It is being removed." (plugin-fail-next).
+test("a Remove refused at its first write leaves a plugin that was off off and one annai switched off after errors switched off; Turn on then starts each (plugin-fail-next)", async () => {
+  const s = await storage();
+  const tool = (/** @type {string} */ name) => `export function activate(annai) { annai.tools.register({ name: '${name}', description: 'x', input: { type: 'object' }, run() { throw new TypeError('bug'); } }); }`;
+  await s.installer.install(inline('a-off', tool('off-tool')));
+  await s.installer.install(inline('a-bug', tool('bug-tool')));
+  const host = s.host();
+  assert.deepEqual(await host.startInstalled(), []);
+  await host.setEnabled('a-off', false);
+  const bug = /** @type {any} */ (host.registry.list('tool').find((t) => t.name === 'bug-tool'));
+  for (let i = 0; i < 3; i++) await assert.rejects(bug.run({}, {}));
+  assert.deepEqual([host.active.has('a-off'), host.active.has('a-bug'), host.registry.isDisabled('a-bug')], [false, false, true]);
+  for (const id of ['a-off', 'a-bug']) {
+    refuseOnce(s.ws, 'putBlob');
+    await assert.rejects(host.uninstall(id), StorageFullError);
+  }
+  const rows = Object.fromEntries((await host.describe()).filter((r) => !r.builtin).map((r) => [r.id, [r.enabled, r.active, r.failing, r.problem]]));
+  assert.deepEqual(rows, { 'a-off': [false, false, false, null], 'a-bug': [true, false, true, null] });
+  await host.setEnabled('a-off', true);
+  await host.setEnabled('a-bug', true);
+  assert.deepEqual([host.active.has('a-off'), host.active.has('a-bug')], [true, true]);
 });
 
 test("a plugin the registry switches off at run time (three crashes of a tool) writes nothing to the record: it stays on there, and the next launch starts it again (plugin-fails-fix1; U148: annai never writes the switch)", async () => {

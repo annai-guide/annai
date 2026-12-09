@@ -1,5 +1,5 @@
 {
-  "build": "fbba35919b33",
+  "build": "d291dec4c008",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -142,7 +142,7 @@
     "/src/core/wiki.js": "4b89139cc63e",
     "/src/core/paths.js": "5e352c868ea6",
     "/src/core/plan.js": "e8513f183175",
-    "/src/core/plugins.js": "98c03af34610",
+    "/src/core/plugins.js": "49441f37adae",
     "/src/core/push/mirror.js": "13de146f542a",
     "/src/core/push/relay-client.js": "a2f4fe58a177",
     "/src/core/push/webpush.js": "7273918284c6",
@@ -191,7 +191,7 @@
     "/src/core/types.js": "34ef03fe15fb",
     "/src/core/ui-slots.js": "355a32f019cb",
     "/src/core/web-search.js": "47ec64f9ebcb",
-    "/src/core/workspace.js": "fc5e4cd505f2",
+    "/src/core/workspace.js": "5d968d59a55c",
     "/src/core/zip.js": "30b31bdcef45",
     "/src/plugins/core-schemas/index.js": "4427d3773490",
     "/src/plugins/core-schemas/schemas.js": "56de4af5efeb",
