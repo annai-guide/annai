@@ -208,31 +208,30 @@ export function alternativesOf(it) {
   return list.flatMap((a, at) => (record(a) && typeof a.title === 'string' && a.title.trim() ? [{ at, entry: /** @type {Record<string, any>} */ (a) }] : []));
 }
 
-/** Whether a kind word is "all-day", read as the kind table reads a word: "All-day" and " all-day " too. @param {unknown} k */
-const allDay = (k) => typeof k === 'string' && k.trim().toLowerCase() === 'all-day';
-
 /**
- * Whether Prepare this day asks a plan item for its piece (the user's U312), as the skill's step 4 does, booked or fixed or not: a meal (the item's own
- * kind, "meal" or "restaurant", never its booking's), or a stop with an end, at a time, with a point; never a spot, a stay, a ride, a car or all day, each
- * by the item's own word, case and spaces aside ("All-day" too). A stop with a start and no end (where a day starts, or a visit written with a start
- * alone) is left out: a known limitation. Other places only of one not fixed or booked (lacks). @param {unknown} it
+ * Whether Prepare this day asks a plan item for its piece (the user's U312), as the skill's step 4 does, booked or fixed or not: a meal ("meal" or
+ * "restaurant"), or a stop with an end, at a time, with a point; never a spot, a stay, a ride, a car or an all-day item. The kind is kindOf's, as the
+ * Plan's rows and the reminders read it (the item's own word, else its booking's), so a flight with no kind on its booking is no stop. A stop with a start
+ * and no end (where a day starts, or a visit written with a start alone) is left out: a known limitation. Other places only of one not fixed or booked (lacks).
+ * @param {unknown} it @param {any} booking the booking it links (null for none, and for an item that is another thing than its booking)
  */
-export function prepares(it) {
+export function prepares(it, booking) {
   const x = record(it);
-  if (!x || allDay(x.kind) || !hasPoint(x.place) || !Number.isFinite(momentOf(x.start, 'UTC'))) return false;
-  const kind = kindOf(x, null);
+  if (!x || x.kind === 'all-day' || !hasPoint(x.place) || !Number.isFinite(momentOf(x.start, 'UTC'))) return false;
+  const kind = kindOf(x, booking);
   if (kind === 'spot' || kind === 'lodging' || kind === 'car' || CARRIERS.has(kind)) return false;
   return kind === 'meal' || kind === 'restaurant' || Number.isFinite(momentOf(x.end, 'UTC'));
 }
 
 /**
  * What an item prepares asks of still lacks (U312), null for nothing or not asked: its piece, and its other places when it is not fixed or booked (the
- * skill's step 5). From the item alone, nothing stored, so one where she found none still lacks it (a known limitation). One answer for her write's
- * result, the Itinerary's marks and Prepare this day's line, each asking of the item as stored. @param {unknown} it
+ * skill's step 5). From the item and its booking alone, nothing stored, so one where she found none still lacks it (a known limitation). One answer for
+ * her write's result, the Itinerary's marks and Prepare this day's line, each asking of the item as stored. @param {unknown} it @param {any} booking the
+ * booking it links (null for none; her write asks only items that link none)
  * @returns {{ piece: boolean, others: boolean } | null}
  */
-export function lacks(it) {
-  if (!prepares(it)) return null;
+export function lacks(it, booking) {
+  if (!prepares(it, booking)) return null;
   const x = /** @type {Record<string, any>} */ (it);
   const piece = !pieceOf(x);
   const others = !x.fixed && !x.booking && !alternativesOf(x).length;

@@ -582,7 +582,7 @@ const SAT_MISSING = 'Still missing: what Shiori says at Lunch at Cliffside Diner
 const SAT_GAPS = `${SAT} ${SAT_MISSING}`;
 /** Prepare this day's line on a day it hasn't prepared, or has with nothing missing ahead; on a part-prepared day, what is missing comes first, then KEEP. */
 const PREPARE_LINE = "Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.";
-const KEEP = "Keep annai on screen until she's done.";
+const KEEP = 'Keep annai on screen until Shiori is done.';
 /** How many times a request holds a text. @param {any} body @param {string} text */
 const times = (body, text) => JSON.stringify(body?.messages ?? []).split(text).length - 1;
 
@@ -663,7 +663,8 @@ test("Prepare this day (plan ahead, part 4): on a day's tab from today on, with 
 // Prepare this day's gaps (the user's U312, 2026-12-08: "Name gaps, tap fills (Recommended)"): a prepared day marks what each meal or stop still lacks, and
 // the button's line on it, and the line its tap sends, name those still ahead. Today (Fri) has a breakfast already over that lacks both and a stop ahead
 // that lacks nothing; Saturday a lunch with its piece and no other places, a stop with other places and no piece, a booked dinner with no piece (asked for
-// its piece, never its other places), a two-day festival with other places and no piece, stargazing that ends after midnight with nothing, and the rows
+// its piece, never its other places; it has no kind and no end of its own, so it is a meal only by its restaurant booking's kind, which the Itinerary
+// reads as the Plan's rows do: without it the dinner would not be asked), a two-day festival with other places and no piece, stargazing that ends after midnight with nothing, and the rows
 // nothing is asked of (where the day starts, two spots); Sunday, nobody prepared it, a lunch with nothing (and the ends of the festival and the stargazing).
 const QUAY = { name: 'Quay Café', ...south(500) };
 const LIGHT = { name: 'Test Lighthouse', ...south(45_000) };
@@ -680,7 +681,7 @@ const GAPS = {
   '/plan/hollow.json': { id: 'hollow', title: 'Hollow Creek viewpoint', kind: 'spot', fixed: false, start: at('11:30', '2027-04-03'), place: HOLLOW },
   '/plan/lunch.json': { id: 'lunch', title: 'Lunch at Cliffside Diner', kind: 'meal', fixed: false, start: at('13:00', '2027-04-03'), end: at('14:00', '2027-04-03'), place: DINER, piece: PIECES.diner },
   '/plan/light.json': { id: 'light', title: 'Test Lighthouse', fixed: false, start: at('15:00', '2027-04-03'), end: at('16:00', '2027-04-03'), place: LIGHT, alternatives: [{ title: 'Hollow Creek walk', place: HOLLOW }] },
-  '/plan/dinner.json': { id: 'dinner', title: 'Dinner at Harbor Grill', kind: 'meal', fixed: false, start: at('19:00', '2027-04-03'), end: at('20:30', '2027-04-03'), place: GRILL, booking: '/trip/bookings/dinner.json' },
+  '/plan/dinner.json': { id: 'dinner', title: 'Dinner at Harbor Grill', fixed: false, start: at('19:00', '2027-04-03'), place: GRILL, booking: '/trip/bookings/dinner.json' },
   '/bookings/dinner.json': { id: 'dinner', kind: 'restaurant', status: 'confirmed', source: '/files/dinner.pdf', title: 'Harbor Grill', start: at('19:00', '2027-04-03'), place: GRILL },
   '/plan/stars.json': { id: 'stars', title: 'Stargazing at the lookout', fixed: false, start: at('22:00', '2027-04-03'), end: at('00:30', '2027-04-04'), place: LOOKOUT },
   '/plan/dune.json': { id: 'dune', title: 'Lunch at Dune Café', kind: 'meal', fixed: false, start: at('12:00', '2027-04-04'), end: at('13:00', '2027-04-04'), place: DUNE },
@@ -715,8 +716,8 @@ test("Prepare this day's gaps (the user's U312): a prepared day marks a meal or 
 
     const line = day.locator('.prepare-day .sub');
 
-    // Today: prepared (the walk has its piece); breakfast, over, is marked with both; the walk, with both, with nothing; the button's line as on any day,
-    // nothing ahead missing.
+    // Today: prepared (the walk has its piece); breakfast, over, is marked with both; the walk, which has a piece and other places, with neither; the
+    // button's line as on any day, nothing ahead missing.
     await expect(page.getByRole('tab', { name: 'Fri, Apr 2' })).toHaveAttribute('aria-selected', 'true');
     await expect(gaps('Breakfast at Quay Café')).toHaveText(['Nothing to say here yet', 'No other places']);
     await expect(day.locator('.plan-row', { hasText: 'Kestrel Bridge walk' })).toHaveCount(1);
@@ -1134,7 +1135,7 @@ for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
     await expect(day.locator('.plan-row', { hasText: 'Test Cove walk' }).locator('.gap')).toHaveText([w('Nothing to say here yet')]);
     const both = w('Still missing: what Shiori says at {0}; other places for {1}.').replace('{0}', 'Test Cove walk').replace('{1}', 'Tea at Test Tea House');
     const line = day.locator('.prepare-day .sub');
-    await expect(line).toHaveText(`${both}${w("Keep annai on screen until she's done.")}`);
+    await expect(line).toHaveText(`${both}${w('Keep annai on screen until Shiori is done.')}`);
     const label = String(await page.getByRole('tab', { selected: true }).textContent());
     await day.getByRole('button', { name: w('Prepare this day') }).click();
     const sent = `${w('Please prepare {0} for us.').replace('{0}', label)}${both}`;
@@ -1143,8 +1144,8 @@ for (const tag of ['ja', 'zh-Hans', 'zh-Hant']) {
     // One kind alone, in three writes: the walk's piece written (the tea still lacks other places); the tea's other places written and the walk's piece
     // taken off (the walk lacks its piece); the walk's piece written again, so nothing is missing and the line is the day's.
     for (const [patch, said] of /** @type {[Record<string, any>, string][]} */ ([
-      [{ '/plan/cove.json': { piece: PIECES.kestrel } }, `${w('Still missing: other places for {0}.').replace('{0}', 'Tea at Test Tea House')}${w("Keep annai on screen until she's done.")}`],
-      [{ '/plan/cove.json': { piece: null }, '/plan/tea.json': { alternatives: [{ title: 'Test Dunes café', place: { name: 'Test Dunes', ...south(36_000) } }] } }, `${w('Still missing: what Shiori says at {0}.').replace('{0}', 'Test Cove walk')}${w("Keep annai on screen until she's done.")}`],
+      [{ '/plan/cove.json': { piece: PIECES.kestrel } }, `${w('Still missing: other places for {0}.').replace('{0}', 'Tea at Test Tea House')}${w('Keep annai on screen until Shiori is done.')}`],
+      [{ '/plan/cove.json': { piece: null }, '/plan/tea.json': { alternatives: [{ title: 'Test Dunes café', place: { name: 'Test Dunes', ...south(36_000) } }] } }, `${w('Still missing: what Shiori says at {0}.').replace('{0}', 'Test Cove walk')}${w('Keep annai on screen until Shiori is done.')}`],
       [{ '/plan/cove.json': { piece: PIECES.kestrel } }, w("Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.")],
     ])) {
       await writeRecords(page, trip, { patch });

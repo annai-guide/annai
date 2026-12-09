@@ -74,12 +74,13 @@ function placeNotes(before, next, out, changes) {
 
 /**
  * What a plan item her write gives a piece or other places still lacks (lacks, U312), and the way out, so she writes it before her closing; nothing for
- * a write that gives neither (piece: null gives none). @param {any} given her patch's changes, or her whole write @param {boolean} patched
+ * a write that gives neither (piece: null gives none), and nothing for an item that links a booking: its kind may be its booking's, which this synchronous
+ * guard can't read, and the skill gives a booked item a piece only. @param {any} given her patch's changes, or her whole write @param {boolean} patched
  * @param {any} out the item as it will be stored @returns {string[]}
  */
 function gapNotes(given, patched, out) {
   const gives = patched ? mergePatch({}, given, { append: true }) : given;
-  const gap = pieceOf(gives) || alternativesOf(gives).length ? lacks(out) : null;
+  const gap = !record(out)?.booking && (pieceOf(gives) || alternativesOf(gives).length) ? lacks(out, null) : null;
   if (!gap) return [];
   /* en */
   return [gap.piece ? 'It still has no piece: patch one in before your closing, or name it in your closing, and why.' : 'It still has no other places: patch them in before your closing, or name it in your closing, and why.'];

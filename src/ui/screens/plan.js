@@ -45,10 +45,10 @@ export async function renderPlan(ctx, route) {
   const bookings = await records(ctx, id, '/bookings/', BOOKING_FILE);
   const rows = planRows(plan.list.map((x) => ({ path: x.path, item: x.value })), bookings.list.map((x) => ({ path: x.path, booking: x.value })), { fallbackTz });
   const { days, untimed, notOnDay } = planDays(rows, trip);
-  // What a row still lacks (lacks, U312), asked of its stored item: a set's start row is drawn without its end, so lacks on that view would not ask it.
+  // What a row still lacks (lacks, U312), asked of its stored item (a set's start row is drawn without its end) and the row's booking.
   const stored = new Map(plan.list.map((x) => [x.path, x.value]));
   /** @type {GapOf} */
-  const gapOf = (r) => (r.from === 'item' ? lacks(stored.get(r.path)) : null);
+  const gapOf = (r) => (r.from === 'item' ? lacks(stored.get(r.path), r.booking) : null);
   // Plan files Shiori changed last, and what Undo does, from one read of the log.
   const undo = await shioriUndos(ctx.ws, id, plan.list);
   // What the piece lines read (plan ahead; Q-BF 2: pending the user's or chief's answer; the recommended form is written here): the pieces heard, from the
@@ -183,7 +183,7 @@ function prepareButton(ctx, id, tab, gapOf) {
   const missing = stillMissing(ctx, id, tab.rows, true, gapOf);
   return h('div', { class: 'prepare-day' },
     h('div', { class: 'acts' }, h('button', { class: 'btn', type: 'button', onclick: () => prepareDay(ctx, id, tab, gapOf) }, t`Prepare this day`)),
-    h('p', { class: 'sub', text: missing ? sentences(missing, t`Keep annai on screen until she's done.`) : t`Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.` }));
+    h('p', { class: 'sub', text: missing ? sentences(missing, t`Keep annai on screen until Shiori is done.`) : t`Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai on screen until she's done.` }));
 }
 
 /**

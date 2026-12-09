@@ -788,7 +788,7 @@ test("her patch or whole write that gives a meal its piece or its other places s
   assert.equal(await run('edit', { path: '/trip/plan/lunch.json', old: 'Old words.', new: 'New words.' }), `Edited /trip/plan/lunch.json. ${NO_OTHERS}`);
 });
 
-test("her write says what an item lacks only of what Prepare this day asks for: a piece of a meal, or a stop with an end, at a time, with a point, booked or fixed or not, and other places of one neither fixed nor booked; never of a spot, a stay, a ride, a car, an all-day item, one with a name only or no time, or a stop with no end, such as where the day starts (U312; a known limitation)", async () => {
+test("her write says what an item lacks only of what Prepare this day asks for: a piece of a meal, or a stop with an end, at a time, with a point, booked or fixed or not, and other places of one neither fixed nor booked; never of a spot, a stay, a ride, a car, an all-day item, one with a name only or no time, or a stop with no end, such as where the day starts; and nothing of an item that links a booking, whose kind may be its booking's (U312; a known limitation)", async () => {
   const { run } = await setup();
   const at = (/** @type {string} */ hhmm) => ({ at: `2027-04-02T${hhmm}:00Z`, tz: 'UTC' });
   const base = { id: 'x', title: 'Somewhere', fixed: false, start: at('12:00'), place: DINER, piece: 'On your left as you park is the lookout.' };
@@ -805,15 +805,17 @@ test("her write says what an item lacks only of what Prepare this day asks for: 
     ['a ferry', { kind: 'ferry', end: at('13:00') }, ''],
     ['a car', { kind: 'car', end: at('13:00') }, ''],
     ['all day', { kind: 'all-day', end: at('13:00') }, ''],
-    ['all day, in another case', { kind: ' All-Day ', end: at('13:00') }, ''],
-    // A word of her own outside the table is an ordinary item, as built (the Deferred kind entries; plan-a-trip's kind line names "car" and a booked item's booking's).
+    // A word of her own outside the table, on an item that links no booking, is an ordinary item, as built (the Deferred kind entries; plan-a-trip's kind line names "car").
     ['a car written "rental car"', { kind: 'rental car', end: at('13:00') }, NO_OTHERS],
-    ["a booked item with no kind, given other places and no piece: its piece (its booking's kind not read)", { booking: '/trip/bookings/flight.json', end: at('13:00'), piece: null, alternatives }, NO_PIECE],
-    // Its piece is asked, booked or not (the skill's step 4), its other places not (step 5): given its piece, it lacks nothing; given other places alone, its piece.
+    // An item that links a booking draws no note: its kind may be its booking's, which this guard can't read (the Itinerary's marks and the button's line do), and the
+    // skill gives a booked item a piece only. So a flight with no kind on its booking, given other places and no piece, is said nothing of, as is a booked meal.
+    ['a booked item with no kind, given other places and no piece: nothing (its kind may be its booking\'s)', { booking: '/trip/bookings/flight.json', end: at('13:00'), piece: null, alternatives }, ''],
+    // Its piece is asked, booked or not (the skill's step 4), its other places not (step 5): given its piece, it lacks nothing.
     ['a fixed meal', { kind: 'meal', fixed: true }, ''],
     ['a booked meal', { kind: 'meal', booking: '/trip/bookings/lunch.json' }, ''],
     ['a fixed stop given other places and no piece', { fixed: true, end: at('13:00'), piece: null, alternatives }, NO_PIECE],
-    ['a booked meal given other places and no piece', { kind: 'meal', booking: '/trip/bookings/lunch.json', piece: null, alternatives }, NO_PIECE],
+    ['a booked meal given other places and no piece: nothing', { kind: 'meal', booking: '/trip/bookings/lunch.json', piece: null, alternatives }, ''],
+    ['an item linking no booking (an empty link), given other places and no piece', { kind: 'meal', booking: '', piece: null, alternatives }, NO_PIECE],
     ['a meal with a name only', { kind: 'meal', place: { name: DINER.name } }, ''],
     ['a meal with no time', { kind: 'meal', start: null }, ''],
   ];

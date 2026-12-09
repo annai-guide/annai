@@ -1088,62 +1088,76 @@ test('stopNumbers numbers the rows with a place of a prepared day only, spots an
 });
 
 // Prepare this day's gaps (the user's U312, 2026-12-08: "Name gaps, tap fills (Recommended)"): what each meal or stop still lacks, worked out from the item
-// alone, nothing stored; her write's result, the Itinerary's marks and Prepare this day's line all read lacks, of the item as stored. Asked, as the skill
-// asks: a piece of a meal, or a stop with an end, at a time, with a point, booked or fixed or not (its step 4), and other places of one neither fixed nor
-// booked (step 5). Not asked: a spot, a stay, a ride, a car (the skill gives none of them other places), all day; a stop with a start and no end (where a
-// day starts, or a visit written with a start alone: a known limitation); and nothing of drives (another). Every kind is the item's own word, as the
-// table reads it (case and spaces aside), never its booking's: a word of her own the table lacks ("rental car", "transport", none) is asked as a stop,
-// which plan-a-trip's kind line closes at the source (a rental car's is "car", a booked item's its booking's); the Deferred kind entries
-// (docs/limitations.md) say so, and the rows below pin it as built.
-test("prepares and lacks: Prepare this day asks a plan item for its piece, and for its other places when it is neither fixed nor booked, by the item's own kind; what it still lacks, or null when it lacks neither or isn't asked (U312)", () => {
+// and the booking it links, nothing stored; her write's result, the Itinerary's marks and Prepare this day's line all read lacks, of the item as stored. Asked,
+// as the skill asks: a piece of a meal, or a stop with an end, at a time, with a point, booked or fixed or not (its step 4), and other places of one neither
+// fixed nor booked (step 5). Not asked: a spot, a stay, a ride, a car (the skill gives none of them other places), all day; a stop with a start and no end
+// (where a day starts, or a visit written with a start alone: a known limitation); and nothing of drives (another). Every kind is the item's as every reader
+// reads it (kindOf, the Plan's rows and the reminders': its own word when the table knows it, else its booking's), so an item with no kind of its own on a
+// flight's or a stay's booking is that booking's (the design check of the gaps-next re-review: a reader of its own gave a flight written "transport" on
+// its booking a mark that never cleared). A word of her own on an item that links none ("rental car", "transport", none) is asked as a stop, which
+// plan-a-trip's kind line closes at the source (a rental car's is "car"); the Deferred kind entries (docs/limitations.md) say so, and the rows pin it.
+test("prepares and lacks: Prepare this day asks a plan item for its piece, and for its other places when it is neither fixed nor booked, by its kind as every reader reads it, its booking's when it has none of its own; what it still lacks, or null when it lacks neither or isn't asked (U312)", () => {
   const t = (/** @type {string} */ hhmm) => ({ at: `2027-04-02T${hhmm}:00-07:00`, tz: PA });
   const place = pt(36.3, -121.9, 'Cliffside Diner');
   const other = { title: 'Lunch at Harbour Grill', place: pt(36.31, -121.9, 'Harbour Grill') };
   const meal = { id: 'lunch', title: 'Lunch', kind: 'meal', fixed: false, start: t('12:00'), place };
   const stop = { id: 'rock', title: 'Morro Rock', fixed: false, start: t('15:00'), end: t('16:00'), place };
-  /** @type {[string, unknown, boolean, { piece: boolean, others: boolean } | null][]} what it is, the item, prepares, lacks */
+  /** The booking an item links, as the Plan's row has it (its path is the item's `booking`). @param {string} kind */
+  const on = (kind) => ({ item: { booking: `/trip/bookings/${kind}.json` }, booking: { kind } });
+  const [flight, stay, restaurant, event] = [on('flight'), on('lodging'), on('restaurant'), on('event')];
+  /** @type {[string, unknown, unknown, boolean, { piece: boolean, others: boolean } | null][]} what it is, the item, the booking it links (null: none), prepares, lacks */
   const table = [
-    ['a meal with nothing yet', meal, true, { piece: true, others: true }],
-    ['a meal with its piece', { ...meal, piece: 'Ask for the window seats.' }, true, { piece: false, others: true }],
-    ['a meal with other places', { ...meal, alternatives: [other] }, true, { piece: true, others: false }],
-    ['a meal with both', { ...meal, piece: 'Ask for the window seats.', alternatives: [other] }, true, null],
-    ['a meal whose piece is only spaces, and whose list holds no titled entry', { ...meal, piece: '  ', alternatives: [{ place: other.place }, 'x'] }, true, { piece: true, others: true }],
-    ['a restaurant item, in another case', { ...meal, kind: ' Restaurant ' }, true, { piece: true, others: true }],
-    ['a meal with an end', { ...meal, end: t('13:00') }, true, { piece: true, others: true }],
-    ['a stop with an end', stop, true, { piece: true, others: true }],
-    ["a stop of a kind annai doesn't know", { ...stop, kind: 'beach' }, true, { piece: true, others: true }],
-    ['a stop with an event kind', { ...stop, kind: 'event' }, true, { piece: true, others: true }],
-    ['a stop with a start and no end (where a day starts, or a visit written with a start alone)', { ...stop, end: undefined }, false, null],
-    ['a stop whose end is no time', { ...stop, end: { at: 'soon', tz: PA } }, false, null],
-    ['a spot', { ...stop, kind: 'spot' }, false, null],
-    ['a stay', { ...stop, kind: 'hotel' }, false, null],
-    ['a flight', { ...stop, kind: 'flight' }, false, null],
-    ['a ferry', { ...stop, kind: 'Ferry' }, false, null],
-    ['a train', { ...stop, kind: 'train' }, false, null],
-    ['a car, in another case', { ...stop, kind: 'Car' }, false, null],
-    ['an all-day item, with an end', { ...stop, kind: 'all-day' }, false, null],
-    ['an all-day item, in another case and with spaces (read as the other kinds are)', { ...stop, kind: ' All-Day ' }, false, null],
-    // A word of her own, outside the table, is an ordinary item (as built; plan-a-trip's kind line names "car" and a booked item's its booking's):
-    ['a car written "rental car": asked as a stop', { ...stop, kind: 'rental car' }, true, { piece: true, others: true }],
-    ["a booked item with no kind: asked as a stop, its booking's kind not read", { ...stop, kind: undefined, booking: '/trip/bookings/flight.json' }, true, { piece: true, others: false }],
-    ["a booked dinner with no kind and no end: its booking's restaurant not read, so not asked", { ...meal, kind: undefined, booking: '/trip/bookings/dinner.json' }, false, null],
+    ['a meal with nothing yet', meal, null, true, { piece: true, others: true }],
+    ['a meal with its piece', { ...meal, piece: 'Ask for the window seats.' }, null, true, { piece: false, others: true }],
+    ['a meal with other places', { ...meal, alternatives: [other] }, null, true, { piece: true, others: false }],
+    ['a meal with both', { ...meal, piece: 'Ask for the window seats.', alternatives: [other] }, null, true, null],
+    ['a meal whose piece is only spaces, and whose list holds no titled entry', { ...meal, piece: '  ', alternatives: [{ place: other.place }, 'x'] }, null, true, { piece: true, others: true }],
+    ['a restaurant item, in another case', { ...meal, kind: ' Restaurant ' }, null, true, { piece: true, others: true }],
+    ['a meal with an end', { ...meal, end: t('13:00') }, null, true, { piece: true, others: true }],
+    ['a stop with an end', stop, null, true, { piece: true, others: true }],
+    ["a stop of a kind annai doesn't know", { ...stop, kind: 'beach' }, null, true, { piece: true, others: true }],
+    ['a stop with an event kind', { ...stop, kind: 'event' }, null, true, { piece: true, others: true }],
+    ['a stop with a start and no end (where a day starts, or a visit written with a start alone)', { ...stop, end: undefined }, null, false, null],
+    ['a stop whose end is no time', { ...stop, end: { at: 'soon', tz: PA } }, null, false, null],
+    ['a spot', { ...stop, kind: 'spot' }, null, false, null],
+    ['a stay', { ...stop, kind: 'hotel' }, null, false, null],
+    ['a flight', { ...stop, kind: 'flight' }, null, false, null],
+    ['a ferry', { ...stop, kind: 'Ferry' }, null, false, null],
+    ['a train', { ...stop, kind: 'train' }, null, false, null],
+    ['a car, in another case', { ...stop, kind: 'Car' }, null, false, null],
+    ['an all-day item, with an end', { ...stop, kind: 'all-day' }, null, false, null],
+    // A word of her own, outside the table, on an item that links no booking is an ordinary item (as built; plan-a-trip's kind line names "car"):
+    ['a car written "rental car", linking no booking: asked as a stop', { ...stop, kind: 'rental car' }, null, true, { piece: true, others: true }],
+    ['a taxi written "taxi", linking no booking: asked as a stop', { ...stop, kind: 'taxi' }, null, true, { piece: true, others: true }],
+    ['a lunch written "lunch" with no end, linking no booking: a stop with no end, not asked', { ...meal, kind: 'lunch' }, null, false, null],
+    // The kind of one that links a booking is as every reader reads it: its own word when the table knows it, else its booking's.
+    ['a flight with no kind, on its flight booking', { ...stop, kind: undefined, ...flight.item }, flight.booking, false, null],
+    ['a flight written "transport", on its flight booking', { ...stop, kind: 'transport', ...flight.item }, flight.booking, false, null],
+    ['a car pick-up with no kind, on a flight booking: the flight is its kind', { ...stop, kind: undefined, title: 'Pick up the car', ...flight.item }, flight.booking, false, null],
+    ['a check-out with no kind, on a stay booking', { ...stop, kind: undefined, title: 'Check out', ...stay.item }, stay.booking, false, null],
+    ['a car written "car", on a flight booking: its own word decides', { ...stop, kind: 'car', ...flight.item }, flight.booking, false, null],
+    ['a dinner with no kind and no end, on a restaurant booking: a meal, asked for its piece alone', { ...meal, kind: undefined, ...restaurant.item }, restaurant.booking, true, { piece: true, others: false }],
+    ['a meal on a stay booking: its own word decides, asked for its piece alone', { ...meal, ...stay.item }, stay.booking, true, { piece: true, others: false }],
+    ['a "museum" on an event booking, with an end: asked for its piece alone', { ...stop, kind: 'museum', ...event.item }, event.booking, true, { piece: true, others: false }],
+    ['an item with no kind on an event booking, with no end: no meal, so not asked', { ...stop, kind: undefined, end: undefined, ...event.item }, event.booking, false, null],
+    ['an item linking a booking the trip has not (no booking to read): a stop', { ...stop, kind: undefined, booking: '/trip/bookings/gone.json' }, null, true, { piece: true, others: false }],
     // Booked or fixed: its piece is asked (step 4), its other places not (step 5).
-    ['a fixed meal', { ...meal, fixed: true }, true, { piece: true, others: false }],
-    ['a booked meal', { ...meal, booking: '/trip/bookings/lunch.json' }, true, { piece: true, others: false }],
-    ['a booked meal with its piece', { ...meal, booking: '/trip/bookings/lunch.json', piece: 'Ask for the window seats.' }, true, null],
-    ['a fixed stop', { ...stop, fixed: true }, true, { piece: true, others: false }],
-    ['a booked stop with its piece', { ...stop, booking: '/trip/bookings/rock.json', piece: 'Look for the otters.' }, true, null],
-    ['a meal linking no booking', { ...meal, booking: '' }, true, { piece: true, others: true }],
-    ['a meal with a name only', { ...meal, place: { name: 'Cliffside Diner' } }, false, null],
-    ['a meal with no place', { ...meal, place: undefined }, false, null],
-    ['a meal with no time', { ...meal, start: undefined }, false, null],
-    ['a meal whose time is no time', { ...meal, start: { at: 'noon', tz: PA } }, false, null],
-    ['no item', null, false, null],
-    ['not an object', 'lunch', false, null],
+    ['a fixed meal', { ...meal, fixed: true }, null, true, { piece: true, others: false }],
+    ['a booked meal', { ...meal, booking: '/trip/bookings/lunch.json' }, restaurant.booking, true, { piece: true, others: false }],
+    ['a booked meal with its piece', { ...meal, booking: '/trip/bookings/lunch.json', piece: 'Ask for the window seats.' }, restaurant.booking, true, null],
+    ['a fixed stop', { ...stop, fixed: true }, null, true, { piece: true, others: false }],
+    ['a booked stop with its piece', { ...stop, booking: '/trip/bookings/rock.json', piece: 'Look for the otters.' }, event.booking, true, null],
+    ['a meal linking no booking', { ...meal, booking: '' }, null, true, { piece: true, others: true }],
+    ['a meal with a name only', { ...meal, place: { name: 'Cliffside Diner' } }, null, false, null],
+    ['a meal with no place', { ...meal, place: undefined }, null, false, null],
+    ['a meal with no time', { ...meal, start: undefined }, null, false, null],
+    ['a meal whose time is no time', { ...meal, start: { at: 'noon', tz: PA } }, null, false, null],
+    ['no item', null, null, false, null],
+    ['not an object', 'lunch', null, false, null],
   ];
-  for (const [what, item, asked, gap] of table) {
-    assert.equal(prepares(item), asked, what);
-    assert.deepEqual(lacks(item), gap, what);
+  for (const [what, item, booking, asked, gap] of table) {
+    assert.equal(prepares(item, booking), asked, what);
+    assert.deepEqual(lacks(item, booking), gap, what);
   }
 });
 

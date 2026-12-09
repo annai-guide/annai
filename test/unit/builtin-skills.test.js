@@ -24,13 +24,15 @@ test('a built-in skill that is missing is left out; the others still load', asyn
 
 // A meal's kind is "meal" (or "restaurant"), said as a rule, not an example: Prepare this day asks a meal with no end for its piece and other places only
 // by those words (prepares, src/core/plan.js; the gaps-next review: a "lunch" or "dinner" kind was never marked), and no list of words in the code can
-// cover the languages she writes in. A rental car's is "car", which prepares never asks (the skill gives a car no other places), and a booked item's is
-// its booking's, so an item the skill asks nothing of is not asked by a word of her own either (the re-review: a car "rental car", a flight "transport").
-test("the plan-a-trip skill's line on a plan item's kind is pinned, and each kind it names is a word of the reminders' table (a stay with no place still gets \"coming up\", so it says no leave or running-late reminder, not none); a meal's is \"meal\", a rental car's \"car\" and a booked item's its booking's, as Prepare this day's gaps read them (U312)", async () => {
+// cover the languages she writes in. A rental car's is "car", which prepares never asks (the skill gives a car no other places); a car written with a word of
+// her own ("rental car") is asked as a stop, a Deferred kind entry (docs/limitations.md). The line says nothing of a booked item's kind: prepares reads
+// kindOf, so an item with none takes its booking's, as every reader does (the design check of the gaps-next re-review: a clause "a booked item's is its
+// booking's" gave a meal on a stay's booking two answers).
+test("the plan-a-trip skill's line on a plan item's kind is pinned, and each kind it names is a word of the reminders' table (a stay with no place still gets \"coming up\", so it says no leave or running-late reminder, not none); a meal's is \"meal\" and a rental car's \"car\", as Prepare this day's gaps read them (U312)", async () => {
   const { KINDS } = await import('../../src/core/plan.js');
   const skill = (await loadBuiltinSkills(read)).find((s) => s.name === 'plan-a-trip');
   const line = skill?.text.split('\n').find((l) => l.startsWith('- kind is "flight"'));
-  assert.equal(line, `- kind is "flight" for a flight, "rail" for a train, "ferry", "bus" or "coach" for those rides, and "lodging" for a stay's check-in or check-out: annai times reminders by these (a flight's leave reminder aims at the airport 2 hours early; a stay gets no leave or running-late reminder). A meal's is "meal", a rental car's "car"; a booked item's is its booking's; anything else takes a word of your own.`);
+  assert.equal(line, `- kind is "flight" for a flight, "rail" for a train, "ferry", "bus" or "coach" for those rides, and "lodging" for a stay's check-in or check-out: annai times reminders by these (a flight's leave reminder aims at the airport 2 hours early; a stay gets no leave or running-late reminder). A meal's is "meal", a rental car's "car"; anything else takes a word of your own.`);
   for (const w of [...String(line).matchAll(/"([^"]+)"/g)].map((m) => m[1])) assert.ok(KINDS.has(w), w);
 });
 
