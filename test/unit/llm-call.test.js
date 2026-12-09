@@ -1133,10 +1133,10 @@ test("a send that ends before its answer's headers says off at its own end, ever
     await assert.rejects(callOnce({ type, endpoint: endpoint(), model: seesPhotos, key: 'k', request: photoRequest(1_000), fetch: /** @type {any} */ (answersAfter(0)), firstOutputMs: 100, onEvent }), how);
     assert.deepEqual(seen, [], how);
   }
-  // A run type makes its own requests: annai tells nothing of them, and a plugin's own stream can't word the dock either.
+  // A run type makes its own requests: annai tells nothing of them, and a plugin's own stream can't word the dock either (nor its wait, callRole's alone: rate-wait-next).
   const { seen, onEvent } = told();
   const reply = await callOnce({
-    type: runType(async function* () { yield { type: 'sending', on: true }; yield { type: 'text', text: 'A pelican.' }; yield { type: 'stop', reason: 'end' }; }),
+    type: runType(async function* () { yield { type: 'sending', on: true }; yield { type: 'wait', on: true, provider: 'Elsewhere', ms: 30_000 }; yield { type: 'text', text: 'A pelican.' }; yield { type: 'stop', reason: 'end' }; }),
     endpoint: endpoint(), model: seesPhotos, key: 'k', request: photoRequest(1_000), firstOutputMs: 1000, onEvent,
   });
   assert.equal(reply.text, 'A pelican.');

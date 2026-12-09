@@ -261,7 +261,7 @@ test("tapping Shiori while her model waits to be sent again ends her turn at onc
   useClock(t);
   /** Each request the model got: when, by the clock, and whether it holds the typed line. @type {{ at: number, next: boolean }[]} */
   const got = [];
-  // A short rate limit is waited out once, 10 s, the longest wait between tries (nextStep); the last step repeats.
+  // A short rate limit (10 s) is waited out once, at the end of her list (U314); the last step repeats.
   const k = await agentKit([[{ error: 'rate', retryAfter: 10_000 }, say('Here.')]], { waits: true, hold: async (c) => { got.push({ at: Date.now(), next: JSON.stringify(c.request).includes('Next one') }); } });
   k.agent.send('Go');
   await until(() => got.length === 1);
@@ -274,6 +274,115 @@ test("tapping Shiori while her model waits to be sent again ends her turn at onc
   // 1,000 ms, a tenth of the wait it must not sit out: on the test clock it comes at 0, and on main (the wait a plain timer) at 9,978.
   assert.ok(next && next.at - stopped < 1000, `the typed line went at once, not after the wait: ${next ? next.at - stopped : 'never'} ms after the tap`);
   assert.deepEqual((await k.events(['out.speak'])).map((e) => e.data.text), ['Here.']);
+});
+
+/** The dock's states as they change, `name label`. @param {any} k */
+const dockTold = (k) => {
+  /** @type {string[]} */
+  const told = [];
+  k.agent.on('state', (/** @type {any} */ s) => { if (told.at(-1) !== `${s.name} ${s.label}`) told.push(`${s.name} ${s.label}`); });
+  return told;
+};
+/** The lines she said aloud, in the log's order: a reply that broke off leaves what it had said before it broke, marked [cut], and the next words follow whole. @param {any} k */
+const saidAloud = async (k) => (await k.events(['out.speak'])).map((/** @type {any} */ e) => (e.data.cut ? `${e.data.text} [cut]` : e.data.text));
+/** Google's words for a free key's per-minute limit, with the wait gemini-api reads from them (retryAfter). */
+const PER_MINUTE = { error: 'rate', retryAfter: 54_000, status: 429, message: 'Rate limit exceeded for model gemini-3-flash (limit: 5 requests per minute on Free Tier). Please retry in 54s' };
+
+test("U314: her one model refused for a per-minute limit: the dock says the seconds of the wait while she waits it out, then Thinking, and her turn goes on and answers, with no card (rate-wait-next)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[PER_MINUTE, say('Here is the drive.')]], { waits: true });
+  const told = dockTold(k);
+  k.agent.send('Plan the drive with stops for food');
+  await until(() => k.agent.state.label !== 'Thinking · tap to stop' && k.agent.state.name === 'thinking', 20_000);
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s · tap to stop', rate: { ms: 54_000 } });
+  const at = Date.now();
+  await idleAtOnce(k, 120_000); // twice the wait
+  assert.ok(Date.now() - at >= 53_000, `waited the minute out: ${Date.now() - at} ms`);
+  assert.deepEqual(told.slice(told.indexOf('thinking Waiting 54 s · tap to stop'), told.indexOf('thinking Waiting 54 s · tap to stop') + 2), ['thinking Waiting 54 s · tap to stop', 'thinking Thinking · tap to stop']);
+  assert.deepEqual((await k.events(['out.speak'])).map((e) => e.data.text), ['Here is the drive.']);
+  assert.equal(k.requests.length, 2, 'asked once more, after the wait');
+  assert.deepEqual(k.notices, [], "no card: she didn't fail");
+});
+
+test("U314: a tap during that wait stops her at once: nothing more is sent, no card, and the dock no longer says the wait (rate-wait-next)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[PER_MINUTE, say('Too late.')]], { waits: true });
+  k.agent.send('Plan the drive');
+  await until(() => Boolean(k.agent.state.rate), 20_000);
+  const at = Date.now();
+  k.agent.interrupt();
+  await idleAtOnce(k, 120_000);
+  assert.ok(Date.now() - at < 1000, `over at the tap, not after the 54 s: ${Date.now() - at} ms`);
+  assert.equal(k.requests.length, 1, 'nothing more is sent');
+  assert.deepEqual(k.notices, [], 'a Stop is no failure');
+  assert.deepEqual([k.agent.state.name, k.agent.state.rate], ['sleeping', undefined]);
+  assert.deepEqual(await k.events(['out.speak']), []);
+});
+
+test("U314: refused again after that wait: two requests, one card with the newest refusal's words, and the dock no longer says the wait (rate-wait-next)", async (t) => {
+  useClock(t);
+  const longer = { ...PER_MINUTE, retryAfter: 300_000, message: 'Rate limit exceeded for model gemini-3-flash (limit: 5 requests per minute on Free Tier). Please retry in 300s' };
+  const k = await agentKit([[PER_MINUTE, longer]], { waits: true });
+  const told = dockTold(k);
+  k.agent.send('Plan the drive');
+  await idleAtOnce(k, 120_000); // twice the wait
+  assert.equal(k.requests.length, 2, 'asked once more, after the one wait');
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["Shiori can't reach her model"]);
+  assert.match(k.notices[0].body, /retry in 300s/);
+  assert.doesNotMatch(k.notices[0].body, /retry in 54s/, "the first refusal's words are the Trace's, not the card's");
+  assert.ok(told.includes('thinking Waiting 54 s · tap to stop'), told.join(' | '));
+  assert.doesNotMatch(/** @type {string} */ (told.at(-1)), /Waiting \d+ s/);
+  assert.equal(k.agent.state.rate, undefined);
+});
+
+test("U314: her reply broke off while she was speaking it, and the next model is refused for a per-minute limit: the dock says the wait, not Speaking, and the next model's words are said after it (rate-wait-next fix 3)", async (t) => {
+  useClock(t);
+  // The first model's reply streams its speak call in and drops the connection (the dock says Speaking, which nothing then ends); the second is refused for 54 s.
+  const broken = { stream: true, breakAt: 4, toolCalls: [{ name: 'speak', input: { text: 'First sentence here. Second one never comes.' } }] };
+  const k = await agentKit([[broken], [PER_MINUTE, say('From the other model.')]], { waits: true, voice: {} });
+  const told = dockTold(k);
+  k.agent.send('Hi');
+  await until(() => Boolean(k.agent.state.rate), 20_000);
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s · tap to stop', rate: { ms: 54_000 } });
+  assert.ok(told.some((s) => s.startsWith('speaking ')), `the broken reply had the dock at Speaking: ${told.join(' | ')}`);
+  await idleAtOnce(k, 120_000);
+  assert.deepEqual(await saidAloud(k), ['First sentence here. [cut]', 'First sentence here. [cut]', 'From the other model.'], "each broken reply's first sentence, said aloud before the next try cut it (the third try's cut came at once, with nothing said); then the next model's own, whole");
+  assert.deepEqual(k.notices, [], 'no card');
+});
+
+test("U314: the model refused for a per-minute limit comes first and the one after it breaks off while she was speaking it: the dock says the wait, not Speaking, and the first model's words are said after it (rate-wait-next fix 4)", async (t) => {
+  useClock(t);
+  // The other order of the models: the broken reply is the last one asked before her wait, so no later request cuts it (only the wait's own restart does).
+  const broken = { stream: true, breakAt: 4, toolCalls: [{ name: 'speak', input: { text: 'First sentence here. Second one never comes.' } }] };
+  const k = await agentKit([[PER_MINUTE, say('From the first model.')], [broken]], { waits: true, voice: {} });
+  const told = dockTold(k);
+  k.agent.send('Hi');
+  await until(() => Boolean(k.agent.state.rate), 20_000);
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s · tap to stop', rate: { ms: 54_000 } });
+  assert.ok(told.some((s) => s.startsWith('speaking ')), `the broken reply had the dock at Speaking: ${told.join(' | ')}`);
+  assert.equal(k.requests.length, 4, 'the first model refused, the second broke off on all of its three tries, and nothing more is sent during the wait');
+  await idleAtOnce(k, 120_000);
+  assert.deepEqual(await saidAloud(k), ['First sentence here. [cut]', 'First sentence here. [cut]', 'From the first model.'], "each broken reply's first sentence, said aloud before the next try cut it (the third try's cut, by the wait's own restart, came at once, with nothing said); then the first model's words, whole, after the wait");
+  assert.deepEqual(k.notices, [], 'no card');
+});
+
+test("U314: her reply broke off while she was speaking it and the next model is asked at once: the dock reads Thinking while that request is in flight, not Speaking (rate-wait-next fix 4)", async (t) => {
+  useClock(t);
+  // The restart hook (callRole tells restart before another model's request) on its own: no wait is involved.
+  const broken = { stream: true, breakAt: 4, toolCalls: [{ name: 'speak', input: { text: 'First sentence here. Second one never comes.' } }] };
+  /** @type {() => void} */
+  let release = () => {};
+  const gate = new Promise((r) => { release = () => r(undefined); });
+  let asked = false;
+  const k = await agentKit([[broken], [say('From the other model.')]], { voice: {}, hold: async (c) => { if (c.model.providerId === 'model-1') { asked = true; await gate; } } });
+  const told = dockTold(k);
+  k.agent.send('Hi');
+  await until(() => asked, 20_000);
+  await new Promise((r) => setTimeout(r, 500)); // the cut of the broken reply's speech is done
+  assert.ok(told.some((s) => s.startsWith('speaking ')), `the broken reply had the dock at Speaking: ${told.join(' | ')}`);
+  assert.deepEqual([k.agent.state.name, k.agent.state.label], ['thinking', 'Thinking · tap to stop'], 'while the next model is asked');
+  release();
+  await idleAtOnce(k);
 });
 
 test("an entry written into another conversation (log's scope, as annai writes a held card into the one left) is that one's alone: the turn in the open one doesn't count it as reaching the user, and is asked once more", async (t) => {
