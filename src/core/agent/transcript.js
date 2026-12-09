@@ -48,7 +48,7 @@ export const NOT_SAID = new Set(['location', 'trigger.fired']);
  */
 export const SAID = Object.freeze(['wake', 'msg.user', 'model.turn', 'photo.replace', 'error', 'heard', 'heard.text', 'reminder', 'tool.result', 'note', 'halves', 'out.speak', 'out.show', 'out.ask', 'handover.undo', 'conversation.moved', 'turn.end', 'grounded', 'reminder.held', 'reminder.told']);
 /**
- * Was what she owed delivered: her line that reached the user, or a reply shown as written; not annai's own card, nor a cut line (her call never ran). The loop's count, #owing,
+ * Was what she owed delivered: her line that reached the user, or a reply shown as written; not annai's own card, nor a cut line (one whose call never ran, or a live Koe line cut short). The loop's count, #owing,
  * halves' #unsaid and #retell ask it. Turn-taking (#koeSaid, #up('koe'), #cue, apply()'s two readers) reads any out. line, a cut one too, on purpose.
  * @param {{ type: string, actor?: string, data?: { cut?: boolean } }} e
  */

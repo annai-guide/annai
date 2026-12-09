@@ -2388,7 +2388,7 @@ export class Agent {
 
   /**
    * A write nobody waits on failed (a wake kept for a conversation that isn't open, what a Stop stopped, a reminder's entry, a heard line's route, her
-   * words a cut call's (#cutSpeech) and the chatter written in between her steps (neither stops her turn), a turn's end records; the halves' and a
+   * words said on a call that never ran (#cutSpeech) and the chatter written in between her steps (neither stops her turn), a turn's end records; the halves' and a
    * live session's through notSaved): a card says so, with the
    * error, so main.js shows the storage card in its place for a full phone, once for an error the dock showed already (typed words given back). Never rejects.
    * @param {unknown} e
@@ -3830,6 +3830,7 @@ export class Agent {
       // Only the reply's first speak plays as it streams: a later one plays when its turn comes, after the first has listened.
       if (this.#streaming && this.#streaming !== ev.id) return;
       this.#streaming = ev.id;
+      if (this.voice.speaker.speaking) return; // behind other speech (annai's own piece): said when its call runs (#say), so nothing waits on it
       u = this.voice.speaker.begin({ reply: wakeId });
       this.#utterances.set(ev.id, u);
       if (this.#cut) u.stop(); // she was stopped: nothing more until she has listened
@@ -3858,7 +3859,6 @@ export class Agent {
     let said = '';
     for (const [id, u] of begun) {
       u.stop();
-      if (!u.began) continue; // nothing said, and its done waits on the speech before it
       const spoken = await u.done;
       if (!spoken.heard) continue;
       said = spoken.heard;
@@ -4469,7 +4469,7 @@ export class Agent {
   }
 
   /**
-   * The end of a turn: speech streamed but never said stops and is written (#cutSpeech); the microphone closes unless the user
+   * The end of a turn: speech streamed whose call never ran stops, and what was heard of it is written (#cutSpeech); the microphone closes unless the user
    * tapped to talk (spec §6.2, §10.4); after a turn that worked, the half that hears writes down what was heard.
    * @param {boolean} ok @param {string} wakeId @param {TurnEnd['by']} by
    */

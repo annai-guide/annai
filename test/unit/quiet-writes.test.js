@@ -114,7 +114,7 @@ for (const full of [false, true]) {
     k.agent.cutIn();
     await idleAtOnce(k);
     await toldOnce(cards, full ? 1 : 0, 'the cut line');
-    // Written or refused, a cut line is no answer (reaches: a line cut while she said it settles nothing she owes, a double rather than a loss, spec §6.7; it was one before
+    // Written or refused, a cut line is no answer (reaches: a line cut while she said it settles nothing she owes, a double rather than a loss, spec §11.3; it was one before
     // the heard-fail round), so after her next call, which only sleeps, she is asked once more (a third call).
     assert.equal(k.requests.length, 3, 'the turn went on: her next call ran, and she is asked once more');
     assert.ok(!cards.some((n) => /stopped/i.test(n.title)), 'the turn was not stopped');
@@ -137,7 +137,7 @@ for (const full of [false, true]) {
   });
 }
 
-// loop.js #steps' catch (#cutSpeech): her words said aloud on the last call of a list that failed on every try, which no restart cuts: written cut, nobody waiting.
+// loop.js #steps' catch (#cutSpeech): her words said aloud on the last call of a list that failed on every try: no restart event follows that call, so the catch writes them, cut, nobody waiting.
 for (const full of [false, true]) {
   test(`what she said on the last try of a list that failed on every try, ${full ? "its cut line refused: one card says so, and the card that she can't reach her model comes as well" : 'with room: written cut, no card of its own'}`, async (t) => {
     useClock(t);
@@ -145,7 +145,7 @@ for (const full of [false, true]) {
     const cards = raw(k);
     const store = refusing(k);
     let cuts = 0;
-    if (full) store.full((ev) => ev.type === 'out.speak' && ev.data?.cut === true && ++cuts === 3); // the third try's: the one no restart cuts
+    if (full) store.full((ev) => ev.type === 'out.speak' && ev.data?.cut === true && ++cuts === 3); // the third try's: the one the catch writes
     k.agent.send('Hi');
     await idleAtOnce(k, 120_000);
     await toldOnce(cards, full ? 1 : 0, 'the last try\'s cut line');
@@ -155,8 +155,8 @@ for (const full of [false, true]) {
   });
 }
 
-// loop.js #runCall: a speak whose own line the phone refused isn't being said. The user's Stop at her next tool takes no line back (#halt does for one still being said:
-// it would settle what she owed, and the reminder was lost), so the reminder shows.
+// loop.js #runCall: a speak whose own line the phone refused isn't being said, and never counted. #halt takes back the count of a line still being said; the refused line's stale
+// #saying had to be cleared, or the user's Stop at her next tool took back a count it never gave, and the reminder she owed was lost. It shows.
 test("her speak line refused on a full phone, then the user's Stop at her next tool: the reminder she owed still shows once, with its entry", async (t) => {
   useClock(t);
   const TEA = 'Tea at the pier, 15:30.';

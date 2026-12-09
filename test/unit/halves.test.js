@@ -390,7 +390,8 @@ test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak r
 });
 
 // A line cut while Koe said it passes nothing on (transcript.js reaches, one rule for the loop and for halves): the traveller heard "First sentence here." and
-// no more, so Kokoro is still told that its note never reached them. Before, the block lost that sentence when Koe's last try said a sentence and broke off.
+// no more, so Kokoro is still told that its note never reached them. On main the last try's sentence is never written, so the line assertion fails there; written, and read by the plain
+// out. rule of halves' #unsaid, it would pass the note on and the block would lose that sentence.
 test("Koe's list fails with voice on, the last try saying a sentence aloud before it breaks off: the block still says what Kokoro last told Koe didn't reach the user (spec §9.6)", async (t) => {
   useClock(t);
   const down = { error: 'network', message: 'down' };

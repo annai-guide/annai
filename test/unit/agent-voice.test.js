@@ -294,7 +294,7 @@ test("a spoken reply that breaks off on every try of two models: the last model'
 
 const LONG = 'First sentence here. Second sentence follows. Third one comes last.';
 
-test("the user's Stop while her reply still streams in and she has said a sentence: that sentence is written once, cut, named by her model (spec §6.7, §10.4)", async (t) => {
+test("the user's Stop while her reply still streams in, during her first sentence: what was heard of it is written once, cut, named by her model (spec §6.7, §10.4)", async (t) => {
   useClock(t);
   const k = await agentKit([[speakStep(LONG, { pieceMs: 100 })]], { voice: {} });
   k.agent.send('Hi');
@@ -344,7 +344,7 @@ test('a Stop between a speak call\'s line and its saying: its one line, and no c
   assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.cut)]), [[LONG, false]]);
 });
 
-// A line cut while she said it settles nothing she owed (transcript.js reaches; spec §6.7, "a double rather than a loss"): what the traveller heard is in the
+// A line cut while she said it settles nothing she owed (transcript.js reaches; spec §11.3, "a double rather than a loss"): what the traveller heard is in the
 // conversation, cut, and a reminder she owed still shows: at worst they have both. Each row failed on the branch before reaches left cut lines out.
 const TEA = 'Tea at the pier, 15:30.';
 const tea = () => ({ kind: 'trigger', text: 'A reminder came.', fallbacks: [{ watch: 'tea', text: TEA }] });
@@ -357,7 +357,7 @@ const gotTea = async (k, scope = k.trip) => ({
 /** Her lines and the reminder, in the order the log has them: what she said is written (#cutSpeech is awaited) before the reminder's entry. @param {any} k */
 const logOrder = async (k) => (await k.events(['out.speak', 'reminder'])).map((/** @type {any} */ e) => e.type);
 
-test("a reminder owed and said as it streams in, the user's Stop after its first sentence: the words heard are written cut, and the reminder shows once, silently (spec §6.7)", async (t) => {
+test("a reminder owed and said as it streams in, the user's Stop during its first sentence: the words heard are written cut, and the reminder shows once, silently (spec §6.7)", async (t) => {
   useClock(t);
   const k = await agentKit([[speakStep(`Time for tea. ${LONG}`, { pieceMs: 100 })]], { voice: {} });
   k.agent.wake(tea());
@@ -370,7 +370,7 @@ test("a reminder owed and said as it streams in, the user's Stop after its first
   assert.ok(!plays(k).includes(TEA), 'a Stop shows it silently');
 });
 
-test('a reminder owed and said as it streams in, another conversation opened after its first sentence: the words heard are written cut, and the reminder shows once (spec §6.7)', async (t) => {
+test('a reminder owed and said as it streams in, another conversation opened during its first sentence: the words heard are written cut, and the reminder shows once (spec §6.7)', async (t) => {
   useClock(t);
   const k = await agentKit([[speakStep(`Time for tea. ${LONG}`, { pieceMs: 100 })]], { voice: {} });
   const first = k.trip;
@@ -434,8 +434,8 @@ test("a reminder owed and said, 'Time for tea.' whole as it streams in, her voic
   assert.ok(k.notices.some((/** @type {any} */ n) => n.title === "Shiori can't reach her model"));
 });
 
-// What was never said is nothing to write, and nothing to wait for: her streamed speech queues behind what annai is saying (a piece, Speaker.begin), so
-// stopping it can't wait for the piece to end. Measured before the fix (a probe, 3 sentences of 8 s): the card and idle at 24 s; with none playing, at 0.3 s.
+// What was never said is nothing to write, and nothing to wait for: her streamed speech begins no utterance behind what annai is saying (a piece, Speaker.begin;
+// #streamed), so cutting it can't wait for the piece to end. Measured before the fix (a probe, 3 sentences of 8 s): the card and idle at 24 s; with none playing, at 0.3 s.
 test("a spoken reply that breaks off on every try while annai's own piece is being said (Voice.say): nothing of hers was heard, so the card that she can't reach her model comes at once, not when the piece ends (spec §9.6)", async (t) => {
   useClock(t);
   const k = await agentKit([[speakStep(SAYS_TEA, { breakAt: 4, pieceMs: 20 })]], { voice: { playMs: 8000 } });
@@ -450,6 +450,24 @@ test("a spoken reply that breaks off on every try while annai's own piece is bei
   assert.equal(k.voice.speaker.speaking, true, 'the piece is still being said');
   k.voice.speaker.stop();
   await said;
+});
+
+// Her streamed speak begins no utterance behind other speech (it is said when its call runs): so the dock, which that utterance had set to Speaking, says
+// Thinking while the retry thinks, and not Speaking with nothing said once the piece is over.
+test("a spoken reply breaks off while annai's own piece is being said and the retry only thinks: once the piece ends the dock reads Thinking, not Speaking with nothing said (spec §9.6, §16.3)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(SAYS_TEA, { breakAt: 4, pieceMs: 20 }), { delayMs: 10_000, toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { playMs: 2000 } });
+  await k.voice.unlock();
+  const said = k.voice.say('The weather for tomorrow is fine. A little cloud in the morning.');
+  await until(() => plays(k).length > 0);
+  k.agent.send('Hi');
+  await until(() => k.requests.length === 2);
+  assert.equal(k.voice.speaker.speaking, true, 'the piece is still being said while the retry thinks');
+  await said;
+  await until(() => !k.voice.speaker.speaking);
+  assert.equal(k.agent.state.name, 'thinking', 'the piece is over and the retry still thinks: not Speaking with nothing said');
+  await idleAtOnce(k, 30_000); // the retry's thinking takes 10 s
+  assert.deepEqual(await saidAloud(k), [], 'nothing of hers was heard: no line');
 });
 
 test('ask is spoken too, and a spoken answer answers it; wait listens (spec §7.1)', async (t) => {

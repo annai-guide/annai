@@ -1,5 +1,5 @@
 {
-  "build": "fb6a7d69e42f",
+  "build": "60e3d2171294",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -45,7 +45,7 @@
     "/src/core/agent/instructions.js": "545d40b8380f",
     "/src/core/agent/listen.js": "41cbb9219102",
     "/src/core/agent/log.js": "58b0e11f6639",
-    "/src/core/agent/loop.js": "ee79efb1146d",
+    "/src/core/agent/loop.js": "dfa6bc2294e8",
     "/src/core/agent/reading.js": "507fc007eb79",
     "/src/core/agent/personalities.js": "20c2b7d8981a",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
@@ -55,7 +55,7 @@
     "/src/core/agent/net.js": "be3839bba753",
     "/src/core/agent/tools.js": "6bed2e5acaa8",
     "/src/core/agent/trip-tools.js": "a7c97e6e35fa",
-    "/src/core/agent/transcript.js": "501a2b8d889d",
+    "/src/core/agent/transcript.js": "6039971cbf1c",
     "/src/core/agent/via.js": "557657aae006",
     "/src/core/agent/warmth.js": "7f1be5368415",
     "/src/core/address-ends.js": "ec3ddd9e7d00",
@@ -184,7 +184,7 @@
     "/src/core/voice/resolve.js": "7a7018e4f826",
     "/src/core/voice/sentences.js": "636099e2174e",
     "/src/core/voice/settings.js": "246513dfd036",
-    "/src/core/voice/speaker.js": "ad877265637f",
+    "/src/core/voice/speaker.js": "3e66f8e1435a",
     "/src/core/voice/stream-start.js": "824d34b902ff",
     "/src/core/voice/voice.js": "40ba2544d2a0",
     "/src/core/voice/where.js": "91b1deb9d78f",

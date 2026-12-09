@@ -401,7 +401,7 @@ test("one Shiori owes no line Koe answered aloud: a live Koe's (no model turn of
 
 // The two turn-taking readers (the one-Shiori half's heard line, Koe's own `unanswered`) ask whether Koe answered, so they read any out. line, a cut one too, on purpose; what
 // she owed (a reminder, Kokoro's note) is `reaches`' question, which a cut line fails. Moved to `reaches`, a line cut by the traveller or a dropped link would leave what
-// they said unanswered in the log, and the next open would answer it again over what they cut off (the design check's probe 1; the user, 2026-11-30: "Accept it").
+// they said unanswered in the log, and the next open would answer it again over what they cut off (the design check's probe 1; the ruling "An answer of Koe's that a dropped link cut stays cut", docs/limitations.md, approved 2026-11-30).
 test("a cut line settles what Koe was asked, as a whole one does: the heard line one Shiori owes and what Koe owes of a line typed to it (transcript.js, on purpose, not `reaches`)", async () => {
   const typed = { type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', 'What is check-in time?']] };
   const heard = { type: 'heard', actor: 'user', data: { id: 's1', half: 'koe', source: 'live', text: 'when is check-in' } };
