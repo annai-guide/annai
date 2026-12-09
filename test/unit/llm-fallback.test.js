@@ -176,6 +176,29 @@ test("U314: a model that takes no photos, read for and failing with a server err
   assert.equal(failedText(e.attempts, { plain: true }), 'model-0: Service unavailable.\nmodel-1: Please retry in 9s.', 'the card says what it said when asked');
 });
 
+test("U314: her wait is told after a restart, naming the model asked last (what it had begun to say is void), whichever order the models are in (rate-wait-next fix 4)", async () => {
+  const s = setup([[{ error: 'rate', retryAfter: 54_000, message: PER_MINUTE }, { text: 'A after its wait.' }], [{ error: 'server', status: 503, message: 'Service unavailable.' }]]);
+  /** @type {any[][]} */
+  const told = [];
+  const r = await call(s, { askResting: true, onEvent: (/** @type {any} */ e) => { if (e.type === 'restart') told.push(['restart', e.by?.name]); else if (e.type === 'wait') told.push(['wait', e.on]); } });
+  assert.equal(r.reply.text, 'A after its wait.');
+  assert.deepEqual(told, [
+    ['restart', 'model-0'], ['restart', 'model-1'], ['restart', 'model-1'], // B's request, and its two retries (A was asked first, and began nothing to void)
+    ['restart', 'model-1'], ['wait', true], ['wait', false], // her wait: B's reply is void before it, so the dock leaves it
+    ['restart', 'model-1'], // A's second go, as any send after another model's
+  ]);
+});
+
+test("U314: a model that takes no photos, asked with the photo read for it and refused for 20 s, is passed over and read for again in the second go after her wait, and answers (rate-wait-next fix 4)", async () => {
+  const s = setup([[{ error: 'rate', retryAfter: 20_000, message: 'Please retry in 20s.' }, { text: 'After its wait.' }], [{ error: 'server', status: 503, message: 'Service unavailable.' }]], { models: [{ input: ['text'] }, { input: ['text', 'image'] }] });
+  const photo = { messages: [{ role: 'user', parts: [{ type: 'text', text: "What's this?" }, { type: 'image', mediaType: 'image/webp', data: 'AAAA', path: '/trip/files/menu.webp' }] }] };
+  const read = async () => [{ type: 'text', text: '[a photo: "/trip/files/menu.webp"] What it shows: A menu.' }];
+  const r = await call(s, { askResting: true, request: photo, read });
+  assert.equal(r.reply.text, 'After its wait.');
+  assert.deepEqual(s.waits, [1000, 3000, 20_000], "the other model's own retries, then her one wait");
+  assert.deepEqual(r.attempts.map((a) => [a.model, a.outcome]), [['m-0', 'no-images'], ['m-1', 'server'], ['m-1', 'server'], ['m-1', 'server'], ['m-0', 'rate'], ['m-0', 'no-images'], ['m-0', 'ok']], 'read for in the first go, passed over again in the second, then asked with the reading');
+});
+
 test("U314: no refusal for a minute or less (a server error beside a rate of 61 s): no wait, nothing told, and the card as before (rate-wait-next fix 2)", async () => {
   const s = setup([[{ error: 'server', status: 503, message: 'Service unavailable.' }], [{ error: 'rate', retryAfter: 61_000, message: 'Please retry in 61s.' }]]);
   const { told, onEvent } = waitsTold();
@@ -206,7 +229,7 @@ test("U314: a photo the first model refuses is repaired twice in the call, not f
   assert.deepEqual(r.attempts.map((a) => [a.model, a.outcome]), [['m-0', 'image'], ['m-0', 'image'], ['m-0', 'image'], ['m-1', 'rate'], ['m-1', 'ok']], 'sent to it three times, not six');
 });
 
-test("U314: a resting model whose rest ends during her wait is not asked again: it was passed over before the wait, and only the models waited for are asked again (as built, the design check's known limitation; rate-wait-next fix 3)", async () => {
+test("U314: a resting model whose rest ends during her wait is not asked again: it was passed over before the wait, and only the models waited for are asked again (as built; open question Q-DD; rate-wait-next fix 3)", async () => {
   const s = setup([[{ error: 'rate', retryAfter: 54_000, message: PER_MINUTE }], [{ error: 'credit', status: 402 }], [{ text: 'R2 would answer.' }]]);
   // Two models resting after an error, the first's rest ending soonest: she asks it (out of credit) and passes the second over, a call asks one resting model.
   s.bench.bench('m-1', 20_000, 1_000_000);

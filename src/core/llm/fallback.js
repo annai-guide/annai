@@ -552,9 +552,10 @@ export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutput
  *   askResting: a turn's own call (Shiori's): a resting model goes to the end of the list, whose rest ends soonest first, and at most one is asked; side jobs
  *   (readers, housekeeping, plugins', quick decisions) never are. Not Koe's list (koe-classic), there or below. In that call a rate limit never waits on
  *   the same model: the next is asked at once. And when no model answered and any it asked was refused for a rate limit with a stated wait of
- *   PER_MINUTE_MS or less, it waits the longest of those waits once, telling onEvent `wait` on (that provider's name and the wait) and off, ends
- *   the rests of the models it waited for, and asks only those once more, in list order (the user's pick U314, 2026-12-08); a Stop ends the wait
- *   and the call at once
+ *   PER_MINUTE_MS or less, it waits the longest of those waits once, telling onEvent `restart` (what the last model began to say is void), then
+ *   `wait` on (that provider's name and the wait) and, after it, off, ends the rests of the models it waited for, and asks only those once more
+ *   (her second go), through the passes in their order, so one passed over for a photo is read for again as in the first go (the user's pick U314,
+ *   2026-12-08); a Stop ends the wait and the call at once
  *   standIn: a turn's own call (Kokoro's, and Koe's when Kokoro's settings give her no ear or her last call failed, loop.js): after every other pass, the models passed over because nothing in the speech-in list could hear
  *   a segment for them are asked once more, in order, through both passes, with speech still resolved for each (a later model that can hear a
  *   line still gets it: an awake one, or the one resting model a call asks) and a segment nothing can hear sent as "[audio, not transcribed]" (spec §10.3); side jobs pass none, so the gate,
@@ -802,7 +803,7 @@ export async function callRole(c) {
         // (With no connection on this device, nextStep says neither wait nor rest: the model is asked again as soon as the connection is back.)
         // Her own call never waits out a rate limit here, however short: it rests the model for the wait it stated and asks the next, and the
         // list's end is the one place she waits, the dock saying so (below).
-        const step = nextStep(err, hers && err.kind === 'rate' ? Infinity : retry, online());
+        const step = hers && err.kind === 'rate' ? { bench: restOf(err) } : nextStep(err, retry, online());
         if (step.wait !== undefined) {
           await sleep(step.wait, c.signal); // a Stop ends the wait at once; the next try meets the Stop
           continue;
@@ -887,8 +888,8 @@ export async function callRole(c) {
     if (r) return r;
   }
   // The list is through with no answer. Her own call, where a model it asked was refused for a rate limit with a stated wait of a minute or
-  // less (§9.6; the user's pick U314, 2026-12-08): she waits once, the dock naming the provider of the longest wait and that wait, ends the
-  // rests of the models she waited for, and asks only those again, in list order. Any one such model, though the pick said "every model was
+  // less (§9.6; the user's pick U314, 2026-12-08): she waits once, the dock saying the seconds of the longest wait, ends the rests of the
+  // models she waited for, and asks only those again (her second go: the passes, in their order). Any one such model, though the pick said "every model was
   // refused for a rate limit": its goal is that a limit freeing within the minute ends no turn, whatever the other models are doing (overloaded,
   // or at a day's limit). The longest of the waits, so each is asked again once its own wait is over and none early. Only the models waited for:
   // the others failed for something a minute doesn't mend, or rest on; asking them again would send the same request again (a refused photo
@@ -899,6 +900,9 @@ export async function callRole(c) {
   }).sort((a, b) => b.ms - a.ms) : [];
   if (waits.length) {
     const { id, ms } = waits[0];
+    // What the last model began to say is void, as when another model is asked (above): a reply that broke off mid-speech would otherwise keep the
+    // dock at Speaking through the wait, whichever order the models are in. (A model was asked, so `last` is set: one of them was refused for a rate limit.)
+    c.onEvent?.({ type: 'restart', by: byOf(last) });
     c.onEvent?.({ type: 'wait', on: true, provider: lookUp(id).provider?.name ?? '', ms });
     await sleep(ms, c.signal);
     c.onEvent?.({ type: 'wait', on: false });

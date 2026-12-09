@@ -69,7 +69,7 @@ import { list } from '../intl.js';
  *   | { type: 'attribution', source: string, text: string, links: { url: string, title?: string }[], html?: string }} StreamEvent
  *   reasoning is one whole block; reasoning_delta is a piece of it as it streams and tool_input a tool call's
  *   arguments so far, both to show progress: a model that is thinking is not a model that never started. restart: annai starts over, on another
- *   model or the same one; what streamed before is void (only callRole sends it). sending: on, a photo's, a PDF's or a recording's bytes start
+ *   model or the same one; what streamed before is void (only callRole sends it, also just before it waits at Shiori's list's end: wait). sending: on, a photo's, a PDF's or a recording's bytes start
  *   going up (a photo's upload, or a request that sends them); off, they no longer are, however the send ended: the uploads are done, the
  *   request's answer's headers came, or it failed or was stopped (callOnce and speechCall send it, callOnce dropping a plugin's own; spec §16.3, the dock's
  *   Sending…). wait: on, Shiori's own call begins to wait out a per-minute limit at its list's end, ms as the provider stated it, provider its name
