@@ -268,6 +268,8 @@ export class Utterance {
   #before;
   /** The lookup of its whole text's kept clip, if any (begin's ahead). @type {Promise<Kept | null> | undefined} */
   #ahead;
+  /** Whether its turn has come (what was before it ended): stopped before, it says nothing. */
+  began = false;
   /** @type {Promise<Spoken>} */
   done;
 
@@ -297,7 +299,7 @@ export class Utterance {
     this.#wake();
   }
 
-  /** Stops now (spec §10.4); done settles with what was said. */
+  /** Stops now (spec §10.4); done settles with what was said, after what was before it ends. */
   stop() {
     if (this.#stopped) return;
     this.#stopped = true;
@@ -333,6 +335,7 @@ export class Utterance {
 
   /** @returns {Promise<Spoken>} */
   async #run() {
+    this.began = true;
     /** @type {Spoken['cut']} */
     let cut = null;
     /** @type {Spoken['failed']} */

@@ -3336,7 +3336,7 @@ export class Agent {
         photos: { copy: (/** @type {any} */ source, /** @type {any} */ crop) => this.#copy(source, crop, scope) },
       };
       ({ output, ms } = await runTool(tool, input, call, this.store));
-      if (this.#saying === c.id) this.#saying = null; // over: no line of it is being said (its line refused, or cut before #say)
+      if (this.#saying === c.id) this.#saying = null; // its line refused or cut: #say never reset it
       // A photo or PDF by its hash alone must be this conversation's (reach.js): another trip's is the tool's error.
       /* en */
       if (!(await this.#readable(output, scope, c.name))) output = { content: `Error: ${c.name} gave back an image annai can't read, so its answer was left out.`, isError: true };
@@ -3611,11 +3611,11 @@ export class Agent {
           // The other half may have the voice now; words already playing are said to the end.
           const voiced = call.voice && this.voice && (this.#half.voice() || this.#utterances.has(call.id));
           const unsaid = voiced ? this.#unsaid(call.id) : '';
-          // Being said from before its write: a cut during it takes the line back (#halt), and it never plays.
+          // Being said from before its write: a cut during it (#halt) takes back its count, not the line, and it never plays.
           if (voiced && !unsaid) this.#saying = call.id;
           await this.#log({ type: 'out.speak', actor: 'shiori', data: { id: call.id, wake: call.wake, ...(voiced && !unsaid ? { voice: true } : {}) }, texts: [['text', text]] });
           if (unsaid) return unsaid;
-          // Its line is the record: what began to play for it and #say doesn't take is let go, not written again as cut.
+          // Its line is the record: what began for it is let go, not written again as cut.
           if (!voiced || call.signal.aborted) {
             this.#utterances.get(call.id)?.stop();
             this.#utterances.delete(call.id);
@@ -3858,6 +3858,7 @@ export class Agent {
     let said = '';
     for (const [id, u] of begun) {
       u.stop();
+      if (!u.began) continue; // nothing said, and its done waits on the speech before it
       const spoken = await u.done;
       if (!spoken.heard) continue;
       said = spoken.heard;

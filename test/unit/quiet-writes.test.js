@@ -156,7 +156,7 @@ for (const full of [false, true]) {
 }
 
 // loop.js #runCall: a speak whose own line the phone refused isn't being said. The user's Stop at her next tool takes no line back (#halt does for one still being said:
-// it would settle what she owed, and the reminder was lost), so the reminder shows, silently.
+// it would settle what she owed, and the reminder was lost), so the reminder shows.
 test("her speak line refused on a full phone, then the user's Stop at her next tool: the reminder she owed still shows once, with its entry", async (t) => {
   useClock(t);
   const TEA = 'Tea at the pier, 15:30.';

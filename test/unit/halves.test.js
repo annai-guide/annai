@@ -389,6 +389,26 @@ test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak r
   assert.ok((await shown(k)).some(([type, half, text]) => type === 'out.speak' && half === 'koe' && text === 'Hello again.'));
 });
 
+// A line cut while Koe said it passes nothing on (transcript.js reaches, one rule for the loop and for halves): the traveller heard "First sentence here." and
+// no more, so Kokoro is still told that its note never reached them. Before, the block lost that sentence when Koe's last try said a sentence and broke off.
+test("Koe's list fails with voice on, the last try saying a sentence aloud before it breaks off: the block still says what Kokoro last told Koe didn't reach the user (spec §9.6)", async (t) => {
+  useClock(t);
+  const down = { error: 'network', message: 'down' };
+  const broken = { stream: true, breakAt: 4, pieceMs: 20, toolCalls: [{ name: 'speak', input: { text: 'First sentence here. Second one never comes.' } }] };
+  const k = await agentKit([{ rules: [
+    { match: 'the user wrote', reply: calls(['tell_koe', { text: 'Open till 10.' }]) },
+    { match: "Koe can't speak", reply: calls(['speak', { text: 'Nepenthe is open till 10.' }]) },
+  ] }], { koe: { talk: [down, down, broken] }, voice: {} });
+  k.agent.send('Is Nepenthe open?');
+  await idleAtOnce(k, 120_000);
+  assert.equal(k.sent['model-koet']?.length, 3, 'Koe asked on all three tries, the last broke off');
+  const koeLines = (await k.events(['out.speak'])).filter((e) => e.data.half === 'koe');
+  assert.deepEqual(koeLines.map((e) => [e.data.text, Boolean(e.data.cut)]), [['First sentence here.', true]], 'what the traveller heard, cut');
+  const blocks = await k.events(['halves']);
+  assert.deepEqual(blocks.map((e) => e.data.state), ['koe-down']);
+  assert.match(blocks[0].data.text, /^Koe can't speak right now; talk to the user directly\. What you last told Koe didn't reach the user\.$/);
+});
+
 test("both halves' lists fail: the user gets one card, \"Shiori can't reach her model\", with each half's reason in words (emulator pass)", async (t) => {
   useClock(t);
   const busy = 'This model is currently experiencing high demand. Please try again later.';

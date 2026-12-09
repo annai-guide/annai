@@ -106,7 +106,7 @@ export function restText(until, now) {
   return /* en */ `its daily limit is used up; it rests until ${day}${timeIn(until, tz)}`;
 }
 
-/** Every model of a role failed. attempts says how; said is any text a reply had already given; by, the model asked last (a stop's, for its cut speech). */
+/** Every model of a role failed. attempts says how; said is any text a reply had already given; by, the last model asked. */
 export class AllFailedError extends Error {
   /** @param {Attempt[]} attempts @param {string} [said] @param {ProviderError['by']} [by] */
   constructor(attempts, said = '', by) {

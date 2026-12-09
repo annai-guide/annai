@@ -353,6 +353,8 @@ const gotTea = async (k, scope = k.trip) => ({
   entries: (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(scope, { types: ['reminder'] }))).map((/** @type {any} */ e) => e.data.text),
   cards: k.notices.filter((/** @type {any} */ n) => n.body === TEA).length,
 });
+/** Her lines and the reminder, in the order the log has them: what she said is written (#cutSpeech is awaited) before the reminder's entry. @param {any} k */
+const logOrder = async (k) => (await k.events(['out.speak', 'reminder'])).map((/** @type {any} */ e) => e.type);
 
 test("a reminder owed and said as it streams in, the user's Stop after its first sentence: the words heard are written cut, and the reminder shows once, silently (spec §6.7)", async (t) => {
   useClock(t);
@@ -363,6 +365,7 @@ test("a reminder owed and said as it streams in, the user's Stop after its first
   await idleAtOnce(k);
   assert.deepEqual(await saidAloud(k), ['Time… [cut]'], 'what was heard of her first sentence');
   assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.deepEqual(await logOrder(k), ['out.speak', 'reminder'], 'the cut line is written before the reminder');
   assert.ok(!plays(k).includes(TEA), 'a Stop shows it silently');
 });
 
@@ -386,6 +389,7 @@ test("a reminder owed and said, every try of the list breaks off after its first
   assert.equal(k.requests.length, 3);
   assert.deepEqual(await saidAloud(k), Array(3).fill('Time for tea. [cut]'));
   assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.deepEqual(await logOrder(k), [...Array(3).fill('out.speak'), 'reminder'], 'each cut line is written before the reminder');
   assert.ok(k.notices.some((/** @type {any} */ n) => n.title === "Shiori can't reach her model"));
 });
 
@@ -407,6 +411,24 @@ test('a reminder owed and said, the first try breaks off after its first sentenc
   await idleAtOnce(k, 120_000);
   assert.deepEqual(await saidAloud(k), ['Time for tea. [cut]']);
   assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+});
+
+// What was never said is nothing to write, and nothing to wait for: her streamed speech queues behind what annai is saying (a piece, Speaker.begin), so
+// stopping it can't wait for the piece to end. Measured before the fix (a probe, 3 sentences of 8 s): the card and idle at 24 s; with none playing, at 0.3 s.
+test("a spoken reply that breaks off on every try while annai's own piece is being said (Voice.say): nothing of hers was heard, so the card that she can't reach her model comes at once, not when the piece ends (spec §9.6)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(SAYS_TEA, { breakAt: 4, pieceMs: 20 })]], { voice: { playMs: 8000 } });
+  await k.voice.unlock();
+  const said = k.voice.say('The weather for tomorrow is fine. A little cloud in the morning. Rain by the evening.');
+  await until(() => plays(k).length > 0);
+  k.agent.send('Hi');
+  await idleAtOnce(k); // the kit's own bound (2 s on the test's clock), not a widened one: the piece takes 24 s
+  assert.equal(k.requests.length, 3, 'one try and its two retries, all broken off');
+  assert.ok(k.notices.some((/** @type {any} */ n) => n.title === "Shiori can't reach her model"));
+  assert.deepEqual(await saidAloud(k), [], 'nothing of hers was heard: no line');
+  assert.equal(k.voice.speaker.speaking, true, 'the piece is still being said');
+  k.voice.speaker.stop();
+  await said;
 });
 
 test('ask is spoken too, and a spoken answer answers it; wait listens (spec §7.1)', async (t) => {
