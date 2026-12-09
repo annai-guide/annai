@@ -134,7 +134,7 @@ export function createLlm({
   };
   /**
    * The provider marked as going (a call uploads no photo to it, and none answered meanwhile is kept), its turns and photo uploads are
-   * deleted with their key for up to 10 s; then work runs (a key, an address or the provider going), and once it has, what is left is let
+   * deleted with their key, the wait cut at 10 s; then work runs (a key, an address or the provider going), and then what is left is let
    * go. gone: for good.
    * @template T @param {string} id @param {() => Promise<T>} work @param {boolean} [gone] @returns {Promise<T>}
    */
@@ -143,8 +143,8 @@ export function createLlm({
     let done = false;
     try {
       await kept.queue({ provider: id });
-      // Its photo uploads too, all of them, with the old key and address, beside the turns: the 10 s bound what this waits for,
-      // and deletions not done by then go on.
+      // Its photo uploads too, all of them, old key and address, beside the turns: 10 s bound the wait;
+      // uploads not swept by then go on, turns not deleted are dropped.
       const swept = await sweepable(id).catch(() => []);
       await within(Promise.all([drainFor(10_000), sweep(swept, { all: true })]), 10_000);
       const out = await work();
@@ -159,7 +159,7 @@ export function createLlm({
       return out;
     } finally {
       // A removal that is done stays; any other release ends its own part, and the provider is going until the last of them has (a removal
-      // that failed leaves the provider as it was, its turns kept again).
+      // that failed leaves the provider as it was, its turns drained and its uploads swept first).
       if (!gone || !done) {
         const left = (removing.get(id) ?? 1) - 1;
         if (left) removing.set(id, left);
@@ -230,13 +230,18 @@ export function createLlm({
   };
   /** The types the providers' switched-on abilities use: their protocol plugins stay. @param {import('./config.js').ProviderRecord[]} list */
   const inUse = (list) => new Set(list.flatMap((p) => Object.values(providerOf(p).abilities).filter((a) => a.on).map((a) => a.type)));
+  /** Prunes the protocol plugins nothing needs (decision 10); a refusal is logged and leaves the rest for a later prune, as the removal that asked went through. @returns {Promise<string[]>} the ones removed */
+  const pruned = () => readConfig(ws).then((c) => prune(plugins, inUse(Object.values(c.providers)))).catch(async (e) => {
+    await logEvent(store, SYS, { type: 'error', data: { kind: 'prune', message: /* en */ `Unused protocol plugins couldn't be removed: ${e?.message ?? e}` } }).catch(() => {});
+    return [];
+  });
   /**
    * Uninstalls a provider plugin no provider comes from, then the protocol plugins nothing needs any
    * more (decision 10). @param {string} plugin @returns {Promise<string[]>} the protocols removed
    */
   const drop = async (plugin) => {
     if ((await plugins.installed())[plugin]) await plugins.uninstall(plugin);
-    return prune(plugins, inUse(Object.values((await readConfig(ws)).providers)));
+    return pruned();
   };
   /** Plugins Add's tap installed for their own Add flow, until it is left. @type {Set<string>} */
   const brought = new Set();
@@ -452,10 +457,10 @@ export function createLlm({
       const rec = (await readConfig(ws)).providers[id];
       if (!rec) return { plugin: null, protocols: [] };
       // What it keeps of the conversations is deleted first, while its key is here (spec §4.9); what is left was named before the tap.
-      for (const m of await releasing(id, () => removeProviderRecords(ws, store, id), true)) bench.clear(m);
+      for (const m of await releasing(id, () => removeProviderRecords(ws, id), true)) bench.clear(m);
       uploads.reload(); // removeProviderRecords took its uploads out of the file
       const last = !Object.values((await readConfig(ws)).providers).some((p) => p.plugin === rec.plugin) && Boolean((await plugins.installed())[rec.plugin]);
-      return { plugin: last ? rec.plugin : null, protocols: last ? await drop(rec.plugin) : await prune(plugins, inUse(Object.values((await readConfig(ws)).providers))) };
+      return { plugin: last ? rec.plugin : null, protocols: last ? await drop(rec.plugin) : await pruned() };
     },
     /**
      * What removing a provider would take with it, for the words by Remove: its plugin when it is the

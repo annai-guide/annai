@@ -305,7 +305,7 @@ test("removing a provider keeps the chosen mode", async () => {
   const { ws, store, pid, small, live } = await setup();
   await saveRoles(ws, { ...(await readConfig(ws)).roles, [KOE_REALTIME]: { models: [live], level: 'off' }, [KOE_CLASSIC]: { models: [small], level: 'low' } });
   await saveKoeMode(ws, 'classic');
-  await removeProviderRecords(ws, store, pid);
+  await removeProviderRecords(ws, pid);
   const file = await ws.readJSON(SYS_SETTINGS, '/llm/roles.json');
   assert.deepEqual([file['koe-mode'], file[KOE_REALTIME].models, file[KOE_CLASSIC].models], ['classic', [], []]);
   assert.equal((await readConfig(ws)).koeMode, 'classic');

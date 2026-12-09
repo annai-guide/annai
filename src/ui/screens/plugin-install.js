@@ -315,7 +315,7 @@ export async function renderPluginInstall(ctx) {
 
 /**
  * Installs the package on screen, then starts it; each step that fails says so. use: the names it replaces that the
- * user chose it for; fresh: what the installed one keeps goes first. Both before it starts.
+ * user chose it for; fresh: what the installed one keeps goes with the install, in its one write. Both before it starts.
  * @param {any} ctx @param {HTMLButtonElement[]} buttons @param {{ use?: { kind: string, name: string }[], fresh?: boolean }} o
  */
 export async function installPending(ctx, buttons, { use = [], fresh = false }) {
@@ -325,12 +325,12 @@ export async function installPending(ctx, buttons, { use = [], fresh = false }) 
   const choose = async () => { for (const s of use) await ctx.plugins.choose(s.kind, s.name, pkg.id); };
   buttons.forEach((b) => { b.disabled = true; });
   try {
-    if (fresh) await ctx.plugins.forgetKept(pkg.id);
+    const from = { ...p.from, fresh };
     // What it needs (annai's own, from its catalog) may be code too.
     if (pkg.code || pkg.requires?.length) await serviceFirst(ctx);
     if (pkg.requires?.length) {
       // With what it requires, all or nothing, and started (spec §5.3).
-      await installWith(ctx.plugins, p.files, p.from, { tap: true });
+      await installWith(ctx.plugins, p.files, from, { tap: true });
       await choose();
       setPendingPackage(null);
       ctx.notices.toast(t`Installed ${pkg.name}.`);
@@ -338,7 +338,7 @@ export async function installPending(ctx, buttons, { use = [], fresh = false }) 
       return;
     }
     await checkPackageId(ctx.plugins, pkg.id, p.from?.source);
-    await ctx.plugins.install(p.files, p.from);
+    await ctx.plugins.install(p.files, from);
     await choose();
   } catch (e) {
     if (!explainStorageFull(ctx, e)) ctx.notices.card({ tone: 'warn', title: t`${pkg.name} wasn't installed`, body: message(e), errors: [e] });

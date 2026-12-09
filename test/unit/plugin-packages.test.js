@@ -319,7 +319,7 @@ test("M6 fix: fresh, a package from another place gets nothing the installed one
   await host.choose('ui:component', 'avatar', 'look');
   await updateAppSettings(ws, { uses: { 'tool:weather': 'other' } });
   assert.deepEqual(await host.saved('look'), { file: true, keys: ['colour'], secrets: ['token'] });
-  await host.forgetKept('look');
+  await host.install(codePlugin('look', 'return () => {};'), { source: 'file', fresh: true });
   assert.deepEqual(await host.saved('look'), { file: false, keys: [], secrets: [] });
   assert.deepEqual((await readAppSettings(ws)).uses, { 'tool:weather': 'other' });
 });
@@ -686,7 +686,7 @@ test("Reset R1: a plugin's own secret called address is its own: annai's install
   // With annai's own lost (a backup restored without its keys), one of the plugin's that isn't an address record stays the plugin's.
   await store.tx(['secrets'], 'readwrite', (t) => t.deleteSecret('package:park:address'));
   await annai.secrets.set('address', 'https://home.example/t/abcdef0123456789');
-  await host.address('park');
+  await assert.rejects(host.address('park'), /its key isn't kept on this phone/);
   assert.equal(await secret('address'), 'https://home.example/t/abcdef0123456789');
 });
 

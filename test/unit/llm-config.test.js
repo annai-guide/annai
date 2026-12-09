@@ -107,7 +107,7 @@ test('removing a provider removes its models, their places in roles, its key and
   await setKey(store, a.id, 'sk-a-123456789');
   await setKey(store, b.id, 'sk-b-123456789');
   await ws.write(SYS_SETTINGS, '/llm/uploads.json', { [`${a.id}/chat`]: { h1: { id: 'file-1', expiresAt: 9e15 } }, [`${b.id}/voice`]: { h2: { id: 'file-2', expiresAt: 9e15 } } }, { author: 'system' });
-  const removed = await removeProviderRecords(ws, store, a.id);
+  const removed = await removeProviderRecords(ws, a.id);
   assert.deepEqual(removed.sort(), [chat.id, voice.id].sort());
   const cfg = await readConfig(ws);
   assert.deepEqual(Object.keys(cfg.providers), [b.id]);

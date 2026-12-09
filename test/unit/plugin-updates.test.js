@@ -12,8 +12,10 @@ import { utf8 } from '../../src/core/bytes.js';
 import { ensureType, officialUpdates, updateOfficial, installOfficial } from '../../src/core/llm/official.js';
 import { offerCard, applyUpdates, checkPlugins, knownUpdates } from '../../src/ui/plugin-updates.js';
 import { addressUpdates, updateFromAddress } from '../../src/core/package-updates.js';
+import { pruneable } from '../../src/core/requires.js';
 import { fetchPackage } from '../../src/core/packages.js';
-import { SKILL, hostKit } from './package-kit.js';
+import { SKILL, hostKit, refuseOnce } from './package-kit.js';
+import { StorageFullError } from '../../src/core/errors.js';
 import { QUIET_MS } from '../../src/core/answer.js';
 import { messageOf } from '../../src/ui/dom.js';
 import { setWords } from '../../src/core/l10n.js';
@@ -307,6 +309,91 @@ test('an update from an address that now requires one of annai\'s plugins instal
   assert.equal((await host.installed()).kit.version, '1.0.1');
 });
 
+/** Kit's record, each of its files' paths and hashes, and whether it runs: what an update that fails must leave. @param {any} host @param {any} ws */
+const kitNow = async (host, ws) => [(await host.installed()).kit, (await ws.list(SYS_PLUGINS, '/kit/')).map((/** @type {any} */ f) => [f.path, f.hash]), host.active.has('kit')];
+
+/**
+ * Kit 1.0.0 installed from KIT_ADDR and started, and the site now serving 1.0.1 with `next` in its manifest (and `more` files): the update that
+ * can be asked. @param {any} next @param {Record<string, string>} [more]
+ */
+async function kitThenUpdate(next, more = {}) {
+  let site = kitSite({ ...KIT_V1, provider: LLM('https://llm.trails.example/v1') }, SAFETY);
+  const get = (/** @type {string} */ url) => site(url);
+  const k = await hostKit();
+  await k.host.install(await fetchPackage(KIT_ADDR, { fetch: get }), { source: 'url', url: KIT_ADDR });
+  await k.host.start('kit');
+  site = kitSite({ ...KIT_V1, version: '1.0.1', provider: LLM('https://llm.trails.example/v1'), ...next }, { ...SAFETY, ...more });
+  const [offer] = await addressUpdates(k.host, { fetch: get });
+  return { ...k, get, update: (/** @type {any} */ official) => updateFromAddress(k.host, 'kit', { fetch: get, agreed: offer.added, official }) };
+}
+
+/** annai's catalog with one plugin, probe-req, whose activate() has body: a requirement that starts, or doesn't. @param {string} body */
+async function probeReq(body) {
+  const files = new Map([
+    ['annai-plugin.json', utf8(JSON.stringify({ id: 'probe-req', name: 'Probe req', version: '1.0.0', api: 1, entry: 'index.js' }))],
+    ['index.js', utf8(`export function activate(annai) { ${body} }`)],
+  ]);
+  const base = 'https://annai.test';
+  return {
+    base, fetch: async (/** @type {string} */ url) => { const f = files.get(String(url).replace(`${base}/plugins-official/probe-req/`, '')); return f ? new Response(/** @type {any} */ (f)) : new Response('not found', { status: 404 }); },
+    catalog: [{ id: 'probe-req', name: 'Probe req', version: '1.0.0', kind: 'plugin', provides: {}, files: Object.fromEntries(await Promise.all([...files].map(async ([n, b]) => [n, await sha256Hex(b)]))) }],
+  };
+}
+
+// An update's requirements are installed and started first, all of them or none; its own write is an installed package's, which can't be taken back, so nothing is undone around
+// it: a refused write leaves the plugin as it was and the requirement installed and running, and Update again finishes both (plugin-fail-next, the design check's route B2;
+// round 2 took the requirement out again after the refused write, and a store as full for that as for the write could refuse that too).
+test("an update from an address that now requires one of annai's plugins, its own write refused by the store, leaves the plugin as it was and running and the requirement installed and running, none taken out; Update again finishes both (plugin-fail-next)", async () => {
+  const k = await kitThenUpdate({ requires: [{ id: 'scripted-model', version: '^0' }] });
+  const was = await kitNow(k.host, k.ws);
+  assert.equal(was[2], true);
+  refuseOnce(k.ws, 'putFile', (/** @type {any} */ entry) => entry.path.startsWith('/kit/'));
+  await assert.rejects(k.update({ fetch: await repo() }), StorageFullError);
+  assert.deepEqual([Object.keys(await k.host.installed()).sort(), await kitNow(k.host, k.ws), k.host.active.has('scripted-model'), k.host.registry.list('endpoint-type').some((t) => t.type === 'scripted')], [['kit', 'scripted-model'], was, true, true]);
+  assert.deepEqual([(await k.log()).filter((e) => e.type === 'plugin.remove').length, await pruneable(k.host, new Set())], [0, ['scripted-model']], 'nothing was removed; what no installed plugin requires now is a prune\'s to take');
+  assert.equal(await k.update({ fetch: await repo() }), 'started');
+  assert.deepEqual([Object.keys(await k.host.installed()).sort(), (await k.host.installed()).kit.version, k.host.active.has('scripted-model'), k.host.registry.list('endpoint-type').some((t) => t.type === 'scripted')], [['kit', 'scripted-model'], '1.0.1', true, true]);
+  assert.deepEqual(await pruneable(k.host, new Set()), [], 'the plugin requires it again');
+});
+
+// Round 1 passed the update's write to installRequirements as its callback: it landed before the requirement started, so the requirement's failing start took the requirement
+// out while the update stayed: kit 1.0.1 stopped, no requirement, and no update offered again (probe A, opus N1, haiku-plugins N1, haiku-srcb F-A).
+test("an update from an address whose new requirement fails to start writes nothing: the plugin is as it was and running, the requirement is out, the update is offered again, and tried again both go in (plugin-fail-next, round 2)", async () => {
+  const k = await kitThenUpdate({ requires: [{ id: 'probe-req', version: '^1' }] });
+  const was = await kitNow(k.host, k.ws);
+  assert.equal(was[2], true);
+  // The same code both times (code that ran waits for the next start when it changes): it fails while the flag is up.
+  const req = await probeReq('if (globalThis.__reqBoom) throw new Error("req boom");');
+  const g = /** @type {any} */ (globalThis);
+  try {
+    g.__reqBoom = true;
+    await assert.rejects(k.update(req), /req boom/);
+    assert.deepEqual([Object.keys(await k.host.installed()), await kitNow(k.host, k.ws), (await addressUpdates(k.host, { fetch: k.get })).map((u) => u.id)], [['kit'], was, ['kit']]);
+    g.__reqBoom = false;
+    assert.equal(await k.update(req), 'started');
+  } finally {
+    delete g.__reqBoom;
+  }
+  assert.deepEqual([Object.keys(await k.host.installed()).sort(), (await k.host.installed()).kit.version, k.host.active.has('probe-req')], [['kit', 'probe-req'], '1.0.1', true]);
+});
+
+// The updated plugin's own start comes after its write, as on main: its failing takes nothing out (round 1 took its requirement out too; probe A2, haiku-srcb F-B).
+test("an update from an address whose own new code fails to start keeps the requirement it brought, running; the update is written and the call says why it didn't start (plugin-fail-next, round 2)", async () => {
+  const k = await kitThenUpdate({ entry: 'index.js', requires: [{ id: 'probe-req', version: '^1' }] }, { 'index.js': 'export function activate() { throw new Error("kit boom"); }' });
+  await assert.rejects(k.update(await probeReq('')), /kit boom/);
+  assert.deepEqual([Object.keys(await k.host.installed()).sort(), (await k.host.installed()).kit.version, k.host.active.has('probe-req')], [['kit', 'probe-req'], '1.0.1', true]);
+});
+
+// With a requirement added, the update turned on a plugin annai switched off after errors (running() with the tap); without one it stayed off (probe P4, haiku-srcb F-C; docs/plugins.md "Updates").
+test("an update from an address that adds a requirement does not turn on a plugin annai switched off after errors, as one that adds none does not (plugin-fail-next, round 2)", async () => {
+  for (const next of [{}, { requires: [{ id: 'scripted-model', version: '^0' }] }]) {
+    const k = await kitThenUpdate(next);
+    k.host.registry.disable('kit', { kind: 'failed', count: 3 }, 'boom');
+    await assert.rejects(k.update({ fetch: await repo() }), /switched off after repeated errors/);
+    assert.deepEqual([k.host.registry.isDisabled('kit'), k.host.active.has('kit'), (await k.host.installed()).kit.version, 'requires' in next ? 'scripted-model' in await k.host.installed() : true], [true, false, '1.0.1', true], JSON.stringify(next));
+  }
+});
+
 // Fix pass 8a-1: a key in a package's address lives in the package's secret, never in installed.json.
 const KEY = 'zap1a2b3c4d5e6f7g8h9';
 const KEYED = `https://trails.example/s/${KEY}/tide-pools/SKILL.md`;
@@ -338,6 +425,24 @@ test("8a-1: a key in a package's address is kept in its secret: installed.json, 
   assert.doesNotMatch(await everything(store), new RegExp(KEY));
   await host.uninstall('tide-pools');
   assert.equal(await addressSecret(store), undefined);
+});
+
+// A backup restored without its keys brings installed.json back with «key» and no secret: the check skipped the package silently and Update said "wasn't installed from an
+// address", which was false (opus N2, haiku-plugins N3).
+test("a package whose address key isn't kept on this phone says so: Settings → Updates lists it as one that couldn't be checked, and Update gives the same reason (plugin-fail-next, round 2)", async () => {
+  const get = async (/** @type {string} */ url) => (url === KEYED ? new Response(SKILL.replace('version: "1.2"', 'version: "1.3"')) : new Response('', { status: 404 }));
+  const { host, store } = await hostKit();
+  await host.install(await fetchPackage(KEYED, { fetch: async () => new Response(SKILL) }), { source: 'url', url: KEYED });
+  await store.tx(['secrets'], 'readwrite', (/** @type {any} */ t) => t.deleteSecret('package:tide-pools:address'));
+  /** @type {string[]} */
+  const failed = [];
+  /** @type {Set<string>} */
+  const unchecked = new Set();
+  assert.deepEqual(await addressUpdates(host, { fetch: get, failed, unchecked }), []);
+  assert.match(failed.join('\n'), /^tide-pools couldn't be checked: The key in its address isn't kept on this phone\. Install it again from its address\.$/);
+  assert.deepEqual([...unchecked], ['tide-pools']);
+  await assert.rejects(updateFromAddress(host, 'tide-pools', { fetch: get }), (/** @type {any} */ e) => /key in its address isn't kept on this phone/.test(e.shown) && !/wasn't installed from an address/.test(e.shown));
+  assert.deepEqual([await addressSecret(store), (await host.installed())['tide-pools'].url], [undefined, SHOWN]);
 });
 
 test('Reset R1: an address secret kept under its old name, among the plugin\'s own, moves at the next read or start, as one a backup from then brings back does', async () => {
