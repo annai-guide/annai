@@ -335,6 +335,7 @@ export class Kept {
       if (!to || to.print !== d.key) continue;
       const res = await deleteTurn({ ...to, id: d.id, fetch, signal, trace, now: this.now });
       if (res.done) done.add(d.id);
+      // None stated: a per-minute limit's window, a minute (PER_MINUTE_MS's reason, fallback.js).
       else if (res.status === 429) this.#rest.set(d.endpoint, this.now() + (res.retryAfter ?? 60_000));
       else if (!res.status) known.set(d.endpoint, null);
     }
