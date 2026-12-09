@@ -134,7 +134,7 @@ export function createLlm({
   };
   /**
    * The provider marked as going (a call uploads no photo to it, and none answered meanwhile is kept), its turns and photo uploads are
-   * deleted with their key for up to 10 s; then work runs (a key, an address or the provider going), and once it has, what is left is let
+   * deleted with their key, the wait cut at 10 s; then work runs (a key, an address or the provider going), and then what is left is let
    * go. gone: for good.
    * @template T @param {string} id @param {() => Promise<T>} work @param {boolean} [gone] @returns {Promise<T>}
    */

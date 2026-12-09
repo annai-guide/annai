@@ -281,8 +281,8 @@ export class PluginHost {
   /**
    * Installs (or replaces) a package from its files, e.g. an unzipped one. Everything is checked
    * first, then written in one transaction (its files, record and address's secret, and with fresh what the installed one kept):
-   * all or nothing, so a write that fails leaves the one installed as it was (running, if it was). A package's files keep no history
-   * (choice 3): an install replaces them outright, and the space old versions took comes back.
+   * all or nothing, so a write that fails leaves the one installed as it was (running, if it was). A package's old versions go once
+   * written (choice 3): an install replaces its files outright, and their space comes back.
    * annai's own plugin's translations are no files of its package: they come from its catalog (fetchTranslations), so what is
    * kept under l10n/ stays, and files under l10n/ handed to it are left out.
    * @param {Map<string, Uint8Array>} files
