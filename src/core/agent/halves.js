@@ -367,7 +367,6 @@ export class Halves {
           if (this.#koeLater) this.#route(() => this.#refresh());
           this.#koeSaid(); // a turn that failed or was stopped says nothing more: Kokoro waits no longer
           if (!t.ok) return;
-          this.#unsaid = [];
           this.#up('koe');
         },
         unsaid: (notes) => this.#backstop(notes),
@@ -501,6 +500,7 @@ export class Halves {
    * @param {string} [scope] where they go, read as they come: a switch moves the open conversation while the first is being written, and each goes where it belongs
    */
   #leftUnsaid(notes, here = false, scope = this.kokoro.target ?? ME) {
+    if (scope === (this.kokoro.target ?? ME)) this.#unsaid = []; // shown: passed on, as #backstop's
     const shown = (async () => {
       for (const w of notes) {
         try {
@@ -1509,22 +1509,25 @@ export class Halves {
    * own; one they would refuse, as its words, or with none only a Trace line. A note's own text is for Koe, never shown or said: with no
    * for_user, it goes to Koe once more with the user's next words, then only the Trace has it. "Kokoro couldn't check" and a final text
    * were words for Koe: no card (plan decision 21). A wake's reminders annai says; the recap asked aloud is Kokoro's (#annai). @param {Wake[]} notes
+   * @returns {Promise<boolean>} a note was given the user here
    */
   async #backstop(notes) {
     this.#unsaid = [];
+    let gave = false;
     for (const w of notes) {
       try {
         if (w.kind !== 'note' && w.aloud) this.#alongside(this.kokoro.wake(inMode(w))); // a session closed on it (#handOn), and Kokoro was never given it: hers now
         // A trigger's reminders, which she didn't say: annai says them, in its own conversation (a route queued by the session's hook can run after a switch).
         else if (w.kind !== 'note') await this.kokoro.remind(w.fallbacks ?? [], w.scope, { aloud: true });
         else if (this.#elsewhere(w)) continue; // a note of a conversation no longer open: shown there, silently
-        else if (await this.#present(w, false)) continue;
+        else if (await this.#present(w, false)) gave = true;
         else if (w.why === 'tool' && !w.retold) this.#retell.push(w);
         else if (w.why === 'tool') await this.#unshown(/* en */ "Kokoro's note wasn't passed on: Koe didn't say it, twice, and it had no words for the user (for_user).");
       } catch (e) {
         await this.#gone(e); // this one is gone, said; the next still shows
       }
     }
+    return gave;
   }
 
   /**
@@ -1547,9 +1550,9 @@ export class Halves {
       const said = card ? [i.card?.title, i.card?.text].filter((x) => typeof x === 'string' && x.trim()).join(': ')
         : typeof i.question === 'string' && i.question.trim() ? `${i.question}${Array.isArray(i.options) && i.options.length ? ` (${i.options.map(String).join(', ')})` : ''}` : '';
       if (said) await this.kokoro.remind([{ watch: '', text: capped(said, CAPS.text), answer: true }], scope, { unsaid: true, silent });
-      else await this.#unshown(/* en */ `Kokoro's ${card ? 'card' : 'question'} wasn't shown: annai couldn't show it, and it had no words to give instead.`, scope);
+      else return this.#unshown(/* en */ `Kokoro's ${card ? 'card' : 'question'} wasn't shown: annai couldn't show it, and it had no words to give instead.`, scope).then(() => false);
     } else if (words) await this.kokoro.remind([{ watch: '', text: capped(words, CAPS.text), answer: true }], scope, { unsaid: true, silent, aloud: !silent });
-    else if (w.why === 'gated:speak') await this.#unshown(/* en */ "Kokoro's speak wasn't shown: it had no words.", scope);
+    else if (w.why === 'gated:speak') return this.#unshown(/* en */ "Kokoro's speak wasn't shown: it had no words.", scope).then(() => false);
     else return false;
     return true;
   }
