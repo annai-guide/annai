@@ -1,5 +1,5 @@
 {
-  "build": "279d4e177eff",
+  "build": "179113943971",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -45,7 +45,7 @@
     "/src/core/agent/instructions.js": "545d40b8380f",
     "/src/core/agent/listen.js": "41cbb9219102",
     "/src/core/agent/log.js": "58b0e11f6639",
-    "/src/core/agent/loop.js": "69b327befa9b",
+    "/src/core/agent/loop.js": "de75d8f55245",
     "/src/core/agent/reading.js": "507fc007eb79",
     "/src/core/agent/personalities.js": "20c2b7d8981a",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
@@ -55,7 +55,7 @@
     "/src/core/agent/net.js": "be3839bba753",
     "/src/core/agent/tools.js": "6bed2e5acaa8",
     "/src/core/agent/trip-tools.js": "a7c97e6e35fa",
-    "/src/core/agent/transcript.js": "2c814a756276",
+    "/src/core/agent/transcript.js": "fefc89ab7cb2",
     "/src/core/agent/via.js": "557657aae006",
     "/src/core/agent/warmth.js": "7f1be5368415",
     "/src/core/address-ends.js": "ec3ddd9e7d00",
@@ -81,7 +81,7 @@
     "/src/core/llm/config.js": "da7a31352341",
     "/src/core/llm/contract.js": "a16fe8cd1702",
     "/src/core/llm/decide.js": "4aff39cf2ab3",
-    "/src/core/llm/fallback.js": "a09e6dc7224b",
+    "/src/core/llm/fallback.js": "549d2370e356",
     "/src/core/llm/move-over.js": "9584243ec1f4",
     "/src/core/llm/official.js": "6d6aa4c78857",
     "/src/core/llm/provider-desc.js": "472c12d34b5d",

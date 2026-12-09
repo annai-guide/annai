@@ -114,7 +114,9 @@ for (const full of [false, true]) {
     k.agent.cutIn();
     await idleAtOnce(k);
     await toldOnce(cards, full ? 1 : 0, 'the cut line');
-    assert.equal(k.requests.length, full ? 3 : 2, 'the turn went on: her next call ran'); // refused, nothing in the log says she answered, so she is asked once more (a third call)
+    // Written or refused, a cut line is no answer (reaches: a line cut while she said it settles nothing she owes, a double rather than a loss, spec §6.7; it was one before
+    // the heard-fail round), so after her next call, which only sleeps, she is asked once more (a third call).
+    assert.equal(k.requests.length, 3, 'the turn went on: her next call ran, and she is asked once more');
     assert.ok(!cards.some((n) => /stopped/i.test(n.title)), 'the turn was not stopped');
     assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => Boolean(e.data.cut)), full ? [] : [true]);
   });
@@ -135,7 +137,7 @@ for (const full of [false, true]) {
   });
 }
 
-// loop.js #turn's catch (#cutSpeech): her words said aloud on the last call of a list that failed on every try, which no restart cuts: written cut, nobody waiting.
+// loop.js #steps' catch (#cutSpeech): her words said aloud on the last call of a list that failed on every try, which no restart cuts: written cut, nobody waiting.
 for (const full of [false, true]) {
   test(`what she said on the last try of a list that failed on every try, ${full ? "its cut line refused: one card says so, and the card that she can't reach her model comes as well" : 'with room: written cut, no card of its own'}`, async (t) => {
     useClock(t);
@@ -152,6 +154,23 @@ for (const full of [false, true]) {
     assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.cut)]), Array(full ? 2 : 3).fill(['First sentence here.', true]));
   });
 }
+
+// loop.js #runCall: a speak whose own line the phone refused isn't being said. The user's Stop at her next tool takes no line back (#halt does for one still being said:
+// it would settle what she owed, and the reminder was lost), so the reminder shows, silently.
+test("her speak line refused on a full phone, then the user's Stop at her next tool: the reminder she owed still shows once, with its entry", async (t) => {
+  useClock(t);
+  const TEA = 'Tea at the pier, 15:30.';
+  let lingers = 0;
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Time for tea.' } }, { name: 'linger', input: {} }] }]], { voice: {} });
+  k.agent.addLoopTools([{ name: 'linger', pluginId: 'core', group: 'Time', description: 'Wait.', input: { type: 'object' }, run: async () => { lingers++; await new Promise((r) => setTimeout(r, 60_000)); return 'Done.'; } }]);
+  refusing(k).full((ev) => ev.type === 'out.speak');
+  k.agent.wake({ kind: 'trigger', text: 'A reminder came.', fallbacks: [{ watch: 'tea', text: TEA }] });
+  await until(() => lingers === 1);
+  k.agent.interrupt();
+  await idleAtOnce(k);
+  assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.text), [TEA]);
+  assert.equal(k.notices.filter((/** @type {any} */ n) => n.body === TEA).length, 1);
+});
 
 // loop.js #afterTurn: what was heard is written down after a turn that worked (heard.text).
 for (const full of [false, true]) {

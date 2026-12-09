@@ -302,7 +302,7 @@ test("the user's Stop while her reply still streams in and she has said a senten
   await idleAtOnce(k);
   const lines = await k.events(['out.speak']);
   assert.equal(lines.length, 1);
-  assert.ok(lines[0].data.cut && lines[0].data.text.startsWith('First'), `what was heard of her first sentence, cut: ${lines[0].data.text}`);
+  assert.deepEqual([lines[0].data.text, lines[0].data.cut], ['First…', true], 'what was heard of her first sentence, cut');
   assert.equal(lines[0].data.by?.name, 'model-0');
   assert.equal(k.requests.length, 1, 'no try after a Stop');
 });
@@ -318,7 +318,7 @@ test('a speak whose call never ran, cut before it began (a Stop while an earlier
   assert.deepEqual((await results(k, 'speak')).map((/** @type {any} */ e) => e.data.content), ['Stopped by the user.'], 'the call never ran');
   const lines = await k.events(['out.speak']);
   assert.equal(lines.length, 1);
-  assert.ok(lines[0].data.cut && lines[0].data.text.startsWith('First'), `what was heard of her first sentence, cut: ${lines[0].data.text}`);
+  assert.deepEqual([lines[0].data.text, lines[0].data.cut], ['First sentence here. Second sentence follows. Third one…', true], 'what was said as it streamed before the Stop, cut');
   assert.equal(lines[0].data.by?.name, 'model-0');
 });
 
@@ -341,6 +341,72 @@ test('a Stop between a speak call\'s line and its saying: its one line, and no c
   await idleAtOnce(k);
   assert.ok(plays(k).length > 0, 'a sentence was said as it streamed');
   assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.cut)]), [[LONG, false]]);
+});
+
+// A line cut while she said it settles nothing she owed (transcript.js reaches; spec §6.7, "a double rather than a loss"): what the traveller heard is in the
+// conversation, cut, and a reminder she owed still shows: at worst they have both. Each row failed on the branch before reaches left cut lines out.
+const TEA = 'Tea at the pier, 15:30.';
+const tea = () => ({ kind: 'trigger', text: 'A reminder came.', fallbacks: [{ watch: 'tea', text: TEA }] });
+const SAYS_TEA = 'Time for tea. Second one never comes.';
+/** The reminder as the traveller got it: its entries in the log (of scope, the open conversation by default) and the cards that carry it. @param {any} k @param {string} [scope] */
+const gotTea = async (k, scope = k.trip) => ({
+  entries: (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(scope, { types: ['reminder'] }))).map((/** @type {any} */ e) => e.data.text),
+  cards: k.notices.filter((/** @type {any} */ n) => n.body === TEA).length,
+});
+
+test("a reminder owed and said as it streams in, the user's Stop after its first sentence: the words heard are written cut, and the reminder shows once, silently (spec §6.7)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(`Time for tea. ${LONG}`, { pieceMs: 100 })]], { voice: {} });
+  k.agent.wake(tea());
+  await until(() => plays(k).length > 0);
+  k.agent.interrupt();
+  await idleAtOnce(k);
+  assert.deepEqual(await saidAloud(k), ['Time… [cut]'], 'what was heard of her first sentence');
+  assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.ok(!plays(k).includes(TEA), 'a Stop shows it silently');
+});
+
+test('a reminder owed and said as it streams in, another conversation opened after its first sentence: the words heard are written cut, and the reminder shows once (spec §6.7)', async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(`Time for tea. ${LONG}`, { pieceMs: 100 })]], { voice: {} });
+  const first = k.trip;
+  k.agent.wake(tea());
+  await until(() => plays(k).length > 0);
+  await k.agent.open(await createTrip(k.ws, { title: 'Kyoto' }));
+  await idleAtOnce(k);
+  assert.deepEqual((await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(first, { types: ['out.speak'] }))).map((/** @type {any} */ e) => `${e.data.text}${e.data.cut ? ' [cut]' : ''}`), ['Time… [cut]'], 'what was heard of her first sentence');
+  assert.deepEqual(await gotTea(k, first), { entries: [TEA], cards: 1 });
+});
+
+test("a reminder owed and said, every try of the list breaks off after its first sentence: each is written cut, and the reminder shows once beside the card that she can't reach her model (spec §9.6, §6.7)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(SAYS_TEA, { breakAt: 4, pieceMs: 20 })]], { voice: {} });
+  k.agent.wake(tea());
+  await idleAtOnce(k, 120_000);
+  assert.equal(k.requests.length, 3);
+  assert.deepEqual(await saidAloud(k), Array(3).fill('Time for tea. [cut]'));
+  assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.ok(k.notices.some((/** @type {any} */ n) => n.title === "Shiori can't reach her model"));
+});
+
+test("a reminder owed and said, the list's first tries fail and only the last speaks before it breaks off: that one's words are written cut, and the reminder shows once (spec §9.6, §6.7)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ error: 'network', message: 'down' }, { error: 'network', message: 'down' }, speakStep(SAYS_TEA, { breakAt: 4, pieceMs: 20 })]], { voice: {} });
+  k.agent.wake(tea());
+  await idleAtOnce(k, 120_000);
+  assert.equal(k.requests.length, 3);
+  assert.deepEqual(await saidAloud(k), ['Time for tea. [cut]']);
+  assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.ok(k.notices.some((/** @type {any} */ n) => n.title === "Shiori can't reach her model"));
+});
+
+test('a reminder owed and said, the first try breaks off after its first sentence and the next only sleeps: the words are written cut, and the reminder shows once (spec §6.7)', async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(SAYS_TEA, { breakAt: 4, pieceMs: 20 }), { toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: {} });
+  k.agent.wake(tea());
+  await idleAtOnce(k, 120_000);
+  assert.deepEqual(await saidAloud(k), ['Time for tea. [cut]']);
+  assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
 });
 
 test('ask is spoken too, and a spoken answer answers it; wait listens (spec §7.1)', async (t) => {

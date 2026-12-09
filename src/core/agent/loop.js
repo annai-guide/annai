@@ -561,7 +561,7 @@ export class Agent {
   /** The page went out of view during it: let go (#lettingGo). */
   #cutAway = false;
   /**
-   * Counts what of hers reached the user (speak, show, ask, a reply shown as written; never annai's own card): what was owed before it is settled.
+   * Counts what of hers reached the user (speak, show, ask, a reply shown as written; never annai's own card, nor a cut line): what was owed before it is settled.
    * A line counts as it is written; one the user's Stop or an open cuts while she is still saying it no longer does (#halt).
    */
   #reached = 0;
@@ -2798,7 +2798,6 @@ export class Agent {
           this.#rereadDue = false;
           await this.#serially(() => this.reread());
         }
-        // What she said aloud on this call is written, cut: a restart wrote the tries before it, and the last has no next try.
         const said = await this.#cutSpeech(wakeId, /** @type {any} */ (e)?.by ?? null);
         // Cut in by an immediate note: the turn goes on with what is queued, and knows what it had said.
         if (cut.signal.aborted && !abort.signal.aborted) {
@@ -3337,6 +3336,7 @@ export class Agent {
         photos: { copy: (/** @type {any} */ source, /** @type {any} */ crop) => this.#copy(source, crop, scope) },
       };
       ({ output, ms } = await runTool(tool, input, call, this.store));
+      if (this.#saying === c.id) this.#saying = null; // over: no line of it is being said (its line refused, or cut before #say)
       // A photo or PDF by its hash alone must be this conversation's (reach.js): another trip's is the tool's error.
       /* en */
       if (!(await this.#readable(output, scope, c.name))) output = { content: `Error: ${c.name} gave back an image annai can't read, so its answer was left out.`, isError: true };
@@ -3615,9 +3615,12 @@ export class Agent {
           if (voiced && !unsaid) this.#saying = call.id;
           await this.#log({ type: 'out.speak', actor: 'shiori', data: { id: call.id, wake: call.wake, ...(voiced && !unsaid ? { voice: true } : {}) }, texts: [['text', text]] });
           if (unsaid) return unsaid;
-          // Its line is the record of these words: what began to play for it and #say doesn't take is let go, never written again as cut.
-          if (!voiced || call.signal.aborted) this.#letGo(call.id);
-          if (voiced && call.signal.aborted) return { content: STOPPED, isError: true }; // its result is written already
+          // Its line is the record: what began to play for it and #say doesn't take is let go, not written again as cut.
+          if (!voiced || call.signal.aborted) {
+            this.#utterances.get(call.id)?.stop();
+            this.#utterances.delete(call.id);
+            if (voiced) return { content: STOPPED, isError: true }; // its result is written already
+          }
           if (voiced) return this.#say(text, call);
           this.#setState('speaking');
           return call.sleeping ? 'shown' : SPEAK_RESULT;
@@ -3803,7 +3806,7 @@ export class Agent {
 
   /**
    * Speech streams in while the model writes it, and plays sentence by sentence (spec §10.1). A
-   * call that starts over, fails or is stopped drops what it had begun to say (#cutSpeech writes what was heard). Its sending events are the dock's (#sendingNow). Her turn is one reply: each utterance it begins (here, #say, #askAloud)
+   * call that starts over (another model) drops what it had begun to say. Its sending events are the dock's (#sendingNow). Her turn is one reply: each utterance it begins (here, #say, #askAloud)
    * names its wake (Speaker.begin).
    * @param {any} ev a stream event @param {string} wakeId
    */
@@ -3845,8 +3848,8 @@ export class Agent {
 
   /**
    * Speech that played but whose call never ran (cut, started over, failed, or the turn ended first): what was said aloud is written into
-   * the conversation, marked cut, named by the model whose speech it was. Whoever takes an utterance out of #utterances writes it: here, or #say.
-   * @param {string} wakeId @param {{ name: string, first: string | null, tried: boolean } | null} by @returns {Promise<string>} what was said
+   * the conversation, marked cut, named by the model whose speech it was.
+   * @param {string} wakeId @param {TurnEnd['by']} by @returns {Promise<string>} what was said
    */
   async #cutSpeech(wakeId, by) {
     const begun = [...this.#utterances];
@@ -3861,12 +3864,6 @@ export class Agent {
       await this.#log({ type: 'out.speak', actor: 'shiori', data: { id, wake: wakeId, voice: true, by, ...(spoken.cut ? { cut: true } : {}) }, texts: [['text', said]] }).catch((e) => this.#notSaved(e)); // said aloud all the same: a refused line is told, the next goes on
     }
     return said;
-  }
-
-  /** Stops what began to play for a speak call (#streamed), and forgets it. @param {string} id */
-  #letGo(id) {
-    this.#utterances.get(id)?.stop();
-    this.#utterances.delete(id);
   }
 
   /**
@@ -4471,12 +4468,12 @@ export class Agent {
   }
 
   /**
-   * The end of a turn: speech streamed but never said stops, and is written (#cutSpeech); the microphone closes unless the user
+   * The end of a turn: speech streamed but never said stops and is written (#cutSpeech); the microphone closes unless the user
    * tapped to talk (spec §6.2, §10.4); after a turn that worked, the half that hears writes down what was heard.
-   * @param {boolean} ok @param {string} wakeId @param {{ name: string, first: string | null, tried: boolean } | null} by the model that answered last
+   * @param {boolean} ok @param {string} wakeId @param {TurnEnd['by']} by
    */
   async #afterTurn(ok, wakeId, by) {
-    await this.#cutSpeech(wakeId, by); // a speak cut before its call ran (a Stop)
+    await this.#cutSpeech(wakeId, by);
     // She spoke and didn't sleep: she listens on (the second-drive design), through the gate, while its time is left; sleep, the user's Stop, or none left closes it.
     // Not with Keep my music playing on: a tap's microphone ends with her turn too, and none opens by itself (spec §10.4).
     const listens = ok && !this.#userStop && this.#facts.aloud && !this.#facts.closed && !this.#wentToSleep && !this.#aloudOnly && !this.#cut && this.#half.voice() && Boolean(this.voice?.on)
