@@ -473,6 +473,7 @@ test("a reminder owed and said in Koe's whole line, Kokoro's immediate note cutt
   assert.deepEqual(await saidAloud(k), [TEA_LINE, 'One more thing: the pier car park is full.'], 'her line whole, then the note');
   assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
   assert.ok(!plays(k).includes(TEA), 'shown, not said over the user');
+  assert.equal((await k.events(['reminder', 'turn.end'])).at(-1)?.type, 'turn.end', 'at the cut: its entry is written before her turn ends');
 });
 
 // The two cuts the rule leaves as on main: her question aloud, cut, stays on screen with its buttons and counts as shown (the answer settles the reminder, no
@@ -489,7 +490,7 @@ test('a reminder owed and her question said aloud, a tap while she asks it: the 
   assert.equal((await k.events(['out.ask'])).length, 1, 'the question stands, with its buttons');
   k.agent.send('Yes');
   await idleAtOnce(k, 20_000);
-  assert.deepEqual(await gotTea(k), { entries: [], cards: 0 }, 'her answer to it settled the reminder');
+  assert.deepEqual(await gotTea(k), { entries: [], cards: 0 }, 'as on main, her question counted as reaching the user: nothing of annai\'s after the answer either');
   assert.equal((await k.events(['out.ask'])).length, 1, 'asked once');
 });
 
