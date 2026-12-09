@@ -242,7 +242,7 @@ test('a model that refuses every request and another rate-limited once are no re
 test("a model rate-limited for a moment is asked again, and its last answer counts: refused then, it is one of the models that refused, and the test runs", async (t) => {
   useClock(t);
   // The first model asks for a short wait (a second) at the PDF's first request, then refuses it as too long, as the second does (U314: her own
-  // call waits it out once at her list's end, the second model's refusal beside it, and asks the list again).
+  // call waits it out once at her list's end, the second model's refusal beside it, and asks only the first again).
   let limited = false;
   const hold = async (/** @type {any} */ c) => {
     if (!hasPdf(c.request)) return;
@@ -257,11 +257,11 @@ test("a model rate-limited for a moment is asked again, and its last answer coun
   assert.deepEqual(k.sent['model-0'].map(hasPdf), [false, true, true, false], 'her read; the PDF, rate-limited; again, refused; the words, answered');
   assert.deepEqual(cards(k), [TITLE]);
   const [mark] = await k.events(['pdf.refused']);
-  // The second model refused in both goes, so the mark holds its refusal twice; its words say each model once (failedText).
-  assert.deepEqual(mark.data.why.attempts.map((/** @type {any} */ a) => [a.name, a.outcome]), [['model-1', 'context'], ['model-0', 'context'], ['model-1', 'context']], "the refusals' words, not the pause's");
+  // The second model refused once, in the first go, and the first model after its wait: each refusal is in the mark once.
+  assert.deepEqual(mark.data.why.attempts.map((/** @type {any} */ a) => [a.name, a.outcome]), [['model-1', 'context'], ['model-0', 'context']], "the refusals' words, not the pause's");
 });
 
-test("a server error, and a model rate-limited for a moment that then refuses: the first, passed over as resting after her wait, still counts by its server error, so no test and no mark (rate-wait-next fix 2)", async (t) => {
+test("a server error, and a model rate-limited for a moment that then refuses: the first, not asked again after her wait (only the waited model is), still counts by its server error, so no test and no mark (rate-wait-next fix 3)", async (t) => {
   useClock(t);
   // The first model fails the PDF's requests with a server error (it rests); the second asks for a second's wait at the first, then refuses it as too long.
   let limited = false;

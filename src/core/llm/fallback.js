@@ -137,13 +137,13 @@ const PASSED = Object.freeze({
 const NOT_ASKED = new Set([...Object.keys(PASSED), 'type-missing']);
 
 /**
- * The models a call's request went to, each with its last ask: a model passed over for a file it can't take is asked again with the file read,
- * and a resting or rate-limited one asked again after its wait, so the later ask is its answer. A pass-over after an ask (one resting, passed over
- * after the per-minute wait at Shiori's list's end: callRole) doesn't replace it, as on the card (failedText). Those never asked (NOT_ASKED) are left out.
+ * The models a call's request went to, each with its last attempt: a model passed over for a file it can't take is asked again with the file read,
+ * and a resting or rate-limited one asked again after its wait, so the later attempt is its answer. Those never asked (NOT_ASKED) are left out.
  * @param {Pick<Attempt, 'model' | 'outcome'>[]} attempts @returns {Pick<Attempt, 'model' | 'outcome'>[]}
  */
 export function askedBy(attempts) {
-  return [...new Map(attempts.filter((a) => !NOT_ASKED.has(a.outcome)).map((a) => [a.model, a])).values()];
+  const last = new Map(attempts.map((a) => [a.model, a]));
+  return [...last.values()].filter((a) => !NOT_ASKED.has(a.outcome));
 }
 
 /** The same, for the user, in the screens' language. @param {string} outcome */
@@ -553,7 +553,7 @@ export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutput
  *   (readers, housekeeping, plugins', quick decisions) never are. Not Koe's list (koe-classic), there or below. In that call a rate limit never waits on
  *   the same model: the next is asked at once. And when no model answered and any it asked was refused for a rate limit with a stated wait of
  *   PER_MINUTE_MS or less, it waits the longest of those waits once, telling onEvent `wait` on (that provider's name and the wait) and off, ends
- *   those models' rests, and the list goes once more, the others resting as they would (the user's pick U314, 2026-12-08); a Stop ends the wait
+ *   the rests of the models it waited for, and asks only those once more, in list order (the user's pick U314, 2026-12-08); a Stop ends the wait
  *   and the call at once
  *   standIn: a turn's own call (Kokoro's, and Koe's when Kokoro's settings give her no ear or her last call failed, loop.js): after every other pass, the models passed over because nothing in the speech-in list could hear
  *   a segment for them are asked once more, in order, through both passes, with speech still resolved for each (a later model that can hear a
@@ -837,14 +837,11 @@ export async function callRole(c) {
   const passes = async (/** @type {string[]} */ ids, holdBlind = false) => {
     base = c.request;
     request = said ? continueAfter(base, said) : base;
-    const from = attempts.length;
     for (const id of ids) {
       const r = await one(id);
       if (r) return r;
     }
-    // Those passed over for a file in this pass, not an earlier one: in the second go after the per-minute wait, a model read for in the first go
-    // and resting now is passed over once, not read for again.
-    const passed = c.read ? [...new Set(attempts.slice(from).filter((a) => ids.includes(a.model) && (a.outcome === 'no-images' || a.outcome === 'no-documents')).map((a) => a.model))] : [];
+    const passed = c.read ? [...new Set(attempts.filter((a) => ids.includes(a.model) && (a.outcome === 'no-images' || a.outcome === 'no-documents')).map((a) => a.model))] : [];
     for (const id of passed) {
       // Only one resting model is asked in a call: none is read for once one was.
       if (restingAsked && restingAsked !== id && restingNow.has(id)) continue;
@@ -871,35 +868,31 @@ export async function callRole(c) {
     }
     return null;
   };
-  /** The list once: its answer, or null. */
-  const round = async () => {
-    standIn = false;
-    // Three groups, each through both passes, with at most one resting model asked in all: awake models, resting ones, then resting ones
-    // that failed when asked in this rest (§9.6: a dead photo model at rest mustn't hold up every photo turn).
-    const answer = (await passes(awake, true)) ?? (await passes(fresh)) ?? (await passes(marked));
-    if (answer) return answer;
-    for (const b of blind.splice(0)) {
-      base = b.base;
-      request = said ? continueAfter(base, said) : base;
-      const r = await one(b.id);
-      if (r) return r;
-    }
-    // The last pass (spec §10.3): the models passed over for a line nothing could hear for them, once more, in the order they were tried, with
-    // speech resolved again for each (a line something hears now goes as heard) and a line nothing hears as not transcribed.
-    const deaf = c.standIn ? [...new Set(attempts.filter((a) => a.outcome === 'no-speech').map((a) => a.model))] : [];
-    if (!deaf.length) return null;
-    standIn = true;
-    return passes(deaf);
-  };
-  const answer = await round();
+  // Three groups, each through both passes, with at most one resting model asked in all: awake models, resting ones, then resting ones
+  // that failed when asked in this rest (§9.6: a dead photo model at rest mustn't hold up every photo turn).
+  const answer = (await passes(awake, true)) ?? (await passes(fresh)) ?? (await passes(marked));
   if (answer) return answer;
-  // Her own call, where a model it asked was refused for a rate limit with a stated wait of a minute or less (§9.6; the user's pick U314,
-  // 2026-12-08): she waits once, the dock naming the provider of the longest wait and that wait, then those models' rests end and the list goes
-  // once more. Any one such model, though the pick said "every model was refused for a rate limit": its goal is that a limit freeing within the
-  // minute ends no turn, and it frees as soon beside a model overloaded or at a day's limit (the wait per model it replaced waited one of 10 s
-  // or less there too); the others rest as they would and are passed over in the second go. The longest of the waits, so each is asked again
-  // once its own wait is over and none early: after a shorter one, a model that asked for longer would be passed over as resting, or asked
-  // before its time.
+  for (const b of blind) {
+    base = b.base;
+    request = said ? continueAfter(base, said) : base;
+    const r = await one(b.id);
+    if (r) return r;
+  }
+  // The last pass (spec §10.3): the models passed over for a line nothing could hear for them, once more, in the order they were tried, with
+  // speech resolved again for each (a line something hears now goes as heard) and a line nothing hears as not transcribed.
+  const deaf = c.standIn ? [...new Set(attempts.filter((a) => a.outcome === 'no-speech').map((a) => a.model))] : [];
+  if (deaf.length) {
+    standIn = true;
+    const r = await passes(deaf);
+    if (r) return r;
+  }
+  // The list is through with no answer. Her own call, where a model it asked was refused for a rate limit with a stated wait of a minute or
+  // less (§9.6; the user's pick U314, 2026-12-08): she waits once, the dock naming the provider of the longest wait and that wait, ends the
+  // rests of the models she waited for, and asks only those again, in list order. Any one such model, though the pick said "every model was
+  // refused for a rate limit": its goal is that a limit freeing within the minute ends no turn, whatever the other models are doing (overloaded,
+  // or at a day's limit). The longest of the waits, so each is asked again once its own wait is over and none early. Only the models waited for:
+  // the others failed for something a minute doesn't mend, or rest on; asking them again would send the same request again (a refused photo
+  // repaired twice) over state built for one go. So a model whose own rest ends during the wait isn't asked again in this call.
   const waits = hers ? askedBy(attempts).flatMap((a) => {
     const ms = a.outcome === 'rate' ? stated.get(a.model) : undefined;
     return ms !== undefined && ms <= PER_MINUTE_MS ? [{ id: a.model, ms }] : [];
@@ -917,9 +910,7 @@ export async function callRole(c) {
       throw stop;
     }
     for (const w of waits) bench.clear(w.id);
-    // The resting model this call asked, when the wait didn't end its rest (it failed for something else), is passed over too: a call asks one.
-    if (restingAsked && bench.until(restingAsked) > now()) restingNow.delete(restingAsked);
-    const again = await round();
+    const again = await passes(preferred.filter((x) => waits.some((w) => w.id === x)));
     if (again) return again;
   }
   await record(null, said);
