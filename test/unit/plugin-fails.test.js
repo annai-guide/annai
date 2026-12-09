@@ -919,8 +919,8 @@ test("an install whose write the store refuses, at each of its writes that can f
   }
 });
 
-// Install fresh's reset deletes the package's address secret with the rest, so the install's own write of its address must come after the reset in the one transaction: put
-// first, a fresh install from an address kept none (plugin-fail-next, round 3; haiku-testsa F4).
+// Install fresh's reset deletes the package's address secret with the rest, so the install's own write of its address must come after the reset in the one transaction: if it
+// came first, a fresh install from an address kept none (plugin-fail-next, round 3; haiku-testsa F4).
 test("Install fresh from an address keeps that address: the reset deletes the old one, and the install's write of the new one comes after it (plugin-fail-next)", async () => {
   const s = await storage();
   const host = s.host();
@@ -971,7 +971,7 @@ test("an install's record and a Remove's are patches in installed.json's lock: a
   assert.deepEqual([Object.keys(await host.installed()), (await host.installed())['b-y'].enabled, host.active.has('b-y')], [['b-y'], true, true], 'a Remove: the Turn on between its read and its write stays');
 });
 
-// With no secret kept and «key» still in the address the record shows, address() took the placeholder for the key (haiku-src F2). Two addresses: with the path-shaped key,
+// With no secret kept and «key» still in the address the record shows, address() took the placeholder for the key when the key was a query value (haiku-src F2). Two addresses: with the path-shaped key,
 // addressOf finds no key in the placeholder (no credential-named value), so the old code only answered the placeholder address; with a query value named token it does, so the old
 // code kept «key» as the key and every update check then fetched «key»; the throw before addressOf now stops both (haiku-testsa N2; haiku-testsb N6).
 test("a package whose address secret is gone, with «key» in the address its record shows, has no address to look at: address() says so, and keeps nothing (plugin-fail-next)", async () => {

@@ -190,7 +190,7 @@ export async function installWith(host, files, opts, env = {}) {
   const pkg = await host.inspect(files);
   await checkPackageId(host, pkg.id, opts.source, env);
   const install = () => host.install(files, opts);
-  // All or nothing is a new package's: an installed one's write can't be taken back, so nothing is undone around it (as an update).
+  // All or nothing is a new package's: an installed one's own write keeps no history, so it isn't taken back (as an update's).
   const had = pkg.id in await host.installed();
   await installRequirements(host, pkg.requires, env, { who: pkg.name, id: pkg.id, ...(had ? {} : { install }) });
   if (had) {

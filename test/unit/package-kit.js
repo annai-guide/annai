@@ -72,7 +72,7 @@ const WRITES = ['putBlob', 'deleteBlob', 'putFile', 'deleteFile', 'putEvent', 'a
  * storage error would), and calls `asWas(n)` after each refusal that failed the run: whatever the refused write's step, the work must have left everything as it was.
  * It ends with the first run that gets through (no clean run follows it): one with no n-th write, or whose refusal the work swallows:
  * the writes after a commit are best-effort (an install's forgetting of the old versions' history, its log line and a Remove's), so a refusal there fails
- * nothing, and the writes from the first swallowed one on are never refused here. Refusing them changes no outcome: the work drops the write, or leaves old history
+ * nothing, and the writes after the first swallowed one are never refused here. Refusing them changes no outcome: the work drops the write, or leaves old history
  * until the next install or removal. So a transaction under test needs its writes before the first swallowed one, and the count is of refusals, not of the run's writes.
  * @param {Workspace} ws @param {() => Promise<unknown>} run @param {(n: number) => Promise<void>} asWas @returns {Promise<number>} how many refusals failed the run (fewer than the
  * run's writes when the work swallows one: they go on past it)

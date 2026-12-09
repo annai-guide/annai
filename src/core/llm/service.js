@@ -143,8 +143,8 @@ export function createLlm({
     let done = false;
     try {
       await kept.queue({ provider: id });
-      // Its photo uploads too, all of them, with the old key and address, beside the turns: the 10 s bound what this waits for,
-      // and deletions not done by then go on.
+      // Its photo uploads too, all of them, old key and address, beside the turns: 10 s bound the wait;
+      // uploads not swept by then go on, turns not deleted are dropped.
       const swept = await sweepable(id).catch(() => []);
       await within(Promise.all([drainFor(10_000), sweep(swept, { all: true })]), 10_000);
       const out = await work();
