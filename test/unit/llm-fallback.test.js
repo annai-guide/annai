@@ -289,7 +289,7 @@ test("U314: a rate limit with no stated wait beside one of 54 s: she waits the 5
   assert.equal(r.reply.text, 'B after its wait.');
   assert.deepEqual([s.waits, told.map((e) => e.on)], [[54_000], [true, false]]);
   assert.deepEqual(r.attempts.map((a) => [a.model, a.outcome]), [['m-0', 'rate'], ['m-1', 'rate'], ['m-1', 'ok']], 'the one with no stated wait is not asked again');
-  assert.ok(s.bench.until('m-0') > 1_000_000, 'it rests');
+  assert.ok(s.bench.until('m-0') >= 1_000_000 + COOLDOWN_MS, 'it rests its 3 minutes');
 });
 
 test("U314: in her own call a short stated wait (5 s) isn't waited on the same model: the next is asked at once, and with one model the list's end is her one wait, told; Koe's chat and a side job still wait it out on the same model, untold (rate-wait-next)", async () => {
@@ -350,7 +350,7 @@ test("U314: not Koe's chat, nor a side job: their one model refused for a per-mi
     const { told, onEvent } = waitsTold();
     await assert.rejects(call(s, { ...over, onEvent }), (e) => e instanceof AllFailedError && e.attempts.map((a) => a.outcome).join() === 'rate', how);
     assert.deepEqual([s.waits, told], [[], []], how);
-    assert.ok(s.bench.until('m-0') > 1_000_000, `${how}: it rests, as on main`);
+    assert.ok(s.bench.until('m-0') >= 1_000_000 + 54_000, `${how}: it rests its stated 54 s, as on main`);
   }
 });
 

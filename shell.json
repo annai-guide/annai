@@ -1,5 +1,5 @@
 {
-  "build": "4bb27fabbb58",
+  "build": "bfeca697ad9e",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -45,7 +45,7 @@
     "/src/core/agent/instructions.js": "545d40b8380f",
     "/src/core/agent/listen.js": "41cbb9219102",
     "/src/core/agent/log.js": "58b0e11f6639",
-    "/src/core/agent/loop.js": "eb790d9dcab0",
+    "/src/core/agent/loop.js": "dfe614447123",
     "/src/core/agent/reading.js": "507fc007eb79",
     "/src/core/agent/personalities.js": "20c2b7d8981a",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
@@ -81,7 +81,7 @@
     "/src/core/llm/config.js": "da7a31352341",
     "/src/core/llm/contract.js": "a16fe8cd1702",
     "/src/core/llm/decide.js": "4aff39cf2ab3",
-    "/src/core/llm/fallback.js": "2a34f7d4056d",
+    "/src/core/llm/fallback.js": "f2d2e518b63a",
     "/src/core/llm/move-over.js": "9584243ec1f4",
     "/src/core/llm/official.js": "6d6aa4c78857",
     "/src/core/llm/provider-desc.js": "472c12d34b5d",

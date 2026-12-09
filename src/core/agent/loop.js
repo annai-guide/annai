@@ -159,7 +159,7 @@ export const rateSeconds = (rate) => Math.ceil(rate.ms / 1000);
 /**
  * Thinking's words while her call waits out a provider's per-minute limit (State.rate): the seconds it asked for. Not the provider: the dock's label is cut
  * at its end (176 px, an ellipsis), and a provider's name before " · tap to stop" would push the hint, or a long name the seconds, out (the Trace and the
- * card say which provider). @param {{ ms: number }} rate
+ * card name the model). @param {{ ms: number }} rate
  */
 const rateLabel = (rate) => {
   const seconds = rateSeconds(rate);

@@ -261,7 +261,7 @@ test("a model rate-limited for a moment is asked again, and its last answer coun
   assert.deepEqual(mark.data.why.attempts.map((/** @type {any} */ a) => [a.name, a.outcome]), [['model-1', 'context'], ['model-0', 'context']], "the refusals' words, not the pause's");
 });
 
-test("a server error on one model, and a short rate limit then a refusal as too long on the other: after her wait only the rate-limited model is asked again, and nothing is marked, since the server error was no refusal of the PDF (rate-wait-next fix 3)", async (t) => {
+test("a server error on one model, and a short rate limit then a refusal as too long on the other: after her wait the rate-limited model is asked again (the other rests after its server error), and nothing is marked, since the server error was no refusal of the PDF (rate-wait-next fix 3)", async (t) => {
   useClock(t);
   // The first model fails the PDF's requests with a server error (it rests); the second asks for a second's wait at the first, then refuses it as too long.
   let limited = false;
