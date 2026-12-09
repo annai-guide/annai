@@ -104,8 +104,8 @@ function isDateTime(s) {
 
 /**
  * Builds the workspace's schema lookup from "schema" registrations of the form
- * { scope: 'trip'|'me'|'sys', pattern: '/plan/*.json', schema }. Later
- * registrations override earlier ones.
+ * { scope: 'trip'|'me'|'sys', pattern: '/plan/*.json', schema }. Registrations
+ * later in rank order (Registry.add) override earlier ones.
  * @param {{ list: (kind: string) => any[] }} registry
  * @param {(scope: string) => string} kindOf
  * @returns {(scope: string, path: string) => object | null}
