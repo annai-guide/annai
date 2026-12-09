@@ -6,6 +6,7 @@ import { kindOf, ensureBaseScopes, SYS, SYS_PLUGINS } from '../../src/core/scope
 import { Registry } from '../../src/core/registry.js';
 import { PluginHost } from '../../src/core/plugins.js';
 import { watchAppends, deliverHooks } from '../../src/core/hooks.js';
+import { StorageFullError } from '../../src/core/errors.js';
 
 /** A package's files from texts, by name. @param {Record<string, string>} o */
 export const files = (o) => new Map(Object.entries(o).map(([k, v]) => [k, utf8(v)]));
@@ -61,6 +62,35 @@ export async function hostKit({ log: registryLog } = {}) {
   const host = new PluginHost({ registry, workspace: ws, importModule });
   const log = () => store.tx(['events'], 'readonly', (t) => t.listEvents(SYS));
   return { registry, store, ws, host, importModule, log, relaunch: () => new PluginHost({ registry: new Registry(), workspace: ws, importModule }) };
+}
+
+/** The Tx methods that write. */
+const WRITES = ['putBlob', 'deleteBlob', 'putFile', 'deleteFile', 'putEvent', 'appendEvent', 'deleteEvent', 'putScope', 'deleteScope', 'putSecret', 'deleteSecret'];
+
+/**
+ * Runs `run` again and again, refusing its n-th write to the storage each time (n = 1, 2, … counting every Tx write of every transaction it opens, as a
+ * storage error would), and calls `asWas(n)` after each refusal: whatever the refused write's step, the work must have left everything as it was. It ends when a
+ * run gets through, its refusal falling after the last write that fails it (a write whose failure the work swallows, after its commit); that run is the one
+ * tried again. @param {Workspace} ws @param {() => Promise<unknown>} run @param {(n: number) => Promise<void>} asWas @returns {Promise<number>} how many writes it refused
+ */
+export async function refuseEach(ws, run, asWas) {
+  const tx = ws.store.tx;
+  for (let n = 1; ; n++) {
+    let seen = 0;
+    ws.store.tx = /** @type {any} */ ((/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => tx.call(ws.store, stores, mode, (/** @type {any} */ t) => fn({ ...t, ...Object.fromEntries(WRITES.map((step) => [step, async (/** @type {any[]} */ ...a) => {
+      if (++seen === n) throw new DOMException('no space', 'QuotaExceededError');
+      return t[step](...a);
+    }])) })));
+    try {
+      await run();
+      return n - 1;
+    } catch (e) {
+      if (!(e instanceof StorageFullError)) throw e;
+    } finally {
+      ws.store.tx = tx;
+    }
+    await asWas(n);
+  }
 }
 
 /**

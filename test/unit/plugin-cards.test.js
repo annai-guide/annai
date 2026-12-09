@@ -56,8 +56,9 @@ test('the switched-off card leaves its last error out when there are no words fo
 });
 
 // Install fresh reset the plugin's settings and keys through the host before the install's own write: a refused write left the old version running without them
-// (plugin-fail-next). It hands the install the one write that resets, and asks for no reset of its own.
-test("Install fresh asks the install to reset what the installed one keeps, in its own write, and calls no reset ahead of it (plugin-fail-next)", async () => {
+// (plugin-fail-next). The screen hands install() the flag for the reset in its write, and the stand-in host has no reset to call; that the reset is in that write is
+// plugin-fails.test.js's ("Install fresh is one write with the install").
+test("Install fresh passes install() the fresh flag, and the screen calls no reset of its own (plugin-fail-next)", async () => {
   const { installPending } = await import('../../src/ui/screens/plugin-install.js');
   const { setPendingPackage } = await import('../../src/ui/plugin-pending.js');
   /** @type {any[]} */

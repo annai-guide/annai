@@ -7,7 +7,7 @@ import { createLlm } from '../../src/core/llm/service.js';
 import { getKey, readConfig, saveRoles, saveProvider, providerOf } from '../../src/core/llm/config.js';
 import { setupUi, drawPanel, readyFeatured, isProviderEntry, installMissing } from '../../src/ui/provider-setup.js';
 import { setupOf } from '../../src/core/llm/setup.js';
-import { SYS } from '../../src/core/scopes.js';
+import { SYS, SYS_SETTINGS } from '../../src/core/scopes.js';
 
 // The provider contract (decision 15): a provider plugin with code may draw its own setup panel, hand annai
 // a key to keep for one of its providers, and adjust how its abilities are called: error kinds, headers and
@@ -329,14 +329,20 @@ test("the featured start's plugin installs in the background while no provider e
 test("a provider's removal is one write: refused at its key, it leaves the provider, its models and its key as they were, and tried again takes all of them (plugin-fail-next)", async () => {
   const k = await kit();
   const id = await k.llm.addProvider('provider-acme', { key: 'sk-acme-1' });
-  const left = async () => ({ providers: Object.keys((await readConfig(k.ws)).providers), models: Object.keys((await readConfig(k.ws)).models), key: await getKey(k.store, id) });
+  await k.ws.write(SYS_SETTINGS, '/llm/uploads.json', { [`${id}/chat`]: { h1: { id: 'file-1', expiresAt: 9e15 } } }, { author: 'system' });
+  // The same write takes its models out of the roles and its entries out of the uploads: both compared, with the providers, the models and the key.
+  const left = async () => ({ providers: Object.keys((await readConfig(k.ws)).providers), models: Object.keys((await readConfig(k.ws)).models), roles: (await readConfig(k.ws)).roles,
+    uploads: await k.ws.readJSON(SYS_SETTINGS, '/llm/uploads.json'), key: await getKey(k.store, id) });
   const was = await left();
-  assert.deepEqual([was.providers, was.models.length > 0, was.key], [[id], true, 'sk-acme-1']);
+  assert.deepEqual([was.providers, was.models.length > 0, Object.keys(was.uploads), was.key], [[id], true, [`${id}/chat`], 'sk-acme-1']);
+  assert.ok(JSON.stringify(was.roles).includes(was.models[0]), 'a model of it has a place in a role');
   refuseOnce(k.ws, 'deleteSecret');
   await assert.rejects(k.llm.removeProvider(id), StorageFullError);
   assert.deepEqual(await left(), was);
   await k.llm.removeProvider(id);
-  assert.deepEqual(await left(), { providers: [], models: [], key: null });
+  const after = await left();
+  assert.deepEqual([after.providers, after.models, after.uploads, after.key], [[], [], {}, null]);
+  assert.ok(!JSON.stringify(after.roles).includes(was.models[0]), 'its models have no place in a role now');
 });
 
 // The prune after the last provider's plugin went ran uncaught: a refusal there said "wasn't removed" about a plugin that was gone, with no row left to try again from
@@ -346,16 +352,10 @@ test("a refusal while the protocol plugins nothing needs go, after the last prov
   const id = await k.llm.addProvider('provider-acme', { key: 'sk-acme-1' });
   assert.deepEqual(Object.keys(await k.host.installed()).sort(), ['proto-h', 'provider-acme']);
   refuseOnce(k.ws, 'deleteFile', (/** @type {string} */ _scope, /** @type {string} */ path) => path.startsWith('/proto-h/'));
-  /** @type {unknown[][]} */
-  const warned = [];
-  const warn = console.warn;
-  console.warn = (/** @type {unknown[]} */ ...a) => { warned.push(a); };
-  try {
-    assert.deepEqual(await k.llm.removeProvider(id), { plugin: 'provider-acme', protocols: [] });
-  } finally {
-    console.warn = warn;
-  }
-  assert.deepEqual([Object.keys(await k.host.installed()), Object.keys((await readConfig(k.ws)).providers), warned.length], [['proto-h'], [], 1]);
+  assert.deepEqual(await k.llm.removeProvider(id), { plugin: 'provider-acme', protocols: [] });
+  // The refusal is in Trace, as an error line of its own kind, not in the console.
+  const lines = (await k.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(SYS))).filter((/** @type {any} */ e) => e.type === 'error' && e.data.kind === 'prune');
+  assert.deepEqual([Object.keys(await k.host.installed()), Object.keys((await readConfig(k.ws)).providers), lines.length, /^Unused protocol plugins couldn't be removed: /.test(lines[0]?.data.message)], [['proto-h'], [], 1, true]);
 });
 
 test("the featured start never uses a copy from elsewhere with annai's id; adding and the start's install wait for each other", async () => {

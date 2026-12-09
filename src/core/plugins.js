@@ -281,7 +281,7 @@ export class PluginHost {
   /**
    * Installs (or replaces) a package from its files, e.g. an unzipped one. Everything is checked
    * first, then written in one transaction (its files, record and address's secret, and with fresh what the installed one kept):
-   * all or nothing, so a write that fails leaves the one installed running. A package's files keep no history
+   * all or nothing, so a write that fails leaves the one installed as it was (running, if it was). A package's files keep no history
    * (choice 3): an install replaces them outright, and the space old versions took comes back.
    * annai's own plugin's translations are no files of its package: they come from its catalog (fetchTranslations), so what is
    * kept under l10n/ stays, and files under l10n/ handed to it are left out.
@@ -314,25 +314,28 @@ export class PluginHost {
     // The record is a patch merged in installed.json's lock: another plugin's change since the read stays.
     const uses = fresh ? Object.entries((await readAppSettings(this.ws)).uses ?? {}).filter(([, v]) => v === id).map(([k]) => [k, null]) : [];
     const opts = { author: 'system' };
-    await this.ws.writeAcross([
+    const had = fresh ? await this.saved(id) : null;
+    const cleared = await this.ws.writeAcross([
       ...gone.map((f) => ({ scope: SYS_PLUGINS, path: f.path, content: null, opts })),
       ...[...toWrite].map(([path, bytes]) => ({ scope: SYS_PLUGINS, path, content: bytes, opts })),
       { scope: SYS_PLUGINS, path: STATE, patch: { [id]: diffPatch(before ?? {}, record) }, opts },
       ...(uses.length ? [{ scope: SYS_SETTINGS, path: APP, patch: { uses: Object.fromEntries(uses) }, opts }] : []),
     ], { stores: ['secrets'], inTx: async (t) => {
-      if (fresh) await forgetOwn(t, id);
+      const bytes = fresh ? await forgetOwn(t, id) : 0;
       await (keys.length ? t.putSecret(ADDRESS(id), { address: url, keys }) : t.deleteSecret(ADDRESS(id)));
+      return bytes;
     } });
     this.#known[id] = record;
     if (fresh) {
       this.#uses = (await readAppSettings(this.ws)).uses ?? {};
       this.registry.setRules(this.#rules);
     }
-    // Stopped once written: a failed write leaves it running.
+    // Stopped once written: a failed write leaves it as it was.
     this.#removing.delete(id);
     await this.stop(id);
     // If this fails, the old versions only take space until the next install or removal.
     await forget(this.ws.store, SYS_PLUGINS, { history: (p) => p.startsWith(`/${id}/`) }).catch(() => {});
+    if (had) await this.#logReset(id, had, cleared ?? 0);
     await logEvent(this.ws.store, SYS, {
       type: before ? 'plugin.update' : 'plugin.install', actor: 'system',
       data: { plugin: id, name: pkg.name, version: pkg.version, kind: pkg.kind, from: source, ...(shown ? { url: shown } : {}) },
@@ -344,7 +347,7 @@ export class PluginHost {
   }
 
   /**
-   * The address a package installed from one came from, keys and all, or null. One an older annai kept raw in
+   * The address a package installed from one came from, keys and all, or null (it throws if the keys are lost). One an older annai kept raw in
    * installed.json moves into its secret now, and the old versions of installed.json, which held it, are forgotten.
    * @param {string} id @returns {Promise<string | null>}
    */
@@ -362,8 +365,9 @@ export class PluginHost {
       /* en */ await t.deleteSecret(`plugin:${id}:address`);
       return old.address;
     });
+    if (kept) return kept;
     // Its keys are lost (no secret, «key» still shown): no address to look at, none to keep.
-    if (kept || shownUrl.includes(KEY_BLANK)) return kept;
+    if (shownUrl.includes(KEY_BLANK)) throw new PluginError(id, /* en */ "has no address to look at: its key isn't kept on this phone", { shown: t`The key in its address isn't kept on this phone. Install it again from its address.` });
     const { shown, keys } = addressOf(shownUrl);
     if (keys.length) {
       await this.ws.store.tx(['secrets'], 'readwrite', (/** @type {any} */ t) => t.putSecret(ADDRESS(id), { address: shownUrl, keys }));
@@ -634,19 +638,23 @@ export class PluginHost {
     await this.ws.store.tx(['secrets'], 'readwrite', async (t) => {
       for (const s of had.secrets) await t.deleteSecret(`plugin:${id}:${s}`);
     });
-    if (had.file || had.secrets.length) {
-      const m = this.builtins.get(id) ?? (await this.#stored(id).catch(() => null));
-      const props = m?.settings?.properties && typeof m.settings.properties === 'object' ? m.settings.properties : {};
-      // Only names its schema gives; others are counted, since a plugin could name one after the user's data.
-      const settings = had.keys.filter((k) => Object.hasOwn(props, k));
-      const secrets = had.secrets.filter((k) => Object.hasOwn(props, k) && props[k]?.writeOnly);
-      await logEvent(this.ws.store, SYS, { type: 'plugin.reset', actor: 'user', data: {
-        // A built-in's name is in the screens' words, which the log doesn't keep: its id says which it was.
-        plugin: id, ...(this.builtins.has(id) ? {} : { name: m?.name ?? (await this.installed())[id]?.name ?? id }),
-        settings, otherSettings: had.keys.length - settings.length, secrets, otherSecrets: had.secrets.length - secrets.length, bytes,
-      } }).catch(() => {});
-    }
+    await this.#logReset(id, had, bytes);
     return { ...had, bytes };
+  }
+
+  /** The log's line for a Reset or an Install fresh: what saved() read before it. @param {string} id @param {{ file: boolean, keys: string[], secrets: string[] }} had @param {number} bytes */
+  async #logReset(id, had, bytes) {
+    if (!had.file && !had.secrets.length) return;
+    const m = this.builtins.get(id) ?? (await this.#stored(id).catch(() => null));
+    const props = m?.settings?.properties && typeof m.settings.properties === 'object' ? m.settings.properties : {};
+    // Only names its schema gives; others are counted, since a plugin could name one after the user's data.
+    const settings = had.keys.filter((k) => Object.hasOwn(props, k));
+    const secrets = had.secrets.filter((k) => Object.hasOwn(props, k) && props[k]?.writeOnly);
+    await logEvent(this.ws.store, SYS, { type: 'plugin.reset', actor: 'user', data: {
+      // A built-in's name is in the screens' words, which the log doesn't keep: its id says which it was.
+      plugin: id, ...(this.builtins.has(id) ? {} : { name: m?.name ?? (await this.installed())[id]?.name ?? id }),
+      settings, otherSettings: had.keys.length - settings.length, secrets, otherSecrets: had.secrets.length - secrets.length, bytes,
+    } }).catch(() => {});
   }
 
   /**

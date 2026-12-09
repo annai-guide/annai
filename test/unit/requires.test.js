@@ -4,6 +4,7 @@ import { satisfies, checkRequires, installWith, addFromCatalog, prune, checkPack
 import { updateOfficial } from '../../src/core/llm/official.js';
 import { files, hostKit } from './package-kit.js';
 import { PROTO, PROVIDER, site } from './provider-kit.js';
+import { SYS_PLUGINS } from '../../src/core/scopes.js';
 
 const CATALOG = () => site({
   'proto-a': PROTO('proto-a', 'type-a', '0.3.0'),
@@ -207,4 +208,24 @@ test('fix pass: a requirement this install updated is put back as it was when th
   assert.deepEqual(Object.keys(installed), ['proto-a']);
   assert.equal(installed['proto-a'].version, '0.3.0');
   assert.equal(await host.verifyOfficial('proto-a', /** @type {any} */ (old.entries[0])), true, 'its own files, as before');
+});
+
+// A package installed again over an installed one, with a requirement: the requirement starts before the package's write, so its failing writes nothing; the package's own
+// start comes after the write, and its failing takes nothing out (plugin-fail-next, round 2; haiku-srcb F-B).
+test('an installed package installed again with a requirement: the requirement failing to start leaves the package as it was, running; the package failing to start keeps its write and its requirement', async () => {
+  const { host, ws } = await hostKit();
+  const code = (/** @type {string} */ id, /** @type {string} */ body, /** @type {any} */ more = {}) => ({ 'annai-plugin.json': JSON.stringify({ id, name: id, version: '1.0.0', api: 1, entry: 'index.js', ...more }), 'index.js': `export function activate() { ${body} }` });
+  const s = await site({ 'proto-bad': code('proto-bad', 'throw new Error("req boom");'), 'proto-good': code('proto-good', '') });
+  await host.install(files(PROVIDER('provider-q', [], ['type-a'])), { source: 'file' });
+  await host.start('provider-q');
+  const now = async () => [(await host.installed())['provider-q'], (await ws.list(SYS_PLUGINS, '/provider-q/')).map((f) => [f.path, f.hash]), host.active.has('provider-q')];
+  const was = await now();
+  assert.equal(was[2], true);
+  const v2 = (/** @type {string} */ need) => files(PROVIDER('provider-q', [{ id: need, version: '^1' }], ['type-a'], '2.0.0'));
+  await assert.rejects(installWith(host, v2('proto-bad'), { source: 'file' }, { fetch: s.fetch }), /req boom/);
+  assert.deepEqual([Object.keys(await host.installed()), await now()], [['provider-q'], was]);
+  // Its own code now throws on start: the write stands, and so does what it needs.
+  const own = files({ ...code('provider-q', 'throw new Error("own boom");', { version: '2.0.0', requires: [{ id: 'proto-good', version: '^1' }] }) });
+  await assert.rejects(installWith(host, own, { source: 'file' }, { fetch: s.fetch }), /own boom/);
+  assert.deepEqual([Object.keys(await host.installed()).sort(), (await host.installed())['provider-q'].version, host.active.has('proto-good')], [['proto-good', 'provider-q'], '2.0.0', true]);
 });

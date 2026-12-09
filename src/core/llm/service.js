@@ -230,9 +230,9 @@ export function createLlm({
   };
   /** The types the providers' switched-on abilities use: their protocol plugins stay. @param {import('./config.js').ProviderRecord[]} list */
   const inUse = (list) => new Set(list.flatMap((p) => Object.values(providerOf(p).abilities).filter((a) => a.on).map((a) => a.type)));
-  /** Prunes the protocol plugins nothing needs (decision 10); a refusal leaves them for a later prune, as the removal that asked went through. @returns {Promise<string[]>} the ones removed */
-  const pruned = () => readConfig(ws).then((c) => prune(plugins, inUse(Object.values(c.providers)))).catch((e) => {
-    /* en */ console.warn("unused protocol plugins couldn't be removed", e);
+  /** Prunes the protocol plugins nothing needs (decision 10); a refusal is logged and leaves the rest for a later prune, as the removal that asked went through. @returns {Promise<string[]>} the ones removed */
+  const pruned = () => readConfig(ws).then((c) => prune(plugins, inUse(Object.values(c.providers)))).catch(async (e) => {
+    await logEvent(store, SYS, { type: 'error', data: { kind: 'prune', message: /* en */ `Unused protocol plugins couldn't be removed: ${e?.message ?? e}` } }).catch(() => {});
     return [];
   });
   /**
