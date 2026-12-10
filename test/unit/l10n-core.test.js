@@ -128,7 +128,7 @@ test("a plan's reminder: Shiori reads annai's English, the user's words are made
   assert.equal(reminderParts({ watch: '', text: 'Tea.', answer: true }, mine, mine, make)[0], 'Shioriの答え：');
   // What Shiori is told of it stays annai's English.
   assert.equal(lastLine({ type: 'reminder', data: { watch: 'plan:tea:coming-up', text: w.fallback, plan: w.say } }),
-    `[annai] Shown by annai itself, since you couldn't be reached: "${w.fallback}"`);
+    `[annai] Shown by annai itself, since you couldn't be reached: "${w.fallback}" The user has it; there is nothing more to tell them about it.`);
 });
 
 test("the microphone's and listening's problems: the card in the screens' words, what a model reads in English", () => {

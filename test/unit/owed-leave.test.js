@@ -24,6 +24,9 @@ const LEAVE = 'Leave for the airport by 14:10';
 const CHECK_OUT = 'Check out by 11';
 /** A restart wake's words when annai showed the user the reminder at the open (loop.js SHOWN). */
 const SHOWN = /annai has already shown the user its reminder/;
+/** The sentence a watch's wake ends with while a reminder is owed (loop.js told), and what the line for a reminder annai showed ends with (transcript.js). */
+const SAY_IT = 'Say it to the user in this turn, in your own words, together with anything else you say.';
+const HAS_IT = ' The user has it; there is nothing more to tell them about it.';
 /** A watch's wake, with its reminder. @param {string} [text] @param {string} [watch] */
 const fired = (text = LEAVE, watch = 'w1') => ({ kind: 'trigger', text: `Your watch fired: ${text}.`, fallbacks: [{ watch, text }] });
 /** The page is killed in her model call: every try of it fails as the page goes (the call retries a network failure). */
@@ -118,6 +121,22 @@ for (const [mode, o] of MODES) {
     assert.deepEqual(owed, [{ watch: 'w1', text: LEAVE }], 'the log said it was still owed');
     assert.deepEqual((await Transcript.load(k.store, k.trip)).owedReminders, [], 'settled by its entry: the start after that shows nothing');
     assert.equal((await Transcript.load(k.store, k.trip)).unanswered, false);
+  });
+
+  // The wake that began the cut turn keeps its sentence (spec §6.3), and the restart turn reads it: annai's line that it showed the reminder says the user has it.
+  test(`closed in the model call of a watch's turn that owes a reminder, then started again: the restart turn reads the wake's sentence, then annai's line that the user has it, then the restart's note${mode}`, async (t) => {
+    useClock(t);
+    const k = await agentKit([[...KILLED, asleep]], o);
+    k.agent.wake(fired());
+    await until(() => k.requests.length === 1);
+    k.agent.leaving(); // pagehide: WebKit then cancels the request
+    await idleAtOnce(k);
+    await (o.halves ? nextHalves(k) : nextStart(k));
+    const lines = k.requests.at(-1).messages.flatMap((/** @type {any} */ m) => m.parts).filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text);
+    const at = (/** @type {string} */ needle) => lines.findIndex((/** @type {string} */ l) => l.includes(needle));
+    const [wake, shown, note] = [at(SAY_IT), at('Shown by annai itself'), at('annai has already shown the user its reminder')];
+    assert.ok(wake >= 0 && shown > wake && note > shown, `the wake with its sentence, annai's line, the restart's note: ${JSON.stringify(lines)}`);
+    assert.ok(lines[shown].endsWith(HAS_IT), lines[shown]);
   });
 
   test(`put away (${o.halves ? 'hidden, then pagehide' : 'pagehide'}) while a tool of hers runs in a watch's turn, the turn then ending by itself: its end is written as ever, and the next start shows the reminder once, with no restart and no model call${mode}`, async (t) => {

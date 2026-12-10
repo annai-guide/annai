@@ -60,7 +60,7 @@ test('a watch fires and Shiori only sleeps: the reminder is still owed, so annai
   assert.deepEqual((await k.events(['reminder'])).map((e) => e.data.text), ['Look at the view!']);
   assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), [['Reminder', 'Look at the view!']]);
   const t = await Transcript.load(k.store, k.trip);
-  assert.ok(JSON.stringify(t.messages).includes(`[annai] Shown by annai itself, since your turn ended without telling the user: \\"Look at the view!\\"`), JSON.stringify(t.messages));
+  assert.ok(JSON.stringify(t.messages).includes(`[annai] Shown by annai itself, since your turn ended without telling the user: \\"Look at the view!\\" The user has it; there is nothing more to tell them about it.`), JSON.stringify(t.messages));
 });
 
 test("a cue for her (a place, the road), not a reminder: when she lets it pass in silence, annai shows nothing; when no model answers, its fallback", async () => {
@@ -93,7 +93,7 @@ test("no model can be reached: annai shows the watch's reminder, says it with vo
   assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["Shiori can't reach her model", 'Reminder']);
   assert.equal(k.notices[1].body, 'Tea time.');
   const t = await Transcript.load(k.store, k.trip);
-  assert.ok(JSON.stringify(t.messages).includes(`[annai] Shown and said aloud by annai itself, since you couldn't be reached: \\"Tea time.\\"`));
+  assert.ok(JSON.stringify(t.messages).includes(`[annai] Shown and said aloud by annai itself, since you couldn't be reached: \\"Tea time.\\" The user has it; there is nothing more to tell them about it.`));
   assert.equal(t.unanswered, false); // a reminder isn't something for her to answer at the next start
 });
 

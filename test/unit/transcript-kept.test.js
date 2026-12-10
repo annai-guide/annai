@@ -5,6 +5,8 @@ import { TALK_TAG, KOE_TAG } from '../../src/core/agent/log.js';
 
 // A turn's now blocks and natives, kept in memory where they were sent (the keep-reasoning design §2, §7, §10).
 
+/** What every line for a reminder annai showed ends with, so she never says it again (the transcript's reminder line). */
+const HAS_IT = ' The user has it; there is nothing more to tell them about it.';
 let seq = 0;
 const none = { texts: {}, images: [] };
 /** @param {Transcript} t @param {string} type @param {any} data @param {Record<string, string>} [texts] */
@@ -30,7 +32,7 @@ test("the now block sent ends the user message before the reply, the native lead
   assert.deepEqual(shape(t), [
     ['user', 'Where can we eat?', 'now:<now>1</now>'],
     ['assistant', 'native:s1', 'tool_call'],
-    ['user', 'tool_result', '[annai] Shown by annai itself, since you couldn\'t be reached: "Lunch at noon"', 'now:<now>2</now>'],
+    ['user', 'tool_result', `[annai] Shown by annai itself, since you couldn't be reached: "Lunch at noon"${HAS_IT}`, 'now:<now>2</now>'],
     ['assistant', 'native:s2', 'Done.'],
   ]);
   assert.ok(t.keptBytes() > 0);
@@ -38,7 +40,7 @@ test("the now block sent ends the user message before the reply, the native lead
   assert.deepEqual(shape(t), [
     ['user', 'Where can we eat?'],
     ['assistant', 'tool_call'],
-    ['user', 'tool_result', '[annai] Shown by annai itself, since you couldn\'t be reached: "Lunch at noon"'],
+    ['user', 'tool_result', `[annai] Shown by annai itself, since you couldn't be reached: "Lunch at noon"${HAS_IT}`],
     ['assistant', 'Done.'],
   ]);
   assert.equal(t.keptBytes(), 0);
