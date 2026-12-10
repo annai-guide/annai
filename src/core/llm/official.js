@@ -12,7 +12,7 @@ import { quietly } from '../answer.js';
  * @typedef {import('../plugins.js').PluginHost} PluginHost
  * @typedef {import('../catalog-facts.js').CatalogFacts & { provides: Record<string, string[]>, files: Record<string, string>, featured?: string }} CatalogPlugin
  * @typedef {{ fetch?: (url: string, init?: RequestInit) => Promise<Response>, base?: string, keepOff?: boolean }} FetchOptions
- *   keepOff: a plugin the user switched off is never switched on by this: it stops, saying how to turn it on
+ *   keepOff: ensureNow stops at a plugin the user switched off, before any write, saying how to turn it on
  */
 
 const defaultFetch = (/** @type {string} */ url, /** @type {RequestInit | undefined} */ init) => fetch(url, init);
@@ -187,10 +187,10 @@ export async function download(entry, { fetch: get = defaultFetch, base = '' } =
   return new Map(names.map((n) => [n, /** @type {Uint8Array} */ (got.get(n))]));
 }
 
-/** The user's tap: a plugin switched off, by the user or after errors, is turned on, to stay on. @param {PluginHost} host @param {string} id */
+/** A tap turns on a plugin switched off, by the user or after errors, to stay on. @param {PluginHost} host @param {string} id */
 const startOrTurnOn = async (host, id) => (await host.installed())[id]?.enabled === false || host.registry.isDisabled(id) ? host.setEnabled(id, true) : host.start(id);
 
-/** Downloads, checks and installs one official plugin, then starts it. @param {PluginHost} host @param {CatalogPlugin} entry @param {FetchOptions} [opts] */
+/** Downloads, checks and installs one official plugin, then starts it, or turns it on at the user's tap. @param {PluginHost} host @param {CatalogPlugin} entry @param {FetchOptions} [opts] */
 export async function installOfficial(host, entry, opts = {}) {
   await host.install(await download(entry, opts), { source: 'official' });
   await fetchTranslations(host, { fetch: opts.fetch, base: opts.base, ids: [entry.id] });
@@ -286,7 +286,7 @@ async function ensureNow(host, kind, type, opts) {
   const state = (await host.installed())[entry.id];
   // A package from elsewhere with annai's own id is neither used nor overwritten.
   if (state && state.source !== 'official') throw new PluginError(entry.id, NOT_OWN, { shown: notOwnShown() });
-  // The user's tap turns a switched-off plugin on (spec §5.5); one the user turned off stops here, before any write, when the caller keeps it off (setup taps).
+  // A tap turns a switched-off plugin on (§5.5); keepOff stops one the user turned off, before any write.
   if (state && !state.enabled && opts.keepOff) {
     const name = await pluginName(host, state, entry.id, entry.name);
     throw new PluginError(entry.id, /* en */ `${entry.name}, which is turned off, isn't switched on by this. ${TURN_ON}`, { shown: sentences(t`${name}, which is turned off, isn't switched on by this.`, turnOnShown()) });

@@ -331,7 +331,7 @@ test("the install screen's Install with requirements over an installed package: 
 
 // The Updates card shows the restart card for a requirement that waits whether or not the plugin is on; the install screen's tail toasted "Updated X. It stays off." first and showed
 // no card (plugin-outcome-next, round 2).
-test("the install screen's Install over a plugin the user turned off, whose requirement's next major waits for a restart, shows the restart card, as the Updates card does, not only \"It stays off.\" (plugin-outcome-next)", async () => {
+test("the install screen's Install over a plugin the user turned off, whose requirement's next major waits for a restart, shows the restart card, as the Updates card does, instead of \"It stays off.\" (plugin-outcome-next)", async () => {
   const { host } = await hostKit();
   const old = await site({ 'proto-a': PROTO('proto-a', 'type-a', '0.3.0') });
   const next = await site({ 'proto-a': PROTO('proto-a', 'type-a', '1.0.0') });
@@ -374,8 +374,8 @@ const qAt = (version, body) => site({
 
 // The catalog's Install (Add's Install button) over a copy that isn't current wrote it, then started it through running(): a failed start threw as a failed install over the new
 // version written, and new code waiting for annai's next start came back as if done, to a toast "Installed X." (plugin-outcome-next, round 1; haiku-src F2, F3). Called as Add's Install
-// calls it ({ tap: true }): a plugin annai switched off after errors, reinstalled over a copy that isn't current, is written and not started, and the card says how to turn it on (round 2).
-test("the catalog's Install (the user's tap) over an installed copy that isn't current returns the start's outcome and says it as the install screen does: a start that failed, and one annai switched off after errors, are installed but didn't start; new code that waits is the restart card; none is \"Installed X.\" (plugin-outcome-next)", async () => {
+// calls it ({ tap: true }): a plugin annai switched off after errors, reinstalled over a copy that isn't current, is written and not started, and the card says how to turn it on.
+test("the catalog's Install over an installed copy that isn't current returns the start's outcome and says it as the install screen does: a start that failed, and one annai switched off after errors, are installed but didn't start; new code that waits is the restart card; none is \"Installed X.\" (plugin-outcome-next)", async () => {
   const { installedSaid } = await import('../../src/ui/screens/plugin-install.js');
   const tap = (/** @type {{ fetch: any }} */ s) => ({ fetch: s.fetch, tap: true });
   /** @param {any} how */

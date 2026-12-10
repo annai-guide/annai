@@ -90,7 +90,7 @@ test("security review: keepOff: a type whose plugin the user turned off isn't sw
 
 // A copy that isn't the catalog's follows the rules of one that is (plugin-outcome-next, round 2): keepOff over a plugin the user turned off wrote the catalog's files over it and said
 // "The plugin didn't provide an endpoint type scripted."; with no keepOff, the user's own tap, the record said off while the code ran, and a plugin annai switched off after errors met the guard.
-test("keepOff: an official plugin the user turned off, whose copy isn't the catalog's, is neither written over nor switched on, and the words say how, before anything is downloaded; the user's tap writes the catalog's copy and turns it on, as for one switched off after errors", async () => {
+test("keepOff: an official plugin the user turned off, whose copy isn't the catalog's, is neither written over nor switched on, and the words say how, before a file of it is downloaded; the user's tap writes the catalog's copy and turns it on; one switched off after errors gets the catalog's copy and starts again, with keepOff too", async () => {
   const { host, ws, importModule } = await setup();
   const real = repoFetch();
   await ensureType(host, 'scripted', { fetch: real.get });

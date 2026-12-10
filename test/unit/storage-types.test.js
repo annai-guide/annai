@@ -142,7 +142,7 @@ async function probeCatalog() {
   return { code, manifest, entry, get, tampered };
 }
 
-test("an installed plugin that claims an official id runs only when its files match annai's catalog (spec §5.3)", async () => {
+test("an installed plugin that claims an official id runs only when its files match annai's catalog (spec §5.3); the user's tap writes the catalog's copy over a switched-off one and turns it on", async () => {
   const k = await setup();
   const p = await probeCatalog();
   // A backup restored with "Replace my plugins" brought a changed copy, switched off, under the official id and version.

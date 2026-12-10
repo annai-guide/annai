@@ -1,5 +1,5 @@
 {
-  "build": "4944f95b102c",
+  "build": "1ecc472802b8",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -83,7 +83,7 @@
     "/src/core/llm/decide.js": "4aff39cf2ab3",
     "/src/core/llm/fallback.js": "54a889b5e9d8",
     "/src/core/llm/move-over.js": "9584243ec1f4",
-    "/src/core/llm/official.js": "351a08415839",
+    "/src/core/llm/official.js": "a5910c692455",
     "/src/core/llm/provider-desc.js": "472c12d34b5d",
     "/src/core/llm/providers.js": "dc53e485745f",
     "/src/core/llm/setup.js": "972093f637f0",
@@ -127,7 +127,7 @@
     "/src/core/official-names.js": "13fd35baa42b",
     "/src/core/package-updates.js": "21cc674feb80",
     "/src/core/packages.js": "5a2f10c69bd1",
-    "/src/core/requires.js": "3882ed0ec77b",
+    "/src/core/requires.js": "b8d673e216d8",
     "/src/core/pack/download.js": "9d39a452a8a6",
     "/src/core/pack/keeper.js": "22e3f1773402",
     "/src/core/pack/osm.js": "758b9dbf29f2",
