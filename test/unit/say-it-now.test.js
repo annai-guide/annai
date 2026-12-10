@@ -1,8 +1,10 @@
 // A reminder that wakes Shiori is said in that turn (spec §11.3, §6.3): any line of hers that reaches the user settles every reminder her turn owes, whatever
-// it says, so a watch's wake with a reminder owed ends by asking her to say it, with whatever else she says. The look of 2026-12-09 (the free model,
-// gemini-3.5-flash-lite, the user's words and a reminder in one turn): 27 of 27 lost without the sentence, 1 of 27 with it. Not for a cue (a place, the
-// road: hers to say or let pass), not for a reminder annai showed already (its own note says so), not on Kokoro's wake while Koe says the reminders, and
-// not on Koe-down's wake, whose words name no reminder. Made-up places.
+// it says, so a watch's wake with a reminder owed ends by asking her to say it, with whatever else she says. Measured 2026-12-09 on the free model only
+// (gemini-3.5-flash-lite, real turns, a few runs a shape), the user's question typed as the reminder fired: she passed the reminder on in 0 of 21 runs
+// without the sentence (the look), 20 of 26 with it (the look; its plan shape twice, 0 of 5 and 4 of 5) and 22 of 24 on the built code (the build's runs).
+// The sentence is in her request and in her wake's record, which a later turn reads back (the last tests). Not for a cue (a place, the road: hers to say
+// or let pass), not for a reminder annai showed already (its own note says so), not on Kokoro's wake while Koe says the reminders, and not on Koe-down's
+// wake, whose words name no reminder. Made-up places.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, idleAtOnce } from './agent-kit.js';
@@ -79,3 +81,28 @@ test('with Koe on a chat model: Koe, who says the reminder, is asked to say it n
   assert.ok(!JSON.stringify(kokoro).includes(SAY_IT), "Kokoro's request");
   assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text), ['Tea at the pier, at half past three.'], 'said once, by Koe');
 });
+
+// The wake's sentence stays in her record (spec §6.3), so a later turn reads it, then the line annai wrote when it showed the reminder itself, then the user's words.
+for (const [why, script, shownFor] of /** @type {[string, any[], string][]} */ ([
+  ['her turn ended without telling the user', [asleep, asleep], 'your turn ended without telling the user'],
+  ['no model could be reached', [{ error: 'credit', status: 402 }, asleep], "you couldn't be reached"],
+])) {
+  test(`a reminder annai showed because ${why}, then the user's next line: her request reads the wake with the sentence, then annai's line, then their words`, async () => {
+    const k = await agentKit([script]);
+    await k.agent.wake(TEA);
+    await idleAtOnce(k);
+    assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.text), ['Tea at the pier.'], 'annai showed it, once');
+    assert.ok(k.notices.some((/** @type {any} */ n) => n.title === 'Reminder' && n.body === 'Tea at the pier.'), 'its card');
+    const before = k.requests.length;
+    k.llm.bench.clear('m-0'); // her model, back (a refused one rests for the page)
+    k.agent.send('Where can we eat tonight?');
+    await idleAtOnce(k);
+    assert.ok(k.requests.length > before, 'their line went to her');
+    const lines = userTexts(k.requests[before]);
+    const wake = lines.indexOf(`[annai] ${TEA.text} ${SAY_IT}`);
+    const shown = lines.indexOf(`[annai] Shown by annai itself, since ${shownFor}: "Tea at the pier."`);
+    assert.ok(wake >= 0, `the wake line, with the sentence: ${JSON.stringify(lines)}`);
+    assert.ok(shown > wake, `annai's line after it: ${JSON.stringify(lines)}`);
+    assert.ok(lines.findIndex((l) => l.includes('Where can we eat tonight?')) > shown, 'and then their words');
+  });
+}
