@@ -34,7 +34,7 @@ test("official.js's refusals keep annai's English in message, and the screens' w
   const unknown = await ensureProvided(/** @type {any} */ ({ registry: { list: () => [], owner: () => undefined }, builtins: new Map(), installed: async () => ({}) }),
     'storage-type', 'nowhere', { fetch: async () => new Response(JSON.stringify({ plugins: [] })) }).catch((x) => x);
   assert.match(unknown.message, /isn't a kind of backup place annai knows/);
-  assert.equal(messageOf(unknown), 'annaiが対応していない種類のバックアップ先です。対応するプラグインをインストールしてください。');
+  assert.equal(messageOf(unknown), 'annaiが対応していない種類のバックアップ先です。対応するプラグインをインストールするか、インストール済みなら「設定 → プラグイン」でオンにしてください。');
 });
 
 test("an official plugin's refusal met while backing up: the hold and backup.error keep English, the screen shows Japanese", async () => {

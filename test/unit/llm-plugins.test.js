@@ -8,7 +8,7 @@ import { kindOf, ensureBaseScopes, SYS_PLUGINS } from '../../src/core/scopes.js'
 import { Registry, PluginError } from '../../src/core/registry.js';
 import { PluginHost } from '../../src/core/plugins.js';
 import { endpointTypes, ProviderError } from '../../src/core/llm/contract.js';
-import { ensureType, officialPlugins, updateOfficial } from '../../src/core/llm/official.js';
+import { ensureType, ensureProvided, officialPlugins, updateOfficial } from '../../src/core/llm/official.js';
 import { utf8 } from '../../src/core/bytes.js';
 
 const root = new URL('../../', import.meta.url);
@@ -160,6 +160,29 @@ test("M6 fix: offline, a third party's protocol doesn't stand in for annai's own
   assert.equal(endpointTypes(registry).get('scripted'), undefined);
   await assert.rejects(ensureType(host, 'scripted', { fetch: async () => { throw new TypeError('Failed to fetch'); }, keepOff: true }), /couldn't be loaded/);
   assert.equal(endpointTypes(registry).get('scripted'), undefined);
+});
+
+// A third party's plugin that is off is stopped, so nothing provides its type and annai's catalog has no entry for it: the words said
+// only "Install a plugin that provides it." (off-protocol-next).
+test("a third party's protocol or kind of backup place that is off (turned off, or switched off after errors), or none installed, is refused with both ways out: install a plugin, or turn it on in Settings → Plugins", async () => {
+  const { host, registry } = await setup();
+  const catalog = async () => new Response(JSON.stringify({ plugins: [] }));
+  const pkg = (/** @type {string} */ id, /** @type {any} */ provides, /** @type {string} */ register) => new Map([
+    ['annai-plugin.json', utf8(JSON.stringify({ id, name: id, version: '1.0.0', api: 1, entry: 'index.js', provides }))], ['index.js', utf8(`export function activate(annai) { return ${register}; }`)]]);
+  await host.install(pkg('proto-third', { 'endpoint-type': ['third-chat'] }, "annai.providers.register({ type: 'third-chat', async *run() {} })"), { source: 'file' });
+  await host.install(pkg('place-third', undefined, "annai.storage.register({ type: 'third-place', name: 'Third place', stores: 'tree', where: (c) => c.where, check: async () => ({ note: '' }), list: async () => [], put: async () => ({ id: '1', at: 1 }), get: async () => new Blob([]) })"), { source: 'file' });
+  await host.start('proto-third');
+  await host.start('place-third');
+  await ensureType(host, 'third-chat', { fetch: catalog });
+  await ensureProvided(host, 'storage-type', 'third-place', { fetch: catalog });
+  const both = /Install a plugin that provides it, or turn it on in Settings → Plugins if it's installed\.$/;
+  for (const off of [() => host.setEnabled('proto-third', false), () => host.setEnabled('proto-third', true).then(() => registry.disable('proto-third', { kind: 'failed', count: 3 }))]) {
+    await off();
+    await assert.rejects(ensureType(host, 'third-chat', { fetch: catalog, keepOff: true }), (/** @type {any} */ e) => /isn't an endpoint type annai knows/.test(e.message) && both.test(e.message) && both.test(e.shown));
+  }
+  await host.setEnabled('place-third', false);
+  await assert.rejects(ensureProvided(host, 'storage-type', 'third-place', { fetch: catalog }), (/** @type {any} */ e) => /isn't a kind of backup place annai knows/.test(e.message) && both.test(e.message) && both.test(e.shown));
+  await assert.rejects(ensureType(host, 'nobody-has-it', { fetch: catalog }), (/** @type {any} */ e) => both.test(e.shown), 'with nothing installed the words are still true');
 });
 
 test('two calls for the same type at once share one install, and the type is there once', async () => {

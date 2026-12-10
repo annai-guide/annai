@@ -1,5 +1,5 @@
 {
-  "build": "70ab8628ac2a",
+  "build": "40075208f88d",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -83,7 +83,7 @@
     "/src/core/llm/decide.js": "4aff39cf2ab3",
     "/src/core/llm/fallback.js": "54a889b5e9d8",
     "/src/core/llm/move-over.js": "9584243ec1f4",
-    "/src/core/llm/official.js": "a5910c692455",
+    "/src/core/llm/official.js": "023ffd9d8070",
     "/src/core/llm/provider-desc.js": "472c12d34b5d",
     "/src/core/llm/providers.js": "dc53e485745f",
     "/src/core/llm/setup.js": "972093f637f0",
@@ -305,8 +305,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "7d87e3bfb96a",
-    "/l10n/zh-Hans.json": "0a92cd241799",
-    "/l10n/zh-Hant.json": "a683ec4b814e"
+    "/l10n/ja.json": "9e703b0aa96b",
+    "/l10n/zh-Hans.json": "44e21bd7e2d9",
+    "/l10n/zh-Hant.json": "362e2f6eaf09"
   }
 }
