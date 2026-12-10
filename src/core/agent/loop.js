@@ -287,7 +287,7 @@ const byAnnai = (w) => w.kind === 'live' || w.kind === 'trigger' || w.kind === '
  */
 export const told = (w) => (w.shown ? `${w.text} ${SHOWN}` : (w.kind === 'trigger' || w.kind === 'catch-up') && w.fallbacks?.some((r) => !r.cue) ? `${w.text} ${SAY_IT}` : w.text);
 const SHOWN = /* en */ '(annai has already shown the user its reminder.)';
-/** Any line of hers settles a reminder (§11.3): with the user's words in that turn, flash-lite lost it 27 of 27 times, 52 of 60 said it with this (2026-12-09). */
+/** Any line of hers settles a reminder (§11.3): with the user's words in that turn, flash-lite answered them and lost it 27 of 27 times, 1 of 27 with this (2026-12-09). */
 const SAY_IT = /* en */ 'Say it to the user in this turn, in your own words, together with anything else you say.';
 /** A reminder as its entry and a wake's record keep it. @param {Reminder} r */
 export const reminderData = (r) => {

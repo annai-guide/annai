@@ -46,7 +46,7 @@ test('a reminder line is made from its data, said aloud or not, a reminder or he
   assert.deepEqual(line({ aloud: true }), ['リマインダー（読み上げ）：', 'Tea.', '']);
   assert.deepEqual(line({ title: "Shiori's answer" }), ['Shioriの答え：', 'Tea.', '']);
   assert.equal(lastLine({ type: 'reminder', data: { watch: 'w', text: 'Leave at 5.', aloud: true } }),
-    '[annai] Shown and said aloud by annai itself, since you couldn\'t be reached: "Leave at 5." The user has it; there is nothing more to tell them about it.');
+    '[annai] Shown and said aloud by annai itself, since you couldn\'t be reached: "Leave at 5."');
 });
 
 test("the announcer's labels are the screens' words, and her words are left as she said them", () => {

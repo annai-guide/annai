@@ -19,8 +19,6 @@ import { record } from '../../src/core/agent/log.js';
 import { NETWORK_RETRIES } from '../../src/core/llm/fallback.js';
 import { fakeSensors, at, iso, off, LA, NEPENTHE } from './live-kit.js';
 
-/** What every transcript line for a reminder annai showed ends with (the end of a plan item's own line says it its own way). */
-const HAS_IT = ' The user has it; there is nothing more to tell them about it.';
 const IDEA = 'The harbour lookout is a few minutes up the road, worth a stop before Gull Point.';
 const asleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 const speaks = { toolCalls: [{ name: 'speak', input: { text: IDEA } }, { name: 'sleep', input: {} }] };
@@ -848,8 +846,8 @@ test("the budget that kept her from being woken, on a reminder annai shows itsel
   await record(k.store, k.trip, { type: 'reminder', actor: 'system', data: { watch: 'w2', text: 'Scones.' } }); // as a release before the field wrote one
   const lines = (await Transcript.load(k.store, k.trip)).messages.flatMap((m) => m.parts).flatMap((p) => (p.type === 'text' && p.text.startsWith('[annai] Shown') ? [p.text] : []));
   assert.deepEqual(lines, [
-    `[annai] Shown by annai itself, since it came due in the user's quiet hours, when annai doesn't wake you: "Tea."${HAS_IT}`,
-    `[annai] Shown by annai itself, since annai had already woken you as often this hour as the user allows: "Cake."${HAS_IT}`,
-    `[annai] Shown by annai itself, since you couldn't be reached: "Scones."${HAS_IT}`,
+    "[annai] Shown by annai itself, since it came due in the user's quiet hours, when annai doesn't wake you: \"Tea.\"",
+    '[annai] Shown by annai itself, since annai had already woken you as often this hour as the user allows: "Cake."',
+    '[annai] Shown by annai itself, since you couldn\'t be reached: "Scones."',
   ]);
 });
