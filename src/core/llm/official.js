@@ -279,9 +279,9 @@ async function ensureNow(host, kind, type, opts) {
   if (!entry && theirs) return;
   if (!entry) {
     /* en */
-    if (kind === 'storage-type') throw new PluginError(type, "isn't a kind of backup place annai knows. Install a plugin that provides it, or turn it on in Settings → Plugins if it's installed.", { shown: t`It isn't a kind of backup place annai knows. Install a plugin that provides it, or turn it on in Settings → Plugins if it's installed.` });
+    if (kind === 'storage-type') throw new PluginError(type, "isn't a kind of backup place annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.", { shown: t`It isn't a kind of backup place annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.` });
     /* en */
-    throw new PluginError(type, "isn't an endpoint type annai knows. Install a plugin that provides it, or turn it on in Settings → Plugins if it's installed.", { shown: t`It isn't an endpoint type annai knows. Install a plugin that provides it, or turn it on in Settings → Plugins if it's installed.` });
+    throw new PluginError(type, "isn't an endpoint type annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.", { shown: t`It isn't an endpoint type annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.` });
   }
   const state = (await host.installed())[entry.id];
   // A package from elsewhere with annai's own id is neither used nor overwritten.

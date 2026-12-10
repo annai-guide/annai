@@ -16,7 +16,9 @@ import { visibleRegion } from '../../src/ui/photo-viewer.js';
 import { traceSummary, newestFirst } from '../../src/ui/screens/trace.js';
 import { micProblem } from '../../src/ui/mic-help.js';
 import { priceLine, freeTierLabel, releasesAtAddress } from '../../src/ui/screens/provider.js';
-import { metaLine } from '../../src/ui/talk-panel.js';
+import { metaLine, failure } from '../../src/ui/talk-panel.js';
+import { PluginError } from '../../src/core/registry.js';
+import { ProviderError } from '../../src/core/llm/contract.js';
 import { mediaKeys } from '../../src/ui/media-keys.js';
 import { restoreFrom } from '../../src/ui/auto-backup.js';
 import { packWords, downloadedWhen } from '../../src/ui/offline-pack.js';
@@ -1268,6 +1270,15 @@ test("the free-tier switch names who doesn't charge: the description's name for 
 test("Try this model's line counts every token a reply used: audio and images too", () => {
   const usage = { input: 100, cacheRead: 20, cacheWrite: 0, cacheWrite1h: 0, output: 10, reasoning: 4, audioIn: 50, image: 30, cacheReadAudio: 5, cacheReadImage: 0, audioOut: 0 };
   assert.equal(metaLine({ usage, cost: 0 }), '215 tokens · free');
+});
+
+test("Try this model's failure line ends in one full stop whether the error's words end in one or not (a refusal that sends the traveller to Settings → Plugins ended in two)", async () => {
+  const ctx = { store: createMemoryStore() };
+  const stops = new PluginError('x', "isn't an endpoint type annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.", { shown: "It isn't an endpoint type annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins." });
+  assert.equal(await failure(ctx, stops, 'a-model'), "a-model didn't answer: It isn't an endpoint type annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins. No other model was asked.");
+  assert.equal(await failure(ctx, new Error('The disk broke。'), 'a-model'), "a-model didn't answer: The disk broke. No other model was asked.");
+  assert.equal(await failure(ctx, new Error('It broke'), 'a-model'), "a-model didn't answer: It broke. No other model was asked.");
+  assert.equal(await failure(ctx, new ProviderError('credit', 'out of credit'), 'a-model'), "a-model didn't answer: This account is out of credit. No other model was asked.");
 });
 
 test("localDay: a day in this device's own zone, not UTC's, for a backup's file name (the emulator pass: 17:10 on Oct 19 in California was named Oct 20)", () => {

@@ -799,8 +799,8 @@ g4h5be	ok	annai's list of plugins couldn't be loaded. Check the connection and t
 1on7jro	ok	The plugin couldn't be downloaded. Check the connection and try again.	无法下载插件。请检查网络连接，然后重试。	src/core/llm/official.js:169	Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
 n9xh2y	ok	The plugin couldn't be downloaded ({0}: HTTP {1}). Try again later.	无法下载插件（{0}：HTTP {1}）。请稍后再试。	src/core/llm/official.js:172	{0} = name; {1} = res.status; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
 16b6a3q	ok	The plugin wasn't installed: {0} doesn't match annai's catalog.	{0} 与 annai 的目录不符，所以没有安装该插件。	src/core/llm/official.js:173	{0} = name; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
-zkrhzy	ok	It isn't a kind of backup place annai knows. Install a plugin that provides it, or turn it on in Settings → Plugins if it's installed.	annai 不支持这种备份位置类型。请安装提供该类型的插件；如果已经安装，请在设置 → 插件中开启它。	src/core/llm/official.js:282	Note: said of a kind of backup place, whose id comes before it in the log; the second way out is for another party's plugin that is installed but off (turned off, or switched off after errors); 它 is that plugin.
-2rurcx	ok	It isn't an endpoint type annai knows. Install a plugin that provides it, or turn it on in Settings → Plugins if it's installed.	annai 不支持这种端点类型。请安装提供该类型的插件；如果已经安装，请在设置 → 插件中开启它。	src/core/llm/official.js:284	Note: said of an endpoint type, whose id comes before it in the log; the second way out is for another party's plugin that is installed but off (turned off, or switched off after errors); 它 is that plugin.
+sufkh2	ok	It isn't a kind of backup place annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.	annai 不支持这种备份位置类型。请安装提供该类型的插件；如果已经安装，请在设置 → 插件中查看。	src/core/llm/official.js:282	Note: said of a kind of backup place, whose id comes before it in the log; the second way out is for another party's plugin that is installed but not running (turned off, switched off after errors, or on but it didn't start), so it says to look at it, as the "It isn't running" row does.
+1octrjp	ok	It isn't an endpoint type annai knows. Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins.	annai 不支持这种端点类型。请安装提供该类型的插件；如果已经安装，请在设置 → 插件中查看。	src/core/llm/official.js:284	Note: said of an endpoint type, whose id comes before it in the log; the second way out is for another party's plugin that is installed but not running (turned off, switched off after errors, or on but it didn't start), so it says to look at it, as the "It isn't running" row does.
 5d81o3	draft	{0}, which is turned off, isn't switched on by this.	{0} 已关闭，此操作不会将其开启。	src/core/llm/official.js:292	{0} = name
 1rnb3p5	ok	The plugin didn't provide a kind of backup place {0}.	该插件没有提供备份位置类型 {0}。	src/core/llm/official.js:300	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
 cpehgy	ok	The plugin didn't provide an endpoint type {0}.	该插件没有提供端点类型 {0}。	src/core/llm/official.js:302	{0} = type; Note: said of a plugin, and names it: the backups' Add shows it with no title to say whose it is.
@@ -2901,10 +2901,10 @@ a2r8f0	ok	It heard: "{0}"	识别结果：“{0}”	src/ui/speech-check.js:64	{0}
 4paddw	draft	Removing a trip you no longer need also makes room in annai (back it up first).	移除不再需要的旅行，也能在 annai 中腾出空间（请先备份）。	src/ui/storage-full.js:23	Note: said where a delete works on a full disk (Android, a computer), not on an iPhone or iPad. Removing a trip frees room inside annai, hence 在 annai 中.
 1yr1lra	ok	Export a backup	导出备份	src/ui/storage-full.js:48	
 8a7h7a#other	ok	# tokens · {0}	# 个 token · {0}	src/ui/talk-panel.js:14	plural; # = n; {0} = formatCost(result.cost); English: "# token · {0}" (one), "# tokens · {0}" (other)
-q69pp5	ok	{0} didn't answer: {1}. No other model was asked.	{0} 未能回答：{1}。未尝试其他模型。	src/ui/talk-panel.js:23	{0} = name; {1} = why
-1cam7ic	ok	Message	消息	src/ui/talk-panel.js:74	
-vy4apn	ok	Try this model	试用这个模型	src/ui/talk-panel.js:75	
-1k3coi2	ok	A short conversation with this model alone: if it fails, no other model answers. Each reply shows its tokens and cost. Nothing is kept but the Trace.	只与这个模型简短对话，它失败时不会改用其他模型。每条回复都会显示 token 数和费用。除了“记录”，不会保存任何内容。	src/ui/talk-panel.js:77	
+q69pp5	ok	{0} didn't answer: {1}. No other model was asked.	{0} 未能回答：{1}。未尝试其他模型。	src/ui/talk-panel.js:24	{0} = name; {1} = why
+1cam7ic	ok	Message	消息	src/ui/talk-panel.js:75	
+vy4apn	ok	Try this model	试用这个模型	src/ui/talk-panel.js:76	
+1k3coi2	ok	A short conversation with this model alone: if it fails, no other model answers. Each reply shows its tokens and cost. Nothing is kept but the Trace.	只与这个模型简短对话，它失败时不会改用其他模型。每条回复都会显示 token 数和费用。除了“记录”，不会保存任何内容。	src/ui/talk-panel.js:78	
 1tzspvr	ok	GPS is off, so annai isn't following where you are.	GPS 已关闭，annai 不会追踪你的位置。	src/ui/today.js:19	
 1sflilm	ok	Location isn't allowed for annai. Open Driving to say where you are.	annai 没有位置权限。请到“驾驶中”告诉它你在哪里。	src/ui/today.js:22	
 1770v5g	ok	Finding where you are…	正在定位…	src/ui/today.js:23	

@@ -163,8 +163,9 @@ test("M6 fix: offline, a third party's protocol doesn't stand in for annai's own
 });
 
 // A third party's plugin that is off is stopped, so nothing provides its type and annai's catalog has no entry for it: the words said
-// only "Install a plugin that provides it." (off-protocol-next).
-test("a third party's protocol or kind of backup place that is off (turned off, or switched off after errors), or none installed, is refused with both ways out: install a plugin, or turn it on in Settings → Plugins", async () => {
+// only "Install a plugin that provides it." (off-protocol-next). The second way out is true in every state of an installed plugin (off, or On
+// but it didn't start), so it says to look at it in Settings → Plugins, not to turn it on.
+test("a third party's protocol or kind of backup place that is off (turned off, switched off after errors, or on but didn't start), or none installed, is refused with both ways out: install a plugin, or look at it in Settings → Plugins", async () => {
   const { host, registry } = await setup();
   const catalog = async () => new Response(JSON.stringify({ plugins: [] }));
   const pkg = (/** @type {string} */ id, /** @type {any} */ provides, /** @type {string} */ register) => new Map([
@@ -175,7 +176,7 @@ test("a third party's protocol or kind of backup place that is off (turned off, 
   await host.start('place-third');
   await ensureType(host, 'third-chat', { fetch: catalog });
   await ensureProvided(host, 'storage-type', 'third-place', { fetch: catalog });
-  const both = /Install a plugin that provides it, or turn it on in Settings → Plugins if it's installed\.$/;
+  const both = /Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins\.$/;
   for (const off of [() => host.setEnabled('proto-third', false), () => host.setEnabled('proto-third', true).then(() => registry.disable('proto-third', { kind: 'failed', count: 3 }))]) {
     await off();
     await assert.rejects(ensureType(host, 'third-chat', { fetch: catalog, keepOff: true }), (/** @type {any} */ e) => /isn't an endpoint type annai knows/.test(e.message) && both.test(e.message) && both.test(e.shown));
@@ -183,6 +184,13 @@ test("a third party's protocol or kind of backup place that is off (turned off, 
   await host.setEnabled('place-third', false);
   await assert.rejects(ensureProvided(host, 'storage-type', 'third-place', { fetch: catalog }), (/** @type {any} */ e) => /isn't a kind of backup place annai knows/.test(e.message) && both.test(e.message) && both.test(e.shown));
   await assert.rejects(ensureType(host, 'nobody-has-it', { fetch: catalog }), (/** @type {any} */ e) => both.test(e.shown), 'with nothing installed the words are still true');
+  // On, but its start failed: Settings → Plugins shows "On, but it didn't start" with Turn off, so "turn it on" would be wrong there.
+  const broken = new Map([['annai-plugin.json', utf8(JSON.stringify({ id: 'proto-broken', name: 'proto-broken', version: '1.0.0', api: 1, entry: 'index.js', provides: { 'endpoint-type': ['broken-chat'] } }))],
+    ['index.js', utf8("export function activate() { throw new Error('boom'); }")]]);
+  await host.install(broken, { source: 'file' });
+  await assert.rejects(host.start('proto-broken'), /boom/);
+  assert.equal((await host.installed())['proto-broken'].enabled, true);
+  await assert.rejects(ensureType(host, 'broken-chat', { fetch: catalog, keepOff: true }), (/** @type {any} */ e) => /isn't an endpoint type annai knows/.test(e.message) && both.test(e.message) && both.test(e.shown));
 });
 
 test('two calls for the same type at once share one install, and the type is there once', async () => {
