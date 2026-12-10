@@ -11,7 +11,7 @@ import { SYS_PLUGINS } from './scopes.js';
  * @typedef {import('./plugins.js').PluginHost} PluginHost
  * @typedef {import('./llm/official.js').CatalogPlugin} CatalogPlugin
  * @typedef {import('./llm/official.js').FetchOptions & { catalog?: CatalogPlugin[], tap?: boolean }} Env
- *   tap: the user's own tap asked for this, so a plugin annai switched off after errors may start again (§5.5)
+ *   tap: the user's tap asked for this, so a plugin annai switched off after errors may start again (§5.5), unless this call writes over it (startUpdated)
  * @typedef {import('./packages.js').Requirement} Requirement
  */
 
@@ -112,6 +112,22 @@ async function running(host, id, { tap = false, fresh = false } = {}) {
 }
 
 /**
+ * A plugin's own start after its update's write (§5.5): off stays off; 'restart' when its code, or a requirement's, waits for annai's next start.
+ * @param {PluginHost} host @param {string} id @param {Requirement[]} [requires] @returns {Promise<'started' | 'restart' | { startFailed: unknown }>}
+ */
+export async function startUpdated(host, id, requires = []) {
+  if ((await host.installed())[id]?.enabled !== false) {
+    if (host.needsRestart(id)) return 'restart';
+    try {
+      await host.start(id);
+    } catch (e) {
+      return { startFailed: e };
+    }
+  }
+  return requires.some((r) => host.needsRestart(r.id)) ? 'restart' : 'started';
+}
+
+/**
  * Installs what requires lists, then, with install(), what needs it, and starts them; every download
  * is checked first. When anything fails, what this call newly installed is removed and what it updated put back; an installed
  * one's caller writes after this call, so a write that fails there leaves what this call installed. Offline,
@@ -151,7 +167,7 @@ export async function installRequirements(host, requires, env, { who, id, instal
     await fetchTranslations(host, { fetch: env.fetch, base: env.base, ids: [...got.map(([e]) => e.id), id] });
     for (const x of [...requires.map((r) => r.id).filter((x) => x !== id), ...(install ? [id] : [])]) await running(host, x, { tap: env.tap, fresh: fresh.includes(x) });
   } catch (e) {
-    for (const x of fresh.reverse()) await host.uninstall(x).catch(() => {});
+    for (const x of fresh.reverse()) await host.uninstall(x, { actor: 'system' }).catch(() => {});
     for (const [x, files] of was) {
       await host.install(files, { source: 'official' }).catch(() => {});
       await running(host, x).catch(() => {});
@@ -182,7 +198,7 @@ export async function checkPackageId(host, id, source, env = {}) {
 }
 
 /**
- * Installs a package with what it requires and starts them: a new one all or nothing, an installed one as an update is. @param {PluginHost} host
+ * Installs a package with what it requires and starts them: a new one all or nothing, an installed one as an update is, unstarted. @param {PluginHost} host
  * @param {Map<string, Uint8Array>} files @param {{ source?: 'file' | 'url' | 'official', file?: string, url?: string, fresh?: boolean }} opts @param {Env} [env]
  * @returns {Promise<any>} its manifest
  */
@@ -193,17 +209,14 @@ export async function installWith(host, files, opts, env = {}) {
   // All or nothing is a new package's: an installed one's write replaces its files, with no copy to put back (as an update's).
   const had = pkg.id in await host.installed();
   await installRequirements(host, pkg.requires, env, { who: pkg.name, id: pkg.id, ...(had ? {} : { install }) });
-  if (had) {
-    await install();
-    await running(host, pkg.id, { tap: env.tap });
-  }
+  if (had) await install();
   return pkg.manifest;
 }
 
 /**
  * An official catalog entry with what it requires; one installed and current is started, with any
  * requirement it misses. One from elsewhere, or switched off by the user, is refused, saying so.
- * @param {PluginHost} host @param {string} id @param {Env} [env] @returns {Promise<any>} its manifest
+ * @param {PluginHost} host @param {string} id @param {Env} [env] @returns {ReturnType<typeof startUpdated>} as an update's; a current copy's failed start throws
  */
 export async function addFromCatalog(host, id, env = {}) {
   const catalog = env.catalog ?? await officialPlugins(env);
@@ -218,10 +231,11 @@ export async function addFromCatalog(host, id, env = {}) {
   if (s && s.version === entry.version && (await host.verifyOfficial(id, entry))) {
     await installRequirements(host, requires, { ...env, catalog }, { who: entry.name, id });
     await running(host, id, { tap: env.tap });
-    return host.manifestOf(id);
+  } else {
+    await checkRequires(host, requires, catalog, { who: entry.name, except: id }); // before any download
+    await installWith(host, await download(entry, env), { source: 'official' }, { ...env, catalog });
   }
-  await checkRequires(host, requires, catalog, { who: entry.name, except: id }); // before any download
-  return installWith(host, await download(entry, env), { source: 'official' }, { ...env, catalog });
+  return startUpdated(host, id, requires);
 }
 
 /**
@@ -238,9 +252,9 @@ export async function pruneable(host, inUseTypes, gone = new Set()) {
   }).map(([id]) => id).sort();
 }
 
-/** Removes the protocol plugins pruneable() names. @param {PluginHost} host @param {Set<string>} inUseTypes @returns {Promise<string[]>} the ids removed */
+/** Removes the protocol plugins pruneable() names, as annai's take-out. @param {PluginHost} host @param {Set<string>} inUseTypes @returns {Promise<string[]>} the ids removed */
 export async function prune(host, inUseTypes) {
   const removed = await pruneable(host, inUseTypes);
-  for (const id of removed) await host.uninstall(id);
+  for (const id of removed) await host.uninstall(id, { actor: 'system' });
   return removed;
 }

@@ -122,7 +122,7 @@ export async function installMissing(ctx, entry) {
   try {
     await ctx.llm.installProvider(entry.id, { official: true });
   } catch (e) {
-    if ((await ctx.plugins.installed())[entry.id] && !ctx.llm.providers().some((/** @type {any} */ x) => x.plugin === entry.id)) await ctx.plugins.uninstall(entry.id).catch(() => {});
+    if ((await ctx.plugins.installed())[entry.id] && !ctx.llm.providers().some((/** @type {any} */ x) => x.plugin === entry.id)) await ctx.plugins.uninstall(entry.id, { actor: 'system' }).catch(() => {});
     throw e;
   }
 }

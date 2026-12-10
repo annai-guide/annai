@@ -2,7 +2,7 @@ import { h, crumb, t, otherLang, messageOf as message, showError } from '../dom.
 import { size } from '../format.js';
 import { explainStorageFull } from '../storage-full.js';
 import { setPendingPackage } from '../plugin-pending.js';
-import { serviceFirst } from './plugin-install.js';
+import { serviceFirst, installedSaid } from './plugin-install.js';
 import { sayFilled } from '../provider-setup.js';
 import { officialPlugins, officialWords, shownEntry } from '../../core/llm/official.js';
 import { addFromCatalog } from '../../core/requires.js';
@@ -218,8 +218,7 @@ function actions(ctx, r, update) {
     onclick: () => run(ctx, b, install ? t`${name} wasn't installed` : t`${name} wasn't added`, install
       ? async () => {
         await serviceFirst(ctx);
-        await addFromCatalog(ctx.plugins, id, { tap: true }); // with what it requires
-        ctx.notices.toast(t`Installed ${name}.`);
+        installedSaid(ctx, name, await addFromCatalog(ctx.plugins, id, { tap: true })); // with what it requires
         Object.assign(r, { action: 'open', href: `#/plugins/${encodeURIComponent(id)}` });
         update();
       }

@@ -1,6 +1,6 @@
 import { sha256Hex } from '../hash.js';
 import { PluginError, NOT_OWN, TURN_ON, notOwnShown, turnOnShown } from '../registry.js';
-import { refuseBreaking, installRequirements } from '../requires.js';
+import { refuseBreaking, installRequirements, startUpdated } from '../requires.js';
 import { t, lang } from '../l10n.js';
 import { sentences } from '../intl.js';
 import { quietly } from '../answer.js';
@@ -12,7 +12,7 @@ import { quietly } from '../answer.js';
  * @typedef {import('../plugins.js').PluginHost} PluginHost
  * @typedef {import('../catalog-facts.js').CatalogFacts & { provides: Record<string, string[]>, files: Record<string, string>, featured?: string }} CatalogPlugin
  * @typedef {{ fetch?: (url: string, init?: RequestInit) => Promise<Response>, base?: string, keepOff?: boolean }} FetchOptions
- *   keepOff: a plugin the user switched off is never switched on by this: it stops, saying how to turn it on
+ *   keepOff: ensureNow stops at a plugin the user switched off, before any write, saying how to turn it on
  */
 
 const defaultFetch = (/** @type {string} */ url, /** @type {RequestInit | undefined} */ init) => fetch(url, init);
@@ -187,11 +187,14 @@ export async function download(entry, { fetch: get = defaultFetch, base = '' } =
   return new Map(names.map((n) => [n, /** @type {Uint8Array} */ (got.get(n))]));
 }
 
-/** Downloads, checks and installs one official plugin, then starts it. @param {PluginHost} host @param {CatalogPlugin} entry @param {FetchOptions} [opts] */
+/** A tap turns on a plugin switched off, by the user or after errors, to stay on. @param {PluginHost} host @param {string} id */
+const startOrTurnOn = async (host, id) => (await host.installed())[id]?.enabled === false || host.registry.isDisabled(id) ? host.setEnabled(id, true) : host.start(id);
+
+/** Downloads, checks and installs one official plugin, then starts it, or turns it on at the user's tap. @param {PluginHost} host @param {CatalogPlugin} entry @param {FetchOptions} [opts] */
 export async function installOfficial(host, entry, opts = {}) {
   await host.install(await download(entry, opts), { source: 'official' });
   await fetchTranslations(host, { fetch: opts.fetch, base: opts.base, ids: [entry.id] });
-  await host.start(entry.id);
+  await startOrTurnOn(host, entry.id);
 }
 
 /**
@@ -217,23 +220,16 @@ export async function officialUpdates(host, opts = {}) {
  * Installs the catalog's version of an official plugin the user chose to update, keeping their on/off choice. What it requires is installed
  * first (spec §5.3); a version another installed plugin doesn't accept is refused, naming it. New code that replaces code already running
  * starts with the next start of annai.
- * @param {PluginHost} host @param {CatalogPlugin} entry @param {FetchOptions} [opts] @returns {Promise<'started' | 'restart'>}
+ * @param {PluginHost} host @param {CatalogPlugin} entry @param {FetchOptions} [opts] @returns {ReturnType<typeof startUpdated>}
  */
 export async function updateOfficial(host, entry, opts = {}) {
   await refuseBreaking(host, entry.id, entry.version, entry.name);
   const files = await download(entry, opts);
   // Update is the user's tap: a requirement annai switched off after errors may start again (spec §5.5).
   if (entry.requires?.length) await installRequirements(host, entry.requires, { ...opts, tap: true }, { who: entry.name, id: entry.id });
-  const wasOn = (await host.installed())[entry.id]?.enabled !== false;
   await host.install(files, { source: 'official' });
   await fetchTranslations(host, { fetch: opts.fetch, base: opts.base, ids: [entry.id] });
-  if (!wasOn) {
-    await host.setEnabled(entry.id, false);
-    return 'started';
-  }
-  if (host.needsRestart(entry.id)) return 'restart';
-  await host.start(entry.id);
-  return 'started';
+  return startUpdated(host, entry.id, entry.requires);
 }
 
 /** The type ids of a kind that running plugins provide. @param {import('../registry.js').Registry} registry @param {string} kind */
@@ -290,20 +286,15 @@ async function ensureNow(host, kind, type, opts) {
   const state = (await host.installed())[entry.id];
   // A package from elsewhere with annai's own id is neither used nor overwritten.
   if (state && state.source !== 'official') throw new PluginError(entry.id, NOT_OWN, { shown: notOwnShown() });
+  // A tap turns a switched-off plugin on (§5.5); keepOff stops one the user turned off, before any write.
+  if (state && !state.enabled && opts.keepOff) {
+    const name = await pluginName(host, state, entry.id, entry.name);
+    throw new PluginError(entry.id, /* en */ `${entry.name}, which is turned off, isn't switched on by this. ${TURN_ON}`, { shown: sentences(t`${name}, which is turned off, isn't switched on by this.`, turnOnShown()) });
+  }
   // Only files that match the catalog run as an official plugin; anything else, such as a copy a
   // restored backup brought, is fetched again from annai and checked (spec §5.3).
-  if (state && state.version === entry.version && (await host.verifyOfficial(entry.id, entry))) {
-    // Switched off by the user, or by annai after repeated errors (spec §5.5): the user's tap turns it back on,
-    // except one the user turned off when the caller keeps it off (the model service's setup taps).
-    if (!state.enabled && opts.keepOff) {
-      const name = await pluginName(host, state, entry.id, entry.name);
-      throw new PluginError(entry.id, /* en */ `${entry.name}, which is turned off, isn't switched on by this. ${TURN_ON}`, { shown: sentences(t`${name}, which is turned off, isn't switched on by this.`, turnOnShown()) });
-    }
-    if (!state.enabled || host.registry.isDisabled(entry.id)) await host.setEnabled(entry.id, true);
-    else await host.start(entry.id);
-  } else {
-    await installOfficial(host, entry, opts);
-  }
+  if (state && state.version === entry.version && (await host.verifyOfficial(entry.id, entry))) await startOrTurnOn(host, entry.id);
+  else await installOfficial(host, entry, opts);
   if (!provided(host.registry, kind).has(type)) {
     /* en */
     if (kind === 'storage-type') throw new PluginError(entry.id, `didn't provide a kind of backup place ${type}`, { shown: t`The plugin didn't provide a kind of backup place ${type}.` });

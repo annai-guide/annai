@@ -12,7 +12,7 @@ import { logEvent } from './events.js';
 import { ZipReader, ZipWriter } from './zip.js';
 import { xmlElements, xmlText } from './xml.js';
 import { TargetError, checkStorageType, backupFileName, parseBackupFileName, readAnswer } from './storage-types.js';
-import { PluginError, TAKEN, NOT_OWN, KEYED, NAMED, isPluginBug, compareRanks, takenShown, notOwnShown } from './registry.js';
+import { PluginError, TAKEN, NOT_OWN, KEYED, NAMED, isPluginBug, compareRanks, takenShown, notOwnShown, restartNeeded } from './registry.js';
 import { t, plural, lang, dir, wordsOver } from './l10n.js';
 import { num, size, list, sentences } from './intl.js';
 import { ProviderError, errorFromResponse } from './llm/contract.js';
@@ -459,7 +459,7 @@ export class PluginHost {
   async #startNow(id, run) {
     if (run.over) return;
     if (this.#removing.has(id)) throw new PluginError(id, /* en */ 'is being removed', { shown: t`It is being removed.` });
-    if (this.#stale.has(id)) throw new PluginError(id, /* en */ 'was updated. Restart annai to run the new version.', { shown: t`It was updated. Restart annai to run the new version.` });
+    if (this.#stale.has(id)) throw restartNeeded(id);
     const manifest = await this.#stored(id);
     const state = await this.installed();
     this.#words.set(id, await this.words(id, manifest));
@@ -550,9 +550,9 @@ export class PluginHost {
    * annai wrote of it). What it wrote into a trip is the trip's, and stays. The space
    * comes back at once; the system log says how much. It goes in one transaction and stops once that has committed (until then it runs, its
    * tools callable): a Remove that fails changes nothing.
-   * @param {string} id @returns {Promise<{ bytes: number }>}
+   * @param {string} id @param {{ actor?: 'user' | 'system' }} [o] its log line's @returns {Promise<{ bytes: number }>}
    */
-  async uninstall(id) {
+  async uninstall(id, { actor = 'user' } = {}) {
     this.#removing.add(id);
     const { was, bytes } = await this.#forgetAll(id).catch((e) => {
       this.#removing.delete(id);
@@ -565,7 +565,7 @@ export class PluginHost {
     delete this.#known[id];
     this.#uses = (await readAppSettings(this.ws)).uses ?? {};
     this.registry.setRules(this.#rules);
-    await logEvent(this.ws.store, SYS, { type: 'plugin.remove', actor: 'user', data: { plugin: id, name: was?.name ?? id, kind: kindOfState(was), bytes } }).catch(() => {});
+    await logEvent(this.ws.store, SYS, { type: 'plugin.remove', actor, data: { plugin: id, name: was?.name ?? id, kind: kindOfState(was), bytes } }).catch(() => {});
     return { bytes };
   }
 

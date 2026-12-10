@@ -9,7 +9,7 @@ import { ensureType } from './official.js';
 import { addProvider as addProviderRecords, syncProviders, useSuggestion, addListedModel, addModelById } from './providers.js';
 import { addFromCatalog, prune, pruneable } from '../requires.js';
 import { officialPlugins, makesProvider, pluginName } from './official.js';
-import { PluginError, NOT_OWN, TURN_ON, isPluginBug, notOwnShown, turnOnShown } from '../registry.js';
+import { PluginError, NOT_OWN, TURN_ON, isPluginBug, notOwnShown, turnOnShown, restartNeeded } from '../registry.js';
 import { t } from '../l10n.js';
 import { sentences, list, asSentence } from '../intl.js';
 import { adjusted, setupOf } from './setup.js';
@@ -237,10 +237,10 @@ export function createLlm({
   });
   /**
    * Uninstalls a provider plugin no provider comes from, then the protocol plugins nothing needs any
-   * more (decision 10). @param {string} plugin @returns {Promise<string[]>} the protocols removed
+   * more (decision 10). actor: whose take-out the plugin's is (the protocols are annai's). @param {string} plugin @param {'user' | 'system'} [actor] @returns {Promise<string[]>} the protocols removed
    */
-  const drop = async (plugin) => {
-    if ((await plugins.installed())[plugin]) await plugins.uninstall(plugin);
+  const drop = async (plugin, actor = 'user') => {
+    if ((await plugins.installed())[plugin]) await plugins.uninstall(plugin, { actor });
     return pruned();
   };
   /** Plugins Add's tap installed for their own Add flow, until it is left. @type {Set<string>} */
@@ -258,7 +258,7 @@ export function createLlm({
     const cfg = await readConfig(ws);
     for (const [id, s] of Object.entries(await plugins.installed())) {
       if (s.source !== 'official' || s.enabled === false || Object.values(cfg.providers).some((p) => p.plugin === id)) continue;
-      if ((await plugins.manifestOf(id))?.provider) await drop(id);
+      if ((await plugins.manifestOf(id))?.provider) await drop(id, 'system');
     }
   };
   /**
@@ -313,7 +313,7 @@ export function createLlm({
         if (!entry || entry.version !== state.version || (await plugins.verifyOfficial(plugin, entry))) return /** @type {import('./providers.js').ProviderSource} */ (running());
       }
       await pluginsCanLoad();
-      await addFromCatalog(plugins, plugin, { fetch: get, base, tap });
+      const how = await addFromCatalog(plugins, plugin, { fetch: get, base, tap });
       const src = running();
       // Not a tap: one annai switched off after errors stays off (§5.5), said in words, by its name.
       const now = (await plugins.installed())[plugin];
@@ -321,6 +321,7 @@ export function createLlm({
       const shown = await pluginName(plugins, now, plugin, name);
       /* en */
       if (!src && plugins.registry.isDisabled(plugin)) throw Object.assign(new Error(`${name} was switched off after errors. ${TURN_ON}`), { shown: sentences(t`${shown} was switched off after errors.`, turnOnShown()) });
+      if (!src && how !== 'started') throw how === 'restart' ? restartNeeded(plugin) : how.startFailed; // written, not running: said so, not as no provider
       if (!src) throw new PluginError(plugin, /* en */ "didn't provide a model provider.", { shown: t`The plugin didn't provide a model provider.` });
       return src;
     },
@@ -341,7 +342,7 @@ export function createLlm({
       } catch (e) {
         // A failed add leaves no provider plugin it brought without a provider, nor what that alone required.
         const cfg = await readConfig(ws).catch(() => null);
-        if (!had && cfg && !Object.values(cfg.providers).some((p) => p.plugin === plugin)) await drop(plugin).catch(() => {});
+        if (!had && cfg && !Object.values(cfg.providers).some((p) => p.plugin === plugin)) await drop(plugin, 'system').catch(() => {});
         throw e;
       }
       /* en */ await tidy().catch((e) => console.warn("a provider plugin with no provider couldn't be removed", e));
@@ -388,13 +389,13 @@ export function createLlm({
         return await service.addProvider(plugin, { official, roles, filled, costs });
       } catch (e) {
         // As a failed add: the plugin it brought goes.
-        if (!had && !Object.values((await readConfig(ws)).providers).some((p) => p.plugin === plugin)) await drop(plugin).catch(() => {});
+        if (!had && !Object.values((await readConfig(ws)).providers).some((p) => p.plugin === plugin)) await drop(plugin, 'system').catch(() => {});
         throw e;
       }
     },
     /** Leaving a plugin's own Add flow: one Add's tap installed, with no provider from it, goes, as before the tap. @param {string} plugin */
     leaveAdd: (plugin) => queued(async () => {
-      if (brought.delete(plugin) && !Object.values((await readConfig(ws)).providers).some((p) => p.plugin === plugin)) await drop(plugin);
+      if (brought.delete(plugin) && !Object.values((await readConfig(ws)).providers).some((p) => p.plugin === plugin)) await drop(plugin, 'system');
     }),
     /**
      * After a restore brought providers back with the settings: the plugins they use, as spec §12.3 says. A record may name any
@@ -435,7 +436,7 @@ export function createLlm({
           const why = typeof shown === 'string' ? shown : String(/** @type {any} */ (e)?.message ?? e).replace(/^[\w.-]+: /, '');
           failed.set(why, [...(failed.get(why) ?? []), p.name]);
         }
-        if (!had[rec.plugin] && (await plugins.installed())[rec.plugin] && !providers().some((x) => x.plugin === rec.plugin)) await drop(rec.plugin).catch(() => {});
+        if (!had[rec.plugin] && (await plugins.installed())[rec.plugin] && !providers().some((x) => x.plugin === rec.plugin)) await drop(rec.plugin, 'system').catch(() => {});
       }
       const now = await plugins.installed();
       return { installed: Object.keys(now).filter((id) => !had[id]).map((id) => String(now[id].name ?? id)), failed: [...failed].map(([why, names]) => asSentence(t`${list(names, 'plain')}: ${why}`)) };

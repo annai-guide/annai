@@ -6,7 +6,7 @@ import { messageOf } from '../../src/ui/dom.js';
 import { sha256Hex } from '../../src/core/hash.js';
 import { setWords } from '../../src/core/l10n.js';
 import { hostKit } from './package-kit.js';
-import { site } from './provider-kit.js';
+import { site, PROTO } from './provider-kit.js';
 import { dead, watch, turns, siteOn } from './dead-kit.js';
 
 const bytes = (/** @type {string} */ s) => new TextEncoder().encode(s);
@@ -73,6 +73,30 @@ test("a plugin that starts and gives no type of the kind asked for: the screen s
   const fetch = async () => new Response(JSON.stringify(catalog));
   await assert.rejects(ensureProvided(host, 'storage-type', 'void', { fetch }), (/** @type {any} */ e) => messageOf(e) === "The plugin didn't provide a kind of backup place void.");
   await assert.rejects(ensureProvided(host, 'endpoint-type', 'void', { fetch }), (/** @type {any} */ e) => messageOf(e) === "The plugin didn't provide an endpoint type void.");
+});
+
+// A changed copy follows the same rules as the current one (plugin-outcome-next, round 2). A setup action or a backup place's Add (keepOff) over a plugin the user turned off, at another
+// version than the catalog's, wrote the catalog's version over it and said "The plugin didn't provide an endpoint type": untrue, and the wrong fix. The user's own tap (no keepOff) started the
+// code while the record said off, so after a relaunch nothing ran. Now keepOff stops with the turn-on words before any download or write, and the tap turns it on, for good.
+test("ensureProvided over an official plugin the user turned off, at another version than the catalog's: keepOff stops with the turn-on words before any download or write; the user's own tap writes the catalog's version and turns it on, and it runs again after a relaunch", async () => {
+  const k = await hostKit();
+  const [old, next] = [await site({ 'proto-a': PROTO('proto-a', 'type-a', '0.3.0') }), await site({ 'proto-a': PROTO('proto-a', 'type-a', '0.4.0') })];
+  await ensureProvided(k.host, 'endpoint-type', 'type-a', { fetch: old.fetch });
+  await k.host.setEnabled('proto-a', false);
+  // A launch later: the off plugin's code isn't loaded, so a new version of it can start in this run.
+  const host = k.relaunch();
+  await host.startInstalled();
+  assert.equal(host.active.has('proto-a'), false, 'off, it is not started at a launch');
+  await assert.rejects(ensureProvided(host, 'endpoint-type', 'type-a', { fetch: next.fetch, keepOff: true }), (/** @type {any} */ e) => messageOf(e) === "Proto type-a, which is turned off, isn't switched on by this. Turn it on in Settings → Plugins, then try again.");
+  assert.deepEqual(next.asked, ['/catalog/plugins.json'], 'nothing downloaded');
+  const kept = (await host.installed())['proto-a'];
+  assert.deepEqual([kept.version, kept.enabled, host.active.has('proto-a'), (await k.log()).filter((e) => e.type === 'plugin.update').length], ['0.3.0', false, false, 0], 'nothing written, nothing started');
+  await ensureProvided(host, 'endpoint-type', 'type-a', { fetch: next.fetch });
+  const tapped = (await host.installed())['proto-a'];
+  assert.deepEqual([tapped.version, tapped.enabled, host.active.has('proto-a')], ['0.4.0', true, true], "the user's own tap writes it and turns it on");
+  const again = k.relaunch();
+  await again.startInstalled();
+  assert.equal(again.active.has('proto-a'), true, 'on at the next launch');
 });
 
 test("a dead connection ends after QUIET_MS of nothing, with the words annai shows for a download that failed: a request that never answers, and one that sends its headers and 1 KB and then nothing; the catalog's and a plugin's file (dl-limit-next: they waited until annai was restarted)", async (t) => {

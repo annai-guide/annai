@@ -12,9 +12,10 @@ import { utf8 } from '../../src/core/bytes.js';
 import { ensureType, officialUpdates, updateOfficial, installOfficial } from '../../src/core/llm/official.js';
 import { offerCard, applyUpdates, checkPlugins, knownUpdates } from '../../src/ui/plugin-updates.js';
 import { addressUpdates, updateFromAddress } from '../../src/core/package-updates.js';
-import { pruneable } from '../../src/core/requires.js';
+import { pruneable, addFromCatalog } from '../../src/core/requires.js';
 import { fetchPackage } from '../../src/core/packages.js';
 import { SKILL, hostKit, refuseOnce } from './package-kit.js';
+import { PROTO, site as catalogOf } from './provider-kit.js';
 import { StorageFullError } from '../../src/core/errors.js';
 import { QUIET_MS } from '../../src/core/answer.js';
 import { messageOf } from '../../src/ui/dom.js';
@@ -201,10 +202,10 @@ test('an address that is offline, broken or now holds another package offers not
 // The coordinator's second security finding (milestone 8a): an update from an address that brings
 // new parts asks first, listing them; new code asks with the install screen's full-trust words.
 const KIT_ADDR = 'https://trails.example/kit/annai-plugin.json';
-/** A served package: its manifest, plus each file it names, at KIT_ADDR's folder. @param {any} manifest @param {Record<string, string>} more */
-const kitSite = (manifest, more) => async (/** @type {string} */ url) => {
-  if (url === KIT_ADDR) return new Response(JSON.stringify(manifest));
-  const name = url.slice(KIT_ADDR.length - 'annai-plugin.json'.length);
+/** A served package: its manifest, plus each file it names, at KIT_ADDR's folder (or addr's). @param {any} manifest @param {Record<string, string>} more @param {string} [addr] */
+const kitSite = (manifest, more, addr = KIT_ADDR) => async (/** @type {string} */ url) => {
+  if (url === addr) return new Response(JSON.stringify(manifest));
+  const name = url.slice(addr.length - 'annai-plugin.json'.length);
   return name in more ? new Response(more[name]) : new Response('', { status: 404 });
 };
 const KIT_V1 = { id: 'kit', name: 'Kit', version: '1.0.0', api: 1, skills: ['skills/trail-safety'] };
@@ -377,21 +378,113 @@ test("an update from an address whose new requirement fails to start writes noth
   assert.deepEqual([Object.keys(await k.host.installed()).sort(), (await k.host.installed()).kit.version, k.host.active.has('probe-req')], [['kit', 'probe-req'], '1.0.1', true]);
 });
 
-// The updated plugin's own start comes after its write, as on main: its failing takes nothing out (round 1 took its requirement out too; probe A2, haiku-srcb F-B).
-test("an update from an address whose own new code fails to start keeps the requirement it brought, running; the update is written and the call says why it didn't start (plugin-fail-next, round 2)", async () => {
+// The updated plugin's own start comes after its write, as on main: its failing takes nothing out (round 1 took its requirement out too; probe A2, haiku-srcb F-B). It is the
+// update's outcome, not its failure: main threw it, and the card said the plugin wasn't updated over the version written (plugin-outcome-next).
+test("an update from an address whose own new code fails to start keeps the requirement it brought, running; the update is written and the call returns why it didn't start (plugin-fail-next, round 2; plugin-outcome-next)", async () => {
   const k = await kitThenUpdate({ entry: 'index.js', requires: [{ id: 'probe-req', version: '^1' }] }, { 'index.js': 'export function activate() { throw new Error("kit boom"); }' });
-  await assert.rejects(k.update(await probeReq('')), /kit boom/);
-  assert.deepEqual([Object.keys(await k.host.installed()).sort(), (await k.host.installed()).kit.version, k.host.active.has('probe-req')], [['kit', 'probe-req'], '1.0.1', true]);
+  const how = /** @type {any} */ (await k.update(await probeReq('')));
+  assert.equal(messageOf(how.startFailed), 'Starting failed: kit boom.');
+  assert.deepEqual([Object.keys(await k.host.installed()).sort(), (await k.host.installed()).kit.version, k.host.active.has('kit'), k.host.active.has('probe-req')], [['kit', 'probe-req'], '1.0.1', false, true]);
 });
 
 // With a requirement added, the update turned on a plugin annai switched off after errors (running() with the tap); without one it stayed off (probe P4, haiku-srcb F-C; docs/plugins.md "Updates").
-test("an update from an address that adds a requirement does not turn on a plugin annai switched off after errors, as one that adds none does not (plugin-fail-next, round 2)", async () => {
+test("an update from an address that adds a requirement does not turn on a plugin annai switched off after errors, as one that adds none does not, and returns the refused start as its outcome (plugin-fail-next, round 2; plugin-outcome-next)", async () => {
   for (const next of [{}, { requires: [{ id: 'scripted-model', version: '^0' }] }]) {
     const k = await kitThenUpdate(next);
     k.host.registry.disable('kit', { kind: 'failed', count: 3 }, 'boom');
-    await assert.rejects(k.update({ fetch: await repo() }), /switched off after repeated errors/);
+    const how = /** @type {any} */ (await k.update({ fetch: await repo() }));
+    assert.equal(messageOf(how.startFailed), 'It is switched off after repeated errors.', JSON.stringify(next));
     assert.deepEqual([k.host.registry.isDisabled('kit'), k.host.active.has('kit'), (await k.host.installed()).kit.version, 'requires' in next ? 'scripted-model' in await k.host.installed() : true], [true, false, '1.0.1', true], JSON.stringify(next));
   }
+});
+
+const TRAIL_ADDR = 'https://trails.example/trail/annai-plugin.json';
+const TRAIL_V1 = { id: 'trail', name: 'Trail', version: '1.0.0', api: 1, skills: ['skills/trail-safety'], requires: [{ id: 'kit', version: '^1' }] };
+
+/**
+ * Kit and Trail, two packages of one author (Trail needs Kit ^1), installed from their addresses at 1.0.0 and started; serve(kit, trail, more) changes what the addresses hold
+ * (manifest changes of each, and Kit's `more` files), and get is the fetch for both.
+ */
+async function kitAndTrail() {
+  let held = { kit: kitSite(KIT_V1, SAFETY), trail: kitSite(TRAIL_V1, SAFETY, TRAIL_ADDR) };
+  const get = (/** @type {string} */ url) => (url.startsWith(TRAIL_ADDR.slice(0, -'annai-plugin.json'.length)) ? held.trail : held.kit)(url);
+  const k = await hostKit();
+  for (const addr of [KIT_ADDR, TRAIL_ADDR]) await k.host.install(await fetchPackage(addr, { fetch: get }), { source: 'url', url: addr });
+  for (const id of ['kit', 'trail']) await k.host.start(id);
+  const serve = (/** @type {any} */ kit, /** @type {any} */ trail, /** @type {Record<string, string>} */ more = {}) => {
+    held = { kit: kitSite({ ...KIT_V1, ...kit }, { ...SAFETY, ...more }), trail: kitSite({ ...TRAIL_V1, ...trail }, SAFETY, TRAIL_ADDR) };
+  };
+  return { ...k, get, serve };
+}
+
+// main's card said "Some plugins weren't updated: Kit: Starting failed: kit boom." over the new version written (plugin-outcome-next, which closed that entry). A plugin that did start in
+// the same tap is updated: the toast says so.
+test("Update of a plugin whose new version is written but doesn't start says so on a card of its own, \"Kit was updated, but it didn't start\", whose body ends \"You can turn it on or off, or remove it, in Settings → Plugins.\", with no \"weren't updated\" and, alone, no toast; with one that did start in the same tap the toast says so; Update's button counts each (plugin-outcome-next)", async () => {
+  for (const [ids, toasts] of /** @type {[string[], string[]][]} */ ([[['kit'], []], [['kit', 'trail'], ['Plugins updated.']]])) {
+    const p = await kitAndTrail();
+    // Trail's new version needs nothing: a Kit that won't start would stop an update that needs it, as a requirement that fails to start does.
+    p.serve({ version: '1.0.1', entry: 'index.js' }, { version: '1.0.1', requires: [] }, { 'index.js': 'export function activate() { throw new Error("kit boom"); }' });
+    const notices = fakeNotices();
+    const offers = (await addressUpdates(p.host, { fetch: p.get })).filter((u) => ids.includes(u.id)).map((u) => ({ ...u, agreed: true }));
+    const applied = await applyUpdates({ plugins: p.host, notices }, offers, { addressFetch: p.get, fetch: (await catalogOf({})).fetch, reload: () => {} });
+    assert.deepEqual([notices.cards.map((c) => [c.title, c.body]), notices.toasts, applied], [[["Kit was updated, but it didn't start", 'Starting failed: kit boom. You can turn it on or off, or remove it, in Settings → Plugins.']], toasts, ids.length], ids.join());
+    assert.deepEqual([(await p.host.installed()).kit.version, p.host.active.has('kit'), p.host.active.has('trail')], ['1.0.1', false, true], ids.join());
+  }
+});
+
+// Each ended as what it was, on its own card: Kit written but not started, Trail refused (its address now holds another package), annai's own plugin waiting for a restart (the
+// restart card comes last and replaces the toast) (plugin-outcome-next).
+test("one Update tap with mixed results: one written but not started, one refused, one waiting for a restart: each card says its own, the count is the two that went in, and there is no toast", async () => {
+  const p = await kitAndTrail();
+  await ensureType(p.host, 'scripted', { fetch: await repo() });
+  p.serve({ version: '1.0.1', entry: 'index.js' }, { version: '1.0.1' }, { 'index.js': 'export function activate() { throw new Error("kit boom"); }' });
+  const env = { addressFetch: p.get, fetch: await repo({ bump: true }), reload: () => {} };
+  const found = (await checkPlugins(p.host, env)).found.map((u) => ({ ...u, agreed: true }));
+  assert.deepEqual(found.map((u) => u.id), ['kit', 'trail', 'scripted-model']);
+  p.serve({ version: '1.0.1', entry: 'index.js' }, { id: 'elsewhere' }, { 'index.js': 'export function activate() { throw new Error("kit boom"); }' });
+  const notices = fakeNotices();
+  assert.equal(await applyUpdates({ plugins: p.host, notices }, found, env), 2);
+  assert.deepEqual([notices.cards.map((c) => [c.title, c.body]), notices.toasts], [[
+    ["Kit was updated, but it didn't start", 'Starting failed: kit boom. You can turn it on or off, or remove it, in Settings → Plugins.'],
+    ["Some plugins weren't updated", "Trail: The address now holds another package (elsewhere), so it wasn't updated. Remove this one and install that one if you want it."],
+    ['Restart annai to use the new versions', "The update is installed and runs the next time annai starts. Until then, Scripted model can't be used."],
+  ], []]);
+});
+
+// The update of annai's own plugin refuses a version another installed plugin doesn't accept (updateOfficial); an update from an address and an install over the installed plugin
+// do not (plugin-outcome-next, round 1; a known limitation in docs/limitations.md, chief's decision C640): a third party's requirement must already be installed in range, so with that refusal at these doors two plugins of one author,
+// Trail needing Kit ^1 and the author shipping Kit 2.0.0 and Trail 2.0.0 (Kit ^2), could never be updated: Kit was refused for Trail, Trail waited for Kit. On main Kit then Trail goes.
+test("two plugins of one author, Trail needing Kit: Kit's update from its address to a major Trail's range doesn't accept is not refused, so Kit then Trail update both, while Trail alone waits for Kit (plugin-outcome-next, round 1)", async () => {
+  const p = await kitAndTrail();
+  p.serve({ version: '2.0.0' }, { version: '2.0.0', requires: [{ id: 'kit', version: '^2' }] });
+  const official = { fetch: (await catalogOf({})).fetch };
+  await assert.rejects(updateFromAddress(p.host, 'trail', { fetch: p.get, official }), /needs kit \^2, and version 1\.0\.0 is installed/);
+  assert.equal(await updateFromAddress(p.host, 'kit', { fetch: p.get, official }), 'started');
+  assert.equal(await updateFromAddress(p.host, 'trail', { fetch: p.get, official }), 'started');
+  assert.deepEqual([(await p.host.installed()).kit.version, (await p.host.installed()).trail.version], ['2.0.0', '2.0.0']);
+});
+
+test("the install screen's Install of a file of Kit 2.0.0 over Kit goes through while Trail, installed, needs Kit ^1: a third party's plugin is not held back by what needs it, as on main (plugin-outcome-next, round 1)", async () => {
+  const { installPending } = await import('../../src/ui/screens/plugin-install.js');
+  const { setPendingPackage } = await import('../../src/ui/plugin-pending.js');
+  const p = await kitAndTrail();
+  p.serve({ version: '2.0.0' }, {});
+  const v2 = await fetchPackage(KIT_ADDR, { fetch: p.get });
+  setPendingPackage({ files: v2, pkg: await p.host.inspect(v2), from: { source: 'file', file: 'kit.zip' } });
+  const notices = fakeNotices();
+  await installPending({ plugins: p.host, notices, go() {} }, [], {});
+  assert.deepEqual([notices.cards, notices.toasts, (await p.host.installed()).kit.version], [[], ['Installed Kit.'], '2.0.0']);
+});
+
+// A requirement of the update's own is replaced by its next major: its new code waits for annai's next start, with its endpoint type gone until then; main returned 'started',
+// so the card said "Plugins updated." (plugin-outcome-next).
+test("an update from an address whose new requirement is the next major of a protocol plugin that ran returns 'restart': the requirement is installed, its new code waits, the plugin itself runs", async () => {
+  const k = await kitThenUpdate({ requires: [{ id: 'proto-a', version: '^1' }] });
+  const old = await catalogOf({ 'proto-a': PROTO('proto-a', 'type-a', '0.3.0') });
+  await addFromCatalog(k.host, 'proto-a', { fetch: old.fetch });
+  const next = await catalogOf({ 'proto-a': PROTO('proto-a', 'type-a', '1.0.0') });
+  assert.equal(await k.update({ fetch: next.fetch }), 'restart');
+  assert.deepEqual([(await k.host.installed())['proto-a'].version, k.host.needsRestart('proto-a'), (await k.host.installed()).kit.version, k.host.active.has('kit')], ['1.0.0', true, '1.0.1', true]);
 });
 
 // Fix pass 8a-1: a key in a package's address lives in the package's secret, never in installed.json.

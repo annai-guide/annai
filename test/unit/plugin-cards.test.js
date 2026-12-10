@@ -71,7 +71,7 @@ test("Install fresh passes install() the fresh flag, and the screen calls no res
   assert.deepEqual([installed, cards], [[{ source: 'official', fresh: true }], []]);
 });
 
-test("the \"installed, but it didn't start\" card ends the start error as a sentence: a plugin's own words (an import that failed) and annai's frame of a start that threw", async () => {
+test("the \"installed, but it didn't start\" card ends the start error as a sentence, then \"You can turn it on or off, or remove it, in Settings → Plugins.\": a plugin's own words (an import that failed) and annai's frame of a start that threw", async () => {
   const { installPending } = await import('../../src/ui/screens/plugin-install.js');
   const { setPendingPackage } = await import('../../src/ui/plugin-pending.js');
   /** @param {unknown} error */
@@ -83,7 +83,7 @@ test("the \"installed, but it didn't start\" card ends the start error as a sent
     await installPending(ctx, [], {});
     return cards[0].body;
   };
-  const turnOff = 'You can turn it off or remove it in Settings → Plugins.';
+  const turnOff = 'You can turn it on or off, or remove it, in Settings → Plugins.';
   assert.equal(await bodyOf(new Error('Failed to fetch dynamically imported module')), `Failed to fetch dynamically imported module. ${turnOff}`);
   assert.equal(await bodyOf(new Error('boom.')), `boom. ${turnOff}`);
   assert.equal(await bodyOf(new Error('')), turnOff);

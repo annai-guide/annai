@@ -528,7 +528,7 @@ test('a call never installs a protocol plugin: a model whose type is missing is 
   assert.ok(k.host.active.has('proto-a'));
 });
 
-test('removing the last provider of a plugin removes the plugin and the protocol plugins nothing else needs; removing one of two keeps both', async () => {
+test("removing the last provider of a plugin removes the plugin and the protocol plugins nothing else needs, the plugin logged as the user's Remove and the protocols as annai's own take-out; removing one of two keeps both", async () => {
   const k = await serviceKit();
   const a = await k.llm.addProvider('provider-x', { key: 'sk-a' });
   const b = await k.llm.addProvider('provider-x', { key: 'sk-b', name: 'X (home)' });
@@ -542,6 +542,8 @@ test('removing the last provider of a plugin removes the plugin and the protocol
   assert.deepEqual(await k.llm.removeProvider(b), { plugin: 'provider-x', protocols: ['proto-a', 'proto-v'] });
   assert.deepEqual(Object.keys(await k.host.installed()).sort(), ['proto-c', 'provider-y']);
   assert.deepEqual(Object.keys((await k.llm.config()).providers).length, 1);
+  // The user's Remove takes the plugin out as theirs; the protocols nothing needs any more go as annai's own take-out, which main logged as the user's too (plugin-outcome-next, round 1).
+  assert.deepEqual((await k.log()).filter((e) => e.type === 'plugin.remove').map((e) => [e.data.plugin, e.actor]), [['provider-x', 'user'], ['proto-a', 'system'], ['proto-v', 'system']]);
 });
 
 test('turning an ability on installs its official protocol plugin; offline it says so and stays off', async () => {
@@ -1014,7 +1016,7 @@ test('fix pass (Important): remove the last provider (its protocol is pruned), t
   await llm.ensureType('type-a');
 });
 
-test("fix pass: a failed add leaves no provider plugin installed without a provider, nor what it alone brought", async () => {
+test("fix pass: a failed add leaves no provider plugin installed without a provider, nor what it alone brought, and logs what annai took out as its own (system), not the user's Remove", async () => {
   const k = await hostKit();
   const s = await site({
     'proto-a': PROTO('proto-a', 'type-a', '0.3.0'),
@@ -1026,6 +1028,24 @@ test("fix pass: a failed add leaves no provider plugin installed without a provi
   assert.deepEqual(Object.keys(await k.host.installed()), []);
   assert.deepEqual(Object.keys((await llm.config()).providers), []);
   assert.deepEqual(await k.store.tx(['secrets'], 'readonly', (t) => t.listSecretIds()), []);
+  // What annai took out again is annai's take-out, not the user's Remove, in the Trace (main logged both as the user's; plugin-outcome-next, round 1).
+  assert.deepEqual((await k.log()).filter((e) => e.type === 'plugin.remove').map((e) => [e.data.plugin, e.actor]), [['provider-z', 'system'], ['proto-a', 'system']]);
+});
+
+// A reinstall of annai's own provider plugin whose new code waits for annai's next start: the Add said "didn't provide a model provider" (plugin-outcome-next, round 1).
+test("an Add whose plugin is reinstalled because its files no longer match the catalog, new code that waits for annai's next start, says to restart annai, not that the plugin gave no provider", async () => {
+  const k = await hostKit();
+  const provider = JSON.parse(PROVIDER('provider-c', [{ id: 'proto-a', version: '^0' }], ['type-a'])['annai-plugin.json']);
+  const withCode = (/** @type {string} */ body) => ({ 'proto-a': PROTO('proto-a', 'type-a', '0.3.0'), 'provider-c': { 'annai-plugin.json': JSON.stringify({ ...provider, entry: 'index.js' }), 'index.js': `export function activate() { ${body} }` } });
+  const first = await site(withCode(''));
+  const llm = createLlm({ store: k.store, ws: k.ws, plugins: k.host, fetch: (/** @type {any} */ u) => first.fetch(u) });
+  await llm.addProvider('provider-c', { key: 'k' });
+  assert.ok(k.host.active.has('provider-c'));
+  // The catalog now holds other files at the same version: the copy installed is fetched again, and its code can't replace the code that ran.
+  const changed = await site(withCode('globalThis.__never = 1;'));
+  const again = createLlm({ store: k.store, ws: k.ws, plugins: k.host, fetch: (/** @type {any} */ u) => changed.fetch(u) });
+  await assert.rejects(again.addProvider('provider-c', { key: 'k2' }), (/** @type {any} */ e) => messageOf(e) === 'It was updated. Restart annai to run the new version.');
+  assert.deepEqual([k.host.needsRestart('provider-c'), k.host.active.has('provider-c')], [true, false]);
 });
 
 test('fix pass: a speech call to a provider whose key goes in a header of its own keeps the key out of the trace, even in an error that echoes it', async () => {
