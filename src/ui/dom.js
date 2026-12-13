@@ -1,7 +1,7 @@
 export { t, tc, plural, asUser } from '../core/l10n.js';
 import { t, lang } from '../core/l10n.js';
 import { parseNum } from '../core/intl.js';
-import { thrownWords } from '../core/errors.js';
+import { isWordlessEvent, thrownWords } from '../core/errors.js';
 
 /** A lang attribute for words in a language that may not be the screens' (a plugin's): the tag, else none. @param {string} [tag] */
 export const otherLang = (tag) => (tag && tag !== lang() ? tag : undefined);
@@ -209,7 +209,7 @@ export function linkIn(text, ...links) {
  */
 export function englishOf(e) {
   if (typeof e?.en === 'string') return e.en;
-  return typeof e?.shown !== 'string' && (e?.en === true || Array.isArray(e?.errors) || (e instanceof Event && typeof (/** @type {any} */ (e)).message !== 'string')) ? messageOf(e) : '';
+  return typeof e?.shown !== 'string' && (e?.en === true || Array.isArray(e?.errors) || isWordlessEvent(e)) ? messageOf(e) : '';
 }
 
 /**

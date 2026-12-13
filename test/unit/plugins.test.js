@@ -647,7 +647,7 @@ const madeFrom = (r) => (r.class === 'string' ? r.message : r.class === 'DOMExce
 test("the rule for whose failure an error is wherever a plugin's own code makes the request and reads the reply (the tool path, and the like; an endpoint type's call goes by position): each engine's own sentences for a request it couldn't make or finish, as measured, are the link's, and every bug the measurement made counts, whatever it names (fetch, the network); a browser Event with no words is an answer (cut-send-fix2, 2; boundary-next)", async () => {
   const { rows } = JSON.parse(await readFile(new URL('../fixtures/fetch-words.json', import.meta.url), 'utf8'));
   assert.equal(rows.length, 263);
-  const read = rows.filter((/** @type {any} */ r) => isPluginBug(madeFrom(r)) !== r.counts).map((/** @type {any} */ r) => `${r.engine} ${r.group} ${r.class} ${r.message ?? r.type}: ${r.counts ? 'spared' : 'counted'}`);
+  const read = rows.filter((/** @type {any} */ r) => isPluginBug(madeFrom(r)) !== r.counts).map((/** @type {any} */ r) => `${r.engine} ${r.group} ${r.class} ${r.message ?? r.type}: expected to be ${r.counts ? 'counted' : 'spared'}`);
   assert.deepEqual(read, []);
   for (const r of rows.filter((/** @type {any} */ r) => r.group === 'link' && r.class === 'TypeError')) assert.equal(isFetchFailure(madeFrom(r)), true, r.message);
   for (const message of ['this.fetchModels is not a function', "Cannot read properties of undefined (reading 'networkState')", 'networks is not iterable', "Cannot read properties of undefined (reading 'fetchModels')",
@@ -658,14 +658,24 @@ test("the rule for whose failure an error is wherever a plugin's own code makes 
   assert.equal(isFetchFailure(new Error('Failed to fetch')), false, 'only a TypeError is the browser');
 });
 
-test("isBadAddress reads each engine's own words for a `new URL` that refused an address (measured in Playwright's Chromium, WebKit and Firefox builds, and Node), from a TypeError only; so does the tool path's rule (fail-owner-next, round 2 item 2)", () => {
-  for (const message of ["Failed to construct 'URL': Invalid URL", '"not an address" cannot be parsed as a URL.', 'URL constructor: not an address is not a valid URL.', 'Invalid URL', 'Failed to parse URL from not an address']) {
+test("isBadAddress reads each engine's own words for a `new URL` that refused an address (measured in Playwright's Chromium, WebKit and Firefox builds: whole sentences, never words inside a message), from a TypeError only; so does the tool path's rule (fail-owner-next, round 2 item 2; boundary-next fix 2)", async () => {
+  for (const message of ["Failed to construct 'URL': Invalid URL", '"not an address" cannot be parsed as a URL.', 'URL constructor: not an address is not a valid URL.',
+    "Failed to execute 'fetch' on 'WorkerGlobalScope': Failed to parse URL from not an address", 'WorkerGlobalScope.fetch: not an address is not a valid URL.', 'URL is not valid or contains user credentials.']) {
     assert.equal(isBadAddress(new TypeError(message)), true, message);
     assert.equal(isPluginBug(new TypeError(message)), false, message);
+  }
+  // Whole sentences, never words inside one: a bug that quotes the words, or says them alone, counts (WebKit quotes the caller's code in its messages).
+  for (const message of ["showError is not a function. (In 'showError('Invalid URL')', 'showError' is undefined)", 'my parser: invalid url format in row 3', 'Invalid URL', 'Failed to parse URL from not an address',
+    'the request includes credentials: no', "Failed to construct 'URL': Invalid URL, said the plugin"]) {
+    assert.equal(isBadAddress(new TypeError(message)), false, message);
+    assert.equal(isPluginBug(new TypeError(message)), true, message);
   }
   for (const message of ["Cannot read properties of undefined (reading 'path')", 'Failed to fetch', 'this.url is not a function', 'is not a valid value']) {
     assert.equal(isBadAddress(new TypeError(message)), false, message);
   }
+  // The measurement's own rows: every address sentence (the link's three, which FAILED covers, apart) is read, and no other row is.
+  const { rows } = JSON.parse(await readFile(new URL('../fixtures/fetch-words.json', import.meta.url), 'utf8'));
+  for (const r of rows.filter((/** @type {any} */ r) => r.class === 'TypeError')) assert.equal(isBadAddress(madeFrom(r)), r.group === 'address' && !isFetchFailure(madeFrom(r)), `${r.engine} ${r.group}: ${r.message}`);
   assert.equal(isBadAddress(new Error('Invalid URL')), false, 'only a TypeError is the engine');
   assert.equal(isBadAddress('Invalid URL'), false);
 });

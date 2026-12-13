@@ -801,7 +801,16 @@ export function createLlm({
         if (!res.ok) {
           throw typeError(type, res.status, await res.text().catch(() => ''), res.headers);
         }
-        return type.readList(await res.json());
+        // The body read as annai's own, by position (as callOnce's): one that breaks off is the link's, one that isn't JSON the server's; neither is a plugin's bug.
+        const text = await res.text().catch((e) => { throw new ProviderError('network', /* en */ 'The connection dropped.', { cause: e, said: { code: 'kind' } }); });
+        /** @type {any} */
+        let parsed;
+        try {
+          parsed = JSON.parse(text);
+        } catch (e) {
+          throw new ProviderError('server', /* en */ "The model list isn't JSON.", { cause: e, said: { code: 'kind' } });
+        }
+        return type.readList(parsed);
       };
       // A provider plugin's own list, in the protocol's place (decision 22); a bug in it counts against it.
       const list = setupOf(plugins.registry, rec.plugin)?.list;

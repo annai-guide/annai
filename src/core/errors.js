@@ -32,9 +32,12 @@ export class EnglishError extends Error {
   /** @type {boolean | string} */ en = true;
 }
 
-/** A caught value's words: its message; an Event with none (an image that wouldn't load) by its target and type; else as text. @param {any} e */
+/** A browser `Event` with no words of its own (an image, a script or a socket that wouldn't load): annai's are thrownWords'. @param {unknown} e @returns {e is Event} */
+export const isWordlessEvent = (e) => e instanceof Event && typeof (/** @type {any} */ (e)).message !== 'string';
+
+/** A caught value's words: its message; a wordless Event by its target and type; else as text. @param {any} e */
 export function thrownWords(e) {
-  return String(e?.message ?? (e instanceof Event ? /* en */ `${e.target?.constructor?.name ?? ''} ${e.type} event`.trimStart() : e));
+  return String(isWordlessEvent(e) ? /* en */ `${e.target?.constructor?.name ?? ''} ${e.type} event`.trimStart() : e?.message ?? e);
 }
 
 /**

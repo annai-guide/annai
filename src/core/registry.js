@@ -1,6 +1,6 @@
 import { t } from './l10n.js';
 import { asSentence } from './intl.js';
-import { thrownWords } from './errors.js';
+import { isWordlessEvent, thrownWords } from './errors.js';
 
 /** Words said of plugins in several places, in annai's English for models and the log; the screens' words are the functions below. */
 /* en */
@@ -70,19 +70,31 @@ const FAILED = new RegExp(`^(?:${[
  * @param {unknown} e
  */
 export function isFetchFailure(e) {
-  return (e instanceof TypeError && FAILED.test(e.message)) || (e instanceof Event && typeof (/** @type {any} */ (e)).message !== 'string');
+  return (e instanceof TypeError && FAILED.test(e.message)) || isWordlessEvent(e);
 }
 
+/** An address the browser refused, or one with a name or password the request can't carry, in the engine's words as measured (fetch-words, 2026-12-12); the address inside is any. */
+const ADDRESS = new RegExp(`^(?:${[
+  "Failed to construct 'URL': Invalid URL", // Chromium: `new URL`
+  "Failed to construct 'Request': Request cannot be constructed from a URL that includes credentials: .*", // Chromium: `new Request`
+  "Failed to execute 'fetch' on '(?:Window|WorkerGlobalScope)': (?:Failed to parse URL from|Request cannot be constructed from a URL that includes credentials:) .*", // Chromium: fetch
+  'URL constructor: .* is not a valid URL\\.', // Firefox: `new URL`
+  'Request constructor: .* is an url with embedded credentials\\.', // Firefox: `new Request`
+  '(?:Window|WorkerGlobalScope)\\.fetch: .* is (?:not a valid URL|an url with embedded credentials)\\.', // Firefox: fetch
+  '".*" cannot be parsed as a URL\\.', // WebKit: `new URL`, and fetch
+  'URL is not valid or contains user credentials\\.', // WebKit: fetch
+].join('|')})$`, 's');
+
 /**
- * An address the user typed that isn't one (`new URL` throws): the user's to fix, not a plugin's bug. Where a plugin's own code makes the request
- * (isPluginBug's paths) annai has no address to check, so the engine's words are what there is: Chromium's "Invalid URL", WebKit's "cannot be parsed
- * as a URL" (and its fetch's "URL is not valid or contains user credentials."), Firefox's "is not a valid URL"; credentials, Chromium's "includes
- * credentials", Firefox's "embedded credentials". A sentence this list doesn't know counts as a crash, for that run of annai only: nothing of a plugin's failures is kept. An endpoint type's call, a live open and a model list
- * check the typed address by state, before the plugin's code runs (call.js, open.js, service.js); a `run` type's call and its own list are left out of that check, as such a type may need no address
- * (the scripted model's is empty). This test goes by the engine's words and knows no type, so a `run` type's own "Invalid URL" is spared like any other's.
+ * An address the user typed that isn't one (`new URL` throws), or one that holds a name or password: the user's to fix, not a plugin's bug. Where a
+ * plugin's own code makes the request (isPluginBug's paths) annai has no address to check, so the engines' whole sentences are what there is (ADDRESS, as
+ * FAILED: never words inside a message). A sentence this list doesn't know counts as a crash, for that run of annai only: nothing of a plugin's failures
+ * is kept. An endpoint type's call, a live open and a model list check the typed address by state, before the plugin's code runs (call.js, open.js,
+ * service.js); a `run` type's call and its own list are left out of that check, as such a type may need no address (the scripted model's is empty). This
+ * test goes by the engine's words and knows no type, so a `run` type's own `new URL` that throws is spared like any other's.
  * @param {unknown} e
  */
-export const isBadAddress = (e) => e instanceof TypeError && /invalid url|failed to parse url|cannot be parsed as a url|is not a valid url|url is not valid|includes credentials|embedded credentials/i.test(e.message);
+export const isBadAddress = (e) => e instanceof TypeError && ADDRESS.test(e.message);
 
 /**
  * Whether an error is a bug in a plugin's code (spec §5.5) rather than its answer, outside callOnce's and speechCall's calls (asProviderError):
@@ -320,7 +332,7 @@ export class Registry {
         // only a start reaches a screen (a hook's error is logged, and counted when it is a crash, nothing more).
         const shown = name !== 'starting' ? undefined : asSentence(t`Starting failed: ${why}`);
         // The English inside it, for lang="en": all of `why` where annai marked all of it, or the part it named; the plugin's own words never.
-        const en = was?.en === true ? (shown === undefined ? true : why) : typeof was?.en === 'string' ? was.en : false;
+        const en = was?.en === true || isWordlessEvent(was) ? (shown === undefined ? true : why) : typeof was?.en === 'string' ? was.en : false;
         throw new PluginError(pluginId, /* en */ `${name} failed: ${message}`, { cause: e, shown, en });
       }
     };
