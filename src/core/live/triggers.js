@@ -87,7 +87,7 @@ function crossing(w, m, mem) {
   if (s === null) return null;
   const was = mem.inside;
   mem.inside = s;
-  if (s && was !== true) mem.since = m.fix.at;
+  if (s && (was !== true || !mem.since)) mem.since = m.fix.at; // a page start's side has no count: it starts at the first fix inside (startSide)
   if (!s) mem.since = null;
   if (was === undefined) return null;
   return was === s ? null : s ? 'in' : 'out';
@@ -95,14 +95,15 @@ function crossing(w, m, mem) {
 
 /**
  * Inside or outside, from where the user is when the watch is first seen; the margin counts as outside, so an enter set there is told on coming in
- * (spec §11.3; a leave or a dwell tells as before). @param {any} w @param {Moment} m @param {Record<string, any>} mem
+ * (spec §11.3; a leave or a dwell set there tells as one set from farther out). A catch-up's first look (a page start's: the last point kept) says the
+ * side, never a count: a stay counts from the first fix of now that finds them inside (crossing). @param {any} w @param {Moment} m @param {Record<string, any>} mem
  */
 function startSide(w, m, mem) {
   if (!m.fix) return;
   const s = side(w, m.fix, false);
   if (s === null) return;
   mem.inside = s;
-  mem.since = s ? m.now : null;
+  mem.since = s && !m.past ? m.now : null;
 }
 
 /** @type {TriggerType} */
@@ -155,9 +156,14 @@ function startSide(w, m, mem) {
   next: (w, m, mem) => (mem.inside && !mem.told && mem.since ? mem.since + w.minutes * MIN : null),
   check: (w, m, mem) => {
     crossing(w, m, mem);
-    if (m.past || !mem.inside || mem.told || !mem.since || m.now - mem.since < w.minutes * MIN) return null;
+    // Told only where annai sees them there (U303): at a look whose fix (of the last 10 minutes, or a place they gave) finds them inside. What it
+    // didn't see (GPS quiet or off, a lock, a break, its conversation not open) keeps the count; only a fix that finds them outside ends it. A
+    // reload starts its count and what it told again; a rewrite of its circle counts again from where they are then, and what it told goes on
+    // (Live.#memFor).
+    if (m.past || !m.fix || side(w, m.fix) !== true || mem.told || !mem.since || m.now - mem.since < w.minutes * MIN) return null;
     mem.told = { lat: w.lat, lng: w.lng, radius: radius(w) }; // a repeat's stay is told: not again until a fix finds them outside this circle (crossing)
-    /* en */ return { text: `you've been at ${named(w)} for ${w.minutes} min`, at: mem.since + w.minutes * MIN, place: placeOf(w) };
+    // How long annai has counted them there, as arrived says: one told late (no fix to place them until now) says so.
+    /* en */ return { text: `you've been at ${named(w)} for ${Math.round((m.now - mem.since) / MIN)} min`, at: mem.since + w.minutes * MIN, place: placeOf(w) };
   },
 };
 
@@ -176,7 +182,9 @@ function startSide(w, m, mem) {
   check: (w, m, mem) => {
     const s = m.stop;
     const need = (w.minutes ?? 5) * MIN;
-    if (m.past || !s || m.now - s.since < need) return null;
+    // Told only while annai knows where they are (U303): a fix of the last 10 minutes, or a place they gave (a walk gone quiet can still be told
+    // as a stop at its last point within those 10 minutes).
+    if (m.past || !m.fix || !s || m.now - s.since < need) return null;
     const from = mem.from ?? mem.lastPlace;
     if (from && meters(from, s) < NEW_PLACE_M) return null;
     mem.from = { lat: s.lat, lng: s.lng };

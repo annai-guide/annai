@@ -69,33 +69,40 @@ test('enter and leave: the first fix only says where it is; a crossing fires; ji
   assert.equal(T.enter.check(w, moment({ now: T0 + 40_000, fix: at(BIXBY, T0).fix }), mem), null); // no new fix (a clock check): nothing moves
 });
 
-test('dwell fires once per visit after its minutes inside; leaving starts again; a catch-up first look does not fire it', () => {
+test('dwell fires once per visit after its minutes inside, at a look whose fix finds them inside (U303): none with no fix in the moment, a fix too vague or in the margin; leaving starts again; a catch-up first look does not fire it', () => {
   const w = { ...BIXBY, radius: 200, minutes: 10, name: 'Bixby Bridge' };
   const mem = {};
   T.dwell.start?.(w, at(off(BIXBY, 0, 1000), T0), mem);
   T.dwell.check(w, at(BIXBY, T0 + MIN), mem); // in
   assert.equal(T.dwell.next?.(w, moment({ now: T0 + 2 * MIN }), mem), T0 + 11 * MIN);
-  assert.equal(T.dwell.check(w, moment({ now: T0 + 11 * MIN, past: true }), mem), null);
-  assert.deepEqual(T.dwell.check(w, moment({ now: T0 + 11 * MIN }), mem), { text: "you've been at Bixby Bridge for 10 min", at: T0 + 11 * MIN, place: { name: 'Bixby Bridge', lat: 36.3715, lng: -121.9017 } });
-  assert.equal(T.dwell.check(w, moment({ now: T0 + 30 * MIN }), mem), null);
+  const held = at(BIXBY, T0 + MIN).fix; // the fix of T0 + 1 min: where annai knows they are (live.js gives it for 10 minutes)
+  assert.equal(T.dwell.check(w, moment({ now: T0 + 11 * MIN, past: true, fix: held }), mem), null);
+  assert.equal(T.dwell.check(w, moment({ now: T0 + 11 * MIN }), mem), null, 'no fix in the moment: annai doesn\'t see them there (on 5e69eca47: told by the clock)');
+  assert.equal(T.dwell.check(w, moment({ now: T0 + 11 * MIN, fix: held && { ...held, accuracy: 300 } }), mem), null, 'a fix too vague for the circle');
+  assert.equal(T.dwell.check(w, at(off(BIXBY, 0, 230), T0 + 11 * MIN), mem), null, 'in the margin: can\'t tell');
+  assert.deepEqual(T.dwell.check(w, moment({ now: T0 + 11 * MIN, fix: held }), mem), { text: "you've been at Bixby Bridge for 10 min", at: T0 + 11 * MIN, place: { name: 'Bixby Bridge', lat: 36.3715, lng: -121.9017 } });
+  assert.equal(T.dwell.check(w, moment({ now: T0 + 30 * MIN, fix: held }), mem), null);
   T.dwell.check(w, at(off(BIXBY, 0, 1000), T0 + 31 * MIN), mem); // out
   T.dwell.check(w, at(BIXBY, T0 + 32 * MIN), mem); // in again
-  assert.equal(T.dwell.check(w, moment({ now: T0 + 42 * MIN }), mem)?.at, T0 + 42 * MIN);
+  assert.equal(T.dwell.check(w, moment({ now: T0 + 42 * MIN, fix: at(BIXBY, T0 + 32 * MIN).fix }), mem)?.at, T0 + 42 * MIN);
 });
 
-test('arrived: stopped for its minutes somewhere new; not where it was set, and not the same spot twice', () => {
+test('arrived: stopped for its minutes somewhere new, told while annai knows where they are (U303: a fix in the moment); not where it was set, and not the same spot twice', () => {
   const w = { minutes: 5 };
   const mem = {};
   T.arrived.start?.(w, at(BIXBY, T0), mem); // set while parked at Bixby
   const here = { ...BIXBY, since: T0 };
-  assert.equal(T.arrived.check(w, moment({ now: T0 + 10 * MIN, stop: here }), mem), null);
+  assert.equal(T.arrived.check(w, at(BIXBY, T0 + 10 * MIN, {}, { stop: here }), mem), null);
   const nepenthe = { lat: 36.2213, lng: -121.7567, since: T0 + 30 * MIN };
+  /** A look at Nepenthe's stop at now, with a fix there. @param {number} now */
+  const seen = (now) => at(nepenthe, now, {}, { stop: nepenthe });
   assert.equal(T.arrived.next?.(w, moment({ now: T0 + 31 * MIN, stop: nepenthe }), mem), T0 + 35 * MIN);
-  assert.equal(T.arrived.check(w, moment({ now: T0 + 34 * MIN, stop: nepenthe }), mem), null);
-  const f = T.arrived.check(w, moment({ now: T0 + 35 * MIN, stop: nepenthe }), mem);
+  assert.equal(T.arrived.check(w, seen(T0 + 34 * MIN), mem), null);
+  assert.equal(T.arrived.check(w, moment({ now: T0 + 35 * MIN, stop: nepenthe }), mem), null, 'no fix in the moment: the stop is only the last point annai kept (on 5e69eca47: told)');
+  const f = T.arrived.check(w, seen(T0 + 35 * MIN), mem);
   assert.equal(f?.text, "you've stopped for 5 min somewhere new");
   assert.deepEqual(f?.place, { lat: 36.2213, lng: -121.7567 });
-  assert.equal(T.arrived.check(w, moment({ now: T0 + 50 * MIN, stop: { ...nepenthe, since: T0 + 40 * MIN } }), mem), null); // the same spot again
+  assert.equal(T.arrived.check(w, at(nepenthe, T0 + 50 * MIN, {}, { stop: { ...nepenthe, since: T0 + 40 * MIN } }), mem), null); // the same spot again
 });
 
 test('moved counts the odometer from where the watch began counting; activity fires on its edge', () => {
