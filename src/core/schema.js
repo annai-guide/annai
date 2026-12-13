@@ -67,8 +67,8 @@ const FORM = { /* en */ date: 'a date like 2026-11-26', /* en */ 'date-time': 'a
 
 /**
  * What a refusal of an object adds to "expected object", so one try can pass: the keys it requires, from the schema itself, with the form of
- * a key whose own schema is a date or a date-time ("with text and checked (a date like 2026-11-26)"). Never a value: a model copies one
- * (an hours record made up for a place it found none for). A schema of the one type object that requires keys; any other adds nothing.
+ * a key whose own schema is a date or a date-time ("with text and checked (a date like 2026-11-26)"). Never a whole record: a model copies one
+ * (an hours record made up for a place it found none for); a date's form is the date refusal's own sample. A schema of the one type object that requires keys; any other adds nothing.
  * @param {any} s @param {string[]} types
  */
 function withKeys(s, types) {

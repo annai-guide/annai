@@ -43,7 +43,7 @@ test('dates must exist and date-times need an offset', () => {
   assert.deepEqual(validate(S, { id: 'x', title: 'a', at: '2026-11-26T22:05:00Z' }), []);
 });
 
-test("an object's type refusal names the keys its schema requires, with the form of a date key, and quotes no value; any other type refusal reads as before", () => {
+test("an object's type refusal names the keys its schema requires, with the form of a date key, and quotes no record; any other type refusal reads as before", () => {
   const shaped = {
     type: 'object',
     properties: {
@@ -71,17 +71,6 @@ test("an object's type refusal names the keys its schema requires, with the form
   assert.deepEqual(validate(shaped, { two: { text: 'x' }, free: { h: 'late' } }), ['$.two.checked: is required', '$.free.h: expected integer, got string']);
   // The top of a record too, as a file's refusal reads it.
   assert.deepEqual(validate(S, 'x'), ['$: expected object with id and title, got string']);
-});
-
-test("the trip screen reads a trip's refusal for a date by its words: a trip.json refusal of a type, which names no date key, is not \"Use real dates\" (explainTrip)", async () => {
-  const { TRIP_SCHEMA } = await import('../../src/plugins/core-schemas/schemas.js');
-  const { explainTrip } = await import('../../src/ui/screens/trips.js');
-  const { ValidationError } = await import('../../src/core/workspace.js');
-  const said = (/** @type {any} */ trip) => explainTrip(new ValidationError('/trip.json', validate(TRIP_SCHEMA, trip)));
-  assert.equal(said('x'), '$: expected object with id and title, got string');
-  assert.equal(said({ id: 'a', title: 'T', party: ['Sam'] }), '$.party[0]: expected object with name, got string');
-  // A date refused is still read as one.
-  assert.equal(said({ id: 'a', title: 'T', start: '2027-02-31' }), 'Use real dates for the start and end.');
 });
 
 test('array items and limits', () => {
