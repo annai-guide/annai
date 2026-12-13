@@ -583,3 +583,68 @@ test("update writes each official plugin's words in each language beside the cat
     assert.ok(problems.some((p) => p.file === 'catalog/l10n/ja/demo-tides.json' && /isn't what l10n\/ja\.tsv makes: run npm run strings, then npm run catalog/.test(p.message)));
   });
 });
+
+// ---- a row only a released version still says (state `retired`, docs/translating.md) ----
+
+const UNTIL = 'retired: demo-tides 1.0.0 says it; delete this row when 1.0.0 is out of use';
+
+test("a retired row, which no code says and a released version still does, is kept as it is, ships as an accepted row does (in a plugin's own words, and in annai's), and passes the check", async () => {
+  await inCopy(async (dir) => {
+    await officialPlugin(dir);
+    await update(dir);
+    const tsv = `${dir}/l10n/ja.tsv`;
+    const gone = { key: `demo-tides:${key('Tide gone.')}`, state: 'retired', en: 'Tide gone.', text: '潮が引きました。', where: 'plugins-official/demo-tides/index.js:9', note: UNTIL };
+    const core = { key: key('Gone for good'), state: 'retired', en: 'Gone for good', text: 'もうありません', where: 'src/a.mjs:11', note: `{0} = who; ${UNTIL}; Note: as a sign says it` };
+    await writeFile(tsv, writeTsv([...readTsv(await readFile(tsv, 'utf8')).map(({ line, ...r }) => r), gone, core]));
+    await update(dir);
+    const rows = readTsv(await readFile(tsv, 'utf8'));
+    const by = new Map(rows.map(({ line, ...r }) => [r.key, r]));
+    assert.deepEqual(by.get(gone.key), gone, 'kept as it is: its state, English, text, where and note');
+    assert.deepEqual(by.get(core.key), core);
+    assert.equal(JSON.parse(await readFile(`${dir}/catalog/l10n/ja/demo-tides.json`, 'utf8')).messages[key('Tide gone.')], '潮が引きました。', "it ships in the plugin's own words");
+    assert.equal(JSON.parse(await readFile(`${dir}/l10n/ja.json`, 'utf8'))[core.key], 'もうありません', "and a core row in annai's");
+    assert.deepEqual(await update(dir), [], 'a second run has nothing to write');
+    const lines = rows.filter((r) => r.state === 'retired').map((r) => r.line);
+    assert.equal(lines.length, 2);
+    assert.deepEqual((await check(dir, [])).problems.filter((p) => p.file === 'l10n/ja.tsv' && lines.includes(p.line)), [], 'the check accepts it');
+  });
+});
+
+test('the check fails a retired row with no text, or with no note saying until when, in one plain message', async () => {
+  await inCopy(async (dir) => {
+    const tsv = `${dir}/l10n/ja.tsv`;
+    const retired = (/** @type {string} */ en, /** @type {string} */ text, /** @type {string} */ note) => ({ key: key(en), state: 'retired', en, text, where: 'src/a.mjs:20', note });
+    await writeFile(tsv, writeTsv([...readTsv(await readFile(tsv, 'utf8')).map(({ line, ...r }) => r),
+      retired('No text', '', UNTIL), retired('No note', 'メモなし', ''), retired('Another note', '別のメモ', '{0} = who; Note: a greeting'), retired('Says nothing after it', '空', 'retired: '),
+      retired('Both', '両方', `{0} = who; ${UNTIL}`)]));
+    const { problems } = await check(dir, []);
+    const at = new Map(readTsv(await readFile(tsv, 'utf8')).map((r) => [r.en, r.line]));
+    const of = (/** @type {string} */ en) => problems.filter((p) => p.file === 'l10n/ja.tsv' && p.line === at.get(en)).map((p) => p.message);
+    const says = (/** @type {string} */ en) => `ja's retired row for "${en}" needs its text and a note saying until when: "retired: <plugin> <version> says it; delete this row when <version> is out of use"`;
+    assert.deepEqual(of('No text'), [says('No text')]);
+    assert.deepEqual(of('No note'), [says('No note')]);
+    assert.deepEqual(of('Another note'), [says('Another note')], 'a note with no "retired: …" says nothing of until when');
+    assert.deepEqual(of('Says nothing after it'), [says('Says nothing after it')]);
+    assert.deepEqual(of('Both'), [], 'with its text and its note it passes');
+  });
+});
+
+test('a retired row whose key some code says again is an ordinary, accepted row again, and is there once', async () => {
+  await inCopy(async (dir) => {
+    const tsv = `${dir}/l10n/ja.tsv`;
+    const k = key('Gone away');
+    const text = readTsv(await readFile(tsv, 'utf8')).find((r) => r.key === k)?.text;
+    assert.ok(text);
+    // No code says "Gone away": a person marks it retired, with a translator's note of their own.
+    await writeFile(tsv, writeTsv(readTsv(await readFile(tsv, 'utf8')).map(({ line, ...r }) => (r.key === k ? { ...r, state: 'retired', note: `${UNTIL}; Note: as a sign says it` } : r))));
+    await update(dir);
+    assert.equal(readTsv(await readFile(tsv, 'utf8')).find((r) => r.key === k)?.state, 'retired', 'kept while no code says it');
+    // The code says it again.
+    await writeFile(`${dir}/src/a.mjs`, `${await readFile(`${dir}/src/a.mjs`, 'utf8')}export const back = () => t\`Gone away\`;\n`);
+    await update(dir);
+    const again = readTsv(await readFile(tsv, 'utf8')).filter((r) => r.key === k);
+    assert.equal(again.length, 1, 'once');
+    assert.deepEqual([again[0].state, again[0].text, again[0].where, again[0].note], ['ok', text, 'src/a.mjs:11', 'Note: as a sign says it'], 'accepted, its text kept, written where the code says it, and its "retired: …" gone');
+    assert.deepEqual(await update(dir), [], 'a second run has nothing to write');
+  });
+});

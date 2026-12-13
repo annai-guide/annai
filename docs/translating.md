@@ -20,7 +20,10 @@ Taiwan's words. This page is for anyone who translates them, a person or an agen
   other phone fetches anything. **What ships with a version:** words for a field or message the code or manifest adds. The one
   file per language serves every version: a phone still on an older version skips the fields its manifest hasn't and keeps the
   rest, and one with an update waiting keeps the words it has until it updates, when the new version's come with it. So never
-  drop or change the meaning of a row an older version still uses while that version is in use. A third party's plugin
+  drop or change the meaning of a row an older version still uses while that version is in use. When no code says such a
+  row any more, set its state to `retired` before `npm run strings` drops it, and put in its note, before any `Note:`, until
+  when: `retired: <plugin> <version> says it; delete this row when <version> is out of use`. The script keeps it as it
+  is and it ships as an `ok` row does; delete it by hand once that version is out of use. A third party's plugin
   ships its own translations ([docs/plugins.md](plugins.md), "Translations").
 - **The glossary,** `l10n/glossary.tsv` (and `glossary.md` to read it), fixes the names of annai's screens and things
   in each language, the names iPhone and Android use for their own settings, and what is never translated.
@@ -45,6 +48,8 @@ npm run strings -- --check --glossary-all   # after changing a glossary word: wa
   changed English is compared with the row's, and a small change is a carried draft, a rewrite `new` (its old `Note:` goes).
 - `ok`: read against its English and its place on the screen, and accepted. The check doesn't warn about the
   glossary on an `ok` row: its `Note:` says why it reads as it does.
+- `retired`: a row no code says any more that an older version still uses (above, "What needs no new version"). The check
+  fails it without its text or its `retired: …` note; once code says it again, `npm run strings` makes it `ok`.
 
 **Changing a glossary word:** edit `l10n/glossary.tsv` (and `glossary.md`), then run
 `npm run strings -- --check --glossary-all`. It warns on every row that names the term without the new word, the

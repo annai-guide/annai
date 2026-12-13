@@ -326,13 +326,21 @@ function noteParts(note) {
   const w = rest.indexOf(WAS);
   return { was: w < 0 ? '' : rest.slice(w), mine };
 }
+/**
+ * A `retired` row is one no code says any more that a released version still does (docs/translating.md: one file serves every version):
+ * a person marks it, and its note says until when, after this mark ("retired: provider-x 2.2.3 says it; delete this row when 2.2.3 is out
+ * of use"). The script keeps it as it is, it ships as an accepted row does, and a person deletes it: the script compares no versions.
+ */
+const RETIRED = /(?:^|; )retired: \S/;
 
 /**
  * A language's rows after the code changed: a row for every message, new ones `new`, rows of vanished messages gone, or, when the
  * English changed by a little in the same file, carried over as a `draft` that says what the English was. A code message's key is made
  * from its English, so changed English is a new key (the pairing below); a manifest field's key is its path and stays, so its row's
  * English is compared with the manifest's, and the same rule is applied to it: a small edit carries the text as a draft, a rewrite is `new`
- * (the translator's note goes with the old text). A carried draft fails the check until it is rewritten (check).
+ * (the translator's note goes with the old text). A carried draft fails the check until it is rewritten (check). A `retired` row (RETIRED)
+ * no code says is kept as it is, and may be carried over as a draft as a vanished row is; once code says its key again it is an `ok` row,
+ * its note the script's part and the translator's (its "retired: …" goes).
  * @param {Row[]} old @param {Map<string, Message>} messages @param {string} tag @returns {Omit<Row, 'line'>[]}
  */
 export function updateRows(old, messages, tag) {
@@ -343,7 +351,7 @@ export function updateRows(old, messages, tag) {
     for (const w of wanted(m, tag)) {
       const r = had.get(w.key);
       const { was, mine } = noteParts(r?.note ?? '');
-      let state = r?.state ?? 'new';
+      let state = r?.state === 'retired' ? 'ok' : (r?.state ?? 'new');
       let text = r?.text ?? '';
       let past = state === 'draft' ? was : '';
       let own = mine;
@@ -363,7 +371,8 @@ export function updateRows(old, messages, tag) {
     r.text = o.text;
     r.note = [r.note, `${WAS}${o.en}`, noteParts(o.note).mine].filter(Boolean).join('; ');
   }
-  const at = (/** @type {{ where: string }} */ r) => /** @type {[string, number]} */ ([fileOf(r.where), Number(r.where.split(':').pop())]);
+  rows.push(...old.filter((r) => r.state === 'retired' && !now.has(r.key)).map(({ line, ...r }) => r));
+  const at =(/** @type {{ where: string }} */ r) => /** @type {[string, number]} */ ([fileOf(r.where), Number(r.where.split(':').pop())]);
   return rows.sort((a, b) => {
     const [fa, la] = at(a);
     const [fb, lb] = at(b);
@@ -640,6 +649,10 @@ export async function check(root, files = EXTRACTED, { glossaryAll = false } = {
     }
     for (const r of rows) {
       if (needed.has(r.key)) continue;
+      if (r.state === 'retired') {
+        if (!r.text || !RETIRED.test(r.note)) bag.push({ file, line: r.line, message: `${tag}'s retired row for "${r.en}" needs its text and a note saying until when: "retired: <plugin> <version> says it; delete this row when <version> is out of use"` });
+        continue;
+      }
       const base = r.key.split('#')[0];
       const m = messages.get(base);
       bag.push({ file, line: r.line, message: m?.kind === 'plural' ? `${tag} has no "${r.key.split('#')[1]}" form: its categories are ${categories(tag).join(', ')}` : `"${r.en}" is no longer in the code: run npm run strings` });
