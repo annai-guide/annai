@@ -63,13 +63,22 @@ test('over HTTP, on real timers, a reminder reaches the push service at its time
   }
 });
 
-test("the runner keeps off annai's own ports, and asks for the app's address", () => {
-  const taken = spawnSync(process.execPath, [serve, '--port', '8790', '--origin', 'https://x.example'], { encoding: 'utf8' });
-  assert.equal(taken.status, 1);
-  assert.match(taken.stderr, /annai's own/);
-  const bare = spawnSync(process.execPath, [serve, '--port', '0'], { encoding: 'utf8' });
-  assert.equal(bare.status, 1);
-  assert.match(bare.stderr, /--origin/);
+test("the runner keeps off annai's own ports, and asks for the app's address", async () => {
+  // Its own key and data files and a time limit: if a refusal broke, the relay it started would key itself here and be stopped, not run on with the home folder's key.
+  const dir = await mkdtemp(join(tmpdir(), 'annai-relay-'));
+  const own = ['--keys', join(dir, 'vapid.json'), '--data', join(dir, 'data.json')];
+  /** @param {string[]} args */
+  const run = (args) => spawnSync(process.execPath, [serve, ...args, ...own], { encoding: 'utf8', timeout: 10_000 });
+  try {
+    const taken = run(['--port', '8790', '--origin', 'https://x.example']);
+    assert.equal(taken.status, 1);
+    assert.match(taken.stderr, /annai's own/);
+    const bare = run(['--port', '0']);
+    assert.equal(bare.status, 1);
+    assert.match(bare.stderr, /--origin/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test('wrangler.toml: one SQLite-backed Durable Object class per subscription, the rate limit, the route, no key; index.js exports both', async () => {
