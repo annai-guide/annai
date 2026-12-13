@@ -769,6 +769,7 @@ export class Halves {
     if (this.#elsewhere(w)) return; // after every wait: the one the second model's connection was
     if (this.koeState !== 'down') {
       this.#koeSaid(); // no session can answer a typed line now (today's spend reached or its read refused, or the link failed, which rests nothing): Kokoro waits no longer
+      if (w.kind === 'user' && this.live.failed) this.live.unanswered(t`Koe's live voice couldn't start`);
       // No session could take Kokoro's note for the user, and Koe stays live (today's spend reached or its read refused): annai shows it.
       if (isForUser(w)) await this.#backstop([w]);
       this.#annai(w); // in the open conversation, which is the wake's: #elsewhere has just asked
@@ -834,7 +835,7 @@ export class Halves {
 
   /**
    * A live session dropped and Koe didn't connect again (none tried after a refused key, "not found" as at Gemini's idle close, or no answer twice;
-   * else its tries failed): Kokoro is told, and when Koe was cut off mid-sentence and is now on Classic (her live model resting for a provider's
+   * else its one try failed): Kokoro is told, and when Koe was cut off mid-sentence and is now on Classic (her live model resting for a provider's
    * refusal, or for no answer), Koe finishes the answer through the speech pipeline, or Kokoro does while Koe is down. After a link that fails (the
    * user's pick, 2026-11-30: it never rests the live model) or Gemini's idle close nothing rests: Koe stays live and the cut answer is left as heard (✂):
    * the next tap asks again.
