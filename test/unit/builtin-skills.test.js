@@ -280,7 +280,7 @@ test("prepare-a-day's \"## When\" ends with what a second ask and an ask for tod
 // and on the second tap she gave the booked dinner other places on 3 of 4 Japanese days, so step 5 says "never" in a sentence of its own.
 test("prepare-a-day's walk gives each meal a piece, booked or not, keeps a piece unless it names what changed, gives each meal and stop its other places (a stop's looked for among sights near it) and a booked or fixed item never, and changes no item unasked but for her spots' times; a closed place she finds is asked about, not switched (the named model's rerun, 2026-12-07, its review's fix round 1, and its real checks, 2026-12-08 and 2026-12-12), word for word", async () => {
   const text = String((await loadBuiltinSkills(read)).find((s) => s.name === 'prepare-a-day')?.text);
-  assert.match(text, /\n4\. Write a piece on each spot, on each meal, booked or not, and on each other stop where something is worth saying on arriving: /);
+  assert.match(text, /\n4\. Write a piece on each spot, on each meal with a start time, booked or not, and on each other stop where something is worth saying on arriving: /);
   assert.match(text, / An item that already has a piece keeps it, unless the piece names a time or an item that changed: then patch it\.\n5\. /);
   // Step 5 by its rule: the stops it names as examples may change (the review: "a castle" named the test day's own castle, so it went).
   // "booked or fixed", as the Other places bullet and lacks (core plan.js) read it: a fixed item is given none either.
