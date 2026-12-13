@@ -463,8 +463,9 @@ function watchErrors(/** @type {any} */ store, /** @type {ReturnType<typeof star
       explainStorageFull({ notices: shell.notices, go: (/** @type {string} */ hash) => { location.hash = hash; } }, err);
       return;
     }
-    // The card says the details are in Trace only once they are: what failed may be the writing itself (live mode's log).
-    logEvent(store, SYS, { type: 'error', data: { message: thrownWords(err), stack: String(err?.stack ?? '').slice(0, 2000) } }).then(() => true, () => false).then((noted) => shell.notices.card({
+    // The card says the details are in Trace only once they are: what failed may be the writing itself (live mode's log). Blanked: a plugin's
+    // own uncaught refusal quotes an address, password and all (§9.9).
+    secretFreeLog(store, SYS)({ type: 'error', data: { message: thrownWords(err), stack: String(err?.stack ?? '').slice(0, 2000) } }).then(() => true, () => false).then((noted) => shell.notices.card({
       tone: 'warn', title: t`Something went wrong`,
       body: noted ? t`annai kept running. The details are in Trace.` : t`annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.`,
       actions: noted ? [{ label: t`Open Trace`, run: () => { location.hash = '#/trace'; } }] : [],

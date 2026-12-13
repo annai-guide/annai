@@ -87,11 +87,14 @@ function userPass(v) {
  * Credentials by their shape, whoever's they are, so that even one annai doesn't keep never shows: a SigV4 Authorization header, a Bearer
  * value (one holding a digit, or a JWT, which starts "eyJ": most real tokens have one, and "Bearer instruments" stays; a token of letters
  * only, if annai doesn't keep it, is left, and one annai keeps is blanked whatever its shape), a Basic value (RFC 7617's
- * user:password; "Basic authentication" and "Basic Economy/Main" stay), and a presigned URL's signature, credential and token. They run over
- * ordinary answers too (a search provider's rows, a tool's text), so each is as narrow as its credential allows.
+ * user:password; "Basic authentication" and "Basic Economy/Main" stay), a presigned URL's signature, credential and token, and an address's
+ * name and password (RFC 3986's userinfo, to its last at sign: the engines quote an address they refuse as typed; a name alone too, a token
+ * where some services take one; mailto: and a mail address stay). They run over ordinary answers too (a search provider's rows, a tool's
+ * text), so each is as narrow as its credential allows.
  * @type {[RegExp, (whole: string, ...parts: string[]) => string][]}
  */
 const SHAPES = [
+  [/(?<!mailto):\/\/[\w.~%!$&'()*+,;=:@-]+@/gi, () => `://${BLANK}@`],
   [/\bAWS4-HMAC-SHA256\s+Credential=[^\s,]+(?:,\s*SignedHeaders=[^\s,]+)?(?:,\s*Signature=[0-9a-f]+)?/gi, () => `AWS4-HMAC-SHA256 ${BLANK}`],
   [/\b(Bearer)\s+([A-Za-z0-9._~+/=-]{8,})/g, (whole, word, value) => (/\d/.test(value) || value.startsWith('eyJ') ? `${word} ${BLANK}` : whole)],
   [/\b(Basic)\s+([A-Za-z0-9+/]{6,}={0,2})/g, (whole, word, value) => (userPass(value) ? `${word} ${BLANK}` : whole)],

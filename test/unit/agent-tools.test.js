@@ -4,9 +4,10 @@ import { createMemoryStore, keysUnread } from '../fakes/store-memory.js';
 import { Registry } from '../../src/core/registry.js';
 import { tsv } from '../../src/core/tsv.js';
 import { checkTool, toolList, definitions, runTool, Stuck, resolvePath, RESULT_MAX } from '../../src/core/agent/tools.js';
-import { tracedFetch, withoutSecrets, withoutSecretsIn, traceUrl } from '../../src/core/agent/net.js';
+import { tracedFetch, withoutSecrets, withoutSecretsIn, traceUrl, secretFreeLog } from '../../src/core/agent/net.js';
 import { wellFormed } from '../../src/core/web-search.js';
 import { readAppSettings } from '../../src/core/settings.js';
+import { SYS } from '../../src/core/scopes.js';
 import { hostKit, codePlugin, builtinUrl } from './package-kit.js';
 
 const tool = (/** @type {string} */ name, /** @type {any} */ run = () => 'ok') => ({ name, description: `The ${name} tool.`, input: { type: 'object' }, run });
@@ -243,6 +244,79 @@ test("a credential is blanked by its shape, in an error's words and in a tool's 
     assert.deepEqual((await runTool(tools.trail_say, { n }, call(), kept)).output, { content: want }, `text ${n}`);
     assert.deepEqual((await runTool(tools.trail_fail, { n }, call(), kept)).output, { content: `Error: ${want}`, isError: true }, `error ${n}`);
   }
+});
+
+// How Chromium 153, Firefox 155 and WebKit 26.6 (Playwright 1.63, measured 2026-12-13) refuse an address with a name and password: each quotes
+// it as typed. Then what blanking leaves of each.
+const REFUSED_WORDS = [
+  ["Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://alice:s3cret@nas.example/dav/",
+    "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://«key»@nas.example/dav/"],
+  // A password with an @ in it: the address's name and password end at its last @, as the engines read it.
+  ["Failed to construct 'Request': Request cannot be constructed from a URL that includes credentials: https://alice:s3cret@home@nas.example/dav/",
+    "Failed to construct 'Request': Request cannot be constructed from a URL that includes credentials: https://«key»@nas.example/dav/"],
+  ['Window.fetch: HTTPS://alice:s3cret@NAS.example/dav/ is an url with embedded credentials.', 'Window.fetch: HTTPS://«key»@NAS.example/dav/ is an url with embedded credentials.'],
+  ['WorkerGlobalScope.fetch: wss://alice:s3cret@nas.example/live is an url with embedded credentials.', 'WorkerGlobalScope.fetch: wss://«key»@nas.example/live is an url with embedded credentials.'],
+  ["Failed to execute 'fetch' on 'Window': Failed to parse URL from https://alice:s3cret@nas.example:99999/", "Failed to execute 'fetch' on 'Window': Failed to parse URL from https://«key»@nas.example:99999/"],
+  ['"https://alice:s3cret@nas.example:99999/" cannot be parsed as a URL.', '"https://«key»@nas.example:99999/" cannot be parsed as a URL.'],
+  // A name alone: some services take a token there.
+  ['Window.fetch: https://alice@nas.example/dav/ is an url with embedded credentials.', 'Window.fetch: https://«key»@nas.example/dav/ is an url with embedded credentials.'],
+];
+
+test("an address's name and password are blanked by their shape, as the engines quote a refused address, through withoutSecrets and withoutSecretsIn (userinfo-next)", async () => {
+  for (const [text, want] of REFUSED_WORDS) {
+    assert.equal(await withoutSecrets(store, text), want, text);
+    assert.deepEqual(await withoutSecretsIn(store, { name: 'tool nas_list', message: text }), { name: 'tool nas_list', message: want }, text);
+  }
+});
+
+test("ordinary travel text keeps every word: mail addresses, mailto:, times, a handle or a map's @ in an address's path, and Japanese and Chinese text (userinfo-next)", async () => {
+  const kept_ = [
+    'Write to info@hotel-sakura.example or call +81 3-1234-5678.',
+    'Contact: <a href="mailto:info@hotel.example">info@hotel.example</a>, and mailto:info@hotel.example?subject=Booking',
+    '<a href="https://hotel.example">info@hotel.example</a> [Website](https://hotel.example)[Email](mailto:info@hotel.example)',
+    'The train leaves at 12:30@platform 3; the bus at 14:05@stop B.',
+    'Tokyo Station (東京駅) https://ja.wikipedia.org/wiki/東京駅 — 丸の内口から徒歩5分。お問い合わせ：info@hotel.example',
+    '公式サイトhttps://hotel.exampleまたはinfo@hotel.exampleまで',
+    '官网：https://hotel.example，邮箱：info@hotel.example',
+    'https://www.google.com/maps/place/Tokyo+Station/@35.6812362,139.7671248,17z/data=!3m1!4b1',
+    'Follow https://mastodon.social/@tokyotrails, https://www.youtube.com/@japanguide and https://matrix.to/#/@trails:matrix.example',
+    '{{listing | name=Hotel Sakura | url=https://hotel.example | email=info@hotel.example}} url=https://hotel.example|email=info@hotel.example',
+    'https://hotel.example?mail=info@hotel.example and https://hotel.example#info@hotel.example',
+    'title\turl\tsnippet\nHotel Sakura\thttps://hotel.example/\tinfo@hotel.example, open 7:00–23:00',
+    'Check-in from 15:00; see https://hotel.example:8443/checkin or mail front@hotel.example',
+  ];
+  for (const text of kept_) assert.equal(await withoutSecrets(store, text), text, text);
+});
+
+test("a third-party tool whose own fetch is refused for the address's name and password: Shiori's tool result and the plugin.error line hold «key», never the password (userinfo-next)", async () => {
+  /** @type {(ev: any) => unknown} */
+  let log = () => undefined;
+  const { host, registry, store: kept } = await hostKit({ log: (ev) => log(ev) });
+  log = secretFreeLog(kept, SYS);
+  const address = 'https://alice:s3cret@nas.example/dav/';
+  await host.install(codePlugin('nas', `annai.tools.register({ name: 'nas_list', description: 'NAS.', input: { type: 'object' }, run: async () => { await fetch(${JSON.stringify(address)}); return 'listed'; } });`));
+  await host.start('nas');
+  const t = registry.entries('tool').find((e) => e.item.name === 'nas_list')?.item;
+  // The browser's refusal (Chromium's words) is an answer; Node's own fetch refuses it in words no engine gives, so that counts, and is logged.
+  const real = globalThis.fetch;
+  globalThis.fetch = async (/** @type {any} */ url) => { throw new TypeError(`Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: ${url}`); };
+  try {
+    assert.deepEqual((await runTool(t, {}, call(), kept)).output, { content: `Error: ${REFUSED_WORDS[0][1]}`, isError: true });
+  } finally {
+    globalThis.fetch = real;
+  }
+  const counted = (await runTool(t, {}, call(), kept)).output;
+  assert.equal(counted.isError, true);
+  assert.match(counted.content, /^Error: nas: The tool nas_list failed: .*https:\/\/«key»@nas\.example\/dav\/$/);
+  /** @type {any[]} */
+  let lines = [];
+  for (let i = 0; i < 50 && !lines.length; i++) {
+    await new Promise((r) => setTimeout(r, 10));
+    lines = await kept.tx(['events'], 'readonly', (x) => x.listEvents(SYS, { types: ['plugin.error'] }));
+  }
+  assert.equal(lines.length, 1);
+  assert.match(lines[0].data.message, /https:\/\/«key»@nas\.example\/dav\/$/);
+  assert.equal(JSON.stringify([counted, lines]).includes('s3cret'), false);
 });
 
 test("runTool: a third-party plugin's error ending in annai's time-limit words, its key in it, holds «key», then the words: they are annai's only when its own time limit came (plugin-words-next)", async () => {
