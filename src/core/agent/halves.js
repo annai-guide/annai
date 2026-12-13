@@ -990,8 +990,7 @@ export class Halves {
         await this.koe.opening.catch(() => {});
         const e = await this.live.write(text, own);
         if (!e) return this.kokoro.send(text, own); // another conversation was loaded meanwhile
-        this.#lines++; // a tap whose open this line shares fails with it: the line's card says it (#liveTapFailed)
-        return this.#alongside(this.#live(() => this.live.send(e, text), { kind: 'user', text, logged: true, ...(e?.scope ? { scope: e.scope } : {}) }).finally(() => { this.#lines--; }));
+        return this.#alongside(this.#live(() => this.live.send(e, text), { kind: 'user', text, logged: true, ...(e?.scope ? { scope: e.scope } : {}) }));
       }
       this.koe.send(text, own);
     }, (e) => {
@@ -1112,24 +1111,21 @@ export class Halves {
   /** What follows a live tap whose session could not open (or nothing). @type {Promise<void> | undefined} */
   #tapFollow;
 
-  /** The lines they sent that #live still places. */
-  #lines = 0;
-
   /**
    * A tap's live session could not open: Koe's way is worked out again. If another Realtime model now answers, the tap goes to it;
    * if Classic (or Kokoro) can answer and is idle, the tap goes to it (a half already working is never tapped: a tap stops a turn);
-   * else the user is told: with Koe still live (the link failed, which rests nothing), to tap again, unless a line shares the open (`sent`): its card (#live) says to send it again, not to tap; with Koe down, that Shiori answers.
+   * else the user is told: with Koe still live (the link failed, which rests nothing), to tap again; with Koe down, that Shiori answers. A line sent into the same open
+   * has its own card (#live: send it again if no answer comes), beside this one: the tap says what a tap does, the line says what theirs needs.
    */
   async #liveTapFailed() {
     const was = this.#liveId;
-    const sent = this.#lines > 0; // a line sent into the same open fails with it, and says so (#live): one card
     await this.#refresh();
     const again = this.koeState === 'live' && this.#liveId !== was && this.live.state === 'closed' && !this.live.busy;
     if (again || (this.koeState !== 'live' && this.#idle(this.talking))) {
       this.#tapNow();
       if (again) return this.#tapFollow; // the next model may fail too
     }
-    if (this.koeState === 'live' && !sent) this.#notice({ tone: 'warn', title: t`Koe's live voice couldn't start`, body: t`Tap to try again.` });
+    if (this.koeState === 'live') this.#notice({ tone: 'warn', title: t`Koe's live voice couldn't start`, body: t`Tap to try again.` });
     else if (this.koeState === 'down') this.#notice({ tone: 'warn', title: t`Koe's live voice couldn't start`, body: t`Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.` });
   }
 

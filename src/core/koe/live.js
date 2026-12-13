@@ -224,7 +224,7 @@ export class LiveKoe {
    * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, told: string[], more?: boolean, cue?: boolean, fyi?: boolean } | null}
    */
   #due = null;
-  /** A line they sent (send: typed, a photo, a tapped choice) went into this session: the link losing it, with no microphone listening, says to send it again if no answer comes (#gone). Only a close ends it: no provider says which input a reply of hers answers, so whether she answered it is never asked here; they see it. */
+  /** A line they sent (send: typed, a photo, a tapped choice, a heard line they claimed for Shiori, a hand-over) went into this session: the link losing it, with no microphone listening, says to send it again if no answer comes (#gone). Only a close ends it: no provider says which input a reply of hers answers, so this mark never asks whether she answered it (#answers still judges her reply for the line's wait); they see it. */
   #typed = false;
   /** A silent session was replaced already, with no answer since: the next silence is only traced. */
   #rescued = false;
@@ -2215,7 +2215,11 @@ export class LiveKoe {
     else if (sent) this.unanswered(t`Koe's live voice was interrupted`);
   }
 
-  /** A card: the link lost a session a line of theirs went into (#gone), or none came up for it (Halves #live). It claims nothing of her answer, which the page can't know: they send it again if none comes (Kokoro's may, beside it). @param {string} title */
+  /**
+   * A card: the link lost a session a line of theirs went into (#gone), or a dead link kept any from coming up for it (Halves #live). A provider's refusal at the open rests the model instead:
+   * Koe's next model, or Koe · Chat, takes the line with no card, or with none left Halves says that Shiori answers. It claims nothing of her answer, which the page can't know: they send
+   * it again if none comes (Kokoro's may, beside it). @param {string} title
+   */
   unanswered(title) { this.c.notice({ tone: 'warn', title, body: t`If no answer comes, send your message again.` }); }
 
   /**

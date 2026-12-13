@@ -1,5 +1,5 @@
 {
-  "build": "7bc6daeaa1d2",
+  "build": "e64e79211440",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -41,7 +41,7 @@
     "/src/core/agent/budgets.js": "6c76764ba3d6",
     "/src/core/agent/compaction.js": "a27dec310ee4",
     "/src/core/agent/context.js": "b062b6fbd2cd",
-    "/src/core/agent/halves.js": "ae86c103ae44",
+    "/src/core/agent/halves.js": "f8b0d6852c46",
     "/src/core/agent/instructions.js": "545d40b8380f",
     "/src/core/agent/listen.js": "41cbb9219102",
     "/src/core/agent/log.js": "58b0e11f6639",
@@ -113,7 +113,7 @@
     "/src/core/intl.js": "02d97f7ff33b",
     "/src/core/koe/context.js": "c3e28d772715",
     "/src/core/koe/instructions.js": "50e0b7d1d30c",
-    "/src/core/koe/live.js": "a2b5268dc90d",
+    "/src/core/koe/live.js": "e6ae846952fa",
     "/src/core/koe/loud.js": "5ef2922e048e",
     "/src/core/koe/tools.js": "64f0a2e29e3d",
     "/src/core/l10n-list.js": "98de5dc21171",
@@ -305,7 +305,7 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "3fa780089297",
+    "/l10n/ja.json": "7d14353b10df",
     "/l10n/zh-Hans.json": "d94b600ab10a",
     "/l10n/zh-Hant.json": "121973787ee6"
   }
