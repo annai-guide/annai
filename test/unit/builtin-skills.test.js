@@ -275,12 +275,16 @@ test("prepare-a-day's \"## When\" ends with what a second ask and an ask for tod
 // rain needs a forecast the skill never asks for; the plan's own place says whether it is outdoors, for a meal or a stop). Asked again with lunch moved, one run rewrote all five pieces, three naming no time, and another left
 // one naming the old time: step 4 itself keeps a piece unless it names what changed ("## When" had said it, and she follows the numbered steps). A
 // closed place was said and never asked about: "## After" has her end on that question, and the section's line points there.
-test("prepare-a-day's walk keeps a piece unless it names what changed, gives each meal and unbooked stop its other places (a stop's looked for among sights near it), and changes no item unasked but for her spots' times; a closed place she finds is asked about, not switched (the named model's rerun, 2026-12-07, its review's fix round 1, and its real check, 2026-12-08), word for word", async () => {
+// U312's real check (2026-12-12; .superpowers/briefs/gaps-real-report.md): the booked dinner had its piece after one tap on 4 of 12 days (prepares, core
+// plan.js, asks a meal's piece booked or not, and step 4 named only stops "where something is worth saying"), so step 4 names each meal, booked or not;
+// and on the second tap she gave the booked dinner other places on 3 of 4 Japanese days, so step 5 says "never" in a sentence of its own.
+test("prepare-a-day's walk gives each meal a piece, booked or not, keeps a piece unless it names what changed, gives each meal and stop its other places (a stop's looked for among sights near it) and a booked or fixed item never, and changes no item unasked but for her spots' times; a closed place she finds is asked about, not switched (the named model's rerun, 2026-12-07, its review's fix round 1, and its real checks, 2026-12-08 and 2026-12-12), word for word", async () => {
   const text = String((await loadBuiltinSkills(read)).find((s) => s.name === 'prepare-a-day')?.text);
+  assert.match(text, /\n4\. Write a piece on each spot, on each meal, booked or not, and on each other stop where something is worth saying on arriving: /);
   assert.match(text, / An item that already has a piece keeps it, unless the piece names a time or an item that changed: then patch it\.\n5\. /);
   // Step 5 by its rule: the stops it names as examples may change (the review: "a castle" named the test day's own castle, so it went).
   // "booked or fixed", as the Other places bullet and lacks (core plan.js) read it: a fixed item is given none either.
-  assert.match(text, /\n5\. Give its other places \(below\) to each meal, and each stop where they spend time \([^)\n]+\), that isn't booked or fixed\.\n6\. An item already there gets one `patch`/);
+  assert.match(text, /\n5\. Give its other places \(below\) to each meal, and each stop where they spend time \([^)\n]+\); a booked or fixed item never gets them\.\n6\. An item already there gets one `patch`/);
   assert.match(text, /; piece: null takes one off\. Never change an item's title, place, times or notes unless they asked; your own spots' times may move with the day\.\n\n## Writing a piece\n/);
   assert.match(text, /\(for a meal another kind of food, quick or sit-down; for a stop another viewpoint, a short walk or a beach near it; indoors when the plan is outdoors\)\. Use nearby at the item's place \(kinds sights for a stop\), guide and web_search\.\n/);
   assert.match(text, /\n- If you find the item's own place closed at its time \(they haven't told you\), don't switch it yourself: ask in your closing\.\n/);
