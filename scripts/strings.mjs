@@ -6,7 +6,7 @@
 // l10n.plural and l10n.both, in rows keyed "<id>:…", from which it writes each plugin's words in each language beside annai's
 // catalog, catalog/l10n/<tag>/<id>.json, which a phone fetches for its screens' language (plugin-l10n-fetch).
 //   node scripts/strings.mjs                    updates the TSVs, the JSON files (the official plugins' too: run npm run catalog
-//                                               after), src/core/l10n-list.js and sw.js's LANGS; names each official plugin's row it drops
+//                                               after), src/core/l10n-list.js and sw.js's LANGS; names each official plugin's row it drops that a released version may still say
 //   node scripts/strings.mjs --check            exits 1 on any missing, stale or wrong word (a draft carried over from changed English
 //                                               too, until it is rewritten), any collision, any stale file, and any bare English
 //                                               where a screen surely shows it (npm run check)
@@ -394,10 +394,10 @@ const mayBeReleased = (r) => r.key.includes(':') && !r.key.includes(':@keywords.
  * The rows an update leaves out that a released version of an official plugin may still say (mayBeReleased) and that are not `retired`
  * (that one is kept). The one file per language serves every version of the plugin (docs/translating.md), so the run names them.
  * annai's own rows are not named: each build's words are part of its identity (stamp.mjs hashes l10n/<tag>.json into it) and an older
- * annai reads its own words file, but for one narrow window: a language picked between a release and the restart, when sw.js cacheWords
- * overwrites the running version's file (docs/limitations.md, "A language picked between a release and the restart can show the new
- * release's reworded words in English"). Its fix is one guard in sw.js, so `retired` is not the tool for annai's own rows, and every
- * reworded message drops its row, so the line would be on most runs.
+ * annai reads its own words file, but for one short window: a language picked between a release and the restart gets the newest file
+ * (sw.js cacheWords; a version caches only its chosen language at install) (docs/limitations.md, "A language picked between a release
+ * and the restart can show the new release's reworded words in English"). That window ends at the restart and is sw.js's to close, not
+ * `retired`'s, and every reworded message drops its row, so the line would be on most runs.
  * @param {Row[]} old @param {Omit<Row, 'line'>[]} rows
  */
 export function droppedPluginRows(old, rows) {
