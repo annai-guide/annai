@@ -924,7 +924,7 @@ export class LiveKoe {
     }
     if (!this.c.voice?.on) return 'typing';
     this.#lift();
-    if ((this.state === 'closed' || (this.state === 'open' && !this.#s)) && (this.#owed.waiting.length || this.#owed.sent.length)) this.#holdForUser();
+    if ((this.state === 'closed' && this.#owed.waiting.length) || (this.state === 'open' && !this.#s)) this.#holdForUser();
     this.tapping = this.#ready(this.open('tap', { mic: true })).then((ok) => ok || !this.#failed ? 'ok' : 'failed', () => 'failed');
     return 'listening';
   }
@@ -1416,7 +1416,7 @@ export class LiveKoe {
     // is the model's failure, not the link's, so it rests (a drop alone never does): Koe's next model has the answer.
     if (!again) {
       this.c.llm.bench?.bench(/** @type {string} */ (this.modelId), COOLDOWN_MS);
-      return this.#gone(true);
+      return this.#gone(true, this.#gen, false);
     }
     this.#rescued = true;
     if (due.tools) return this.#text(UNANSWERED, undefined, true, [UNANSWERED]);
@@ -2179,14 +2179,15 @@ export class LiveKoe {
     this.#s = null; // what is said meanwhile waits
     const n = ++this.#tries;
     const gen = this.#gen;
-    if (kind !== 'auth' && kind !== 'not-found' && n <= 3) {
+    const link = kind !== 'auth' && kind !== 'not-found'; // else the provider's own close
+    if (link && n <= 3) {
       await new Promise((r) => setTimeout(r, (250 * 2 ** (n - 1) * (this.c.secondMs ?? 1000)) / 1000));
       if (gen === this.#gen && (await this.#reconnect(why))) {
         this.c.llm.bench?.clear(/** @type {string} */ (this.modelId));
         return;
       }
     }
-    this.#gone(cut, gen);
+    this.#gone(cut, gen, link);
   }
 
   /** The user's words cut off as they spoke are kept, marked ✂; what they say next is a line of its own. */
@@ -2198,10 +2199,10 @@ export class LiveKoe {
     if (h) this.#hear = hearing();
   }
 
-  /** Only in its caller's generation: a close since did it all (a tap may have opened another). @param {boolean} cut @param {number} [gen] */
-  #gone(cut, gen = this.#gen) {
+  /** Only in its caller's generation: a close since did it all (a tap may have opened another). @param {boolean} cut @param {number} [gen] @param {boolean} [link] false: not the link's */
+  #gone(cut, gen = this.#gen, link = true) {
     if (this.state === 'closed' || gen !== this.#gen) return;
-    const heard = Boolean(this.#input); // what they said into it is lost: a card says so
+    const heard = link && Boolean(this.#input); // a card says so: what was said into it is not answered by Koe
     this.close('dropped');
     this.c.dropped(cut);
     if (heard) this.c.notice({ tone: 'warn', title: t`Koe's live voice was interrupted`, body: t`Tap to try again.` });
