@@ -105,7 +105,7 @@ test("keepOff: an official plugin the user turned off, whose copy isn't the cata
   const off = launched();
   const asked = repoFetch();
   await assert.rejects(ensureType(off, 'scripted', { fetch: asked.get, keepOff: true }), (/** @type {any} */ e) => /is turned off.*Turn it on in Settings → Plugins/s.test(e.message) && /^Scripted model, which is turned off, isn't switched on by this\. Turn it on in Settings → Plugins, then try again\.$/.test(e.shown));
-  assert.deepEqual(asked.asked, ['/catalog/plugins.json'], 'nothing downloaded');
+  assert.deepEqual(asked.asked, [], 'nothing downloaded, nor the catalog read: annai names the plugin from its own list, and the refusal needs no answer');
   assert.deepEqual([(await off.installed())['scripted-model'].enabled, (await stored()).endsWith('// another copy')], [false, true], 'not written, not switched on');
   await ensureType(off, 'scripted', { fetch: asked.get });
   assert.deepEqual([(await off.installed())['scripted-model'].enabled, (await stored()).endsWith('// another copy'), endpointTypes(off.registry).has('scripted')], [true, false, true], "the user's tap: the catalog's copy, on and running");
@@ -149,7 +149,7 @@ test("M6: a third party's protocol with the type of annai's own doesn't keep ann
   assert.deepEqual(registry.clashes('my-scripted').map((c) => [c.name, c.owner, c.reserved]), [['scripted', 'scripted-model', true]]);
 });
 
-test("M6 fix: offline, a third party's protocol doesn't stand in for annai's own that is installed but turned off", async () => {
+test("M6 fix: offline, a third party's protocol doesn't stand in for annai's own that is installed but turned off; a tap that keeps it off says to turn it on", async () => {
   const { host, registry } = await setup();
   await ensureType(host, 'scripted', { fetch: repoFetch().get });
   await host.setEnabled('scripted-model', false);
@@ -158,8 +158,35 @@ test("M6 fix: offline, a third party's protocol doesn't stand in for annai's own
   await host.install(mine, { source: 'file' });
   await host.start('my-scripted');
   assert.equal(endpointTypes(registry).get('scripted'), undefined);
-  await assert.rejects(ensureType(host, 'scripted', { fetch: async () => { throw new TypeError('Failed to fetch'); }, keepOff: true }), /couldn't be loaded/);
+  // keepOff: the plugin is on the device and turning it on in Settings → Plugins works offline, so the words are the online ones, not "couldn't be loaded".
+  await assert.rejects(ensureType(host, 'scripted', { fetch: async () => { throw new TypeError('Failed to fetch'); }, keepOff: true }),
+    (/** @type {any} */ e) => /is turned off.*Turn it on in Settings → Plugins/s.test(e.message) && /^Scripted model, which is turned off, isn't switched on by this\. Turn it on in Settings → Plugins, then try again\.$/.test(e.shown));
   assert.equal(endpointTypes(registry).get('scripted'), undefined);
+  assert.equal((await host.installed())['scripted-model'].enabled, false, 'not switched on');
+});
+
+test("offline, annai's own plugin that is off: only a tap that keeps it off says to turn it on, as online; the user's own tap, and a plugin switched off after errors, ask for the connection", async () => {
+  const { host, registry } = await setup();
+  const offline = async () => { throw new TypeError('Failed to fetch'); };
+  await ensureType(host, 'scripted', { fetch: repoFetch().get });
+  await ensureProvided(host, 'storage-type', 'webdav', { fetch: repoFetch().get });
+  await host.setEnabled('scripted-model', false);
+  await host.setEnabled('storage-webdav', false);
+  const turnedOn = /^.+, which is turned off, isn't switched on by this\. Turn it on in Settings → Plugins, then try again\.$/;
+  for (const [kind, type, id] of [['endpoint-type', 'scripted', 'scripted-model'], ['storage-type', 'webdav', 'storage-webdav']]) {
+    // The words are what the online tap says in the same state.
+    const online = await ensureProvided(host, kind, type, { fetch: repoFetch().get, keepOff: true }).catch((/** @type {any} */ e) => e);
+    assert.ok(online instanceof PluginError, kind);
+    await assert.rejects(ensureProvided(host, kind, type, { fetch: offline, keepOff: true }), (/** @type {any} */ e) => turnedOn.test(e.shown) && e.message === online.message && e.shown === online.shown, kind);
+    // Nothing written or started on either path.
+    assert.deepEqual([(await host.installed())[id].enabled, registry.list(kind).some((/** @type {any} */ x) => x.type === type)], [false, false], kind);
+    // The user's own tap (no keepOff) would turn it on, but it checks an official plugin against the catalog before starting it: offline, the connection words.
+    await assert.rejects(ensureProvided(host, kind, type, { fetch: offline }), /couldn't be loaded.*connection/, kind);
+  }
+  // On, but switched off after errors: online it starts again, even with keepOff; offline it can't be checked against the catalog, so the connection is the way out.
+  await host.setEnabled('scripted-model', true);
+  registry.disable('scripted-model', { kind: 'failed', count: 3 });
+  await assert.rejects(ensureType(host, 'scripted', { fetch: offline, keepOff: true }), /couldn't be loaded.*connection/);
 });
 
 // A third party's plugin that is off is stopped, so nothing provides its type and annai's catalog has no entry for it: the words said
@@ -191,6 +218,34 @@ test("a third party's protocol or kind of backup place that is off (turned off, 
   await assert.rejects(host.start('proto-broken'), /boom/);
   assert.equal((await host.installed())['proto-broken'].enabled, true);
   await assert.rejects(ensureType(host, 'broken-chat', { fetch: catalog, keepOff: true }), (/** @type {any} */ e) => /isn't an endpoint type annai knows/.test(e.message) && both.test(e.message) && both.test(e.shown));
+});
+
+// With no connection there is no catalog, but annai ships its own names (official-names.js): only those need it, so a third party's
+// type that is off gets the same two ways out offline, not "annai's list of plugins couldn't be loaded".
+test("offline, a third party's protocol or kind of backup place that is off, or a name nobody provides (even one an object has, like constructor), gets both ways out; annai's own name still asks for the connection", async () => {
+  const { host } = await setup();
+  const offline = async () => { throw new TypeError('Failed to fetch'); };
+  const pkg = (/** @type {string} */ id, /** @type {string} */ register) => new Map([
+    ['annai-plugin.json', utf8(JSON.stringify({ id, name: id, version: '1.0.0', api: 1, entry: 'index.js' }))], ['index.js', utf8(`export function activate(annai) { return ${register}; }`)]]);
+  await host.install(pkg('proto-third', "annai.providers.register({ type: 'third-chat', async *run() {} })"), { source: 'file' });
+  await host.install(pkg('place-third', "annai.storage.register({ type: 'third-place', name: 'Third place', stores: 'tree', where: (c) => c.where, check: async () => ({ note: '' }), list: async () => [], put: async () => ({ id: '1', at: 1 }), get: async () => new Blob([]) })"), { source: 'file' });
+  await host.start('proto-third');
+  await host.start('place-third');
+  await ensureType(host, 'third-chat', { fetch: offline });
+  await ensureProvided(host, 'storage-type', 'third-place', { fetch: offline });
+  await host.setEnabled('proto-third', false);
+  await host.setEnabled('place-third', false);
+  const both = /Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins\.$/;
+  await assert.rejects(ensureType(host, 'third-chat', { fetch: offline, keepOff: true }), (/** @type {any} */ e) => /isn't an endpoint type annai knows/.test(e.message) && both.test(e.shown));
+  await assert.rejects(ensureProvided(host, 'storage-type', 'third-place', { fetch: offline }), (/** @type {any} */ e) => /isn't a kind of backup place annai knows/.test(e.message) && both.test(e.shown));
+  await assert.rejects(ensureType(host, 'nobody-has-it', { fetch: offline }), (/** @type {any} */ e) => both.test(e.shown));
+  // A name that only the names object inherits (Object.prototype) is nobody's: not one of annai's own.
+  for (const type of ['constructor', 'toString', '__proto__']) {
+    await assert.rejects(ensureType(host, type, { fetch: offline }), (/** @type {any} */ e) => both.test(e.shown), type);
+    await assert.rejects(ensureProvided(host, 'storage-type', type, { fetch: offline }), (/** @type {any} */ e) => both.test(e.shown), type);
+  }
+  await assert.rejects(ensureType(host, 'scripted', { fetch: offline }), /couldn't be loaded/, "annai's own: its plugin comes from the catalog");
+  await assert.rejects(ensureProvided(host, 'storage-type', 'webdav', { fetch: offline }), /couldn't be loaded/, "annai's own kind of backup place");
 });
 
 test('two calls for the same type at once share one install, and the type is there once', async () => {

@@ -4,6 +4,7 @@ import { refuseBreaking, installRequirements, startUpdated } from '../requires.j
 import { t, lang } from '../l10n.js';
 import { sentences } from '../intl.js';
 import { quietly } from '../answer.js';
+import { OFFICIAL_NAMES } from '../official-names.js';
 
 /**
  * annai's official on-demand plugins (spec §5.3, §9.1): listed in /catalog/plugins.json with the
@@ -271,11 +272,24 @@ export async function ensureProvided(host, kind, type, opts = {}) {
 /** Installs or starts what provides a type, once per host, kind and type at a time. @type {WeakMap<PluginHost, Map<string, Promise<void>>>} */
 const inFlight = new WeakMap();
 
+/** A keepOff tap doesn't switch on annai's own plugin that the user turned off: the words say how. @param {PluginHost} host @param {any} state its record @param {string} id @param {string} en its English name */
+async function turnedOff(host, state, id, en) {
+  const name = await pluginName(host, state, id, en);
+  return new PluginError(id, /* en */ `${en}, which is turned off, isn't switched on by this. ${TURN_ON}`, { shown: sentences(t`${name}, which is turned off, isn't switched on by this.`, turnOnShown()) });
+}
+
 /** @param {PluginHost} host @param {string} kind @param {string} type @param {FetchOptions} opts */
 async function ensureNow(host, kind, type, opts) {
-  // A third party's serves offline only for a name no official plugin provides: annai's own names are never theirs (Registry.owner).
+  // Only annai's own names (official-names.js, from its catalog; never a third party's, Registry.owner) need the catalog: for any other, one that can't be had is skipped.
+  const shipped = /** @type {Record<string, Record<string, string>>} */ (OFFICIAL_NAMES)[kind];
+  const own = shipped && Object.hasOwn(shipped, type) ? shipped[type] : undefined;
+  if (own && opts.keepOff) {
+    // On the device, and Settings → Plugins turns it on offline too: no catalog needed.
+    const state = (await host.installed())[own];
+    if (state?.source === 'official' && !state.enabled) throw await turnedOff(host, state, own, state.name);
+  }
   const theirs = provided(host.registry, kind).has(type);
-  const entry = (await officialPlugins(opts).catch((e) => { if (theirs) return []; throw e; })).find((p) => p.provides?.[kind]?.includes(type));
+  const entry = (await officialPlugins(opts).catch((e) => { if (own) throw e; return []; })).find((p) => p.provides?.[kind]?.includes(type));
   if (!entry && theirs) return;
   if (!entry) {
     /* en */
@@ -287,10 +301,7 @@ async function ensureNow(host, kind, type, opts) {
   // A package from elsewhere with annai's own id is neither used nor overwritten.
   if (state && state.source !== 'official') throw new PluginError(entry.id, NOT_OWN, { shown: notOwnShown() });
   // A tap turns a switched-off plugin on (§5.5); keepOff stops one the user turned off, before any write.
-  if (state && !state.enabled && opts.keepOff) {
-    const name = await pluginName(host, state, entry.id, entry.name);
-    throw new PluginError(entry.id, /* en */ `${entry.name}, which is turned off, isn't switched on by this. ${TURN_ON}`, { shown: sentences(t`${name}, which is turned off, isn't switched on by this.`, turnOnShown()) });
-  }
+  if (state && !state.enabled && opts.keepOff) throw await turnedOff(host, state, entry.id, entry.name);
   // Only files that match the catalog run as an official plugin; anything else, such as a copy a
   // restored backup brought, is fetched again from annai and checked (spec §5.3).
   if (state && state.version === entry.version && (await host.verifyOfficial(entry.id, entry))) await startOrTurnOn(host, entry.id);
