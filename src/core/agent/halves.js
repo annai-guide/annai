@@ -10,7 +10,7 @@ import { chatCandidates, koeWay, AllFailedError, whyWords } from '../llm/fallbac
 import { LiveKoe, SILENT_S } from '../koe/live.js';
 import { ProviderError, explainPlain } from '../llm/contract.js';
 import { t } from '../l10n.js';
-import { StorageFullError } from '../errors.js';
+import { StorageFullError, thrownWords } from '../errors.js';
 import { KOKORO_PART, koeSystem } from '../koe/instructions.js';
 import { koeTools, ALREADY_TOLD } from '../koe/tools.js';
 import { compactView } from '../koe/context.js';
@@ -990,7 +990,7 @@ export class Halves {
     }, (e) => {
       this.kokoro.send(text, own); // never dropped
       if (e instanceof StorageFullError) return; // the same full phone fails her turn on this line too, and the storage card says so
-      this.#notice({ tone: 'warn', title: t`Shiori answers as one half for now`, body: t`annai couldn't pass your message to Koe: ${String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)}` });
+      this.#notice({ tone: 'warn', title: t`Shiori answers as one half for now`, body: t`annai couldn't pass your message to Koe: ${String(/** @type {any} */ (e)?.shown ?? thrownWords(e))}` });
     });
   }
 
@@ -1327,7 +1327,7 @@ export class Halves {
     let left = Promise.resolve();
     if (opening) {
       updateAppSettings(this.ws, { activeTrip: trip }).catch(() => {});
-      left = this.open(trip, { moved: true }).catch((e) => this.notify({ tone: 'warn', title: t`That conversation didn't open`, body: String(e?.shown ?? e?.message ?? e), error: e }));
+      left = this.open(trip, { moved: true }).catch((e) => this.notify({ tone: 'warn', title: t`That conversation didn't open`, body: String(e?.shown ?? thrownWords(e)), error: e }));
       this.#emit('went', { trip });
     }
     // Into its queue at once when it opens (one turn), else written into it, one after the other.

@@ -640,28 +640,54 @@ test("host: a fetch that fails because the device is offline is the tool's answe
   assert.equal(registry.isDisabled('online'), false);
 });
 
-test("the rule for whose failure an error is wherever a plugin's own code makes the request and reads the reply (the tool path, and the like; an endpoint type's call goes by position): the browser's own words for a request it couldn't make or finish are the link's, by whole words, so a plugin's own TypeError that only names an identifier is its bug (cut-send-fix2, 2)", () => {
-  for (const message of ['Failed to fetch', 'Load failed', 'network error', 'NetworkError when attempting to fetch resource.', 'The network connection was lost.', 'Failed to fetch https://a.test/']) {
-    assert.equal(isFetchFailure(new TypeError(message)), true, message);
-    assert.equal(isPluginBug(new TypeError(message)), false, message);
-  }
-  for (const message of ['this.fetchModels is not a function', "Cannot read properties of undefined (reading 'networkState')", 'networks is not iterable', "Cannot read properties of undefined (reading 'fetchModels')"]) {
+/** A value as an engine of the fetch-words measurement handed it to a plugin's code: its class and its words (a string reason is the string). @param {any} r a row of test/fixtures/fetch-words.json */
+const madeFrom = (r) => (r.class === 'string' ? r.message : r.class === 'DOMException' ? new DOMException(r.message, r.name) : r.class === 'ErrorEvent' ? new ErrorEvent('error', { message: r.message })
+  : r.type ? new Event(r.type) : new (/** @type {any} */ (globalThis)[r.class])(r.message));
+
+test("the rule for whose failure an error is wherever a plugin's own code makes the request and reads the reply (the tool path, and the like; an endpoint type's call goes by position): each engine's own sentences for a request it couldn't make or finish, as measured, are the link's, and every bug the measurement made counts, whatever it names (fetch, the network); a browser Event with no words is an answer (cut-send-fix2, 2; boundary-next)", async () => {
+  const { rows } = JSON.parse(await readFile(new URL('../fixtures/fetch-words.json', import.meta.url), 'utf8'));
+  assert.equal(rows.length, 269);
+  const read = rows.filter((/** @type {any} */ r) => isPluginBug(madeFrom(r)) !== r.counts).map((/** @type {any} */ r) => `${r.engine} ${r.group} ${r.class} ${r.message ?? r.type}: expected to be ${r.counts ? 'counted' : 'spared'}`);
+  assert.deepEqual(read, []);
+  for (const r of rows.filter((/** @type {any} */ r) => r.group === 'link' && r.class === 'TypeError')) assert.equal(isFetchFailure(madeFrom(r)), true, r.message);
+  for (const message of ['this.fetchModels is not a function', "Cannot read properties of undefined (reading 'networkState')", 'networks is not iterable', "Cannot read properties of undefined (reading 'fetchModels')",
+    'The network connection was lost.', 'Failed to fetch https://a.test/', 'Failed to fetch dynamically imported module: https://a.test/x.js']) {
     assert.equal(isFetchFailure(new TypeError(message)), false, message);
     assert.equal(isPluginBug(new TypeError(message)), true, message);
   }
   assert.equal(isFetchFailure(new Error('Failed to fetch')), false, 'only a TypeError is the browser');
 });
 
-test("isBadAddress reads each engine's own words for a `new URL` that refused an address (measured in Playwright's Chromium, WebKit and Firefox builds, and Node), from a TypeError only; so does the tool path's rule (fail-owner-next, round 2 item 2)", () => {
-  for (const message of ["Failed to construct 'URL': Invalid URL", '"not an address" cannot be parsed as a URL.', 'URL constructor: not an address is not a valid URL.', 'Invalid URL', 'Failed to parse URL from not an address']) {
+test("isBadAddress reads each engine's own words for an address its `new URL`, `new Request` or fetch refused (measured in Playwright's Chromium, WebKit and Firefox builds: whole sentences, never words inside a message), from a TypeError only; so does the tool path's rule (fail-owner-next, round 2 item 2; boundary-next fixes 2 and 3)", async () => {
+  for (const message of ["Failed to construct 'URL': Invalid URL", "Failed to construct 'URL': Invalid base URL", "Failed to construct 'Request': Failed to parse URL from not an address",
+    'Request constructor: not an address is not a valid URL.', '"/x" cannot be parsed as a URL against "not an address".', '"not an address" cannot be parsed as a URL.', 'URL constructor: not an address is not a valid URL.',
+    "Failed to execute 'fetch' on 'WorkerGlobalScope': Failed to parse URL from not an address", 'WorkerGlobalScope.fetch: not an address is not a valid URL.', 'URL is not valid or contains user credentials.']) {
     assert.equal(isBadAddress(new TypeError(message)), true, message);
     assert.equal(isPluginBug(new TypeError(message)), false, message);
+  }
+  // Whole sentences, never words inside one: a bug that quotes the words, or says them alone, counts (WebKit quotes the caller's code in its messages).
+  for (const message of ["showError is not a function. (In 'showError('Invalid URL')', 'showError' is undefined)", 'my parser: invalid url format in row 3', 'Invalid URL', 'Failed to parse URL from not an address',
+    'the request includes credentials: no', "Failed to construct 'URL': Invalid URL, said the plugin"]) {
+    assert.equal(isBadAddress(new TypeError(message)), false, message);
+    assert.equal(isPluginBug(new TypeError(message)), true, message);
   }
   for (const message of ["Cannot read properties of undefined (reading 'path')", 'Failed to fetch', 'this.url is not a function', 'is not a valid value']) {
     assert.equal(isBadAddress(new TypeError(message)), false, message);
   }
+  // The measurement's own rows: every address sentence (the link's three, which FAILED covers, apart) is read, and no other row is.
+  const { rows } = JSON.parse(await readFile(new URL('../fixtures/fetch-words.json', import.meta.url), 'utf8'));
+  for (const r of rows.filter((/** @type {any} */ r) => r.class === 'TypeError')) assert.equal(isBadAddress(madeFrom(r)), r.group === 'address' && !isFetchFailure(madeFrom(r)), `${r.engine} ${r.group}: ${r.message}`);
   assert.equal(isBadAddress(new Error('Invalid URL')), false, 'only a TypeError is the engine');
   assert.equal(isBadAddress('Invalid URL'), false);
+});
+
+test("isBadAddress reads Chromium's and Firefox's words for an address with a name or password in it, from their fetch and their `new Request` (measured: fetch-words, 2026-12-12), which only the word \"fetch\" spared before (boundary-next)", () => {
+  for (const message of ["Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://u:p@a.test/",
+    "Failed to construct 'Request': Request cannot be constructed from a URL that includes credentials: https://u:p@a.test/",
+    'Window.fetch: https://u:p@a.test/ is an url with embedded credentials.', 'Request constructor: https://u:p@a.test/ is an url with embedded credentials.']) {
+    assert.equal(isBadAddress(new TypeError(message)), true, message);
+    assert.equal(isPluginBug(new TypeError(message)), false, message);
+  }
 });
 
 test('registry: switching a plugin off after repeated errors is told once, with its last error (spec §5.5)', async () => {

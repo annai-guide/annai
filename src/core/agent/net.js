@@ -2,6 +2,7 @@ import { logEvent } from '../events.js';
 import { t } from '../l10n.js';
 import { answerWords } from '../answer.js';
 import { isBase64, fromBase64 } from '../bytes.js';
+import { thrownWords } from '../errors.js';
 
 /**
  * Web requests by tools and plugins, each recorded as a net.request (spec §4.5, §15): the trace
@@ -296,7 +297,7 @@ export function tracedFetch(store, scope, who, get = (url, init) => fetch(url, i
       // with none (the engine's plain AbortError) keeps the browser's words.
       const why = init.signal?.aborted ? /** @type {any} */ (init.signal.reason) : undefined;
       const own = typeof why?.message === 'string' && !(why instanceof DOMException && why.name === 'AbortError');
-      const said = blankAll(quotedAs(String(/** @type {any} */ (own ? why : e)?.message ?? e), url, base.url), secrets);
+      const said = blankAll(quotedAs(own ? why.message : thrownWords(e), url, base.url), secrets);
       // Not kept when it held a secret, or when the keys couldn't be read to check it.
       const held = !known || leaks(said, secrets);
       /* en */

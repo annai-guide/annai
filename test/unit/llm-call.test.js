@@ -187,11 +187,40 @@ test("a run type whose own request the browser couldn't make or finish (Chromium
   registry.add('bug-plugin', 'endpoint-type', buggy);
   for (let n = 0; n < 3; n++) await assert.rejects(callOnce({ type: buggy, endpoint: endpoint(), model: model(), key: null, request, registry }), (e) => e instanceof ProviderError && e.kind === 'plugin');
   assert.deepEqual([registry.isDisabled('bug-plugin'), registry.isDisabled('run-plugin')], [true, false]);
-  // Its own `new URL` of an address as typed that isn't one (annai checks no address for a run type): the user's to fix, counted nothing.
-  const typed = { ...runType(async function* () { new URL('llm.example/v1'); }), type: 'typed-run' };
+  // A run type's own `new URL` of an address as typed that isn't one (annai checks no address for a run type) gives Chromium's sentence (the test throws it):
+  // the user's to fix, counted nothing. Node's own, a bare "Invalid URL", is no browser's, so it counts.
+  const typed = { ...runType(async function* () { throw new TypeError("Failed to construct 'URL': Invalid URL"); }), type: 'typed-run' };
   registry.add('typed-plugin', 'endpoint-type', typed);
   for (let n = 0; n < 3; n++) await assert.rejects(callOnce({ type: typed, endpoint: endpoint(), model: model(), key: null, request, registry }), (e) => e instanceof ProviderError && e.kind === 'bad-request' && e.said?.code === 'no-address' && /has no working address/.test(e.message));
   assert.equal(registry.isDisabled('typed-plugin'), false);
+});
+
+test("a run type's code that rejects with a browser Event with no words (its socket or image that wouldn't load) fails as 'unreachable' in the event's words, three times, and its plugin stays on; its own `this.fetch is not a function` three times switches it off (boundary-next: the engines' measured sentences, not whole words)", async () => {
+  const registry = new Registry();
+  const silent = { ...runType(async function* () { throw new Event('error'); }), type: 'event-run' };
+  registry.add('event-plugin', 'endpoint-type', silent);
+  for (let n = 0; n < 3; n++) await assert.rejects(callOnce({ type: silent, endpoint: endpoint(), model: model(), key: null, request, registry }), (e) => e instanceof ProviderError && e.kind === 'unreachable' && e.message === 'error event');
+  assert.equal(registry.isDisabled('event-plugin'), false);
+  const own = { ...runType(/** @this {any} */ async function* () { await this.fetch('/v1/chat'); }), type: 'fetch-run' };
+  registry.add('fetch-plugin', 'endpoint-type', own);
+  for (let n = 0; n < 3; n++) await assert.rejects(callOnce({ type: own, endpoint: endpoint(), model: model(), key: null, request, registry }), (e) => e instanceof ProviderError && e.kind === 'plugin' && /this\.fetch is not a function/.test(e.message));
+  assert.equal(registry.isDisabled('fetch-plugin'), true);
+});
+
+test("a run type's own fetch to an address with a name or password in it is a 'bad-request' with no working address, counted nothing, three times, and neither the name nor the password is in its words (boundary-next)", async () => {
+  /** @type {any[]} */
+  const logged = [];
+  const registry = new Registry({ log: (ev) => logged.push(ev) });
+  const words = ["Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://alice:s3cret@llm.test/v1",
+    'Window.fetch: https://alice:s3cret@llm.test/v1 is an url with embedded credentials.', "Failed to construct 'Request': Request cannot be constructed from a URL that includes credentials: https://alice:s3cret@llm.test/v1"];
+  let i = 0;
+  const typed = { ...runType(async function* () { throw new TypeError(words[i++]); }), type: 'credentials-run' };
+  registry.add('credentials-plugin', 'endpoint-type', typed);
+  for (let n = 0; n < words.length; n++) {
+    await assert.rejects(callOnce({ type: typed, endpoint: endpoint(), model: model(), key: null, request, registry }),
+      (e) => e instanceof ProviderError && e.kind === 'bad-request' && e.said?.code === 'no-address' && !/alice|s3cret/.test(JSON.stringify({ message: e.message, said: e.said, cause: e.cause })));
+  }
+  assert.deepEqual([registry.isDisabled('credentials-plugin'), logged.filter((e) => e.type === 'plugin.error').length], [false, 0]);
 });
 
 test('M6 fix: the plugin blamed for a bug is the one that registered the type, never a pluginId the type carries', async () => {

@@ -6,7 +6,7 @@ import { validZone, deviceZone, dayIn } from '../time.js';
 import { pointsOf } from '../after/route.js';
 import { PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { t } from '../l10n.js';
-import { EnglishError } from '../errors.js';
+import { EnglishError, thrownWords } from '../errors.js';
 import { num } from '../intl.js';
 
 /**
@@ -141,7 +141,7 @@ export class SimRun {
           await this.#settle();
         }
       } catch (e) {
-        state.error = String(/** @type {any} */ (e)?.message ?? e);
+        state.error = thrownWords(e);
       } finally {
         offOpen();
         sim.dispose();
@@ -255,7 +255,7 @@ export class SimRun {
             try {
               await ws.write(id, path, value, { author: 'user' });
             } catch (e) {
-              const why = /** @type {any} */ (e)?.errors?.join('; ') ?? String(/** @type {any} */ (e)?.message ?? e);
+              const why = /** @type {any} */ (e)?.errors?.join('; ') ?? thrownWords(e);
               /* en */ throw new EnglishError(`The itinerary's ${what} doesn't fit annai's ${path.startsWith('/plan/') ? 'plan' : 'booking'} format: ${why}. Fix it in the file and try again.`);
             }
           }

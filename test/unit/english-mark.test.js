@@ -49,7 +49,7 @@ class El extends Node {
 }
 Object.assign(globalThis, { Node, ResizeObserver: class { observe() {} }, addEventListener() {}, scrollY: 0, scrollTo() {}, getComputedStyle: () => ({ position: 'static', getPropertyValue: () => '' }), innerHeight: 800, document: { body: new El('body'), documentElement: new El('html'), createElement: (/** @type {string} */ t) => new El(t), createTextNode: (/** @type {string} */ text) => ({ text }) } });
 
-const { PluginError } = await import('../../src/core/registry.js');
+const { PluginError, Registry } = await import('../../src/core/registry.js');
 const { EnglishError } = await import('../../src/core/errors.js');
 const { englishOf, englishIn, showError, messageOf } = await import('../../src/ui/dom.js');
 const { createNotices } = await import('../../src/ui/notices.js');
@@ -79,6 +79,10 @@ test('englishOf: all of an annai-made error\'s words, the part an error names, a
   assert.equal(englishOf(new Error('The server said no')), '');
   assert.equal(englishOf(Object.assign(new Error('x'), { name: 'ProviderError' })), '');
   assert.equal(englishOf(undefined), '');
+  // A browser Event with no words gets annai's own (an image that wouldn't load): marked; an ErrorEvent's words are the browser's or the plugin's.
+  assert.equal(englishOf(new Event('error')), 'error event');
+  assert.equal(englishOf(new ErrorEvent('error', { message: 'Script error.' })), '');
+  assert.equal(messageOf(new Event('error')), 'error event');
 });
 
 test('englishIn: the English stands in its own span, where its words are in the screens\'; none gives the text whole', () => {
@@ -105,6 +109,20 @@ test('the cards for plugins that did not start hold their errors, for the notice
   const error = new PluginError('hello', 'its module has no activate() function');
   const { cards } = startCards([{ id: 'hello', error }, { id: 'old', error }], { name: (id) => id, taken: true });
   assert.deepEqual(cards.map((c) => /** @type {any} */ (c).errors), [[error], [error]]);
+});
+
+test("a start that rejects with a wordless Event: the PluginError, the start card's error and the notice card's body mark annai's words for it as English (boundary-next fix 2)", async () => {
+  const err = await new Registry().guard('hello', 'starting', () => { throw new Event('error'); })().then(() => null, (/** @type {any} */ e) => e);
+  assert.equal(err.shown, 'Starting failed: error event.');
+  assert.equal(englishOf(err), 'error event');
+  const { cards } = startCards([{ id: 'hello', error: err }], { name: (id) => id, taken: true });
+  assert.equal(englishOf(/** @type {any} */ (cards[0]).errors[0]), 'error event');
+  const notices = createNotices();
+  notices.card({ title: cards[0].title, body: cards[0].body, errors: /** @type {any} */ (cards[0]).errors });
+  assert.deepEqual(parts(notices.el.children[0].children[1]).slice(0, 2), [['Starting failed: ', null], ['error event', 'en']]);
+  // A start's own error with words, or one that is not an Event, is not marked: they are the plugin's.
+  const own = await new Registry().guard('hello', 'starting', () => { throw new Error('no key'); })().then(() => null, (/** @type {any} */ e) => e);
+  assert.equal(englishOf(own), '');
 });
 
 test('the checks of a package and of an itinerary throw errors marked as annai\'s English', async () => {

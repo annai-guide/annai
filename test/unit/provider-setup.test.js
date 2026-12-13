@@ -8,6 +8,7 @@ import { getKey, readConfig, saveRoles, saveProvider, providerOf } from '../../s
 import { setupUi, drawPanel, readyFeatured, isProviderEntry, installMissing } from '../../src/ui/provider-setup.js';
 import { setupOf } from '../../src/core/llm/setup.js';
 import { SYS, SYS_SETTINGS } from '../../src/core/scopes.js';
+import { list as llamacppList } from '../../plugins-official/provider-llamacpp/index.js';
 
 // The provider contract (decision 15): a provider plugin with code may draw its own setup panel, hand annai
 // a key to keep for one of its providers, and adjust how its abilities are called: error kinds, headers and
@@ -269,6 +270,32 @@ test("a provider's list that returns no array (nothing, null, a string, an objec
     };
     for (let i = 0; i < 4; i++) assert.deepEqual(await k.llm.listModels(id, 'chat'), [{ providerId: 'listed-1' }]);
     assert.equal(k.registry.isDisabled('provider-acme'), true, 'a list that gives none neither ended the run nor was one of it: the third crash switched it off');
+  } finally {
+    /** @type {any} */ (globalThis).acme.list = (/** @type {any} */ c) => c.protocolList();
+    /** @type {any} */ (globalThis).acme.noHeaders = had;
+  }
+});
+
+test("a model list whose body breaks off or isn't JSON is the link's or a wrong address's answer, never its provider plugin's crash: llama.cpp's own `list` over a cut in an unmeasured sentence and in WebKit's \"Load failed\", three opens each, counts nothing and stays on (boundary-next fixes 2 and 3)", async () => {
+  const had = /** @type {any} */ (globalThis).acme.noHeaders;
+  /** @type {any} */ (globalThis).acme.noHeaders = true; // the headers hook's success before each list would end a run of failures the list alone made
+  /** @type {any} */ (globalThis).acme.list = llamacppList;
+  try {
+    /** @type {() => Response} */
+    let body = () => Response.json({ data: [] });
+    const k = await kit((url) => (url.endsWith('/models') ? body() : new Response('{}', { status: 404 })));
+    const id = await k.llm.addProvider('provider-acme', { key: 'sk-acme-1' });
+    const none = () => assert.deepEqual([k.events.filter((e) => e.type === 'plugin.error'), k.registry.isDisabled('provider-acme')], [[], false]);
+    for (const words of ['The network connection was lost.', 'Load failed', 'a sentence of no engine annai measured']) {
+      body = () => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"data":[{"id":"listed')); }, pull(c) { c.error(new TypeError(words)); } }));
+      for (let i = 0; i < 3; i++) await assert.rejects(k.llm.listModels(id, 'chat'), (/** @type {any} */ e) => e.kind === 'network' && e.said?.code === 'kind', words);
+      none();
+    }
+    body = () => new Response('<html>not a list</html>');
+    for (let i = 0; i < 3; i++) await assert.rejects(k.llm.listModels(id, 'chat'), (/** @type {any} */ e) => e.kind === 'not-found' && e.said?.code === 'kind' && /may be a web page/.test(e.message));
+    none();
+    body = () => Response.json({ data: [{ id: 'listed-1' }] });
+    assert.deepEqual((await k.llm.listModels(id, 'chat')).map((m) => m.providerId), ['listed-1']);
   } finally {
     /** @type {any} */ (globalThis).acme.list = (/** @type {any} */ c) => c.protocolList();
     /** @type {any} */ (globalThis).acme.noHeaders = had;

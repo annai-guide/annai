@@ -14,6 +14,7 @@ import { joinPcm } from '../voice/pcm.js';
 import { VoiceLevel } from '../voice/level.js';
 import { newLoud, pushLoud, loudMs } from './loud.js';
 import { t } from '../l10n.js';
+import { thrownWords } from '../errors.js';
 
 /**
  * Koe live (spec §10.8): Koe as a realtime voice model, a session at a time, opened and closed as §10.8 says, never by itself.
@@ -744,7 +745,7 @@ export class LiveKoe {
     this.#input = null;
     this.listening = false;
     this.c.voice?.session('playback');
-    const p = this.c.voice?.problem(e) ?? { title: t`Listening stopped`, body: String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e) };
+    const p = this.c.voice?.problem(e) ?? { title: t`Listening stopped`, body: String(/** @type {any} */ (e)?.shown ?? thrownWords(e)) };
     this.c.notice({ tone: 'warn', title: p.title, body: p.body });
     this.#changed();
     this.#idle();
@@ -1974,7 +1975,7 @@ export class LiveKoe {
     try {
       await this.#answered(false, false);
       // Always answered: the model waits for it.
-      /* en */ const out = await this.c.koe.liveCall(e, this.#wake).catch((err) => ({ content: `Error: ${err?.message ?? err}`, isError: true }));
+      /* en */ const out = await this.c.koe.liveCall(e, this.#wake).catch((err) => ({ content: `Error: ${thrownWords(err)}`, isError: true }));
       // A card or question annai showed passes Kokoro's notes on, and answers the user; one it refused does neither. Her already_told is her word that
       // the user has the note, which she may have said of another (real Gemini, 2026-11-12: she said note 1, and called it for note 2, lost): the
       // note is shown on a silent card, at worst something the user heard (the user's pick).

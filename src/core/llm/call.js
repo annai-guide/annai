@@ -12,6 +12,7 @@ import { SYS_DEVICE, ensureDeviceScope } from '../scopes.js';
 import { forget as forgetHistory } from '../forget.js';
 import { anySignal } from '../signals.js';
 import { isFetchFailure, isBadAddress } from '../registry.js';
+import { thrownWords } from '../errors.js';
 
 /**
  * One model call (spec §9.1): the endpoint type builds the request, annai merges in the
@@ -588,7 +589,7 @@ async function* untilAborted(iterable, signal) {
 export function cannotConnect(e, signal) {
   const name = /** @type {any} */ (e)?.name;
   if (signal.aborted || name === 'AbortError' || name === 'TimeoutError') return e;
-  return new ProviderError('unreachable', String(/** @type {any} */ (e)?.message ?? e), { cause: e });
+  return new ProviderError('unreachable', thrownWords(e), { cause: e });
 }
 
 /**
@@ -640,7 +641,7 @@ export function typeWorked(type, registry) {
  * of time "timeout", stopped "cancelled", whatever was thrown as it stopped); then a reply whose body annai couldn't read (watched), "network",
  * whatever the type made of it or the browser calls it (Firefox: annai's read of a body cut mid-way gives a TypeError, the type's `res.json()` an AbortError); then an AbortError or TimeoutError the call's
  * signal didn't cause, by its name (the type's own timer, say); then the type's own ProviderError. A `run` type makes its own requests, so annai
- * has no position for them: a fetch the browser couldn't make (isFetchFailure, as for a tool) is the link's, as cannotConnect's (its
+ * has no position for them: a fetch the browser couldn't make, or a browser Event with no words (isFetchFailure, as for a tool), is the link's, as cannotConnect's (its
  * own address as typed that can't parse is callOnce's noAddress). Anything else is a bug in its plugin, counted (spec §5.5). @param {unknown} e @param {AbortSignal} signal @param {EndpointType} type
  * @param {import('../registry.js').Registry} [registry] @param {unknown} [dropped] the error the reply's body failed with (watched)
  */
@@ -655,10 +656,10 @@ export function asProviderError(e, signal, type, registry, dropped) {
   if (!own && name === 'TimeoutError') return late();
   if (!own && name === 'AbortError') return stopped();
   if (own) return e;
-  if (type.run && isFetchFailure(e)) return new ProviderError('unreachable', /** @type {TypeError} */ (e).message, { cause: e });
+  if (type.run && isFetchFailure(e)) return new ProviderError('unreachable', thrownWords(e), { cause: e });
   const by = ownerOf(type, registry);
   if (by) registry?.fail(by, /* en */ `endpoint type ${type.type}`, e);
-  return new ProviderError('plugin', String(/** @type {any} */ (e)?.message ?? e), { cause: e });
+  return new ProviderError('plugin', thrownWords(e), { cause: e });
 }
 
 /** Photos' hashes by their data, kept across calls (a conversation sends each again every turn), the latest up to PHOTO_CHARS of data. */
@@ -790,7 +791,7 @@ async function withUploads(request, { type, endpoint, model, key, uploads, get, 
             registry?.fail(by, /* en */ `endpoint type ${type.type}`, e);
             Promise.resolve(r).catch(() => {}); // an async builder's rejection: not the page's to report
           }
-          if (!traced) await trace?.upload({ endpoint: endpoint.name, url: typeof r?.url === 'string' ? r.url : `${type.type}:`, status: 0, ms: now() - started, error: String(/** @type {any} */ (e)?.message ?? e) });
+          if (!traced) await trace?.upload({ endpoint: endpoint.name, url: typeof r?.url === 'string' ? r.url : `${type.type}:`, status: 0, ms: now() - started, error: thrownWords(e) });
           if (later) uploads.hold(endpoint.id, hash); // this photo, and the new ones until a reply there that calls no tool answers a request that sent a photo's bytes (or a restart, a new key or address, a Test that passes), go as bytes there from then on
           else if (!dropped) uploads.off(endpoint.id); // a refusal, a redirect, the plugin's failure or an unreadable reply: until annai restarts, or a new key or address, or a Test that passes
         }

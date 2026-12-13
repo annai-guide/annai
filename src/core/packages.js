@@ -9,7 +9,7 @@ import { answerBytes, quietly } from './answer.js';
 import { readZip } from './zip.js';
 import { checkProviderDesc, descOrigins, CATEGORIES } from './llm/provider-desc.js';
 import { t, lang, sameLanguage } from './l10n.js';
-import { EnglishError } from './errors.js';
+import { EnglishError, thrownWords } from './errors.js';
 import { size, sentences, list } from './intl.js';
 
 /**
@@ -429,7 +429,7 @@ async function pluginPackage(files, checkNames) {
     try {
       s = parseSkill(text(bytes));
     } catch (e) {
-      throw new PluginError(id, /* en */ `Its skill ${f}: ${/** @type {any} */ (e)?.message ?? e}`);
+      throw new PluginError(id, /* en */ `Its skill ${f}: ${thrownWords(e)}`);
     }
     if (skills.some((x) => x.name === s.name)) throw new PluginError(id, /* en */ `It has two skills called ${s.name}`);
     skills.push({ name: s.name, description: s.description, folder });
@@ -511,7 +511,7 @@ export async function fetchPackage(address, { fetch: get, max = PLUGIN_MAX_BYTES
       return await readZip(first, { maxTotal: max });
     } catch (e) {
       // What is wrong with the zip is a developer's detail, in English (zip.js).
-      const why = String(/** @type {any} */ (e)?.message ?? e);
+      const why = thrownWords(e);
       throw Object.assign(new Error(t`${url.host} sent a zip annai can't open: ${why}`), { en: why });
     }
   }

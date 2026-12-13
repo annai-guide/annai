@@ -5,6 +5,7 @@ import { fromBase64 } from '../bytes.js';
 import { TEST_UPLOAD, REQUEST_MS, deleteUpload, sweepUploads } from './uploads.js';
 import { t } from '../l10n.js';
 import { sentences } from '../intl.js';
+import { thrownWords } from '../errors.js';
 
 /** A 16×16 red PNG: the small image the Test button sends (spec §9.8). */
 export const TEST_IMAGE = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mO4IydHEmIY1TCqYfhqAACaMxgQdrf9VwAAAABJRU5ErkJggg==';
@@ -43,7 +44,7 @@ const originOk = (endpoint, url) => {
 };
 
 /** @param {unknown} e */
-const asError = (e) => (e instanceof ProviderError ? e : new ProviderError('plugin', String(/** @type {any} */ (e)?.message ?? e)));
+const asError = (e) => (e instanceof ProviderError ? e : new ProviderError('plugin', thrownWords(e)));
 
 /**
  * The Test button (spec §9.8): one tiny request, then one with a small tool and a small image.

@@ -7,6 +7,7 @@ import { normalizeRows, restsOn, cooldowns, isFloor, ROWS, CHAIN, READY_MS } fro
 import { FREE_PROVIDERS, FLOOR_ROWS, knowledgeFloor, exaRead } from './free.js';
 import { readingOrder } from '../../core/languages.js';
 import { t } from '../../core/l10n.js';
+import { thrownWords } from '../../core/errors.js';
 
 export const manifest = {
   id: 'web',
@@ -165,7 +166,7 @@ export function activate(annai) {
         } catch (e) {
           if (call.signal.aborted) throw e;
           if (restsOn(e)) cooldowns.rest('exa');
-          why.push(/** @type {any} */ (e)?.late ? "Exa didn't answer in time" : String(/** @type {any} */ (e)?.message ?? e));
+          why.push(/** @type {any} */ (e)?.late ? "Exa didn't answer in time" : thrownWords(e));
         }
       }
       // 4. The model provider's own fetch tool, if one is on (spec §9.5).
@@ -246,7 +247,7 @@ export function activate(annai) {
           if (call.signal.aborted) throw e;
           failed.push({ p, e });
           const err = /** @type {any} */ (e);
-          why.push(err?.late && err.message === STEP_LATE ? `${p.name} didn't answer in time` : String(err?.message ?? e));
+          why.push(err?.late && err.message === STEP_LATE ? `${p.name} didn't answer in time` : thrownWords(e));
         }
         return null;
       };
@@ -263,7 +264,7 @@ export function activate(annai) {
         let timer;
         const slow = new Promise((resolve) => { timer = setTimeout(() => resolve({ ok: false, why: "couldn't check if it can run" }), Math.min(READY_MS.ms, room)); });
         try {
-          return await Promise.race([Promise.resolve().then(() => p.ready()).catch((/** @type {any} */ e) => ({ ok: false, why: String(e?.message ?? e) })), slow]);
+          return await Promise.race([Promise.resolve().then(() => p.ready()).catch((/** @type {any} */ e) => ({ ok: false, why: thrownWords(e) })), slow]);
         } finally {
           clearTimeout(timer);
         }

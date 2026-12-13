@@ -13,7 +13,7 @@ import { h, t, messageOf } from '../ui/dom.js';
 import { list, talkHref } from '../ui/format.js';
 import { isStandalone, requestPersist, watchForUpdates, restartInto, platform, deviceName, connectionOf } from '../ui/platform.js';
 import { explainStorageFull, explainNotice, storageFullSteps } from '../ui/storage-full.js';
-import { StorageFullError } from '../core/errors.js';
+import { StorageFullError, thrownWords } from '../core/errors.js';
 import { sentences } from '../core/intl.js';
 import { createLlm } from '../core/llm/service.js';
 import { moveOver } from '../core/llm/move-over.js';
@@ -451,7 +451,7 @@ async function registerServiceWorker(store, shell, updates) {
       shell.setUpdateReady(() => { updates.restart(); });
     }, () => updates.downloadFailed());
   } catch (e) {
-    logEvent(store, SYS, { type: 'error', data: { message: /* en */ `The offline service didn't start: ${/** @type {any} */ (e)?.message ?? e}` } }).catch(() => {});
+    logEvent(store, SYS, { type: 'error', data: { message: /* en */ `The offline service didn't start: ${thrownWords(e)}` } }).catch(() => {});
   }
 }
 
@@ -464,7 +464,7 @@ function watchErrors(/** @type {any} */ store, /** @type {ReturnType<typeof star
       return;
     }
     // The card says the details are in Trace only once they are: what failed may be the writing itself (live mode's log).
-    logEvent(store, SYS, { type: 'error', data: { message: String(err?.message ?? err), stack: String(err?.stack ?? '').slice(0, 2000) } }).then(() => true, () => false).then((noted) => shell.notices.card({
+    logEvent(store, SYS, { type: 'error', data: { message: thrownWords(err), stack: String(err?.stack ?? '').slice(0, 2000) } }).then(() => true, () => false).then((noted) => shell.notices.card({
       tone: 'warn', title: t`Something went wrong`,
       body: noted ? t`annai kept running. The details are in Trace.` : t`annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.`,
       actions: noted ? [{ label: t`Open Trace`, run: () => { location.hash = '#/trace'; } }] : [],

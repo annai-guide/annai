@@ -2,6 +2,7 @@ import { fetchPackage, addedParts, addsAnything, agreedTo, addedWords } from './
 import { t } from './l10n.js';
 import { PluginError } from './registry.js';
 import { installRequirements, checkPackageId, startUpdated } from './requires.js';
+import { thrownWords } from './errors.js';
 
 /**
  * Updates for packages installed from an address (spec §5.3: "those installed from a URL get the
@@ -37,7 +38,7 @@ export async function addressUpdates(host, { fetch, failed, unchecked }) {
       return { update };
     } catch (e) {
       // not now: the next check asks again
-      return { id, why: t`${s.name ?? id} couldn't be checked: ${String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)}` };
+      return { id, why: t`${s.name ?? id} couldn't be checked: ${String(/** @type {any} */ (e)?.shown ?? thrownWords(e))}` };
     }
   }));
   /** @type {AddressUpdate[]} */

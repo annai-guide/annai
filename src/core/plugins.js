@@ -30,6 +30,7 @@ import { toBase64, fromBase64 } from './bytes.js';
 import { OFFICIAL_NAMES } from './official-names.js';
 import { g711 } from './voice/g711.js';
 import { encodeWav, pcm16 } from './voice/pcm.js';
+import { thrownWords } from './errors.js';
 
 /** @typedef {import('./registry.js').Registry} Registry @typedef {import('./workspace.js').Workspace} Workspace */
 
@@ -692,7 +693,7 @@ export class PluginHost {
           shownVersion = m.version;
         }
       } catch (e) {
-        problem = String(/** @type {any} */ (e)?.message ?? e);
+        problem = thrownWords(e);
       }
       const active = this.active.has(id);
       const w = m && kindOfState(s) !== 'skill' ? this.#words.get(id) ?? (await this.words(id, m)) : null;
@@ -721,7 +722,7 @@ export class PluginHost {
     try {
       skill = parseSkill(t);
     } catch (e) {
-      throw new PluginError(id, String(/** @type {any} */ (e)?.message ?? e));
+      throw new PluginError(id, thrownWords(e));
     }
     if (skill.name !== id) /* en */ throw new PluginError(id, `Its ${SKILL_FILE} names "${skill.name}", not the folder it is installed in`);
     return skill;
@@ -742,7 +743,7 @@ export class PluginHost {
         try {
           return parseSkill(t);
         } catch (e) {
-          /* en */ throw new PluginError(id, `Its skill ${f}: ${/** @type {any} */ (e)?.message ?? e}`);
+          /* en */ throw new PluginError(id, `Its skill ${f}: ${thrownWords(e)}`);
         }
       };
       const skill = await read();
@@ -911,7 +912,7 @@ export class PluginHost {
                 // A fetch the browser couldn't make (offline: "Failed to fetch", Safari's "Load failed") is an answer too (§17).
                 if (!isPluginBug(e)) throw e;
                 registry.fail(id, /* en */ `tool ${tool.name}`, e);
-                throw new PluginError(id, /* en */ `The tool ${tool.name} failed: ${/** @type {any} */ (e)?.message ?? e}`, { cause: e });
+                throw new PluginError(id, /* en */ `The tool ${tool.name} failed: ${thrownWords(e)}`, { cause: e });
               }
               if (own) return out;
               // What docs/plugins.md offers a tool to return: its text, blanked of every key annai keeps; pictures and a document, base64, with

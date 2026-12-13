@@ -1,6 +1,7 @@
 export { t, tc, plural, asUser } from '../core/l10n.js';
 import { t, lang } from '../core/l10n.js';
 import { parseNum } from '../core/intl.js';
+import { isWordlessEvent, thrownWords } from '../core/errors.js';
 
 /** A lang attribute for words in a language that may not be the screens' (a plugin's): the tag, else none. @param {string} [tag] */
 export const otherLang = (tag) => (tag && tag !== lang() ? tag : undefined);
@@ -168,7 +169,7 @@ export function messageOf(e) {
   // The screens' words where an error carries them (shown), else its message or a schema's refusals (LESSONS 2026-10-27).
   if (typeof e?.shown === 'string') return e.shown;
   if (!Array.isArray(e?.errors)) {
-    const m = String(e?.message ?? e);
+    const m = thrownWords(e);
     return typeof e?.pluginId === 'string' && m.startsWith(`${e.pluginId}: `) ? m.slice(e.pluginId.length + 2) : m;
   }
   return e.errors.map((/** @type {string} */ x) => {
@@ -202,12 +203,13 @@ export function linkIn(text, ...links) {
 /**
  * The part of an error's words that is a developer's English (decision 11), "" when none: all of messageOf for a schema's refusals and
  * an error marked `en: true` (annai's own checks, EnglishError, a PluginError with no screen words); the part its `en` names, when
- * it is a string (the English inside a sentence in the screens' words). A provider's or a plugin's own words are never marked.
+ * it is a string (the English inside a sentence in the screens' words); an Event with no words (its words are annai's: thrownWords). A
+ * provider's or a plugin's own words are never marked.
  * @param {any} e
  */
 export function englishOf(e) {
   if (typeof e?.en === 'string') return e.en;
-  return typeof e?.shown !== 'string' && (e?.en === true || Array.isArray(e?.errors)) ? messageOf(e) : '';
+  return typeof e?.shown !== 'string' && (e?.en === true || Array.isArray(e?.errors) || isWordlessEvent(e)) ? messageOf(e) : '';
 }
 
 /**

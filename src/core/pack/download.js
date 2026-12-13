@@ -4,7 +4,7 @@ import { answerJSON, answerWords } from '../answer.js';
 import { readAppSettings } from '../settings.js';
 import { t } from '../l10n.js';
 import { meters } from '../live/geo.js';
-import { StorageFullError } from '../errors.js';
+import { StorageFullError, thrownWords } from '../errors.js';
 import { anySignal } from '../signals.js';
 import { guideEditions, voyageApi, wikimediaTurn, isWikimedia, nearUrl, articlesOf, wikiSaid, agentHeader, sitelinksUrl, titlesOf, summariesUrl, SUMMARIES_PER_ASK } from '../wiki.js';
 import { forget } from '../forget.js';
@@ -262,7 +262,7 @@ async function fetchPack(o) {
   const failure = (part, source, e) => {
     if (e instanceof StorageFullError) throw e; // the panel's storage-full card says what to do
     /** @type {Failure} */
-    const f = { label: partLabel(part), why: String(/** @type {any} */ (e)?.message ?? e), part, said: /** @type {any} */ (e)?.said ?? null };
+    const f = { label: partLabel(part), why: thrownWords(e), part, said: /** @type {any} */ (e)?.said ?? null };
     failed.push(f);
     // An answer annai can't use shows the source is there: the count starts over.
     fails.set(source, saysDown(e) ? { n: (fails.get(source)?.n ?? 0) + 1, last: f } : { n: 0 });
@@ -554,7 +554,7 @@ async function osm(p, ask, busy, servers, hosts) {
     }
   }
   // No server was asked when every one was left: nothing to quote.
-  const message = last === null ? null : String(/** @type {any} */ (last)?.message ?? last).replace(/\.$/, '');
+  const message = last === null ? null : thrownWords(last).replace(/\.$/, '');
   throw fault(/* en */ `OpenStreetMap didn't answer (${message ?? 'every server was left for the rest of the run'}).`, { code: 'osm', inner: /** @type {any} */ (last)?.said ?? null, message });
 }
 
