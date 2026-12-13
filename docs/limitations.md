@@ -2002,6 +2002,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** (1)'s fix is one line in `ARRIVED.check` (with no reference, the first fix is where they are then; the same fail-safe choice as C595, so a set with no fix whose first fix is already at the new place misses that stop); (2) needs a rule for how coarse a position may move or keep a stop. Both change what the traveller is told, and came after seen-rule-next's own rounds.
 - **Revisit when:** its row in docs/progress.md, in the next version.
 
+### A line typed while a live session with no microphone connects again is lost if the link never comes back
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Realtime, a session opened without the microphone (a typed line's, a reminder's) drops; while annai connects again they type a line; the connection never comes back (a dead link the phone counts as online): the line is sent nowhere, nothing answers it and no card says so (Kokoro's answer in production not verified). On main; found by micless3-next's re-review (2026-12-13, probed on the stand-in).
+- **Why:** a look first, with the drop-for-good entry beside it: where a line waiting in the session's queue should go when the session gives up (Koe · Chat, Kokoro, or a card).
+- **Revisit when:** its row in docs/progress.md, in the next version.
+
 ### A live session that drops for good while the traveller speaks ends with no word
 - **Kind:** deferred.
 - **What the traveller sees:** with Koe · Realtime, while the microphone listens the connection drops and connecting again fails (on a dead link the phone still counts as online, after up to about 15 s): the dock goes from "Listening" back to "Tap to talk" with no card, and what they said into it is not answered; a tap starts a new session. On main; found by the design check of a tap during a reconnect (2026-12-12, probed on the stand-in).
