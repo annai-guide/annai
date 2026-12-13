@@ -169,7 +169,7 @@ export class Live {
   #mem = new Map();
   /** @type {Map<string, { at: number, place: any, for?: number, km?: number }>} each watch's last firing, from the log; for: the plan item's time it was for; km: the odometer then */
   #fired = new Map();
-  /** @type {Set<string>} watches noted in a log, by scope and id, so each is noted once */
+  /** @type {Set<string>} watches' trigger errors noted in a log, by scope, id and step, so each step's is noted once */
   #noted = new Set();
   /** @type {Set<string>} live mode's own failures already told, so each is told once */
   #told = new Set();

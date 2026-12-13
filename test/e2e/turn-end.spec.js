@@ -759,6 +759,36 @@ test('drawn from the log: only the records of her turn that carries the hand-ove
   }
 });
 
+// A watch's note (live.js: a trigger type that throws) names no turn of hers: it has no heading, so no "Her turn ended" is drawn or read above it;
+// the notes about her turn keep theirs (the re-review 2 of trigger-crash-next).
+test("a watch's note has no heading, so no \"Her turn ended\" over it; the other notes keep theirs", async ({ page }) => {
+  await openApp(page, '#/trips');
+  const trip = await page.evaluate(async () => {
+    const load = (/** @type {string} */ u) => import(u);
+    const { createIdbStore } = await load('/src/core/store-idb.js');
+    const { createTrip } = await load('/src/core/scopes.js');
+    const { Workspace } = await load('/src/core/workspace.js');
+    const { record } = await load('/src/core/agent/log.js');
+    const store = await createIdbStore();
+    const id = await createTrip(new Workspace(store), { title: 'Big Sur' });
+    /** @param {any} data */
+    const put = (data) => record(store, id, { type: 'error', actor: 'system', data });
+    await put({ kind: 'model', message: "Shiori can't reach her model." });
+    await put({ kind: 'compaction', message: "Shiori couldn't tidy up the conversation." });
+    await put({ kind: 'trigger', type: 'plan', watch: 'plan:tide:low', title: 'Low tide', why: 'no tide table.', message: 'The plan watch plan:tide:low hit an error in its trigger: no tide table.' });
+    await put({ kind: 'budget', message: 'Stopped by a budget.' });
+    await put({ kind: 'silent', message: 'Her model finished without saying anything to you.' });
+    await put({ kind: 'stopped', wake: 'stop', message: 'Stopped.', quiet: true }); // nothing is taken up on opening
+    store.close();
+    return id;
+  });
+  await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
+  const note = page.locator('.convo li.system', { hasText: 'ran into a problem' });
+  await expect(note).toHaveText('The watch for "Low tide" ran into a problem: no tide table.'); // its whole text, which a screen reader reads: no heading
+  await expect(note.locator('strong')).toHaveCount(0);
+  await expect(page.locator('.convo li.system strong')).toHaveText(["Shiori can't reach her model", "Shiori couldn't tidy up the conversation", 'A budget ended her turn', 'Her turn ended']);
+});
+
 test('Undo tapped while she works, with more files handed over and waiting: the newer hand-over keeps its own Undo line, which takes back what she filed for it', async ({ page }) => {
   const llm = await startModelServer({ [MESSAGES]: [
     sse(anthropicToolReply([write('a.md'), speak('Filed.')])),
