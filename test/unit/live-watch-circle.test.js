@@ -412,7 +412,7 @@ async function setInSilence() {
   return { k, w };
 }
 
-test('an arrived watch set during a GPS silence of over 10 minutes (no fix of the last 10 minutes; the stop kept through it is no place to count from): the first good fix is where it was set, so back in Cafe A it is never "somewhere new" there (P9b); told at their next stop 1 km on', async () => {
+test('an arrived watch set during a GPS silence of over 10 minutes (no fix of the last 10 minutes; the stop kept through it is no place to count from): the first good fix in Cafe A is where it was set, while they sit on (P9b); told at their next stop 1 km on', async () => {
   const { k, w } = await setInSilence();
   await fixes(k, at('10:41'), at('10:50'), A);
   assert.deepEqual(firedOf(k, w), [], 'the first good fix, in Cafe A, is where it was set');
