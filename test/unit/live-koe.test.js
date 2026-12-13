@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
+import { modelTrace } from '../../src/core/llm/trace.js';
 import { liveKit, got, texts, soon, tone, say, sleep, lives } from './koe-live-kit.js';
 import { quiet, cat, clip, room, hum } from './voice-kit.js';
 import { cleanSaid, realWord, HOLD_MS } from '../../src/core/koe/live.js';
@@ -982,6 +983,158 @@ test("Spend per day reached: the session closes with the budget card, its turns 
     k.agent.send('Hi again');
     await idleAtOnce(k);
     assert.equal(k.server.connections().length, 1, 'no session opens over the budget');
+  } finally {
+    await k.done();
+  }
+});
+
+// Spend per day while today's spend can't be read (the user's U375, 2026-12-12, "Fail closed"): with a cap set, live talk stops as Shiori's turns do (#drain), with the same card
+// ("Shiori stopped": Something went wrong: …, stoppedCard); with none set, no read is made and nothing changes.
+/** A turn's usage of n text tokens in, as each protocol reports it: at m-live's $0.75 a million, 400,000 cost $0.30. @param {number} n */
+const textIn = (n) => ({ promptTokenCount: n, responseTokenCount: 0, promptTokensDetails: [{ modality: 'TEXT', tokenCount: n }] });
+const refusedRead = () => new DOMException('Unable to read the record', 'UnknownError');
+/** The kit's store refuses Spend per day's read (spentToday's: a read of the scopes and events), and no other, while `on`; `n` counts those reads, refused or not, as they end. @param {any} k */
+function spendRead(k) {
+  const me = { on: false, n: 0 };
+  const real = k.store.tx.bind(k.store);
+  k.store.tx = (/** @type {string[]} */ stores, /** @type {string} */ mode, /** @type {any} */ fn) => {
+    if (mode !== 'readonly' || stores.join() !== 'scopes,events') return real(stores, mode, fn);
+    const p = me.on ? Promise.reject(refusedRead()) : real(stores, mode, fn);
+    const ended = () => { me.n++; };
+    p.then(ended, ended);
+    return p;
+  };
+  return me;
+}
+/** The sessions the kit makes, as they are made. @param {any} k @returns {any[]} */
+function madeBy(k) {
+  const llm = k.agent.live.c.llm;
+  const live = llm.live;
+  /** @type {any[]} */
+  const made = [];
+  llm.live = async (/** @type {any[]} */ ...a) => {
+    const s = await live.apply(llm, a);
+    made.push(s);
+    return s;
+  };
+  return made;
+}
+/** The cards the live session raises, each as it is raised: Halves drops one identical to the one before within 5 s. @param {any} k @returns {any[]} */
+function cardsOf(k) {
+  const host = k.agent.live.c;
+  const notice = host.notice;
+  /** @type {any[]} */
+  const got = [];
+  host.notice = (/** @type {any} */ n) => { got.push(n); notice(n); };
+  return got;
+}
+/** One more turn of an open session: a line said once she listens, and its usage event waited for, then the usage check's read of today's spend (spendRead's counter) to end. @param {any} k @param {any} s @param {{ n: number }} read */
+async function turn(k, s, read) {
+  await until(() => k.agent.live.listening);
+  let used = false;
+  let reads = 0; // the reads before the usage's: the session's own listener, which starts the check, is called before this one
+  const off = s.on((/** @type {any} */ e) => { if (e.type === 'usage') [used, reads] = [true, read.n]; });
+  await say(k, 'where-eat');
+  await until(() => used, 5000);
+  off();
+  await soon(async () => read.n > reads, 5000);
+}
+const stoppedTitle = 'Shiori stopped';
+const stoppedBody = 'Something went wrong: Unable to read the record';
+const turnOf = (/** @type {number} */ tokens) => ({ said: 'Sure.', audio: tone(0.1), usage: textIn(tokens) });
+
+test("with Spend per day set and the read of today's spend refused, no live session opens: the card is the one a turn of Shiori's shows for a refused read", async () => {
+  const k = await liveKit([turnOf(400_000)]);
+  try {
+    await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
+    const read = spendRead(k);
+    read.on = true;
+    const cards = cardsOf(k);
+    k.agent.send('Hi');
+    await soon(async () => cards.length > 0 && read.n > 0, 5000);
+    await idleAtOnce(k);
+    assert.deepEqual(cards.map((/** @type {any} */ n) => [n.tone, n.title, n.body]), [['warn', stoppedTitle, stoppedBody]]);
+    assert.equal(cards[0].error?.name, 'UnknownError', "the card carries the error, as Shiori's own does (the storage-full help reads it)");
+    assert.deepEqual([k.agent.live.state, k.server.connections().length], ['closed', 0], 'no connection was made');
+    assert.deepEqual(await lives(k), [], 'and no live.session was written');
+  } finally {
+    await k.done();
+  }
+});
+
+test("a session open when its usage check's read of today's spend is refused closes with that card; it asks again at the next open, and the read going through opens it", async () => {
+  const k = await liveKit([turnOf(400_000), turnOf(400_000)]);
+  try {
+    await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
+    const read = spendRead(k);
+    const made = madeBy(k);
+    const cards = cardsOf(k);
+    k.agent.tap();
+    await until(() => k.agent.live.listening);
+    assert.equal(k.agent.live.state, 'open', 'the open\'s read went through: $0 of $0.50');
+    read.on = true;
+    await turn(k, made[0], read);
+    await made[0].closed;
+    assert.deepEqual(cards.map((/** @type {any} */ n) => [n.title, n.body]), [[stoppedTitle, stoppedBody]], "its first turn, $0.30, is under the cap, but the read behind the check was refused");
+    await soon(async () => (await lives(k, 'closed')).length === 1);
+    assert.equal((await lives(k, 'closed'))[0].data.why, 'budget');
+    assert.equal(k.agent.live.state, 'closed');
+    read.on = false;
+    k.agent.tap();
+    await until(() => k.agent.live.state === 'open');
+    assert.equal(cards.length, 1, 'the read going through: it opens, no new card');
+  } finally {
+    await k.done();
+  }
+});
+
+test("with #over's read of the settings refused after the setup's was made (readAppSettings answers the last one read otherwise, §4.6: here a refusal stands in for a stopped tab's throw, which readAppSettings rethrows), live talk stops with the same card, as a turn of Shiori's does: whether a cap is set can't be known", async () => {
+  const k = await liveKit([turnOf(400_000)]);
+  try {
+    const cards = cardsOf(k);
+    k.agent.live.c.budgets = async () => { throw refusedRead(); }; // Halves' budgets(): #over's read of the settings, a stand-in for a stopped tab's throw (the setup's, voice.settings(), came before it and is not refused)
+    k.agent.send('Hi');
+    await soon(async () => cards.length > 0, 5000);
+    await idleAtOnce(k);
+    assert.deepEqual(cards.map((/** @type {any} */ n) => [n.title, n.body]), [[stoppedTitle, stoppedBody]]);
+    assert.deepEqual([k.agent.live.state, k.server.connections().length], ['closed', 0], 'no session opened');
+  } finally {
+    await k.done();
+  }
+});
+
+test("with no Spend per day set, no read of today's spend is made, and live talk opens and goes on as before even where that read would be refused", async () => {
+  const k = await liveKit([turnOf(1_000_000)]);
+  try {
+    const read = spendRead(k);
+    read.on = true;
+    const made = madeBy(k);
+    const cards = cardsOf(k);
+    k.agent.tap();
+    await until(() => k.agent.live.listening);
+    let used = false;
+    made[0].on((/** @type {any} */ e) => { if (e.type === 'usage') used = true; });
+    await say(k, 'where-eat');
+    await until(() => used, 5000);
+    await idleAtOnce(k);
+    assert.deepEqual([cards.length, k.agent.live.state, read.n], [0, 'open', 0], "a turn of $0.75 with no cap: open, no card, and the spend never read");
+  } finally {
+    await k.done();
+  }
+});
+
+test("with the read of today's spend going through, it decides as before: the day's $0.40 and the session's $0.30 take it past $0.50, with the words for a total", async () => {
+  const k = await liveKit([turnOf(400_000)]);
+  try {
+    await modelTrace(k.store, k.trip).turn({ role: 'main', level: 'off', answeredBy: 'A', attempts: [], usage: {}, cost: 0.4 }, 'earlier', '');
+    await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
+    k.agent.send('Hi');
+    await until(() => k.agent.live.state === 'open');
+    await soon(async () => (await lives(k, 'closed')).length === 1);
+    const [closed] = await lives(k, 'closed');
+    assert.deepEqual([closed.data.why, closed.data.cost], ['budget', 0.3]);
+    const card = k.notices.find((/** @type {any} */ n) => n.title === "Shiori stopped: today's budget is spent");
+    assert.match(card?.body ?? '', /^Today's model calls, voices and live talk cost \$0\.70 of the \$0\.50 a day/);
   } finally {
     await k.done();
   }

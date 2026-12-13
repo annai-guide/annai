@@ -1,6 +1,6 @@
 import { LiveInput } from '../realtime/input.js';
 import { escapeTags, wrapNote, theirs, koeLine } from '../agent/blocks.js';
-import { LABELS, NOTE_UNSAID, STALL_MIN_MS, reminderData, told } from '../agent/loop.js';
+import { LABELS, NOTE_UNSAID, STALL_MIN_MS, reminderData, stoppedCard, told } from '../agent/loop.js';
 import { newId, SYS_DEVICE, ensureDeviceScope, ME } from '../scopes.js';
 import { forget } from '../forget.js';
 import { resolveEvent } from '../agent/transcript.js';
@@ -521,7 +521,7 @@ export class LiveKoe {
     // The settings are read before the connection, so nothing is awaited between the close check after it and 'open' (a close in that moment left it open with no socket).
     // No voice: the defaults.
     const settings = await this.c.voice?.settings();
-    // Spend per day reached: its own card says why, and the model isn't at fault. A refused read of the spend (#over) says nothing of it: the session opens, and its usage check asks again (#on).
+    // Spend per day reached, or its read refused: a card says why, and the model isn't at fault (#over).
     const over = await this.#over();
     // One still wanted that can't open rests its model (Koe's next model answers meanwhile), but never for the link's failure, annai's own refused read or
     // its protocol not running (type-missing), which aren't the model's (the user's pick, 2026-11-30): a dead spot no longer puts live voice off. One a close let go of rests nothing.
@@ -1260,7 +1260,7 @@ export class LiveKoe {
    * that: #idle); out of view, it waits (shown()). With no session, it is let go here (undo takes it out of its list and says whether it was still there) and Halves
    * places it, once: a close, any but the traveller's tap, lets go of it at once, before it hands anything on (#placing), not when the connection it waited on ends.
    * One already out of its list (Start fresh showed it, close; a newer urgent note replaced it) is never placed again. If open() throws (by no cause known now: a read
-   * the phone refuses doesn't throw, #start: the setup's fails the open, the spend's opens it as under the cap, the settings' keep the last quiet spell and clips switch, the pause's the last pause),
+   * the phone refuses doesn't throw, #start: the setup's fails the open, the spend's, with a Spend per day set, opens none (#over: the card), the settings' keep the last quiet spell and clips switch, the pause's the last pause),
    * it is taken back too, and no later session gets it as well: its caller places what it carried (the catch below).
    * One owed (in the owed list) whose session the traveller's tap stopped as it connected stays owed, placed by nobody here (close shows a reminder).
    * @param {string} why @param {() => boolean} undo whether it was still waiting @param {boolean} [owed] it waits in the owed list
@@ -2253,16 +2253,18 @@ export class LiveKoe {
   }
 
   /**
-   * Today's spend reached (Spend per day): none opens, and one open closes, with the budget card. A read the phone refuses says nothing of the spend: not over (the
-   * session's usage check, #on, asks again); an error of the card's own is not a refused read: it surfaces at the open, and the usage check (#on) drops it. @returns {Promise<boolean>}
+   * Today's spend reached (Spend per day): none opens, and one open closes, with the budget card. A read the phone refuses can't show the spend is under a cap: the
+   * settings' read tells whether one is set, the spend's (made only with one set) how much is spent. Refused, it stops live talk the way it stops Shiori's turn (#drain), with the same card (stoppedCard).
+   * An error of a card's own is not a refused read: it surfaces at the open, and the usage check (#on) drops it. @returns {Promise<boolean>}
    */
   async #over() {
     let stop = null;
     try {
       const { spendPerDay } = (await this.c.budgets()) ?? {};
       stop = spendPerDay ? budgetStop({ budgets: { spendPerDay }, steps: 0, spent: await spentToday(this.c.store, Date.now(), this.c.timeZone()) }) : null;
-    } catch {
-      return false;
+    } catch (e) {
+      this.c.notice(stoppedCard(e));
+      return true;
     }
     if (stop) this.c.notice({ tone: 'warn', title: stop.title, body: stop.body });
     return Boolean(stop);

@@ -1598,6 +1598,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller wants spend to outlive removals.
 - **Approved:** 2026-11-19, the user's answer "All recommended" to the cost-display design's questions.
 
+### While the phone is too full to save, Spend per day doesn't count what is spent meanwhile
+- **Kind:** known limitation.
+- **What the traveller sees:** with Spend per day set, while the phone is too full to save, what is spent meanwhile (live talk, reminders said aloud, a call under way as it filled) isn't saved, so Spend per day doesn't count it, and live talk doesn't stop for it. Once there is room, Shiori's turns and live talk go on up to the cap as saved, so the day's real total can pass it by up to what was spent meanwhile; the budget card shows only the saved total.
+- **Why:** annai counts spend from what it saved: one answer, read from the store (spec §6.6, `spentToday` in src/core/agent/budgets.js). Counting what couldn't be saved needs a second record, kept in memory, which disagrees with the store (a removed conversation's cost leaves the store, not the record) and starts again at each reload: new state to keep right, for a phone that is full. annai's own count of live talk was built for it, and taken out (the user's U375, 2026-12-12).
+- **Revisit when:** a provider's bill shows a day's spend past the cap that Spend per day didn't count, on a phone too full to save.
+- **Approved:** 2026-12-12, the user's U375 on Q-DT (their pick in chief's dialog), "Fail closed (Recommended)", as they saw it: "With a cap set, an unreadable spend stops live talk with a card, as Shiori's turns already do. The in-memory count is removed. Reverses the rule in place since 2026-11-25. A phone too full to save still isn't counted (written as a known limitation)."
+
 ### After a long, heavy history, the spending figures take a moment
 - **Kind:** known limitation.
 - **What the traveller sees:** Settings → Models opens a moment later than before, and takes the same moment each time it is drawn again (after a change to a role's list), since it shows Spending's figures only once it has read them from every log (its other sections wait with it: nothing fills in later). In the cost-display design's measurements, made-up stores read in Docker on a desktop computer, not measured on a phone, which may be slower: about 0.3 s more in WebKit after a heavy year (19,300 log entries in 100 trips and conversations), about 2.3 s after a year at the heaviest day of real use every day (122,000 in 300); about 0.02 s after a month like the one measured.
@@ -2055,12 +2062,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** with Koe · Realtime, a reminder's, an urgent watch's or a typed line's session still connecting (seconds on a spotty link): the dock says "Thinking · tap to stop", but a tap makes her listen ("One moment…", then the microphone opens and she says it); with Keep my music playing on, that stops the music. On main. Found by the design check of Live's tap without a microphone (2026-11-28, probed on main).
 - **Why:** the tap's stop branch (`tap()` in src/core/koe/live.js) reads only a tap's own open (`#readying`) as a session still starting. Its fix is one more term there and a look again at the mark in `#now` before it says the note (it sets the mark before the open and never asks again: mictap-next's second opinion, by reading), and the tap's close would then show the reminder the session was opened for on a silent card (U160, 2026-11-30); the user's tap redesign (its row in docs/progress.md, "Tap always talks", 2026-11-30) makes it unneeded.
 - **Revisit when:** the tap's build (the user's pick of 2026-11-30, "Tap always talks": a tap on her always means "I want to talk", Stop its own button), which makes listening what a tap means and closes this entry; meanwhile, at a tap that does close a session, a reminder shows on a silent card (U160, 2026-11-30).
-
-### With every spend read refused, a live session doesn't stop at Spend per day
-- **Kind:** deferred.
-- **What the traveller sees:** with Koe · Realtime and a Spend per day set, while the phone refuses every read of today's spend (rare: the store failing its reads), a live session opens and runs past the day's cap; it stops once a read goes through. Since open-reads-next a refused read at the open counts as under the cap (one turn past it, as a running session's usage check already did on main). Found by its re-read (2026-11-25, by reading).
-- **Why:** `#over` (src/core/koe/live.js) and the session's usage check pass over a refused read. The fix: the session counts what it spent since it opened, so a refused read can't take it past the cap by more than the day's spend before the open.
-- **Revisit when:** its row in docs/progress.md, in the next version, or when a trace shows the spend read refused.
 
 ### A hanging transcription model keeps her busy longer with each line not yet written down
 - **Kind:** known limitation.

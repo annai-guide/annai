@@ -1753,7 +1753,7 @@ export class Agent {
       threw = wakes.length > 0;
       // The typed lines the stopped turn took, and those waiting behind it, that no write kept go back, with the card the stop raises.
       this.#unsaved([...wakes, ...this.#queue.filter((w) => w.scope === this.scope)], e);
-      await this.#notice({ tone: 'warn', title: t`Shiori stopped`, body: t`Something went wrong: ${String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)}`, error: e });
+      await this.#notice(stoppedCard(e));
     } finally {
       this.#busy = false;
       this.#abort = null;
@@ -4641,6 +4641,14 @@ export function tidyFailed(why, plain = false, { names } = {}) {
   /* en */
   if (plain) return `${whyWords(why, true, { names })} Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.`;
   return sentences(whyWords(why, false, { names }), t`Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.`);
+}
+
+/**
+ * The card of a stop on an error, a read the phone refused included: Shiori's turn (#drain) and live talk (#over in koe/live.js) say it in the same words.
+ * @param {unknown} e
+ */
+export function stoppedCard(e) {
+  return { tone: /** @type {const} */ ('warn'), title: t`Shiori stopped`, body: t`Something went wrong: ${String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)}`, error: e };
 }
 
 /**
