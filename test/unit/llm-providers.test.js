@@ -546,7 +546,7 @@ test("removing the last provider of a plugin removes the plugin and the protocol
   assert.deepEqual((await k.log()).filter((e) => e.type === 'plugin.remove').map((e) => [e.data.plugin, e.actor]), [['provider-x', 'user'], ['proto-a', 'system'], ['proto-v', 'system']]);
 });
 
-test('turning an ability on installs its official protocol plugin; offline it says so and stays off', async () => {
+test("turning an ability on installs its official protocol plugin; offline, a protocol annai doesn't ship reads as one it doesn't know, and the ability stays off", async () => {
   const k = await serviceKit();
   const id = await k.llm.addProvider('provider-x', { key: 'sk-x' });
   k.s.offline = true;
