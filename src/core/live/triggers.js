@@ -95,8 +95,8 @@ function crossing(w, m, mem) {
 
 /**
  * Inside or outside, from where the user is when the watch is first seen; the margin counts as outside, so an enter set there is told on coming in
- * (spec §11.3; a leave or a dwell tells as before). A catch-up's first look (a page start's: the last point kept) says the side, never a count: a
- * stay counts from the first fix of now that finds them inside (crossing). @param {any} w @param {Moment} m @param {Record<string, any>} mem
+ * (spec §11.3; a leave or a dwell set there tells as one set from farther out). A catch-up's first look (a page start's: the last point kept) says the
+ * side, never a count: a stay counts from the first fix of now that finds them inside (crossing). @param {any} w @param {Moment} m @param {Record<string, any>} mem
  */
 function startSide(w, m, mem) {
   if (!m.fix) return;
@@ -158,7 +158,8 @@ function startSide(w, m, mem) {
     crossing(w, m, mem);
     // Told only where annai sees them there (U303): at a look whose fix (of the last 10 minutes, or a place they gave) finds them inside. What it
     // didn't see (GPS quiet or off, a lock, a break, its conversation not open) keeps the count; only a fix that finds them outside ends it. A
-    // reload or a rewrite of its circle starts it again (Live.#memFor).
+    // reload starts its count and what it told again; a rewrite of its circle counts again from where they are then, and what it told goes on
+    // (Live.#memFor).
     if (m.past || !m.fix || side(w, m.fix) !== true || mem.told || !mem.since || m.now - mem.since < w.minutes * MIN) return null;
     mem.told = { lat: w.lat, lng: w.lng, radius: radius(w) }; // a repeat's stay is told: not again until a fix finds them outside this circle (crossing)
     // How long annai has counted them there, as arrived says: one told late (no fix to place them until now) says so.
