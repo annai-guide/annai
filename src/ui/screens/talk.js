@@ -239,7 +239,7 @@ export function errorWords(d, { names } = {}) {
   // by its reminder's first words, as plain words (the line draws no link). An older plan watch's entry kept its English fallback, no name for these words: shown as stored.
   const name = d.kind !== 'trigger' ? '' : typeof d.title === 'string' ? d.title : typeof d.reminder === 'string' && !planned(d) ? brief(plainReminder({ text: d.reminder })) : '';
   // The trigger's words keep their own end ("Really?", "wait…"); asSentence adds one where they have none.
-  if (name) return asSentence(t`The watch for "${name}" can't be checked: ${String(d.why ?? '')}`);
+  if (name) return asSentence(t`The watch for "${name}" ran into a problem: ${String(d.why ?? '')}`);
   return null;
 }
 
@@ -574,9 +574,9 @@ export async function renderTalk(ctx, route) {
     if (e.type === 'error') {
       // Out of sight of the card at the page's top: the note itself offers Try again, until something newer is in the conversation.
       const again = (d.kind === 'model' || d.kind === 'silent') && !d.quiet && !d.aside && !readOnly ? h('button', { class: 'btn', type: 'button', onclick: (/** @type {Event} */ ev) => { /** @type {HTMLButtonElement} */ (ev.currentTarget).remove(); agent.tryAgain(); } }, t`Try again`) : null;
-      // Made from its data; an older entry's message is as stored, in annai's English.
+      // Made from its data; an older entry's message is as stored, in annai's English. A watch's note has no heading: it names no turn of hers.
       const words = errorWords(d, { names });
-      const li = h('li', { class: 'system' }, h('strong', { text: d.kind === 'model' ? t`Shiori can't reach her model` : d.kind === 'compaction' ? t`Shiori couldn't tidy up the conversation` : d.kind === 'budget' ? t`A budget ended her turn` : t`Her turn ended` }),
+      const li = h('li', { class: 'system' }, d.kind === 'trigger' ? null : h('strong', { text: d.kind === 'model' ? t`Shiori can't reach her model` : d.kind === 'compaction' ? t`Shiori couldn't tidy up the conversation` : d.kind === 'budget' ? t`A budget ended her turn` : t`Her turn ended` }),
         h('p', words === null ? { lang: 'en', text: String(d.message ?? '') } : { text: words }), again);
       retry?.again.remove();
       retry = again ? { li, again } : null;

@@ -154,22 +154,22 @@ test("the microphone's card: the browser's or a plugin's words keep their own en
   assert.equal(body('boom'), 'boom。もう一度お試しください。繰り返し起きる場合は、annaiを再起動してください。');
 });
 
-test("a watch that can't be checked: the trigger's own words keep their end in the Conversation, a question mark and an ellipsis too, in every language", () => {
+test("a watch whose trigger hit an error: the trigger's own words keep their end in the Conversation, a question mark and an ellipsis too, in every language", () => {
   const line = (/** @type {string} */ why) => errorWords({ kind: 'trigger', type: 'plan', watch: 'plan:tea:leave', title: 'Tea at the inn', why, message: 'x' });
-  assert.equal(line('Really?'), 'The watch for "Tea at the inn" can\'t be checked: Really?');
-  assert.equal(line('wait…'), 'The watch for "Tea at the inn" can\'t be checked: wait…');
-  assert.equal(line('boom'), 'The watch for "Tea at the inn" can\'t be checked: boom.');
-  assert.equal(line('boom.'), 'The watch for "Tea at the inn" can\'t be checked: boom.');
+  assert.equal(line('Really?'), 'The watch for "Tea at the inn" ran into a problem: Really?');
+  assert.equal(line('wait…'), 'The watch for "Tea at the inn" ran into a problem: wait…');
+  assert.equal(line('boom'), 'The watch for "Tea at the inn" ran into a problem: boom.');
+  assert.equal(line('boom.'), 'The watch for "Tea at the inn" ran into a problem: boom.');
   screens('ja');
-  assert.equal(line('Really?'), '「Tea at the inn」の見守りを確認できません：Really?');
-  assert.equal(line('boom'), '「Tea at the inn」の見守りを確認できません：boom。');
+  assert.equal(line('Really?'), '「Tea at the inn」の見守りで問題が発生しました：Really?');
+  assert.equal(line('boom'), '「Tea at the inn」の見守りで問題が発生しました：boom。');
   screens('zh-Hans');
-  assert.equal(line('wait…'), '无法检查“Tea at the inn”的提醒条件：wait…');
+  assert.equal(line('wait…'), '“Tea at the inn”的提醒条件出了问题：wait…');
   screens('zh-Hant');
-  assert.equal(line('boom'), '無法檢查「Tea at the inn」的提醒條件：boom。');
+  assert.equal(line('boom'), '「Tea at the inn」的提醒條件出了問題：boom。');
 });
 
-test("a watch that can't be checked: the Trace's English keeps the trigger's own question mark and ellipsis, ends words with no stop of their own with a \".\" and a blank error with the sentence's own, on a Japanese screen too", async () => {
+test("a watch whose trigger hit an error: the Trace's English keeps the trigger's own question mark and ellipsis, ends words with no stop of their own with a \".\" and a blank error with the sentence's own, on a Japanese screen too", async () => {
   /** The Trace's messages for triggers that throw these. @param {string[]} said */
   const traced = async (said) => {
     const k = await liveKit();
@@ -181,8 +181,8 @@ test("a watch that can't be checked: the Trace's English keeps the trigger's own
     return (await k.events(['error'])).map((e) => String(e.data?.message));
   };
   const said = ['Is the tide table downloaded?', 'waiting for the orbit…', 'boom', ''];
-  const expected = [/^The t0 watch w-[0-9a-z]+ can't be checked: Is the tide table downloaded\?$/, /^The t1 watch w-[0-9a-z]+ can't be checked: waiting for the orbit…$/,
-    /^The t2 watch w-[0-9a-z]+ can't be checked: boom\.$/, /^The t3 watch w-[0-9a-z]+ can't be checked\.$/];
+  const expected = [/^The t0 watch w-[0-9a-z]+ hit an error in its trigger: Is the tide table downloaded\?$/, /^The t1 watch w-[0-9a-z]+ hit an error in its trigger: waiting for the orbit…$/,
+    /^The t2 watch w-[0-9a-z]+ hit an error in its trigger: boom\.$/, /^The t3 watch w-[0-9a-z]+ hit an error in its trigger\.$/];
   for (const tag of ['en', 'ja']) {
     screens(tag);
     const messages = await traced(said);
@@ -192,16 +192,16 @@ test("a watch that can't be checked: the Trace's English keeps the trigger's own
   screens('ja');
   assert.equal(asSentence('boom', true), 'boom.');
   assert.equal(asSentence('boom'), 'boom。');
-  assert.equal(asSentence("The watch can't be checked: ", true), "The watch can't be checked.");
+  assert.equal(asSentence('The watch hit an error in its trigger: ', true), 'The watch hit an error in its trigger.');
 });
 
 test("a frame made with blank words reads as a sentence of its own, in every language, with no row for it: the watch line, the toast, the voice test, the photo that wasn't sent", () => {
   /** @type {Record<string, string[]>} */
   const want = {
-    en: ['The watch for "Tea at the inn" can\'t be checked.', "Roles updated. Voice A couldn't be switched on. Voice B couldn't be switched on.", "Voice A couldn't speak. Spoken by Voice B.", 'photos/a.jpg. The message went without it.'],
-    ja: ['「Tea at the inn」の見守りを確認できません。', '役割を更新しました。Voice Aをオンにできませんでした。Voice Bをオンにできませんでした。', 'Voice Aは話せませんでした。話した声：Voice B。', 'photos/a.jpg。メッセージは写真なしで送られました。'],
-    'zh-Hans': ['无法检查“Tea at the inn”的提醒条件。', '已更新角色。Voice A 无法开启。Voice B 无法开启。', 'Voice A 无法朗读。朗读的声音：Voice B。', 'photos/a.jpg。消息已发出，但不含这张照片。'],
-    'zh-Hant': ['無法檢查「Tea at the inn」的提醒條件。', '已更新角色。Voice A 無法開啟。Voice B 無法開啟。', 'Voice A 無法朗讀。朗讀的聲音：Voice B。', 'photos/a.jpg。訊息已送出，但不含這張照片。'],
+    en: ['The watch for "Tea at the inn" ran into a problem.', "Roles updated. Voice A couldn't be switched on. Voice B couldn't be switched on.", "Voice A couldn't speak. Spoken by Voice B.", 'photos/a.jpg. The message went without it.'],
+    ja: ['「Tea at the inn」の見守りで問題が発生しました。','役割を更新しました。Voice Aをオンにできませんでした。Voice Bをオンにできませんでした。', 'Voice Aは話せませんでした。話した声：Voice B。', 'photos/a.jpg。メッセージは写真なしで送られました。'],
+    'zh-Hans': ['“Tea at the inn”的提醒条件出了问题。','已更新角色。Voice A 无法开启。Voice B 无法开启。', 'Voice A 无法朗读。朗读的声音：Voice B。', 'photos/a.jpg。消息已发出，但不含这张照片。'],
+    'zh-Hant': ['「Tea at the inn」的提醒條件出了問題。','已更新角色。Voice A 無法開啟。Voice B 無法開啟。', 'Voice A 無法朗讀。朗讀的聲音：Voice B。', 'photos/a.jpg。訊息已送出，但不含這張照片。'],
   };
   for (const [tag, [watch, toast, voice, photo]] of Object.entries(want)) {
     screens(tag);

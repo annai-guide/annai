@@ -175,13 +175,13 @@ test("an error a model may read keeps annai's English in message; the screens sh
   assert.equal(whyWords(why, true), new StorageFullError().message);
 });
 
-test("a watch that can't be checked is named by its reminder in the Conversation, never by its id or its trigger's code", () => {
+test("a watch whose trigger hit an error is named by its reminder in the Conversation, never by its id or its trigger's code", () => {
   const line = errorWords({ kind: 'trigger', type: 'place', watch: 'w-abc', reminder: 'Tea at the inn.', why: 'its place is not a place', message: 'x' });
   assert.match(String(line), /Tea at the inn/);
   assert.doesNotMatch(String(line), /w-abc|place\s*の/);
 });
 
-test("a plan watch that can't be checked is named by its plan item's title, never by its English fallback; an older entry shows as stored", () => {
+test("a plan watch whose trigger hit an error is named by its plan item's title, never by its English fallback; an older entry shows as stored", () => {
   const line = String(errorWords({ kind: 'trigger', type: 'plan', watch: 'plan:tea:leave', title: 'Tea at the inn', why: 'x', message: 'x' }));
   assert.match(line, /Tea at the inn/);
   assert.doesNotMatch(line, /Leave soon/);
@@ -189,7 +189,7 @@ test("a plan watch that can't be checked is named by its plan item's title, neve
   assert.equal(errorWords({ kind: 'trigger', type: 'plan', watch: 'plan:tea:leave', reminder: 'Leave soon: Tea at the inn at 16:00.', why: 'x', message: 'The plan watch plan:tea:leave can\'t be checked: x.' }), null);
 });
 
-test("a watch that can't be checked is named briefly: its reminder's first sentence, about 80 characters at most", () => {
+test("a watch whose trigger hit an error is named briefly: its reminder's first sentence, about 80 characters at most", () => {
   const long = `Time to stretch your legs and look at the sea before the bus. ${'Then walk on to the old harbour and the market. '.repeat(10)}`;
   const line = String(errorWords({ kind: 'trigger', type: 'time', watch: 'w-1', reminder: long, why: 'x', message: 'x' }));
   assert.match(line, /Time to stretch your legs and look at the sea before the bus/);
