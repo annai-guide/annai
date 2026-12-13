@@ -2146,12 +2146,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the trace is next read: count how often a heard line reaches its third turn (chief's C261); a traveller says a line they said was lost; or the user says "keep the sound until the memory cap and drop the count of three".
 - **Approved:** 2026-11-26, chief's decision C261 (not the user's words), Q-AH option (1); to undo: "keep the sound until the memory cap and drop the count of three". The user didn't ask for it.
 
-### A trigger type's validate, start, next or describe that crashes leaves no Trace line
-- **Kind:** deferred.
-- **What the traveller sees:** with a plugin's trigger type whose `validate`, `start`, `next` or `describe` throws (third-party; no official plugin's is known to): a watch whose `validate` throws never fires and watch_list says its trigger can't read it; one whose `start` throws has no start-time memory; one whose `next` throws drops out of the timer and fires only at a later position fix, late; one whose `describe` throws lists the bare type name. None of them writes a Trace line or counts against the plugin; only `check` does. The same before plugin-fails-next.
-- **Why:** plugin-fails-next's second opinion found it (2026-11-26, probed). Counting `validate` as a crash would run once per position fix per watch, so one stale watch could switch a whole plugin off within three fixes, worse than the silent watch; the right shape (one Trace line per watch, or a count only where a call of the plugin's own is made for the traveller) needs a look of its own.
-- **Revisit when:** the next version.
-
 ### A plugin's crash whose words name fetch or the network is read as the link's
 - **Kind:** deferred.
 - **What the traveller sees:** a third-party plugin whose code crashes with a `TypeError` that names `fetch` or `network` as a whole word (`this.fetch is not a function`, `Cannot read properties of undefined (reading 'fetch')`), in a tool, a hook, a drawing or the like, or in a `run` type's call, has it read as a request the browser couldn't make: it never counts, so the plugin is never switched off for it; a run type's model then rests 3 minutes each time, and its card says annai couldn't reach the address. No official plugin is known to. The tool path is the same on main; a run type since run-type-next (2026-11-26), which spares its "Failed to fetch" on a weak link.

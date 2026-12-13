@@ -1395,14 +1395,14 @@ export class Live {
     this.#mem.set(key, mem);
     try {
       type.start?.(w.when, m, mem);
-    } catch {
-      // a type that can't start just waits
+    } catch (e) {
+      this.#cant(scope, type, w, e); // checked all the same, with the memory annai made
     }
     return mem;
   }
 
   /**
-   * One check of one watch. A bug in a plugin's trigger counts against its plugin (spec §5.5); a
+   * One check of one watch. A bug in a plugin trigger's check counts against its plugin (spec §5.5); a
    * plain error is the trigger saying it can't tell yet, noted once in the conversation's log.
    * @param {TriggerType} type @param {Watch} w @param {string} scope @param {Moment} m
    */
@@ -1414,9 +1414,18 @@ export class Live {
       return fire;
     } catch (e) {
       if (type.pluginId && isPluginBug(e)) this.registry.fail(type.pluginId, `trigger ${type.type}`, e);
-      else this.#noteOnce(scope, { type: type.type, watch: w.id, ...(planned({ watch: w.id }) ? { title: String(w.when.title ?? '') } : { reminder: w.fallback }), why: String(/** @type {any} */ (e)?.message ?? e) });
+      else this.#cant(scope, type, w, e);
       return null;
     }
+  }
+
+  /**
+   * A watch its trigger type couldn't check (a plain error of check; any throw of validate, start or next, a crash too): noted once in its
+   * conversation's log, never counted against its plugin. validate and next are asked at every look, so a count would switch a whole plugin off for one stale watch.
+   * @param {string} scope @param {TriggerType} type @param {Watch} w @param {unknown} e
+   */
+  #cant(scope, type, w, e) {
+    this.#noteOnce(scope, { type: type.type, watch: w.id, ...(planned({ watch: w.id }) ? { title: String(w.when.title ?? '') } : { reminder: w.fallback }), why: String(/** @type {any} */ (e)?.message ?? e) });
   }
 
   /**
@@ -1633,7 +1642,7 @@ export class Live {
         }
         const type = types.get(w.when?.type);
         if (!type) continue;
-        const broken = this.#broken(type, w);
+        const broken = this.#broken(type, w, scope);
         // A dwell that is broken, or with GPS off, forgets where the user is, never what it told: its minutes would run on for a stay annai didn't
         // see (broken, they may have left, and with GPS quiet for over 10 minutes since, no fix says so at the mend), so they count from the first
         // fix that finds them inside once it is looked at again: at a mend to the same circle, the one annai holds when it is of the last 10 minutes
@@ -1858,12 +1867,16 @@ export class Live {
     return at === null || f.for === undefined || f.for === at;
   }
 
-  /** What is wrong with a watch, in plain words, or null (a file can say anything; spec §4.4). @param {TriggerType} type @param {Watch} w */
-  #broken(type, w) {
+  /**
+   * What is wrong with a watch, in plain words, or null (a file can say anything; spec §4.4). @param {TriggerType} type @param {Watch} w
+   * @param {string} [scope] the watch's conversation, where a throw is noted once: given by the looks, not by #describe's words
+   */
+  #broken(type, w, scope) {
     try {
       const wrong = type.validate(w.when);
       return typeof wrong === 'string' && wrong ? wrong : null;
-    } catch {
+    } catch (e) {
+      if (scope !== undefined) this.#cant(scope, type, w, e);
       return /* en */ `its ${type.type} trigger can't read it`;
     }
   }
@@ -1910,11 +1923,11 @@ export class Live {
         if (w.expires) consider(Date.parse(w.expires));
         const type = types.get(w.when?.type);
         const mem = this.#mem.get(this.#key(scope, w.id));
-        if (!type?.next || !mem || !this.#looked(type, scope) || this.#broken(type, w)) continue;
+        if (!type?.next || !mem || !this.#looked(type, scope) || this.#broken(type, w, scope)) continue;
         try {
           consider(type.next(w.when, m, mem));
-        } catch {
-          // a type that can't say when waits for the next fix
+        } catch (e) {
+          this.#cant(scope, type, w, e); // its watch waits for the next look
         }
       }
     }
