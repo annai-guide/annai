@@ -4,7 +4,7 @@ import { forget, forgetWith } from './forget.js';
 import { checkSlot, checkCardType, checkComponent, checkScreen, checkTheme, COMPONENTS } from './ui-slots.js';
 import { normPath } from './paths.js';
 import { ME, SYS, SYS_PLUGINS, SYS_SETTINGS } from './scopes.js';
-import { tracedFetch, withoutSecretsIn } from './agent/net.js';
+import { tracedFetch, withoutSecrets, withoutSecretsIn, shownWithoutSecrets } from './agent/net.js';
 import { addressParts, KEY_BLANK } from './address.js';
 import { record } from './agent/log.js';
 import { readAppSettings, updateAppSettings, lastAppSettings, APP } from './settings.js';
@@ -811,11 +811,27 @@ export class PluginHost {
       if (!builtin) await this.#content(id, manifest);
     } catch (e) {
       this.#end(id, dispose, run);
-      throw e;
+      throw builtin ? e : await this.#unquoted(e);
     }
     if (!run.over) return void this.active.set(id, { manifest, builtin, dispose });
     this.#end(id, dispose, run); // stopped meanwhile: not stop(), which would mark the run of a start asked since
     this.#words.delete(id);
+  }
+
+  /**
+   * What a start threw, as every card, toast and line made from it is to show it: its words without a key annai keeps and without an address's name
+   * and password (§9.9). A plugin's own words may quote the address its fetch was refused for. Made here once, where the failure is, so that no screen
+   * has to do it again; the note instead (in the screens' words, for shown) when the keys can't be read. @param {unknown} e
+   */
+  async #unquoted(e) {
+    if (!(e instanceof Error)) return e;
+    const store = this.ws.store;
+    /** @type {{ message: string, shown?: string, en?: string }} */
+    const words = { message: await withoutSecrets(store, e.message) };
+    const was = /** @type {any} */ (e);
+    if (typeof was.shown === 'string') words.shown = await shownWithoutSecrets(store, was.shown);
+    if (typeof was.en === 'string') words.en = await withoutSecrets(store, was.en);
+    return Object.assign(e, words);
   }
 
   /**
@@ -888,7 +904,11 @@ export class PluginHost {
         // has run: a provider keeps what it learned there.
         const p = item;
         if (kind === 'search' && !own && typeof p?.search === 'function') {
-          item = Object.create(p, { search: { value: /** @this {any} @param {any[]} a */ async function (...a) { return theirs(await p.search.apply(this, a)); } } });
+          item = Object.create(p, {
+            search: { value: /** @this {any} @param {any[]} a */ async function (...a) { return theirs(await p.search.apply(this, a)); } },
+            // Its ready() says why it isn't, and Settings → Tools shows that: its words, blanked as its rows are.
+            ...(typeof p.ready === 'function' ? { ready: { value: /** @this {any} @param {any[]} a */ async function (...a) { return theirs(await p.ready.apply(this, a)); } } } : {}),
+          });
         }
         return add(kind, item);
       },

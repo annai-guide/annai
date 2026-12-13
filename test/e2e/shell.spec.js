@@ -200,6 +200,28 @@ test("an unexpected error's line in Trace holds no password: a fetch nobody awai
   if (browserName === 'chromium') expect(lines).toContain('https://«key»@nas.example/dav/');
 });
 
+test("an unexpected error's stack is blanked before it is cut to 2,000 characters: an address across the cut shows no password in Trace (userinfo-fix1)", async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    const err = new Error('boom');
+    // 1,979 characters and a space, then "https://alice:s3cret" ends the 2,000th: cut first, the "@" that shows it is an address's would be gone.
+    err.stack = `${'x'.repeat(1979)} https://alice:s3cret@nas.example/dav/`;
+    setTimeout(() => { throw err; });
+  });
+  await expect(page.getByText('annai kept running. The details are in Trace.')).toBeVisible();
+  const lines = await page.evaluate(async () => {
+    const load = (/** @type {string} */ url) => import(url);
+    const { createIdbStore } = await load('/src/core/store-idb.js');
+    const store = await createIdbStore();
+    const got = await store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents('sys', { types: ['error'] }));
+    store.close();
+    return JSON.stringify(got.map((/** @type {any} */ e) => e.data));
+  });
+  expect(lines).toContain('https://«key»@nas');
+  expect(lines).not.toContain('s3cret');
+  expect(lines).not.toContain('alice');
+});
+
 test("an unexpected error whose details can't be written down says so, rather than that they are in Trace", async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => {

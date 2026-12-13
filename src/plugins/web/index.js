@@ -119,6 +119,8 @@ export function activate(annai) {
         throw new Error(`"${i.url}" isn't a web address. Addresses start with https:// or http://.`);
       }
       if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('fetch reads only http and https addresses.');
+      // Not sent on to a reader, a search service or a model provider, and not said back: annai has nowhere safe to keep a name or password (spec §9.9).
+      if (url.username || url.password) throw new Error("That address has a name or password before an @, and fetch doesn't send those on. Leave them out.");
       const href = url.href;
       const from = i.from ?? 0;
       /** @type {string[]} */

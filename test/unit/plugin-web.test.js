@@ -59,6 +59,15 @@ test('fetch: a site that allows browsers is read directly', async () => {
   assert.equal(out, 'Source: https://open.test/page (read directly)\nTitle: T\n\nHello');
 });
 
+test("fetch: an address with a name or password is refused where it is given, sent to no reader, no search service and no model, and not said back (userinfo-fix1)", async () => {
+  const { run, asked } = await setup();
+  const said = [];
+  for (const url of ['https://alice:s3cret@nas.example/dav/', 'https://alice@nas.example/dav/', 'HTTPS://:s3cret@nas.example/']) {
+    await assert.rejects(run('fetch', { url }, () => html('<p>never</p>'), { llm: { call: async () => { said.push(url); throw new Error('no model'); } } }), (/** @type {any} */ e) => /name or password before an @/.test(e.message) && !/s3cret|alice/.test(e.message), url);
+  }
+  assert.deepEqual([asked, said], [[], []], 'nothing was sent anywhere');
+});
+
 test('fetch: otherwise through Jina Reader, with the key when there is one', async () => {
   const { run, asked, setKey } = await setup();
   await setKey('jina_test_key');

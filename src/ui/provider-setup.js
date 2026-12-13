@@ -6,6 +6,7 @@ import { setupOf } from '../core/llm/setup.js';
 import { descOrigins, addressShown } from '../core/llm/provider-desc.js';
 import { officialPlugins, makesProvider, pluginName, officialName } from '../core/llm/official.js';
 import { isPluginBug } from '../core/registry.js';
+import { shownWithoutSecrets } from '../core/agent/net.js';
 import { NO_SERVICE, GETTING_READY } from './screens/plugin-install.js';
 import { comingNow } from '../app/claim.js';
 import { list, sentences } from './format.js';
@@ -221,7 +222,8 @@ export async function finishReturn(ctx, env = {}) {
     });
     ctx.registry.succeeded(back.plugin); // its sign-in returned: its plugin's run of failures is over
   } catch (e) {
-    ctx.notices.card({ tone: 'warn', title: t`Signing in with ${name} didn't finish`, body: messageOf(e) });
+    // Its plugin's own code may have thrown the address its fetch was refused for, name and password in it: blanked as a card of a plugin's words is.
+    ctx.notices.card({ tone: 'warn', title: t`Signing in with ${name} didn't finish`, body: await shownWithoutSecrets(ctx.store, messageOf(e)) });
   } finally {
     finishing = null;
   }

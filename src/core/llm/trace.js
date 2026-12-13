@@ -1,6 +1,7 @@
 import { sha256Hex } from '../hash.js';
 import { utf8 } from '../bytes.js';
 import { keepBlob } from '../workspace.js';
+import { blankAll } from '../agent/net.js';
 
 /**
  * Model calls in the trace (spec §4.5, §9.6, §15): a net.request for every attempt, and a
@@ -19,13 +20,13 @@ import { keepBlob } from '../workspace.js';
  *   fingerprint; context: the events in context (spec §4.5)
  */
 
-/** A URL fit for the trace: no username or password, and no query values. @param {string} url */
+/** A URL fit for the trace: no username or password (to the last at sign, as the engines read it), and no query values. @param {string} url */
 function safeUrl(url) {
   try {
     const u = new URL(url);
     return `${u.origin}${u.pathname}${u.search ? '?…' : ''}`;
   } catch {
-    return String(url).split(/[?#]/)[0].replace(/\/\/[^/@]*@/, '//');
+    return String(url).split(/[?#]/)[0].replace(/\/\/[^/]*@/, '//');
   }
 }
 
@@ -54,7 +55,7 @@ function urlSecrets(url) {
     }
   };
   const raw = String(url);
-  const info = /^[a-z][a-z0-9+.-]*:\/\/([^/?#@]*)@/i.exec(raw)?.[1];
+  const info = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)@/i.exec(raw)?.[1]; // to the last at sign, as the engines read it
   if (info) add(info.includes(':') ? info.slice(info.indexOf(':') + 1) : info, 4);
   for (const pair of raw.split('#')[0].split('?').slice(1).join('?').split('&')) {
     const i = pair.indexOf('=');
@@ -67,12 +68,9 @@ function urlSecrets(url) {
 export function modelTrace(store, scope) {
   /** @type {Set<string>} */
   const secrets = new Set();
-  const scrub = (/** @type {unknown} */ s) => {
-    let out = String(s ?? '');
-    // Longest first, so a secret that contains another is blanked whole.
-    for (const k of [...secrets].sort((a, b) => b.length - a.length)) /* en */ out = out.split(k).join('«key»');
-    return out;
-  };
+  // The one blanking annai has (net.js): the keys these calls use, longest first so that a secret that contains another is blanked whole, and
+  // every credential-shaped text, an address's name and password among them: an error quotes what it was handed, not only what this call sent.
+  const scrub = (/** @type {unknown} */ s) => blankAll(String(s ?? ''), [...secrets].sort((a, b) => b.length - a.length));
   /**
    * Appends an event, keeping each non-empty text as a blob it names in refs; data.stored says
    * which is which.

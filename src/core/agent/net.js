@@ -84,26 +84,42 @@ function userPass(v) {
 }
 
 /**
+ * An address's name and password, up to the last at sign of the run of characters that can hold them; the first group, what stands before it,
+ * is kept. An address the engines refuse for them is quoted as typed (Chromium, Firefox, Node's fetch), and the URL standard reads these as
+ * one: after a special scheme (http, https, ws, wss, ftp) one or more slashes and backslashes (so JSON's `https:\/\/` too), after any other
+ * scheme two or more. A name and password: the name (RFC 3986's sub-delimiters, and a raw at sign, as in ftp://me@mail.example:pw@host), a
+ * colon, the password (those, colons, "#" and "^"); «key», what a secret annai keeps leaves there, counts as a character of either, so that the rest
+ * of the address goes with it. A name alone, a token where some services take one (https://ghp_...@github.com/), only in
+ * the characters no word is cut at, so that a site and a mail address with a comma, semicolon, "&" or bracket between them (a CSV row, a form
+ * body, "(a)(b)") stay. mailto: stays, only the scheme itself, not one that ends in those letters. A run holds no slash, so each start reads
+ * to the next one at most: linear. Left whole: a password with a space, "/", "?", a backslash, a quote, a bracket, "<", ">", "|", a backtick
+ * or a letter outside ASCII, and an address written percent-encoded inside text.
+ */
+const USERINFO = /(\b(?:https?|wss?|ftp):[/\\]+|(?<!(?:^|[^a-z0-9+.-])mailto):[/\\]{2,})(?:[\w.~%!$&'()*+,;=@«»-]*:[\w.~%!$&'()*+,;=:@#^«»-]*|[\w.~%-]+)@/gi;
+
+/**
  * Credentials by their shape, whoever's they are, so that even one annai doesn't keep never shows: a SigV4 Authorization header, a Bearer
  * value (one holding a digit, or a JWT, which starts "eyJ": most real tokens have one, and "Bearer instruments" stays; a token of letters
  * only, if annai doesn't keep it, is left, and one annai keeps is blanked whatever its shape), a Basic value (RFC 7617's
  * user:password; "Basic authentication" and "Basic Economy/Main" stay), a presigned URL's signature, credential and token, and an address's
- * name and password (RFC 3986's userinfo, to its last at sign: the engines quote an address they refuse as typed; a name alone too, a token
- * where some services take one; mailto: and a mail address stay). They run over ordinary answers too (a search provider's rows, a tool's
- * text), so each is as narrow as its credential allows.
+ * name and password (USERINFO). They run over ordinary answers too (a search provider's rows, a tool's text), so each is as narrow as its
+ * credential allows.
  * @type {[RegExp, (whole: string, ...parts: string[]) => string][]}
  */
 const SHAPES = [
-  [/(?<!mailto):\/\/[\w.~%!$&'()*+,;=:@-]+@/gi, () => `://${BLANK}@`],
+  [USERINFO, (_, from) => `${from}${BLANK}@`],
   [/\bAWS4-HMAC-SHA256\s+Credential=[^\s,]+(?:,\s*SignedHeaders=[^\s,]+)?(?:,\s*Signature=[0-9a-f]+)?/gi, () => `AWS4-HMAC-SHA256 ${BLANK}`],
   [/\b(Bearer)\s+([A-Za-z0-9._~+/=-]{8,})/g, (whole, word, value) => (/\d/.test(value) || value.startsWith('eyJ') ? `${word} ${BLANK}` : whole)],
   [/\b(Basic)\s+([A-Za-z0-9+/]{6,}={0,2})/g, (whole, word, value) => (userPass(value) ? `${word} ${BLANK}` : whole)],
   [/\b(Signature|X-Amz-Signature|X-Amz-Credential|X-Amz-Security-Token)=[^&\s"'<>]+/gi, (_, name) => `${name}=${BLANK}`],
 ];
 
-/** Every secret annai keeps, and every credential-shaped text, blanked. @param {string} text @param {string[]} secrets */
-function blankAll(text, secrets) {
-  return scrub(SHAPES.reduce((t, [re, to]) => t.replace(re, to), String(text ?? '')), secrets);
+/**
+ * Every secret annai keeps, and every credential-shaped text, blanked. The secrets go first, so that one the shapes would cut into (an address a
+ * plugin keeps whole, name and password in it) is found whole; the shapes only add «key», which makes no secret appear. @param {string} text @param {string[]} secrets
+ */
+export function blankAll(text, secrets) {
+  return SHAPES.reduce((t, [re, to]) => t.replace(re, to), scrub(String(text ?? ''), secrets));
 }
 
 /* en */
@@ -208,7 +224,9 @@ export function leaks(text, secrets) {
 /** The host of an address as the trace keeps it. @param {string} url */
 function hostOf(url) {
   try {
-    return new URL(url).host || THE_ADDRESS;
+    const host = new URL(url).host;
+    // An address blanked whole reads back as the punycode of «key»: no host.
+    return !host || host === new URL(`https://${BLANK}`).host ? THE_ADDRESS : host;
   } catch {
     return THE_ADDRESS;
   }
@@ -225,6 +243,9 @@ export function decodeSafe(text) {
   });
 }
 
+/** Whether text, in any decoding, holds an address's name and password: one written inside another address's path or query. @param {string} text */
+const nestsUser = (text) => decodings(text).some((x) => x.search(USERINFO) >= 0);
+
 /**
  * The address as the trace keeps it: part by part, any part that holds a secret once decoded is
  * blanked (the host, a path segment, a query name or value), credential-named query values are
@@ -233,7 +254,10 @@ export function decodeSafe(text) {
  */
 export function traceUrl(url, secrets = [], unread = false) {
   try {
-    const u = new URL(url);
+    let u = new URL(url);
+    // A secret may be the address whole, name and password in it: blanked in the address as given before they are dropped, or the rest of it
+    // would show. What is left of it, if it still parses, is read again; if not, the catch below has it.
+    if (u.username || u.password) u = new URL(scrub(String(url), secrets));
     const host = holds(u.hostname, secrets) ? BLANK : u.host;
     const path = u.pathname.split('/').map((seg) => (holds(seg, secrets) ? BLANK : seg)).join('/');
     const query = new URLSearchParams();
@@ -243,24 +267,28 @@ export function traceUrl(url, secrets = [], unread = false) {
     }
     const search = query.toString();
     const out = scrub(`${u.protocol}//${host}${path}${search ? `?${search}` : ''}`, secrets);
-    // Fail closed: if any decoding could still show a secret, the path and query are not kept at all; if the keys couldn't be read, the host
-    // isn't either (a stored key may be in it).
-    return unread || leaks(out, secrets) ? `${u.protocol}//${unread || leaks(host, secrets) ? BLANK : host}/${BLANK}` : out;
+    // Fail closed: if any decoding could still show a secret, or a name and password written inside the path or query (an address nested in
+    // another's), the path and query are not kept at all; if the keys couldn't be read, the host isn't either (a stored key may be in it).
+    return unread || leaks(out, secrets) || nestsUser(out) ? `${u.protocol}//${unread || leaks(host, secrets) ? BLANK : host}/${BLANK}` : out;
   } catch {
     // Not an address: one that may hold a name or password keeps only its scheme (which @ ends them can't be told); any other only what comes
-    // before any query or fragment, if that holds no secret.
-    if (CREDENTIALED.test(String(url))) return `${String(url).slice(0, String(url).indexOf('://'))}://${BLANK}`;
-    const out = scrub(String(url).split(/[?#]/)[0], secrets);
-    return unread || leaks(out, secrets) ? BLANK : out;
+    // before any query or fragment, if that holds no secret and no name and password.
+    const given = String(url);
+    const scheme = CREDENTIALED.exec(given)?.[1];
+    if (scheme) return `${scheme}//${BLANK}`;
+    const out = scrub(given.split(/[?#]/)[0], secrets);
+    return unread || leaks(out, secrets) || nestsUser(out) ? BLANK : out;
   }
 }
 
-// An address with something between its scheme and an at sign: it may hold a name or password, whether or not it parses.
-const CREDENTIALED = /^[a-z][a-z0-9+.-]*:\/\/[^]*@/i;
+// An address with a slash (or backslash) and then an at sign after its scheme: it may hold a name or password, whether or not it parses. Group 1: its scheme.
+// One slash and then anything, so that a long run of slashes with no at sign is read once, not once for each place the slashes could end.
+const CREDENTIALED = /^([a-z][a-z0-9+.-]*:)[/\\][^]*@/i;
 
 /**
- * The requested address in an engine's words (Chromium's refusal of one with a name or password quotes it whole), as given or as parsed, made
- * its traced form in one pass, longest first, when it may hold a name or password; any other address's words are left as they are.
+ * The requested address in an engine's words (Chromium's refusal of one with a name or password quotes it whole; an engine that can't parse
+ * one quotes it as given), as given or as parsed, made its traced form in one pass, longest first, when it may hold a name or password, its
+ * own or one written inside it; any other address's words are left as they are.
  * @param {string} words @param {unknown} url @param {string} traced
  */
 function quotedAs(words, url, traced) {
@@ -269,10 +297,10 @@ function quotedAs(words, url, traced) {
   const forms = [given];
   try {
     const u = new URL(given);
-    if (!u.username && !u.password) return words;
+    if (!u.username && !u.password && !nestsUser(given)) return words;
     forms.push(u.href);
   } catch {
-    if (!CREDENTIALED.test(given)) return words;
+    if (!CREDENTIALED.test(given) && !nestsUser(given)) return words;
   }
   const any = new RegExp([...new Set(forms)].sort((a, b) => b.length - a.length).map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
   return words.replace(any, () => traced);

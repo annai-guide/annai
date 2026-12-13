@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { expectReturn, returnFor, finishReturn } from '../../src/ui/provider-setup.js';
 import { Registry } from '../../src/core/registry.js';
+import { createMemoryStore } from '../fakes/store-memory.js';
 
 // A sign-in coming back to annai's address goes to the plugin that started it (decision 16).
 
@@ -30,7 +31,7 @@ function app(returned, ready = Promise.resolve()) {
   /** @type {string[]} */
   const addresses = [];
   const ctx = {
-    registry, store: null, go: () => {},
+    registry, store: createMemoryStore(), go: () => {},
     plugins: { installed: async () => ({ 'provider-acme': { name: 'Acme' } }) },
     llm: { ready, providers: () => [], config: async () => ({ providers: {} }) },
     notices: { card: (/** @type {any} */ c) => cards.push(c), toast: () => {} },
@@ -107,6 +108,11 @@ test("a ?code= nobody expected, or one past 15 minutes, goes to no plugin, is re
   expectReturn('provider-acme', { storage, now: 1000 });
   await refused.start('?code=abc', storage);
   assert.deepEqual(refused.cards.map((c) => [c.tone, c.title, c.body]), [['warn', "Signing in with Acme didn't finish", "Acme didn't take the code."]]);
+  // Its own words may quote the address its fetch was refused for, name and password in it (userinfo-fix1): the card holds «key».
+  const quoting = app(async () => { throw new Error('Acme refused https://alice:s3cret@acme.example/callback'); });
+  expectReturn('provider-acme', { storage, now: 1000 });
+  await quoting.start('?code=abc', storage);
+  assert.deepEqual(quoting.cards.map((c) => c.body), ['Acme refused https://«key»@acme.example/callback']);
   assert.equal(refused.failures.length, 0, 'words are no bug');
   // A crash counts against its plugin.
   const crashed = app(async () => { throw new TypeError('x is not a function'); });
