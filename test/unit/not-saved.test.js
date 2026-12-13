@@ -10,7 +10,7 @@ import { agentKit, refusing, until, holdAtDoor, holdReminders, holdEntries, sett
 import { useClock } from './clock.js';
 import { StorageFullError } from '../../src/core/errors.js';
 import { createTrip } from '../../src/core/scopes.js';
-import { updateAppSettings } from '../../src/core/settings.js';
+import { readAppSettings, updateAppSettings } from '../../src/core/settings.js';
 import { ONE } from '../../src/core/agent/loop.js';
 
 const say = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'speak', input: { text } }, { name: 'sleep', input: {} }] });
@@ -21,6 +21,20 @@ const LEAVE = 'Leave for the airport by 14:10';
 const titled = (k, title) => k.notices.filter((/** @type {any} */ n) => n.title === title);
 /** @param {any[]} cards @param {string} title */
 const count = (cards, title) => cards.filter((n) => n.title === title).length;
+
+/**
+ * Whether k's page has a settings read to answer a refused one with (readAppSettings, settings-last-next): one read refused beneath it: the page's copy
+ * answers, if it has one, and the probe adds none. Asked before the kit's store refuses anything, so the Trace line it may leave is no refused write. @param {any} k
+ */
+async function hasLastRead(k) {
+  const read = k.ws.readJSON;
+  k.ws.readJSON = () => Promise.reject(new DOMException('The read was refused.', 'UnknownError'));
+  try {
+    return await readAppSettings(k.ws).then(() => true, () => false);
+  } finally {
+    k.ws.readJSON = read;
+  }
+}
 
 /** Records the texts of the wakes a half queues, so a test waits for one to be queued rather than for a time. @param {any} half @returns {string[]} */
 function queuedIn(half) {
@@ -344,9 +358,10 @@ for (const [how, o] of MODES.slice(0, 2)) {
 
 // A turn that fails in its setup, before its steps (the half's rules, its voice, the rules read again), shows its reminders too: the one place for every
 // way a turn stops short. The phone at no byte free (Chromium) closes the connection at the first refused write, and every transaction after it fails,
-// reads too: with Koe on and voice on, Kokoro's copy of the wake (it carries no reminders) writes first and is refused, and Koe's turn then fails reading
-// the voice's settings. The wake's own hold (`reminder.held`, written as it comes) is the first write of all: refused, the budgets' check that follows it
-// fails, and the wake never reaches a turn (wakeFailed shows the reminder and tells it); so the turn's case refuses from the first write after the hold.
+// reads too: with Koe on and voice on, Kokoro's copy of the wake (it carries no reminders) writes first and is refused, and Koe's turn then fails at its
+// next read (the voice's settings answer with the last one read: readAppSettings, settings-last-next). The wake's own hold (`reminder.held`, written as it
+// comes) is the first write of all: refused, the read that follows it fails, and the wake never reaches a turn (wakeFailed shows the reminder and tells it);
+// so the turn's case refuses from the first write after the hold.
 for (const [how, o] of MODES) {
   for (const voice of [false, true]) {
     for (const first of ['her turn', 'its hold']) {
@@ -354,6 +369,7 @@ for (const [how, o] of MODES) {
         useClock(t);
         const k = await agentKit([[say('Noted.')]], { ...o, ...(voice ? { voice: { mode: 'on' } } : {}) });
         const cards = raw(k);
+        const kept = await hasLastRead(k);
         const store = refusing(k);
         store.full((/** @type {any} */ ev) => {
           if (first === 'her turn' && ev.type === 'reminder.held') return false;
@@ -368,7 +384,10 @@ for (const [how, o] of MODES) {
         assert.equal(k.agent.busy, false);
         if (first === 'its hold') {
           // On a241fd148 the wake got past its budgets' read into a turn that failed in its own reads (a "Shiori stopped" card, and no request either).
-          assert.equal(titled(k, 'Shiori stopped').length, 0, 'no turn started: the hold was refused, the budgets\' check failed, and wakeFailed showed the reminder');
+          // One Shiori's budgets' check reads only the app settings: with a read of them on the page to answer it (the kit's voice makes one), its wake
+          // gets into a turn that stops at its next read; with none, the check fails and no turn starts. Halves' route fails at a read of its own first.
+          const stops = !how && kept ? 1 : 0;
+          assert.equal(titled(k, 'Shiori stopped').length, stops, stops ? `a turn started (a last read: ${kept}) and stopped` : `no turn started (a last read: ${kept}): the hold was refused, the read after it failed, and wakeFailed showed the reminder`);
           assert.equal(k.requests.length, 0, 'no model call');
         }
       });
@@ -376,9 +395,10 @@ for (const [how, o] of MODES) {
   }
 }
 
-// The same setup, with its reads refused from the start (the wake goes in past its budgets): the voice's read fails in the turn's setup, and her reminder is shown.
+// The same setup, with its reads refused from the start (the wake goes in past its budgets): the voice's settings answer with the last one read
+// (readAppSettings), and a later read of her turn's fails it; her reminder is shown.
 for (const [how, o] of MODES.slice(0, 2)) {
-  test(`a reminder a wake owes, whose turn can't read the voice's settings as it starts, is shown once${how}`, async (t) => {
+  test(`a reminder a wake owes, whose turn's reads are refused as it starts, is shown once${how}`, async (t) => {
     useClock(t);
     const k = await agentKit([[say('Noted.')]], { ...o, voice: { mode: 'on' } });
     const cards = raw(k);

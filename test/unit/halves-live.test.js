@@ -459,7 +459,7 @@ test('a trigger opens a session, says it, then listens; its reminder is never sa
     await k.agent.wake({ kind: 'trigger', text: 'Sunset in 30 minutes', fallbacks: [{ watch: 'sun', text: 'Sunset at 18:40' }] });
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     await idleAtOnce(k);
-    assert.deepEqual(texts(k), ['[annai] "Sunset in 30 minutes"']);
+    assert.deepEqual(texts(k), ['[annai] "Sunset in 30 minutes Say it to the user in this turn, in your own words, together with anything else you say."'], 'the line as told() makes it, its reminder owed');
     const [said] = await k.events(['out.speak']);
     assert.deepEqual([said.data.text, said.data.voice, said.data.live, said.data.half], ['The sun sets in half an hour.', true, true, 'koe']);
     assert.equal(k.platform.streams.length, 1);

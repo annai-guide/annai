@@ -79,8 +79,8 @@ const deafUnlessLast = async (model, request, { standIn } = {}) => {
   if (!standIn) throw Object.assign(new Error(`nothing in the speech-in list worked for ${model.name}`), { said: { code: 'not-heard', name: model.name } });
   return { ...request, messages: request.messages.map((/** @type {any} */ m) => ({ role: m.role, parts: m.parts.map((/** @type {any} */ p) => (p.type === 'speech' ? { type: 'text', text: NOT_TRANSCRIBED } : p)) })) };
 };
-/** The scripted type, keeping what each model was sent. @param {[string, string[]][]} sent */
-const keeping = (sent) => ({ ...scriptedType, run: (/** @type {any} */ c) => { sent.push([c.model.providerId, c.request.messages.flatMap((/** @type {any} */ m) => m.parts.map((/** @type {any} */ p) => p.text ?? p.type))]); return scriptedType.run(c); } });
+/** The scripted type, keeping what each model was sent. @param {[string, string[]][]} sent @param {any} [type] a scripted type of its own, when the script's steps must count from the first (the default one counts across tests, by endpoint) */
+const keeping = (sent, type = scriptedType) => ({ ...type, run: (/** @type {any} */ c) => { sent.push([c.model.providerId, c.request.messages.flatMap((/** @type {any} */ m) => m.parts.map((/** @type {any} */ p) => p.text ?? p.type))]); return type.run(c); } });
 
 test('the last pass (standIn): once every model was passed over for "no-speech", they are asked again in the order they were tried, the speech as not transcribed; without it the call fails as before', async () => {
   const cfg = config([{ script: [{ error: 'bad-request', status: 400 }], input: ['text'] }, { script: [{ text: 'Sorry, I could not hear that.' }], input: ['text'] }]);
@@ -93,6 +93,19 @@ test('the last pass (standIn): once every model was passed over for "no-speech",
   assert.equal(r.reply.text, 'Sorry, I could not hear that.');
   assert.deepEqual(r.attempts.map((a) => `${a.model}:${a.outcome}`), ['m-0:no-speech', 'm-1:no-speech', 'm-0:bad-request', 'm-1:ok'], 'the first one failed for its own reason, and the next was asked');
   assert.deepEqual(sent, [['model-0', ['[heard]', NOT_TRANSCRIBED]], ['model-1', ['[heard]', NOT_TRANSCRIBED]]]);
+});
+
+test("her second go after a per-minute wait (U314) is a last pass too: a line nothing can hear now goes to the waited model as not transcribed, in a call with standIn; without it the model is passed over", async () => {
+  /** What the first ask heard, and what nothing can hear since (a transcriber that failed meanwhile). */
+  const hearsOnce = () => { let n = 0; return async (/** @type {any} */ model, /** @type {any} */ request, /** @type {any} */ o) => (n++ === 0 ? resolve(model, request) : deafUnlessLast(model, request, o)); };
+  const script = () => [{ error: 'rate', retryAfter: 54_000, message: 'Please retry in 54s.' }, { text: 'Sorry, I could not hear that.' }];
+  /** @type {[string, string[]][]} */
+  const sent = [];
+  const r = await callRole({ role: 'main', request: heardRequest, config: config([{ script: script(), input: ['text'] }]), types: new Map([['scripted', keeping(sent, typeOf(scripted))]]), keyFor: async () => null, sleep: async () => {}, bench: new Bench(), speech: hearsOnce(), askResting: true, standIn: true });
+  assert.equal(r.reply.text, 'Sorry, I could not hear that.');
+  assert.deepEqual(r.attempts.map((a) => a.outcome), ['rate', 'ok']);
+  assert.deepEqual(sent, [['model-0', ['[heard]', 'where should we eat']], ['model-0', ['[heard]', NOT_TRANSCRIBED]]]);
+  await assert.rejects(callRole({ role: 'main', request: heardRequest, config: config([{ script: script(), input: ['text'] }]), types: new Map([['scripted', typeOf(scripted)]]), keyFor: async () => null, sleep: async () => {}, bench: new Bench(), speech: hearsOnce(), askResting: true }), (/** @type {any} */ e) => e.attempts.map((/** @type {any} */ a) => a.outcome).join() === 'rate,no-speech');
 });
 
 test('the last pass comes only after every model was tried: a later model that takes audio gets the sound, and the one before it is sent nothing', async () => {

@@ -218,6 +218,13 @@ export function newModel(provider, ability, { template = null, user = {} } = {},
 /** @param {any} v */
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 
+/** A record's layer (§9.2), keeping the nulls of Extra request fields: a request patch's null removes the field (§9.4). @param {any} base @param {any} layer */
+function over(base, layer) {
+  const v = mergePatch(base, layer);
+  if (isObject(layer.extraBody)) v.extraBody = mergePatch(base.extraBody, layer.extraBody, { keepNull: true });
+  return v;
+}
+
 /**
  * A provider as settings and calls see it: the description's layer, then the user's (none for its
  * base). Each ability's tunables start from its type's defaults; its address is its own, else the provider's.
@@ -234,7 +241,7 @@ function build(rec, tunablesFor, withUser) {
     if (!isObject(a)) continue;
     const type = String(a.type ?? '');
     /** @type {AbilityValues} */
-    const eff = mergePatch(mergePatch({ tunables: tunablesFor(type) }, tpl.abilities?.[id] ?? {}), usr.abilities?.[id] ?? {});
+    const eff = over(over({ tunables: tunablesFor(type) }, tpl.abilities?.[id] ?? {}), usr.abilities?.[id] ?? {});
     const kind = String(eff.kind ?? '');
     if (!type || !KIND_NAMES[kind]) continue; // what is left of an ability a description no longer has
     abilities[id] = {
@@ -281,12 +288,12 @@ export function sendKey(endpoint, key, keyHeader) {
 
 /** The model without the user's changes. @param {ModelRecord} rec */
 export function modelBase(rec) {
-  return { ...MODEL_DEFAULTS, ...mergePatch(MODEL_DEFAULTS, rec.template?.values ?? {}) };
+  return { ...MODEL_DEFAULTS, ...over(MODEL_DEFAULTS, rec.template?.values ?? {}) };
 }
 
 /** The model as calls see it; it is named by its provider id until the user names it. @param {ModelRecord} rec @returns {Model} */
 export function modelOf(rec) {
-  const v = { ...MODEL_DEFAULTS, ...mergePatch(modelBase(rec), rec.user ?? {}) };
+  const v = { ...MODEL_DEFAULTS, ...over(modelBase(rec), rec.user ?? {}) };
   // A price the user set stays theirs: the description's schedule does not change that field from its date (a typed input price must
   // not become Google's on 2027-01-01). A schedule of the user's own was made with those prices. One with no entry left is no schedule.
   if (v.prices && Array.isArray(v.prices.schedule)) {
@@ -516,36 +523,34 @@ export async function saveKoeMode(ws, mode) {
 /** roles.json's content: the roles, and Koe's mode when one is chosen. @param {Roles} roles @param {KoeMode | null | undefined} mode */
 const rolesFile = (roles, mode) => (mode ? { ...roles, [MODE_KEY]: mode } : roles);
 
-/** @param {Roles} roles @param {Set<string>} gone @returns {Roles} */
-function without(roles, gone) {
-  return Object.fromEntries(Object.entries(roles).map(([role, r]) => [role, { ...r, models: r.models.filter((id) => !gone.has(id)) }]));
+/** The roles file as stored, without the models gone. @param {any} file @param {Set<string>} gone */
+function without(file, gone) {
+  if (!isObject(file)) return file;
+  return Object.fromEntries(Object.entries(file).map(([role, r]) => [role, isObject(r) && Array.isArray(r.models) ? { ...r, models: r.models.filter((/** @type {any} */ id) => !gone.has(id)) } : r]));
 }
 
 /**
- * Removes a provider with its models and their places in roles, in one transaction, then its key
- * and the photos uploaded to its abilities (spec §4.9: removing means removing).
- * @param {Workspace} ws @param {Store} store @param {string} id @returns {Promise<string[]>} the models removed
+ * Removes a provider with its models and their places in roles, its key and the photos uploaded to its abilities
+ * (spec §4.9: removing means removing), all in one transaction; the roles and uploads as their locks read them.
+ * @param {Workspace} ws @param {string} id @returns {Promise<string[]>} the models removed
  */
-export async function removeProviderRecords(ws, store, id) {
-  const cfg = await readConfig(ws);
-  const gone = new Set(Object.values(cfg.models).filter((m) => m.provider === id).map((m) => m.id));
-  await ws.writeMany(SYS_SETTINGS, [
-    { path: providerPath(id), content: null },
-    ...[...gone].map((m) => ({ path: modelPath(m), content: null })),
-    { path: ROLES_PATH, content: rolesFile(without(cfg.roles, gone), cfg.koeChosen) },
-  ], { author: 'user' });
-  await setKey(store, id, null);
-  const uploads = await ws.readJSON(SYS_SETTINGS, UPLOADS_PATH).catch(() => null);
-  if (isObject(uploads) && Object.keys(uploads).some((k) => k.startsWith(`${id}/`))) {
-    await ws.write(SYS_SETTINGS, UPLOADS_PATH, Object.fromEntries(Object.entries(uploads).filter(([k]) => !k.startsWith(`${id}/`))), { author: 'system' });
-  }
+export async function removeProviderRecords(ws, id) {
+  const gone = new Set(Object.values((await readConfig(ws)).models).filter((m) => m.provider === id).map((m) => m.id));
+  const others = (/** @type {any} */ uploads) => (isObject(uploads) ? Object.fromEntries(Object.entries(uploads).filter(([k]) => !k.startsWith(`${id}/`))) : uploads);
+  const opts = { author: 'user' };
+  await ws.writeAcross([
+    { scope: SYS_SETTINGS, path: providerPath(id), content: null, opts },
+    ...[...gone].map((m) => ({ scope: SYS_SETTINGS, path: modelPath(m), content: null, opts })),
+    { scope: SYS_SETTINGS, path: ROLES_PATH, update: (/** @type {any} */ file) => without(file, gone), opts },
+    { scope: SYS_SETTINGS, path: UPLOADS_PATH, update: others, opts: { author: 'system' } },
+  ], { stores: ['secrets'], inTx: (t) => t.deleteSecret(secretId(id)) });
   return [...gone];
 }
 
 /** Removes a model and its places in roles. @param {Workspace} ws @param {string} id */
 export async function removeModel(ws, id) {
-  const cfg = await readConfig(ws);
-  await ws.writeMany(SYS_SETTINGS, [{ path: modelPath(id), content: null }, { path: ROLES_PATH, content: rolesFile(without(cfg.roles, new Set([id])), cfg.koeChosen) }], { author: 'user' });
+  const opts = { author: 'user' };
+  await ws.writeAcross([{ scope: SYS_SETTINGS, path: modelPath(id), content: null, opts }, { scope: SYS_SETTINGS, path: ROLES_PATH, update: (/** @type {any} */ file) => without(file, new Set([id])), opts }]);
 }
 
 /** Stores a provider's one API key, or removes it (null or empty), only in secrets. @param {Store} store @param {string} providerId @param {string | null} key */

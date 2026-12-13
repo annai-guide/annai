@@ -1,7 +1,7 @@
 import { officialUpdates, updateOfficial, officialName, fetchTranslations } from '../core/llm/official.js';
 import { addressUpdates, updateFromAddress } from '../core/package-updates.js';
 import { addsAnything } from '../core/packages.js';
-import { whatItBrings, FULL_ACCESS, keyNames, keysRisk, semicolons } from './screens/plugin-install.js';
+import { whatItBrings, FULL_ACCESS, keyNames, keysRisk, semicolons, unstartedCard } from './screens/plugin-install.js';
 import { t, messageOf } from './dom.js';
 import { list, sentences, asSentence } from './format.js';
 
@@ -99,8 +99,8 @@ export function offerCard(ctx, updates, env) {
 }
 
 /**
- * Installs the updates the user accepted, and says what happened: done, done after a restart, or
- * which ones failed and why.
+ * Installs the updates the user accepted, and says what happened: done, done after a restart, done but
+ * not started, or which ones failed and why.
  * @param {{ plugins: any, notices: any }} ctx @param {Update[]} updates @param {Applying} env @returns {Promise<number>} how many were installed
  */
 export async function applyUpdates(ctx, updates, env) {
@@ -111,6 +111,7 @@ export async function applyUpdates(ctx, updates, env) {
   /** @type {unknown[]} the errors in failed */
   const errors = [];
   let applied = 0;
+  let unstarted = 0;
   for (const u of updates) {
     // Official plugins are annai's own, checked against its catalog's hashes: they update as they are (ruling).
     if (u.url && addsAnything(u.added) && !u.agreed) {
@@ -124,6 +125,10 @@ export async function applyUpdates(ctx, updates, env) {
       applied++;
       knownOf(ctx.plugins).delete(u.id);
       if (how === 'restart') waiting.push(nameOf(u));
+      else if (how !== 'started') {
+        unstarted++;
+        unstartedCard(ctx, t`${nameOf(u)} was updated, but it didn't start`, how.startFailed);
+      }
     } catch (e) {
       // A line each, ended here as it may be the last (sentences() ends the others); with no words, a sentence of its own.
       const why = messageOf(e);
@@ -139,7 +144,7 @@ export async function applyUpdates(ctx, updates, env) {
       body: sentences(t`The update is installed and runs the next time annai starts.`, t`Until then, ${list(waiting)} can't be used.`),
       actions: [{ label: t`Restart now`, primary: true, run: () => { env.reload(); } }],
     });
-  } else if (!failed.length && applied) {
+  } else if (!failed.length && applied > unstarted) {
     ctx.notices.toast(t`Plugins updated.`);
   }
   env.applied?.();

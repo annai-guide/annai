@@ -216,6 +216,29 @@ test('writeAcross changes two scopes in one transaction: a write, a patch and a 
   assert.deepEqual(seen, [['write', 'trip-2', '/a.md'], ['write', 'trip-2', '/n.json'], ['delete', 'trip-1', '/a.md']]);
 });
 
+test("writeAcross's update gets the file as the path's lock reads it, so a write that lands while it waits for the lock stays; a file that isn't there stays so", async () => {
+  const { ws } = await setup();
+  await ws.write('trip-1', '/n.json', { list: ['a', 'b'] }, { author: 'user' });
+  await ws.write('trip-1', '/t.md', 'one', { author: 'user' });
+  let release = () => {};
+  const gate = new Promise((r) => { release = () => r(undefined); });
+  // Another writer has read n.json and holds its lock until the gate opens.
+  const other = ws.update('trip-1', '/n.json', async (/** @type {any} */ cur) => { await gate; return { list: [...cur.list, 'c'] }; }, { author: 'user' });
+  /** @type {any[]} */
+  const given = [];
+  const across = ws.writeAcross([
+    { scope: 'trip-1', path: '/n.json', update: (/** @type {any} */ cur) => { given.push(cur); return { list: cur.list.filter((/** @type {string} */ x) => x !== 'a') }; }, opts: { author: 'shiori' } },
+    { scope: 'trip-1', path: '/t.md', update: async (/** @type {string} */ cur) => `${cur} two`, opts: { author: 'shiori' } },
+    { scope: 'trip-1', path: '/none.json', update: (/** @type {any} */ cur) => { given.push(cur); return {}; }, opts: { author: 'shiori' } },
+  ]);
+  release();
+  await Promise.all([other, across]);
+  assert.deepEqual(await ws.readJSON('trip-1', '/n.json'), { list: ['b', 'c'] }, "the other writer's 'c' stays: update read the list after it");
+  assert.equal(await ws.readText('trip-1', '/t.md'), 'one two', 'a text file is read as text, as update() reads it');
+  assert.equal(await ws.read('trip-1', '/none.json'), undefined);
+  assert.deepEqual(given, [{ list: ['a', 'b', 'c'] }], 'update is not called for a file that is not there');
+});
+
 test('writeMany is all or nothing when storage runs out partway', async () => {
   const inner = createMemoryStore();
   let blobs = 0;

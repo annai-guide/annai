@@ -8,6 +8,7 @@ import { StorageFullError } from '../errors.js';
 import { anySignal } from '../signals.js';
 import { guideEditions, voyageApi, wikimediaTurn, isWikimedia, nearUrl, articlesOf, wikiSaid, agentHeader, sitelinksUrl, titlesOf, summariesUrl, SUMMARIES_PER_ASK } from '../wiki.js';
 import { forget } from '../forget.js';
+import { AHEAD_DIR } from '../voice/ahead.js';
 
 /**
  * Downloads a trip's offline pack (spec §11.5), one request at a time with a second between them: the parts its plan needs that the pack
@@ -205,7 +206,8 @@ async function fetchPack(o) {
   const signal = o.signal ?? new AbortController().signal;
   const plan = await planFor(ws, scope);
   const old = await readManifest(ws, scope);
-  const have = new Map((await ws.list(scope, DIR)).map((f) => [f.path, f]));
+  // Her voice kept for the plan's pieces shares the folder (voice/ahead.js): never a part of the pack's, so never one it deletes (`gone`).
+  const have = new Map((await ws.list(scope, DIR)).filter((f) => !f.path.startsWith(AHEAD_DIR)).map((f) => [f.path, f]));
   const prev = new Map((old?.files ?? []).map((f) => [f.path, f]));
   // A file the manifest doesn't name (a run stopped before it) is as its path says (see `entry`).
   const fresh = (/** @type {Omit<PackFile, 'bytes' | 'at' | 'items'>} */ e) => {

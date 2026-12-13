@@ -6,7 +6,7 @@
 // l10n.plural and l10n.both, in rows keyed "<id>:…", from which it writes each plugin's words in each language beside annai's
 // catalog, catalog/l10n/<tag>/<id>.json, which a phone fetches for its screens' language (plugin-l10n-fetch).
 //   node scripts/strings.mjs                    updates the TSVs, the JSON files (the official plugins' too: run npm run catalog
-//                                               after), src/core/l10n-list.js and sw.js's LANGS
+//                                               after), src/core/l10n-list.js and sw.js's LANGS; names each official plugin's row it drops that a released version may still say (with text, not a keyword's)
 //   node scripts/strings.mjs --check            exits 1 on any missing, stale or wrong word (a draft carried over from changed English
 //                                               too, until it is rewritten), any collision, any stale file, and any bare English
 //                                               where a screen surely shows it (npm run check)
@@ -326,13 +326,22 @@ function noteParts(note) {
   const w = rest.indexOf(WAS);
   return { was: w < 0 ? '' : rest.slice(w), mine };
 }
+/**
+ * A `retired` row is one no code says any more that a released version still does (docs/translating.md: one file serves every version):
+ * a person marks it, and its note says until when, after this mark ("retired: provider-x 2.2.3 says it; delete this row when 2.2.3 is out
+ * of use"). The script keeps it as it is, it ships as an accepted row does, and a person deletes it: the script compares no versions.
+ */
+const RETIRED = /(?:^|; )retired: \S/;
 
 /**
  * A language's rows after the code changed: a row for every message, new ones `new`, rows of vanished messages gone, or, when the
  * English changed by a little in the same file, carried over as a `draft` that says what the English was. A code message's key is made
  * from its English, so changed English is a new key (the pairing below); a manifest field's key is its path and stays, so its row's
  * English is compared with the manifest's, and the same rule is applied to it: a small edit carries the text as a draft, a rewrite is `new`
- * (the translator's note goes with the old text). A carried draft fails the check until it is rewritten (check).
+ * (the translator's note goes with the old text). A carried draft fails the check until it is rewritten (check). A `retired` row (RETIRED)
+ * no code says is kept as it is, and its text may be copied as a draft to a close new message in the same file, the row itself staying;
+ * once code says its key again with the same English it is an `ok` row (with changed English, a draft or a new row, as any row's), its
+ * note the script's part and the translator's (its "retired: …" goes).
  * @param {Row[]} old @param {Map<string, Message>} messages @param {string} tag @returns {Omit<Row, 'line'>[]}
  */
 export function updateRows(old, messages, tag) {
@@ -343,7 +352,7 @@ export function updateRows(old, messages, tag) {
     for (const w of wanted(m, tag)) {
       const r = had.get(w.key);
       const { was, mine } = noteParts(r?.note ?? '');
-      let state = r?.state ?? 'new';
+      let state = r?.state === 'retired' ? 'ok' : (r?.state ?? 'new');
       let text = r?.text ?? '';
       let past = state === 'draft' ? was : '';
       let own = mine;
@@ -363,12 +372,37 @@ export function updateRows(old, messages, tag) {
     r.text = o.text;
     r.note = [r.note, `${WAS}${o.en}`, noteParts(o.note).mine].filter(Boolean).join('; ');
   }
+  rows.push(...old.filter((r) => r.state === 'retired' && !now.has(r.key)).map(({ line, ...r }) => r));
   const at = (/** @type {{ where: string }} */ r) => /** @type {[string, number]} */ ([fileOf(r.where), Number(r.where.split(':').pop())]);
   return rows.sort((a, b) => {
     const [fa, la] = at(a);
     const [fb, lb] = at(b);
     return fa < fb ? -1 : fa > fb ? 1 : la - lb || (a.key < b.key ? -1 : 1);
   });
+}
+
+/**
+ * Whether a row is one a released version of an official plugin may still say, so one a person may need to retire when no code says it
+ * any more: a plugin's row ("<id>:…"), not a keyword's (keywords are a union across versions, src/core/packages.js, so a retired one would
+ * stay searchable in newer versions), and one given text (a `new` row, or one with no text, was never shipped). The run's report
+ * (droppedPluginRows) and --check's advice to retire use this one rule.
+ * @param {{ key: string, state: string, text: string }} r
+ */
+const mayBeReleased = (r) => r.key.includes(':') && !r.key.includes(':@keywords.') && r.state !== 'new' && Boolean(r.text);
+
+/**
+ * The rows an update leaves out that a released version of an official plugin may still say (mayBeReleased) and that are not `retired`
+ * (that one is kept). The one file per language serves every version of the plugin (docs/translating.md), so the run names them.
+ * annai's own rows are not named: each build's words are part of its identity (stamp.mjs hashes l10n/<tag>.json into it) and an older
+ * annai reads its own words file, but for one narrow window: a language picked online between a release and the restart gets the newest
+ * file (sw.js cacheWords; a version caches only its chosen language at install) (docs/limitations.md, "A language picked between a release
+ * and the restart can show the new release's reworded words in English"). A retired row could close it, but no until-when can be given
+ * for an annai build, and every reworded message drops its row, so the line would come on each run that rewords one.
+ * @param {Row[]} old @param {Omit<Row, 'line'>[]} rows
+ */
+export function droppedPluginRows(old, rows) {
+  const now = new Set(rows.map((r) => r.key));
+  return old.filter((r) => mayBeReleased(r) && !now.has(r.key));
 }
 
 /**
@@ -412,8 +446,12 @@ async function tsvTags(root) {
   return existsSync(`${root}/l10n`) ? (await readdir(`${root}/l10n`)).filter((f) => f.endsWith('.tsv') && f !== 'glossary.tsv').map((f) => f.slice(0, -4)).sort() : [];
 }
 
-/** The default run: writes every language's TSV and JSON, the list, and the languages sw.js caches. @param {string} root @returns {Promise<string[]>} the files written */
-export async function update(root) {
+/**
+ * The default run: writes every language's TSV and JSON, the list, and the languages sw.js caches, and says each official plugin's row it
+ * drops (droppedPluginRows) to report, a line at a time, with what to do if a released version still says it.
+ * @param {string} root @param {(line: string) => void} [report] @returns {Promise<string[]>} the files written
+ */
+export async function update(root, report = () => {}) {
   const { messages, problems } = await extract(root);
   if (problems.length) throw new Error(problems.map((p) => `${p.file}:${p.line}: ${p.message}`).join('\n'));
   const list = await languages(root);
@@ -428,10 +466,13 @@ export async function update(root) {
       written.push(path);
     }
   };
+  /** @type {Map<string, { en: string, tags: string[] }>} */
+  const dropped = new Map();
   for (const tag of tags) {
     const file = `l10n/${tag}.tsv`;
     const old = existsSync(`${root}/${file}`) ? readTsv(await readFile(`${root}/${file}`, 'utf8')) : [];
     const rows = updateRows(old, messages, tag);
+    for (const r of droppedPluginRows(old, rows)) dropped.set(r.key, { en: r.en, tags: [...(dropped.get(r.key)?.tags ?? []), tag] });
     await put(file, writeTsv(rows));
     await put(`l10n/${tag}.json`, shippedJson(rows, glossaryNames(glossary, tag)));
     if (list.some((l) => l.tag === tag)) for (const id of await pluginIds(root)) await put(pluginWordsPath(tag, id), pluginJson(rows, id));
@@ -441,6 +482,8 @@ export async function update(root) {
     const made = swWithLangs(await readFile(`${root}/sw.js`, 'utf8'), list);
     if (made !== null) await put('sw.js', made);
   }
+  for (const [k, d] of dropped) report(`dropped the row ${k} "${d.en}" (${d.tags.join(', ')})`);
+  if (dropped.size) report('if a released version of that plugin still says one of these, take its row back from git (git diff l10n/) and set its state to retired (docs/translating.md)');
   return written;
 }
 
@@ -640,9 +683,13 @@ export async function check(root, files = EXTRACTED, { glossaryAll = false } = {
     }
     for (const r of rows) {
       if (needed.has(r.key)) continue;
+      if (r.state === 'retired') {
+        if (!r.text || !RETIRED.test(r.note)) bag.push({ file, line: r.line, message: `${tag}'s retired row for "${r.en}" needs its text and a note saying until when: "retired: <plugin> <version> says it; delete this row when <version> is out of use"` });
+        continue;
+      }
       const base = r.key.split('#')[0];
       const m = messages.get(base);
-      bag.push({ file, line: r.line, message: m?.kind === 'plural' ? `${tag} has no "${r.key.split('#')[1]}" form: its categories are ${categories(tag).join(', ')}` : `"${r.en}" is no longer in the code: run npm run strings` });
+      bag.push({ file, line: r.line, message: m?.kind === 'plural' ? `${tag} has no "${r.key.split('#')[1]}" form: its categories are ${categories(tag).join(', ')}` : mayBeReleased(r) ? `"${r.en}" is no longer in the code: if a released version still says it, set its row to retired first (docs/translating.md), then run npm run strings` : `"${r.en}" is no longer in the code: run npm run strings` });
     }
     warnings.push(...glossaryWarnings(glossary, tag, rows, { all: glossaryAll }));
     if (listed) {
@@ -757,7 +804,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.stdout.write(await review(root, args[1]));
   } else {
     try {
-      const written = await update(root);
+      const written = await update(root, (line) => console.warn(line));
       console.log(written.length ? `wrote ${written.join(', ')}` : 'nothing to write');
     } catch (e) {
       console.error(/** @type {Error} */ (e).message);

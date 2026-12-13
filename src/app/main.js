@@ -44,6 +44,7 @@ import { SimRun, recoverSimulation } from '../core/live/sim-run.js';
 import { tellGps } from '../ui/live-help.js';
 import { keepAwake } from '../ui/wake-lock.js';
 import { PackKeeper } from '../core/pack/keeper.js';
+import { VoiceAhead } from '../core/voice/ahead.js';
 import { createBackups } from '../core/backup.js';
 import { ensureProvided } from '../core/llm/official.js';
 import { startBackups } from '../ui/auto-backup.js';
@@ -207,9 +208,15 @@ async function boot() {
   // The offline pack (spec §11.5): downloaded when asked, then kept up to date on Wi-Fi; it names places for live mode.
   const pack = new PackKeeper({ store, ws, agent, version: VERSION, locale: navigator.language, connection: () => connectionOf(navigator), visible: () => document.visibilityState === 'visible' });
   live.namers.push((p) => pack.name(p));
-  addEventListener('online', () => pack.poke());
-  /** @type {any} */ (navigator).connection?.addEventListener?.('change', () => pack.poke());
-  document.addEventListener('visibilitychange', () => pack.poke());
+  // Her voice made ahead for the open trip's pieces (plan ahead, part 5), on the same connections, held on screen as her work is.
+  const ahead = new VoiceAhead({ store, ws, agent, voice, connection: () => connectionOf(navigator), visible: () => document.visibilityState === 'visible', hold: (job) => awake.during(job), tz: deviceZone });
+  const looks = () => {
+    pack.poke();
+    ahead.look();
+  };
+  addEventListener('online', looks);
+  /** @type {any} */ (navigator).connection?.addEventListener?.('change', looks);
+  document.addEventListener('visibilitychange', looks);
   const presets = await loadPresets();
   // The conversation starts opening before the first screen, which waits for it (agent.opening).
   // A simulation the page went away in the middle of is over: the trip open before it comes back (spec §13).
@@ -256,7 +263,7 @@ async function boot() {
   });
   // The welcome, once per device, at annai's plain start: a link that opens a screen
   // (a shared trip, a share, the sign-in coming back) is never interrupted. Decided before the first draw.
-  if (await shouldWelcome(ws, location).catch(() => false)) history.replaceState(history.state, '', '#/welcome');
+  if (await shouldWelcome(ws, location)) history.replaceState(history.state, '', '#/welcome');
   else {
     // Otherwise a plain start opens the conversation that was open, if it was talked in under 12 hours ago or is happening; else home.
     const back = await screenToResume({ ws, store }, location).catch(() => null);
@@ -268,7 +275,7 @@ async function boot() {
   updates.agent = agent;
   updates.voice = voice;
   const appended = (/** @type {(evs: any[]) => void} */ fn) => { followers.add(fn); return () => followers.delete(fn); };
-  const shell = startShell(root, { store, ws, registry, plugins, llm, agent, voice, live, awake, pack, presets, backups, sim, push, updates, chats, appended, moveWaiting, version: VERSION });
+  const shell = startShell(root, { store, ws, registry, plugins, llm, agent, voice, live, awake, pack, ahead, presets, backups, sim, push, updates, chats, appended, moveWaiting, version: VERSION });
   updates.notices = shell.notices;
   // Steering-wheel and headset buttons tap Shiori while voice is on (spec §18, an experiment), as the dock's button: the shell's tap.
   mediaKeys({ session: /** @type {any} */ (navigator).mediaSession, tap: shell.tap, voice });
@@ -349,9 +356,9 @@ async function boot() {
   for (const e of liveEarly.splice(0)) liveProblem(e);
   if (isStandalone()) requestPersist();
   registerServiceWorker(store, shell, updates);
-  // Installed plugins start after the shell is up, so a plugin that hangs can never lock the user out of
-  // Settings → Plugins (spec §17 rule 2). A page no worker takes may reload by itself; else none is tried, and one
-  // card names them, with Reload now.
+  // Installed plugins start after the shell is up, so a plugin whose start waits on something that doesn't come can't lock the user out of
+  // Settings → Plugins (spec §17 rule 2); one whose load or activate() loops without yielding holds the page all the same (START_TIMEOUT in
+  // plugins.js). A page no worker takes may reload by itself; else none is tried, and one card names them, with Reload now.
   pluginsMayLoad({ sw: navigator.serviceWorker, session: () => sessionStorage, reload: () => location.reload(), used }).then(async (may) => {
     const unloaded = may ? await startPlugins(plugins, shell) : Object.values(await plugins.installed().catch(() => ({}))).filter((s) => s.enabled).map((s) => s.name);
     gaveUp = !may || unloaded.length > 0;

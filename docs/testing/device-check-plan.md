@@ -272,7 +272,7 @@ Your phone stays on home Wi-Fi. Claude taps and types; you speak, listen, hold t
 ### B3. Voice: you listen and speak
 
 - [ ] **m3 #3**, with m3 #1 (counted in A): After a fresh start and one tap, Settings → Voice: the list shows this phone's voices; pick one, speed 1.2, Save, Test the voice (Browser voice first in Speech out): you hear that voice, a little faster.
-- [ ] **m3 #4**: Add "OpenAI: voice" with your key; Test the voice: you hear Marin. The silent switch half is iPhone only (C8).
+- [ ] **m3 #4**: Add "OpenAI: voice" with your key, then in Settings → Models → Speech out, Add a model: its GPT-4o mini TTS (Marin), which goes first; Test the voice: you hear Marin. The silent switch half is iPhone only (C8).
 - [ ] **m3 #6**: Test the microphone and say "Where should we stop for lunch?": the meter moves while you speak; it reports a few seconds of speech and, with a transcription model, your words.
 - [ ] **m3 #9**: Voice On; tap Shiori; "Where should we eat?": Listening, then Hearing you (the glow follows your voice), then Thinking; she answers aloud and listens; you answer; she replies and sleeps (Tap to talk). The microphone dot is off whenever she sleeps.
 - [ ] **m3 #10**: Claude taps her while she speaks: she stops at once and listens; what you say next is the answer; in the Trace her speak result says where you stopped her.
@@ -357,7 +357,7 @@ One sitting, in this order. Keep the Mac open with Safari → Develop → your i
 - [ ] **m3 #2**: Close annai fully, open it from the Home Screen, tap Shiori once with a finger and ask something: does her voice play? (A tap before annai has started is fine: the next tap tries again.)
 - [ ] **m3 #27**: Close fully and open from the Home Screen; without tapping Shiori, send a message with the keyboard's return key: does she speak, or does a card ask for a tap?
 - [ ] m3 #3 (counted in B): Settings → Voice: the list shows the iPhone's voices; pick one, speed 1.2, Save, Test the voice: you hear that voice, a little faster.
-- [ ] **m3 #16**, with m3 #4 (counted in B): Add "OpenAI: voice"; Test the voice: Marin. Silent switch on: test again, then a spoken exchange: is she heard?
+- [ ] **m3 #16**, with m3 #4 (counted in B): Add "OpenAI: voice", then in Settings → Models → Speech out, Add a model: its GPT-4o mini TTS (Marin), which goes first; Test the voice: Marin. Silent switch on: test again, then a spoken exchange: is she heard?
 - [ ] m3 #6, #7 (counted in B and A): Test the microphone (the meter moves, a few seconds, your words); then deny the microphone (or turn it off in Settings): the message says what happened and gives the iPhone steps.
 - [ ] m3 #9, #10, #11, #12 (counted in B): A spoken exchange (Listening → Hearing you → Thinking → answers aloud → listens → sleeps; the orange microphone dot is off whenever she sleeps); tap her while she speaks; add a thought while she thinks; talk to someone else: "Heard, not for Shiori".
 - [ ] **m3 #28**, with m3 #13 (counted in B): Speech in: Phone dictation first, no transcription model. In a Safari tab and in the installed app, does dictation hear you, and does a spoken exchange work? If it fails, does recording take over (with a transcription model second)?

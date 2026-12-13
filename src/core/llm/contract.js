@@ -63,15 +63,18 @@ import { list } from '../intl.js';
  *   | { type: 'stop', reason: StopReason }
  *   | { type: 'restart', by?: { name: string, first: string | null, tried: boolean } }
  *   | { type: 'sending', on: boolean }
+ *   | { type: 'wait', on: boolean, ms?: number }
  *   | { type: 'kept', id: string }
  *   | { type: 'native', content: any, covers?: number }
  *   | { type: 'attribution', source: string, text: string, links: { url: string, title?: string }[], html?: string }} StreamEvent
  *   reasoning is one whole block; reasoning_delta is a piece of it as it streams and tool_input a tool call's
  *   arguments so far, both to show progress: a model that is thinking is not a model that never started. restart: annai starts over, on another
- *   model or the same one; what streamed before is void (only callRole sends it). sending: on, a photo's, a PDF's or a recording's bytes start
+ *   model or the same one; what streamed before is void (only callRole sends it, also just before it waits at Shiori's list's end: wait). sending: on, a photo's, a PDF's or a recording's bytes start
  *   going up (a photo's upload, or a request that sends them); off, they no longer are, however the send ended: the uploads are done, the
  *   request's answer's headers came, or it failed or was stopped (callOnce and speechCall send it, callOnce dropping a plugin's own; spec §16.3, the dock's
- *   Sending…). kept: the provider keeps this turn under id (G2), for annai alone.
+ *   Sending…). wait: on, Shiori's own call begins to wait out a per-minute limit at its list's end, ms as the provider stated it;
+ *   off, the wait is over, however it ended (its time, or a Stop): only callRole sends it (spec §9.6, the dock's words).
+ *   kept: the provider keeps this turn under id (G2), for annai alone.
  *   native: the whole reply as the provider returned it, once, at the end of a reply that finished, for annai to send back within the turn
  *   (Reply.native); opaque to the core, which never shows or stores it. covers: how many of the reply's parts it stands in for when sent back (default
  *   all of them, as Anthropic Messages sends it); 0 for a native sent beside the parts (Chat Completions' reasoning_details), so its whole size counts.
@@ -103,7 +106,7 @@ const PLAIN = Object.freeze({
   timeout: 'The model took too long to start answering.',
   cancelled: 'Stopped.',
   plugin: "The plugin for this model's protocol failed.",
-  'type-missing': "This model's protocol plugin isn't running. Open its provider in Settings → Models to install it.",
+  'type-missing': "This model's protocol plugin isn't running. Turn it on in Settings → Plugins, or open its provider in Settings → Models to install it.",
   forgotten: 'The provider no longer has the earlier turns; annai sends the conversation whole.',
   reasoning: 'The provider refused the reasoning annai sent back.',
 });
@@ -130,7 +133,7 @@ function shown(kind, provider) {
     case 'timeout': return t`The model took too long to start answering.`;
     case 'cancelled': return t`Stopped.`;
     case 'plugin': return t`The plugin for this model's protocol failed.`;
-    case 'type-missing': return t`This model's protocol plugin isn't running. Open its provider in Settings → Models to install it.`;
+    case 'type-missing': return t`This model's protocol plugin isn't running. Turn it on in Settings → Plugins, or open its provider in Settings → Models to install it.`;
     case 'forgotten': return t`The provider no longer has the earlier turns; annai sends the conversation whole.`;
     case 'reasoning': return t`The provider refused the reasoning annai sent back.`;
     case 'redirect': return provider ? t`${provider} answered with a redirect, which annai doesn't follow with your key. Check its address.`
@@ -379,12 +382,12 @@ function messageOf(body) {
 }
 
 /** How long the provider asked to wait, in ms. @param {Headers} [headers] @returns {number | undefined} */
-function retryAfterOf(headers) {
+export function retryAfterOf(headers) {
   const ms = headers?.get('retry-after-ms');
-  if (ms && Number.isFinite(Number(ms))) return Number(ms);
+  if (ms && Number.isFinite(Number(ms))) return Math.max(0, Number(ms));
   const v = headers?.get('retry-after');
   if (!v) return undefined;
-  if (Number.isFinite(Number(v))) return Number(v) * 1000;
+  if (Number.isFinite(Number(v))) return Math.max(0, Number(v) * 1000);
   const at = Date.parse(v);
   return Number.isFinite(at) ? Math.max(0, at - Date.now()) : undefined;
 }

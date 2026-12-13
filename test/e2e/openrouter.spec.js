@@ -47,6 +47,7 @@ async function testBoth(page) {
   await expect(page.getByRole('heading', { level: 1, name: 'OpenRouter' })).toBeVisible();
   await page.getByRole('region', { name: 'Transcription', exact: true }).getByRole('link', { name: /^OpenAI: Whisper Large V3 Turbo/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'OpenAI: Whisper Large V3 Turbo' })).toBeVisible();
+  await expect(page.getByLabel('Extra request fields (JSON)')).toHaveCount(0); // no transcription type reads them
   await page.getByRole('button', { name: 'Say something' }).click();
   await expect(page.getByText('It heard: "Where should we stop for lunch?"')).toBeVisible({ timeout: 20_000 });
 }

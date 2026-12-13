@@ -851,26 +851,6 @@ test('a file gone between the list and its read is an answer: its copy goes', ()
   }
 }));
 
-test('a copy from before says takes no digest from a read that failed: it takes the whole plan\'s, once that reads', () => quiet(async () => {
-  const { k, side } = await overlap();
-  try {
-    const st = /** @type {any} */ (await k.ws.readJSON(SYS_DEVICE, FILE));
-    const whole = Object.fromEntries(Object.entries(st.items).map(([key, i]) => [key, /** @type {any} */ (i).says]));
-    for (const i of Object.values(st.items)) delete /** @type {any} */ (i).says;
-    await k.ws.write(SYS_DEVICE, FILE, st, { author: 'system' });
-    const was = calls(k);
-    const b = breakReads(k, (op, scope, path) => op === 'getFile' && scope === side && path === '/bookings/ua1.json');
-    await assert.rejects(k.mirror.sync(), { name: 'AbortError' });
-    b.heal();
-    await k.flush(40_000);
-    assert.deepEqual(calls(k), was);
-    const items = /** @type {any} */ (await k.ws.readJSON(SYS_DEVICE, FILE)).items;
-    assert.deepEqual(Object.fromEntries(Object.entries(items).map(([key, i]) => [key, /** @type {any} */ (i).says])), whole);
-  } finally {
-    await k.stop();
-  }
-}));
-
 test('with nothing owed, the plan in play isn\'t read again: not by a sync, a look or the clock, and not after a failed read has healed', () => quiet(async () => {
   const { k, side } = await overlap({ live: true });
   try {

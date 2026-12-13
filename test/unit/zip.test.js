@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, writeFile, mkdtemp } from 'node:fs/promises';
+import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -73,9 +73,13 @@ test('Info-ZIP accepts our archives', { skip: !hasUnzip && 'unzip is not install
   await z.add('hello.txt', utf8('hello\n'.repeat(100)));
   await z.add('notes/案内.md', utf8('案内'), { compress: false });
   const dir = await mkdtemp(join(tmpdir(), 'annai-zip-'));
-  const file = join(dir, 'ours.zip');
-  await writeFile(file, await bytesOf(z.finish()));
-  execFileSync('unzip', ['-t', file], { stdio: 'pipe' });
+  try {
+    const file = join(dir, 'ours.zip');
+    await writeFile(file, await bytesOf(z.finish()));
+    execFileSync('unzip', ['-t', file], { stdio: 'pipe' });
+  } finally {
+    await rm(dir, { recursive: true, force: true }); // the folder this run made, so runs leave none behind
+  }
 });
 
 /** Rewrites the uncompressed size of the only entry in a one-entry archive (local and central headers). @param {Uint8Array} b @param {number} size */

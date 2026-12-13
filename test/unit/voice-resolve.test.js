@@ -362,8 +362,8 @@ test("a Stop on the wait between a transcription's retries rests no model, as ch
 
 test("a Stop while a transcription waits to be sent again ends it at once, not when the wait is over: the wait ends on the call's signal, as chat's does (llm-rest-next)", async (t) => {
   useClock(t);
-  // Each wait nextStep gives a transcription: a 5xx's 1 s, an overloaded server's 0.5 s, a short rate limit's 10 s (the longest).
-  for (const failure of [new ProviderError('server', 'down'), new ProviderError('overloaded', 'busy'), new ProviderError('rate', 'slow down', { retryAfter: 10_000 })]) {
+  // Each wait nextStep gives a transcription: a 5xx's 1 s, an overloaded server's 0.5 s (a rate limit is never waited out on the same model).
+  for (const failure of [new ProviderError('server', 'down'), new ProviderError('overloaded', 'busy')]) {
     const k = await phone({});
     k.voice.sleep = k.ownSleep; // the voice's own wait
     const request = asked([{ type: 'speech', id: (await k.hear()).id }]);
@@ -373,7 +373,7 @@ test("a Stop while a transcription waits to be sent again ends it at once, not w
     setTimeout(() => stop.abort(), 20); // 20 ms on the test clock: the first try failed, and inside the shortest wait (0.5 s)
     // The Stop's own error (kind cancelled) goes to onFail, which rests nothing for it (asserted below); the caller gets the list's "nobody heard it".
     await assert.rejects(k.voice.resolver('trip-1', 'w-1')(textModel('txt'), request, { signal: stop.signal }), (/** @type {any} */ e) => e?.said?.code === 'not-heard', failure.kind);
-    assert.equal(Date.now() - at, 20, `${failure.kind}: over as the Stop came (main: at the wait's end, 500 to 10,000)`);
+    assert.equal(Date.now() - at, 20, `${failure.kind}: over as the Stop came, 20 ms in, not at the wait's end (500 or 1,000 ms)`);
     assert.equal(k.llm.uploads.length, 1, `${failure.kind}: one upload, then the Stop`);
     assert.equal(restLeft(k, 'groq'), 0, `${failure.kind}: nothing rests`);
   }
@@ -413,7 +413,7 @@ test("offline, a transcription that can't connect (unreachable) or whose connect
   }
 });
 
-test("a transcription's retries are chat's one rule (fallback.js nextStep), not a list of their own: what is retried and the waits, a short rate limit waited out once, a dropped reply not retried while offline, and a failure that is out of retries or no failure of the model's rests as restOf says (cut-send-fix2, 1)", async () => {
+test("a transcription's retries are chat's one rule (fallback.js nextStep), not a list of their own: what is retried and the waits, a rate limit not waited out however short, a dropped reply not retried while offline, and a failure that is out of retries or no failure of the model's rests as restOf says (cut-send-fix2, 1; short-out-next)", async () => {
   /** @param {ProviderError} error @param {boolean} [online] @returns {Promise<{ tries: number, waits: number[], rest: number }>} */
   const fails = async (error, online = true) => {
     const k = await phone({});
@@ -441,13 +441,18 @@ test("a transcription's retries are chat's one rule (fallback.js nextStep), not 
   const busy = await fails(err('overloaded'));
   assert.deepEqual([busy.tries, busy.waits], [3, [500, 1500]], "overloaded: chat's own, shorter waits");
   assert.ok(busy.rest > THREE_MIN - 1000);
-  // A short rate limit is waited out once (what it asked for), then rests by it; a long one is not waited for.
+  // A rate limit is never waited out on the same model, however short: it rests what it asked for at once; a long one the same.
   const short = await fails(err('rate', { retryAfter: 5_000 }));
-  assert.deepEqual([short.tries, short.waits], [2, [5_000]]);
+  assert.deepEqual([short.tries, short.waits], [1, []]);
   assert.ok(short.rest > 4_000 && short.rest <= 5_000, `rests what it asked for, ${short.rest} ms`);
   const long = await fails(err('rate', { retryAfter: 600_000 }));
   assert.deepEqual([long.tries, long.waits], [1, []]);
   assert.ok(long.rest > 599_000);
+  // A per-minute limit's 54 s is waited out only at the end of Shiori's own list (callRole; the user's pick U314, 2026-12-08): a transcription
+  // rests the model at once, as before (rate-wait-next).
+  const minute = await fails(err('rate', { retryAfter: 54_000 }));
+  assert.deepEqual([minute.tries, minute.waits], [1, []]);
+  assert.ok(minute.rest > 53_000 && minute.rest <= 54_000, `rests what it asked for, ${minute.rest} ms`);
   // Nothing else is sent again: a failure to connect (a cut: rests nothing alone), a bug in the plugin, a refused key.
   for (const kind of ['unreachable', 'plugin', 'auth']) {
     const r = await fails(err(kind));

@@ -14,8 +14,8 @@ export const PAGE_EDGE = 1600; // px, a page picture's longest side for a model
  *   from: the first page, 1-based (default 1); max: how many at most; edge: the longest side in px */
 
 /**
- * The running plugin's pages(), or null. The kind isn't named: the first running registration is used, and plugins start in
- * rank order, so annai's official one comes first. A plugin's Error in words (a locked PDF) is its answer; a crash counts
+ * The running plugin's pages(), or null. The kind isn't named: the first running registration is used, and registrations are kept
+ * in rank order (Registry.add), so annai's official one comes first. A plugin's Error in words (a locked PDF) is its answer; a crash counts
  * against it, as a tool's does (spec §5.5).
  * @param {import('./registry.js').Registry | null | undefined} registry @returns {PdfPages | null}
  */

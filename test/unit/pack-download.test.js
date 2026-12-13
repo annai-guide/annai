@@ -6,6 +6,7 @@ import { updateAppSettings } from '../../src/core/settings.js';
 import { loadPack, packNamer } from '../../src/core/pack/read.js';
 import { readFile } from 'node:fs/promises';
 import { packTrip, services, overpass, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, YUFUIN_WIKI, yufuinStop, yufuinAnswer, yufuinWikipedia, wikidataOf, summariesFrom, LINKS, EDITION_GUIDES } from './pack-kit.js';
+import { keepClip } from '../../src/core/voice/ahead.js';
 
 const V = '9.9.9';
 /** English alone, as before editions. */
@@ -1672,4 +1673,19 @@ test("a Wikipedia request that never answers is given up after 25 s, the foregro
   } finally {
     mock.timers.reset();
   }
+});
+
+test("her voice kept for the plan's pieces shares /offline/ and is no part of the pack's: a download, and its drop of what the plan no longer needs, leave it as it was (plan ahead, part 5, §2.4)", async () => {
+  const { ws, store, trip } = await packTrip();
+  const clip = '/offline/voice/5d41402abc4b2a76b9719d911017c592aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  await keepClip(store, trip, clip, { data: new TextEncoder().encode('kept voice'), mediaType: 'audio/mpeg' });
+  const { fetch } = services();
+  const m = await downloadPack({ ws, scope: trip, fetch, version: V, editions: EN, gapMs: 0 });
+  assert.ok(!m.files.some((f) => f.path.startsWith('/offline/voice/')), 'not in its manifest');
+  const kept = await ws.read(trip, clip);
+  assert.equal(new TextDecoder().decode(kept?.bytes), 'kept voice', 'the file and its content are there');
+  // The plan changes: the next download drops the parts it no longer needs, never her voice.
+  await ws.delete(trip, '/plan/bixby.json', { author: 'user' });
+  await downloadPack({ ws, scope: trip, fetch, version: V, editions: EN, gapMs: 0 });
+  assert.equal(new TextDecoder().decode((await ws.read(trip, clip))?.bytes), 'kept voice');
 });

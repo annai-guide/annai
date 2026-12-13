@@ -106,7 +106,7 @@ test('keep voice clips: each clip is kept with the conversation, named by its he
   assert.ok(!types.some((t) => String(t).startsWith('audio/')), 'no sound is stored');
 });
 
-test("a heard line is written when the phone refuses the settings reads made as it is saved and written down, with Keep voice clips on: no clip, its words written down (clip-read-next)", async (t) => {
+test("a heard line is written when the phone refuses the settings reads made as it is saved and written down, with Keep voice clips on: its clip kept, as the last read says, and its words written down (clip-read-next, settings-last-next)", async (t) => {
   useClock(t);
   const k = await agentKit([[say('Tacos are close.')]], { voice: { speechIn: ['m-hear'], hears: ['where should we eat'], keepClips: true } });
   k.agent.tap();
@@ -115,7 +115,7 @@ test("a heard line is written when the phone refuses the settings reads made as 
   /** Where the refused reads came from. @type {Set<string>} */
   const refused = new Set();
   k.ws.readJSON = async (/** @type {string} */ scope, /** @type {string} */ path) => {
-    // Only the reads made as the heard line is saved and written down (a refused read as her turn starts is its own Deferred entry).
+    // Only the reads made as the heard line is saved and written down (settings-last.test.js refuses the others too).
     const at = /writeDown|Voice\.keep/.exec(String(new Error().stack))?.[0];
     if (scope === SYS_SETTINGS && path === APP && at) { refused.add(at); throw new DOMException('The read was refused.', 'UnknownError'); }
     return read(scope, path);
@@ -125,7 +125,7 @@ test("a heard line is written when the phone refuses the settings reads made as 
   k.ws.readJSON = read;
   const [heard] = await k.events(['heard']);
   assert.deepEqual([...refused].sort(), ['Voice.keep', 'writeDown'], 'the reads as the line is saved and as it is written down were refused');
-  assert.equal(heard.data.clip, undefined, 'no clip');
+  assert.ok(heard.data.clip, 'its clip is kept: the refused read answers with the last one read');
   const [written] = await k.events(['heard.text']);
   assert.equal(written?.data.text, 'where should we eat', 'its words are written down');
 });

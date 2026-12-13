@@ -379,7 +379,8 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
       nativeCovers = ev.covers;
       return;
     }
-    if (ev.type === 'sending') return; // annai's own, said by this call alone (its POST and its uploads, which never come through here): a plugin's stream never words the dock
+    // annai's own: sending, said by this call alone (its POST and its uploads, which never come through here), and wait, by callRole alone: a plugin's stream never words the dock
+    if (ev.type === 'sending' || ev.type === 'wait') return;
     wait(firstOutputMs);
     if (firstMs === null && ev.type !== 'usage') firstMs = now() - started;
     if (ev.type === 'text') {

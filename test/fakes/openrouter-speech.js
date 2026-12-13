@@ -12,14 +12,18 @@ import { readFileSync } from 'node:fs';
  *   refusal of Women KatKat's id by HeyGen, its free variant, Grok, Voxtral, Kokoro and ByteDance (the messages); the voice each of HeyGen,
  *   its free variant, Grok and Voxtral accepted, and that ByteDance's took none; the Content-Type of HeyGen's, Grok's and ByteDance's audio.
  * - HeyGen's refusal of anything but raw PCM (the voice probe of 2026-11-19, test/fixtures/voices/openrouter-pcm-probe.json).
+ * - A request with no voice, two of them: ByteDance's, which took none (the probe above), and the free Fish Audio model's,
+ *   fish-audio/s2.1-pro-free:free, which spoke (test/fixtures/voices/openrouter-fish-free.json, requests.noVoice, 2026-10-22).
  *
  * Inferred (filled in here; no test may pin it): that every voice the list gives is accepted, for all 41 models (Kokoro's af_heart and
- * Gemini's listed voices were never sent); the Content-Type of Voxtral's and Kokoro's audio (a test sends its own); the JSON wrapper of
+ * Gemini's listed voices were never sent); that every Fish Audio model (fish-audio/…, the paid ones too) takes any voice or none, as the
+ * free one did (refusal()'s first line); the Content-Type of Voxtral's and Kokoro's audio (a test sends its own); the JSON wrapper of
  * Kokoro's and ByteDance's refusals and the Content-Type of every refusal (the probe gave the messages; annai reads only error.message);
  * which Voxtral the probe meant (mistralai/voxtral-mini-tts-2603); and the answer for an id OpenRouter doesn't have (UNKNOWN_MODEL, made up).
  *
- * Never seen, so a request for it throws here rather than make an answer up: a voice that is neither one the list gives nor Women KatKat's
- * (a request with no voice included: no test sends one).
+ * Not recorded, so a request for it throws here rather than make an answer up: a voice that is neither one the list gives nor Women KatKat's,
+ * and a request with no voice to any other model (the probe of 2026-11-20 saw HeyGen, Google, xAI, Mistral and Kokoro answer it with a
+ * 400, as the design spec's "One voice, every sentence" says; their full words weren't kept; the probe's note has the start).
  */
 const fixture = (/** @type {string} */ name) => JSON.parse(readFileSync(new URL(`../fixtures/voices/${name}`, import.meta.url), 'utf8'));
 /** @type {{ id: string, name: string, supported_voices: string[] | null }[]} */
@@ -62,6 +66,7 @@ export function refusal({ model, voice, response_format: format }) {
   if (!voices) return UNKNOWN_MODEL;
   if (model.startsWith('heygen/') && format !== 'pcm') return reply(HEYGEN_NOT_PCM);
   if (voice && voices.includes(voice)) return null;
+  if (voice === undefined && probe.accepted[model]?.voice === null) return null; // ByteDance's, sent none
   if (voice === KATKAT && probe.refusedKatKat[model]) return reply(probe.refusedKatKat[model]);
   throw new Error(`no recorded answer for ${model} with the voice ${voice}`);
 }

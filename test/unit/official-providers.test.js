@@ -93,7 +93,8 @@ test("today's 22 templates are all somewhere: models, prices, notes and roles ke
     free: { main: ['google/gemma-4-31b-it:free'], utility: ['google/gemma-4-26b-a4b-it:free'], decide: ['google/gemma-4-26b-a4b-it:free'] },
     recommended: { main: ['anthropic/claude-sonnet-5.5'], utility: ['anthropic/claude-haiku-5.5'], decide: ['anthropic/claude-haiku-5.5'], 'speech-in': ['openai/whisper-large-v3-turbo'], 'speech-out': ['fish-audio/s2.1-pro-free:free', 'x-ai/grok-voice-tts-1.0'] },
   });
-  assert.deepEqual((await official('provider-openai')).provider.roles?.recommended, { main: ['gpt-6.1-sol'], utility: ['gpt-6-luna'], decide: ['gpt-6-luna'], 'speech-in': ['gpt-transcribe'], 'speech-out': ['gpt-4o-mini-tts'] });
+  // No voice of OpenAI's is recommended: all three stop on 2027-01-06 (OpenAI's deprecations page), so "Use the recommended models" puts none first (the user's U315, 2026-12-08).
+  assert.deepEqual((await official('provider-openai')).provider.roles?.recommended, { main: ['gpt-6.1-sol'], utility: ['gpt-6-luna'], decide: ['gpt-6-luna'], 'speech-in': ['gpt-transcribe'] });
 });
 
 test("every official voice model has one fixed voice, never the provider's pick, its own or its ability's or its type's; a model that takes a style has one, a model that doesn't says so (phone1-voices)", async () => {
@@ -392,7 +393,9 @@ const DOUBLES = [{ from: '2027-01-01', input: 1.5, output: 7.5, cacheRead: 0.15 
 test('provider-gemini 2.6.0: Gemini through its own API (gemini-api), its chat models priced as Google publishes them, the free-tier switch offered, no stand-in signature', async () => {
   const m = await official('provider-gemini');
   const { levelsFor } = await import('../../plugins-official/gemini-api/levels.js');
-  assert.equal(m.version, '2.8.1');
+  assert.equal(m.version, '2.8.2');
+  // A free key's per-minute limit: Shiori's list does best with two or more models (the user's pick U314, 2026-12-08).
+  assert.match(String(m.provider.note), /A free key does best with two or more models in Main: when one is at its limit, the next is asked at once\./);
   assert.deepEqual((await officialManifests()).find((x) => x.id === 'provider-gemini').requires, [{ id: 'gemini-api', version: '^0' }], 'not chat-completions; gemini-live comes when Live is switched on');
   const d = m.provider;
   assert.deepEqual([d.baseUrl, d.freeTier, d.keyUrl], ['https://generativelanguage.googleapis.com', 'Google', 'https://aistudio.google.com/apikey'], "who doesn't charge, by name");

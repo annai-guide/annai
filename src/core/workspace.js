@@ -146,7 +146,7 @@ export class Workspace {
   async update(scope, path, fn, opts) {
     const p = normPath(path);
     return this.#locked(scope, p, async () => {
-      const current = (opts.type ?? typeForPath(p)) === 'application/json' ? await this.readJSON(scope, p) : await this.readText(scope, p);
+      const current = await this.#stored(scope, p, opts);
       if (current === undefined) throw new NotFoundError(p);
       const next = await fn(current);
       await this.#write(scope, p, next, opts);
@@ -177,30 +177,35 @@ export class Workspace {
 
   /**
    * Changes files in any scopes in one transaction: all of them, with their log entries, or none (a move's two ends). A change writes content
-   * (null deletes) or merges patch into a JSON file (missing: {}), with its own options, no guard; one per path. Each path's lock is taken in
-   * sorted order, as writeMany's were. inTx: more in the same transaction, Tx calls only (a forget); what it returns is returned.
+   * (null deletes), merges patch into a JSON file (missing: {}), or writes what update gives for the file read in the path's lock, as update()
+   * reads (one not there stays so), with its own options, no guard. An update's null deletes the file (update() stores JSON null). One change per
+   * path: reads come before any write, so of two for a path the later overwrites the earlier, and reads the file as it was before the call. Each path's lock is taken in sorted order, as writeMany's
+   * were. inTx: more in the same transaction, Tx calls only (a forget); what it returns is returned; stores: those it needs too.
    * @template T
-   * @param {{ scope: string, path: string, content?: string | Uint8Array | ArrayBuffer | object | null, patch?: object, opts: WriteOptions }[]} changes
-   * @param {{ inTx?: (t: Tx) => Promise<T> }} [o]
+   * @param {{ scope: string, path: string, content?: string | Uint8Array | ArrayBuffer | object | null, patch?: object, update?: (current: any) => any, opts: WriteOptions }[]} changes
+   * @param {{ inTx?: (t: Tx) => Promise<T>, stores?: import('./types.js').StoreName[] }} [o]
    * @returns {Promise<T | undefined>}
    */
-  async writeAcross(changes, { inTx } = {}) {
+  async writeAcross(changes, { inTx, stores = [] } = {}) {
     const list = changes.map((c) => ({ ...c, path: normPath(c.path) }));
     const commit = async () => {
       /** @type {{ c: typeof list[number], version: Version | null }[]} */
       const prepared = [];
       for (const c of list) {
-        if (c.content === null) {
+        const current = c.update ? await this.#stored(c.scope, c.path, c.opts) : null;
+        if (current === undefined) continue;
+        const content = c.update ? await c.update(current) : c.content;
+        if (content === null) {
           prepared.push({ c, version: null });
           continue;
         }
         const type = c.opts.type ?? typeForPath(c.path);
-        const bytes = contentBytes(c.patch ? mergePatch((await this.readJSON(c.scope, c.path)) ?? {}, c.patch) : c.content);
+        const bytes = contentBytes(c.patch ? mergePatch((await this.readJSON(c.scope, c.path)) ?? {}, c.patch) : content);
         if (type === 'application/json') this.#validateJSON(c.scope, c.path, bytes);
         prepared.push({ c, version: { hash: await sha256Hex(bytes), type, size: bytes.byteLength, bytes } });
       }
       const now = this.now();
-      const { out, value } = await this.store.tx(['blobs', 'files', 'events', 'scopes'], 'readwrite', async (t) => {
+      const { out, value } = await this.store.tx(['blobs', 'files', 'events', 'scopes', ...stores], 'readwrite', async (t) => {
         /** @type {Change[]} */
         const out = [];
         for (const { c: { scope, path, opts }, version } of prepared) {
@@ -276,6 +281,11 @@ export class Workspace {
       by.get(p)?.push({ seq: e.seq, ts: e.ts, actor: e.actor, type: e.type, old: e.data.old ?? null, new: e.data.new ?? null, ...(e.data.was ? { was: e.data.was } : {}) });
     }
     return by;
+  }
+
+  /** A read-change-write's read, by the type its write stores. @param {string} scope @param {string} path @param {WriteOptions} opts */
+  #stored(scope, path, opts) {
+    return (opts.type ?? typeForPath(path)) === 'application/json' ? this.readJSON(scope, path) : this.readText(scope, path);
   }
 
   /** @param {string} scope @param {string} path @param {any} content @param {WriteOptions} opts */

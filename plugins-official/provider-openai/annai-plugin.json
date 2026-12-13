@@ -1,7 +1,7 @@
 {
   "id": "provider-openai",
   "name": "OpenAI",
-  "version": "1.6.4",
+  "version": "1.6.5",
   "api": 1,
   "description": "GPT models through OpenAI's Responses API, with OpenAI's transcription and voices, and its live voice for Koe, on one key.",
   "category": "providers",
@@ -450,9 +450,6 @@
         ],
         "speech-in": [
           "gpt-transcribe"
-        ],
-        "speech-out": [
-          "gpt-4o-mini-tts"
         ]
       }
     }

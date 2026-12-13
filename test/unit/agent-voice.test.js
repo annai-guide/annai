@@ -4,6 +4,7 @@ import { agentKit, until, hear, idleAtOnce } from './agent-kit.js';
 import { clip, quiet, cat } from './voice-kit.js';
 import { useClock } from './clock.js';
 import { createTrip } from '../../src/core/scopes.js';
+import { ProviderError } from '../../src/core/llm/contract.js';
 
 /** speak, as a model whose arguments stream would send it. @param {string} text @param {any} [more] */
 const speakStep = (text, more = {}) => ({ stream: true, toolCalls: [{ name: 'speak', input: { text } }], ...more });
@@ -262,6 +263,418 @@ test('a reply that breaks off mid-speak stops what it had begun; the next model 
   assert.ok(!plays(k).includes('Second one never comes.'));
   assert.equal((await k.events(['out.speak'])).length, 1);
   assert.equal(k.agent.state.name, 'sleeping');
+});
+
+/** What she said aloud, as the log has it: each out.speak line's text, marked when cut. @param {any} k */
+const saidAloud = async (k) => (await k.events(['out.speak'])).map((/** @type {any} */ e) => `${e.data.text}${e.data.cut ? ' [cut]' : ''}`);
+
+for (const waits of [false, true]) {
+  test(`a spoken reply that breaks off on every try (one model, ${waits ? 'its real retry delays' : 'no delays'}): what she said before each break is written once, cut, the last try's too (spec §9.6)`, async (t) => {
+    useClock(t);
+    const k = await agentKit([[speakStep('First sentence here. Second one never comes.', { breakAt: 4, pieceMs: 20 })]], { voice: {}, waits });
+    k.agent.send('Hi');
+    await idleAtOnce(k, 120_000);
+    assert.equal(k.requests.length, 3, 'one try and its two retries, all broken off');
+    assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["Shiori can't reach her model"]);
+    assert.deepEqual(await saidAloud(k), ['First sentence here. [cut]', 'First sentence here. [cut]', 'First sentence here. [cut]'], 'each try said its first sentence before it broke off; each is written, the last one too');
+  });
+}
+
+test("a spoken reply that breaks off on every try of two models: the last model's words are written too, named by it (spec §9.6)", async (t) => {
+  useClock(t);
+  const broken = (/** @type {string} */ text) => speakStep(`${text} Second one never comes.`, { breakAt: 4, pieceMs: 20 });
+  const k = await agentKit([[broken('Model one says this.')], [broken('Model two says that.')]], { voice: {} });
+  k.agent.send('Hi');
+  await idleAtOnce(k, 120_000);
+  assert.equal(k.requests.length, 6, 'each model, three tries, all broken off');
+  assert.deepEqual(await saidAloud(k), [...Array(3).fill('Model one says this. [cut]'), ...Array(3).fill('Model two says that. [cut]')]);
+  const by = (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.by?.name);
+  assert.deepEqual(by, [...Array(3).fill('model-0'), ...Array(3).fill('model-1')], 'each line names the model whose speech it was');
+});
+
+const LONG = 'First sentence here. Second sentence follows. Third one comes last.';
+
+test("the user's Stop while her reply still streams in, during her first sentence: what was heard of it is written once, cut, named by her model (spec §6.7, §10.4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(LONG, { pieceMs: 100 })]], { voice: {} });
+  k.agent.send('Hi');
+  await until(() => plays(k).length > 0);
+  k.agent.interrupt();
+  await idleAtOnce(k);
+  const lines = await k.events(['out.speak']);
+  assert.equal(lines.length, 1);
+  assert.deepEqual([lines[0].data.text, lines[0].data.cut], ['First…', true], 'what was heard of her first sentence, cut');
+  assert.equal(lines[0].data.by?.name, 'model-0');
+  assert.equal(k.requests.length, 1, 'no try after a Stop');
+});
+
+test('a speak whose call never ran, cut before it began (a Stop while an earlier call of the reply waits): what was said as it streamed is written once, cut, named by the model that answered (spec §10.4)', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ stream: true, pieceMs: 100, toolCalls: [{ name: 'wait', input: { seconds: 30 } }, { name: 'speak', input: { text: LONG } }] }]], { voice: {} });
+  k.agent.send('Hi');
+  await until(() => plays(k).length > 0 && k.agent.state.name !== 'speaking');
+  await until(() => k.agent.state.name === 'listening' || k.agent.state.name === 'waiting');
+  k.agent.interrupt();
+  await idleAtOnce(k);
+  assert.deepEqual((await results(k, 'speak')).map((/** @type {any} */ e) => e.data.content), ['Stopped by the user.'], 'the call never ran');
+  const lines = await k.events(['out.speak']);
+  assert.equal(lines.length, 1);
+  assert.deepEqual([lines[0].data.text, lines[0].data.cut], ['First sentence here. Second sentence follows. Third one…', true], 'what was said as it streamed before the Stop, cut');
+  assert.equal(lines[0].data.by?.name, 'model-0');
+});
+
+// A speak call's own line is the record of its words: what began to play for it and isn't said by #say must not be written again as cut speech.
+test("a speak whose call ran as a bubble because voice went off while it streamed: its one line, and no cut line for what was said before (spec §10.5)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(LONG, { pieceMs: 100 }), { toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { mode: 'on' } });
+  k.agent.send('Hi');
+  await until(() => plays(k).length > 0);
+  await k.voice.choose('off');
+  await idleAtOnce(k);
+  assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.voice), Boolean(e.data.cut)]), [[LONG, false, false]]);
+});
+
+test('a Stop between a speak call\'s line and its saying: its one line, and no cut line for what was said as it streamed (spec §10.4)', async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(LONG, { pieceMs: 100 })]], { voice: {} });
+  k.agent.on('event', (e) => { if (e.type === 'out.speak') k.agent.interrupt(); });
+  k.agent.send('Hi');
+  await idleAtOnce(k);
+  assert.ok(plays(k).length > 0, 'a sentence was said as it streamed');
+  assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.cut)]), [[LONG, false]]);
+});
+
+// A line cut while she said it settles nothing she owed (transcript.js reaches; spec §11.3, "a double rather than a loss"): what the traveller heard is in the
+// conversation, cut, and a reminder she owed still shows: at worst they have both. Each row failed on the branch before reaches left cut lines out.
+const TEA = 'Tea at the pier, 15:30.';
+const tea = () => ({ kind: 'trigger', text: 'A reminder came.', fallbacks: [{ watch: 'tea', text: TEA }] });
+const SAYS_TEA = 'Time for tea. Second one never comes.';
+/** The reminder as the traveller got it: its entries in the log (of scope, the open conversation by default) and the cards that carry it. @param {any} k @param {string} [scope] */
+const gotTea = async (k, scope = k.trip) => ({
+  entries: (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(scope, { types: ['reminder'] }))).map((/** @type {any} */ e) => e.data.text),
+  cards: k.notices.filter((/** @type {any} */ n) => n.body === TEA).length,
+});
+/** Her lines and the reminder, in the order the log has them: what she said is written (#cutSpeech is awaited) before the reminder's entry. @param {any} k */
+const logOrder = async (k) => (await k.events(['out.speak', 'reminder'])).map((/** @type {any} */ e) => e.type);
+
+test("a reminder owed and said as it streams in, the user's Stop during its first sentence: the words heard are written cut, and the reminder shows once, silently (spec §6.7)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(`Time for tea. ${LONG}`, { pieceMs: 100 })]], { voice: {} });
+  k.agent.wake(tea());
+  await until(() => plays(k).length > 0);
+  k.agent.interrupt();
+  await idleAtOnce(k);
+  assert.deepEqual(await saidAloud(k), ['Time… [cut]'], 'what was heard of her first sentence');
+  assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.deepEqual(await logOrder(k), ['out.speak', 'reminder'], 'the cut line is written before the reminder');
+  assert.ok(!plays(k).includes(TEA), 'a Stop shows it silently');
+});
+
+test('a reminder owed and said as it streams in, another conversation opened during its first sentence: the words heard are written cut, and the reminder shows once (spec §6.7)', async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(`Time for tea. ${LONG}`, { pieceMs: 100 })]], { voice: {} });
+  const first = k.trip;
+  k.agent.wake(tea());
+  await until(() => plays(k).length > 0);
+  await k.agent.open(await createTrip(k.ws, { title: 'Kyoto' }));
+  await idleAtOnce(k);
+  assert.deepEqual((await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(first, { types: ['out.speak'] }))).map((/** @type {any} */ e) => `${e.data.text}${e.data.cut ? ' [cut]' : ''}`), ['Time… [cut]'], 'what was heard of her first sentence');
+  assert.deepEqual(await gotTea(k, first), { entries: [TEA], cards: 1 });
+});
+
+test("a reminder owed and said, every try of the list breaks off after its first sentence: each is written cut, and the reminder shows once beside the card that she can't reach her model (spec §9.6, §6.7)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(SAYS_TEA, { breakAt: 4, pieceMs: 20 })]], { voice: {} });
+  k.agent.wake(tea());
+  await idleAtOnce(k, 120_000);
+  assert.equal(k.requests.length, 3);
+  assert.deepEqual(await saidAloud(k), Array(3).fill('Time for tea. [cut]'));
+  assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.deepEqual(await logOrder(k), [...Array(3).fill('out.speak'), 'reminder'], 'each cut line is written before the reminder');
+  assert.ok(k.notices.some((/** @type {any} */ n) => n.title === "Shiori can't reach her model"));
+});
+
+test("a reminder owed and said, the list's first tries fail and only the last speaks before it breaks off: that one's words are written cut, and the reminder shows once (spec §9.6, §6.7)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ error: 'network', message: 'down' }, { error: 'network', message: 'down' }, speakStep(SAYS_TEA, { breakAt: 4, pieceMs: 20 })]], { voice: {} });
+  k.agent.wake(tea());
+  await idleAtOnce(k, 120_000);
+  assert.equal(k.requests.length, 3);
+  assert.deepEqual(await saidAloud(k), ['Time for tea. [cut]']);
+  assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.ok(k.notices.some((/** @type {any} */ n) => n.title === "Shiori can't reach her model"));
+});
+
+test('a reminder owed and said, the first try breaks off after its first sentence and the next only sleeps: the words are written cut, and the reminder shows once (spec §6.7)', async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(SAYS_TEA, { breakAt: 4, pieceMs: 20 }), { toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: {} });
+  k.agent.wake(tea());
+  await idleAtOnce(k, 120_000);
+  assert.deepEqual(await saidAloud(k), ['Time for tea. [cut]']);
+  assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+});
+
+// cut means "her call for this line never ran", on every line #cutSpeech writes, not only one the speaker stopped mid-text: her voice failing after a whole
+// sentence is no stop (Spoken.cut is null), yet the line was heard and its call never ran, so it settles nothing she owed (the design check's probe 2).
+test("a reminder owed and said, 'Time for tea.' whole as it streams in, her voice then fails on the second sentence and the stream breaks on every try: the line is written cut, and the reminder shows once (spec §6.7)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep('Time for tea. Second sentence follows. Third sentence follows too. Fourth one never comes.', { breakAt: 12, pieceMs: 20 })]], { voice: {} });
+  const synthesize = k.llm.synthesize;
+  k.llm.synthesize = async (/** @type {any} */ c) => {
+    if (c.text.startsWith('Second')) throw new ProviderError('server', 'The voice is down.');
+    return synthesize(c);
+  };
+  k.agent.wake(tea());
+  await idleAtOnce(k, 120_000);
+  assert.equal(k.requests.length, 3, 'one try and its two retries, all broken off');
+  assert.deepEqual(plays(k), ['Time for tea.'], 'her voice said the first sentence whole and failed on the second; it rests for the tries after, which say nothing');
+  assert.deepEqual(await saidAloud(k), ['Time for tea. [cut]'], 'the line is flagged cut, though the speaker stopped nothing');
+  assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.deepEqual(await logOrder(k), ['out.speak', 'reminder'], 'the cut line is written before the reminder');
+  assert.ok(k.notices.some((/** @type {any} */ n) => n.title === "Shiori can't reach her model"));
+});
+
+// A line cut while she says it, her turn going on (a tap, voice going off), settles nothing either: it was written whole and counted as it was written,
+// so what it carried shows at the cut, on a silent card, once, and its entry settles it (U160, "A silent card at the tap"). On main every row showed no
+// card and filed no entry (the turn-end look's shape 3). At the cut: the entry comes before her turn's end, which is the last of the turn's records.
+const TEA_LINE = 'Time for tea at the pier. It starts at half past three. Bring a coat.';
+for (const [row, stream, how, kit] of /** @type {[string, boolean, string, boolean | 'koe'][]} */ ([['a tap', false, 'tap', false], ['a tap as it streams in', true, 'tap', false], ['voice going off', false, 'off', false], ['Kokoro alone, a tap', false, 'tap', true], ['Koe Classic, a tap', false, 'tap', 'koe'], ['Koe Classic, voice going off', false, 'off', 'koe']])) {
+  test(`a reminder owed and said, ${row} while she says it: the line stays whole, the reminder shows at once, silently, once (spec §11.3)`, async (t) => {
+    useClock(t);
+    const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
+    const speak = { ...(stream ? { stream: true, pieceMs: 15 } : {}), toolCalls: [{ name: 'speak', input: { text: TEA_LINE } }, { name: 'sleep', input: {} }] };
+    const k = kit === 'koe' ? await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { talk: [speak] }, voice: { playMs: 1000 }, halves: true })
+      : await agentKit([[speak, sleep]], { voice: { playMs: 1000 }, halves: kit });
+    k.agent.wake(tea());
+    await until(() => plays(k).length > 0);
+    if (how === 'tap') assert.equal(k.agent.tap(), 'cut');
+    else await k.voice.choose('off');
+    await idleAtOnce(k, 20_000);
+    assert.deepEqual(await saidAloud(k), [TEA_LINE], 'her line, whole');
+    assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+    assert.ok(!plays(k).includes(TEA), 'shown, not said over the user');
+    assert.equal((await k.events(['reminder', 'turn.end'])).at(-1)?.type, 'turn.end', 'at the cut: its entry is written before her turn ends');
+    assert.equal(kit === 'koe' ? k.sent['model-koet'].length : k.requests.length, 1, 'she is not asked again');
+  });
+}
+
+// Kokoro's immediate note cuts in on Koe's whole line that says the reminder: the cut is as a tap's (the line was written whole and counted), so the reminder
+// shows at once, silently, once; Koe's next line says the note. On main it showed nothing (the design check's N).
+test("a reminder owed and said in Koe's whole line, Kokoro's immediate note cutting in while it plays: the reminder shows at once, silently, once (spec §11.3)", async (t) => {
+  useClock(t);
+  const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], {
+    koe: { talk: [say(TEA_LINE), say('One more thing: the pier car park is full.'), sleep] }, voice: { playMs: 1000 }, halves: true,
+  });
+  k.agent.wake(tea());
+  await until(() => plays(k).length > 0);
+  await k.agent.channel.send('kokoro', 'The pier car park is full.', 'immediate', 'tool', undefined, undefined, 'The pier car park is full.');
+  await idleAtOnce(k, 20_000);
+  assert.deepEqual(await saidAloud(k), [TEA_LINE, 'One more thing: the pier car park is full.'], 'her line whole, then the note');
+  assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.ok(!plays(k).includes(TEA), 'shown, not said over the user');
+  assert.equal((await k.events(['reminder', 'turn.end'])).at(-1)?.type, 'turn.end', 'at the cut: its entry is written before her turn ends');
+});
+
+// The two cuts the rule leaves as on main: her question aloud, cut, stays on screen with its buttons and counts as shown (the answer settles the reminder, no
+// card of annai's), and a note's cut-in while her reply still streams a speak makes the call never run, so the reminder stays owed for the call that goes again (E1,
+// E2 of the design check: no card at the cut; if she then only sleeps, annai says it at the turn's end, once; if her next line says other words it settles the
+// reminder, as on main: the open row "A line of Shiori's that doesn't carry a reminder or Kokoro's note still settles it").
+test('a reminder owed and her question said aloud, a tap while she asks it: the question stands, with its buttons, and no card of annai\'s comes (spec §10.4, §11.3)', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'ask', input: { question: 'Stop there for lunch?', options: ['Yes', 'No'] } }] }, say('Lunch it is.')]], { voice: { playMs: 1000 } });
+  k.agent.wake(tea());
+  await until(() => plays(k).length > 0);
+  assert.equal(k.agent.tap(), 'cut');
+  await new Promise((r) => setTimeout(r, 300));
+  assert.deepEqual(await gotTea(k), { entries: [], cards: 0 }, 'nothing of annai\'s at the cut: the question was written whole');
+  assert.equal((await k.events(['out.ask'])).length, 1, 'the question stands, with its buttons');
+  k.agent.send('Yes');
+  await idleAtOnce(k, 20_000);
+  assert.deepEqual(await gotTea(k), { entries: [], cards: 0 }, 'as on main, her question counted as reaching the user: nothing of annai\'s after the answer either');
+  assert.equal((await k.events(['out.ask'])).length, 1, 'asked once');
+});
+
+test('a reminder owed and said as it streams in, a note cutting in during its first sentence, then she only sleeps: no card at the cut; annai says the reminder at her turn\'s end, once (spec §11.3; a guard: the branch\'s first fix showed a card at the cut)', async (t) => {
+  useClock(t);
+  let requests = 0;
+  /** @type {() => void} */
+  let release = () => {};
+  const rerun = new Promise((r) => { release = () => r(undefined); });
+  const k = await agentKit([[speakStep(TEA_LINE, { pieceMs: 100 }), { toolCalls: [{ name: 'sleep', input: {} }] }, { toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { playMs: 1000 }, hold: async () => { if (++requests === 2) await rerun; } });
+  k.agent.wake(tea());
+  await until(() => plays(k).length > 0, 60_000);
+  k.agent.cutIn();
+  await until(() => requests === 2, 60_000); // the call goes again; its answer is held
+  await new Promise((r) => setTimeout(r, 300));
+  assert.deepEqual(await gotTea(k), { entries: [], cards: 0 }, 'nothing of annai\'s at the cut: the call that goes again still owes it');
+  release();
+  await idleAtOnce(k, 60_000);
+  const said = await saidAloud(k);
+  assert.equal(said.length, 1, 'what was heard of her first sentence, written cut');
+  assert.match(said[0], /^Time.* \[cut\]$/);
+  assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 }, 'once, at her turn\'s end');
+  assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => Boolean(e.data.aloud)), [true], 'said aloud: annai\'s entry says so');
+  await until(() => plays(k).includes(TEA), 20_000); // annai says it, after her turn's own speech
+  assert.equal(k.requests.length, 2, 'the call went again');
+});
+
+// The cut shows what her turn still owes whatever her line says: annai can't tell what a line carried. The design check's M (a tap on her first line, which says
+// something else: main lost the reminder, as the turn ended after the line), P6b (a streamed line that voice going off cuts, her next request still to come) and
+// P3 (a first line said whole, the tap on the second: the reminder shows beside the line that may have carried it, "a double rather than a loss", Q-DL).
+const MENU = 'Here is the menu for tonight, all the fish.';
+test("a reminder owed and a first line that doesn't carry it, a tap while she says it: the reminder shows at once, silently, once (spec §11.3)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[say(MENU)]], { voice: { playMs: 1000 } });
+  k.agent.wake(tea());
+  await until(() => plays(k).length > 0);
+  assert.equal(k.agent.tap(), 'cut');
+  await until(() => k.notices.some((/** @type {any} */ n) => n.body === TEA), 20_000); // at the cut, not after her turn went on
+  await idleAtOnce(k, 20_000);
+  assert.deepEqual(await saidAloud(k), [MENU], 'her line, whole');
+  assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.ok(!plays(k).includes(TEA), 'shown, not said over the user');
+  assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => Boolean(e.data.aloud)), [false], 'silent: annai\'s entry says it was not said');
+  assert.equal((await k.events(['reminder', 'turn.end'])).at(-1)?.type, 'turn.end', 'at the cut: its entry is written before her turn ends');
+  assert.equal(k.requests.length, 1, 'she is not asked again');
+});
+
+test("a reminder owed and a streamed line that doesn't carry it, voice going off while she says it: the reminder shows silently, once (spec §11.3)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(MENU, { pieceMs: 100 }), { toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { playMs: 1000 } });
+  k.agent.wake(tea());
+  await until(() => plays(k).length > 0, 60_000);
+  await k.voice.choose('off');
+  await idleAtOnce(k, 20_000);
+  assert.deepEqual(await saidAloud(k), [MENU], 'her line, whole');
+  assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.ok(!plays(k).includes(TEA), 'shown, not said (voice is off)');
+  assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => Boolean(e.data.aloud)), [false], 'silent: annai\'s entry says it was not said');
+});
+
+test("a reminder owed, a first line said whole, then a tap while she says a second line of the same reply: the reminder shows silently, once, beside the lines, a double rather than a loss (spec §11.3, Q-DL)", async (t) => {
+  useClock(t);
+  const second = 'Second line, the tap comes here, and it runs on a while.';
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Here is the menu for tonight.' } }, { name: 'speak', input: { text: second } }, { name: 'sleep', input: {} }] }]], { voice: { playMs: 1000 } });
+  k.agent.wake(tea());
+  await until(() => plays(k).includes(second), 20_000);
+  assert.equal(k.agent.tap(), 'cut');
+  await idleAtOnce(k, 20_000);
+  assert.deepEqual(await saidAloud(k), ['Here is the menu for tonight.', second]);
+  assert.deepEqual(await gotTea(k), { entries: [TEA], cards: 1 });
+  assert.ok(!plays(k).includes(TEA), 'shown, not said over the user');
+  assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => Boolean(e.data.aloud)), [false], 'silent: annai\'s entry says it was not said');
+  assert.equal(k.requests.length, 1);
+});
+
+// A note's cut-in on an ask aloud leaves no flag behind: her next speak in the same reply, which a tap cuts, is the user's cut and is told so (a stale flag told
+// her "A note stopped you", though the user had).
+test('a note cuts her question aloud, and the user taps on a line that follows it in the same reply: she is told the user stopped her, not a note', async (t) => {
+  useClock(t);
+  const reply = { toolCalls: [{ name: 'speak', input: { text: 'Let me think.' } }, { name: 'ask', input: { question: 'Stop there for lunch?', options: ['Yes', 'No'] } }, { name: 'speak', input: { text: 'Lunch it is, then. I will book the table for one.' } }, { name: 'sleep', input: {} }] };
+  const k = await agentKit([[reply, { toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { playMs: 1000 } });
+  k.agent.send('Where shall we eat?');
+  await until(() => plays(k).includes('Stop there for lunch?'));
+  k.agent.cutIn();
+  await new Promise((r) => setTimeout(r, 300));
+  k.agent.send('Yes');
+  await until(() => plays(k).includes('Lunch it is, then.'), 20_000);
+  assert.equal(k.agent.tap(), 'cut');
+  await idleAtOnce(k, 20_000);
+  assert.match((await results(k, 'speak')).at(-1).data.content, /^The user stopped you after: /);
+});
+
+// The rule shows; it takes nothing back: a tap that cuts her answer to the user's own line doesn't have her asked again, as the tap is theirs to talk
+// (the look's shape 3b: #halt's takeback copied into tap() asked her again and she said it all again).
+test("a spoken answer to the user's line, their tap while she says it: she isn't asked again (spec §10.4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[say('Yes, the ferry leaves at five from pier two. Bring your ticket.'), say('AGAIN: the ferry leaves at five.'), { toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { playMs: 1000 } });
+  k.agent.send('When does the ferry leave?');
+  await until(() => plays(k).length > 0);
+  assert.equal(k.agent.tap(), 'cut');
+  await idleAtOnce(k, 20_000);
+  assert.equal(k.requests.length, 1);
+  assert.deepEqual(await saidAloud(k), ['Yes, the ferry leaves at five from pier two. Bring your ticket.']);
+});
+
+// What was never said is nothing to write, and nothing to wait for: her streamed speech begins no utterance behind what annai is saying (a piece, Speaker.begin;
+// #streamed), so cutting it can't wait for the piece to end. Measured before the fix (a probe, 3 sentences of 8 s): the card and idle at 24 s; with none playing, at 0.3 s.
+test("a spoken reply that breaks off on every try while annai's own piece is being said (Voice.say): nothing of hers was heard, so the card that she can't reach her model comes at once, not when the piece ends (spec §9.6)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(SAYS_TEA, { breakAt: 4, pieceMs: 20 })]], { voice: { playMs: 8000 } });
+  await k.voice.unlock();
+  const said = k.voice.say('The weather for tomorrow is fine. A little cloud in the morning. Rain by the evening.');
+  await until(() => plays(k).length > 0);
+  k.agent.send('Hi');
+  await idleAtOnce(k); // the kit's own bound (2 s on the test's clock), not a widened one: the piece takes 24 s
+  assert.equal(k.requests.length, 3, 'one try and its two retries, all broken off');
+  assert.ok(k.notices.some((/** @type {any} */ n) => n.title === "Shiori can't reach her model"));
+  assert.deepEqual(await saidAloud(k), [], 'nothing of hers was heard: no line');
+  assert.equal(k.voice.speaker.speaking, true, 'the piece is still being said');
+  k.voice.speaker.stop();
+  await said;
+});
+
+// Her streamed speak begins no utterance behind other speech (it is said when its call runs): so the dock, which that utterance had set to Speaking, says
+// Thinking while the retry thinks, and not Speaking with nothing said once the piece is over.
+test("a spoken reply breaks off while annai's own piece is being said and the retry only thinks: once the piece ends the dock reads Thinking, not Speaking with nothing said (spec §9.6, §16.3)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(SAYS_TEA, { breakAt: 4, pieceMs: 20 }), { delayMs: 10_000, toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { playMs: 2000 } });
+  await k.voice.unlock();
+  const said = k.voice.say('The weather for tomorrow is fine. A little cloud in the morning.');
+  await until(() => plays(k).length > 0);
+  k.agent.send('Hi');
+  await until(() => k.requests.length === 2);
+  assert.equal(k.voice.speaker.speaking, true, 'the piece is still being said while the retry thinks');
+  await said;
+  await until(() => !k.voice.speaker.speaking);
+  assert.equal(k.agent.state.name, 'thinking', 'the piece is over and the retry still thinks: not Speaking with nothing said');
+  await idleAtOnce(k, 30_000); // the retry's thinking takes 10 s
+  assert.deepEqual(await saidAloud(k), [], 'nothing of hers was heard: no line');
+});
+
+// The mirror: her speech comes first and annai's piece queues behind it. Her reply breaks off (once, or twice, the retry's speak held behind the piece) and the retry
+// only thinks: the dock reads Thinking from the break, whatever the piece's sound (#silentSpeaking asks about her own streamed speech, not the shared speaker), so it
+// does not stay at Speaking after the piece. Before: Speaking, with nothing said, until the next state change.
+for (const breaks of [1, 2]) {
+  test(`her spoken reply breaks off ${breaks === 1 ? 'once' : 'twice'} with annai's own piece queued behind her speech and the retry only thinks: once the piece ends the dock reads Thinking, not Speaking with nothing said (spec §9.6, §16.3)`, async (t) => {
+    useClock(t);
+    const k = await agentKit([[...Array(breaks).fill(speakStep(SAYS_TEA, { breakAt: 4, pieceMs: 100 })), { delayMs: 10_000, toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { playMs: 2000 } });
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await until(() => plays(k).length > 0); // her first sentence is playing
+    const said = k.voice.say('The weather for tomorrow is fine. A little cloud in the morning.'); // behind it
+    await until(() => k.requests.length === breaks + 1);
+    assert.equal(k.voice.speaker.speaking, true, 'the piece is being said while the retry thinks');
+    await said;
+    await until(() => !k.voice.speaker.speaking);
+    assert.equal(k.agent.state.name, 'thinking', 'the piece is over and the retry still thinks: not Speaking with nothing said');
+    await idleAtOnce(k, 30_000); // the retry's thinking takes 10 s
+  });
+}
+
+// A tap while annai's own piece is being said and her speak still streams in behind it stops the piece, and the rest of her speak begins no utterance (#streamed): its call
+// writes it as a bubble, "Not said aloud", as for a later speak of the reply, and not whole as said (voice: true) though nothing played.
+test("a tap stops annai's own piece while her speak still streams in behind it: her line is a bubble, not marked said, and what the user says next reaches her (spec §10.4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[speakStep(LONG, { pieceMs: 400 }), say('OK, the beach.')]], { voice: { playMs: 2000, speechIn: ['m-hear'], hears: ['tell me about the beach'] } });
+  await k.voice.unlock();
+  const said = k.voice.say('The weather for tomorrow is fine. A little cloud in the morning.');
+  await until(() => plays(k).length > 0);
+  k.agent.send('Hi');
+  await until(() => k.requests.length === 1);
+  await new Promise((r) => setTimeout(r, 1000)); // her speak is streaming in behind the piece (it takes 4 s)
+  assert.equal(k.agent.tap(), 'cut');
+  await said;
+  await until(() => mics(k).includes('mic open')); // the tap's window, which serves her turn while it works
+  await hear(k, 'where-lunch');
+  await idleAtOnce(k, 20_000); // her next line takes 2 s to say
+  assert.equal((await results(k, 'speak'))[0].data.content, 'Not said aloud: the user stopped you. It was shown on screen.');
+  const [line] = await k.events(['out.speak']);
+  assert.deepEqual([line.data.text, line.data.voice, line.data.cut], [LONG, undefined, undefined], 'shown, not said');
+  assert.ok(!plays(k).includes('First sentence here.'), 'nothing of hers played');
+  assert.equal(k.platform.log.filter((/** @type {string} */ l) => l === 'mic open').length, 1, 'one listening window, from the tap');
+  assert.ok(k.requests[1].messages.at(-1).parts.some((/** @type {any} */ p) => p.text === 'tell me about the beach'), 'what the user said reaches her');
 });
 
 test('ask is spoken too, and a spoken answer answers it; wait listens (spec §7.1)', async (t) => {

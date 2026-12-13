@@ -6,6 +6,9 @@ import { agentKit, until, idleAtOnce } from './agent-kit.js';
 import { liveKit, texts, soon, tone, got } from './koe-live-kit.js';
 import { clip, quiet as hush, cat } from './voice-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
+import { AHEAD_DIR, aheadKey, wantedAhead } from '../../src/core/voice/ahead.js';
+import { planWatches } from '../../src/core/live/plan-watches.js';
+import { setWords, key } from '../../src/core/l10n.js';
 
 const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 const PIECE = 'Coming up is Kestrel Bridge, the long white arch over the gorge. Look left as you cross.';
@@ -582,5 +585,67 @@ test("the live session's giveWay does nothing with no turn of hers sounding or w
     assert.equal(line.data.text, 'Hello there.');
   } finally {
     await k.done();
+  }
+});
+
+// Plan ahead, part 5: her voice kept for a piece, looked up where Agent.remind says it (docs/superpowers/specs/2026-12-07-plan-ahead-5-clips-design.md, §3).
+/** What the voice was asked to say, and with what. @param {any} k */
+const sayings = (k) => {
+  /** @type {[string, any][]} */
+  const out = [];
+  const say = k.voice.say.bind(k.voice);
+  k.voice.say = (/** @type {string} */ text, /** @type {any} */ o) => { out.push([text, o]); return say(text, o); };
+  return out;
+};
+
+test("a prepared piece is said with its trip, so her voice kept for it there plays; another reminder isn't (part 5, §3)", async () => {
+  const k = await agentKit([[sleep]], { voice: {} });
+  await k.voice.unlock();
+  const asked = sayings(k);
+  await k.agent.remind([piece()], k.trip, { aloud: true });
+  await k.agent.remind([{ watch: 'w', text: 'Tea time.' }], k.trip);
+  assert.deepEqual(asked.map(([text, o]) => [text, o?.trip]), [[PIECE, k.trip], ['Tea time.', undefined]]);
+});
+
+test("with the first voice resting after a hang, a piece whose voice is kept plays it at once with no request, while a reminder goes to the next voice (part 5, §3, §7)", async () => {
+  const k = await agentKit([[sleep]], { voice: { speechOut: ['m-say', 'browser-voice'] } });
+  await k.voice.unlock();
+  const first = await k.voice.firstVoice();
+  await k.ws.write(k.trip, AHEAD_DIR + (await aheadKey(first, PIECE)), new TextEncoder().encode('kept piece'), { author: 'system', type: 'audio/mpeg' });
+  k.llm.bench.bench('m-say', 180_000, Date.now());
+  await k.agent.remind([piece()], k.trip, { aloud: true });
+  await k.agent.remind([{ watch: 'w', text: 'Tea time.' }], k.trip);
+  await until(() => k.platform.log.includes('browser Tea time.'));
+  assert.deepEqual(k.platform.log.filter((/** @type {string} */ l) => l.startsWith('play ') || l.startsWith('browser ')), ['play kept piece', 'browser Tea time.']);
+  assert.deepEqual(k.said, [], 'no voice was asked for the piece');
+});
+
+test('the words her kept voice is made from are the words Agent.remind says: a spot, a stop with notes and a time piece, a stored key blanked in both, in English and Japanese (part 5, §2.2)', async () => {
+  for (const ja of [false, true]) {
+    if (ja) setWords('ja', { [key('{0} {1}', 'sentences')]: '{0}{1}' });
+    try {
+      const k = await agentKit([[sleep]], { voice: {} });
+      await k.voice.unlock();
+      const KEY = 'sk-test-AAAABBBBCCCCDDDDEEEEFFFF1234';
+      await k.store.tx(['secrets'], 'readwrite', (/** @type {any} */ t) => t.putSecret('provider:x', KEY));
+      const day = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+      const items = {
+        '/plan/kestrel.json': { id: 'kestrel', title: 'Kestrel Bridge', kind: 'spot', fixed: false, start: { at: `${day}T09:20:00Z`, tz: 'UTC' }, place: { name: 'Kestrel Bridge', lat: 36.35, lng: -121.9 }, piece: ja ? '間もなくケストレル橋です。' : 'Coming up is **Kestrel Bridge**.' },
+        '/plan/diner.json': { id: 'diner', title: 'Cliffside Diner', fixed: true, start: { at: `${day}T12:00:00Z`, tz: 'UTC' }, place: { name: 'Cliffside Diner', lat: 36.2, lng: -121.8 }, piece: ja ? '窓際の席を頼みましょう。' : 'Ask for the window seats.', notes: ja ? ` 予約コードは${KEY}です。 ` : ` Booking code ${KEY}. ` },
+        '/plan/sunset.json': { id: 'sunset', title: 'Sunset', fixed: false, start: { at: `${day}T17:10:00Z`, tz: 'UTC' }, piece: ja ? 'まもなく日が沈みます。' : 'In ten minutes the sun sets.' },
+      };
+      for (const [path, item] of Object.entries(items)) await k.ws.write(k.trip, path, item, { author: 'user' });
+      const watches = planWatches(Object.entries(items).map(([path, item]) => ({ path, item })), new Map(), { fallbackTz: 'UTC' }).filter((w) => w.prepared);
+      const asked = sayings(k);
+      // As live mode delivers a fired piece: its watch's fallback, trimmed (reminderData).
+      await k.agent.remind(watches.map((w) => ({ watch: w.id, text: w.fallback, prepared: /** @type {any} */ (w.prepared) })), k.trip, { aloud: true });
+      const first = /** @type {any} */ (await k.voice.firstVoice());
+      const wanted = await wantedAhead({ ws: k.ws, store: k.store, scope: k.trip, first, now: Date.now(), tz: 'UTC' });
+      assert.deepEqual(asked.map(([text]) => text), wanted.map((w) => w.text), ja ? 'ja' : 'en');
+      assert.ok(wanted.every((w) => !w.text.includes(KEY)), 'blanked');
+      assert.equal(wanted.length, 3);
+    } finally {
+      setWords('en', null);
+    }
   }
 });

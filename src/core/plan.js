@@ -1,8 +1,9 @@
 import { dayIn, timeIn, validZone, offsetMinutes, instantAt } from './time.js';
 import { checkOf, dropsAtPlace, there, eq } from './bookings.js';
-import { zone, sortWords } from './intl.js';
+import { zone, sortWords, sentences } from './intl.js';
 import { t } from './l10n.js';
 import { plainWords } from './markdown.js';
+import { mergePatch } from './patch.js';
 
 /**
  * The Plan screen's timetable (spec §16.2): rows by local day with ● fixed and ○ flexible, the legs between stops, and each booking on
@@ -149,6 +150,19 @@ export function pieceMoment(it, { fallbackTz }) {
 }
 
 /**
+ * The words annai says for an item's piece by itself (plan ahead, §5; part 5, §2.2), '' for none: on arriving, the piece then the item's notes,
+ * trimmed, as the arrival said them; at a spot's circle or a time, the piece alone. One answer for the reminders' watches (planWatches), the kept
+ * voice's key (voice/ahead.js) and Say it, so the clip the run keeps is the one the voice looks up. Joined in the screens' language (sentences).
+ * @param {unknown} it @param {{ fallbackTz: string }} o
+ */
+export function pieceSaid(it, { fallbackTz }) {
+  const piece = pieceOf(it);
+  if (!piece || pieceMoment(it, { fallbackTz }) !== 'arrived') return piece;
+  const notes = /** @type {any} */ (it).notes;
+  return sentences(piece, typeof notes === 'string' ? notes.trim() : '');
+}
+
+/**
  * The numbers of a prepared day (plan ahead, §7.1): when any plan item of the day carries a piece, its rows with a place (plan items and
  * bookings, spots too, never a set's quiet line) are numbered 1 to N in the order given; on any other day, none. The Itinerary and
  * Driving show the same ones. @param {PlanRow[]} rows a day's rows, as drawn @returns {Map<PlanRow, number>}
@@ -194,6 +208,48 @@ export function alternativesOf(it) {
   return list.flatMap((a, at) => (record(a) && typeof a.title === 'string' && a.title.trim() ? [{ at, entry: /** @type {Record<string, any>} */ (a) }] : []));
 }
 
+/**
+ * Whether Prepare this day asks a plan item for its piece (the user's U312), as the skill's step 4 does, booked or fixed or not: a meal ("meal" or
+ * "restaurant"), or a stop with an end; each at a time, with a point. Never a spot (step 4 also asks a piece for each spot, but the pick's "each meal
+ * or stop" and the design leave spots out: she writes one with its piece), a stay, a ride, a car, or an item of the exact kind "all-day" (one written
+ * "All-Day" is timed everywhere, and asked as a stop when it has an end and a point: the first Deferred kind entry, docs/limitations.md). The kind is kindOf's, as the
+ * Plan's rows and the reminders read it (the item's own word, else its booking's), so a flight with no kind on its booking is no stop. A stop with a start
+ * and no end (where a day starts, or a visit written with a start alone) is left out: a known limitation. Other places only of one not fixed or booked (lacks).
+ * @param {unknown} it @param {any} booking the booking it links (null for none, and for an item that is another thing than its booking)
+ */
+export function prepares(it, booking) {
+  const x = record(it);
+  if (!x || x.kind === 'all-day' || !hasPoint(x.place) || !Number.isFinite(momentOf(x.start, 'UTC'))) return false;
+  const kind = kindOf(x, booking);
+  if (kind === 'spot' || kind === 'lodging' || kind === 'car' || CARRIERS.has(kind)) return false;
+  return kind === 'meal' || kind === 'restaurant' || Number.isFinite(momentOf(x.end, 'UTC'));
+}
+
+/**
+ * What an item prepares asks of still lacks (U312), null for nothing or not asked: its piece, and its other places when it is not fixed or booked (the
+ * skill's step 5). From the item and its booking alone, nothing stored, so one where she found none still lacks it (a known limitation). One answer for
+ * her write's result, the Itinerary's marks and Prepare this day's line, each asking of the item as stored. @param {unknown} it @param {any} booking the
+ * booking it links (null for none; her write asks only items that link none)
+ * @returns {{ piece: boolean, others: boolean } | null}
+ */
+export function lacks(it, booking) {
+  if (!prepares(it, booking)) return null;
+  const x = /** @type {Record<string, any>} */ (it);
+  const piece = !pieceOf(x);
+  const others = !x.fixed && !x.booking && !alternativesOf(x).length;
+  return piece || others ? { piece, others } : null;
+}
+
+/**
+ * Whether a day counts as prepared for its gaps (U312): one of its own plan items carries a piece or other places, so someone has been through it and what
+ * is still missing is worth naming. Only the plan items' own rows count (from "item"): the end row a stop draws on a later day, and a booking's rows, do
+ * not make that day prepared. One gate for the Itinerary's marks and Prepare this day's line; on a day nobody prepared, every row would be a gap.
+ * It is not stopNumbers' gate: that numbers the stops of a day with a piece, and other places alone number none. @param {PlanRow[]} rows a day's rows, as drawn
+ */
+export function gapsShown(rows) {
+  return rows.some((r) => r.from === 'item' && (pieceOf(r.item) || alternativesOf(r.item).length));
+}
+
 /** A name as her tool matches it: case and runs of spaces don't count. @param {unknown} s */
 const nameKey = (s) => (typeof s === 'string' ? s.replace(/\s+/gu, ' ').trim().toLowerCase() : '');
 
@@ -230,6 +286,40 @@ export function swapped(item, k) {
   // The list last, so the file reads as the item, then its other places.
   const { alternatives: _, ...fields } = out;
   return { ...fields, alternatives: list.map((a, i) => (i === k ? { ...own, ...rest } : a)) };
+}
+
+/** What was found for a plan item's place: her why, its dated hours, the piece for arriving there, the other places picked near it. */
+export const FOUND_FIELDS = Object.freeze(['why', 'hours', 'piece', 'alternatives']);
+
+/**
+ * A plan item's stored place, when the item as a write leaves it has another place (another name, as nameKey reads it) or none; else null.
+ * @param {unknown} before @param {unknown} next @returns {Record<string, any> | null}
+ */
+export function oldPlace(before, next) {
+  const old = record(record(before)?.place);
+  const now = record(next);
+  const place = record(now?.place);
+  return now && old && !(place && nameKey(place.name) === nameKey(old.name)) ? old : null;
+}
+
+/**
+ * A plan item as her patch leaves it (next: merged; changes: the patch, which says what it gives): when its place becomes another or goes (oldPlace),
+ * what was found is what the patch itself gives, and the place is as the patch gave it. A whole write is stored as written. Why: docs/lessons-full.md,
+ * 2026-12-08. Pure: next itself when nothing goes. @param {unknown} before @param {unknown} next @param {Record<string, any>} changes
+ */
+export function withNewPlace(before, next, changes) {
+  if (!oldPlace(before, next)) return next;
+  const now = /** @type {Record<string, any>} */ (next);
+  // An append gives its own entries only; a partial hours is then the format check's.
+  const given = mergePatch({}, Object.fromEntries(Object.entries(changes).filter(([k]) => FOUND_FIELDS.includes(k.replace(/\+$/u, '')))), { append: true });
+  /** @type {Record<string, any>} */
+  const out = { ...now };
+  for (const f of FOUND_FIELDS) {
+    if (Object.hasOwn(given, f)) out[f] = given[f];
+    else delete out[f];
+  }
+  if (record(now.place)) out.place = mergePatch({}, changes.place);
+  return eq(out, now) ? next : out;
 }
 
 /**

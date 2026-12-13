@@ -72,7 +72,9 @@ for (const [how, scripts, o] of /** @type {[string, any[], any][]} */ ([
   });
 }
 
-test('a typed line whose turn fails before it writes the line, on a read (Chromium at no byte free refuses every transaction; the app always has a voice, whose settings her turn reads first), comes back once, and nothing waits', async (t) => {
+// The voice's settings her turn reads first answer with the last one read (readAppSettings, settings-last-next): her turn gets to the line's write, the
+// full device's refusal. On 7c3628a9f that read failed the turn first, with a read's own refusal (UnknownError), and the words came back the same.
+test('a typed line whose turn meets every transaction refused (Chromium at no byte free; the app always has a voice, whose settings her turn reads first) comes back once, refused as a full device refuses, and nothing waits', async (t) => {
   useClock(t);
   const k = await agentKit([[say('Yes, until five.')]], { voice: { speechIn: ['m-hear'] } });
   const store = refusing(k);
@@ -80,7 +82,7 @@ test('a typed line whose turn fails before it writes the line, on a read (Chromi
   k.agent.send('Is the castle open today?', { typed: true });
   await until(() => !k.agent.busy);
   assert.deepEqual(store.back.map((x) => x.words), ['Is the castle open today?']);
-  assert.equal(/** @type {any} */ (store.back[0].error)?.name, 'UnknownError', "a read's own refusal: a lost connection, no full-device error, yet the words are the traveller's");
+  assert.equal(/** @type {any} */ (store.back[0].error)?.name, 'StorageFullError', "the line's write refused: the full device's error");
   assert.equal(k.notices.at(-1).title, 'Shiori stopped');
   store.full(null);
   k.agent.send('Is the castle open today?', { typed: true });

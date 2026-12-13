@@ -1,7 +1,7 @@
-import { Agent, GATHER, isTheirs, isForUser, checkCard, checkAsk, CAPS, capped, soundStuck, asWritten } from './loop.js';
+import { Agent, GATHER, isTheirs, isForUser, checkCard, checkAsk, CAPS, capped, soundStuck, asWritten, rateSeconds } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
 import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, wrapNote, theirs, conversationLines } from './blocks.js';
-import { linesOf, STOPPED } from './transcript.js';
+import { linesOf, STOPPED, reaches } from './transcript.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { systemText, nowBlock, takeSnapshot } from './context.js';
 import { ME, SYS_SETTINGS, newId } from '../scopes.js';
@@ -96,6 +96,14 @@ const BOTH_CARD = 'model:both';
 const THINKING = Object.freeze({ name: /** @type {const} */ ('thinking'), label: t`Thinking` });
 /** The same while Kokoro's call sends its photos, PDF or recording (its own state's `sending`): the dock says Sending… until its send ends (spec §16.3). */
 const SENDING = Object.freeze({ name: /** @type {const} */ ('thinking'), label: t`Sending…`, sending: /** @type {const} */ (true) });
+/**
+ * The same while Kokoro's call waits out a provider's per-minute limit (its own state's `rate`): the dock says the seconds it asked for (the user's pick
+ * U314, 2026-12-08), not the provider (loop.js rateLabel says why). @param {{ ms: number }} rate
+ */
+const waiting = (rate) => {
+  const seconds = rateSeconds(rate);
+  return { name: /** @type {const} */ ('thinking'), label: t`Waiting ${seconds} s`, rate };
+};
 
 /** What the dock shows of a state: a change of either is told. @param {import('./loop.js').State} s */
 const shownKey = (s) => `${s.name}\n${s.label}\n${s.over ?? ''}`;
@@ -359,7 +367,6 @@ export class Halves {
           if (this.#koeLater) this.#route(() => this.#refresh());
           this.#koeSaid(); // a turn that failed or was stopped says nothing more: Kokoro waits no longer
           if (!t.ok) return;
-          this.#unsaid = [];
           this.#up('koe');
         },
         unsaid: (notes) => this.#backstop(notes),
@@ -450,7 +457,8 @@ export class Halves {
   /**
    * The dock's state: the talking half's, or a live session's, as it is when no one works behind it. While the sign says Kokoro is working (kokoroWorking:
    * the one answer to that, busy before its own state says thinking) and Koe rests or waits for the user's turn, "Your turn" and "Tap to talk" would
-   * say the opposite of the sign: THINKING stands over them (SENDING while Kokoro's call sends its photos, PDF or recording), and Kokoro's own state
+   * say the opposite of the sign: THINKING stands over them (SENDING while Kokoro's call sends its photos, PDF or recording, and the seconds of
+   * the wait while that call waits out a per-minute limit), and Kokoro's own state
    * where it waits for the user (its card). `over` is Koe's own name beneath it (off a trip's screens the whole dock shows for Koe's states only: shell.js).
    * @returns {import('./loop.js').State}
    */
@@ -459,7 +467,7 @@ export class Halves {
     if (!this.kokoroWorking || !(s.name === 'sleeping' || (s.name === 'waiting' && s.wait === 'wait'))) return s;
     const k = this.kokoro.state;
     if (k.name === 'waiting') return s.name === 'sleeping' ? { ...k, over: s.name } : s; // Kokoro's card waits for the user: Koe's wait says so already
-    return k.name === 'thinking' || k.name === 'away' || k.name === 'sleeping' ? { ...(k.sending ? SENDING : THINKING), over: s.name } : s;
+    return k.name === 'thinking' || k.name === 'away' || k.name === 'sleeping' ? { ...(k.sending ? SENDING : k.rate ? waiting(k.rate) : THINKING), over: s.name } : s;
   }
   /** A live session is open or opening, which opening another conversation would close (koeState 'live' only means the route can go live). */
   get sessionOpen() { return this.live.state !== 'closed'; }
@@ -492,6 +500,7 @@ export class Halves {
    * @param {string} [scope] where they go, read as they come: a switch moves the open conversation while the first is being written, and each goes where it belongs
    */
   #leftUnsaid(notes, here = false, scope = this.kokoro.target ?? ME) {
+    if (scope === (this.kokoro.target ?? ME)) this.#unsaid = []; // shown: passed on, as #backstop's
     const shown = (async () => {
       for (const w of notes) {
         try {
@@ -1440,10 +1449,8 @@ export class Halves {
     if (e.type === 'heard') this.kokoro.confirmHeard({ id: e.data.id, ...words, kept: !e.data.dismissed });
     else if (e.type === 'heard.text') this.kokoro.confirmHeard({ id: e.data.of, ...words });
     const typed = e.type === 'msg.user' && e.data?.split;
-    if (e.type.startsWith('out.')) {
-      this.#unsaid = []; // Koe reached the user: what it was told is passed on
-      this.#koeSaid();
-    }
+    if (reaches(e)) this.#unsaid = []; // Koe reached the user (never by a cut line): what it was told is passed on
+    if (e.type.startsWith('out.')) this.#koeSaid();
     if (e.type === 'heard' && !e.data?.dismissed) this.#heardNow(false);
     // Koe didn't answer something at the user's own level (the second-drive design, section 2): Kokoro hears now, not at the review. Lyrics, quieter, cost no call;
     // lyrics as loud as the user cost one, until an exchange.
@@ -1453,7 +1460,7 @@ export class Halves {
     }
     // The user's next words: Kokoro's notes Koe left unsaid go to Koe again, with them (live, as their turn ends: spoke); Koe
     // reaching the user meanwhile has passed them on.
-    if (e.type.startsWith('out.')) this.#retell = [];
+    if (reaches(e)) this.#retell = [];
     if (typed || (e.type === 'heard' && !e.data?.dismissed && this.koeState !== 'live')) this.#retold();
     if (typed || (e.type === 'heard' && !e.data?.dismissed)) {
       this.#answered = false;
@@ -1502,22 +1509,25 @@ export class Halves {
    * own; one they would refuse, as its words, or with none only a Trace line. A note's own text is for Koe, never shown or said: with no
    * for_user, it goes to Koe once more with the user's next words, then only the Trace has it. "Kokoro couldn't check" and a final text
    * were words for Koe: no card (plan decision 21). A wake's reminders annai says; the recap asked aloud is Kokoro's (#annai). @param {Wake[]} notes
+   * @returns {Promise<boolean>} a note was given the user here
    */
   async #backstop(notes) {
     this.#unsaid = [];
+    let gave = false;
     for (const w of notes) {
       try {
         if (w.kind !== 'note' && w.aloud) this.#alongside(this.kokoro.wake(inMode(w))); // a session closed on it (#handOn), and Kokoro was never given it: hers now
         // A trigger's reminders, which she didn't say: annai says them, in its own conversation (a route queued by the session's hook can run after a switch).
         else if (w.kind !== 'note') await this.kokoro.remind(w.fallbacks ?? [], w.scope, { aloud: true });
         else if (this.#elsewhere(w)) continue; // a note of a conversation no longer open: shown there, silently
-        else if (await this.#present(w, false)) continue;
+        else if (await this.#present(w, false)) gave = true;
         else if (w.why === 'tool' && !w.retold) this.#retell.push(w);
         else if (w.why === 'tool') await this.#unshown(/* en */ "Kokoro's note wasn't passed on: Koe didn't say it, twice, and it had no words for the user (for_user).");
       } catch (e) {
         await this.#gone(e); // this one is gone, said; the next still shows
       }
     }
+    return gave;
   }
 
   /**
@@ -1540,9 +1550,9 @@ export class Halves {
       const said = card ? [i.card?.title, i.card?.text].filter((x) => typeof x === 'string' && x.trim()).join(': ')
         : typeof i.question === 'string' && i.question.trim() ? `${i.question}${Array.isArray(i.options) && i.options.length ? ` (${i.options.map(String).join(', ')})` : ''}` : '';
       if (said) await this.kokoro.remind([{ watch: '', text: capped(said, CAPS.text), answer: true }], scope, { unsaid: true, silent });
-      else await this.#unshown(/* en */ `Kokoro's ${card ? 'card' : 'question'} wasn't shown: annai couldn't show it, and it had no words to give instead.`, scope);
+      else return this.#unshown(/* en */ `Kokoro's ${card ? 'card' : 'question'} wasn't shown: annai couldn't show it, and it had no words to give instead.`, scope).then(() => false);
     } else if (words) await this.kokoro.remind([{ watch: '', text: capped(words, CAPS.text), answer: true }], scope, { unsaid: true, silent, aloud: !silent });
-    else if (w.why === 'gated:speak') await this.#unshown(/* en */ "Kokoro's speak wasn't shown: it had no words.", scope);
+    else if (w.why === 'gated:speak') return this.#unshown(/* en */ "Kokoro's speak wasn't shown: it had no words.", scope).then(() => false);
     else return false;
     return true;
   }

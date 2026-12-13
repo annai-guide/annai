@@ -192,12 +192,13 @@ function renderSpeechModel(ctx, rec, kind, ep, back, of) {
       ...nameFields(save, m, base.name, title),
       voice ? savedField(t`Voice`, voice, () => voice.value.trim(), saveFields) : null,
       list,
-      voice ? h('p', { class: 'sub', text: t`Sent with every request. Emptied, the model's default (grey) is used; to send none, put "voice": null in Extra request fields.` }) : null,
+      // Gemini's voice is in speech_config: a null "voice" removes nothing there.
+      voice ? h('p', { class: 'sub', text: ep.type === 'openai-speech' ? t`Sent with every request unless Extra request fields hold "voice": null, which sends none: only a maker that takes no voice accepts that (Fish Audio's and ByteDance's do). Emptied, the model's default (grey) is used.` : t`Sent with every request. Emptied, the model's default (grey) is used.` }) : null,
       style ? savedField(t`Style`, style, () => style.value.trim(), saveFields) : null,
       style ? note : null,
       modelJson(save, { in: t`Prices, USD (JSON: perMinute, minSeconds)`, out: t`Prices, USD (JSON: perMillionChars)`, live: t`Prices, USD per million tokens (JSON: input, cacheRead, audioIn, cacheReadAudio, image, cacheReadImage, output, audioOut)` }[kind], 'model-prices', 'prices', m.prices ?? {}, pricesInto),
       h('div', { class: 'saving' }, tunables.el, ...autosave(tunables.area, tunables.read, async (t) => showTunables(await save('tunables', withFields(t))))),
-      modelJson(save, t`Extra request fields (JSON)`, 'model-extra', 'extraBody', m.extraBody)),
+      kind === 'out' ? modelJson(save, t`Extra request fields (JSON)`, 'model-extra', 'extraBody', m.extraBody) : null),
     kind === 'live' ? testPanel(ctx, rec.id, rec.verified, t`Test`, true) : speechTestPanel(ctx, m, kind, rec.verified),
     h('div', { class: 'acts' }, twoStep(t`Remove model`, t`Tap again to remove it`, async () => {
       await removeModel(ctx.ws, rec.id);

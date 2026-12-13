@@ -127,6 +127,18 @@ test('importCalendar writes plan items from a file in the trip, and the same fil
   await assert.rejects(importCalendar(ws, trip, '/files/huge.ics', { defaultTz: NY }), (/** @type {Error} */ e) => e.message === '/files/huge.ics is too large (over 2.0 MB). Export only the dates you need from your calendar, and add that file.');
 });
 
+test("the same file again after an event's place text changed, its GEO line not: the item's place as the file now gives it, its point kept, through a workspace built as main.js builds it (a whole write is stored as written: docs/lessons-full.md, 2026-12-08)", async () => {
+  const { liveKit } = await import('./live-kit.js');
+  const { ws, trip, live } = await liveKit({ live: false });
+  live.dispose();
+  const cal = (/** @type {string} */ where) => utf8(['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:lunch@example.com', 'SUMMARY:Lunch', 'DTSTART:20261125T200000Z', `LOCATION:${where}`, 'GEO:36.27;-121.81', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'));
+  await ws.write(trip, '/files/lunch.ics', cal('Nepenthe'), { author: 'user', type: 'text/calendar' });
+  const [path] = await importCalendar(ws, trip, '/files/lunch.ics', { defaultTz: NY });
+  await ws.write(trip, '/files/lunch.ics', cal('Nepenthe Restaurant\\, 48510 CA-1'), { author: 'user', type: 'text/calendar' });
+  await importCalendar(ws, trip, '/files/lunch.ics', { defaultTz: NY });
+  assert.deepEqual((await ws.readJSON(trip, path)).place, { name: 'Nepenthe Restaurant, 48510 CA-1', lat: 36.27, lng: -121.81 });
+});
+
 test('newFilesText: what Shiori is told when files are added', () => {
   const text = newFilesText([{ path: '/files/flight.pkpass', type: 'application/vnd.apple.pkpass' }, { path: '/files/trip.ics', type: 'text/calendar' }], ['/plan/ics-a-1.json']);
   assert.match(text, /^The user added 2 files to the trip: "\/trip\/files\/flight\.pkpass" \(application\/vnd\.apple\.pkpass\), "\/trip\/files\/trip\.ics" \(text\/calendar\)\./);

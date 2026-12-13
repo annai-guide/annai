@@ -56,6 +56,7 @@ export function keepAwake({ live, agent = null, ws, lock = /** @type {any} */ (g
     }
     tell();
   };
+  // Before boot's read (main.js): a refused one may find none read yet, and the screen stays on.
   const ready = readAppSettings(ws).then((s) => { chosen = s.live?.keepScreenOn !== false; }, () => {}).then(apply);
   live.onChange(() => { apply().catch(() => {}); });
   agent?.on('atWork', () => { apply().catch(() => {}); });

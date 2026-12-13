@@ -22,7 +22,9 @@ async function kit(o = {}) {
   const t = await packTrip();
   const agent = fakeAgent(t.trip);
   const net = services();
-  let connection = o.connection ?? 'unknown';
+  // Mobile data the phone names unless a test says: no run by itself, so a test's own downloads never race one (on a connection the browser
+  // doesn't name annai's own downloads go by themselves: onItsOwn).
+  let connection = o.connection ?? 'cellular';
   let visible = o.visible ?? true;
   // A short "hour": it counts from the end of the last run, whoever began it.
   const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent, locale: 'en-US', version: '1.2.3', connection: () => connection, visible: () => visible, fetch: net.fetch, quietMs: 20, pokeMs: 10, autoMs: 30, gapMs: 0, now: o.now });
@@ -213,7 +215,7 @@ test("a pack the release before wrote with Japanese listed (its Wikipedia lists 
   const t = await packTrip();
   const agent = fakeAgent(t.trip);
   const net = services();
-  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent, locale: 'en-US', version: '1', connection: () => 'unknown', fetch: net.fetch, quietMs: 10, pokeMs: 5, gapMs: 0 });
+  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent, locale: 'en-US', version: '1', connection: () => 'cellular', fetch: net.fetch, quietMs: 10, pokeMs: 5, gapMs: 0 });
   try {
     await updateAppSettings(t.ws, { languages: { spoken: ['ja'], answer: 'follow' } });
     await keeper.download(t.trip);
@@ -410,7 +412,7 @@ test("a pack from before editions, with Japanese listed: its English parts count
   const before = /** @type {Record<string, string>} */ (JSON.parse(await readFile(new URL('../fixtures/places/pack-before-editions.json', import.meta.url), 'utf8')));
   for (const [path, text] of Object.entries(before)) await t.ws.write(t.trip, path, text, { author: 'system' });
   const net = services({ overpass: () => ({ elements: [] }) });
-  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => 'unknown', fetch: net.fetch, gapMs: 0, now: () => Date.parse('2026-11-19T09:00:00Z') });
+  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => 'cellular', fetch: net.fetch, gapMs: 0, now: () => Date.parse('2026-11-19T09:00:00Z') });
   try {
     assert.equal((await keeper.status(t.trip)).why, null, 'English alone: as it was');
     await updateAppSettings(t.ws, { languages: { spoken: ['ja', 'en'], answer: 'follow' } });
@@ -428,7 +430,7 @@ test("a pack from before editions, with Japanese listed: its English parts count
 test("a download that stopped before its manifest: the files it left, which the manifest doesn't name, count as missing; the next download names them and the keeper is content", async () => {
   const t = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
   const net = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) });
-  const keeper = (/** @type {string} */ locale) => new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale, version: '1', connection: () => 'unknown', fetch: net.fetch, gapMs: 0 });
+  const keeper = (/** @type {string} */ locale) => new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale, version: '1', connection: () => 'cellular', fetch: net.fetch, gapMs: 0 });
   const english = keeper('en-US');
   const japanese = keeper('ja-JP');
   try {
@@ -888,7 +890,7 @@ test("a language with no Wikivoyage added to a pack whose guides failed (no text
   const t = await packTrip();
   // Both guides come with no text: two failures an answer annai can't use, which wait for Try again; they are not parts of the plan.
   const net = services({ wikivoyage: (url) => (new URL(url).searchParams.get('prop') === 'extracts' ? { query: { pages: [{ title: 'x', extract: '' }] } } : kitGuides(url)) });
-  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => 'unknown', fetch: net.fetch, quietMs: 10, pokeMs: 5, gapMs: 0 });
+  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => 'cellular', fetch: net.fetch, quietMs: 10, pokeMs: 5, gapMs: 0 });
   try {
     await keeper.download(t.trip);
     const before = await keeper.status(t.trip);
@@ -1205,5 +1207,40 @@ test("a language whose names lookup answers something annai can't use (badvalue)
     assert.equal(ja(), asked, 'Japanese is asked nothing by itself');
   } finally {
     keeper.dispose();
+  }
+});
+
+test('on a connection the phone doesn\'t name (every iPhone: Safari names none), an outdated pack comes by itself as on Wi-Fi; an update annai began by itself goes on there, and stops on mobile data the phone names or none (plan ahead, part 5, §2.6; Q-CN 1: the user\'s U298)', async () => {
+  const { keeper, trip, ws, net, set } = await kit({ connection: 'unknown' });
+  try {
+    await keeper.download(trip);
+    const asked = net.asked.length;
+    await ws.write(trip, '/plan/nepenthe.json', { ...STOPS.nepenthe, place: { ...STOPS.nepenthe.place, lat: 36.2 } }, { author: 'user' });
+    await until(async () => (await keeper.status(trip)).why === null && net.asked.length > asked);
+    const log = await keeper.o.store.tx(['events'], 'readonly', (t) => t.listEvents(trip, { types: ['pack.download'] }));
+    assert.equal(log.at(-1)?.data.auto, true, 'by itself');
+    set({ connection: 'cellular' });
+  } finally {
+    keeper.dispose();
+  }
+  for (const [connection, stops] of /** @type {const} */ ([['unknown', false], ['cellular', true], ['offline', true]])) {
+    const k = await leaving();
+    try {
+      await k.keeper.download(k.trip); // by hand
+      k.arm();
+      await k.move(36.2);
+      await until(() => k.waiting()); // annai's own update runs, waiting on Overpass
+      k.set(connection);
+      k.keeper.poke(); // the connection changed (main.js pokes on it)
+      await new Promise((r) => setTimeout(r, 60));
+      assert.equal(k.keeper.running === null, stops, connection);
+      if (!stops) {
+        k.release();
+        await until(async () => k.keeper.running === null);
+        assert.equal(k.cutShort(), false, `${connection}: it went on`);
+      }
+    } finally {
+      k.keeper.dispose();
+    }
   }
 });

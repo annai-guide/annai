@@ -247,6 +247,8 @@ test('Auto: a window after she spoke that can\'t open lets the hold go', async (
 // What the merge of the prompts branch could hide: its labels, gate lines and What each half sees beside the voice branch's windows, level and owed reminders.
 
 const FUEL = 'Tell the user the fuel station ahead is open until ten tonight.';
+/** The train's wake as the session reads it (told): its reminder is owed, so the line ends by asking her to say it. */
+const TRAIN = '[annai] "Train in 20 minutes Say it to the user in this turn, in your own words, together with anything else you say."';
 
 /** @param {any} k @returns {Promise<string[]>} a live Koe's lines since its setup */
 async function linesSince(k) {
@@ -310,7 +312,7 @@ test('an urgent reminder, owed as a note is, shows in What each half sees: annai
     await k.agent.wake({ kind: 'trigger', urgent: true, text: 'Train in 20 minutes', fallbacks: [{ watch: 'train', text: 'Train at 10:40' }] });
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     await idleAtOnce(k);
-    assert.equal((await linesSince(k)).filter((l) => l === '[annai] "Train in 20 minutes"').length, 1);
+    assert.equal((await linesSince(k)).filter((l) => l === TRAIN).length, 1);
     assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.text), [], 'she said it: annai says nothing more');
   } finally {
     await k.done();
@@ -352,7 +354,7 @@ test("a stalled reply to a reminder: annai's line and hers show once each in Wha
     await soon(async () => k.platform.log.includes('play m-say:Your train leaves in twenty minutes.'), 2000);
     await idleAtOnce(k);
     const seen = await linesSince(k);
-    assert.equal(seen.filter((l) => l === '[annai] "Train in 20 minutes"').length, 1, JSON.stringify(seen));
+    assert.equal(seen.filter((l) => l === TRAIN).length, 1, JSON.stringify(seen));
     assert.equal(seen.filter((l) => l === '[you said] "Your train leaves in twenty minutes."').length, 1, JSON.stringify(seen));
     assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.text), [], 'its words reached the user: no backstop');
   } finally {

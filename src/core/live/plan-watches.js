@@ -1,9 +1,10 @@
 import { meters, travelMinutes, modeFor, kmText, TRAVEL } from './geo.js';
 import { timeIn, validZone, instantAt, dayIn, dueWords, isoInZone } from '../time.js';
-import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, kindOf, kindWord, anotherThing, CARRIERS, isSpot, pieceOf, pieceMoment } from '../plan.js';
+import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, kindOf, kindWord, anotherThing, CARRIERS, isSpot, pieceSaid, pieceMoment, PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { t } from '../l10n.js';
 import { sentences, num, when as clockAt, dayClock } from '../intl.js';
 import { plainWords } from '../markdown.js';
+import { notJSON } from '../workspace.js';
 
 /**
  * The plan's own watches (spec §11.3): leave in X minutes, arrived, running late, coming up, an item's end; and off plan (§11.5). Worked out from
@@ -154,10 +155,11 @@ export function planWatches(items, bookings, { fallbackTz }) {
     // The item's piece (plan ahead, §4, §5): annai says it as written at its moment (pieceMoment's), and wakes nobody (live.js #deliver). Its watch
     // carries the piece as its fallback and `prepared` (the item's path in the form her tools take, and its title), and no `say`, which would make
     // annai's own words from the plan's data instead. Which event says it is pieceMoment's (the one answer the screens read too); its parameters are here.
-    const piece = pieceOf(it);
-    const moment = piece ? pieceMoment(it, { fallbackTz }) : null;
-    /** @param {string} event @param {Record<string, any>} [extra] @param {string} [words] what is said: the piece, unless an arrival adds the item's notes after it */
-    const addPiece = (event, extra = {}, words = piece) => out.push({ id: `plan:${base.item}:${event}`, owner: 'system', repeat: false, fallback: words, prepared: { path: `/trip${x.path}`, title }, when: { ...base, event, ...extra } });
+    // What is said is pieceSaid's: the piece, or on arriving the piece then the item's notes (one answer with her kept voice's key, part 5).
+    const said = pieceSaid(it, { fallbackTz });
+    const moment = said ? pieceMoment(it, { fallbackTz }) : null;
+    /** @param {string} event @param {Record<string, any>} [extra] */
+    const addPiece = (event, extra = {}) => out.push({ id: `plan:${base.item}:${event}`, owner: 'system', repeat: false, fallback: said, prepared: { path: `/trip${x.path}`, title }, when: { ...base, event, ...extra } });
     if (isSpot(it)) {
       // A spot is no stop (plan ahead, §3): none of the plan's reminders, and never the stop before the next item (a leave counted from a
       // viewpoint passed on the way would come late); only its piece's watch, when it has one: a spot with no piece fires nothing. It is still a
@@ -197,7 +199,7 @@ export function planWatches(items, bookings, { fallbackTz }) {
       // With a piece, the arrival still does all it does (running late and off plan stop at it, a catch-up drops the leave line, a stamp), but
       // what annai says there is the piece, then the item's notes as the arrival said them (a booking code, where to park reached the traveller at arrival
       // before, and a piece takes none of it away), in place of "place: title. notes"; and it wakes nobody.
-      if (moment) addPiece(moment, arriving, sentences(piece, notes));
+      if (moment) addPiece(moment, arriving);
       else add('arrived', `${place.name}: ${title}.${notes ? ` ${notes}` : ''}`, { event: 'arrived', title, place: place.name, ...(notes ? { notes } : {}) }, arriving);
       // Its end (part 2), not a carrier's (it ends elsewhere). Its words, and whether she may add to them, come as it fires (CHECK.ended).
       if (base.end !== null && !carrier) add('ended', `${title}: its planned time is over.`, { event: 'ended', title }, { ...there, upcoming, unsure: timeUnsure([it.start, it.end], marked, { fallbackTz }), ...(moment ? { piece: true } : {}) });
@@ -239,6 +241,34 @@ export function planWatches(items, bookings, { fallbackTz }) {
     });
   }
   return out;
+}
+
+/**
+ * A trip's plan as it stands: its items, and the watches they make (planWatches), with its bookings and its zone. A read that fails rejects. One
+ * reading for live mode and her voice kept ahead (voice/ahead.js), so, outside a simulation (which gives live mode its own zone), both take each
+ * piece, its time and its window from the same watches.
+ * @param {import('../workspace.js').Workspace} ws @param {string} trip @param {string} tz the device's zone, for a trip that names none
+ * @returns {Promise<{ items: { path: string, item: any }[], watches: Watch[] }>}
+ */
+export async function planOf(ws, trip, tz) {
+  /** @type {{ path: string, item: any }[]} */
+  const items = [];
+  /** @type {Map<string, any>} */
+  const bookings = new Map();
+  const read = (/** @type {string} */ path) => ws.readJSON(trip, path).catch(notJSON);
+  for (const f of await ws.list(trip, '/plan/')) {
+    if (!PLAN_FILE.test(f.path)) continue;
+    const item = await read(f.path);
+    if (item && typeof item === 'object') items.push({ path: f.path, item });
+  }
+  for (const f of await ws.list(trip, '/bookings/')) {
+    if (!BOOKING_FILE.test(f.path)) continue;
+    const b = await read(f.path);
+    if (b && typeof b === 'object') bookings.set(f.path, b);
+  }
+  const info = await read('/trip.json');
+  const fallbackTz = [info?.timezones?.[0], tz].find(validZone) ?? 'UTC';
+  return { items, watches: planWatches(items, bookings, { fallbackTz }) };
 }
 
 /**
@@ -361,14 +391,21 @@ const now = (m) => (m.fix && !m.past ? m.fix : null);
  */
 const inside = (w, fix) => fix.accuracy <= (w.event === 'near' ? NEAR_FIX_M : Math.max(w.radius, 200)) && meters(fix, w.place) <= w.radius;
 /**
+ * When a watch's window closes, after which it never fires: an arrival's and a spot's circle (inPlace) at its end (the item's, or a stay's
+ * check-out), else WINDOW_MIN after its start; a piece at a time (start) WINDOW_MIN after it. One answer for the watches and her voice kept
+ * ahead (voice/ahead.js: a piece whose window is open is still to come, kept before those passed).
+ * @param {{ event: string, at: number, end?: number | null }} w
+ */
+export const windowCloses = (w) => (w.event === 'start' ? null : w.end) ?? w.at + WINDOW_MIN * MIN;
+/**
  * Whether the traveller is inside an item's place now: a fix of now (not a catch-up's first look), inside the arrival window (from WINDOW_MIN
- * before the start until the end, else WINDOW_MIN after the start), and inside it (inside). One check path for arrived and a spot's near.
+ * before the start until it closes: windowCloses), and inside it (inside). One check path for arrived and a spot's near.
  * Null: no fix of now, or outside the window. @param {any} w @param {Moment} m
  * @returns {{ fix: import('./geo.js').Fix, inside: boolean } | null}
  */
 const inPlace = (w, m) => {
   const fix = now(m);
-  if (!fix || m.now < w.at - WINDOW_MIN * MIN || m.now > (w.end ?? w.at + WINDOW_MIN * MIN)) return null;
+  if (!fix || m.now < w.at - WINDOW_MIN * MIN || m.now > windowCloses(w)) return null;
   return { fix, inside: inside(w, fix) };
 };
 /** Since when an arrival's time inside counts: its start (mem.since), or the opening of the item's arrival window if that is later. @param {any} w @param {Record<string, any>} mem */
@@ -482,7 +519,7 @@ const CHECK = {
   },
   // A piece on an item with no place: from its start until WINDOW_MIN after it, with its time, so a catch-up can tell it is late (live.js #firedOf).
   start(w, m) {
-    if (m.now < w.at || m.now > w.at + WINDOW_MIN * MIN) return null;
+    if (m.now < w.at || m.now > windowCloses(w)) return null;
     return { text: `Plan: "${w.title}"${tag(w)} starts at ${hhmm(w)}`, at: w.at };
   },
   late(w, m) {

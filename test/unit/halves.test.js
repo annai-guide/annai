@@ -389,6 +389,62 @@ test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak r
   assert.ok((await shown(k)).some(([type, half, text]) => type === 'out.speak' && half === 'koe' && text === 'Hello again.'));
 });
 
+// A line cut while Koe said it passes nothing on (transcript.js reaches, one rule for the loop and for halves): the traveller heard "First sentence here." and
+// no more, so Kokoro is still told that its note never reached them. On main the last try's sentence is never written, so the line assertion fails there; written, and read by the plain
+// out. rule of halves' #unsaid, it would pass the note on and the block would lose its sentence "What you last told Koe didn't reach the user."
+test("Koe's list fails with voice on, the last try saying a sentence aloud before it breaks off: the block still says what Kokoro last told Koe didn't reach the user (spec §9.6)", async (t) => {
+  useClock(t);
+  const down = { error: 'network', message: 'down' };
+  const broken = { stream: true, breakAt: 4, pieceMs: 20, toolCalls: [{ name: 'speak', input: { text: 'First sentence here. Second one never comes.' } }] };
+  const k = await agentKit([{ rules: [
+    { match: 'the user wrote', reply: calls(['tell_koe', { text: 'Open till 10.' }]) },
+    { match: "Koe can't speak", reply: calls(['speak', { text: 'Nepenthe is open till 10.' }]) },
+  ] }], { koe: { talk: [down, down, broken] }, voice: {} });
+  k.agent.send('Is Nepenthe open?');
+  await idleAtOnce(k, 120_000);
+  assert.equal(k.sent['model-koet']?.length, 3, 'Koe asked on all three tries, the last broke off');
+  const koeLines = (await k.events(['out.speak'])).filter((e) => e.data.half === 'koe');
+  assert.deepEqual(koeLines.map((e) => [e.data.text, Boolean(e.data.cut)]), [['First sentence here.', true]], 'what the traveller heard, cut');
+  const blocks = await k.events(['halves']);
+  assert.deepEqual(blocks.map((e) => e.data.state), ['koe-down']);
+  assert.match(blocks[0].data.text, /^Koe can't speak right now; talk to the user directly\. What you last told Koe didn't reach the user\.$/);
+});
+
+// Only Koe reaching the user, or annai showing the note, passes a note on; Koe's turn ending does not. On main that end cleared what Koe owed, so a note
+// handed to Koe between its last step and its turn's end, then lost with Koe's next turn, was never told to Kokoro (the turn-end look's 1c: the note is
+// handed to Koe from its turn.end by the channel's own delivery, the step Channel.send takes after its write; the write is left out, `logged: true`).
+test("a note for the user handed to Koe as its turn ends, then Koe's next turn fails: the block tells Kokoro the note didn't reach the user", async (t) => {
+  useClock(t);
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: [calls(['speak', { text: 'Hello there.' }]), { error: 'auth', message: 'bad key' }] } });
+  const words = 'The ferry leaves at five.';
+  let handed = false;
+  const off = k.agent.on('event', (/** @type {any} */ e) => {
+    if (e.type !== 'turn.end' || e.data?.half !== 'koe' || handed) return;
+    handed = true;
+    k.agent.channel.deliver.koe({ kind: 'note', logged: true, from: 'kokoro', note: words, mode: 'append', why: 'tool', seq: e.seq + 1, forUser: words, text: 'a note from Kokoro' });
+  });
+  k.agent.send('Hi');
+  await idleAtOnce(k, 20_000);
+  off();
+  assert.ok(handed);
+  assert.equal(k.agent.koeState, 'down');
+  assert.deepEqual((await k.events(['halves'])).map((e) => e.data.text), ["Koe can't speak right now; talk to the user directly. What you last told Koe didn't reach the user."]);
+});
+
+// A note annai showed on a silent card because Koe said it had told the user (already_told) is passed on: Koe going down later doesn't tell Kokoro it didn't
+// reach them (Kokoro would tell it again). Koe's turn's end cleared it on main; without that, showing it is what clears it, as annai's backstop's does.
+test("Koe says it already told the user Kokoro's note, then goes down: the note shown on a silent card counts as passed on, so the block doesn't say it didn't reach the user", async (t) => {
+  useClock(t);
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: [calls(['already_told', {}]), { error: 'auth', message: 'bad key' }] } });
+  await k.agent.channel.send('kokoro', 'Nepenthe is open till 10.', 'append', 'tool', undefined, undefined, 'Nepenthe is open until ten tonight.');
+  await idleAtOnce(k);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => [n.title, n.body]), [["Shiori's answer", 'Nepenthe is open until ten tonight.']]);
+  k.agent.send('And now?');
+  await idleAtOnce(k, 20_000);
+  assert.equal(k.agent.koeState, 'down');
+  assert.deepEqual((await k.events(['halves'])).map((e) => e.data.text), ["Koe can't speak right now; talk to the user directly."]);
+});
+
 test("both halves' lists fail: the user gets one card, \"Shiori can't reach her model\", with each half's reason in words (emulator pass)", async (t) => {
   useClock(t);
   const busy = 'This model is currently experiencing high demand. Please try again later.';
@@ -1305,6 +1361,38 @@ for (const [kind, when, again] of /** @type {['words' | 'card', string, number][
   });
 }
 
+// What a switch shows in the conversation left counts as passed on (#leftUnsaid takes what Kokoro was told out of its record): Koe going down in the
+// conversation opened doesn't say that what Kokoro last told Koe didn't reach the user. On main the switch left the note's text there.
+test("opening another conversation while Koe owes Kokoro's words, then Koe goes down in the one opened: they were shown in the conversation left, so the block doesn't say they didn't reach the user", async (t) => {
+  useClock(t);
+  /** @type {() => void} */
+  let release = () => {};
+  const go = new Promise((r) => { release = () => r(undefined); });
+  let koeCalls = 0;
+  const KOE_DOWN = { rules: [
+    { match: 'the user wrote', times: 1, reply: { toolCalls: [{ name: 'speak', input: { text: 'Let me look.' } }, { name: 'tell_kokoro', input: { text: 'Where is fuel?' } }, { name: 'wait', input: { seconds: 60 } }] } },
+    { match: 'the user wrote', reply: { error: 'auth', message: 'bad key' } },
+    { match: '.', reply: calls(['speak', { text: FUEL }]) },
+  ] };
+  const k = await agentKit([[sleep, sleep, sleep]], { koe: { type: KOE_DOWN }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await go; } });
+  k.agent.send('Where is fuel?');
+  await until(() => k.agent.koe.waiting);
+  const [why, text, call, forUser] = HELD.words;
+  await k.agent.channel.send('kokoro', text, 'append', why, undefined, call, forUser);
+  await until(() => koeCalls === 2 && !k.agent.kokoro.busy);
+  const left = k.trip;
+  const other = await createTrip(k.ws, { title: 'Carmel' });
+  await k.agent.open(other);
+  release();
+  await idleAtOnce(k);
+  k.agent.send('And now?');
+  await idleAtOnce(k, 20_000);
+  assert.equal(k.agent.koeState, 'down');
+  const of = async (/** @type {string} */ trip, /** @type {string} */ type) => (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(trip, { types: [type] }))).map((/** @type {any} */ e) => e.data.text);
+  assert.deepEqual(await of(left, 'reminder'), [FUEL], 'shown in the conversation left');
+  assert.deepEqual(await of(other, 'halves'), ["Koe can't speak right now; talk to the user directly."]);
+});
+
 test("Start fresh while annai shows Kokoro's note Koe never passed on: shown once, not twice (fix pass 3, item 2)", async (t) => {
   useClock(t);
   const KOE = { rules: [{ match: 'the user wrote', reply: calls(['speak', { text: 'Hi.' }]) }, { match: '.', reply: sleep }] };
@@ -1795,6 +1883,21 @@ test("Kokoro's call sending the photo behind a Koe that has gone to sleep: the d
   await idleAtOnce(k);
   assert.deepEqual(told.slice(told.indexOf('thinking Sending…')), ['thinking Sending…', 'thinking Thinking', 'sleeping Tap to talk']);
   assert.ok(link.bodies[0].messages.some((/** @type {any} */ m) => m.content.some((/** @type {any} */ b) => b.type === 'image')), 'the photo went in her request');
+});
+
+test("U314: Kokoro's call waiting out a per-minute limit behind a Koe that has gone to sleep: the dock says the wait's seconds over Koe's state, with no tap to stop (a tap talks to Koe), then Thinking (rate-wait-next)", async (t) => {
+  useClock(t);
+  const limited = { error: 'rate', retryAfter: 54_000, status: 429, message: 'Rate limit exceeded (limit: 5 requests per minute on Free Tier). Please retry in 54s' };
+  const k = await agentKit([[limited, { toolCalls: [{ name: 'sleep', input: {} }] }]], { koe: { type: koeAsks({ name: 'sleep', input: {} }) }, waits: true });
+  const told = dockTold(k);
+  k.agent.send('Where did we eat?');
+  await until(() => Boolean(k.agent.kokoro.state.rate) && k.agent.koe.state.name === 'sleeping' && !k.agent.koe.busy, 20_000);
+  assert.deepEqual(k.agent.kokoro.state, { name: 'thinking', label: 'Waiting 54 s · tap to stop', rate: { ms: 54_000 } }, "Kokoro's own");
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s', rate: { ms: 54_000 }, over: 'sleeping' }, "the dock's");
+  assert.equal(told.at(-1), 'thinking Waiting 54 s', 'the dock was told');
+  await idleAtOnce(k, 120_000);
+  const from = told.indexOf('thinking Waiting 54 s');
+  assert.deepEqual([told[from + 1], told.at(-1)], ['thinking Thinking', 'sleeping Tap to talk']);
 });
 
 test("Koe's own call sending the photo: the dock says Sending… · tap to stop, Koe's own state, then Thinking, then its answer (sending-next)", async (t) => {

@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStore, afterListing } from '../fakes/store-memory.js';
 import { forget } from '../../src/core/forget.js';
+import { keepClip, dropClips } from '../../src/core/voice/ahead.js';
+import { changedSince } from '../../src/core/backup-auto.js';
 import { Workspace, StorageFullError } from '../../src/core/workspace.js';
 import { sha256Hex } from '../../src/core/hash.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
@@ -1464,4 +1466,65 @@ test('a prepared day goes with a backup (plan ahead, §2): a spot with its piece
     ['trigger.fired', 'plan:kestrel:near', true, undefined],
     ['reminder', 'plan:kestrel:near', { path: '/trip/plan/kestrel.json', title: 'Kestrel Bridge' }, true],
   ]);
+});
+
+// Plan ahead, part 5: her voice kept for the plan's pieces is made again by each device: never in a Backup, an export or a Share (§2.4).
+const CLIP = '/offline/voice/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+const OTHER = `${CLIP.slice(0, -1)}0`;
+/** @param {Uint8Array} data */
+const mp3 = (data) => ({ data, mediaType: 'audio/mpeg' });
+
+// (A full Backup with history carries the system's log, where their making requests are traced: not a clip, and not checked here.)
+test("her voice kept ahead's clip files are in no Backup, trip export or Share, nor a content only they name; its clips are written, replaced and dropped with no log entry and no touch of the trip's record, so a trip backed up before them reads backed up, no automatic backup is due, and the trips list keeps its order (plan ahead, part 5, §2.4)", async () => {
+  const a = await device();
+  const trip = await sampleTrip(a.ws);
+  const { seqs: before } = await exportArchive(a.store, { kind: 'everything', include: PRESETS.backup, app: '0.1.0' });
+  await recordBackup(a.store, before, 5000);
+  const last = await a.store.tx(['events'], 'readonly', (t) => t.lastSeq(trip));
+  // The record's `updated` orders the trips list (listTrips): a clip that moved it would bring the trip to the top.
+  const record = await a.store.tx(['scopes'], 'readonly', (t) => t.getScope(trip));
+  const first = crypto.getRandomValues(new Uint8Array(2048));
+  const second = crypto.getRandomValues(new Uint8Array(2048));
+  const hashes = [await sha256Hex(first), await sha256Hex(second)];
+  await keepClip(a.store, trip, CLIP, mp3(first));
+  await keepClip(a.store, trip, CLIP, mp3(second));
+  assert.equal(await a.store.tx(['blobs'], 'readonly', (t) => t.hasBlob(hashes[0])), false, 'replaced: the first content goes, nothing names it');
+  await keepClip(a.store, trip, OTHER, mp3(first));
+  assert.equal(await a.store.tx(['events'], 'readonly', (t) => t.lastSeq(trip)), last, 'no log entry');
+  assert.deepEqual(await backupState(a.store, trip), { at: 5000, changed: false });
+  assert.equal((await changedSince(a.store, Object.fromEntries(before))).changed, false);
+  for (const [what, o] of /** @type {const} */ ([
+    ['backup', { kind: 'everything', include: PRESETS.backup }],
+    ['trip export', { kind: 'trip', scopes: [trip], include: PRESETS.backup }],
+    ['share', { kind: 'trip', scopes: [trip], include: PRESETS.share, share: { places: true } }],
+  ])) {
+    const { manifest, seqs } = await exportArchive(a.store, /** @type {any} */ ({ ...o, app: '0.1.0' }));
+    assert.ok(!manifest.files.some((f) => f.path.startsWith('/offline/voice/')), `${what}: no file`);
+    assert.ok(!manifest.blobs.some((b) => hashes.includes(b.hash)), `${what}: no content only they name`);
+    if (what !== 'share') assert.equal(seqs.get(trip), last, `${what}: the trip's last entry`);
+  }
+  // Dropped with no log entry, the content nothing else names freed.
+  await dropClips(a.store, trip, new Set([CLIP]));
+  assert.deepEqual((await a.ws.list(trip, '/offline/voice/')).map((f) => f.path), [CLIP]);
+  assert.equal(await a.store.tx(['blobs'], 'readonly', (t) => t.hasBlob(hashes[0])), false, 'freed');
+  assert.equal(await a.store.tx(['events'], 'readonly', (t) => t.lastSeq(trip)), last);
+  await dropClips(a.store, trip, new Set());
+  assert.equal(await a.store.tx(['blobs'], 'readonly', (t) => t.hasBlob(hashes[1])), false);
+  assert.deepEqual(await backupState(a.store, trip), { at: 5000, changed: false });
+  assert.deepEqual(await a.store.tx(['scopes'], 'readonly', (t) => t.getScope(trip)), record, "the trip's record untouched");
+});
+
+test("a clip written and dropped while an export reads the trip doesn't make it list again (plan ahead, part 5, §2.4)", async () => {
+  const a = await device();
+  const trip = await sampleTrip(a.ws);
+  await keepClip(a.store, trip, CLIP, mp3(utf8('kept voice')));
+  let listings = 0;
+  const racing = afterListing(a.store, async (n) => {
+    listings = n;
+    await keepClip(a.store, trip, OTHER, mp3(utf8('another voice')));
+    await dropClips(a.store, trip, new Set());
+  }, 2);
+  const { manifest } = await exportArchive(racing, { kind: 'trip', scopes: [trip], include: PRESETS.backup, app: '0.1.0' });
+  assert.equal(listings, 1, 'listed once');
+  assert.ok(!manifest.files.some((f) => f.path.startsWith('/offline/voice/')));
 });

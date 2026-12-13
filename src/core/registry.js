@@ -105,6 +105,9 @@ export class PluginError extends Error {
   }
 }
 
+/** A plugin whose new code waits for annai's next start. @param {string} id */
+export const restartNeeded = (id) => new PluginError(id, /* en */ 'was updated. Restart annai to run the new version.', { shown: t`It was updated. Restart annai to run the new version.` });
+
 /**
  * Everything plugins contribute, grouped by kind ("schema", "tool", …), and the one answer to "has this plugin failed enough" (spec §5.5):
  * what a call of its code throws, or a promise annai reads rejects with, is a plugin.error event (threw), written once while it repeats; a plugin
@@ -135,11 +138,18 @@ export class Registry {
     this.maxFailures = opts.maxFailures ?? 3;
   }
 
-  /** @param {string} pluginId @param {string} kind @param {any} item @returns {() => void} removes this contribution */
+  /**
+   * Kept at its plugin's rank, after that plugin's earlier ones, whichever plugin's start ends first (they start side by side): every list read
+   * in order (Shiori's tools, hooks, the first pdf-pages) reads as at the next launch. @param {string} pluginId @param {string} kind @param {any} item
+   * @returns {() => void} removes this contribution
+   */
   add(pluginId, kind, item) {
     const entry = { pluginId, item, seq: this.#seq++ };
     const list = this.#items.get(kind) ?? [];
-    list.push(entry);
+    const rank = this.#rules.rank(pluginId);
+    let at = list.length;
+    while (at > 0 && compareRanks(this.#rules.rank(list[at - 1].pluginId), rank) > 0) at--;
+    list.splice(at, 0, entry);
     this.#items.set(kind, list);
     this.#emit();
     return () => {
@@ -229,7 +239,7 @@ export class Registry {
     return this.#disabled.has(pluginId);
   }
 
-  /** Clears a plugin's failure count and switches it back on. @param {string} pluginId */
+  /** Clears a plugin's failure count and its last plugin.error line, and switches it back on: its Turn on, and its Remove. @param {string} pluginId */
   enable(pluginId) {
     this.#failures.delete(pluginId);
     this.#said.delete(pluginId);
@@ -319,7 +329,7 @@ export class Registry {
 
   /** @param {string} pluginId @param {string} name @param {any} e */
   #fail(pluginId, name, e) {
-    // Switched off already (its code may still run: an open live session, a late timer): it has failed enough, so nothing more is counted.
+    // Switched off already (its code may still run: a live driver's close() as its session ends, a late timer): it has failed enough, so nothing more is counted.
     if (this.#disabled.has(pluginId)) return this.#note(pluginId, { name, message: String(e?.message ?? e) });
     const n = (this.#failures.get(pluginId) ?? 0) + 1;
     this.#failures.set(pluginId, n);

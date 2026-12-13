@@ -282,7 +282,7 @@ export function createDock(ctx) {
     captionText.textContent = '';
   };
   /** "Show what she says" and the way to mark her words, read once and again whenever the app settings change: switched off mid-speech, the bubble goes at once, words and all. */
-  const readOn = () => readAppSettings(ctx.ws).then((a) => ({ on: shownSettings(a).showWords, say: wording(a, true) }), () => ({ on: true, say: wording({}, true) }));
+  const readOn = () => readAppSettings(ctx.ws).then((a) => ({ on: shownSettings(a).showWords, say: wording(a, true) }));
   let wordsOn = readOn();
   offs.push(ctx.ws?.onChange?.((/** @type {{ scope: string, path: string }} */ c) => {
     if (c.scope !== SYS_SETTINGS || c.path !== '/app.json') return;

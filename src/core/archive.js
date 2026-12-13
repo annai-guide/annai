@@ -13,6 +13,7 @@ import { dayIn, deviceZone } from './time.js';
 import { t, plural } from './l10n.js';
 import { list } from './intl.js';
 import { WATCH_DIR } from './live/watches.js';
+import { AHEAD_DIR } from './voice/ahead.js';
 
 /**
  * @typedef {import('./types.js').Store} Store
@@ -212,7 +213,10 @@ async function buildArchive(store, opts) {
     const dir = dirFor(scope.id);
     const { rec, files, events } = await store.tx(['scopes', 'files', 'events'], 'readonly', async (t) => {
       const rec = await t.getScope(scope.id); // none: the trip is gone
-      return { rec, files: rec ? await t.listFiles(scope.id, '/') : [], events: include.history ? (await t.listEvents(scope.id)).map((e) => withoutPhotoMeta(e, include)) : [] };
+      // Her voice kept for the plan's pieces (plan ahead, part 5) is made again by each device's own run: never in a Backup, an export or a Share.
+      // Its files have no log entries (voice/ahead.js keepClip), so the history needs no filter.
+      const files = rec ? (await t.listFiles(scope.id, '/')).filter((f) => !f.path.startsWith(AHEAD_DIR)) : [];
+      return { rec, files, events: include.history ? (await t.listEvents(scope.id)).map((e) => withoutPhotoMeta(e, include)) : [] };
     });
     if (!rec) return null;
     // A backup note belongs to the device that made it; the mirror is read again from what comes (backfillTrips).

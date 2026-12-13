@@ -173,14 +173,28 @@ test("Kokoro's speak, gated, that Koe never passes on: annai shows it as Shiori'
   assert.deepEqual(await backstop(k), [["Shiori's answer", 'It opens at 11:30 today.']]);
 });
 
-test('Koe owes a note and a message the user wrote in its wait, and says nothing: annai shows the note, and the "didn\'t answer" card still comes', async () => {
+// The note annai gives answers the user's own message too (spec §7.1), whatever Koe said before it: on main, a Koe that had said nothing at all (nor asked
+// Kokoro, which exempts a turn) got the "didn't answer" card beside the note, and its turn's end wasn't written (the turn-end look's observation 4).
+test('Koe says nothing at all to the user\'s message, only waits, and never passes the note on: annai shows the note, which answers them: no "didn\'t answer" card, and Koe\'s turn ends', async () => {
+  const k = await agentKit([kokoro()], { koe: { type: [calls(['wait', { seconds: 600 }]), sleep, sleep] } });
+  k.agent.send('A sunset drink in Carmel');
+  await idleAtOnce(k);
+  assert.deepEqual(await said(k), []);
+  assert.deepEqual(await backstop(k), [["Shiori's answer", FOR_USER]]);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["Shiori's answer"]);
+  assert.deepEqual((await k.events(['turn.end'])).filter((e) => e.data.half === 'koe').length, 1);
+});
+
+// Changed with the turn-end look's fix round 1: the note annai gives answers the user whatever they wrote, so this one, a line typed into Koe's wait, brings no
+// "didn't answer" card either (it did before: a note shown that way counted only when the user had said nothing new); the card was the same shape's split by timing.
+test('Koe owes a note and a message the user wrote in its wait, and says nothing: annai shows the note, which answers them, and no "didn\'t answer" card comes (spec §7.1)', async () => {
   const k = await agentKit([[{ delayMs: 300, toolCalls: [{ name: 'tell_koe', input: { text: SAY, for_user: FOR_USER } }, { name: 'sleep', input: {} }] }, sleep]], { koe: { type: [CHECK, { delayMs: 600, ...sleep }, sleep] } });
   k.agent.send('A sunset drink in Carmel');
   await until(() => k.agent.koe.waiting);
   k.agent.send('Which day is it?');
   await idleAtOnce(k);
   assert.deepEqual(await backstop(k), [["Shiori's answer", FOR_USER]]);
-  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title).filter((t) => /didn't answer/.test(t)), ["Shiori didn't answer"]);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title).filter((t) => /didn't answer/.test(t)), []);
 });
 
 // The fix pass's security review: what annai shows for Kokoro is checked as Shiori's own show and ask check it.

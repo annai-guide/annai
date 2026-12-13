@@ -169,7 +169,7 @@ src/core/l10n-list.js    the languages annai has, shipped and experimental, for 
 
 (The keys are the real hashes of these messages.)
 
-- **state**: `new` (no text yet), `draft` (a machine's or an unreviewed person's), `ok` (read by a person who reads the language).
+- **state**: `new` (no text yet), `draft` (a machine's or an unreviewed person's), `ok` (read by a person who reads the language), `retired` (a row no code says any more that an older version of an official plugin still uses: set by a person, its note saying until when, "retired: <plugin> <version> says it; delete this row when <version> is out of use"; the script keeps it as it is and ships it as an `ok` row does, and a person deletes it; docs/translating.md).
 - **where** and **note** are written by the script: the first place the message is used, and what each placeholder is (the expression's own text), so a translator sees `{1} = latest.name` without opening the code. A context shows as "context: verb". A translator's own note on a row (why the draft says what it says) goes after the script's, as "Note: …"; the script keeps it when it writes the row again, and carries it with a draft whose English changed.
 - A plural message has one row per category the language has (`Intl.PluralRules(tag).resolvedOptions().pluralCategories`: Japanese and Chinese `other` only; Russian `one, few, many, other`; Arabic six).
 - TSV because GitHub draws it as a table the user can read and search in the browser, English beside Japanese, and a diff shows one changed message as one changed line.
@@ -180,9 +180,9 @@ src/core/l10n-list.js    the languages annai has, shipped and experimental, for 
 `scripts/strings.mjs`, on TypeScript's parser (a dev dependency already, for tsc; nothing new):
 
 - `--find`: the measurement above, as a list: every literal that reads as words and isn't marked, with where it is and a guess at who reads it. Each extraction step starts from it.
-- the default: reads every `t`, `tc` and `plural` in `src/` and the official plugins, updates each language's TSV (new rows `new`; rows whose English is gone removed, or carried over, below) and writes the JSON files and `l10n-list.js`.
+- the default: reads every `t`, `tc` and `plural` in `src/` and the official plugins, updates each language's TSV (new rows `new`; rows whose English is gone removed, or carried over, below, but a `retired` one kept as it is; a `retired` row the code says again `ok`) and writes the JSON files and `l10n-list.js`; names each official plugin's row it drops that a released version may still say (with text, not a keyword's), on stderr.
 - `--check` (in `npm run check`): fails, saying which and where, on
-  - a message with no text in a language `languages.json` lists, shipped or experimental (`new`, or no row), or a row whose message no longer exists (stale); a language being drafted that isn't listed yet only gets warnings;
+  - a message with no text in a language `languages.json` lists, shipped or experimental (`new`, or no row), or a row whose message no longer exists (stale), unless it is `retired`, which fails only without its text or its "retired: …" note; a language being drafted that isn't listed yet only gets warnings;
   - a draft carried over from changed English (its note says "English was: …"): it fails, naming the key, the old English and the new, until it is rewritten, set `ok` and its note cleared (the user, 2026-11-14: "Block until rewritten"); a draft with no such note ships;
   - a manifest field whose row was written for other English, until `npm run strings` has run;
   - placeholders that differ from the English, or plural rows that don't match the language's categories;

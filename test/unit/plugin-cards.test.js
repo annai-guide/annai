@@ -55,7 +55,23 @@ test('the switched-off card leaves its last error out when there are no words fo
   assert.equal(body('wait…'), 'It failed 2 times in a row. The last error: wait… You can turn it back on in Settings → Plugins.');
 });
 
-test("the \"installed, but it didn't start\" card ends the start error as a sentence: a plugin's own words (an import that failed) and annai's frame of a start that threw", async () => {
+// Install fresh reset the plugin's settings and keys through the host before the install's own write: a refused write left the old version running without them
+// (plugin-fail-next). The screen hands install() the flag for the reset in its write, and the stand-in host has no reset to call; that the reset is in that write is
+// plugin-fails.test.js's ("Install fresh is one write with the install").
+test("Install fresh passes install() the fresh flag, and the screen calls no reset of its own (plugin-fail-next)", async () => {
+  const { installPending } = await import('../../src/ui/screens/plugin-install.js');
+  const { setPendingPackage } = await import('../../src/ui/plugin-pending.js');
+  /** @type {any[]} */
+  const cards = [];
+  /** @type {any[]} */
+  const installed = [];
+  setPendingPackage(/** @type {any} */ ({ files: new Map(), pkg: { id: 'hello', name: 'Hello checks' }, from: { source: 'official' } }));
+  const ctx = { plugins: { install: async (/** @type {any} */ _files, /** @type {any} */ from) => { installed.push(from); }, installed: async () => ({ hello: { enabled: true } }), needsRestart: () => false, start: async () => {} }, notices: { card: (/** @type {any} */ c) => cards.push(c), toast() {} }, go() {} };
+  await installPending(ctx, [], { fresh: true });
+  assert.deepEqual([installed, cards], [[{ source: 'official', fresh: true }], []]);
+});
+
+test("the \"installed, but it didn't start\" card ends the start error as a sentence, then \"You can turn it on or off, or remove it, in Settings → Plugins.\": a plugin's own words (an import that failed) and annai's frame of a start that threw", async () => {
   const { installPending } = await import('../../src/ui/screens/plugin-install.js');
   const { setPendingPackage } = await import('../../src/ui/plugin-pending.js');
   /** @param {unknown} error */
@@ -67,7 +83,7 @@ test("the \"installed, but it didn't start\" card ends the start error as a sent
     await installPending(ctx, [], {});
     return cards[0].body;
   };
-  const turnOff = 'You can turn it off or remove it in Settings → Plugins.';
+  const turnOff = 'You can turn it on or off, or remove it, in Settings → Plugins.';
   assert.equal(await bodyOf(new Error('Failed to fetch dynamically imported module')), `Failed to fetch dynamically imported module. ${turnOff}`);
   assert.equal(await bodyOf(new Error('boom.')), `boom. ${turnOff}`);
   assert.equal(await bodyOf(new Error('')), turnOff);

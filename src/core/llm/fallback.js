@@ -1,6 +1,6 @@
 import { callOnce, enabledProviderTools, withoutNatives } from './call.js';
 import { t } from '../l10n.js';
-import { when, sentences, asSentence } from '../intl.js';
+import { when, asSentence } from '../intl.js';
 import { dayIn, timeIn, deviceZone } from '../time.js';
 import { ProviderError, portable, nativeExtra, explain, explainPlain, saidWords } from './contract.js';
 import { NO_USAGE, addUsage, addCost } from './cost.js';
@@ -28,7 +28,13 @@ import { quote } from '../agent/blocks.js';
  */
 
 export const COOLDOWN_MS = 3 * 60_000;
-export const SHORT_WAIT_MS = 10_000;
+/**
+ * The longest stated wait that Shiori's own call waits out once at its list's end, when a model it asked was refused for a rate limit (callRole;
+ * the user's pick U314, 2026-12-08): a per-minute limit's window is a minute, in Gemini's and Anthropic's rate-limit documents and a model router's
+ * (read 2026-12-07). A longer wait is most likely a limit by the day (our reading: no document says a per-minute limit never asks for longer), and
+ * the model rests through it as before.
+ */
+export const PER_MINUTE_MS = 60_000;
 export const OVERLOAD_RETRIES = Object.freeze([500, 1500]);
 export const NETWORK_RETRIES = Object.freeze([1000, 3000]);
 
@@ -100,15 +106,16 @@ export function restText(until, now) {
   return /* en */ `its daily limit is used up; it rests until ${day}${timeIn(until, tz)}`;
 }
 
-/** Every model of a role failed. attempts says how; said is any text a reply had already given. */
+/** Every model of a role failed. attempts says how; said is any text a reply had already given; by, the last model asked. */
 export class AllFailedError extends Error {
-  /** @param {Attempt[]} attempts @param {string} [said] */
-  constructor(attempts, said = '') {
+  /** @param {Attempt[]} attempts @param {string} [said] @param {ProviderError['by']} [by] */
+  constructor(attempts, said = '', by) {
     super(/* en */ "Shiori can't reach her model.");
     this.name = /* en */ 'AllFailedError';
     this.shown = shownFor(this.name);
     this.attempts = attempts;
     this.said = said;
+    this.by = by;
   }
 }
 
@@ -182,19 +189,20 @@ export function attemptWhy(a, { now = Date.now(), plain = false } = {}) {
  *   do); names: the screens' names for models (config.js modelNames)
  */
 export function failedText(attempts, { offline = false, now = Date.now(), plain = false, names = (n) => n } = {}) {
-  /** @type {Map<string, Set<string>>} */
+  // Each model's newest words; the Trace keeps every attempt. A later ask replaces an earlier one (asked again after a retry's wait, after the
+  // per-minute wait at Shiori's list's end, or with a file it can't take read for it: callRole), and a pass-over replaces only a pass-over, never
+  // what the model said when it was asked.
+  /** @type {Map<string, { asked: boolean, why: string }>} */
   const lines = new Map();
-  for (const [i, a] of attempts.entries()) {
+  for (const a of attempts) {
     if (a.outcome === 'ok' || (offline && (a.outcome === 'unreachable' || a.outcome === 'network'))) continue;
-    // A model passed over for a file it can't take, then asked again with the file read (callRole's second pass): its later reason is
-    // the one that counts; the Trace keeps both.
-    if ((a.outcome === 'no-images' || a.outcome === 'no-documents' || a.outcome === 'benched') && attempts.slice(i + 1).some((b) => b.name === a.name)) continue;
-    if (!lines.has(a.name)) lines.set(a.name, new Set());
-    lines.get(a.name)?.add(attemptWhy(a, { now, plain }));
+    const asked = !NOT_ASKED.has(a.outcome);
+    if (!asked && lines.get(a.name)?.asked) continue;
+    lines.set(a.name, { asked, why: attemptWhy(a, { now, plain }) });
   }
   /* en */
   const offlineLine = plain ? 'This device is offline.' : t`This device is offline.`;
-  return [...(offline ? [offlineLine] : []), ...[...lines].map(([name, why]) => named(names(name), plain ? [...why].join(' ') : sentences(...why), plain))].join('\n');
+  return [...(offline ? [offlineLine] : []), ...[...lines].map(([name, { why }]) => named(names(name), why, plain))].join('\n');
 }
 
 /** "Name: words", a label and what it says: in the screens' punctuation, or annai's English for a model. @param {string} name @param {string} words @param {boolean} plain */
@@ -443,8 +451,10 @@ export function continueAfter(request, said) {
 export const noLink = (err, online = deviceOnline()) => (err.kind === 'unreachable' || err.kind === 'network') && !online;
 
 /**
- * What a failed try does next, by the one rule for every send annai retries: chat's (callRole) and a transcription's (voice.js `#hear`). Wait and go
- * again, rest the model once its retries are done, or neither. With no connection on the device (airplane mode, say) the model did nothing wrong,
+ * What a failed try does next, by the one rule for every send annai retries: chat's (callRole) and a transcription's (voice.js `#hear`).
+ * Wait and go again, rest the model once its retries are done, or neither. A rate limit is never waited out on the same model: it rests for the
+ * wait it stated (none stated: COOLDOWN_MS) and the next is asked at once; Shiori's own call has its one wait at its list's end (callRole, §9.6).
+ * With no connection on the device (airplane mode, say) the model did nothing wrong,
  * so it doesn't rest, and waiting won't help: it is asked again as soon as the connection is back.
  * @param {ProviderError} err @param {number} retry how many times this send was already sent again (0 after the first try) @param {boolean} [online] what the device says (default: the browser's)
  * @returns {{ wait?: number, bench?: number }}
@@ -455,7 +465,7 @@ export function nextStep(err, retry, online = deviceOnline()) {
     case 'overloaded':
       return retry < OVERLOAD_RETRIES.length ? { wait: OVERLOAD_RETRIES[retry] } : { bench: COOLDOWN_MS };
     case 'rate':
-      return err.retryAfter !== undefined && err.retryAfter <= SHORT_WAIT_MS && retry === 0 ? { wait: err.retryAfter } : { bench: err.retryAfter ?? COOLDOWN_MS };
+      return { bench: err.retryAfter ?? COOLDOWN_MS };
     case 'network':
     case 'server':
       return retry < NETWORK_RETRIES.length ? { wait: NETWORK_RETRIES[retry] } : { bench: COOLDOWN_MS };
@@ -536,10 +546,15 @@ export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutput
  *   readings: what the conversation has kept of its files, put in place of a file a model can't take wherever it is (§7.2)
  *   keepNative: Shiori's own turns want each reply as the provider returned it, to send back within the turn (the keep-reasoning design §4)
  *   askResting: a turn's own call (Shiori's): a resting model goes to the end of the list, whose rest ends soonest first, and at most one is asked; side jobs
- *   (readers, housekeeping, plugins', quick decisions) never are
+ *   (readers, housekeeping, plugins', quick decisions) never are. Not Koe's list (koe-classic), there or below. In that call, when no model
+ *   answered and any it asked was refused for a rate limit with a stated wait of PER_MINUTE_MS or less, it waits the longest of those waits
+ *   once, telling onEvent `restart` (what the last model began to say is void), then `wait` on (the wait's ms) and, after it, off, ends the
+ *   rests of the models it waited for, and asks only those once more
+ *   (her second go), through the passes in their order, so one passed over for a photo is read for again as in the first go (the user's pick U314,
+ *   2026-12-08); a Stop ends the wait and the call at once
  *   standIn: a turn's own call (Kokoro's, and Koe's when Kokoro's settings give her no ear or her last call failed, loop.js): after every other pass, the models passed over because nothing in the speech-in list could hear
  *   a segment for them are asked once more, in order, through both passes, with speech still resolved for each (a later model that can hear a
- *   line still gets it: an awake one, or the one resting model a call asks) and a segment nothing can hear sent as "[audio, not transcribed]" (spec §10.3); side jobs pass none, so the gate,
+ *   line still gets it: an awake one, or the one resting model a call asks) and a segment nothing can hear sent as "[audio, not transcribed]" (spec §10.3); her second go after a per-minute wait is such a last pass too; side jobs pass none, so the gate,
  *   compaction and a write-down never send it
  *   shared: the other half may send its request on the same link at the same time, so each send is timed on twice its bytes (callOnce)
  * @returns {Promise<{ reply: Reply, attempts: Attempt[], usage: import('./contract.js').Usage, cost: number | undefined, answeredBy: string, modelId: string,
@@ -582,9 +597,13 @@ export async function callRole(c) {
   const first = firstId && config.models[firstId] ? modelOf(config.models[firstId]).name : null;
   // The model holding a warm cache goes first: switching back waits until its cache is cold (spec §9.6).
   const preferred = c.prefer && list.includes(c.prefer) ? [c.prefer, ...list.filter((x) => x !== c.prefer)] : list;
-  // In a turn's own call (Shiori's), a model resting after an error isn't passed over, so a turn doesn't fail while something might answer (§9.6). Not Koe's
-  // list, a rest only the user can end, or a long rest the provider stated (it won't answer, and asking sends the whole request again). Side jobs pass them over.
-  const restingNow = new Set(c.askResting && role !== KOE_CLASSIC ? list.filter((id) => bench.until(id) > now() && !bench.usersToEnd(id) && !bench.why(id)) : []);
+  /** Shiori's own call: a turn's (askResting), and not Koe's (koe-classic) list. */
+  const hers = Boolean(c.askResting) && role !== KOE_CLASSIC;
+  // In her own call, a model resting after an error isn't passed over, so a turn doesn't fail while something might answer (§9.6). Not a rest only
+  // the user can end, or a long rest the provider stated (it won't answer, and asking sends the whole request again). Side jobs pass them over.
+  const restingNow = new Set(hers ? list.filter((id) => bench.until(id) > now() && !bench.usersToEnd(id) && !bench.why(id)) : []);
+  /** The wait each model's last refusal for a rate limit stated, by its id (undefined: none). @type {Map<string, number | undefined>} */
+  const stated = new Map();
   const awake = preferred.filter((id) => !restingNow.has(id));
   // The one whose rest ends soonest first; those that failed when asked in this rest form a group of their own, tried last:
   // a dead model would otherwise take the one resting ask from a live one.
@@ -724,6 +743,7 @@ export async function callRole(c) {
           cost = addCost(cost, err.cost);
         }
         attempts.push({ model: id, name: model.name, outcome: err.kind, ms: now() - started, error: err.message, ...(err.said ? { said: err.said } : {}), ...(spent && err.cost !== undefined ? { cost: err.cost } : {}) });
+        if (err.kind === 'rate') stated.set(id, err.retryAfter);
         if (err.kind === 'cancelled') {
           err.by = byOf(model.name); // what it had begun to say is cut, and named by this model
           await record(null, said + err.partial);
@@ -777,6 +797,7 @@ export async function callRole(c) {
           }
         }
         // (With no connection on this device, nextStep says neither wait nor rest: the model is asked again as soon as the connection is back.)
+        // A rate limit rests the model for the wait it stated and the next is asked; her own call's one wait is at the list's end (below).
         const step = nextStep(err, retry, online());
         if (step.wait !== undefined) {
           await sleep(step.wait, c.signal); // a Stop ends the wait at once; the next try meets the Stop
@@ -861,6 +882,37 @@ export async function callRole(c) {
     const r = await passes(deaf);
     if (r) return r;
   }
+  // The list is through with no answer. Her own call, where a model it asked was refused for a rate limit with a stated wait of a minute or
+  // less (§9.6; the user's pick U314, 2026-12-08): she waits once, the dock saying the seconds of the longest wait, ends the rests of the
+  // models she waited for, and asks only those again (her second go: the passes, in their order). One such model is enough, though the pick says
+  // "every model" (Q-DE): the aim is that a limit freeing within the minute ends no turn, whatever the other models do (overloaded, or at a
+  // day's limit). The longest of the waits, so each is asked again once its own wait is over and none early. Only the models waited for:
+  // the others failed for something a minute doesn't mend, or rest on; asking them again would send the same request again (a refused photo
+  // repaired twice) over state built for one go. So a model whose own rest ends during the wait isn't asked again in this call.
+  const waits = hers ? askedBy(attempts).flatMap((a) => {
+    const ms = a.outcome === 'rate' ? stated.get(a.model) : undefined;
+    return ms !== undefined && ms <= PER_MINUTE_MS ? [{ id: a.model, ms }] : [];
+  }).sort((a, b) => b.ms - a.ms) : [];
+  if (waits.length) {
+    const { ms } = waits[0];
+    // What the last model began to say is void, as when another model is asked (above): a reply that broke off mid-speech would otherwise keep the
+    // dock at Speaking through the wait, whichever order the models are in. (A model was asked, so `last` is set: one of them was refused for a rate limit.)
+    c.onEvent?.({ type: 'restart', by: byOf(last) });
+    c.onEvent?.({ type: 'wait', on: true, ms });
+    await sleep(ms, c.signal);
+    c.onEvent?.({ type: 'wait', on: false });
+    if (c.signal?.aborted) {
+      // A Stop ends the wait at once, and the call: nothing more is sent.
+      const stop = new ProviderError('cancelled', /* en */ 'Stopped.', { said: { code: 'kind' } });
+      stop.by = byOf(last);
+      await record(null, said);
+      throw stop;
+    }
+    for (const w of waits) bench.clear(w.id);
+    if (c.standIn) standIn = true; // her second go is the last pass too: a line nothing can hear for a waited model goes as not transcribed, not skipped
+    const again = await passes(preferred.filter((x) => waits.some((w) => w.id === x)));
+    if (again) return again;
+  }
   await record(null, said);
-  throw new AllFailedError(attempts, said);
+  throw new AllFailedError(attempts, said, began ? byOf(last) : undefined);
 }
