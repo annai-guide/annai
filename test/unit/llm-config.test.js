@@ -8,6 +8,7 @@ import {
   saveProvider, saveModel, saveRoles, removeProviderRecords, removeModel, setKey, getKey, abilityOf, speechKind, sendKey, modelNames, withProvider,
 } from '../../src/core/llm/config.js';
 import { addProvider } from '../../src/core/llm/providers.js';
+import { Uploads } from '../../src/core/llm/uploads.js';
 import { official } from './provider-kit.js';
 import { setWords, key } from '../../src/core/l10n.js';
 import { readFile } from 'node:fs/promises';
@@ -119,6 +120,60 @@ test('removing a provider removes its models, their places in roles, its key and
   assert.deepEqual(Object.keys(await ws.readJSON(SYS_SETTINGS, '/llm/uploads.json')), [`${b.id}/voice`]);
   await removeModel(ws, other.id);
   assert.deepEqual((await readConfig(ws)).roles['speech-out'].models, ['browser-voice']);
+});
+
+/** Runs side once, just before ws's next write across files: after everything its caller read, before its locks. @param {Workspace} ws @param {() => Promise<unknown>} side */
+function meanwhile(ws, side) {
+  const across = ws.writeAcross.bind(ws);
+  ws.writeAcross = /** @type {any} */ (async (/** @type {any[]} */ ...a) => {
+    ws.writeAcross = across;
+    await side();
+    return /** @type {any} */ (across)(...a);
+  });
+}
+
+// removeProviderRecords and removeModel wrote the roles and the uploads whole, from reads made before their write took its locks: a role set or an
+// upload recorded in between was written back as it had been (the Deferred entry "A role or an upload record written in the moment a provider is
+// removed can be lost", plugin-fail-next's second re-review, 2026-12-09).
+test("a role set and an upload recorded after a provider's removal read the files, before its write, stay: the removal changes the roles and the uploads as their locks read them, and still takes out every place of its models and every upload of its own", async () => {
+  const { ws } = await setup();
+  const a = router();
+  const b = newProvider('provider-local-speech', { template: { version: '1.0.0', values: LOCAL_SPEECH_VALUES } });
+  const chat = newModel(a.id, 'chat', { user: { providerId: 'a/chat' } });
+  const other = newModel(b.id, 'voice', { user: { providerId: 'b/voice' } });
+  await saveProvider(ws, a, [chat]);
+  await saveProvider(ws, b, [other]);
+  await saveRoles(ws, { main: { models: [chat.id], level: 'medium' }, 'speech-out': { models: ['browser-voice', other.id], level: 'off' } }, { koeMode: 'classic' });
+  const uploads = new Uploads(ws);
+  await uploads.set(`${a.id}/chat`, 'h1', 'file-1', 9e15, 0);
+  await uploads.set(`${b.id}/voice`, 'h2', 'file-2', 9e15, 0);
+  meanwhile(ws, async () => {
+    // The traveller sets Utility, with a model of each provider; annai records a photo uploaded to the other provider, and one to this one.
+    await saveRoles(ws, { ...(await readConfig(ws)).roles, utility: { models: [chat.id, other.id], level: 'low' } });
+    await uploads.set(`${b.id}/voice`, 'h3', 'file-3', 9e15, 0);
+    await uploads.set(`${a.id}/chat`, 'h4', 'file-4', 9e15, 0);
+  });
+  await removeProviderRecords(ws, a.id);
+  const cfg = await readConfig(ws);
+  assert.deepEqual([cfg.roles.utility.models, cfg.roles.utility.level], [[other.id], 'low'], 'the role set meanwhile stays, without the removed model');
+  assert.deepEqual([cfg.roles.main.models, cfg.roles['speech-out'].models, cfg.koeChosen], [[], ['browser-voice', other.id], 'classic']);
+  assert.ok(!JSON.stringify(await ws.readJSON(SYS_SETTINGS, '/llm/roles.json')).includes(chat.id), 'no place of the removed model is left in the file');
+  assert.deepEqual(await ws.readJSON(SYS_SETTINGS, '/llm/uploads.json'), { [`${b.id}/voice`]: { h2: { id: 'file-2', expiresAt: 9e15 }, h3: { id: 'file-3', expiresAt: 9e15 } } },
+    "the upload recorded meanwhile stays; the removed provider's, earlier and meanwhile, are gone");
+});
+
+test('a role set after a model\'s removal read the roles, before its write, stays without the model', async () => {
+  const { ws } = await setup();
+  const a = router();
+  const chat = newModel(a.id, 'chat', { user: { providerId: 'a/chat' } });
+  const small = newModel(a.id, 'chat', { user: { providerId: 'a/small' } });
+  await saveProvider(ws, a, [chat, small]);
+  await saveRoles(ws, { main: { models: [chat.id, small.id], level: 'medium' } });
+  meanwhile(ws, async () => saveRoles(ws, { ...(await readConfig(ws)).roles, utility: { models: [small.id, chat.id], level: 'low' } }));
+  await removeModel(ws, chat.id);
+  const cfg = await readConfig(ws);
+  assert.deepEqual([cfg.roles.main.models, cfg.roles.utility.models, cfg.roles.utility.level], [[small.id], [small.id], 'low']);
+  assert.equal(cfg.models[chat.id], undefined);
 });
 
 test('a model whose ability the provider no longer has is skipped on read; records that are not valid are refused on save and skipped on read', async () => {

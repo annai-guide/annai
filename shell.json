@@ -1,5 +1,5 @@
 {
-  "build": "ca445f4d58bc",
+  "build": "276e925e472d",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -78,7 +78,7 @@
     "/src/core/html-text.js": "ad9b5709befa",
     "/src/core/llm/call.js": "7077be255752",
     "/src/core/llm/check.js": "7c6996785ed9",
-    "/src/core/llm/config.js": "d5dba03d51b9",
+    "/src/core/llm/config.js": "18e92d4dc09c",
     "/src/core/llm/contract.js": "b54a4d7b3f0f",
     "/src/core/llm/decide.js": "4aff39cf2ab3",
     "/src/core/llm/fallback.js": "54a889b5e9d8",
@@ -191,7 +191,7 @@
     "/src/core/types.js": "34ef03fe15fb",
     "/src/core/ui-slots.js": "355a32f019cb",
     "/src/core/web-search.js": "47ec64f9ebcb",
-    "/src/core/workspace.js": "5d968d59a55c",
+    "/src/core/workspace.js": "2516160980db",
     "/src/core/zip.js": "30b31bdcef45",
     "/src/plugins/core-schemas/index.js": "4427d3773490",
     "/src/plugins/core-schemas/schemas.js": "56de4af5efeb",

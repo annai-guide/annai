@@ -523,35 +523,34 @@ export async function saveKoeMode(ws, mode) {
 /** roles.json's content: the roles, and Koe's mode when one is chosen. @param {Roles} roles @param {KoeMode | null | undefined} mode */
 const rolesFile = (roles, mode) => (mode ? { ...roles, [MODE_KEY]: mode } : roles);
 
-/** @param {Roles} roles @param {Set<string>} gone @returns {Roles} */
-function without(roles, gone) {
-  return Object.fromEntries(Object.entries(roles).map(([role, r]) => [role, { ...r, models: r.models.filter((id) => !gone.has(id)) }]));
+/** The roles file as stored, without the models gone. @param {any} file @param {Set<string>} gone */
+function without(file, gone) {
+  if (!isObject(file)) return file;
+  return Object.fromEntries(Object.entries(file).map(([role, r]) => [role, isObject(r) && Array.isArray(r.models) ? { ...r, models: r.models.filter((/** @type {any} */ id) => !gone.has(id)) } : r]));
 }
 
 /**
  * Removes a provider with its models and their places in roles, its key and the photos uploaded to its abilities
- * (spec §4.9: removing means removing), all in one transaction.
+ * (spec §4.9: removing means removing), all in one transaction; the roles and uploads as their locks read them.
  * @param {Workspace} ws @param {string} id @returns {Promise<string[]>} the models removed
  */
 export async function removeProviderRecords(ws, id) {
-  const cfg = await readConfig(ws);
-  const gone = new Set(Object.values(cfg.models).filter((m) => m.provider === id).map((m) => m.id));
-  const uploads = await ws.readJSON(SYS_SETTINGS, UPLOADS_PATH).catch(() => null);
-  const mine = (/** @type {string} */ k) => k.startsWith(`${id}/`);
-  const at = (/** @type {string} */ path, /** @type {any} */ content, author = 'user') => ({ scope: SYS_SETTINGS, path, content, opts: { author } });
+  const gone = new Set(Object.values((await readConfig(ws)).models).filter((m) => m.provider === id).map((m) => m.id));
+  const others = (/** @type {any} */ uploads) => (isObject(uploads) ? Object.fromEntries(Object.entries(uploads).filter(([k]) => !k.startsWith(`${id}/`))) : uploads);
+  const opts = { author: 'user' };
   await ws.writeAcross([
-    at(providerPath(id), null),
-    ...[...gone].map((m) => at(modelPath(m), null)),
-    at(ROLES_PATH, rolesFile(without(cfg.roles, gone), cfg.koeChosen)),
-    ...(isObject(uploads) && Object.keys(uploads).some(mine) ? [at(UPLOADS_PATH, Object.fromEntries(Object.entries(uploads).filter(([k]) => !mine(k))), 'system')] : []),
+    { scope: SYS_SETTINGS, path: providerPath(id), content: null, opts },
+    ...[...gone].map((m) => ({ scope: SYS_SETTINGS, path: modelPath(m), content: null, opts })),
+    { scope: SYS_SETTINGS, path: ROLES_PATH, update: (/** @type {any} */ file) => without(file, gone), opts },
+    { scope: SYS_SETTINGS, path: UPLOADS_PATH, update: others, opts: { author: 'system' } },
   ], { stores: ['secrets'], inTx: (t) => t.deleteSecret(secretId(id)) });
   return [...gone];
 }
 
 /** Removes a model and its places in roles. @param {Workspace} ws @param {string} id */
 export async function removeModel(ws, id) {
-  const cfg = await readConfig(ws);
-  await ws.writeMany(SYS_SETTINGS, [{ path: modelPath(id), content: null }, { path: ROLES_PATH, content: rolesFile(without(cfg.roles, new Set([id])), cfg.koeChosen) }], { author: 'user' });
+  const opts = { author: 'user' };
+  await ws.writeAcross([{ scope: SYS_SETTINGS, path: modelPath(id), content: null, opts }, { scope: SYS_SETTINGS, path: ROLES_PATH, update: (/** @type {any} */ file) => without(file, new Set([id])), opts }]);
 }
 
 /** Stores a provider's one API key, or removes it (null or empty), only in secrets. @param {Store} store @param {string} providerId @param {string | null} key */
