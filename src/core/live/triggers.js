@@ -157,7 +157,7 @@ function startSide(w, m, mem) {
   check: (w, m, mem) => {
     crossing(w, m, mem);
     // Told only where annai sees them there (U303): at a look whose fix (of the last 10 minutes, or a place they gave) finds them inside. What it
-    // didn't see (GPS quiet or off, a lock, a break, its conversation not open) keeps the count; only a fix that finds them outside ends it. A
+    // didn't see (GPS quiet or off, a lock, a break, its conversation closed, or open while its trip is happening) keeps the count; only a fix that finds them outside ends it. A
     // reload starts its count and what it told again; a rewrite of its circle counts again from where they are then, and what it told goes on
     // (Live.#memFor).
     if (m.past || !m.fix || side(w, m.fix) !== true || mem.told || !mem.since || m.now - mem.since < w.minutes * MIN) return null;
