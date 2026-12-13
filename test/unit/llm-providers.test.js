@@ -546,11 +546,13 @@ test("removing the last provider of a plugin removes the plugin and the protocol
   assert.deepEqual((await k.log()).filter((e) => e.type === 'plugin.remove').map((e) => [e.data.plugin, e.actor]), [['provider-x', 'user'], ['proto-a', 'system'], ['proto-v', 'system']]);
 });
 
-test('turning an ability on installs its official protocol plugin; offline it says so and stays off', async () => {
+test("turning an ability on installs its official protocol plugin; offline, a protocol annai doesn't ship reads as one it doesn't know, and the ability stays off", async () => {
   const k = await serviceKit();
   const id = await k.llm.addProvider('provider-x', { key: 'sk-x' });
   k.s.offline = true;
-  await assert.rejects(k.llm.setAbility(id, 'extra', true), /couldn't be loaded.*connection/);
+  // type-b is this fixture's, not a name annai ships (official-names.js, written from the catalog), so offline it reads as a type annai
+  // doesn't know, as a third party's would; annai's own names asking for the connection offline is pinned in llm-plugins.test.js.
+  await assert.rejects(k.llm.setAbility(id, 'extra', true), /isn't an endpoint type annai knows\. Install a plugin that provides it/);
   assert.equal(providerOf((await k.llm.config()).providers[id]).abilities.extra.on, false);
   k.s.offline = false;
   await k.llm.setAbility(id, 'extra', true);
