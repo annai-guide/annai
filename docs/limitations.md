@@ -1598,6 +1598,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller wants spend to outlive removals.
 - **Approved:** 2026-11-19, the user's answer "All recommended" to the cost-display design's questions.
 
+### While the phone is too full to save, Spend per day doesn't count what is spent meanwhile
+- **Kind:** known limitation.
+- **What the traveller sees:** with Spend per day set, while the phone is too full to save, what is spent meanwhile (live talk, reminders said aloud, a call under way as it filled) isn't saved, so Spend per day doesn't count it, and live talk isn't stopped at it. Once there is room, Shiori's turns may spend up to the cap on top, the day's total passing it by that much, with no card for the total.
+- **Why:** annai counts spend from what it saved: one answer, read from the store (spec §6.6, `spentToday` in src/core/agent/budgets.js). Counting what couldn't be saved needs a second record, kept in memory, which disagrees with the store (a removed conversation's cost leaves the store, not the record) and starts again at each reload: new state to keep right, for a phone that is full. annai's own count of live talk was built for it, and taken out (the user's U375, 2026-12-12).
+- **Revisit when:** a Trace shows a day past the cap on a full phone.
+- **Approved:** 2026-12-12, the user's U375 on Q-DT (their pick in chief's dialog), "Fail closed (Recommended)", as they saw it: "With a cap set, an unreadable spend stops live talk with a card, as Shiori's turns already do. The in-memory count is removed. Reverses the rule in place since 2026-11-25. A phone too full to save still isn't counted (written as a known limitation)."
+
 ### After a long, heavy history, the spending figures take a moment
 - **Kind:** known limitation.
 - **What the traveller sees:** Settings → Models opens a moment later than before, and takes the same moment each time it is drawn again (after a change to a role's list), since it shows Spending's figures only once it has read them from every log (its other sections wait with it: nothing fills in later). In the cost-display design's measurements, made-up stores read in Docker on a desktop computer, not measured on a phone, which may be slower: about 0.3 s more in WebKit after a heavy year (19,300 log entries in 100 trips and conversations), about 2.3 s after a year at the heaviest day of real use every day (122,000 in 300); about 0.02 s after a month like the one measured.
