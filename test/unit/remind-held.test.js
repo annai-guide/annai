@@ -1775,36 +1775,42 @@ for (const [mode, koe] of /** @type {[string, any][]} */ ([[' (Koe on a chat mod
 // watch's reminder, a note for the traveller and the recap were annai's with a failure card, a typed line was never answered, a tap's microphone never
 // started, and a session refused at #start's read was left "opening" with its socket open.
 /**
- * Refuses one of the live session's reads once: the spend's (its budgets'), or the settings file's read beneath the settings' in #start (the session
- * opening) or the pause's in #listen (the session open, its microphone starting). @param {any} k @param {'spend' | 'start' | 'listen'} read
+ * Refuses one of the live session's reads of the settings file once: the one beneath the settings' in #start (the session opening) or the pause's in #listen
+ * (the session open, its microphone starting). @param {any} k @param {'start' | 'listen'} read
  * @returns {() => number} how many were refused
  */
 function refuseRead(k, read) {
   let refused = 0;
   const live = k.agent.live;
-  if (read === 'spend') {
-    const budgets = live.c.budgets;
-    live.c.budgets = () => {
-      live.c.budgets = budgets;
+  const settings = k.voice.settings;
+  k.voice.settings = (/** @type {any[]} */ ...a) => {
+    if (live.state !== (read === 'start' ? 'opening' : 'open')) return settings.apply(k.voice, a);
+    k.voice.settings = settings;
+    // Its read of the settings file is the next one made (readAppSettings asks the store at once).
+    const readJSON = k.ws.readJSON;
+    k.ws.readJSON = async (/** @type {string} */ scope, /** @type {string} */ path) => {
+      if (scope !== SYS_SETTINGS || path !== APP) return readJSON.call(k.ws, scope, path);
+      k.ws.readJSON = readJSON;
       refused++;
-      return Promise.reject(new Error('the phone refused a read'));
+      throw new DOMException('The read was refused.', 'UnknownError');
     };
-  } else {
-    const settings = k.voice.settings;
-    k.voice.settings = (/** @type {any[]} */ ...a) => {
-      if (live.state !== (read === 'start' ? 'opening' : 'open')) return settings.apply(k.voice, a);
-      k.voice.settings = settings;
-      // Its read of the settings file is the next one made (readAppSettings asks the store at once).
-      const readJSON = k.ws.readJSON;
-      k.ws.readJSON = async (/** @type {string} */ scope, /** @type {string} */ path) => {
-        if (scope !== SYS_SETTINGS || path !== APP) return readJSON.call(k.ws, scope, path);
-        k.ws.readJSON = readJSON;
-        refused++;
-        throw new DOMException('The read was refused.', 'UnknownError');
-      };
-      return settings.apply(k.voice, a);
-    };
-  }
+    return settings.apply(k.voice, a);
+  };
+  return () => refused;
+}
+/**
+ * Sets Spend per day and refuses the store's read of today's spend once (spentToday's: a read of the scopes and events, as live-koe.test.js's spendRead does),
+ * and no other: #over's, with the cap set. @param {any} k @returns {Promise<() => number>} how many were refused
+ */
+async function refuseSpend(k) {
+  await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
+  let refused = 0;
+  const real = k.store.tx.bind(k.store);
+  k.store.tx = (/** @type {string[]} */ stores, /** @type {string} */ mode, /** @type {any} */ fn) => {
+    if (refused || mode !== 'readonly' || stores.join() !== 'scopes,events') return real(stores, mode, fn);
+    refused++;
+    return Promise.reject(new Error('the phone refused a read'));
+  };
   return () => refused;
 }
 const READS = /** @type {['start' | 'listen', string][]} */ ([['start', 'the settings refused as the session opens'], ['listen', 'the pause refused as its microphone starts']]);
@@ -1877,7 +1883,7 @@ for (const [what, send, words, own] of WAKES) {
     const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
     try {
       await k.voice.unlock();
-      const refused = refuseRead(k, 'spend');
+      const refused = await refuseSpend(k);
       const given = () => texts(k).filter((/** @type {string} */ x) => x.includes(words)).length;
       const recap = async () => (await recordsIn(k, k.trip, 'wake')).filter((/** @type {any} */ e) => e.data.half === 'kokoro' && JSON.stringify(e.data).includes('Tell the recap')).length;
       await send(k);
@@ -1903,7 +1909,7 @@ test('Koe live: a read of the spend refused as the session opens for a typed lin
   const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
   try {
     await k.voice.unlock();
-    const refused = refuseRead(k, 'spend');
+    const refused = await refuseSpend(k);
     k.agent.send('Hello there');
     await soon(async () => everyCard(k).includes(STOPPED));
     await settled();

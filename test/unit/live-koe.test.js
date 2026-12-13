@@ -1088,11 +1088,11 @@ test("a session open when its usage check's read of today's spend is refused clo
   }
 });
 
-test("with the settings read refused and none read yet (readAppSettings answers the last one read otherwise, §4.6), live talk stops with the same card, as a turn of Shiori's does: whether a cap is set can't be known", async () => {
+test("with #over's read of the settings refused after the setup's was made (readAppSettings answers the last one read otherwise, §4.6: here another tab took over between the two reads, so it throws), live talk stops with the same card, as a turn of Shiori's does: whether a cap is set can't be known", async () => {
   const k = await liveKit([turnOf(400_000)]);
   try {
     const cards = cardsOf(k);
-    k.agent.live.c.budgets = async () => { throw refusedRead(); }; // Halves' budgets(): the settings read, failing as one does with no last read
+    k.agent.live.c.budgets = async () => { throw refusedRead(); }; // Halves' budgets(): #over's read of the settings, thrown as a stopped tab's is (the setup's, voice.settings(), came before it and is not refused)
     k.agent.send('Hi');
     await soon(async () => cards.length > 0, 5000);
     await idleAtOnce(k);
