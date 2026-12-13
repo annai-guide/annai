@@ -118,6 +118,25 @@ test('arrived set with nothing to measure from (no fix, no stop): the first fix 
   assert.equal(T.arrived.check(w, at(on, T0 + 25 * MIN, {}, { stop: on }), told)?.text, "you've stopped for 5 min somewhere new", 'from Bixby, not from the first fix');
 });
 
+test('arrived with nothing to measure from takes only a good fix (100 m or better, a place given by hand counts as its 50 m) as where it was set: a coarse one, 800 m from the stop they sit at, is no place to count from', () => {
+  const w = { minutes: 5 };
+  const here = { ...BIXBY, since: T0 }; // a good stop in Bixby, 6 min old
+  const coarse = at(off(BIXBY, 800, 0), T0 + 6 * MIN, { accuracy: 1500 }, { stop: here });
+  const mem = {};
+  assert.equal(T.arrived.check(w, coarse, mem), null, 'on a540ead1f: "you\'ve stopped for 6 min somewhere new" at once');
+  assert.equal(mem.from, undefined, 'nothing seeded: it waits for a good fix');
+  assert.equal(T.arrived.check(w, at(off(BIXBY, 800, 0), T0 + 7 * MIN, { accuracy: 101 }, { stop: here }), mem), null, '101 m is not good');
+  assert.equal(mem.from, undefined);
+  assert.equal(T.arrived.check(w, at(BIXBY, T0 + 8 * MIN, { accuracy: 100 }, { stop: here }), mem), null);
+  assert.deepEqual(mem.from, { lat: BIXBY.lat, lng: BIXBY.lng }, '100 m is');
+  const given = {};
+  assert.equal(T.arrived.check(w, at(BIXBY, T0 + 8 * MIN, { accuracy: 50, source: 'manual' }, { stop: here }), given), null);
+  assert.deepEqual(given.from, { lat: BIXBY.lat, lng: BIXBY.lng }, 'a place they gave');
+  const told = { lastPlace: { lat: BIXBY.lat, lng: BIXBY.lng } };
+  const on = { ...off(BIXBY, 0, 600), since: T0 };
+  assert.equal(T.arrived.check(w, at(on, T0 + 6 * MIN, { accuracy: 1500 }, { stop: on }), told)?.text, "you've stopped for 6 min somewhere new", 'the place of its last firing is a reference at any accuracy');
+});
+
 test('moved counts the odometer from where the watch began counting; activity fires on its edge', () => {
   assert.equal(T.moved.check({ km: 15 }, moment({ odometer: 24.9 }), { km0: 10 }), null);
   assert.deepEqual(T.moved.check({ km: 15 }, moment({ odometer: 25.2 }), { km0: 10 }), { text: 'you have travelled 15.2 km since this watch last started counting' });

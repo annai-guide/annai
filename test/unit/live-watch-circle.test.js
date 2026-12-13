@@ -11,8 +11,8 @@ import { ME } from '../../src/core/scopes.js';
 // then (Live.#look; a mend to another circle is a rewrite). A dwell keeps its count, and is told only at a look whose fix finds them inside (U303),
 // saying how long it has counted ("for 30 min" when told 10 minutes late); a repeat told in a stay is told again only once annai has seen them
 // beyond the margin of the circle it was told in (mem.told). An enter or a leave keeps its side, so one found on the other side when it is looked at
-// again is told then (true, late); arrived keeps where it was set (with no fix of now, the stop kept through the silence; with neither, the first
-// fix it sees); a lock keeps the count.
+// again is told then (true, late); arrived keeps where it was set while the page runs (with no fix of now, the stop kept through the silence; with
+// neither, the first good fix it sees); a lock keeps the count.
 
 const MIN = 60_000;
 const A = { lat: NEPENTHE.lat, lng: NEPENTHE.lng, name: 'Cafe A' };
@@ -404,23 +404,63 @@ test('an arrived watch set where they have stopped all along, with a fix of now 
   }
 });
 
-test('an arrived watch set with no fix or kept stop (GPS just switched on, or a page start before the first fix), sitting on in Cafe A: the first fix is where it was set, never "somewhere new" there (on 603c63721: told at 09:46); told at their next stop 1 km on', async () => {
-  for (const how of ['GPS just on', 'a page start']) {
-    const k = await liveKit({ start: at('09:30'), live: how !== 'GPS just on' });
-    if (how === 'GPS just on') {
-      await k.to(at('09:40'));
-      await k.live.setLive(true);
-    } else {
-      await fixes(k, at('09:30'), at('09:35'), A); // in Cafe A as the page ended
-      await k.reload();
-      await k.to(at('09:40'));
-    }
-    const w = await k.live.setWatch(k.trip, { when: { type: 'arrived' }, fallback: 'A reminder.' });
-    await fixes(k, at('09:41'), at('09:55'), A);
-    assert.deepEqual(firedOf(k, w), [], `${how}: Cafe A, where it was set, isn't new`);
-    await fixes(k, at('10:00'), at('10:05'), AWAY);
-    assert.deepEqual(firedOf(k, w), ["you've stopped for 5 min somewhere new"], `${how}: a stop 1 km on is`);
+/**
+ * An arrived watch set with no fix or kept stop, in Cafe A: the first fix is where it was set, so the stop there is never new; one 1 km on is.
+ * @param {'GPS just on' | 'a page start'} how
+ */
+async function setWithNothing(how) {
+  const k = await liveKit({ start: at('09:30'), live: how !== 'GPS just on' });
+  if (how === 'GPS just on') {
+    await k.to(at('09:40'));
+    await k.live.setLive(true);
+  } else {
+    await fixes(k, at('09:30'), at('09:35'), A); // in Cafe A as the page ended
+    await k.reload();
+    await k.to(at('09:40'));
   }
+  const w = await k.live.setWatch(k.trip, { when: { type: 'arrived' }, fallback: 'A reminder.' });
+  await fixes(k, at('09:41'), at('09:55'), A);
+  assert.deepEqual(firedOf(k, w), [], `${how}: Cafe A, where it was set, isn't new`);
+  await fixes(k, at('10:00'), at('10:05'), AWAY);
+  assert.deepEqual(firedOf(k, w), ["you've stopped for 5 min somewhere new"], `${how}: a stop 1 km on is`);
+}
+
+test('an arrived watch set with no fix or kept stop (GPS just switched on), sitting on in Cafe A: the first fix is where it was set, never "somewhere new" there (on 603c63721: told at 09:46); told at their next stop 1 km on', () => setWithNothing('GPS just on'));
+
+test('an arrived watch set with no fix or kept stop (a page start before the first fix), sitting on in Cafe A: the first fix is where it was set, never "somewhere new" there (on 603c63721: told at 09:46); told at their next stop 1 km on', () => setWithNothing('a page start'));
+
+test('an arrived watch with nothing to measure from takes only a good first fix (100 m or better) as where it was set: GPS just on, the first fix 1500 m wide and 800 m off, then good ones in Cafe A: never "somewhere new" there (on a540ead1f: told at 09:47); told at their next stop 1 km on', async () => {
+  const k = await liveKit({ start: at('09:30'), live: false });
+  await k.to(at('09:40'));
+  await k.live.setLive(true);
+  const w = await k.live.setWatch(k.trip, { when: { type: 'arrived' }, fallback: 'A reminder.' });
+  await k.fix(at('09:41'), off(A, 800, 0), { accuracy: 1500 });
+  await fixes(k, at('09:42'), at('09:55'), A);
+  assert.deepEqual(firedOf(k, w), [], 'the coarse reading is no place to count from; the first good fix, in Cafe A, is');
+  await fixes(k, at('10:00'), at('10:05'), AWAY);
+  assert.deepEqual(firedOf(k, w), ["you've stopped for 5 min somewhere new"], 'a stop 1 km on is');
+});
+
+test('an arrived watch of the main conversation with nothing to measure from, not looked at while they sit in Cafe A, its conversation opened at a coarse reading 800 m off: that is no place to count from; the first good fix, in Cafe A, is, so never "somewhere new" there (on a540ead1f: told at 10:17); told at their next stop 1 km on', async () => {
+  const D = '2026-12-05'; // the trip is over: nothing is in play
+  const k = await liveKit({ start: at('09:30', D) });
+  k.agent.opened(null);
+  await k.settle();
+  await fixes(k, at('09:40', D), at('09:45', D), A);
+  const w = await k.live.setWatch(ME, { when: { type: 'arrived' }, fallback: 'A reminder.' });
+  await k.reload(); // its memory is made at the start, with no point to measure from
+  await k.to(at('10:00', D));
+  k.agent.opened(k.trip); // a trip conversation opened: the main one isn't looked at
+  await k.settle();
+  await fixes(k, at('10:01', D), at('10:10', D), A);
+  await k.fix(at('10:11', D), off(A, 800, 0), { accuracy: 1500 }); // the first thing the main conversation sees when it opens
+  k.agent.opened(null);
+  await k.settle();
+  assert.deepEqual(firedOf(k, w), [], 'a coarse reading is no place to count from');
+  await fixes(k, at('10:12', D), at('10:20', D), A);
+  assert.deepEqual(firedOf(k, w), [], 'the first good fix, in Cafe A, is');
+  await fixes(k, at('10:25', D), at('10:30', D), AWAY);
+  assert.deepEqual(firedOf(k, w), ["you've stopped for 5 min somewhere new"], 'a stop 1 km on is');
 });
 
 test('an arrived watch in the main conversation (no trip in play, so no point kept), set in Cafe A, the page reloaded while they sit on there: the first fix after the start is where they are, never "somewhere new" there (on 603c63721: told at 10:06); told at their next stop 1 km on', async () => {
@@ -450,6 +490,23 @@ test('a pin: an arrived watch set with a fix measures from it through GPS switch
   await k.live.setLive(true);
   await fixes(k, at('10:01'), at('10:06'), AWAY);
   assert.deepEqual(firedOf(k, w), ["you've stopped for 5 min somewhere new"]);
+});
+
+test('a pin: on a trip, a page start with GPS off makes no memory for an arrived watch (it is not looked at), so it measures from the first good fix after GPS is switched on, not from the point kept: the stop 1 km on, where that fix is, is not told (with GPS on at the page start it is, from the point kept)', async () => {
+  /** @param {boolean} gpsOff */
+  const kit = async (gpsOff) => {
+    const k = await liveKit({ start: at('09:30') });
+    await fixes(k, at('09:30'), at('09:40'), A);
+    const w = await k.live.setWatch(k.trip, { when: { type: 'arrived' }, fallback: 'A reminder.' });
+    if (gpsOff) await k.live.setLive(false);
+    await k.reload();
+    await k.to(at('10:00'));
+    if (gpsOff) await k.live.setLive(true);
+    await fixes(k, at('10:01'), at('10:10'), AWAY);
+    return firedOf(k, w);
+  };
+  assert.deepEqual(await kit(false), ["you've stopped for 5 min somewhere new"], 'from the point kept in Cafe A');
+  assert.deepEqual(await kit(true), [], 'from the first good fix, 1 km on');
 });
 
 test('the cost (the same choice as C595): an arrived watch set with no fix whose first fix is already at a new stop (GPS on only once there) is not told there; told at the next stop 1 km on', async () => {
