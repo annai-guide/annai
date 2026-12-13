@@ -1996,6 +1996,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a provider reports its count per part, or a trace shows such summaries often.
 - **Approved:** 2026-11-28, chief's decision C279 (not the user's words), Q-AV option (1); to undo: "the estimate alone for the due point while a PDF is in the window". The user didn't ask for it.
 
+### A live session that drops for good while the traveller speaks ends with no word
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Realtime, while the microphone listens the connection drops and connecting again fails (on a dead link the phone still counts as online, after up to about 15 s): the dock goes from "Listening" back to "Tap to talk" with no card, and what they said into it is not answered; a tap starts a new session. On main; found by the design check of a tap during a reconnect (2026-12-12, probed on the stand-in).
+- **Why:** a look first: whether a card at such a close (as a failed start's "Koe's live voice couldn't start. Tap to try again.") fits the close paths, and whether what was said can still reach Koe · Chat.
+- **Revisit when:** its row in docs/progress.md, in the next version.
+
 ### A tap while a session with no microphone connects again opens no microphone
 - **Kind:** deferred.
 - **What the traveller sees:** with Koe · Realtime, a session opened without the microphone (a typed line, a reminder) drops or is moved by the provider, and while annai connects again the traveller taps Shiori to talk: the dock still reads "Tap to talk" after the tap, no microphone opens once the session is back, and nothing says why; the next tap once she is back listens. On main too. Found by reconnect-gone-next's second opinion (2026-11-28, probed on main and the branch).
