@@ -224,7 +224,7 @@ export class LiveKoe {
    * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, told: string[], more?: boolean, cue?: boolean, fyi?: boolean } | null}
    */
   #due = null;
-  /** A line they sent (send: typed, a photo, a tapped choice) that she has not answered, aloud or on screen yet (her words, her sound, a card or a question of hers): the link losing the session first is the line's card (#gone). A lookup of hers or their own speech doesn't end it; a close does. */
+  /** A line they sent (send: typed, a photo, a tapped choice) that she has not answered, aloud or on screen yet (her words, her sound, a card (show) or a question (ask) of hers): the link losing the session first is the line's card (#gone). A lookup of hers, her already_told (which never answers the user) or their own speech doesn't end it; a close does. */
   #typed = false;
   /** A silent session was replaced already, with no answer since: the next silence is only traced. */
   #rescued = false;
@@ -1985,7 +1985,6 @@ export class LiveKoe {
       // the user has the note, which she may have said of another (real Gemini, 2026-11-12: she said note 1, and called it for note 2, lost): the
       // note is shown on a silent card, at worst something the user heard (the user's pick).
       if (REACH.includes(e.name) && !out.isError) {
-        if (!t.before) this.#typed = false; // a card or a question answers a line they sent, unless her turn began before it
         const those = this.#owed.sent.filter((w) => flight.includes(w)); // one that went in during the call is for the ask once more (#settle)
         if (e.name === 'already_told' && those.length) {
           this.c.left?.(those, true);
@@ -1995,6 +1994,7 @@ export class LiveKoe {
       }
       if ((e.name === 'show' || e.name === 'ask') && !out.isError) {
         this.#answered(false); // a card or question answers what was heard
+        if (!t.before) this.#typed = false; // and a line they sent, in a turn begun after it; her already_told never answers the user (tools.js)
         if (this.#due?.strict && !t.before) this.#answer(undefined); // in a turn begun before the input, it answers nothing (#answers)
       } else if (e.name === 'tell_kokoro' && !out.isError) this.#answered(false); // asking Kokoro about it answers the user too: they are in it
       const silent = SILENT.includes(e.name);
@@ -2217,7 +2217,7 @@ export class LiveKoe {
     else if (heard) this.c.notice({ tone: 'warn', title: t`Koe's live voice was interrupted`, body: t`Tap to try again.` });
   }
 
-  /** A card: a line they sent, the link lost before her answer (#gone, Halves #live). It says only that she didn't answer: Kokoro may, after it. @param {string} title */
+  /** A card: a line they sent, the link lost before her answer (#gone, Halves #live). It says only that she didn't answer: Kokoro may, beside it. @param {string} title */
   unanswered(title) { this.c.notice({ tone: 'warn', title, body: t`Koe didn't answer your message. If no answer comes, send it again.` }); }
 
   /**

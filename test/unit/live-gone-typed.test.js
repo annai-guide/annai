@@ -1,16 +1,19 @@
 // A line the traveller sent to Koe's live voice that it never answered, its link lost for good: a card says so, "Koe didn't answer your message. If no answer
 // comes, send it again.", under the title of what happened to the live voice (the look of 2026-12-13, its R1 and its third hole; the user, 2026-11-21: "live
 // voice does not work consistently", and 2026-11-29: "before we are out in the wild with maybe spotty internet"). The line stays in the conversation as it is;
-// nothing is sent again or elsewhere. LiveKoe marks the line when it is placed (send) and #gone reads the mark: her words or sound, a card or a question of hers,
-// and a close end it; a lookup of hers, or their own speech after the line, does not. Where Kokoro answers too, both cards show, and the words stay true.
+// nothing is sent again or elsewhere. LiveKoe marks the line when it is placed (send) and #gone reads the mark: her words or sound, a card (show) or a question
+// (ask) of hers, and a close end it; a lookup of hers, her already_told (it never answers the user), or their own speech after the line, does not. Where Kokoro
+// answers too, both cards show, and the words stay true.
 // Of the first seven tests (the build's) five fail on main and two pass there too (pins); of those after "The final review's rounds", all but the one where Kokoro
-// answers fail on the build's commit (c12d2ec46). Lines are synthetic.
+// answers fail on the build's commit (c12d2ec46); the one with her already_told fails on fix round 1's (c6854cb45), and the one where the traveller opens another
+// conversation is a pin (a close of any kind ends the mark). Lines are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
 import { liveKit, tone, texts, got, soon, say, sleep } from './koe-live-kit.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { updateAppSettings } from '../../src/core/settings.js';
+import { createTrip } from '../../src/core/scopes.js';
 
 const drop = (/** @type {any} */ k) => k.server.close(1001, 'Connection lost.'); // a network kind: no model rests
 const notes = (/** @type {any} */ k) => k.notices.map((/** @type {any} */ n) => [n.title, n.body]);
@@ -233,6 +236,25 @@ for (const [name, tap] of /** @type {[string, boolean][]} */ ([['no microphone',
   });
 }
 
+test('a line she meets only with a silent already_told (it never answers the user), and the link drops and connecting again fails: the card of the line', async () => {
+  const k = await liveKit([{ tool: { name: 'already_told', args: {} } }]);
+  try {
+    await k.voice.unlock();
+    k.agent.send(LINE);
+    await soon(async () => got(k, 'toolResponse').length > 0, 10_000);
+    const d = dead(k);
+    drop(k);
+    await until(() => d.asked() === 1, 5000);
+    d.fail();
+    await until(() => k.agent.live.state === 'closed', 5000);
+    await idleAtOnce(k);
+    assert.deepEqual(notes(k), GONE);
+    assert.deepEqual(await spoken(k), [], 'nothing was said to the line');
+  } finally {
+    await k.done();
+  }
+});
+
 test('a line, then an urgent note goes in before her answer, and the link drops and connecting again fails: the card of the line (the note is not its answer)', async () => {
   const k = await liveKit([{ silent: true }]);
   try {
@@ -381,8 +403,12 @@ test('a tap and a typed line failing in one open on a dead link: one card, the l
     const d = dead(k);
     k.agent.tap();
     await until(() => d.asked() === 1, 5000);
+    const live = k.agent.live;
+    const send = live.send.bind(live);
+    let entered = false;
+    live.send = (/** @type {any[]} */ ...a) => { entered = true; return send(...a); };
     k.agent.send(LINE);
-    await new Promise((r) => setTimeout(r, 100)); // the line is placed on the same open
+    await until(() => entered, 5000); // send() has begun: the line joins the open that is connecting
     d.fail();
     await soon(async () => notes(k).length > 0, 5000);
     await new Promise((r) => setTimeout(r, 300));
@@ -394,7 +420,7 @@ test('a tap and a typed line failing in one open on a dead link: one card, the l
   }
 });
 
-test("a typed line's open fails and another open begins before Halves has read the failure again (a tap, a note): the card still says it", async () => {
+test("a typed line's open fails and another open begins before Halves has read the failure again (a reminder's open): the card still says it", async () => {
   const k = await liveKit([]);
   try {
     await k.voice.unlock();
@@ -438,9 +464,33 @@ test("a typed line's open fails and Koe's live voice is off by the time Halves r
     await until(() => d.asked() === 1, 5000);
     d.fail();
     await soon(async () => off, 5000);
+    await soon(async () => (await spoken(k)).includes('Kokoro here.'), 10_000); // Shiori answered
     await idleAtOnce(k);
-    assert.equal(k.agent.koeState, 'off', 'Koe is not split off any more');
+    assert.equal(k.agent.koeState, 'off', 'Koe is off by then');
     assert.deepEqual(notes(k).filter(([, body]) => body === BODY), []);
+  } finally {
+    await k.done();
+  }
+});
+
+test('a line she never answered, then another conversation is opened and the link drops there: no card of the line in it (a close ends the mark)', async () => {
+  const k = await liveKit([{ silent: true }]);
+  try {
+    await k.voice.unlock();
+    k.agent.send(LINE);
+    await until(() => texts(k).some((t) => t.includes(LINE)), 5000);
+    await k.agent.open(await createTrip(k.ws, { title: 'Other' }));
+    await idleAtOnce(k);
+    assert.deepEqual(notes(k), [], 'no card for opening another conversation');
+    k.agent.tap();
+    await until(() => k.agent.live.listening && k.platform.mic.isOpen(), 5000);
+    const d = dead(k);
+    drop(k);
+    await until(() => d.asked() === 1, 5000);
+    d.fail();
+    await until(() => k.agent.live.state === 'closed', 5000);
+    await idleAtOnce(k);
+    assert.deepEqual(notes(k), [["Koe's live voice was interrupted", 'Tap to try again.']], "the tap's own card, not the other conversation's line");
   } finally {
     await k.done();
   }
