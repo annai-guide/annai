@@ -135,7 +135,7 @@ function meanwhile(ws, side) {
 // removeProviderRecords and removeModel wrote the roles and the uploads whole, from reads made before their write took its locks: a role set or an
 // upload recorded in between was written back as it had been (the Deferred entry "A role or an upload record written in the moment a provider is
 // removed can be lost", plugin-fail-next's second re-review, 2026-12-09).
-test("a provider's removal keeps a role and an upload saved after it read the files and before its write, and still takes out its models' places in roles and its own uploads", async () => {
+test("a provider's removal keeps a role and an upload saved after it read the config and before its write, and still takes out its models' places in roles and its own uploads", async () => {
   const { ws } = await setup();
   const a = router();
   const b = newProvider('provider-local-speech', { template: { version: '1.0.0', values: LOCAL_SPEECH_VALUES } });
@@ -162,7 +162,7 @@ test("a provider's removal keeps a role and an upload saved after it read the fi
     "the upload recorded meanwhile stays; the removed provider's, earlier and meanwhile, are gone");
 });
 
-test("a model's removal keeps a role saved after it read the roles and before its write, without the model", async () => {
+test("a model's removal keeps a role saved after it was asked for and before its write, without the model", async () => {
   const { ws } = await setup();
   const a = router();
   const chat = newModel(a.id, 'chat', { user: { providerId: 'a/chat' } });
