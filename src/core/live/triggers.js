@@ -33,7 +33,7 @@ import { dueWords } from '../time.js';
 
 /** A stop this far from the last one is somewhere new (arrived). */
 export const NEW_PLACE_M = 500;
-/** A fix this accurate (meters) or better is one annai counts on: the live engine's good-fix bar (Live.#onFix's `good`). arrived starts from no vaguer one. */
+/** A fix this accurate (meters) or better is one annai counts on: the live engine's good-fix bar (Live.#onFix's `good`). arrived measures from no vaguer one. */
 const GOOD_M = 100;
 const MIN = 60_000;
 /** Moving fast starting again this soon after it ended is the same drive: a red light, a queue. */
@@ -175,12 +175,9 @@ function startSide(w, m, mem) {
   validate: (w) => (w?.minutes === undefined || num(w.minutes, 1, 240) ? null : 'minutes must be a number from 1 to 240'),
   describe: (w) => `on stopping somewhere new for ${w.minutes ?? 5} min`,
   start: (w, m, mem) => {
-    // Where it was set isn't new: the fix annai holds (of the last 10 minutes or a place they gave; on a restart's first look, the last point kept, of any
-    // age), else the stop kept through a GPS-on silence; with neither (GPS just on, or a page start with no point kept), the first good fix it sees (check).
-    // A held fix vaguer than GOOD_M seeds nothing (it may be far from where they are): check takes the first good one. A restart's last point stays.
-    if (m.fix && !m.past && m.fix.accuracy > GOOD_M) return;
-    const p = m.fix ?? m.stop;
-    if (p && !mem.from) mem.from = { lat: p.lat, lng: p.lng };
+    // Where it was set isn't new: a fix of GOOD_M or better annai holds at its first look (at a page start, the last point kept), else the first good fix
+    // it sees (check). Never a vaguer reading, nor the engine's stop: a vague reading can make one, and one from before a lock can be far from them.
+    if (m.fix && m.fix.accuracy <= GOOD_M && !mem.from) mem.from = { lat: m.fix.lat, lng: m.fix.lng };
   },
   next: (w, m) => (m.stop ? m.stop.since + (w.minutes ?? 5) * MIN : null),
   check: (w, m, mem) => {

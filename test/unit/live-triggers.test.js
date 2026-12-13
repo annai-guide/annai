@@ -137,7 +137,7 @@ test('arrived with nothing to measure from takes only a good fix (100 m or bette
   assert.equal(T.arrived.check(w, at(on, T0 + 6 * MIN, { accuracy: 1500 }, { stop: on }), told)?.text, "you've stopped for 6 min somewhere new", 'the place of its last firing is a reference at any accuracy');
 });
 
-test('arrived starts from the fix annai holds only when it is good (100 m or better): a coarse one, 800 m from the good stop they sit at, seeds nothing, and the first good fix after it is where it was set; a catch-up\'s first look (m.past) keeps the last point kept, of any accuracy', () => {
+test("arrived starts from the fix annai holds only when it is good (100 m or better), a page start's last point kept held to the same bar: a coarse one, 800 m from the good stop they sit at, seeds nothing, and the first good fix after it is where it was set; the engine's stop never seeds", () => {
   const w = { minutes: 5 };
   const here = { ...BIXBY, since: T0 }; // a good stop in Bixby
   const coarse = at(off(BIXBY, 800, 0), T0 + 6 * MIN, { accuracy: 1500 }, { stop: here });
@@ -154,12 +154,18 @@ test('arrived starts from the fix annai holds only when it is good (100 m or bet
   const good = {};
   T.arrived.start?.(w, at(off(BIXBY, 800, 0), T0 + 6 * MIN, { accuracy: 100 }, { stop: here }), good);
   assert.deepEqual(good.from, off(BIXBY, 800, 0), '100 m is: the fix, not the stop');
+  const lastKept = (/** @type {number} */ accuracy) => moment({ now: T0 + 6 * MIN, past: true, fix: { ...off(BIXBY, 800, 0), accuracy, at: T0, speed: null, heading: null, source: 'gps' } });
+  const vague = {};
+  T.arrived.start?.(w, lastKept(1500), vague);
+  assert.equal(vague.from, undefined, "a page start's last point kept, vaguer than 100 m, seeds nothing (on 1846f2512: it was the place it was set at, any accuracy; C570)");
   const kept = {};
-  T.arrived.start?.(w, moment({ now: T0 + 6 * MIN, past: true, fix: { ...off(BIXBY, 800, 0), accuracy: 1500, at: T0, speed: null, heading: null, source: 'gps' } }), kept);
-  assert.deepEqual(kept.from, off(BIXBY, 800, 0), "a restart's first look measures from the last point kept, of any age or accuracy (C570)");
+  T.arrived.start?.(w, lastKept(100), kept);
+  assert.deepEqual(kept.from, off(BIXBY, 800, 0), "a page start's last point kept of 100 m or better is where it was set, of any age");
   const stopOnly = {};
   T.arrived.start?.(w, moment({ stop: here }), stopOnly);
-  assert.deepEqual(stopOnly.from, { lat: BIXBY.lat, lng: BIXBY.lng }, 'no fix held: the stop kept through the silence');
+  assert.equal(stopOnly.from, undefined, 'the engine\'s stop alone seeds nothing (on 1846f2512: the stop kept through the silence): a vague reading can make one, and one from before a lock can be far from them');
+  assert.equal(T.arrived.check(w, at(BIXBY, T0 + 7 * MIN, { accuracy: 10 }, { stop: here }), stopOnly), null, 'the first good fix is where it was set');
+  assert.deepEqual(stopOnly.from, { lat: BIXBY.lat, lng: BIXBY.lng });
 });
 
 test('moved counts the odometer from where the watch began counting; activity fires on its edge', () => {
