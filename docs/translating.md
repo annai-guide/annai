@@ -24,8 +24,8 @@ Taiwan's words. This page is for anyone who translates them, a person or an agen
   row any more, set its state to `retired` before `npm run strings` drops it, and put in its note, before any `Note:`, until
   when: `retired: <plugin> <version> says it; delete this row when <version> is out of use`. The script keeps it as it
   is and it ships as an `ok` row does; delete it by hand once that version is out of use. `npm run strings` names each
-  plugin row it drops: if a released version still says one, take the row back from git (`git diff l10n/`) and set its
-  state to `retired`. A third party's plugin ships its own translations ([docs/plugins.md](plugins.md), "Translations").
+  official plugin row it drops (not a keyword row, nor one never translated): if a released version still says one, take
+  the row back from git (`git diff l10n/`) and set its state to `retired`. A third party's plugin ships its own translations ([docs/plugins.md](plugins.md), "Translations").
 - **The glossary,** `l10n/glossary.tsv` (and `glossary.md` to read it), fixes the names of annai's screens and things
   in each language, the names iPhone and Android use for their own settings, and what is never translated.
 
@@ -49,11 +49,12 @@ npm run strings -- --check --glossary-all   # after changing a glossary word: wa
   changed English is compared with the row's, and a small change is a carried draft, a rewrite `new` (its old `Note:` goes).
 - `ok`: read against its English and its place on the screen, and accepted. The check doesn't warn about the
   glossary on an `ok` row: its `Note:` says why it reads as it does.
-- `retired`: a row no code says any more that an older version still uses (above, "What ships with a version"). The check
-  fails it without its text or its `retired: …` note. Once code says its key again with the same English, `npm run strings`
-  makes it `ok`; with changed English it becomes a draft or a new row, as any row does. A manifest field's row (keyed by its
-  path) that is retired keeps its path: put new words in a new field, not in that path with other English, while the older
-  version is in use. Keyword rows (`@keywords.N`) aren't retired: keywords are a union across versions, so a retired one would
+- `retired`: a row no code says any more that an older version of an official plugin still uses (above, "What ships with a
+  version"). annai's own rows aren't retired: each annai build is installed with its own words, which are part of that build,
+  so an older annai doesn't need a row a newer one drops. The check fails it without its text or its `retired: …` note.
+  Once code says its key again with the same English, `npm run strings` makes it `ok`; with changed English it becomes a
+  draft or a new row, as any row does. A manifest field's row (keyed by its path) that is retired keeps its path: put new
+  words in a new field, not in that path with other English, while the older version is in use. Keyword rows (`@keywords.N`) aren't retired: keywords are a union across versions, so a retired one would
   stay searchable in newer versions (an old phone keeps its English keywords).
 
 **Changing a glossary word:** edit `l10n/glossary.tsv` (and `glossary.md`), then run

@@ -180,7 +180,7 @@ src/core/l10n-list.js    the languages annai has, shipped and experimental, for 
 `scripts/strings.mjs`, on TypeScript's parser (a dev dependency already, for tsc; nothing new):
 
 - `--find`: the measurement above, as a list: every literal that reads as words and isn't marked, with where it is and a guess at who reads it. Each extraction step starts from it.
-- the default: reads every `t`, `tc` and `plural` in `src/` and the official plugins, updates each language's TSV (new rows `new`; rows whose English is gone removed, or carried over, below, but a `retired` one kept as it is; a `retired` row the code says again `ok`) and writes the JSON files and `l10n-list.js`.
+- the default: reads every `t`, `tc` and `plural` in `src/` and the official plugins, updates each language's TSV (new rows `new`; rows whose English is gone removed, or carried over, below, but a `retired` one kept as it is; a `retired` row the code says again `ok`) and writes the JSON files and `l10n-list.js`; names each official plugin's row it drops, on stderr.
 - `--check` (in `npm run check`): fails, saying which and where, on
   - a message with no text in a language `languages.json` lists, shipped or experimental (`new`, or no row), or a row whose message no longer exists (stale), unless it is `retired`, which fails only without its text or its "retired: …" note; a language being drafted that isn't listed yet only gets warnings;
   - a draft carried over from changed English (its note says "English was: …"): it fails, naming the key, the old English and the new, until it is rewritten, set `ok` and its note cleared (the user, 2026-11-14: "Block until rewritten"); a draft with no such note ships;

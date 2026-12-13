@@ -682,18 +682,71 @@ test("npm run strings names each official plugin's row it drops (its key, Englis
   });
 });
 
-test("the check's message for an official plugin's row that no code says any more names the step (set its row to retired first, if a released version still says it); annai's own row's message is as it was", async () => {
+test("the check's message for an official plugin's row with text that no code says any more names the step (set its row to retired first, if a released version still says it); annai's own row's message is as it was", async () => {
   await inCopy(async (dir) => {
     await officialPlugin(dir);
     await update(dir);
-    // An accepted row of annai's own that no code says (update has dropped the fixture's), and the plugin's next version without "High tide.".
+    // "High tide." was translated and accepted, and an accepted row of annai's own that no code says (update has dropped the fixture's) is there too;
+    // then the plugin's next version is without "High tide.".
     const tsv = `${dir}/l10n/ja.tsv`;
-    await writeFile(tsv, writeTsv([...readTsv(await readFile(tsv, 'utf8')).map(({ line, ...r }) => r), { key: key('Gone for good'), state: 'ok', en: 'Gone for good', text: 'もうありません', where: 'src/a.mjs:11', note: '' }]));
+    const high = `demo-tides:${key('High tide.')}`;
+    await writeFile(tsv, writeTsv([...readTsv(await readFile(tsv, 'utf8')).map(({ line, ...r }) => (r.key === high ? { ...r, state: 'ok', text: '満潮です。' } : r)), { key: key('Gone for good'), state: 'ok', en: 'Gone for good', text: 'もうありません', where: 'src/a.mjs:11', note: '' }]));
     await writeFile(`${dir}/plugins-official/demo-tides/index.js`, "export function activate(annai) {\n  const { l10n } = annai;\n  return [l10n.t`Low tide at ${'4:12'}.`, annai.l10n.both`No station.`, l10n.plural(2, '# tide', '# tides'), l10n.tc('verb')`Open`];\n}\n");
     const { problems } = await check(dir, []);
     const rows = readTsv(await readFile(tsv, 'utf8'));
     const said = (/** @type {string} */ en) => problems.filter((p) => p.file === 'l10n/ja.tsv' && p.line === rows.find((r) => r.en === en)?.line).map((p) => p.message);
     assert.deepEqual(said('High tide.'), ['"High tide." is no longer in the code: if a released version still says it, set its row to retired first (docs/translating.md), then run npm run strings']);
     assert.deepEqual(said('Gone for good'), ['"Gone for good" is no longer in the code: run npm run strings']);
+  });
+});
+
+/** The plugin's two keywords translated and accepted, as after a translator's pass; then its next version lists "tides" alone. @param {string} dir */
+async function keywordLeftOut(dir) {
+  await officialPlugin(dir);
+  await update(dir);
+  const tsv = `${dir}/l10n/ja.tsv`;
+  await writeFile(tsv, writeTsv(readTsv(await readFile(tsv, 'utf8')).map(({ line, ...r }) => (r.key.startsWith('demo-tides:') ? { ...r, state: 'ok', text: `訳:${r.en}` } : r))));
+  const manifest = `${dir}/plugins-official/demo-tides/annai-plugin.json`;
+  await writeFile(manifest, JSON.stringify({ ...JSON.parse(await readFile(manifest, 'utf8')), keywords: ['tides'] }, null, 2));
+  return { tsv, sea: 'demo-tides:@keywords.1' };
+}
+
+test("a keyword's row that a shorter list leaves out is no row to retire (keywords are a union across versions): the run names nothing and drops it", async () => {
+  await inCopy(async (dir) => {
+    const { tsv, sea } = await keywordLeftOut(dir);
+    /** @type {string[]} */
+    const lines = [];
+    await update(dir, (line) => lines.push(line));
+    assert.deepEqual(lines, [], 'no keyword row is named');
+    assert.ok(!readTsv(await readFile(tsv, 'utf8')).some((r) => r.key === sea), 'and the row is gone');
+  });
+});
+
+test("the check's message for a keyword's row that a shorter list leaves out is the plain one: run npm run strings", async () => {
+  await inCopy(async (dir) => {
+    const { tsv, sea } = await keywordLeftOut(dir);
+    const { problems } = await check(dir, []);
+    const rows = readTsv(await readFile(tsv, 'utf8'));
+    assert.deepEqual(problems.filter((p) => p.file === 'l10n/ja.tsv' && p.line === rows.find((r) => r.key === sea)?.line).map((p) => p.message), ['"sea" is no longer in the code: run npm run strings']);
+  });
+});
+
+test("a plugin's row that was never given text is no row to retire (nothing shipped it): the check's message for it, once no code says it, is the plain one, and following it leaves nothing for the check", async () => {
+  await inCopy(async (dir) => {
+    await officialPlugin(dir);
+    await update(dir);
+    // Every row of the plugin is `new`; its next version is without "High tide.".
+    await writeFile(`${dir}/plugins-official/demo-tides/index.js`, "export function activate(annai) {\n  const { l10n } = annai;\n  return [l10n.t`Low tide at ${'4:12'}.`, annai.l10n.both`No station.`, l10n.plural(2, '# tide', '# tides'), l10n.tc('verb')`Open`];\n}\n");
+    const high = `demo-tides:${key('High tide.')}`;
+    const tsv = `${dir}/l10n/ja.tsv`;
+    const rows = readTsv(await readFile(tsv, 'utf8'));
+    const { problems } = await check(dir, []);
+    assert.deepEqual(problems.filter((p) => p.file === 'l10n/ja.tsv' && p.line === rows.find((r) => r.key === high)?.line).map((p) => p.message), ['"High tide." is no longer in the code: run npm run strings']);
+    /** @type {string[]} */
+    const lines = [];
+    await update(dir, (line) => lines.push(line));
+    assert.deepEqual(lines, [], 'a row never translated is not named');
+    assert.ok(!readTsv(await readFile(tsv, 'utf8')).some((r) => r.key === high), 'the row is gone');
+    assert.deepEqual((await check(dir, [])).problems.filter((p) => p.message.includes('"High tide."')), [], 'and the check has nothing more to say of it');
   });
 });

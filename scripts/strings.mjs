@@ -382,15 +382,27 @@ export function updateRows(old, messages, tag) {
 }
 
 /**
- * The rows of an official plugin that an update leaves out: a row with a text, whose key ("<id>:…") no code says any more and that is
- * not `retired` (that one is kept). A released version of the plugin may still say it, and the one file per language serves every
- * version (docs/translating.md), so the run names them. annai's own rows are not named: its words ship inside each build (stamp.mjs; sw.js
- * keeps them per version), and every message rewritten past a draft's reach drops its row, so the line would be on most runs.
+ * Whether a row is one a released version of an official plugin may still say, so one a person may need to retire when no code says it
+ * any more: a plugin's row ("<id>:…"), not a keyword's (keywords are a union across versions, src/core/packages.js, so a retired one would
+ * stay searchable in newer versions), and one given text (a `new` row, or one with no text, was never shipped). The run's report
+ * (droppedPluginRows) and --check's advice to retire use this one rule.
+ * @param {{ key: string, state: string, text: string }} r
+ */
+const mayBeReleased = (r) => r.key.includes(':') && !r.key.includes(':@keywords.') && r.state !== 'new' && Boolean(r.text);
+
+/**
+ * The rows an update leaves out that a released version of an official plugin may still say (mayBeReleased) and that are not `retired`
+ * (that one is kept). The one file per language serves every version of the plugin (docs/translating.md), so the run names them.
+ * annai's own rows are not named: each build's words are part of its identity (stamp.mjs hashes l10n/<tag>.json into it) and an older
+ * annai reads its own words file, but for one narrow window: a language picked between a release and the restart, when sw.js cacheWords
+ * overwrites the running version's file (docs/limitations.md, "A language picked between a release and the restart can show the new
+ * release's reworded words in English"). Its fix is one guard in sw.js, so `retired` is not the tool for annai's own rows, and every
+ * reworded message drops its row, so the line would be on most runs.
  * @param {Row[]} old @param {Omit<Row, 'line'>[]} rows
  */
 export function droppedPluginRows(old, rows) {
   const now = new Set(rows.map((r) => r.key));
-  return old.filter((r) => r.key.includes(':') && !now.has(r.key) && r.state !== 'new' && r.text);
+  return old.filter((r) => mayBeReleased(r) && !now.has(r.key));
 }
 
 /**
@@ -677,7 +689,7 @@ export async function check(root, files = EXTRACTED, { glossaryAll = false } = {
       }
       const base = r.key.split('#')[0];
       const m = messages.get(base);
-      bag.push({ file, line: r.line, message: m?.kind === 'plural' ? `${tag} has no "${r.key.split('#')[1]}" form: its categories are ${categories(tag).join(', ')}` : r.key.includes(':') ? `"${r.en}" is no longer in the code: if a released version still says it, set its row to retired first (docs/translating.md), then run npm run strings` : `"${r.en}" is no longer in the code: run npm run strings` });
+      bag.push({ file, line: r.line, message: m?.kind === 'plural' ? `${tag} has no "${r.key.split('#')[1]}" form: its categories are ${categories(tag).join(', ')}` : mayBeReleased(r) ? `"${r.en}" is no longer in the code: if a released version still says it, set its row to retired first (docs/translating.md), then run npm run strings` : `"${r.en}" is no longer in the code: run npm run strings` });
     }
     warnings.push(...glossaryWarnings(glossary, tag, rows, { all: glossaryAll }));
     if (listed) {
