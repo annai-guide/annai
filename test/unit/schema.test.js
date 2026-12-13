@@ -43,11 +43,45 @@ test('dates must exist and date-times need an offset', () => {
   assert.deepEqual(validate(S, { id: 'x', title: 'a', at: '2026-11-26T22:05:00Z' }), []);
 });
 
-test("a type refusal shows the schema's first example where it gives one, and reads as before where it gives none", () => {
-  const shaped = { type: 'object', properties: { at: { type: 'object', examples: [{ h: 9 }, { h: 10 }] }, n: { type: 'integer', examples: [] } } };
-  assert.deepEqual(validate(shaped, { at: 'nine', n: 'one' }), ['$.at: expected object, got string, like {"h":9}', '$.n: expected integer, got string']);
-  // Only a refusal of the type: a value of the right type is checked as before, whatever the example.
-  assert.deepEqual(validate(shaped, { at: { h: 'late' }, n: 2 }), []);
+test("an object's type refusal names the keys its schema requires, with the form of a date key, and quotes no value; any other type refusal reads as before", () => {
+  const shaped = {
+    type: 'object',
+    properties: {
+      two: { type: 'object', required: ['text', 'checked'], properties: { text: { type: 'string' }, checked: { type: 'string', format: 'date' } } },
+      three: { type: 'object', required: ['id', 'when', 'tz'], properties: { id: { type: 'string' }, when: { type: 'string', format: 'date-time' }, tz: { type: 'string' } } },
+      one: { type: 'object', required: ['name'] }, // a required key the schema doesn't declare, or gives no format: just its name
+      odd: { type: 'object', required: ['constructor', 'toString'], properties: { toString: { type: 'string', format: 'toString' } } },
+      free: { type: 'object', properties: { h: { type: 'integer' } }, examples: [{ h: 9 }] }, // no required keys: as before, and an example is never quoted
+      none: { type: 'object', required: [] },
+      either: { type: ['object', 'null'], required: ['a'] }, // not the one type object: as before
+      n: { type: 'integer', examples: [3] },
+    },
+  };
+  assert.deepEqual(validate(shaped, { two: 'x', three: 1, one: [], odd: null, free: 'nine', none: 'x', either: 'x', n: 'one' }), [
+    '$.two: expected object with text and checked (a date like 2026-11-26), got string',
+    '$.three: expected object with id, when (a date-time like 2026-11-26T14:05:00-08:00) and tz, got integer',
+    '$.one: expected object with name, got array',
+    '$.odd: expected object with constructor and toString, got null',
+    '$.free: expected object, got string',
+    '$.none: expected object, got string',
+    '$.either: expected object or null, got string',
+    '$.n: expected integer, got string',
+  ]);
+  // Only a refusal of the type: an object of the right type is checked as before, by its own keys.
+  assert.deepEqual(validate(shaped, { two: { text: 'x' }, free: { h: 'late' } }), ['$.two.checked: is required', '$.free.h: expected integer, got string']);
+  // The top of a record too, as a file's refusal reads it.
+  assert.deepEqual(validate(S, 'x'), ['$: expected object with id and title, got string']);
+});
+
+test("the trip screen reads a trip's refusal for a date by its words: a trip.json refusal of a type, which names no date key, is not \"Use real dates\" (explainTrip)", async () => {
+  const { TRIP_SCHEMA } = await import('../../src/plugins/core-schemas/schemas.js');
+  const { explainTrip } = await import('../../src/ui/screens/trips.js');
+  const { ValidationError } = await import('../../src/core/workspace.js');
+  const said = (/** @type {any} */ trip) => explainTrip(new ValidationError('/trip.json', validate(TRIP_SCHEMA, trip)));
+  assert.equal(said('x'), '$: expected object with id and title, got string');
+  assert.equal(said({ id: 'a', title: 'T', party: ['Sam'] }), '$.party[0]: expected object with name, got string');
+  // A date refused is still read as one.
+  assert.equal(said({ id: 'a', title: 'T', start: '2027-02-31' }), 'Use real dates for the start and end.');
 });
 
 test('array items and limits', () => {
@@ -106,17 +140,20 @@ test("a plan item's why, hours and other places (plan ahead, part 3, §2.4): why
   assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, hours: { checked: '2027-04-01' } }), ['$.hours.text: is required']);
   assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, hours: { text: '11:30–15:00', checked: '2027-02-31' } }), ['$.hours.checked: must be a date like 2026-11-26']);
   assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, hours: { text: '11:30–15:00', checked: '2027-04-01T09:00:00Z' } }), ['$.hours.checked: must be a date like 2026-11-26']);
-  // Hours as a string: the refusal shows the shape that passes, the schema's example, so one try can fix it (the look of 2026-12-12: the type alone
-  // took up to three refusals, keys and then the date, before a patch passed).
-  const like = 'like {"text":"Mon–Sat 11:30–15:00","checked":"2026-11-26"}';
-  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, hours: '11:30–15:00' }), [`$.hours: expected object, got string, ${like}`]);
+  // Hours as a string: the refusal names the keys hours takes and the form of its date, from the schema, so one try can fix it (the look of
+  // 2026-12-12: the type alone took up to three refusals, keys and then the date, before a patch passed); it quotes no hours record to copy.
+  const keys = 'expected object with text and checked (a date like 2026-11-26), got string';
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, hours: '11:30–15:00' }), [`$.hours: ${keys}`]);
+  // A time as a string, the same: its keys and the form of its date-time.
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, start: '2027-04-01T12:00:00+09:00' }), ['$.start: expected object with at (a date-time like 2026-11-26T14:05:00-08:00) and tz, got string']);
   // Other places.
   ok({ ...lunch, alternatives: [] });
   ok({ ...lunch, alternatives: [{ ...harbour, why: 'Fish soup.', hours: { text: 'Every day', checked: '2027-04-01' }, piece: 'It sits on the old pier.', notes: 'Cash only.' }] });
-  // An other place's hours as a string (the look's case) shows the same example; a field the schema gives no example for reads as before.
-  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, alternatives: [{ ...harbour, hours: 'Mon–Sat 17:00–22:00' }] }), [`$.alternatives[0].hours: expected object, got string, ${like}`]);
+  // An other place's hours as a string (the look's case) names the same keys; an other place as a string names its own (a list that is no
+  // object reads as before).
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, alternatives: [{ ...harbour, hours: 'Mon–Sat 17:00–22:00' }] }), [`$.alternatives[0].hours: ${keys}`]);
   assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, alternatives: { ...harbour } }), ['$.alternatives: expected array, got object']);
-  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, alternatives: ['Harbour Grill'] }), ['$.alternatives[0]: expected object, got string']);
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, alternatives: ['Harbour Grill'] }), ['$.alternatives[0]: expected object with title and place, got string']);
   assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, alternatives: [{ title: 'Lunch at Harbour Grill' }, { place: harbour.place }] }), ['$.alternatives[0].place: is required', '$.alternatives[1].title: is required']);
   // An other place's fields are checked as the item's are (one list: PLACE_FIELDS), and fields annai doesn't know are kept, on it and on the item.
   assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, alternatives: [{ ...harbour, piece: ' ', place: { name: '' }, hours: { text: 'x', checked: 'Friday' } }] }), [

@@ -4,7 +4,7 @@ import { matchPath } from './paths.js';
  * A small JSON Schema validator for the subset annai's record schemas use:
  * type, enum, const, properties, required, additionalProperties, items,
  * minItems, maxItems, minLength, maxLength, pattern, minimum, maximum,
- * propertyNames and format (date, date-time); a refusal of the type shows the first of `examples`. Unknown keywords are ignored.
+ * propertyNames and format (date, date-time). Unknown keywords are ignored.
  * @param {any} schema
  * @param {any} value
  * @returns {string[]} errors, empty when the value is valid
@@ -24,9 +24,7 @@ function check(s, v, at, errors) {
   if (s.type !== undefined) {
     const types = Array.isArray(s.type) ? s.type : [s.type];
     if (!types.some((/** @type {string} */ t) => is(t, v))) {
-      // The schema's first example, where it gives one: the shape that passes, not only its type.
-      const like = Array.isArray(s.examples) && s.examples.length ? `, like ${JSON.stringify(s.examples[0])}` : '';
-      /* en */ errors.push(`${at}: expected ${types.join(' or ')}, got ${kind(v)}${like}`);
+      /* en */ errors.push(`${at}: expected ${types.join(' or ')}${withKeys(s, types)}, got ${kind(v)}`);
       return;
     }
   }
@@ -39,8 +37,8 @@ function check(s, v, at, errors) {
     if (s.minLength !== undefined && length < s.minLength) /* en */ errors.push(`${at}: must be at least ${s.minLength} characters`);
     if (s.maxLength !== undefined && length > s.maxLength) /* en */ errors.push(`${at}: must be at most ${s.maxLength} characters`);
     if (s.pattern && !new RegExp(s.pattern, 'u').test(v)) /* en */ errors.push(`${at}: does not match ${s.pattern}`);
-    if (s.format === 'date' && !isDate(v)) /* en */ errors.push(`${at}: must be a date like 2026-11-26`);
-    if (s.format === 'date-time' && !isDateTime(v)) /* en */ errors.push(`${at}: must be a date-time like 2026-11-26T14:05:00-08:00`);
+    if (s.format === 'date' && !isDate(v)) /* en */ errors.push(`${at}: must be ${FORM.date}`);
+    if (s.format === 'date-time' && !isDateTime(v)) /* en */ errors.push(`${at}: must be ${FORM['date-time']}`);
   }
   if (typeof v === 'number') {
     if (s.minimum !== undefined && v < s.minimum) /* en */ errors.push(`${at}: must be at least ${s.minimum}`);
@@ -62,6 +60,25 @@ function check(s, v, at, errors) {
       else if (s.additionalProperties && typeof s.additionalProperties === 'object') check(s.additionalProperties, val, `${at}.${k}`, errors);
     }
   }
+}
+
+/** How a format is said in a refusal, once: where a value fails it, and where the key it is the form of is named by an object's refusal (`withKeys`). */
+const FORM = { /* en */ date: 'a date like 2026-11-26', /* en */ 'date-time': 'a date-time like 2026-11-26T14:05:00-08:00' };
+
+/**
+ * What a refusal of an object adds to "expected object", so one try can pass: the keys it requires, from the schema itself, with the form of
+ * a key whose own schema is a date or a date-time ("with text and checked (a date like 2026-11-26)"). Never a value: a model copies one
+ * (an hours record made up for a place it found none for). A schema of the one type object that requires keys; any other adds nothing.
+ * @param {any} s @param {string[]} types
+ */
+function withKeys(s, types) {
+  if (types.length !== 1 || types[0] !== 'object' || !Array.isArray(s.required) || !s.required.length) return '';
+  const props = s.properties ?? {};
+  const keys = s.required.map((/** @type {string} */ k) => {
+    const format = props[k]?.format;
+    return Object.hasOwn(FORM, format) ? `${k} (${FORM[format]})` : k;
+  });
+  return ` with ${keys.length > 1 ? `${keys.slice(0, -1).join(', ')} and ${keys.at(-1)}` : keys[0]}`;
 }
 
 /** @param {string} t @param {any} v */
