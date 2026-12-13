@@ -430,7 +430,7 @@ export class LiveKoe {
     }
     const ok = this.#opening ? await this.#opening : this.state === 'open';
     // Keep my music playing: play-and-record pauses the music, so a session Live opens by itself (a reminder, a trigger, a note) opens no microphone; a tap's still does (spec §10.1, §10.4).
-    if (ok && mic && (why === 'tap' || !this.c.voice?.keepMusic)) await this.listen();
+    if (ok && mic && (why === 'tap' || !this.c.voice?.keepMusic)) await this.listen(why === 'tap');
     if (ok && this.state === 'open') this.#idle(); // what waited for a session (Kokoro's notes kept at a tap's close) goes in
     return ok;
   }
@@ -599,6 +599,7 @@ export class LiveKoe {
     // Fresh or refused: it never saw her call, so nothing she says after it comes.
     if (!resume && this.#due?.text === '') this.#answer(undefined);
     this.#rate = s.audioOut.rate || 24_000; // never 0 or missing: her stall wait is worked out from it
+    this.#inRate = s.audioIn.rate; // the microphone's (one may open while the next connection is made, #listen); what is said is kept at it too
     this.#makes = s.made === true;
     for (const fn of this.#waiting.splice(0)) fn(s);
     this.#arm();
@@ -645,27 +646,30 @@ export class LiveKoe {
     this.#routeName = route;
   }
 
-  /** The microphone opens on the open session; what is said streams live, only while someone speaks. */
-  listen() {
+  /**
+   * The microphone opens on the open session; what is said streams live, only while someone speaks. tap: the traveller's tap asks for it, so it opens while the session
+   * connects again too (open, its connection gone), as on a session that drops while it listens: what is said meanwhile waits for the new connection (#send). @param {boolean} [tap]
+   */
+  listen(tap = false) {
     // One at a time: two in flight would open two microphones; a close lets go of the one in flight, so the next session starts its own.
     if (this.#listening) return this.#listening;
-    const p = this.#listen().finally(() => { if (this.#listening === p) this.#listening = null; });
+    const p = this.#listen(tap).finally(() => { if (this.#listening === p) this.#listening = null; });
     this.#listening = p;
     return p;
   }
 
-  async #listen() {
+  /** @param {boolean} tap */
+  async #listen(tap) {
     const v = this.c.voice;
     const p = v?.platform;
-    if (this.#input || !this.#s || !p || !v.on || !this.c.visible()) return;
+    if (this.#input || !(this.#s || (tap && this.state === 'open')) || !p || !v.on || !this.c.visible()) return;
     const { pauseMs } = await v.settings();
     this.#pauseMs = pauseMs;
     await this.c.voiceOut?.(); // a reminder finishes first; a tap has stopped it
     // A close may have come meanwhile.
-    if (this.#input || !this.#s || this.state !== 'open' || !this.c.visible()) return;
+    if (this.#input || !(this.#s || tap) || this.state !== 'open' || !this.c.visible()) return;
     this.unmute();
     this.c.release();
-    this.#inRate = this.#s.audioIn.rate; // what is said is kept at it too
     this.#duplex = false; // half-duplex until the microphone in use says otherwise
     if (!this.#devices) {
       this.#devices = true;
@@ -898,7 +902,7 @@ export class LiveKoe {
     if (this.#sounding || (this.#t && !this.#t.cut) || (this.#due?.more && !this.#stopped)) {
       this.#lift();
       this.interrupt();
-      this.#ready(this.listen());
+      this.#ready(this.listen(true));
       return 'cut';
     }
     // "Ignoring · tap to talk": the words offer this. The microphone stays open, and the next sound is a turn, however soft.
