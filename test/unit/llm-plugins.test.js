@@ -193,6 +193,29 @@ test("a third party's protocol or kind of backup place that is off (turned off, 
   await assert.rejects(ensureType(host, 'broken-chat', { fetch: catalog, keepOff: true }), (/** @type {any} */ e) => /isn't an endpoint type annai knows/.test(e.message) && both.test(e.message) && both.test(e.shown));
 });
 
+// With no connection there is no catalog, but annai ships its own names (official-names.js): only those need it, so a third party's
+// type that is off gets the same two ways out offline, not "annai's list of plugins couldn't be loaded" (C642's premise, 2026-12-12).
+test("offline, a third party's protocol or kind of backup place that is off, or a name nobody provides, gets both ways out; annai's own name still asks for the connection", async () => {
+  const { host } = await setup();
+  const offline = async () => { throw new TypeError('Failed to fetch'); };
+  const pkg = (/** @type {string} */ id, /** @type {string} */ register) => new Map([
+    ['annai-plugin.json', utf8(JSON.stringify({ id, name: id, version: '1.0.0', api: 1, entry: 'index.js' }))], ['index.js', utf8(`export function activate(annai) { return ${register}; }`)]]);
+  await host.install(pkg('proto-third', "annai.providers.register({ type: 'third-chat', async *run() {} })"), { source: 'file' });
+  await host.install(pkg('place-third', "annai.storage.register({ type: 'third-place', name: 'Third place', stores: 'tree', where: (c) => c.where, check: async () => ({ note: '' }), list: async () => [], put: async () => ({ id: '1', at: 1 }), get: async () => new Blob([]) })"), { source: 'file' });
+  await host.start('proto-third');
+  await host.start('place-third');
+  await ensureType(host, 'third-chat', { fetch: offline });
+  await ensureProvided(host, 'storage-type', 'third-place', { fetch: offline });
+  await host.setEnabled('proto-third', false);
+  await host.setEnabled('place-third', false);
+  const both = /Install a plugin that provides it, or, if it's installed, look at it in Settings → Plugins\.$/;
+  await assert.rejects(ensureType(host, 'third-chat', { fetch: offline, keepOff: true }), (/** @type {any} */ e) => /isn't an endpoint type annai knows/.test(e.message) && both.test(e.shown));
+  await assert.rejects(ensureProvided(host, 'storage-type', 'third-place', { fetch: offline }), (/** @type {any} */ e) => /isn't a kind of backup place annai knows/.test(e.message) && both.test(e.shown));
+  await assert.rejects(ensureType(host, 'nobody-has-it', { fetch: offline }), (/** @type {any} */ e) => both.test(e.shown));
+  await assert.rejects(ensureType(host, 'scripted', { fetch: offline }), /couldn't be loaded/, "annai's own: its plugin comes from the catalog");
+  await assert.rejects(ensureProvided(host, 'storage-type', 'webdav', { fetch: offline }), /couldn't be loaded/, "annai's own kind of backup place");
+});
+
 test('two calls for the same type at once share one install, and the type is there once', async () => {
   const { host, registry } = await setup();
   const real = repoFetch();

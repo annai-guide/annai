@@ -4,6 +4,7 @@ import { refuseBreaking, installRequirements, startUpdated } from '../requires.j
 import { t, lang } from '../l10n.js';
 import { sentences } from '../intl.js';
 import { quietly } from '../answer.js';
+import { OFFICIAL_NAMES } from '../official-names.js';
 
 /**
  * annai's official on-demand plugins (spec §5.3, §9.1): listed in /catalog/plugins.json with the
@@ -275,7 +276,9 @@ const inFlight = new WeakMap();
 async function ensureNow(host, kind, type, opts) {
   // A third party's serves offline only for a name no official plugin provides: annai's own names are never theirs (Registry.owner).
   const theirs = provided(host.registry, kind).has(type);
-  const entry = (await officialPlugins(opts).catch((e) => { if (theirs) return []; throw e; })).find((p) => p.provides?.[kind]?.includes(type));
+  // With no catalog, only annai's own names (the catalog this annai shipped with) need it; any other is refused below as unknown, so a third party's that is off says how to find it.
+  const ours = Boolean(/** @type {Record<string, Record<string, string>>} */ (OFFICIAL_NAMES)[kind]?.[type]);
+  const entry = (await officialPlugins(opts).catch((e) => { if (theirs || !ours) return []; throw e; })).find((p) => p.provides?.[kind]?.includes(type));
   if (!entry && theirs) return;
   if (!entry) {
     /* en */
