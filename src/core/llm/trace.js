@@ -1,7 +1,7 @@
 import { sha256Hex } from '../hash.js';
 import { utf8 } from '../bytes.js';
 import { keepBlob } from '../workspace.js';
-import { blankAll, traceUrl } from '../agent/net.js';
+import { blankAll, traceUrl, CREDENTIAL } from '../agent/net.js';
 
 /**
  * Model calls in the trace (spec §4.5, §9.6, §15): a net.request for every attempt, and a
@@ -32,9 +32,6 @@ function safeUrl(url) {
     return traceUrl(String(url));
   }
 }
-
-/** Query parameters whose values are credentials whatever their length. */
-const CREDENTIAL = /key|token|secret|sig|auth|pass|session|credential|code/i;
 
 /**
  * Every form a credential in a URL may take: its password and each query value, as written and

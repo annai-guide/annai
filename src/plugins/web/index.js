@@ -121,7 +121,8 @@ export function activate(annai) {
       }
       if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('fetch reads only http and https addresses.');
       // Not sent on to a reader, a search service or a model provider, and not said back: annai has nowhere safe to keep a name or password (spec §9.9).
-      // Its own, or one in an address it holds (a redirect link's next=): the address's own port is no part of that, so what stands after its host is read.
+      // Its own (the parser takes it out whatever it holds), or one written the plain way inside the address's path, query or fragment (a redirect
+      // link's next=; nestsUser's shape: docs/limitations.md says what it leaves). The address's own port is no part of that: what stands after its host is read.
       if (url.username || url.password || nestsUser(`${url.pathname}${url.search}${url.hash}`)) throw new Error("That address has a name or password before an @ (its own, or in an address inside it), and fetch doesn't send those on. Leave them out.");
       const href = url.href;
       const from = i.from ?? 0;

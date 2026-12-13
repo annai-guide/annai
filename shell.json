@@ -1,5 +1,5 @@
 {
-  "build": "ff951876c9d6",
+  "build": "482525e22515",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -52,7 +52,7 @@
     "/src/core/agent/refusals.js": "5d12a5980e98",
     "/src/core/agent/self-tools.js": "8273442d327d",
     "/src/core/agent/spoken-yes.js": "728ad4b1b0e6",
-    "/src/core/agent/net.js": "053317107a18",
+    "/src/core/agent/net.js": "1c6b94306cba",
     "/src/core/agent/tools.js": "f18302c0a27a",
     "/src/core/agent/trip-tools.js": "a7c97e6e35fa",
     "/src/core/agent/transcript.js": "6039971cbf1c",
@@ -94,7 +94,7 @@
     "/src/core/llm/service.js": "6bc044020489",
     "/src/core/llm/speech.js": "8d4a3d56e08e",
     "/src/core/llm/sse.js": "656d2989d833",
-    "/src/core/llm/trace.js": "ad17610de7b4",
+    "/src/core/llm/trace.js": "31be84bd2d63",
     "/src/core/llm/uploads.js": "ffafb46c8fa7",
     "/src/core/llm/kept.js": "c04cb50b0f3a",
     "/src/core/live/activity.js": "9e8f9b62e9ad",
@@ -206,7 +206,7 @@
     "/src/plugins/voice-browser/player-worklet.js": "f57ca4ed8415",
     "/src/plugins/voice-browser/index.js": "12bd1ff552ed",
     "/src/plugins/web/free.js": "c7f9d95958be",
-    "/src/plugins/web/index.js": "5dc26b3df870",
+    "/src/plugins/web/index.js": "8be577e49b13",
     "/src/ui/base.css": "e9eeb2bdbc30",
     "/src/ui/cards.js": "cc78cef84d11",
     "/src/ui/composer.js": "b05c0677dd23",

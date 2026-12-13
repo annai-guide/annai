@@ -15,8 +15,11 @@ import { thrownWords } from '../errors.js';
  * @typedef {import('../types.js').Store} Store
  */
 
-/** Query names whose values the trace always blanks; the MCP client's shown addresses use the same (one list, so they can't drift). */
-export const CREDENTIAL = /key|token|secret|sig|auth|pass|session|credential|appid|app_id|code/i;
+/**
+ * Query names whose values the trace always blanks; the model-call trace and the MCP and package addresses annai shows use the same (one list, so
+ * they can't drift). A part of a name: "pw" and "psw" are the short forms of password that "pass" doesn't cover (pw, pwd, psw, pswd).
+ */
+export const CREDENTIAL = /key|token|secret|sig|auth|pass|session|credential|appid|app_id|code|pw|psw/i;
 /** Shorter stored values are not blanked: "ab" would wreck the trace, and no real key is that short. */
 const SECRET_MIN = 8;
 /* en */ const BLANK = '«key»';
@@ -92,19 +95,25 @@ function userPass(v) {
  * of the address goes with it. A name alone, a token where some services take one (https://ghp_...@github.com/), only in letters, digits and
  * `_ . ~ - %`, so that a site and a mail address with a comma, semicolon, "&" or bracket between them (a CSV row, a form body, "(a)(b)") stay.
  * mailto: stays, only the scheme itself, not one that ends in those letters. A run holds no slash, so each start reads to the next one at most:
- * linear. Left whole, or from the first such character on: a password with a space, "/", "?", a backslash, a double quote, "[", "]", "{", "}",
- * "<", ">", "|", a backtick or a letter outside ASCII (a single quote and round brackets are blanked); a name alone with any other
- * character; an address written percent-encoded inside text; and one with no slashes after its scheme or no scheme (traceUrl reads those).
+ * linear.
+ *
+ * What it leaves in text, whole or from the first such character on: a password with white space (a space, a tab, a line break), "/", "?", a
+ * backslash, a double quote, "[", "]", "{", "}", "<", ">", "|", a backtick or a letter outside ASCII (a single quote and round brackets are
+ * blanked); a name alone with any other character; an address written percent-encoded or HTML-escaped; one with no slashes after its scheme, one
+ * with "//" and no scheme, and one with no scheme at all (name:password@host). Where such a password ends can't be told from text by a rule, and
+ * a wider shape blanks travel words (docs/limitations.md). traceUrl reads more in the address annai itself is asked for, with the URL parser: its
+ * name and password go whatever they hold, and an address that doesn't parse keeps only its scheme (nothing, with none), but not in one written
+ * inside another address or quoted in text, and not with no scheme at all.
  */
 const USERINFO = /(\b(?:https?|wss?|ftp):[/\\]+|(?<!(?:^|[^a-z0-9+.-])mailto):[/\\]{2,})(?:[\w.~%!$&'()*+,;=@«»-]*:[\w.~%!$&'()*+,;=:@#^«»-]*|[\w.~%-]+)@/gi;
 
 /**
  * Credentials by their shape, whoever's they are, so that even one annai doesn't keep never shows: a SigV4 Authorization header, a Bearer
- * value (one holding a digit, or a JWT, which starts "eyJ": most real tokens have one, and "Bearer instruments" stays; a token of letters
- * only, if annai doesn't keep it, is left, and one annai keeps is blanked whatever its shape), a Basic value (RFC 7617's
- * user:password; "Basic authentication" and "Basic Economy/Main" stay), a presigned URL's signature, credential and token, and an address's
- * name and password (USERINFO). They run over ordinary answers too (a search provider's rows, a tool's text), so each is as narrow as its
- * credential allows.
+ * value of 8 or more token characters (one holding a digit, or a JWT, which starts "eyJ": most real tokens have one, and "Bearer instruments"
+ * stays; a shorter one, or a token of letters only, if annai doesn't keep it, is left, and one annai keeps is blanked whatever its shape), a
+ * Basic value (RFC 7617's user:password; "Basic authentication" and "Basic Economy/Main" stay), a presigned URL's signature, credential and
+ * token, and an address's name and password (USERINFO). They run over ordinary answers too (a search provider's rows, a tool's text), so each
+ * is as narrow as its credential allows.
  * @type {[RegExp, (whole: string, ...parts: string[]) => string][]}
  */
 const SHAPES = [
@@ -245,20 +254,11 @@ export function decodeSafe(text) {
 }
 
 /**
- * The start of an address written with a name and a colon after it, where a password may hold a slash and USERINFO would stop: a scheme (a run
- * of its letters starts one, so each start is read once), or "//" with none, then any slashes, then the name (no colon, slash, backslash, "?", "#"
- * or at sign), then the colon. Matched against what stands before an at sign, so the password after the colon needs no class: only the name is read.
+ * Whether text, in any decoding, holds an address's name and password in USERINFO's shape: one written inside another address's path or query.
+ * Fail-closed for the trace's sake. Not the forms USERINFO leaves (a password with a slash, no slashes after the scheme, no scheme): which at
+ * sign ends a name and password there can't be told from text by a rule, so they stay (docs/limitations.md). @param {string} text
  */
-const NAMED = /(?:(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:|(?<![/\\])[/\\]{2})[/\\]*[^/\\?#@:]*:/i;
-
-/**
- * Whether text, in any decoding, holds an address's name and password: one written inside another address's path or query. USERINFO's shape (a
- * password without a slash), or NAMED's before an at sign, whatever the password holds: also with no slashes after the scheme (https:name:pw@host)
- * or no scheme (//name:pw@host). Fail-closed for the trace's sake: a nested address with a port and an at sign later in its query reads as one.
- * Each piece is read once: the text is cut at white space and at signs first. @param {string} text
- */
-export const nestsUser = (text) => decodings(text).some((x) => x.search(USERINFO) >= 0
-  || x.split(/\s+/).some((token) => token.split('@').slice(0, -1).some((head) => NAMED.test(head))));
+export const nestsUser = (text) => decodings(text).some((x) => x.search(USERINFO) >= 0);
 
 /**
  * The address as the trace keeps it: part by part, any part that holds a secret once decoded is

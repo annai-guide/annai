@@ -68,22 +68,50 @@ test("fetch: an address with a name or password is refused where it is given, se
   assert.deepEqual([asked, said], [[], []], 'nothing was sent anywhere');
 });
 
-test("fetch: an address that holds another with a name or password (a redirect link's next=, a reader's path) is refused the same way; its own port and a mail address in its query are no such thing (userinfo-fix2)", async () => {
+test("fetch: an address that holds another with a name or password in the plain shape (a redirect link's next=, a reader's path, a fragment) is refused the same way; its own port and a mail address in its query are no such thing (userinfo-fix3)", async () => {
   const { run, asked } = await setup();
   const said = [];
   const llm = { call: async () => { said.push('asked'); throw new Error('no model'); } };
   for (const url of [
     'https://example.com/redirect?next=https://alice:s3cret@nas.example/x',
-    `https://example.com/redirect?next=${encodeURIComponent('https://alice:p/ss@nas.example/x')}`,
-    'https://example.com/redirect?next=https:alice:s3cret@nas.example/x',
-    'https://example.com/redirect?next=//alice:s3cret@nas.example/x',
+    `https://example.com/redirect?next=${encodeURIComponent('https://alice:s3cret@nas.example/x')}`,
     'https://r.example/https://alice:s3cret@nas.example/x',
     'https://example.com/page#https://alice:s3cret@nas.example/x',
   ]) {
-    await assert.rejects(run('fetch', { url }, () => html('<p>never</p>'), { llm }), (/** @type {any} */ e) => /name or password before an @/.test(e.message) && !/s3cret|alice|p\/ss/.test(e.message), url);
+    await assert.rejects(run('fetch', { url }, () => html('<p>never</p>'), { llm }), (/** @type {any} */ e) => /name or password before an @/.test(e.message) && !/s3cret|alice/.test(e.message), url);
   }
   assert.deepEqual([asked, said], [[], []], 'nothing was sent anywhere');
-  for (const url of ['https://hotel.example:8443/checkin?mail=info@hotel.example', 'https://www.google.com/maps/place/Tokyo+Station/@35.68,139.76,17z', 'https://hotel.example/contact#info@hotel.example', 'https://example.com/redirect?next=https://hotel.example:8443/x']) {
+  for (const url of [
+    'https://hotel.example:8443/checkin?mail=info@hotel.example', 'https://www.google.com/maps/place/Tokyo+Station/@35.68,139.76,17z', 'https://hotel.example/contact#info@hotel.example',
+    'https://example.com/redirect?next=https://hotel.example:8443/x',
+  ]) {
+    assert.match(await run('fetch', { url }, () => html('<p>Hello</p>')), /^Source: https:\/\//, url);
+  }
+});
+
+test("fetch reads ordinary addresses that hold a colon and a later @: a text-fragment link, searches with operators, a mail compose link, an archive link, a wiki template, a time (userinfo-fix3)", async () => {
+  const { run } = await setup();
+  for (const url of [
+    'https://hotel.example/contact#:~:text=Tel:%2003-1234,%20Email:%20info@hotel.example',
+    'https://x.com/search?q=from:jreast%20since:2026-12-01%20@tokyometro',
+    'https://www.google.com/search?q=site:reddit.com+inurl:wiki+%40tokyo',
+    'https://mail.google.com/mail/?view=cm&su=Re:Booking:123&to=info@hotel.example',
+    'https://web.archive.org/web/2024/http://hotel.example:8080/contact?email=info@hotel.example',
+    'https://ja.wikipedia.org/wiki/Template:Infobox:Hotel?mail=info@hotel.example',
+    'https://example.com/?time=T10:30:00&email=a@b.c',
+  ]) {
+    assert.match(await run('fetch', { url }, () => html('<p>Hello</p>')), /^Source: https:\/\//, url);
+  }
+});
+
+test("known limitation: fetch reads an address that holds another's name and password written in a form the shape leaves (a slash in the password, no slashes after its scheme, no scheme) (userinfo-fix3)", async () => {
+  const { run } = await setup();
+  for (const url of [
+    'https://example.com/redirect?next=https://alice:p/ss@nas.example/x',
+    'https://example.com/redirect?next=https:alice:s3cret@nas.example/x',
+    'https://example.com/redirect?next=//alice:s3cret@nas.example/x',
+    'https://example.com/login?next=alice:s3cret@intranet/x',
+  ]) {
     assert.match(await run('fetch', { url }, () => html('<p>Hello</p>')), /^Source: https:\/\//, url);
   }
 });
