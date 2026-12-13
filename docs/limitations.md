@@ -2090,6 +2090,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller puts a one-language voice ahead of a multilingual one and hears it.
 - **Approved:** 2026-11-26, the user picked "Accept, with a README line (Recommended)" (U112, through chief's dialog). It narrows their words of 2026-10-23, "I personally speak english chinese and japanese so multi language in audio shall be supported", for voices made for one language.
 
+### A language picked between a release and the restart can show the new release's reworded words in English
+- **Kind:** deferred.
+- **What the traveller sees:** right after a release that rewords or removes some of annai's words, someone who picks another language (Settings → Languages) before annai restarts into the new version sees those words in English on the old version's screens until the next restart. The service worker's `cacheWords` (sw.js) puts the newest words file for that language into every version's cache, the running one's included, so the old version reads keys the newest file no longer has. Found by strings-retired-next's re-review (2026-12-12), by reading; on main.
+- **Why:** the fix at source is one guard in `cacheWords` (leave the running version's own words file in place when it has one; a waiting version still gets the newest), to run in a browser before it ships.
+- **Revisit when:** its row in docs/progress.md, in the next version.
+
 ### The strings tool can't keep a row only a released version still uses
 - **Kind:** deferred.
 - **What the traveller sees:** nothing. The rule (docs/translating.md: never drop a row an older version still uses while it is in use) is kept by hand: a plugin keeps an uncalled export that says the words (plugins-official/provider-another-address/probe.js, `retiredWords`, until its 2.2.3 is out of use), since scripts/strings.mjs builds the rows only from what the code says. Found by addr-small-next's fix round 2 (2026-11-26).
