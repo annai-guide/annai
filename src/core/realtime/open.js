@@ -14,8 +14,7 @@ import { sentences, asSentence } from '../intl.js';
  * @typedef {import('../llm/contract.js').EndpointType} EndpointType @typedef {import('../llm/contract.js').LiveDriver} LiveDriver
  * @typedef {import('../llm/contract.js').LiveEvent} LiveEvent @typedef {import('../llm/contract.js').ErrorKind} ErrorKind
  * @typedef {import('../llm/contract.js').LiveSetup} LiveSetup
- * @typedef {LiveEvent & { cost?: number }} SessionEvent  what its listeners get; cost: a usage's, USD as traced (the one Spend per day counts)
- * @typedef {Omit<LiveDriver, 'close'> & { closed: Promise<{ code: number, reason: string, kind: ErrorKind | null }>, on(fn: (e: SessionEvent) => void): () => void,
+ * @typedef {Omit<LiveDriver, 'close'> & { closed: Promise<{ code: number, reason: string, kind: ErrorKind | null }>, on(fn: (e: LiveEvent) => void): () => void,
  *   close(why?: string): void, bytes: { in: number, out: number }, handle?: string, tunables: Record<string, any>,
  *   audioIn: LiveSetup['audioIn'], audioOut: LiveSetup['audioOut'], heardLive: boolean, made: boolean }} LiveSession
  *   closed: kind null when annai closed it once ready ('cancelled' before), but 'type-missing' when annai closed it because its protocol went out of use (its
@@ -137,7 +136,7 @@ export function openLive(c) {
   let driver = null;
   /** @type {any} */
   let ws = null;
-  /** @type {Set<(e: SessionEvent) => void>} */
+  /** @type {Set<(e: LiveEvent) => void>} */
   const listeners = new Set();
   /** @param {string} state @param {Record<string, any>} [more] */
   const log = (state, more) => trace?.live({ state, endpoint: endpoint.name, model: model.name, providerModel: model.providerId, ...more, wake });
@@ -154,21 +153,19 @@ export function openLive(c) {
   /** Usage priced and traced, the handle kept, then every listener told. @param {LiveEvent} e */
   const emit = (e) => {
     if (done) return; // a late timer's
-    /** @type {SessionEvent} */
-    let told = e;
     if (e?.type === 'usage') {
       const usage = { ...NO_USAGE, ...e.usage };
       const turnCost = endpoint.free ? 0 : costOf(usage, model.prices, [], now());
       cost = addCost(cost, turnCost);
       trace?.request({ kind: 'realtime', endpoint: endpoint.name, model: model.name, providerModel: model.providerId, url: first.url, status: 101, ms: now() - last, firstMs: null, outcome: 'ok', usage, cost: turnCost, wake });
       last = now();
-      told = { ...e, cost: turnCost };
+      e.cost = turnCost;
     } else if (e?.type === 'resume') session.handle = e.handle;
     else if (e?.type === 'goaway') log('goaway', { ms: e.ms });
     else if (e?.type === 'turn') turns++;
     for (const fn of listeners) {
       try {
-        fn(told);
+        fn(e);
       } catch (err) {
         console.warn(/* en */ 'a live session listener failed', err);
       }
@@ -295,7 +292,7 @@ export function openLive(c) {
     audioOut: setup.audioOut,
     heardLive: c.tunables.heardLive === true,
     made: type.made === true,
-    on(/** @type {(e: SessionEvent) => void} */ fn) {
+    on(/** @type {(e: LiveEvent) => void} */ fn) {
       listeners.add(fn);
       return () => { listeners.delete(fn); };
     },
