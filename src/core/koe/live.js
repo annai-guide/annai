@@ -224,7 +224,7 @@ export class LiveKoe {
    * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, told: string[], more?: boolean, cue?: boolean, fyi?: boolean } | null}
    */
   #due = null;
-  /** A line they sent (send: typed, a photo, a tapped choice, a heard line they claimed for Shiori, a hand-over) went into this session: the link losing it, with no microphone listening, says to send it again if no answer comes (#gone). Only a close ends it: no provider says which input a reply of hers answers, so this mark never asks whether she answered it (#answers still judges her reply for the line's wait); they see it. */
+  /** A line they sent (send: typed, a photo, a tapped choice, a heard line they claimed for Shiori, a hand-over) went into this session: the link losing it, with no microphone listening or starting, says to send it again if no answer comes (#gone). Only a close ends it: no provider says which input a reply of hers answers, so this mark never asks whether she answered it (#answers still judges her reply for the line's wait); they see it. */
   #typed = false;
   /** A silent session was replaced already, with no answer since: the next silence is only traced. */
   #rescued = false;
