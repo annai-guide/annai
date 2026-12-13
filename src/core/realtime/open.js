@@ -14,7 +14,7 @@ import { sentences, asSentence } from '../intl.js';
  * @typedef {import('../llm/contract.js').EndpointType} EndpointType @typedef {import('../llm/contract.js').LiveDriver} LiveDriver
  * @typedef {import('../llm/contract.js').LiveEvent} LiveEvent @typedef {import('../llm/contract.js').ErrorKind} ErrorKind
  * @typedef {import('../llm/contract.js').LiveSetup} LiveSetup
- * @typedef {LiveEvent & { cost?: number }} SessionEvent  a usage's cost: as traced, Spend per day's
+ * @typedef {LiveEvent & { cost?: number }} SessionEvent  what its listeners get; cost: a usage's, USD as traced (the one Spend per day counts)
  * @typedef {Omit<LiveDriver, 'close'> & { closed: Promise<{ code: number, reason: string, kind: ErrorKind | null }>, on(fn: (e: SessionEvent) => void): () => void,
  *   close(why?: string): void, bytes: { in: number, out: number }, handle?: string, tunables: Record<string, any>,
  *   audioIn: LiveSetup['audioIn'], audioOut: LiveSetup['audioOut'], heardLive: boolean, made: boolean }} LiveSession

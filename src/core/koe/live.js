@@ -5,6 +5,8 @@ import { newId, SYS_DEVICE, ensureDeviceScope, ME } from '../scopes.js';
 import { forget } from '../forget.js';
 import { resolveEvent } from '../agent/transcript.js';
 import { spentToday, budgetStop } from '../agent/budgets.js';
+import { logEvent } from '../events.js';
+import { wallClock } from '../time.js';
 import { definitions } from '../agent/tools.js';
 import { modelOf } from '../llm/config.js';
 import { ProviderError } from '../llm/contract.js';
@@ -182,8 +184,9 @@ export class LiveKoe {
   modelId = null;
   /** @type {LiveSession | null} */
   #s = null;
-  /** USD this session spent since it opened, as traced: what #over counts where today's spend can't be read. */
+  /** USD of live talk on the local day #day, as traced (#spend). */
   #spent = 0;
+  #day = '';
   /** The resume handle, in memory only (decision 28). @type {string | undefined} */
   #handle;
   /** The setup of the session in use, or of the one a kept handle resumes. @type {{ instructions: string, context: string, tools: string[], after: number } | null} */
@@ -509,7 +512,6 @@ export class LiveKoe {
   /** @param {string} why */
   async #start(why) {
     this.#failed = false;
-    this.#spent = 0;
     // Start fresh runs: a session opens once it is done, its setup from the fresh start; a close meanwhile wins.
     const asked = this.#gen;
     const held = this.c.held?.();
@@ -524,7 +526,7 @@ export class LiveKoe {
     // The settings are read before the connection, so nothing is awaited between the close check after it and 'open' (a close in that moment left it open with no socket).
     // No voice: the defaults.
     const settings = await this.c.voice?.settings();
-    // Spend per day reached: its own card says why, and the model isn't at fault. A refused read of the spend (#over) opens it: it has spent nothing yet (#spent).
+    // Spend per day reached: its own card says why, and the model isn't at fault. A refused read of the spend (#over) counts the page's live talk today.
     const over = await this.#over();
     // One still wanted that can't open rests its model (Koe's next model answers meanwhile), but never for the link's failure, annai's own refused read or
     // its protocol not running (type-missing), which aren't the model's (the user's pick, 2026-11-30): a dead spot no longer puts live voice off. One a close let go of rests nothing.
@@ -1523,7 +1525,7 @@ export class LiveKoe {
       if (this.#input?.active && e.text && s.heardLive && Date.now() - this.#turnAt >= HEARD_AFTER_MS) this.#stalls(this.#input, Math.max(STALL_MIN_MS, this.#pauseMs + STALL_MS));
       if (h.answered) this.#flushHeard(Boolean(h.dismissed)); // the last words can come after Koe's turn: added
     } else if (e.type === 'usage') {
-      this.#spent += e.cost ?? 0;
+      this.#spend(e.cost);
       this.#over().then((over) => { if (over) this.close('budget'); }, () => {});
     } else if (e.type === 'goaway') {
       // At the next rest the old one closes, then the next resumes (#idle, #reconnect).
@@ -2257,18 +2259,29 @@ export class LiveKoe {
     this.c.noisy?.(cleanSaid(h.text));
   }
 
+  /** Adds a cost to the page's live talk today; a new local day starts the count again. @param {number} [cost] */
+  #spend(cost = 0) {
+    const w = wallClock(Date.now(), this.c.timeZone());
+    const day = `${w.year}-${w.month}-${w.day}`;
+    if (day !== this.#day) [this.#day, this.#spent] = [day, 0];
+    return (this.#spent += cost);
+  }
+
   /**
-   * Today's spend reached (Spend per day): none opens, and one open closes, with the budget card. A refused read of today's spend counts what this session spent
-   * (#spent), nothing at the open: the day goes past the cap by no more than was spent before the open, and the turn that reached it. A settings read that fails
-   * gives no cap; an error of the card's own surfaces at the open, and the usage check (#on) drops it. @returns {Promise<boolean>}
+   * Today's spend reached (Spend per day): none opens, and one open closes, with the budget card. The larger of today's read (refused: 0; a full phone's, short) and
+   * the page's live talk today (#spend) counts. A failed settings read gives no cap; a card's error surfaces at the open, the usage check (#on) drops it. @returns {Promise<boolean>}
    */
   async #over() {
     let stop = null;
     try {
       const { spendPerDay } = (await this.c.budgets()) ?? {};
       if (!spendPerDay) return false;
-      const spent = await spentToday(this.c.store, Date.now(), this.c.timeZone()).catch(() => this.#spent);
-      stop = budgetStop({ budgets: { spendPerDay }, steps: 0, spent });
+      const read = await spentToday(this.c.store, Date.now(), this.c.timeZone()).catch((e) => {
+        logEvent(this.c.store, SYS_DEVICE, { type: 'error', data: { kind: 'read', message: `today's spend: ${e}` } }).catch(() => {}); // best effort
+        return 0;
+      });
+      const live = this.#spend();
+      stop = budgetStop({ budgets: { spendPerDay }, steps: 0, spent: Math.max(read, live), live: read < spendPerDay });
     } catch {
       return false;
     }

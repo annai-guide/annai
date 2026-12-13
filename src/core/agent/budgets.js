@@ -111,18 +111,19 @@ export async function costs(store, scope) {
 /**
  * Whether a budget ends the turn before the next model call. With Steps per wake unset, no turn has a step limit of annai's, whoever began it (the user's
  * U282, 2026-12-06). What stopped it is data (which, the steps, the spend), kept in the log, with the card's words made from it.
- * @param {{ budgets: Budgets, steps: number, spent: number }} c
+ * live: Koe live's own count of today's live talk stopped it, not the read.
+ * @param {{ budgets: Budgets, steps: number, spent: number, live?: boolean }} c
  * @returns {(BudgetStop & { title: string, body: string }) | null}
  */
-export function budgetStop({ budgets, steps, spent }) {
+export function budgetStop({ budgets, steps, spent, live }) {
   /** @type {BudgetStop | null} */
   let over = null;
   if (budgets.stepsPerWake && steps >= budgets.stepsPerWake) over = { which: 'steps', steps: budgets.stepsPerWake };
-  else if (budgets.spendPerDay && spent >= budgets.spendPerDay) over = { which: 'spend', spent, perDay: budgets.spendPerDay };
+  else if (budgets.spendPerDay && spent >= budgets.spendPerDay) over = { which: 'spend', spent, perDay: budgets.spendPerDay, ...(live && { live }) };
   return over && { ...over, ...budgetWords(over) };
 }
 
-/** @typedef {{ which: 'steps', steps: number } | { which: 'spend', spent: number, perDay: number }} BudgetStop */
+/** @typedef {{ which: 'steps', steps: number } | { which: 'spend', spent: number, perDay: number, live?: boolean }} BudgetStop */
 
 /**
  * A budget's card, from what stopped the turn: in the screens' language, or (plain) annai's English for the log.
@@ -131,8 +132,8 @@ export function budgetStop({ budgets, steps, spent }) {
 export function budgetWords(over, plain = false) {
   if (over.which === 'spend') {
     /* en */
-    if (plain) return { title: "Shiori stopped: today's budget is spent", body: `Today's model calls, voices and live talk cost $${over.spent.toFixed(2)} of the $${over.perDay.toFixed(2)} a day you set. She can go on tomorrow, or you can raise it in Settings → Models → Spend per day.` };
-    return { title: t`Shiori stopped: today's budget is spent`, body: t`Today's model calls, voices and live talk cost ${money(over.spent)} of the ${money(over.perDay)} a day you set. She can go on tomorrow, or you can raise it in Settings → Models → Spend per day.` };
+    if (plain) return { title: "Shiori stopped: today's budget is spent", body: over.live ? `Live talk today cost $${over.spent.toFixed(2)} of the $${over.perDay.toFixed(2)} a day you set. Today's other spending may not be counted in that. She can go on tomorrow, or you can raise it in Settings → Models → Spend per day.` : `Today's model calls, voices and live talk cost $${over.spent.toFixed(2)} of the $${over.perDay.toFixed(2)} a day you set. She can go on tomorrow, or you can raise it in Settings → Models → Spend per day.` };
+    return { title: t`Shiori stopped: today's budget is spent`, body: over.live ? t`Live talk today cost ${money(over.spent)} of the ${money(over.perDay)} a day you set. Today's other spending may not be counted in that. She can go on tomorrow, or you can raise it in Settings → Models → Spend per day.` : t`Today's model calls, voices and live talk cost ${money(over.spent)} of the ${money(over.perDay)} a day you set. She can go on tomorrow, or you can raise it in Settings → Models → Spend per day.` };
   }
   /* en */
   if (plain) return { title: 'Shiori stopped: step limit', body: `She took the ${over.steps} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.` };
