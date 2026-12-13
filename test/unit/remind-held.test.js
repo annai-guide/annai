@@ -1770,8 +1770,8 @@ for (const [mode, koe] of /** @type {[string, any][]} */ ([[' (Koe on a chat mod
 // A read the phone refuses as a live session opens says nothing of the setting it reads, so the session opens with what it holds (the design check
 // go-fail-design, (d)): the settings in #start and the pause in #listen, whose refused read of the settings file answers with the last one read
 // (readAppSettings, settings-last-next). The spend's read (#over, with a Spend per day set) is the exception since the user's U375 (2026-12-12, "Fail closed"):
-// refused, it stops live talk as today's spend reached does (tests below, "no session can open"). What waited on it goes in once, as with no refusal: nothing for
-// annai to place, and no "wasn't saved" card. On 7b995be58 open() threw at each of the three: a final text and "nothing to add" were said by no one, a
+// refused, it stops live talk as today's spend reached does (tests below, "no session can open"). With a settings read refused, what waited goes in once, as with no
+// refusal: nothing for annai to place, and no "wasn't saved" card; with the spend's, it is placed as when today's spend is reached, not given to a session. On 7b995be58 open() threw at each of the three: a final text and "nothing to add" were said by no one, a
 // watch's reminder, a note for the traveller and the recap were annai's with a failure card, a typed line was never answered, a tap's microphone never
 // started, and a session refused at #start's read was left "opening" with its socket open.
 /**
@@ -1799,8 +1799,8 @@ function refuseRead(k, read) {
   return () => refused;
 }
 /**
- * Sets Spend per day and refuses the store's read of today's spend once (spentToday's: a read of the scopes and events, as live-koe.test.js's spendRead does),
- * and no other: #over's, with the cap set. @param {any} k @returns {Promise<() => number>} how many were refused
+ * Sets Spend per day and refuses the store's read of today's spend once (spentToday's: a read of the scopes and events, as live-koe.test.js's spendRead does):
+ * the first, #over's, with the cap set. @param {any} k @returns {Promise<() => number>} how many were refused
  */
 async function refuseSpend(k) {
   await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
