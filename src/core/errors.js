@@ -34,7 +34,7 @@ export class EnglishError extends Error {
 
 /** A caught value's words: its message; an Event with none (an image that wouldn't load) by its target and type; else as text. @param {any} e */
 export function thrownWords(e) {
-  return String(e?.message ?? (e instanceof Event ? `${e.target?.constructor?.name ?? ''} ${e.type} event`.trimStart() : e));
+  return String(e?.message ?? (e instanceof Event ? /* en */ `${e.target?.constructor?.name ?? ''} ${e.type} event`.trimStart() : e));
 }
 
 /**

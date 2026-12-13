@@ -79,6 +79,10 @@ test('englishOf: all of an annai-made error\'s words, the part an error names, a
   assert.equal(englishOf(new Error('The server said no')), '');
   assert.equal(englishOf(Object.assign(new Error('x'), { name: 'ProviderError' })), '');
   assert.equal(englishOf(undefined), '');
+  // A browser Event with no words gets annai's own (an image that wouldn't load): marked; an ErrorEvent's words are the browser's or the plugin's.
+  assert.equal(englishOf(new Event('error')), 'error event');
+  assert.equal(englishOf(new ErrorEvent('error', { message: 'Script error.' })), '');
+  assert.equal(messageOf(new Event('error')), 'error event');
 });
 
 test('englishIn: the English stands in its own span, where its words are in the screens\'; none gives the text whole', () => {

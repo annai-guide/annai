@@ -641,7 +641,7 @@ export function typeWorked(type, registry) {
  * of time "timeout", stopped "cancelled", whatever was thrown as it stopped); then a reply whose body annai couldn't read (watched), "network",
  * whatever the type made of it or the browser calls it (Firefox: annai's read of a body cut mid-way gives a TypeError, the type's `res.json()` an AbortError); then an AbortError or TimeoutError the call's
  * signal didn't cause, by its name (the type's own timer, say); then the type's own ProviderError. A `run` type makes its own requests, so annai
- * has no position for them: a fetch the browser couldn't make (isFetchFailure, as for a tool) is the link's, as cannotConnect's (its
+ * has no position for them: a fetch the browser couldn't make, or a browser Event with no words (isFetchFailure, as for a tool), is the link's, as cannotConnect's (its
  * own address as typed that can't parse is callOnce's noAddress). Anything else is a bug in its plugin, counted (spec §5.5). @param {unknown} e @param {AbortSignal} signal @param {EndpointType} type
  * @param {import('../registry.js').Registry} [registry] @param {unknown} [dropped] the error the reply's body failed with (watched)
  */

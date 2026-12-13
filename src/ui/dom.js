@@ -203,12 +203,13 @@ export function linkIn(text, ...links) {
 /**
  * The part of an error's words that is a developer's English (decision 11), "" when none: all of messageOf for a schema's refusals and
  * an error marked `en: true` (annai's own checks, EnglishError, a PluginError with no screen words); the part its `en` names, when
- * it is a string (the English inside a sentence in the screens' words). A provider's or a plugin's own words are never marked.
+ * it is a string (the English inside a sentence in the screens' words); an Event with no words (its words are annai's: thrownWords). A
+ * provider's or a plugin's own words are never marked.
  * @param {any} e
  */
 export function englishOf(e) {
   if (typeof e?.en === 'string') return e.en;
-  return typeof e?.shown !== 'string' && (e?.en === true || Array.isArray(e?.errors)) ? messageOf(e) : '';
+  return typeof e?.shown !== 'string' && (e?.en === true || Array.isArray(e?.errors) || (e instanceof Event && typeof (/** @type {any} */ (e)).message !== 'string')) ? messageOf(e) : '';
 }
 
 /**

@@ -640,13 +640,13 @@ test("host: a fetch that fails because the device is offline is the tool's answe
   assert.equal(registry.isDisabled('online'), false);
 });
 
-/** A value as an engine of the fetch-words measurement handed it to a plugin's code: its class and its words. @param {any} r a row of test/fixtures/fetch-words.json */
-const madeFrom = (r) => (r.class === 'DOMException' ? new DOMException(r.message, r.name) : r.class === 'ErrorEvent' ? new ErrorEvent('error', { message: r.message })
+/** A value as an engine of the fetch-words measurement handed it to a plugin's code: its class and its words (a string reason is the string). @param {any} r a row of test/fixtures/fetch-words.json */
+const madeFrom = (r) => (r.class === 'string' ? r.message : r.class === 'DOMException' ? new DOMException(r.message, r.name) : r.class === 'ErrorEvent' ? new ErrorEvent('error', { message: r.message })
   : r.type ? new Event(r.type) : new (/** @type {any} */ (globalThis)[r.class])(r.message));
 
 test("the rule for whose failure an error is wherever a plugin's own code makes the request and reads the reply (the tool path, and the like; an endpoint type's call goes by position): each engine's own sentences for a request it couldn't make or finish, as measured, are the link's, and every bug the measurement made counts, whatever it names (fetch, the network); a browser Event with no words is an answer (cut-send-fix2, 2; boundary-next)", async () => {
   const { rows } = JSON.parse(await readFile(new URL('../fixtures/fetch-words.json', import.meta.url), 'utf8'));
-  assert.equal(rows.length, 261);
+  assert.equal(rows.length, 263);
   const read = rows.filter((/** @type {any} */ r) => isPluginBug(madeFrom(r)) !== r.counts).map((/** @type {any} */ r) => `${r.engine} ${r.group} ${r.class} ${r.message ?? r.type}: ${r.counts ? 'spared' : 'counted'}`);
   assert.deepEqual(read, []);
   for (const r of rows.filter((/** @type {any} */ r) => r.group === 'link' && r.class === 'TypeError')) assert.equal(isFetchFailure(madeFrom(r)), true, r.message);
