@@ -1,8 +1,9 @@
 // K5: what a live Koe hears and says, its tools, typing to it, and its drops (plan K5, Tasks 3, 4, 6 and 7).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { until, idleAtOnce } from './agent-kit.js';
+import { until, idleAtOnce, refusing } from './agent-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
+import { modelTrace } from '../../src/core/llm/trace.js';
 import { liveKit, got, texts, soon, tone, say, sleep, lives } from './koe-live-kit.js';
 import { quiet, cat, clip, room, hum } from './voice-kit.js';
 import { cleanSaid, realWord, HOLD_MS } from '../../src/core/koe/live.js';
@@ -982,6 +983,70 @@ test("Spend per day reached: the session closes with the budget card, its turns 
     k.agent.send('Hi again');
     await idleAtOnce(k);
     assert.equal(k.server.connections().length, 1, 'no session opens over the budget');
+  } finally {
+    await k.done();
+  }
+});
+
+// The Deferred entry "With every spend read refused, a live session doesn't stop at Spend per day" (2026-11-25): where the read of today's spend is refused,
+// what the session spent since it opened stands in for it, each turn's usage as its connection priced and traced it, Gemini Live's and OpenAI Realtime's alike.
+// The store fails its reads from when the microphone is open (one that fails every read opens no session: its setup read fails), and the traveller talks on.
+// On main the session ran on past the cap, to its quiet spell.
+/** A turn's usage of n text tokens in, as each protocol reports it: at m-live's $0.75 a million, 400,000 cost $0.30. @param {string} type @param {number} n */
+const textIn = (type, n) => (type === 'openai-realtime' ? { input_tokens: n, output_tokens: 0, input_token_details: { text_tokens: n } }
+  : { promptTokenCount: n, responseTokenCount: 0, promptTokensDetails: [{ modality: 'TEXT', tokenCount: n }] });
+for (const type of ['gemini-live', 'openai-realtime']) {
+  test(`${type}: with every read of today's spend refused, the session closes with the budget card at the turn its own spend reaches Spend per day`, async () => {
+    const k = await liveKit([{ said: 'Sure.', audio: tone(0.1), usage: textIn(type, 400_000) }, { said: 'Right.', audio: tone(0.1), usage: textIn(type, 400_000) }], { live: { type } });
+    try {
+      await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
+      const store = refusing(k);
+      const llm = k.agent.live.c.llm;
+      const live = llm.live;
+      /** @type {any[]} */
+      const made = [];
+      llm.live = async (/** @type {any[]} */ ...a) => {
+        const s = await live.apply(llm, a);
+        made.push(s);
+        return s;
+      };
+      k.agent.tap();
+      await until(() => k.agent.live.listening);
+      store.full('reads');
+      let used = 0;
+      made[0].on((/** @type {any} */ e) => { if (e.type === 'usage') used++; });
+      await say(k, 'where-eat');
+      await until(() => used === 1, 5000);
+      await idleAtOnce(k);
+      assert.equal(k.agent.live.state, 'open', 'its first turn, $0.30, leaves it under the cap');
+      await until(() => k.agent.live.listening);
+      await say(k, 'where-eat');
+      await made[0].closed;
+      store.full(null);
+      await soon(async () => (await lives(k, 'closed')).length === 1);
+      const [closed] = await lives(k, 'closed');
+      assert.deepEqual([closed.data.why, closed.data.cost], ['budget', 0.6], 'closed by its own spend, two turns of $0.30');
+      assert.deepEqual((await k.events(['net.request'])).filter((/** @type {any} */ e) => e.data.kind === 'realtime').map((/** @type {any} */ e) => e.data.cost), [0.3, 0.3]);
+      const card = k.notices.find((/** @type {any} */ n) => n.title === "Shiori stopped: today's budget is spent");
+      assert.match(card?.body ?? '', /cost \$0\.60 of the \$0\.50 a day/, "the card's figure: the session's own spend, at its second turn");
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+test("with the read of today's spend going through, it is what the usage check compares, as before: a session's $0.30 closes it where the day's $0.40 before it takes it past $0.50", async () => {
+  const k = await liveKit([{ said: 'Sure.', audio: tone(0.1), usage: textIn('gemini-live', 400_000) }]);
+  try {
+    await modelTrace(k.store, k.trip).turn({ role: 'main', level: 'off', answeredBy: 'A', attempts: [], usage: {}, cost: 0.4 }, 'earlier', '');
+    await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
+    k.agent.send('Hi');
+    await until(() => k.agent.live.state === 'open');
+    await soon(async () => (await lives(k, 'closed')).length === 1);
+    const [closed] = await lives(k, 'closed');
+    assert.deepEqual([closed.data.why, closed.data.cost], ['budget', 0.3]);
+    const card = k.notices.find((/** @type {any} */ n) => n.title === "Shiori stopped: today's budget is spent");
+    assert.match(card?.body ?? '', /cost \$0\.70 of the \$0\.50 a day/, "the day's spend, read");
   } finally {
     await k.done();
   }

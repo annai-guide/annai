@@ -182,6 +182,8 @@ export class LiveKoe {
   modelId = null;
   /** @type {LiveSession | null} */
   #s = null;
+  /** USD this session spent since it opened, as traced: what #over counts where today's spend can't be read. */
+  #spent = 0;
   /** The resume handle, in memory only (decision 28). @type {string | undefined} */
   #handle;
   /** The setup of the session in use, or of the one a kept handle resumes. @type {{ instructions: string, context: string, tools: string[], after: number } | null} */
@@ -507,6 +509,7 @@ export class LiveKoe {
   /** @param {string} why */
   async #start(why) {
     this.#failed = false;
+    this.#spent = 0;
     // Start fresh runs: a session opens once it is done, its setup from the fresh start; a close meanwhile wins.
     const asked = this.#gen;
     const held = this.c.held?.();
@@ -521,7 +524,7 @@ export class LiveKoe {
     // The settings are read before the connection, so nothing is awaited between the close check after it and 'open' (a close in that moment left it open with no socket).
     // No voice: the defaults.
     const settings = await this.c.voice?.settings();
-    // Spend per day reached: its own card says why, and the model isn't at fault. A refused read of the spend (#over) says nothing of it: the session opens, and its usage check asks again (#on).
+    // Spend per day reached: its own card says why, and the model isn't at fault. A refused read of the spend (#over) opens it: it has spent nothing yet (#spent).
     const over = await this.#over();
     // One still wanted that can't open rests its model (Koe's next model answers meanwhile), but never for the link's failure, annai's own refused read or
     // its protocol not running (type-missing), which aren't the model's (the user's pick, 2026-11-30): a dead spot no longer puts live voice off. One a close let go of rests nothing.
@@ -1497,7 +1500,7 @@ export class LiveKoe {
     this.#send((s) => s.audio(b));
   }
 
-  /** @param {LiveSession} s @param {import('../llm/contract.js').LiveEvent} e */
+  /** @param {LiveSession} s @param {import('../realtime/open.js').SessionEvent} e */
   #on(s, e) {
     if (s !== this.#s) return; // a connection being left
     if (e.type === 'heard') this.#noBack = 0; // what was heard of them says it is alive; so does an answer (below), but no late message of a turn begun before an input
@@ -1519,8 +1522,10 @@ export class LiveKoe {
       if (realWord(h.text)) this.c.heard?.({ id: h.id, text: cleanSaid(h.text), at: h.at, her: Boolean(h.her) });
       if (this.#input?.active && e.text && s.heardLive && Date.now() - this.#turnAt >= HEARD_AFTER_MS) this.#stalls(this.#input, Math.max(STALL_MIN_MS, this.#pauseMs + STALL_MS));
       if (h.answered) this.#flushHeard(Boolean(h.dismissed)); // the last words can come after Koe's turn: added
-    } else if (e.type === 'usage') this.#over().then((over) => { if (over) this.close('budget'); }, () => {});
-    else if (e.type === 'goaway') {
+    } else if (e.type === 'usage') {
+      this.#spent += e.cost ?? 0;
+      this.#over().then((over) => { if (over) this.close('budget'); }, () => {});
+    } else if (e.type === 'goaway') {
       // At the next rest the old one closes, then the next resumes (#idle, #reconnect).
       this.#rotate = true;
       this.#idle();
@@ -2253,14 +2258,17 @@ export class LiveKoe {
   }
 
   /**
-   * Today's spend reached (Spend per day): none opens, and one open closes, with the budget card. A read the phone refuses says nothing of the spend: not over (the
-   * session's usage check, #on, asks again); an error of the card's own is not a refused read: it surfaces at the open, and the usage check (#on) drops it. @returns {Promise<boolean>}
+   * Today's spend reached (Spend per day): none opens, and one open closes, with the budget card. A refused read of today's spend counts what this session spent
+   * (#spent), nothing at the open: the day goes past the cap by no more than was spent before the open, and the turn that reached it. A settings read that fails
+   * gives no cap; an error of the card's own surfaces at the open, and the usage check (#on) drops it. @returns {Promise<boolean>}
    */
   async #over() {
     let stop = null;
     try {
       const { spendPerDay } = (await this.c.budgets()) ?? {};
-      stop = spendPerDay ? budgetStop({ budgets: { spendPerDay }, steps: 0, spent: await spentToday(this.c.store, Date.now(), this.c.timeZone()) }) : null;
+      if (!spendPerDay) return false;
+      const spent = await spentToday(this.c.store, Date.now(), this.c.timeZone()).catch(() => this.#spent);
+      stop = budgetStop({ budgets: { spendPerDay }, steps: 0, spent });
     } catch {
       return false;
     }

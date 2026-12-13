@@ -228,12 +228,15 @@ test('close codes become kinds: 1007 "API key not valid" auth, 1008 not-found, q
   await assert.rejects(d.session.ready, (e) => e instanceof ProviderError && e.kind === 'unreachable' && !e.message.includes(KEY));
 });
 
-test('realtime usage is priced by audioIn and audioOut and counted in Spend per day', async () => {
+test("realtime usage is priced by audioIn and audioOut and counted in Spend per day; the session's listeners get each with the cost it was traced at", async () => {
   FakeSocket.made = [];
   const prices = { input: 0.75, audioIn: 3, output: 4.5, audioOut: 12 };
   const store = createMemoryStore();
   await ensureBaseScopes(new Workspace(store, { schemaFor: () => null }));
   const { session, ws } = open({ store, model: model(prices), wake: 'w-2' });
+  /** @type {(number | undefined)[]} */
+  const told = [];
+  session.on((e) => { if (e.type === 'usage') told.push(e.cost); });
   await tick();
   ws().receive({ ready: true });
   await session.ready;
@@ -254,6 +257,7 @@ test('realtime usage is priced by audioIn and audioOut and counted in Spend per 
   assert.ok(Math.abs(closed.data.cost - (first + second)) < 1e-12);
   const spent = await spentToday(store, Date.now(), 'UTC');
   assert.ok(Math.abs(spent - (first + second)) < 1e-12, `${spent} vs ${first + second}`);
+  assert.deepEqual(told, reqs.map((/** @type {any} */ e) => e.data.cost), 'one price: the one Spend per day counts');
 });
 
 test("a protocol may open again, twice at most, before the session is ready, with the tunables it gives (Gemini's proactive audio, decision 11; its language hints)", async () => {
