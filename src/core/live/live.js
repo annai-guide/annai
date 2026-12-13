@@ -169,7 +169,7 @@ export class Live {
   #mem = new Map();
   /** @type {Map<string, { at: number, place: any, for?: number, km?: number }>} each watch's last firing, from the log; for: the plan item's time it was for; km: the odometer then */
   #fired = new Map();
-  /** @type {Set<string>} problems already noted in a log, so each is noted once */
+  /** @type {Set<string>} watches noted in a log, by scope and id, so each is noted once */
   #noted = new Set();
   /** @type {Set<string>} live mode's own failures already told, so each is told once */
   #told = new Set();
@@ -1420,23 +1420,22 @@ export class Live {
   }
 
   /**
-   * A watch its trigger type couldn't check (a plain error of check; any throw of validate, start or next, a crash too): noted once in its
-   * conversation's log, never counted against its plugin. validate and next are asked at every look, so a count would switch a whole plugin off for one stale watch.
-   * @param {string} scope @param {TriggerType} type @param {Watch} w @param {unknown} e
+   * A watch whose trigger hit an error (a plain error of check; any throw of validate, start or next, a crash too): noted once, never
+   * counted: validate and next are asked at every look, so a count would switch a whole plugin off for one watch. @param {string} scope @param {TriggerType} type @param {Watch} w @param {unknown} e
    */
   #cant(scope, type, w, e) {
     this.#noteOnce(scope, { type: type.type, watch: w.id, ...(planned({ watch: w.id }) ? { title: String(w.when.title ?? '') } : { reminder: w.fallback }), why: String(/** @type {any} */ (e)?.message ?? e) });
   }
 
   /**
-   * Notes a watch that can't be checked in its conversation's log, once: as data, from which the Conversation makes its line, with
-   * annai's English for the Trace. @param {string} scope @param {{ type: string, watch: string, title?: string, reminder?: string, why: string }} d
+   * Notes a watch whose trigger hit an error in its conversation's log, once a run of annai whatever its words: as data, from which the
+   * Conversation makes its line, with annai's English for the Trace. @param {string} scope @param {{ type: string, watch: string, title?: string, reminder?: string, why: string }} d
    *   title: a plan watch's item (its fallback is annai's English); reminder: another watch's own words; why: the trigger's own words
    */
   #noteOnce(scope, d) {
     // The trigger's words keep their own end ("Really?", "wait…"); asSentence adds one where they have none.
-    const line = (/** @type {string} */ why) => asSentence(/* en */ `The ${d.type} watch ${d.watch} can't be checked: ${why}`, true);
-    const key = `${scope}\n${line(d.why)}`;
+    const line = (/** @type {string} */ why) => asSentence(/* en */ `The ${d.type} watch ${d.watch} hit an error in its trigger: ${why}`, true);
+    const key = `${scope}\n${d.watch}`;
     if (this.#noted.has(key)) return;
     this.#noted.add(key);
     this.#bg(async () => {
@@ -1642,7 +1641,8 @@ export class Live {
         }
         const type = types.get(w.when?.type);
         if (!type) continue;
-        const broken = this.#broken(type, w, scope);
+        const looked = this.#looked(type, scope);
+        const broken = this.#broken(type, w, looked ? scope : undefined);
         // A dwell that is broken, or with GPS off, forgets where the user is, never what it told: its minutes would run on for a stay annai didn't
         // see (broken, they may have left, and with GPS quiet for over 10 minutes since, no fix says so at the mend), so they count from the first
         // fix that finds them inside once it is looked at again: at a mend to the same circle, the one annai holds when it is of the last 10 minutes
@@ -1651,7 +1651,7 @@ export class Live {
         // leave its side (a crossing found then is true, if late; mended to another circle, it takes its side there), arrived where it was set.
         const mem = type.type === 'dwell' && (broken || !this.on) ? this.#mem.get(this.#key(scope, w.id)) : undefined;
         if (mem) mem.inside = undefined;
-        if (broken || !this.#looked(type, scope)) continue; // a broken watch never fires; watch_list says why
+        if (broken || !looked) continue; // a broken watch never fires; watch_list says why
         const f = this.#try(type, w, scope, m);
         if (f) fired.push(this.#firedOf(scope, w, type, f, m.now));
       }
@@ -1869,7 +1869,7 @@ export class Live {
 
   /**
    * What is wrong with a watch, in plain words, or null (a file can say anything; spec §4.4). @param {TriggerType} type @param {Watch} w
-   * @param {string} [scope] the watch's conversation, where a throw is noted once: given by the looks, not by #describe's words
+   * @param {string} [scope] where a throw is noted: given where the watch is looked at (#look, #schedule), not by #describe's words
    */
   #broken(type, w, scope) {
     try {
@@ -1927,7 +1927,8 @@ export class Live {
         try {
           consider(type.next(w.when, m, mem));
         } catch (e) {
-          this.#cant(scope, type, w, e); // its watch waits for the next look
+          this.#cant(scope, type, w, e);
+          consider(m.now + RECHECK_MS); // no due time: looked at each minute, GPS off as on
         }
       }
     }

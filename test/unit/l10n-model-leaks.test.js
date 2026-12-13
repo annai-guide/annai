@@ -63,7 +63,7 @@ test("a plan reminder of a trip that isn't open, opened from its notification: i
   again.dispose();
 });
 
-test("a plan watch that can't be checked is kept as its plan item's title, for the Conversation to name it by, never its English fallback", async () => {
+test("a plan watch whose trigger hit an error is kept as its plan item's title, for the Conversation to name it by, never its English fallback", async () => {
   const check = PLAN.check;
   PLAN.check = () => { throw new Error('the plan item has no time'); };
   try {

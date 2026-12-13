@@ -238,9 +238,9 @@ test("a watch the hour's limit skipped: the card that says so names it in plain 
   }
 });
 
-test("a watch that can't be checked is named by her words' first sentence as plain words; a plan watch's line is unchanged", () => {
+test("a watch whose trigger hit an error is named by her words' first sentence as plain words; a plan watch's line is unchanged", () => {
   const line = String(errorWords({ kind: 'trigger', type: 'place', watch: 'w-gate', reminder: HERS, why: 'its place is not a place', message: 'x' }));
-  assert.equal(line, 'The watch for "Gate code *1234# at the north gate" can\'t be checked: its place is not a place.');
-  assert.equal(errorWords({ kind: 'trigger', type: 'plan', watch: 'plan:tea:leave', title: TEA.title, why: 'x', message: 'x' }), 'The watch for "Tea at the *old* inn" can\'t be checked: x.');
+  assert.equal(line, 'The watch for "Gate code *1234# at the north gate" hit an error in its trigger: its place is not a place.');
+  assert.equal(errorWords({ kind: 'trigger', type: 'plan', watch: 'plan:tea:leave', title: TEA.title, why: 'x', message: 'x' }), 'The watch for "Tea at the *old* inn" hit an error in its trigger: x.');
   assert.equal(errorWords({ kind: 'trigger', type: 'plan', watch: 'plan:tea:leave', reminder: 'Leave soon: [Tea](https://x.example.com) at 16:00.', why: 'x', message: 'x' }), null, 'an older plan entry: shown as stored');
 });

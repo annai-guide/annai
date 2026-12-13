@@ -369,7 +369,7 @@ test("a plugin trigger's plain error is noted once in the trip's log and doesn't
   assert.equal(k.registry.isDisabled('comets'), true);
   const noted = (await k.events(['error'])).filter((e) => /tide/.test(String(e.data?.message)));
   assert.equal(noted.length, 1);
-  assert.match(noted[0].data.message, /^The tide watch w-[0-9a-z]+ can't be checked: tide table not downloaded yet\.$/);
+  assert.match(noted[0].data.message, /^The tide watch w-[0-9a-z]+ hit an error in its trigger: tide table not downloaded yet\.$/);
 });
 
 for (const unread of [false, true]) {
@@ -386,7 +386,7 @@ for (const unread of [false, true]) {
     back();
     const noted = (await k.events(['error'])).filter((e) => e.data?.kind === 'trigger');
     const why = unread ? "annai couldn't check this message for keys, so it is not shown." : said(['«key»', '«key»', '«key»']);
-    assert.deepEqual(noted.map((e) => [e.data.why, e.data.message, e.data.reminder]), [[why, `The tide watch ${w.id} can't be checked: ${why}${unread ? '' : '.'}`, 'Low tide at Pescadero.']]);
+    assert.deepEqual(noted.map((e) => [e.data.why, e.data.message, e.data.reminder]), [[why, `The tide watch ${w.id} hit an error in its trigger: ${why}${unread ? '' : '.'}`, 'Low tide at Pescadero.']]);
   });
 }
 
@@ -400,8 +400,8 @@ test("a plugin trigger whose describe throws: what fired still reaches Shiori", 
   assert.ok(k.agent.wakes.some((w) => /\(a tide watch\) fired: low tide now/.test(w.text)), k.agent.wakes.map((w) => w.text).join(' | '));
 });
 
-/** The "can't be checked" lines in the trip's log that name a watch of this kind. @param {any} k @param {string} word */
-const cantLines = async (k, word) => (await k.events(['error'])).filter((e) => e.data?.kind === 'trigger' && new RegExp(word).test(String(e.data.message)));
+/** The "hit an error in its trigger" lines in a conversation's log (the trip's) that name a watch of this kind. @param {any} k @param {string} word @param {string} [scope] */
+const cantLines = async (k, word, scope = k.trip) => (await k.events(['error'], scope)).filter((e) => e.data?.kind === 'trigger' && new RegExp(word).test(String(e.data.message)));
 
 test("a plugin trigger's validate that throws for a stored watch is noted once in the trip's log, doesn't count against its plugin, and its watch still reads as broken", async () => {
   const k = await liveKit();
@@ -415,7 +415,7 @@ test("a plugin trigger's validate that throws for a stored watch is noted once i
   assert.equal(k.registry.isDisabled('tides'), false, 'a stale watch never switches its plugin off');
   const noted = await cantLines(k, 'tide watch');
   assert.deepEqual(noted.map((e) => [e.data.watch, e.data.why, e.data.reminder]).sort(), [[a.id, 'no tide table', 'Low tide at Pescadero.'], [b.id, 'no tide table', 'Low tide at Bean Hollow.']].sort());
-  assert.match(noted[0].data.message, /^The tide watch w-[0-9a-z]+ can't be checked: no tide table\.$/);
+  assert.match(noted[0].data.message, /^The tide watch w-[0-9a-z]+ hit an error in its trigger: no tide table\.$/);
   assert.match(await k.live.listWatches(k.trip), /a tide watch, broken: its tide trigger can't read it, so it won't fire/);
 });
 
@@ -442,6 +442,55 @@ test('a plugin trigger whose next throws is noted once though every look asks it
   assert.equal(k.registry.isDisabled('tides'), false);
   assert.equal((await cantLines(k, 'tide watch')).length, 1);
 });
+
+test("a plugin trigger whose next throws is still looked at each minute with GPS off: its watch due 08:40 fires by 08:41, not at the next day's first look", async () => {
+  const k = await liveKit({ live: false });
+  k.registry.add('tides', 'trigger', { type: 'tide', next() { throw new TypeError('no tide table'); }, check: (/** @type {any} */ w, /** @type {any} */ m) => (m.now >= at('08:40') ? { text: 'low tide now' } : null) });
+  await k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide.' });
+  await k.to(at('08:39'));
+  assert.equal(k.agent.wakes.length, 0);
+  await k.to(at('08:41'));
+  assert.equal(k.agent.wakes.length, 1, 'it came on the minute the engine rechecks, as with GPS on');
+  assert.equal(k.registry.isDisabled('tides'), false);
+  assert.equal((await cantLines(k, 'tide watch')).length, 1);
+});
+
+test("a stale watch of a conversation that isn't looked at is noted only once that conversation is: not at every launch of annai", async () => {
+  const k = await liveKit();
+  const old = await k.chat('Old trip', { start: '2026-10-01', end: '2026-10-03' }); // neither the trip in play nor open
+  let checked = 0;
+  k.registry.add('tides', 'trigger', { type: 'tide', validate() { throw new TypeError('no tide table'); }, check: () => { checked++; return null; } });
+  await k.ws.write(old, '/watches/w-old1.json', { id: 'w-old1', owner: 'shiori', when: { type: 'tide' }, fallback: 'Low tide at Pescadero.' }, { author: 'shiori' });
+  await k.settle();
+  await k.fix(at('08:31'), MONTEREY);
+  for (let launch = 0; launch < 3; launch++) {
+    await k.restart();
+    await k.fix(at('08:32') + launch * 60_000, MONTEREY);
+  }
+  await k.settle();
+  assert.equal((await cantLines(k, 'tide watch', old)).length, 0, 'nobody looks at it, so nothing is said of it');
+  assert.equal(checked, 0);
+  k.agent.opened(old);
+  await k.fix(at('08:40'), MONTEREY);
+  await k.settle();
+  assert.equal((await cantLines(k, 'tide watch', old)).length, 1, 'opened, it is looked at, and said once');
+});
+
+for (const part of ['validate', 'next', 'check']) {
+  test(`a plugin trigger whose ${part} throws words that change at every call writes one line for its watch in a run, however many fixes come`, async () => {
+    const k = await liveKit();
+    let n = 0;
+    const boom = () => { throw new Error(`no tide table (call ${++n})`); };
+    k.registry.add('tides', 'trigger', { type: 'tide', ...(part === 'check' ? {} : { check: () => null }), [part]: boom });
+    await k.ws.write(k.trip, '/watches/w-s1.json', { id: 'w-s1', owner: 'shiori', when: { type: 'tide' }, fallback: 'Low tide.' }, { author: 'shiori' });
+    await k.settle();
+    for (let s = 0; s < 30; s++) await k.fix(at('08:31') + s * 1000, MONTEREY);
+    await k.settle();
+    assert.ok(n >= 30, `asked ${n} times`);
+    assert.equal(k.registry.isDisabled('tides'), false);
+    assert.equal((await cantLines(k, 'tide watch')).length, 1);
+  });
+}
 
 test('a plugin whose every watch is stale is not switched off by its validate, however many fixes come; each watch is noted once', async () => {
   const k = await liveKit();
