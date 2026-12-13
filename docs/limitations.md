@@ -2003,6 +2003,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a provider reports its count per part, or a trace shows such summaries often.
 - **Approved:** 2026-11-28, chief's decision C279 (not the user's words), Q-AV option (1); to undo: "the estimate alone for the due point while a PDF is in the window". The user didn't ask for it.
 
+### An "arrived somewhere new" reminder can be told at a stop that isn't new
+- **Kind:** deferred.
+- **What the traveller sees:** two shapes, both on main (found by seen-rule-next's final review, 2026-12-12, probed on the stand-in): (1) an `arrived` reminder set before annai has any position or kept stop (GPS just switched on, or a page start before the first fix) counts the first stop as new, so sitting where they already were it is told "you've stopped for 5 min somewhere new" (an `enter` set the same way waits, C595); (2) after the phone was locked, a coarse first position back (a cell or Wi-Fi reading over a kilometre wide) leaves the stop from before the lock in place, so arriving at a new stop can be told as the old stop, late.
+- **Why:** (1)'s fix is one line in `ARRIVED.check` (with no reference, the first fix is where they are then; the same fail-safe choice as C595, so a set with no fix whose first fix is already at the new place misses that stop); (2) needs a rule for how coarse a position may move or keep a stop. Both change what the traveller is told, and came after seen-rule-next's own rounds.
+- **Revisit when:** its row in docs/progress.md, in the next version.
+
 ### A live session that drops for good while the traveller speaks ends with no word
 - **Kind:** deferred.
 - **What the traveller sees:** with Koe · Realtime, while the microphone listens the connection drops and connecting again fails (on a dead link the phone still counts as online, after up to about 15 s): the dock goes from "Listening" back to "Tap to talk" with no card, and what they said into it is not answered; a tap starts a new session. On main; found by the design check of a tap during a reconnect (2026-12-12, probed on the stand-in).
