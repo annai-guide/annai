@@ -2093,7 +2093,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 ### A language picked between a release and the restart can show the new release's reworded words in English
 - **Kind:** deferred.
 - **What the traveller sees:** right after a release that rewords or removes some of annai's words, someone who picks another language (Settings → Languages) before annai restarts into the new version sees those words in English on the old version's screens until the next restart. The service worker's `cacheWords` (sw.js) puts the newest words file for that language into every version's cache, the running one's included, so the old version reads keys the newest file no longer has. Found by strings-retired-next's re-review (2026-12-12), by reading; on main.
-- **Why:** the fix at source is one guard in `cacheWords` (leave the running version's own words file in place when it has one; a waiting version still gets the newest), to run in a browser before it ships.
+- **Why:** the fix is in sw.js. One guard in `cacheWords` (leave the running version's own words file in place when it has one; a waiting version still gets the newest) covers only a language that version already holds: a version caches only the language chosen at its install (`wordsToCache`), so a language first picked on it has no file of its own, and the server has only the newest. That case needs its own design (or the user's OK as a known limitation); run it in a browser before it ships. The window ends when annai restarts into the new version.
 - **Revisit when:** its row in docs/progress.md, in the next version.
 
 ### The strings tool can't keep a row only a released version still uses
