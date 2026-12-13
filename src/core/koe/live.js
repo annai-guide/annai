@@ -1,12 +1,10 @@
 import { LiveInput } from '../realtime/input.js';
 import { escapeTags, wrapNote, theirs, koeLine } from '../agent/blocks.js';
-import { LABELS, NOTE_UNSAID, STALL_MIN_MS, reminderData, told } from '../agent/loop.js';
+import { LABELS, NOTE_UNSAID, STALL_MIN_MS, reminderData, stoppedCard, told } from '../agent/loop.js';
 import { newId, SYS_DEVICE, ensureDeviceScope, ME } from '../scopes.js';
 import { forget } from '../forget.js';
 import { resolveEvent } from '../agent/transcript.js';
 import { spentToday, budgetStop } from '../agent/budgets.js';
-import { logEvent } from '../events.js';
-import { dayIn } from '../time.js';
 import { definitions } from '../agent/tools.js';
 import { modelOf } from '../llm/config.js';
 import { ProviderError } from '../llm/contract.js';
@@ -184,9 +182,6 @@ export class LiveKoe {
   modelId = null;
   /** @type {LiveSession | null} */
   #s = null;
-  /** The page's live talk on local day #day, USD as traced. @type {string | null} */
-  #day = null;
-  #spent = 0;
   /** The resume handle, in memory only (decision 28). @type {string | undefined} */
   #handle;
   /** The setup of the session in use, or of the one a kept handle resumes. @type {{ instructions: string, context: string, tools: string[], after: number } | null} */
@@ -526,7 +521,7 @@ export class LiveKoe {
     // The settings are read before the connection, so nothing is awaited between the close check after it and 'open' (a close in that moment left it open with no socket).
     // No voice: the defaults.
     const settings = await this.c.voice?.settings();
-    // Spend per day reached: its own card says why, and the model isn't at fault (#over).
+    // Spend per day reached, or its read refused: a card says why, and the model isn't at fault (#over).
     const over = await this.#over();
     // One still wanted that can't open rests its model (Koe's next model answers meanwhile), but never for the link's failure, annai's own refused read or
     // its protocol not running (type-missing), which aren't the model's (the user's pick, 2026-11-30): a dead spot no longer puts live voice off. One a close let go of rests nothing.
@@ -1524,7 +1519,7 @@ export class LiveKoe {
       if (realWord(h.text)) this.c.heard?.({ id: h.id, text: cleanSaid(h.text), at: h.at, her: Boolean(h.her) });
       if (this.#input?.active && e.text && s.heardLive && Date.now() - this.#turnAt >= HEARD_AFTER_MS) this.#stalls(this.#input, Math.max(STALL_MIN_MS, this.#pauseMs + STALL_MS));
       if (h.answered) this.#flushHeard(Boolean(h.dismissed)); // the last words can come after Koe's turn: added
-    } else if (e.type === 'usage') this.#over(e.cost).then((over) => { if (over) this.close('budget'); }, () => {});
+    } else if (e.type === 'usage') this.#over().then((over) => { if (over) this.close('budget'); }, () => {});
     else if (e.type === 'goaway') {
       // At the next rest the old one closes, then the next resumes (#idle, #reconnect).
       this.#rotate = true;
@@ -2257,31 +2252,18 @@ export class LiveKoe {
     this.c.noisy?.(cleanSaid(h.text));
   }
 
-  /** A new local day restarts the count. @param {number} cost */
-  #spend(cost) {
-    const day = dayIn(Date.now(), this.c.timeZone());
-    if (day !== this.#day) [this.#day, this.#spent] = [day, 0];
-    return (this.#spent += cost);
-  }
-
   /**
-   * Today's spend reached (Spend per day): none opens, and one open closes, with the budget card. The read decides when it goes through (the store is the one answer);
-   * a refused read has no figure, and the page's live talk stands in. A failed settings read gives no cap; a card's error surfaces at the open, the usage check (#on)
-   * drops it. @param {number} [cost] a usage's, counted first @returns {Promise<boolean>}
+   * Today's spend reached (Spend per day): none opens, and one open closes, with the budget card. With a cap set, a read the phone refuses (the settings' or the
+   * spend's) can't show the spend is under it: it stops live talk the way it stops Shiori's turn (#drain), with the same card (stoppedCard). No cap set: no spend read. @returns {Promise<boolean>}
    */
-  async #over(cost = 0) {
-    const live = this.#spend(cost);
+  async #over() {
     let stop = null;
     try {
       const { spendPerDay } = (await this.c.budgets()) ?? {};
-      if (!spendPerDay) return false;
-      const read = await spentToday(this.c.store, Date.now(), this.c.timeZone()).catch((e) => {
-        logEvent(this.c.store, SYS_DEVICE, { type: 'error', data: { kind: 'read', message: `today's spend: ${e}` } }).catch(() => {});
-        return null;
-      });
-      stop = budgetStop({ budgets: { spendPerDay }, steps: 0, spent: read ?? live, live: read === null });
-    } catch {
-      return false;
+      stop = spendPerDay ? budgetStop({ budgets: { spendPerDay }, steps: 0, spent: await spentToday(this.c.store, Date.now(), this.c.timeZone()) }) : null;
+    } catch (e) {
+      this.c.notice(stoppedCard(e));
+      return true;
     }
     if (stop) this.c.notice({ tone: 'warn', title: stop.title, body: stop.body });
     return Boolean(stop);

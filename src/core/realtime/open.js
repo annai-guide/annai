@@ -159,7 +159,6 @@ export function openLive(c) {
       cost = addCost(cost, turnCost);
       trace?.request({ kind: 'realtime', endpoint: endpoint.name, model: model.name, providerModel: model.providerId, url: first.url, status: 101, ms: now() - last, firstMs: null, outcome: 'ok', usage, cost: turnCost, wake });
       last = now();
-      e.cost = turnCost;
     } else if (e?.type === 'resume') session.handle = e.handle;
     else if (e?.type === 'goaway') log('goaway', { ms: e.ms });
     else if (e?.type === 'turn') turns++;

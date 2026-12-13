@@ -1,10 +1,9 @@
 // K5: what a live Koe hears and says, its tools, typing to it, and its drops (plan K5, Tasks 3, 4, 6 and 7).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { until, idleAtOnce, refusing } from './agent-kit.js';
+import { until, idleAtOnce } from './agent-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
-import { SYS_DEVICE } from '../../src/core/scopes.js';
 import { liveKit, got, texts, soon, tone, say, sleep, lives } from './koe-live-kit.js';
 import { quiet, cat, clip, room, hum } from './voice-kit.js';
 import { cleanSaid, realWord, HOLD_MS } from '../../src/core/koe/live.js';
@@ -989,20 +988,18 @@ test("Spend per day reached: the session closes with the budget card, its turns 
   }
 });
 
-// Spend per day while today's read is refused: a live session once ran on past the cap to its quiet spell, and a new one could spend the cap again. So the page counts
-// its live talk today (LiveKoe's #spend: each turn's usage as its connection priced and traced it, the cost Spend per day counts), once for its one live Koe and from
-// the start of each local day. #over uses that count only when the read is refused; when the read goes through it decides alone (the store is the one answer: a phone too
-// full to write falls short of the live talk it couldn't save, and a removed conversation's live talk is dropped from it as from Spending). Gemini Live's and OpenAI Realtime's alike.
-/** A turn's usage of n text tokens in, as each protocol reports it: at m-live's $0.75 a million, 400,000 cost $0.30. @param {string} type @param {number} n */
-const textIn = (type, n) => (type === 'openai-realtime' ? { input_tokens: n, output_tokens: 0, input_token_details: { text_tokens: n } }
-  : { promptTokenCount: n, responseTokenCount: 0, promptTokensDetails: [{ modality: 'TEXT', tokenCount: n }] });
+// Spend per day while today's spend can't be read (the user's U375, 2026-12-12, "Fail closed"): with a cap set, live talk stops as Shiori's turns do (#drain), with the same card
+// ("Shiori stopped": Something went wrong: …, stoppedCard); with none set, no read is made and nothing changes.
+/** A turn's usage of n text tokens in, as each protocol reports it: at m-live's $0.75 a million, 400,000 cost $0.30. @param {number} n */
+const textIn = (n) => ({ promptTokenCount: n, responseTokenCount: 0, promptTokensDetails: [{ modality: 'TEXT', tokenCount: n }] });
+const refusedRead = () => new DOMException('Unable to read the record', 'UnknownError');
 /** The kit's store refuses Spend per day's read (spentToday's: a read of the scopes and events), and no other, while `on`; `n` counts those reads, refused or not, as they end. @param {any} k */
 function spendRead(k) {
   const me = { on: false, n: 0 };
   const real = k.store.tx.bind(k.store);
   k.store.tx = (/** @type {string[]} */ stores, /** @type {string} */ mode, /** @type {any} */ fn) => {
     if (mode !== 'readonly' || stores.join() !== 'scopes,events') return real(stores, mode, fn);
-    const p = me.on ? Promise.reject(new DOMException('Unable to read the record', 'UnknownError')) : real(stores, mode, fn);
+    const p = me.on ? Promise.reject(refusedRead()) : real(stores, mode, fn);
     const ended = () => { me.n++; };
     p.then(ended, ended);
     return p;
@@ -1031,183 +1028,103 @@ function cardsOf(k) {
   host.notice = (/** @type {any} */ n) => { got.push(n); notice(n); };
   return got;
 }
-/**
- * One more turn of an open session: a line said once she listens, and the turn's usage as its connection gives it (the store may refuse reads, so not the log).
- * With spendRead's counter, it also waits for the usage check's read of today's spend to end, so a test that finds no card has waited for the check to be made.
- * @param {any} k @param {any} s @param {{ n: number }} [read]
- */
+/** One more turn of an open session: a line said once she listens, and its usage event waited for, then the usage check's read of today's spend (spendRead's counter) to end. @param {any} k @param {any} s @param {{ n: number }} read */
 async function turn(k, s, read) {
   await until(() => k.agent.live.listening);
   let used = false;
   let reads = 0; // the reads before the usage's: the session's own listener, which starts the check, is called before this one
-  const off = s.on((/** @type {any} */ e) => { if (e.type === 'usage') [used, reads] = [true, read?.n ?? 0]; });
+  const off = s.on((/** @type {any} */ e) => { if (e.type === 'usage') [used, reads] = [true, read.n]; });
   await say(k, 'where-eat');
   await until(() => used, 5000);
   off();
-  if (read) await soon(async () => read.n > reads, 5000);
+  await soon(async () => read.n > reads, 5000);
 }
-const stopped = "Shiori stopped: today's budget is spent";
-/** Two $0.30 turns, for a cap of $0.50. @param {string} [type] */
-const twoTurns = (type = 'gemini-live') => [{ said: 'Sure.', audio: tone(0.1), usage: textIn(type, 400_000) }, { said: 'Right.', audio: tone(0.1), usage: textIn(type, 400_000) }];
-for (const type of ['gemini-live', 'openai-realtime']) {
-  test(`${type}: with every read of today's spend refused, the session closes with the budget card at the turn its live talk reaches Spend per day, and each refused read leaves a Trace line`, async () => {
-    const k = await liveKit(twoTurns(type), { live: { type } });
-    try {
-      await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
-      const store = refusing(k);
-      const made = madeBy(k);
-      k.agent.tap();
-      await until(() => k.agent.live.listening); // the store fails its reads from when the microphone is open: one that fails every read opens no session (its setup read fails)
-      store.full('reads');
-      await turn(k, made[0]);
-      await idleAtOnce(k);
-      assert.equal(k.agent.live.state, 'open', 'its first turn, $0.30, leaves it under the cap');
-      await turn(k, made[0]);
-      await made[0].closed;
-      store.full(null);
-      await soon(async () => (await lives(k, 'closed')).length === 1);
-      const [closed] = await lives(k, 'closed');
-      assert.deepEqual([closed.data.why, closed.data.cost], ['budget', 0.6], 'closed by its own spend, two turns of $0.30');
-      assert.deepEqual((await k.events(['net.request'])).filter((/** @type {any} */ e) => e.data.kind === 'realtime').map((/** @type {any} */ e) => e.data.cost), [0.3, 0.3]);
-      const card = k.notices.find((/** @type {any} */ n) => n.title === stopped);
-      assert.match(card?.body ?? '', /^Live talk annai has counted today cost \$0\.60 of the \$0\.50 a day you set\. Today's other spending may not be counted in that\./, "the figure is annai's own count of live talk, and the card says so");
-      const lines = async () => (await k.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(SYS_DEVICE, { types: ['error'] }))).filter((/** @type {any} */ e) => /^today's spend: /.test(e.data.message));
-      await soon(async () => (await lines()).length === 2);
-      assert.deepEqual((await lines()).map((/** @type {any} */ e) => e.data.kind), ['read', 'read'], "one line for each refused read: the two usage checks' (the open's read went through)");
-    } finally {
-      await k.done();
-    }
-  });
-}
+const stoppedTitle = 'Shiori stopped';
+const stoppedBody = 'Something went wrong: Unable to read the record';
+const turnOf = (/** @type {number} */ tokens) => ({ said: 'Sure.', audio: tone(0.1), usage: textIn(tokens) });
 
-test("with only the read of today's spend refused, a session opened after a budget close stays shut: the page's live talk today is counted across sessions", async () => {
-  const k = await liveKit(twoTurns());
+test("with Spend per day set and the read of today's spend refused, no live session opens: the card is the one a turn of Shiori's shows for a refused read", async () => {
+  const k = await liveKit([turnOf(400_000)]);
   try {
     await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
+    const read = spendRead(k);
+    read.on = true;
+    const cards = cardsOf(k);
+    k.agent.send('Hi');
+    await soon(async () => cards.length > 0 && read.n > 0, 5000);
+    await idleAtOnce(k);
+    assert.deepEqual(cards.map((/** @type {any} */ n) => [n.tone, n.title, n.body]), [['warn', stoppedTitle, stoppedBody]]);
+    assert.equal(cards[0].error?.name, 'UnknownError', "the card carries the error, as Shiori's own does (the storage-full help reads it)");
+    assert.deepEqual([k.agent.live.state, k.server.connections().length], ['closed', 0], 'no connection was made');
+    assert.deepEqual(await lives(k), [], 'and no live.session was written');
+  } finally {
+    await k.done();
+  }
+});
+
+test("a session open when its usage check's read of today's spend is refused closes with that card; it asks again at the next open, and the read going through opens it", async () => {
+  const k = await liveKit([turnOf(400_000), turnOf(400_000)]);
+  try {
+    await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
+    const read = spendRead(k);
+    const made = madeBy(k);
+    const cards = cardsOf(k);
+    k.agent.tap();
+    await until(() => k.agent.live.listening);
+    assert.equal(k.agent.live.state, 'open', 'the open\'s read went through: $0 of $0.50');
+    read.on = true;
+    await turn(k, made[0], read);
+    await made[0].closed;
+    assert.deepEqual(cards.map((/** @type {any} */ n) => [n.title, n.body]), [[stoppedTitle, stoppedBody]], "its first turn, $0.30, is under the cap, but the read behind the check was refused");
+    await soon(async () => (await lives(k, 'closed')).length === 1);
+    assert.equal((await lives(k, 'closed'))[0].data.why, 'budget');
+    assert.equal(k.agent.live.state, 'closed');
+    read.on = false;
+    k.agent.tap();
+    await until(() => k.agent.live.state === 'open');
+    assert.equal(cards.length, 1, 'the read going through: it opens, no new card');
+  } finally {
+    await k.done();
+  }
+});
+
+test("with the settings read refused and none read yet (readAppSettings answers the last one read otherwise, §4.6), live talk stops with the same card, as a turn of Shiori's does: whether a cap is set can't be known", async () => {
+  const k = await liveKit([turnOf(400_000)]);
+  try {
+    const cards = cardsOf(k);
+    k.agent.live.c.budgets = async () => { throw refusedRead(); }; // Halves' budgets(): the settings read, failing as one does with no last read
+    k.agent.send('Hi');
+    await soon(async () => cards.length > 0, 5000);
+    await idleAtOnce(k);
+    assert.deepEqual(cards.map((/** @type {any} */ n) => [n.title, n.body]), [[stoppedTitle, stoppedBody]]);
+    assert.deepEqual([k.agent.live.state, k.server.connections().length], ['closed', 0], 'no session opened');
+  } finally {
+    await k.done();
+  }
+});
+
+test("with no Spend per day set, no read of today's spend is made, and live talk opens and goes on as before even where that read would be refused", async () => {
+  const k = await liveKit([turnOf(1_000_000)]);
+  try {
     const read = spendRead(k);
     read.on = true;
     const made = madeBy(k);
     const cards = cardsOf(k);
     k.agent.tap();
     await until(() => k.agent.live.listening);
-    await turn(k, made[0]);
-    await turn(k, made[0]);
-    await made[0].closed;
-    assert.deepEqual(cards.map((/** @type {any} */ n) => n.title), [stopped], 'its second turn, $0.60, closed it');
-    k.agent.tap();
-    await until(() => cards.length === 2 || k.agent.live.state === 'open');
-    assert.equal(cards.length, 2, 'a tap after it: the open is refused at once, with the card, though the read is');
-    assert.match(cards[1].body, /^Live talk annai has counted today cost \$0\.60 of the \$0\.50 a day you set\./);
-    assert.deepEqual([k.agent.live.state, k.server.connections().length], ['closed', 1], 'no second connection');
-  } finally {
-    await k.done();
-  }
-});
-
-test("on a full phone (writes refused, reads going through) the read decides, as it does for every other check: annai's own count of live talk ($0.60 on a $0.50 cap) closes nothing", async () => {
-  // Known limitation (the main session's question to chief): what the phone couldn't save isn't in the read, so Spend per day doesn't count it.
-  const k = await liveKit(twoTurns());
-  try {
-    await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
-    const store = refusing(k);
-    const read = spendRead(k);
-    const made = madeBy(k);
-    const cards = cardsOf(k);
-    k.agent.tap();
-    await until(() => k.agent.live.listening);
-    store.full('all'); // nothing the session spends is stored: a read of today's spend finds none of it
-    await turn(k, made[0], read);
-    await turn(k, made[0], read);
+    let used = false;
+    made[0].on((/** @type {any} */ e) => { if (e.type === 'usage') used = true; });
+    await say(k, 'where-eat');
+    await until(() => used, 5000);
     await idleAtOnce(k);
-    assert.deepEqual([cards.length, k.agent.live.state], [0, 'open'], "its two turns, $0.60, were checked against the read, $0: the count of live talk isn't looked at");
-    assert.deepEqual((await k.events(['net.request'])).filter((/** @type {any} */ e) => e.data.kind === 'realtime'), [], 'and none of it was stored');
+    assert.deepEqual([cards.length, k.agent.live.state, read.n], [0, 'open', 0], "a turn of $0.75 with no cap: open, no card, and the spend never read");
   } finally {
     await k.done();
   }
 });
 
-test("on a full phone with every read of today's spend refused too, the page's count closes the session with the budget card at the turn its live talk reaches Spend per day, and the refused Trace line breaks nothing", async () => {
-  const k = await liveKit(twoTurns());
-  try {
-    await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
-    const store = refusing(k);
-    const read = spendRead(k);
-    const made = madeBy(k);
-    const cards = cardsOf(k);
-    k.agent.tap();
-    await until(() => k.agent.live.listening);
-    store.full('all');
-    read.on = true;
-    await turn(k, made[0], read);
-    await idleAtOnce(k);
-    assert.equal(cards.length, 0, 'its first turn, $0.30, leaves it under the cap');
-    await turn(k, made[0]);
-    await made[0].closed;
-    assert.equal(cards.length, 1, 'closed at its second turn, $0.60, by the count');
-    assert.match(cards[0].body, /^Live talk annai has counted today cost \$0\.60 of the \$0\.50 a day you set\./);
-  } finally {
-    await k.done();
-  }
-});
-
-test("a conversation removed after its live talk was stored: the read drops it and decides, so the session goes on where annai's own count ($0.60) would have closed it, and the card's figure is the read's", async () => {
-  const k = await liveKit([...twoTurns(), twoTurns()[0]]);
-  try {
-    await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
-    const read = spendRead(k);
-    const made = madeBy(k);
-    const cards = cardsOf(k);
-    k.agent.tap();
-    await until(() => k.agent.live.listening);
-    await turn(k, made[0], read);
-    const live = async () => (await k.events(['net.request'])).filter((/** @type {any} */ e) => e.data.kind === 'realtime');
-    await soon(async () => (await live()).length === 1);
-    // What removing a conversation does to its log (removeTrip's deleteScope: the scope's events go), done to the live turns' records alone: Spending and the read lose the $0.30.
-    await k.store.tx(['events'], 'readwrite', async (/** @type {any} */ t) => {
-      for (const e of await t.listEvents(k.trip, { types: ['net.request'] })) if (e.data.kind === 'realtime') await t.deleteEvent(k.trip, e.seq);
-    });
-    assert.deepEqual(await live(), []);
-    await turn(k, made[0], read);
-    await idleAtOnce(k);
-    assert.deepEqual([cards.length, k.agent.live.state], [0, 'open'], "its second turn: the read is $0.30, annai's count of what it heard $0.60");
-    await turn(k, made[0], read);
-    await made[0].closed;
-    assert.equal(cards.length, 1, 'closed at its third turn, where the read, $0.60, reaches the cap');
-    assert.match(cards[0].body, /^Today's model calls, voices and live talk cost \$0\.60 of the \$0\.50 a day you set\./, "the read's figure and the read's words, not the count's $0.90");
-  } finally {
-    await k.done();
-  }
-});
-
-test("the page's live talk is counted again from the start of each local day (the zone spentToday counts by): $0.30 before and $0.60 after it", async () => {
-  const k = await liveKit([...twoTurns(), twoTurns()[0]]);
-  try {
-    await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
-    const store = refusing(k);
-    const read = spendRead(k);
-    const made = madeBy(k);
-    const cards = cardsOf(k);
-    k.agent.kokoro.timeZone = () => 'Etc/GMT+12'; // 26 hours behind Kiritimati: never the same local day
-    k.agent.tap();
-    await until(() => k.agent.live.listening);
-    store.full('reads');
-    await turn(k, made[0], read);
-    k.agent.kokoro.timeZone = () => 'Pacific/Kiritimati'; // the next local day: the $0.30 before it is no longer today's
-    await turn(k, made[0], read);
-    await idleAtOnce(k);
-    assert.equal(cards.length, 0, "its second turn, $0.30 of the new day, leaves it under the cap: a count that went on across the days would be at $0.60");
-    assert.equal(k.agent.live.state, 'open');
-    await turn(k, made[0]);
-    await made[0].closed;
-    assert.equal(cards.length, 1);
-    assert.match(cards[0].body, /^Live talk annai has counted today cost \$0\.60 of the \$0\.50 a day you set\./, 'the new day counts $0.30 and $0.30');
-  } finally {
-    await k.done();
-  }
-});
-
-test("with the read of today's spend going through, it is what the usage check compares, as before: a session's $0.30 closes it where the day's $0.40 before it takes it past $0.50", async () => {
-  const k = await liveKit([{ said: 'Sure.', audio: tone(0.1), usage: textIn('gemini-live', 400_000) }]);
+test("with the read of today's spend going through, it decides as before: the day's $0.40 and the session's $0.30 take it past $0.50, with the words for a total", async () => {
+  const k = await liveKit([turnOf(400_000)]);
   try {
     await modelTrace(k.store, k.trip).turn({ role: 'main', level: 'off', answeredBy: 'A', attempts: [], usage: {}, cost: 0.4 }, 'earlier', '');
     await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
@@ -1217,7 +1134,7 @@ test("with the read of today's spend going through, it is what the usage check c
     const [closed] = await lives(k, 'closed');
     assert.deepEqual([closed.data.why, closed.data.cost], ['budget', 0.3]);
     const card = k.notices.find((/** @type {any} */ n) => n.title === "Shiori stopped: today's budget is spent");
-    assert.match(card?.body ?? '', /^Today's model calls, voices and live talk cost \$0\.70 of the \$0\.50 a day/, "the day's spend, read, in the words for a total");
+    assert.match(card?.body ?? '', /^Today's model calls, voices and live talk cost \$0\.70 of the \$0\.50 a day/);
   } finally {
     await k.done();
   }

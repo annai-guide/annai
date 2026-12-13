@@ -530,10 +530,10 @@ export function safeId(id) {
  *   note cuts Koe off, how much of its turn was heard (a protocol may cut its record of the turn there); cut: a tap stopped Koe's voice there,
  *   with nothing else said (K5)
  * @typedef {{ type: 'audio', data: Uint8Array } | { type: 'heard' | 'said', text: string, final?: boolean } | { type: 'tool', id: string, name: string, input: any }
- *   | { type: 'turn', end: 'complete' | 'interrupted' } | { type: 'usage', usage: Partial<Usage>, cost?: number } | { type: 'resume', handle: string }
+ *   | { type: 'turn', end: 'complete' | 'interrupted' } | { type: 'usage', usage: Partial<Usage> } | { type: 'resume', handle: string }
  *   | { type: 'goaway', ms: number } | { type: 'made' }} LiveEvent  audio: 16-bit PCM in audioOut; heard, said: transcripts in pieces; made: the turn being
  *   made is all made, its sound, words and tool calls all sent (Gemini's generationComplete), not yet played, but after a call annai answers without
- *   `silent` more of that turn comes; usage: a turn's; cost: its USD, set by openLive
+ *   `silent` more of that turn comes; usage: a turn's
  */
 
 /**
