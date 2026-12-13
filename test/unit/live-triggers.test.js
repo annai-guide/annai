@@ -105,6 +105,19 @@ test('arrived: stopped for its minutes somewhere new, told while annai knows whe
   assert.equal(T.arrived.check(w, at(nepenthe, T0 + 50 * MIN, {}, { stop: { ...nepenthe, since: T0 + 40 * MIN } }), mem), null); // the same spot again
 });
 
+test('arrived set with nothing to measure from (no fix, no stop): the first fix it sees is where it was set, so the stop there is never new, and one 600 m on is; the place of its last firing, when it has one, is still what it measures from', () => {
+  const w = { minutes: 5 };
+  const mem = {};
+  T.arrived.start?.(w, moment(), mem); // GPS just on, or a page start: no fix and no stop yet
+  const here = { ...BIXBY, since: T0 };
+  assert.equal(T.arrived.check(w, at(BIXBY, T0, {}, { stop: here }), mem), null);
+  assert.equal(T.arrived.check(w, at(BIXBY, T0 + 10 * MIN, {}, { stop: here }), mem), null, 'on 603c63721: "you\'ve stopped for 10 min somewhere new"');
+  const on = { ...off(BIXBY, 0, 600), since: T0 + 20 * MIN };
+  assert.equal(T.arrived.check(w, at(on, T0 + 25 * MIN, {}, { stop: on }), mem)?.text, "you've stopped for 5 min somewhere new");
+  const told = { lastPlace: { lat: BIXBY.lat, lng: BIXBY.lng } }; // a page start after it was told at Bixby (Live.#memFor), no fix kept
+  assert.equal(T.arrived.check(w, at(on, T0 + 25 * MIN, {}, { stop: on }), told)?.text, "you've stopped for 5 min somewhere new", 'from Bixby, not from the first fix');
+});
+
 test('moved counts the odometer from where the watch began counting; activity fires on its edge', () => {
   assert.equal(T.moved.check({ km: 15 }, moment({ odometer: 24.9 }), { km0: 10 }), null);
   assert.deepEqual(T.moved.check({ km: 15 }, moment({ odometer: 25.2 }), { km0: 10 }), { text: 'you have travelled 15.2 km since this watch last started counting' });

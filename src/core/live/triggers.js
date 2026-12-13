@@ -174,7 +174,7 @@ function startSide(w, m, mem) {
   describe: (w) => `on stopping somewhere new for ${w.minutes ?? 5} min`,
   start: (w, m, mem) => {
     // Where it was set isn't new: the fix annai holds (of the last 10 minutes, or a place they gave), else the stop kept through a GPS-on silence
-    // (set with no fix for over 10 minutes, the last point annai kept for them: a stop, or a point passed in a walk).
+    // (the last point annai kept: a stop, or one a walk passed); with neither (GPS just on, a page start), the first fix it sees (check).
     const p = m.fix ?? m.stop;
     if (p && !mem.from) mem.from = { lat: p.lat, lng: p.lng };
   },
@@ -184,9 +184,9 @@ function startSide(w, m, mem) {
     const need = (w.minutes ?? 5) * MIN;
     // Told only while annai knows where they are (U303): a fix of the last 10 minutes, or a place they gave (a walk gone quiet can still be told
     // as a stop at its last point within those 10 minutes).
-    if (m.past || !m.fix || !s || m.now - s.since < need) return null;
-    const from = mem.from ?? mem.lastPlace;
-    if (from && meters(from, s) < NEW_PLACE_M) return null;
+    if (m.past || !m.fix) return null;
+    const from = mem.from ?? mem.lastPlace ?? (mem.from = { lat: m.fix.lat, lng: m.fix.lng });
+    if (!s || m.now - s.since < need || meters(from, s) < NEW_PLACE_M) return null;
     mem.from = { lat: s.lat, lng: s.lng };
     /* en */ return { text: `you've stopped for ${Math.round((m.now - s.since) / MIN)} min somewhere new`, at: s.since + need, place: { lat: s.lat, lng: s.lng } };
   },
