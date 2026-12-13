@@ -2003,6 +2003,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a provider reports its count per part, or a trace shows such summaries often.
 - **Approved:** 2026-11-28, chief's decision C279 (not the user's words), Q-AV option (1); to undo: "the estimate alone for the due point while a PDF is in the window". The user didn't ask for it.
 
+### A live session that drops for good while the traveller speaks ends with no word
+- **Kind:** deferred.
+- **What the traveller sees:** with Koe · Realtime, while the microphone listens the connection drops and connecting again fails (on a dead link the phone still counts as online, after up to about 15 s): the dock goes from "Listening" back to "Tap to talk" with no card, and what they said into it is not answered; a tap starts a new session. On main; found by the design check of a tap during a reconnect (2026-12-12, probed on the stand-in).
+- **Why:** a look first: whether a card at such a close (as a failed start's "Koe's live voice couldn't start. Tap to try again.") fits the close paths, and whether what was said can still reach Koe · Chat.
+- **Revisit when:** its row in docs/progress.md, in the next version.
+
 ### A tap while a session with no microphone connects again opens no microphone
 - **Kind:** deferred.
 - **What the traveller sees:** with Koe · Realtime, a session opened without the microphone (a typed line, a reminder) drops or is moved by the provider, and while annai connects again the traveller taps Shiori to talk: the dock still reads "Tap to talk" after the tap, no microphone opens once the session is back, and nothing says why; the next tap once she is back listens. On main too. Found by reconnect-gone-next's second opinion (2026-11-28, probed on main and the branch).
@@ -2084,6 +2090,12 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** nothing in the defaults or the trace reaches it (none in 28 days); one voice for every sentence keeps no state that can go stale; the local speech note says each Kokoro voice speaks only its own language.
 - **Revisit when:** a traveller puts a one-language voice ahead of a multilingual one and hears it.
 - **Approved:** 2026-11-26, the user picked "Accept, with a README line (Recommended)" (U112, through chief's dialog). It narrows their words of 2026-10-23, "I personally speak english chinese and japanese so multi language in audio shall be supported", for voices made for one language.
+
+### A language picked between a release and the restart can show the new release's reworded words in English
+- **Kind:** deferred.
+- **What the traveller sees:** right after a release that rewords or removes some of annai's words, someone who picks another language (Settings → Languages) before annai restarts into the new version sees those words in English on the old version's screens until the next restart. The service worker's `cacheWords` (sw.js) puts the newest words file for that language into every version's cache, the running one's included, so the old version reads keys the newest file no longer has. Found by strings-retired-next's re-review (2026-12-12), by reading; on main.
+- **Why:** the fix at source is one guard in `cacheWords` (leave the running version's own words file in place when it has one; a waiting version still gets the newest), to run in a browser before it ships.
+- **Revisit when:** its row in docs/progress.md, in the next version.
 
 ### The strings tool can't keep a row only a released version still uses
 - **Kind:** deferred.
