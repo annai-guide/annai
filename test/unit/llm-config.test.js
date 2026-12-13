@@ -8,6 +8,7 @@ import {
   saveProvider, saveModel, saveRoles, removeProviderRecords, removeModel, setKey, getKey, abilityOf, speechKind, sendKey, modelNames, withProvider,
 } from '../../src/core/llm/config.js';
 import { addProvider } from '../../src/core/llm/providers.js';
+import { Uploads } from '../../src/core/llm/uploads.js';
 import { official } from './provider-kit.js';
 import { setWords, key } from '../../src/core/l10n.js';
 import { readFile } from 'node:fs/promises';
@@ -119,6 +120,138 @@ test('removing a provider removes its models, their places in roles, its key and
   assert.deepEqual(Object.keys(await ws.readJSON(SYS_SETTINGS, '/llm/uploads.json')), [`${b.id}/voice`]);
   await removeModel(ws, other.id);
   assert.deepEqual((await readConfig(ws)).roles['speech-out'].models, ['browser-voice']);
+});
+
+/** Runs side once, just before ws's next write across files: after everything its caller read, before its locks. @param {Workspace} ws @param {() => Promise<unknown>} side */
+function meanwhile(ws, side) {
+  const across = ws.writeAcross.bind(ws);
+  ws.writeAcross = /** @type {any} */ (async (/** @type {any[]} */ ...a) => {
+    ws.writeAcross = across;
+    await side();
+    return /** @type {any} */ (across)(...a);
+  });
+}
+
+// removeProviderRecords and removeModel wrote the roles and the uploads whole, from reads made before their write took its locks: a role set or an
+// upload recorded in between was written back as it had been (the Deferred entry "A role or an upload record written in the moment a provider is
+// removed can be lost", plugin-fail-next's second re-review, 2026-12-09).
+test("a provider's removal keeps a role and an upload saved after it read the config and before its write, and still takes out its models' places in roles and its own uploads", async () => {
+  const { ws } = await setup();
+  const a = router();
+  const b = newProvider('provider-local-speech', { template: { version: '1.0.0', values: LOCAL_SPEECH_VALUES } });
+  const chat = newModel(a.id, 'chat', { user: { providerId: 'a/chat' } });
+  const other = newModel(b.id, 'voice', { user: { providerId: 'b/voice' } });
+  await saveProvider(ws, a, [chat]);
+  await saveProvider(ws, b, [other]);
+  await saveRoles(ws, { main: { models: [chat.id], level: 'medium' }, 'speech-out': { models: ['browser-voice', other.id], level: 'off' } }, { koeMode: 'classic' });
+  const uploads = new Uploads(ws);
+  await uploads.set(`${a.id}/chat`, 'h1', 'file-1', 9e15, 0);
+  await uploads.set(`${b.id}/voice`, 'h2', 'file-2', 9e15, 0);
+  meanwhile(ws, async () => {
+    // The traveller sets Utility, with a model of each provider; annai records a photo uploaded to the other provider, and one to this one.
+    await saveRoles(ws, { ...(await readConfig(ws)).roles, utility: { models: [chat.id, other.id], level: 'low' } });
+    await uploads.set(`${b.id}/voice`, 'h3', 'file-3', 9e15, 0);
+    await uploads.set(`${a.id}/chat`, 'h4', 'file-4', 9e15, 0);
+  });
+  await removeProviderRecords(ws, a.id);
+  const cfg = await readConfig(ws);
+  assert.deepEqual([cfg.roles.utility.models, cfg.roles.utility.level], [[other.id], 'low'], 'the role set meanwhile stays, without the removed model');
+  assert.deepEqual([cfg.roles.main.models, cfg.roles['speech-out'].models, cfg.koeChosen], [[], ['browser-voice', other.id], 'classic']);
+  assert.ok(!JSON.stringify(await ws.readJSON(SYS_SETTINGS, '/llm/roles.json')).includes(chat.id), 'no place of the removed model is left in the file');
+  assert.deepEqual(await ws.readJSON(SYS_SETTINGS, '/llm/uploads.json'), { [`${b.id}/voice`]: { h2: { id: 'file-2', expiresAt: 9e15 }, h3: { id: 'file-3', expiresAt: 9e15 } } },
+    "the upload recorded meanwhile stays; the removed provider's, earlier and meanwhile, are gone");
+});
+
+test("a model's removal keeps a role saved after it was asked for and before its write, without the model", async () => {
+  const { ws } = await setup();
+  const a = router();
+  const chat = newModel(a.id, 'chat', { user: { providerId: 'a/chat' } });
+  const small = newModel(a.id, 'chat', { user: { providerId: 'a/small' } });
+  await saveProvider(ws, a, [chat, small]);
+  await saveRoles(ws, { main: { models: [chat.id, small.id], level: 'medium' } });
+  meanwhile(ws, async () => saveRoles(ws, { ...(await readConfig(ws)).roles, utility: { models: [small.id, chat.id], level: 'low' } }));
+  await removeModel(ws, chat.id);
+  const cfg = await readConfig(ws);
+  assert.deepEqual([cfg.roles.main.models, cfg.roles.utility.models, cfg.roles.utility.level], [[small.id], [small.id], 'low']);
+  assert.equal(cfg.models[chat.id], undefined);
+});
+
+// The two tests above save before the removal's write is called, so they pass even with a write that reads the roles before its locks. This one saves
+// while the write waits for the roles file's lock.
+test("a role saved while a provider's removal waits for the roles file's lock stays: the removal reads the roles only once it has the lock", async () => {
+  const { ws } = await setup();
+  const a = router();
+  const b = newProvider('provider-local-speech', { template: { version: '1.0.0', values: LOCAL_SPEECH_VALUES } });
+  const chat = newModel(a.id, 'chat', { user: { providerId: 'a/chat' } });
+  const other = newModel(b.id, 'voice', { user: { providerId: 'b/voice' } });
+  await saveProvider(ws, a, [chat]);
+  await saveProvider(ws, b, [other]);
+  await saveRoles(ws, { main: { models: [chat.id], level: 'medium' } });
+  let open = () => {};
+  const gate = new Promise((r) => { open = () => r(undefined); });
+  // The traveller's save has read the roles and holds their lock until the gate opens, which is when the removal's write has been called.
+  const saving = ws.update(SYS_SETTINGS, '/llm/roles.json', async (/** @type {any} */ roles) => {
+    await gate;
+    return { ...roles, utility: { models: [chat.id, other.id], level: 'high' } };
+  }, { author: 'user' });
+  const across = ws.writeAcross.bind(ws);
+  ws.writeAcross = /** @type {any} */ ((/** @type {any[]} */ ...args) => {
+    ws.writeAcross = across;
+    const removing = /** @type {any} */ (across)(...args);
+    open();
+    return removing;
+  });
+  await removeProviderRecords(ws, a.id);
+  await saving;
+  const cfg = await readConfig(ws);
+  assert.deepEqual([cfg.roles.utility.level, cfg.roles.utility.models, cfg.roles.main.models], ['high', [other.id], []], 'the role saved while the removal waited stays, and the removal took its model out of it');
+});
+
+// Uploads.set and forget wrote the whole map they had cached, so one that landed after a removal's commit (the file's lock queued it behind) wrote the
+// removed provider's records back.
+test("an upload recorded or forgotten for another provider while a provider's removal holds the uploads file's lock doesn't bring the removed provider's uploads back", async () => {
+  const { ws } = await setup();
+  const a = router();
+  const b = newProvider('provider-local-speech', { template: { version: '1.0.0', values: LOCAL_SPEECH_VALUES } });
+  const chat = newModel(a.id, 'chat', { user: { providerId: 'a/chat' } });
+  const voice = newModel(b.id, 'voice', { user: { providerId: 'b/voice' } });
+  await saveProvider(ws, a, [chat]);
+  await saveProvider(ws, b, [voice]);
+  const uploads = new Uploads(ws);
+  await uploads.set(`${a.id}/chat`, 'h1', 'file-1', 9e15, 0);
+  await uploads.set(`${b.id}/voice`, 'h2', 'file-2', 9e15, 0);
+  await uploads.set(`${b.id}/transcription`, 'h5', 'file-5', 9e15, 0);
+  /** @type {Promise<unknown>[]} */
+  let queued = [];
+  const across = ws.writeAcross.bind(ws);
+  ws.writeAcross = /** @type {any} */ (async (/** @type {any[]} */ changes, /** @type {any} */ o) => {
+    ws.writeAcross = across;
+    // Inside the transaction, with every lock of the removal held: the two writes start here, so the uploads file's lock queues them behind its commit.
+    const inTx = async (/** @type {any} */ t) => {
+      const out = await o.inTx(t);
+      queued = [uploads.set(`${b.id}/voice`, 'h3', 'file-3', 9e15, 0), uploads.forget(`${b.id}/transcription`)];
+      await new Promise((r) => setTimeout(r, 0));
+      return out;
+    };
+    return across(changes, { ...o, inTx });
+  });
+  await removeProviderRecords(ws, a.id);
+  await Promise.all(queued);
+  assert.deepEqual(await ws.readJSON(SYS_SETTINGS, '/llm/uploads.json'), { [`${b.id}/voice`]: { h2: { id: 'file-2', expiresAt: 9e15 }, h3: { id: 'file-3', expiresAt: 9e15 } } });
+});
+
+test("an upload record changes only its own endpoint in the file: what another writer saved since annai read it stays, and the endpoint's expired uploads go", async () => {
+  const { ws } = await setup();
+  const file = () => ws.readJSON(SYS_SETTINGS, '/llm/uploads.json');
+  const uploads = new Uploads(ws);
+  await uploads.set('pv-1/chat', 'old', 'file-old', 1000, 0);
+  await uploads.set('pv-1/chat', 'h1', 'file-1', 9e15, 0);
+  await ws.patch(SYS_SETTINGS, '/llm/uploads.json', { 'pv-2/chat': { h2: { id: 'file-2', expiresAt: 9e15 } } }, { author: 'system' });
+  await uploads.set('pv-1/chat', 'h3', 'file-3', 9e15, 5000);
+  assert.deepEqual(await file(), { 'pv-1/chat': { h1: { id: 'file-1', expiresAt: 9e15 }, h3: { id: 'file-3', expiresAt: 9e15 } }, 'pv-2/chat': { h2: { id: 'file-2', expiresAt: 9e15 } } });
+  await uploads.forget('pv-1/chat');
+  assert.deepEqual(await file(), { 'pv-2/chat': { h2: { id: 'file-2', expiresAt: 9e15 } } });
+  assert.equal(await uploads.get('pv-1/chat', 'h3'), null, "a forgotten endpoint's upload is no longer found");
 });
 
 test('a model whose ability the provider no longer has is skipped on read; records that are not valid are refused on save and skipped on read', async () => {

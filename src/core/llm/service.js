@@ -459,7 +459,6 @@ export function createLlm({
       if (!rec) return { plugin: null, protocols: [] };
       // What it keeps of the conversations is deleted first, while its key is here (spec §4.9); what is left was named before the tap.
       for (const m of await releasing(id, () => removeProviderRecords(ws, id), true)) bench.clear(m);
-      uploads.reload(); // removeProviderRecords took its uploads out of the file
       const last = !Object.values((await readConfig(ws)).providers).some((p) => p.plugin === rec.plugin) && Boolean((await plugins.installed())[rec.plugin]);
       return { plugin: last ? rec.plugin : null, protocols: last ? await drop(rec.plugin) : await pruned() };
     },
