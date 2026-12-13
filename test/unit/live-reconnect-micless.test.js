@@ -1,8 +1,8 @@
 // Live's tap while a session with no microphone (a typed line's, a reminder's, the page back in view) connects again after a drop or a move: the tap's
 // microphone opens at once, while it still connects, as on a session that drops while it listens: what is said waits for the new connection (the design
-// check of 2026-12-12, micless3-design-fable.md, its route T; the Deferred entry "A tap while a session with no microphone connects again opens no
-// microphone"). A tap on Shiori always means "I want to talk" (the user's pick, 2026-11-30, "Tap always talks"). On main every test here fails but three:
-// a reminder's microphone stays let go (two pins) and a close from elsewhere ends the wait (a pin). Lines and places are synthetic.
+// check of 2026-12-12, micless3-design-fable.md, its route T, which closed a Deferred entry of this shape). A tap on Shiori is to mean "I want to talk" (the user's
+// pick, 2026-11-30, "Tap always talks"; not built yet as a whole: a second tap here still stops the session, as on a listening one). Without route T every test
+// here fails but two: a reminder's microphone stays let go (two pins). Lines and places are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
@@ -22,6 +22,14 @@ const opens = (/** @type {any} */ k) => mics(k).filter((/** @type {string} */ l)
 const spoken = async (/** @type {any} */ k) => (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text);
 const setups = (/** @type {any} */ k) => got(k, 'setup').map((/** @type {any} */ m) => m.setup.sessionResumption?.handle ?? 'fresh');
 const couldnt = (/** @type {any} */ k) => k.notices.filter((/** @type {any} */ n) => n.title === "Koe's live voice couldn't start").length;
+const notes = (/** @type {any} */ k) => k.notices.map((/** @type {any} */ n) => [n.title, n.body]);
+/** What went to the newest connection since its setup, in order: 'start' and 'end' (activity), 'audio', 'text'. */
+const sent = (/** @type {any} */ k) => {
+  const all = k.server.received();
+  return all.slice(all.map((/** @type {any} */ m) => Object.keys(m)[0]).lastIndexOf('setup') + 1)
+    .map((/** @type {any} */ m) => (m.clientContent ? 'text' : m.realtimeInput?.activityStart ? 'start' : m.realtimeInput?.activityEnd ? 'end' : m.realtimeInput?.audio ? 'audio' : null))
+    .filter(Boolean);
+};
 /** The stand-in's setupComplete held for the connections numbered in `ns` (from 0), each until its release. @param {number[]} ns */
 function heldAt(...ns) {
   /** @type {Map<number, { p: Promise<unknown>, release: () => void }>} */
@@ -45,6 +53,33 @@ function holdSettings(k) {
   v.settings = async () => {
     asked += 1;
     if (asked === 1) await gate;
+    return settings();
+  };
+  return { release, asked: () => asked };
+}
+/** The voice settings read that a microphone's own start makes (live.js #listen), by a caller that is not a tap, held until release(): not the reads of the path that asked for it. @param {any} k */
+function holdListenSettings(k) {
+  /** @type {() => void} */
+  let release = () => {};
+  const gate = new Promise((r) => { release = () => r(undefined); });
+  let asked = 0;
+  let arm = false;
+  const live = k.agent.live;
+  const v = live.c.voice;
+  const settings = v.settings.bind(v);
+  const listen = live.listen.bind(live);
+  live.listen = (/** @type {boolean} */ tap) => { // #listen asks for the settings before it first waits
+    arm = !tap && asked === 0;
+    const p = listen(tap);
+    arm = false;
+    return p;
+  };
+  v.settings = async () => {
+    if (arm) {
+      arm = false;
+      asked += 1;
+      await gate;
+    }
     return settings();
   };
   return { release, asked: () => asked };
@@ -95,13 +130,14 @@ test('a second tap in that wait stops it: closed, the retry let go, no microphon
   const k = await droppedTyped(h);
   try {
     assert.equal(k.agent.tap(), 'listening');
+    const first = k.agent.live.tapping; // the second tap resets `tapping`: keep the first's
     await until(() => k.agent.live.listening, 5000);
     assert.equal(k.agent.tap(), 'stopped');
     assert.equal(k.agent.live.state, 'closed');
     assert.equal(k.agent.state.name, 'sleeping');
     await until(() => k.server.openCount() === 0, 5000);
     assert.equal(k.platform.mic.isOpen(), false);
-    assert.equal(await Promise.race([k.agent.live.tapping ?? 'none', wait(1000).then(() => 'pending')]) !== 'pending', true, 'the first tap\'s wait ended');
+    assert.equal(await Promise.race([first, wait(1000).then(() => 'pending')]), 'ok', 'the first tap\'s wait ended');
     assert.equal(k.agent.tap(), 'listening');
     await until(() => listens(k), 5000);
     assert.equal(k.platform.mic.isOpen(), true);
@@ -112,7 +148,7 @@ test('a second tap in that wait stops it: closed, the retry let go, no microphon
   }
 });
 
-test('the reconnect fails for good after the tap: as a session that drops for good while it listens: closed, its microphone closed, no card, and the next tap starts a session of its own', async () => {
+test('the reconnect fails for good after the tap, what they said waiting: closed, its microphone closed, one card (it was live and was cut off), the dock Tap to talk, and the next tap starts a session of its own', async () => {
   const k = await typed(heldAt());
   try {
     const llm = k.agent.live.c.llm;
@@ -128,6 +164,9 @@ test('the reconnect fails for good after the tap: as a session that drops for go
     const tapping = k.agent.live.tapping;
     await until(() => k.agent.live.listening, 5000);
     assert.equal(k.agent.state.name, 'listening', 'the dock in the wait');
+    k.platform.mic.feed(cat(quiet(0.3), await clip('where-eat'), quiet(1)), 16_000);
+    await soon(async () => k.agent.live.view.name !== 'hearing' && (await k.events(['live.turn'])).length >= 1, 8000); // their turn ended; nothing can be sent yet
+    assert.deepEqual(notes(k), [], 'no card while it still connects');
     fail();
     llm.live = live;
     await until(() => k.agent.live.state === 'closed', 5000);
@@ -136,7 +175,8 @@ test('the reconnect fails for good after the tap: as a session that drops for go
     assert.equal(k.platform.mic.isOpen(), false);
     assert.deepEqual(mics(k), ['mic open', 'mic close']);
     assert.equal(k.agent.state.name, 'sleeping');
-    assert.equal(couldnt(k), 0);
+    assert.equal(couldnt(k), 0, 'not the card of a start that failed');
+    assert.deepEqual(notes(k), [["Koe's live voice was interrupted", 'Tap to try again.']]);
     assert.equal(k.agent.tap(), 'listening');
     await until(() => listens(k), 5000);
   } finally {
@@ -159,7 +199,7 @@ test('the new connection drops during the microphone\'s own reads: the tap still
     await until(() => k.agent.live.listening, 5000);
     assert.notEqual(k.agent.state.name, 'sleeping', 'the dock in the second wait');
     h.release(2);
-    await until(() => listens(k), 5000); // back: listens() asks for her not busy, which a session connecting again is
+    await until(() => listens(k), 5000); // back: listens() needs her not busy, which a session still connecting is
     assert.equal(opens(k), 1);
   } finally {
     h.all();
@@ -179,8 +219,32 @@ test('the same window with no reconnect before it: the connection drops during t
     s.release();
     await until(() => k.agent.live.listening, 5000);
     h.release(1);
-    await until(() => listens(k), 5000); // back: listens() asks for her not busy, which a session connecting again is
+    await until(() => listens(k), 5000); // back: listens() needs her not busy, which a session still connecting is
     assert.equal(opens(k), 1);
+  } finally {
+    h.all();
+    await k.done();
+  }
+});
+
+test('a reminder\'s microphone starting on a session with none (the switch off), the link drops during its settings read, and a tap: the tap joins that start, and its microphone opens once it has given up, once', async () => {
+  const h = heldAt(1);
+  const k = await typed(h, [{ said: 'Sure.', audio: tone(0.2) }, { said: 'The sun sets soon.', audio: tone(0.2) }]);
+  try {
+    const s = holdListenSettings(k);
+    const done = Promise.resolve(k.agent.wake(REMINDER)).catch(() => {});
+    await until(() => s.asked() === 1, 5000);
+    drop(k);
+    await until(() => k.server.connections().length === 2, 5000);
+    assert.equal(k.agent.tap(), 'listening');
+    s.release();
+    await until(() => k.agent.live.listening, 5000); // in the gap: the reminder's start has no connection and lets go, the tap's own follows
+    assert.deepEqual(mics(k), ['mic open']);
+    h.release(1);
+    await until(() => listens(k), 5000);
+    assert.equal(opens(k), 1);
+    assert.equal(await Promise.race([k.agent.live.tapping, wait(1000).then(() => 'pending')]), 'ok');
+    await Promise.race([done, wait(300)]);
   } finally {
     h.all();
     await k.done();
@@ -367,13 +431,49 @@ test('Keep my music playing on, a reminder she was saying when the link dropped,
   }
 });
 
-test('a close from elsewhere during the wait (the quiet spell\'s): the tap\'s wait ends, nothing listens, no card (a pin)', async () => {
+// The floor after a tap (the user's pick, 2026-11-12, "Wait for you, briefly"): what waits goes in after the traveller's first turn, or after 2 s with no speech.
+for (const after of [0, 300, 1200]) {
+  test(`Keep my music playing on, a reminder in flight at the drop, a tap in the gap, and the traveller speaks ${after} ms after it is back: their turn goes in first, the reminder after and said once, no silent card`, async () => {
+    const h = heldAt(1);
+    const k = await liveKit([{ said: 'The sun sets in thirty minutes.', audio: tone(3) }, { heard: 'Where can we eat?', said: 'There is a diner ahead.', audio: tone(0.3) }, { said: 'The sun sets in thirty minutes.', audio: tone(0.3) }], { pace: 1, agent: { secondMs: 1000 }, server: { holdSetup: h.holdSetup } });
+    try {
+      await keep(k, true);
+      await k.voice.unlock();
+      k.platform.streamSpeed = 1;
+      const done = Promise.resolve(k.agent.wake(REMINDER)).catch(() => {});
+      await until(() => k.agent.live.view.name === 'speaking', 5000);
+      await wait(300);
+      drop(k);
+      await until(() => k.server.connections().length === 2, 5000);
+      await wait(100);
+      assert.equal(k.agent.tap(), 'listening');
+      await until(() => k.agent.live.listening, 5000);
+      h.release(1);
+      await until(() => k.server.openCount() === 1, 5000);
+      await wait(after);
+      k.platform.mic.feed(cat(quiet(0.3), await clip('where-eat'), quiet(1)), 16_000);
+      await soon(async () => (await spoken(k)).filter((t) => !t.endsWith('✂')).length === 2, 8000);
+      assert.deepEqual((await spoken(k)).filter((t) => !t.endsWith('✂')), ['There is a diner ahead.', 'The sun sets in thirty minutes.'], 'she answered them, then said the reminder');
+      assert.deepEqual(sent(k).filter((x) => x !== 'audio'), ['start', 'end', 'text'], 'their turn went in before the reminder');
+      await idleAtOnce({ agent: k.agent.live });
+      assert.deepEqual(await cards(k), [], 'no silent card');
+      assert.equal((await k.events(['reminder.told'])).length, 1);
+      assert.equal(opens(k), 1);
+      await Promise.race([done, wait(500)]);
+    } finally {
+      h.all();
+      await k.done();
+    }
+  });
+}
+
+test('a close from elsewhere while the tap\'s microphone listens in the gap (the quiet spell\'s): closed, its microphone closed, no card (a pin)', async () => {
   const h = heldAt(1);
   const k = await droppedTyped(h);
   try {
     assert.equal(k.agent.tap(), 'listening');
     const tapping = k.agent.live.tapping;
-    await wait(50);
+    await until(() => k.agent.live.listening, 5000);
     k.agent.live.close('quiet');
     const r = await Promise.race([tapping, wait(1000).then(() => 'pending')]);
     await wait(200);
@@ -399,9 +499,10 @@ test('what the traveller says after the tap, before it is back: it waits for the
     await soon(async () => k.agent.live.view.name !== 'hearing' && got(k, 'realtimeInput').length === 0 && k.platform.mic.isOpen() && (await k.events(['live.turn'])).length >= 1, 8000); // their turn ended, nothing sent yet
     h.release(1);
     await soon(async () => (await spoken(k)).some((t) => t.includes('diner')), 8000);
-    const order = k.server.received().map((/** @type {any} */ m) => Object.keys(m)[0]);
-    const after = order.slice(order.lastIndexOf('setup') + 1);
-    assert.ok(after.includes('realtimeInput'), 'what was said went to the new connection');
+    const now = sent(k);
+    assert.equal(now.filter((x) => x === 'start').length, 1, 'one activity start on the new connection');
+    assert.equal(now.filter((x) => x === 'end').length, 1, 'one activity end');
+    assert.ok(now.includes('audio'), 'what was said went to the new connection');
     assert.equal(opens(k), 1);
   } finally {
     h.all();

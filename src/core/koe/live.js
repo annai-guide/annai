@@ -648,11 +648,11 @@ export class LiveKoe {
 
   /**
    * The microphone opens on the open session; what is said streams live, only while someone speaks. tap: the traveller's tap asks for it, so it opens while the session
-   * connects again too (open, its connection gone), as on a session that drops while it listens: what is said meanwhile waits for the new connection (#send). @param {boolean} [tap]
+   * connects again too (state open, no connection), as on a session that drops while it listens: what is said meanwhile waits for the new connection (#send). @param {boolean} [tap]
    */
   listen(tap = false) {
-    // One at a time: two in flight would open two microphones; a close lets go of the one in flight, so the next session starts its own.
-    if (this.#listening) return this.#listening;
+    // One at a time: two in flight would open two microphones; a close lets go of the one in flight, so the next session starts its own. A tap asks again once one not its own ends (it gives up with no connection).
+    if (this.#listening) return tap ? this.#listening.then(() => this.listen(true)) : this.#listening;
     const p = this.#listen(tap).finally(() => { if (this.#listening === p) this.#listening = null; });
     this.#listening = p;
     return p;
@@ -924,7 +924,7 @@ export class LiveKoe {
     }
     if (!this.c.voice?.on) return 'typing';
     this.#lift();
-    if (this.state === 'closed' && this.#owed.waiting.length) this.#holdForUser();
+    if ((this.state === 'closed' || (this.state === 'open' && !this.#s)) && (this.#owed.waiting.length || this.#owed.sent.length)) this.#holdForUser();
     this.tapping = this.#ready(this.open('tap', { mic: true })).then((ok) => ok || !this.#failed ? 'ok' : 'failed', () => 'failed');
     return 'listening';
   }
@@ -2201,8 +2201,10 @@ export class LiveKoe {
   /** Only in its caller's generation: a close since did it all (a tap may have opened another). @param {boolean} cut @param {number} [gen] */
   #gone(cut, gen = this.#gen) {
     if (this.state === 'closed' || gen !== this.#gen) return;
+    const heard = Boolean(this.#input); // what they said into it is lost: a card says so
     this.close('dropped');
     this.c.dropped(cut);
+    if (heard) this.c.notice({ tone: 'warn', title: t`Koe's live voice was interrupted`, body: t`Tap to try again.` });
   }
 
   /**
