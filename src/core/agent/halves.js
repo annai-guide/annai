@@ -761,15 +761,20 @@ export class Halves {
     if (this.#elsewhere(w)) return;
     if (await fn()) return;
     const failed = this.#liveId;
+    let unmade = this.live.failed; // read before any wait: an open begun meanwhile (a tap, a note) starts it over (live.js #start)
     await this.#refresh();
     if (this.#elsewhere(w)) return;
-    if (this.koeState === 'text') return this.koe.enqueue(w);
     // That model rests now, and the next in Koe's list can take it: a note or a reminder doesn't lose its moment. (A typed line is written by the try.)
-    if (this.koeState === 'live' && this.#liveId !== failed && (await fn())) return;
-    if (this.#elsewhere(w)) return; // after every wait: the one the second model's connection was
+    if (this.koeState === 'live' && this.#liveId !== failed) {
+      if (await fn()) return;
+      unmade = this.live.failed;
+      await this.#refresh(); // it may rest too: Koe · Chat or Kokoro takes it
+      if (this.#elsewhere(w)) return; // after every wait: the one the second model's connection was
+    }
+    if (this.koeState === 'text') return this.koe.enqueue(w);
     if (this.koeState !== 'down') {
       this.#koeSaid(); // no session can answer a typed line now (today's spend reached or its read refused, or the link failed, which rests nothing): Kokoro waits no longer
-      if (w.kind === 'user' && this.live.failed) this.live.unanswered(t`Koe's live voice couldn't start`);
+      if (w.kind === 'user' && unmade && this.koeState === 'live') this.live.unanswered(t`Koe's live voice couldn't start`); // the connection itself couldn't be made: not a close that won, not the spend
       // No session could take Kokoro's note for the user, and Koe stays live (today's spend reached or its read refused): annai shows it.
       if (isForUser(w)) await this.#backstop([w]);
       this.#annai(w); // in the open conversation, which is the wake's: #elsewhere has just asked
@@ -985,7 +990,8 @@ export class Halves {
         await this.koe.opening.catch(() => {});
         const e = await this.live.write(text, own);
         if (!e) return this.kokoro.send(text, own); // another conversation was loaded meanwhile
-        return this.#alongside(this.#live(() => this.live.send(e, text), { kind: 'user', text, logged: true, ...(e?.scope ? { scope: e.scope } : {}) }));
+        this.#lines++; // a tap whose open this line shares fails with it: the line's card says it (#liveTapFailed)
+        return this.#alongside(this.#live(() => this.live.send(e, text), { kind: 'user', text, logged: true, ...(e?.scope ? { scope: e.scope } : {}) }).finally(() => { this.#lines--; }));
       }
       this.koe.send(text, own);
     }, (e) => {
@@ -1106,6 +1112,9 @@ export class Halves {
   /** What follows a live tap whose session could not open (or nothing). @type {Promise<void> | undefined} */
   #tapFollow;
 
+  /** The lines they sent that #live still places. */
+  #lines = 0;
+
   /**
    * A tap's live session could not open: Koe's way is worked out again. If another Realtime model now answers, the tap goes to it;
    * if Classic (or Kokoro) can answer and is idle, the tap goes to it (a half already working is never tapped: a tap stops a turn);
@@ -1113,13 +1122,14 @@ export class Halves {
    */
   async #liveTapFailed() {
     const was = this.#liveId;
+    const sent = this.#lines > 0; // a line sent into the same open fails with it, and says so (#live): one card
     await this.#refresh();
     const again = this.koeState === 'live' && this.#liveId !== was && this.live.state === 'closed' && !this.live.busy;
     if (again || (this.koeState !== 'live' && this.#idle(this.talking))) {
       this.#tapNow();
       if (again) return this.#tapFollow; // the next model may fail too
     }
-    if (this.koeState === 'live') this.#notice({ tone: 'warn', title: t`Koe's live voice couldn't start`, body: t`Tap to try again.` });
+    if (this.koeState === 'live' && !sent) this.#notice({ tone: 'warn', title: t`Koe's live voice couldn't start`, body: t`Tap to try again.` });
     else if (this.koeState === 'down') this.#notice({ tone: 'warn', title: t`Koe's live voice couldn't start`, body: t`Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.` });
   }
 

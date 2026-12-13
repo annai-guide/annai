@@ -220,10 +220,12 @@ export class LiveKoe {
    * answers (the user's turn, and annai's ask again); tools: tool calls came, and nothing else yet (the user's turn is then asked again at SILENT_S);
    * told: annai's own lines in that text, sent again where a fresh session gets it again; more: what she says after a call she speaks after,
    * answered aloud (#tool): nothing new goes in until it comes (#idle); cue: the text is annai's ask once more, so silence on it ends in annai saying them;
-   * fyi: the text tells her of what annai said itself (told), which asks for nothing, so silence on it is an answer (#silent); typed: a line they sent (#gone).
-   * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, told: string[], more?: boolean, cue?: boolean, fyi?: boolean, typed?: boolean } | null}
+   * fyi: the text tells her of what annai said itself (told), which asks for nothing, so silence on it is an answer (#silent).
+   * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, told: string[], more?: boolean, cue?: boolean, fyi?: boolean } | null}
    */
   #due = null;
+  /** A line they sent (send: typed, a photo, a tapped choice) that she has not answered, aloud or on screen yet (her words, her sound, a card or a question of hers): the link losing the session first is the line's card (#gone). A lookup of hers or their own speech doesn't end it; a close does. */
+  #typed = false;
   /** A silent session was replaced already, with no answer since: the next silence is only traced. */
   #rescued = false;
   /** Sends waiting for the session to be ready (a tap's first words, a reconnect). @type {((s: LiveSession) => void)[]} */
@@ -811,6 +813,7 @@ export class LiveKoe {
     // The user's turn going on ends first: no session is left waiting for its end.
     if (this.#input?.active) this.#s?.activity('end', {});
     this.#answer(undefined);
+    this.#typed = false;
     this.state = 'closed';
     this.#unmark();
     this.#lapsed = false;
@@ -1056,7 +1059,8 @@ export class LiveKoe {
     for (const im of takes ? images : []) if (im.type === 'image' && im.data) this.#send((s) => s.image({ mediaType: im.mediaType, data: im.data }));
     // A line the user sends (typed, a tapped choice, a hand-over) cuts in on the note in flight as their spoken start does (#cutIn).
     const cut = this.#owed.sent.length ? this.#cutIn() : {};
-    this.#text(koeLine(e.data, String(text ?? '').trim(), { unseen: !takes }), 'playedMs' in cut ? cut : undefined, false, [], true);
+    this.#text(koeLine(e.data, String(text ?? '').trim(), { unseen: !takes }), 'playedMs' in cut ? cut : undefined);
+    this.#typed = true;
     return true;
   }
 
@@ -1316,7 +1320,7 @@ export class LiveKoe {
    * told: the lines in it that are annai's own (a reminder, a cue), which the log holds none of: What each half sees shows them.
    * @param {string} text @param {{ playedMs?: number }} [cut] @param {boolean} [strict] @param {string[]} [told]
    */
-  #text(text, cut, strict = false, told = [], typed = false) {
+  #text(text, cut, strict = false, told = []) {
     this.#stopped = false; // the next input: she says what she makes for it
     this.#trail = null;
     if (this.#hear) delete this.#hear.peak; // a note going in as a lyric ends: her reply to it answers the note, not the lyric
@@ -1324,7 +1328,7 @@ export class LiveKoe {
     const ts = Date.now();
     for (const line of told) this.#told.push({ ts, text: line });
     this.#send((s) => s.text(text, { interrupt: Boolean(cut), ...cut }));
-    this.#answer(text, strict, told, typed);
+    this.#answer(text, strict, told);
   }
 
   /**
@@ -1332,9 +1336,9 @@ export class LiveKoe {
    * open now began before it, and is marked so (before), whatever it brings later (#answers). What she says after a call ('') follows no input: nothing is marked.
    * @param {string | null | undefined} text @param {boolean} [strict] @param {string[]} [told]
    */
-  #answer(text, strict = text === null, told = [], typed = false) {
+  #answer(text, strict = text === null, told = []) {
     clearTimeout(this.#due?.timer);
-    this.#due = text === undefined || this.state === 'closed' ? null : { text, timer: null, strict, tools: false, told, typed };
+    this.#due = text === undefined || this.state === 'closed' ? null : { text, timer: null, strict, tools: false, told };
     if (this.#due && text !== '' && this.#t) this.#t.before = true;
     this.#arm();
   }
@@ -1426,9 +1430,9 @@ export class LiveKoe {
     const held = !this.#owed.sent.length; // a note in flight is not this text's to keep: the new input shows it (#cutIn)
     const gen = this.#gen;
     const ok = await this.#reconnect('silent', { fresh: true });
-    if (!ok) return this.#gone(false, gen, true, due);
+    if (!ok) return this.#gone(false, gen);
     const text = /** @type {string} */ (due.text); // never null or '' here: both were answered above
-    if (!this.#due) this.#text(text, undefined, false, due.told, due.typed);
+    if (!this.#due) this.#text(text, undefined, false, due.told);
     else {
       // The new input is answered first. What went in goes back to wait behind it, as the entries it was: each wake she was given in it (#given; its line is a line of the text) as
       // its own, with its wake, out of #given, so the rest at that answer lets go of nothing and a close hands it on until it is in again (#idle); the rest of the text, the user's
@@ -1515,6 +1519,7 @@ export class LiveKoe {
     if (e.type === 'audio' || e.type === 'tool' || (e.type === 'said' && realWord(e.text))) this.#poke();
     if (this.#answers(e)) {
       this.#answer(undefined); // it answers
+      if (e.type === 'audio' || e.type === 'said') this.#typed = false; // her sound or words answer a line they sent; a call or the end of a turn alone doesn't
       this.#rescued = false;
       this.#noBack = 0;
     }
@@ -1980,6 +1985,7 @@ export class LiveKoe {
       // the user has the note, which she may have said of another (real Gemini, 2026-11-12: she said note 1, and called it for note 2, lost): the
       // note is shown on a silent card, at worst something the user heard (the user's pick).
       if (REACH.includes(e.name) && !out.isError) {
+        if (!t.before) this.#typed = false; // a card or a question answers a line they sent, unless her turn began before it
         const those = this.#owed.sent.filter((w) => flight.includes(w)); // one that went in during the call is for the ask once more (#settle)
         if (e.name === 'already_told' && those.length) {
           this.c.left?.(those, true);
@@ -2163,8 +2169,8 @@ export class LiveKoe {
   }
 
   /**
-   * A close annai didn't ask for: what it cut is kept, marked ✂, and it connects again once, with its handle where it has one
-   * (else fresh), waiting longer each drop with no turn between, three at most; if that fails, Halves goes on without it.
+   * A close annai didn't ask for: what it cut is kept, marked ✂, and it connects again once per drop, with its handle where it has one (else fresh), after a
+   * wait that doubles with each drop, for up to three drops in a row with no turn between; a try that fails, or a fourth drop, ends it: Halves goes on without it.
    * @param {LiveSession} s @param {{ kind: string | null }} c @param {string} why
    */
   async #closed(s, { kind }, why) {
@@ -2201,17 +2207,18 @@ export class LiveKoe {
   }
 
   /** Only in its caller's generation: a close since did it all (a tap may have opened another). @param {boolean} cut @param {number} [gen] @param {boolean} [link] false: not the link's */
-  #gone(cut, gen = this.#gen, link = true, due = this.#due) {
+  #gone(cut, gen = this.#gen, link = true) {
     if (this.state === 'closed' || gen !== this.#gen) return;
     const heard = link && Boolean(this.#input); // a card says so: what was said into it is not answered by Koe
+    const sent = link && this.#typed; // before the close lets go of it
     this.close('dropped');
     this.c.dropped(cut);
-    if (link && due?.typed) this.unanswered(t`Koe's live voice was interrupted`);
+    if (sent) this.unanswered(t`Koe's live voice was interrupted`);
     else if (heard) this.c.notice({ tone: 'warn', title: t`Koe's live voice was interrupted`, body: t`Tap to try again.` });
   }
 
-  /** A card: a line they sent, the link lost before her answer (#gone first, Halves #live). @param {string} title */
-  unanswered(title) { this.c.notice({ tone: 'warn', title, body: t`Your message wasn't answered. Send it again.` }); }
+  /** A card: a line they sent, the link lost before her answer (#gone, Halves #live). It says only that she didn't answer: Kokoro may, after it. @param {string} title */
+  unanswered(title) { this.c.notice({ tone: 'warn', title, body: t`Koe didn't answer your message. If no answer comes, send it again.` }); }
 
   /**
    * Re-arms the quiet spell: no exchange (her sound, words or tool calls, text going in, a tap or typing) for that long closes it
