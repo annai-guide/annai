@@ -224,7 +224,7 @@ export class LiveKoe {
    * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, told: string[], more?: boolean, cue?: boolean, fyi?: boolean } | null}
    */
   #due = null;
-  /** A line they sent (send: typed, a photo, a tapped choice) that she has not answered, aloud or on screen yet (her words, her sound, a card (show) or a question (ask) of hers): the link losing the session first is the line's card (#gone). A lookup of hers, her already_told (which never answers the user) or their own speech doesn't end it; a close does. */
+  /** A line they sent (send: typed, a photo, a tapped choice) went into this session: the link losing it, with no microphone listening, says to send it again if no answer comes (#gone). Only a close ends it: no provider says which input a reply of hers answers, so whether she answered it is never asked here; they see it. */
   #typed = false;
   /** A silent session was replaced already, with no answer since: the next silence is only traced. */
   #rescued = false;
@@ -1519,7 +1519,6 @@ export class LiveKoe {
     if (e.type === 'audio' || e.type === 'tool' || (e.type === 'said' && realWord(e.text))) this.#poke();
     if (this.#answers(e)) {
       this.#answer(undefined); // it answers
-      if (e.type === 'audio' || e.type === 'said') this.#typed = false; // her sound or words answer a line they sent; a call or the end of a turn alone doesn't
       this.#rescued = false;
       this.#noBack = 0;
     }
@@ -1994,7 +1993,6 @@ export class LiveKoe {
       }
       if ((e.name === 'show' || e.name === 'ask') && !out.isError) {
         this.#answered(false); // a card or question answers what was heard
-        if (!t.before) this.#typed = false; // and a line they sent, in a turn begun after it; her already_told never answers the user (tools.js)
         if (this.#due?.strict && !t.before) this.#answer(undefined); // in a turn begun before the input, it answers nothing (#answers)
       } else if (e.name === 'tell_kokoro' && !out.isError) this.#answered(false); // asking Kokoro about it answers the user too: they are in it
       const silent = SILENT.includes(e.name);
@@ -2213,12 +2211,12 @@ export class LiveKoe {
     const sent = link && this.#typed; // before the close lets go of it
     this.close('dropped');
     this.c.dropped(cut);
-    if (sent) this.unanswered(t`Koe's live voice was interrupted`);
-    else if (heard) this.c.notice({ tone: 'warn', title: t`Koe's live voice was interrupted`, body: t`Tap to try again.` });
+    if (heard) this.c.notice({ tone: 'warn', title: t`Koe's live voice was interrupted`, body: t`Tap to try again.` });
+    else if (sent) this.unanswered(t`Koe's live voice was interrupted`);
   }
 
-  /** A card: a line they sent, the link lost before her answer (#gone, Halves #live). It says only that she didn't answer: Kokoro may, beside it. @param {string} title */
-  unanswered(title) { this.c.notice({ tone: 'warn', title, body: t`Koe didn't answer your message. If no answer comes, send it again.` }); }
+  /** A card: the link lost a session a line of theirs went into (#gone), or none came up for it (Halves #live). It claims nothing of her answer, which the page can't know: they send it again if none comes (Kokoro's may, beside it). @param {string} title */
+  unanswered(title) { this.c.notice({ tone: 'warn', title, body: t`If no answer comes, send your message again.` }); }
 
   /**
    * Re-arms the quiet spell: no exchange (her sound, words or tool calls, text going in, a tap or typing) for that long closes it
