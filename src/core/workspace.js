@@ -178,7 +178,8 @@ export class Workspace {
   /**
    * Changes files in any scopes in one transaction: all of them, with their log entries, or none (a move's two ends). A change writes content
    * (null deletes), merges patch into a JSON file (missing: {}), or writes what update gives for the file read in the path's lock, as update()
-   * reads (one not there stays so), with its own options, no guard; one per path. Each path's lock is taken in sorted order, as writeMany's
+   * reads (one not there stays so), with its own options, no guard. An update's null deletes the file (update() stores JSON null). One change per
+   * path: reads come before any write, so of two for a path the later overwrites the earlier, and reads the file as it was before the call. Each path's lock is taken in sorted order, as writeMany's
    * were. inTx: more in the same transaction, Tx calls only (a forget); what it returns is returned; stores: those it needs too.
    * @template T
    * @param {{ scope: string, path: string, content?: string | Uint8Array | ArrayBuffer | object | null, patch?: object, update?: (current: any) => any, opts: WriteOptions }[]} changes

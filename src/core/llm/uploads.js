@@ -1,4 +1,5 @@
 import { SYS_SETTINGS } from '../scopes.js';
+import { mergePatch } from '../patch.js';
 import { sameOrigin, noRedirect } from './contract.js';
 
 /**
@@ -52,23 +53,20 @@ export class Uploads {
   async expires(endpointId, hash) {
     return (await this.#load())[endpointId]?.[hash]?.expiresAt ?? 0;
   }
-  /** @param {string} endpointId @param {string} hash @param {string} id @param {number} expiresAt */
+  /** Records an upload and drops the endpoint's expired ones. The file changes only this endpoint's entry (a merge patch in its lock), so another writer's stays (spec §4.9). @param {string} endpointId @param {string} hash @param {string} id @param {number} expiresAt */
   async set(endpointId, hash, id, expiresAt, now = Date.now()) {
     const map = await this.#load();
-    const kept = Object.fromEntries(Object.entries(map[endpointId] ?? {}).filter(([, v]) => v.expiresAt > now));
-    map[endpointId] = { ...kept, [hash]: { id, expiresAt } };
-    await this.ws.write(SYS_SETTINGS, PATH, map, { author: 'system' });
+    const was = map[endpointId] ?? {};
+    const mine = { ...Object.fromEntries(Object.entries(was).filter(([, v]) => !(v.expiresAt > now)).map(([h]) => [h, null])), [hash]: { id, expiresAt } };
+    map[endpointId] = mergePatch(was, mine);
+    await this.ws.patch(SYS_SETTINGS, PATH, { [endpointId]: mine }, { create: true, author: 'system' });
   }
   /** Forgets an endpoint's uploads: it said one was unknown or expired, or annai deleted them. @param {string} endpointId */
   async forget(endpointId) {
     const map = await this.#load();
     if (!map[endpointId]) return;
     delete map[endpointId];
-    await this.ws.write(SYS_SETTINGS, PATH, map, { author: 'system' });
-  }
-  /** Reads the file again at the next use: a provider's removal took its uploads out of it (spec §4.9). */
-  reload() {
-    this.#map = null;
+    await this.ws.patch(SYS_SETTINGS, PATH, { [endpointId]: null }, { create: true, author: 'system' });
   }
   /** @param {string} endpointId */
   off(endpointId) {
