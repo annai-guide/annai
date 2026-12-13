@@ -73,6 +73,8 @@ Chief's order of work on usage (superseded by the later notes under "Found by th
 
 The order of work now (chief's message, Wed 2026-12-09 03:02 PST, with the user's words that night: "annai actually is not time bounded. we can work when there is space now."): the session works until a usage mark chief set (in the machine-only notes), then lands (committed, this file current, nothing running) and sends chief one line; the room above it is kept for other sessions' time-bound work. A fix to a phone report of the user's still comes first whenever one comes: say so in a line and chief finds the room. Each public push its own request to chief.
 
+Chief, Sat 2026-12-12 (read 21:07 PST; chief's, not the user's words): the session runs on account d with no landing mark; at chief's usage mark one line to chief. A planned pause tonight, at a time chief sets: until then only steps that land within 15 minutes (no new long build, e2e series or review fan-out); at chief's "land now": commit, this file current, agents and background shells ended within 15 minutes, no reply; when chief sends "go on": read this file whole and check CronList.
+
 ## Open
 
 States: not started, planning, building, under review, merged, paused (on what).
