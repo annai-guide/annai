@@ -1,5 +1,5 @@
 {
-  "build": "50ac3776928b",
+  "build": "005d74e18008",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -278,7 +278,7 @@
     "/src/ui/screens/simulate.js": "16dddd363254",
     "/src/ui/screens/shiori.js": "20679fd866b4",
     "/src/ui/screens/sees.js": "6a674fc473ae",
-    "/src/ui/screens/talk.js": "46a3535827f9",
+    "/src/ui/screens/talk.js": "78a4adc7ea32",
     "/src/ui/screens/tools.js": "52d6c4d56a08",
     "/src/ui/screens/trace.js": "5d8a2b40dd07",
     "/src/ui/screens/trip.js": "a86a306cdf6b",
