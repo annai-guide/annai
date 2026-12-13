@@ -1600,9 +1600,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### While the phone is too full to save, Spend per day doesn't count what is spent meanwhile
 - **Kind:** known limitation.
-- **What the traveller sees:** with Spend per day set, while the phone is too full to save, what is spent meanwhile (live talk, reminders said aloud, a call under way as it filled) isn't saved, so Spend per day doesn't count it, and live talk isn't stopped at it. Once there is room, Shiori's turns may spend up to the cap on top, the day's total passing it by that much, with no card for the total.
+- **What the traveller sees:** with Spend per day set, while the phone is too full to save, what is spent meanwhile (live talk, reminders said aloud, a call under way as it filled) isn't saved, so Spend per day doesn't count it, and live talk doesn't stop for it. Once there is room, Shiori's turns and live talk go on up to the cap as saved, so the day's real total passes it by what was spent meanwhile; the budget card shows only the saved total.
 - **Why:** annai counts spend from what it saved: one answer, read from the store (spec §6.6, `spentToday` in src/core/agent/budgets.js). Counting what couldn't be saved needs a second record, kept in memory, which disagrees with the store (a removed conversation's cost leaves the store, not the record) and starts again at each reload: new state to keep right, for a phone that is full. annai's own count of live talk was built for it, and taken out (the user's U375, 2026-12-12).
-- **Revisit when:** a Trace shows a day past the cap on a full phone.
+- **Revisit when:** a provider's bill shows a day's spend past the cap that Spend per day didn't count, on a phone too full to save.
 - **Approved:** 2026-12-12, the user's U375 on Q-DT (their pick in chief's dialog), "Fail closed (Recommended)", as they saw it: "With a cap set, an unreadable spend stops live talk with a card, as Shiori's turns already do. The in-memory count is removed. Reverses the rule in place since 2026-11-25. A phone too full to save still isn't counted (written as a known limitation)."
 
 ### After a long, heavy history, the spending figures take a moment
