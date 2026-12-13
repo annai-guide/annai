@@ -5,6 +5,7 @@ import { editionsOf, articleUrl, pageUrl, wikiSaid, guideEditions, wikimediaTurn
 import { cut, CHAIN, ROWS } from '../../core/web-search.js';
 import { anySignal } from '../../core/signals.js';
 import { t } from '../../core/l10n.js';
+import { thrownWords } from '../../core/errors.js';
 
 /**
  * annai's free search: Exa, Parallel and Firecrawl, which answer a web app's search with no key, each through its MCP address,
@@ -52,7 +53,7 @@ function failure(name, e) {
   /* en */
   const why = s ? `${name} answered ${s}${s === 429 ? ' (its free limit)' : ''}`
     : e?.kind === 'cors' || e?.kind === 'network' || e instanceof TypeError ? `${name} couldn't be reached`
-      : e?.kind === 'answer' ? `${name} sent an answer annai can't read` : `${name}: ${e?.message ?? e}`;
+      : e?.kind === 'answer' ? `${name} sent an answer annai can't read` : `${name}: ${thrownWords(e)}`;
   return Object.assign(new Error(why), { status: s, kind: e?.kind });
 }
 

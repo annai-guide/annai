@@ -1,6 +1,7 @@
 export { t, tc, plural, asUser } from '../core/l10n.js';
 import { t, lang } from '../core/l10n.js';
 import { parseNum } from '../core/intl.js';
+import { thrownWords } from '../core/errors.js';
 
 /** A lang attribute for words in a language that may not be the screens' (a plugin's): the tag, else none. @param {string} [tag] */
 export const otherLang = (tag) => (tag && tag !== lang() ? tag : undefined);
@@ -168,7 +169,7 @@ export function messageOf(e) {
   // The screens' words where an error carries them (shown), else its message or a schema's refusals (LESSONS 2026-10-27).
   if (typeof e?.shown === 'string') return e.shown;
   if (!Array.isArray(e?.errors)) {
-    const m = String(e?.message ?? e);
+    const m = thrownWords(e);
     return typeof e?.pluginId === 'string' && m.startsWith(`${e.pluginId}: `) ? m.slice(e.pluginId.length + 2) : m;
   }
   return e.errors.map((/** @type {string} */ x) => {

@@ -11,7 +11,7 @@ import { formatRefused } from '../voice/formats.js';
 import { SYS } from '../scopes.js';
 import { sleep as defaultSleep } from '../signals.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
-import { shownFor } from '../errors.js';
+import { shownFor, thrownWords } from '../errors.js';
 import { limitMedia } from '../agent/refusals.js';
 import { quote } from '../agent/blocks.js';
 
@@ -225,7 +225,7 @@ export function whyOf(e, { role = 'main', online = true } = {}) {
   if (e instanceof ProviderError) return { kind: e.kind, message: e.message, ...(e.provider ? { provider: e.provider } : {}), ...(e.said ? { said: e.said } : {}) };
   // An error annai names keeps its name, from which a screen makes its words; any other, its message as it was.
   const name = /** @type {any} */ (e)?.name;
-  return { message: String(/** @type {any} */ (e)?.message ?? e), ...(typeof name === 'string' && shownFor(name) ? { name } : {}) };
+  return { message: thrownWords(e), ...(typeof name === 'string' && shownFor(name) ? { name } : {}) };
 }
 
 /**
@@ -697,7 +697,7 @@ export async function callRole(c) {
           if (keeps) sendable = heardIds(unsent, sendable);
         } catch (e) {
           const said = /** @type {any} */ (e)?.said;
-          attempts.push({ model: id, name: model.name, outcome: 'no-speech', ms: 0, error: String(/** @type {any} */ (e)?.message ?? e), ...(said ? { said } : {}) });
+          attempts.push({ model: id, name: model.name, outcome: 'no-speech', ms: 0, error: thrownWords(e), ...(said ? { said } : {}) });
           break;
         }
       }
@@ -734,7 +734,7 @@ export async function callRole(c) {
         await record(model.name, full.text, reply.stop, reasoning, full.parts, reply.citations);
         return { reply: full, attempts, usage, cost, answeredBy: model.name, modelId: id, first, tried: byOf(model.name).tried };
       } catch (e) {
-        const err = e instanceof ProviderError ? e : new ProviderError('plugin', String(/** @type {any} */ (e)?.message ?? e));
+        const err = e instanceof ProviderError ? e : new ProviderError('plugin', thrownWords(e));
         // What a call that failed had used is spent, stopped, timed out or cut off part-way: the turn's record (the Trace, the day's
         // spend) counts it.
         const spent = Boolean(err.usage && Object.values(err.usage).some((v) => typeof v === 'number' && v > 0));

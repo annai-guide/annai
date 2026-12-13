@@ -12,6 +12,7 @@ import { editionsOf, nearUrl, GEOSEARCH_MAX_M, articlesOf, wikiSaid, merged, art
 import { WIKI_EVERY_KM } from '../../core/pack/plan.js';
 import { RESULT_MAX } from '../../core/agent/tools.js';
 import { t as words } from '../../core/l10n.js';
+import { thrownWords } from '../../core/errors.js';
 
 export { KINDS };
 
@@ -91,7 +92,7 @@ function sunOnly(i, e) {
   const t = sunTimes(noon, i.lat, i.lng);
   const hm = (/** @type {number | null} */ x) => (x === null ? '' : timeIn(x, tz));
   /* en */
-  const head = `Open-Meteo didn't answer (${String(/** @type {any} */ (e)?.message ?? e).replace(/\.$/, '')}), so there is no forecast. Worked out on the phone, in this phone's time zone (${tz}): `;
+  const head = `Open-Meteo didn't answer (${thrownWords(e).replace(/\.$/, '')}), so there is no forecast. Worked out on the phone, in this phone's time zone (${tz}): `;
   /* en */
   if (t.polar === 'day') return `${head}the sun doesn't set that day.`;
   /* en */

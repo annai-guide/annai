@@ -18,6 +18,7 @@ import { t } from '../l10n.js';
 import { sentences } from '../intl.js';
 import { summaryLanguage } from '../agent/compaction.js';
 import { languageSettings, NATIVE } from '../languages.js';
+import { thrownWords } from '../errors.js';
 
 /**
  * The recap (spec §13): the utility model writes /trip/recap.md from the trip as it went (the
@@ -180,7 +181,7 @@ export function recapError(e, { names } = {}) {
     return sentences(t`No model could write it.`, ...failedText(e.attempts, { names }).split('\n'), t`Check Settings → Models, then try again.`);
   }
   if (e instanceof ProviderError) return sentences(explain(e), t`Try again in a while.`);
-  return String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e);
+  return String(/** @type {any} */ (e)?.shown ?? thrownWords(e));
 }
 
 /**

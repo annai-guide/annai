@@ -19,6 +19,7 @@ import { isArrival } from '../after/stamps.js';
 import { SIMULATION } from './simulate.js';
 import { t } from '../l10n.js';
 import { asSentence } from '../intl.js';
+import { thrownWords } from '../errors.js';
 
 /**
  * Live mode (spec §11): where the user is and what they are doing, the watches and the plan's own
@@ -506,7 +507,7 @@ export class Live {
     try {
       wrong = type.validate(when);
     } catch (e) {
-      throw new Error(/* en */ `The ${type.type} trigger couldn't check this watch (${String(/** @type {any} */ (e)?.message ?? e).replace(/\.$/, '')}). Try another kind of watch.`);
+      throw new Error(/* en */ `The ${type.type} trigger couldn't check this watch (${thrownWords(e).replace(/\.$/, '')}). Try another kind of watch.`);
     }
     if (wrong) throw new Error(/* en */ `A ${type.type} watch: ${wrong}.`);
     const fallback = typeof i.fallback === 'string' ? i.fallback.trim() : '';
@@ -804,7 +805,7 @@ export class Live {
 
   /** Whether this problem is new, whatever its numbers say ("12 bytes left", a seq). @param {unknown} e */
   #isNew(e) {
-    const key = `${/** @type {any} */ (e)?.name}: ${String(/** @type {any} */ (e)?.message ?? e).replace(/\d+/g, '#')}`;
+    const key = `${/** @type {any} */ (e)?.name}: ${thrownWords(e).replace(/\d+/g, '#')}`;
     if (this.#told.has(key)) return false;
     if (this.#told.size >= 50) this.#told.clear();
     this.#told.add(key);
@@ -816,7 +817,7 @@ export class Live {
     if (!this.#isNew(e)) return;
     const at = this.clock.now();
     // What failed may be the writing too: the line waits until it can be written, on the real clock (a simulation's stops when it ends).
-    const write = () => logEvent(this.store, SYS_DEVICE, { type: 'error', actor: 'system', data: { kind: 'read', message: String(/** @type {any} */ (e)?.message ?? e) } }, at).catch(() => (this.#sim?.clock ?? this.clock).set(write, RECHECK_MS));
+    const write = () => logEvent(this.store, SYS_DEVICE, { type: 'error', actor: 'system', data: { kind: 'read', message: thrownWords(e) } }, at).catch(() => (this.#sim?.clock ?? this.clock).set(write, RECHECK_MS));
     write();
   }
 
@@ -999,7 +1000,7 @@ export class Live {
         });
         this.#gpsOn.set(s, typeof off === 'function' ? off : () => {});
       } catch (e) {
-        this.#gpsFailed({ error: 'unavailable', message: String(/** @type {any} */ (e)?.message ?? e) });
+        this.#gpsFailed({ error: 'unavailable', message: thrownWords(e) });
       }
     }
   }
@@ -1424,7 +1425,7 @@ export class Live {
    * validate and next are asked at every look, so a count would switch a whole plugin off for one watch. @param {string} scope @param {TriggerType} type @param {Watch} w @param {unknown} e @param {string} step
    */
   #cant(scope, type, w, e, step) {
-    this.#noteOnce(scope, step, { type: type.type, watch: w.id, ...(planned({ watch: w.id }) ? { title: String(w.when.title ?? '') } : { reminder: w.fallback }), why: String(/** @type {any} */ (e)?.message ?? e) });
+    this.#noteOnce(scope, step, { type: type.type, watch: w.id, ...(planned({ watch: w.id }) ? { title: String(w.when.title ?? '') } : { reminder: w.fallback }), why: thrownWords(e) });
   }
 
   /**

@@ -3,6 +3,7 @@
  * but reads no PDFs, and for a PDF's preview. annai's own code has no PDF library; the official PDF pages plugin brings one.
  */
 import { PluginError, isPluginBug } from './registry.js';
+import { thrownWords } from './errors.js';
 
 export const MAX_PAGES = 10; // pages drawn for a model, at most
 export const PAGE_EDGE = 1600; // px, a page picture's longest side for a model
@@ -33,7 +34,7 @@ export function runningPdfPages(registry) {
       } catch (e) {
         if (!isPluginBug(e)) throw e;
         registry.fail(pluginId, /* en */ 'pdf pages', e);
-        throw new PluginError(pluginId, /* en */ `Its PDF pages failed: ${/** @type {any} */ (e)?.message ?? e}`, { cause: e });
+        throw new PluginError(pluginId, /* en */ `Its PDF pages failed: ${thrownWords(e)}`, { cause: e });
       }
     },
   };

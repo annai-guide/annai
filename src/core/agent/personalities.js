@@ -3,6 +3,7 @@ import { readAppSettings, updateAppSettings } from '../settings.js';
 import { sha256Hex } from '../hash.js';
 import { utf8 } from '../bytes.js';
 import { t } from '../l10n.js';
+import { thrownWords } from '../errors.js';
 
 /**
  * Personalities (spec §14.1): full Markdown files in /me/personalities/ that Shiori can rewrite
@@ -121,7 +122,7 @@ export async function tunePersonality({ agent, name, text, reason, callId, wake 
     if (!call) /* en */ return 'Not changed: the review gave no clear answer. Try again later.';
     verdict = { approve: call.input?.approve === true, why: String(call.input?.why ?? '') };
   } catch (e) {
-    /* en */ return `Not changed: the review couldn't run (${String(/** @type {any} */ (e)?.message ?? e)}). Try again later.`;
+    /* en */ return `Not changed: the review couldn't run (${thrownWords(e)}). Try again later.`;
   }
   if (!verdict.approve) /* en */ return `Not changed: ${verdict.why || 'the review turned it down.'}`;
   if ((await agent.settings()).askBeforeTuning) {

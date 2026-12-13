@@ -32,6 +32,11 @@ export class EnglishError extends Error {
   /** @type {boolean | string} */ en = true;
 }
 
+/** A caught value's words: its message; an Event with none (an image that wouldn't load) by its target and type; else as text. @param {any} e */
+export function thrownWords(e) {
+  return String(e?.message ?? (e instanceof Event ? `${e.target?.constructor?.name ?? ''} ${e.type} event`.trimStart() : e));
+}
+
 /**
  * The screens' words for an error annai names, by its name (an error kept as data has its name, not its words); undefined for
  * any other. @param {string} name

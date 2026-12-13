@@ -640,12 +640,18 @@ test("host: a fetch that fails because the device is offline is the tool's answe
   assert.equal(registry.isDisabled('online'), false);
 });
 
-test("the rule for whose failure an error is wherever a plugin's own code makes the request and reads the reply (the tool path, and the like; an endpoint type's call goes by position): the browser's own words for a request it couldn't make or finish are the link's, by whole words, so a plugin's own TypeError that only names an identifier is its bug (cut-send-fix2, 2)", () => {
-  for (const message of ['Failed to fetch', 'Load failed', 'network error', 'NetworkError when attempting to fetch resource.', 'The network connection was lost.', 'Failed to fetch https://a.test/']) {
-    assert.equal(isFetchFailure(new TypeError(message)), true, message);
-    assert.equal(isPluginBug(new TypeError(message)), false, message);
-  }
-  for (const message of ['this.fetchModels is not a function', "Cannot read properties of undefined (reading 'networkState')", 'networks is not iterable', "Cannot read properties of undefined (reading 'fetchModels')"]) {
+/** A value as an engine of the fetch-words measurement handed it to a plugin's code: its class and its words. @param {any} r a row of test/fixtures/fetch-words.json */
+const madeFrom = (r) => (r.class === 'DOMException' ? new DOMException(r.message, r.name) : r.class === 'ErrorEvent' ? new ErrorEvent('error', { message: r.message })
+  : r.type ? new Event(r.type) : new (/** @type {any} */ (globalThis)[r.class])(r.message));
+
+test("the rule for whose failure an error is wherever a plugin's own code makes the request and reads the reply (the tool path, and the like; an endpoint type's call goes by position): each engine's own sentences for a request it couldn't make or finish, as measured, are the link's, and every bug the measurement made counts, whatever it names (fetch, the network); a browser Event with no words is an answer (cut-send-fix2, 2; boundary-next)", async () => {
+  const { rows } = JSON.parse(await readFile(new URL('../fixtures/fetch-words.json', import.meta.url), 'utf8'));
+  assert.equal(rows.length, 261);
+  const read = rows.filter((/** @type {any} */ r) => isPluginBug(madeFrom(r)) !== r.counts).map((/** @type {any} */ r) => `${r.engine} ${r.group} ${r.class} ${r.message ?? r.type}: ${r.counts ? 'spared' : 'counted'}`);
+  assert.deepEqual(read, []);
+  for (const r of rows.filter((/** @type {any} */ r) => r.group === 'link' && r.class === 'TypeError')) assert.equal(isFetchFailure(madeFrom(r)), true, r.message);
+  for (const message of ['this.fetchModels is not a function', "Cannot read properties of undefined (reading 'networkState')", 'networks is not iterable', "Cannot read properties of undefined (reading 'fetchModels')",
+    'The network connection was lost.', 'Failed to fetch https://a.test/', 'Failed to fetch dynamically imported module: https://a.test/x.js']) {
     assert.equal(isFetchFailure(new TypeError(message)), false, message);
     assert.equal(isPluginBug(new TypeError(message)), true, message);
   }
@@ -662,6 +668,15 @@ test("isBadAddress reads each engine's own words for a `new URL` that refused an
   }
   assert.equal(isBadAddress(new Error('Invalid URL')), false, 'only a TypeError is the engine');
   assert.equal(isBadAddress('Invalid URL'), false);
+});
+
+test("isBadAddress reads Chromium's and Firefox's words for an address with a name or password in it, from their fetch and their `new Request` (measured: fetch-words, 2026-12-12), which only the word \"fetch\" spared before (boundary-next)", () => {
+  for (const message of ["Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://u:p@a.test/",
+    "Failed to construct 'Request': Request cannot be constructed from a URL that includes credentials: https://u:p@a.test/",
+    'Window.fetch: https://u:p@a.test/ is an url with embedded credentials.', 'Request constructor: https://u:p@a.test/ is an url with embedded credentials.']) {
+    assert.equal(isBadAddress(new TypeError(message)), true, message);
+    assert.equal(isPluginBug(new TypeError(message)), false, message);
+  }
 });
 
 test('registry: switching a plugin off after repeated errors is told once, with its last error (spec §5.5)', async () => {

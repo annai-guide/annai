@@ -36,6 +36,7 @@ import { scopeTitle } from '../scopes.js';
 import { readFile, readerRoles } from './reading.js';
 import { runningPdfPages } from '../pdf-pages.js';
 import { FILES_ONLY, PHOTO_ONLY, handoverOf } from '../handover.js';
+import { thrownWords } from '../errors.js';
 
 /**
  * Shiori's loop (spec §6). Wakes go into one queue. A turn builds the context, calls the main
@@ -2403,7 +2404,7 @@ export class Agent {
    * @param {unknown} e
    */
   #notSaved(e) {
-    return this.#notice({ tone: 'warn', title: t`Something for Shiori wasn't saved`, body: String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e), error: e }).catch(() => {});
+    return this.#notice({ tone: 'warn', title: t`Something for Shiori wasn't saved`, body: String(/** @type {any} */ (e)?.shown ?? thrownWords(e)), error: e }).catch(() => {});
   }
 
   /**
@@ -2430,7 +2431,7 @@ export class Agent {
         blobs.push(sent.data ? { bytes: fromBase64(sent.data), type: sent.mediaType } : { hash: sent.hash, type: sent.mediaType });
       } catch (e) {
         // Not dropped quietly: the user hears which photo didn't go, and why (spec §17).
-        await this.#notice({ tone: 'warn', title: t`A photo wasn't sent to Shiori`, body: sentences(t`${p.path}: ${String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)}`, t`The message went without it.`),
+        await this.#notice({ tone: 'warn', title: t`A photo wasn't sent to Shiori`, body: sentences(t`${p.path}: ${String(/** @type {any} */ (e)?.shown ?? thrownWords(e))}`, t`The message went without it.`),
           error: e, said: sentences(t`A photo wasn't sent to Shiori`, t`The message went without it.`) });
       }
     }
@@ -3524,7 +3525,7 @@ export class Agent {
       return reading.how === 'told' || reading.how === 'pages' ? parts : Object.assign(parts, { unread: true });
     } catch (e) {
       /* en */
-      return Object.assign([{ type: /** @type {const} */ ('text'), text: `${stub} It couldn't be described: ${await withoutSecrets(this.store, /** @type {any} */ (e)?.message ?? e)}` }], { unread: true });
+      return Object.assign([{ type: /** @type {const} */ ('text'), text: `${stub} It couldn't be described: ${await withoutSecrets(this.store, thrownWords(e ?? ''))}` }], { unread: true });
     }
   }
 
@@ -4349,7 +4350,7 @@ export class Agent {
 
   /** The microphone stopped while listening (another app took it, say): a card says why, and a wait for an answer ends. @param {Error} e */
   #earFailed(e) {
-    const problem = this.voice?.problem(e) ?? { title: t`Listening stopped`, body: String(/** @type {any} */ (e)?.shown ?? e?.message ?? e), plain: /* en */ 'Listening stopped' };
+    const problem = this.voice?.problem(e) ?? { title: t`Listening stopped`, body: String(/** @type {any} */ (e)?.shown ?? thrownWords(e)), plain: /* en */ 'Listening stopped' };
     this.#closeEar();
     const stuck = Boolean(/** @type {any} */ (e)?.stuck); // dictation failed, and the microphone it fell back to runs on sound that's stuck (the Voice marked it)
     this.#notice(stuck ? soundStuck() : { tone: 'warn', title: problem.title, body: problem.body });
@@ -4648,7 +4649,7 @@ export function tidyFailed(why, plain = false, { names } = {}) {
  * @param {unknown} e
  */
 export function stoppedCard(e) {
-  return { tone: /** @type {const} */ ('warn'), title: t`Shiori stopped`, body: t`Something went wrong: ${String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)}`, error: e };
+  return { tone: /** @type {const} */ ('warn'), title: t`Shiori stopped`, body: t`Something went wrong: ${String(/** @type {any} */ (e)?.shown ?? thrownWords(e))}`, error: e };
 }
 
 /**

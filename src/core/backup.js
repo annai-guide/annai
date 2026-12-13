@@ -10,6 +10,7 @@ import { t, lang } from './l10n.js';
 import { OFFICIAL_NAMES, STORAGE_NAMES } from './official-names.js';
 import { officialName, pluginName } from './llm/official.js';
 import { sentences, size } from './intl.js';
+import { thrownWords } from './errors.js';
 
 /**
  * Backups to the places this device backs up to (spec §12.4); a storage type moves them. Single writer: a place whose newest backup is
@@ -191,7 +192,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
    */
   async function clean(e, rec) {
     const te = e instanceof TargetError ? e : null;
-    const message = await withoutSecrets(store, String(/** @type {any} */ (e)?.message ?? e));
+    const message = await withoutSecrets(store, thrownWords(e));
     const choices = rec && Array.isArray(te?.choices)
       ? await withoutSecretsIn(store, te.choices.slice(0, 20).map((c) => ({ label: String(c?.label ?? '').slice(0, 200), config: settingsOf(rec, c?.config) })), { strict: true })
         .catch(() => undefined)
@@ -517,7 +518,7 @@ export function createBackups({ store, ws, registry, plugins = null, app, label,
         checkManifest(manifest);
       } catch (e) {
         // What is wrong with it goes to the Trace; the screen says it in a few plain words.
-        const why = String(/** @type {any} */ (e)?.message ?? e);
+        const why = thrownWords(e);
         await log('backup.peek', { target: id, type: rec.type, backup: backupId, problem: (await withoutSecrets(store, why)).slice(0, 500) });
         if (/** @type {any} */ (e)?.newer) throw Object.assign(new TargetError('other', /* en */ "This backup was made by a newer annai: update annai first."), { shown: t`This backup was made by a newer annai: update annai first.` });
         throw Object.assign(new TargetError('other', /* en */ "This backup is damaged."), { shown: t`This backup is damaged.` });

@@ -4,6 +4,7 @@ import { readAppSettings, updateAppSettings } from '../settings.js';
 import { anySignal } from '../signals.js';
 import { cut as cutAt } from '../web-search.js';
 import { withoutSecrets } from './net.js';
+import { thrownWords } from '../errors.js';
 
 /**
  * Tools (spec §5.4, §7.2). The loop's own tools come first, then each name's owner among running
@@ -122,7 +123,7 @@ export async function runTool(tool, input, call, store) {
   } catch (e) {
     const err = /** @type {any} */ (e);
     // The stop's and the time limit's words are annai's; a tool's are the note when the keys can't be read.
-    /* en */ output = { content: err?.stopped ? 'Stopped by the user.' : `Error: ${e === timedOut ? timedOut.message : await withoutSecrets(store, err?.message ?? err)}`, isError: true };
+    /* en */ output = { content: err?.stopped ? 'Stopped by the user.' : `Error: ${e === timedOut ? timedOut.message : await withoutSecrets(store, thrownWords(err ?? ''))}`, isError: true };
   } finally {
     clearTimeout(timer);
   }

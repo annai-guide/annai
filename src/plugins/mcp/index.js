@@ -13,6 +13,7 @@ import { fromBase64 } from '../../core/bytes.js';
 import { sha256Hex } from '../../core/hash.js';
 import { t, plural } from '../../core/l10n.js';
 import { num } from '../../core/intl.js';
+import { thrownWords } from '../../core/errors.js';
 
 /**
  * The built-in MCP client plugin (spec §5.1): each MCP server the user adds gives Shiori its tools, as mcp_<server>_<tool>.
@@ -141,7 +142,7 @@ export async function activate(annai) {
   const adding = new Set();
   /** A failure's words, every secret blanked, the ones being added too: Shiori's, or the screen's (shown). @param {unknown} e @param {string[]} [own] @param {boolean} [shown] */
   const words = async (e, own = [], shown = false) => {
-    let text = String((shown ? /** @type {any} */ (e)?.shown : undefined) ?? /** @type {any} */ (e)?.message ?? e);
+    let text = String((shown ? /** @type {any} */ (e)?.shown : undefined) ?? thrownWords(e));
     for (const s of own) if (s && s.length >= 4) text = text.split(s).join(/* en */ '«key»');
     return withoutSecrets(store, text);
   };
@@ -225,7 +226,7 @@ export async function activate(annai) {
         if (sees) images.push({ mediaType: im.mediaType, hash: entry.hash, path: shown });
       } catch (e) {
         /* en */
-        content = content.replace(was, `An image (${im.mediaType}), which annai couldn't keep: ${/** @type {any} */ (e)?.message ?? e}`);
+        content = content.replace(was, `An image (${im.mediaType}), which annai couldn't keep: ${thrownWords(e)}`);
       }
     }
     return images.length ? { content, images } : content;

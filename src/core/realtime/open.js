@@ -5,6 +5,7 @@ import { isPluginBug } from '../registry.js';
 import { utf8 } from '../bytes.js';
 import { t, plural } from '../l10n.js';
 import { sentences, asSentence } from '../intl.js';
+import { thrownWords } from '../errors.js';
 
 /**
  * Live sessions (the Koe and Kokoro design, "Realtime sessions"; spec §15). annai opens the WebSocket itself, only at
@@ -352,7 +353,7 @@ export async function testLive(session, { onAudio, ms = 10_000 } = {}) {
       : KINDS.has(how) ? sentences(t`The session closed before it answered.`, explain(new ProviderError(/** @type {any} */ (how), ''))) : t`It answered, but not aloud in words.`;
     return { ok, steps: [...opened(), { step: 'live', ok, detail }] };
   } catch (e) {
-    const err = e instanceof ProviderError ? e : new ProviderError('plugin', String(/** @type {any} */ (e)?.message ?? e));
+    const err = e instanceof ProviderError ? e : new ProviderError('plugin', thrownWords(e));
     return { ok: false, steps: [{ step: err.kind === 'auth' || err.kind === 'credit' ? 'key' : 'access', ok: false, detail: explain(err) }] };
   } finally {
     off();

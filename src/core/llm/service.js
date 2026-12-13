@@ -21,6 +21,7 @@ import { Kept, keyPrint, keeperOf } from './kept.js';
 import { speechCall } from './speech.js';
 import { withoutSecretsIn } from '../agent/net.js';
 import { openLive, testLive, restOnRefusal } from '../realtime/open.js';
+import { thrownWords } from '../errors.js';
 
 /**
  * Everything the UI needs to talk to models (spec §9): providers and their settings, the protocol
@@ -232,7 +233,7 @@ export function createLlm({
   const inUse = (list) => new Set(list.flatMap((p) => Object.values(providerOf(p).abilities).filter((a) => a.on).map((a) => a.type)));
   /** Prunes the protocol plugins nothing needs (decision 10); a refusal is logged and leaves the rest for a later prune, as the removal that asked went through. @returns {Promise<string[]>} the ones removed */
   const pruned = () => readConfig(ws).then((c) => prune(plugins, inUse(Object.values(c.providers)))).catch(async (e) => {
-    await logEvent(store, SYS, { type: 'error', data: { kind: 'prune', message: /* en */ `Unused protocol plugins couldn't be removed: ${e?.message ?? e}` } }).catch(() => {});
+    await logEvent(store, SYS, { type: 'error', data: { kind: 'prune', message: /* en */ `Unused protocol plugins couldn't be removed: ${thrownWords(e)}` } }).catch(() => {});
     return [];
   });
   /**
@@ -433,7 +434,7 @@ export function createLlm({
         } catch (e) {
           // The screens' words where the error has them: these lines are for the import screen alone.
           const shown = /** @type {any} */ (e)?.shown;
-          const why = typeof shown === 'string' ? shown : String(/** @type {any} */ (e)?.message ?? e).replace(/^[\w.-]+: /, '');
+          const why = typeof shown === 'string' ? shown : thrownWords(e).replace(/^[\w.-]+: /, '');
           failed.set(why, [...(failed.get(why) ?? []), p.name]);
         }
         if (!had[rec.plugin] && (await plugins.installed())[rec.plugin] && !providers().some((x) => x.plugin === rec.plugin)) await drop(rec.plugin, 'system').catch(() => {});

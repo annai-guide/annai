@@ -1,5 +1,6 @@
 import { t } from './l10n.js';
 import { asSentence } from './intl.js';
+import { thrownWords } from './errors.js';
 
 /** Words said of plugins in several places, in annai's English for models and the log; the screens' words are the functions below. */
 /* en */
@@ -49,29 +50,39 @@ const BUGS = [TypeError, ReferenceError, RangeError, SyntaxError, EvalError, URI
  * InvalidStateError or NotFoundError. */
 const BUG_NAMES = new Set(['SyntaxError', 'InvalidCharacterError', 'DataCloneError', 'HierarchyRequestError', 'IndexSizeError']);
 
+/** A request the engine couldn't make or finish, in its words as measured (fetch-words, 2026-12-12). */
+const FAILED = new RegExp(`^(?:${[
+  'Failed to fetch', // Chromium; a cut body's text() too
+  'network error', // Chromium: a cut body's stream
+  'Load failed', // WebKit: all
+  'FetchEvent\\.respondWith received an error: .*', // WebKit, through annai's service worker
+  'NetworkError when attempting to fetch resource\\.', // Firefox
+  'Content-Length header of network response exceeds response Body\\.', // Firefox: a cut body
+  'Error in input stream', // Firefox: a cut body's stream
+].join('|')})$`, 's');
+
 /**
- * Whether an error is the browser's own account of a request it couldn't make or finish (offline: "Failed to fetch", Safari's "Load failed",
- * Chrome's "network error", Firefox's "NetworkError when attempting to fetch resource"): the link's, when a plugin's own code reads the reply (§17).
+ * Whether an error is the browser's own account of a request it couldn't make or finish: the link's, when a plugin's own code reads the reply (§17).
  * Part of the rule (isPluginBug) wherever annai runs a plugin's code outside an endpoint type's call (a tool, a hook, a drawing, a provider's
  * list, sign-in and the like), for code that calls the browser's own fetch; an endpoint type's call decides by position (call.js asProviderError).
- * By whole words, so a plugin's own TypeError that only names something with "fetch" or "network" in it (`this.fetchModels is not a function`,
- * `reading 'networkState'`) is its bug. The browsers give no code, so words are all there is.
+ * By the engines' whole sentences (they give no code): a plugin's TypeError naming fetch (`this.fetch is not a function`) is its bug, as is a
+ * sentence not measured; an Event with no words (an image that wouldn't load) is an answer.
  * @param {unknown} e
  */
 export function isFetchFailure(e) {
-  return e instanceof TypeError && /\b(fetch|network|load failed)\b/i.test(e.message);
+  return (e instanceof TypeError && FAILED.test(e.message)) || (e instanceof Event && typeof (/** @type {any} */ (e)).message !== 'string');
 }
 
 /**
  * An address the user typed that isn't one (`new URL` throws): the user's to fix, not a plugin's bug. Where a plugin's own code makes the request
  * (isPluginBug's paths) annai has no address to check, so the engine's words are what there is: Chromium's "Invalid URL", WebKit's "cannot be parsed
- * as a URL" (and its fetch's "URL is not valid or contains user credentials."), Firefox's "is not a valid URL". A sentence this list doesn't know
- * counts as a crash, for that run of annai only: nothing of a plugin's failures is kept. An endpoint type's call, a live open and a model list
+ * as a URL" (and its fetch's "URL is not valid or contains user credentials."), Firefox's "is not a valid URL"; credentials, Chromium's "includes
+ * credentials", Firefox's "embedded credentials". A sentence this list doesn't know counts as a crash, for that run of annai only: nothing of a plugin's failures is kept. An endpoint type's call, a live open and a model list
  * check the typed address by state, before the plugin's code runs (call.js, open.js, service.js); a `run` type's call and its own list are left out of that check, as such a type may need no address
  * (the scripted model's is empty). This test goes by the engine's words and knows no type, so a `run` type's own "Invalid URL" is spared like any other's.
  * @param {unknown} e
  */
-export const isBadAddress = (e) => e instanceof TypeError && /invalid url|failed to parse url|cannot be parsed as a url|is not a valid url|url is not valid/i.test(e.message);
+export const isBadAddress = (e) => e instanceof TypeError && /invalid url|failed to parse url|cannot be parsed as a url|is not a valid url|url is not valid|includes credentials|embedded credentials/i.test(e.message);
 
 /**
  * Whether an error is a bug in a plugin's code (spec §5.5) rather than its answer, outside callOnce's and speechCall's calls (asProviderError):
@@ -79,12 +90,12 @@ export const isBadAddress = (e) => e instanceof TypeError && /invalid url|failed
  * (AllFailedError, ProviderError, StorageFullError, ValidationError, PluginError and the rest) are no crash class, so what annai's own APIs throw for
  * a refusal, a limit or a link never counts. Its throws of a crash class are for a wrong argument (bytes.js), a wrong return (call.js) and inflate's
  * RangeErrors (zip.js turns them into a ZipError); a crash class the engine throws inside one of its APIs counts too (`readJSON`
- * on a file that isn't JSON), as in the plugin's own code. A fetch the browser couldn't make (isFetchFailure) is an answer (§17).
+ * on a file that isn't JSON), as in the plugin's own code. A fetch the browser couldn't make (isFetchFailure, a wordless Event too) is an answer (§17).
  * @param {unknown} e
  */
 export function isPluginBug(e) {
-  if (!(e instanceof Error)) return true;
   if (isFetchFailure(e) || isBadAddress(e)) return false;
+  if (!(e instanceof Error)) return true;
   return BUGS.some((B) => e instanceof B) || (e instanceof DOMException && BUG_NAMES.has(e.name));
 }
 
@@ -275,7 +286,7 @@ export class Registry {
    */
   threw(pluginId, name, e) {
     if (isPluginBug(e)) this.#fail(pluginId, name, e);
-    else this.#note(pluginId, { name, message: String(/** @type {any} */ (e)?.message ?? e) });
+    else this.#note(pluginId, { name, message: thrownWords(e) });
   }
 
   /**
@@ -299,10 +310,10 @@ export class Registry {
       } catch (e) {
         // A start's failure is that launch's: a line in the Trace and the card, never a count (annai never switches a plugin off for not starting).
         // Any other call counts when it is a crash; the error still reaches the caller.
-        if (name === 'starting') this.#note(pluginId, { name, message: String(/** @type {any} */ (e)?.message ?? e) });
+        if (name === 'starting') this.#note(pluginId, { name, message: thrownWords(e) });
         else this.threw(pluginId, name, e);
         const was = /** @type {any} */ (e);
-        const message = String(was?.message ?? e);
+        const message = thrownWords(e);
         // What went wrong: annai's words for the screens where it has them (shown), else the plugin's own, or annai's own English check (en).
         const why = typeof was?.shown === 'string' ? was.shown : message.startsWith(`${pluginId}: `) ? message.slice(pluginId.length + 2) : message;
         // annai's own words are the frame, in the screens' words; no words to frame leaves "Starting failed." (asSentence drops the colon);
@@ -330,12 +341,12 @@ export class Registry {
   /** @param {string} pluginId @param {string} name @param {any} e */
   #fail(pluginId, name, e) {
     // Switched off already (its code may still run: a live driver's close() as its session ends, a late timer): it has failed enough, so nothing more is counted.
-    if (this.#disabled.has(pluginId)) return this.#note(pluginId, { name, message: String(e?.message ?? e) });
+    if (this.#disabled.has(pluginId)) return this.#note(pluginId, { name, message: thrownWords(e) });
     const n = (this.#failures.get(pluginId) ?? 0) + 1;
     this.#failures.set(pluginId, n);
-    this.#note(pluginId, { name, message: String(e?.message ?? e), count: n });
+    this.#note(pluginId, { name, message: thrownWords(e), count: n });
     // The card's last error is annai's own words for it where it has them (shown: a sentence in the screens' language), else the message.
-    if (n >= this.maxFailures) this.disable(pluginId, { kind: 'failed', count: n }, typeof e?.shown === 'string' ? e.shown : String(e?.message ?? e));
+    if (n >= this.maxFailures) this.disable(pluginId, { kind: 'failed', count: n }, typeof e?.shown === 'string' ? e.shown : thrownWords(e));
   }
 
   /**

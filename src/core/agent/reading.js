@@ -9,6 +9,7 @@ import { KOE_CLASSIC, modelOf } from '../llm/config.js';
 import { fromBase64, toBase64 } from '../bytes.js';
 import { MAX_PAGES, PAGE_EDGE } from '../pdf-pages.js';
 import { withoutSecrets } from './net.js';
+import { thrownWords } from '../errors.js';
 
 /**
  * The least a reader waits for its first words, in seconds: what a role waits for a model's first words by default (§9.6), so a role's
@@ -173,7 +174,7 @@ export async function readFile(file, model, o) {
           /* en */
           // What the readers said when they failed (out of credit, say) comes first; "no model here reads PDFs" only when none does.
           /* en */
-          const why = `The PDF pages plugin couldn't draw its pages: ${await withoutSecrets(o.store, /** @type {any} */ (e)?.message ?? e)}`;
+          const why = `The PDF pages plugin couldn't draw its pages: ${await withoutSecrets(o.store, thrownWords(e ?? ''))}`;
           return reading('failed', [failed, why, reader ? '' : noReader('pdf')].filter(Boolean).join('\n'));
         } finally {
           clearTimeout(late);

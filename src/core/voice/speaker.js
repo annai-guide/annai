@@ -4,6 +4,7 @@ import { modelOf, speechKind, SPEECH_DEFAULTS } from '../llm/config.js';
 import { anySignal } from '../signals.js';
 import { t } from '../l10n.js';
 import { STAND_IN_NAMES } from './where.js';
+import { thrownWords } from '../errors.js';
 
 /**
  * Speaking (spec §10.1). What Shiori says arrives as text, a piece at a time; each complete sentence goes to the first working entry of the
@@ -439,7 +440,7 @@ export class Utterance {
           ahead.stop.abort();
           this.#prefetched.delete(k);
         }
-        if (!this.#failedVoices.some((f) => f.name === entry.name)) this.#failedVoices.push({ name: entry.name, why: String(/** @type {any} */ (e)?.message ?? e).slice(0, 300), error: e });
+        if (!this.#failedVoices.some((f) => f.name === entry.name)) this.#failedVoices.push({ name: entry.name, why: thrownWords(e).slice(0, 300), error: e });
         this.#deps.bench(entry.id, e);
       } finally {
         this.#playing = null;

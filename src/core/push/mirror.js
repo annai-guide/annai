@@ -9,6 +9,7 @@ import { forget } from '../forget.js';
 import { realClock } from '../live/clock.js';
 import { t, lang } from '../l10n.js';
 import { sentences } from '../intl.js';
+import { thrownWords } from '../errors.js';
 
 /**
  * Reminders for a closed annai (spec §11.6): while notifications are on, the time reminders live mode would give wait at the push relay,
@@ -387,7 +388,7 @@ export class PushMirror {
       if (this.#stopped) return;
       this.#stopped = true; // one Trace line a run
       const at = this.clock.now();
-      const write = () => logEvent(this.store, SYS_DEVICE, { type: 'error', actor: 'system', data: { kind: 'read', message: String(e?.message ?? e) } }, at).catch(() => this.clock.set(write, MIN)); // what failed may be the writing too
+      const write = () => logEvent(this.store, SYS_DEVICE, { type: 'error', actor: 'system', data: { kind: 'read', message: thrownWords(e) } }, at).catch(() => this.clock.set(write, MIN)); // what failed may be the writing too
       write();
     });
     return job;
@@ -472,7 +473,7 @@ export class PushMirror {
       sub = await this.source.get();
     } catch (e) {
       // It can't be asked yet (annai's offline service starting): later, not "off".
-      throw new RelayError({ code: 'offline', why: 'service', message: /* en */ `The phone's push subscription can't be read yet: ${String(/** @type {any} */ (e)?.message ?? e)}` });
+      throw new RelayError({ code: 'offline', why: 'service', message: /* en */ `The phone's push subscription can't be read yet: ${thrownWords(e)}` });
     }
     if (sub) {
       if (sub.endpoint !== st.endpoint) this.#renewed(st, sub);

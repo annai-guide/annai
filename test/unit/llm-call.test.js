@@ -194,6 +194,18 @@ test("a run type whose own request the browser couldn't make or finish (Chromium
   assert.equal(registry.isDisabled('typed-plugin'), false);
 });
 
+test("a run type's code that rejects with a browser Event with no words (its socket or image that wouldn't load) fails as 'unreachable' in the event's words, three times, and its plugin stays on; its own `this.fetch is not a function` three times switches it off (boundary-next: the engines' measured sentences, not whole words)", async () => {
+  const registry = new Registry();
+  const silent = { ...runType(async function* () { throw new Event('error'); }), type: 'event-run' };
+  registry.add('event-plugin', 'endpoint-type', silent);
+  for (let n = 0; n < 3; n++) await assert.rejects(callOnce({ type: silent, endpoint: endpoint(), model: model(), key: null, request, registry }), (e) => e instanceof ProviderError && e.kind === 'unreachable' && e.message === 'error event');
+  assert.equal(registry.isDisabled('event-plugin'), false);
+  const own = { ...runType(/** @this {any} */ async function* () { await this.fetch('/v1/chat'); }), type: 'fetch-run' };
+  registry.add('fetch-plugin', 'endpoint-type', own);
+  for (let n = 0; n < 3; n++) await assert.rejects(callOnce({ type: own, endpoint: endpoint(), model: model(), key: null, request, registry }), (e) => e instanceof ProviderError && e.kind === 'plugin' && /this\.fetch is not a function/.test(e.message));
+  assert.equal(registry.isDisabled('fetch-plugin'), true);
+});
+
 test('M6 fix: the plugin blamed for a bug is the one that registered the type, never a pluginId the type carries', async () => {
   /** @type {any[]} */
   const logged = [];
