@@ -4,15 +4,16 @@
 // elsewhere. The card is about the link, not about whether Koe answered, which annai can't know (no provider says which input a reply answers): LiveKoe marks the
 // line when it is placed (send), and only a close ends the mark, so a lookup, her already_told, a card of hers (show), an urgent note she says aloud and her answer to the
 // line itself leave the card as it is. Their own speech is pinned in the microphone case only (the card is then main's whatever the mark says; no test
-// has them speak with no microphone listening). With the microphone listening the words are the card of main's, "Tap to try again.", whether or not a line went in; a tap whose open fails
-// with a line sent into it gets both cards (U161's "Tap to try again.", and the line's). Where Kokoro answers too, both cards show, and the words stay true.
-// The card is the link's: a provider's own close (a refused key, 1008) makes no try and shows none, and a model that rests after two silent sessions shows none.
+// has them speak with no microphone listening). With the microphone listening the words are the card of main's, "Tap to try again.", whether or not a line went in; a tap whose open
+// fails on a dead link gets U161's "Koe's live voice couldn't start. Tap to try again.", and a line sent into that open gets its own card only where the line's own connect fails too.
+// Where Kokoro answers too, both cards show, and the words stay true. The card is the link's: a provider's own close (1008 with a refused key's words) makes no try and shows none,
+// and a model that rests after two silent sessions shows none.
 // On ec1eb198d's src (the head of fix round 2) 19 of the first 23 tests fail, most on the new words alone; with only the new words put in, these 7 still fail and pin
 // the round's logic: the tapped session with a line (a), the line she answered (b), the lookup with the microphone listening (c), the line and their speech (d),
 // the fresh connect with the microphone listening (e), and the two where an urgent note she says aloud comes with the line (f, g). The 4 that pass on both are pins:
 // the refused cold open that Koe · Chat answers, the two live models refused, Koe's voice off by the time Halves reads its way, and the close that ends the mark
 // (the line, another conversation opened, a note's session there with no microphone: no card). Fix round 4 added three: the card of a line answered by a show card
-// alone (fails when a card of hers clears the mark again, live.js #tool), the refused key (1008) and the two silent sessions (each fails when #gone's `sent` ignores the
+// alone (fails when a card of hers clears the mark again, live.js #tool), the 1008 close with a refused key's words and the two silent sessions (each fails when #gone's `sent` ignores the
 // link), and changed one: a tap and a line failing in one open show both cards (it fails on round 3's halves.js, which hid the tap's). Lines are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -574,7 +575,7 @@ test('a line she answers with a card alone (show), then the link dies, no microp
   }
 });
 
-test('a line in a session the provider closes as a refused key (1008): no try is made, and no card (a pin: the card is the link\'s)', async () => {
+test('a line in a session the provider closes with 1008 and "API key not valid" (read as a refused key): no try is made, and no card (a pin: the card is the link\'s)', async () => {
   const k = await liveKit([{ silent: true }]);
   try {
     await k.voice.unlock();
@@ -599,6 +600,7 @@ test('a line, then two silent sessions in a row, no microphone: the model rests,
     await until(() => texts(k).some((t) => t.includes(LINE)), 5000);
     await until(() => k.agent.live.state === 'closed', 60_000);
     await idleAtOnce(k);
+    assert.equal(k.llm.bench.until('m-live') > Date.now(), true, 'the model rests (#silent benches it)');
     assert.deepEqual(notes(k).filter(([, body]) => body === BODY), []);
   } finally {
     await k.done();
