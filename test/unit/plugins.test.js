@@ -646,7 +646,7 @@ const madeFrom = (r) => (r.class === 'string' ? r.message : r.class === 'DOMExce
 
 test("the rule for whose failure an error is wherever a plugin's own code makes the request and reads the reply (the tool path, and the like; an endpoint type's call goes by position): each engine's own sentences for a request it couldn't make or finish, as measured, are the link's, and every bug the measurement made counts, whatever it names (fetch, the network); a browser Event with no words is an answer (cut-send-fix2, 2; boundary-next)", async () => {
   const { rows } = JSON.parse(await readFile(new URL('../fixtures/fetch-words.json', import.meta.url), 'utf8'));
-  assert.equal(rows.length, 263);
+  assert.equal(rows.length, 269);
   const read = rows.filter((/** @type {any} */ r) => isPluginBug(madeFrom(r)) !== r.counts).map((/** @type {any} */ r) => `${r.engine} ${r.group} ${r.class} ${r.message ?? r.type}: expected to be ${r.counts ? 'counted' : 'spared'}`);
   assert.deepEqual(read, []);
   for (const r of rows.filter((/** @type {any} */ r) => r.group === 'link' && r.class === 'TypeError')) assert.equal(isFetchFailure(madeFrom(r)), true, r.message);
@@ -658,8 +658,9 @@ test("the rule for whose failure an error is wherever a plugin's own code makes 
   assert.equal(isFetchFailure(new Error('Failed to fetch')), false, 'only a TypeError is the browser');
 });
 
-test("isBadAddress reads each engine's own words for a `new URL` that refused an address (measured in Playwright's Chromium, WebKit and Firefox builds: whole sentences, never words inside a message), from a TypeError only; so does the tool path's rule (fail-owner-next, round 2 item 2; boundary-next fix 2)", async () => {
-  for (const message of ["Failed to construct 'URL': Invalid URL", '"not an address" cannot be parsed as a URL.', 'URL constructor: not an address is not a valid URL.',
+test("isBadAddress reads each engine's own words for an address its `new URL`, `new Request` or fetch refused (measured in Playwright's Chromium, WebKit and Firefox builds: whole sentences, never words inside a message), from a TypeError only; so does the tool path's rule (fail-owner-next, round 2 item 2; boundary-next fixes 2 and 3)", async () => {
+  for (const message of ["Failed to construct 'URL': Invalid URL", "Failed to construct 'URL': Invalid base URL", "Failed to construct 'Request': Failed to parse URL from not an address",
+    'Request constructor: not an address is not a valid URL.', '"/x" cannot be parsed as a URL against "not an address".', '"not an address" cannot be parsed as a URL.', 'URL constructor: not an address is not a valid URL.',
     "Failed to execute 'fetch' on 'WorkerGlobalScope': Failed to parse URL from not an address", 'WorkerGlobalScope.fetch: not an address is not a valid URL.', 'URL is not valid or contains user credentials.']) {
     assert.equal(isBadAddress(new TypeError(message)), true, message);
     assert.equal(isPluginBug(new TypeError(message)), false, message);

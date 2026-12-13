@@ -276,7 +276,7 @@ test("a provider's list that returns no array (nothing, null, a string, an objec
   }
 });
 
-test("a model list whose body breaks off or isn't JSON is the link's or the server's answer, never its provider plugin's crash: llama.cpp's own `list` over a cut in words no engine measured, three opens, counts nothing and stays on (boundary-next fix 2)", async () => {
+test("a model list whose body breaks off or isn't JSON is the link's or a wrong address's answer, never its provider plugin's crash: llama.cpp's own `list` over a cut in an unmeasured sentence and in WebKit's \"Load failed\", three opens each, counts nothing and stays on (boundary-next fixes 2 and 3)", async () => {
   const had = /** @type {any} */ (globalThis).acme.noHeaders;
   /** @type {any} */ (globalThis).acme.noHeaders = true; // the headers hook's success before each list would end a run of failures the list alone made
   /** @type {any} */ (globalThis).acme.list = llamacppList;
@@ -292,7 +292,7 @@ test("a model list whose body breaks off or isn't JSON is the link's or the serv
       none();
     }
     body = () => new Response('<html>not a list</html>');
-    for (let i = 0; i < 3; i++) await assert.rejects(k.llm.listModels(id, 'chat'), (/** @type {any} */ e) => e.kind === 'server' && e.said?.code === 'kind');
+    for (let i = 0; i < 3; i++) await assert.rejects(k.llm.listModels(id, 'chat'), (/** @type {any} */ e) => e.kind === 'not-found' && e.said?.code === 'kind' && /may be a web page/.test(e.message));
     none();
     body = () => Response.json({ data: [{ id: 'listed-1' }] });
     assert.deepEqual((await k.llm.listModels(id, 'chat')).map((m) => m.providerId), ['listed-1']);

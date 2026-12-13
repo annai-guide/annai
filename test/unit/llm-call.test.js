@@ -187,8 +187,8 @@ test("a run type whose own request the browser couldn't make or finish (Chromium
   registry.add('bug-plugin', 'endpoint-type', buggy);
   for (let n = 0; n < 3; n++) await assert.rejects(callOnce({ type: buggy, endpoint: endpoint(), model: model(), key: null, request, registry }), (e) => e instanceof ProviderError && e.kind === 'plugin');
   assert.deepEqual([registry.isDisabled('bug-plugin'), registry.isDisabled('run-plugin')], [true, false]);
-  // Its own `new URL` of an address as typed that isn't one (annai checks no address for a run type): the user's to fix, counted nothing. In Chromium's
-  // sentence (Node's own, a bare "Invalid URL", is no browser's, so it counts).
+  // A run type's own `new URL` of an address as typed that isn't one (annai checks no address for a run type) gives Chromium's sentence (the test throws it):
+  // the user's to fix, counted nothing. Node's own, a bare "Invalid URL", is no browser's, so it counts.
   const typed = { ...runType(async function* () { throw new TypeError("Failed to construct 'URL': Invalid URL"); }), type: 'typed-run' };
   registry.add('typed-plugin', 'endpoint-type', typed);
   for (let n = 0; n < 3; n++) await assert.rejects(callOnce({ type: typed, endpoint: endpoint(), model: model(), key: null, request, registry }), (e) => e instanceof ProviderError && e.kind === 'bad-request' && e.said?.code === 'no-address' && /has no working address/.test(e.message));

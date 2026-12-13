@@ -73,16 +73,14 @@ export function isFetchFailure(e) {
   return (e instanceof TypeError && FAILED.test(e.message)) || isWordlessEvent(e);
 }
 
-/** An address the browser refused, or one with a name or password the request can't carry, in the engine's words as measured (fetch-words, 2026-12-12); the address inside is any. */
+/** An address the browser refused, or one with a name or password the request can't carry, in the engine's words as measured (fetch-words, 2026-12-12 and 12-13); the address inside is any. */
 const ADDRESS = new RegExp(`^(?:${[
-  "Failed to construct 'URL': Invalid URL", // Chromium: `new URL`
-  "Failed to construct 'Request': Request cannot be constructed from a URL that includes credentials: .*", // Chromium: `new Request`
-  "Failed to execute 'fetch' on '(?:Window|WorkerGlobalScope)': (?:Failed to parse URL from|Request cannot be constructed from a URL that includes credentials:) .*", // Chromium: fetch
+  "Failed to construct 'URL': Invalid (?:base )?URL", // Chromium: `new URL`
+  "Failed to (?:construct 'Request'|execute 'fetch' on '(?:Window|WorkerGlobalScope)'): (?:Failed to parse URL from|Request cannot be constructed from a URL that includes credentials:) .*", // Chromium: `new Request`, fetch
   'URL constructor: .* is not a valid URL\\.', // Firefox: `new URL`
-  'Request constructor: .* is an url with embedded credentials\\.', // Firefox: `new Request`
-  '(?:Window|WorkerGlobalScope)\\.fetch: .* is (?:not a valid URL|an url with embedded credentials)\\.', // Firefox: fetch
-  '".*" cannot be parsed as a URL\\.', // WebKit: `new URL`, and fetch
-  'URL is not valid or contains user credentials\\.', // WebKit: fetch
+  '(?:Request constructor|(?:Window|WorkerGlobalScope)\\.fetch): .* is (?:not a valid URL|an url with embedded credentials)\\.', // Firefox: `new Request`, fetch
+  '".*" cannot be parsed as a URL(?: against ".*")?\\.', // WebKit: `new URL`, with a base or without
+  'URL is not valid or contains user credentials\\.', // WebKit: `new Request`, fetch
 ].join('|')})$`, 's');
 
 /**
