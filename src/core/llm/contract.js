@@ -1,5 +1,6 @@
 import { t, plural } from '../l10n.js';
 import { list } from '../intl.js';
+import { blankAll } from '../agent/net.js';
 
 /**
  * The provider contract (spec §9.1): annai's own message format in and out, the events a
@@ -367,18 +368,21 @@ function kindOf(status, message, body = '') {
   return 'bad-request';
 }
 
-/** The message in an error body: JSON's error.message or message, else the start of the text. @param {string} body */
+/**
+ * The message in an error body: JSON's error.message or message, else the start of the text. Blanked of every credential-shaped text (an
+ * address's name and password among them) before it is cut: a cut could drop the @ and leave the password's head. @param {string} body
+ */
 function messageOf(body) {
   if (!body) return '';
   try {
     const parsed = JSON.parse(body);
     const j = Array.isArray(parsed) ? parsed[0] : parsed; // Google's APIs send a list of one
     const m = j?.error?.message ?? j?.message ?? (typeof j?.error === 'string' ? j.error : '');
-    if (typeof m === 'string' && m) return m.slice(0, 500);
+    if (typeof m === 'string' && m) return blankAll(m, []).slice(0, 500);
   } catch {
     // not JSON
   }
-  return body.trim().slice(0, 300);
+  return blankAll(body.trim(), []).slice(0, 300);
 }
 
 /** How long the provider asked to wait, in ms. @param {Headers} [headers] @returns {number | undefined} */

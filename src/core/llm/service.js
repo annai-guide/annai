@@ -715,7 +715,9 @@ export function createLlm({
       const first = firstId && cfg.models[firstId] ? modelOf(cfg.models[firstId]) : null;
       const call = (/** @type {string} */ role, /** @type {any} */ request) => service.call({ role, request, scope, speech, record: { tag: 'gate' } });
       const r = await decideWith({ prompt, options, threshold, call, logprobs: Boolean(first?.logprobs), parts, fallback: false });
-      await logEvent(store, scope, { type: 'decide', data: { prompt: prompt.slice(0, 500), options: options.map((o) => o.id), result: r.probabilities, by: r.by, gate: true } }).catch(() => {});
+      // Its lines are the last said (typed chat among them), which may quote an address with a name and password: blanked, then cut.
+      const said = (await withoutSecrets(store, prompt)).slice(0, 500);
+      await logEvent(store, scope, { type: 'decide', data: { prompt: said, options: options.map((o) => o.id), result: r.probabilities, by: r.by, gate: true } }).catch(() => {});
       return r;
     },
     /**

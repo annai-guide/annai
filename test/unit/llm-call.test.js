@@ -485,6 +485,28 @@ test('uploads: each photo is uploaded once and sent by id; a refused upload send
   assert.equal(bodies.at(-1).images[0], 'bytes');
 });
 
+test("a refused upload's body, quoting an address with a name and password where a cut at 300 characters would drop the @, is blanked before it is cut in the trace (userinfo-fix2)", async () => {
+  const { Workspace } = await import('../../src/core/workspace.js');
+  const { ensureBaseScopes } = await import('../../src/core/scopes.js');
+  const { Uploads } = await import('../../src/core/llm/uploads.js');
+  const store = createMemoryStore();
+  const ws = new Workspace(store);
+  await ensureBaseScopes(ws);
+  const refusal = `${'x'.repeat(280)} https://alice:s3cret@nas.example/dav/ is not allowed`;
+  const get = async (/** @type {string} */ url) => (url.endsWith('/v1/files') ? new Response(refusal, { status: 403 }) : new Response(''));
+  const t = httpType([{ type: 'text', text: 'ok' }, { type: 'stop', reason: 'end' }], {
+    uploadRequest: (/** @type {any} */ c) => { const f = new FormData(); f.set('file', new Blob([c.bytes], { type: c.mediaType }), c.name); return { url: `${c.endpoint.baseUrl}/v1/files`, headers: {}, body: f }; },
+    readUpload: (/** @type {any} */ j) => ({ id: j.id, expiresAt: Date.now() + 1000 }),
+    build: (/** @type {any} */ c) => ({ url: `${c.endpoint.baseUrl}/v1/chat`, headers: {}, body: { images: c.request.messages[0].parts.map((/** @type {any} */ p) => p.fileId ?? 'bytes') } }),
+  });
+  const withPhoto = { messages: [{ role: 'user', parts: [{ type: 'image', mediaType: 'image/webp', data: 'AAAA', hash: 'h1' }] }] };
+  await callOnce({ type: t, endpoint: endpoint(), model: model({ input: ['text', 'image'] }), key: 'k', request: /** @type {any} */ (withPhoto), fetch: /** @type {any} */ (get), uploads: new Uploads(ws), trace: modelTrace(store, SYS) });
+  const [line] = (await store.tx(['events'], 'readonly', (x) => x.listEvents(SYS, { types: ['net.request'] }))).filter((e) => e.data.kind === 'upload');
+  assert.equal(line.data.status, 403);
+  assert.equal(line.data.error, `${'x'.repeat(280)} https://«key»@nas.example/dav/ is not allowed`.slice(0, 300));
+  assert.equal(JSON.stringify(line).includes('s3cret'), false);
+});
+
 test("a chat photo's upload limit (UPLOAD_MS) only catches a hang: a request photo of 1 MiB, the default cap until 2026-11-21 and more than it now, goes up on 2G EDGE's uplink (the second opinion's lead 1 on openrouter-f1)", async () => {
   const { UPLOAD_MS } = await import('../../src/core/llm/uploads.js');
   const { DEFAULT_PHOTO_SETTINGS } = await import('../../src/core/photos.js');

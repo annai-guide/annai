@@ -9,8 +9,11 @@ import { wellFormed } from '../../src/core/web-search.js';
 import { readAppSettings } from '../../src/core/settings.js';
 import { SYS } from '../../src/core/scopes.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
+import { errorFromResponse } from '../../src/core/llm/contract.js';
+import { Transcript } from '../../src/core/agent/transcript.js';
+import { storedTexts, TALK_TAG } from '../../src/core/agent/log.js';
 import { startCards } from '../../src/ui/plugin-cards.js';
-import { hostKit, codePlugin, builtinUrl } from './package-kit.js';
+import { hostKit, codePlugin, builtinUrl, KIT } from './package-kit.js';
 
 const tool = (/** @type {string} */ name, /** @type {any} */ run = () => 'ok') => ({ name, description: `The ${name} tool.`, input: { type: 'object' }, run });
 const call = (/** @type {AbortSignal} */ signal = new AbortController().signal) => /** @type {any} */ ({ scope: 'trip-1', trip: 'trip-1', signal, model: null, wake: 'w', author: 'shiori' });
@@ -248,8 +251,11 @@ test("a credential is blanked by its shape, in an error's words and in a tool's 
   }
 });
 
-// How Chromium 153, Firefox 155 and WebKit 26.6 (Playwright 1.63, measured 2026-12-13) refuse an address with a name and password: each quotes
-// it as typed. Then what blanking leaves of each.
+// How Chromium 153, Firefox 155 and WebKit 26.6 (Playwright 1.63) refuse an address with a name and password: each quotes it as typed. Every
+// sentence below is a row of test/fixtures/fetch-words.json, which measured them: Chromium's "Failed to execute 'fetch' on 'Window': ..." and
+// "Failed to construct 'Request': ...", Firefox's "Window.fetch: <URL> is an url with embedded credentials." (and its WorkerGlobalScope form),
+// WebKit's `"<URL>" cannot be parsed as a URL.` (new URL's: its fetch quotes no address). Where a test below needs a sentence and no engine in
+// particular, it is Chromium's, the one a page of annai's runs in most often. Then what blanking leaves of each.
 const REFUSED_WORDS = [
   ["Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://alice:s3cret@nas.example/dav/",
     "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://«key»@nas.example/dav/"],
@@ -548,8 +554,8 @@ test("an address's name and password are blanked in every form the URL standard 
     ['sftp://alice:s3cret@nas.example/', 'sftp://«key»@nas.example/'],
     ['sftp:///alice:s3cret@nas.example/', 'sftp:///«key»@nas.example/'],
     // Characters Chromium and Firefox quote whole in a password.
-    ['Window.fetch: https://alice:Pa#ss@nas.example/dav/ is an url with embedded credentials.', 'Window.fetch: https://«key»@nas.example/dav/ is an url with embedded credentials.'],
-    ['Window.fetch: https://alice:Pa^ss@nas.example/dav/ is an url with embedded credentials.', 'Window.fetch: https://«key»@nas.example/dav/ is an url with embedded credentials.'],
+    ["Failed to execute 'fetch' on 'Window': Failed to parse URL from https://alice:Pa#ss@nas.example/dav/", "Failed to execute 'fetch' on 'Window': Failed to parse URL from https://«key»@nas.example/dav/"],
+    ["Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://alice:Pa^ss@nas.example/dav/", "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://«key»@nas.example/dav/"],
     // A raw @ in the name (an e-mail address as the user, ftp's old way), no name (redis), the sub-delimiters and a percent-encoded name.
     ['ftp://alice@mail.example:s3cret@ftp.example/', 'ftp://«key»@ftp.example/'],
     ['redis://:s3cret@cache.example:6379/0', 'redis://«key»@cache.example:6379/0'],
@@ -609,11 +615,13 @@ test("crafted text of 1 MiB is read in linear time: every start of the shape rea
     'special scheme starts': 'https:/'.repeat(big / 7),
     'mailto starts': 'mailto://a'.repeat(big / 10),
   };
-  // Milliseconds in practice (1 to 11 here); a quadratic reading of 1 MiB takes minutes, so two seconds each only fails that.
+  // Measured here (2026-12-13): 3 to 21 ms for each text; for each address 1 to 260 ms (a nested address is read through URL, URLSearchParams and
+  // four decodings), and doubling an address from 2 to 16 MiB doubles its time. A quadratic reading of 1 MiB takes minutes, so five seconds each
+  // (20x the slowest) fails only that, and not a busy machine.
   for (const [label, text] of Object.entries(crafted)) {
     const started = performance.now();
     await withoutSecrets(store, text);
-    assert.ok(performance.now() - started < 2000, label);
+    assert.ok(performance.now() - started < 5000, label);
   }
   // The trace's address, as given: a run of slashes with no @, a query of nested addresses, a path of starts.
   for (const [label, url] of Object.entries({
@@ -621,10 +629,19 @@ test("crafted text of 1 MiB is read in linear time: every start of the shape rea
     'backslashes': `https:${'\\'.repeat(big)}`,
     'a nest in a query': `https://p.example/?u=${'https%3A%2F%2Fa%3Ab'.repeat(big / 20)}`,
     'starts in a path': `https://p.example/${'://a:b/'.repeat(big / 7)}`,
+    // A nested address with a slash in its password is read by its name alone, up to each at sign (userinfo-fix2); an unparsable address to its last one.
+    'nested starts, no at sign': `https://p.example/?u=${'a:/b/'.repeat(big / 5)}`,
+    'nested starts, one at sign last': `https://p.example/?u=${'a:/b/'.repeat(big / 5)}%40`,
+    'names without a colon, one at sign last': `https://p.example/?u=${'_a:/'.repeat(big / 4)}%40`,
+    'scheme-less slash pairs, one at sign last': `https://p.example/?u=${'//a'.repeat(big / 3)}%40`,
+    'at signs between short names': `https://p.example/?u=${'a%40'.repeat(big / 4)}`,
+    'unparsable, a late at sign': `https:${'a'.repeat(big)}:x@`,
+    'unparsable, no scheme, a late at sign': `//${'a'.repeat(big)}@`,
+    'unparsable, white space and a scheme': `${' '.repeat(big)}https:a@`,
   })) {
     const started = performance.now();
     traceUrl(url, []);
-    assert.ok(performance.now() - started < 2000, label);
+    assert.ok(performance.now() - started < 5000, label);
   }
 });
 
@@ -634,9 +651,9 @@ test("a whole address a plugin keeps as a secret, name and password in it, is bl
   await kept.tx(['secrets'], 'readwrite', (t) => t.putSecret('plugin:cal:address', whole));
   const said = [
     [`Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: ${whole}`, "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: «key»"],
-    [`Window.fetch: ${whole} is an url with embedded credentials.`, 'Window.fetch: «key» is an url with embedded credentials.'],
+    [`Failed to construct 'Request': Request cannot be constructed from a URL that includes credentials: ${whole}`, "Failed to construct 'Request': Request cannot be constructed from a URL that includes credentials: «key»"],
     // The same name and password, another path: only the shape knows it.
-    ['Window.fetch: https://alice:s3cret@cal.example/other is an url with embedded credentials.', 'Window.fetch: https://«key»@cal.example/other is an url with embedded credentials.'],
+    ["Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://alice:s3cret@cal.example/other", "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://«key»@cal.example/other"],
   ];
   for (const [text, want] of said) {
     assert.equal(await withoutSecrets(kept, text), want, text);
@@ -645,8 +662,8 @@ test("a whole address a plugin keeps as a secret, name and password in it, is bl
   // A kept password alone, or a kept name alone (a token): what is left of the address goes with it, whichever is unknown.
   const parts = createMemoryStore();
   await parts.tx(['secrets'], 'readwrite', async (t) => { await t.putSecret('plugin:nas:password', 'hunter2x-9f2c'); await t.putSecret('plugin:nas:token', 'ghp_abc123DEF456'); });
-  assert.equal(await withoutSecrets(parts, 'Window.fetch: https://alice:hunter2x-9f2c@nas.example/dav/ is an url with embedded credentials.'), 'Window.fetch: https://«key»@nas.example/dav/ is an url with embedded credentials.');
-  assert.equal(await withoutSecrets(parts, 'Window.fetch: https://ghp_abc123DEF456:x-oauth@github.com/org/repo.git is an url with embedded credentials.'), 'Window.fetch: https://«key»@github.com/org/repo.git is an url with embedded credentials.');
+  assert.equal(await withoutSecrets(parts, "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://alice:hunter2x-9f2c@nas.example/dav/"), "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://«key»@nas.example/dav/");
+  assert.equal(await withoutSecrets(parts, "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://ghp_abc123DEF456:x-oauth@github.com/org/repo.git"), "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://«key»@github.com/org/repo.git");
 });
 
 test("traceUrl: an address a plugin keeps whole, name and password in it, is never traced in part; an address nested in another's path or query, raw or encoded, leaves only its host (userinfo-fix1)", async () => {
@@ -680,28 +697,31 @@ test("tracedFetch: a kept address with a name and password, and an address neste
   const lines = () => kept.tx(['events'], 'readonly', (x) => x.listEvents(SYS, { types: ['net.request'] }));
   const refuse = async (/** @type {string} */ url) => { throw new TypeError(`Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: ${url}`); };
   const e = await tracedFetch(kept, SYS, { tool: 'plugin:cal' }, refuse)(whole).catch((x) => x);
-  assert.equal(e.message, "annai couldn't reach the address (Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://«key»). Is the device offline?");
+  // "Is the device offline?" is annai's one sentence for any fetch that fails with no answer (answer.js 'unreachable'): offline, CORS, a bad
+  // address and a refused name and password reject alike, with a TypeError annai can't tell apart; the engine's words in the brackets say which.
+  assert.equal(e.message,"annai couldn't reach the address (Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://«key»). Is the device offline?");
   // An engine that can't parse the request quotes it as given, the address inside it encoded as the query wrote it.
   const nested = `https://proxy.example:99999/get?url=${encodeURIComponent('https://alice:hunter2x@nas.example/x')}`;
   const e2 = await tracedFetch(kept, SYS, { tool: 'plugin:cal' }, async (/** @type {string} */ url) => { throw new TypeError(`Failed to parse URL from ${url}`); })(nested).catch((x) => x);
-  assert.equal(e2.message, "annai couldn't reach the address (Failed to parse URL from https://proxy.example:99999/get). Is the device offline?");
+  // An address that doesn't parse and holds another's name and password (here in its query, encoded) is traced as nothing (userinfo-fix2: checked whole, before it is cut at the query).
+  assert.equal(e2.message, "annai couldn't reach the address (Failed to parse URL from «key»). Is the device offline?");
   const seen = await lines();
   assert.deepEqual(seen.map((l) => [l.data.url, l.data.error]), [
     ['https://«key»', "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://«key»"],
-    ['https://proxy.example:99999/get', 'Failed to parse URL from https://proxy.example:99999/get'],
+    ['«key»', 'Failed to parse URL from «key»'],
   ]);
   assert.equal(JSON.stringify(seen).includes('private-9f2c7a1b44aa'), false);
   assert.equal(JSON.stringify(seen).includes('hunter2x'), false);
 });
 
-test("the model-call trace blanks as net.js does: an error that quotes an address it was never handed, a logged address whose password is under 4 characters, a password with an @ in it (userinfo-fix1)", async () => {
+test("the model-call trace blanks what it quotes by shape too, as net.js does, though it registers no key of its own: an error quoting an address it was never handed, a logged address whose password is under 4 characters, a password with an @ in it (userinfo-fix1)", async () => {
   const kept = createMemoryStore();
   const trace = modelTrace(kept, SYS);
   const base = { endpoint: 'e', model: 'm', providerModel: 'm', status: 0, ms: 1, firstMs: null, outcome: 'error', usage: {} };
   // build() threw before the address was set (it is still "<type>:"): the browser's sentence quotes an address the trace was never handed.
   await trace.request({ ...base, url: 'chat-completions:', error: "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://alice:s3cret@api.example/v1" });
   // The logged address holds a password of 2 characters, which the trace's own list of secrets (4 and more) keeps no note of.
-  await trace.request({ ...base, url: 'https://api:x7@host.example/v1', error: 'Window.fetch: https://api:x7@host.example/v1 is an url with embedded credentials.' });
+  await trace.request({ ...base, url: 'https://api:x7@host.example/v1', error: "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://api:x7@host.example/v1" });
   // A password with an @ in it, and an address that doesn't parse: the last @ ends the name and password.
   await trace.request({ ...base, url: 'https://alice:p@ss@llm.example:99999/v1', error: 'Invalid endpoint https://alice:p@ss@llm.example:99999/v1' });
   await trace.request({ ...base, url: 'https://llm.example/v1', error: 'Failed to fetch https://bob:hunter2x@cdn.example/x' });
@@ -711,10 +731,10 @@ test("the model-call trace blanks as net.js does: an error that quotes an addres
   const seen = await kept.tx(['events'], 'readonly', (x) => x.listEvents(SYS, {}));
   assert.deepEqual(seen.filter((e) => e.type === 'net.request').map((e) => [e.data.url, e.data.error]), [
     ['null', "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://«key»@api.example/v1"],
-    ['https://host.example/v1', 'Window.fetch: https://«key»@host.example/v1 is an url with embedded credentials.'],
-    ['https://llm.example:99999/v1', 'Invalid endpoint https://«key»@llm.example:99999/v1'],
+    ['https://host.example/v1', "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://«key»@host.example/v1"],
+    ['https://«key»', 'Invalid endpoint https://«key»@llm.example:99999/v1'], // unparsable, and may hold a name and password: only its scheme (userinfo-fix2)
     ['https://llm.example/v1', 'Failed to fetch https://«key»@cdn.example/x'],
-    ['https://llm.example:99999/files', 'Failed to fetch https://«key»@llm.example:99999/files'],
+    ['https://«key»', 'Failed to fetch https://«key»@llm.example:99999/files'],
   ]);
   assert.equal(seen.find((e) => e.type === 'live.session')?.data.why, 'closed by https://«key»@host.example/live');
   assert.equal(seen.find((e) => e.type === 'model.turn')?.data.attempts[0].error, 'refused https://«key»@api.example/v1');
@@ -739,8 +759,15 @@ test("a third-party plugin's start failure holds no password where it is made: t
     assert.equal(cards.length, 1);
     assert.match(cards[0].body, /https:\/\/«key»@nas\.example\/dav\//);
     assert.equal(JSON.stringify([err.message, err.shown, err.en, cards]).includes('s3cret'), false);
-    // The line in Trace was blanked already; nothing of it changes.
-    const lines = await kept.tx(['events'], 'readonly', (x) => x.listEvents(SYS, { types: ['plugin.error'] }));
+    // The line in Trace was blanked already (it is written a moment after the start fails: its one line is waited for); nothing of it changes.
+    /** @type {any[]} */
+    let lines = [];
+    for (let i = 0; i < 50 && !lines.length; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+      lines = await kept.tx(['events'], 'readonly', (x) => x.listEvents(SYS, { types: ['plugin.error'] }));
+    }
+    assert.equal(lines.length, 1);
+    assert.match(lines[0].data.message, /https:\/\/«key»@nas\.example\/dav\/$/);
     assert.equal(JSON.stringify(lines).includes('s3cret'), false);
     // The keys can't be read: the note, in the screens' words, not the plugin's.
     const back = keysUnread(kept);
@@ -763,4 +790,170 @@ test("a third-party search provider's ready() says why in words blanked as its r
   await host.start('nas-search');
   const provider = registry.entries('search').find((e) => e.item.id === 'nas-search')?.item;
   assert.deepEqual(await provider.ready(), { ok: false, why: 'refused https://«key»@nas.example/search', shown: 'Refused: https://«key»@nas.example/search' });
+});
+
+// userinfo-fix2: what the first re-review of userinfo-next found. Fake values only: alice, s3cret, p/ss and the like.
+
+test("the model-call trace keeps a reply, its reasoning and its parts as the model gave them, a key of the call apart, so the conversation rebuilt from them loads as it was; an error, an address and a citation are blanked by shape (userinfo-fix2)", async () => {
+  const info = { role: 'main', level: 'off', answeredBy: 'm', attempts: [{ model: 'm', name: 'M', outcome: 'ok', ms: 1 }], usage: {}, cost: 0, tag: TALK_TAG, wake: 'w1', endLogged: true };
+  /** @type {Record<string, any[]>} */
+  const cases = {
+    'a reply that writes ssh://git@host': [{ type: 'text', text: 'Clone it with git clone ssh://git@github.com/org/repo.git' }],
+    'a tool call whose input holds a name alone': [{ type: 'tool_call', id: 'c1', name: 'show', input: { text: 'The feed is webcal://alice@cal.example/feed.ics' } }],
+    'signed reasoning that mentions an address with a name': [{ type: 'reasoning', text: 'The user gave ftp://anonymous@ftp.example/pub, I should fetch it.', signature: 'c2lnbmVk', model: 'claude-x' }, { type: 'text', text: 'ok' }],
+    // Each of these a shape would have rewritten across a JSON escape (the quote or the line break after it), so that JSON.parse threw.
+    'a quoted presigned link in a text part': [{ type: 'text', text: 'Your voucher: "https://bucket.s3.amazonaws.example/voucher.pdf?X-Amz-Expires=300&X-Amz-Signature=0a1b2c3d4e5f" (valid 5 minutes).' }],
+    'a tool call whose HTML holds a presigned link in an attribute': [{ type: 'tool_call', id: 'c2', name: 'show', input: { html: '<a href="https://bucket.s3.amazonaws.example/voucher.pdf?X-Amz-Signature=0a1b2c3d4e5f">Voucher</a>' } }],
+    'a presigned link, then a new line': [{ type: 'text', text: 'Voucher: https://bucket.s3.amazonaws.example/v.pdf?X-Amz-Signature=0a1b2c3d4e5f\nCheck-in is at 15:00.' }],
+    'an address and slashes at a line end, a mail address on the next': [{ type: 'text', text: 'Website: https://\ninfo@hotel.example' }],
+    'a SigV4 header that ends the text': [{ type: 'text', text: 'Send Authorization: AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261213/us-east-1/s3/aws4_request' }],
+    'an address with a name and password the model typed': [{ type: 'text', text: 'It said https://alice:s3cret@nas.example/dav/ was refused.' }],
+  };
+  for (const [label, parts] of Object.entries(cases)) {
+    const kept = createMemoryStore();
+    const text = parts.filter((x) => x.type === 'text').map((x) => x.text).join('');
+    await modelTrace(kept, 'trip-1').turn(info, text, 'Thinking of ssh://git@github.com/org/repo.git', parts);
+    const [turn] = await kept.tx(['events'], 'readonly', (t) => t.listEvents('trip-1', { types: ['model.turn'] }));
+    const stored = await storedTexts(kept, turn);
+    assert.equal(stored.parts, JSON.stringify(parts), label);
+    assert.equal(stored.reply, text || undefined, label); // no text, none kept
+    assert.equal(stored.reasoning, 'Thinking of ssh://git@github.com/org/repo.git', label);
+    const talk = await Transcript.load(kept, 'trip-1');
+    assert.deepEqual(talk.messages.at(-1)?.parts, parts, label);
+  }
+  // The call's own key is blanked in all three, and the parts are still JSON.
+  const kept = createMemoryStore();
+  const trace = modelTrace(kept, 'trip-1');
+  trace.secret('sk-test-key-1234');
+  /** @type {any[]} */
+  const parts = [{ type: 'text', text: 'Your key is sk-test-key-1234, "quoted"\nnext line' }];
+  await trace.turn({ ...info, attempts: [{ model: 'm', name: 'M', outcome: 'error', ms: 1, error: 'refused https://alice:s3cret@api.example/v1' }],
+    citations: [{ url: 'https://reader:s3cret@docs.example.test/page', title: 'Docs at https://reader:s3cret@docs.example.test/' }, { url: 'https://docs.example.test/other', title: 'Other' }] },
+  'Your key is sk-test-key-1234', 'sk-test-key-1234', parts);
+  const [turn] = await kept.tx(['events'], 'readonly', (t) => t.listEvents('trip-1', { types: ['model.turn'] }));
+  const stored = await storedTexts(kept, turn);
+  assert.deepEqual([stored.reply, stored.reasoning], ['Your key is «key»', '«key»']);
+  assert.deepEqual(JSON.parse(stored.parts), [{ type: 'text', text: 'Your key is «key», "quoted"\nnext line' }]);
+  // An error and a citation quote what they were handed, not only what this call sent: blanked by shape.
+  assert.equal(turn.data.attempts[0].error, 'refused https://«key»@api.example/v1');
+  assert.deepEqual(turn.data.citations, [{ url: 'https://«key»@docs.example.test/page', title: 'Docs at https://«key»@docs.example.test/' }, { url: 'https://docs.example.test/other', title: 'Other' }]);
+  assert.equal(JSON.stringify([turn.data, stored]).includes('s3cret'), false);
+});
+
+test("a third-party package whose skill can't be read at its start, storage failing with a DOMException (its message a getter only), keeps the storage error's own words on its start card (userinfo-fix2)", async () => {
+  const { host, ws } = await hostKit();
+  await host.install(KIT());
+  await host.stop('trail-kit').catch(() => {});
+  const real = ws.readText.bind(ws);
+  const words = 'Connection to Indexed Database server lost. Refresh the page to try again';
+  ws.readText = async (/** @type {any} */ scope, /** @type {any} */ path) => {
+    if (String(path).endsWith('SKILL.md')) throw new DOMException(words, 'UnknownError');
+    return real(scope, path);
+  };
+  const err = await host.start('trail-kit').then(() => null, (/** @type {any} */ e) => e);
+  assert.ok(err instanceof DOMException, `rejected with the storage error itself, not ${err}`);
+  assert.equal(err.message, words);
+  const { cards } = startCards([{ id: 'trail-kit', error: err }], { name: () => 'Trail kit', taken: true });
+  assert.equal(cards.length, 1);
+  assert.match(cards[0].body, /Connection to Indexed Database server lost/);
+});
+
+test("traceUrl: an unparsable address with a scheme and an at sign anywhere keeps only its scheme, one with // and no scheme keeps nothing; ordinary relative addresses stay (userinfo-fix2)", () => {
+  for (const [url, want] of [
+    ['https:alice:s3cret@nas.example:99999/dav/', 'https://«key»'], // no slashes after the scheme
+    ['ftp:alice:s3cret@nas.example:99999/', 'ftp://«key»'],
+    [' https:alice:s3cret@nas.example:99999/dav/', 'https://«key»'], // the parser strips the space before it
+    ['https://alice:p/ss@nas.example:99999/', 'https://«key»'],
+    ['https://alice:p#ss@nas.example:99999/', 'https://«key»'],
+    ['https://nas.example:99999/dav/?mail=info@hotel.example', 'https://«key»'], // an at sign anywhere: which one ends a name and password can't be told
+    ['//alice:s3cret@nas.example/dav/', '«key»'], // no scheme
+    ['\\\\alice:s3cret@nas.example/dav/', '«key»'],
+    ['/\\alice:s3cret@nas.example/dav/', '«key»'],
+    ['//hotel.example/page', '//hotel.example/page'],
+    ['/go/hotel?y=1', '/go/hotel'],
+  ]) assert.equal(traceUrl(url, []), want, url);
+});
+
+test("traceUrl: an address nested in another's path or query is found with a slash in its password, with no slashes after its scheme and with no scheme, raw or encoded; the address's own port and an at sign later in its query are not one (userinfo-fix2)", () => {
+  const encoded = (/** @type {string} */ x) => encodeURIComponent(x);
+  for (const url of [
+    'https://api.example.test/cb?next=https://alice:p/ss@files.example.test/x', // the password holds a slash
+    `https://api.example.test/cb?next=${encoded('https://alice:p/ss@files.example.test/x')}`,
+    `https://api.example.test/cb?next=${encoded(encoded('https://alice:p/ss@files.example.test/x'))}`,
+    `https://proxy.example/${encoded('https://alice:p/ss@files.example.test/x')}/x`,
+    'https://proxy.example/get?url=https:alice:s3cret@nas.example', // no slashes after the scheme
+    'https://proxy.example/get?url=https%3Aalice%3As3cret%40nas.example',
+    'https://r.jina.ai/https:alice:s3cret@nas.example/x',
+    'https://proxy.example/get?url=//alice:s3cret@nas.example/x', // no scheme
+    'https://proxy.example/get?url=%2F%2Falice%3As3cret%40nas.example%2Fx',
+    `https://proxy.example/get?u=${encoded('\\\\alice:s3cret@nas.example')}`,
+  ]) assert.equal(traceUrl(url, []), `https://${new URL(url).host}/«key»`, url);
+  // Not nested: the address's own port with an at sign later in its query, a nested address with a port and none, a name with no colon, a time.
+  for (const url of [
+    'https://hotel.example:8443/checkin?mail=info%40hotel.example',
+    'https://hotel.example:8443/checkin?mail=info@hotel.example&t=12:30',
+    'https://proxy.example/get?next=https%3A%2F%2Fhotel.example%3A8443%2Fx&q=1',
+    'https://proxy.example/get?next=https%3A%2F%2Fhotel.example%2Fx%3Fa%3Db&mail=info%40hotel.example',
+    'https://hotel.example/book?email=info@hotel.example&t=12:30',
+    'https://www.google.com/maps/place/Tokyo+Station/@35.68,139.76,17z/data=!3m1',
+  ]) {
+    const traced = traceUrl(url, []);
+    assert.equal(traced.includes('«key»'), false, url);
+    assert.equal(traced.startsWith(new URL(url).origin + new URL(url).pathname), true, url);
+  }
+});
+
+test("tracedFetch: the words an engine gives for an address with a name and password in the forms of the second re-review (no slashes after the scheme, no scheme, nested with a slash in its password) hold no password, in the thrown words, the card's words and the net.request line (userinfo-fix2)", async () => {
+  for (const [url, engines] of /** @type {[string, string][]} */ ([
+    ['https:alice:s3cret@nas.example:99999/dav/', "Failed to execute 'fetch' on 'Window': Failed to parse URL from https:alice:s3cret@nas.example:99999/dav/"],
+    // A page's engine resolves a scheme-relative address against its own, and quotes that.
+    ['//alice:s3cret@nas.example/dav/', "Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: https://alice:s3cret@nas.example/dav/"],
+    ['https://proxy.example/get?url=https%3Aalice%3As3cret%40nas.example', "Failed to execute 'fetch' on 'Window': Failed to parse URL from https://proxy.example/get?url=https%3Aalice%3As3cret%40nas.example"],
+    ['https://proxy.example/get?url=//alice:s3cret@nas.example/x', "Failed to execute 'fetch' on 'Window': Failed to parse URL from https://proxy.example/get?url=//alice:s3cret@nas.example/x"],
+    ['https://api.example.test/cb?next=https://alice:p/ss@files.example.test/x', "Failed to execute 'fetch' on 'Window': Failed to parse URL from https://api.example.test/cb?next=https://alice:p/ss@files.example.test/x"],
+    ['https://alice:p/ss@nas.example:99999/dav/', "Failed to execute 'fetch' on 'Window': Failed to parse URL from https://alice:p/ss@nas.example:99999/dav/"],
+  ])) {
+    const kept = createMemoryStore();
+    const e = await tracedFetch(kept, SYS, { tool: 'plugin:nas' }, async () => { throw new TypeError(engines); })(url).catch((x) => x);
+    const [line] = await kept.tx(['events'], 'readonly', (x) => x.listEvents(SYS, { types: ['net.request'] }));
+    const all = JSON.stringify([e.message, e.shown, e.said, line.data]);
+    assert.equal(/s3cret|p\/ss|alice/.test(all), false, `${url}: ${all}`);
+    assert.match(e.message, /^annai couldn't reach /);
+  }
+});
+
+test("the model-call trace traces an address that doesn't parse as traceUrl does: one that may hold a name and password keeps only its scheme, a slash or a # in the password too (userinfo-fix2)", async () => {
+  const kept = createMemoryStore();
+  const trace = modelTrace(kept, SYS);
+  const base = { endpoint: 'e', model: 'm', providerModel: 'm', status: 0, ms: 1, firstMs: null, outcome: 'error', usage: {} };
+  const urls = ['https://user:pa/ss@host.example/v1', 'https://user:pa#ss@host.example/v1', 'https://user:pa?ss@host.example/v1', 'https:user:pa@host.example:99999/v1', '//user:pa@host.example/v1'];
+  for (const url of urls) await trace.request({ ...base, url });
+  await trace.upload({ endpoint: 'e', url: 'https://user:pa/ss@host.example/files', status: 0, ms: 1 });
+  const seen = await kept.tx(['events'], 'readonly', (x) => x.listEvents(SYS, { types: ['net.request'] }));
+  assert.deepEqual(seen.map((e) => e.data.url), ['https://«key»', 'https://«key»', 'https://«key»', 'https://«key»', '«key»', 'https://«key»']);
+  assert.equal(/user|pa\/ss|pa#ss|pa\?ss|:pa@/.test(JSON.stringify(seen)), false);
+});
+
+test("a provider's error is blanked of an address's name and password before it is cut, whether its body is JSON (cut at 500) or not (at 300): the cut can't drop the @ and leave the password's head (userinfo-fix2)", () => {
+  const address = 'https://alice:s3cret@nas.example/dav/';
+  // 480 and 280 characters, then the address: the cut falls inside the password.
+  const json = errorFromResponse(400, JSON.stringify({ error: { message: `${'x'.repeat(480)} ${address} is refused` } }));
+  assert.equal(json.message, `${'x'.repeat(480)} https://«key»@nas.example/dav/ is refused`.slice(0, 500));
+  const text = errorFromResponse(502, `${'x'.repeat(280)} ${address} is refused`);
+  assert.equal(text.message, `${'x'.repeat(280)} https://«key»@nas.example/dav/ is refused`.slice(0, 300));
+  const list = errorFromResponse(400, JSON.stringify([{ error: { message: `${'x'.repeat(480)} ${address}` } }]));
+  assert.equal(list.message.includes('s3cret'), false);
+  assert.equal(JSON.stringify([json, text, list]).includes('s3cret'), false);
+  // An ordinary error is as it was.
+  assert.equal(errorFromResponse(429, JSON.stringify({ error: { message: 'You exceeded your current quota, check your plan and billing details.' } })).kind, 'credit');
+});
+
+test("traceUrl: an address that doesn't parse is checked for a name and password before it is cut at ? or #, so a ? or # in the password leaves no head of it (userinfo-fix2)", () => {
+  for (const url of ['/go/https://alice:Pa#ss@host.example/x', '/go/https://alice:Pa?ss@host.example/x', '/go/https://alice:p/ss#x@host.example/x', 'go/https:alice:Pa#ss@host.example/x']) {
+    assert.equal(traceUrl(url, []), '«key»', url);
+  }
+  // A kept secret with a # in it, in an address that doesn't parse: blanked whole, then cut.
+  assert.equal(traceUrl('/go/hotel/Pa#ss-9f2c7a1b44aa?y=1', ['Pa#ss-9f2c7a1b44aa']), '/go/hotel/«key»');
+  assert.equal(traceUrl('/go/hotel?mail=info@hotel.example', []), '/go/hotel');
+  assert.equal(traceUrl('/go/hotel#info@hotel.example', []), '/go/hotel');
 });

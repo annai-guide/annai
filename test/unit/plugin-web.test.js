@@ -68,6 +68,26 @@ test("fetch: an address with a name or password is refused where it is given, se
   assert.deepEqual([asked, said], [[], []], 'nothing was sent anywhere');
 });
 
+test("fetch: an address that holds another with a name or password (a redirect link's next=, a reader's path) is refused the same way; its own port and a mail address in its query are no such thing (userinfo-fix2)", async () => {
+  const { run, asked } = await setup();
+  const said = [];
+  const llm = { call: async () => { said.push('asked'); throw new Error('no model'); } };
+  for (const url of [
+    'https://example.com/redirect?next=https://alice:s3cret@nas.example/x',
+    `https://example.com/redirect?next=${encodeURIComponent('https://alice:p/ss@nas.example/x')}`,
+    'https://example.com/redirect?next=https:alice:s3cret@nas.example/x',
+    'https://example.com/redirect?next=//alice:s3cret@nas.example/x',
+    'https://r.example/https://alice:s3cret@nas.example/x',
+    'https://example.com/page#https://alice:s3cret@nas.example/x',
+  ]) {
+    await assert.rejects(run('fetch', { url }, () => html('<p>never</p>'), { llm }), (/** @type {any} */ e) => /name or password before an @/.test(e.message) && !/s3cret|alice|p\/ss/.test(e.message), url);
+  }
+  assert.deepEqual([asked, said], [[], []], 'nothing was sent anywhere');
+  for (const url of ['https://hotel.example:8443/checkin?mail=info@hotel.example', 'https://www.google.com/maps/place/Tokyo+Station/@35.68,139.76,17z', 'https://hotel.example/contact#info@hotel.example', 'https://example.com/redirect?next=https://hotel.example:8443/x']) {
+    assert.match(await run('fetch', { url }, () => html('<p>Hello</p>')), /^Source: https:\/\//, url);
+  }
+});
+
 test('fetch: otherwise through Jina Reader, with the key when there is one', async () => {
   const { run, asked, setKey } = await setup();
   await setKey('jina_test_key');

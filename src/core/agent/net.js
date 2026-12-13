@@ -85,15 +85,16 @@ function userPass(v) {
 
 /**
  * An address's name and password, up to the last at sign of the run of characters that can hold them; the first group, what stands before it,
- * is kept. An address the engines refuse for them is quoted as typed (Chromium, Firefox, Node's fetch), and the URL standard reads these as
+ * is kept. An address the engines refuse for them (Chromium, Firefox, Node's fetch) quotes it as typed, and the URL standard reads these as
  * one: after a special scheme (http, https, ws, wss, ftp) one or more slashes and backslashes (so JSON's `https:\/\/` too), after any other
  * scheme two or more. A name and password: the name (RFC 3986's sub-delimiters, and a raw at sign, as in ftp://me@mail.example:pw@host), a
  * colon, the password (those, colons, "#" and "^"); «key», what a secret annai keeps leaves there, counts as a character of either, so that the rest
- * of the address goes with it. A name alone, a token where some services take one (https://ghp_...@github.com/), only in
- * the characters no word is cut at, so that a site and a mail address with a comma, semicolon, "&" or bracket between them (a CSV row, a form
- * body, "(a)(b)") stay. mailto: stays, only the scheme itself, not one that ends in those letters. A run holds no slash, so each start reads
- * to the next one at most: linear. Left whole: a password with a space, "/", "?", a backslash, a quote, a bracket, "<", ">", "|", a backtick
- * or a letter outside ASCII, and an address written percent-encoded inside text.
+ * of the address goes with it. A name alone, a token where some services take one (https://ghp_...@github.com/), only in letters, digits and
+ * `_ . ~ - %`, so that a site and a mail address with a comma, semicolon, "&" or bracket between them (a CSV row, a form body, "(a)(b)") stay.
+ * mailto: stays, only the scheme itself, not one that ends in those letters. A run holds no slash, so each start reads to the next one at most:
+ * linear. Left whole, or from the first such character on: a password with a space, "/", "?", a backslash, a double quote, "[", "]", "{", "}",
+ * "<", ">", "|", a backtick or a letter outside ASCII (a single quote and round brackets are blanked); a name alone with any other
+ * character; an address written percent-encoded inside text; and one with no slashes after its scheme or no scheme (traceUrl reads those).
  */
 const USERINFO = /(\b(?:https?|wss?|ftp):[/\\]+|(?<!(?:^|[^a-z0-9+.-])mailto):[/\\]{2,})(?:[\w.~%!$&'()*+,;=@«»-]*:[\w.~%!$&'()*+,;=:@#^«»-]*|[\w.~%-]+)@/gi;
 
@@ -243,8 +244,21 @@ export function decodeSafe(text) {
   });
 }
 
-/** Whether text, in any decoding, holds an address's name and password: one written inside another address's path or query. @param {string} text */
-const nestsUser = (text) => decodings(text).some((x) => x.search(USERINFO) >= 0);
+/**
+ * The start of an address written with a name and a colon after it, where a password may hold a slash and USERINFO would stop: a scheme (a run
+ * of its letters starts one, so each start is read once), or "//" with none, then any slashes, then the name (no colon, slash, backslash, "?", "#"
+ * or at sign), then the colon. Matched against what stands before an at sign, so the password after the colon needs no class: only the name is read.
+ */
+const NAMED = /(?:(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:|(?<![/\\])[/\\]{2})[/\\]*[^/\\?#@:]*:/i;
+
+/**
+ * Whether text, in any decoding, holds an address's name and password: one written inside another address's path or query. USERINFO's shape (a
+ * password without a slash), or NAMED's before an at sign, whatever the password holds: also with no slashes after the scheme (https:name:pw@host)
+ * or no scheme (//name:pw@host). Fail-closed for the trace's sake: a nested address with a port and an at sign later in its query reads as one.
+ * Each piece is read once: the text is cut at white space and at signs first. @param {string} text
+ */
+export const nestsUser = (text) => decodings(text).some((x) => x.search(USERINFO) >= 0
+  || x.split(/\s+/).some((token) => token.split('@').slice(0, -1).some((head) => NAMED.test(head))));
 
 /**
  * The address as the trace keeps it: part by part, any part that holds a secret once decoded is
@@ -266,24 +280,28 @@ export function traceUrl(url, secrets = [], unread = false) {
       query.append(name, CREDENTIAL.test(k) || holds(v, secrets) ? BLANK : v);
     }
     const search = query.toString();
-    const out = scrub(`${u.protocol}//${host}${path}${search ? `?${search}` : ''}`, secrets);
+    const rest = `${path}${search ? `?${search}` : ''}`;
+    const out = scrub(`${u.protocol}//${host}${rest}`, secrets);
     // Fail closed: if any decoding could still show a secret, or a name and password written inside the path or query (an address nested in
-    // another's), the path and query are not kept at all; if the keys couldn't be read, the host isn't either (a stored key may be in it).
-    return unread || leaks(out, secrets) || nestsUser(out) ? `${u.protocol}//${unread || leaks(host, secrets) ? BLANK : host}/${BLANK}` : out;
+    // another's; the address's own port is no part of it), the path and query are not kept at all; if the keys couldn't be read, the host
+    // isn't either (a stored key may be in it).
+    return unread || leaks(out, secrets) || nestsUser(rest) ? `${u.protocol}//${unread || leaks(host, secrets) ? BLANK : host}/${BLANK}` : out;
   } catch {
-    // Not an address: one that may hold a name or password keeps only its scheme (which @ ends them can't be told); any other only what comes
-    // before any query or fragment, if that holds no secret and no name and password.
+    // Not an address: one that may hold a name or password keeps only its scheme (which @ ends them can't be told), or nothing when it has none;
+    // any other only what comes before any query or fragment, if that holds no secret and no name and password. Both are looked for in the
+    // address whole, before it is cut: a "?" or "#" in a password would cut it off from its @, and leave the password's head.
     const given = String(url);
-    const scheme = CREDENTIALED.exec(given)?.[1];
-    if (scheme) return `${scheme}//${BLANK}`;
-    const out = scrub(given.split(/[?#]/)[0], secrets);
-    return unread || leaks(out, secrets) || nestsUser(out) ? BLANK : out;
+    const credentialed = CREDENTIALED.exec(given);
+    if (credentialed) return credentialed[1] ? `${credentialed[1]}//${BLANK}` : BLANK;
+    const out = scrub(given, secrets).split(/[?#]/)[0];
+    return unread || leaks(out, secrets) || nestsUser(given) ? BLANK : out;
   }
 }
 
-// An address with a slash (or backslash) and then an at sign after its scheme: it may hold a name or password, whether or not it parses. Group 1: its scheme.
-// One slash and then anything, so that a long run of slashes with no at sign is read once, not once for each place the slashes could end.
-const CREDENTIALED = /^([a-z][a-z0-9+.-]*:)[/\\][^]*@/i;
+// An address with an at sign after its scheme (https:name:pw@host, https://name:pw@host, however many slashes), or one with "//" and no scheme,
+// that doesn't parse: it may hold a name or password, and which at sign ends them can't be told. White space the parser strips before an address
+// is allowed before it. Group 1: its scheme, if it has one. One start, and the rest is read once to the last at sign: linear.
+const CREDENTIALED = /^[\0-\x20]*(?:([a-z][a-z0-9+.-]*:)|[/\\]{2})[^]*@/i;
 
 /**
  * The requested address in an engine's words (Chromium's refusal of one with a name or password quotes it whole; an engine that can't parse

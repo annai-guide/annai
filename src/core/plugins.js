@@ -821,10 +821,12 @@ export class PluginHost {
   /**
    * What a start threw, as every card, toast and line made from it is to show it: its words without a key annai keeps and without an address's name
    * and password (§9.9). A plugin's own words may quote the address its fetch was refused for. Made here once, where the failure is, so that no screen
-   * has to do it again; the note instead (in the screens' words, for shown) when the keys can't be read. @param {unknown} e
+   * has to do it again; the note instead (in the screens' words, for shown) when the keys can't be read. Only a PluginError, the frame the registry
+   * puts round what a plugin's code threw: any other error here is annai's own (a storage failure, whose message can be a getter only, as a
+   * DOMException's is), and its words stay. @param {unknown} e
    */
   async #unquoted(e) {
-    if (!(e instanceof Error)) return e;
+    if (!(e instanceof PluginError)) return e;
     const store = this.ws.store;
     /** @type {{ message: string, shown?: string, en?: string }} */
     const words = { message: await withoutSecrets(store, e.message) };

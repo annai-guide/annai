@@ -13,6 +13,7 @@ import { forget as forgetHistory } from '../forget.js';
 import { anySignal } from '../signals.js';
 import { isFetchFailure, isBadAddress } from '../registry.js';
 import { thrownWords } from '../errors.js';
+import { blankAll } from '../agent/net.js';
 
 /**
  * One model call (spec §9.1): the endpoint type builds the request, annai merges in the
@@ -760,7 +761,7 @@ async function withUploads(request, { type, endpoint, model, key, uploads, get, 
             throw e;
           });
           traced = true;
-          await trace?.upload({ endpoint: endpoint.name, url: r.url, status: res.status, ms: now() - started, ...(res.ok ? {} : { error: (await res.text().catch(() => '')).slice(0, 300) }) });
+          await trace?.upload({ endpoint: endpoint.name, url: r.url, status: res.status, ms: now() - started, ...(res.ok ? {} : { error: blankAll(await res.text().catch(() => ''), []).slice(0, 300) }) }); // blanked, then cut: a cut could drop the @ of an address's name and password
           noRedirect(res, endpoint);
           if (!res.ok) {
             later = res.status === 408 || res.status === 429 || res.status >= 500; // asks for a later try, as a sweep reads it; any other is a refusal

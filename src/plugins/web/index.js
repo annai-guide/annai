@@ -8,6 +8,7 @@ import { FREE_PROVIDERS, FLOOR_ROWS, knowledgeFloor, exaRead } from './free.js';
 import { readingOrder } from '../../core/languages.js';
 import { t } from '../../core/l10n.js';
 import { thrownWords } from '../../core/errors.js';
+import { nestsUser } from '../../core/agent/net.js';
 
 export const manifest = {
   id: 'web',
@@ -120,7 +121,8 @@ export function activate(annai) {
       }
       if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('fetch reads only http and https addresses.');
       // Not sent on to a reader, a search service or a model provider, and not said back: annai has nowhere safe to keep a name or password (spec §9.9).
-      if (url.username || url.password) throw new Error("That address has a name or password before an @, and fetch doesn't send those on. Leave them out.");
+      // Its own, or one in an address it holds (a redirect link's next=): the address's own port is no part of that, so what stands after its host is read.
+      if (url.username || url.password || nestsUser(`${url.pathname}${url.search}${url.hash}`)) throw new Error("That address has a name or password before an @ (its own, or in an address inside it), and fetch doesn't send those on. Leave them out.");
       const href = url.href;
       const from = i.from ?? 0;
       /** @type {string[]} */
