@@ -158,7 +158,7 @@ test("M6 fix: offline, a third party's protocol doesn't stand in for annai's own
   await host.install(mine, { source: 'file' });
   await host.start('my-scripted');
   assert.equal(endpointTypes(registry).get('scripted'), undefined);
-  // keepOff: the plugin is on the device and turning it on in Settings → Plugins works offline, so the words are the online ones, not "couldn't be loaded" (C642's undo).
+  // keepOff: the plugin is on the device and turning it on in Settings → Plugins works offline, so the words are the online ones, not "couldn't be loaded".
   await assert.rejects(ensureType(host, 'scripted', { fetch: async () => { throw new TypeError('Failed to fetch'); }, keepOff: true }),
     (/** @type {any} */ e) => /is turned off.*Turn it on in Settings → Plugins/s.test(e.message) && /^Scripted model, which is turned off, isn't switched on by this\. Turn it on in Settings → Plugins, then try again\.$/.test(e.shown));
   assert.equal(endpointTypes(registry).get('scripted'), undefined);
@@ -180,7 +180,7 @@ test("offline, annai's own plugin that is off: only a tap that keeps it off says
     await assert.rejects(ensureProvided(host, kind, type, { fetch: offline, keepOff: true }), (/** @type {any} */ e) => turnedOn.test(e.shown) && e.message === online.message && e.shown === online.shown, kind);
     // Nothing written or started on either path.
     assert.deepEqual([(await host.installed())[id].enabled, registry.list(kind).some((/** @type {any} */ x) => x.type === type)], [false, false], kind);
-    // The user's own tap (no keepOff) turns it on, and an official plugin starts only against the catalog.
+    // The user's own tap (no keepOff) would turn it on, but it checks an official plugin against the catalog before starting it: offline, the connection words.
     await assert.rejects(ensureProvided(host, kind, type, { fetch: offline }), /couldn't be loaded.*connection/, kind);
   }
   // On, but switched off after errors: online it starts again, even with keepOff; offline it can't be checked against the catalog, so the connection is the way out.
