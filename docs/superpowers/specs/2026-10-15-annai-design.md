@@ -1376,7 +1376,7 @@ Eyes-free voice mode also serves users with low vision.
    | the mic | typing |
    | GPS or location permission | time triggers, and a manual place |
    | a plugin (crashed) | the plugin is disabled; everything else runs |
-   | a request of a plugin's own that the browser couldn't make (its `fetch`, offline, in the engine's measured words; an image or a socket whose browser `Event` it rejects with, in a tool, a hook, a drawing or a `run` type's call: an endpoint type's own call counts by where it failed), or an address `new URL` refused | no crash: the plugin's own answer, and nothing counts against it (§5.5; `isFetchFailure` and `isBadAddress` in `src/core/registry.js`) |
+   | a request of a plugin's own that the browser couldn't make (its `fetch`, offline, in the engine's measured words; an image or a socket whose browser `Event` it rejects with, in a tool, a hook, a drawing or a `run` type's call: an endpoint type's own call counts by where it failed), or an address `new URL`, `new Request` or the browser's fetch refused, a name or password in it included | no crash: the plugin's own answer, and nothing counts against it (§5.5; `isFetchFailure` and `isBadAddress` in `src/core/registry.js`) |
 
 3. **Plain errors with a next step.** Denied permissions get instructions specific to iPhone or Android.
 4. **A global catch.** `error` and `unhandledrejection` are recorded as `error` events with a small card, and the app keeps running. "Copy diagnostics" produces a redacted report.
