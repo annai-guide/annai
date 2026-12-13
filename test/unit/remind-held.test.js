@@ -1768,8 +1768,9 @@ for (const [mode, koe] of /** @type {[string, any][]} */ ([[' (Koe on a chat mod
 }
 
 // A read the phone refuses as a live session opens says nothing of the setting it reads, so the session opens with what it holds (the design check
-// go-fail-design, (d)): the spend (#over, which the session's usage check asks again); the settings in #start and the pause in #listen, whose refused read
-// of the settings file answers with the last one read (readAppSettings, settings-last-next). What waited on it goes in once, as with no refusal: nothing for
+// go-fail-design, (d)): the settings in #start and the pause in #listen, whose refused read of the settings file answers with the last one read
+// (readAppSettings, settings-last-next). The spend's read (#over, with a Spend per day set) is the exception since the user's U375 (2026-12-12, "Fail closed"):
+// refused, it stops live talk as today's spend reached does (tests below, "no session can open"). What waited on it goes in once, as with no refusal: nothing for
 // annai to place, and no "wasn't saved" card. On 7b995be58 open() threw at each of the three: a final text and "nothing to add" were said by no one, a
 // watch's reminder, a note for the traveller and the recap were annai's with a failure card, a typed line was never answered, a tap's microphone never
 // started, and a session refused at #start's read was left "opening" with its socket open.
@@ -1806,20 +1807,22 @@ function refuseRead(k, read) {
   }
   return () => refused;
 }
-const READS = /** @type {['spend' | 'start' | 'listen', string][]} */ ([['spend', 'the spend refused as the session opens'], ['start', 'the settings refused as the session opens'], ['listen', 'the pause refused as its microphone starts']]);
+const READS = /** @type {['start' | 'listen', string][]} */ ([['start', 'the settings refused as the session opens'], ['listen', 'the pause refused as its microphone starts']]);
 const FINAL = 'The castle gardens close at six.';
 /** The cards annai shows of its own for what no session took, and the failure's: what the tests wait on, for a card that may come. @param {any[]} cards */
 const annaiCards = (cards) => cards.filter((n) => ['Reminder', "Shiori's answer", "Something for Shiori wasn't saved"].includes(n.title)).map((n) => `${n.title}: ${n.body}`);
 /** Every card Halves showed (k.notices: its own, live Koe's and each half's), by its words: what "nothing of annai's own" asserts is that this is empty, whatever its title. @param {any} k */
 const everyCard = (k) => k.notices.map((/** @type {any} */ n) => `${n.title}: ${n.body}`);
+/** What waits on a session as it opens: what it is, how it comes, the words a session given it would show, and the card annai itself shows when no session takes it ('' for none). */
+const WAKES = /** @type {[string, (k: any) => unknown, string, string][]} */ ([
+  ["Kokoro's final text", (k) => k.agent.channel.send('kokoro', FINAL, 'append', 'final-text'), FINAL, ''],
+  ['"nothing to add"', (k) => k.agent.channel.send('kokoro', 'Kokoro has nothing to add.', 'append', 'nothing-to-add'), 'nothing to add', ''],
+  ["a watch's wake", (k) => k.agent.wake(train()), 'Train in 20 minutes', `Reminder: ${TRAIN}`],
+  ["an immediate note of Kokoro's for the user", (k) => k.agent.channel.send('kokoro', ANSWER, 'immediate', 'tool', undefined, undefined, ANSWER), 'Bixby', `Shiori's answer: ${ANSWER}`],
+  ['the recap asked aloud', (k) => k.agent.wake(RECAP), 'Tell the recap', ''],
+]);
 for (const [read, which] of READS) {
-  for (const [what, send, words] of /** @type {[string, (k: any) => unknown, string][]} */ ([
-    ["Kokoro's final text", (k) => k.agent.channel.send('kokoro', FINAL, 'append', 'final-text'), FINAL],
-    ['"nothing to add"', (k) => k.agent.channel.send('kokoro', 'Kokoro has nothing to add.', 'append', 'nothing-to-add'), 'nothing to add'],
-    ["a watch's wake", (k) => k.agent.wake(train()), 'Train in 20 minutes'],
-    ["an immediate note of Kokoro's for the user", (k) => k.agent.channel.send('kokoro', ANSWER, 'immediate', 'tool', undefined, undefined, ANSWER), 'Bixby'],
-    ['the recap asked aloud', (k) => k.agent.wake(RECAP), 'Tell the recap'],
-  ])) {
+  for (const [what, send, words] of WAKES) {
     test(`Koe live: a read of ${which}, for ${what}: the session is given it once, and annai shows nothing of its own`, async () => {
       const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
       try {
@@ -1848,25 +1851,71 @@ for (const [read, which] of READS) {
   }
 }
 
-for (const read of /** @type {('spend' | 'start')[]} */ (['spend', 'start'])) {
-  test(`Koe live: a read of ${read === 'spend' ? 'the spend' : 'the settings'} refused as the session opens for a typed line: the session is given the line`, async () => {
+test('Koe live: a read of the settings refused as the session opens for a typed line: the session is given the line', async () => {
+  const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
+  try {
+    await k.voice.unlock();
+    const cards = raw(k);
+    const refused = refuseRead(k, 'start');
+    k.agent.send('Hello there');
+    await soon(async () => texts(k).some((/** @type {string} */ x) => x.includes('[typed]')) || annaiCards(cards).length > 0);
+    assert.equal(refused(), 1, 'the read was refused');
+    assert.deepEqual(texts(k), ['[typed] Hello there'], 'the session was given the line');
+    await settled();
+    await idleAtOnce(k);
+    assert.deepEqual(everyCard(k), [], 'no failure is told, and nothing else is shown');
+  } finally {
+    await k.done();
+  }
+});
+
+// The spend's read (#over, a Spend per day set) is the one a refusal stops: no session opens, the card is the one a turn of Shiori's shows for a refused read, and what waited
+// on the session is placed as when no session can open (today's spend reached, the tests above and in halves-live). The user's U375, 2026-12-12, "Fail closed".
+const STOPPED = 'Shiori stopped: Something went wrong: the phone refused a read';
+for (const [what, send, words, own] of WAKES) {
+  test(`Koe live: a read of the spend refused as the session opens, for ${what}: no session is given it, the failure is told once, annai shows ${own ? 'its own card' : 'nothing else'}, and the next session isn't given it`, async () => {
     const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
     try {
       await k.voice.unlock();
-      const cards = raw(k);
-      const refused = refuseRead(k, read);
-      k.agent.send('Hello there');
-      await soon(async () => texts(k).some((/** @type {string} */ x) => x.includes('[typed]')) || annaiCards(cards).length > 0);
-      assert.equal(refused(), 1, 'the read was refused');
-      assert.deepEqual(texts(k), ['[typed] Hello there'], 'the session was given the line');
+      const refused = refuseRead(k, 'spend');
+      const given = () => texts(k).filter((/** @type {string} */ x) => x.includes(words)).length;
+      const recap = async () => (await recordsIn(k, k.trip, 'wake')).filter((/** @type {any} */ e) => e.data.half === 'kokoro' && JSON.stringify(e.data).includes('Tell the recap')).length;
+      await send(k);
+      await soon(async () => everyCard(k).includes(STOPPED));
       await settled();
       await idleAtOnce(k);
-      assert.deepEqual(everyCard(k), [], 'no failure is told, and nothing else is shown');
+      assert.equal(refused(), 1, 'the read was refused');
+      assert.deepEqual([k.agent.live.state, k.server.connections().length, given()], ['closed', 0, 0], 'no session opened, so none was given it');
+      assert.deepEqual(everyCard(k), [STOPPED, ...(own ? [own] : [])], 'the failure, then what annai shows of its own for what no session took');
+      assert.deepEqual([await entries(k), await recap()], [own ? [own.replace(/^[^:]+: /, '')] : [], words === 'Tell the recap' ? 1 : 0], "its reminder entry, and the recap in Kokoro's conversation, where they are written");
+      k.agent.send('Hello there'); // the read goes through now: a session opens for the line, and what waited is not in it
+      await soon(async () => texts(k).some((/** @type {string} */ x) => x.includes('[typed]')));
+      await settled();
+      await idleAtOnce(k);
+      assert.deepEqual([given(), everyCard(k).length], [0, 1 + (own ? 1 : 0)], 'never given it, and no further card');
     } finally {
       await k.done();
     }
   });
 }
+
+test('Koe live: a read of the spend refused as the session opens for a typed line: no session opens, the failure is told once, and Kokoro has the line', async () => {
+  const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
+  try {
+    await k.voice.unlock();
+    const refused = refuseRead(k, 'spend');
+    k.agent.send('Hello there');
+    await soon(async () => everyCard(k).includes(STOPPED));
+    await settled();
+    await idleAtOnce(k);
+    assert.equal(refused(), 1, 'the read was refused');
+    assert.deepEqual([k.agent.live.state, k.server.connections().length, texts(k)], ['closed', 0, []], 'no session, so none was given the line');
+    assert.deepEqual(everyCard(k), [STOPPED], 'the failure, told once');
+    assert.equal((await k.events(['msg.user'])).filter((/** @type {any} */ e) => e.data.text === 'Hello there').length, 1, "the line is in the conversation, for Kokoro's turn");
+  } finally {
+    await k.done();
+  }
+});
 
 test('Koe live: a read of the pause refused as a tap starts the microphone: the microphone listens', async () => {
   const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });

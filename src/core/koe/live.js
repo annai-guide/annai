@@ -2254,7 +2254,8 @@ export class LiveKoe {
 
   /**
    * Today's spend reached (Spend per day): none opens, and one open closes, with the budget card. With a cap set, a read the phone refuses (the settings' or the
-   * spend's) can't show the spend is under it: it stops live talk the way it stops Shiori's turn (#drain), with the same card (stoppedCard). No cap set: no spend read. @returns {Promise<boolean>}
+   * spend's) can't show the spend is under it: it stops live talk the way it stops Shiori's turn (#drain), with the same card (stoppedCard). No cap set: no spend read.
+   * An error of a card's own is not a refused read: it surfaces at the open, and the usage check (#on) drops it. @returns {Promise<boolean>}
    */
   async #over() {
     let stop = null;
