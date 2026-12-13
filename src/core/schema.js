@@ -4,7 +4,7 @@ import { matchPath } from './paths.js';
  * A small JSON Schema validator for the subset annai's record schemas use:
  * type, enum, const, properties, required, additionalProperties, items,
  * minItems, maxItems, minLength, maxLength, pattern, minimum, maximum,
- * propertyNames and format (date, date-time). Unknown keywords are ignored.
+ * propertyNames and format (date, date-time); a refusal of the type shows the first of `examples`. Unknown keywords are ignored.
  * @param {any} schema
  * @param {any} value
  * @returns {string[]} errors, empty when the value is valid
@@ -24,7 +24,9 @@ function check(s, v, at, errors) {
   if (s.type !== undefined) {
     const types = Array.isArray(s.type) ? s.type : [s.type];
     if (!types.some((/** @type {string} */ t) => is(t, v))) {
-      /* en */ errors.push(`${at}: expected ${types.join(' or ')}, got ${kind(v)}`);
+      // The schema's first example, where it gives one: the shape that passes, not only its type.
+      const like = Array.isArray(s.examples) && s.examples.length ? `, like ${JSON.stringify(s.examples[0])}` : '';
+      /* en */ errors.push(`${at}: expected ${types.join(' or ')}, got ${kind(v)}${like}`);
       return;
     }
   }

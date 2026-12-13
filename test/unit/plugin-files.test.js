@@ -703,6 +703,16 @@ test("her write of a plan item as the text null gets the format check's own answ
   assert.deepEqual(await lunch(), PREPARED);
 });
 
+test("her patch of other places with an hours as a string is refused with the shape hours takes, so her next patch can pass, and nothing is written (the look of 2026-12-12: the type alone took up to three tries)", async () => {
+  const { run, fresh, lunch } = await lunchSetup();
+  await fresh(UNFOUND);
+  const bar = { title: 'Dinner at Bar Ten', place: { name: 'Bar Ten', lat: 12.402, lng: 98.701 }, hours: 'Mon–Sat 17:00–22:00' };
+  await assert.rejects(run('patch', { path: '/trip/plan/lunch.json', changes: { alternatives: [bar] } }), {
+    message: `/trip/plan/lunch.json doesn't match its format, so it wasn't written: $.alternatives[0].hours: expected object, got string, like {"text":"Mon–Sat 11:30–15:00","checked":"2026-11-26"}`,
+  });
+  assert.deepEqual(await lunch(), UNFOUND);
+});
+
 test("her patch that names another place takes what was found from the patch alone: \"alternatives+\" gives its own entries, not the old place's list with them, and her result ends with what the item still lacks, its piece gone with the old place (U312); a partial hours is refused by the format check, as for any item, and nothing is written (place-change-next, fix round 1)", async () => {
   const { run, fresh, lunch } = await lunchSetup();
   const bar = { title: 'Lunch at Bar Ten', place: { name: 'Bar Ten', lat: 12.402, lng: 98.701 } };

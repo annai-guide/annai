@@ -43,6 +43,13 @@ test('dates must exist and date-times need an offset', () => {
   assert.deepEqual(validate(S, { id: 'x', title: 'a', at: '2026-11-26T22:05:00Z' }), []);
 });
 
+test("a type refusal shows the schema's first example where it gives one, and reads as before where it gives none", () => {
+  const shaped = { type: 'object', properties: { at: { type: 'object', examples: [{ h: 9 }, { h: 10 }] }, n: { type: 'integer', examples: [] } } };
+  assert.deepEqual(validate(shaped, { at: 'nine', n: 'one' }), ['$.at: expected object, got string, like {"h":9}', '$.n: expected integer, got string']);
+  // Only a refusal of the type: a value of the right type is checked as before, whatever the example.
+  assert.deepEqual(validate(shaped, { at: { h: 'late' }, n: 2 }), []);
+});
+
 test('array items and limits', () => {
   assert.deepEqual(validate(S, { id: 'x', title: 'a', tags: ['ok', 'Bad', 'c'] }), [
     '$.tags: must have at most 2 items',
@@ -99,10 +106,15 @@ test("a plan item's why, hours and other places (plan ahead, part 3, §2.4): why
   assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, hours: { checked: '2027-04-01' } }), ['$.hours.text: is required']);
   assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, hours: { text: '11:30–15:00', checked: '2027-02-31' } }), ['$.hours.checked: must be a date like 2026-11-26']);
   assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, hours: { text: '11:30–15:00', checked: '2027-04-01T09:00:00Z' } }), ['$.hours.checked: must be a date like 2026-11-26']);
-  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, hours: '11:30–15:00' }), ['$.hours: expected object, got string']);
+  // Hours as a string: the refusal shows the shape that passes, the schema's example, so one try can fix it (the look of 2026-12-12: the type alone
+  // took up to three refusals, keys and then the date, before a patch passed).
+  const like = 'like {"text":"Mon–Sat 11:30–15:00","checked":"2026-11-26"}';
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, hours: '11:30–15:00' }), [`$.hours: expected object, got string, ${like}`]);
   // Other places.
   ok({ ...lunch, alternatives: [] });
   ok({ ...lunch, alternatives: [{ ...harbour, why: 'Fish soup.', hours: { text: 'Every day', checked: '2027-04-01' }, piece: 'It sits on the old pier.', notes: 'Cash only.' }] });
+  // An other place's hours as a string (the look's case) shows the same example; a field the schema gives no example for reads as before.
+  assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, alternatives: [{ ...harbour, hours: 'Mon–Sat 17:00–22:00' }] }), [`$.alternatives[0].hours: expected object, got string, ${like}`]);
   assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, alternatives: { ...harbour } }), ['$.alternatives: expected array, got object']);
   assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, alternatives: ['Harbour Grill'] }), ['$.alternatives[0]: expected object, got string']);
   assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { ...lunch, alternatives: [{ title: 'Lunch at Harbour Grill' }, { place: harbour.place }] }), ['$.alternatives[0].place: is required', '$.alternatives[1].title: is required']);

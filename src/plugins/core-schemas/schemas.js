@@ -58,9 +58,13 @@ const ITEM = {
   // maximum: no cap until a real need (the prepare-a-day skill asks for about 60 to 90 words, which is 20 to 40 seconds spoken).
   piece: { type: 'string', pattern: '\\S' },
   // Plan ahead, part 3: one line on why the place is worth going to, and the opening hours Shiori found with the day she checked them (a date where
-  // the trip is), one reading moved whole by a swap, so old hours never look new.
+  // the trip is), one reading moved whole by a swap, so old hours never look new. Its example shows in the refusal of hours as a string (the type
+  // alone took up to three tries).
   why: { type: 'string', pattern: '\\S' },
-  hours: { type: 'object', required: ['text', 'checked'], properties: { text: { type: 'string', pattern: '\\S' }, checked: { type: 'string', format: 'date' } } },
+  hours: {
+    type: 'object', required: ['text', 'checked'], properties: { text: { type: 'string', pattern: '\\S' }, checked: { type: 'string', format: 'date' } },
+    /* en */ examples: [{ text: 'Mon–Sat 11:30–15:00', checked: '2026-11-26' }],
+  },
 };
 
 export const PLAN_ITEM_SCHEMA = {
