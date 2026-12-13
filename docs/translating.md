@@ -51,8 +51,8 @@ npm run strings -- --check --glossary-all   # after changing a glossary word: wa
   glossary on an `ok` row: its `Note:` says why it reads as it does.
 - `retired`: a row no code says any more that an older version of an official plugin still uses (above, "What ships with a
   version"). annai's own rows aren't retired: each annai build is installed with its own words, which are part of that build,
-  so an older annai needs no row a newer one drops, except in one short window after a release (docs/limitations.md, "A language
-  picked between a release and the restart can show the new release's reworded words in English"). The check fails it without its text or its `retired: …` note.
+  so an older annai needs no row a newer one drops, except in one narrow window: a language picked between a release and annai's restart (docs/limitations.md, "A
+  language picked between a release and the restart can show the new release's reworded words in English"). The check fails it without its text or its `retired: …` note.
   Once code says its key again with the same English, `npm run strings` makes it `ok`; with changed English it becomes a
   draft or a new row, as any row does. A manifest field's row (keyed by its path) that is retired keeps its path: put new
   words in a new field, not in that path with other English, while the older version is in use. Keyword rows (`@keywords.N`) aren't retired: keywords are a union across versions, so a retired one would
