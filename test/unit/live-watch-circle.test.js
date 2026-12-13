@@ -11,8 +11,8 @@ import { ME } from '../../src/core/scopes.js';
 // then (Live.#look; a mend to another circle is a rewrite). A dwell keeps its count, and is told only at a look whose fix finds them inside (U303),
 // saying how long it has counted ("for 30 min" when told 10 minutes late); a repeat told in a stay is told again only once annai has seen them
 // beyond the margin of the circle it was told in (mem.told). An enter or a leave keeps its side, so one found on the other side when it is looked at
-// again is told then (true, late); arrived keeps where it was set while the page runs (with no fix of now, the stop kept through the silence; with
-// neither, the first good fix it sees); a lock keeps the count.
+// again is told then (true, late); arrived keeps where it was set while the page runs (the fix annai holds when it is 100 m or better; with no fix of
+// now, the stop kept through the silence; with neither, or a vaguer reading, the first good fix it sees); a lock keeps the count.
 
 const MIN = 60_000;
 const A = { lat: NEPENTHE.lat, lng: NEPENTHE.lng, name: 'Cafe A' };
@@ -460,6 +460,40 @@ test('an arrived watch of the main conversation with nothing to measure from, no
   await fixes(k, at('10:12', D), at('10:20', D), A);
   assert.deepEqual(firedOf(k, w), [], 'the first good fix, in Cafe A, is');
   await fixes(k, at('10:25', D), at('10:30', D), AWAY);
+  assert.deepEqual(firedOf(k, w), ["you've stopped for 5 min somewhere new"], 'a stop 1 km on is');
+});
+
+test('an arrived watch set while annai holds a coarse reading (GPS just on in Cafe A, the first reading 1500 m wide and 800 m off, the watch set 15 s later): that is no place to count from; the first good fix, in Cafe A, is, so never "somewhere new" there (on c84e02998: told at 09:46); told at their next stop 1 km on', async () => {
+  const k = await liveKit({ start: at('09:30'), live: false });
+  await k.to(at('09:40'));
+  await k.live.setLive(true);
+  await k.fix(at('09:40:05'), off(A, 800, 0), { accuracy: 1500 });
+  await k.to(at('09:40:20'));
+  const w = await k.live.setWatch(k.trip, { when: { type: 'arrived' }, fallback: 'A reminder.' });
+  await fixes(k, at('09:41'), at('09:55'), A);
+  assert.deepEqual(firedOf(k, w), [], 'the coarse reading is no place to count from; the first good fix, in Cafe A, is');
+  await fixes(k, at('10:00'), at('10:05'), AWAY);
+  assert.deepEqual(firedOf(k, w), ["you've stopped for 5 min somewhere new"], 'a stop 1 km on is');
+});
+
+test('an arrived watch of the main conversation, a trip in play and open at the page start (so the main one is not looked at then), its conversation opened while annai holds a coarse reading (1500 m wide, 800 m off) after they sat in Cafe A: its memory is made there, and that reading is no place to count from; never "somewhere new" in Cafe A (on c84e02998: told at once, "for 12 min"); told at their next stop 1 km on', async () => {
+  const k = await liveKit({ start: at('09:30') });
+  k.agent.opened(null);
+  await k.settle();
+  const w = await k.live.setWatch(ME, { when: { type: 'arrived' }, fallback: 'A reminder.' });
+  k.agent.opened(k.trip);
+  await k.settle();
+  await k.reload(); // the trip is open: the main conversation's watch is not looked at
+  await fixes(k, at('10:00'), at('10:10'), A);
+  await k.fix(at('10:11'), off(A, 800, 0), { accuracy: 1500 }); // what annai holds when the main conversation opens
+  await k.to(at('10:11:30'));
+  k.agent.opened(null);
+  await k.settle();
+  await k.to(at('10:11:40'));
+  assert.deepEqual(firedOf(k, w), [], 'no place to count from, so not "somewhere new" at once');
+  await fixes(k, at('10:12'), at('10:20'), A);
+  assert.deepEqual(firedOf(k, w), [], 'the first good fix, in Cafe A, is');
+  await fixes(k, at('10:25'), at('10:30'), AWAY);
   assert.deepEqual(firedOf(k, w), ["you've stopped for 5 min somewhere new"], 'a stop 1 km on is');
 });
 

@@ -137,6 +137,31 @@ test('arrived with nothing to measure from takes only a good fix (100 m or bette
   assert.equal(T.arrived.check(w, at(on, T0 + 6 * MIN, { accuracy: 1500 }, { stop: on }), told)?.text, "you've stopped for 6 min somewhere new", 'the place of its last firing is a reference at any accuracy');
 });
 
+test('arrived starts from the fix annai holds only when it is good (100 m or better): a coarse one, 800 m from the good stop they sit at, seeds nothing, and the first good fix after it is where it was set; a catch-up\'s first look (m.past) keeps the last point kept, of any accuracy', () => {
+  const w = { minutes: 5 };
+  const here = { ...BIXBY, since: T0 }; // a good stop in Bixby
+  const coarse = at(off(BIXBY, 800, 0), T0 + 6 * MIN, { accuracy: 1500 }, { stop: here });
+  const mem = {};
+  T.arrived.start?.(w, coarse, mem);
+  assert.equal(mem.from, undefined, 'on c84e02998: from the coarse reading, so Bixby, where they sit, was "somewhere new"');
+  assert.equal(T.arrived.check(w, coarse, mem), null);
+  assert.equal(mem.from, undefined);
+  assert.equal(T.arrived.check(w, at(BIXBY, T0 + 7 * MIN, { accuracy: 10 }, { stop: here }), mem), null, 'the first good fix, in Bixby, is where it was set: not new');
+  assert.deepEqual(mem.from, { lat: BIXBY.lat, lng: BIXBY.lng });
+  const wide = {};
+  T.arrived.start?.(w, at(off(BIXBY, 800, 0), T0 + 6 * MIN, { accuracy: 101 }), wide);
+  assert.equal(wide.from, undefined, '101 m is not good');
+  const good = {};
+  T.arrived.start?.(w, at(off(BIXBY, 800, 0), T0 + 6 * MIN, { accuracy: 100 }, { stop: here }), good);
+  assert.deepEqual(good.from, off(BIXBY, 800, 0), '100 m is: the fix, not the stop');
+  const kept = {};
+  T.arrived.start?.(w, moment({ now: T0 + 6 * MIN, past: true, fix: { ...off(BIXBY, 800, 0), accuracy: 1500, at: T0, speed: null, heading: null, source: 'gps' } }), kept);
+  assert.deepEqual(kept.from, off(BIXBY, 800, 0), "a restart's first look measures from the last point kept, of any age or accuracy (C570)");
+  const stopOnly = {};
+  T.arrived.start?.(w, moment({ stop: here }), stopOnly);
+  assert.deepEqual(stopOnly.from, { lat: BIXBY.lat, lng: BIXBY.lng }, 'no fix held: the stop kept through the silence');
+});
+
 test('moved counts the odometer from where the watch began counting; activity fires on its edge', () => {
   assert.equal(T.moved.check({ km: 15 }, moment({ odometer: 24.9 }), { km0: 10 }), null);
   assert.deepEqual(T.moved.check({ km: 15 }, moment({ odometer: 25.2 }), { km0: 10 }), { text: 'you have travelled 15.2 km since this watch last started counting' });
