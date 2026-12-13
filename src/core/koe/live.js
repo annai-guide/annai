@@ -430,7 +430,7 @@ export class LiveKoe {
     }
     const ok = this.#opening ? await this.#opening : this.state === 'open';
     // Keep my music playing: play-and-record pauses the music, so a session Live opens by itself (a reminder, a trigger, a note) opens no microphone; a tap's still does (spec §10.1, §10.4).
-    if (ok && mic && (why === 'tap' || !this.c.voice?.keepMusic)) await this.listen();
+    if (ok && mic && (why === 'tap' || !this.c.voice?.keepMusic)) await this.listen(why === 'tap');
     if (ok && this.state === 'open') this.#idle(); // what waited for a session (Kokoro's notes kept at a tap's close) goes in
     return ok;
   }
@@ -599,6 +599,7 @@ export class LiveKoe {
     // Fresh or refused: it never saw her call, so nothing she says after it comes.
     if (!resume && this.#due?.text === '') this.#answer(undefined);
     this.#rate = s.audioOut.rate || 24_000; // never 0 or missing: her stall wait is worked out from it
+    this.#inRate = s.audioIn.rate; // the microphone's (one may open while the next connection is made, #listen); what is said is kept at it too
     this.#makes = s.made === true;
     for (const fn of this.#waiting.splice(0)) fn(s);
     this.#arm();
@@ -645,27 +646,30 @@ export class LiveKoe {
     this.#routeName = route;
   }
 
-  /** The microphone opens on the open session; what is said streams live, only while someone speaks. */
-  listen() {
-    // One at a time: two in flight would open two microphones; a close lets go of the one in flight, so the next session starts its own.
-    if (this.#listening) return this.#listening;
-    const p = this.#listen().finally(() => { if (this.#listening === p) this.#listening = null; });
+  /**
+   * The microphone opens on the open session; what is said streams live, only while someone speaks. tap: the traveller's tap asks for it, so it opens while the session
+   * connects again too (state open, no connection), as on a session that drops while it listens: what is said meanwhile waits for the new connection (#send). @param {boolean} [tap]
+   */
+  listen(tap = false) {
+    // One at a time: two in flight would open two microphones; a close lets go of the one in flight, so the next session starts its own. A tap asks again once one not its own ends (it gives up with no connection).
+    if (this.#listening) return tap ? this.#listening.then(() => this.listen(true)) : this.#listening;
+    const p = this.#listen(tap).finally(() => { if (this.#listening === p) this.#listening = null; });
     this.#listening = p;
     return p;
   }
 
-  async #listen() {
+  /** @param {boolean} tap */
+  async #listen(tap) {
     const v = this.c.voice;
     const p = v?.platform;
-    if (this.#input || !this.#s || !p || !v.on || !this.c.visible()) return;
+    if (this.#input || !(this.#s || (tap && this.state === 'open')) || !p || !v.on || !this.c.visible()) return;
     const { pauseMs } = await v.settings();
     this.#pauseMs = pauseMs;
     await this.c.voiceOut?.(); // a reminder finishes first; a tap has stopped it
     // A close may have come meanwhile.
-    if (this.#input || !this.#s || this.state !== 'open' || !this.c.visible()) return;
+    if (this.#input || !(this.#s || tap) || this.state !== 'open' || !this.c.visible()) return;
     this.unmute();
     this.c.release();
-    this.#inRate = this.#s.audioIn.rate; // what is said is kept at it too
     this.#duplex = false; // half-duplex until the microphone in use says otherwise
     if (!this.#devices) {
       this.#devices = true;
@@ -898,7 +902,7 @@ export class LiveKoe {
     if (this.#sounding || (this.#t && !this.#t.cut) || (this.#due?.more && !this.#stopped)) {
       this.#lift();
       this.interrupt();
-      this.#ready(this.listen());
+      this.#ready(this.listen(true));
       return 'cut';
     }
     // "Ignoring · tap to talk": the words offer this. The microphone stays open, and the next sound is a turn, however soft.
@@ -920,7 +924,7 @@ export class LiveKoe {
     }
     if (!this.c.voice?.on) return 'typing';
     this.#lift();
-    if (this.state === 'closed' && this.#owed.waiting.length) this.#holdForUser();
+    if ((this.state === 'closed' && this.#owed.waiting.length) || (this.state === 'open' && !this.#s)) this.#holdForUser();
     this.tapping = this.#ready(this.open('tap', { mic: true })).then((ok) => ok || !this.#failed ? 'ok' : 'failed', () => 'failed');
     return 'listening';
   }
@@ -1412,7 +1416,7 @@ export class LiveKoe {
     // is the model's failure, not the link's, so it rests (a drop alone never does): Koe's next model has the answer.
     if (!again) {
       this.c.llm.bench?.bench(/** @type {string} */ (this.modelId), COOLDOWN_MS);
-      return this.#gone(true);
+      return this.#gone(true, this.#gen, false);
     }
     this.#rescued = true;
     if (due.tools) return this.#text(UNANSWERED, undefined, true, [UNANSWERED]);
@@ -2175,14 +2179,15 @@ export class LiveKoe {
     this.#s = null; // what is said meanwhile waits
     const n = ++this.#tries;
     const gen = this.#gen;
-    if (kind !== 'auth' && kind !== 'not-found' && n <= 3) {
+    const link = kind !== 'auth' && kind !== 'not-found'; // else the provider's own close
+    if (link && n <= 3) {
       await new Promise((r) => setTimeout(r, (250 * 2 ** (n - 1) * (this.c.secondMs ?? 1000)) / 1000));
       if (gen === this.#gen && (await this.#reconnect(why))) {
         this.c.llm.bench?.clear(/** @type {string} */ (this.modelId));
         return;
       }
     }
-    this.#gone(cut, gen);
+    this.#gone(cut, gen, link);
   }
 
   /** The user's words cut off as they spoke are kept, marked ✂; what they say next is a line of its own. */
@@ -2194,11 +2199,13 @@ export class LiveKoe {
     if (h) this.#hear = hearing();
   }
 
-  /** Only in its caller's generation: a close since did it all (a tap may have opened another). @param {boolean} cut @param {number} [gen] */
-  #gone(cut, gen = this.#gen) {
+  /** Only in its caller's generation: a close since did it all (a tap may have opened another). @param {boolean} cut @param {number} [gen] @param {boolean} [link] false: not the link's */
+  #gone(cut, gen = this.#gen, link = true) {
     if (this.state === 'closed' || gen !== this.#gen) return;
+    const heard = link && Boolean(this.#input); // a card says so: what was said into it is not answered by Koe
     this.close('dropped');
     this.c.dropped(cut);
+    if (heard) this.c.notice({ tone: 'warn', title: t`Koe's live voice was interrupted`, body: t`Tap to try again.` });
   }
 
   /**

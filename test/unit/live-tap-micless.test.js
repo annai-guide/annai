@@ -94,8 +94,8 @@ test('the switch off, the page back in view says what waited with no microphone:
   }
 });
 
-// ---- 2: a pin: with a microphone open, a tap while the session connects again stops it (the reconnect tap with no microphone stays as
-// on main: the Deferred entry "A tap while a session with no microphone connects again opens no microphone") ----
+// ---- 2: a pin: with a microphone open, a tap while the session connects again stops it (with no microphone, it opens one there:
+// live-reconnect-micless.test.js) ----
 test('with a microphone open, a tap in the reconnect still stops it, as before', async () => {
   const h = heldAt(1);
   const k = await liveKit([], { server: { holdSetup: h.holdSetup } });
