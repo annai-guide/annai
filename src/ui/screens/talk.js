@@ -239,7 +239,7 @@ export function errorWords(d, { names } = {}) {
   // by its reminder's first words, as plain words (the line draws no link). An older plan watch's entry kept its English fallback, no name for these words: shown as stored.
   const name = d.kind !== 'trigger' ? '' : typeof d.title === 'string' ? d.title : typeof d.reminder === 'string' && !planned(d) ? brief(plainReminder({ text: d.reminder })) : '';
   // The trigger's words keep their own end ("Really?", "wait…"); asSentence adds one where they have none.
-  if (name) return asSentence(t`The watch for "${name}" hit an error in its trigger: ${String(d.why ?? '')}`);
+  if (name) return asSentence(t`The watch for "${name}" ran into a problem: ${String(d.why ?? '')}`);
   return null;
 }
 

@@ -1396,7 +1396,7 @@ export class Live {
     try {
       type.start?.(w.when, m, mem);
     } catch (e) {
-      this.#cant(scope, type, w, e); // checked all the same, with the memory annai made
+      this.#cant(scope, type, w, e, 'start'); // checked all the same, with the memory annai made
     }
     return mem;
   }
@@ -1414,28 +1414,29 @@ export class Live {
       return fire;
     } catch (e) {
       if (type.pluginId && isPluginBug(e)) this.registry.fail(type.pluginId, `trigger ${type.type}`, e);
-      else this.#cant(scope, type, w, e);
+      else this.#cant(scope, type, w, e, 'check');
       return null;
     }
   }
 
   /**
-   * A watch whose trigger hit an error (a plain error of check; any throw of validate, start or next, a crash too): noted once, never
-   * counted: validate and next are asked at every look, so a count would switch a whole plugin off for one watch. @param {string} scope @param {TriggerType} type @param {Watch} w @param {unknown} e
+   * A watch whose trigger hit an error (a plain error of check, any throw of validate, start or next): noted, never counted:
+   * validate and next are asked at every look, so a count would switch a whole plugin off for one watch. @param {string} scope @param {TriggerType} type @param {Watch} w @param {unknown} e @param {string} step
    */
-  #cant(scope, type, w, e) {
-    this.#noteOnce(scope, { type: type.type, watch: w.id, ...(planned({ watch: w.id }) ? { title: String(w.when.title ?? '') } : { reminder: w.fallback }), why: String(/** @type {any} */ (e)?.message ?? e) });
+  #cant(scope, type, w, e, step) {
+    this.#noteOnce(scope, step, { type: type.type, watch: w.id, ...(planned({ watch: w.id }) ? { title: String(w.when.title ?? '') } : { reminder: w.fallback }), why: String(/** @type {any} */ (e)?.message ?? e) });
   }
 
   /**
-   * Notes a watch whose trigger hit an error in its conversation's log, once a run of annai whatever its words: as data, from which the
-   * Conversation makes its line, with annai's English for the Trace. @param {string} scope @param {{ type: string, watch: string, title?: string, reminder?: string, why: string }} d
+   * Notes a watch whose trigger hit an error in its conversation's log, once in a run of annai for each watch and step whatever its words:
+   * as data, from which the Conversation makes its line, with annai's English for the Trace.
+   * @param {string} scope @param {string} step @param {{ type: string, watch: string, title?: string, reminder?: string, why: string }} d
    *   title: a plan watch's item (its fallback is annai's English); reminder: another watch's own words; why: the trigger's own words
    */
-  #noteOnce(scope, d) {
+  #noteOnce(scope, step, d) {
     // The trigger's words keep their own end ("Really?", "wait…"); asSentence adds one where they have none.
     const line = (/** @type {string} */ why) => asSentence(/* en */ `The ${d.type} watch ${d.watch} hit an error in its trigger: ${why}`, true);
-    const key = `${scope}\n${d.watch}`;
+    const key = `${scope}\n${d.watch}\n${step}`;
     if (this.#noted.has(key)) return;
     this.#noted.add(key);
     this.#bg(async () => {
@@ -1876,7 +1877,7 @@ export class Live {
       const wrong = type.validate(w.when);
       return typeof wrong === 'string' && wrong ? wrong : null;
     } catch (e) {
-      if (scope !== undefined) this.#cant(scope, type, w, e);
+      if (scope !== undefined) this.#cant(scope, type, w, e, 'validate');
       return /* en */ `its ${type.type} trigger can't read it`;
     }
   }
@@ -1927,8 +1928,8 @@ export class Live {
         try {
           consider(type.next(w.when, m, mem));
         } catch (e) {
-          this.#cant(scope, type, w, e);
-          consider(m.now + RECHECK_MS); // no due time: looked at each minute, GPS off as on
+          this.#cant(scope, type, w, e, 'next');
+          consider(m.now + RECHECK_MS); // looked at each minute, GPS off as on
         }
       }
     }

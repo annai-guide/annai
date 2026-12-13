@@ -492,6 +492,21 @@ for (const part of ['validate', 'next', 'check']) {
   });
 }
 
+test("a watch's errors of two steps in one run are two lines: a check's plain error, then its validate's, which stops the watch", async () => {
+  const k = await liveKit();
+  let broke = false;
+  k.registry.add('tides', 'trigger', { type: 'tide', validate() { if (broke) throw new TypeError('no such station'); return null; }, check() { throw new Error('tide table not downloaded yet'); } });
+  const w = await k.live.setWatch(k.trip, { when: { type: 'tide' }, fallback: 'Low tide.' });
+  for (let s = 0; s < 5; s++) await k.fix(at('08:31') + s * 1000, MONTEREY);
+  await k.settle();
+  assert.deepEqual((await cantLines(k, 'tide watch')).map((e) => e.data.why), ['tide table not downloaded yet']);
+  broke = true;
+  for (let s = 0; s < 5; s++) await k.fix(at('08:32') + s * 1000, MONTEREY);
+  await k.settle();
+  assert.deepEqual((await cantLines(k, 'tide watch')).map((e) => [e.data.watch, e.data.why]), [[w.id, 'tide table not downloaded yet'], [w.id, 'no such station']]);
+  assert.match(await k.live.listWatches(k.trip), /a tide watch, broken: its tide trigger can't read it, so it won't fire/);
+});
+
 test('a plugin whose every watch is stale is not switched off by its validate, however many fixes come; each watch is noted once', async () => {
   const k = await liveKit();
   k.registry.add('tides', 'trigger', { type: 'tide', validate() { throw new TypeError('no tide table'); }, check: () => null });
