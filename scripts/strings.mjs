@@ -6,7 +6,7 @@
 // l10n.plural and l10n.both, in rows keyed "<id>:…", from which it writes each plugin's words in each language beside annai's
 // catalog, catalog/l10n/<tag>/<id>.json, which a phone fetches for its screens' language (plugin-l10n-fetch).
 //   node scripts/strings.mjs                    updates the TSVs, the JSON files (the official plugins' too: run npm run catalog
-//                                               after), src/core/l10n-list.js and sw.js's LANGS
+//                                               after), src/core/l10n-list.js and sw.js's LANGS; names each official plugin's row it drops
 //   node scripts/strings.mjs --check            exits 1 on any missing, stale or wrong word (a draft carried over from changed English
 //                                               too, until it is rewritten), any collision, any stale file, and any bare English
 //                                               where a screen surely shows it (npm run check)
@@ -339,8 +339,9 @@ const RETIRED = /(?:^|; )retired: \S/;
  * from its English, so changed English is a new key (the pairing below); a manifest field's key is its path and stays, so its row's
  * English is compared with the manifest's, and the same rule is applied to it: a small edit carries the text as a draft, a rewrite is `new`
  * (the translator's note goes with the old text). A carried draft fails the check until it is rewritten (check). A `retired` row (RETIRED)
- * no code says is kept as it is, and may be carried over as a draft as a vanished row is; once code says its key again it is an `ok` row,
- * its note the script's part and the translator's (its "retired: …" goes).
+ * no code says is kept as it is, and its text may be copied as a draft to a close new message in the same file, the row itself staying;
+ * once code says its key again with the same English it is an `ok` row (with changed English, a draft or a new row, as any row's), its
+ * note the script's part and the translator's (its "retired: …" goes).
  * @param {Row[]} old @param {Map<string, Message>} messages @param {string} tag @returns {Omit<Row, 'line'>[]}
  */
 export function updateRows(old, messages, tag) {
@@ -372,12 +373,24 @@ export function updateRows(old, messages, tag) {
     r.note = [r.note, `${WAS}${o.en}`, noteParts(o.note).mine].filter(Boolean).join('; ');
   }
   rows.push(...old.filter((r) => r.state === 'retired' && !now.has(r.key)).map(({ line, ...r }) => r));
-  const at =(/** @type {{ where: string }} */ r) => /** @type {[string, number]} */ ([fileOf(r.where), Number(r.where.split(':').pop())]);
+  const at = (/** @type {{ where: string }} */ r) => /** @type {[string, number]} */ ([fileOf(r.where), Number(r.where.split(':').pop())]);
   return rows.sort((a, b) => {
     const [fa, la] = at(a);
     const [fb, lb] = at(b);
     return fa < fb ? -1 : fa > fb ? 1 : la - lb || (a.key < b.key ? -1 : 1);
   });
+}
+
+/**
+ * The rows of an official plugin that an update leaves out: a row with a text, whose key ("<id>:…") no code says any more and that is
+ * not `retired` (that one is kept). A released version of the plugin may still say it, and the one file per language serves every
+ * version (docs/translating.md), so the run names them. annai's own rows are not named: its words ship inside each build (stamp.mjs; sw.js
+ * keeps them per version), and every message rewritten past a draft's reach drops its row, so the line would be on most runs.
+ * @param {Row[]} old @param {Omit<Row, 'line'>[]} rows
+ */
+export function droppedPluginRows(old, rows) {
+  const now = new Set(rows.map((r) => r.key));
+  return old.filter((r) => r.key.includes(':') && !now.has(r.key) && r.state !== 'new' && r.text);
 }
 
 /**
@@ -421,8 +434,12 @@ async function tsvTags(root) {
   return existsSync(`${root}/l10n`) ? (await readdir(`${root}/l10n`)).filter((f) => f.endsWith('.tsv') && f !== 'glossary.tsv').map((f) => f.slice(0, -4)).sort() : [];
 }
 
-/** The default run: writes every language's TSV and JSON, the list, and the languages sw.js caches. @param {string} root @returns {Promise<string[]>} the files written */
-export async function update(root) {
+/**
+ * The default run: writes every language's TSV and JSON, the list, and the languages sw.js caches, and says each official plugin's row it
+ * drops (droppedPluginRows) to report, a line at a time, with what to do if a released version still says it.
+ * @param {string} root @param {(line: string) => void} [report] @returns {Promise<string[]>} the files written
+ */
+export async function update(root, report = () => {}) {
   const { messages, problems } = await extract(root);
   if (problems.length) throw new Error(problems.map((p) => `${p.file}:${p.line}: ${p.message}`).join('\n'));
   const list = await languages(root);
@@ -437,10 +454,13 @@ export async function update(root) {
       written.push(path);
     }
   };
+  /** @type {Map<string, { en: string, tags: string[] }>} */
+  const dropped = new Map();
   for (const tag of tags) {
     const file = `l10n/${tag}.tsv`;
     const old = existsSync(`${root}/${file}`) ? readTsv(await readFile(`${root}/${file}`, 'utf8')) : [];
     const rows = updateRows(old, messages, tag);
+    for (const r of droppedPluginRows(old, rows)) dropped.set(r.key, { en: r.en, tags: [...(dropped.get(r.key)?.tags ?? []), tag] });
     await put(file, writeTsv(rows));
     await put(`l10n/${tag}.json`, shippedJson(rows, glossaryNames(glossary, tag)));
     if (list.some((l) => l.tag === tag)) for (const id of await pluginIds(root)) await put(pluginWordsPath(tag, id), pluginJson(rows, id));
@@ -450,6 +470,8 @@ export async function update(root) {
     const made = swWithLangs(await readFile(`${root}/sw.js`, 'utf8'), list);
     if (made !== null) await put('sw.js', made);
   }
+  for (const [k, d] of dropped) report(`dropped the row ${k} "${d.en}" (${d.tags.join(', ')})`);
+  if (dropped.size) report('if a released version of that plugin still says one of these, take its row back from git (git diff l10n/) and set its state to retired (docs/translating.md)');
   return written;
 }
 
@@ -655,7 +677,7 @@ export async function check(root, files = EXTRACTED, { glossaryAll = false } = {
       }
       const base = r.key.split('#')[0];
       const m = messages.get(base);
-      bag.push({ file, line: r.line, message: m?.kind === 'plural' ? `${tag} has no "${r.key.split('#')[1]}" form: its categories are ${categories(tag).join(', ')}` : `"${r.en}" is no longer in the code: run npm run strings` });
+      bag.push({ file, line: r.line, message: m?.kind === 'plural' ? `${tag} has no "${r.key.split('#')[1]}" form: its categories are ${categories(tag).join(', ')}` : r.key.includes(':') ? `"${r.en}" is no longer in the code: if a released version still says it, set its row to retired first (docs/translating.md), then run npm run strings` : `"${r.en}" is no longer in the code: run npm run strings` });
     }
     warnings.push(...glossaryWarnings(glossary, tag, rows, { all: glossaryAll }));
     if (listed) {
@@ -770,7 +792,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.stdout.write(await review(root, args[1]));
   } else {
     try {
-      const written = await update(root);
+      const written = await update(root, (line) => console.warn(line));
       console.log(written.length ? `wrote ${written.join(', ')}` : 'nothing to write');
     } catch (e) {
       console.error(/** @type {Error} */ (e).message);

@@ -648,3 +648,52 @@ test('a retired row whose key some code says again is an ordinary, accepted row 
     assert.deepEqual(await update(dir), [], 'a second run has nothing to write');
   });
 });
+
+test("npm run strings names each official plugin's row it drops (its key, English and languages) and what to do if a released version still says it; not annai's own rows, a retired row, or a row with no text", async () => {
+  await inCopy(async (dir) => {
+    await writeFile(`${dir}/l10n/languages.json`, JSON.stringify([{ tag: 'ja', status: 'shipped' }, { tag: 'zh-Hans', status: 'experimental' }]));
+    await writeFile(`${dir}/l10n/zh-Hans.tsv`, await readFile(`${dir}/l10n/ja.tsv`, 'utf8'));
+    await officialPlugin(dir);
+    await update(dir);
+    const high = `demo-tides:${key('High tide.')}`;
+    const station = `demo-tides:${key('No station.')}`;
+    const open = `demo-tides:${key('Open', 'verb')}`;
+    // The plugin's rows are read and accepted, but "Open" (new: no text), and "No station." is marked retired, as the docs say.
+    for (const tag of ['ja', 'zh-Hans']) {
+      const tsv = `${dir}/l10n/${tag}.tsv`;
+      await writeFile(tsv, writeTsv(readTsv(await readFile(tsv, 'utf8')).map(({ line, ...r }) => (!r.key.startsWith('demo-tides:') || r.key === open ? r : { ...r, state: r.key === station ? 'retired' : 'ok', text: `訳:${r.en}`, note: r.key === station ? UNTIL : r.note }))));
+    }
+    // Its next version says three messages no more (and the fixture's "Gone away", annai's own, is no code's either).
+    await writeFile(`${dir}/plugins-official/demo-tides/index.js`, "export function activate(annai) {\n  const { l10n } = annai;\n  return [l10n.t`Low tide at ${'4:12'}.`, l10n.plural(2, '# tide', '# tides')];\n}\n");
+    /** @type {string[]} */
+    const lines = [];
+    await update(dir, (line) => lines.push(line));
+    assert.deepEqual(lines, [
+      `dropped the row ${high} "High tide." (ja, zh-Hans)`,
+      'if a released version of that plugin still says one of these, take its row back from git (git diff l10n/) and set its state to retired (docs/translating.md)',
+    ]);
+    const ja = readTsv(await readFile(`${dir}/l10n/ja.tsv`, 'utf8'));
+    assert.ok(!ja.some((r) => r.key === high || r.key === open), 'the two rows are gone');
+    assert.equal(ja.find((r) => r.key === station)?.state, 'retired', 'the retired row stays');
+    /** @type {string[]} */
+    const again = [];
+    await update(dir, (line) => again.push(line));
+    assert.deepEqual(again, [], 'a row already dropped is not named again');
+  });
+});
+
+test("the check's message for an official plugin's row that no code says any more names the step (set its row to retired first, if a released version still says it); annai's own row's message is as it was", async () => {
+  await inCopy(async (dir) => {
+    await officialPlugin(dir);
+    await update(dir);
+    // An accepted row of annai's own that no code says (update has dropped the fixture's), and the plugin's next version without "High tide.".
+    const tsv = `${dir}/l10n/ja.tsv`;
+    await writeFile(tsv, writeTsv([...readTsv(await readFile(tsv, 'utf8')).map(({ line, ...r }) => r), { key: key('Gone for good'), state: 'ok', en: 'Gone for good', text: 'もうありません', where: 'src/a.mjs:11', note: '' }]));
+    await writeFile(`${dir}/plugins-official/demo-tides/index.js`, "export function activate(annai) {\n  const { l10n } = annai;\n  return [l10n.t`Low tide at ${'4:12'}.`, annai.l10n.both`No station.`, l10n.plural(2, '# tide', '# tides'), l10n.tc('verb')`Open`];\n}\n");
+    const { problems } = await check(dir, []);
+    const rows = readTsv(await readFile(tsv, 'utf8'));
+    const said = (/** @type {string} */ en) => problems.filter((p) => p.file === 'l10n/ja.tsv' && p.line === rows.find((r) => r.en === en)?.line).map((p) => p.message);
+    assert.deepEqual(said('High tide.'), ['"High tide." is no longer in the code: if a released version still says it, set its row to retired first (docs/translating.md), then run npm run strings']);
+    assert.deepEqual(said('Gone for good'), ['"Gone for good" is no longer in the code: run npm run strings']);
+  });
+});

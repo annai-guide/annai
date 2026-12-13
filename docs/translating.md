@@ -9,7 +9,7 @@ Taiwan's words. This page is for anyone who translates them, a person or an agen
 - **The English is in the code,** marked where it is used: `` t`Last backup ${when}.` ``, `` tc('screen')`Voice` ``
   (a context, for English that means two things) and `plural(n, '# stamp', '# stamps')`.
 - **One translator's file per language:** `l10n/<tag>.tsv`, with the columns `key`, `state`, `en`, `text`, `where`
-  and `note`. Edit `text`, `state` and your own `Note:`; the script writes the rest.
+  and `note`. Edit `text`, `state`, your own `Note:` and a retired row's `retired: …`; the script writes the rest.
 - **What ships** is `l10n/<tag>.json`, made from the TSV. Never edit it by hand.
 - **annai's official plugins** are in the same files (localization L7): a row keyed `<plugin id>:@<field>` is its manifest's field
   (its name, description, a provider's notes, a model tool's name, a setting's title), and `<plugin id>:<key>` its code's words (`l10n.t`, `l10n.tc`,
@@ -23,8 +23,9 @@ Taiwan's words. This page is for anyone who translates them, a person or an agen
   drop or change the meaning of a row an older version still uses while that version is in use. When no code says such a
   row any more, set its state to `retired` before `npm run strings` drops it, and put in its note, before any `Note:`, until
   when: `retired: <plugin> <version> says it; delete this row when <version> is out of use`. The script keeps it as it
-  is and it ships as an `ok` row does; delete it by hand once that version is out of use. A third party's plugin
-  ships its own translations ([docs/plugins.md](plugins.md), "Translations").
+  is and it ships as an `ok` row does; delete it by hand once that version is out of use. `npm run strings` names each
+  plugin row it drops: if a released version still says one, take the row back from git (`git diff l10n/`) and set its
+  state to `retired`. A third party's plugin ships its own translations ([docs/plugins.md](plugins.md), "Translations").
 - **The glossary,** `l10n/glossary.tsv` (and `glossary.md` to read it), fixes the names of annai's screens and things
   in each language, the names iPhone and Android use for their own settings, and what is never translated.
 
@@ -48,8 +49,12 @@ npm run strings -- --check --glossary-all   # after changing a glossary word: wa
   changed English is compared with the row's, and a small change is a carried draft, a rewrite `new` (its old `Note:` goes).
 - `ok`: read against its English and its place on the screen, and accepted. The check doesn't warn about the
   glossary on an `ok` row: its `Note:` says why it reads as it does.
-- `retired`: a row no code says any more that an older version still uses (above, "What needs no new version"). The check
-  fails it without its text or its `retired: …` note; once code says it again, `npm run strings` makes it `ok`.
+- `retired`: a row no code says any more that an older version still uses (above, "What ships with a version"). The check
+  fails it without its text or its `retired: …` note. Once code says its key again with the same English, `npm run strings`
+  makes it `ok`; with changed English it becomes a draft or a new row, as any row does. A manifest field's row (keyed by its
+  path) that is retired keeps its path: put new words in a new field, not in that path with other English, while the older
+  version is in use. Keyword rows (`@keywords.N`) aren't retired: keywords are a union across versions, so a retired one would
+  stay searchable in newer versions (an old phone keeps its English keywords).
 
 **Changing a glossary word:** edit `l10n/glossary.tsv` (and `glossary.md`), then run
 `npm run strings -- --check --glossary-all`. It warns on every row that names the term without the new word, the
