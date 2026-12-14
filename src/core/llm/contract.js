@@ -380,7 +380,7 @@ function kindOf(status, message, body = '') {
  * done to them: the screens, the log and the Trace blank the keys annai keeps first (the model-call Trace: the keys its call used), then every credential
  * shape, in what they show. A key as a provider issues it and a token have no white space, so the cut leaves each whole, for them to blank, or leaves
  * none of it; a cut that left a key's first characters would no longer match it. An address's password may hold white space (the address shape reads
- * none: docs/limitations.md, "An address's name and password are blanked only in their plain written form"), so a cut can leave part of one.
+ * no such password: docs/limitations.md, "An address's name and password are blanked only in their plain written form"), so a cut can leave part of one.
  * @param {string} text @param {number} max
  */
 export function cutAtWord(text, max) {

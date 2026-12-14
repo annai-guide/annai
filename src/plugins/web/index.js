@@ -121,8 +121,8 @@ export function activate(annai) {
       }
       if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('fetch reads only http and https addresses.');
       // Not sent on to a reader, a search service or a model provider, and not said back: annai has nowhere safe to keep a name or password (spec §9.9). The
-      // one the URL parser reads in the address, or one written the plain way inside its path, query or fragment (a redirect link's next=; nestsUser's shape,
-      // which starts after the host and port). Only the address as parsed is read, which is what is sent; the typed text is not read again. A name or password
+      // one the URL parser reads in the address, or one written inside its path, query or fragment, plain or percent-encoded (a redirect link's next=; nestsUser reads
+      // the decoded text, from after the host and port). Only the address as parsed is read, which is what is sent; the typed text is not read again. A name or password
       // the parser reads as a host, a port or a path (a "/", "?", "#" or backslash in the name, or at the password's start, alone or after digits) has the
       // shape of an ordinary address, so it is read and sent on: docs/limitations.md, "An address's name and password are blanked only in their plain written
       // form".

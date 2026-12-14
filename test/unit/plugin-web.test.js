@@ -89,7 +89,7 @@ test("fetch: an address that holds another with a name or password in the plain 
   }
 });
 
-test("fetch refuses only what the URL parser reads as a name or password: an ordinary address with a port and an @ after its host is read, and a typed name or password the parser reads as a host, a port or a path is read and sent on as parsed (docs/limitations.md, \"An address's name and password are blanked only in their plain written form\")", async () => {
+test("fetch refuses a name or password the URL parser reads in the address, or one written inside its path, query or fragment; an ordinary address with a port and an @ after its host is read, and the three forms the parser reads as a host, a port or a path are asked for as parsed", async () => {
   const { run, asked } = await setup();
   // Ordinary addresses: a port, typed or left out, and an @ in the path, query or fragment (a mail address, a profile page, a scoped package, a map's position).
   for (const url of [
@@ -99,7 +99,7 @@ test("fetch refuses only what the URL parser reads as a name or password: an ord
   ]) {
     assert.match(await run('fetch', { url }, () => html('<p>Hello</p>')), /^Source: https:\/\//, url);
   }
-  // The known limitation, pinned so that a change to it is a decision: the parser ends the host at the first "/", "?", "#" or backslash, so these hold no
+  // These forms are pinned as parsed until their handling is decided: the parser ends the host at the first "/", "?", "#" or backslash, so these hold no
   // name or password as parsed, and each is asked for as parsed.
   asked.length = 0;
   for (const [url, sent] of [
