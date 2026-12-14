@@ -97,13 +97,14 @@ function userPass(v) {
  * mailto: stays, only the scheme itself, not one that ends in those letters. A run holds no slash, so each start reads to the next one at most:
  * linear.
  *
- * What it leaves in text, whole or from the first such character on: a password with white space (a space, a tab, a line break), "/", "?", a
- * backslash, a double quote, "[", "]", "{", "}", "<", ">", "|", a backtick or a letter outside ASCII (a single quote and round brackets are
- * blanked); a name alone with any other character; an address written percent-encoded or HTML-escaped; one with no slashes after its scheme, one
- * with "//" and no scheme, and one with no scheme at all (name:password@host). Where such a password ends can't be told from text by a rule, and
- * a wider shape blanks travel words (docs/limitations.md). traceUrl reads more in the address annai itself is asked for, with the URL parser: its
- * name and password go whatever they hold, and an address that doesn't parse keeps only its scheme (nothing, with none), but not in one written
- * inside another address or quoted in text, and not with no scheme at all.
+ * What it leaves in text, whole, or from after the last at sign before the first such character (a password holding an at sign): a password with
+ * white space (a space, a tab, a line break), "/", "?", a backslash, a double quote, "[", "]", "{", "}", "<", ">", "|", a backtick or a letter
+ * outside ASCII (a single quote and round brackets are blanked); a name alone with any other character; an address written percent-encoded or
+ * HTML-escaped; one with no slashes after its scheme, one with "//" and no scheme, and one with no scheme at all (name:password@host). Where such
+ * a password ends can't be told from text by a rule, and a wider shape blanks travel words (docs/limitations.md, "An address's name and password
+ * are blanked only in their plain written form"). traceUrl reads more in the address annai itself is asked for, with the URL parser: its name and
+ * password go whatever they hold, and an address that doesn't parse and holds an at sign keeps only its scheme (nothing, with none), but not in one
+ * written inside another address or quoted in text, and not with no scheme at all.
  */
 const USERINFO = /(\b(?:https?|wss?|ftp):[/\\]+|(?<!(?:^|[^a-z0-9+.-])mailto):[/\\]{2,})(?:[\w.~%!$&'()*+,;=@«»-]*:[\w.~%!$&'()*+,;=:@#^«»-]*|[\w.~%-]+)@/gi;
 
@@ -256,7 +257,8 @@ export function decodeSafe(text) {
 /**
  * Whether text, in any decoding, holds an address's name and password in USERINFO's shape: one written inside another address's path or query.
  * Fail-closed for the trace's sake. Not the forms USERINFO leaves (a password with a slash, no slashes after the scheme, no scheme): which at
- * sign ends a name and password there can't be told from text by a rule, so they stay (docs/limitations.md). @param {string} text
+ * sign ends a name and password there can't be told from text by a rule, so they stay (docs/limitations.md, "An address's name and password are
+ * blanked only in their plain written form"). @param {string} text
  */
 export const nestsUser = (text) => decodings(text).some((x) => x.search(USERINFO) >= 0);
 
