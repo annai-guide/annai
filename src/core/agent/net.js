@@ -133,19 +133,6 @@ export function blankAll(text, secrets) {
   return SHAPES.reduce((t, [re, to]) => t.replace(re, to), scrub(String(text ?? ''), secrets));
 }
 
-/**
- * A provider's words, blanked of every credential shape, then cut to at most max characters at a word: a cut inside a run of characters with no
- * white space drops that run's part, so no word is shown cut. For the words annai doesn't yet have the keys for (the core's reading of an error body,
- * before a screen or the Trace blanks the keys annai keeps): a key has no white space, so a cut leaves it whole, to be blanked there, or leaves none of it;
- * a cut that left its first characters would no longer match it. A cut on white space keeps the word before it; a text with no white space before max
- * (a blob, not words) gives ''. @param {string} text @param {number} max
- */
-export function blankedWords(text, max) {
-  const out = blankAll(text, []);
-  if (out.length <= max) return out;
-  return (/\s/.test(out[max]) ? out.slice(0, max) : out.slice(0, max).replace(/\S+$/, '')).trimEnd();
-}
-
 /* en */
 const HIDDEN = 'The message held a key, so it is not shown.';
 /* en */

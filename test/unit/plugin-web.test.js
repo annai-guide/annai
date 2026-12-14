@@ -68,7 +68,7 @@ test("fetch: an address with a name or password is refused where it is given, se
   assert.deepEqual([asked, said], [[], []], 'nothing was sent anywhere');
 });
 
-test("fetch: an address that holds another with a name or password in the plain shape (a redirect link's next=, a reader's path, a fragment) is refused the same way; its own port and a mail address in its query are no such thing (userinfo-fix3)", async () => {
+test("fetch: an address that holds another with a name or password in the plain shape (a redirect link's next=, a reader's path, a fragment) is refused the same way; a mail address in its query, a map's @ position and a port with no @ after it are no such thing (userinfo-fix3, fix6)", async () => {
   const { run, asked } = await setup();
   const said = [];
   const llm = { call: async () => { said.push('asked'); throw new Error('no model'); } };
@@ -82,9 +82,27 @@ test("fetch: an address that holds another with a name or password in the plain 
   }
   assert.deepEqual([asked, said], [[], []], 'nothing was sent anywhere');
   for (const url of [
-    'https://hotel.example:8443/checkin?mail=info@hotel.example', 'https://www.google.com/maps/place/Tokyo+Station/@35.68,139.76,17z', 'https://hotel.example/contact#info@hotel.example',
+    'https://hotel.example:8443/checkin', 'https://www.google.com/maps/place/Tokyo+Station/@35.68,139.76,17z', 'https://hotel.example/contact#info@hotel.example',
     'https://example.com/redirect?next=https://hotel.example:8443/x',
   ]) {
+    assert.match(await run('fetch', { url }, () => html('<p>Hello</p>')), /^Source: https:\/\//, url);
+  }
+});
+
+test("fetch: an address with a port and an @ after its host is refused, sent nowhere: a password that starts with digits and then holds a /, ? or # is read as a host and its port, and the rest as a path (userinfo-fix6)", async () => {
+  const { run, asked } = await setup();
+  const said = [];
+  const llm = { call: async () => { said.push('asked'); throw new Error('no model'); } };
+  for (const url of [
+    'https://alice:12/s3cret@hotel.example/', 'https://alice:12?s3cret@hotel.example/', 'https://alice:12#s3cret@hotel.example/',
+    'https://alice:443/s3cret@hotel.example/', 'http://alice:80/s3cret@hotel.example/', 'HTTPS://alice:1/s3cret@hotel.example', 'https://alice:12\\s3cret@hotel.example/',
+    'https://hotel.example:8443/checkin?mail=info@hotel.example',
+  ]) {
+    await assert.rejects(run('fetch', { url }, () => html('<p>never</p>'), { llm }), (/** @type {any} */ e) => /name or password before an @/.test(e.message) && !/s3cret|alice/.test(e.message), url);
+  }
+  assert.deepEqual([asked, said], [[], []], 'nothing was sent anywhere');
+  // An ordinary address with a port and no @ is read, and so is one with an @ in its path and no port (a profile page, a map's position).
+  for (const url of ['https://hotel.example:8443/checkin', 'https://hotel.example:8443', 'https://hotel.example:8443/p?x=1#top', 'https://social.example/@alice/12345', 'https://hotel.example/@name', 'https://hotel.example/p:12/x@y']) {
     assert.match(await run('fetch', { url }, () => html('<p>Hello</p>')), /^Source: https:\/\//, url);
   }
 });

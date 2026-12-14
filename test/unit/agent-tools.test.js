@@ -951,16 +951,21 @@ test("the model-call trace takes net.js's one list of credential names: a short 
   assert.equal(line.data.url, 'https://api.example/v1?…');
 });
 
-test("a provider's error is blanked of an address's name and password before it is cut, whether its body is JSON (cut at 500) or not (at 300): the cut can't drop the @ and leave the password's head, and it leaves no part of a word (userinfo-fix2, fix5)", () => {
+test("a provider's error is cut at a word and not blanked at the source: an address's name and password that the cut falls inside is dropped whole, and one that ends before it is in the message as sent, blanked by the readers (userinfo-fix2, fix6)", async () => {
   const address = 'https://alice:s3cret@nas.example/dav/';
   // 480 and 280 characters, then the address: the cut falls inside the password.
   const json = errorFromResponse(400, JSON.stringify({ error: { message: `${'x'.repeat(480)} ${address} is refused` } }));
-  assert.equal(json.message, 'x'.repeat(480)); // the address, cut inside, goes whole: no word is shown cut
+  assert.equal(json.message, 'x'.repeat(480)); // the address, cut inside, is dropped whole: no word is shown cut
   const text = errorFromResponse(502, `${'x'.repeat(280)} ${address} is refused`);
   assert.equal(text.message, 'x'.repeat(280));
   const list = errorFromResponse(400, JSON.stringify([{ error: { message: `${'x'.repeat(480)} ${address}` } }]));
-  assert.equal(list.message.includes('s3cret'), false);
+  assert.equal(list.message, 'x'.repeat(480));
   assert.equal(JSON.stringify([json, text, list]).includes('s3cret'), false);
+  // One that ends before the cut is as the provider sent it; the screens (shownWithoutSecrets), the log and a model (withoutSecrets) blank it.
+  const whole = errorFromResponse(400, JSON.stringify({ error: { message: `${'x'.repeat(400)} ${address} is refused` } }));
+  assert.equal(whole.message.includes('s3cret'), true);
+  const kept = createMemoryStore();
+  for (const blank of [shownWithoutSecrets, withoutSecrets]) assert.equal(await blank(kept, whole.message), `${'x'.repeat(400)} https://«key»@nas.example/dav/ is refused`);
   // An ordinary error is as it was.
   assert.equal(errorFromResponse(429, JSON.stringify({ error: { message: 'You exceeded your current quota, check your plan and billing details.' } })).kind, 'credit');
 });
@@ -999,6 +1004,65 @@ test("a cut on white space keeps the word before it, a cut inside a word drops t
   // A text of one long word (a blob, not words): nothing of it, and the status in its place.
   assert.equal(cut('x'.repeat(600)), 'HTTP 400');
   assert.equal(errorFromResponse(502, 'y'.repeat(400)).message, 'HTTP 502');
+});
+
+// userinfo-fix6: the source cuts at a word and does no blanking; the readers blank the keys annai keeps first, then every shape. Fake values only: the
+// key below holds a colon, which a Bearer value doesn't, and the password holds an @ and a /, which an address's password may hold only up to the last @.
+const COLON_KEY = 'ab12cd34ef:Gh56Ij78Kl90MnOp';
+const PASSWORD = 'Zq9@Xk2/Tm7pLw';
+/** Whether any 4 characters in a row of secret are in text. @param {string} text @param {string} secret */
+const showsPart = (text, secret) => Array.from({ length: secret.length - 3 }, (_, i) => secret.slice(i, i + 4)).some((part) => text.includes(part));
+
+test("a stored key echoed after Bearer, holding a character a Bearer value doesn't, shows no part of it on a screen or in what a model reads, with the cut at every place around it: the keys are blanked before the shapes (userinfo-fix6)", async () => {
+  const kept = createMemoryStore();
+  await kept.tx(['secrets'], 'readwrite', (t) => t.putSecret('provider:acme:key', COLON_KEY));
+  const seen = [];
+  // The JSON message is cut at 500 and other text at 300: the echo starts from 20 characters before the cut to the cut itself.
+  for (const [max, make] of /** @type {const} */ ([[500, (/** @type {string} */ say) => errorFromResponse(401, JSON.stringify({ error: { message: say } }))], [300, (/** @type {string} */ say) => errorFromResponse(401, say)]])) {
+    for (let at = max - 40; at <= max; at++) {
+      const e = make(`${'z'.repeat(at)} Bearer ${COLON_KEY} is not valid`);
+      for (const blank of [shownWithoutSecrets, withoutSecrets]) seen.push(showsPart(await blank(kept, e.message), COLON_KEY));
+    }
+  }
+  assert.equal(seen.includes(true), false);
+  // Whole before the cut: blanked with the word before it, as one key.
+  const whole = errorFromResponse(401, JSON.stringify({ error: { message: `Incorrect Bearer ${COLON_KEY} is not valid` } }));
+  assert.equal(await shownWithoutSecrets(kept, whole.message), 'Incorrect Bearer «key» is not valid');
+});
+
+test("a stored password holding an @ and a / that the provider quotes in an address shows no part of it on a screen or in what a model reads, with the cut at every place around it (userinfo-fix6)", async () => {
+  const kept = createMemoryStore();
+  await kept.tx(['secrets'], 'readwrite', (t) => t.putSecret('plugin:nas:password', PASSWORD));
+  const seen = [];
+  for (const [max, make] of /** @type {const} */ ([[500, (/** @type {string} */ say) => errorFromResponse(400, JSON.stringify({ error: { message: say } }))], [300, (/** @type {string} */ say) => errorFromResponse(502, say)]])) {
+    for (let at = max - 60; at <= max; at++) {
+      const e = make(`${'z'.repeat(at)} Failed to parse URL from https://alice:${PASSWORD}@nas.example/dav/ is refused`);
+      for (const blank of [shownWithoutSecrets, withoutSecrets]) seen.push(showsPart(await blank(kept, e.message), PASSWORD));
+    }
+  }
+  assert.equal(seen.includes(true), false);
+  const whole = errorFromResponse(400, JSON.stringify({ error: { message: `Failed to parse URL from https://alice:${PASSWORD}@nas.example/dav/` } }));
+  assert.equal(await shownWithoutSecrets(kept, whole.message), 'Failed to parse URL from https://«key»@nas.example/dav/'); // the key first, then the shape takes the name with it
+});
+
+test("an error's kind is read from every word the provider sent, not from what the cut shows: a cue (context, image, quota, an invalid key) across the cut still decides it (userinfo-fix6)", () => {
+  const json = (/** @type {number} */ status, /** @type {string} */ say) => errorFromResponse(status, JSON.stringify({ error: { message: say } }));
+  // A cue begins 5 characters before the cut (500 of a JSON message, 300 of other text), so the word it is in is dropped; one made of two words has the cut in its second.
+  assert.deepEqual([
+    json(400, `${'x'.repeat(494)} context_length_exceeded`),
+    json(400, `${'x'.repeat(494)} image_too_large`),
+    json(429, `${'x'.repeat(494)} quota_exceeded`),
+    json(400, `${'x'.repeat(486)} invalid api key provided`),
+  ].map((e) => [e.kind, e.message.length]), [['context', 494], ['image', 494], ['credit', 494], ['auth', 498]]);
+  assert.deepEqual([
+    errorFromResponse(400, `${'x'.repeat(294)} context_length_exceeded`),
+    errorFromResponse(400, `${'x'.repeat(294)} image_too_large`),
+    errorFromResponse(429, `${'x'.repeat(294)} quota_exceeded`),
+    errorFromResponse(400, `${'x'.repeat(286)} invalid api key provided`),
+  ].map((e) => [e.kind, e.message.length]), [['context', 294], ['image', 294], ['credit', 294], ['auth', 298]]);
+  // Without a cue, a bad request; and a message of one word over the cut gives the status alone, with the kind the words said.
+  assert.equal(json(400, `${'x'.repeat(494)} nothing_special_here`).kind, 'bad-request');
+  assert.deepEqual([json(400, `context${'x'.repeat(600)}`).message, json(400, `context${'x'.repeat(600)}`).kind], ['HTTP 400', 'context']);
 });
 
 test("traceUrl: an address that doesn't parse is checked for a name and password before it is cut at ? or #, so a # in the password (which the shape reads) leaves no head of it (userinfo-fix3)", () => {

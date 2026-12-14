@@ -1,4 +1,4 @@
-import { ProviderError, typeError, portable, sameOrigin, noAddress, noRedirect, saidWords } from './contract.js';
+import { ProviderError, typeError, portable, sameOrigin, noAddress, noRedirect, saidWords, cutAtWord } from './contract.js';
 import { mergePatch } from '../patch.js';
 import { levelPatch } from './reasoning.js';
 import { NO_USAGE, mergeUsage, costOf } from './cost.js';
@@ -13,7 +13,6 @@ import { forget as forgetHistory } from '../forget.js';
 import { anySignal } from '../signals.js';
 import { isFetchFailure, isBadAddress } from '../registry.js';
 import { thrownWords } from '../errors.js';
-import { blankedWords } from '../agent/net.js';
 
 /**
  * One model call (spec §9.1): the endpoint type builds the request, annai merges in the
@@ -761,7 +760,7 @@ async function withUploads(request, { type, endpoint, model, key, uploads, get, 
             throw e;
           });
           traced = true;
-          await trace?.upload({ endpoint: endpoint.name, url: r.url, status: res.status, ms: now() - started, ...(res.ok ? {} : { error: blankedWords(await res.text().catch(() => ''), 300) }) }); // blanked, then cut at a word: a cut could drop the @ of an address's name and password, or leave a key's head
+          await trace?.upload({ endpoint: endpoint.name, url: r.url, status: res.status, ms: now() - started, ...(res.ok ? {} : { error: cutAtWord(await res.text().catch(() => ''), 300) }) }); // cut at a word, so a key or an address's name and password is whole or not there; the Trace blanks it (trace.upload)
           noRedirect(res, endpoint);
           if (!res.ok) {
             later = res.status === 408 || res.status === 429 || res.status >= 500; // asks for a later try, as a sweep reads it; any other is a refusal
