@@ -1,5 +1,5 @@
 {
-  "build": "bf34fa8e255b",
+  "build": "77a97b3c2fb5",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -52,7 +52,7 @@
     "/src/core/agent/refusals.js": "5d12a5980e98",
     "/src/core/agent/self-tools.js": "8273442d327d",
     "/src/core/agent/spoken-yes.js": "728ad4b1b0e6",
-    "/src/core/agent/net.js": "368082749555",
+    "/src/core/agent/net.js": "295dbee00d7b",
     "/src/core/agent/tools.js": "f18302c0a27a",
     "/src/core/agent/trip-tools.js": "a7c97e6e35fa",
     "/src/core/agent/transcript.js": "6039971cbf1c",

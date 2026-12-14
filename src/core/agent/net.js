@@ -111,10 +111,10 @@ const USERINFO = /(\b(?:https?|wss?|ftp):[/\\]+|(?<!(?:^|[^a-z0-9+.-])mailto):[/
 /**
  * Credentials by their shape, whoever's they are, so that even one annai doesn't keep never shows: a SigV4 Authorization header, a Bearer
  * value of 8 or more token characters holding a digit, or a JWT, which starts "eyJ" (most real tokens have one, and "Bearer instruments"
- * stays; a shorter one, or a token of letters only, if annai doesn't keep it, is left, and one annai keeps is blanked whatever its shape; 8
- * as SECRET_MIN: RFC 6749 §10.10's 128 bits for a token take 22 characters, while 6 would blank "Gate23"), a Basic value of 6 or more
- * base64 characters of UTF-8 text with a colon (RFC 7617's user:password; "Basic authentication" and "Basic Economy/Main" stay, and under 6
- * words such as "Only" decode as one), a presigned URL's signature, credential and
+ * stays; a shorter one, or a token of letters only, if annai doesn't keep it, is left, and one annai keeps (8 or more) is blanked whatever
+ * its shape; 8: the shortest floor that keeps codes like "Gate23" and "2025-12" whole, far under the 22 characters RFC 6749 §10.10's 128
+ * bits take), a Basic value of 6 or more base64 characters that decode to UTF-8 text with a colon (RFC 7617's user:password; "Basic
+ * authentication" and "Basic Economy/Main" stay; 6, as words of 2 to 4 letters such as "Only" decode to one), a presigned URL's signature, credential and
  * token, and an address's name and password (USERINFO). They run over ordinary answers too (a search provider's rows, a tool's text), so each
  * is as narrow as its credential allows.
  * @type {[RegExp, (whole: string, ...parts: string[]) => string][]}
