@@ -2210,8 +2210,8 @@ export class LiveKoe {
    * Only in its caller's generation: a close since did it all (a tap may have opened another). Two cards, each for what the page knows (the microphone, a line of theirs, whether this model rests),
    * not for why the session ended (the close and Halves' hand-on go as ever); the one exception is a close read as "not found", which gives none (cards: false; Gemini's idle close is one, which a line
    * answered minutes before can meet). "Tap to try again." while the microphone is listening or starting and this model does not rest, so a tap asks for it again (the bench, which Halves' way reads too: a
-   * rested model is left for Koe's next, and a tap there would stop an answer handed on): it opens unless today's spend is at its cap (the budget card says why) or a
-   * change in Settings meanwhile left no live model to open; else the line's card where a line of theirs went in.
+   * rested model is left for Koe's next, and a tap there would stop an answer handed on): it opens unless a dead link or a refusal stops it (its own card
+   * says so), today's spend is at its cap (the budget card says why) or a change in Settings meanwhile left no live model to open; else the line's card where a line of theirs went in.
    * @param {boolean} cut @param {number} [gen] @param {boolean} [cards]
    */
   #gone(cut, gen = this.#gen, cards = true) {
