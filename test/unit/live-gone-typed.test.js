@@ -1,16 +1,20 @@
-// A line the traveller sent into Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, a hand-over) while the session then ends for good, with no microphone listening or starting:
+// A line the traveller sent into Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, a hand-over) while the session then ends for good:
 // a card says "If no answer comes, send your message again." under the title of what happened to the live voice (the user, 2026-11-21: "live voice does not work
-// consistently", and 2026-11-29: "before we are out in the wild with maybe spotty internet"). The line stays in the conversation as it is; nothing is sent again or
-// elsewhere. The card is about the session's end, not about whether Koe answered, which annai can't know (no provider says which input a reply answers): LiveKoe marks the
-// line when it is placed (send), and only a close ends the mark, so a lookup, her already_told, a card of hers (show), an urgent note she says aloud and her answer to the
-// line itself leave the card as it is. Their own speech is pinned in the microphone case only (the card is then "Tap to try again." whatever the mark says; no test
-// has them speak with no microphone listening). With the microphone listening or starting the words are "Tap to try again.", whether or not a line went in; a tap whose open
-// fails on a dead link gets U161's "Koe's live voice couldn't start. Tap to try again.", and, with Koe still live, a line sent into that open also gets its own card, since that open failed for it.
-// Where Kokoro answers too, both cards show, and the words stay true. The session ends for good in three ways that give the card: the link is lost and connecting again fails (or the
-// drop's tries run out), the provider refuses the key mid-session, or the model gives nothing back twice (the last two rest the model); the refused key and the two silent sessions are pinned
-// here, each with no microphone and with the microphone listening. A close read as "not found" gives none (live.js #closed), because Gemini closes an idle session that way, 120 s after her
-// last turn ended, and a line answered minutes before would get a card: pinned with a bare 1008 under a listening microphone, and with "not found" words under none (live-idle-close.test.js
-// has the close's other effects: no rest, and the next input resumes).
+// consistently", and 2026-11-29: "before we are out in the wild with maybe spotty internet"). The line stays in the conversation as it is; nothing sends it again, and another half
+// is given the answer only where the live model rests with her answer cut, or after nothing back twice (Halves' hand-on). The card is about the session's end, not about whether Koe
+// answered, which annai can't know (no provider says which input a reply answers): LiveKoe marks the line when it is placed (send), and only a close ends the mark, so a lookup, her
+// already_told, a card of hers (show), an urgent note she says aloud and her answer to the line itself leave the card as it is.
+// Which card shows is decided by what the page knows, never by why the session ended (the second design check, 2026-12-14, its Rule B): "Tap to try again." where the microphone is listening
+// or starting (annai has asked the phone for it) and the model does not rest, so a tap opens that live voice again, whether or not a line went in (their own speech is pinned in this case only:
+// the card is then "Tap to try again." whatever the mark says; no test has them speak with no microphone listening); else the line's card where a line went in, and none where none did.
+// A model that rests (a refused key, a server or rate close whose one try fails, a link drop whose one try the provider refuses in the key's words, nothing back twice) never gets "Tap to try again.":
+// a tap would go to Koe's next model and could stop an answer handed on. A tap whose open fails on a dead link gets U161's "Koe's live voice couldn't start. Tap to try again.", and, with Koe
+// still live, a line sent into that open also gets its own card, since that open failed for it. Where Kokoro answers too, both cards show, and the words stay true.
+// The session ends for good in four ways that give a card (all but the first rest the model): the link is lost and connecting again fails (or the drop's tries run out); the provider ends it (a refused key, or a server or rate close
+// whose one try fails); the one try of a link drop is refused in the key's words; or the model gives nothing back twice. Each is pinned here with no microphone
+// and with the microphone listening, or starting. A close read as "not found" gives none (live.js #closed), because Gemini closes an idle session that way (a 1008 whose words name no key and no limit),
+// 120 s after her last turn ended, and a line answered minutes before would get a card: pinned with Gemini's idle words under a listening microphone, and with "not found" words under none
+// (live-idle-close.test.js has the close's other effects: no rest, and the next input resumes).
 // No card shows either where something else answers the line (Koe · Chat after a refused open, Shiori when Koe's live voice is off) or where the close ends the mark (another conversation opened):
 // those tests pin it. Lines are synthetic.
 import { test } from 'node:test';
@@ -20,6 +24,7 @@ import { liveKit, tone, texts, got, soon, say, sleep } from './koe-live-kit.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { createTrip } from '../../src/core/scopes.js';
+import { GATHER } from '../../src/core/agent/loop.js';
 
 const drop = (/** @type {any} */ k) => k.server.close(1001, 'Connection lost.'); // a network kind: no model rests
 const notes = (/** @type {any} */ k) => k.notices.map((/** @type {any} */ n) => [n.title, n.body]);
@@ -27,7 +32,8 @@ const spoken = async (/** @type {any} */ k) => (await k.events(['out.speak'])).m
 const lines = async (/** @type {any} */ k) => (await k.events(['msg.user'])).map((/** @type {any} */ e) => e.data.text);
 const BODY = 'If no answer comes, send your message again.';
 const GONE = [["Koe's live voice was interrupted", BODY]];
-const TAP = [["Koe's live voice was interrupted", 'Tap to try again.']]; // the microphone listening: the same card whether or not a line went in
+const TAP = [["Koe's live voice was interrupted", 'Tap to try again.']]; // the microphone listening or starting, and nothing resting: the same card whether or not a line went in
+const RESTING = ['Live is resting; Koe · Chat is answering', undefined]; // Halves' note that a model rests and Koe · Chat answers
 /** Keep my music playing: a session annai opens by itself (a note's) opens no microphone (spec 10.1). @param {any} k */
 const keep = async (k) => { await updateAppSettings(k.ws, { voice: { keepMusic: true } }); await k.voice.refresh(); };
 const COULDNT = [["Koe's live voice couldn't start", BODY]];
@@ -183,6 +189,7 @@ test('a cold open the provider refuses (its model rests) with Koe · Chat next: 
     await soon(async () => (await spoken(k)).includes('Koe · Chat here.'), 10_000);
     await idleAtOnce(k);
     assert.equal(asked, 1, 'the live open was tried');
+    assert.equal(k.llm.bench.until('m-live') > Date.now(), true, 'the refused open rests the model');
     assert.deepEqual(notes(k).filter(([, body]) => body === BODY), []);
   } finally {
     await k.done();
@@ -574,7 +581,7 @@ test('a line she answers with a card alone (show), then the link dies, no microp
 });
 
 for (const [name, tap] of /** @type {[string, boolean][]} */ ([['no microphone', false], ['the microphone listening', true]])) {
-  test(`a line in a session the provider closes with 1008 and "API key not valid" (read as a refused key), ${name}: no try is made, the model rests, and ${tap ? '"Tap to try again."' : 'the card of the line'} (the provider ended a session the line went into)`, async () => {
+  test(`a line in a session the provider closes with 1008 and "API key not valid" (read as a refused key), ${name}: no try is made, the model rests, and the card of the line, never "Tap to try again." (a tap would not reach a model that rests)`, async () => {
     const k = await liveKit([{ silent: true }]);
     try {
       await k.voice.unlock();
@@ -590,7 +597,7 @@ for (const [name, tap] of /** @type {[string, boolean][]} */ ([['no microphone',
       await idleAtOnce(k);
       assert.equal(d.asked(), 0, 'no try is made');
       assert.equal(k.llm.bench.until('m-live') > Date.now(), true, 'a refused key rests the model');
-      assert.deepEqual(notes(k), tap ? TAP : GONE);
+      assert.deepEqual(notes(k), GONE);
     } finally {
       await k.done();
     }
@@ -598,7 +605,7 @@ for (const [name, tap] of /** @type {[string, boolean][]} */ ([['no microphone',
 }
 
 for (const [name, tap] of /** @type {[string, boolean][]} */ ([['no microphone', false], ['the microphone listening', true]])) {
-  test(`a line, then two silent sessions in a row, ${name}: the model rests, and ${tap ? '"Tap to try again."' : 'the card of the line'} (a session that was up gave nothing back twice)`, async () => {
+  test(`a line, then two silent sessions in a row, ${name}: the model rests, and the card of the line, never "Tap to try again." (a session that was up gave nothing back twice)`, async () => {
     const k = await liveKit([{ silent: true }, { silent: true }]);
     try {
       await k.voice.unlock();
@@ -611,15 +618,194 @@ for (const [name, tap] of /** @type {[string, boolean][]} */ ([['no microphone',
       await until(() => k.agent.live.state === 'closed', 60_000);
       await idleAtOnce(k);
       assert.equal(k.llm.bench.until('m-live') > Date.now(), true, 'the model rests (#silent benches it)');
-      assert.deepEqual(notes(k).filter(([, body]) => body === BODY || body === TAP[0][1]), tap ? TAP : GONE);
+      assert.deepEqual(notes(k).filter(([, body]) => body === BODY || body === TAP[0][1]), GONE);
     } finally {
       await k.done();
     }
   });
 }
 
-// "Not found" gives no card: Gemini closes an idle session with a bare 1008, read so, 120 s after her last turn ended (live-idle-close.test.js), and the line was answered minutes before.
-test('a typed line Koe answered, the microphone listening, then Gemini\'s idle close (a bare 1008): no try, nothing rests, and no card of any kind (a pin)', async () => {
+// The model rests where the provider ends a session that was up with a refusal: a tap then goes to Koe's next model, so "Tap to try again." is never the card.
+const FINISH = { rules: [{ match: 'the live session dropped', reply: { toolCalls: [{ name: 'speak', input: { text: 'Sorry, we got cut off: it has a view south.' } }, { name: 'sleep', input: {} }] } }, { match: '.', reply: sleep }] };
+for (const [name, reason] of /** @type {[string, string][]} */ ([['a server error', 'Internal error encountered.'], ['a rate limit', 'Resource exhausted: quota exceeded.']])) {
+  for (const [mic, tap] of /** @type {[string, boolean][]} */ ([['no microphone', false], ['the microphone listening', true]])) {
+    test(`a line in a session the provider closes with ${name} (1011), and the one try on the same model fails, ${mic}: the model rests, and the card of the line`, async () => {
+      const k = await liveKit([{ silent: true }], { koe: { talk: CHAT } });
+      try {
+        await k.voice.unlock();
+        if (tap) {
+          k.agent.tap();
+          await until(() => k.agent.live.listening && k.platform.mic.isOpen(), 5000);
+        }
+        k.agent.send(LINE);
+        await until(() => texts(k).some((t) => t.includes(LINE)), 5000);
+        const d = dead(k);
+        k.server.close(1011, reason);
+        await until(() => d.asked() === 1, 5000);
+        d.fail();
+        await until(() => k.agent.live.state === 'closed', 5000);
+        await idleAtOnce(k);
+        assert.equal(d.asked(), 1, 'one try on the same model');
+        assert.equal(k.llm.bench.until('m-live') > Date.now(), true, 'the refusal rests the model, and the failed try leaves it resting');
+        assert.deepEqual(notes(k).filter(([, body]) => body !== undefined), GONE);
+      } finally {
+        await k.done();
+      }
+    });
+  }
+}
+
+for (const [name, code, reason] of /** @type {[string, number, string][]} */ ([['a refused key', 1008, 'API key not valid. Please pass a valid API key.'], ['a server error whose try fails', 1011, 'Internal error encountered.']])) {
+  test(`the microphone listening, no line of theirs, and ${name} ends the session: the model rests, and no card (only the note that Koe · Chat answers)`, async () => {
+    const k = await liveKit([{ silent: true }], { koe: { talk: CHAT } });
+    try {
+      k.agent.tap();
+      await until(() => k.agent.live.listening && k.platform.mic.isOpen(), 5000);
+      const d = dead(k);
+      k.server.close(code, reason);
+      if (code === 1011) {
+        await until(() => d.asked() === 1, 5000);
+        d.fail();
+      }
+      await until(() => k.agent.live.state === 'closed', 5000);
+      await soon(async () => notes(k).length > 0, 5000);
+      await idleAtOnce(k);
+      assert.equal(k.llm.bench.until('m-live') > Date.now(), true);
+      assert.deepEqual(notes(k), [RESTING]);
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+test('the microphone listening, her answer to a line cut by a server error whose try fails, Koe · Chat next: Koe · Chat finishes it, and no "Tap to try again." beside that (a tap would stop it)', async () => {
+  const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5) }], { pace: 1, koe: { talk: FINISH } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening && k.platform.mic.isOpen(), 5000);
+    k.agent.send(LINE);
+    await until(() => k.agent.live.view.name === 'speaking', 10_000);
+    await new Promise((r) => setTimeout(r, 500));
+    const d = dead(k);
+    k.server.close(1011, 'Internal error encountered.');
+    await until(() => d.asked() === 1, 5000);
+    d.fail();
+    await soon(async () => (await spoken(k)).some((s) => s.startsWith('Sorry, we got cut off')), 10_000);
+    await idleAtOnce(k);
+    assert.deepEqual([...notes(k)].sort(), [GONE[0], RESTING].sort(), 'the line\'s card and the note that Koe · Chat answers: not "Tap to try again."');
+  } finally {
+    await k.done();
+  }
+});
+
+// A link drop's one try to connect again is refused by the provider in the key's words (the stand-in holds the second connection's setupComplete, then closes it with 1008 "API key not valid"):
+// the model rests though the drop was the link's, and the bench is read before the close lets go of the model, so "Tap to try again." never shows (a tap would go to Koe · Chat), and the line's card does.
+const KEY = 'API key not valid. Please pass a valid API key.';
+for (const [name, tap, line] of /** @type {[string, boolean, boolean][]} */ ([['the microphone listening, no line', true, false], ['the microphone listening, a line', true, true], ['no microphone, a line', false, true]])) {
+  test(`the link drops and its one try is refused in the key's words (${name}): the model rests, and ${line ? 'the card of the line' : 'no card'}, never "Tap to try again." (only the note that Koe · Chat answers)`, async () => {
+    const never = new Promise(() => {}); // the second connection's setup stays held until the stand-in closes it
+    const k = await liveKit([{ silent: true }], { koe: { talk: CHAT }, server: { holdSetup: (/** @type {number} */ n) => (n >= 1 ? never : undefined) } });
+    try {
+      await k.voice.unlock();
+      if (tap) {
+        k.agent.tap();
+        await until(() => k.agent.live.listening && k.platform.mic.isOpen(), 5000);
+      }
+      if (line) {
+        k.agent.send(LINE);
+        await until(() => texts(k).some((t) => t.includes(LINE)), 5000);
+      }
+      drop(k);
+      await until(() => k.server.connections().length === 2, 5000); // the try, its setup held
+      await until(() => got(k, 'setup').length === 2, 5000); // and sent: the close below is the provider's answer to it
+      k.server.close(1008, KEY);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      await soon(async () => notes(k).some(([title]) => title === RESTING[0]), 5000);
+      await idleAtOnce(k);
+      assert.equal(k.server.connections().length, 2, 'one try');
+      assert.equal(k.llm.bench.until('m-live') > Date.now(), true, 'the refusal of the try rests the model');
+      assert.deepEqual([...notes(k)].sort(), [...(line ? GONE : []), RESTING].sort());
+      assert.equal(k.platform.mic.isOpen(), false, 'the microphone is closed with the session');
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+// The drops' tries run out: three drops in a row with no turn's end between each get a try, and a fourth none (a link kind: nothing rests). The card follows it, once, as at any close but "not found".
+for (const [name, tap, card] of /** @type {[string, boolean, any[]][]} */ ([['no microphone', false, GONE], ['the microphone listening', true, TAP]])) {
+  test(`a typed line, then four drops in a row on a link that comes back each time (${name}): the first three get a try, the fourth none, and the card follows once`, async () => {
+    // The session's clock is the real one (secondMs 1000), as live-koe-review's probe L: the kit's quiet spell is 300 s on it, from each resume, so a starved CPU's test, that much later to drop the session again, doesn't find it closed for quiet.
+    const k = await liveKit([{ said: 'Hi.', audio: tone(0.1), handle: 'h' }], { agent: { secondMs: 1000 } });
+    try {
+      await k.voice.unlock();
+      if (tap) {
+        k.agent.tap();
+        await until(() => k.agent.live.listening && k.platform.mic.isOpen(), 5000);
+      }
+      k.agent.send(LINE);
+      await soon(async () => (await spoken(k)).length === 1, 5000);
+      await idleAtOnce(k, GATHER.quiet * k.agent.secondMs + 2000); // Kokoro gathers the typed line for GATHER.quiet, 1.5 s on the real second
+      for (let i = 1; i <= 3; i++) {
+        drop(k);
+        await until(() => k.server.connections().length === i + 1, 3000);
+        await soon(async () => k.agent.live.state === 'open' && !k.agent.live.busy);
+      }
+      assert.deepEqual(notes(k), [], 'a drop that connects again shows nothing');
+      drop(k);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      await new Promise((r) => setTimeout(r, 2500)); // past a fourth try's backoff (250 ms * 2^3 = 2 s on the real clock), were there one
+      await idleAtOnce(k);
+      assert.equal(k.server.connections().length, 4, 'no fourth try');
+      assert.equal(k.llm.bench.until('m-live'), 0, 'a link rests nothing');
+      assert.deepEqual(notes(k), card);
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+/** The microphone's open held until release(); asked() says annai has asked the phone for it. @param {any} k */
+function slowMic(k) {
+  const open = k.platform.mic.open;
+  /** @type {() => void} */
+  let release = () => {};
+  const gate = new Promise((resolve) => { release = () => resolve(undefined); });
+  let asked = false;
+  k.platform.mic.open = async (/** @type {any} */ o) => {
+    asked = true;
+    await gate;
+    return open.call(k.platform.mic, o);
+  };
+  return { release, asked: () => asked };
+}
+// The microphone is "starting" from the moment annai asks the phone for it: the page has no microphone open yet, and the card is already "Tap to try again." (a tap opens that live voice again).
+test('the microphone still starting (asked for, not open) when the link drops and connecting again fails: "Tap to try again."; the microphone that finishes opening afterwards is let go', async () => {
+  const k = await liveKit([]);
+  try {
+    const mic = slowMic(k);
+    k.agent.tap();
+    await until(() => mic.asked() && k.agent.live.state === 'open', 5000);
+    assert.equal(k.agent.live.listening, false, 'asked for, not open');
+    const d = dead(k);
+    drop(k);
+    await until(() => d.asked() === 1, 5000);
+    d.fail();
+    await until(() => k.agent.live.state === 'closed', 5000);
+    await idleAtOnce(k);
+    assert.deepEqual(notes(k), TAP);
+    mic.release();
+    await soon(async () => k.platform.log.includes('mic open') && k.platform.log.at(-1) === 'mic close', 5000);
+    assert.equal(k.platform.mic.isOpen(), false);
+  } finally {
+    await k.done();
+  }
+});
+
+// "Not found" gives no card: Gemini closes an idle session with a 1008 whose words name no key and no limit, read so, 120 s after her last turn ended (live-idle-close.test.js), and the line was answered minutes before.
+test('a typed line Koe answered, the microphone listening, then Gemini\'s idle close (a 1008 with its idle words): no try, nothing rests, and no card of any kind (a pin)', async () => {
   const k = await liveKit([{ said: 'Sure.', audio: tone(0.2) }]);
   try {
     await k.voice.unlock();

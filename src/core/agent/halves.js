@@ -1116,7 +1116,7 @@ export class Halves {
    * A tap's live session could not open: Koe's way is worked out again. If another Realtime model now answers, the tap goes to it;
    * if Classic (or Kokoro) can answer and is idle, the tap goes to it (a tap on a half at work would stop its turn);
    * else the user is told: with Koe still live (the link failed, which rests nothing), to tap again; with Koe down, that Shiori answers (also when the tap went to Kokoro).
-   * With Koe still live, a line sent into the same open also gets its own card, since that open failed for it: the tap says what a tap does, the line what theirs needs. After a provider's refusal
+   * With Koe still live, a line sent into the same open also gets its own card (#live gives it, not this), since that open failed for it: the tap says what a tap does, the line what theirs needs. After a provider's refusal
    * the line goes to Koe's next model or Koe · Chat with no card, unless that model fails too with Koe still live; with Koe down, Shiori's notice comes instead (#live).
    */
   async #liveTapFailed() {

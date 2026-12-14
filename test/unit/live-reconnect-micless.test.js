@@ -234,7 +234,7 @@ test('a tapped session left listening, Gemini closes it for inactivity: closed, 
   }
 });
 
-test('the model silent twice while the tapped microphone listens: Koe · Chat answers, and the notices are the card "Tap to try again." and that Live rests', async () => {
+test('the model silent twice on a typed line while the tapped microphone listens: Koe · Chat answers, and the notices are the card of the line (never "Tap to try again.": the model rests) and that Live rests', async () => {
   const k = await liveKit([{ silent: true }], { koe: { talk: CHAT } });
   try {
     k.agent.tap();
@@ -242,7 +242,7 @@ test('the model silent twice while the tapped microphone listens: Koe · Chat an
     k.agent.send('Hello?');
     await soon(async () => (await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent').length === 2, 8000);
     await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => !e.data.live && /Koe · Chat here/.test(e.data.text)), 8000);
-    assert.deepEqual(notes(k), [["Koe's live voice was interrupted", 'Tap to try again.'], ['Live is resting; Koe · Chat is answering', undefined]]);
+    assert.deepEqual([...notes(k)].sort(), [["Koe's live voice was interrupted", 'If no answer comes, send your message again.'], ['Live is resting; Koe · Chat is answering', undefined]].sort());
   } finally {
     await k.done();
   }
