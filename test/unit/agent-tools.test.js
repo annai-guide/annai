@@ -976,7 +976,7 @@ test("traceUrl: an address that doesn't parse is checked for a name and password
 // userinfo-fix3: the known limitation (docs/limitations.md, "An address's name and password are blanked only in their plain written form").
 // What the shape leaves is pinned here, so that a change to it is seen and decided, not made by accident. Fake values only.
 
-test("known limitation: a password in an address stays in text when it holds white space, a slash, a ?, a backslash, a quote, a bracket or a letter outside ASCII, and from the first such character on when a raw @ is before it; so do the forms with no slashes after the scheme or no scheme (userinfo-fix3)", async () => {
+test("known limitation: a password in an address stays in text when it holds white space, a slash, a ?, a backslash, a quote, a bracket or a letter outside ASCII, and, when a raw @ comes before such a character, the part after that @; so do the forms with no slashes after the scheme or no scheme (userinfo-fix3)", async () => {
   const stays = [
     'Failed to parse URL from https://alice:s3 cret@nas.example/dav/',
     'Failed to parse URL from https://alice:s3\tcret@nas.example/dav/',
