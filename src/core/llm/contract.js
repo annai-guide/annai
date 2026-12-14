@@ -378,8 +378,10 @@ function kindOf(status, message, body = '') {
  * A provider's words cut to at most max characters at a word: a cut on white space keeps the word before it, a cut inside a run of characters with
  * no white space drops that run's part, so no word is shown cut; text with no white space before max (a blob, not words) gives ''. Nothing else is
  * done to them: the screens, the log and the Trace blank the keys annai keeps first (the model-call Trace: the keys its call used), then every credential
- * shape, in what they show. A key as a provider issues it, a token and an address's name and password have no white space, so the cut leaves each whole,
- * for them to blank, or leaves none of it; a cut that left a key's first characters would no longer match it. @param {string} text @param {number} max
+ * shape, in what they show. A key as a provider issues it and a token have no white space, so the cut leaves each whole, for them to blank, or leaves
+ * none of it; a cut that left a key's first characters would no longer match it. An address's password may hold white space (the address shape reads
+ * none: docs/limitations.md, "An address's name and password are blanked only in their plain written form"), so a cut can leave part of one.
+ * @param {string} text @param {number} max
  */
 export function cutAtWord(text, max) {
   if (text.length <= max) return text;

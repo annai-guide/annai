@@ -30,8 +30,6 @@ export const STEP_MS = { ms: 25_000 };
 export { READY_MS };
 
 const STEP_LATE = 'late'; // what step's error says; a provider's own late error has its own words
-/** An http(s) address whose host is followed by a colon, then no or some digits, then a "/", "?", "#", a backslash or its end: a port, as the parser reads it. */
-const PORT_TYPED = /^https?:[/\\]*[^/\\?#]*:\d*(?=[/\\?#]|$)/i;
 
 /**
  * fn with a signal the user's stop and STEP_MS (or less, ms) both end; past the limit, an error marked late. It
@@ -122,16 +120,13 @@ export function activate(annai) {
         throw new Error(`"${i.url}" isn't a web address. Addresses start with https:// or http://.`);
       }
       if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('fetch reads only http and https addresses.');
-      // Not sent on to a reader, a search service or a model provider, and not said back: annai has nowhere safe to keep a name or password (spec §9.9). Its
-      // own (the parser takes it out whatever it holds, up to the first "/", "?", "#" or backslash), or one written the plain way inside the address's path,
-      // query or fragment (a redirect link's next=; nestsUser's shape: docs/limitations.md, "An address's name and password are blanked only in their plain
-      // written form", says what it leaves; that check starts after the address's host and port). A typed name:password@ gives the parser a name or password
-      // (refused here), no address (nothing is sent), or a host and a port: a colon, no or some digits, then a "/", "?", "#" or backslash
-      // (alice:12/s3cret@hotel.example, alice:/s3cret@hotel.example), and the rest is path, query or fragment. So a colon after the host, as typed (the parser
-      // drops :443 on https, :80 on http), and an @ after it are refused, an ordinary port's too: no rule tells them apart. The typed text is read less what
-      // the parser drops: a tab, a line feed and a carriage return anywhere, and the control characters and spaces at either end.
-      const after = `${url.pathname}${url.search}${url.hash}`;
-      if (url.username || url.password || nestsUser(after) || (PORT_TYPED.test(String(i.url).replace(/[\0-\x20]/g, '')) && after.includes('@'))) throw new Error("That address has a name or password before an @ (its own, or in an address inside it), or a colon after its host and an @ later, which can hide a password: fetch doesn't send it on.");
+      // Not sent on to a reader, a search service or a model provider, and not said back: annai has nowhere safe to keep a name or password (spec §9.9). The
+      // one the URL parser reads in the address, or one written the plain way inside its path, query or fragment (a redirect link's next=; nestsUser's shape,
+      // which starts after the host and port). Only the address as parsed is read, which is what is sent; the typed text is not read again. A name or password
+      // the parser reads as a host, a port or a path (a "/", "?", "#" or backslash in the name, or at the password's start, alone or after digits) has the
+      // shape of an ordinary address, so it is read and sent on: docs/limitations.md, "An address's name and password are blanked only in their plain written
+      // form".
+      if (url.username || url.password || nestsUser(`${url.pathname}${url.search}${url.hash}`)) throw new Error("That address has a name or password before an @ (its own, or in an address inside it), and fetch doesn't send those on. Leave them out.");
       const href = url.href;
       const from = i.from ?? 0;
       /** @type {string[]} */

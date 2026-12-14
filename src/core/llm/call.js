@@ -760,7 +760,7 @@ async function withUploads(request, { type, endpoint, model, key, uploads, get, 
             throw e;
           });
           traced = true;
-          await trace?.upload({ endpoint: endpoint.name, url: r.url, status: res.status, ms: now() - started, ...(res.ok ? {} : { error: cutAtWord(await res.text().catch(() => ''), 300) }) }); // cut at a word, so a key or an address's name and password is whole or not there; the Trace blanks it (trace.upload)
+          await trace?.upload({ endpoint: endpoint.name, url: r.url, status: res.status, ms: now() - started, ...(res.ok ? {} : { error: cutAtWord(await res.text().catch(() => ''), 300) }) }); // cut at a word, so a key or a token is whole or not there; the Trace blanks it (trace.upload)
           noRedirect(res, endpoint);
           if (!res.ok) {
             later = res.status === 408 || res.status === 429 || res.status >= 500; // asks for a later try, as a sweep reads it; any other is a refusal
