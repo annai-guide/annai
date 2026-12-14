@@ -450,17 +450,17 @@ gt9ssw	ok	annai couldn't start	annai 无法启动	src/app/main.js:484
 6v646m	ok	If this keeps happening, your browser may be blocking storage (for example, in a private window).	如果反复出现，可能是浏览器阻止了存储（例如在无痕窗口中）。	src/app/main.js:486	
 982hh6	ok	Try again	重试	src/app/main.js:487	
 1u3dm1p	ok	This address holds a name or password before an @. Leave it out.	该地址的 @ 前含有用户名或密码，请将其删除。	src/core/address.js:68	
-1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	停留过的地点和停留时长，用地名表示；没有地名的地点用坐标表示，只精确到约 100 米。绝不发送 GPS 轨迹本身。	src/core/after/recap.js:65	
-imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	地点之间开车或步行的距离、纪念章和行程。	src/core/after/recap.js:66	
-5lqjwd	ok	Shiori's cards and your words, typed or spoken, each shortened.	Shiori 的卡片和你打字或说出的话，每条都会截短。	src/core/after/recap.js:67	
-10xm6na	ok	This conversation's notes and memory, and your profile.	这段对话的笔记和记忆，以及个人资料。	src/core/after/recap.js:68	
-1nvz32n	ok	Up to {0} photos, if the model takes photos. A photo kept as taken (Settings → Photos → Keep originals) can still hold where it was taken.	最多 {0} 张照片（模型支持照片时）。按原图保存的照片（设置 → 照片 → 保留原图）可能仍带有拍摄地点。	src/core/after/recap.js:69	{0} = RECAP_PHOTOS
-rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	“辅助”和“主要”角色都没有设置模型。请在设置 → 模型中添加。	src/core/after/recap.js:179	
-1hy1f74	ok	No model could write it.	所有模型都没能写出回顾。	src/core/after/recap.js:180	Note: "it" is the recap (振り返り / 回顾).
-h5o9ec	ok	Check Settings → Models, then try again.	请检查设置 → 模型，然后再试一次。	src/core/after/recap.js:180	
-1ocmp3v	ok	Try again in a while.	请稍后再试。	src/core/after/recap.js:182	
-11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	没有设置用来写回顾的模型。请在设置 → 模型中添加。	src/core/after/recap.js:198	
-tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	模型返回的回顾是空的。请重试，或在设置 → 模型中，把另一个模型移到“辅助”角色的第一位。	src/core/after/recap.js:243	
+1f8b0m5	ok	Where you stayed and for how long, by name; a place without one as its position, rounded to about 100 m. Never the GPS track itself.	停留过的地点和停留时长，用地名表示；没有地名的地点用坐标表示，只精确到约 100 米。绝不发送 GPS 轨迹本身。	src/core/after/recap.js:66	
+imb4zw	ok	How far you drove or walked between, the stamps, and the itinerary.	地点之间开车或步行的距离、纪念章和行程。	src/core/after/recap.js:67	
+5lqjwd	ok	Shiori's cards and your words, typed or spoken, each shortened.	Shiori 的卡片和你打字或说出的话，每条都会截短。	src/core/after/recap.js:68	
+10xm6na	ok	This conversation's notes and memory, and your profile.	这段对话的笔记和记忆，以及个人资料。	src/core/after/recap.js:69	
+1nvz32n	ok	Up to {0} photos, if the model takes photos. A photo kept as taken (Settings → Photos → Keep originals) can still hold where it was taken.	最多 {0} 张照片（模型支持照片时）。按原图保存的照片（设置 → 照片 → 保留原图）可能仍带有拍摄地点。	src/core/after/recap.js:70	{0} = RECAP_PHOTOS
+rntcrc	ok	No model is set for the utility or main role. Add one in Settings → Models.	“辅助”和“主要”角色都没有设置模型。请在设置 → 模型中添加。	src/core/after/recap.js:180	
+1hy1f74	ok	No model could write it.	所有模型都没能写出回顾。	src/core/after/recap.js:181	Note: "it" is the recap (振り返り / 回顾).
+h5o9ec	ok	Check Settings → Models, then try again.	请检查设置 → 模型，然后再试一次。	src/core/after/recap.js:181	
+1ocmp3v	ok	Try again in a while.	请稍后再试。	src/core/after/recap.js:183	
+11vzyc7	ok	No model is set up to write the recap. Add one in Settings → Models.	没有设置用来写回顾的模型。请在设置 → 模型中添加。	src/core/after/recap.js:199	
+tbxeeg	ok	The model sent back an empty recap. Try again, or put another model first in the utility role (Settings → Models).	模型返回的回顾是空的。请重试，或在设置 → 模型中，把另一个模型移到“辅助”角色的第一位。	src/core/after/recap.js:244	
 1sob3wf	ok	1 hour a second	每秒 1 小时	src/core/after/replay.js:22	Note: a playback speed: one hour of the trip a second.
 6jq1bh	ok	1 minute a second	每秒 1 分钟	src/core/after/replay.js:22	
 7013qq	ok	10 minutes a second	每秒 10 分钟	src/core/after/replay.js:22	
@@ -501,76 +501,76 @@ jkajtp	ok	Thinking	思考中	src/core/agent/halves.js:96
 1sq4zpb	draft	Sending…	发送中…	src/core/agent/halves.js:98	Note: the dock's words while Kokoro's request sends photos, a PDF or a recording behind a Koe at rest, until the model has them; then Thinking.
 7diu6n	draft	Waiting {0} s	正在等待 {0} 秒	src/core/agent/halves.js:105	{0} = seconds; Note: the dock's words while Kokoro's call waits out a provider's per-minute limit behind a Koe at rest ({0} the seconds it asked for); then Thinking. Neither the provider nor the cause is said: the dock's label is cut at its end (176 px), and the card and the Trace name the model. A space around the bare number (zh-style.md rule 7); a status, so 正在 (zh-style.md rule 4).
 1vskjkw	ok	Live is resting; Koe · Chat is answering	实时语音暂停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:675	
-13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暂时由 Shiori 直接回答。原因见“记录”中的“模型”；Koe 几分钟后会自动重试。	src/core/agent/halves.js:777	Note: Models is the Trace's Kind filter, as it is named there.
-yvabm6	ok	Koe's live voice couldn't start	Koe 的实时语音无法启动	src/core/agent/halves.js:777	Note: "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
-bzrasi	ok	Shiori answers as one half for now	Shiori 暂时独自回答	src/core/agent/halves.js:993	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
-o0lfar	ok	annai couldn't pass your message to Koe: {0}	无法把消息转给 Koe：{0}	src/core/agent/halves.js:993	{0} = String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)
-9vjc08	ok	Tap to try again.	请轻点重试。	src/core/agent/halves.js:1121	
-13548dd	ok	That conversation didn't open	没能打开那段对话	src/core/agent/halves.js:1330	Note: 对话 as the glossary's Conversation.
-15junxn	ok	One moment…	请稍候…	src/core/agent/loop.js:152	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
-1dhsqvv	ok	Tap to talk	轻点说话	src/core/agent/loop.js:152	
-1ldobgc	ok	Tap to interrupt	轻点打断	src/core/agent/loop.js:152	
-4mbury	ok	Thinking · tap to stop	思考中 · 轻点停止	src/core/agent/loop.js:152	
-89yydm	ok	Listening	聆听中	src/core/agent/loop.js:152	Note: one of Shiori's states, as the dock shows her.
-bost42	ok	Ignoring sound · tap to talk	忽略背景音 · 轻点说话	src/core/agent/loop.js:152	
-g8840o	ok	Waiting for your OK	等你确认	src/core/agent/loop.js:152	
-yydchc	ok	Hearing you	正在听你说	src/core/agent/loop.js:152	Note: one of Shiori's states: she hears you speaking.
-akjf4d	ok	Working on …	处理中…	src/core/agent/loop.js:153	
-izy3tv	ok	Offline · reminders still work	离线 · 提醒照常	src/core/agent/loop.js:153	
-8fjo28	draft	Sending… · tap to stop	发送中… · 轻点停止	src/core/agent/loop.js:155	Note: the dock's words while her request sends photos, a PDF or a recording, until the model has them; then Thinking · tap to stop. The tap stops her, as while she thinks.
-1hse880	draft	Waiting {0} s · tap to stop	正在等待 {0} 秒 · 轻点停止	src/core/agent/loop.js:166	{0} = seconds; Note: the dock's words while her call waits out a provider's per-minute limit at the end of her list ({0} the seconds it asked for); then Thinking · tap to stop. The tap stops her, as while she thinks. Neither the provider nor the cause is said: the dock's label is cut at its end (176 px), and the card and the Trace name the model. A space around the bare number (zh-style.md rule 7); a status, so 正在 (zh-style.md rule 4).
-gni5zk	ok	Her sound got stuck, and a tap brings it back. Her words are in the conversation.	Shiori 的声音卡住了，轻点一下即可恢复。她说的话都在对话里。	src/core/agent/loop.js:196	
-guullf	ok	Tap the screen so Shiori can speak	轻点屏幕，让 Shiori 能说话	src/core/agent/loop.js:196	
-1080xlr	ok	Working on {0}	处理中：{0}	src/core/agent/loop.js:779	{0} = detail; Note: label: value, {0} is what she works on, in her words.
-1h2c64o	ok	Working on tidying up the conversation	正在整理对话	src/core/agent/loop.js:779	
-vjxaph	ok	Your turn	轮到你了	src/core/agent/loop.js:779	
-19793n8	ok	Shiori skipped a wake	Shiori 跳过了一次唤醒	src/core/agent/loop.js:1453	
-n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 无法整理对话	src/core/agent/loop.js:1795	
-oeaxaa	ok	She will try again later.	她稍后会再试。	src/core/agent/loop.js:1795	
-x10s30	ok	Shiori couldn't summarize the conversation	Shiori 无法总结对话	src/core/agent/loop.js:2028	
-1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2239	
-1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2239	
-h9wcnp	ok	Prepared by Shiori	Shiori 预先准备的讲解	src/core/agent/loop.js:2239	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
-e7liir	ok	Something for Shiori wasn't saved	给 Shiori 的内容没能保存	src/core/agent/loop.js:2406	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Topic first, as the Chinese reads it: what was meant for Shiori, then 没能保存 (as 没能打开那段对话).
-nxpady	ok	The message went without it.	消息已发出，但不含这张照片。	src/core/agent/loop.js:2433	
-sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2433	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
-ssozn1	ok	A photo wasn't sent to Shiori	有一张照片没有发给 Shiori	src/core/agent/loop.js:2433	
-311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 刚才的事还没做完，你回来后她会接着做。	src/core/agent/loop.js:2532	
-1b4988h	ok	She called the same tool three times with the same result, so this turn ended. Ask again in other words.	她三次调用同一个工具，结果都一样，所以这一轮结束了。请换个说法再问。	src/core/agent/loop.js:2955	Note: "Ask again" is the verb (再问), not the glossary's Ask, Safari's 询问 choice.
-pydksy	ok	Shiori stopped repeating herself	Shiori 停止了重复操作	src/core/agent/loop.js:2955	
-1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什么也没对你说就结束了。	src/core/agent/loop.js:3000	
-2bgbpn	ok	Shiori didn't answer	Shiori 没有回答	src/core/agent/loop.js:3004	
-1mjdfzn	ok	Shiori can't reach her model	Shiori 无法连接到模型	src/core/agent/loop.js:3094	
-12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	这个模型只接受 {0} 格式的照片，但这个浏览器无法生成。可以在设置 → 模型中换一个模型。	src/core/agent/loop.js:3155	{0} = names
-plw9ns	draft	a PDF without a name	一份没有名称的 PDF	src/core/agent/loop.js:3224	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
-pw7lmw#other	draft	She goes on without them until the conversation is next summarized or started fresh.	在下次总结对话或重新开始之前，Shiori 会略过该 PDF，继续对话。	src/core/agent/loop.js:3225	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 该 PDF names the PDFs of the sentence before.
-z09dhs	draft	The models refused a request that held {0}.	模型拒绝了包含 {0} 的请求。	src/core/agent/loop.js:3225	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
-ib7y1w	draft	To show her a page, send it as a photo.	如果想让她看其中某一页，请把那一页作为照片发送。	src/core/agent/loop.js:3226	
-qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	Shiori 的模型拒绝了含 PDF 的请求	src/core/agent/loop.js:3227	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
-1uhz9dg	ok	Shiori couldn't send the photo	Shiori 无法发送照片	src/core/agent/loop.js:3234	
-19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	这个浏览器要轻点一下才能播放声音。她说的话在对话里。	src/core/agent/loop.js:3932	
-1h2ina6	ok	Shiori couldn't speak aloud	Shiori 无法朗读	src/core/agent/loop.js:3933	
-1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	设置 → 模型 → 朗读中的声音都无法使用，原因见“记录”。她说的话在对话里。	src/core/agent/loop.js:3933	
-1r1dhd7	ok	Shiori can't hear you yet	Shiori 还听不到你	src/core/agent/loop.js:4121	
-8wd0xv	ok	Listening stopped	聆听已停止	src/core/agent/loop.js:4352	
-43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4628	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-1kuidu6#other	ok	at most # pixels on a side	每边最多 # 像素	src/core/agent/loop.js:4629	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
-1u7e776#other	ok	at most # photos at a time	一次最多 # 张照片	src/core/agent/loop.js:4630	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
-5a8qix	ok	only {0}	仅限 {0}	src/core/agent/loop.js:4631	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
-1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片（它的要求：{0}），也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4632	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
-8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片，也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4633	
-vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	对话太长，整理之前她的模型处理不了。请在设置 → 模型中检查模型，或稍后再试。	src/core/agent/loop.js:4643	
-16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:4651	
-1sxm1ou	ok	Something went wrong: {0}	出了点问题：{0}	src/core/agent/loop.js:4651	{0} = String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)
-1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	插件 {0} 唤醒她的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:4661	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
-1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:4662	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
-1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你添加的文件唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:4663	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
-pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被唤醒的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:4664	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
-1ptx7ob	ok	The message held a key, so it is not shown.	这条消息含有密钥，所以不显示。	src/core/agent/net.js:127	
-1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	无法检查这条消息是否含有密钥，所以不显示。	src/core/agent/net.js:128	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
-157dl17	ok	Shiori wants to adjust her personality	Shiori 想调整自己的性格	src/core/agent/personalities.js:130	
-13g1wjf	ok	No thanks	不用了	src/core/agent/personalities.js:131	Note: a card's button that declines her change.
-1izvp43	ok	Agree	同意	src/core/agent/personalities.js:131	
+yvabm6	ok	Koe's live voice couldn't start	Koe 的实时语音无法启动	src/core/agent/halves.js:778	Note: "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
+13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暂时由 Shiori 直接回答。原因见“记录”中的“模型”；Koe 几分钟后会自动重试。	src/core/agent/halves.js:784	Note: Models is the Trace's Kind filter, as it is named there.
+bzrasi	ok	Shiori answers as one half for now	Shiori 暂时独自回答	src/core/agent/halves.js:1000	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
+o0lfar	ok	annai couldn't pass your message to Koe: {0}	无法把消息转给 Koe：{0}	src/core/agent/halves.js:1000	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+9vjc08	ok	Tap to try again.	请轻点重试。	src/core/agent/halves.js:1130	
+13548dd	ok	That conversation didn't open	没能打开那段对话	src/core/agent/halves.js:1339	Note: 对话 as the glossary's Conversation.
+15junxn	ok	One moment…	请稍候…	src/core/agent/loop.js:153	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
+1dhsqvv	ok	Tap to talk	轻点说话	src/core/agent/loop.js:153	
+1ldobgc	ok	Tap to interrupt	轻点打断	src/core/agent/loop.js:153	
+4mbury	ok	Thinking · tap to stop	思考中 · 轻点停止	src/core/agent/loop.js:153	
+89yydm	ok	Listening	聆听中	src/core/agent/loop.js:153	Note: one of Shiori's states, as the dock shows her.
+bost42	ok	Ignoring sound · tap to talk	忽略背景音 · 轻点说话	src/core/agent/loop.js:153	
+g8840o	ok	Waiting for your OK	等你确认	src/core/agent/loop.js:153	
+yydchc	ok	Hearing you	正在听你说	src/core/agent/loop.js:153	Note: one of Shiori's states: she hears you speaking.
+akjf4d	ok	Working on …	处理中…	src/core/agent/loop.js:154	
+izy3tv	ok	Offline · reminders still work	离线 · 提醒照常	src/core/agent/loop.js:154	
+8fjo28	draft	Sending… · tap to stop	发送中… · 轻点停止	src/core/agent/loop.js:156	Note: the dock's words while her request sends photos, a PDF or a recording, until the model has them; then Thinking · tap to stop. The tap stops her, as while she thinks.
+1hse880	draft	Waiting {0} s · tap to stop	正在等待 {0} 秒 · 轻点停止	src/core/agent/loop.js:167	{0} = seconds; Note: the dock's words while her call waits out a provider's per-minute limit at the end of her list ({0} the seconds it asked for); then Thinking · tap to stop. The tap stops her, as while she thinks. Neither the provider nor the cause is said: the dock's label is cut at its end (176 px), and the card and the Trace name the model. A space around the bare number (zh-style.md rule 7); a status, so 正在 (zh-style.md rule 4).
+gni5zk	ok	Her sound got stuck, and a tap brings it back. Her words are in the conversation.	Shiori 的声音卡住了，轻点一下即可恢复。她说的话都在对话里。	src/core/agent/loop.js:197	
+guullf	ok	Tap the screen so Shiori can speak	轻点屏幕，让 Shiori 能说话	src/core/agent/loop.js:197	
+1080xlr	ok	Working on {0}	处理中：{0}	src/core/agent/loop.js:780	{0} = detail; Note: label: value, {0} is what she works on, in her words.
+1h2c64o	ok	Working on tidying up the conversation	正在整理对话	src/core/agent/loop.js:780	
+vjxaph	ok	Your turn	轮到你了	src/core/agent/loop.js:780	
+19793n8	ok	Shiori skipped a wake	Shiori 跳过了一次唤醒	src/core/agent/loop.js:1454	
+n7ewdg	ok	Shiori couldn't tidy up the conversation	Shiori 无法整理对话	src/core/agent/loop.js:1796	
+oeaxaa	ok	She will try again later.	她稍后会再试。	src/core/agent/loop.js:1796	
+x10s30	ok	Shiori couldn't summarize the conversation	Shiori 无法总结对话	src/core/agent/loop.js:2029	
+1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2240	
+1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2240	
+h9wcnp	ok	Prepared by Shiori	Shiori 预先准备的讲解	src/core/agent/loop.js:2240	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
+e7liir	ok	Something for Shiori wasn't saved	给 Shiori 的内容没能保存	src/core/agent/loop.js:2407	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Topic first, as the Chinese reads it: what was meant for Shiori, then 没能保存 (as 没能打开那段对话).
+nxpady	ok	The message went without it.	消息已发出，但不含这张照片。	src/core/agent/loop.js:2434	
+sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2434	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
+ssozn1	ok	A photo wasn't sent to Shiori	有一张照片没有发给 Shiori	src/core/agent/loop.js:2434	
+311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 刚才的事还没做完，你回来后她会接着做。	src/core/agent/loop.js:2533	
+1b4988h	ok	She called the same tool three times with the same result, so this turn ended. Ask again in other words.	她三次调用同一个工具，结果都一样，所以这一轮结束了。请换个说法再问。	src/core/agent/loop.js:2956	Note: "Ask again" is the verb (再问), not the glossary's Ask, Safari's 询问 choice.
+pydksy	ok	Shiori stopped repeating herself	Shiori 停止了重复操作	src/core/agent/loop.js:2956	
+1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什么也没对你说就结束了。	src/core/agent/loop.js:3001	
+2bgbpn	ok	Shiori didn't answer	Shiori 没有回答	src/core/agent/loop.js:3005	
+1mjdfzn	ok	Shiori can't reach her model	Shiori 无法连接到模型	src/core/agent/loop.js:3095	
+12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	这个模型只接受 {0} 格式的照片，但这个浏览器无法生成。可以在设置 → 模型中换一个模型。	src/core/agent/loop.js:3156	{0} = names
+plw9ns	draft	a PDF without a name	一份没有名称的 PDF	src/core/agent/loop.js:3225	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
+pw7lmw#other	draft	She goes on without them until the conversation is next summarized or started fresh.	在下次总结对话或重新开始之前，Shiori 会略过该 PDF，继续对话。	src/core/agent/loop.js:3226	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 该 PDF names the PDFs of the sentence before.
+z09dhs	draft	The models refused a request that held {0}.	模型拒绝了包含 {0} 的请求。	src/core/agent/loop.js:3226	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
+ib7y1w	draft	To show her a page, send it as a photo.	如果想让她看其中某一页，请把那一页作为照片发送。	src/core/agent/loop.js:3227	
+qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	Shiori 的模型拒绝了含 PDF 的请求	src/core/agent/loop.js:3228	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
+1uhz9dg	ok	Shiori couldn't send the photo	Shiori 无法发送照片	src/core/agent/loop.js:3235	
+19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	这个浏览器要轻点一下才能播放声音。她说的话在对话里。	src/core/agent/loop.js:3933	
+1h2ina6	ok	Shiori couldn't speak aloud	Shiori 无法朗读	src/core/agent/loop.js:3934	
+1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	设置 → 模型 → 朗读中的声音都无法使用，原因见“记录”。她说的话在对话里。	src/core/agent/loop.js:3934	
+1r1dhd7	ok	Shiori can't hear you yet	Shiori 还听不到你	src/core/agent/loop.js:4122	
+8wd0xv	ok	Listening stopped	聆听已停止	src/core/agent/loop.js:4353	
+43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4629	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+1kuidu6#other	ok	at most # pixels on a side	每边最多 # 像素	src/core/agent/loop.js:4630	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
+1u7e776#other	ok	at most # photos at a time	一次最多 # 张照片	src/core/agent/loop.js:4631	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
+5a8qix	ok	only {0}	仅限 {0}	src/core/agent/loop.js:4632	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
+1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片（它的要求：{0}），也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4633	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
+8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片，也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4634	
+vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	对话太长，整理之前她的模型处理不了。请在设置 → 模型中检查模型，或稍后再试。	src/core/agent/loop.js:4644	
+16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:4652	
+1sxm1ou	ok	Something went wrong: {0}	出了点问题：{0}	src/core/agent/loop.js:4652	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	插件 {0} 唤醒她的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:4662	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
+1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:4663	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
+1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你添加的文件唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:4664	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
+pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被唤醒的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:4665	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
+1ptx7ob	ok	The message held a key, so it is not shown.	这条消息含有密钥，所以不显示。	src/core/agent/net.js:128	
+1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	无法检查这条消息是否含有密钥，所以不显示。	src/core/agent/net.js:129	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
+157dl17	ok	Shiori wants to adjust her personality	Shiori 想调整自己的性格	src/core/agent/personalities.js:131	
+13g1wjf	ok	No thanks	不用了	src/core/agent/personalities.js:132	Note: a card's button that declines her change.
+1izvp43	ok	Agree	同意	src/core/agent/personalities.js:132	
 1llchoj	ok	Read {0}, {1}?	允许 Shiori 读取“{0}”（{1}）吗？	src/core/agent/trip-tools.js:369	{0} = title; {1} = dates; Note: annai's card before Shiori reads another of the user's trips, naming which: {0} is its name, {1} its dates as the screens show them ("Apr 1 – 8"). The options: Allow, Always for my trips, Not now. Also said aloud.
 i37hzw	ok	Read {0}?	允许 Shiori 读取“{0}”吗？	src/core/agent/trip-tools.js:369	{0} = title; Note: annai asks before Shiori reads another of the user's trips; {0} is that trip's name. The options: Allow, Always for my trips, Not now.
 mowdsi	ok	Read {0}, last talked {1}?	允许 Shiori 读取“{0}”（上次对话：{1}）吗？	src/core/agent/trip-tools.js:369	{0} = title; {1} = talked; Note: annai's card before Shiori reads another conversation whose name another one shares: {0} is its name, {1} when the user last talked in it ("Nov 5, 02:30 PM"). Also said aloud.
@@ -613,39 +613,40 @@ lfeohr#other	ok	This file is damaged: {0} are missing.	此文件已损坏，缺�
 syvqmc	ok	This file is damaged: its plugin list is not readable.	此文件已损坏，无法读取其中的插件列表。	src/core/archive.js:679	
 qf3pcd	ok	Part of this file's content was removed from this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件的部分内容已从本设备中删除，因此没有导入任何内容。请重新导入。	src/core/archive.js:781	
 cr2az9	ok	What this file replaces changed on this device while it was importing, so nothing was imported. Import it again.	导入期间，此文件要替换的内容在本设备上发生了变化，因此没有导入任何内容。请重新导入。	src/core/archive.js:782	
-e0756x	ok	annai tries again later.	稍后会自动重试。	src/core/backup.js:42	
-pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0} 的插件没有运行。请到设置 → 备份中打开这个备份位置，开启插件。	src/core/backup.js:44	{0} = name; Note: "it" is the plugin: the backup place's screen turns its plugin on.
-al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	请输入 {0} 加密备份的密码短语，然后保存。	src/core/backup.js:45	{0} = name
-1cm4kmv	ok	This backup would upload {0}.	此次备份将上传 {0}。	src/core/backup.js:46	{0} = size(s.bytes ?? 0)
-3t4mx2	ok	There is a newer backup at {0}.	{0} 上有较新的备份。	src/core/backup.js:47	{0} = name
-1r146xn	ok	This phone is offline, so annai couldn't reach this place.	这部手机已离线，无法连接此备份位置。	src/core/backup.js:49	
-1skrtkx	ok	This iPad is offline, so annai couldn't reach this place.	这台 iPad 已离线，无法连接此备份位置。	src/core/backup.js:50	
-1ymfft0	ok	This computer is offline, so annai couldn't reach this place.	这台电脑已离线，无法连接此备份位置。	src/core/backup.js:51	
-bbv043	ok	This device is offline, so annai couldn't reach this place.	这台设备已离线，无法连接此备份位置。	src/core/backup.js:52	
-1oqcoyx	ok	annai tries again once it's back online.	恢复联网后会自动重试。	src/core/backup.js:82	
-16b3dai	ok	That backup place was removed.	该备份位置已被移除。	src/core/backup.js:183	
-mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	无法启动这类备份位置的插件。请重试。	src/core/backup.js:391	
-lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	请输入以 MB 为单位的数字，留空则不限。	src/core/backup.js:408	
-1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	请把用户名和密码填在各自的输入框中，不要写进地址里。	src/core/backup.js:419	
-tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	请输入加密备份的密码短语，然后保存。	src/core/backup.js:427	
-230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	API 密钥只能放在加密备份中。请先勾选“用密码短语加密备份”。	src/core/backup.js:428	Note: the checkbox's own words; keep them as its row says them.
-107ikf9	ok	Works.	测试通过。	src/core/backup.js:472	Note: the result of Save and test when the place says nothing itself.
-1w4k6nl	ok	This backup was made by a newer annai: update annai first.	这个备份是用较新版本的 annai 创建的，请先更新 annai。	src/core/backup.js:522	
-173rmiu	ok	This backup is damaged.	此备份已损坏。	src/core/backup.js:523	
+e0756x	ok	annai tries again later.	稍后会自动重试。	src/core/backup.js:43	
+pak6iu	ok	The plugin for {0} isn't running. Open this backup place in Settings → Backups to turn it on.	{0} 的插件没有运行。请到设置 → 备份中打开这个备份位置，开启插件。	src/core/backup.js:45	{0} = name; Note: "it" is the plugin: the backup place's screen turns its plugin on.
+al82au	ok	Type the passphrase for the encrypted backups at {0}, then save.	请输入 {0} 加密备份的密码短语，然后保存。	src/core/backup.js:46	{0} = name
+1cm4kmv	ok	This backup would upload {0}.	此次备份将上传 {0}。	src/core/backup.js:47	{0} = size(s.bytes ?? 0)
+3t4mx2	ok	There is a newer backup at {0}.	{0} 上有较新的备份。	src/core/backup.js:48	{0} = name
+1r146xn	ok	This phone is offline, so annai couldn't reach this place.	这部手机已离线，无法连接此备份位置。	src/core/backup.js:50	
+1skrtkx	ok	This iPad is offline, so annai couldn't reach this place.	这台 iPad 已离线，无法连接此备份位置。	src/core/backup.js:51	
+1ymfft0	ok	This computer is offline, so annai couldn't reach this place.	这台电脑已离线，无法连接此备份位置。	src/core/backup.js:52	
+bbv043	ok	This device is offline, so annai couldn't reach this place.	这台设备已离线，无法连接此备份位置。	src/core/backup.js:53	
+1oqcoyx	ok	annai tries again once it's back online.	恢复联网后会自动重试。	src/core/backup.js:83	
+16b3dai	ok	That backup place was removed.	该备份位置已被移除。	src/core/backup.js:184	
+mdqb8a	ok	annai couldn't start the plugin for this kind of backup place. Try again.	无法启动这类备份位置的插件。请重试。	src/core/backup.js:392	
+lpnyhw	ok	Type a number of megabytes, or leave it empty for no limit.	请输入以 MB 为单位的数字，留空则不限。	src/core/backup.js:409	
+1t8pkx9	ok	Put the user name and the password in their own fields, not in the address.	请把用户名和密码填在各自的输入框中，不要写进地址里。	src/core/backup.js:420	
+tzkuq7	ok	Type a passphrase for the encrypted backups, then save.	请输入加密备份的密码短语，然后保存。	src/core/backup.js:428	
+230717	ok	API keys go only in encrypted backups: tick "Encrypt backups with a passphrase" first.	API 密钥只能放在加密备份中。请先勾选“用密码短语加密备份”。	src/core/backup.js:429	Note: the checkbox's own words; keep them as its row says them.
+107ikf9	ok	Works.	测试通过。	src/core/backup.js:473	Note: the result of Save and test when the place says nothing itself.
+1w4k6nl	ok	This backup was made by a newer annai: update annai first.	这个备份是用较新版本的 annai 创建的，请先更新 annai。	src/core/backup.js:523	
+173rmiu	ok	This backup is damaged.	此备份已损坏。	src/core/backup.js:524	
 1lbu7g8	ok	Photo · {0}	照片 · {0}	src/core/chats.js:132	{0} = time
 1nqtd5y	ok	Voice · {0}	语音 · {0}	src/core/chats.js:133	{0} = time
 146ozuk	ok	New conversation	新对话	src/core/chats.js:134	
-rg5j3b	draft	Free up space on this device, then try again.	请释放这台设备的空间，然后重试。	src/core/errors.js:41	Note: for a device that is neither an iPhone nor an Android phone (an iPad, a computer), and what the backup, archive and update messages show after the title.
-1rgff8l	ok	annai has stopped in this tab because it was opened in another one. Reload this tab to use annai here.	annai 已在另一个标签页中打开，因此这个标签页里的 annai 已停止运行。要在这里使用 annai，请重新加载此标签页。	src/core/errors.js:42	
-gnrtev	ok	Shiori can't reach her model.	Shiori 无法连接到模型。	src/core/errors.js:43	
+rg5j3b	draft	Free up space on this device, then try again.	请释放这台设备的空间，然后重试。	src/core/errors.js:49	Note: for a device that is neither an iPhone nor an Android phone (an iPad, a computer), and what the backup, archive and update messages show after the title.
+1rgff8l	ok	annai has stopped in this tab because it was opened in another one. Reload this tab to use annai here.	annai 已在另一个标签页中打开，因此这个标签页里的 annai 已停止运行。要在这里使用 annai，请重新加载此标签页。	src/core/errors.js:50	
+gnrtev	ok	Shiori can't reach her model.	Shiori 无法连接到模型。	src/core/errors.js:51	
 98c05r	ok	This calendar has more than {0} events. Export only the dates you need from your calendar, and add that file.	此日历中的日程超过 {0} 个。请在日历中只导出需要的日期，再添加导出的文件。	src/core/ics.js:116	{0} = num(MAX_EVENTS)
 10s60wn	ok	No file at {0}.	{0} 处没有文件。	src/core/imports.js:16	{0} = path
 13ujlu9	ok	{0} is too large (over {1}). Export only the dates you need from your calendar, and add that file.	{0} 太大了（超过 {1}）。请在日历中只导出所需日期的日程，再添加导出的文件。	src/core/imports.js:17	{0} = path; {1} = size(MAX_ICS_BYTES)
 1tw617t	ok	{0} {1}	{0}{1}	src/core/intl.js:36	context: sentences; {0} = a; {1} = b; Note: Two sentences side by side (sentences() in intl.js): no space between them in Chinese. sentenceGap() takes what is between {0} and {1}, for a bold first sentence.
 1acz027	ok	just now	刚刚	src/core/intl.js:152	
-1g1ud28	ok	On the phone's speaker, annai can't hear you while she speaks, so what you say over her is let go. A tap stops her and listens.	使用手机扬声器时，Shiori 说话期间听不到你的声音，插话会被忽略。轻点一下即可让她停下来听你说。	src/core/koe/live.js:727	
-1ml2kgi	ok	Tap Shiori to talk over her	轻点 Shiori 即可打断她	src/core/koe/live.js:727	Note: The dock's Shiori button: tap it to talk over her.
-10gw29f	draft	Koe's live voice was interrupted	Koe 的实时语音已中断	src/core/koe/live.js:2208	Note: a card's title when a live session was lost for good while the microphone was on (the connection never came back after annai's tries, also a move or a rescue that could not connect; none where the provider closed it with no tries made, a refused key or its idle close, or where the model was silent twice); its body is "Tap to try again." Not read in place yet (micless3, 2026-12-12). 中断 as in a call or a download cut off; "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
+1g1ud28	ok	On the phone's speaker, annai can't hear you while she speaks, so what you say over her is let go. A tap stops her and listens.	使用手机扬声器时，Shiori 说话期间听不到你的声音，插话会被忽略。轻点一下即可让她停下来听你说。	src/core/koe/live.js:730	
+1ml2kgi	ok	Tap Shiori to talk over her	轻点 Shiori 即可打断她	src/core/koe/live.js:730	Note: The dock's Shiori button: tap it to talk over her.
+10gw29f	draft	Koe's live voice was interrupted	Koe 的实时语音已中断	src/core/koe/live.js:2224	Note: a card's title when Koe's live voice ends for good in a session the traveller is using (the microphone listening or starting, or a line of theirs in the session): the link loses it, or the live model rests (a refused key, a server error or rate limit that the one try doesn't clear, a link drop whose one try the provider refuses, or nothing back twice). Its body is "Tap to try again." only where the link lost it while the microphone is listening or starting (annai has asked the phone for it) and the live model does not rest: a tap then asks for the live voice again (it opens unless a dead link or a refusal stops it, today's spend is at its cap, or a change in Settings left no live model to open); a model that rests never gets that body. Otherwise the card shows only after a line they sent went into that session, with the body "If no answer comes, send your message again." (1b8cdfs). No card when the provider says "not found" or closes with a 1008 that names no key and no limit (Gemini's close of an idle session), whatever the microphone or the line. Not read in place yet (micless3, 2026-12-12; live-gone-next, 2026-12-13). 中断 as in a call or a download cut off; "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
+1b8cdfs	draft	If no answer comes, send your message again.	如果一直没收到回复，请重新发送消息。	src/core/koe/live.js:2234	Note: a card's body for a line the traveller sent to Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over) when the session it went into ends (the link loses it, or the live model rests), under "Koe's live voice was interrupted" (where the link lost it, the live model does not rest, and the microphone is listening or starting, that card says "Tap to try again." instead, whether or not a line went in; 10gw29f), or when no session can come up for it while Koe stays live (the link keeps any from coming up, or a refused open's next live model fails to open too), under "Koe's live voice couldn't start". It says nothing of whether Koe answered, which annai can't know, so it can show after she did, or just before Koe · Chat or Shiori gives the answer: they send the line again if no answer comes. Not read in place yet (live-gone-next, 2026-12-13). 消息 as in annai's own "your message" (o0lfar); 回复 as the word for an answer that was cut off (9rf9qv), where annai's word for Shiori's own answer is 回答 (13gz10, 1szzjml); 没收到回复 is the translator's wording; 重新发送 as the app's own "sent again" (the Trace's 1t1zawl); 发送 as the type box's Send.
 3fqfy0	ok	Languages	语言	src/core/languages.js:553	
 1an5v4b	ok	The languages you speak, and the language Shiori answers in, are told to every model that hears or speaks, so a short reply is not taken for another language.	你说的语言和 Shiori 的回答语言会告知每个负责听和说的模型，以免简短的回复被误认成别的语言。	src/core/languages.js:554	
 1giusr1	ok	Languages you speak	你说的语言	src/core/languages.js:555	
@@ -670,7 +671,7 @@ bgn4sv	ok	Shiori answers in the language you speak to her	Shiori 会用你对她
 1qt7a9v	ok	Shiori answers in	Shiori 的回答语言	src/core/languages.js:572	Note: A label, so a noun: "the language Shiori answers in".
 k4u05v	ok	The language you speak to her	你对她说的语言	src/core/languages.js:573	
 cc69cl	ok	None picked: annai uses the browser’s language.	未选择时，annai 使用浏览器的语言。	src/core/languages.js:574	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
-1dyfzsg	ok	A simulation is already running.	已有模拟正在运行。	src/core/live/live.js:340	
+1dyfzsg	ok	A simulation is already running.	已有模拟正在运行。	src/core/live/live.js:341	
 157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 于 {1} 起飞（{2}）	src/core/live/plan-watches.js:305	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
 1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 于 {1} 起飞	src/core/live/plan-watches.js:305	{0} = w.flight; {1} = time
 1d0bfhb	ok	{0} at {1}, {2}	{0}（{1}，{2}）	src/core/live/plan-watches.js:306	{0} = w.title; {1} = time; {2} = w.place; Note: an item in a few words: its title, then its time and place in brackets, the order the reminders read best in.
@@ -695,27 +696,27 @@ ujhqxv	ok	Untitled trip	未命名旅行	src/core/live/sim-run.js:237	Note: a new
 1o5lnqs	ok	{0} (simulation {1})	{0}（模拟 {1}）	src/core/live/sim-run.js:311	{0} = stem; {1} = num(n)
 1vpfjix	ok	{0} (simulation)	{0}（模拟）	src/core/live/sim-run.js:311	{0} = stem; Note: a trip's title; it becomes the user's own once made.
 1cvk0p6	ok	That trip has no recorded track yet: GPS records one while it is on.	这趟旅行还没有记录轨迹。GPS 开启时才会记录。	src/core/live/simulate.js:113	
-h8yuqy	ok	annai can reach this address from the browser.	浏览器可以连接到这个地址。	src/core/llm/check.js:62	
-152u1pq	ok	The key works. The model said: "{0}".	密钥可用。模型回复：“{0}”。	src/core/llm/check.js:63	{0} = r.text.trim().slice(0, 60)
-iiy1hf	ok	The model ran out of room before calling the test tool; it may think at length first. Try a lower reasoning level.	模型还没调用测试工具就达到了输出上限，可能是先思考了太久。请调低推理级别再试。	src/core/llm/check.js:90	
-lh9fzn	ok	Tool calls work.	工具调用可用。	src/core/llm/check.js:90	
-rk5rlm	ok	The model answered but didn't call the test tool.	模型回答了，但没有调用测试工具。	src/core/llm/check.js:90	
-1xj1cuk	ok	Photos work: it saw the red square.	照片可用：它看到了红色方块。	src/core/llm/check.js:96	
-dhnf3r	ok	It didn't see the red square (it said {0}).	它没有看到红色方块（它说：{0}）。	src/core/llm/check.js:96	{0} = answer.slice(0, 60)
-1u5s6ep	ok	Uploading photos didn't work with this key.	用这个密钥无法上传照片。	src/core/llm/check.js:158	
-1uj9pv4	ok	annai will send photos in each request instead.	将改为在每次请求中附带照片。	src/core/llm/check.js:158	
-d9hh16	ok	Photo uploads work: each photo is uploaded once, and expires after 48 hours.	照片上传可用：每张照片只上传一次，48 小时后过期。	src/core/llm/check.js:162	
-isa2u8	ok	Photos upload, but annai can't read the list of its photos there, which it needs to delete them.	照片可以上传，但无法读取删除所需的照片列表。	src/core/llm/check.js:168	Note: annai is left out as the subject (zh-style rule 3); 列表 as in the other rows (插件列表, 模型列表).
-1owzksi	ok	Photo uploads work: each photo is uploaded once, and annai deletes it after 48 hours (it just deleted the test photo).	照片上传可用：每张照片只上传一次，48 小时后由 annai 删除（测试照片刚刚已删除）。	src/core/llm/check.js:171	
-qer7un	ok	Tap Test again later. annai deletes the test photo with the others, after 48 hours.	请稍后再轻点“测试”。测试照片会和其他照片一样，在 48 小时后由 annai 删除。	src/core/llm/check.js:174	Note: Tap is 轻点 (the fixed words); “测试” is the button as it is named (model-check.js:15).
-qpr4b9	ok	Photos upload, but annai couldn't check just now that it can delete the test photo.	照片可以上传，但暂时无法确认能否删除测试照片。	src/core/llm/check.js:174	Note: annai is left out as the subject (zh-style rule 3).
-1g1zzzw	ok	Photos upload, but annai couldn't delete the test photo with this key.	照片可以上传，但用这个密钥无法删除测试照片。	src/core/llm/check.js:177	Note: annai is left out as the subject (zh-style rule 3); 密钥 as in the row before it.
-16s9khr	ok	Utility	辅助	src/core/llm/check.js:186	
-2qw9g9	ok	Koe · Chat	Koe · 聊天	src/core/llm/check.js:186	
-mlh3jc	ok	Main	主要	src/core/llm/check.js:186	
-1q9bibx	ok	It also answers at {0}'s level ({1}).	在“{0}”的推理级别（{1}）下也能回答。	src/core/llm/check.js:188	{0} = roleName(role); {1} = role.level; Note: {0} is a role's name as the screens give it (メイン, 補助, Koe · クラシック).
-1bbu08l	ok	At {0}'s level ({1}), this model refused: {2}	在“{0}”的推理级别（{1}）下，此模型拒绝了请求：{2}	src/core/llm/check.js:190	{0} = roleName(role); {1} = role.level; {2} = said; Note: {0} is a role's name as the screens give it.
-1f0dxr7	ok	Lower {0}'s level in Settings → Models, or change this model's Reasoning levels on its page.	请在设置 → 模型中调低“{0}”的推理级别，或在此模型的页面上修改其“推理级别”。	src/core/llm/check.js:192	{0} = roleName(role); Note: {0} is a role's name as the screens give it.
+h8yuqy	ok	annai can reach this address from the browser.	浏览器可以连接到这个地址。	src/core/llm/check.js:63	
+152u1pq	ok	The key works. The model said: "{0}".	密钥可用。模型回复：“{0}”。	src/core/llm/check.js:64	{0} = r.text.trim().slice(0, 60)
+iiy1hf	ok	The model ran out of room before calling the test tool; it may think at length first. Try a lower reasoning level.	模型还没调用测试工具就达到了输出上限，可能是先思考了太久。请调低推理级别再试。	src/core/llm/check.js:91	
+lh9fzn	ok	Tool calls work.	工具调用可用。	src/core/llm/check.js:91	
+rk5rlm	ok	The model answered but didn't call the test tool.	模型回答了，但没有调用测试工具。	src/core/llm/check.js:91	
+1xj1cuk	ok	Photos work: it saw the red square.	照片可用：它看到了红色方块。	src/core/llm/check.js:97	
+dhnf3r	ok	It didn't see the red square (it said {0}).	它没有看到红色方块（它说：{0}）。	src/core/llm/check.js:97	{0} = answer.slice(0, 60)
+1u5s6ep	ok	Uploading photos didn't work with this key.	用这个密钥无法上传照片。	src/core/llm/check.js:159	
+1uj9pv4	ok	annai will send photos in each request instead.	将改为在每次请求中附带照片。	src/core/llm/check.js:159	
+d9hh16	ok	Photo uploads work: each photo is uploaded once, and expires after 48 hours.	照片上传可用：每张照片只上传一次，48 小时后过期。	src/core/llm/check.js:163	
+isa2u8	ok	Photos upload, but annai can't read the list of its photos there, which it needs to delete them.	照片可以上传，但无法读取删除所需的照片列表。	src/core/llm/check.js:169	Note: annai is left out as the subject (zh-style rule 3); 列表 as in the other rows (插件列表, 模型列表).
+1owzksi	ok	Photo uploads work: each photo is uploaded once, and annai deletes it after 48 hours (it just deleted the test photo).	照片上传可用：每张照片只上传一次，48 小时后由 annai 删除（测试照片刚刚已删除）。	src/core/llm/check.js:172	
+qer7un	ok	Tap Test again later. annai deletes the test photo with the others, after 48 hours.	请稍后再轻点“测试”。测试照片会和其他照片一样，在 48 小时后由 annai 删除。	src/core/llm/check.js:175	Note: Tap is 轻点 (the fixed words); “测试” is the button as it is named (model-check.js:15).
+qpr4b9	ok	Photos upload, but annai couldn't check just now that it can delete the test photo.	照片可以上传，但暂时无法确认能否删除测试照片。	src/core/llm/check.js:175	Note: annai is left out as the subject (zh-style rule 3).
+1g1zzzw	ok	Photos upload, but annai couldn't delete the test photo with this key.	照片可以上传，但用这个密钥无法删除测试照片。	src/core/llm/check.js:178	Note: annai is left out as the subject (zh-style rule 3); 密钥 as in the row before it.
+16s9khr	ok	Utility	辅助	src/core/llm/check.js:187	
+2qw9g9	ok	Koe · Chat	Koe · 聊天	src/core/llm/check.js:187	
+mlh3jc	ok	Main	主要	src/core/llm/check.js:187	
+1q9bibx	ok	It also answers at {0}'s level ({1}).	在“{0}”的推理级别（{1}）下也能回答。	src/core/llm/check.js:189	{0} = roleName(role); {1} = role.level; Note: {0} is a role's name as the screens give it (メイン, 補助, Koe · クラシック).
+1bbu08l	ok	At {0}'s level ({1}), this model refused: {2}	在“{0}”的推理级别（{1}）下，此模型拒绝了请求：{2}	src/core/llm/check.js:191	{0} = roleName(role); {1} = role.level; {2} = said; Note: {0} is a role's name as the screens give it.
+1f0dxr7	ok	Lower {0}'s level in Settings → Models, or change this model's Reasoning levels on its page.	请在设置 → 模型中调低“{0}”的推理级别，或在此模型的页面上修改其“推理级别”。	src/core/llm/check.js:193	{0} = roleName(role); Note: {0} is a role's name as the screens give it.
 1f43jmt	ok	{0} / {1}	{0} / {1}	src/core/llm/config.js:107	context: a model, after its provider; {0} = provider; {1} = model; Note: a provider's name, then its model's, both Latin names: a spaced slash, not the middle dot that tells a label's parts apart, as in “Koe · 实时 · Anthropic / Claude Opus 5.5”, so the pair reads as one name.
 1nuav0n	ok	That provider no longer exists.	这个提供商已不存在。	src/core/llm/config.js:440	
 1qjc2dh	ok	That provider has no ability called {0}.	这个提供商没有名为 {0} 的功能。	src/core/llm/config.js:442	{0} = rec.ability
@@ -810,12 +811,12 @@ to8c4l	ok	That isn't a web address: give it with https:// in front.	这不是有
 y6rxxs	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1). Browsers block plain http from an https page, and annai calls only https addresses on your network, so a server on another computer needs one. Tailscale Serve can give it: {0}. The server must also allow CORS from annai.guide.	地址必须以 https:// 开头（只有 localhost 或 127.0.0.1 可以用 http://）。浏览器会拦截 https 页面发出的普通 http 请求，而 annai 访问局域网内的服务器时只使用 https，所以另一台电脑上的服务器需要 https 地址。可以用 Tailscale Serve 实现：{0}。服务器还必须允许来自 annai.guide 的 CORS 请求。	src/core/llm/provider-desc.js:169	{0} = serve(f.port)
 1qpfdfv	ok	An address must start with https:// (http:// only for localhost or 127.0.0.1).	地址必须以 https:// 开头（只有 localhost 或 127.0.0.1 可以用 http://）。	src/core/llm/provider-desc.js:170	
 xx043p	ok	"{0}" is already added here.	“{0}”已经添加过了。	src/core/llm/providers.js:322	{0} = providerModelId
-1xwbser	ok	It is turned off.	已关闭。	src/core/llm/service.js:306	Note: said of a plugin named before it on the screen.
-1pqsrb3	ok	It isn't running. Look at it in Settings → Plugins.	没有运行。请在设置 → 插件中查看。	src/core/llm/service.js:308	Note: said of a plugin named before it on the screen.
-sejc5h	ok	{0} was switched off after errors.	{0} 因多次出错已被关闭。	src/core/llm/service.js:323	{0} = shown
-xzxdhp	ok	The plugin didn't provide a model provider.	该插件不含模型提供商。	src/core/llm/service.js:325	Note: said of a plugin.
-2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	该插件不是 annai 官方的。请从原来的来源重新安装。	src/core/llm/service.js:421	
-1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定的插件不提供模型，所以没有安装。	src/core/llm/service.js:430	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names, with no 它.
+1xwbser	ok	It is turned off.	已关闭。	src/core/llm/service.js:307	Note: said of a plugin named before it on the screen.
+1pqsrb3	ok	It isn't running. Look at it in Settings → Plugins.	没有运行。请在设置 → 插件中查看。	src/core/llm/service.js:309	Note: said of a plugin named before it on the screen.
+sejc5h	ok	{0} was switched off after errors.	{0} 因多次出错已被关闭。	src/core/llm/service.js:324	{0} = shown
+xzxdhp	ok	The plugin didn't provide a model provider.	该插件不含模型提供商。	src/core/llm/service.js:326	Note: said of a plugin.
+2spuok	ok	Its plugin isn't annai's own. Install it again from where it came from.	该插件不是 annai 官方的。请从原来的来源重新安装。	src/core/llm/service.js:422	
+1k9wkd0	ok	The plugin it names doesn't provide models, so it wasn't installed.	指定的插件不提供模型，所以没有安装。	src/core/llm/service.js:431	Note: said after the provider's name ("OpenRouter: …"); the plugin its record names, with no 它.
 3ds0qg	ok	Wikivoyage: {0}	Wikivoyage：{0}	src/core/pack/download.js:88	{0} = p.title
 1rb0o7n	ok	OpenStreetMap around {0}	{0} 周边的 OpenStreetMap	src/core/pack/download.js:90	{0} = a; Note: a part of the offline pack: places from OpenStreetMap around a stop.
 hdsgog	ok	OpenStreetMap between {0} and {1}	{0} 与 {1} 之间的 OpenStreetMap	src/core/pack/download.js:90	{0} = a; {1} = b
@@ -829,10 +830,10 @@ zy85n2	draft	every server was left for the rest of the run	本次下载不再向
 cvcpkl	ok	OpenStreetMap didn't answer ({0}).	OpenStreetMap 没有响应（{0}）。	src/core/pack/download.js:102	{0} = why.replace(/[.。]$/u, '')
 rhruvr	ok	{0} said: {1}.	{0} 回复：{1}。	src/core/pack/download.js:104	{0} = s.where; {1} = s.info; Note: {1} is the service's own words, in English.
 nejb7z	draft	{0} sent no text for {1}.	{0} 没有发来 {1} 的正文。	src/core/pack/download.js:107	{0} = where; {1} = s.title
-aaicx8	ok	{0} couldn't be checked: {1}	无法检查 {0}：{1}	src/core/package-updates.js:40	{0} = s.name ?? id; {1} = String(/** @type {any} */ (e)?.shown ?? /** @type {any} */ (e)?.message ?? e)
-trd90h	ok	It wasn't installed from an address, so annai has nowhere to look for an update.	不是从地址安装的，所以无法查找更新。	src/core/package-updates.js:67	
-2olq9a	ok	The address now holds another package ({0}), so it wasn't updated. Remove this one and install that one if you want it.	这个地址现在提供的是另一个包（{0}），因此没有更新。如果想用那个包，请移除这个，再安装那个。	src/core/package-updates.js:71	{0} = pkg.id
-29yhwe	ok	This update adds parts you haven't agreed to: {0}. Check for updates again and look at what it adds.	这次更新会加入你尚未同意的部分：{0}。请重新检查更新，看看它会加入什么。	src/core/package-updates.js:75	{0} = addedWords(added)
+aaicx8	ok	{0} couldn't be checked: {1}	无法检查 {0}：{1}	src/core/package-updates.js:41	{0} = s.name ?? id; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+trd90h	ok	It wasn't installed from an address, so annai has nowhere to look for an update.	不是从地址安装的，所以无法查找更新。	src/core/package-updates.js:68	
+2olq9a	ok	The address now holds another package ({0}), so it wasn't updated. Remove this one and install that one if you want it.	这个地址现在提供的是另一个包（{0}），因此没有更新。如果想用那个包，请移除这个，再安装那个。	src/core/package-updates.js:72	{0} = pkg.id
+29yhwe	ok	This update adds parts you haven't agreed to: {0}. Check for updates again and look at what it adds.	这次更新会加入你尚未同意的部分：{0}。请重新检查更新，看看它会加入什么。	src/core/package-updates.js:76	{0} = addedWords(added)
 1wfc5of	ok	This zip holds several skills. Install each one on its own, or add an annai-plugin.json that lists them.	此 zip 包含多个技能。请逐个安装，或添加一个列出它们的 annai-plugin.json。	src/core/packages.js:349	
 12el2y8	ok	The {0} is in {1}, nested too deep: annai reads it at the top of the zip or inside its one folder. Zip that folder alone.	{0} 位于 {1}，层级太深。annai 只会在 zip 的顶层或其中唯一的文件夹里读取它。请单独压缩那个文件夹。	src/core/packages.js:357	{0} = file; {1} = folder
 yeyuzl	ok	The {0} is in {1}, with other files beside that folder: annai reads it at the top of the zip or inside its one folder. Zip that folder alone.	{0} 位于 {1}，但这个文件夹旁边还有其他文件。annai 只会在 zip 的顶层或其中唯一的文件夹里读取它。请单独压缩那个文件夹。	src/core/packages.js:358	{0} = file; {1} = folder
@@ -864,28 +865,28 @@ d57q3n	ok	Flight	航班	src/core/plan.js:73
 jj8u9s	ok	Stay	住宿	src/core/plan.js:73	Note: A kind of booking: a hotel or other lodging.
 sksosh	ok	Car	租车	src/core/plan.js:73	Note: A kind of booking: a car, nearly always a rental.
 1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	无法识别时区“{0}”，按 {1} 显示。	src/core/plan.js:423	{0} = String(own ?? ''); {1} = fallbackTz
-o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	“{0}”已被 annai 自身的某个部分使用，不能用作技能名称。	src/core/plugins.js:210	{0} = id; Note: {0} is the skill's name.
-1fdobr5	ok	It has the same id as a plugin built into annai.	与 annai 内置插件的 ID 相同。	src/core/plugins.js:211	
-wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名称“{0}”与 annai 或其某个部分的名称相同。请联系作者改名。	src/core/plugins.js:215	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
-15gukav	ok	A plugin with this id is installed already. Remove it first.	已安装了相同 ID 的插件，请先移除。	src/core/plugins.js:221	
-masbkh	ok	A skill with this id is installed already. Remove it first.	已安装了相同 ID 的技能，请先移除。	src/core/plugins.js:221	
-1idb6oe	ok	{0} is handed the keys you give it, so the one used is annai's own, else the one installed first.	{0} 会拿到你提供的密钥，所以会优先使用 annai 自带的；没有的话，就用最先安装的那个。	src/core/plugins.js:272	{0} = name
-7ot8m8	ok	{0} is annai's own, so no plugin replaces it.	{0} 是 annai 自带的，插件不能替换它。	src/core/plugins.js:274	{0} = name
-1bqqotu	draft	The key in its address isn't kept on this phone. Install it again from its address.	地址中的密钥没有保存在这部手机上。请重新从该地址安装。	src/core/plugins.js:370	
-1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:461	
-12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	保存的是 MCP 服务器，而不是设置。要移除服务器，请前往该服务器的页面。	src/core/plugins.js:630	
-1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒内未完成。	src/core/plugins.js:835	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
-u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知已开启。annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:75	
-1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知已重新开启：annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:76	
-dcq7bh	ok	annai has a reminder for you. Open annai to see it.	你有一条提醒，打开 annai 即可查看。	src/core/push/mirror.js:83	Note: a notification for a reminder the phone couldn't read.
-105rlv8	ok	Started {0} min ago: {1}.	{0} 分钟前已开始：{1}。	src/core/push/mirror.js:84	{0} = '{0}'; {1} = '{1}'; Note: a notification; the service worker puts the minutes for {0} and the plan item for {1}.
-xjrph	ok	Now: {0}.	现在：{0}。	src/core/push/mirror.js:84	{0} = '{1}'; Note: a notification; the service worker puts the plan item for {0}.
-j6onej	ok	annai tries again by itself.	稍后会自动重试。	src/core/push/mirror.js:90	
-bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知未能开启。问题解决后，请再轻点一次“开启通知”。	src/core/push/mirror.js:142	Note: the button's own words, Turn on notifications.
-luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知未能开启。请检查网络连接，然后再轻点一次“开启通知”。	src/core/push/mirror.js:142	Note: the button's own words, Turn on notifications.
-1sqfmh1	ok	Turn notifications on first.	请先开启通知。	src/core/push/mirror.js:340	
-1hoeukd	ok	A test: reminders reach this phone through the relay.	测试：提醒会通过中继送达这部手机。	src/core/push/mirror.js:344	
-1gmsel8	ok	Notifications are off	通知已关闭	src/core/push/mirror.js:495	
+o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	“{0}”已被 annai 自身的某个部分使用，不能用作技能名称。	src/core/plugins.js:211	{0} = id; Note: {0} is the skill's name.
+1fdobr5	ok	It has the same id as a plugin built into annai.	与 annai 内置插件的 ID 相同。	src/core/plugins.js:212	
+wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名称“{0}”与 annai 或其某个部分的名称相同。请联系作者改名。	src/core/plugins.js:216	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
+15gukav	ok	A plugin with this id is installed already. Remove it first.	已安装了相同 ID 的插件，请先移除。	src/core/plugins.js:222	
+masbkh	ok	A skill with this id is installed already. Remove it first.	已安装了相同 ID 的技能，请先移除。	src/core/plugins.js:222	
+1idb6oe	ok	{0} is handed the keys you give it, so the one used is annai's own, else the one installed first.	{0} 会拿到你提供的密钥，所以会优先使用 annai 自带的；没有的话，就用最先安装的那个。	src/core/plugins.js:273	{0} = name
+7ot8m8	ok	{0} is annai's own, so no plugin replaces it.	{0} 是 annai 自带的，插件不能替换它。	src/core/plugins.js:275	{0} = name
+1bqqotu	draft	The key in its address isn't kept on this phone. Install it again from its address.	地址中的密钥没有保存在这部手机上。请重新从该地址安装。	src/core/plugins.js:371	
+1863007	ok	It is being removed.	正在移除。	src/core/plugins.js:462	
+12roxwh	ok	It keeps MCP servers, not settings: remove a server on its own screen.	保存的是 MCP 服务器，而不是设置。要移除服务器，请前往该服务器的页面。	src/core/plugins.js:631	
+1k8fwg2#other	ok	It didn't finish within # seconds.	# 秒内未完成。	src/core/plugins.js:836	plural; # = s; English: "It didn't finish within # second." (one), "It didn't finish within # seconds." (other); Note: a sentence of its own, under the card's "didn't start" title; after "Starting failed:" it is the reason.
+u8bf72	ok	Notifications are on. Reminders come like this while annai is closed.	通知已开启。annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:76	
+1dxa9va	ok	Notifications are on again: reminders come like this while annai is closed.	通知已重新开启：annai 关闭时，提醒会像这样推送过来。	src/core/push/mirror.js:77	
+dcq7bh	ok	annai has a reminder for you. Open annai to see it.	你有一条提醒，打开 annai 即可查看。	src/core/push/mirror.js:84	Note: a notification for a reminder the phone couldn't read.
+105rlv8	ok	Started {0} min ago: {1}.	{0} 分钟前已开始：{1}。	src/core/push/mirror.js:85	{0} = '{0}'; {1} = '{1}'; Note: a notification; the service worker puts the minutes for {0} and the plan item for {1}.
+xjrph	ok	Now: {0}.	现在：{0}。	src/core/push/mirror.js:85	{0} = '{1}'; Note: a notification; the service worker puts the plan item for {0}.
+j6onej	ok	annai tries again by itself.	稍后会自动重试。	src/core/push/mirror.js:91	
+bonvch	ok	Nothing was turned on: tap Turn on notifications again once that is fixed.	通知未能开启。问题解决后，请再轻点一次“开启通知”。	src/core/push/mirror.js:143	Note: the button's own words, Turn on notifications.
+luvbjl	ok	Nothing was turned on: check the connection, then tap Turn on notifications again.	通知未能开启。请检查网络连接，然后再轻点一次“开启通知”。	src/core/push/mirror.js:143	Note: the button's own words, Turn on notifications.
+1sqfmh1	ok	Turn notifications on first.	请先开启通知。	src/core/push/mirror.js:341	
+1hoeukd	ok	A test: reminders reach this phone through the relay.	测试：提醒会通过中继送达这部手机。	src/core/push/mirror.js:345	
+1gmsel8	ok	Notifications are off	通知已关闭	src/core/push/mirror.js:496	
 4nwn73	ok	The relay address must start with https:// (http:// only for localhost, to test).	中继地址必须以 https:// 开头（http:// 仅限测试用的 localhost）。	src/core/push/relay-client.js:18	
 1i03za7	ok	This phone has no connection: annai sends its reminders to the relay once it's back.	手机当前没有网络连接。恢复联网后，annai 会把提醒发送到中继。	src/core/push/relay-client.js:26	
 z45u0n	ok	annai's offline service isn't running yet. Try again in a moment.	annai 的离线服务尚未启动，请稍后再试。	src/core/push/relay-client.js:27	
@@ -901,18 +902,18 @@ ido0tg	ok	The phone's push service says this subscription no longer exists.	手�
 1eeb6fm	ok	There's no annai push relay at {0} (it answered 404). Check the relay address.	{0} 上没有 annai 推送中继（返回 404）。请检查中继地址。	src/core/push/relay-client.js:41	{0} = host
 12gfn9	ok	The relay at {0} sent a key annai can't use. Is this the address of an annai push relay?	中继 {0} 发来了 annai 无法使用的密钥。这是 annai 推送中继的地址吗？	src/core/push/relay-client.js:42	{0} = host
 n5y19n	ok	The relay at {0} refused it ({1}).	中继 {0} 拒绝了请求（{1}）。	src/core/push/relay-client.js:43	{0} = host; {1} = status
-3hb2ch	ok	The key works.	密钥有效。	src/core/realtime/open.js:320	
-r6odk7	ok	annai can open a live session at this address from the browser.	浏览器可以在此地址开启实时会话。	src/core/realtime/open.js:320	
-4u7tr8	ok	It answered aloud: {0}	它用语音回答了：“{0}”	src/core/realtime/open.js:351	{0} = words; Note: the stop after the quote is the screens' own (asSentence), left off here so a "?" or "!" the model ended with is not followed by a second one.
-ip7w4y#other	ok	It didn't answer aloud within # seconds.	# 秒内没有语音回答。	src/core/realtime/open.js:351	plural; # = ms / 1000; English: "It didn't answer aloud within # second." (one), "It didn't answer aloud within # seconds." (other)
-1x3q9c3	ok	The session closed before it answered.	还没回答，会话就关闭了。	src/core/realtime/open.js:352	
-9sqs1k	ok	It answered, but not aloud in words.	它回答了，但没有用语音说出来。	src/core/realtime/open.js:352	
-ntqu7n	ok	annai's own plugin uses this name, so a package from elsewhere can't have it. Ask its author to rename it.	这个名称已被 annai 官方插件使用，其他来源的插件不能再用。请联系作者改名。	src/core/registry.js:17	Note: "Ask its author" is asking a person (请让作者…), not the phones' permission choice Ask (询问).
-1euv2cd	ok	annai's own plugin uses this name, but the one installed came from elsewhere, so annai won't use it. Remove it in Settings → Plugins, then try again.	这个名称属于 annai 官方插件，但已安装的同名插件来自其他来源，因此不会使用它。请在设置 → 插件中移除它，然后重试。	src/core/registry.js:18	
-oabrye	ok	Turn it on in Settings → Plugins, then try again.	请在设置 → 插件中开启它，然后重试。	src/core/registry.js:19	
-u30lhr	ok	It was updated. Restart annai to run the new version.	已更新。请重新启动 annai 来运行新版本。	src/core/registry.js:109	
-mzoa87	ok	It is switched off after repeated errors.	因多次出错，已自动关闭。	src/core/registry.js:292	
-dhg5k6	ok	Starting failed: {0}	启动失败：{0}	src/core/registry.js:310	{0} = why; Note: the frame of a plugin's start error, in the screens' words; {0} is annai's own sentence, or the plugin's own words as it wrote them (English), after the full-width colon.
+3hb2ch	ok	The key works.	密钥有效。	src/core/realtime/open.js:321	
+r6odk7	ok	annai can open a live session at this address from the browser.	浏览器可以在此地址开启实时会话。	src/core/realtime/open.js:321	
+4u7tr8	ok	It answered aloud: {0}	它用语音回答了：“{0}”	src/core/realtime/open.js:352	{0} = words; Note: the stop after the quote is the screens' own (asSentence), left off here so a "?" or "!" the model ended with is not followed by a second one.
+ip7w4y#other	ok	It didn't answer aloud within # seconds.	# 秒内没有语音回答。	src/core/realtime/open.js:352	plural; # = ms / 1000; English: "It didn't answer aloud within # second." (one), "It didn't answer aloud within # seconds." (other)
+1x3q9c3	ok	The session closed before it answered.	还没回答，会话就关闭了。	src/core/realtime/open.js:353	
+9sqs1k	ok	It answered, but not aloud in words.	它回答了，但没有用语音说出来。	src/core/realtime/open.js:353	
+ntqu7n	ok	annai's own plugin uses this name, so a package from elsewhere can't have it. Ask its author to rename it.	这个名称已被 annai 官方插件使用，其他来源的插件不能再用。请联系作者改名。	src/core/registry.js:18	Note: "Ask its author" is asking a person (请让作者…), not the phones' permission choice Ask (询问).
+1euv2cd	ok	annai's own plugin uses this name, but the one installed came from elsewhere, so annai won't use it. Remove it in Settings → Plugins, then try again.	这个名称属于 annai 官方插件，但已安装的同名插件来自其他来源，因此不会使用它。请在设置 → 插件中移除它，然后重试。	src/core/registry.js:19	
+oabrye	ok	Turn it on in Settings → Plugins, then try again.	请在设置 → 插件中开启它，然后重试。	src/core/registry.js:20	
+u30lhr	ok	It was updated. Restart annai to run the new version.	已更新。请重新启动 annai 来运行新版本。	src/core/registry.js:130	
+mzoa87	ok	It is switched off after repeated errors.	因多次出错，已自动关闭。	src/core/registry.js:313	
+dhg5k6	ok	Starting failed: {0}	启动失败：{0}	src/core/registry.js:331	{0} = why; Note: the frame of a plugin's start error, in the screens' words; {0} is annai's own sentence, or the plugin's own words as it wrote them (English), after the full-width colon.
 19bu7pw	ok	Version {0} would stop {1} working: it needs {2} {3}. Update {4} first, or keep this version.	版本 {0} 会导致 {1} 无法运行，因为它需要 {2} {3}。请先更新 {4}，或保留当前版本。	src/core/requires.js:52	{0} = version; {1} = them; {2} = it; {3} = r.version; {4} = them
 14dda2r	draft	It needs {0}, which is turned off.	需要 {0}，但它已关闭。	src/core/requires.js:79	{0} = shown
 8xu6se	ok	It needs {0}, which isn't installed. Install it from {1} first, then try again.	需要 {0}，但尚未安装。请先从 {1} 安装，然后再试一次。	src/core/requires.js:82	{0} = r.id; {1} = r.homepage
@@ -938,17 +939,17 @@ wd3hcp	ok	Sunset {0}	日落 {0}	src/core/sun.js:86	{0} = hm(sunset)
 z7v0ig	ok	Golden hour {0}	黄金时刻 {0}	src/core/sun.js:90	{0} = hm(golden)
 12l7fk6	ok	Golden hour now	现在是黄金时刻	src/core/sun.js:92	
 bxt142	ok	Dusk {0}	黄昏 {0}	src/core/sun.js:93	{0} = hm(sun.dusk)
-1p63zkc	ok	On iPhone: open Settings → Apps → Safari → Microphone, choose Ask or Allow, then come back and try again.	在 iPhone 上：打开设置 → App → Safari 浏览器 → 麦克风，选择“询问”或“允许”，然后回来再试一次。	src/core/voice/mic.js:13	
-h8lp19	ok	On Android: tap the icon left of the address (in the installed app: hold the annai icon, then App info → Permissions), allow the microphone, then try again.	在 Android 上：轻点地址栏左侧的图标（如果用的是已安装的应用：长按 annai 图标，然后选择应用信息 → 权限），允许使用麦克风，然后再试一次。	src/core/voice/mic.js:15	
-17920wl	ok	Allow the microphone for this site in your browser's site settings, then try again.	在浏览器的网站设置中允许这个网站使用麦克风，然后再试一次。	src/core/voice/mic.js:16	
-3o9sc5	ok	annai can't use the microphone	annai 无法使用麦克风	src/core/voice/mic.js:17	
-9xy2uc	ok	It wasn't allowed.	没有获得权限。	src/core/voice/mic.js:17	
-17nwcga	ok	This device has no microphone annai can use. Connect one, or type to Shiori instead.	这台设备上没有可用的麦克风。请连接麦克风，或者直接打字告诉 Shiori。	src/core/voice/mic.js:19	
-1av5abe	ok	No microphone found	找不到麦克风	src/core/voice/mic.js:19	
-10q20kb	ok	Another app is using it, such as a call or a voice recorder. Close it, then try again.	其他应用正在使用麦克风，例如通话或录音机。请关闭后再试一次。	src/core/voice/mic.js:20	Note: "voice recorder" is a recording app (录音机), not a voice she speaks with.
-1kv2ch5	ok	The microphone is busy	麦克风正被占用	src/core/voice/mic.js:20	
-1mv2ac5	ok	Try again; if it keeps happening, restart annai.	请再试一次；如果一直这样，请重启 annai。	src/core/voice/mic.js:23	
-8ycwt2	ok	The microphone didn't start	麦克风未能启动	src/core/voice/mic.js:23	
+1p63zkc	ok	On iPhone: open Settings → Apps → Safari → Microphone, choose Ask or Allow, then come back and try again.	在 iPhone 上：打开设置 → App → Safari 浏览器 → 麦克风，选择“询问”或“允许”，然后回来再试一次。	src/core/voice/mic.js:14	
+h8lp19	ok	On Android: tap the icon left of the address (in the installed app: hold the annai icon, then App info → Permissions), allow the microphone, then try again.	在 Android 上：轻点地址栏左侧的图标（如果用的是已安装的应用：长按 annai 图标，然后选择应用信息 → 权限），允许使用麦克风，然后再试一次。	src/core/voice/mic.js:16	
+17920wl	ok	Allow the microphone for this site in your browser's site settings, then try again.	在浏览器的网站设置中允许这个网站使用麦克风，然后再试一次。	src/core/voice/mic.js:17	
+3o9sc5	ok	annai can't use the microphone	annai 无法使用麦克风	src/core/voice/mic.js:18	
+9xy2uc	ok	It wasn't allowed.	没有获得权限。	src/core/voice/mic.js:18	
+17nwcga	ok	This device has no microphone annai can use. Connect one, or type to Shiori instead.	这台设备上没有可用的麦克风。请连接麦克风，或者直接打字告诉 Shiori。	src/core/voice/mic.js:20	
+1av5abe	ok	No microphone found	找不到麦克风	src/core/voice/mic.js:20	
+10q20kb	ok	Another app is using it, such as a call or a voice recorder. Close it, then try again.	其他应用正在使用麦克风，例如通话或录音机。请关闭后再试一次。	src/core/voice/mic.js:21	Note: "voice recorder" is a recording app (录音机), not a voice she speaks with.
+1kv2ch5	ok	The microphone is busy	麦克风正被占用	src/core/voice/mic.js:21	
+1mv2ac5	ok	Try again; if it keeps happening, restart annai.	请再试一次；如果一直这样，请重启 annai。	src/core/voice/mic.js:24	
+8ycwt2	ok	The microphone didn't start	麦克风未能启动	src/core/voice/mic.js:24	
 46l9so	ok	Voice off	语音关闭	src/core/voice/mode.js:54	
 1o81qfq	ok	Voice on	语音开启	src/core/voice/mode.js:55	
 d3i18u	ok	Voice on · driving	语音开启 · 驾驶中	src/core/voice/mode.js:55	
@@ -960,7 +961,7 @@ xi9ch6	ok	Shiori can't hear you: the speech-in list is empty. Add an entry in Se
 1j6uoln	ok	Shiori can't hear you yet: no main model is set, and the speech-in list has no transcription model that works.	Shiori 还听不到你说话，因为没有设置主要模型，语音识别列表里也没有可用的语音转文字模型。	src/core/voice/resolve.js:165	
 1oy92m8	ok	This browser has no phone dictation either.	这个浏览器也不支持手机语音输入。	src/core/voice/resolve.js:166	
 l80ifa	ok	Add a transcription model in Settings → Models, such as OpenAI or Groq, or a main model that takes audio.	请在设置 → 模型中添加语音转文字模型（例如 OpenAI 或 Groq），或添加一个能接受音频的主要模型。	src/core/voice/resolve.js:166	
-m5s9f4	ok	This browser can't play a voice as it arrives.	这个浏览器无法边接收边播放声音。	src/core/voice/speaker.js:133	
+m5s9f4	ok	This browser can't play a voice as it arrives.	这个浏览器无法边接收边播放声音。	src/core/voice/speaker.js:134	
 jo5o9d	ok	This browser can't play sound here.	这个浏览器无法在这里播放声音。	src/core/voice/voice.js:503	
 ocv5zw	ok	This browser can't use the microphone here.	这个浏览器无法在这里使用麦克风。	src/core/voice/voice.js:547	
 55949q	ok	Sound got stuck, so annai can't hear you. Tap the screen to bring it back.	声音卡住了，annai 听不到你说话。轻点屏幕即可恢复。	src/core/voice/voice.js:885	
@@ -1005,20 +1006,20 @@ igm0pc	ok	The MCP server {0} refused annai's key. Check its token or headers in 
 25n9uk	ok	The MCP server {0} started a session annai can't see. It must list Mcp-Session-Id in Access-Control-Expose-Headers.	MCP 服务器“{0}”开启了会话，但 annai 读取不到会话 ID。它必须在 Access-Control-Expose-Headers 中列出 Mcp-Session-Id。	src/plugins/mcp/client.js:275	{0} = this.server; Note: Header names stay as written: they are what the server is set up with.
 lzl064	ok	The MCP server {0} sent an answer annai can't read.	MCP 服务器“{0}”发来了 annai 无法读取的回复。	src/plugins/mcp/client.js:289	{0} = this.server
 1kq4f3c	ok	The MCP server {0} sent more than annai reads ({1} MB).	MCP 服务器“{0}”发来的内容超过了 annai 能读取的上限（{1} MB）。	src/plugins/mcp/client.js:294	{0} = this.server; {1} = num(ANSWER_MAX / 1_048_576)
-195b0jb	ok	MCP servers	MCP 服务器	src/plugins/mcp/index.js:25	Note: The glossary's screen name.
-pnu9f5	ok	Tools from MCP servers you add in Settings → Tools.	你在设置 → 工具中添加的 MCP 服务器所提供的工具。	src/plugins/mcp/index.js:28	
-hs6d0h	ok	The token has a character a web request can't carry: U+{0}, at character {1}. Copy it again without it.	令牌的第 {1} 个字符（U+{0}）无法放进网页请求。请重新复制，不要带上这个字符。	src/plugins/mcp/index.js:55	{0} = code; {1} = n
-1akzgkh	ok	The header {0} has a character a web request can't carry: U+{1}, at character {2}. Copy it again without it.	请求头 {0} 的第 {2} 个字符（U+{1}）无法放进网页请求。请重新复制，不要带上这个字符。	src/plugins/mcp/index.js:56	{0} = header; {1} = code; {2} = n
-zgh0se	ok	The address must start with https:// (or http://localhost or http://127.0.0.1 on this device).	地址必须以 https:// 开头（在本设备上也可以用 http://localhost 或 http://127.0.0.1）。	src/plugins/mcp/index.js:77	
-1xt26lz	ok	This address holds a name or password before an @. Leave it out, and put the key in the Token or Headers field.	这个地址的 @ 前面带有用户名或密码。请去掉这部分，把密钥填到“令牌”或“请求头”栏中。	src/plugins/mcp/index.js:79	Note: Token and Headers as the form names its fields (トークン, ヘッダー / 令牌, 请求头).
-1v5ab85	ok	Each header is one line: Name: value.	每个请求头占一行，格式为“Name: value”。	src/plugins/mcp/index.js:90	Note: "Name: value" stays English: it is the form of what is typed.
-z6ass1	ok	annai sends {0} itself, so it can't be one of these headers. Leave that line out.	annai 会自动发送 {0}，所以不能在这里填写。请删掉那一行。	src/plugins/mcp/index.js:91	{0} = m[1]
-1wffyf4#other	ok	The MCP server didn't answer within # seconds. Check that it is running, then try again.	MCP 服务器在 # 秒内没有回应。请确认它正在运行，然后重试。	src/plugins/mcp/index.js:260	plural; # = LIST_MS / 1000; English: "The MCP server didn't answer within # second. Check that it is running, then try again." (one), "The MCP server didn't answer within # seconds. Check that it is running, then try again." (other)
-129gp7y	ok	There is no MCP server called {0}.	没有名为“{0}”的 MCP 服务器。	src/plugins/mcp/index.js:276	{0} = name
-i69zke	ok	A server's name is 1 to 20 lowercase letters, digits and dashes, like trail.	服务器名称由 1 到 20 个小写字母、数字和连字符组成，例如 trail。	src/plugins/mcp/index.js:315	Note: trail is an example name, as the form's placeholder; kept as written.
-ku5jlk	ok	There is a server called {0} already.	已经有名为“{0}”的服务器了。	src/plugins/mcp/index.js:316	{0} = n
-126nbeu	ok	Places tools	地点工具	src/plugins/places/index.js:20	Note: Places as its tool group is named in Settings → Tools (場所 / 地点).
-1gghsme	ok	nearby, geocode, reverse, weather and guide, from OpenStreetMap, Wikipedia, Nominatim, Open-Meteo and Wikivoyage.	nearby、geocode、reverse、weather 和 guide，数据来自 OpenStreetMap、Wikipedia、Nominatim、Open-Meteo 和 Wikivoyage。	src/plugins/places/index.js:23	
+195b0jb	ok	MCP servers	MCP 服务器	src/plugins/mcp/index.js:26	Note: The glossary's screen name.
+pnu9f5	ok	Tools from MCP servers you add in Settings → Tools.	你在设置 → 工具中添加的 MCP 服务器所提供的工具。	src/plugins/mcp/index.js:29	
+hs6d0h	ok	The token has a character a web request can't carry: U+{0}, at character {1}. Copy it again without it.	令牌的第 {1} 个字符（U+{0}）无法放进网页请求。请重新复制，不要带上这个字符。	src/plugins/mcp/index.js:56	{0} = code; {1} = n
+1akzgkh	ok	The header {0} has a character a web request can't carry: U+{1}, at character {2}. Copy it again without it.	请求头 {0} 的第 {2} 个字符（U+{1}）无法放进网页请求。请重新复制，不要带上这个字符。	src/plugins/mcp/index.js:57	{0} = header; {1} = code; {2} = n
+zgh0se	ok	The address must start with https:// (or http://localhost or http://127.0.0.1 on this device).	地址必须以 https:// 开头（在本设备上也可以用 http://localhost 或 http://127.0.0.1）。	src/plugins/mcp/index.js:78	
+1xt26lz	ok	This address holds a name or password before an @. Leave it out, and put the key in the Token or Headers field.	这个地址的 @ 前面带有用户名或密码。请去掉这部分，把密钥填到“令牌”或“请求头”栏中。	src/plugins/mcp/index.js:80	Note: Token and Headers as the form names its fields (トークン, ヘッダー / 令牌, 请求头).
+1v5ab85	ok	Each header is one line: Name: value.	每个请求头占一行，格式为“Name: value”。	src/plugins/mcp/index.js:91	Note: "Name: value" stays English: it is the form of what is typed.
+z6ass1	ok	annai sends {0} itself, so it can't be one of these headers. Leave that line out.	annai 会自动发送 {0}，所以不能在这里填写。请删掉那一行。	src/plugins/mcp/index.js:92	{0} = m[1]
+1wffyf4#other	ok	The MCP server didn't answer within # seconds. Check that it is running, then try again.	MCP 服务器在 # 秒内没有回应。请确认它正在运行，然后重试。	src/plugins/mcp/index.js:261	plural; # = LIST_MS / 1000; English: "The MCP server didn't answer within # second. Check that it is running, then try again." (one), "The MCP server didn't answer within # seconds. Check that it is running, then try again." (other)
+129gp7y	ok	There is no MCP server called {0}.	没有名为“{0}”的 MCP 服务器。	src/plugins/mcp/index.js:277	{0} = name
+i69zke	ok	A server's name is 1 to 20 lowercase letters, digits and dashes, like trail.	服务器名称由 1 到 20 个小写字母、数字和连字符组成，例如 trail。	src/plugins/mcp/index.js:316	Note: trail is an example name, as the form's placeholder; kept as written.
+ku5jlk	ok	There is a server called {0} already.	已经有名为“{0}”的服务器了。	src/plugins/mcp/index.js:317	{0} = n
+126nbeu	ok	Places tools	地点工具	src/plugins/places/index.js:21	Note: Places as its tool group is named in Settings → Tools (場所 / 地点).
+1gghsme	ok	nearby, geocode, reverse, weather and guide, from OpenStreetMap, Wikipedia, Nominatim, Open-Meteo and Wikivoyage.	nearby、geocode、reverse、weather 和 guide，数据来自 OpenStreetMap、Wikipedia、Nominatim、Open-Meteo 和 Wikivoyage。	src/plugins/places/index.js:24	
 143ff3s	ok	Sensors	传感器	src/plugins/sensors/index.js:6	
 3mo7sf	ok	Where the phone is (GPS, only while GPS is on in annai and annai is on screen), whether annai is on screen, and whether there is a connection.	手机的位置（GPS，仅在 annai 中开启 GPS 且 annai 显示在屏幕上时）、annai 是否显示在屏幕上，以及是否有网络连接。	src/plugins/sensors/index.js:9	
 gec6zp	ok	Built-in skills	内置技能	src/plugins/skills/index.js:15	
@@ -1029,10 +1030,10 @@ elkw42	ok	The voice's audio couldn't be played.	无法播放这个声音的音�
 9gdjo3	ok	The browser voice couldn't speak ({0}).	浏览器声音无法朗读（{0}）。	src/plugins/voice-browser/index.js:585	{0} = e.error; Note: {0} is the browser's error code, such as synthesis-failed.
 1mrk9hl	ok	The microphone stopped.	麦克风已停止。	src/plugins/voice-browser/index.js:650	
 1l4zitw	ok	Phone dictation stopped ({0}).	手机语音输入已停止（{0}）。	src/plugins/voice-browser/index.js:755	{0} = e.error; Note: Phone dictation as its row in Settings → Voice says (端末の音声入力 / 手机语音输入); {0} is the browser's error code, such as network.
-1435xg0	ok	Wikivoyage, Wikipedia and Nominatim	Wikivoyage、Wikipedia 和 Nominatim	src/plugins/web/free.js:145	
-scnz2y	ok	Web tools	网页工具	src/plugins/web/index.js:13	Note: Web as its tool group is named in Settings → Tools (Web / 网页).
-eob60g	ok	fetch reads any web page, through Jina Reader or Exa when a site doesn't let web apps read it; web_search searches with the search providers, in the order Settings → Tools sets: free ones to start with.	fetch 可读取任何网页，遇到不允许网页应用读取的网站时，改用 Jina Reader 或 Exa；web_search 按设置 → 工具中的顺序使用各搜索提供商，先用免费的。	src/plugins/web/index.js:16	
-b4g7z9	ok	needs a key (Settings → Tools)	需要密钥（设置 → 工具）	src/plugins/web/index.js:191	
+1435xg0	ok	Wikivoyage, Wikipedia and Nominatim	Wikivoyage、Wikipedia 和 Nominatim	src/plugins/web/free.js:146	
+scnz2y	ok	Web tools	网页工具	src/plugins/web/index.js:14	Note: Web as its tool group is named in Settings → Tools (Web / 网页).
+eob60g	ok	fetch reads any web page, through Jina Reader or Exa when a site doesn't let web apps read it; web_search searches with the search providers, in the order Settings → Tools sets: free ones to start with.	fetch 可读取任何网页，遇到不允许网页应用读取的网站时，改用 Jina Reader 或 Exa；web_search 按设置 → 工具中的顺序使用各搜索提供商，先用免费的。	src/plugins/web/index.js:17	
+b4g7z9	ok	needs a key (Settings → Tools)	需要密钥（设置 → 工具）	src/plugins/web/index.js:192	
 ew9em3	ok	Cancel	取消	src/ui/ask.js:16	
 7fxcga	ok	Back up this phone over it	用这部手机的备份覆盖它	src/ui/auto-backup.js:65	Note: "it" is the newer backup at the place: this phone's backup replaces it.
 qe6isd	ok	annai can't tell whether this phone is on Wi-Fi, so larger backups wait for your OK.	无法判断这部手机是否连着 Wi-Fi，所以较大的备份要等你同意后才上传。	src/ui/auto-backup.js:65	
@@ -1100,10 +1101,10 @@ abxwjc	ok	Your files didn't reach Shiori	文件没能交给 Shiori	src/ui/dock.j
 ky4lc5	ok	Stop	停止	src/ui/dock.js:324	
 snj02s	ok	In {0} ›	{0} 的对话 ›	src/ui/dock.js:342	{0} = scopeTitle(typeof title === 'string' ? { ...rec, title } : rec)
 1s6dmy6	ok	Camera	相机	src/ui/dock.js:357	
-1rm0t76	ok	{0} isn't valid JSON.	“{0}”不是有效的 JSON。	src/ui/dom.js:155	{0} = label; Note: {0} is a field's label.
-1a791in	ok	{0} has to be an object: { … }.	“{0}”必须是对象：{ … }。	src/ui/dom.js:157	{0} = label; Note: {0} is a field's label.
-1gkm7i5	ok	Saving…	正在保存…	src/ui/dom.js:266	
-12ek4is	ok	Saved	已保存	src/ui/dom.js:314	
+1rm0t76	ok	{0} isn't valid JSON.	“{0}”不是有效的 JSON。	src/ui/dom.js:156	{0} = label; Note: {0} is a field's label.
+1a791in	ok	{0} has to be an object: { … }.	“{0}”必须是对象：{ … }。	src/ui/dom.js:158	{0} = label; Note: {0} is a field's label.
+1gkm7i5	ok	Saving…	正在保存…	src/ui/dom.js:268	
+12ek4is	ok	Saved	已保存	src/ui/dom.js:316	
 fj0t7x	ok	History (every version and the log)	历史（所有版本和日志）	src/ui/export-panel.js:21	
 oopaku	ok	Memory	记忆	src/ui/export-panel.js:22	Note: What Shiori remembers about you (her memory), not the device's.
 1l4mw9c	ok	Photos	照片	src/ui/export-panel.js:23	

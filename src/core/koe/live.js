@@ -224,6 +224,8 @@ export class LiveKoe {
    * @type {{ timer: any, text: string | null, strict: boolean, tools: boolean, told: string[], more?: boolean, cue?: boolean, fyi?: boolean } | null}
    */
   #due = null;
+  /** A line they sent (send: typed, a photo, a tapped choice, a heard line they claimed for Shiori, a hand-over) went into this session: its end says to send it again if no answer comes, unless the card there is the microphone's "Tap to try again." (#gone; no card at a "not found" close). Only a close ends it: no provider says which input a reply of hers answers, so this mark never asks whether she answered it (#answers still judges her reply for the line's wait); they see it. */
+  #typed = false;
   /** A silent session was replaced already, with no answer since: the next silence is only traced. */
   #rescued = false;
   /** Sends waiting for the session to be ready (a tap's first words, a reconnect). @type {((s: LiveSession) => void)[]} */
@@ -503,11 +505,11 @@ export class LiveKoe {
   /** What a tap's session came to: 'failed' when the connection itself couldn't be made (Halves tells the user), else 'ok' (including a close the user asked for). @type {Promise<'ok' | 'failed'> | null} */
   tapping = null;
   /** The last session start failed to connect (not a close that won). */
-  #failed = false;
+  failed = false;
 
   /** @param {string} why */
   async #start(why) {
-    this.#failed = false;
+    this.failed = false;
     // Start fresh runs: a session opens once it is done, its setup from the fresh start; a close meanwhile wins.
     const asked = this.#gen;
     const held = this.c.held?.();
@@ -529,7 +531,7 @@ export class LiveKoe {
     const s = over ? null : await this.#resume(id, this.#handle, why, asked).catch((e) => { if (asked === this.#gen && e instanceof ProviderError && !LINK.has(e.kind)) this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
     if (s) await this.c.voiceOut?.(); // one that began while the socket connected finishes first too: the session hasn't let go of the speech pipeline yet
     if (asked !== this.#gen || !s) {
-      this.#failed = !s && !over && asked === this.#gen;
+      this.failed = !s && !over && asked === this.#gen;
       s?.close('closed');
       if (asked === this.#gen) this.state = 'closed';
       return false;
@@ -811,6 +813,7 @@ export class LiveKoe {
     // The user's turn going on ends first: no session is left waiting for its end.
     if (this.#input?.active) this.#s?.activity('end', {});
     this.#answer(undefined);
+    this.#typed = false;
     this.state = 'closed';
     this.#unmark();
     this.#lapsed = false;
@@ -926,7 +929,7 @@ export class LiveKoe {
     if (!this.c.voice?.on) return 'typing';
     this.#lift();
     if ((this.state === 'closed' && this.#owed.waiting.length) || (this.state === 'open' && !this.#s)) this.#holdForUser();
-    this.tapping = this.#ready(this.open('tap', { mic: true })).then((ok) => ok || !this.#failed ? 'ok' : 'failed', () => 'failed');
+    this.tapping = this.#ready(this.open('tap', { mic: true })).then((ok) => ok || !this.failed ? 'ok' : 'failed', () => 'failed');
     return 'listening';
   }
 
@@ -1057,6 +1060,7 @@ export class LiveKoe {
     // A line the user sends (typed, a tapped choice, a hand-over) cuts in on the note in flight as their spoken start does (#cutIn).
     const cut = this.#owed.sent.length ? this.#cutIn() : {};
     this.#text(koeLine(e.data, String(text ?? '').trim(), { unseen: !takes }), 'playedMs' in cut ? cut : undefined);
+    this.#typed = true;
     return true;
   }
 
@@ -1414,10 +1418,10 @@ export class LiveKoe {
     /* en */ const how = !again ? '' : due.tools ? ': it is asked again' : ': a fresh one gets it again';
     /* en */ this.#write({ type: 'error', actor: 'system', data: { kind: 'live-silent', message: `The live session gave no answer within ${SILENT_S} seconds${how}.`, quiet: true } }, true);
     // Twice in a row: not a session to keep (its cut flag has Halves give the answer to Koe · Chat, or Kokoro while Koe is down). A session that is up and answers nothing
-    // is the model's failure, not the link's, so it rests (a drop alone never does): Koe's next model has the answer.
+    // is the model's failure, not the link's, so it rests (a drop alone never does): Koe's next model has the answer. A line of theirs that went into it gets the line's card (#gone), never "Tap to try again." (the model rests).
     if (!again) {
       this.c.llm.bench?.bench(/** @type {string} */ (this.modelId), COOLDOWN_MS);
-      return this.#gone(true, this.#gen, false);
+      return this.#gone(true);
     }
     this.#rescued = true;
     if (due.tools) return this.#text(UNANSWERED, undefined, true, [UNANSWERED]);
@@ -2163,8 +2167,8 @@ export class LiveKoe {
   }
 
   /**
-   * A close annai didn't ask for: what it cut is kept, marked ✂, and it connects again, with its handle where it has one
-   * (else fresh), three times at most with no turn between, waiting longer each time; then Halves goes on without it.
+   * A close annai didn't ask for: what it cut is kept, marked ✂, and it connects again once per drop, with its handle where it has one (else fresh), after a
+   * wait that doubles with each drop, for up to three drops in a row with no turn between; a try that fails, or a fourth drop, ends it: Halves goes on without it.
    * @param {LiveSession} s @param {{ kind: string | null }} c @param {string} why
    */
   async #closed(s, { kind }, why) {
@@ -2188,7 +2192,9 @@ export class LiveKoe {
         return;
       }
     }
-    this.#gone(cut, gen, link);
+    // A card (#gone) comes whatever the close once its try, where one is made, has failed (a connected try returned above), except "not found": a refused key ends a session that was up, and the line went into it.
+    // Gemini closes an idle session with a 1008 whose words name no key and no limit, read as not found, 120 s after her last turn ended with nothing from annai since (live-idle-close.test.js), and a card then would come for a line answered minutes before.
+    this.#gone(cut, gen, kind !== 'not-found');
   }
 
   /** The user's words cut off as they spoke are kept, marked ✂; what they say next is a line of its own. */
@@ -2200,14 +2206,32 @@ export class LiveKoe {
     if (h) this.#hear = hearing();
   }
 
-  /** Only in its caller's generation: a close since did it all (a tap may have opened another). @param {boolean} cut @param {number} [gen] @param {boolean} [link] false: not the link's */
-  #gone(cut, gen = this.#gen, link = true) {
+  /**
+   * Only in its caller's generation: a close since did it all (a tap may have opened another). Two cards, each for what the page knows (the microphone, a line of theirs, whether this model rests),
+   * not for why the session ended (the close and Halves' hand-on go as ever); the one exception is a close read as "not found", which gives none (cards: false; Gemini's idle close is one, which a line
+   * answered minutes before can meet). "Tap to try again." while the microphone is listening or starting and this model does not rest, so a tap asks for it again (the bench, which Halves' way reads too: a
+   * rested model is left for Koe's next, and a tap there would stop an answer handed on): it opens unless a dead link or a refusal stops it (its own card
+   * says so), today's spend is at its cap (the budget card says why) or a change in Settings meanwhile left no live model to open; else the line's card where a line of theirs went in.
+   * @param {boolean} cut @param {number} [gen] @param {boolean} [cards]
+   */
+  #gone(cut, gen = this.#gen, cards = true) {
     if (this.state === 'closed' || gen !== this.#gen) return;
-    const heard = link && Boolean(this.#input); // a card says so: what was said into it is not answered by Koe
+    const rests = (this.c.llm.bench?.until(/** @type {string} */ (this.modelId)) ?? 0) > Date.now(); // before the close lets go of the model
+    const heard = cards && !rests && Boolean(this.#input); // a card says so: what was said into it is not answered by Koe
+    const sent = cards && this.#typed; // before the close lets go of it
     this.close('dropped');
     this.c.dropped(cut);
     if (heard) this.c.notice({ tone: 'warn', title: t`Koe's live voice was interrupted`, body: t`Tap to try again.` });
+    else if (sent) this.unanswered(t`Koe's live voice was interrupted`);
   }
+
+  /**
+   * A card: a session a line of theirs went into ended without them (#gone: whatever ended it, but a "not found" close), or no session could come up for it while Koe stays live (a dead link keeps any from coming up, or a refused
+   * open's next live model fails to open too: Halves #live). A provider's refusal at the open rests the model instead:
+   * Koe's next model, or Koe · Chat, takes the line with no card, or with none left Halves says that Shiori answers. It claims nothing of her answer, which the page can't know: they send
+   * it again if none comes (Kokoro's may, beside it). @param {string} title
+   */
+  unanswered(title) { this.c.notice({ tone: 'warn', title, body: t`If no answer comes, send your message again.` }); }
 
   /**
    * Re-arms the quiet spell: no exchange (her sound, words or tool calls, text going in, a tap or typing) for that long closes it

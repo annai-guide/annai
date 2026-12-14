@@ -2,7 +2,7 @@
 // microphone opens at once, while it still connects, as on a session that drops while it listens: what is said waits for the new connection (the design
 // check of 2026-12-12, micless3-design-fable.md, its route T, which closed a Deferred entry of this shape). A tap on Shiori is to mean that the traveller wants to talk
 // (the user's pick, 2026-11-30, "Tap always talks"; not built yet as a whole: a second tap here still stops the session, as on a listening one). Without route T every test
-// here fails but five: a reminder's microphone stays let go (two pins), and no card shows where the link did not fail (three). Lines and places are synthetic.
+// here fails but five (built and run, 2026-12-14: #listen's two checks back to `this.#s` alone, as before route T: 21 of the 26 fail): a reminder's microphone stays let go (two pins), and a session ends that the link did not lose (three: Gemini's idle close shows no card, twice; the model silent twice shows the card of its own end). Lines and places are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
@@ -234,7 +234,7 @@ test('a tapped session left listening, Gemini closes it for inactivity: closed, 
   }
 });
 
-test('the model silent twice while the tapped microphone listens: Koe · Chat answers, and the only notice is that Live rests, no card', async () => {
+test('the model silent twice on a typed line while the tapped microphone listens: Koe · Chat answers, and the notices are the card of the line (never "Tap to try again.": the model rests) and that Live rests', async () => {
   const k = await liveKit([{ silent: true }], { koe: { talk: CHAT } });
   try {
     k.agent.tap();
@@ -242,7 +242,7 @@ test('the model silent twice while the tapped microphone listens: Koe · Chat an
     k.agent.send('Hello?');
     await soon(async () => (await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent').length === 2, 8000);
     await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => !e.data.live && /Koe · Chat here/.test(e.data.text)), 8000);
-    assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ['Live is resting; Koe · Chat is answering']);
+    assert.deepEqual([...notes(k)].sort(), [["Koe's live voice was interrupted", 'If no answer comes, send your message again.'], ['Live is resting; Koe · Chat is answering', undefined]].sort());
   } finally {
     await k.done();
   }
