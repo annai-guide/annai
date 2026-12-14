@@ -105,6 +105,69 @@ test('arrived: stopped for its minutes somewhere new, told while annai knows whe
   assert.equal(T.arrived.check(w, at(nepenthe, T0 + 50 * MIN, {}, { stop: { ...nepenthe, since: T0 + 40 * MIN } }), mem), null); // the same spot again
 });
 
+test('arrived set with nothing to measure from (no fix, no stop): the first fix it sees is where it was set, so the stop there is never new, and one 600 m on is; the place of its last firing, when it has one, is still what it measures from', () => {
+  const w = { minutes: 5 };
+  const mem = {};
+  T.arrived.start?.(w, moment(), mem); // GPS just on, or a page start: no fix and no stop yet
+  const here = { ...BIXBY, since: T0 };
+  assert.equal(T.arrived.check(w, at(BIXBY, T0, {}, { stop: here }), mem), null);
+  assert.equal(T.arrived.check(w, at(BIXBY, T0 + 10 * MIN, {}, { stop: here }), mem), null, 'on 603c63721: "you\'ve stopped for 10 min somewhere new"');
+  const on = { ...off(BIXBY, 0, 600), since: T0 + 20 * MIN };
+  assert.equal(T.arrived.check(w, at(on, T0 + 25 * MIN, {}, { stop: on }), mem)?.text, "you've stopped for 5 min somewhere new");
+  const told = { lastPlace: { lat: BIXBY.lat, lng: BIXBY.lng } }; // a page start after it was told at Bixby (Live.#memFor), no fix kept
+  assert.equal(T.arrived.check(w, at(on, T0 + 25 * MIN, {}, { stop: on }), told)?.text, "you've stopped for 5 min somewhere new", 'from Bixby, not from the first fix');
+});
+
+test('arrived with nothing to measure from takes only a good fix (100 m or better, a place given by hand counts as its 50 m) as where it was set: a coarse one, 800 m from the stop they sit at, is no place to count from', () => {
+  const w = { minutes: 5 };
+  const here = { ...BIXBY, since: T0 }; // a good stop in Bixby, 6 min old
+  const coarse = at(off(BIXBY, 800, 0), T0 + 6 * MIN, { accuracy: 1500 }, { stop: here });
+  const mem = {};
+  assert.equal(T.arrived.check(w, coarse, mem), null, 'on a540ead1f: "you\'ve stopped for 6 min somewhere new" at once');
+  assert.equal(mem.from, undefined, 'nothing seeded: it waits for a good fix');
+  assert.equal(T.arrived.check(w, at(off(BIXBY, 800, 0), T0 + 7 * MIN, { accuracy: 101 }, { stop: here }), mem), null, '101 m is not good');
+  assert.equal(mem.from, undefined);
+  assert.equal(T.arrived.check(w, at(BIXBY, T0 + 8 * MIN, { accuracy: 100 }, { stop: here }), mem), null);
+  assert.deepEqual(mem.from, { lat: BIXBY.lat, lng: BIXBY.lng }, '100 m is');
+  const given = {};
+  assert.equal(T.arrived.check(w, at(BIXBY, T0 + 8 * MIN, { accuracy: 50, source: 'manual' }, { stop: here }), given), null);
+  assert.deepEqual(given.from, { lat: BIXBY.lat, lng: BIXBY.lng }, 'a place they gave');
+  const told = { lastPlace: { lat: BIXBY.lat, lng: BIXBY.lng } };
+  const on = { ...off(BIXBY, 0, 600), since: T0 };
+  assert.equal(T.arrived.check(w, at(on, T0 + 6 * MIN, { accuracy: 1500 }, { stop: on }), told)?.text, "you've stopped for 6 min somewhere new", 'the place of its last firing is a reference at any accuracy');
+});
+
+test("arrived starts from the fix annai holds only when it is good (100 m or better), a page start's last point kept held to the same bar: a coarse one, 800 m from the good stop they sit at, seeds nothing, and the first good fix after it is where it was set; the engine's stop never seeds", () => {
+  const w = { minutes: 5 };
+  const here = { ...BIXBY, since: T0 }; // a good stop in Bixby
+  const coarse = at(off(BIXBY, 800, 0), T0 + 6 * MIN, { accuracy: 1500 }, { stop: here });
+  const mem = {};
+  T.arrived.start?.(w, coarse, mem);
+  assert.equal(mem.from, undefined, 'on c84e02998: from the coarse reading, so Bixby, where they sit, was "somewhere new"');
+  assert.equal(T.arrived.check(w, coarse, mem), null);
+  assert.equal(mem.from, undefined);
+  assert.equal(T.arrived.check(w, at(BIXBY, T0 + 7 * MIN, { accuracy: 10 }, { stop: here }), mem), null, 'the first good fix, in Bixby, is where it was set: not new');
+  assert.deepEqual(mem.from, { lat: BIXBY.lat, lng: BIXBY.lng });
+  const wide = {};
+  T.arrived.start?.(w, at(off(BIXBY, 800, 0), T0 + 6 * MIN, { accuracy: 101 }), wide);
+  assert.equal(wide.from, undefined, '101 m is not good');
+  const good = {};
+  T.arrived.start?.(w, at(off(BIXBY, 800, 0), T0 + 6 * MIN, { accuracy: 100 }, { stop: here }), good);
+  assert.deepEqual(good.from, off(BIXBY, 800, 0), '100 m is: the fix, not the stop');
+  const lastKept = (/** @type {number} */ accuracy) => moment({ now: T0 + 6 * MIN, past: true, fix: { ...off(BIXBY, 800, 0), accuracy, at: T0, speed: null, heading: null, source: 'gps' } });
+  const vague = {};
+  T.arrived.start?.(w, lastKept(1500), vague);
+  assert.equal(vague.from, undefined, "a page start's last point kept, vaguer than 100 m, seeds nothing (on 1846f2512: it was the place it was set at, any accuracy; C570)");
+  const kept = {};
+  T.arrived.start?.(w, lastKept(100), kept);
+  assert.deepEqual(kept.from, off(BIXBY, 800, 0), "a page start's last point kept of 100 m or better is where it was set, of any age");
+  const stopOnly = {};
+  T.arrived.start?.(w, moment({ stop: here }), stopOnly);
+  assert.equal(stopOnly.from, undefined, 'the engine\'s stop alone seeds nothing (on 1846f2512: the stop kept through the silence): a vague reading can make one, and one from before a lock can be far from them');
+  assert.equal(T.arrived.check(w, at(BIXBY, T0 + 7 * MIN, { accuracy: 10 }, { stop: here }), stopOnly), null, 'the first good fix is where it was set');
+  assert.deepEqual(stopOnly.from, { lat: BIXBY.lat, lng: BIXBY.lng });
+});
+
 test('moved counts the odometer from where the watch began counting; activity fires on its edge', () => {
   assert.equal(T.moved.check({ km: 15 }, moment({ odometer: 24.9 }), { km0: 10 }), null);
   assert.deepEqual(T.moved.check({ km: 15 }, moment({ odometer: 25.2 }), { km0: 10 }), { text: 'you have travelled 15.2 km since this watch last started counting' });

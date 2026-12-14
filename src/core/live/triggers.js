@@ -33,6 +33,8 @@ import { dueWords } from '../time.js';
 
 /** A stop this far from the last one is somewhere new (arrived). */
 export const NEW_PLACE_M = 500;
+/** A fix this accurate (meters) or better is one annai counts on: the live engine's good-fix bar (Live.#onFix's `good`). arrived measures from no vaguer one. */
+const GOOD_M = 100;
 const MIN = 60_000;
 /** Moving fast starting again this soon after it ended is the same drive: a red light, a queue. */
 export const SAME_DRIVE_MS = 5 * MIN;
@@ -173,10 +175,9 @@ function startSide(w, m, mem) {
   validate: (w) => (w?.minutes === undefined || num(w.minutes, 1, 240) ? null : 'minutes must be a number from 1 to 240'),
   describe: (w) => `on stopping somewhere new for ${w.minutes ?? 5} min`,
   start: (w, m, mem) => {
-    // Where it was set isn't new: the fix annai holds (of the last 10 minutes, or a place they gave), else the stop kept through a GPS-on silence
-    // (set with no fix for over 10 minutes, the last point annai kept for them: a stop, or a point passed in a walk).
-    const p = m.fix ?? m.stop;
-    if (p && !mem.from) mem.from = { lat: p.lat, lng: p.lng };
+    // Where it was set isn't new: a fix of GOOD_M or better annai holds at its first look (at a page start, the last point kept), else the first good fix
+    // it sees (check). Never a vaguer reading, nor the engine's stop: a vague reading can make one, and one from before a lock can be far from them.
+    if (m.fix && m.fix.accuracy <= GOOD_M && !mem.from) mem.from = { lat: m.fix.lat, lng: m.fix.lng };
   },
   next: (w, m) => (m.stop ? m.stop.since + (w.minutes ?? 5) * MIN : null),
   check: (w, m, mem) => {
@@ -184,9 +185,9 @@ function startSide(w, m, mem) {
     const need = (w.minutes ?? 5) * MIN;
     // Told only while annai knows where they are (U303): a fix of the last 10 minutes, or a place they gave (a walk gone quiet can still be told
     // as a stop at its last point within those 10 minutes).
-    if (m.past || !m.fix || !s || m.now - s.since < need) return null;
-    const from = mem.from ?? mem.lastPlace;
-    if (from && meters(from, s) < NEW_PLACE_M) return null;
+    if (m.past || !m.fix) return null;
+    const from = mem.from ?? mem.lastPlace ?? (m.fix.accuracy <= GOOD_M && (mem.from = { lat: m.fix.lat, lng: m.fix.lng }));
+    if (!from || !s || m.now - s.since < need || meters(from, s) < NEW_PLACE_M) return null;
     mem.from = { lat: s.lat, lng: s.lng };
     /* en */ return { text: `you've stopped for ${Math.round((m.now - s.since) / MIN)} min somewhere new`, at: s.since + need, place: { lat: s.lat, lng: s.lng } };
   },
