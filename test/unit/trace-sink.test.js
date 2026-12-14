@@ -146,31 +146,32 @@ test("the sink refuses what isn't a batch: not JSON, no entries, too many", asyn
   }
 });
 
+// 10 s: about 300 times what a working refusal takes here (about 30 ms), so a loaded machine never trips it and a broken refusal is stopped; SIGKILL, so it holds even for a sink that ignores SIGTERM.
 /** @param {string[]} args */
-const run = (args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', timeout: 10_000 });
+const run = (args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', timeout: 10_000, killSignal: 'SIGKILL' });
 
 test("the command line refuses annai's own ports, a short token and missing parts, in plain words", async () => {
   // Its own folder: a refusal that broke would write here, never to a shared path.
   const dir = await mkdtemp(join(tmpdir(), 'annai-trace-sink-'));
   const never = join(dir, 'never.jsonl');
   try {
-  assert.deepEqual(TAKEN, [8765, 8790, 8791, 8792, 8796, 8797, 18010, 18011, 18012, 18013, 18014]);
-  for (const port of TAKEN) {
-    const r = run(['--port', String(port), '--token', TOKEN, '--out', never]);
-    assert.equal(r.status, 1, String(port));
-    assert.match(r.stderr, new RegExp(`Port ${port} is one of annai's own`));
-  }
-  const short = run(['--port', '0', '--token', 'short', '--out', never]);
-  assert.equal(short.status, 1);
-  assert.match(short.stderr, /at least 16 characters/);
-  const none = run([]);
-  assert.equal(none.status, 1);
-  assert.match(none.stderr, /node scripts\/trace-sink\.mjs --port <p> \(--token-file <path> \| --token <t>\) --out <file\.jsonl> \[--origin <allowed origin>\]/);
-  assert.match(none.stderr, /TRACE_SINK_TOKEN/);
-  const bad = run(['--port', 'eighty', '--token', TOKEN, '--out', never]);
-  assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /--port must be a port number/);
-  assert.deepEqual(await readdir(dir), [], 'no refusal wrote its file');
+    assert.deepEqual(TAKEN, [8765, 8790, 8791, 8792, 8796, 8797, 18010, 18011, 18012, 18013, 18014]);
+    for (const port of TAKEN) {
+      const r = run(['--port', String(port), '--token', TOKEN, '--out', never]);
+      assert.equal(r.status, 1, String(port));
+      assert.match(r.stderr, new RegExp(`Port ${port} is one of annai's own`));
+    }
+    const short = run(['--port', '0', '--token', 'short', '--out', never]);
+    assert.equal(short.status, 1);
+    assert.match(short.stderr, /at least 16 characters/);
+    const none = run([]);
+    assert.equal(none.status, 1);
+    assert.match(none.stderr, /node scripts\/trace-sink\.mjs --port <p> \(--token-file <path> \| --token <t>\) --out <file\.jsonl> \[--origin <allowed origin>\]/);
+    assert.match(none.stderr, /TRACE_SINK_TOKEN/);
+    const bad = run(['--port', 'eighty', '--token', TOKEN, '--out', never]);
+    assert.equal(bad.status, 1);
+    assert.match(bad.stderr, /--port must be a port number/);
+    assert.deepEqual(await readdir(dir), [], 'no refusal wrote its file');
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
