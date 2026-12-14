@@ -1,4 +1,4 @@
-import { h, crumb, linkIn, field, twoStep, jsonField, messageOf, showError, savedField, savedCheck, savedRadios, autosave, savingNote, queueSave, whenGone, t, plural, otherLang } from '../dom.js';
+import { h, crumb, linkIn, field, twoStep, jsonField, messageOf, showError, englishIn, savedField, savedCheck, savedRadios, autosave, savingNote, queueSave, whenGone, t, plural, otherLang } from '../dom.js';
 import { providerOf, abilityName, providerBase, modelOf, saveProvider, setKey, diffLayer, SPEECH_ROLES } from '../../core/llm/config.js';
 import { mergePatch } from '../../core/patch.js';
 import { officialPlugins, officialName, pluginName as shownPluginName } from '../../core/llm/official.js';
@@ -14,6 +14,8 @@ import { OFFICIAL_NAMES } from '../../core/official-names.js';
 import { setupOf } from '../../core/llm/setup.js';
 import { keeperOf } from '../../core/llm/kept.js';
 import { toolSwitches, setToolSwitch } from '../../core/agent/tools.js';
+import { shownWithoutSecrets } from '../../core/agent/net.js';
+import { ProviderError } from '../../core/llm/contract.js';
 
 export { messageOf };
 
@@ -575,7 +577,14 @@ function modelsPart(ctx, id, abilityId, models) {
   /** A Fetch's answer, here: rows by its models as read with it (an add whose draw was dropped is in them). @param {CustomEvent} e */
   const land = (e) => {
     const found = e.detail;
-    if ('error' in found) return showError(status, found.error);
+    if ('error' in found) {
+      // A provider's own words (a refused list's reason) may hold a key annai keeps (§9.9): shown blanked, as a model's Test shows them, and so are a provider
+      // plugin's own list() error's (a plain Error, not a ProviderError: service.js's listModels throws it on). Only when the keys can't be read do the words of an
+      // error that is no ProviderError show as they are, so that the one for the unreadable keys (the connection couldn't be read) is not hidden by the note.
+      const { error } = found;
+      shownWithoutSecrets(ctx.store, messageOf(error), { own: !(error instanceof ProviderError) }).then((words) => status.replaceChildren(...englishIn(words, error)));
+      return;
+    }
     status.textContent = plural(found.listed.length, '# model.', '# models.');
     rows = listedModels(ctx, id, abilityId, found, { filter, list, redraw: () => rows() });
     if (!listSlot.firstChild) listSlot.replaceChildren(field(t`Filter the list`, filter), list);

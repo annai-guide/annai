@@ -325,6 +325,27 @@ test('after it is ready, what OpenAI refuses is noted in the trace with the key 
   driver.close();
 });
 
+test("a key across the cut of what OpenAI refuses (300 characters of the note's message) leaves no part of it in the trace: the note is blanked, then cut (userinfo-fix5)", async () => {
+  const key = 'q7Zr2mXk9TvB4nWc8LsH1pDeJf'; // made up, 26 characters; "ail " is filler with no letter of it
+  const { type, notes } = openaiRealtime({ secrets: { blank: async (/** @type {any} */ v) => JSON.parse(JSON.stringify(v).split(key).join('«key»')) } });
+  /** @type {(d: string) => void} */
+  let deliver = () => {};
+  const driver = type.attach({ send: () => {}, on: (/** @type {any} */ fn) => { deliver = fn; } },
+    { model: model(), tunables: type.tunables, setup: { ...setup(), audioIn: { format: 'pcmu', rate: 8000 }, audioOut: { format: 'pcm16', rate: 24000 } }, emit: () => {} });
+  deliver(JSON.stringify({ type: 'session.created', session: {} }));
+  deliver(JSON.stringify({ type: 'session.updated', session: {} }));
+  await driver.ready;
+  const say = `${'ail '.repeat(72)}${key} is not valid`; // the key starts at 288: the cut at 300 falls 12 characters into it
+  deliver(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', code: 'invalid_api_key', message: say, param: null } }));
+  deliver(JSON.stringify({ type: 'conversation.item.input_audio_transcription.failed', item_id: 'item_1', error: { code: 'transcription', message: say } }));
+  await sleep(10);
+  const said = notes.filter((n) => n[1] === 'live.error').map((n) => n[2].message);
+  assert.equal(said.length, 2);
+  // Blanked whole, then cut: the key is «key», and what follows is cut at 300 characters.
+  assert.deepEqual(said, [`${'ail '.repeat(72)}«key» is not valid`.slice(0, 300), `${'ail '.repeat(72)}«key» is not valid`.slice(0, 300)]);
+  driver.close();
+});
+
 test("audio that isn't base64 is skipped like a bad frame: the session goes on, the next chunk is heard, and nothing counts against the plugin, however many come (fix round 2)", async () => {
   const { type, notes } = openaiRealtime();
   /** @type {any[]} */

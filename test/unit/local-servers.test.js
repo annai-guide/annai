@@ -112,6 +112,47 @@ test("each local server's off level sends its own thinking switch: llama.cpp rea
   }
 });
 
+test("the quick decision's line in Trace holds no password: a plugin's prompt may quote an address with a name and password, and is blanked, then cut to 500 characters (userinfo-fix1)", async () => {
+  const k = await kit();
+  const s = await startFakeServer({ flavour: 'llamacpp', cors: '*' });
+  try {
+    await setUp(k, 'provider-llamacpp', s.origin);
+    const options = [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }];
+    // A password cut off from its @ by the 500 characters would show: the blanking comes first.
+    await k.llm.decide({ prompt: `${'x'.repeat(479)} https://alice:s3cret@nas.example/dav/ is refused. Is it raining?`, options, tag: 'plugin:nas' });
+    await k.llm.decide({ prompt: 'Refused: https://alice:hunter2x@nas.example/dav/. Is it raining?', options, tag: 'plugin:nas' });
+    const lines = await k.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents('sys', { types: ['decide'] }));
+    assert.equal(lines.length, 2);
+    assert.equal(lines[0].data.prompt, `${'x'.repeat(479)} https://«key»@nas.example/dav/ is refused. Is it raining?`.slice(0, 500));
+    assert.equal(lines[1].data.prompt, 'Refused: https://«key»@nas.example/dav/. Is it raining?');
+    assert.equal(/s3cret|hunter2x|alice/.test(JSON.stringify(lines)), false);
+  } finally {
+    await s.stop();
+  }
+});
+
+test("the quick-decision gate's line in Trace holds no password either: the last lines said, typed chat among them, are blanked, then cut to 500 characters (userinfo-fix2)", async () => {
+  const k = await kit();
+  const s = await startFakeServer({ flavour: 'llamacpp', cors: '*' });
+  try {
+    const { modelId } = await setUp(k, 'provider-llamacpp', s.origin);
+    const cfg = await readConfig(k.ws);
+    await saveRoles(k.ws, { ...cfg.roles, decide: { models: [modelId], level: 'off' } });
+    const options = [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }];
+    // The traveller types an address with a name and password; a password cut off from its @ by the 500 characters would show: blanking comes first.
+    await k.llm.gate({ prompt: `${'x'.repeat(479)} https://alice:s3cret@nas.example/dav/ is refused. Is it raining?`, options });
+    await k.llm.gate({ prompt: 'Refused: https://alice:hunter2x@nas.example/dav/. Is it raining?', options });
+    const lines = await k.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents('sys', { types: ['decide'] }));
+    assert.equal(lines.length, 2);
+    assert.equal(lines[0].data.gate, true);
+    assert.equal(lines[0].data.prompt, `${'x'.repeat(479)} https://«key»@nas.example/dav/ is refused. Is it raining?`.slice(0, 500));
+    assert.equal(lines[1].data.prompt, 'Refused: https://«key»@nas.example/dav/. Is it raining?');
+    assert.equal(/s3cret|hunter2x|alice/.test(JSON.stringify(lines)), false);
+  } finally {
+    await s.stop();
+  }
+});
+
 test("a streamed reply's reasoning shows as reasoning_delta and ends as one reasoning block, through each local plugin; llama.cpp's stream also carries a tool call and usage", async () => {
   for (const [plugin, flavour] of CASES) {
     const k = await kit();

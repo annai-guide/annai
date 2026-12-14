@@ -59,6 +59,87 @@ test('fetch: a site that allows browsers is read directly', async () => {
   assert.equal(out, 'Source: https://open.test/page (read directly)\nTitle: T\n\nHello');
 });
 
+test("fetch: an address with a name or password is refused where it is given, sent to no reader, no search service and no model, and not said back (userinfo-fix1)", async () => {
+  const { run, asked } = await setup();
+  const said = [];
+  for (const url of ['https://alice:s3cret@nas.example/dav/', 'https://alice@nas.example/dav/', 'HTTPS://:s3cret@nas.example/']) {
+    await assert.rejects(run('fetch', { url }, () => html('<p>never</p>'), { llm: { call: async () => { said.push(url); throw new Error('no model'); } } }), (/** @type {any} */ e) => /name or password before an @/.test(e.message) && !/s3cret|alice/.test(e.message), url);
+  }
+  assert.deepEqual([asked, said], [[], []], 'nothing was sent anywhere');
+});
+
+test("fetch: an address that holds another with a name or password in the plain shape (a redirect link's next=, a reader's path, a fragment) is refused the same way; its own port and a mail address in its query are no such thing (userinfo-fix3)", async () => {
+  const { run, asked } = await setup();
+  const said = [];
+  const llm = { call: async () => { said.push('asked'); throw new Error('no model'); } };
+  for (const url of [
+    'https://example.com/redirect?next=https://alice:s3cret@nas.example/x',
+    `https://example.com/redirect?next=${encodeURIComponent('https://alice:s3cret@nas.example/x')}`,
+    'https://r.example/https://alice:s3cret@nas.example/x',
+    'https://example.com/page#https://alice:s3cret@nas.example/x',
+  ]) {
+    await assert.rejects(run('fetch', { url }, () => html('<p>never</p>'), { llm }), (/** @type {any} */ e) => /name or password before an @/.test(e.message) && !/s3cret|alice/.test(e.message), url);
+  }
+  assert.deepEqual([asked, said], [[], []], 'nothing was sent anywhere');
+  for (const url of [
+    'https://hotel.example:8443/checkin?mail=info@hotel.example', 'https://www.google.com/maps/place/Tokyo+Station/@35.68,139.76,17z', 'https://hotel.example/contact#info@hotel.example',
+    'https://example.com/redirect?next=https://hotel.example:8443/x',
+  ]) {
+    assert.match(await run('fetch', { url }, () => html('<p>Hello</p>')), /^Source: https:\/\//, url);
+  }
+});
+
+test("fetch refuses a name or password the URL parser reads in the address, or one written inside its path, query or fragment; an ordinary address with a port and an @ after its host is read, and the three forms the parser reads as a host, a port or a path are asked for as parsed", async () => {
+  const { run, asked } = await setup();
+  // Ordinary addresses: a port, typed or left out, and an @ in the path, query or fragment (a mail address, a profile page, a scoped package, a map's position).
+  for (const url of [
+    'https://hotel.example:8443/checkin?mail=info@hotel.example', 'https://social.example:8443/@alice', 'https://registry.example:4873/@scope/pkg',
+    'https://www.google.com:443/maps/place/Tokyo+Station/@35.68,139.76,17z', 'https://[2001:db8::1]:8443/@name', 'https://hotel.example:/@me',
+    'https://hotel.example:8443', 'https://social.example/@alice/12345', 'https://hotel.example/p:12/x@y',
+  ]) {
+    assert.match(await run('fetch', { url }, () => html('<p>Hello</p>')), /^Source: https:\/\//, url);
+  }
+  // These forms are pinned as parsed until their handling is decided: the parser ends the host at the first "/", "?", "#" or backslash, so these hold no
+  // name or password as parsed, and each is asked for as parsed.
+  asked.length = 0;
+  for (const [url, sent] of [
+    ['https://alice:12/s3cret@hotel.example/', 'https://alice:12/s3cret@hotel.example/'],
+    ['https://alice:/s3cret@hotel.example/', 'https://alice/s3cret@hotel.example/'],
+    ['https://CORP\\alice:s3cret@files.example/trip/', 'https://corp/alice:s3cret@files.example/trip/'],
+  ]) {
+    assert.equal(new URL(url).username + new URL(url).password, '', url);
+    await run('fetch', { url }, () => html('<p>Hello</p>'));
+    assert.equal(asked.at(-1).url, sent, url);
+  }
+});
+
+test("fetch reads ordinary addresses that hold a colon and a later @: a text-fragment link, searches with operators, a mail compose link, an archive link, a wiki template, a time (userinfo-fix3)", async () => {
+  const { run } = await setup();
+  for (const url of [
+    'https://hotel.example/contact#:~:text=Tel:%2003-1234,%20Email:%20info@hotel.example',
+    'https://x.com/search?q=from:jreast%20since:2026-12-01%20@tokyometro',
+    'https://www.google.com/search?q=site:reddit.com+inurl:wiki+%40tokyo',
+    'https://mail.google.com/mail/?view=cm&su=Re:Booking:123&to=info@hotel.example',
+    'https://web.archive.org/web/2024/http://hotel.example:8080/contact?email=info@hotel.example',
+    'https://ja.wikipedia.org/wiki/Template:Infobox:Hotel?mail=info@hotel.example',
+    'https://example.com/?time=T10:30:00&email=a@b.c',
+  ]) {
+    assert.match(await run('fetch', { url }, () => html('<p>Hello</p>')), /^Source: https:\/\//, url);
+  }
+});
+
+test("known limitation: fetch reads an address that holds another's name and password written in a form the shape leaves (a slash in the password, no slashes after its scheme, no scheme) (userinfo-fix3)", async () => {
+  const { run } = await setup();
+  for (const url of [
+    'https://example.com/redirect?next=https://alice:p/ss@nas.example/x',
+    'https://example.com/redirect?next=https:alice:s3cret@nas.example/x',
+    'https://example.com/redirect?next=//alice:s3cret@nas.example/x',
+    'https://example.com/login?next=alice:s3cret@intranet/x',
+  ]) {
+    assert.match(await run('fetch', { url }, () => html('<p>Hello</p>')), /^Source: https:\/\//, url);
+  }
+});
+
 test('fetch: otherwise through Jina Reader, with the key when there is one', async () => {
   const { run, asked, setKey } = await setup();
   await setKey('jina_test_key');

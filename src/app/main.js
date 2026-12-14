@@ -19,7 +19,7 @@ import { createLlm } from '../core/llm/service.js';
 import { moveOver } from '../core/llm/move-over.js';
 import { splitOldKoe } from '../core/llm/config.js';
 import { finishReturn } from '../ui/provider-setup.js';
-import { secretFreeLog, tracedFetch, shownWithoutSecrets } from '../core/agent/net.js';
+import { secretFreeLog, withoutSecretsIn, tracedFetch, shownWithoutSecrets } from '../core/agent/net.js';
 import { disabledCard, reloadCard, startCards, NEEDS_RELOAD, pluginsHeld } from '../ui/plugin-cards.js';
 import { Updates, DAILY } from '../ui/updates.js';
 import { Halves } from '../core/agent/halves.js';
@@ -463,12 +463,16 @@ function watchErrors(/** @type {any} */ store, /** @type {ReturnType<typeof star
       explainStorageFull({ notices: shell.notices, go: (/** @type {string} */ hash) => { location.hash = hash; } }, err);
       return;
     }
-    // The card says the details are in Trace only once they are: what failed may be the writing itself (live mode's log).
-    logEvent(store, SYS, { type: 'error', data: { message: thrownWords(err), stack: String(err?.stack ?? '').slice(0, 2000) } }).then(() => true, () => false).then((noted) => shell.notices.card({
-      tone: 'warn', title: t`Something went wrong`,
-      body: noted ? t`annai kept running. The details are in Trace.` : t`annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.`,
-      actions: noted ? [{ label: t`Open Trace`, run: () => { location.hash = '#/trace'; } }] : [],
-    }));
+    // The card says the details are in Trace only once they are: what failed may be the writing itself (live mode's log). Blanked first, then cut:
+    // a plugin's own uncaught refusal quotes an address, password and all (§9.9), and a cut can part a password from the "@" that shows it is one.
+    withoutSecretsIn(store, { message: thrownWords(err), stack: String(err?.stack ?? '') })
+      .then(({ message, stack }) => logEvent(store, SYS, { type: 'error', data: { message, stack: stack.slice(0, 2000) } }))
+      .then(() => true, () => false)
+      .then((noted) => shell.notices.card({
+        tone: 'warn', title: t`Something went wrong`,
+        body: noted ? t`annai kept running. The details are in Trace.` : t`annai kept running, but couldn't write down what happened, so it isn't in Trace either. If it keeps happening, close annai and open it again.`,
+        actions: noted ? [{ label: t`Open Trace`, run: () => { location.hash = '#/trace'; } }] : [],
+      }));
   };
   addEventListener('error', (e) => report(e.error ?? e.message));
   addEventListener('unhandledrejection', (e) => report(e.reason));

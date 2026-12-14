@@ -8,6 +8,7 @@ import { FREE_PROVIDERS, FLOOR_ROWS, knowledgeFloor, exaRead } from './free.js';
 import { readingOrder } from '../../core/languages.js';
 import { t } from '../../core/l10n.js';
 import { thrownWords } from '../../core/errors.js';
+import { nestsUser } from '../../core/agent/net.js';
 
 export const manifest = {
   id: 'web',
@@ -119,6 +120,13 @@ export function activate(annai) {
         throw new Error(`"${i.url}" isn't a web address. Addresses start with https:// or http://.`);
       }
       if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('fetch reads only http and https addresses.');
+      // Not sent on to a reader, a search service or a model provider, and not said back: annai has nowhere safe to keep a name or password (spec §9.9). The
+      // one the URL parser reads in the address, or one written inside its path, query or fragment, plain or percent-encoded (a redirect link's next=; nestsUser reads
+      // the decoded text, from after the host and port). Only the address as parsed is read, which is what is sent; the typed text is not read again. A name or password
+      // the parser reads as a host, a port or a path (a "/", "?", "#" or backslash in the name, or at the password's start, alone or after digits) has the
+      // shape of an ordinary address, so it is read and sent on: docs/limitations.md, "An address's name and password are blanked only in their plain written
+      // form".
+      if (url.username || url.password || nestsUser(`${url.pathname}${url.search}${url.hash}`)) throw new Error("That address has a name or password before an @ (its own, or in an address inside it), and fetch doesn't send those on. Leave them out.");
       const href = url.href;
       const from = i.from ?? 0;
       /** @type {string[]} */

@@ -46,6 +46,12 @@ test("a short value under a credential name annai's trace blanks (appid, app_id)
   assert.deepEqual(keys, ['abc123', 'x9']);
 });
 
+test("a short value under a short form of password (pw, pwd, psw, pswd) is blanked in the shown address too, and goes to secrets (userinfo-fix3)", () => {
+  const { shown, keys } = addressParts('https://nas.example/mcp?user=alice&pwd=hunter2&pw=x9&psw=ab&pswd=cd&v=2');
+  assert.equal(shown, 'https://nas.example/mcp?user=alice&pwd=«key»&pw=«key»&psw=«key»&pswd=«key»&v=2');
+  assert.deepEqual(keys, ['hunter2', 'x9', 'ab', 'cd']);
+});
+
 test('8a-1: an address with a name or password before an @ is refused, in words that say what to do', () => {
   assert.throws(() => refuseUserinfo(new URL('https://me:pw@trails.example/kit.zip')), /This address holds a name or password before an @\. Leave it out\.$/);
   refuseUserinfo(new URL('https://trails.example/kit.zip'));

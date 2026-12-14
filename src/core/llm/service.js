@@ -19,7 +19,7 @@ import { forgetPhotoHashes } from './call.js';
 import { Uploads, sweepUploads, REQUEST_MS } from './uploads.js';
 import { Kept, keyPrint, keeperOf } from './kept.js';
 import { speechCall } from './speech.js';
-import { withoutSecretsIn } from '../agent/net.js';
+import { withoutSecrets, withoutSecretsIn } from '../agent/net.js';
 import { openLive, testLive, restOnRefusal } from '../realtime/open.js';
 import { thrownWords } from '../errors.js';
 
@@ -652,7 +652,9 @@ export function createLlm({
       // The main model is asked at level off (or the nearest it has), so a quick decision stays quick.
       const call = (/** @type {string} */ role, /** @type {any} */ request) => service.call({ role, request, scope, ...(role === 'decide' ? {} : { level: 'off' }), record: { tag: tag ?? 'decide' } });
       const r = await decideWith({ prompt, options, threshold, call, logprobs: Boolean(first?.logprobs) });
-      await logEvent(store, scope, { type: 'decide', data: { prompt: prompt.slice(0, 500), options: options.map((o) => o.id), result: r.probabilities, by: r.by, ...(tag ? { tag } : {}) } }).catch(() => {});
+      // A plugin's own prompt (annai.llm.decide) may quote an address with a name and password: blanked, then cut.
+      const said = (await withoutSecrets(store, prompt)).slice(0, 500);
+      await logEvent(store, scope, { type: 'decide', data: { prompt: said, options: options.map((o) => o.id), result: r.probabilities, by: r.by, ...(tag ? { tag } : {}) } }).catch(() => {});
       return r.probabilities;
     },
     /**
@@ -713,7 +715,9 @@ export function createLlm({
       const first = firstId && cfg.models[firstId] ? modelOf(cfg.models[firstId]) : null;
       const call = (/** @type {string} */ role, /** @type {any} */ request) => service.call({ role, request, scope, speech, record: { tag: 'gate' } });
       const r = await decideWith({ prompt, options, threshold, call, logprobs: Boolean(first?.logprobs), parts, fallback: false });
-      await logEvent(store, scope, { type: 'decide', data: { prompt: prompt.slice(0, 500), options: options.map((o) => o.id), result: r.probabilities, by: r.by, gate: true } }).catch(() => {});
+      // Its lines are the last said (typed chat among them), which may quote an address with a name and password: blanked, then cut.
+      const said = (await withoutSecrets(store, prompt)).slice(0, 500);
+      await logEvent(store, scope, { type: 'decide', data: { prompt: said, options: options.map((o) => o.id), result: r.probabilities, by: r.by, gate: true } }).catch(() => {});
       return r;
     },
     /**

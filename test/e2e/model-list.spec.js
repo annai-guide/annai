@@ -1,3 +1,4 @@
+import http from 'node:http';
 import { test, expect } from '@playwright/test';
 import { openApp, waitForServiceWorker, pickProvider } from './helpers.js';
 import { startFakeServer } from '../fakes/model-server.js';
@@ -382,5 +383,24 @@ test("a Fetch whose reading of the connection fails still gives the button and t
     await expect(chat.getByText('the key store is unreadable')).toBeVisible();
   } finally {
     await s.stop();
+  }
+});
+
+test("a refused model list whose reason quotes the stored key shows the reason with the key blanked (userinfo-fix6; fails on 849382e4c: the key showed as the provider wrote it)", async ({ page }) => {
+  // A server that refuses the list and quotes the key it was sent, as some providers do.
+  const server = http.createServer((req, res) => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': String(req.headers['access-control-request-headers'] ?? 'content-type'), 'access-control-allow-methods': 'GET, POST, OPTIONS' };
+    if (req.method === 'OPTIONS') return void res.writeHead(204, cors).end();
+    res.writeHead(401, { ...cors, 'content-type': 'application/json' }).end(JSON.stringify({ error: { message: `Incorrect API key provided: ${KEY}. Check your key.` } }));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(undefined)));
+  try {
+    const chat = await addLlamaCpp(page, { origin: `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}` });
+    await chat.getByRole('button', { name: 'Fetch model list' }).click();
+    await expect(chat.getByText('Incorrect API key provided: «key». Check your key.')).toBeVisible();
+    await expect(page.getByText(KEY)).toHaveCount(0);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
   }
 });

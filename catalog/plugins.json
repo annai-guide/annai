@@ -104,7 +104,7 @@
     {
       "id": "openai-realtime",
       "name": "OpenAI Realtime",
-      "version": "0.6.5",
+      "version": "0.6.6",
       "description": "Talks to OpenAI's Realtime API: a voice conversation in one stream, both ways, for Koe. It hasn't been tried with OpenAI's service yet.",
       "category": "developer",
       "keywords": [],
@@ -112,7 +112,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 25216,
+      "size": 25444,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -120,8 +120,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "6d4c3e28854f7552b4c63fd2021d8e8f819d2e71748737cf91fc9debc3593886",
-        "index.js": "daf9b1f5e928bacd7a0d4458762b152adc17dc9d2572df15452b6781e9271636"
+        "annai-plugin.json": "648d786202a1bcb3bd647f7b8f889c362f960234667989ba9cf8a780b67f0f3a",
+        "index.js": "5d24b5320ae55cfdf5e3ecb58468aa0333ac0574bf1d7c9dab53d3084913491b"
       }
     },
     {
@@ -759,7 +759,7 @@
     {
       "id": "storage-forgejo",
       "name": "Forgejo / Gitea",
-      "version": "0.4.4",
+      "version": "0.4.5",
       "description": "Backs up everything to a private repository on a Forgejo or Gitea server, such as your own or Codeberg: each backup is a commit, and only changed files are uploaded.",
       "category": "backup",
       "keywords": [],
@@ -767,7 +767,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 48070,
+      "size": 48366,
       "requires": [],
       "provides": {
         "storage-type": [
@@ -775,9 +775,9 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "b07d728e0e9f8e6866cce170f5c0b8f3a456d04c9a3eac41369f9bf3c612b06b",
+        "annai-plugin.json": "c971333f19252e0132a90802df20b6b7a6435f57ba0ce24ab4208d6dc8d5b928",
         "git.js": "11f23addf56c169f4bb2ec4218509c8efebfc27c6a2fdae0dd1cf9fed83eb322",
-        "index.js": "178af669b66439e2a85ef49cac477a022370c7c2a153fad725b35233157f5009"
+        "index.js": "74c2e867c65efa7666002fdffe23c8a7166ee19e670a1a7e0fe92da95d8ea557"
       }
     },
     {

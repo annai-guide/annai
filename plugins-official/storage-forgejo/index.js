@@ -246,7 +246,9 @@ async function failure(g, res) {
   const quota = await overQuota(g, res);
   let said = '';
   try {
-    said = String((await g.read(res, 'json', g.host, { max: ERROR_MAX }))?.message ?? '').slice(0, 200);
+    const words = String((await g.read(res, 'json', g.host, { max: ERROR_MAX }))?.message ?? '');
+    // Cut at a word, never inside one: annai blanks the keys it keeps where this is shown, and a cut that left a key's first characters would no longer match it.
+    said = words.length <= 200 ? words : (/\s/.test(words[200]) ? words.slice(0, 200) : words.slice(0, 200).replace(/\S+$/, '')).trimEnd();
   } catch {
     // not JSON
   }

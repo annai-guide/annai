@@ -290,13 +290,20 @@ export function explainPlain(e) {
 }
 
 /**
- * The core's reading of an error response. Endpoint types refine the kind with their own codes.
+ * The core's reading of an error response. Endpoint types refine the kind with their own codes. Its message is the provider's own words, as sent
+ * and cut at a word (cutAtWord: 500 characters of a JSON message, 300 of other text), or "HTTP <status>" when it gave none: not blanked, so every
+ * reader of it (a screen, the log, the Trace, a model) blanks it first of the keys annai keeps (the model-call Trace: of the keys its call used),
+ * then of every credential shape.
  * @param {number} status @param {string} body @param {Headers} [headers]
  * @returns {ProviderError}
  */
 export function errorFromResponse(status, body, headers) {
-  const message = messageOf(body) || `HTTP ${status}`;
-  return new ProviderError(kindOf(status, message, body), message, { status, retryAfter: retryAfterOf(headers) ?? retryDelayOf(body) });
+  const { words, max } = wordsOf(body);
+  const message = cutAtWord(words, max) || `HTTP ${status}`;
+  // The kind is read from the first max characters, as it was before the cut moved to a word, for a JSON message and for other text alike: a cue
+  // ("context_length_exceeded") that lies wholly inside them counts though the cut drops its word from what is shown, and one across the cut is lost.
+  // Not from the whole of a long message: a server may echo the request in it (a "context" or an "image" in the prompt), and the reading is slow over it.
+  return new ProviderError(kindOf(status, words.slice(0, max), body), message, { status, retryAfter: retryAfterOf(headers) ?? retryDelayOf(body) });
 }
 
 /**
@@ -310,9 +317,9 @@ const REASON_CHARS = 120;
  * The reason a provider gave for refusing a request, for a screen to quote: the words errorFromResponse read, not "HTTP <status>" or
  * "Provider returned <status>" (a router's when the maker gave none), controls and spaces one space, the full stop dropped, cut at
  * REASON_CHARS; '' for an error no answer gave (annai's own: no status). Outside text (RULES 9): shown as text, never read.
- * @param {ProviderError} e @param {string} [message] the words with every key blanked already: a cut would leave a key's first characters
+ * @param {ProviderError} e @param {string} message the error's words with every key annai keeps blanked already: a cut would leave a key's first characters
  */
-export function providerReason(e, message = e.message) {
+export function providerReason(e, message) {
   if (e.status === undefined || message === `HTTP ${e.status}` || message === `Provider returned ${e.status}`) return '';
   const s = message.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().replace(/[.。．]+$/, '');
   return s.length > REASON_CHARS ? `${s.slice(0, REASON_CHARS - 1).trimEnd()}…` : s;
@@ -367,18 +374,35 @@ function kindOf(status, message, body = '') {
   return 'bad-request';
 }
 
-/** The message in an error body: JSON's error.message or message, else the start of the text. @param {string} body */
-function messageOf(body) {
-  if (!body) return '';
+/**
+ * A provider's words cut to at most max characters at a word: a cut on white space keeps the word before it, a cut inside a run of characters with
+ * no white space drops that run's part, so no word is shown cut; text with no white space before max (a blob, not words) gives ''. Nothing else is
+ * done to them: the screens, the log and the Trace blank the keys annai keeps first (the model-call Trace: the keys its call used), then every credential
+ * shape, in what they show. A key as a provider issues it and a token have no white space, so the cut leaves each whole, for them to blank, or leaves
+ * none of it; a cut that left a key's first characters would no longer match it. An address's password may hold white space (the address shape reads
+ * no such password: docs/limitations.md, "An address's name and password are blanked only in their plain written form"), so a cut can leave part of one.
+ * @param {string} text @param {number} max
+ */
+export function cutAtWord(text, max) {
+  if (text.length <= max) return text;
+  return (/\s/.test(text[max]) ? text.slice(0, max) : text.slice(0, max).replace(/\S+$/, '')).trimEnd();
+}
+
+/**
+ * The words in an error body, whole, and how many of them are shown (cutAtWord): JSON's error.message or message (500), else the start of the text (300).
+ * @param {string} body @returns {{ words: string, max: number }}
+ */
+function wordsOf(body) {
+  if (!body) return { words: '', max: 0 };
   try {
     const parsed = JSON.parse(body);
     const j = Array.isArray(parsed) ? parsed[0] : parsed; // Google's APIs send a list of one
     const m = j?.error?.message ?? j?.message ?? (typeof j?.error === 'string' ? j.error : '');
-    if (typeof m === 'string' && m) return m.slice(0, 500);
+    if (typeof m === 'string' && m) return { words: m, max: 500 };
   } catch {
     // not JSON
   }
-  return body.trim().slice(0, 300);
+  return { words: body.trim(), max: 300 };
 }
 
 /** How long the provider asked to wait, in ms. @param {Headers} [headers] @returns {number | undefined} */

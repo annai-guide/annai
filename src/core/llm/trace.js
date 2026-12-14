@@ -1,6 +1,7 @@
 import { sha256Hex } from '../hash.js';
 import { utf8 } from '../bytes.js';
 import { keepBlob } from '../workspace.js';
+import { blankAll, traceUrl, CREDENTIAL } from '../agent/net.js';
 
 /**
  * Model calls in the trace (spec §4.5, §9.6, §15): a net.request for every attempt, and a
@@ -19,18 +20,18 @@ import { keepBlob } from '../workspace.js';
  *   fingerprint; context: the events in context (spec §4.5)
  */
 
-/** A URL fit for the trace: no username or password, and no query values. @param {string} url */
+/**
+ * A URL fit for the trace: no username or password (to the last at sign, as the engines read it), and no query values. One that doesn't parse
+ * is traced as net.js traces any address (traceUrl): one that may hold a name and password keeps only its scheme. @param {string} url
+ */
 function safeUrl(url) {
   try {
     const u = new URL(url);
     return `${u.origin}${u.pathname}${u.search ? '?…' : ''}`;
   } catch {
-    return String(url).split(/[?#]/)[0].replace(/\/\/[^/@]*@/, '//');
+    return traceUrl(String(url));
   }
 }
-
-/** Query parameters whose values are credentials whatever their length. */
-const CREDENTIAL = /key|token|secret|sig|auth|pass|session|credential|code/i;
 
 /**
  * Every form a credential in a URL may take: its password and each query value, as written and
@@ -54,7 +55,7 @@ function urlSecrets(url) {
     }
   };
   const raw = String(url);
-  const info = /^[a-z][a-z0-9+.-]*:\/\/([^/?#@]*)@/i.exec(raw)?.[1];
+  const info = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)@/i.exec(raw)?.[1]; // to the last at sign, as the engines read it
   if (info) add(info.includes(':') ? info.slice(info.indexOf(':') + 1) : info, 4);
   for (const pair of raw.split('#')[0].split('?').slice(1).join('?').split('&')) {
     const i = pair.indexOf('=');
@@ -67,10 +68,16 @@ function urlSecrets(url) {
 export function modelTrace(store, scope) {
   /** @type {Set<string>} */
   const secrets = new Set();
-  const scrub = (/** @type {unknown} */ s) => {
+  /** The keys these calls use, longest first, so that a secret that contains another is blanked whole. */
+  const keys = () => [...secrets].sort((a, b) => b.length - a.length);
+  // The one blanking annai has (net.js): the keys these calls use, and every credential-shaped text, an address's name and password among them.
+  // For what an error or an address quotes: it quotes what it was handed, not only what this call sent.
+  const scrub = (/** @type {unknown} */ s) => blankAll(String(s ?? ''), keys());
+  // The reply, its reasoning and its parts: the call's own keys only, as before. The conversation is rebuilt from them (parts are JSON, read back
+  // with JSON.parse), so a shape that rewrote an ordinary text of Shiori's, or ate a JSON escape, would change or break what she said and heard.
+  const unkeyed = (/** @type {unknown} */ s) => {
     let out = String(s ?? '');
-    // Longest first, so a secret that contains another is blanked whole.
-    for (const k of [...secrets].sort((a, b) => b.length - a.length)) /* en */ out = out.split(k).join('«key»');
+    for (const k of keys()) /* en */ out = out.split(k).join('«key»');
     return out;
   };
   /**
@@ -137,10 +144,12 @@ export function modelTrace(store, scope) {
      * @param {import('./contract.js').Part[]} [parts] the reply's parts, kept when the conversation is rebuilt from the log
      */
     turn(i, text, reasoning = '', parts) {
-      const data = { ...i, attempts: i.attempts.map((a) => (a.error ? { ...a, error: scrub(a.error) } : a)) };
+      // Its citations are addresses and titles of pages, whoever wrote them: blanked as an error is.
+      const citations = i.citations?.map((c) => ({ ...c, url: scrub(c.url), ...(c.title ? { title: scrub(c.title) } : {}) }));
+      const data = { ...i, ...(citations ? { citations } : {}), attempts: i.attempts.map((a) => (a.error ? { ...a, error: scrub(a.error) } : a)) };
       /** @type {[string, string][]} */
-      const texts = [['reply', scrub(text)], ['reasoning', scrub(reasoning)]];
-      if (parts) texts.push(['parts', scrub(JSON.stringify(parts))]);
+      const texts = [['reply', unkeyed(text)], ['reasoning', unkeyed(reasoning)]];
+      if (parts) texts.push(['parts', unkeyed(JSON.stringify(parts))]);
       return append({ ts: Date.now(), type: 'model.turn', actor: 'system', data }, texts);
     },
   };
