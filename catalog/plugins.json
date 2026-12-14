@@ -104,7 +104,7 @@
     {
       "id": "openai-realtime",
       "name": "OpenAI Realtime",
-      "version": "0.6.5",
+      "version": "0.6.6",
       "description": "Talks to OpenAI's Realtime API: a voice conversation in one stream, both ways, for Koe. It hasn't been tried with OpenAI's service yet.",
       "category": "developer",
       "keywords": [],
@@ -112,7 +112,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 25216,
+      "size": 25444,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -120,8 +120,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "6d4c3e28854f7552b4c63fd2021d8e8f819d2e71748737cf91fc9debc3593886",
-        "index.js": "daf9b1f5e928bacd7a0d4458762b152adc17dc9d2572df15452b6781e9271636"
+        "annai-plugin.json": "648d786202a1bcb3bd647f7b8f889c362f960234667989ba9cf8a780b67f0f3a",
+        "index.js": "5d24b5320ae55cfdf5e3ecb58468aa0333ac0574bf1d7c9dab53d3084913491b"
       }
     },
     {

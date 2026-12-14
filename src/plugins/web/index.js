@@ -123,7 +123,7 @@ export function activate(annai) {
       // Not sent on to a reader, a search service or a model provider, and not said back: annai has nowhere safe to keep a name or password (spec §9.9).
       // Its own (the parser takes it out whatever it holds), or one written the plain way inside the address's path, query or fragment (a redirect
       // link's next=; nestsUser's shape: docs/limitations.md, "An address's name and password are blanked only in their plain written form", says
-      // what it leaves). The address's own port is no part of that: what stands after its host is read.
+      // what it leaves). The check starts after the address's host and port.
       if (url.username || url.password || nestsUser(`${url.pathname}${url.search}${url.hash}`)) throw new Error("That address has a name or password before an @ (its own, or in an address inside it), and fetch doesn't send those on. Leave them out.");
       const href = url.href;
       const from = i.from ?? 0;

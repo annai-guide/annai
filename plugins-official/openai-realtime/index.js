@@ -92,8 +92,12 @@ export function activate(annai) {
   // G.711, the telephone's 8 kHz audio at a byte a sample, is audio/pcmu and audio/pcma to OpenAI; annai's helper codes it at the wire.
   /** G.711's coders, both ways, by annai's format. @type {Record<string, [(pcm: Int16Array) => Uint8Array, (b: Uint8Array) => Int16Array]>} */
   const G711 = { pcmu: [g711.pcmToUlaw, g711.ulawToPcm], pcma: [g711.pcmToAlaw, g711.alawToPcm] };
-  /** A note in the trace, every secret annai keeps blanked. @param {string} type @param {any} data */
-  const note = (type, data) => Promise.resolve(annai.secrets?.blank(data) ?? data).then((x) => annai.events?.append('sys', type, x)).catch(() => {});
+  /**
+   * A note in the trace, every secret annai keeps blanked. max: the most characters of its message, cut after the blanking, so that a key across the cut
+   * leaves no head of it. @param {string} type @param {any} data @param {number} [max]
+   */
+  const note = (type, data, max) => Promise.resolve(annai.secrets?.blank(data) ?? data)
+    .then((x) => annai.events?.append('sys', type, max && typeof x?.message === 'string' ? { ...x, message: x.message.slice(0, max) } : x)).catch(() => {});
   /** Transcription models whose language fields OpenAI refused: asked without them from then on. @type {Set<string>} */
   const noHints = new Set();
   /** Models whose language fields were refused in the session now being opened: a close before it is ready reopens without them only then. @type {Set<string>} */
@@ -290,7 +294,7 @@ export function activate(annai) {
                   flush();
                 }
               }
-              note('live.error', { code: String(e.code ?? e.type ?? ''), message: words.slice(0, 300) });
+              note('live.error', { code: String(e.code ?? e.type ?? ''), message: words }, 300);
             }
             break;
           }
@@ -338,7 +342,7 @@ export function activate(annai) {
             words('heard', m.item_id, String(m.transcript ?? ''), true);
             break;
           case 'conversation.item.input_audio_transcription.failed':
-            note('live.error', { code: String(m.error?.code ?? 'transcription'), message: String(m.error?.message ?? '').slice(0, 300) });
+            note('live.error', { code: String(m.error?.code ?? 'transcription'), message: String(m.error?.message ?? '') }, 300);
             break;
           case 'response.function_call_arguments.done':
             tool(m.call_id, m.name, m.arguments);

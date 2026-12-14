@@ -4,7 +4,7 @@ import { createMemoryStore, keysUnread } from '../fakes/store-memory.js';
 import { Registry } from '../../src/core/registry.js';
 import { tsv } from '../../src/core/tsv.js';
 import { checkTool, toolList, definitions, runTool, Stuck, resolvePath, RESULT_MAX } from '../../src/core/agent/tools.js';
-import { tracedFetch, withoutSecrets, withoutSecretsIn, traceUrl, secretFreeLog } from '../../src/core/agent/net.js';
+import { tracedFetch, withoutSecrets, withoutSecretsIn, shownWithoutSecrets, traceUrl, secretFreeLog } from '../../src/core/agent/net.js';
 import { wellFormed } from '../../src/core/web-search.js';
 import { readAppSettings } from '../../src/core/settings.js';
 import { SYS } from '../../src/core/scopes.js';
@@ -951,18 +951,54 @@ test("the model-call trace takes net.js's one list of credential names: a short 
   assert.equal(line.data.url, 'https://api.example/v1?…');
 });
 
-test("a provider's error is blanked of an address's name and password before it is cut, whether its body is JSON (cut at 500) or not (at 300): the cut can't drop the @ and leave the password's head (userinfo-fix2)", () => {
+test("a provider's error is blanked of an address's name and password before it is cut, whether its body is JSON (cut at 500) or not (at 300): the cut can't drop the @ and leave the password's head, and it leaves no part of a word (userinfo-fix2, fix5)", () => {
   const address = 'https://alice:s3cret@nas.example/dav/';
   // 480 and 280 characters, then the address: the cut falls inside the password.
   const json = errorFromResponse(400, JSON.stringify({ error: { message: `${'x'.repeat(480)} ${address} is refused` } }));
-  assert.equal(json.message, `${'x'.repeat(480)} https://«key»@nas.example/dav/ is refused`.slice(0, 500));
+  assert.equal(json.message, 'x'.repeat(480)); // the address, cut inside, goes whole: no word is shown cut
   const text = errorFromResponse(502, `${'x'.repeat(280)} ${address} is refused`);
-  assert.equal(text.message, `${'x'.repeat(280)} https://«key»@nas.example/dav/ is refused`.slice(0, 300));
+  assert.equal(text.message, 'x'.repeat(280));
   const list = errorFromResponse(400, JSON.stringify([{ error: { message: `${'x'.repeat(480)} ${address}` } }]));
   assert.equal(list.message.includes('s3cret'), false);
   assert.equal(JSON.stringify([json, text, list]).includes('s3cret'), false);
   // An ordinary error is as it was.
   assert.equal(errorFromResponse(429, JSON.stringify({ error: { message: 'You exceeded your current quota, check your plan and billing details.' } })).kind, 'credit');
+});
+
+// userinfo-fix5: the core cuts a provider's error (500 characters of a JSON message, 300 of other text) before a screen or the Trace can blank the keys annai
+// keeps, and a key across the cut would show its first characters, which no longer match it. The cut drops the part of a word it falls in, and a key
+// has no white space. Fake values only: STORED is made up, 26 characters; "ail " is filler with no letter of it.
+const STORED = 'q7Zr2mXk9TvB4nWc8LsH1pDeJf';
+/** Whether no character of the stored key is in text. @param {string} text */
+const noKey = (text) => ![...new Set(STORED)].some((c) => text.includes(c));
+const filler = (/** @type {number} */ n) => 'ail '.repeat(n / 4);
+
+test("a stored key across the cut of a provider's error shows no part of it on a screen, whether the body is JSON (cut at 500) or not (at 300); a key before the cut is blanked (userinfo-fix5)", async () => {
+  const kept = createMemoryStore();
+  await kept.tx(['secrets'], 'readwrite', (t) => t.putSecret('provider:acme:key', STORED));
+  // The key starts at 488 and at 288: the cut falls 12 characters into it.
+  const json = errorFromResponse(401, JSON.stringify({ error: { message: `${filler(488)}${STORED} is not valid` } }));
+  const text = errorFromResponse(401, `${filler(288)}${STORED} is not valid`);
+  for (const e of [json, text]) {
+    assert.equal(noKey(e.message), true, 'the error as the core reads it');
+    assert.equal(noKey(await shownWithoutSecrets(kept, e.message)), true, 'on a screen');
+  }
+  // A key that ends before the cut is whole in the message, and blanked on the screen.
+  const whole = errorFromResponse(401, JSON.stringify({ error: { message: `${filler(100)}${STORED} is not valid` } }));
+  assert.equal(whole.message.includes(STORED), true);
+  assert.equal(await shownWithoutSecrets(kept, whole.message), `${filler(100)}«key» is not valid`);
+});
+
+test("a cut on white space keeps the word before it, a cut inside a word drops that word, and a text with no white space before the cut gives the status alone (userinfo-fix5)", () => {
+  const cut = (/** @type {string} */ say) => errorFromResponse(400, JSON.stringify({ error: { message: say } })).message;
+  assert.equal(cut(`${'x'.repeat(495)} word more words`), `${'x'.repeat(495)} word`); // the 500th character ends "word", a space follows
+  assert.equal(cut(`${'x'.repeat(495)} wording more words`), 'x'.repeat(495)); // the cut falls inside "wording"
+  assert.equal(cut(`${'x'.repeat(494)} word more words`), `${'x'.repeat(494)} word`); // the cut falls where "more" starts
+  assert.equal(cut(`${'x'.repeat(499)} more words`), 'x'.repeat(499)); // the cut falls where "more" starts, after a space
+  assert.equal(cut('a short answer'), 'a short answer');
+  // A text of one long word (a blob, not words): nothing of it, and the status in its place.
+  assert.equal(cut('x'.repeat(600)), 'HTTP 400');
+  assert.equal(errorFromResponse(502, 'y'.repeat(400)).message, 'HTTP 502');
 });
 
 test("traceUrl: an address that doesn't parse is checked for a name and password before it is cut at ? or #, so a # in the password (which the shape reads) leaves no head of it (userinfo-fix3)", () => {
@@ -976,7 +1012,7 @@ test("traceUrl: an address that doesn't parse is checked for a name and password
 // userinfo-fix3: the known limitation (docs/limitations.md, "An address's name and password are blanked only in their plain written form").
 // What the shape leaves is pinned here, so that a change to it is seen and decided, not made by accident. Fake values only.
 
-test("known limitation: a password in an address stays in text when it holds white space, a slash, a ?, a backslash, a quote, a bracket or a letter outside ASCII, and, when a raw @ comes before such a character, the part after that @; so do the forms with no slashes after the scheme or no scheme (userinfo-fix3)", async () => {
+test("known limitation: a password in an address stays in text when it holds white space, a slash, a ?, a backslash, a quote, a bracket or a letter outside ASCII, and, when a raw @ comes before such a character, the password up to the last such @ is blanked and the rest stays; so do the forms with no slashes after the scheme or no scheme (userinfo-fix3)", async () => {
   const stays = [
     'Failed to parse URL from https://alice:s3 cret@nas.example/dav/',
     'Failed to parse URL from https://alice:s3\tcret@nas.example/dav/',

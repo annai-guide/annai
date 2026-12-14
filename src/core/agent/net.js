@@ -101,7 +101,7 @@ function userPass(v) {
  * white space (a space, a tab, a line break), "/", "?", a backslash, a double quote, "[", "]", "{", "}", "<", ">", "|", a backtick or a letter
  * outside ASCII (a single quote and round brackets are blanked); a name alone with any other character; an address written percent-encoded or
  * HTML-escaped; one with no slashes after its scheme, one with "//" and no scheme, and one with no scheme at all (name:password@host). Where such
- * a password ends can't be told from text by a rule, and a wider shape blanks travel words (docs/limitations.md, "An address's name and password
+ * a password ends can't be told from text by a rule, and a wider shape blanks ordinary trip text (docs/limitations.md, "An address's name and password
  * are blanked only in their plain written form"). traceUrl reads more in the address annai itself is asked for, with the URL parser: its name and
  * password go whatever they hold, and an address that doesn't parse and holds an at sign keeps only its scheme (nothing, with none), but not in one
  * written inside another address or quoted in text, and not with no scheme at all.
@@ -131,6 +131,19 @@ const SHAPES = [
  */
 export function blankAll(text, secrets) {
   return SHAPES.reduce((t, [re, to]) => t.replace(re, to), scrub(String(text ?? ''), secrets));
+}
+
+/**
+ * A provider's words, blanked of every credential shape, then cut to at most max characters at a word: a cut inside a run of characters with no
+ * white space drops that run's part, so no word is shown cut. For the words annai doesn't yet have the keys for (the core's reading of an error body,
+ * before a screen or the Trace blanks the keys annai keeps): a key has no white space, so a cut leaves it whole, to be blanked there, or leaves none of it;
+ * a cut that left its first characters would no longer match it. A cut on white space keeps the word before it; a text with no white space before max
+ * (a blob, not words) gives ''. @param {string} text @param {number} max
+ */
+export function blankedWords(text, max) {
+  const out = blankAll(text, []);
+  if (out.length <= max) return out;
+  return (/\s/.test(out[max]) ? out.slice(0, max) : out.slice(0, max).replace(/\S+$/, '')).trimEnd();
 }
 
 /* en */

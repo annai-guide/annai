@@ -116,6 +116,19 @@ test('a key the provider echoes in an error never reaches the trace', async () =
   assert.ok(log.includes('«key»'));
 });
 
+test("a key the provider echoes across the cut of its error (500 characters of a JSON message, 300 of other text) leaves no part of it in the trace (userinfo-fix5)", async () => {
+  const key = 'q7Zr2mXk9TvB4nWc8LsH1pDeJf'; // made up, 26 characters; "ail " is filler with no letter of it
+  const filler = (/** @type {number} */ n) => 'ail '.repeat(n / 4);
+  const shown = [];
+  for (const body of [JSON.stringify({ error: { message: `${filler(488)}${key} is not valid` } }), `${filler(288)}${key} is not valid`]) {
+    const store = createMemoryStore();
+    await assert.rejects(callOnce({ type: httpType([]), endpoint: endpoint(), model: model(), key, request, trace: modelTrace(store, SYS), fetch: async () => new Response(body, { status: 401 }) }),
+      (e) => e instanceof ProviderError && e.kind === 'auth');
+    shown.push((await traced(store)).find((/** @type {any} */ e) => e.type === 'net.request').data.error);
+  }
+  assert.deepEqual(shown.map((x) => [...new Set(key)].some((c) => x.includes(c))), [false, false]);
+});
+
 test("a fetch that fails is 'unreachable'", async () => {
   await assert.rejects(callOnce({ type: httpType([]), endpoint: endpoint(), model: model(), key: null, request, fetch: async () => { throw new TypeError('Failed to fetch'); } }),
     (e) => e instanceof ProviderError && e.kind === 'unreachable');
@@ -485,7 +498,7 @@ test('uploads: each photo is uploaded once and sent by id; a refused upload send
   assert.equal(bodies.at(-1).images[0], 'bytes');
 });
 
-test("a refused upload's body, quoting an address with a name and password where a cut at 300 characters would drop the @, is blanked before it is cut in the trace (userinfo-fix2)", async () => {
+test("a refused upload's body, quoting an address with a name and password where a cut at 300 characters would drop the @, is blanked before it is cut in the trace, and the cut leaves no part of a word (userinfo-fix2, fix5)", async () => {
   const { Workspace } = await import('../../src/core/workspace.js');
   const { ensureBaseScopes } = await import('../../src/core/scopes.js');
   const { Uploads } = await import('../../src/core/llm/uploads.js');
@@ -503,8 +516,30 @@ test("a refused upload's body, quoting an address with a name and password where
   await callOnce({ type: t, endpoint: endpoint(), model: model({ input: ['text', 'image'] }), key: 'k', request: /** @type {any} */ (withPhoto), fetch: /** @type {any} */ (get), uploads: new Uploads(ws), trace: modelTrace(store, SYS) });
   const [line] = (await store.tx(['events'], 'readonly', (x) => x.listEvents(SYS, { types: ['net.request'] }))).filter((e) => e.data.kind === 'upload');
   assert.equal(line.data.status, 403);
-  assert.equal(line.data.error, `${'x'.repeat(280)} https://«key»@nas.example/dav/ is not allowed`.slice(0, 300));
+  assert.equal(line.data.error, 'x'.repeat(280)); // the address, cut inside, goes whole: no word is shown cut
   assert.equal(JSON.stringify(line).includes('s3cret'), false);
+});
+
+test("a refused upload's body that quotes a key across the cut at 300 characters leaves no part of it in the trace (userinfo-fix5)", async () => {
+  const { Workspace } = await import('../../src/core/workspace.js');
+  const { ensureBaseScopes } = await import('../../src/core/scopes.js');
+  const { Uploads } = await import('../../src/core/llm/uploads.js');
+  const key = 'q7Zr2mXk9TvB4nWc8LsH1pDeJf'; // made up, 26 characters; "ail " is filler with no letter of it
+  const store = createMemoryStore();
+  const ws = new Workspace(store);
+  await ensureBaseScopes(ws);
+  const refusal = `${'ail '.repeat(72)}${key} is not allowed`; // the key starts at 288: the cut falls 12 characters into it
+  const get = async (/** @type {string} */ url) => (url.endsWith('/v1/files') ? new Response(refusal, { status: 403 }) : new Response(''));
+  const t = httpType([{ type: 'text', text: 'ok' }, { type: 'stop', reason: 'end' }], {
+    uploadRequest: (/** @type {any} */ c) => { const f = new FormData(); f.set('file', new Blob([c.bytes], { type: c.mediaType }), c.name); return { url: `${c.endpoint.baseUrl}/v1/files`, headers: {}, body: f }; },
+    readUpload: (/** @type {any} */ j) => ({ id: j.id, expiresAt: Date.now() + 1000 }),
+    build: (/** @type {any} */ c) => ({ url: `${c.endpoint.baseUrl}/v1/chat`, headers: {}, body: { images: c.request.messages[0].parts.map((/** @type {any} */ p) => p.fileId ?? 'bytes') } }),
+  });
+  const withPhoto = { messages: [{ role: 'user', parts: [{ type: 'image', mediaType: 'image/webp', data: 'AAAA', hash: 'h1' }] }] };
+  await callOnce({ type: t, endpoint: endpoint(), model: model({ input: ['text', 'image'] }), key, request: /** @type {any} */ (withPhoto), fetch: /** @type {any} */ (get), uploads: new Uploads(ws), trace: modelTrace(store, SYS) });
+  const [line] = (await store.tx(['events'], 'readonly', (x) => x.listEvents(SYS, { types: ['net.request'] }))).filter((e) => e.data.kind === 'upload');
+  assert.equal(line.data.status, 403);
+  assert.equal([...new Set(key)].some((c) => line.data.error.includes(c)), false);
 });
 
 test("a chat photo's upload limit (UPLOAD_MS) only catches a hang: a request photo of 1 MiB, the default cap until 2026-11-21 and more than it now, goes up on 2G EDGE's uplink (the second opinion's lead 1 on openrouter-f1)", async () => {
