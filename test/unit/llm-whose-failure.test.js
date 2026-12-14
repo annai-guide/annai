@@ -12,6 +12,7 @@ import { testModel } from '../../src/core/llm/check.js';
 import { speechCall } from '../../src/core/llm/speech.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
 import { Uploads } from '../../src/core/llm/uploads.js';
+import { callRole, Bench } from '../../src/core/llm/fallback.js';
 
 // Whose failure an endpoint type's error is, by position (fail-owner-next; the design check fail-owner-design.md): annai sends the request and reads
 // the reply's body, so a body whose read failed is the link's whatever the type's code then throws, and anything else the type throws that is no
@@ -341,6 +342,49 @@ test("a body that drops with an AbortError or a TimeoutError (Firefox's own word
   }
   assert.equal(registry.isDisabled('test'), false);
   assert.equal(counted(registry), 0, 'stops, limits and its own timers: none counted');
+});
+
+/** A run type (it makes its own requests) whose call runs this. @param {(c: any) => AsyncGenerator<any>} run @param {string} [type] */
+const runType = (run, type = 'test-run') => /** @type {any} */ ({ type, name: 'Run', pluginId: 'run-plugin', run });
+
+test("a run type's AbortError that annai's signal didn't cause is the link's, never a Stop: Firefox's for a reply a reset cuts while the type reads it whole (155, measured), or the type's own timer's, is unreachable, counted nothing three times, and the next model answers in its place, as Chromium and WebKit give for the same cut (run-abort-next)", async () => {
+  const firefoxCut = new DOMException('The operation was aborted. ', 'AbortError'); // Firefox 155's words, its trailing space as measured
+  const own = new AbortController();
+  own.abort();
+  for (const thrown of [firefoxCut, own.signal.reason]) {
+    const cut = runType(async function* () { throw thrown; });
+    const registry = withType('run-plugin', cut);
+    for (let n = 0; n < 3; n++) {
+      await assert.rejects(callOnce({ type: cut, endpoint: endpoint('test-run'), model: model(), key: null, request, registry }),
+        (e) => e instanceof ProviderError && e.kind === 'unreachable' && e.cause === thrown, `${thrown.message} ${n + 1}`);
+    }
+    assert.deepEqual([registry.isDisabled('run-plugin'), counted(registry)], [false, 0], 'none counted, the plugin on');
+  }
+  /** @type {any} */
+  const config = { providers: {}, models: {}, roles: { main: { models: ['m-a', 'm-b'], level: 'medium' }, utility: { models: [], level: 'low' }, decide: { models: [], level: 'off' } } };
+  for (const [x, type] of [['a', 'test-run'], ['b', 'test-answers']]) {
+    config.providers[`pv-${x}`] = { id: `pv-${x}`, plugin: 'provider-test', template: null, user: { name: x, abilities: { chat: { kind: 'chat', type, tunables: {} } } }, created: 0 };
+    config.models[`m-${x}`] = { id: `m-${x}`, provider: `pv-${x}`, ability: 'chat', template: null, user: { providerId: `model-${x}`, prices: { input: 1, output: 1 } }, created: 0 };
+  }
+  const types = new Map([['test-run', runType(async function* () { throw firefoxCut; })], ['test-answers', runType(async function* () { yield { type: 'text', text: 'Hi from B.' }; }, 'test-answers')]]);
+  const r = await callRole({ config, types, bench: new Bench(), keyFor: async () => null, sleep: async () => {}, online: () => true, role: 'main', request });
+  assert.deepEqual([r.reply.text, r.attempts.map((a) => a.outcome)], ['Hi from B.', ['unreachable', 'ok']]);
+});
+
+test("a run type stopped by annai stays a Stop whatever it throws: the Stop landing as it throws an AbortError is cancelled, annai's time limit while it waits is timeout, and its own ProviderError('cancelled') is cancelled; none counted (run-abort-next)", async () => {
+  const firefoxCut = new DOMException('The operation was aborted. ', 'AbortError');
+  const stop = new AbortController();
+  const stopped = runType(async function* () { stop.abort(); throw firefoxCut; });
+  const waits = runType(async function* (c) { await new Promise((_, no) => c.signal.addEventListener('abort', () => no(firefoxCut), { once: true })); }, 'test-waits');
+  const itsOwn = runType(async function* () { throw new ProviderError('cancelled', 'its own stop'); }, 'test-own');
+  const registry = withType('run-plugin', stopped);
+  registry.add('run-plugin', 'endpoint-type', waits);
+  registry.add('run-plugin', 'endpoint-type', itsOwn);
+  const kind = (/** @type {string} */ k) => (/** @type {unknown} */ e) => e instanceof ProviderError && e.kind === k;
+  await assert.rejects(callOnce({ type: stopped, endpoint: endpoint('test-run'), model: model(), key: null, request, registry, signal: stop.signal }), kind('cancelled'));
+  await assert.rejects(callOnce({ type: waits, endpoint: endpoint('test-waits'), model: model(), key: null, request, registry, firstOutputMs: 20 }), kind('timeout'));
+  await assert.rejects(callOnce({ type: itsOwn, endpoint: endpoint('test-own'), model: model(), key: null, request, registry }), kind('cancelled'));
+  assert.equal(counted(registry), 0);
 });
 
 test('P8: a type that ends its reading early with its own error (the reply still open) keeps its kind, and a reply read whole is as it came (headers and bytes; its status is 200, as the 204 test says)', async () => {

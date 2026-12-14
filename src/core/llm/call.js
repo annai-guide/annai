@@ -640,8 +640,8 @@ export function typeWorked(type, registry) {
  * Whatever went wrong in an endpoint type's call, as a ProviderError, by where it went wrong, never by its words: the call's own signal first (out
  * of time "timeout", stopped "cancelled", whatever was thrown as it stopped); then a reply whose body annai couldn't read (watched), "network",
  * whatever the type made of it or the browser calls it (Firefox: annai's read of a body cut mid-way gives a TypeError, the type's `res.json()` an AbortError); then an AbortError or TimeoutError the call's
- * signal didn't cause, by its name (the type's own timer, say); then the type's own ProviderError. A `run` type makes its own requests, so annai
- * has no position for them: a fetch the browser couldn't make, or a browser Event with no words (isFetchFailure, as for a tool), is the link's, as cannotConnect's (its
+ * signal didn't cause, by its name (the type's own timer, say), bar a `run` type's AbortError; then the type's own ProviderError. A `run` type makes its own requests, so annai
+ * has no position for them: a fetch the browser couldn't make or finish, or a browser Event with no words (isFetchFailure, as for a tool), is the link's, as cannotConnect reads it; an AbortError the signal didn't cause is the link's too, as annai can't tell Firefox's reset of a body read whole from the type's own timer (a Stop is the signal's) (its
  * own address as typed that can't parse is callOnce's noAddress). Anything else is a bug in its plugin, counted (spec §5.5). @param {unknown} e @param {AbortSignal} signal @param {EndpointType} type
  * @param {import('../registry.js').Registry} [registry] @param {unknown} [dropped] the error the reply's body failed with (watched)
  */
@@ -654,9 +654,9 @@ export function asProviderError(e, signal, type, registry, dropped) {
   if (signal.aborted) return stopped();
   if (dropped !== undefined) return new ProviderError('network', /* en */ 'The connection dropped.', { cause: dropped, said: { code: 'kind' } });
   if (!own && name === 'TimeoutError') return late();
-  if (!own && name === 'AbortError') return stopped();
+  if (!own && name === 'AbortError' && !type.run) return stopped();
   if (own) return e;
-  if (type.run && isFetchFailure(e)) return new ProviderError('unreachable', thrownWords(e), { cause: e });
+  if (type.run && (isFetchFailure(e) || name === 'AbortError')) return new ProviderError('unreachable', thrownWords(e), { cause: e });
   const by = ownerOf(type, registry);
   if (by) registry?.fail(by, /* en */ `endpoint type ${type.type}`, e);
   return new ProviderError('plugin', thrownWords(e), { cause: e });
