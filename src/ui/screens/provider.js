@@ -578,8 +578,9 @@ function modelsPart(ctx, id, abilityId, models) {
   const land = (e) => {
     const found = e.detail;
     if ('error' in found) {
-      // A provider's own words (a refused list's reason) may hold a key annai keeps (§9.9): shown blanked, as a model's Test shows them. Any other error here
-      // is annai's own (the connection couldn't be read): its words show as they are when the keys can't be read.
+      // A provider's own words (a refused list's reason) may hold a key annai keeps (§9.9): shown blanked, as a model's Test shows them, and so are a provider
+      // plugin's own list() error's (a plain Error, not a ProviderError: service.js's listModels throws it on). Only when the keys can't be read do the words of an
+      // error that is no ProviderError show as they are, so that the one for the unreadable keys (the connection couldn't be read) is not hidden by the note.
       const { error } = found;
       shownWithoutSecrets(ctx.store, messageOf(error), { own: !(error instanceof ProviderError) }).then((words) => status.replaceChildren(...englishIn(words, error)));
       return;

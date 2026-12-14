@@ -137,12 +137,12 @@ const showsPart = (text, secret) => Array.from({ length: secret.length - 3 }, (_
 /** What a provider echoes of a key, in two forms: after Bearer, and as the password of an address. @param {string} key @returns {string[]} */
 const echoes = (key) => [`Bearer ${key} is not valid`, `Failed to parse URL from https://alice:${key}@nas.example/dav/ is refused`];
 
-test("a key the provider echoes after Bearer or in an address, whatever characters it holds, leaves no part of it in the trace, with the cut (500 characters of a JSON message, 300 of other text) at every place around it: the call's key is blanked before the shapes (userinfo-fix6)", async () => {
+test("a key the provider echoes after Bearer or in an address, whatever characters it holds, leaves no run of 4 of its characters in the trace, with the cut (500 characters of a JSON message, 300 of other text) at every one of the 61 places from 60 characters before it to it: the call's key is blanked before the shapes (userinfo-fix6, fix7)", async () => {
   const shown = [];
   for (const key of [COLON_KEY, SLASH_KEY]) {
     for (const [max, body] of /** @type {const} */ ([[500, (/** @type {string} */ say) => JSON.stringify({ error: { message: say } })], [300, (/** @type {string} */ say) => say]])) {
       for (const echo of echoes(key)) {
-        for (let at = max - 60; at <= max; at += 3) {
+        for (let at = max - 60; at <= max; at++) {
           const store = createMemoryStore();
           await assert.rejects(callOnce({ type: httpType([]), endpoint: endpoint(), model: model(), key, request, trace: modelTrace(store, SYS), fetch: async () => new Response(body(`${'z'.repeat(at)} ${echo}`), { status: 401 }) }),
             (e) => e instanceof ProviderError && e.kind === 'auth');
@@ -151,7 +151,8 @@ test("a key the provider echoes after Bearer or in an address, whatever characte
       }
     }
   }
-  assert.equal(shown.length > 100 && !shown.includes(true), true);
+  assert.equal(shown.length, 488); // 2 keys, 2 bodies, 2 echoes, 61 places
+  assert.equal(shown.includes(true), false);
 });
 
 test("a fetch that fails is 'unreachable'", async () => {
@@ -563,14 +564,15 @@ test("a refused upload's body that quotes a key across the cut at 300 characters
   assert.equal([...new Set(key)].some((c) => line.error.includes(c)), false);
 });
 
-test("a key a refused upload's body echoes after Bearer or in an address, whatever characters it holds, leaves no part of it in the trace, with the cut at 300 characters at every place around it (userinfo-fix6)", async () => {
+test("a key a refused upload's body echoes after Bearer or in an address, whatever characters it holds, leaves no run of 4 of its characters in the trace, with the cut at 300 characters at every one of the 61 places from 60 characters before it to it (userinfo-fix6, fix7)", async () => {
   const shown = [];
   for (const key of [COLON_KEY, SLASH_KEY]) {
     for (const echo of echoes(key)) {
-      for (let at = 240; at <= 300; at += 4) shown.push(showsPart((await refusedUpload(`${'z'.repeat(at)} ${echo}`, key)).error, key));
+      for (let at = 240; at <= 300; at++) shown.push(showsPart((await refusedUpload(`${'z'.repeat(at)} ${echo}`, key)).error, key));
     }
   }
-  assert.equal(shown.length > 50 && !shown.includes(true), true);
+  assert.equal(shown.length, 244); // 2 keys, 2 echoes, 61 places
+  assert.equal(shown.includes(true), false);
 });
 
 test("a chat photo's upload limit (UPLOAD_MS) only catches a hang: a request photo of 1 MiB, the default cap until 2026-11-21 and more than it now, goes up on 2G EDGE's uplink (the second opinion's lead 1 on openrouter-f1)", async () => {

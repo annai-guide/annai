@@ -292,17 +292,18 @@ export function explainPlain(e) {
 /**
  * The core's reading of an error response. Endpoint types refine the kind with their own codes. Its message is the provider's own words, as sent
  * and cut at a word (cutAtWord: 500 characters of a JSON message, 300 of other text), or "HTTP <status>" when it gave none: not blanked, so every
- * reader of it (a screen, the log, the Trace, a model) blanks it first of the keys annai keeps, then of every credential shape.
+ * reader of it (a screen, the log, the Trace, a model) blanks it first of the keys annai keeps (the model-call Trace: of the keys its call used),
+ * then of every credential shape.
  * @param {number} status @param {string} body @param {Headers} [headers]
  * @returns {ProviderError}
  */
 export function errorFromResponse(status, body, headers) {
   const { words, max } = wordsOf(body);
   const message = cutAtWord(words, max) || `HTTP ${status}`;
-  // The kind is read from a JSON message's every word, so a cue ("context_length_exceeded") that straddles the cut still counts, and from a text body's
-  // first 300 characters, as before: a long page (an HTML error page) can hold "image" anywhere. The cut only sets what is shown.
-  const said = max === 500 ? words : words.slice(0, max);
-  return new ProviderError(kindOf(status, said, body), message, { status, retryAfter: retryAfterOf(headers) ?? retryDelayOf(body) });
+  // The kind is read from the first max characters, as it was before the cut moved to a word, for a JSON message and for other text alike: a cue
+  // ("context_length_exceeded") that lies wholly inside them counts though the cut drops its word from what is shown, and one across the cut is lost.
+  // Not from the whole of a long message: a server may echo the request in it (a "context" or an "image" in the prompt), and the reading is slow over it.
+  return new ProviderError(kindOf(status, words.slice(0, max), body), message, { status, retryAfter: retryAfterOf(headers) ?? retryDelayOf(body) });
 }
 
 /**
@@ -376,9 +377,9 @@ function kindOf(status, message, body = '') {
 /**
  * A provider's words cut to at most max characters at a word: a cut on white space keeps the word before it, a cut inside a run of characters with
  * no white space drops that run's part, so no word is shown cut; text with no white space before max (a blob, not words) gives ''. Nothing else is
- * done to them: the screens, the log and the Trace blank the keys annai keeps first, then every credential shape, in what they show. A stored key, a
- * token and an address's name and password have no white space, so the cut leaves each whole, for them to blank, or leaves none of it; a cut that left
- * a key's first characters would no longer match it. @param {string} text @param {number} max
+ * done to them: the screens, the log and the Trace blank the keys annai keeps first (the model-call Trace: the keys its call used), then every credential
+ * shape, in what they show. A key as a provider issues it, a token and an address's name and password have no white space, so the cut leaves each whole,
+ * for them to blank, or leaves none of it; a cut that left a key's first characters would no longer match it. @param {string} text @param {number} max
  */
 export function cutAtWord(text, max) {
   if (text.length <= max) return text;

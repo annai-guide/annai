@@ -1017,7 +1017,7 @@ test("a stored key echoed after Bearer, holding a character a Bearer value doesn
   const kept = createMemoryStore();
   await kept.tx(['secrets'], 'readwrite', (t) => t.putSecret('provider:acme:key', COLON_KEY));
   const seen = [];
-  // The JSON message is cut at 500 and other text at 300: the echo starts from 20 characters before the cut to the cut itself.
+  // The JSON message is cut at 500 and other text at 300: the echo starts from 40 characters before the cut to the cut itself.
   for (const [max, make] of /** @type {const} */ ([[500, (/** @type {string} */ say) => errorFromResponse(401, JSON.stringify({ error: { message: say } }))], [300, (/** @type {string} */ say) => errorFromResponse(401, say)]])) {
     for (let at = max - 40; at <= max; at++) {
       const e = make(`${'z'.repeat(at)} Bearer ${COLON_KEY} is not valid`);
@@ -1045,27 +1045,43 @@ test("a stored password holding an @ and a / that the provider quotes in an addr
   assert.equal(await shownWithoutSecrets(kept, whole.message), 'Failed to parse URL from https://«key»@nas.example/dav/'); // the key first, then the shape takes the name with it
 });
 
-test("an error's kind is read from a JSON message's every word and other text's first 300 characters, not from what the cut shows: a cue (context, image, quota, an invalid key) across the cut still decides it (userinfo-fix6)", () => {
+test("an error's kind is read from the first 500 characters of a JSON message and the first 300 of other text, as it was before the cut moved to a word: a cue wholly inside them counts though the cut drops its word from what is shown, one across the cut is lost, and one far beyond it (a request echoed in a long message, a page's image) is not read (userinfo-fix7)", () => {
   const json = (/** @type {number} */ status, /** @type {string} */ say) => errorFromResponse(status, JSON.stringify({ error: { message: say } }));
-  // A cue begins 5 characters before the cut (500 of a JSON message, 300 of other text), so the word it is in is dropped; one made of two words has the cut in its second.
+  // A cue wholly inside the first 500 characters (300 of other text) and its word run on past them: the word is dropped from what is shown, the kind stays.
+  // Each cue's word starts 10 characters before the cut; an invalid key's three words end inside it and the fourth is dropped.
   assert.deepEqual([
-    json(400, `${'x'.repeat(494)} context_length_exceeded`),
-    json(400, `${'x'.repeat(494)} image_too_large`),
-    json(429, `${'x'.repeat(494)} quota_exceeded`),
-    json(400, `${'x'.repeat(486)} invalid api key provided`),
-  ].map((e) => [e.kind, e.message.length]), [['context', 494], ['image', 494], ['credit', 494], ['auth', 498]]);
-  // Other text is read for its kind in its first 300 characters, as before (a long page, such as an HTML error page, can hold "image" anywhere): a cue
-  // whole inside them counts, though the cut drops its word from what is shown.
+    json(400, `${'x'.repeat(489)} context_length_exceeded`),
+    json(400, `${'x'.repeat(489)} image_too_large`),
+    json(429, `${'x'.repeat(489)} quota_exceeded`),
+    json(400, `${'x'.repeat(481)} invalid api key provided`),
+  ].map((e) => [e.kind, e.message.length]), [['context', 489], ['image', 489], ['credit', 489], ['auth', 497]]);
   assert.deepEqual([
     errorFromResponse(400, `${'x'.repeat(289)} context_length_exceeded`),
     errorFromResponse(400, `${'x'.repeat(289)} image_too_large`),
     errorFromResponse(429, `${'x'.repeat(289)} quota_exceeded`),
     errorFromResponse(400, `${'x'.repeat(281)} invalid api key provided`),
   ].map((e) => [e.kind, e.message.length]), [['context', 289], ['image', 289], ['credit', 289], ['auth', 297]]);
-  assert.equal(errorFromResponse(400, `<html><head><title>400 Bad Request</title></head><body>${'x '.repeat(200)}<img src="/image/logo.png"></body></html>`).kind, 'bad-request');
+  // A cue across the cut is lost, as it was before this branch: its first letters are inside, the rest is not.
+  assert.deepEqual([
+    json(400, `${'x'.repeat(497)} context_length_exceeded`),
+    json(400, `${'x'.repeat(497)} image_too_large`),
+    json(429, `${'x'.repeat(497)} quota_exceeded`),
+    json(400, `${'x'.repeat(486)} invalid api key provided`),
+    errorFromResponse(400, `${'x'.repeat(297)} context_length_exceeded`),
+  ].map((e) => e.kind), ['bad-request', 'bad-request', 'rate', 'bad-request', 'bad-request']);
+  // A cue far beyond it is not read, so a server that echoes the request in its message (a "context" or an "image" in the prompt) doesn't change the kind, and neither
+  // does an HTML error page with an image in it.
+  assert.deepEqual([
+    json(400, `${'x '.repeat(450)}image`), json(400, `${'x '.repeat(450)}context`), json(429, `${'x '.repeat(350)}billing`),
+    errorFromResponse(400, `<html><head><title>400 Bad Request</title></head><body>${'x '.repeat(200)}<img src="/image/logo.png"></body></html>`),
+  ].map((e) => e.kind), ['bad-request', 'bad-request', 'rate', 'bad-request']);
   // Without a cue, a bad request; and a message of one word over the cut gives the status alone, with the kind the words said.
-  assert.equal(json(400, `${'x'.repeat(494)} nothing_special_here`).kind, 'bad-request');
+  assert.equal(json(400, `${'x'.repeat(489)} nothing_special_here`).kind, 'bad-request');
   assert.deepEqual([json(400, `context${'x'.repeat(600)}`).message, json(400, `context${'x'.repeat(600)}`).kind], ['HTTP 400', 'context']);
+  // A long message is not read whole: the "maximum.*tokens" rule took seconds over 320,000 characters of it (measured at 4 s on this host) and takes none over 500.
+  const started = performance.now();
+  assert.equal(json(400, 'maximum '.repeat(40_000)).kind, 'bad-request');
+  assert.ok(performance.now() - started < 1000, `${performance.now() - started} ms`);
 });
 
 test("traceUrl: an address that doesn't parse is checked for a name and password before it is cut at ? or #, so a # in the password (which the shape reads) leaves no head of it (userinfo-fix3)", () => {
