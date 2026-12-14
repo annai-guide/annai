@@ -1,5 +1,5 @@
 {
-  "build": "183a17fc2ba2",
+  "build": "47dc7fa30e01",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -41,7 +41,7 @@
     "/src/core/agent/budgets.js": "6c76764ba3d6",
     "/src/core/agent/compaction.js": "a27dec310ee4",
     "/src/core/agent/context.js": "b062b6fbd2cd",
-    "/src/core/agent/halves.js": "a4e210ba7a6a",
+    "/src/core/agent/halves.js": "3a3a0d26cb1a",
     "/src/core/agent/instructions.js": "545d40b8380f",
     "/src/core/agent/listen.js": "41cbb9219102",
     "/src/core/agent/log.js": "58b0e11f6639",

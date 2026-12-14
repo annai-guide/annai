@@ -751,7 +751,8 @@ export class Halves {
    * A live session's part (a message, a wake, a note) once Koe has the conversation open. When no session can open, Koe's
    * next model takes it; with none left, a card says so, and Kokoro talks directly at once, told so (with what it last told
    * Koe that didn't reach the user), the wake's reminders said by annai only if it can't; a session that closed
-   * meanwhile leaves them to annai. A close while the session connects, any but a tap, leaves what the session had not taken to this part at once, and hands no
+   * meanwhile leaves them to annai. A dead link rests nothing, so no next model is tried: their line then gets the card of a start that failed
+   * (asking them to send it again) while Koe stays live. A close while the session connects, any but a tap, leaves what the session had not taken to this part at once, and hands no
    * copy of it on (live.js #go): this part places it, once (an urgent wake, an immediate note and a typed line wait for the session's open to end, its connection and then the
    * microphone, as before; a tap's close waits for it too). Start fresh is the exception for Kokoro's notes: the close shows them above the divider itself (live.js close), and #go finds
    * them gone. @param {() => Promise<boolean>} fn @param {Wake} w
@@ -1114,8 +1115,9 @@ export class Halves {
   /**
    * A tap's live session could not open: Koe's way is worked out again. If another Realtime model now answers, the tap goes to it;
    * if Classic (or Kokoro) can answer and is idle, the tap goes to it (a tap on a half at work would stop its turn);
-   * else the user is told: with Koe still live (the link failed, which rests nothing), to tap again; with Koe down, that Shiori answers. A line sent into the same open also gets its own card,
-   * since that open failed for it; where Koe has another model to try, the line's card comes only if that one fails for it too (#live): the tap says what a tap does, the line what theirs needs.
+   * else the user is told: with Koe still live (the link failed, which rests nothing), to tap again; with Koe down, that Shiori answers (also when the tap went to Kokoro).
+   * With Koe still live, a line sent into the same open also gets its own card, since that open failed for it: the tap says what a tap does, the line what theirs needs. After a provider's refusal
+   * the line goes to Koe's next model or Koe · Chat with no card, unless that model fails too with Koe still live; with Koe down, Shiori's notice comes instead (#live).
    */
   async #liveTapFailed() {
     const was = this.#liveId;

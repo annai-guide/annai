@@ -3,19 +3,13 @@
 // consistently", and 2026-11-29: "before we are out in the wild with maybe spotty internet"). The line stays in the conversation as it is; nothing is sent again or
 // elsewhere. The card is about the link, not about whether Koe answered, which annai can't know (no provider says which input a reply answers): LiveKoe marks the
 // line when it is placed (send), and only a close ends the mark, so a lookup, her already_told, a card of hers (show), an urgent note she says aloud and her answer to the
-// line itself leave the card as it is. Their own speech is pinned in the microphone case only (the card is then main's whatever the mark says; no test
-// has them speak with no microphone listening). With the microphone listening or starting the words are the card of main's, "Tap to try again.", whether or not a line went in; a tap whose open
-// fails on a dead link gets U161's "Koe's live voice couldn't start. Tap to try again.", and a line sent into that open also gets its own card, since that open failed for it (where Koe has
-// another model to try, only if that one fails for it too). Where Kokoro answers too, both cards show, and the words stay true. The card is the link's: a provider's own close makes no try
-// and shows none (here a 1008 with a refused key's words). A bare 1008, Gemini's idle close, is read as not found: no try and no card as well (live.js #closed), and no rest once the session
-// was up (live-idle-close.test.js). A model that rests after two silent sessions shows none.
-// On ec1eb198d's src (the head of fix round 2) most of the tests the file then had fail, most on the new words alone; with only the new words put in, these 7 still fail and pin
-// the round's logic: the tapped session with a line (a), the line she answered (b), the lookup with the microphone listening (c), the line and their speech (d),
-// the fresh connect with the microphone listening (e), and the two where an urgent note she says aloud comes with the line (f, g). The 4 that pass on both are pins:
-// the refused cold open that Koe · Chat answers, the two live models refused, Koe's voice off by the time Halves reads its way, and the close that ends the mark
-// (the line, another conversation opened, a note's session there with no microphone: no card). Fix round 4 added three: the card of a line answered by a show card
-// alone (fails when a card of hers clears the mark again, live.js #tool), the 1008 close with a refused key's words and the two silent sessions (each fails when #gone's `sent` ignores the
-// link), and changed one: a tap and a line failing in one open show both cards (it fails on round 3's halves.js, which hid the tap's). Lines are synthetic.
+// line itself leave the card as it is. Their own speech is pinned in the microphone case only (the card is then "Tap to try again." whatever the mark says; no test
+// has them speak with no microphone listening). With the microphone listening or starting the words are "Tap to try again.", whether or not a line went in; a tap whose open
+// fails on a dead link gets U161's "Koe's live voice couldn't start. Tap to try again.", and, with Koe still live, a line sent into that open also gets its own card, since that open failed for it.
+// Where Kokoro answers too, both cards show, and the words stay true. The card is the link's: a refused key's or a not-found close makes no try and shows none (here a 1008 with a refused key's words).
+// A bare 1008, Gemini's idle close, is read as not found: no try and no card either (live.js #closed), and no rest once the session was up (live-idle-close.test.js).
+// No card shows either where something else answers the line (Koe · Chat after a refused open, Shiori when Koe's live voice is off) or where the close isn't the link's (a close that ends the mark,
+// a refused key, two silent sessions): those tests pin it. Lines are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
@@ -30,7 +24,7 @@ const spoken = async (/** @type {any} */ k) => (await k.events(['out.speak'])).m
 const lines = async (/** @type {any} */ k) => (await k.events(['msg.user'])).map((/** @type {any} */ e) => e.data.text);
 const BODY = 'If no answer comes, send your message again.';
 const GONE = [["Koe's live voice was interrupted", BODY]];
-const TAP = [["Koe's live voice was interrupted", 'Tap to try again.']]; // the microphone listening: the card as on main, whether or not a line went in
+const TAP = [["Koe's live voice was interrupted", 'Tap to try again.']]; // the microphone listening: the same card whether or not a line went in
 /** Keep my music playing: a session annai opens by itself (a note's) opens no microphone (spec 10.1). @param {any} k */
 const keep = async (k) => { await updateAppSettings(k.ws, { voice: { keepMusic: true } }); await k.voice.refresh(); };
 const COULDNT = [["Koe's live voice couldn't start", BODY]];
@@ -138,7 +132,7 @@ test('a typed line on a link that dies with its socket up: no answer, and the fr
   }
 });
 
-test('a tapped session listening, a line typed, and the link dies before her answer: "Tap to try again.", as on main (the microphone listening decides the words)', async () => {
+test('a tapped session listening, a line typed, and the link dies before her answer: "Tap to try again." (the microphone listening decides the words)', async () => {
   const k = await liveKit([{ said: 'It opens at nine.', audio: tone(0.2), delayMs: 100_000 }]);
   try {
     k.agent.tap();
@@ -192,7 +186,7 @@ test('a cold open the provider refuses (its model rests) with Koe · Chat next: 
   }
 });
 
-// The final review's rounds (live-gone-next, fix rounds 1 and 2): the line is marked, not its wait, so the card shows for every shape of a lost session a line went into; then Halves' cold open (#live) and its tap's card.
+// The line is marked, not its wait, so the card shows for every shape of a lost session a line went into; then Halves' cold open (#live) and its tap's card.
 
 /** The link is dead from now, but each connect waits for release(), and then makes the real one: a connect that ends well, late. @param {any} k */
 function held(k) {
@@ -336,7 +330,7 @@ test('a line typed while a silent session\'s fresh connection is made on a dead 
   }
 });
 
-test('a line typed while a silent session\'s fresh connection is made on a dead link (the microphone listening): "Tap to try again.", as on main', async () => {
+test('a line typed while a silent session\'s fresh connection is made on a dead link (the microphone listening): "Tap to try again."', async () => {
   const k = await liveKit([{ silent: true }]);
   try {
     k.agent.tap();
@@ -557,7 +551,7 @@ test('the line goes back behind an urgent note she answers aloud, goes in again,
   }
 });
 
-// Fix round 4 (the pins re-review 3 found missing): what a line's card is NOT shown for, and the card after her card alone.
+// What a line's card is NOT shown for, and the card after her card alone.
 test('a line she answers with a card alone (show), then the link dies, no microphone: the card of the line (a card of hers answers nothing the page can know)', async () => {
   const k = await liveKit([{ tool: { name: 'show', args: { card: { title: 'The museum', text: 'It opens at ten.' } } } }]);
   try {
