@@ -2207,10 +2207,11 @@ export class LiveKoe {
   }
 
   /**
-   * Only in its caller's generation: a close since did it all (a tap may have opened another). Two cards, each for what the page knows, never for why the session ended (the close
-   * and Halves' hand-on go as ever): "Tap to try again." while the microphone is listening or starting and this model does not rest, so a tap opens it again (the bench, which Halves'
-   * way reads too: a rested model is left for Koe's next, and a tap there would stop an answer handed on); else the line's card where a line of theirs went in. cards: false for a close
-   * read as "not found", Gemini's idle close among them, which a line answered minutes before can meet. @param {boolean} cut @param {number} [gen] @param {boolean} [cards]
+   * Only in its caller's generation: a close since did it all (a tap may have opened another). Two cards, each for what the page knows (the microphone, a line of theirs, whether this model rests),
+   * not for why the session ended (the close and Halves' hand-on go as ever); the one exception is a close read as "not found", which gives none (cards: false; Gemini's idle close is one, which a line
+   * answered minutes before can meet). "Tap to try again." while the microphone is listening or starting and this model does not rest, so a tap opens it again (the bench, which Halves' way reads too: a
+   * rested model is left for Koe's next, and a tap there would stop an answer handed on), unless the traveller turned Koe's live voice off in Settings meanwhile; else the line's card where a line of theirs went in.
+   * @param {boolean} cut @param {number} [gen] @param {boolean} [cards]
    */
   #gone(cut, gen = this.#gen, cards = true) {
     if (this.state === 'closed' || gen !== this.#gen) return;
@@ -2224,7 +2225,8 @@ export class LiveKoe {
   }
 
   /**
-   * A card: a session a line of theirs went into ended without them (#gone: whatever ended it, but a "not found" close), or a dead link kept any from coming up for it (Halves #live). A provider's refusal at the open rests the model instead:
+   * A card: a session a line of theirs went into ended without them (#gone: whatever ended it, but a "not found" close), or no session could come up for it while Koe stays live (a dead link keeps any from coming up, or a refused
+   * open's next live model fails to open too: Halves #live). A provider's refusal at the open rests the model instead:
    * Koe's next model, or Koe · Chat, takes the line with no card, or with none left Halves says that Shiori answers. It claims nothing of her answer, which the page can't know: they send
    * it again if none comes (Kokoro's may, beside it). @param {string} title
    */

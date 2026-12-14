@@ -2,7 +2,7 @@
 // microphone opens at once, while it still connects, as on a session that drops while it listens: what is said waits for the new connection (the design
 // check of 2026-12-12, micless3-design-fable.md, its route T, which closed a Deferred entry of this shape). A tap on Shiori is to mean that the traveller wants to talk
 // (the user's pick, 2026-11-30, "Tap always talks"; not built yet as a whole: a second tap here still stops the session, as on a listening one). Without route T every test
-// here fails but five: a reminder's microphone stays let go (two pins), and a session ends that the link did not lose (three: Gemini's idle close shows no card, twice; the model silent twice shows the card of its own end). Lines and places are synthetic.
+// here fails but five (built and run, 2026-12-14: #listen's two checks back to `this.#s` alone, as before route T: 21 of the 26 fail): a reminder's microphone stays let go (two pins), and a session ends that the link did not lose (three: Gemini's idle close shows no card, twice; the model silent twice shows the card of its own end). Lines and places are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
