@@ -22,15 +22,15 @@ export function setupOf(registry, pluginId) {
   return registry?.entries('provider-setup').find((e) => e.pluginId === pluginId)?.item ?? null;
 }
 
-/** A part of a setup run; a bug in it counts against its plugin (spec §5.5) and gives null, and one that returns ends its run of failures. @param {any} registry @param {string} pluginId @param {string} what @param {() => any} fn */
-function guarded(registry, pluginId, what, fn) {
+/** A part of a setup run; a bug in it counts against its plugin (spec §5.5) and gives null, and one that returns ends its run of failures. @param {any} registry @param {string} pluginId @param {string} what @param {() => any} fn @param {boolean} [logWords] a non-crash's words are logged too */
+function guarded(registry, pluginId, what, fn, logWords = false) {
   try {
     const got = fn();
     registry?.succeeded(pluginId);
     return got;
   } catch (e) {
+    if (logWords || isPluginBug(e)) registry?.threw(pluginId, what, e);
     if (!isPluginBug(e)) throw e;
-    registry?.fail(pluginId, what, e);
     return null;
   }
 }
@@ -38,13 +38,13 @@ function guarded(registry, pluginId, what, fn) {
 /**
  * One ability's call as its plugin's setup adjusts it: its headers join the ability's, but never one
  * that carries the key (authorization, x-api-key, the provider's keyHeader: protocols put their own
- * headers after the key's), and its classify is asked before the protocol's.
+ * headers after the key's), and its classify is asked before the protocol's. A headers that throws words is logged, then rethrown.
  * @param {import('../registry.js').Registry | undefined} registry @param {string} pluginId @param {import('./contract.js').EndpointType} type
  * @param {import('./config.js').Endpoint} endpoint @param {string} [keyHeader]
  */
 export function adjusted(registry, pluginId, type, endpoint, keyHeader = '') {
   const s = setupOf(registry, pluginId);
-  /* en */ const own = s?.headers && guarded(registry, pluginId, 'provider headers', () => s.headers?.(endpoint.ability));
+  /* en */ const own = s?.headers && guarded(registry, pluginId, 'provider headers', () => s.headers?.(endpoint.ability), true);
   const keys = ['authorization', 'x-api-key', keyHeader.toLowerCase()];
   const headers = Object.fromEntries(Object.entries(own && typeof own === 'object' ? own : {}).filter(([k, v]) => typeof v === 'string' && !keys.includes(k.toLowerCase())));
   const classify = s?.classify;

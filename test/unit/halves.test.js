@@ -573,6 +573,19 @@ test("Kokoro's list fails: Koe gets a note and tells the user it couldn't check;
   assert.ok((await shown(k)).some(([, half, text]) => half === 'koe' && /couldn't check/.test(text)));
 });
 
+test("Kokoro's only model refuses in its plugin's own words while Koe waits: Koe's note names the model and gives the words, not the plugin's fixed sentence", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ error: 'plugin', message: 'Acme token is missing. Sign in again on its page.' }]], { koe: { type: { rules: [
+    { match: 'the user wrote', reply: calls(['speak', { text: "I'm checking." }], ['tell_kokoro', { text: 'Open now?' }]) },
+    { match: 'a note from Kokoro', reply: calls(['speak', { text: "Sorry, I couldn't check that." }]) },
+  ] } } });
+  k.agent.send('Is Nepenthe open?');
+  await idleAtOnce(k);
+  const failed = (await k.events(['note'])).filter((e) => e.data.why === 'kokoro-failed');
+  assert.equal(failed.length >= 1, true);
+  assert.equal(failed[0].data.text, "Kokoro couldn't check: model-0: Acme token is missing. Sign in again on its page. Tell the user you couldn't check, and offer to try again.");
+});
+
 test('final text: passed to Koe when the turn told no one and never slept; text beside tool calls is not', async (t) => {
   useClock(t);
   const k = await agentKit([{ rules: [

@@ -7,6 +7,7 @@ import { createLlm } from '../../src/core/llm/service.js';
 import { getKey, readConfig, saveRoles, saveProvider, providerOf } from '../../src/core/llm/config.js';
 import { setupUi, drawPanel, readyFeatured, isProviderEntry, installMissing } from '../../src/ui/provider-setup.js';
 import { setupOf } from '../../src/core/llm/setup.js';
+import { whyOf, whyWords } from '../../src/core/llm/fallback.js';
 import { SYS, SYS_SETTINGS } from '../../src/core/scopes.js';
 import { list as llamacppList } from '../../plugins-official/provider-llamacpp/index.js';
 
@@ -45,7 +46,7 @@ const ACME = {
       keyField: t.keyField,
       panel: (ui, provider) => t.panel(ui, provider),
       classify: (status, body, ability) => (/quota for today/.test(body) ? 'rate' : /odd kind/.test(body) ? 'banana' : /a number/.test(body) ? 42 : null),
-      headers: t.noHeaders ? undefined : (ability) => ({ 'x-acme-ability': ability, ...t.headers }),
+      headers: t.noHeaders ? undefined : (ability) => { if (t.refuse) throw new Error(t.refuse); return { 'x-acme-ability': ability, ...t.headers }; },
       list: (c) => t.list(c),
     });
   }`,
@@ -423,6 +424,33 @@ test("the headers hook can't set the key's own headers: authorization, x-api-key
     assert.equal(sent.Authorization, undefined);
   } finally {
     /** @type {any} */ (globalThis).acme.headers = {};
+  }
+});
+
+test("a headers hook that throws words, not a crash, fails its own model only: the next model answers, nothing is sent to it, one uncounted plugin.error line over every call, the plugin stays on, Try this model still shows the words, and alone the card names the model with them (setup-throw-next)", async () => {
+  const k = await kit();
+  const acme = await k.llm.addProvider('provider-acme', { key: 'sk-acme-1' });
+  const other = await k.llm.addModelById(await k.llm.addProvider('provider-other', { key: 'sk-other' }), 'chat', 'other-1');
+  const cfg = await readConfig(k.ws);
+  const mine = /** @type {any} */ (Object.values(cfg.models).find((m) => m.provider === acme)).id;
+  const words = 'Acme token is missing. Sign in again on its page.';
+  /** @type {import('../../src/core/llm/contract.js').Request} */
+  const request = { messages: [{ role: 'user', parts: [{ type: 'text', text: 'Hi' }] }] };
+  /** @type {any} */ (globalThis).acme.refuse = words;
+  try {
+    await saveRoles(k.ws, { ...cfg.roles, main: { models: [mine, other], level: 'off' } });
+    for (let i = 0; i < 4; i++) {
+      const r = await k.llm.call({ request });
+      assert.deepEqual(r.attempts.map((a) => [a.name, a.outcome, a.error]), [['Acme one', 'plugin', words], ['other-1', 'ok', undefined]]);
+    }
+    assert.deepEqual(k.reached.filter((r) => r.url.startsWith('https://acme.test/')), [], 'nothing was sent to Acme');
+    await assert.rejects(k.llm.callModel({ modelId: mine, request }), (/** @type {any} */ e) => e.message === words);
+    assert.deepEqual(k.events.filter((e) => e.type === 'plugin.error').map((e) => [e.actor, e.data]), [['plugin:provider-acme', { name: 'provider headers', message: words }]]);
+    assert.equal(k.registry.isDisabled('provider-acme'), false);
+    await saveRoles(k.ws, { ...cfg.roles, main: { models: [mine], level: 'off' } });
+    assert.equal(whyWords(whyOf(await k.llm.call({ request }).catch((e) => e))), `Acme one: ${words}`);
+  } finally {
+    /** @type {any} */ (globalThis).acme.refuse = undefined;
   }
 });
 

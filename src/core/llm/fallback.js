@@ -675,7 +675,14 @@ export async function callRole(c) {
     // protocol then gets none to tell it. Its plugin's setup may add headers and sharpen error kinds (decision 15).
     const own = await c.keyFor(pRec.id);
     if (own) c.trace?.secret(own);
-    const set = adjusted(c.registry, pRec.plugin, type, endpointOf(pRec, rec.ability, type.tunables), provider.keyHeader);
+    let set;
+    try {
+      set = adjusted(c.registry, pRec.plugin, type, endpointOf(pRec, rec.ability, type.tunables), provider.keyHeader);
+    } catch (e) {
+      // headers() threw words (setup.js logs them): this model fails.
+      attempts.push({ model: id, name: model.name, outcome: 'plugin', ms: 0, error: thrownWords(e) });
+      return null;
+    }
     const { endpoint, key } = sendKey(set.endpoint, own, provider.keyHeader);
     let repairs = 0;
     let uploadRetries = 0;

@@ -1601,7 +1601,7 @@ export class Halves {
     const kind = attempts.map((a) => a.outcome).find((o) => o !== 'benched' && o !== 'ok');
     const plain = whyWords(why, true);
     // Only resting models: why they rest is the failure before.
-    if (rest || kind || !attempts.length) this.#why = rest ? `${rest.name}: ${rest.error}.` : kind ? explainPlain(new ProviderError(/** @type {any} */ (kind), plain)) : plain;
+    if (rest || kind || !attempts.length) this.#why = rest ? `${rest.name}: ${rest.error}.` : kind && kind !== 'plugin' ? explainPlain(new ProviderError(/** @type {any} */ (kind), plain)) : plain;
     if (!this.#failTold && (this.#asked || this.koe.waiting)) {
       this.#failTold = true;
       this.#asked = false;
