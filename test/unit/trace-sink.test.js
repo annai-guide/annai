@@ -146,7 +146,7 @@ test("the sink refuses what isn't a batch: not JSON, no entries, too many", asyn
   }
 });
 
-// 10 s: about 300 times what a working refusal takes here (about 30 ms), so a loaded machine never trips it and a broken refusal is stopped; SIGKILL, so it holds even for a sink that ignores SIGTERM.
+// 10 s: about 300 times what a working refusal takes here (about 35 ms), so a loaded machine doesn't trip it in practice and a broken refusal is stopped; SIGKILL, so it holds even for a sink that ignores SIGTERM.
 /** @param {string[]} args */
 const run = (args) => spawnSync(process.execPath, [script, ...args], { encoding: 'utf8', timeout: 10_000, killSignal: 'SIGKILL' });
 

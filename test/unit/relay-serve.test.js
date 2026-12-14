@@ -67,7 +67,7 @@ test("the runner keeps off annai's own ports, and asks for the app's address", a
   // Its own key and data files and a time limit: if a refusal broke, the relay it started would key itself here and be stopped, not run on with the home folder's key.
   const dir = await mkdtemp(join(tmpdir(), 'annai-relay-'));
   const own = ['--keys', join(dir, 'vapid.json'), '--data', join(dir, 'data.json')];
-  // 10 s: about 250 times what a working refusal takes here (about 40 ms), so a loaded machine never trips it and a broken refusal is stopped; SIGKILL, so it holds even for a server that ignores SIGTERM.
+  // 10 s: about 250 times what a working refusal takes here (about 40 ms), so a loaded machine doesn't trip it in practice and a broken refusal is stopped; SIGKILL, so it holds even for a server that ignores SIGTERM.
   /** @param {string[]} args */
   const run = (args) => spawnSync(process.execPath, [serve, ...args, ...own], { encoding: 'utf8', timeout: 10_000, killSignal: 'SIGKILL' });
   try {
