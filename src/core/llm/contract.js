@@ -299,8 +299,10 @@ export function explainPlain(e) {
 export function errorFromResponse(status, body, headers) {
   const { words, max } = wordsOf(body);
   const message = cutAtWord(words, max) || `HTTP ${status}`;
-  // The kind is read from every word the provider sent: the cut only sets what is shown, and a cue ("context_length_exceeded") may straddle it.
-  return new ProviderError(kindOf(status, words, body), message, { status, retryAfter: retryAfterOf(headers) ?? retryDelayOf(body) });
+  // The kind is read from a JSON message's every word, so a cue ("context_length_exceeded") that straddles the cut still counts, and from a text body's
+  // first 300 characters, as before: a long page (an HTML error page) can hold "image" anywhere. The cut only sets what is shown.
+  const said = max === 500 ? words : words.slice(0, max);
+  return new ProviderError(kindOf(status, said, body), message, { status, retryAfter: retryAfterOf(headers) ?? retryDelayOf(body) });
 }
 
 /**
