@@ -443,6 +443,221 @@ test('a tap and a typed line failing in one open on a dead link: both cards, the
   }
 });
 
+/**
+ * Two live models: the first refuses the open (it rests), each connect to it waiting for release(); the next is the stand-in's, or a dead link (dead2: it hangs
+ * until fail2()). seen: the models asked, in order. @param {any} k @param {{ held?: boolean, dead2?: boolean }} [o]
+ */
+function refusedFirst(k, { held = false, dead2 = false } = {}) {
+  const real = k.llm.live;
+  /** @type {string[]} */
+  const seen = [];
+  /** @type {() => void} */
+  let release = () => {};
+  const gate = held ? new Promise((r) => { release = () => r(undefined); }) : null;
+  /** @type {() => void} */
+  let fail2 = () => {};
+  const gate2 = new Promise((_, rej) => { fail2 = () => rej(new ProviderError('unreachable', 'No link.')); });
+  gate2.catch(() => {});
+  k.llm.live = async (/** @type {string} */ id, /** @type {any[]} */ ...rest) => {
+    seen.push(id);
+    if (id === 'm-live') {
+      await gate;
+      throw new ProviderError('server', 'The live service refused the session.');
+    }
+    if (dead2) await gate2;
+    return real(id, ...rest);
+  };
+  return { seen, release, fail2 };
+}
+/** It joins the open under way once the session's send() (or wake()) has begun. @param {any} k @param {'send' | 'wake'} [how] */
+function joined(k, how = 'send') {
+  const live = k.agent.live;
+  const fn = live[how].bind(live);
+  let entered = false;
+  live[how] = (/** @type {any[]} */ ...a) => { entered = true; return fn(...a); };
+  return () => entered;
+}
+const TAPS = ["Koe's live voice couldn't start", 'Tap to try again.'];
+/** How long a card that must not come is waited for: it would come within the tap's two reads once the open ends (in memory, milliseconds), so this is slack for a loaded host, not a measure. */
+const ABSENT_MS = 300;
+
+// A tap and another input share an open the first live model refuses, and Koe's next live model takes that input: the tap's card waits for that open to end (it was the
+// Deferred entry "A failed tap's card can show while Koe's next live model answers", removed with this change; what is left is in the "A tap" bullet of the known limitation on a
+// line the link, the provider or the model loses, docs/limitations.md): up, no card; failed, both cards, and the tap asks no model again.
+for (const [name, how, input] of /** @type {[string, 'send' | 'wake', (k: any) => unknown][]} */ ([['a typed line', 'send', (k) => k.agent.send(LINE)], ['a reminder', 'wake', (k) => k.agent.wake({ kind: 'trigger', text: 'something fired' })]])) {
+  test(`a tap's open the first live model refuses, ${name} sent into it while it connects, and the next live model answers: no card (the tap's "couldn't start" never shows over her answer)`, async () => {
+    const k = await liveKit([{ said: 'It opens at nine.', audio: tone(0.2) }], { live: { second: true } });
+    try {
+      await k.voice.unlock();
+      const m = refusedFirst(k, { held: true });
+      k.agent.tap();
+      await until(() => m.seen.length === 1, 5000);
+      const entered = joined(k, how);
+      input(k);
+      await until(entered, 5000);
+      await new Promise((r) => setTimeout(r, 50)); // slack: send() joins the open in the tick it is called (entered); this is margin before the open is released
+      m.release();
+      await soon(async () => (await spoken(k)).includes('It opens at nine.'), 10_000);
+      await new Promise((r) => setTimeout(r, ABSENT_MS));
+      await idleAtOnce(k);
+      assert.deepEqual(notes(k), []);
+      assert.deepEqual(m.seen, ['m-live', 'm-live2'], 'the next model, once');
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+test("a tap's open the first live model refuses, and the line's open on the next model is up before Halves has read Koe's way again for the tap: no card", async () => {
+  const k = await liveKit([{ said: 'It opens at nine.', audio: tone(0.2) }], { live: { second: true } });
+  try {
+    await k.voice.unlock();
+    const m = refusedFirst(k, { held: true });
+    const refresh = k.voice.refresh.bind(k.voice);
+    let held = false;
+    k.voice.refresh = async (/** @type {any[]} */ ...a) => {
+      if (!held && String(new Error().stack).includes('liveTapFailed')) { // the tap's read of Koe's way waits until the line's session is up
+        held = true;
+        await until(() => k.agent.live.state === 'open', 5000);
+      }
+      return refresh(...a);
+    };
+    k.agent.tap();
+    await until(() => m.seen.length === 1, 5000);
+    const entered = joined(k);
+    k.agent.send(LINE);
+    await until(entered, 5000);
+    m.release();
+    await soon(async () => (await spoken(k)).includes('It opens at nine.'), 10_000);
+    await new Promise((r) => setTimeout(r, ABSENT_MS));
+    await idleAtOnce(k);
+    assert.ok(held, 'the tap read its way after the session was up');
+    assert.deepEqual(notes(k), []);
+    assert.deepEqual(m.seen, ['m-live', 'm-live2']);
+  } finally {
+    await k.done();
+  }
+});
+
+// The line's open came up while the tap waited for it, and the page went out of view before the tap's second read of Koe's way finished: the session is closed again by then, but the
+// tap's card is still not shown (what the awaited open returned decides, not the session's state at the read). The line gets its own card at that close, and that is all.
+test("a tap's open the first live model refuses, the line's open on the next model comes up while the tap waits for it, and the page goes out of view before the tap's second read ends: the line's card only, never the tap's", async () => {
+  const k = await liveKit([{ said: 'It opens at nine.', audio: tone(0.2), delayMs: 100_000 }], { live: { second: true } });
+  try {
+    await k.voice.unlock();
+    const m = refusedFirst(k, { held: true });
+    const refresh = k.voice.refresh.bind(k.voice);
+    let reads = 0;
+    // What the hook sees is recorded and asserted below, in the test body: a throw here would run in Halves' own call chain (its .catch takes it), and fail the test on something else.
+    let underWay = false;
+    let stateAtSecond = '';
+    k.voice.refresh = async (/** @type {any[]} */ ...a) => {
+      if (String(new Error().stack).includes('liveTapFailed')) {
+        reads += 1;
+        if (reads === 1) underWay = await until(() => k.agent.live.opening, 5000).then(() => true, () => false); // the line's open is under way when the tap looks (it waits for that open)
+        if (reads === 2) { // after that open came up: the page goes out of view during the tap's second read
+          stateAtSecond = k.agent.live.state;
+          /** @type {any} */ (globalThis).document = { visibilityState: 'hidden' };
+          k.agent.hush('away');
+        }
+      }
+      return refresh(...a);
+    };
+    k.agent.tap();
+    await until(() => m.seen.length === 1, 5000);
+    m.release(); // the tap's open is refused: Halves' follow-up begins
+    await until(() => reads === 1, 5000);
+    const sending = k.agent.send(LINE);
+    await soon(async () => reads === 2, 10_000);
+    await Promise.resolve(sending).catch(() => false);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    await new Promise((r) => setTimeout(r, ABSENT_MS));
+    await idleAtOnce(k);
+    assert.ok(underWay, "the line's open was under way when the tap looked");
+    assert.equal(stateAtSecond, 'open', "the line's session came up before the tap's second read");
+    assert.deepEqual(notes(k), GONE, "the line's card at the page's close, and no tap card after it");
+    assert.deepEqual(m.seen, ['m-live', 'm-live2']);
+  } finally {
+    delete /** @type {any} */ (globalThis).document;
+    await k.done();
+  }
+});
+
+test('a tap and a typed line called back to back, the first live model refusing at once, and the next answering the line: no card', async () => {
+  const k = await liveKit([{ said: 'It opens at nine.', audio: tone(0.2) }], { live: { second: true } });
+  try {
+    await k.voice.unlock();
+    const m = refusedFirst(k);
+    k.agent.tap();
+    k.agent.send(LINE);
+    await soon(async () => (await spoken(k)).includes('It opens at nine.'), 10_000);
+    await new Promise((r) => setTimeout(r, ABSENT_MS));
+    await idleAtOnce(k);
+    assert.deepEqual(notes(k), []);
+    assert.equal(texts(k).filter((t) => t.includes(LINE)).length, 1, 'the next model has the line');
+    assert.deepEqual(m.seen, ['m-live', 'm-live2']);
+  } finally {
+    await k.done();
+  }
+});
+
+test("a tap and a typed line share an open the first live model refuses, and the next is a dead link: both cards, the tap's and the line's, and the dead one is asked once (a pin)", async () => {
+  const k = await liveKit([{ said: 'It opens at nine.', audio: tone(0.2) }], { live: { second: true } });
+  try {
+    await k.voice.unlock();
+    const m = refusedFirst(k, { held: true, dead2: true });
+    k.agent.tap();
+    await until(() => m.seen.length === 1, 5000);
+    const entered = joined(k);
+    k.agent.send(LINE);
+    await until(entered, 5000);
+    await new Promise((r) => setTimeout(r, 50)); // slack, as above
+    m.release();
+    await until(() => m.seen.includes('m-live2'), 5000);
+    await new Promise((r) => setTimeout(r, 100)); // slack: the next model's connect is under way (m.seen has it) before it is made to hang up
+    m.fail2();
+    await soon(async () => notes(k).length === 2, 10_000);
+    await new Promise((r) => setTimeout(r, ABSENT_MS));
+    await idleAtOnce(k);
+    assert.deepEqual([...notes(k)].sort(), [COULDNT[0], TAPS].sort(), 'the tap to tap, the line to send it again');
+    assert.deepEqual(m.seen, ['m-live', 'm-live2'], 'the tap never asks the dead one again');
+    assert.equal(k.agent.koeState, 'live');
+  } finally {
+    await k.done();
+  }
+});
+
+// The tap's follow-up reads Koe's way again after its open failed; another conversation opened meanwhile is not the tap's: nothing starts there (no microphone opens with no tap).
+test("a tap's open fails, and another conversation is opened while Halves reads Koe's way again: no tap follows into it (no microphone opens)", async () => {
+  const k = await liveKit([], { live: { second: true } });
+  try {
+    await k.voice.unlock();
+    const real = /** @type {any} */ (k.llm.live);
+    k.llm.live = async (/** @type {string} */ id, /** @type {any[]} */ ...rest) => {
+      if (id === 'm-live') throw new ProviderError('server', 'The live service refused the session.');
+      return real(id, ...rest);
+    };
+    const refresh = k.voice.refresh.bind(k.voice);
+    let switched = false;
+    k.voice.refresh = async (/** @type {any[]} */ ...a) => {
+      if (!switched && String(new Error().stack).includes('liveTapFailed')) {
+        switched = true;
+        await k.agent.open(await createTrip(k.ws, { title: 'Other' }));
+      }
+      return refresh(...a);
+    };
+    k.agent.tap();
+    await until(() => switched, 5000);
+    await new Promise((r) => setTimeout(r, 500)); // a microphone a wrongly started tap would open comes within its follow-up (a read, then an open: milliseconds); this is slack for a loaded host
+    await idleAtOnce(k);
+    assert.equal(k.platform.mic.isOpen(), false, 'no microphone opens in the conversation the tap was not made in');
+    assert.equal(k.agent.live.state, 'closed');
+    assert.deepEqual(notes(k), [], "and no tap card, the tap's conversation being gone");
+  } finally {
+    await k.done();
+  }
+});
+
 test("a typed line's open fails and another open begins before Halves has read the failure again (a reminder's open): the card still says it", async () => {
   const k = await liveKit([]);
   try {

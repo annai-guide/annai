@@ -160,6 +160,41 @@ test('the page out of view: the session closes and the microphone stops; back in
   }
 });
 
+// Chief's decision C747 (2026-12-14): a line of theirs that nothing of hers had answered when the page went gets the line's card at that close; the card is still on screen once
+// the page is back, and nothing says the line again.
+test("a typed line, the page out of view before her answer, then back: the card \"Koe's live voice was interrupted\" is on screen, and the line is not said again", async ({ page }) => {
+  const LINE = 'Is the museum open?';
+  const s = await startRealtimeServer({ flavour: 'gemini', key: KEY, turns: [{ said: 'It opens at nine.', audio: voice(0.3), delayMs: 100_000 }, { said: 'It opens at nine.', audio: voice(0.3) }] });
+  const kokoro = await startModelServer({ '/kokoro/v1/messages': sse([sleep]) });
+  try {
+    await liveSetUp(page, kokoro.origin, s.origin);
+    /** The text turns with the line in them that the stand-in got. */
+    const lines = () => s.received().flatMap((/** @type {any} */ m) => m.clientContent?.turns ?? []).flatMap((/** @type {any} */ t) => t.parts ?? []).filter((/** @type {any} */ p) => p.text?.includes(LINE)).length;
+    await page.getByRole('button', { name: 'Type', exact: true }).click();
+    await page.getByLabel('Message to Shiori').fill(LINE);
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect.poll(lines, { timeout: 30_000 }).toBe(1);
+    /** @param {'hidden' | 'visible'} state */
+    const view = (state) => page.evaluate((v) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+    await view('hidden');
+    await page.waitForTimeout(500); // away a moment
+    await view('visible');
+    const card = page.locator('.notice', { hasText: "Koe's live voice was interrupted" });
+    await expect(card).toBeVisible({ timeout: 15_000 });
+    await expect(card).toContainText('If no answer comes, send your message again.');
+    await expect(card).toHaveCount(1);
+    await page.waitForTimeout(1500);
+    expect(lines()).toBe(1);
+    expect(s.connections().length).toBe(1);
+  } finally {
+    await s.stop();
+    await kokoro.stop();
+  }
+});
+
 test('Gemini Live turned off in Settings → Plugins while its session is open: the session closes then, the Trace says why, and the next tap opens no session with it (plugin-life-next)', async ({ page }) => {
   const s = await startRealtimeServer({ flavour: 'gemini', key: KEY, turns: [{ said: 'Hello.', audio: voice(0.3) }] });
   const kokoro = await startModelServer({ '/kokoro/v1/messages': [sse([sleep]), sse([sleep]), sse([sleep])] });

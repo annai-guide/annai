@@ -1116,13 +1116,21 @@ export class Halves {
    * A tap's live session could not open: Koe's way is worked out again. If another Realtime model now answers, the tap goes to it;
    * if Classic (or Kokoro) can answer and is idle, the tap goes to it (a tap on a half at work would stop its turn);
    * else the user is told: with Koe still live (the link failed, which rests nothing), to tap again; with Koe down, that Shiori answers (also when the tap went to Kokoro).
-   * With Koe still live, a line sent into the same open also gets its own card (#live gives it, not this), since that open failed for it: the tap says what a tap does, the line what theirs needs. After a provider's refusal
-   * the line goes to Koe's next model or Koe · Chat with no card, unless that model fails too with Koe still live; with Koe down, Shiori's notice comes instead (#live).
+   * Another open under way (a line's, a note's) is waited for first: a session up, or another conversation, ends this with no card, and no next model is tried.
+   * With Koe still live, a line in the same open also gets its own card (#live); after a refusal it goes to Koe's next model or Koe · Chat with no card, unless that fails too; with Koe down, Shiori's notice (#live).
    */
   async #liveTapFailed() {
     const was = this.#liveId;
+    const at = this.kokoro.target;
     await this.#refresh();
-    const again = this.koeState === 'live' && this.#liveId !== was && this.live.state === 'closed' && !this.live.busy;
+    const other = this.live.opening;
+    let came = false; // what the other open returned: a session came up for it, even where it has closed again by now
+    if (other) {
+      came = await other.catch(() => false);
+      await this.#refresh();
+    }
+    if (came || this.live.state === 'open' || at !== this.kokoro.target) return;
+    const again = !other && this.koeState === 'live' && this.#liveId !== was && !this.live.busy;
     if (again || (this.koeState !== 'live' && this.#idle(this.talking))) {
       this.#tapNow();
       if (again) return this.#tapFollow; // the next model may fail too

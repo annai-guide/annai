@@ -226,6 +226,13 @@ export class LiveKoe {
   #due = null;
   /** A line they sent (send: typed, a photo, a tapped choice, a heard line they claimed for Shiori, a hand-over) went into this session: its end says to send it again if no answer comes, unless the card there is the microphone's "Tap to try again." (#gone; no card at a "not found" close). Only a close ends it: no provider says which input a reply of hers answers, so this mark never asks whether she answered it (#answers still judges her reply for the line's wait); they see it. */
   #typed = false;
+  /**
+   * A line they sent went in (send), and no reply of hers has answered a wait since: the page going out of view then gives the line's card (#away). It ends where the wait does when she answers
+   * (#on, by #answers' one rule; a card or question for what was heard, #tool) and at any close, and nowhere else: unlike the wait itself (#due), their own speech beginning, or a note going in after the line, doesn't take it away.
+   */
+  #asked = false;
+  /** Lines they sent that are on their way in (send: its open, its reads): the page going out of view meanwhile gives the line's card (#away). Any close ends the count once the page's card is decided: a line a tap or another close took first gets none of the page's, and the page going twice meanwhile gives one card. A send that ends after a close leaves the count alone: the close moved the generation it began in (send). The one close that moves none (a session already closed, with no open under way) leaves the count at zero, and no counted send can be waiting then but across a failed start's own continuation, where no close can land: page, timer and socket closes come as tasks. */
+  #coming = 0;
   /** A silent session was replaced already, with no answer since: the next silence is only traced. */
   #rescued = false;
   /** Sends waiting for the session to be ready (a tap's first words, a reconnect). @type {((s: LiveSession) => void)[]} */
@@ -506,6 +513,8 @@ export class LiveKoe {
   tapping = null;
   /** The last session start failed to connect (not a close that won). */
   failed = false;
+  /** The session start under way (a line's, a note's, a tap's), or null: Halves waits for it before it says a tap's open failed (#liveTapFailed). */
+  get opening() { return this.#opening; }
 
   /** @param {string} why */
   async #start(why) {
@@ -795,6 +804,7 @@ export class LiveKoe {
       this.#notes = [];
       this.#owed = { waiting: [], sent: [], cued: false, cue: false, at: 0 };
     }
+    if (why === 'away') this.#away(); // before any wait is let go (#again, #answer below): it reads them
     this.#again();
     // The traveller's tap: a reminder still owed (one the session didn't say, or hadn't taken yet) shows at once on a silent card, and Kokoro's notes stay for the
     // next session (the user's pick, 2026-11-30); a session the tap ended as it connected places nothing more (#go, #now).
@@ -813,7 +823,10 @@ export class LiveKoe {
     // The user's turn going on ends first: no session is left waiting for its end.
     if (this.#input?.active) this.#s?.activity('end', {});
     this.#answer(undefined);
-    this.#typed = false;
+    this.#typed = this.#asked = false;
+    // After the page's card above. A send still waiting ends with the generation moved below, and leaves this count alone (send). The close that moves none (closed already, no open
+    // under way, the early return below) has no send waiting but across a failed start's own continuation, where no close lands: page, timer and socket closes come as tasks.
+    this.#coming = 0;
     this.state = 'closed';
     this.#unmark();
     this.#lapsed = false;
@@ -1050,18 +1063,30 @@ export class LiveKoe {
    * @returns {Promise<boolean>} false: no session
    */
   async send(e, text) {
-    if (!(await this.open('typed'))) return false;
-    const rec = (await this.c.llm.config()).models[this.modelId ?? ''];
-    const takes = Boolean(rec && modelOf(rec).input.includes('image'));
-    // The request copies Kokoro gets, as its transcript reads them.
-    const { images } = await resolveEvent(this.c.store, e);
-    if (e?.scope && e.scope !== (this.c.koe.target ?? ME)) return false; // another conversation opened meanwhile: Halves keeps it in its own
-    for (const im of takes ? images : []) if (im.type === 'image' && im.data) this.#send((s) => s.image({ mediaType: im.mediaType, data: im.data }));
-    // A line the user sends (typed, a tapped choice, a hand-over) cuts in on the note in flight as their spoken start does (#cutIn).
-    const cut = this.#owed.sent.length ? this.#cutIn() : {};
-    this.#text(koeLine(e.data, String(text ?? '').trim(), { unseen: !takes }), 'playedMs' in cut ? cut : undefined);
-    this.#typed = true;
-    return true;
+    // What keeps the line out of another conversation: Halves' #elsewhere asks in the same tick as the call to this, which reads the generation in that tick, and a switch after it closes the session (bumping it).
+    const gen = this.#gen;
+    this.#coming++; // until this call ends, however it ends (a read that throws too), or any close ends the count (close): the page going meanwhile gives the line's card (#away)
+    try {
+      if (!(await this.open('typed'))) {
+        // No close came (the page's gave the card) and the page is out of view: the line was sent with it already out, and no session opens there (#start).
+        if (gen === this.#gen && !this.c.visible()) this.#away();
+        return false;
+      }
+      const rec = (await this.c.llm.config()).models[this.modelId ?? ''];
+      const takes = Boolean(rec && modelOf(rec).input.includes('image'));
+      // The request copies Kokoro gets, as its transcript reads them.
+      const { images } = await resolveEvent(this.c.store, e);
+      // Closed meanwhile (the page, a tap, another conversation opened: all close it), a session perhaps open again by now: the line is never queued for it, and Halves places it in its own conversation.
+      if (gen !== this.#gen) return false;
+      for (const im of takes ? images : []) if (im.type === 'image' && im.data) this.#send((s) => s.image({ mediaType: im.mediaType, data: im.data }));
+      // A line the user sends (typed, a tapped choice, a hand-over) cuts in on the note in flight as their spoken start does (#cutIn).
+      const cut = this.#owed.sent.length ? this.#cutIn() : {};
+      this.#text(koeLine(e.data, String(text ?? '').trim(), { unseen: !takes }), 'playedMs' in cut ? cut : undefined);
+      this.#typed = this.#asked = true;
+      return true;
+    } finally {
+      if (gen === this.#gen) this.#coming--; // a close meanwhile reset the count (close), this call's with it
+    }
   }
 
   /** A wake Koe answers (a trigger, the recap asked aloud), as annai's text turn; not said, its reminders are annai's (Halves). @param {import('../agent/loop.js').Wake} w */
@@ -1519,7 +1544,7 @@ export class LiveKoe {
     if (e.type === 'audio' || e.type === 'tool' || (e.type === 'said' && realWord(e.text))) this.#poke();
     if (this.#answers(e)) {
       this.#answer(undefined); // it answers
-      this.#rescued = false;
+      this.#asked = this.#rescued = false;
       this.#noBack = 0;
     }
     if (e.type === 'heard') {
@@ -1993,7 +2018,10 @@ export class LiveKoe {
       }
       if ((e.name === 'show' || e.name === 'ask') && !out.isError) {
         this.#answered(false); // a card or question answers what was heard
-        if (this.#due?.strict && !t.before) this.#answer(undefined); // in a turn begun before the input, it answers nothing (#answers)
+        if (this.#due?.strict && !t.before) { // in a turn begun before the input, it answers nothing (#answers)
+          this.#answer(undefined);
+          this.#asked = false;
+        }
       } else if (e.name === 'tell_kokoro' && !out.isError) this.#answered(false); // asking Kokoro about it answers the user too: they are in it
       const silent = SILENT.includes(e.name);
       const answer = (/** @type {LiveSession} */ x) => x.answer(e.id, e.name, theirs(out.content), { silent });
@@ -2226,12 +2254,21 @@ export class LiveKoe {
   }
 
   /**
-   * A card: a session a line of theirs went into ended without them (#gone: whatever ended it, but a "not found" close), or no session could come up for it while Koe stays live (a dead link keeps any from coming up, or a refused
+   * A card: a session a line of theirs went into ended without them (#gone: whatever ended it, but a "not found" close), or the page went with the line on its way in or unanswered (#away), or no session could come up for it while Koe stays live (a dead link keeps any from coming up, or a refused
    * open's next live model fails to open too: Halves #live). A provider's refusal at the open rests the model instead:
    * Koe's next model, or Koe · Chat, takes the line with no card, or with none left Halves says that Shiori answers. It claims nothing of her answer, which the page can't know: they send
    * it again if none comes (Kokoro's may, beside it). @param {string} title
    */
   unanswered(title) { this.c.notice({ tone: 'warn', title, body: t`If no answer comes, send your message again.` }); }
+
+  /**
+   * The page went out of view (close), or a line was sent with it already out (send): the line's card where a line of theirs is on its way in (#coming), or went in and nothing has answered a wait
+   * since (#asked), or, in a session one went into (#typed), a call of hers runs or what she says after one is still due (#tools; #due.more: "Let me check", a lookup, and no answer yet; her words
+   * before a call answer the wait, as her instructions ask for them before every call). Nothing is kept for the call: it is the session's own state, which ends with her words after it, or SILENT_S of none (#silent).
+   */
+  #away() {
+    if (this.#coming || this.#asked || (this.#typed && (this.#due?.more || this.#tools))) this.unanswered(t`Koe's live voice was interrupted`);
+  }
 
   /**
    * Re-arms the quiet spell: no exchange (her sound, words or tool calls, text going in, a tap or typing) for that long closes it
