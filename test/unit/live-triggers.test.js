@@ -18,6 +18,8 @@ const MIN = 60_000;
 const moment = (o = {}) => ({ now: T0, fix: null, newFix: false, past: false, live: true, activity: 'unknown', change: null, odometer: 0, stop: null, gap: null, fastEnded: null, fired: () => false, ...o });
 /** A moment with a new fix at p, at now. @param {{ lat: number, lng: number }} p @param {number} now @param {Partial<import('../../src/core/live/geo.js').Fix>} [f] @param {Partial<import('../../src/core/live/triggers.js').Moment>} [o] */
 const at = (p, now, f = {}, o = {}) => moment({ now, fix: { lat: p.lat, lng: p.lng, accuracy: 10, at: now, speed: null, heading: null, source: 'gps', ...f }, newFix: true, ...o });
+/** A look at T0 + age, holding a fix taken at T0 in Bixby. @param {number} age @param {Partial<import('../../src/core/live/geo.js').Fix>} [f] @param {Partial<import('../../src/core/live/triggers.js').Moment>} [o] */
+const held = (age, f = {}, o = {}) => moment({ now: T0 + age, fix: { ...BIXBY, accuracy: 10, at: T0, speed: null, heading: null, source: 'gps', ...f }, ...o });
 
 test('each type checks what it is given, in plain words', () => {
   assert.deepEqual(TRIGGERS.map((t) => t.type), ['time', 'every', 'enter', 'leave', 'dwell', 'arrived', 'moved', 'activity']);
@@ -134,7 +136,8 @@ test('arrived with nothing to measure from takes only a good fix (100 m or bette
   assert.deepEqual(given.from, { lat: BIXBY.lat, lng: BIXBY.lng }, 'a place they gave');
   const told = { lastPlace: { lat: BIXBY.lat, lng: BIXBY.lng } };
   const on = { ...off(BIXBY, 0, 600), since: T0 };
-  assert.equal(T.arrived.check(w, at(on, T0 + 6 * MIN, { accuracy: 1500 }, { stop: on }), told)?.text, "you've stopped for 6 min somewhere new", 'the place of its last firing is a reference at any accuracy');
+  // 300 m wide: too vague to be where it was set, but it places them within 500 m of the stop (a 1500 m one tells nothing: the width test below)
+  assert.equal(T.arrived.check(w, at(on, T0 + 6 * MIN, { accuracy: 300 }, { stop: on }), told)?.text, "you've stopped for 6 min somewhere new", 'the place of its last firing is the reference even for a fix too vague to be where it was set (300 m wide)');
 });
 
 test("arrived starts from the fix annai holds only when it is good (100 m or better), a page start's last point kept held to the same bar: a coarse one, 800 m from the good stop they sit at, seeds nothing, and the first good fix after it is where it was set; the engine's stop never seeds", () => {
@@ -166,6 +169,44 @@ test("arrived starts from the fix annai holds only when it is good (100 m or bet
   assert.equal(stopOnly.from, undefined, 'the engine\'s stop alone seeds nothing (on 1846f2512: the stop kept through the silence): a vague reading can make one, and one from before a lock can be far from them');
   assert.equal(T.arrived.check(w, at(BIXBY, T0 + 7 * MIN, { accuracy: 10 }, { stop: here }), stopOnly), null, 'the first good fix is where it was set');
   assert.deepEqual(stopOnly.from, { lat: BIXBY.lat, lng: BIXBY.lng });
+});
+
+test('arrived keeps where it was set (setAt, which Live keeps in its file): a good fix held at its start, else the first good fix check sees; a page start\'s last point kept counts, but not as where it was set; a stored place comes first, and where it was last told before it', () => {
+  const w = { minutes: 5 };
+  const set = {};
+  T.arrived.start?.(w, held(0), set);
+  assert.deepEqual(set.from, BIXBY);
+  assert.deepEqual(set.setAt, BIXBY, 'where it was set');
+  const first = {};
+  assert.equal(T.arrived.check(w, held(0, {}, { stop: { ...BIXBY, since: T0 } }), first), null);
+  assert.deepEqual(first.setAt, BIXBY, 'the first good fix check sees');
+  const page = {};
+  T.arrived.start?.(w, held(3_600_000, {}, { past: true }), page);
+  assert.deepEqual(page.from, BIXBY, "a page start's last point kept, an hour old (C570)");
+  assert.equal(page.setAt, undefined, 'but not as where it was set');
+  const S = off(BIXBY, 800, 0);
+  const stored = { setAt: { lat: S.lat, lng: S.lng } };
+  T.arrived.start?.(w, held(0, {}, { past: true }), stored);
+  assert.deepEqual(stored.from, S, 'where it was set, from its file, before the point kept (on e28ff72f5: the point kept)');
+  const told = { setAt: { lat: S.lat, lng: S.lng }, lastPlace: { lat: BIXBY.lat, lng: BIXBY.lng } };
+  T.arrived.start?.(w, held(0, {}, { past: true }), told);
+  assert.equal(told.from, undefined, 'where it was last told comes first (check reads it)');
+  const on = { ...off(BIXBY, 0, 600), since: T0 };
+  assert.equal(T.arrived.check(w, at(on, T0 + 5 * MIN, {}, { stop: on }), told)?.text, "you've stopped for 5 min somewhere new", 'from Bixby, not from where it was set, 800 m from here');
+  const broken = { setAt: { lat: 'x' } };
+  T.arrived.start?.(w, held(0), broken);
+  assert.deepEqual(broken.setAt, BIXBY, 'a stored place that is none is replaced');
+});
+
+test('arrived is told only when the fix places them within 500 m of the stop, counting its width: a coarse reading can keep or make a stop where they are not', () => {
+  const w = { minutes: 5 };
+  const stop = { ...BIXBY, since: T0 };
+  const look = (/** @type {number} */ accuracy) => T.arrived.check(w, at(BIXBY, T0 + 5 * MIN, { accuracy }, { stop }), { from: off(BIXBY, 0, -1000) });
+  assert.equal(look(499)?.text, "you've stopped for 5 min somewhere new");
+  assert.equal(look(500), null, 'on e28ff72f5: told at any width');
+  const near = T.arrived.check(w, at(off(BIXBY, 300, 0), T0 + 5 * MIN, { accuracy: 150 }, { stop }), { from: off(BIXBY, 0, -1000) });
+  assert.equal(near?.text, "you've stopped for 5 min somewhere new", '300 m off and 150 m wide');
+  assert.equal(T.arrived.check(w, at(off(BIXBY, 400, 0), T0 + 5 * MIN, { accuracy: 150 }, { stop }), { from: off(BIXBY, 0, -1000) }), null, '400 m off and 150 m wide');
 });
 
 test('moved counts the odometer from where the watch began counting; activity fires on its edge', () => {

@@ -11,8 +11,8 @@ import { ME } from '../../src/core/scopes.js';
 // then (Live.#look; a mend to another circle is a rewrite). A dwell keeps its count, and is told only at a look whose fix finds them inside (U303),
 // saying how long it has counted ("for 30 min" when told 10 minutes late); a repeat told in a stay is told again only once annai has seen them
 // beyond the margin of the circle it was told in (mem.told). An enter or a leave keeps its side, so one found on the other side when it is looked at
-// again is told then (true, late); arrived keeps where it was set while the page runs (the fix annai holds
-// when it first looks, 100 m or better; with none, or a vaguer reading, the first good fix it sees; never the engine's stop); a lock keeps the count.
+// again is told then (true, late); arrived keeps where it was set in its file, so a page start keeps it too (a fix of 100 m or better held when it
+// is set; with none, the first good fix it sees; never the engine's stop), and where it was last told before it; a lock keeps the count.
 
 const MIN = 60_000;
 const A = { lat: NEPENTHE.lat, lng: NEPENTHE.lng, name: 'Cafe A' };
@@ -41,9 +41,9 @@ async function sitting(when, repeat = false, seat = A) {
 
 /** @param {{ lat: number, lng: number, name: string }} p */
 const circle = (p) => ({ lat: p.lat, lng: p.lng, radius: 200, name: p.name });
-/** A fix a minute at p, from t0 to t1. @param {any} k @param {number} t0 @param {number} t1 @param {{ lat: number, lng: number }} p */
-const fixes = async (k, t0, t1, p) => {
-  for (let t = t0; t <= t1; t += MIN) await k.fix(t, p);
+/** A fix a minute at p, from t0 to t1 (of the accuracy given, else 8 m). @param {any} k @param {number} t0 @param {number} t1 @param {{ lat: number, lng: number }} p @param {Record<string, any>} [o] */
+const fixes = async (k, t0, t1, p, o = {}) => {
+  for (let t = t0; t <= t1; t += MIN) await k.fix(t, p, o);
 };
 const AWAY = off(A, 0, 1000);
 /** A dwell's words, told N minutes into the stay (on 1e84940d3 and before, always its own minutes). @param {string} place @param {number} [n] */
@@ -390,6 +390,8 @@ test("an arrived watch set in Cafe A, broken and mended: Cafe A is still where i
 
 /** What fired for watch w, by its words. @param {any} k @param {{ id: string }} w */
 const firedOf = (k, w) => k.agent.wakes.filter((/** @type {any} */ x) => x.text.includes(w.id)).map((/** @type {any} */ x) => String(x.text).replace(/^.* fired: (.*?)\. Its reminder: .*$/s, '$1'));
+/** Where watch w fired, by the trip's log. @param {any} k @param {{ id: string }} w */
+const placesOf = async (k, w) => (await k.events(['trigger.fired'])).filter((/** @type {any} */ e) => e.data.watch === w.id).map((/** @type {any} */ e) => e.data.place);
 
 test('an arrived watch set where they have stopped all along, with a fix of now: never "somewhere new" there; told at their next stop 1 km on', async () => {
   const k = await liveKit({ start: at('09:30') });
@@ -607,11 +609,12 @@ test('a pin: an arrived watch set with a fix measures from it through GPS switch
   assert.deepEqual(firedOf(k, w), ["you've stopped for 5 min somewhere new"]);
 });
 
-test('a pin: on a trip, a page start with GPS off makes no memory for an arrived watch (it is not looked at), so it measures from the first good fix after GPS is switched on, not from the point kept: the stop 1 km on, where that fix is, is not told (with GPS on at the page start it is, from the point kept)', async () => {
-  /** @param {boolean} gpsOff */
-  const kit = async (gpsOff) => {
+test('a page start on a trip: an arrived watch whose place where it was set is kept (set with a good fix held) measures from it, GPS on or off at the start, so the stop 1 km on is told; one with none (set in a GPS silence of over 10 minutes, the page reloaded before the next fix) keeps the rule before (C570): with GPS on at the start, from the point kept in Cafe A (told); with GPS off it makes no memory then (it is not looked at), so from the first good fix after GPS is switched on, 1 km on (not told)', async () => {
+  /** @param {boolean} gpsOff @param {boolean} [silent] set at 09:55, 15 minutes after the last fix */
+  const kit = async (gpsOff, silent = false) => {
     const k = await liveKit({ start: at('09:30') });
     await fixes(k, at('09:30'), at('09:40'), A);
+    if (silent) await k.to(at('09:55'));
     const w = await k.live.setWatch(k.trip, { when: { type: 'arrived' }, fallback: 'A reminder.' });
     if (gpsOff) await k.live.setLive(false);
     await k.reload();
@@ -620,8 +623,177 @@ test('a pin: on a trip, a page start with GPS off makes no memory for an arrived
     await fixes(k, at('10:01'), at('10:10'), AWAY);
     return firedOf(k, w);
   };
-  assert.deepEqual(await kit(false), ["you've stopped for 5 min somewhere new"], 'from the point kept in Cafe A');
-  assert.deepEqual(await kit(true), [], 'from the first good fix, 1 km on');
+  const told = ["you've stopped for 5 min somewhere new"];
+  assert.deepEqual(await kit(false), told, 'from where it was set, Cafe A');
+  assert.deepEqual(await kit(true), told, 'from where it was set, Cafe A (on e28ff72f5: from the first good fix, 1 km on, so not told)');
+  assert.deepEqual(await kit(false, true), told, 'none kept: from the point kept in Cafe A');
+  assert.deepEqual(await kit(true, true), [], 'none kept, GPS off at the start: from the first good fix, 1 km on');
+});
+
+test('a 30-minute one-time arrived watch: 5 minutes at a stop, the phone locked, a 1 km walk to B, unlocked at a reading 1500 m wide: that reading places them nowhere within 500 m of the stop from before the lock, so nothing then (on e28ff72f5: "stopped for 61 min" for that stop, and spent, so B was never told); told 30 minutes after the first good fix at B', async () => {
+  const k = await liveKit({ start: at('08:40') });
+  const H = off(A, 0, -2000);
+  await fixes(k, at('08:45'), at('08:50'), H);
+  const w = await k.live.setWatch(k.trip, { when: { type: 'arrived', minutes: 30 }, fallback: 'A reminder.' });
+  await k.drive(H, A, at('08:55'), at('08:59'), 30);
+  await fixes(k, at('09:00'), at('09:05'), A);
+  k.sensors.visible(false);
+  await k.settle();
+  await k.to(at('10:00'));
+  k.sensors.visible(true);
+  await k.settle();
+  await k.fix(at('10:00:05'), AWAY, { accuracy: 1500 });
+  await k.to(at('10:00:40'));
+  assert.deepEqual(firedOf(k, w), []);
+  await fixes(k, at('10:01'), at('10:30'), AWAY);
+  assert.deepEqual(firedOf(k, w), []);
+  await k.fix(at('10:31'), AWAY);
+  assert.deepEqual(firedOf(k, w), ["you've stopped for 30 min somewhere new"]);
+  assert.deepEqual(await placesOf(k, w), [{ lat: AWAY.lat, lng: AWAY.lng }], 'at B');
+});
+
+test('a repeat arrived watch: readings 1500 m wide and 800 m off where they stop, then good fixes there: told once, at the good fixes (on e28ff72f5: twice, at the stop the vague readings kept and again there); a stop they sit at, seen through readings off it, counts their width too: 150 m wide 40 m off and 300 m wide 150 m off are told on time, 600 m wide 60 m off waits for a good fix (16 min)', async () => {
+  const k = await liveKit({ start: at('09:30') });
+  await fixes(k, at('09:30'), at('09:35'), A);
+  const w = await k.live.setWatch(k.trip, { when: { type: 'arrived' }, repeat: true, fallback: 'A reminder.' });
+  const T = off(A, 0, 3000);
+  await k.drive(A, off(A, 0, 2000), at('09:36'), at('09:40'), 30); // the last good fix 1 km short of where they stop
+  await fixes(k, at('09:41'), at('09:47'), off(T, 800, 0), { accuracy: 1500 });
+  assert.deepEqual(firedOf(k, w), [], 'no reading places them within 500 m of the stop');
+  await fixes(k, at('09:48'), at('09:56'), T);
+  assert.deepEqual(firedOf(k, w), ["you've stopped for 5 min somewhere new"]);
+  assert.deepEqual(await placesOf(k, w), [{ lat: T.lat, lng: T.lng }]);
+  for (const [accuracy, east, n] of [[150, 40, 5], [300, 150, 5], [600, 60, 16]]) {
+    const v = await liveKit({ start: at('11:40') });
+    await fixes(v, at('11:45'), at('11:50'), off(A, 0, -2000));
+    const x = await v.live.setWatch(v.trip, { when: { type: 'arrived' }, fallback: 'A reminder.' });
+    await v.drive(off(A, 0, -2000), A, at('11:55'), at('11:59'), 30);
+    await fixes(v, at('12:00'), at('12:01'), A);
+    await fixes(v, at('12:02'), at('12:12'), off(A, east, 0), { accuracy });
+    await v.fix(at('12:15'), A);
+    assert.deepEqual(firedOf(v, x), [`you've stopped for ${n} min somewhere new`], `${accuracy} m wide, ${east} m off`);
+  }
+});
+
+test('a page start keeps where an arrived watch was set: set in Cafe A, a page start 1 km on, back in Cafe A: never "somewhere new" there (on e28ff72f5: told, from the point kept 1 km on); told at the next stop 1 km on', async () => {
+  const k = await liveKit({ start: at('09:30') });
+  await fixes(k, at('09:30'), at('09:35'), A);
+  const w = await k.live.setWatch(k.trip, { when: { type: 'arrived' }, fallback: 'A reminder.' });
+  await k.drive(A, AWAY, at('09:36'), at('09:38'), 30);
+  await fixes(k, at('09:39'), at('09:40'), AWAY);
+  await k.reload();
+  await k.fix(at('09:41'), AWAY);
+  await k.drive(AWAY, A, at('09:42'), at('09:44'), 30);
+  await fixes(k, at('09:45'), at('09:56'), A);
+  assert.deepEqual(firedOf(k, w), []);
+  await toldAtNextStop(k, w, at('10:00'), A);
+});
+
+/** An arrived watch set in Cafe A on good fixes, then a drive on readings 600 m wide to 3 km (the last point kept is one), the phone locked and the page gone; started again at 10:30 5 km on. @returns {Promise<{ k: any, w: any }>} */
+async function pageStartAfterVagueDrive() {
+  const k = await liveKit({ start: at('09:30') });
+  await fixes(k, at('09:30'), at('09:35'), A);
+  const w = await k.live.setWatch(k.trip, { when: { type: 'arrived' }, fallback: 'A reminder.' });
+  for (let i = 1; i <= 6; i++) await k.fix(at('09:36') + i * 30_000, off(A, 0, 500 * i), { accuracy: 600, speed: 16 });
+  k.sensors.visible(false);
+  await k.settle();
+  await k.to(at('10:30'));
+  await k.restart();
+  return { k, w };
+}
+
+test('an arrived watch set in Cafe A, the last point kept a reading 600 m wide on a drive, the page gone and started again 5 km on, back in Cafe A: never "somewhere new" there, as its file keeps where it was set (on e28ff72f5: told in Cafe A, from the first good fix after the start, 5 km on)', async () => {
+  const { k, w } = await pageStartAfterVagueDrive();
+  await fixes(k, at('10:30:05'), at('10:32:05'), off(A, 0, 5000));
+  await k.drive(off(A, 0, 5000), A, at('10:33'), at('10:38'), 30);
+  await fixes(k, at('10:39'), at('10:50'), A);
+  assert.deepEqual(firedOf(k, w), []);
+});
+
+test('the same drive, the page started again at the stop 5 km on, and they sit there: told there, from where it was set (on e28ff72f5: not told, the first good fix after the start was taken as where it was set)', async () => {
+  const { k, w } = await pageStartAfterVagueDrive();
+  await fixes(k, at('10:30:05'), at('10:40:05'), off(A, 0, 5000));
+  assert.deepEqual(firedOf(k, w), ["you've stopped for 5 min somewhere new"]);
+});
+
+test('an arrived watch set with no fix (GPS just on) keeps the first good fix, in Cafe A, as where it was set in its file: a page start 1 km on, back in Cafe A, never "somewhere new" there (on e28ff72f5: told); told at the next stop 1 km on', async () => {
+  const k = await liveKit({ start: at('09:30'), live: false });
+  await k.to(at('09:40'));
+  await k.live.setLive(true);
+  const w = await k.live.setWatch(k.trip, { when: { type: 'arrived' }, fallback: 'A reminder.' });
+  await fixes(k, at('09:41'), at('09:45'), A);
+  await k.settle();
+  assert.deepEqual((await k.ws.readJSON(k.trip, `/watches/${w.id}.json`)).setAt, { lat: A.lat, lng: A.lng });
+  await k.drive(A, AWAY, at('09:46'), at('09:48'), 30);
+  await fixes(k, at('09:49'), at('09:50'), AWAY);
+  await k.reload();
+  await k.fix(at('09:51'), AWAY);
+  await k.drive(AWAY, A, at('09:52'), at('09:54'), 30);
+  await fixes(k, at('09:55'), at('10:06'), A);
+  assert.deepEqual(firedOf(k, w), []);
+  await toldAtNextStop(k, w, at('10:10'), A);
+});
+
+test("an arrived watch's file rewritten with where it was set 1 km east of what annai remembers (the same latitude, so only the longitude says) is put back at the next look: the stored place is compared on both coordinates", async () => {
+  const k = await liveKit({ start: at('09:30') });
+  await fixes(k, at('09:30'), at('09:35'), A);
+  const w = await k.live.setWatch(k.trip, { when: { type: 'arrived' }, fallback: 'A reminder.' });
+  const East = off(A, 1000, 0);
+  await k.ws.patch(k.trip, `/watches/${w.id}.json`, { setAt: { lat: A.lat, lng: East.lng } }, { author: 'shiori' });
+  await k.settle();
+  await k.fix(at('09:36'), A);
+  await k.settle();
+  assert.deepEqual((await k.ws.readJSON(k.trip, `/watches/${w.id}.json`)).setAt, { lat: A.lat, lng: A.lng });
+});
+
+test('in the main conversation with no trip in play, an arrived watch set in Cafe A, the page gone and started again at a stop 5 km on: told there, from where it was set (on e28ff72f5: not told, from the first good fix after the start)', async () => {
+  const D = '2026-12-05'; // the trip is over: nothing is in play
+  const k = await liveKit({ start: at('09:30', D) });
+  k.agent.opened(null);
+  await k.settle();
+  await fixes(k, at('09:40', D), at('09:45', D), A);
+  const w = await k.live.setWatch(ME, { when: { type: 'arrived' }, fallback: 'A reminder.' });
+  k.sensors.visible(false);
+  await k.settle();
+  await k.to(at('10:30', D));
+  await k.restart();
+  await fixes(k, at('10:30:05', D), at('10:40:05', D), off(A, 0, 5000));
+  assert.deepEqual(firedOf(k, w), ["you've stopped for 5 min somewhere new"]);
+});
+
+test('an arrived watch of the main conversation set in Cafe A, a trip opened right after (so it is not looked at again before the page start), its conversation opened after the start at a lone good reading 800 m off, then they sit in Cafe A: never "somewhere new" there, as its file keeps where it was set from the set itself (on e28ff72f5: told, from that reading)', async () => {
+  const k = await liveKit({ start: at('09:30') });
+  k.agent.opened(null);
+  await k.settle();
+  await fixes(k, at('09:30'), at('09:35'), A);
+  const w = await k.live.setWatch(ME, { when: { type: 'arrived' }, fallback: 'A reminder.' });
+  k.agent.opened(k.trip);
+  await k.settle();
+  await k.reload();
+  await fixes(k, at('09:40'), at('09:44'), A);
+  await k.fix(at('09:45'), off(A, 800, 0));
+  k.agent.opened(null);
+  await k.settle();
+  await fixes(k, at('09:46'), at('09:56'), A);
+  assert.deepEqual(firedOf(k, w), []);
+  await toldAtNextStop(k, w, at('10:00'), A);
+});
+
+test('a repeat arrived watch told at B, the page started again at a point they pass through, back at B: not told again, as it measures from where it was last told (on e28ff72f5: told again, from the point kept there); told at the next stop 1 km on', async () => {
+  const k = await liveKit({ start: at('09:30') });
+  await fixes(k, at('09:30'), at('09:35'), A);
+  const w = await k.live.setWatch(k.trip, { when: { type: 'arrived' }, repeat: true, fallback: 'A reminder.' });
+  await fixes(k, at('09:50'), at('09:56'), AWAY);
+  const once = ["you've stopped for 5 min somewhere new"];
+  assert.deepEqual(firedOf(k, w), once, 'told at B');
+  const PASS = off(AWAY, 0, 1000); // where the page starts again
+  await k.drive(AWAY, PASS, at('10:00'), at('10:02'), 30);
+  await k.reload();
+  await k.drive(PASS, AWAY, at('10:03'), at('10:05'), 30);
+  await fixes(k, at('10:06'), at('10:15'), AWAY);
+  assert.deepEqual(firedOf(k, w), once, 'back at B');
+  await fixes(k, at('10:30'), at('10:36'), off(AWAY, 1000, 0));
+  assert.deepEqual(firedOf(k, w), [...once, ...once], 'a stop 1 km on');
 });
 
 test('the cost (the same choice as C595): an arrived watch set with no fix whose first fix is already at a new stop (GPS on only once there) is not told there; told at the next stop 1 km on', async () => {

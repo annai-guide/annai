@@ -169,25 +169,27 @@ function startSide(w, m, mem) {
   },
 };
 
+/** Where arrived is set: a held fix of GOOD_M or better. @param {Moment} m @param {Record<string, any>} mem */
+const setHere = (m, mem) => (m.fix && m.fix.accuracy <= GOOD_M ? (mem.setAt = { lat: m.fix.lat, lng: m.fix.lng }) : undefined);
+
 /** @type {TriggerType} */
 /* en */ const ARRIVED = {
   type: 'arrived', gps: true, summary: 'arrived {minutes?}: on stopping somewhere new for that long (5 min if not given)',
   validate: (w) => (w?.minutes === undefined || num(w.minutes, 1, 240) ? null : 'minutes must be a number from 1 to 240'),
   describe: (w) => `on stopping somewhere new for ${w.minutes ?? 5} min`,
   start: (w, m, mem) => {
-    // Where it was set isn't new: a fix of GOOD_M or better annai holds at its first look (at a page start, the last point kept), else the first good fix
-    // it sees (check). Never a vaguer reading, nor the engine's stop: a vague reading can make one, and one from before a lock can be far from them.
-    if (m.fix && m.fix.accuracy <= GOOD_M && !mem.from) mem.from = { lat: m.fix.lat, lng: m.fix.lng };
+    // Measured from: where it was last told (check reads it), setAt, a page start's last point kept (GOOD_M or better, any age), a good fix held; never the engine's stop.
+    const p = mem.lastPlace ? null : num(mem.setAt?.lat, -90, 90) && num(mem.setAt?.lng, -180, 180) ? mem.setAt : m.past ? m.fix && m.fix.accuracy <= GOOD_M && m.fix : setHere(m, mem);
+    if (p) mem.from = { lat: p.lat, lng: p.lng };
   },
   next: (w, m) => (m.stop ? m.stop.since + (w.minutes ?? 5) * MIN : null),
   check: (w, m, mem) => {
     const s = m.stop;
     const need = (w.minutes ?? 5) * MIN;
-    // Told only while annai knows where they are (U303): a fix of the last 10 minutes, or a place they gave (a walk gone quiet can still be told
-    // as a stop at its last point within those 10 minutes).
+    // Told only while a fix of the last 10 minutes, or a place they gave, places them within NEW_PLACE_M of the stop, width counted (U303).
     if (m.past || !m.fix) return null;
-    const from = mem.from ?? mem.lastPlace ?? (m.fix.accuracy <= GOOD_M && (mem.from = { lat: m.fix.lat, lng: m.fix.lng }));
-    if (!from || !s || m.now - s.since < need || meters(from, s) < NEW_PLACE_M) return null;
+    const from = mem.from ?? mem.lastPlace ?? (mem.from = setHere(m, mem));
+    if (!from || !s || m.now - s.since < need || meters(from, s) < NEW_PLACE_M || meters(s, m.fix) + m.fix.accuracy >= NEW_PLACE_M) return null;
     mem.from = { lat: s.lat, lng: s.lng };
     /* en */ return { text: `you've stopped for ${Math.round((m.now - s.since) / MIN)} min somewhere new`, at: s.since + need, place: { lat: s.lat, lng: s.lng } };
   },

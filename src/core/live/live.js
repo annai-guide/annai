@@ -524,11 +524,12 @@ export class Live {
       ...(type.type === 'moved' ? { setAt: { ...(here ? { lat: round6(here.lat), lng: round6(here.lng) } : {}), km: round3(this.odometer) } } : {}),
     };
     return this.#run(async () => {
-      await saveWatch(this.ws, scope, w, owner);
       const stored = { ...w, path: watchPath(w.id) };
-      this.#watches.set(scope, [...(this.#watches.get(scope) ?? []).filter((x) => x.id !== w.id), stored]);
       const m = this.#moment();
-      this.#memFor(type, stored, scope, m); // it starts from where the user is now: set while inside, enter doesn't fire
+      const { setAt } = this.#memFor(type, stored, scope, m); // it starts from where the user is now: set while inside, enter doesn't fire
+      if (setAt) w.setAt = stored.setAt = setAt; // arrived's, saved with it
+      await saveWatch(this.ws, scope, w, owner);
+      this.#watches.set(scope, [...(this.#watches.get(scope) ?? []).filter((x) => x.id !== w.id), stored]);
       this.#schedule(m);
       this.#tellReminders('prompt');
       return w;
@@ -1412,6 +1413,11 @@ export class Live {
     try {
       const fire = type.check(w.when, m, mem) ?? null;
       if (type.pluginId) this.registry.succeeded(type.pluginId); // a check that returned: its plugin's run of failures is over
+      // arrived's place, once known, goes in its file (a patch keeps her edits).
+      if (w.when.type === 'arrived' && mem.setAt && (mem.setAt.lat !== w.setAt?.lat || mem.setAt.lng !== w.setAt?.lng)) {
+        w.setAt = mem.setAt;
+        this.#bg(() => this.ws.patch(scope, w.path ?? watchPath(w.id), { setAt: w.setAt }, { author: 'system' }).catch((e) => { if (e.name !== 'NotFoundError') throw e; }));
+      }
       return fire;
     } catch (e) {
       if (type.pluginId && isPluginBug(e)) this.registry.fail(type.pluginId, `trigger ${type.type}`, e);
