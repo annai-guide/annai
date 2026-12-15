@@ -86,6 +86,31 @@ test('settled() waits while an unlock starts its silent clip, at once when none 
   assert.ok(Date.now() - t0 < 1000, 'it holds nothing up for long');
 });
 
+test('settled() also waits for the player module\'s load in flight (the platform\'s loading()), within its limit; with none in flight, or a platform that has no such load, it waits for nothing more', async () => {
+  const state = (/** @type {Promise<unknown>} */ p) => Promise.race([p.then(() => 'settled'), tick().then(() => 'waiting')]);
+  const k = await agentKit([[{ toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: {} });
+  /** @type {() => void} */
+  let loaded = () => {};
+  /** @type {Promise<unknown>} */
+  let loading = Promise.resolve(false);
+  k.platform.player.loading = () => loading;
+  assert.equal(await state(k.voice.settled()), 'settled', 'no load in flight');
+  assert.equal(await k.voice.unlock(), true, 'the unlock itself settles on the clip');
+  loading = new Promise((r) => { loaded = () => r(true); });
+  const waiting = k.voice.settled();
+  assert.equal(await state(waiting), 'waiting', 'the unlock is done, the load is not');
+  loaded();
+  assert.equal(await state(waiting), 'settled');
+  // within its limit: a load that never settles
+  loading = new Promise(() => {});
+  const t0 = Date.now();
+  await k.voice.settled(30);
+  assert.ok(Date.now() - t0 < 1000, 'it holds nothing up for long');
+  // a platform that has no loading() (other platforms, fakes)
+  delete k.platform.player.loading;
+  assert.equal(await state(k.voice.settled()), 'settled');
+});
+
 test("a voice platform whose unlock gives a plain boolean, not a promise, is taken at its word: nothing throws out of a tap on Shiori", async () => {
   const k = await agentKit([[{ toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: {} });
   k.platform.player.unlock = /** @type {any} */ (() => false);

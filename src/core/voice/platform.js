@@ -11,8 +11,10 @@
  * @typedef {{ firstFrameMs: number | null, renewed: boolean, stuck: boolean }} MicOpened  firstFrameMs: how long the audio thread took to run once the microphone
  *   was connected, null when it never did; renewed: it didn't at first, so the sound's context was made anew in place; stuck: the open failed with the `stuck` error
  * @typedef {{ unlock(o?: { fresh?: boolean }): Promise<boolean>, play(clip: Clip, o: { signal: AbortSignal, onLevel?: (x: number) => void }): Promise<{ ended: boolean, fraction: number }>, plays?(): string[],
+ *   loading?(): Promise<unknown>,
  *   stream?(o: { rate: number, onLevel?: (x: number) => void }): PlayerStream, output?(): { sampleRate: number, baseLatency?: number, outputLatency?: number, state?: string, time?: number } | null }} Player
- *   the one audio player (§10.1); unlock(), inside a tap, gives whether sound may play now (fresh: sound got stuck, so its context is made anew); play() resolves with ended false when stopped, and rejects with a NotAllowedError while the page may not play sound;
+ *   the one audio player (§10.1); unlock(), inside a tap, gives whether sound may play now (fresh: sound got stuck, so its context is made anew);
+ *   loading(): the player module's load in flight, whether a tap, a stream or a microphone opening started it, for Voice.settled(): starts none, never rejects, settles in time, a settled promise when none is in flight; play() resolves with ended false when stopped, and rejects with a NotAllowedError while the page may not play sound;
  *   stream(): a live session's voice, 16-bit PCM pushed as it arrives; output: the sound's rate, and its processing and output latency (s) where the browser says, its context's state and clock (time, s), for the Trace, once there is sound
  * @typedef {{ push(pcm: Int16Array): void, end(): void, stop(): Played, done: Promise<Played>, queued(): number, running?: Promise<boolean>, started?: Promise<boolean> }} PlayerStream
  *   pieces play as one sound, however fast they come, after a short start (150 ms of it in); end: no more is coming,

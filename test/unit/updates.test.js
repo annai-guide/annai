@@ -226,7 +226,9 @@ test('Restart now waits while Shiori works, then for the sound unlock, then uses
   const agent = { busy: true, idle: () => new Promise((r) => { free = () => { agent.busy = false; r(undefined); }; }) };
   /** @type {() => void} */
   let unlocked = () => {};
-  const voice = { settled: () => new Promise((r) => { unlocked = () => r(undefined); }) };
+  /** @type {(number | undefined)[]} */
+  const waited = [];
+  const voice = { settled: (/** @type {number | undefined} */ limitMs) => { waited.push(limitMs); return new Promise((r) => { unlocked = () => r(undefined); }); } };
   const notices = fakeNotices();
   const u = new Updates({ host, reload: () => did.push('reload') });
   Object.assign(u, { agent, voice, notices });
@@ -249,6 +251,10 @@ test('Restart now waits while Shiori works, then for the sound unlock, then uses
   await done;
   await tick();
   assert.deepEqual(did, ['swap']);
+  // The tap's worklet module load settles within MODULE_LOAD_MS, and Chromium can lose skip-waiting to its fetch in flight: the wait outlasts it.
+  const { MODULE_LOAD_MS } = await import('../../src/plugins/voice-browser/index.js');
+  assert.equal(waited.length, 1);
+  assert.ok(/** @type {number} */ (waited[0]) > MODULE_LOAD_MS, `waits ${waited[0]} ms for a load of up to ${MODULE_LOAD_MS} ms`);
 
   const plain = new Updates({ host, reload: () => did.push('reload') });
   assert.equal(await plain.restart(), true, 'it says it restarted');

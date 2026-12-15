@@ -355,14 +355,17 @@ export class Voice {
   }
 
   /**
-   * Settles once the unlock in progress has started its silent clip or failed, at most after limitMs. A page that
-   * goes away while the clip starts deadlocks WebKit on Linux, so a tap that leaves the page waits for it.
+   * Settles once the unlock in progress has started its silent clip or failed, and the player module's load in flight has settled (the
+   * platform's loading(), whether a tap, a stream or the microphone started it), at most after limitMs. A page that goes away while the clip
+   * starts deadlocks WebKit on Linux, so a tap that leaves the page waits for it. Chromium can lose a restart's skip-waiting to the worklet
+   * module's fetch in flight: only settled()'s callers (the restart, Check now, Erase, a plain reload, a microphone opening while sound is
+   * stuck) wait for it, and the unlock and what reads it settle on the clip.
    * @param {number} [limitMs]
    */
   settled(limitMs = 1000) {
     /** @type {any} */
     let t;
-    return Promise.race([this.#unlocking, new Promise((r) => { t = setTimeout(r, limitMs); })]).then(() => clearTimeout(t));
+    return Promise.race([Promise.all([this.#unlocking, this.platform?.player.loading?.()]), new Promise((r) => { t = setTimeout(r, limitMs); })]).then(() => clearTimeout(t));
   }
 
   /** Whether a tap has unlocked sound (spec §10.1). */

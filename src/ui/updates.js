@@ -29,7 +29,7 @@ export class Updates {
   notices = null;
   /** @type {{ busy: boolean, idle: () => Promise<void> } | null} */
   agent = null;
-  /** A tap's sound unlock, which nothing a tap starts may outrun. @type {{ settled: () => Promise<void> } | null} */
+  /** A tap's sound unlock, which nothing a tap starts may outrun. @type {{ settled: (limitMs?: number) => Promise<void> } | null} */
   voice = null;
   /** A check started or ended; waits: what waits changed too. @type {(waits: boolean) => void} */
   changed = () => {};
@@ -174,7 +174,7 @@ export class Updates {
     this.changed(false);
   }
 
-  /** Restarts annai, into the version that waits if one does, once Shiori's turn is over and a tap's unlock settled. Says whether it did (not if called off). @returns {Promise<boolean>} */
+  /** Restarts annai, into the version that waits if one does, once Shiori's turn is over and a tap's unlock and module load settled (up to 2 s). Says whether it did (not if called off). @returns {Promise<boolean>} */
   restart() {
     this.#restarting ??= this.#restartOnce({});
     return this.#restarting;
@@ -192,7 +192,10 @@ export class Updates {
         });
         while (this.agent.busy && !off()) await this.agent.idle();
       }
-      await this.voice?.settled();
+      // Chromium can lose skip-waiting to the player worklet's module fetch in flight, so the restart waits for it. 2 s: MODULE_LOAD_MS
+      // (1.5 s) and half a second's margin: that load, started before this call, settles within 1.5 s of its own start, so its own cap ends the wait and this limit
+      // binds only when the silent clip's play() itself hangs (the restart then waits 2 s where it waited 1 s before).
+      await this.voice?.settled(2000);
       if (off()) return false;
       (this.#swap ?? this.reload)();
       return true;

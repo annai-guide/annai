@@ -214,16 +214,18 @@ test('the context\'s state as a stream ended goes with its numbers, for the Trac
 });
 
 /** The browser's audio, enough for the player's unlock and the microphone. */
-function fakeAudioGlobals(/** @type {{ state?: string, resumes?: boolean, resumeMs?: number }} */ { state = 'running', resumes = true, resumeMs = 0 } = {}) {
+function fakeAudioGlobals(/** @type {{ state?: string, resumes?: boolean, resumeMs?: number, plays?: boolean, refuses?: number, addModule?: () => Promise<void> }} */ { state = 'running', resumes = true, resumeMs = 0, plays = true, refuses = 0, addModule = async () => {} } = {}) {
   /** @type {any[]} */
   const contexts = [];
   const stopped = { tracks: 0 };
+  /** The calls so far: the audio element's play() (the first `refuses` of them are refused, as an iPhone's are before a tap counts; plays: false refuses every one), and the player module's addModule. */
+  const calls = { play: 0, addModule: 0 };
   const g = /** @type {any} */ (globalThis);
   const saved = { AudioContext: g.AudioContext, Audio: g.Audio, AudioWorkletNode: g.AudioWorkletNode };
   g.AudioContext = class {
     state = state;
     closed = false;
-    audioWorklet = { addModule: async () => {} };
+    audioWorklet = { addModule: () => { calls.addModule++; return addModule(); } };
     destination = {};
     sampleRate = 48_000;
     constructor() { contexts.push(this); }
@@ -245,7 +247,11 @@ function fakeAudioGlobals(/** @type {{ state?: string, resumes?: boolean, resume
     constructor() { audios.push(this); }
     set src(_) { this.sources++; }
     canPlayType() { return ''; }
-    async play() { this.paused = false; }
+    async play() {
+      const n = calls.play++;
+      if (!plays || n < refuses) throw new Error('NotAllowedError');
+      this.paused = false;
+    }
   };
   g.URL.createObjectURL ??= () => 'blob:fake';
   // A running audio thread calls the capture worklet's process() at once: its first post (drive-3 D4), a few ms after the node starts.
@@ -257,7 +263,7 @@ function fakeAudioGlobals(/** @type {{ state?: string, resumes?: boolean, resume
   };
   const track = { stop() { stopped.tracks++; }, getSettings: () => ({}) };
   Object.defineProperty(globalThis.navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: async () => ({ getAudioTracks: () => [track], getTracks: () => [track] }) } });
-  return { contexts, stopped, audios, restore() {
+  return { contexts, stopped, audios, calls, restore() {
     Object.assign(g, saved);
     delete /** @type {any} */ (globalThis.navigator).mediaDevices;
   } };
@@ -309,4 +315,91 @@ test('a tap while a whole clip plays leaves it alone: no silent clip over her se
   a.audios[0].ended = true;
   await p.player.unlock();
   assert.equal(a.audios[0].sources, 2, 'one that ended takes the clip');
+});
+
+
+// The restart's wait, and only that, is held for the player worklet's module load (Chromium can lose a waiting worker's skip-waiting to that
+// fetch in flight as Restart now posts it): the unlock settles on the silent clip, and so do `unlocked`, Voice's one-at-a-time and everything that reads them.
+
+test('the tap\'s unlock settles at the silent clip\'s answer while the player module is still loading: the load holds nothing of the tap\'s', async (t) => {
+  const { browserPlatform } = await import('../../src/plugins/voice-browser/index.js');
+  const a = fakeAudioGlobals({ addModule: () => new Promise(() => {}) });
+  t.after(a.restore);
+  const p = browserPlatform();
+  const got = await Promise.race([p.player.unlock(), new Promise((r) => setTimeout(r, 200, 'waiting'))]);
+  assert.equal(got, true, 'the clip played: not held for the module');
+  assert.equal(a.calls.addModule, 1, 'the load did start, inside the tap');
+});
+
+test('the module\'s answer never stands in for the clip\'s: a refused silent clip with the module loaded settles the unlock false, with the module failing too the same', async (t) => {
+  const { browserPlatform } = await import('../../src/plugins/voice-browser/index.js');
+  const loaded = fakeAudioGlobals({ plays: false });
+  assert.equal(await browserPlatform().player.unlock(), false, 'module in, clip refused');
+  loaded.restore();
+  const failed = fakeAudioGlobals({ plays: false, addModule: () => Promise.reject(new Error('no module')) });
+  t.after(failed.restore);
+  assert.equal(await browserPlatform().player.unlock(), false, 'module failed, clip refused');
+});
+
+test('a module that fails to load leaves the unlock with what the silent clip said', async (t) => {
+  const { browserPlatform } = await import('../../src/plugins/voice-browser/index.js');
+  const a = fakeAudioGlobals({ addModule: () => Promise.reject(new Error('no module')) });
+  t.after(a.restore);
+  assert.equal(await browserPlatform().player.unlock(), true);
+});
+
+test('loading() is the player module\'s load in flight, for the restart\'s wait: none before a tap (and it starts none), the tap\'s while it is in flight, settled once it is in, and a hung one settles false at MODULE_LOAD_MS (1.5 s from its start; the bounds below leave slack)', async (t) => {
+  const { browserPlatform } = await import('../../src/plugins/voice-browser/index.js');
+  /** @type {() => void} */
+  let loaded = () => {};
+  /** @type {boolean} */
+  let hangs = false;
+  const a = fakeAudioGlobals({ addModule: () => (hangs ? new Promise(() => {}) : new Promise((r) => { loaded = () => r(undefined); })) });
+  t.after(a.restore);
+  const p = browserPlatform();
+  const state = (/** @type {Promise<unknown>} */ x) => Promise.race([x.then((v) => `settled ${v}`), new Promise((r) => setTimeout(r, 20, 'waiting'))]);
+  assert.equal(await state(p.player.loading()), 'settled false', 'no tap yet: nothing in flight, nothing to wait for');
+  assert.equal(a.calls.addModule, 0, 'asking starts no load');
+  await p.player.unlock();
+  assert.equal(await state(p.player.loading()), 'waiting', 'the tap\'s load is in flight');
+  assert.equal(a.calls.addModule, 1);
+  loaded();
+  assert.equal(await state(p.player.loading()), 'settled true', 'in');
+  assert.equal(a.calls.addModule, 1, 'asking started no other');
+
+  // a load that never settles: the module's own cap, 1.5 s from the tap's start, so a little under it by this clock; 1.3 to 3 s leaves slack for a loaded machine
+  hangs = true;
+  const b = browserPlatform();
+  await b.player.unlock();
+  const at = Date.now();
+  assert.equal(await b.player.loading(), false);
+  const took = Date.now() - at;
+  assert.ok(took >= 1300 && took < 3000, `${took} ms`);
+});
+
+test('a slow module load with the first play refused (Haiku\'s window probe): the tap\'s unlock settles on the clip, so another tap tries the clip again and `unlocked` is true once it plays, while settled() still waits for the load', async (t) => {
+  const { browserPlatform } = await import('../../src/plugins/voice-browser/index.js');
+  const { agentKit } = await import('./agent-kit.js');
+  /** @type {() => void} */
+  let loaded = () => {};
+  const a = fakeAudioGlobals({ refuses: 1, addModule: () => new Promise((r) => { loaded = () => r(undefined); }) });
+  t.after(a.restore);
+  const k = await agentKit([], { voice: {} });
+  // The real browser player on the Voice, as the app has it: only the audio globals are faked.
+  const p = browserPlatform();
+  k.platform.player.unlock = p.player.unlock;
+  k.platform.player.loading = p.player.loading;
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+  const soon = (/** @type {Promise<unknown>} */ x) => Promise.race([x, tick().then(() => 'waiting')]);
+  assert.equal(await soon(k.voice.unlock()), false, 'the first tap: the clip was refused, and the answer is not held for the module');
+  assert.equal(k.voice.unlocked, false);
+  const settling = k.voice.settled(2000).then(() => 'settled');
+  assert.equal(await soon(settling), 'waiting', 'the load is out: the restart waits');
+  assert.equal(await soon(k.voice.unlock()), true, 'a tap while the module still loads tries the clip again');
+  assert.equal(a.calls.play, 2);
+  assert.equal(k.voice.unlocked, true, 'unlocked is true as the clip plays, not when the module is in');
+  assert.equal(a.calls.addModule, 1, 'the second tap started no other load');
+  assert.equal(await soon(settling), 'waiting', 'still waiting for the load');
+  loaded();
+  assert.equal(await settling, 'settled');
 });

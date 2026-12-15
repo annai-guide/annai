@@ -81,7 +81,7 @@ export function activate(annai) {
  */
 
 /** How long a worklet's module (the player's, the microphone's: small files of annai's own) may take to load before it counts as hung, and how many times the player's is tried on a context. */
-const MODULE_LOAD_MS = 1500;
+export const MODULE_LOAD_MS = 1500;
 const PLAYER_TRIES = 3;
 /** A player that tells nothing this long, or whose clock stands still, has stalled (a context suspended, the audio thread gone). */
 const STALL_MS = 1000;
@@ -392,9 +392,9 @@ export function browserPlatform({ limitMs = 2000 } = {}) {
     return { c, source, node, silent, letGo, firstFrameMs: came ? Date.now() - at : null };
   };
   /**
-   * The player worklet's module on the context, loaded at a tap or as the microphone opens: whether it is in, within
-   * MODULE_LOAD_MS (a stream meanwhile plays on buffers). A load that failed or hung is tried again by the next stream, PLAYER_TRIES
-   * times in all.
+   * The player worklet's module on the context, started at a tap, by a stream, or as the microphone opens: whether it is in, within
+   * MODULE_LOAD_MS (a stream's pieces are held until the load settles). A load that failed or hung is tried again by the next of those, up to PLAYER_TRIES
+   * tries in all on each context (a renew starts the count again).
    */
   const playerReady = () => {
     if (!playerModule && playerTries < PLAYER_TRIES && typeof AudioWorkletNode !== 'undefined' && context().audioWorklet) {
@@ -470,7 +470,7 @@ export function browserPlatform({ limitMs = 2000 } = {}) {
           played = Promise.resolve(false);
         }
         context().resume().catch(() => {});
-        playerReady(); // loaded before her first word
+        playerReady(); // loaded before her first word; started here, in the tap; the unlock does not wait for it (Voice.settled() does, through loading() below)
         try {
           const quiet = new SpeechSynthesisUtterance(' ');
           quiet.volume = 0;
@@ -480,6 +480,10 @@ export function browserPlatform({ limitMs = 2000 } = {}) {
         }
         return played;
       },
+      // The player module's load in flight, whether a tap, a stream or the microphone started it, for Voice.settled(): starts none, never
+      // rejects, settles within MODULE_LOAD_MS of the load's start. Only the restart needs it (Chromium can lose Restart now's skip-waiting to
+      // this fetch in flight), so unlock() doesn't wait for it.
+      loading: () => playerModule ?? Promise.resolve(false),
       // A live session's voice, and a streamed voice's: through the player worklet, or, where it can't load, pieces
       // scheduled back to back on the one unlocked context. What is pushed before the worklet is known to load or not is held.
       stream({ rate, onLevel = () => {} }) {
