@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PackKeeper } from '../../src/core/pack/keeper.js';
-import { STALE_MS, guideFile, downloadPack, MANIFEST } from '../../src/core/pack/download.js';
-import { packTrip, services, fakeAgent, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, yufuinStop, yufuinAnswer, yufuinWikipedia, wikidataOf } from './pack-kit.js';
+import { STALE_MS, guideFile, downloadPack, MANIFEST, pathOf } from '../../src/core/pack/download.js';
+import { packTrip, services, fakeAgent, wikipedia as kitWikipedia, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, yufuinStop, yufuinAnswer, yufuinWikipedia, wikidataOf } from './pack-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { SIZES, planFor } from '../../src/core/pack/plan.js';
 import { readFile } from 'node:fs/promises';
@@ -892,15 +892,36 @@ test("one rule for every look: an update that failed in part on an answer annai 
   }
 });
 
-/** A keeper over the two stops whose clock the test moves, with Overpass saying what `overpass.mode` says. */
-async function aging() {
-  const t = await packTrip();
-  const overpass = { mode: 'fine' };
-  const net = services({ overpass: () => (overpass.mode === 'early' ? { elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 61 seconds.' } : { elements: [] }) });
+/**
+ * A keeper over the two stops (or the plan given) whose clock the test moves, with Overpass saying what `overpass.mode` says ('fine', 'early': stopped
+ * early, an answer annai can't use, or 'down': a 503) to the requests `overpass.on` picks (by default every one), Wikipedia what `wiki.mode` says
+ * ('fine', or 'error': an error answer) to the requests `wiki.on` picks (by default every one), Wikidata what `wikidata.mode` says to every Wikidata request, and Wikivoyage what `guides.mode` says ('fine', 'no-text': a guide's text comes
+ * empty, or 'error': its names lookup answers an error). @param {Record<string, any>} [plan] plan files by path
+ */
+async function aging(plan) {
+  const t = await packTrip(plan);
+  const overpass = { mode: 'fine', on: (/** @type {string} */ _q) => true };
+  const wiki = { mode: 'fine', on: (/** @type {string} */ _url) => true };
+  const wikidata = { mode: 'fine' };
+  const guides = { mode: 'fine' };
+  const net = services({
+    overpass: (/** @type {string} */ _url, /** @type {any} */ init) => {
+      const mode = overpass.on(decodeURIComponent(String(init?.body ?? '')).replace(/\+/g, ' ')) ? overpass.mode : 'fine';
+      return mode === 'early' ? { elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 61 seconds.' } : mode === 'down' ? new Response('', { status: 503 }) : { elements: [] };
+    },
+    wikipedia: (url) => (wiki.mode === 'error' && wiki.on(url) ? { error: { code: 'badvalue', info: 'Unrecognized value' } } : kitWikipedia(url)),
+    wikidata: (url) => (wikidata.mode === 'error' ? { error: { code: 'badvalue', info: 'Unrecognized value' } } : wikidataOf({})(url)),
+    wikivoyage: (url) => {
+      const prop = new URL(url).searchParams.get('prop');
+      if (guides.mode === 'no-text' && prop === 'extracts') return { query: { pages: [{ title: 'x', extract: '' }] } };
+      if (guides.mode === 'error' && prop === 'pageprops') return { error: { code: 'badvalue', info: 'Unrecognized value' } };
+      return kitGuides(url);
+    },
+  });
   const clock = { now: Date.now() };
   const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => 'wifi', fetch: net.fetch, quietMs: 10, pokeMs: 5, autoMs: 400, gapMs: 0, now: () => clock.now });
   const autoRuns = async () => (await t.store.tx(['events'], 'readonly', (x) => x.listEvents(t.trip, { types: ['pack.download'] }))).filter((e) => e.data.auto);
-  return { ...t, net, keeper, overpass, clock, autoRuns };
+  return { ...t, net, keeper, overpass, wiki, wikidata, guides, clock, autoRuns };
 }
 
 test("a pack that is a month old is brought up to date by itself even where an answer annai can't use is among its failures (a failure leaves 'missing' first, 'old' still counts)", async () => {
@@ -917,6 +938,191 @@ test("a pack that is a month old is brought up to date by itself even where an a
     assert.equal(old.byItself, true);
     keeper.poke();
     await until(async () => (await autoRuns()).length === 1);
+    await until(() => keeper.running === null);
+    // That was the one run: the failure stands, and the pack, whose other parts are new, is no longer old.
+    assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), ['missing', false], 'nothing more by itself');
+    clock.now += 1000; // the hour (400 ms here) from that run is out
+    keeper.poke();
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal((await autoRuns()).length, 1, 'not again at the next hourly look');
+  } finally {
+    keeper.dispose();
+  }
+});
+
+// A part that keeps failing with an answer annai can't use, its old copy kept: once that copy is a month old at the run's end its age is not the pack's (it
+// would only fail again, and stay as old as it was, and the pack would go on by itself every hour for ever). Each shape of failure is about its part another
+// way: a part of the plan by its place and its file, a guide by its title, the guides' lookup by nothing; the age takes none of them.
+for (const [name, fail, free] of /** @type {[string, (k: Awaited<ReturnType<typeof aging>>) => void, (k: Awaited<ReturnType<typeof aging>>) => void][]} */ ([
+  ["an OpenStreetMap part that stops early (a failure of a plan part)", (k) => { k.overpass.mode = 'early'; }, (k) => { k.overpass.mode = 'fine'; }],
+  ["a Wikipedia list that answers an error (a failure of a plan part)", (k) => { k.wiki.mode = 'error'; }, (k) => { k.wiki.mode = 'fine'; }],
+  ["a guide that comes with no text (a failure by title)", (k) => { k.guides.mode = 'no-text'; }, (k) => { k.guides.mode = 'fine'; }],
+  ["the guides' lookup that answers an error (a failure by nothing: the guides as a whole)", (k) => { k.guides.mode = 'error'; }, (k) => { k.guides.mode = 'fine'; }],
+])) {
+  test(`a pack a month old whose part keeps failing, its old copy kept, is brought up to date by itself once: the part waits for Try again, not for the hour: ${name}`, async () => {
+    const k = await aging();
+    const { keeper, trip, clock, net, autoRuns } = k;
+    try {
+      await keeper.download(trip);
+      clock.now += STALE_MS + 1;
+      fail(k);
+      await keeper.download(trip); // by hand: the part fails, its copy of a month and a day ago stays; the rest is new
+      const failed = (await keeper.status(trip)).manifest?.failed.length ?? 0;
+      assert.ok(failed > 0, 'the part failed');
+      assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), ['missing', false], "the part's old copy is not the pack's age");
+      clock.now += STALE_MS + 1; // a month on, the rest is old
+      assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), ['missing', true], 'the rest is a month old: by itself');
+      keeper.poke();
+      await until(async () => (await autoRuns()).length === 1);
+      await until(() => keeper.running === null);
+      const s = await keeper.status(trip);
+      assert.equal(s.manifest?.failed.length, failed, 'the part failed again');
+      assert.deepEqual([s.why, s.byItself], ['missing', false], 'once: now it waits for Try again');
+      assert.ok(!packWords(s, 'wifi').lines.some((l) => /by itself/.test(l)), 'the panel does not say annai keeps it up to date by itself');
+      assert.match(String(packWords(s, 'wifi').button), /^Try again/);
+      const asked = net.asked.length;
+      for (let h = 0; h < 3; h++) {
+        clock.now += 3_600_000;
+        keeper.poke();
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      assert.equal((await autoRuns()).length, 1, 'no run at the hourly looks');
+      assert.equal(net.asked.length, asked, 'nothing asked');
+      // Try again does it, and with the source answering, the part's copy is new and the pack is whole.
+      free(k);
+      await keeper.download(trip);
+      assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), [null, false]);
+    } finally {
+      keeper.dispose();
+    }
+  });
+}
+
+test("a month-old pack with no failure is brought up to date by itself, once", async () => {
+  const { keeper, trip, clock, autoRuns } = await aging();
+  try {
+    await keeper.download(trip);
+    clock.now += STALE_MS + 1;
+    assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), ['old', true]);
+    keeper.poke();
+    await until(async () => (await autoRuns()).length === 1);
+    await until(() => keeper.running === null);
+    assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), [null, false]);
+    clock.now += 3_600_000;
+    keeper.poke();
+    await new Promise((r) => setTimeout(r, 60));
+    assert.equal((await autoRuns()).length, 1);
+  } finally {
+    keeper.dispose();
+  }
+});
+
+test("a month-old pack whose part fails because its source is down (a 503) keeps trying, each hour: a source that is down answers again", async () => {
+  const { keeper, trip, overpass, clock, autoRuns } = await aging();
+  try {
+    await keeper.download(trip);
+    clock.now += STALE_MS + 1;
+    overpass.mode = 'down';
+    await keeper.download(trip); // by hand: OpenStreetMap's parts fail, their copies of a month and a day ago stay
+    assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), ['missing', true], 'down: by itself, whatever the age');
+    for (let n = 1; n <= 2; n++) {
+      clock.now += 1000; // the hour (400 ms here) from the last run is out
+      keeper.poke();
+      await until(async () => (await autoRuns()).length === n);
+      await until(() => keeper.running === null);
+      assert.equal((await keeper.status(trip)).byItself, true, `run ${n}: still down`);
+    }
+  } finally {
+    keeper.dispose();
+  }
+});
+
+const DAY = 86_400_000;
+/** The requests that are an OpenStreetMap part's: its query names its points. @param {import('../../src/core/pack/plan.js').OsmPart} p */
+const asks = (p) => (/** @type {string} */ q) => q.includes(`around:${p.radius},${p.points.map((x) => x.join(',')).join(',')}`);
+/** The plan's OpenStreetMap parts. @param {Awaited<ReturnType<typeof aging>>} k @returns {Promise<import('../../src/core/pack/plan.js').OsmPart[]>} */
+const osmParts = async (k) => /** @type {any} */ ((await planFor(k.ws, k.trip)).parts.filter((p) => p.kind === 'osm'));
+/** A leg of 120 km: four OpenStreetMap stretches that share one place ("between Bixby Creek Bridge and Cambria"), and a stop at each end. */
+const LONG_LEG = { '/plan/bixby.json': STOPS.bixby, '/plan/cambria.json': { ...STOPS.nepenthe, id: 'cambria', place: { name: 'Cambria', lat: 35.5, lng: -121.1 } } };
+
+// A part that keeps failing, its old copy kept, counts toward the pack's age until that copy is a month old at the run's end, and then it doesn't (it would
+// hold the pack old for ever); another part that turns a month old after the last run does count, and the pack goes by itself once it is a month old by it.
+// The failing part and that one share a place in the first case (two stretches of a leg) and not in the second: the age takes no failure's word for a file.
+for (const [name, pick] of /** @type {[string, (stretches: import('../../src/core/pack/plan.js').OsmPart[], stop: import('../../src/core/pack/plan.js').OsmPart) => import('../../src/core/pack/plan.js').OsmPart][]} */ ([
+  ['another stretch of the same leg, which has the same place', (stretches) => stretches[1]],
+  ['a part at another stop', (_stretches, stop) => stop],
+])) {
+  test(`a part that keeps failing, its old copy kept, does not hold the pack back from a part that turns a month old after the last run: ${name}`, async () => {
+    const k = await aging(LONG_LEG);
+    const { keeper, trip, clock, overpass, autoRuns } = k;
+    const parts = await osmParts(k);
+    const stretches = parts.filter((p) => p.place.how === 'between');
+    const stop = /** @type {NonNullable<typeof parts[number]>} */ (parts.find((p) => p.place.how === 'around' && p.place.names[0] === 'Cambria'));
+    assert.ok(stretches.length >= 2 && stop, 'a leg with stretches, and a stop');
+    const [failing, aged] = [stretches[0], pick(stretches, stop)];
+    try {
+      overpass.on = asks(aged);
+      overpass.mode = 'early';
+      await keeper.download(trip); // day 0: the aged part fails, with nothing of it yet
+      clock.now += 2 * DAY;
+      overpass.mode = 'fine';
+      await keeper.download(trip); // day 2: it comes
+      assert.equal((await keeper.status(trip)).why, null);
+      clock.now += 29 * DAY; // day 31: all the rest is a month old, the aged part 29 days
+      overpass.on = asks(failing);
+      overpass.mode = 'early';
+      await keeper.download(trip); // by hand: all the rest comes, but the failing part, whose copy of day 0 stays
+      const s = await keeper.status(trip);
+      assert.equal(s.manifest?.failed.length, 1);
+      assert.deepEqual([s.why, s.byItself], ['missing', false], "the failing part's old copy is not the pack's age");
+      clock.now += 2 * DAY; // day 33: the aged part is a month old
+      assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), ['missing', true], 'the aged part is a month old: by itself');
+      keeper.poke();
+      await until(async () => (await autoRuns()).length === 1);
+      await until(() => keeper.running === null);
+      assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), ['missing', false], 'it came: once');
+    } finally {
+      keeper.dispose();
+    }
+  });
+}
+
+test("a part whose source is down (a 503), the only one that failed, is tried again by itself though the run was not stopped and the pack is new: the failure says so alone", async () => {
+  const k = await aging();
+  const { keeper, trip, overpass, clock, autoRuns } = k;
+  const [first] = await osmParts(k);
+  try {
+    await keeper.download(trip);
+    clock.now += STALE_MS + 1;
+    overpass.on = asks(first);
+    overpass.mode = 'down';
+    await keeper.download(trip); // by hand: one part fails, its copy of a month and a day ago stays; the rest is new
+    const s = await keeper.status(trip);
+    assert.equal(s.manifest?.failed.length, 1);
+    assert.equal(s.manifest?.stopped, false, 'one failure is no giving up');
+    assert.deepEqual([s.why, s.byItself], ['missing', true], 'a source that is down answers again');
+    clock.now += 1000; // the hour (400 ms here) from that run is out
+    keeper.poke();
+    await until(async () => (await autoRuns()).length === 1);
+  } finally {
+    keeper.dispose();
+  }
+});
+
+test("Try again's estimate counts a part the last run left a month old, which the tap fetches again: not about 0 bytes", async () => {
+  const k = await aging();
+  const { keeper, trip, overpass, clock } = k;
+  const stop = /** @type {NonNullable<Awaited<ReturnType<typeof osmParts>>[number]>} */ ((await osmParts(k)).find((p) => p.place.how === 'around'));
+  try {
+    await keeper.download(trip);
+    clock.now += STALE_MS + 1;
+    overpass.on = asks(stop);
+    overpass.mode = 'early';
+    await keeper.download(trip); // the part fails again, its old copy stays; the rest is new
+    const s = await keeper.status(trip);
+    assert.deepEqual([s.why, s.byItself], ['missing', false]);
+    assert.equal(s.estimate, SIZES.osmStop, 'the one part the tap fetches');
+    assert.match(String(packWords(s, 'wifi').button), /^Try again \(about [1-9]/);
   } finally {
     keeper.dispose();
   }
@@ -933,6 +1139,145 @@ test("a language added to a pack with a failure annai can't use among them is st
     assert.equal((await keeper.status(trip)).byItself, true);
     await until(async () => (await autoRuns()).length === 1);
     assert.ok(net.asked.some((a) => a.url.includes('ja.wikipedia.org')));
+  } finally {
+    keeper.dispose();
+  }
+});
+
+test("a language added beside two parts whose failures stand, their old copies kept, is brought by itself: its files are no part those failures are about", async () => {
+  // Two stops 3 km apart: two OpenStreetMap parts around them and one Wikipedia part near them.
+  const second = { ...STOPS.nepenthe, id: 'second', place: { name: 'Second', lat: 36.3985, lng: -121.9017 } };
+  const k = await aging({ '/plan/bixby.json': STOPS.bixby, '/plan/second.json': second });
+  const { keeper, trip, ws, net, overpass, clock, autoRuns } = k;
+  assert.equal((await osmParts(k)).length, 2);
+  try {
+    await keeper.download(trip);
+    clock.now += STALE_MS + 1;
+    overpass.mode = 'early';
+    await keeper.download(trip); // by hand: both OpenStreetMap parts fail, their copies of a month and a day ago stay; the rest is new
+    clock.now += 1000; // the hour (400 ms here) from that run is out
+    const s = await keeper.status(trip);
+    assert.equal(s.manifest?.failed.length, 2);
+    assert.deepEqual([s.why, s.byItself], ['missing', false]);
+    await updateAppSettings(ws, { languages: { spoken: ['en', 'ja'], answer: 'follow' } });
+    // Japanese's list and the part's second stage are missing: two files, two failures, and no failure is about them.
+    assert.equal((await keeper.status(trip)).byItself, true);
+    await until(async () => (await autoRuns()).length === 1);
+    assert.ok(net.asked.some((a) => a.url.includes('ja.wikipedia.org')));
+  } finally {
+    keeper.dispose();
+  }
+});
+
+test("a file gone from the pack is brought by itself though a failure of another kind stands at its place: a stretch of the leg that failed again is no Wikipedia part", async () => {
+  const k = await aging(LONG_LEG);
+  const { keeper, trip, ws, clock, overpass } = k;
+  const plan = await planFor(ws, trip);
+  const lost = /** @type {NonNullable<(typeof plan.parts)[number]>} */ (plan.parts.find((p) => p.kind === 'wikipedia' && p.place.how === 'between'));
+  try {
+    await keeper.download(trip);
+    clock.now += STALE_MS + 1;
+    overpass.on = asks((await osmParts(k)).filter((p) => p.place.how === 'between')[0]);
+    overpass.mode = 'early';
+    await keeper.download(trip); // by hand: one stretch fails, its old copy stays
+    assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), ['missing', false]);
+    await ws.writeMany(trip, [{ path: pathOf(lost), content: null }], { author: 'system' }); // the phone cleared a file of the leg's Wikipedia
+    assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), ['missing', true]);
+  } finally {
+    keeper.dispose();
+  }
+});
+
+test("a second stage that Wikidata's error answer left missing waits for Try again: the failure is about it", async () => {
+  const { keeper, trip, ws, wikidata, clock, net } = await aging();
+  try {
+    await updateAppSettings(ws, { languages: { spoken: ['en', 'ja'], answer: 'follow' } });
+    wikidata.mode = 'error';
+    await keeper.download(trip); // the lists come, and each Wikipedia part's second stage fails
+    clock.now += 1000;
+    const s = await keeper.status(trip);
+    assert.ok((s.manifest?.failed.length ?? 0) > 0 && s.manifest?.failed.every((f) => f.part && 'place' in f.part && f.part.source === 'wikidata'));
+    assert.ok(net.asked.some((a) => a.url.includes('wikidata.org')));
+    assert.deepEqual([s.why, s.byItself], ['missing', false], 'its missing files are what the failures are about');
+  } finally {
+    keeper.dispose();
+  }
+});
+
+test("a language added beside the Wikipedia parts whose Japanese lists failed, with no old copy, is brought by itself: a failure about one edition's file is none about another's", async () => {
+  // The two stops' Wikipedia parts, read in English and Japanese; Japanese answers an error at both: two lists and two second stages are missing, each with its failure.
+  const k = await aging();
+  const { keeper, trip, ws, wiki, autoRuns } = k;
+  try {
+    await updateAppSettings(ws, { languages: { spoken: ['en', 'ja'], answer: 'follow' } });
+    wiki.mode = 'error';
+    wiki.on = (url) => url.includes('ja.wikipedia.org');
+    await keeper.download(trip);
+    const s = await keeper.status(trip);
+    assert.equal(s.manifest?.failed.length, 4, "Japanese's two lists and their two second stages");
+    assert.deepEqual([s.why, s.byItself], ['missing', false], 'an answer annai can\'t use waits for Try again');
+    await updateAppSettings(ws, { languages: { spoken: ['en', 'ja', 'zh'], answer: 'follow' } });
+    // Chinese's two lists, and the stages by the three editions, are missing and no failure names them (Japanese's do, at the same parts).
+    assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), ['missing', true]);
+    await until(async () => (await autoRuns()).length === 1);
+    await until(() => keeper.running === null);
+    const after = await keeper.status(trip);
+    assert.deepEqual([after.why, after.byItself], ['missing', false], 'once: the Japanese lists still fail, and are what Try again is for');
+    assert.ok(after.manifest?.files.some((f) => f.edition === 'zh'), 'Chinese came');
+  } finally {
+    keeper.dispose();
+  }
+});
+
+test("a stretch whose first download failed and a sibling stretch of the leg that the phone cleared: the cleared one is brought by itself, though the failing one stands at the same place", async () => {
+  const k = await aging(LONG_LEG);
+  const { keeper, trip, ws, overpass, clock, autoRuns } = k;
+  const stretches = (await osmParts(k)).filter((p) => p.place.how === 'between');
+  assert.ok(stretches.length >= 2, 'a leg with stretches');
+  try {
+    overpass.on = asks(stretches[0]);
+    overpass.mode = 'early';
+    await keeper.download(trip); // the first stretch fails, with no old copy
+    assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), ['missing', false], "its failure is about it, and it waits for Try again");
+    await ws.writeMany(trip, [{ path: pathOf(stretches[1]), content: null }], { author: 'system' }); // the phone cleared the next stretch's file
+    assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), ['missing', true], 'no failure is about that file');
+    clock.now += 1000; // the hour (400 ms here) from that run is out
+    keeper.poke();
+    await until(async () => (await autoRuns()).length === 1);
+    await until(() => keeper.running === null);
+    assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), ['missing', false], 'it came: once');
+    assert.ok((await keeper.status(trip)).manifest?.files.some((f) => f.path === pathOf(stretches[1])));
+  } finally {
+    keeper.dispose();
+  }
+});
+
+test("failures kept by an earlier annai name no file: a missing file brings one run by itself, which writes failures that do, and then it rests", async () => {
+  const k = await aging();
+  const { keeper, trip, ws, overpass, clock, autoRuns } = k;
+  const [first] = await osmParts(k);
+  try {
+    overpass.on = asks(first);
+    overpass.mode = 'early';
+    await keeper.download(trip); // one OpenStreetMap part fails, with no old copy
+    const s = await keeper.status(trip);
+    assert.deepEqual(s.manifest?.failed.map((f) => f.path), [pathOf(first)], 'a failure names its file');
+    assert.deepEqual([s.why, s.byItself], ['missing', false]);
+    // As the build before this one wrote it: the part and its answer, and no path.
+    const m = /** @type {any} */ (await ws.readJSON(trip, MANIFEST));
+    await ws.write(trip, MANIFEST, { ...m, failed: m.failed.map((/** @type {any} */ { path: _, ...f }) => f) }, { author: 'system' });
+    assert.deepEqual(await keeper.status(trip).then((x) => [x.why, x.byItself]), ['missing', true], 'its missing file is about no failure that says so');
+    clock.now += 1000;
+    keeper.poke();
+    await until(async () => (await autoRuns()).length === 1);
+    await until(() => keeper.running === null);
+    const after = await keeper.status(trip);
+    assert.deepEqual(after.manifest?.failed.map((f) => f.path), [pathOf(first)], 'the new failure names it');
+    assert.deepEqual([after.why, after.byItself], ['missing', false], 'once');
+    clock.now += 1000;
+    keeper.poke();
+    await new Promise((r) => setTimeout(r, 60));
+    assert.equal((await autoRuns()).length, 1, 'not again');
   } finally {
     keeper.dispose();
   }

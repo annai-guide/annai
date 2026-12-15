@@ -47,9 +47,10 @@ import { AHEAD_DIR } from '../voice/ahead.js';
  *   one of annai's own failures, as data: a server's answer, its time running out, Overpass stopping early, no Overpass server answering
  *   (inner: the last one's, or message, the browser's words; both null: every server was left), a service's own error (info, its words),
  *   a guide with no text (where: its host; one kept by an older annai has none)
- * @typedef {{ label: string, why: string, part?: PartRef, said?: PackSaid | null }} Failure
+ * @typedef {{ label: string, why: string, part?: PartRef, said?: PackSaid | null, path?: string }} Failure
  *   label and why: in annai's English, as the log keeps them; part and said: what the panel makes its words from (said null where why is
- *   the browser's or a service's own words). A failure kept by an older annai has neither.
+ *   the browser's or a service's own words); path: the plan file the failure is about (a list, a second stage, an OpenStreetMap part), which the
+ *   keeper matches a missing file by; none for a guide or the guides' lookup. A failure kept by an older annai has no path; one kept before 2026-10-27 has no part or said either.
  * @typedef {{ format: 1, key: string, at: string, files: PackFile[], guides: Guide[], voyage: string[],
  *   failed: Failure[], stopped: boolean, bytes: number, places: number, summaries: number }} Manifest
  *   key: the plan's when it was downloaded; guides: English's first, then those only an edition has, which the file keeps apart, in `editionOnly`
@@ -184,7 +185,7 @@ export async function readManifest(ws, scope) {
     // A pack from before the guides only an edition has kept nothing of what the other editions had alone: read as English alone, as a pack from
     // before editions, so the keeper brings them (English's guides and their parts, fresh, are kept).
     voyage: Array.isArray(m.voyage) && Array.isArray(m.editionOnly) ? m.voyage.filter((e) => typeof e === 'string') : ['en'],
-    failed: m.failed.filter((f) => typeof f?.label === 'string').map((f) => ({ label: f.label, why: String(f.why ?? ''), ...('part' in f ? { part: f.part, said: f.said ?? null } : {}) })),
+    failed: m.failed.filter((f) => typeof f?.label === 'string').map((f) => ({ label: f.label, why: String(f.why ?? ''), ...('part' in f ? { part: f.part, said: f.said ?? null } : {}), ...(typeof f.path === 'string' ? { path: f.path } : {}) })),
     stopped: m.stopped === true, bytes: Number(m.bytes) || 0, places: Number(m.places) || 0, summaries: Number(m.summaries) || 0,
   };
 }
@@ -276,20 +277,20 @@ async function fetchPack(o) {
     files.set(f.path, { ...f, bytes: size, at: now() });
     bytes += size;
   };
-  /** @param {PartRef} part @param {string} source @param {unknown} e @returns {Failure} */
-  const failure = (part, source, e) => {
+  /** @param {PartRef} part @param {string} source @param {unknown} e @param {string} [path] the plan file it is about (none for a guide) @returns {Failure} */
+  const failure = (part, source, e, path) => {
     if (e instanceof StorageFullError) throw e; // the panel's storage-full card says what to do
     /** @type {Failure} */
-    const f = { label: partLabel(part), why: thrownWords(e), part, said: /** @type {any} */ (e)?.said ?? null };
+    const f = { label: partLabel(part), why: thrownWords(e), part, said: /** @type {any} */ (e)?.said ?? null, ...(path ? { path } : {}) };
     failed.push(f);
     // An answer annai can't use shows the source is there: the count starts over.
     fails.set(source, saysDown(e) ? { n: (fails.get(source)?.n ?? 0) + 1, last: f } : { n: 0 });
     return f;
   };
 
-  /** A part left for the rest of the run, with the failure that gave its source up: the panel counts it too. @param {PartRef} part @param {string} source @returns {Failure} */
-  const left = (part, source) => {
-    const f = /** @type {Failure} */ ({ ...fails.get(source)?.last, label: partLabel(part), part });
+  /** A part left for the rest of the run, with the failure that gave its source up: the panel counts it too. @param {PartRef} part @param {string} source @param {string} [path] the plan file it is about (none for a guide) @returns {Failure} */
+  const left = (part, source, path) => {
+    const f = /** @type {Failure} */ ({ ...fails.get(source)?.last, label: partLabel(part), part, ...(path ? { path } : {}) });
     failed.push(f);
     return f;
   };
@@ -326,14 +327,14 @@ async function fetchPack(o) {
       const part = { source: w.editions ? 'wikidata' : p.kind, place: p.place };
       const out = (w.editions ? [source, ...w.editions] : [source]).find(gaveUp);
       if (out !== undefined) {
-        lost.set(w.path, left(part, out));
+        lost.set(w.path, left(part, out, w.path));
         done++;
         continue;
       }
       // A second stage needs every edition's list of its part: one this run didn't get leaves it for the next, counted with that list's failure.
       const gap = listsOf(w).find((l) => lost.has(l));
       if (gap) {
-        failed.push(/** @type {Failure} */ ({ ...lost.get(gap), label: partLabel(part), part }));
+        failed.push(/** @type {Failure} */ ({ ...lost.get(gap), label: partLabel(part), part, path: w.path }));
         done++;
         continue;
       }
@@ -347,7 +348,7 @@ async function fetchPack(o) {
         if (!w.editions) fails.set(source, { n: 0 });
       } catch (e) {
         if (signal.aborted) break;
-        lost.set(w.path, failure(part, typeof /** @type {any} */ (e)?.source === 'string' ? /** @type {any} */ (e).source : source, e));
+        lost.set(w.path, failure(part, typeof /** @type {any} */ (e)?.source === 'string' ? /** @type {any} */ (e).source : source, e, w.path));
       }
       done++;
     }

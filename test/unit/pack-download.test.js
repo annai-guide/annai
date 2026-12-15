@@ -116,10 +116,12 @@ test("the VK switch on: maps.mail.ru, with the same query, when overpass-api.de 
   assert.equal(vk.length, 3, 'once a part');
   assert.deepEqual(new Set(vk.map(body)), new Set(asked.filter((a) => a.url.includes('overpass-api.de')).map(body)), 'the queries overpass-api.de and its servers were asked');
   // The log's English, and what the panel makes its words from (localization L5h): which part, and what went wrong, as data.
+  const way = /** @type {any} */ ((await planFor(ws, trip)).parts.find((p) => p.kind === 'osm' && p.place.how === 'between'));
   assert.deepEqual(m.failed, [{
     label: 'OpenStreetMap between Bixby Creek Bridge and Nepenthe', why: "OpenStreetMap didn't answer (maps.mail.ru answered 504).",
     part: { source: 'osm', place: { how: 'between', names: ['Bixby Creek Bridge', 'Nepenthe'] } },
     said: { code: 'osm', inner: { code: 'status', where: 'maps.mail.ru', status: 504 }, message: 'maps.mail.ru answered 504' },
+    path: pathOf(way),
   }]);
   assert.deepEqual((await readManifest(ws, trip))?.failed, m.failed, 'kept as it was written');
   assert.equal(m.stopped, false);
@@ -291,6 +293,14 @@ test('the same article in two parts that overlap, in one edition here and anothe
   assert.equal(m.summaries, 26);
 });
 
+test("a failure's path is read as the string it is, or not at all: a manifest with an odd one, or none (an earlier annai's), still reads whole", async () => {
+  const { ws, trip } = await packTrip();
+  const f = { label: 'OpenStreetMap around Nepenthe', why: 'x' };
+  await ws.write(trip, MANIFEST, { format: 1, key: 'k', at: '2026-12-01T00:00:00.000Z', files: [], guides: [], failed: [{ ...f, path: '/offline/osm/a.json' }, { ...f, path: 5 }, f], stopped: false }, { author: 'system' });
+  const m = await readManifest(ws, trip);
+  assert.deepEqual(m?.failed, [{ ...f, path: '/offline/osm/a.json' }, f, f]);
+});
+
 test("a part one edition didn't answer is saved in the others, and only that edition is asked again; its second stage waits for it, counted with its failure", async () => {
   const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
   const flaky = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => (url.includes('ja.wikipedia.org') ? new Response('', { status: 503 }) : yufuinAnswer(url)) });
@@ -302,6 +312,8 @@ test("a part one edition didn't answer is saved in the others, and only that edi
   assert.deepEqual(m.failed[1].part, { source: 'wikidata', place: m.failed[0].part && 'place' in m.failed[0].part ? m.failed[0].part.place : null });
   assert.deepEqual(flaky.asked.filter((a) => a.url.includes('wikidata.org')), []);
   const part = /** @type {any} */ ((await planFor(ws, trip)).parts.find((p) => p.kind === 'wikipedia'));
+  // Each failure names the file it is about: the list's own, and the second stage's (not the list's, whose failure it carries).
+  assert.deepEqual(m.failed.map((f) => f.path), [pathOf(part, 'ja'), morePath(part, ['ja', 'en'])]);
   assert.deepEqual((await files(ws, trip)).filter((p) => p.includes('/wikipedia/')), [pathOf(part)], 'no file claims an edition it lacks');
   const next = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) });
   const n = await downloadPack({ ws, scope: trip, fetch: next.fetch, version: V, editions: ['ja', 'en'], gapMs: 0 });
@@ -692,6 +704,8 @@ test("a second stage whose edition the run gave up is left, never asked: the lis
   // The three whose lists failed (their old lists kept) and the four left: seven stages, each counted with the failure that left it.
   assert.equal(r.failed.filter((f) => f.part && 'source' in f.part && f.part.source === 'wikidata').length, wikis.length);
   assert.ok(r.failed.filter((f) => f.part && 'source' in f.part && f.part.source === 'wikidata').every((f) => f.why === 'ja.wikipedia.org answered 503.'));
+  // Each names its own file, a left stage's too (not the failure's it carries): the three lists, then the seven stages.
+  assert.deepEqual(r.failed.map((f) => f.path), [...wikis.slice(0, 3).map((p) => pathOf(p, 'ja')), ...wikis.map((p) => morePath(p, ['ja', 'en']))]);
   // The next run brings them all, the lists that failed and the stages.
   const up = net();
   const u = await downloadPack({ ws, scope: trip, fetch: up.fetch, version: V, editions: ['ja', 'en'], gapMs: 0, now: () => t0 + 3 * 86_400_000 });
@@ -976,6 +990,7 @@ test("Wikivoyage is left after three guides in a row that fail: the others are n
   assert.equal(m.failed.length, found);
   assert.equal(new Set(m.failed.map((f) => f.label)).size, found, 'each guide by its own name');
   assert.ok(m.failed.every((f) => /^Wikivoyage: /.test(f.label) && f.part && 'title' in f.part && f.said?.code === 'status' && /^Wikivoyage answered 503/.test(f.why)));
+  assert.ok(m.failed.every((f) => !('path' in f)), 'a guide is no plan file: failed, or left');
   assert.deepEqual(m.guides, []);
   assert.equal(m.stopped, true);
 });
@@ -1030,6 +1045,7 @@ test("an answer cut off in its body is no answer: the source is left after three
   const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
   assert.equal(wikiHosts(net.asked).length, 3, 'three parts asked, then Wikipedia is left');
   assert.equal(m.failed.length, wikis, 'the three and the parts left, all counted');
+  assert.deepEqual(m.failed.map((f) => f.path), (await planFor(ws, trip)).parts.filter((p) => p.kind === 'wikipedia').map((p) => pathOf(p)), 'each by its own file, the left ones too');
   assert.equal(m.failed[0].why, "Wikipedia's answer was cut off.");
   assert.equal(m.stopped, true);
 });
@@ -1060,6 +1076,7 @@ test("an error answer to Wikivoyage's names lookup is a failure that says so, an
   const net = services({ overpass: noOsm, wikipedia: (url) => yufuinAnswer(url), wikivoyage: () => ({ error: { code: 'maxlag', info: 'Waiting for a database server.' } }) });
   const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: EN, gapMs: 0 });
   assert.deepEqual(m.failed.map((f) => f.why), ['Wikivoyage said: Waiting for a database server.']);
+  assert.ok(!('path' in m.failed[0]), "the guides' lookup is no plan file");
   assert.deepEqual(m.guides, []);
 });
 
