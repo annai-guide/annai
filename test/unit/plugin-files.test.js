@@ -91,6 +91,40 @@ test("patch takes only an object: anything else (JSON text that isn't one, from 
   assert.deepEqual(await ws.readJSON(ME, '/notes.json'), { a: 1 });
 });
 
+// A real run (2026-12-15): asked for backup places for a dinner the traveller had planned, she wrote the item whole, and its kind and end went. Her
+// tools' words, always in her context, say what a whole write does to a file that is there, and that patch changes part of one; a new item's write stays.
+test("the files tools' words say a file that is there is replaced whole, to change part of one with patch or edit, and to add other places with alternatives+, as the tools do", async () => {
+  const { ws, trip, run, tools } = await setup();
+  assert.match(tools.write.description, /A file that is already there is replaced whole, so what you leave out is gone from it: to change part of one, use patch for JSON, such as a plan item, and edit for text\./);
+  assert.match(tools.patch.description, /^Change part of a JSON file, such as a plan item or a booking, with a JSON Merge Patch:/);
+  assert.match(tools.swap_place.description, /its other places come first\. Asked to find more for an item with a place and no booking, add new ones with patch and "alternatives\+": the item keeps its own place and time; "alternatives" alone replaces them all\. The one you name/);
+  const splash = { name: 'Splash Cafe', lat: 12.398, lng: 98.699 };
+  const dinner = { id: 'dinner', title: 'Dinner', fixed: false, kind: 'meal', place: splash, start: { at: '2027-04-02T19:00:00-07:00', tz: 'America/Los_Angeles' }, end: { at: '2027-04-02T20:30:00-07:00', tz: 'America/Los_Angeles' } };
+  await run('write', { path: '/trip/plan/dinner.json', content: dinner });
+  await run('patch', { path: '/trip/plan/dinner.json', changes: { notes: 'Window table' } });
+  assert.deepEqual(await ws.readJSON(trip, '/plan/dinner.json'), { ...dinner, notes: 'Window table' }, 'a patch leaves the rest as it was');
+  await run('write', { path: '/trip/plan/dinner.json', content: { id: 'dinner', title: 'Dinner at Lido', fixed: false } });
+  assert.deepEqual(await ws.readJSON(trip, '/plan/dinner.json'), { id: 'dinner', title: 'Dinner at Lido', fixed: false }, 'a whole write keeps nothing it left out');
+  // swap_place's clause: "alternatives+" adds to the item's other places and keeps its own, "alternatives" alone replaces them all.
+  await run('write', { path: '/trip/plan/dinner.json', content: dinner });
+  const [lido, bar] = [{ title: 'Dinner at Lido', place: { name: 'Lido', lat: 12.4, lng: 98.7 } }, { title: 'Dinner at Bar Ten', place: { name: 'Bar Ten', lat: 12.402, lng: 98.701 } }];
+  await run('patch', { path: '/trip/plan/dinner.json', changes: { 'alternatives+': [lido] } });
+  await run('patch', { path: '/trip/plan/dinner.json', changes: { 'alternatives+': [bar] } });
+  assert.deepEqual(await ws.readJSON(trip, '/plan/dinner.json'), { ...dinner, alternatives: [lido, bar] }, 'alternatives+ adds, and the item keeps its own place and time');
+  await run('patch', { path: '/trip/plan/dinner.json', changes: { alternatives: [bar] } });
+  assert.deepEqual((await ws.readJSON(trip, '/plan/dinner.json')).alternatives, [bar], 'alternatives alone replaces them all');
+  // The item has a place, so each one added is a place it can switch to, and back: the item as it was.
+  await run('patch', { path: '/trip/plan/dinner.json', changes: { 'alternatives+': [lido] } });
+  await run('swap_place', { path: '/trip/plan/dinner.json', to: 'Lido' });
+  assert.equal((await ws.readJSON(trip, '/plan/dinner.json')).place.name, 'Lido');
+  await run('swap_place', { path: '/trip/plan/dinner.json', to: 'Splash Cafe' });
+  assert.deepEqual(await ws.readJSON(trip, '/plan/dinner.json'), { ...dinner, alternatives: [bar, lido] }, 'a switch to an added place and back gives the item as it was');
+  // "part of ... /me/memory.md, use edit": edit changes one line of it and leaves the rest.
+  await run('write', { path: '/me/memory.md', content: '# Memory\n- Likes ocean views\n- Allergic to nuts\n' });
+  await run('edit', { path: '/me/memory.md', old: 'ocean views', new: 'mountain views' });
+  assert.equal(await ws.readText(ME, '/memory.md'), '# Memory\n- Likes mountain views\n- Allergic to nuts\n');
+});
+
 test('list and search answer in TSV with the paths Shiori uses', async () => {
   const { run } = await setup();
   await run('write', { path: '/trip/notes/a.md', content: 'Bixby Bridge at sunset\nthen dinner' });

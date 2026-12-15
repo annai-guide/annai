@@ -280,7 +280,7 @@ export function activate(annai) {
     },
     {
       name: 'write', group: 'Files',
-      description: 'Write a whole file: text, or an object stored as JSON. Records such as plan items and bookings must match their format.',
+      description: 'Write a whole file: text, or an object stored as JSON. Records such as plan items and bookings must match their format. A file that is already there is replaced whole, so what you leave out is gone from it: to change part of one, use patch for JSON, such as a plan item, and edit for text.',
       input: { type: 'object', properties: { path: PATH, content: { type: ['string', 'object'] } }, required: ['path', 'content'] },
       /** @param {{ path: string, content: string | object }} i @param {any} call */
       run: async (i, call) => {
@@ -330,7 +330,7 @@ export function activate(annai) {
     },
     {
       name: 'patch', group: 'Files',
-      description: 'Change a JSON file with a JSON Merge Patch: given keys replace, null removes, and a key ending in "+" appends to a list.',
+      description: 'Change part of a JSON file, such as a plan item or a booking, with a JSON Merge Patch: given keys replace, null removes, and a key ending in "+" appends to a list.',
       input: { type: 'object', properties: { path: PATH, changes: { type: 'object' } }, required: ['path', 'changes'] },
       /** @param {{ path: string, changes: object }} i @param {any} call */
       run: caseTolerant('patched', async (i, call) => {
@@ -351,7 +351,7 @@ export function activate(annai) {
       // Plan ahead, part 3 (§5.4): the traveller's Go here instead, as her tool, over the same function (swapPlace). Koe has none: its view holds no
       // other places, and a place's change is Kokoro's.
       name: 'swap_place', group: 'Files',
-      description: 'Switch a plan item to one of its other places. A plan item may carry "alternatives": other places for it, each with its title, place, why, dated hours and maybe its own piece (the prepare-a-day skill writes them). Asked what else there is, read the item: its other places come first. The one you name takes the item\'s title, place, why, hours, piece and notes, and the item\'s own go into the list where it was, so the same call with the old title switches back; the time stays. Use it when the user picks one, or says the planned place is closed or full: then switch without asking first (one tap switches back) to the one that fits best, looking its hours up first if not checked today and you can, and say which. A place with coordinates gets annai\'s arrival and its piece there before the item\'s end, and the directions; one with only a name, its piece at the item\'s start if switched to by 2 minutes after.',
+      description: 'Switch a plan item to one of its other places. A plan item may carry "alternatives": other places for it, each with its title, place, why, dated hours and maybe its own piece (the prepare-a-day skill writes them). Asked what else there is, read the item: its other places come first. Asked to find more for an item with a place and no booking, add new ones with patch and "alternatives+": the item keeps its own place and time; "alternatives" alone replaces them all. The one you name takes the item\'s title, place, why, hours, piece and notes, and the item\'s own go into the list where it was, so the same call with the old title switches back; the time stays. Use it when the user picks one, or says the planned place is closed or full: then switch without asking first (one tap switches back) to the one that fits best, looking its hours up first if not checked today and you can, and say which. A place with coordinates gets annai\'s arrival and its piece there before the item\'s end, and the directions; one with only a name, its piece at the item\'s start if switched to by 2 minutes after.',
       input: { type: 'object', properties: { path: PATH, to: { type: 'string', description: "the other place's title, or its place's name" } }, required: ['path', 'to'] },
       /** @param {{ path: string, to: string }} i @param {any} call */
       run: caseTolerant('switched', async (i, call) => {
