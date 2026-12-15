@@ -11,8 +11,9 @@ import { readingEditions, guideEditions } from '../wiki.js';
 /**
  * Keeps each trip's offline pack (spec §11.5): what it holds and would take, downloading it when
  * asked, and, once a trip has one, bringing it up to date by itself on Wi-Fi, or a connection the browser doesn't name (onItsOwn), while annai and that
- * trip are open ("whenever the phone is on Wi-Fi"): when the plan changed, the run was stopped, a source was down, a guide edition or a part is
- * missing, or it is a month old (but not after an answer annai can't use: that waits for Try again). One rule says when: a change to the plan or
+ * trip are open ("whenever the phone is on Wi-Fi"): when the plan changed, the run was stopped, a source was down, the guide editions changed or a part is
+ * missing, or it is a month old (an answer annai can't use that stands holds back only a change of the guide editions and a missing part, for Try again,
+ * and only in a pack under a month old). One rule says when: a change to the plan or
  * the languages that no run has begun since waits only for the plan to be quiet; everything else waits an hour from the end of the last run,
  * whoever began it, and so does a change after a run that was stopped (the traveller's Stop is one: a phone on a friend's hotspot says Wi-Fi). The
  * manifest says that a run was stopped and when it ended, so the hold needs no state of its own and a relaunch keeps it. It names places from the
@@ -106,24 +107,32 @@ export class PackKeeper {
     const kept = new Map((manifest?.files ?? []).map((f) => [f.path, f]));
     // A file the manifest doesn't name is missing too: a download that stopped before its manifest left it.
     const missing = want.filter((w) => !have.has(w.path) || !kept.has(w.path) || lacksIds(kept.get(w.path), editions));
-    // The traveller's guide editions its guides weren't looked for in (a language added since, or a pack from before Wikivoyage's editions):
-    // missing too. The guides it has in English stay, and are not downloaded again.
+    // The guide editions now, in the reading order. `lacking`: those the pack did not ask (not in the manifest's voyage: a language added, or a pack from
+    // before Wikivoyage's editions or before the guides only an edition has, which readManifest reads as English alone); the estimate counts a guide's
+    // size in each, and nothing for a reorder or a take-off, whose English texts can't be known before the names are asked: a guess either way (it may
+    // read "about 0 bytes").
     const voyage = guideEditions(editions);
     const lacking = manifest ? voyage.filter((e) => !manifest.voyage.includes(e)) : voyage;
+    // Any change of the guide editions since the guides were decided decides them again (one added, moved or taken off): the first edition in the
+    // order with a page decides a name English lacks (東北: Tohoku in Japanese Wikivoyage, Northeast China in Chinese). manifest.voyage is the order
+    // they were asked in; English is asked first wherever it stands, so it is left out of both.
+    const others = (/** @type {string[]} */ list) => list.filter((e) => e !== 'en').join();
+    const changed = manifest !== null && others(manifest.voyage) !== others(voyage);
     // Old by its oldest part: an update that brought only what the plan changed leaves the rest as old as it was.
     const oldest = manifest ? Math.min(Date.parse(manifest.at), ...manifest.files.map((f) => f.at || Infinity)) : NaN;
     const old = manifest !== null && !(now - oldest <= STALE_MS);
     /** @type {Why} */
     const why = !manifest ? null
       : manifest.key !== plan.key ? 'plan'
-        : missing.length || lacking.length || manifest.failed.length || manifest.stopped ? 'missing'
+        : missing.length || changed || manifest.failed.length || manifest.stopped ? 'missing'
           : old ? 'old' : null;
     // Whether annai brings it by itself, whatever look asks (#auto says when): the plan changed, the pack is old ('missing' comes first
-    // above), the run was stopped, a source was down, an edition is lacking with no failure standing (an edition's names lookup that answered
+    // above), the run was stopped, a source was down, the guide editions changed with no failure standing (an edition's names lookup that answered
     // something annai can't use is a failure too), or a part is missing that no failure accounts for (a language added; the count is of the
-    // parts' failures). Failures that are answers annai can't use (Overpass stopping early, no text) would only fail again: they wait for Try again.
+    // parts' failures). Failures that are answers annai can't use (Overpass stopping early, no text) would only fail again: they hold back the editions'
+    // change and a missing part for Try again, but not a pack a month old, a changed plan or a stopped run, which go by themselves whatever stands.
     const byItself = manifest !== null && why !== null
-      && (why === 'plan' || old || manifest.stopped || (lacking.length > 0 && !manifest.failed.length) || manifest.failed.some(saysDown) || missing.length > manifest.failed.filter((f) => f.part && 'place' in f.part).length);
+      && (why === 'plan' || old || manifest.stopped || (changed && !manifest.failed.length) || manifest.failed.some(saysDown) || missing.length > manifest.failed.filter((f) => f.part && 'place' in f.part).length);
     // What downloading brings now: the files it lacks, and its guides in the editions it lacks (with no guides yet, those it would likely get).
     const needed = manifest?.guides.length ? estimate(missing, manifest.guides.length, lacking) : estimate(missing, likelyGuides(plan), voyage);
     return {

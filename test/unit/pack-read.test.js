@@ -192,7 +192,7 @@ test("a language taken off the list is no more read, though its files stay until
   assert.deepEqual(await wikipediaFiles(), [pathOf(part)]);
 });
 
-test("a guide in several editions: found by its English title, a name that led to it, or its title in an edition; read in the editions given, in their order, the text empty where the file is missing or broken", async () => {
+test("a guide in several editions: found by its English title or a name that led to it, never by its title in an edition, which the download never asked; read in the editions given, in their order, the text empty where the file is missing or broken", async () => {
   const { ws, trip } = await packTrip();
   // Each edition's file sits by the guide's English title, as guideFile says.
   const en = guideFile('Cambria (California)').path;
@@ -206,13 +206,15 @@ test("a guide in several editions: found by its English title, a name that led t
     guides: [{ title: 'Cambria (California)', asked: ['Cambria Pines Lodge'], path: en, also: [{ edition: 'ja', title: 'カンブリア' }, { edition: 'zh', title: '坎布里亞' }] }] }), { author: 'system' });
   const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
   const parts = async (/** @type {string} */ name, /** @type {string[]} */ editions) => (await pack.guide(name, editions)).map((p) => `${p.edition} ${p.title} ${p.text}`);
-  for (const name of ['Cambria (California)', 'cambria (california)', 'Cambria Pines Lodge', 'カンブリア', '坎布里亞']) {
+  for (const name of ['Cambria (California)', 'cambria (california)', 'Cambria Pines Lodge']) {
     assert.deepEqual(await parts(name, ['ja', 'zh', 'en']), ['ja カンブリア カンブリアは海辺の町。', 'zh 坎布里亞 ', 'en Cambria (California) Cambria is a town.'], name);
   }
+  // In this manifest the guide's `asked` names only Cambria Pines Lodge (the download that wrote it never asked these two titles), so the pack holds no guide by them: online they are asked of English first, and the tool reads them.
+  for (const name of ['カンブリア', '坎布里亞']) assert.deepEqual(await parts(name, ['ja', 'zh', 'en']), [], name);
   assert.deepEqual(await parts('Cambria (California)', ['en', 'ja']), ['en Cambria (California) Cambria is a town.', 'ja カンブリア カンブリアは海辺の町。'], 'in the order given');
   assert.deepEqual(await parts('Cambria (California)', ['en']), ['en Cambria (California) Cambria is a town.'], 'an edition not given is not read');
   assert.deepEqual(await parts('Cambria', ['en']), [], 'not without its bracket: online never matches so, and the tool reads the name online');
-  assert.deepEqual(await parts('カンブリア', ['de']), [], 'none held in the editions given');
+  assert.deepEqual(await parts('Cambria Pines Lodge', ['de']), [], 'none held in the editions given');
   assert.deepEqual(await parts('Monterey', ['ja', 'en']), []);
 });
 
@@ -228,7 +230,7 @@ test("a name is one guide's alone: the first kind of match that finds any, and n
   assert.deepEqual(await read('Georgia'), [], 'the country or the state: neither (online, English lists them)');
   assert.deepEqual(await read('Georgia (country)'), ['ja ジョージア', 'en Georgia (country)'], 'by its title');
   assert.deepEqual(await read('Peach State'), ['en Georgia (U.S. state)'], 'by a name that led to it');
-  assert.deepEqual(await read('ジョージア'), ['ja ジョージア', 'en Georgia (country)'], 'by its title in an edition: one guide, not a part of each');
+  assert.deepEqual(await read('ジョージア'), ['ja ジョージア', 'en Georgia (country)'], 'by a name that led to it (here also its title in Japanese): one guide, not a part of each');
   // Only the country held: "Georgia" is still not its name, as online English answers it with the list of places: the pack agrees, and the tool reads it online.
   await ws.write(trip, MANIFEST, JSON.stringify({ ...manifest, guides: [guides[0]] }), { author: 'system' });
   assert.deepEqual(await read('Georgia'), []);
@@ -237,6 +239,48 @@ test("a name is one guide's alone: the first kind of match that finds any, and n
   await ws.write(trip, guideFile('Peach State').path, JSON.stringify({ title: 'Peach State', text: 'Peach State text' }), { author: 'system' });
   await ws.write(trip, guideFile('Georgia, Cambria').path, JSON.stringify({ title: 'Georgia, Cambria', text: 'Georgia, Cambria text' }), { author: 'system' });
   assert.deepEqual(await read('Georgia, Cambria'), ['en Georgia, Cambria']);
+});
+
+test("a guide only an edition has: found by a name that led to it alone, never by its own title or its linked title when the download never asked them; read in the editions given, in their order; none while its edition isn't read", async () => {
+  const { ws, trip } = await packTrip();
+  const ja = guideFile('ja:みどり市', 'ja').path;
+  const zh = guideFile('ja:みどり市', 'zh').path;
+  await ws.write(trip, ja, JSON.stringify({ title: 'みどり市', text: 'みどり市は群馬県の市。' }), { author: 'system' });
+  await ws.write(trip, zh, JSON.stringify({ title: '綠市', text: '綠市是群馬縣的城市。' }), { author: 'system' });
+  const own = { edition: 'ja', title: 'みどり市', asked: ['みどり市', 'Midori'], path: ja, also: [{ edition: 'zh', title: '綠市' }] };
+  const write = (/** @type {any} */ g) => ws.write(trip, MANIFEST, JSON.stringify({ format: 1, key: 'k', at: '2026-12-15T09:00:00.000Z', failed: [], stopped: false, bytes: 1, voyage: ['en', 'ja', 'zh'],
+    files: [ja, zh].map((path) => ({ id: 'g1', kind: 'wikivoyage', path, bytes: 1, items: 1 })), guides: [], editionOnly: [g] }), { author: 'system' });
+  await write(own);
+  // Each part with its text, read from the file of its own edition and key.
+  const parts = async (/** @type {string} */ name, /** @type {string[]} */ editions) => (await (/** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip))).guide(name, editions)).map((p) => `${p.edition} ${p.title} ${p.text}`);
+  const JA = 'ja みどり市 みどり市は群馬県の市。';
+  const ZH = 'zh 綠市 綠市是群馬縣的城市。';
+  assert.deepEqual(await parts('みどり市', ['ja', 'zh', 'en']), [JA, ZH]);
+  assert.deepEqual(await parts('midori', ['zh', 'ja', 'en']), [ZH, JA], 'any name that led to it, in the order given');
+  assert.deepEqual(await parts('綠市', ['ja', 'zh', 'en']), [], 'its Chinese title was never asked');
+  assert.deepEqual(await parts('みどり市', ['zh', 'en']), [], 'Japanese not read: passed over');
+  // Reached by another name: its own title is no name of it (the download asked the wikis the names that led to it; online, English is asked that title first).
+  await write({ ...own, asked: ['Midori'] });
+  assert.deepEqual(await parts('みどり市', ['ja', 'zh', 'en']), []);
+  assert.deepEqual(await parts('Midori', ['ja', 'zh', 'en']), [JA, ZH]);
+});
+
+test("a name English's guide was asked by is English's; an edition's own guide titled so answers only through its own names, and a name that is only a title in an edition answers nothing (Granada for a Spanish reader whose trip names Grenada: the city online, never the pack's Grenada)", async () => {
+  const { ws, trip } = await packTrip();
+  const put = (/** @type {{ path: string }} */ f, /** @type {string} */ text) => ws.write(trip, f.path, JSON.stringify({ title: 'a title', text }), { author: 'system' });
+  await put(guideFile('Grenada'), 'Grenada en');
+  await put(guideFile('Grenada', 'es'), 'Granada es');
+  await put(guideFile('X Lodge'), 'X Lodge en');
+  await put(guideFile('es:X', 'es'), 'X es');
+  await put(guideFile('es:X'), 'English slot of the key es:X: no guide reads it');
+  await ws.write(trip, MANIFEST, JSON.stringify({ format: 1, key: 'k', at: '2026-12-15T09:00:00.000Z', failed: [], stopped: false, bytes: 1, voyage: ['en', 'es'], files: [],
+    guides: [{ title: 'Grenada', asked: ['Grenada'], path: guideFile('Grenada').path, also: [{ edition: 'es', title: 'Granada' }] }, { title: 'X Lodge', asked: ['X'], path: guideFile('X Lodge').path, also: [] }],
+    editionOnly: [{ edition: 'es', title: 'X', asked: ['Y'], path: guideFile('es:X', 'es').path, also: [] }] }), { author: 'system' });
+  const read = async (/** @type {string} */ name) => (await (/** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip))).guide(name, ['es', 'en'])).map((p) => `${p.edition} ${p.title} ${p.text}`);
+  assert.deepEqual(await read('Granada'), [], "Spanish's title for Grenada: the pack has no guide by it, and the tool asks English, whose Granada is the city");
+  assert.deepEqual(await read('Grenada'), ['es Granada Granada es', 'en Grenada Grenada en']);
+  assert.deepEqual(await read('X'), ['en X Lodge X Lodge en'], "English's, by the name that led to it, not Spanish's own X");
+  assert.deepEqual(await read('Y'), ['es X X es']);
 });
 
 test("what the pack lacks, from its manifest alone: whether a Wikipedia part holds no second stage for exactly the editions read, or no list of one of them, by part and edition; never under English alone, and no edition's name is built (Cantonese has none)", async () => {

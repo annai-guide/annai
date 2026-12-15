@@ -163,18 +163,22 @@ export class Pack {
   }
 
   /**
-   * Its one guide for a name, by the first kind of match that finds any: its English title, a name that led to it, its title in an edition: only
-   * what the tool matches online, which never drops a bracket ("Georgia" is not "Georgia (country)": online, English's list answers it), so the pack and
-   * the tool agree on a name (apart from a trip name written with a comma, which the download also looks up as its bracketed form), and a name
-   * held only under its bracketed title reads online; in each of these editions it is in, in their order, the
-   * text empty where the file is missing or broken. None, [].
+   * Its one guide for a name, by the first kind of match that finds any: an English guide's English title, then a name that led to a guide (what the
+   * download asked the wikis, English first, as the tool asks online): only a name the online rule was run on, so the pack answers it as the tool did
+   * then. It differs from the tool where the answers changed since the download: a page English gains later (until the next download); a guide
+   * edition added, moved or taken off (until the keeper's run, which decides the guides again; in a pack under a month old it waits for Try again
+   * where a failure annai can't use stands); and a trip name written with a comma, which the download also looks up as "A (B)" for "A, B", where the
+   * tool asks the name as typed. A guide's title in another edition, never asked of English, is no match (es "Granada" is the country Grenada, en
+   * "Granada" the city: the spec check of 2026-12-15), and neither is a name without its bracket ("Georgia" is not "Georgia (country)": online,
+   * English's list answers it); any other name reads online. A guide only an edition has counts while that edition is read. In each of these
+   * editions it is in, in their order, the text empty where the file is missing or broken. None, [].
    * @param {string} name @param {string[]} editions the traveller's guide editions, in the reading order (wiki.js guideEditions)
    * @returns {Promise<{ edition: string, title: string, text: string }[]>}
    */
   async guide(name, editions) {
     const n = norm(String(name));
-    const { guides } = this.manifest;
-    const g = guides.find((x) => norm(x.title) === n) ?? guides.find((x) => x.asked.some((a) => norm(a) === n)) ?? guides.find((x) => x.also.some((a) => norm(a.title) === n));
+    const guides = this.manifest.guides.filter((x) => !x.edition || editions.includes(x.edition));
+    const g = guides.find((x) => !x.edition && norm(x.title) === n) ?? guides.find((x) => x.asked.some((a) => norm(a) === n));
     const held = g ? heldIn(g) : [];
     /** @type {{ edition: string, title: string, text: string }[]} */
     const out = [];

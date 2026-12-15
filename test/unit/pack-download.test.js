@@ -7,6 +7,7 @@ import { loadPack, packNamer } from '../../src/core/pack/read.js';
 import { readFile } from 'node:fs/promises';
 import { packTrip, services, overpass, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, YUFUIN_WIKI, yufuinStop, yufuinAnswer, yufuinWikipedia, wikidataOf, summariesFrom, LINKS, EDITION_GUIDES } from './pack-kit.js';
 import { keepClip } from '../../src/core/voice/ahead.js';
+import { packWords } from '../../src/ui/offline-pack.js';
 
 const V = '9.9.9';
 /** English alone, as before editions. */
@@ -214,7 +215,7 @@ test("Overpass's 429 (too many requests) is waited out once before the other ser
 
 const wikiHosts = (/** @type {{ url: string }[]} */ asked) => asked.filter((a) => a.url.includes('wikipedia.org')).map((a) => new URL(a.url).hostname);
 
-test("Japanese and English listed: each edition's nearest rows in a file of its own, with their Wikidata ids, merged where they are read; a reorder downloads nothing", async () => {
+test("Japanese and English listed: each edition's nearest rows in a file of its own, with their Wikidata ids, merged where they are read; the guides asked by each edition's titles (English's of English alone, Japanese's of English, then Japanese); a reorder downloads nothing", async () => {
   const { ws, trip } = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
   const first = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) });
   const m = await downloadPack({ ws, scope: trip, fetch: first.fetch, version: V, editions: ['ja', 'en'], gapMs: 0 });
@@ -253,10 +254,15 @@ test("Japanese and English listed: each edition's nearest rows in a file of its 
   await updateAppSettings(ws, { languages: null });
   assert.equal((await packNamer(ws, trip, 'en-US'))({ lat: 33.2626, lng: 131.3551 })?.name, 'Yufuin Station');
   assert.equal((await packNamer(ws, trip, 'ja-JP'))({ lat: 33.2626, lng: 131.3551 })?.name, '由布院駅', "the phone's language, with none chosen");
-  // The guides are still found by English Wikipedia's titles, never by Japanese ones: English Wikivoyage has no such guide.
-  const titlesAsked = first.asked.filter((a) => a.url.includes('wikivoyage')).flatMap((a) => (new URL(a.url).searchParams.get('titles') ?? '').split('|'));
-  assert.ok(titlesAsked.includes('Beppu Ropeway'), "an English-only Wikipedia article's title");
-  assert.ok(titlesAsked.every((t) => !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(t)));
+  // The guides are found by each edition's Wikipedia titles: English's asked of English alone, Japanese's of English first, then of Japanese (the
+  // stand-in Wikivoyage has a page for none of them).
+  const byName = (/** @type {string} */ host) => first.asked.filter((a) => new URL(a.url).hostname === host && new URL(a.url).searchParams.get('prop')?.startsWith('pageprops'))
+    .flatMap((a) => (new URL(a.url).searchParams.get('titles') ?? '').split('|'));
+  assert.ok(byName('en.wikivoyage.org').includes('Beppu Ropeway'), "an English-only Wikipedia article's title");
+  assert.ok(byName('en.wikivoyage.org').includes('由布院駅') && byName('ja.wikivoyage.org').includes('由布院駅'), 'a Japanese title is asked of both');
+  const asking = (/** @type {string} */ host, /** @type {string} */ name) => first.asked.findIndex((a) => new URL(a.url).hostname === host && new URL(a.url).searchParams.get('prop')?.startsWith('pageprops') && (new URL(a.url).searchParams.get('titles') ?? '').split('|').includes(name));
+  assert.ok(asking('en.wikivoyage.org', '由布院駅') < asking('ja.wikivoyage.org', '由布院駅'), 'English first, then Japanese');
+  assert.ok(!byName('ja.wikivoyage.org').includes('Beppu Ropeway'), "never an English Wikipedia title (the stop's own name, a name of the plan, is asked of both)");
   // Moving English first changes no file: nothing is asked of Wikipedia (nor of Overpass); the guides' names are looked up as ever.
   const again = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) });
   await downloadPack({ ws, scope: trip, fetch: again.fetch, version: V, editions: ['en', 'ja'], gapMs: 0 });
@@ -828,7 +834,7 @@ test("Wikipedia's parts come in the plan's order, each part in every edition in 
   const asks = all.asked.filter((a) => a.url.includes('wikipedia.org')).map((a) => `${new URL(a.url).hostname} ${new URL(a.url).searchParams.get('ggscoord')}`);
   assert.deepEqual(asks, wikis.flatMap((p) => ['ja', 'en'].map((e) => `${e}.wikipedia.org ${p.at.join('|')}`)));
   // Every Wikipedia part's lists first, then the guides, then the second stages, then OpenStreetMap's (the order test below): a stage waits for
-  // every list of its part, and the guides read English's lists alone, so the stages don't hold the first guide back (a long trip in three
+  // every list of its part, and the guides read every guide edition's lists (the stages' rows are not read), so the stages don't hold the first guide back (a long trip in three
   // editions has about 8 requests a part, 3 of them the lists). The stand-in Wikidata knows no other edition: one request a stage, nothing more to ask.
   const kinds = kindsAsked(all.asked, (await planFor(ws, trip)).parts);
   const lists = kinds.filter((k) => k === 'wiki stop' || k === 'wiki way');
@@ -1120,7 +1126,7 @@ const textsAsked = (asked, edition) => asked.filter((a) => new URL(a.url).hostna
 /** The guide editions' files, by English title and edition. @param {import('../../src/core/pack/download.js').Manifest} m */
 const guideEditionsOf = (m) => m.guides.map((g) => [g.title, g.also.map((a) => [a.edition, a.title])]);
 
-test("guides in the traveller's other editions: English's file where it was, each other edition's beside it by English's title, named in the guide's also, and the editions asked in the manifest's voyage", async () => {
+test("guides in the traveller's other editions: English's file where it was, each other edition's beside it by English's title, named in the guide's also, and the editions asked in the manifest's voyage; found by English's title or a name that led to it, never by its title in another edition", async () => {
   const { ws, trip } = await packTrip();
   const net = services();
   const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
@@ -1143,12 +1149,17 @@ test("guides in the traveller's other editions: English's file where it was, eac
   const guideFiles = m.files.filter((f) => f.kind === 'wikivoyage').map((f) => f.path).sort();
   assert.deepEqual(guideFiles, [guideFile('Big Sur').path, guideFile('Big Sur', 'zh').path, guideFile('Cambria (California)').path, guideFile('Cambria (California)', 'ja').path].sort());
   assert.ok(m.files.filter((f) => f.kind === 'wikivoyage').every((f) => !('edition' in f)));
+  assert.deepEqual(/** @type {any} */ (await ws.readJSON(trip, MANIFEST)).editionOnly, [], 'written on every manifest, empty for none');
   assert.deepEqual(await readManifest(ws, trip), m, 'read back as written');
-  // Read in the order given, by any of its titles; an edition not given is not read.
+  // Read in the order given, by English's title or a name that led to it; an edition not given is not read.
   const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
   assert.deepEqual((await pack.guide('Big Sur', ['ja', 'zh', 'en'])).map((p) => [p.edition, p.title]), [['zh', '大蘇爾'], ['en', 'Big Sur']]);
-  assert.deepEqual((await pack.guide('大蘇爾', ['en', 'zh'])).map((p) => p.edition), ['en', 'zh']);
-  assert.deepEqual((await pack.guide('カンブリア', ['en'])).map((p) => [p.edition, p.title]), [['en', 'Cambria (California)']]);
+  assert.deepEqual((await pack.guide('Big Sur', ['en', 'zh'])).map((p) => p.edition), ['en', 'zh']);
+  assert.deepEqual((await pack.guide('Cambria, California', ['ja', 'en'])).map((p) => p.edition), ['ja', 'en']);
+  // Its title in an edition the download never asked is no name of it (online, English has no page by it): read online.
+  assert.deepEqual(await pack.guide('大蘇爾', ['en', 'zh']), []);
+  assert.deepEqual(await pack.guide('カンブリア', ['en']), []);
+  assert.deepEqual(await pack.guide('カンブリア', ['ja', 'en']), []);
 });
 
 test("an edition whose lookup fails stays out of voyage with a failure, and what the pack had in it stays; English's guides are saved regardless; the next download asks only that edition", async () => {
@@ -1391,7 +1402,7 @@ test("a name English lists as several places gets no guide and is asked of no ot
   assert.deepEqual([...new Set(net.asked.map((a) => new URL(a.url).hostname))], ['en.wikivoyage.org'], 'English alone was asked');
 });
 
-test("a name in the traveller's script comes through the first edition that has a page by it, which links to English's place (台湾, ジョージア, 京都): English's guide, the name in asked, each edition English links to in also", async () => {
+test("a name in the traveller's script comes through the first edition that has a page by it, which links to English's place (台湾, ジョージア, 京都): English's guide, the name in asked, each edition English links to in also; its title in an edition, which the download never asked, finds no guide", async () => {
   const { ws, trip } = await placesTrip(['台湾', 'ジョージア', '京都']);
   const world = {
     en: {
@@ -1421,7 +1432,8 @@ test("a name in the traveller's script comes through the first edition that has 
   // Read offline as it would be online: the Chinese part and English's, by the name.
   const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
   assert.deepEqual((await pack.guide('台湾', ['zh', 'en'])).map((p) => `${p.edition} ${p.title}`), ['zh 臺灣', 'en Taiwan']);
-  assert.deepEqual((await pack.guide('京都市', ['ja', 'zh', 'en'])).map((p) => p.edition), ['ja', 'zh', 'en'], 'by its title in an edition');
+  assert.deepEqual((await pack.guide('京都', ['ja', 'zh', 'en'])).map((p) => p.edition), ['ja', 'zh', 'en'], 'by the name the download asked');
+  assert.deepEqual(await pack.guide('京都市', ['ja', 'zh', 'en']), [], 'not by its title in an edition, which the download never asked: read online');
   // The next download asks the names again and no text: the files are fresh.
   const again = services({ wikivoyage: voyageWorld(world) });
   const n = await downloadPack({ ws, scope: trip, fetch: again.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
@@ -1438,19 +1450,320 @@ test("a name that is a list in the only edition read has no guide: 京都 for a 
   assert.deepEqual(m.voyage, ['en', 'ja']);
 });
 
-test("a page with no link to English is no guide, and its name is settled there: the next edition is not asked it (湯布院: Japanese has the page, English has none)", async () => {
-  const { ws, trip } = await placesTrip(['湯布院']);
-  const net = services({ wikivoyage: voyageWorld({
-    en: { Yufu: { links: { zh: '由布院' }, text: 'Yufu is a city.' } },
-    ja: { 湯布院: { text: '湯布院は大分県の温泉地。' } },
-    zh: { 湯布院: { to: '由布院' }, 由布院: { en: 'Yufu', text: '由布院是大分縣的溫泉地。' } },
-  }) });
+/** A guide's entry with its edition, as the tests compare it (English's has none). @param {import('../../src/core/pack/download.js').Manifest} m */
+const kindsOf = (m) => m.guides.map((g) => [g.edition ?? null, g.title, g.asked, g.also.map((a) => `${a.edition} ${a.title}`)]);
+/** The links lookups asked, by host, the edition asked for and the titles. @param {{ url: string }[]} asked */
+const linksAsked = (asked) => asked.filter((a) => new URL(a.url).searchParams.get('prop') === 'langlinks')
+  .map((a) => [new URL(a.url).hostname, new URL(a.url).searchParams.get('lllang'), new URL(a.url).searchParams.get('titles')]);
+/** Japanese and Chinese Wikivoyage's pages for two Japanese-only towns and one that links Chinese (real, 2026-12-15; what they say is made up). */
+const TOWNS = {
+  en: { Beppu: { links: { ja: '別府市' }, text: 'Beppu is a hot spring city.' } },
+  ja: { 中津市: { text: '中津市は大分県北部の市。' }, 杵築市: { text: '杵築市は大分県の城下町。' }, 別府市: { en: 'Beppu', text: '別府市は温泉の町。' }, みどり市: { links: { zh: '綠市' }, text: 'みどり市は群馬県の市。' } },
+  zh: { 綠市: { links: { ja: 'みどり市' }, text: '綠市是群馬縣的城市。' } },
+};
+
+test("a page with no link to English is that edition's guide, its name settled there: the next edition is not asked it (中津市 and 杵築市, Japanese-only towns, for a reader of Japanese, Chinese and English)", async () => {
+  const { ws, trip } = await placesTrip(['中津市', '杵築市', 'Beppu']);
+  const net = services({ wikivoyage: voyageWorld(TOWNS) });
   const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
   assert.deepEqual(m.failed, []);
-  assert.deepEqual(m.guides, [], 'no guide: a guide is English\'s page and its links');
+  // One list in memory, English's first: Japanese's own pages, with no English twin and no Chinese link.
+  assert.deepEqual(kindsOf(m), [[null, 'Beppu', ['Beppu'], ['ja 別府市']], ['ja', '中津市', ['中津市'], []], ['ja', '杵築市', ['杵築市'], []]]);
+  assert.ok(m.guides.filter((g) => g.title === 'Beppu').every((g) => !('edition' in g)), "English's guide has no edition at all");
   assert.deepEqual(namesAsked(net.asked, 'zh.wikivoyage.org'), [], 'Chinese is not asked a name Japanese settled');
-  assert.deepEqual(await files(ws, trip), [MANIFEST]);
   assert.deepEqual(m.voyage, ['en', 'ja', 'zh']);
+  // Their titles in Chinese, from Japanese Wikivoyage (one request for both), after English's, as English's are asked of English.
+  assert.deepEqual(linksAsked(net.asked), [['en.wikivoyage.org', 'ja', 'Beppu'], ['en.wikivoyage.org', 'zh', 'Beppu'], ['ja.wikivoyage.org', 'zh', '中津市|杵築市']]);
+  for (const a of net.asked) assert.doesNotMatch(a.url, /coord|36\.\d|121\.\d/, 'names, never a position');
+  // Each file by its key, `ja:<title>`: no English file for them.
+  assert.deepEqual(await files(ws, trip), [guideFile('Beppu').path, guideFile('Beppu', 'ja').path, guideFile('ja:中津市', 'ja').path, guideFile('ja:杵築市', 'ja').path, MANIFEST].sort());
+  assert.deepEqual(m.guides.map((g) => g.path), [guideFile('Beppu').path, guideFile('ja:中津市', 'ja').path, guideFile('ja:杵築市', 'ja').path]);
+  assert.deepEqual(JSON.parse(String(await ws.readText(trip, guideFile('ja:中津市', 'ja').path))), { title: '中津市', text: '中津市は大分県北部の市。' });
+  // On disk, English's in `guides` as before, and the rest apart in `editionOnly`, which an older annai skips: its `guides` are English's alone, each
+  // in English's file by its title, so it never shows a Japanese text as English Wikivoyage's.
+  const stored = /** @type {any} */ (await ws.readJSON(trip, MANIFEST));
+  assert.deepEqual(stored.guides, [{ title: 'Beppu', asked: ['Beppu'], path: guideFile('Beppu').path, also: [{ edition: 'ja', title: '別府市' }] }]);
+  assert.deepEqual(stored.editionOnly.map((/** @type {any} */ g) => [g.edition, g.title, g.path]), [['ja', '中津市', guideFile('ja:中津市', 'ja').path], ['ja', '杵築市', guideFile('ja:杵築市', 'ja').path]]);
+  assert.deepEqual(await readManifest(ws, trip), m, 'read back as written, in one list');
+  // Offline as online: the Japanese part alone, by the name the download asked; passed over while Japanese isn't read.
+  const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
+  assert.deepEqual(await pack.guide('中津市', ['ja', 'zh', 'en']), [{ edition: 'ja', title: '中津市', text: '中津市は大分県北部の市。' }]);
+  assert.deepEqual(await pack.guide('中津市', ['zh', 'en']), []);
+  // The next download asks the names again and no text: the files are fresh.
+  const again = services({ wikivoyage: voyageWorld(TOWNS) });
+  const n = await downloadPack({ ws, scope: trip, fetch: again.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  assert.deepEqual(n.guides, m.guides);
+  assert.deepEqual(again.asked.filter((a) => new URL(a.url).searchParams.get('prop') === 'extracts'), []);
+});
+
+test("a reader of Japanese and Chinese: a Japanese page with no English link brings the Chinese page it links to, asked of Japanese Wikivoyage; with Chinese first, Chinese is asked the name first, and the parts are read in that order (みどり市 and 綠市)", async () => {
+  const { ws, trip } = await placesTrip(['みどり市']);
+  const net = services({ wikivoyage: voyageWorld(TOWNS) });
+  const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  assert.deepEqual(m.failed, []);
+  assert.deepEqual(kindsOf(m), [['ja', 'みどり市', ['みどり市'], ['zh 綠市']]]);
+  assert.deepEqual(linksAsked(net.asked), [['ja.wikivoyage.org', 'zh', 'みどり市']], "English has no guide to look up; Japanese's page gives its Chinese title");
+  assert.deepEqual(namesAsked(net.asked, 'zh.wikivoyage.org'), [], 'Chinese is never asked the name: Japanese settled it');
+  assert.deepEqual(textsAsked(net.asked, 'zh'), ['綠市']);
+  assert.deepEqual(m.voyage, ['en', 'ja', 'zh']);
+  assert.deepEqual(JSON.parse(String(await ws.readText(trip, guideFile('ja:みどり市', 'zh').path))), { title: '綠市', text: '綠市是群馬縣的城市。' });
+  const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
+  assert.deepEqual((await pack.guide('みどり市', ['ja', 'zh', 'en'])).map((p) => `${p.edition} ${p.title}`), ['ja みどり市', 'zh 綠市']);
+  assert.deepEqual(await pack.guide('綠市', ['ja', 'zh', 'en']), [], 'its Chinese title was never asked: read online, where English is asked first');
+  // Chinese first: Chinese is asked the name and has no page by it; Japanese settles it, and Chinese comes by Japanese's link.
+  const other = await placesTrip(['みどり市']);
+  const first = services({ wikivoyage: voyageWorld(TOWNS) });
+  const z = await downloadPack({ ws: other.ws, scope: other.trip, fetch: first.fetch, version: V, editions: ['zh', 'ja', 'en'], gapMs: 0 });
+  assert.deepEqual(kindsOf(z), kindsOf(m));
+  assert.deepEqual(namesAsked(first.asked, 'zh.wikivoyage.org'), ['みどり市']);
+  assert.deepEqual(z.voyage, ['en', 'zh', 'ja']);
+  const zPack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(other.ws, other.trip));
+  assert.deepEqual((await zPack.guide('みどり市', ['zh', 'ja', 'en'])).map((p) => `${p.edition} ${p.title}`), ['zh 綠市', 'ja みどり市']);
+});
+
+test("an English guide and an edition's own guide never share a file, whatever their titles: English's Granada with its Spanish page, and a Spanish-only Granada reached by another name (made up)", async () => {
+  const { ws, trip } = await placesTrip(['Granada', 'Granada (ciudad)']);
+  const net = services({ wikivoyage: voyageWorld({
+    en: { Granada: { links: { es: 'Granada (España)' }, text: 'Granada is a city in Andalusia.' } },
+    es: { 'Granada (ciudad)': { to: 'Granada' }, Granada: { text: 'Granada, una página sin enlace al inglés.' }, 'Granada (España)': { en: 'Granada', text: 'Granada es una ciudad de Andalucía.' } },
+  }) });
+  const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: ['es', 'en'], gapMs: 0 });
+  assert.deepEqual(m.failed, []);
+  assert.deepEqual(kindsOf(m), [[null, 'Granada', ['Granada'], ['es Granada (España)']], ['es', 'Granada', ['Granada (ciudad)'], []]]);
+  assert.notEqual(guideFile('Granada', 'es').path, guideFile('es:Granada', 'es').path);
+  assert.deepEqual(JSON.parse(String(await ws.readText(trip, guideFile('Granada', 'es').path))).title, 'Granada (España)');
+  assert.deepEqual(JSON.parse(String(await ws.readText(trip, guideFile('es:Granada', 'es').path))).title, 'Granada');
+  const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
+  assert.deepEqual((await pack.guide('Granada', ['es', 'en'])).map((p) => `${p.edition} ${p.title}`), ['es Granada (España)', 'en Granada'], "English's title is English's guide");
+  assert.deepEqual((await pack.guide('Granada (ciudad)', ['es', 'en'])).map((p) => `${p.edition} ${p.title}`), ['es Granada']);
+});
+
+test("Granada for a Spanish reader whose trip names Grenada: the pack holds English's Grenada with its Spanish page Granada, and no guide of it answers Granada, which online is English's city (real pages, 2026-12-15): a name answers only as the download asked it", async () => {
+  const { ws, trip } = await placesTrip(['Grenada']);
+  const net = services({ wikivoyage: voyageWorld({
+    en: { Grenada: { links: { es: 'Granada' }, text: 'Grenada is an island country in the Caribbean.' }, Granada: { links: { es: 'Granada (España)' }, text: 'Granada is a city in Andalusia.' } },
+    es: { Granada: { en: 'Grenada', text: 'Granada es un país del Caribe.' }, 'Granada (España)': { en: 'Granada', text: 'Granada es una ciudad de Andalucía.' } },
+  }) });
+  const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: ['es', 'en'], gapMs: 0 });
+  assert.deepEqual(guidesOf(m), [['Grenada', ['Grenada'], ['es Granada']]]);
+  const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
+  assert.deepEqual(await pack.guide('Granada', ['es', 'en']), [], 'not the country: Spanish\'s title for it was never asked of English');
+  assert.deepEqual((await pack.guide('Grenada', ['es', 'en'])).map((p) => `${p.edition} ${p.title}`), ['es Granada', 'en Grenada']);
+});
+
+test("an edition's Wikipedia titles near a stop reach its guides English lacks: asked of English first, then of the editions; English Wikipedia's titles of English alone, and a language with no Wikivoyage has its list read for nothing (Nakatsu Station, 中津市)", async () => {
+  const at = { lat: 33.6075, lng: 131.1875 };
+  const { ws, trip } = await packTrip({ '/plan/nakatsu.json': yufuinStop('Nakatsu Station', at, 1) });
+  const page = (/** @type {string} */ title, /** @type {number} */ k) => ({ ns: 0, title, coordinates: [{ lat: at.lat + k * 0.001, lon: at.lng, primary: true, globe: 'earth' }], pageprops: { wikibase_item: `Q${9000 + k}` }, extract: `${title}.` });
+  // Made up: the lists' titles and Kyushu's text (only a Japanese Wikivoyage page for 中津市 and none in English is real, 2026-12-15).
+  const lists = /** @type {Record<string, string[]>} */ ({ en: ['Nakatsu Castle', 'Kyushu'], ja: ['中津駅', '中津市'], ko: ['나카쓰시'] });
+  const wikipedia = (/** @type {string} */ url) => ({ query: { pages: (lists[new URL(url).hostname.split('.')[0]] ?? []).map(page) } });
+  const net = services({ overpass: noOsm, wikipedia, wikivoyage: voyageWorld({ en: { Kyushu: { text: 'Kyushu is an island.' } }, ja: { 中津市: { text: '中津市は大分県北部の市。' } } }) });
+  const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: ['ja', 'ko', 'en'], gapMs: 0 });
+  assert.deepEqual(m.failed, []);
+  assert.deepEqual(kindsOf(m), [[null, 'Kyushu', ['Kyushu'], []], ['ja', '中津市', ['中津市'], []]]);
+  // English first: the stop's name, then every list's titles, nearest first; Japanese, what English lacks of the stop's name and its own list's titles.
+  assert.deepEqual(namesAsked(net.asked, 'en.wikivoyage.org'), ['Nakatsu Station', '中津駅', 'Nakatsu Castle', '中津市', 'Kyushu']);
+  assert.deepEqual(namesAsked(net.asked, 'ja.wikivoyage.org'), ['Nakatsu Station', '中津駅', '中津市']);
+  const firstAsk = (/** @type {string} */ host, /** @type {string} */ name) => net.asked.findIndex((a) => new URL(a.url).hostname === host && new URL(a.url).searchParams.get('prop')?.startsWith('pageprops') && (new URL(a.url).searchParams.get('titles') ?? '').split('|').includes(name));
+  assert.ok(firstAsk('en.wikivoyage.org', '中津市') >= 0 && firstAsk('en.wikivoyage.org', '中津市') < firstAsk('ja.wikivoyage.org', '中津市'), 'English is asked a Japanese title before Japanese is');
+  assert.ok(net.asked.every((a) => !a.url.includes('ko.wikivoyage') && !decodeURIComponent(a.url).includes('나카쓰시')), 'Korean has no Wikivoyage: its list is no names');
+});
+
+/**
+ * One download for a stop at Matto Station (Hakusan, Ishikawa) and these places: each edition's Wikipedia list of titles near it, Wikivoyage's pages
+ * as the world says (the page shapes real, 2026-12-15; the texts made up).
+ * @param {Record<string, Record<string, any>>} world @param {string[]} editions @param {Record<string, string[]>} lists @param {string[]} [places]
+ */
+async function mattoDownload(world, editions, lists, places = []) {
+  const at = { lat: 36.5127, lng: 136.5636 };
+  const page = (/** @type {string} */ title, /** @type {number} */ k) => ({ ns: 0, title, coordinates: [{ lat: at.lat + k * 0.001, lon: at.lng, primary: true, globe: 'earth' }], pageprops: { wikibase_item: `Q${8000 + k}` }, extract: `${title}.` });
+  const t = await packTrip({ '/plan/matto.json': yufuinStop('Matto Station', at, 1) });
+  if (places.length) await t.ws.patch(t.trip, '/trip.json', { places }, { author: 'user' });
+  const wikipedia = (/** @type {string} */ url) => ({ query: { pages: (lists[new URL(url).hostname.split('.')[0]] ?? []).map(page) } });
+  const net = services({ overpass: noOsm, wikipedia, wikivoyage: voyageWorld(world) });
+  const m = await downloadPack({ ws: t.ws, scope: t.trip, fetch: net.fetch, version: V, editions, gapMs: 0 });
+  assert.deepEqual(m.failed, []);
+  return { ...t, m, net };
+}
+
+test("a Wikipedia list's title is kept only where English or the list's own edition settles it: Japanese's 白山市 near Matto Station has no Japanese Wikivoyage page and Chinese's redirects to Baishan in Jilin, so no guide in either reading order; a name of the plan's may be settled by any edition (page shapes real, 2026-12-15; the texts made up)", async () => {
+  const world = {
+    en: { Baishan: { links: { zh: '白山' }, text: 'Baishan is a city in Jilin, China.' } },
+    zh: { 白山市: { to: '白山' }, 白山: { en: 'Baishan', text: '白山是吉林省的城市。' } },
+  };
+  for (const editions of [['ja', 'zh', 'en'], ['zh', 'ja', 'en']]) {
+    // Japanese's list holds 白山市; Japanese has no page for it and Chinese's page is Baishan's: a title of Japanese's list that Chinese settles is
+    // nothing of the pack's: no guide, no Chinese part, nothing on the panel. Chinese is asked it where it comes before Japanese (its page settles the
+    // title, as online, and is dropped), and not where it comes after: nothing of Chinese's would be kept, and no edition is left to settle it for.
+    const { ws, trip, m, net } = await mattoDownload(world, editions, { ja: ['白山市'] });
+    assert.equal(namesAsked(net.asked, 'zh.wikivoyage.org').includes('白山市'), editions[0] === 'zh', editions.join());
+    assert.deepEqual(m.guides, [], editions.join());
+    assert.deepEqual((await files(ws, trip)).filter((p) => p.includes('/wikivoyage/')), [], editions.join());
+    assert.deepEqual([textsAsked(net.asked, 'zh'), textsAsked(net.asked, 'en')], [[], []], 'no text of Baishan is asked for');
+    const panel = packWords({ stops: 1, manifest: m, why: null, byItself: false, estimate: 0, running: null }, 'wifi').lines.join('\n');
+    assert.doesNotMatch(panel, /Guides:|Baishan|白山/);
+    assert.match(panel, /0 Wikivoyage guides/);
+    // The same title in Chinese's list too is Chinese's own: Chinese settles it, and the guide is English's Baishan with its Chinese page.
+    const both = await mattoDownload(world, editions, { ja: ['白山市'], zh: ['白山市'] });
+    assert.deepEqual(guidesOf(both.m), [['Baishan', ['白山市'], ['zh 白山']]], editions.join());
+    // A name the plan gives (the trip names it) may be settled by any edition, as before.
+    const named = await mattoDownload(world, editions, {}, ['白山市']);
+    assert.deepEqual(guidesOf(named.m), [['Baishan', ['白山市'], ['zh 白山']]], editions.join());
+    // And with both: it is the plan's, whichever list holds it.
+    const planned = await mattoDownload(world, editions, { ja: ['白山市'] }, ['白山市']);
+    assert.deepEqual(guidesOf(planned.m), [['Baishan', ['白山市'], ['zh 白山']]], editions.join());
+  }
+});
+
+test("a title of Japanese's list that Japanese has its own page for and Chinese has a page for too: Japanese's guide with Japanese first; with Chinese first its page settles the title, as online, and is no guide of the pack's (白山市, a made-up Japanese page)", async () => {
+  const world = {
+    en: { Baishan: { links: { zh: '白山' }, text: 'Baishan is a city in Jilin, China.' } },
+    ja: { 白山市: { text: '白山市は石川県の市。' } },
+    zh: { 白山市: { to: '白山' }, 白山: { en: 'Baishan', text: '白山是吉林省的城市。' } },
+  };
+  const ja = await mattoDownload(world, ['ja', 'zh', 'en'], { ja: ['白山市'] });
+  assert.deepEqual(kindsOf(ja.m), [['ja', '白山市', ['白山市'], []]], "Japanese first: Japanese's own page for its own title");
+  assert.ok(!namesAsked(ja.net.asked, 'zh.wikivoyage.org').includes('白山市'), 'Chinese is not asked a name Japanese settled');
+  // Chinese first: its page settles the title (as online) and is nobody's guide here, so Japanese is never asked, and the pack holds none.
+  const zh = await mattoDownload(world, ['zh', 'ja', 'en'], { ja: ['白山市'] });
+  assert.deepEqual(zh.m.guides, []);
+  assert.ok(namesAsked(zh.net.asked, 'zh.wikivoyage.org').includes('白山市'));
+  assert.ok(!namesAsked(zh.net.asked, 'ja.wikivoyage.org').includes('白山市'), 'Chinese settled it: Japanese is not asked');
+  assert.deepEqual((await files(zh.ws, zh.trip)).filter((p) => p.includes('/wikivoyage/')), []);
+});
+
+test("a names lookup that fails, Chinese's or English's, never brings back a guide of a language taken off: nothing is asked of its Wikivoyage, its files go, and voyage names no edition this download's lookups did not reach, unless the pass published nothing: then it is the old voyage cut to the editions read (中津市, Japanese taken off)", async () => {
+  const names = (/** @type {string} */ url) => new URL(url).searchParams.get('prop')?.startsWith('pageprops');
+  // Chinese refuses the names lookup, so 中津市 is not settled: that pass ends, and Chinese stays out of voyage. English refuses it: the guides pass
+  // is not finished, which keeps what the pack had of the editions read (here only Chinese, which held nothing), and its voyage is as it was, limited
+  // to them; the next test has Japanese still read.
+  /** @type {[string, string, string[]][]} the host that refuses, the failure it leaves, and the voyage after it */
+  const cases = [['zh.wikivoyage.org', 'zh.wikivoyage.org answered 503.', ['en']], ['en.wikivoyage.org', 'Wikivoyage answered 503.', ['en', 'zh']]];
+  for (const [host, why, voyage] of cases) {
+    const { ws, trip } = await placesTrip(['中津市']);
+    await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(TOWNS) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+    assert.ok((await files(ws, trip)).includes(guideFile('ja:中津市', 'ja').path));
+    // Japanese taken off.
+    const refused = services({ wikivoyage: (url) => (url.includes(host) && names(url) ? new Response('', { status: 503 }) : voyageWorld(TOWNS)(url)) });
+    const m = await downloadPack({ ws, scope: trip, fetch: refused.fetch, version: V, editions: ['zh', 'en'], gapMs: 0 });
+    assert.deepEqual(m.failed.map((f) => f.why), [why], host);
+    assert.deepEqual(refused.asked.filter((a) => a.url.includes('ja.wikivoyage.org')), [], host);
+    assert.deepEqual(m.guides, [], host);
+    assert.deepEqual(m.voyage, voyage, host);
+    assert.deepEqual(await files(ws, trip), [MANIFEST], host);
+  }
+});
+
+test("a names lookup English refuses keeps what the pack had of the editions read: 中津市 and みどり市 with its Chinese page stay with their files, and voyage is as it was (Japanese and Chinese still read)", async () => {
+  const { ws, trip } = await placesTrip(['中津市', 'みどり市']);
+  await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(TOWNS) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  const had = await files(ws, trip);
+  assert.ok(had.includes(guideFile('ja:中津市', 'ja').path) && had.includes(guideFile('ja:みどり市', 'zh').path));
+  const refused = services({ wikivoyage: (url) => (url.includes('en.wikivoyage.org') && new URL(url).searchParams.get('prop')?.startsWith('pageprops') ? new Response('', { status: 503 }) : voyageWorld(TOWNS)(url)) });
+  const m = await downloadPack({ ws, scope: trip, fetch: refused.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  assert.deepEqual(m.failed.map((f) => f.why), ['Wikivoyage answered 503.']);
+  assert.deepEqual(kindsOf(m), [['ja', '中津市', ['中津市'], []], ['ja', 'みどり市', ['みどり市'], ['zh 綠市']]]);
+  assert.deepEqual(m.voyage, ['en', 'ja', 'zh'], 'as it was: nothing was asked of the editions this time, and none of their guides is new');
+  assert.deepEqual(await files(ws, trip), had, 'every file stays');
+});
+
+test("a guides pass that is stopped before its guides keeps nothing of a language taken off either, its Japanese part of an English guide with it, and claims only the editions read (Beppu, 中津市)", async () => {
+  const { ws, trip } = await placesTrip(['中津市', 'Beppu']);
+  await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(TOWNS) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  const had = await files(ws, trip);
+  assert.ok(had.includes(guideFile('ja:中津市', 'ja').path) && had.includes(guideFile('Beppu', 'ja').path));
+  const stop = new AbortController();
+  stop.abort();
+  const net = services({ wikivoyage: voyageWorld(TOWNS) });
+  const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: ['zh', 'en'], gapMs: 0, signal: stop.signal });
+  assert.equal(m.stopped, true);
+  assert.deepEqual(net.asked, [], 'a stop before it asks anything');
+  assert.deepEqual(kindsOf(m), [[null, 'Beppu', ['Beppu'], []]], "English's guide stays, without its Japanese part; 中津市 is gone");
+  assert.deepEqual(m.voyage, ['en', 'zh']);
+  assert.deepEqual(await files(ws, trip), [guideFile('Beppu').path, MANIFEST].sort());
+  // Japanese put back at the next, finished download: Beppu's Japanese part and 中津市 come again, and voyage names Japanese.
+  const next = await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(TOWNS) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  assert.deepEqual(await readManifest(ws, trip), next, 'read back as written');
+  assert.deepEqual(next.voyage, ['en', 'ja', 'zh']);
+  assert.deepEqual(next.guides.map((g) => g.title), ['Beppu', '中津市']);
+});
+
+test("an unfinished guides pass claims in voyage only the editions its lookups checked for the guides it published: a failed links lookup into Chinese and a stop leave Chinese out, though the pack before it had asked Chinese (みどり市)", async () => {
+  const { ws, trip } = await placesTrip(['中津市']);
+  await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(TOWNS) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  await ws.patch(trip, '/trip.json', { places: ['中津市', 'みどり市', '杵築市'] }, { author: 'user' });
+  const stop = new AbortController();
+  const net = services({ wikivoyage: (url) => {
+    const u = new URL(url);
+    // Japanese's links into Chinese answer 503; the stop comes with 杵築市's Japanese text, after みどり市's (a real fetch fails when its signal aborts).
+    if (u.hostname === 'ja.wikivoyage.org' && u.searchParams.get('prop') === 'langlinks') return new Response('', { status: 503 });
+    if (u.hostname === 'ja.wikivoyage.org' && u.searchParams.get('prop') === 'extracts' && u.searchParams.get('titles') === '杵築市') {
+      stop.abort();
+      throw new DOMException('The operation was aborted.', 'AbortError');
+    }
+    return voyageWorld(TOWNS)(url);
+  } });
+  const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0, signal: stop.signal });
+  assert.equal(m.stopped, true);
+  assert.deepEqual(m.failed.map((f) => f.why), ['ja.wikivoyage.org answered 503.']);
+  assert.deepEqual(kindsOf(m), [['ja', '中津市', ['中津市'], []], ['ja', 'みどり市', ['みどり市'], []]], 'みどり市 was published with no check for a Chinese page');
+  assert.deepEqual(m.voyage, ['en', 'ja'], 'Chinese is not claimed: the lookup that says whether みどり市 has a Chinese page failed, whatever the pack before it had asked');
+  // The next download asks for the Chinese page, and claims Chinese.
+  const next = services({ wikivoyage: voyageWorld(TOWNS) });
+  const n = await downloadPack({ ws, scope: trip, fetch: next.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  assert.deepEqual(n.failed, []);
+  assert.deepEqual(kindsOf(n), [['ja', '中津市', ['中津市'], []], ['ja', 'みどり市', ['みどり市'], ['zh 綠市']], ['ja', '杵築市', ['杵築市'], []]]);
+  assert.deepEqual(n.voyage, ['en', 'ja', 'zh']);
+});
+
+test("a links lookup from a guide's own edition into another edition that fails: the guide keeps its link and its file, the other edition (Chinese) stays out of voyage, the failure names the guide's own edition's Wikivoyage (Japanese's), and the next run brings it", async () => {
+  const { ws, trip } = await placesTrip(['みどり市']);
+  await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(TOWNS) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  const refused = services({ wikivoyage: (url) => (url.includes('ja.wikivoyage.org') && new URL(url).searchParams.get('prop') === 'langlinks' ? new Response('', { status: 503 }) : voyageWorld(TOWNS)(url)) });
+  const m = await downloadPack({ ws, scope: trip, fetch: refused.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  assert.deepEqual(m.failed.map((f) => [f.label, f.why]), [['Wikivoyage', 'ja.wikivoyage.org answered 503.']]);
+  assert.deepEqual(kindsOf(m), [['ja', 'みどり市', ['みどり市'], ['zh 綠市']]], 'its link, as the pack had it');
+  assert.ok((await files(ws, trip)).includes(guideFile('ja:みどり市', 'zh').path), "Chinese's copy stays");
+  assert.deepEqual(m.voyage, ['en', 'ja'], 'Chinese is not asked to its end: a part the pack lacks there is read online');
+  const next = services({ wikivoyage: voyageWorld(TOWNS) });
+  const n = await downloadPack({ ws, scope: trip, fetch: next.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  assert.deepEqual(n.failed, []);
+  assert.deepEqual(n.voyage, ['en', 'ja', 'zh']);
+  assert.deepEqual(linksAsked(next.asked), [['ja.wikivoyage.org', 'zh', 'みどり市']]);
+  assert.deepEqual(kindsOf(n), [['ja', 'みどり市', ['みどり市'], ['zh 綠市']]], 'its link, from the lookup that came this time');
+});
+
+test("a page that gains an English link becomes English's guide at the next download, with its links from English; the edition's own files go", async () => {
+  const { ws, trip } = await placesTrip(['みどり市']);
+  await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(TOWNS) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  // Made up: English Wikivoyage has no page for Midori (real, 2026-12-15); this one stands for a page it gains later.
+  const linked = {
+    en: { 'Midori (Gunma)': { links: { ja: 'みどり市', zh: '綠市' }, text: 'Midori is a city in Gunma.' } },
+    ja: { みどり市: { en: 'Midori (Gunma)', links: { zh: '綠市' }, text: 'みどり市は群馬県の市。' } },
+    zh: TOWNS.zh,
+  };
+  const m = await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(linked) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  assert.deepEqual(m.failed, []);
+  assert.deepEqual(kindsOf(m), [[null, 'Midori (Gunma)', ['みどり市'], ['ja みどり市', 'zh 綠市']]]);
+  assert.deepEqual(await files(ws, trip), [guideFile('Midori (Gunma)').path, guideFile('Midori (Gunma)', 'ja').path, guideFile('Midori (Gunma)', 'zh').path, MANIFEST].sort());
+  assert.deepEqual((/** @type {any} */ (await ws.readJSON(trip, MANIFEST))).editionOnly, []);
+});
+
+test("the manifest's guides only an edition has, as read: an entry with no edition, or English's, is dropped; a pack from before them reads its voyage as English alone", async () => {
+  const { ws, trip } = await packTrip();
+  const g = (/** @type {Record<string, unknown>} */ o) => ({ title: '中津市', asked: ['中津市'], path: guideFile('ja:中津市', 'ja').path, also: [], ...o });
+  const base = { format: 1, key: 'k', at: '2026-12-15T09:00:00.000Z', files: [], failed: [], stopped: false, bytes: 1, voyage: ['en', 'ja'],
+    guides: [{ title: 'Beppu', asked: ['Beppu'], path: guideFile('Beppu').path, also: [] }] };
+  await ws.write(trip, MANIFEST, JSON.stringify({ ...base, editionOnly: [g({ edition: 'ja' }), g({}), g({ edition: 'en' }), g({ edition: 5 }), { edition: 'ja', title: '杵築市' }] }), { author: 'system' });
+  const m = /** @type {import('../../src/core/pack/download.js').Manifest} */ (await readManifest(ws, trip));
+  assert.deepEqual(m.guides, [{ title: 'Beppu', asked: ['Beppu'], path: guideFile('Beppu').path, also: [] }, { ...g({}), edition: 'ja' }]);
+  assert.deepEqual(m.voyage, ['en', 'ja']);
+  // Written before the guides only an edition has (no editionOnly): its guides as written, its voyage English alone, so the keeper brings them.
+  await ws.write(trip, MANIFEST, JSON.stringify(base), { author: 'system' });
+  const before = /** @type {import('../../src/core/pack/download.js').Manifest} */ (await readManifest(ws, trip));
+  assert.deepEqual(before.guides, base.guides);
+  assert.deepEqual(before.voyage, ['en']);
 });
 
 test("a name two of the traveller's editions have a page for is one place: the first edition decides, as online (the pack never gives one part of each)", async () => {
@@ -1466,6 +1779,12 @@ test("a name two of the traveller's editions have a page for is one place: the f
   assert.deepEqual(namesAsked(net.asked, 'zh.wikivoyage.org'), []);
   const pack = /** @type {import('../../src/core/pack/read.js').Pack} */ (await loadPack(ws, trip));
   assert.deepEqual((await pack.guide('Aldea', ['ja', 'zh', 'en'])).map((p) => `${p.edition} ${p.title}`), ['ja アルデア', 'en Aldea (Spain)']);
+  // Neither edition's page links English: the first edition's own page is the guide, and the next is never asked the name.
+  const own = await placesTrip(['Aldea']);
+  const alone = services({ wikivoyage: voyageWorld({ ja: { Aldea: { text: 'Aldea はスペインの村。' } }, zh: { Aldea: { text: 'Aldea 是智利的村莊。' } } }) });
+  const n = await downloadPack({ ws: own.ws, scope: own.trip, fetch: alone.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  assert.deepEqual(n.guides.map((g) => [g.edition, g.title, g.asked, g.also]), [['ja', 'Aldea', ['Aldea'], []]]);
+  assert.deepEqual(namesAsked(alone.asked, 'zh.wikivoyage.org'), []);
 });
 
 test("the way's Wikipedia titles reach the guides on the first run: every Wikipedia part comes before them, a pack nobody changes never gives them a second chance", async () => {
@@ -1482,16 +1801,17 @@ test("the way's Wikipedia titles reach the guides on the first run: every Wikipe
   assert.ok(m.guides.some((g) => g.title === 'San Simeon'), m.guides.map((g) => g.title).join());
 });
 
-test("an edition whose names lookup fails ends the turn: its host named, the editions after it not asked the names, the guides the pack had by the names left stay, and both stay out of voyage until the next run brings them", async () => {
-  const { ws, trip } = await placesTrip(['京都市', '金门']);
+test("an edition whose names lookup fails ends the turn: its host named, the editions after it not asked the names, the guides the pack had by the names left stay (one only Japanese has too, with its link), and both stay out of voyage until the next run brings them", async () => {
+  const { ws, trip } = await placesTrip(['京都市', '金门', 'みどり市']);
   const world = {
     en: { Kyoto: { links: { ja: '京都市', zh: '京都' }, text: 'Kyoto was the capital of Japan.' }, Kinmen: { links: { zh: '金門' }, text: 'Kinmen is an island group.' } },
-    ja: { 京都市: { en: 'Kyoto', text: '京都市は京都府の府庁所在地。' } },
-    zh: { 金门: { to: '金門' }, 金門: { en: 'Kinmen', text: '金門是島嶼群。' }, 京都: { en: 'Kyoto', text: '京都是日本的古都。' } },
+    ja: { 京都市: { en: 'Kyoto', text: '京都市は京都府の府庁所在地。' }, みどり市: { links: { zh: '綠市' }, text: 'みどり市は群馬県の市。' } },
+    zh: { 金门: { to: '金門' }, 金門: { en: 'Kinmen', text: '金門是島嶼群。' }, 京都: { en: 'Kyoto', text: '京都是日本的古都。' }, 綠市: { text: '綠市是群馬縣的城市。' } },
   };
   const first = await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(world) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
   assert.deepEqual(first.failed, []);
-  assert.deepEqual(guidesOf(first), [['Kyoto', ['京都市'], ['ja 京都市', 'zh 京都']], ['Kinmen', ['金门'], ['zh 金門']]], 'Japanese settled the first name, Chinese the second');
+  assert.deepEqual(guidesOf(first), [['Kyoto', ['京都市'], ['ja 京都市', 'zh 京都']], ['Kinmen', ['金门'], ['zh 金門']], ['みどり市', ['みどり市'], ['zh 綠市']]], 'Japanese settled the first name and the third, Chinese the second');
+  assert.equal(first.guides[2].edition, 'ja');
   assert.deepEqual(first.voyage, ['en', 'ja', 'zh']);
   // Japanese's names lookup answers 503: Chinese is not asked the names, Kinmen's guide (found by 金门, which Japanese would have passed on) stays.
   const refused = services({ wikivoyage: (url) => (url.includes('ja.wikivoyage.org') && new URL(url).searchParams.get('prop')?.startsWith('pageprops') ? new Response('', { status: 503 }) : voyageWorld(world)(url)) });
@@ -1499,8 +1819,9 @@ test("an edition whose names lookup fails ends the turn: its host named, the edi
   assert.deepEqual(m.failed.map((f) => f.why), ['ja.wikivoyage.org answered 503.']);
   assert.deepEqual(namesAsked(refused.asked, 'zh.wikivoyage.org'), [], 'Chinese is not asked what Japanese left unsettled');
   assert.deepEqual(m.voyage, ['en'], 'Japanese was not asked to its end, and Chinese after it was not asked at all');
-  assert.deepEqual(guidesOf(m), guidesOf(first), 'both guides stay, with the names that led to them');
+  assert.deepEqual(guidesOf(m), guidesOf(first), 'the guides stay, with the names that led to them');
   assert.ok((await files(ws, trip)).includes(guideFile('Kinmen', 'zh').path));
+  assert.ok((await files(ws, trip)).includes(guideFile('ja:みどり市', 'ja').path) && (await files(ws, trip)).includes(guideFile('ja:みどり市', 'zh').path));
   // Asked again, both editions come into voyage.
   const next = await downloadPack({ ws, scope: trip, ...services({ wikivoyage: voyageWorld(world) }), version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
   assert.deepEqual(next.failed, []);
@@ -1559,6 +1880,32 @@ test("a stop while a guide's second edition is fetched keeps the guide, with its
   assert.deepEqual(textsAsked(next.asked, 'en'), ['Big Sur'], 'English Cambria was saved');
 });
 
+test("a stop while the Chinese page of a guide only Japanese has is fetched keeps the guide, with its link: the Japanese file is saved, and the next download brings the Chinese one", async () => {
+  const { ws, trip } = await placesTrip(['みどり市']);
+  const abort = new AbortController();
+  const stopping = services({
+    wikivoyage: (url) => {
+      if (url.includes('zh.wikivoyage.org') && new URL(url).searchParams.get('prop') === 'extracts') {
+        abort.abort();
+        throw new DOMException('The operation was aborted.', 'AbortError');
+      }
+      return voyageWorld(TOWNS)(url);
+    },
+  });
+  const m = await downloadPack({ ws, scope: trip, fetch: stopping.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0, signal: abort.signal });
+  assert.equal(m.stopped, true);
+  assert.deepEqual(m.failed, []);
+  assert.deepEqual(m.guides.map((g) => [g.edition, g.title, g.also]), [['ja', 'みどり市', [{ edition: 'zh', title: '綠市' }]]]);
+  assert.deepEqual(await files(ws, trip), [guideFile('ja:みどり市', 'ja').path, MANIFEST].sort());
+  assert.deepEqual(m.voyage, ['en'], 'the pass did not reach its end');
+  const next = services({ wikivoyage: voyageWorld(TOWNS) });
+  const n = await downloadPack({ ws, scope: trip, fetch: next.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0 });
+  assert.equal(n.stopped, false);
+  assert.deepEqual(textsAsked(next.asked, 'ja'), [], 'the Japanese file was saved');
+  assert.deepEqual(textsAsked(next.asked, 'zh'), ['綠市']);
+  assert.deepEqual(n.voyage, ['en', 'ja', 'zh']);
+});
+
 test("progress reaches its total: a guide whose English text fails takes its other editions with it, counted", async () => {
   const { ws, trip } = await packTrip();
   /** @type {any[]} */
@@ -1568,6 +1915,22 @@ test("progress reaches its total: a guide whose English text fails takes its oth
   const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0, onProgress: (p) => progress.push(p) });
   assert.deepEqual(m.guides.map((g) => g.title), ['Big Sur']);
   assert.deepEqual(textsAsked(net.asked, 'ja'), [], 'its Japanese guide was not asked for');
+  const last = progress.at(-1);
+  assert.equal(last.done + 1, last.total, `the last step is the last of the total: ${last.done + 1} of ${last.total}`);
+});
+
+test("progress reaches its total: a guide only Japanese has whose text fails takes its Chinese page with it, counted, and the Chinese text is not asked for", async () => {
+  const { ws, trip } = await placesTrip(['Beppu', 'みどり市', '京都市']);
+  /** @type {any[]} */
+  const progress = [];
+  // Its guide comes between two of English's (Kyoto, through Japanese's link to it, comes after), so the step after it says where the download is.
+  const world = { ...TOWNS, en: { ...TOWNS.en, Kyoto: { text: 'Kyoto was the capital of Japan.' } }, ja: { ...TOWNS.ja, 京都市: { en: 'Kyoto', text: '京都市は京都府の府庁所在地。' } } };
+  const net = services({ wikivoyage: (url) => (url.includes('ja.wikivoyage.org') && new URL(url).searchParams.get('titles') === 'みどり市' && new URL(url).searchParams.get('prop') === 'extracts' ? new Response('', { status: 503 }) : voyageWorld(world)(url)) });
+  const m = await downloadPack({ ws, scope: trip, fetch: net.fetch, version: V, editions: ['ja', 'zh', 'en'], gapMs: 0, onProgress: (p) => progress.push(p) });
+  assert.deepEqual(m.guides.map((g) => g.title), ['Beppu', 'Kyoto']);
+  assert.equal(progress.at(-1).label, 'Wikivoyage: Kyoto');
+  assert.deepEqual(m.failed.map((f) => f.why), ['ja.wikivoyage.org answered 503.']);
+  assert.deepEqual(textsAsked(net.asked, 'zh'), [], 'its Chinese page was not asked for');
   const last = progress.at(-1);
   assert.equal(last.done + 1, last.total, `the last step is the last of the total: ${last.done + 1} of ${last.total}`);
 });

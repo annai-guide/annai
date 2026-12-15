@@ -516,7 +516,8 @@ export function activate(annai) {
         const inPack = pack ? await pack.guide(i.place, editions).catch(() => []) : [];
         const held = new Map(inPack.filter((p) => p.text).map((p) => [p.edition, { ...p, from }]));
         // What only reading online brings: an edition the guides pass never asked (a language added since, or a pack from before), or one its guide links
-        // to whose text didn't come; not one it asked and found no guide in. With no guide of this name in the pack, every edition is read.
+        // to whose text didn't come (its guide's page being English's, or, for a guide only an edition has, that edition's); not one it asked and found no
+        // guide in. With no guide of this name in the pack, every edition is read.
         const linked = new Set(inPack.map((p) => p.edition));
         const lacks = pack ? editions.filter((e) => !held.has(e) && (linked.has(e) || !pack.manifest.voyage.includes(e))) : [];
         const need = held.size ? lacks : editions;

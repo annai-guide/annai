@@ -78,6 +78,55 @@ test('the offline pack: its size before downloading, then OpenStreetMap, Wikiped
   expect(asked.length).toBeGreaterThan(before);
 });
 
+/** Stands in for Overpass, English and Japanese Wikipedia, Wikidata and English and Japanese Wikivoyage near Nakatsu Station, and notes what each was asked. @param {import('@playwright/test').Page} page */
+async function nakatsu(page) {
+  /** @type {{ host: string, url: string }[]} */
+  const asked = [];
+  const json = (/** @type {any} */ v) => ({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify(v) });
+  const near = (/** @type {string} */ title) => ({ title, coordinates: [{ lat: 33.6078, lon: 131.1883 }], extract: `${title}.` });
+  await page.route(/^https:\/\/(overpass-api\.de|maps\.mail\.ru|(en|ja)\.wikipedia\.org|(en|ja)\.wikivoyage\.org|www\.wikidata\.org)\//, (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const url = new URL(req.url());
+    asked.push({ host: url.hostname, url: req.url() });
+    if (url.pathname.endsWith('/api/interpreter')) return route.fulfill(json({ elements: [{ type: 'node', id: 1, lat: 33.6075, lon: 131.1875, tags: { name: '中津駅', railway: 'station', tourism: 'information' } }] }));
+    if (url.hostname === 'www.wikidata.org') return route.fulfill(json({ entities: {}, success: 1 }));
+    // Each Wikipedia's nearest: English's names Kyushu, Japanese's the town, 中津市, whose guide only Japanese Wikivoyage has (real, 2026-12-15).
+    if (url.hostname === 'en.wikipedia.org') return route.fulfill(json({ query: { pages: [near('Kyushu')] } }));
+    if (url.hostname === 'ja.wikipedia.org') return route.fulfill(json({ query: { pages: [near('中津市')] } }));
+    const titles = (url.searchParams.get('titles') ?? '').split('|');
+    const has = url.hostname === 'en.wikivoyage.org' ? 'Kyushu' : '中津市';
+    if (url.searchParams.get('prop')?.startsWith('pageprops')) return route.fulfill(json({ query: { pages: titles.map((t) => (t === has ? { title: t } : { title: t, missing: true })) } }));
+    if (url.searchParams.get('prop') === 'langlinks') return route.fulfill(json({ query: { pages: titles.map((t) => ({ title: t })) } }));
+    return route.fulfill(json({ query: { pages: [{ title: has, extract: has === 'Kyushu' ? 'Kyushu is an island.' : '中津市は大分県北部の市。' }] } }));
+  });
+  return asked;
+}
+
+test('with Japanese listed, a guide only Japanese Wikivoyage has comes into the pack, found by Japanese Wikipedia\'s titles near the stop, counted and named on the panel; Wikivoyage is sent names only', async ({ page }) => {
+  const asked = await nakatsu(page);
+  await openApp(page);
+  const trip = await startTrip(page, 'Ōita');
+  await writeRecords(page, trip, { write: { '/plan/nakatsu.json': { id: 'nakatsu', title: 'Nakatsu Station', fixed: false, start: { at: '2026-11-27T01:00:00Z', tz: 'Asia/Tokyo' }, place: { name: 'Nakatsu Station', lat: 33.6075, lng: 131.1875 } } } });
+  await page.evaluate(async () => {
+    const at = (/** @type {string} */ p) => p;
+    const { createIdbStore } = await import(at('/src/core/store-idb.js'));
+    const { Workspace } = await import(at('/src/core/workspace.js'));
+    const { updateAppSettings } = await import(at('/src/core/settings.js'));
+    const store = await createIdbStore();
+    await updateAppSettings(new Workspace(store), { languages: { spoken: ['en', 'ja'] } });
+    store.close();
+  });
+  await page.reload();
+  const panel = page.getByRole('region', { name: 'Offline pack' });
+  await panel.getByRole('button', { name: /^Download \(about / }).click();
+  await expect(panel).toContainText(/Downloaded just now · .+, 2 Wikivoyage guides\./, { timeout: 30_000 });
+  await expect(panel).toContainText('Guides: Kyushu, 中津市.');
+  const byName = asked.filter((a) => a.host === 'ja.wikivoyage.org' && new URL(a.url).searchParams.get('prop')?.startsWith('pageprops'));
+  expect(byName.flatMap((a) => (new URL(a.url).searchParams.get('titles') ?? '').split('|'))).toContain('中津市');
+  for (const a of asked.filter((x) => x.host.endsWith('wikivoyage.org'))) expect(a.url).not.toMatch(/coord|33\.\d|131\.\d/); // names, never a position (§11.7)
+});
+
 test('a trip with no places in its plan says how the pack works, and offers no download', async ({ page }) => {
   await openApp(page);
   await startTrip(page, 'Somewhere');

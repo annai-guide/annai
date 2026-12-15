@@ -1062,6 +1062,10 @@ test('the Offline pack panel: the estimate before anything is downloaded, then w
   assert.equal(done.button, null);
   assert.equal(done.lines[0], 'Downloaded just now · 1.2 MB · 1,200 places, 40 Wikipedia summaries, 1 Wikivoyage guide.');
   assert.equal(done.lines[1], 'Guides: Big Sur.');
+  // A guide only an edition has is one of the pack's guides like English's, named by its own title (readManifest gives them in one list).
+  const both = packWords(/** @type {any} */ ({ ...base, manifest: { ...manifest, guides: [...manifest.guides, { edition: 'ja', title: '中津市', asked: ['中津市'], also: [] }] } }), 'wifi');
+  assert.equal(both.lines[0], 'Downloaded just now · 1.2 MB · 1,200 places, 40 Wikipedia summaries, 2 Wikivoyage guides.');
+  assert.equal(both.lines[1], 'Guides: Big Sur, 中津市.');
   assert.equal(done.lines.at(-1), 'On Wi-Fi, annai keeps it up to date by itself while this conversation is open.');
   const changed = packWords(/** @type {any} */ ({ ...base, manifest, why: 'plan', byItself: true, estimate: 30 * 1024 }), 'unknown');
   assert.equal(changed.button, 'Update (about 30 kB)');

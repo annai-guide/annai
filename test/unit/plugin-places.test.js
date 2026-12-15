@@ -1411,23 +1411,30 @@ test('guide reads the pack first: by its title or by a name that led to it, neve
   assert.ok(asked.length > before, 'asked online');
 });
 
-test("guide reads the pack first in each of the traveller's editions it holds, by any edition's title, in the reading order; an edition it doesn't hold isn't asked online", async () => {
-  const { run, ws, trip } = await setup({ trip: true });
+test("guide reads the pack first in each of the traveller's editions it holds, by English's title or a name that led to it, in the reading order; an edition it doesn't hold isn't asked online; a title in an edition, which the download never asked, is read online", async () => {
+  const { run, ws, trip, asked } = await setup({ trip: true });
   const id = /** @type {string} */ (trip);
   await mcwayPack(ws, id);
   await ws.write(id, guideFile('Cambria (California)', 'ja').path, JSON.stringify({ title: 'カンブリア', text: 'カンブリアは海辺の町。\n\n== 観る ==\nムーンストーン・ビーチ。' }), { author: 'system' });
   const m = JSON.parse(String(await ws.readText(id, '/offline/pack.json')));
   m.guides[0].also = [{ edition: 'ja', title: 'カンブリア' }];
   m.voyage = ['en', 'ja', 'zh']; // its guides pass asked Chinese too, and found no guide there
+  m.editionOnly = []; // Q1 A: a manifest without editionOnly (written before the guides only an edition has) reads its voyage as English alone, so a pack that asked Chinese says it with this key
   await ws.write(id, '/offline/pack.json', JSON.stringify(m), { author: 'system' });
   await speaks(ws, ['ja']);
-  assert.equal(await run('guide', { place: 'カンブリア' }, nothing), [
+  assert.equal(await run('guide', { place: 'Cambria, California' }, nothing), [
     'カンブリア (Japanese Wikivoyage, offline pack of 2026-10-16) https://ja.wikivoyage.org/wiki/カンブリア\n\nカンブリアは海辺の町。\n\nSections: 観る. Ask for one with section.',
     'Cambria (California) (English Wikivoyage, offline pack of 2026-10-16) https://en.wikivoyage.org/wiki/Cambria_%28California%29\n\nCambria is a town.\n\nSections: See. Ask for one with section.',
   ].join('\n\n'));
-  // Chinese listed too, which the pack doesn't hold: what it holds, with no request (it comes with the pack's next download).
+  assert.equal(asked.length, 0, 'no request: both parts are the pack\'s');
+  // Chinese listed too, which the pack asked and holds no guide in (voyage above): what it holds, with no request.
   await speaks(ws, ['zh', 'ja']);
   assert.match(await run('guide', { place: 'Cambria (California)', section: '観る' }, nothing), /^カンブリア: 観る \(Japanese Wikivoyage, offline pack of 2026-10-16\)/);
+  assert.equal(asked.length, 0, 'no request for Chinese: the pack asked it and found no guide there');
+  // By Japanese's title, which the download never asked of English: read online, English first (no page by that name), as without a pack.
+  const online = await run('guide', { place: 'カンブリア' }, voyageWorld({ en: { 'Cambria (California)': { links: { ja: 'カンブリア' }, text: 'Cambria is a town.' } }, ja: { カンブリア: { en: 'Cambria (California)', text: 'カンブリアは海辺の町。' } } }));
+  assert.deepEqual(online.split('\n\n').filter((l) => /wikivoyage\.org\/wiki/.test(l)).map((l) => l.split(' https')[0]), ['カンブリア (Japanese Wikivoyage)', 'Cambria (California) (English Wikivoyage)']);
+  assert.equal(asked[0].url.includes('en.wikivoyage.org') && new URL(asked[0].url).searchParams.get('titles'), 'カンブリア', 'English is asked the name first');
 });
 
 test('a broken pack is no pack: the tools go online', async () => {
@@ -1575,7 +1582,8 @@ test("guide: the anchor lookup has one time limit for all its editions: a dead c
 async function packAsked(ws, id, voyage) {
   await mcwayPack(ws, id);
   const m = JSON.parse(String(await ws.readText(id, '/offline/pack.json')));
-  await ws.write(id, '/offline/pack.json', JSON.stringify({ ...m, voyage }), { author: 'system' });
+  // editionOnly: [] is there for Q1 A: a manifest without it reads its voyage as English alone, whatever `voyage` says here.
+  await ws.write(id, '/offline/pack.json', JSON.stringify({ ...m, voyage, editionOnly: [] }), { author: 'system' });
 }
 /** Wikivoyage's answers for Cambria in English and Japanese. @param {string} url */
 function cambria(url) {
@@ -1753,6 +1761,121 @@ test("guide: an edition the pack holds after a guides pass that was stopped is n
   const out = await run('guide', { place: 'Cambria (California)' }, nothing);
   assert.deepEqual(headings(out), ['カンブリア (Japanese Wikivoyage)', 'Cambria (California) (English Wikivoyage)']);
   assert.doesNotMatch(out, /isn't in the offline pack/);
+  assert.equal(asked.length, 0);
+});
+
+/** Japanese and Chinese Wikivoyage's pages for a Japanese-only town and one that links Chinese (real, 2026-12-15; what they say is made up). */
+const TOWNS = {
+  ja: { 中津市: { text: '中津市は大分県北部の市。\n\n== 観る ==\n中津城。' }, みどり市: { links: { zh: '綠市' }, text: 'みどり市は群馬県の市。' } },
+  zh: { 綠市: { links: { ja: 'みどり市' }, text: '綠市是群馬縣的城市。' } },
+};
+
+test("guide: a place only Japanese Wikivoyage has a guide of, with the pack and without it: its Japanese part alone, offline and online with no request, as online without the pack (中津市)", async () => {
+  const { run, ws, trip, asked } = await setup({ trip: true });
+  await speaks(ws, ['ja']);
+  const m = await packFrom(ws, /** @type {string} */ (trip), ['中津市'], ['ja', 'en'], voyageWorld(TOWNS));
+  assert.deepEqual(m.guides.map((g) => [g.edition, g.title, g.also]), [['ja', '中津市', []]]);
+  const online = await run('guide', { place: '中津市' }, nothing);
+  const offline = await run('guide', { place: '中津市' }, nothing, { offline: true });
+  assert.equal(asked.length, 0);
+  assert.deepEqual(headings(online), ['中津市 (Japanese Wikivoyage)']);
+  assert.equal(offline, online);
+  assert.doesNotMatch(online, /isn't in the offline pack|didn't answer/);
+  const bare = await setup();
+  await speaks(bare.ws, ['ja']);
+  assert.equal(await bare.run('guide', { place: '中津市' }, voyageWorld(TOWNS)), online.replace(/, offline pack of [\d-]+/g, ''));
+});
+
+test("guide: a guide only Japanese has with its Chinese page, for a reader of both: both parts from the pack with no request, as online without it (みどり市 and 綠市)", async () => {
+  const { run, ws, trip, asked } = await setup({ trip: true });
+  await speaks(ws, ['ja', 'zh']);
+  await packFrom(ws, /** @type {string} */ (trip), ['みどり市'], ['ja', 'zh', 'en'], voyageWorld(TOWNS));
+  const withPack = await run('guide', { place: 'みどり市' }, nothing);
+  assert.deepEqual(headings(withPack), ['みどり市 (Japanese Wikivoyage)', '綠市 (Chinese Wikivoyage)']);
+  assert.equal(asked.length, 0);
+  const bare = await setup();
+  await speaks(bare.ws, ['ja', 'zh']);
+  const without = await bare.run('guide', { place: 'みどり市' }, voyageWorld(TOWNS));
+  assert.equal(without, withPack.replace(/, offline pack of [\d-]+/g, ''));
+  assert.deepEqual(voyageHosts(bare.asked), ['en.wikivoyage.org みどり市', 'ja.wikivoyage.org みどり市', 'zh.wikivoyage.org 綠市']);
+});
+
+test("guide: a guide only Japanese has whose Chinese text failed at the download is read online by the title Japanese's page links to, and named offline", async () => {
+  const { run, ws, trip, asked } = await setup({ trip: true });
+  await speaks(ws, ['ja', 'zh']);
+  const text = (/** @type {string} */ url) => url.includes('zh.wikivoyage.org') && new URL(url).searchParams.get('prop') === 'extracts';
+  const m = await packFrom(ws, /** @type {string} */ (trip), ['みどり市'], ['ja', 'zh', 'en'], (url) => (text(url) ? new Response('', { status: 503 }) : voyageWorld(TOWNS)(url)));
+  assert.deepEqual(m.guides.map((g) => [g.edition, g.title, g.also]), [['ja', 'みどり市', [{ edition: 'zh', title: '綠市' }]]]);
+  const online = await run('guide', { place: 'みどり市' }, voyageWorld(TOWNS));
+  assert.deepEqual(headings(online), ['みどり市 (Japanese Wikivoyage)', '綠市 (Chinese Wikivoyage)']);
+  assert.deepEqual(voyageReads(asked), ['ja.wikivoyage.org みどり市 links', 'zh.wikivoyage.org 綠市 text'], "Japanese's page gives the title; its text is the pack's");
+  asked.length = 0;
+  const offline = await run('guide', { place: 'みどり市' }, nothing, { offline: true });
+  assert.deepEqual(headings(offline), ['みどり市 (Japanese Wikivoyage)']);
+  assert.match(offline, /\nChinese Wikivoyage isn't in the offline pack yet; it comes with the pack's next download\.$/);
+  assert.equal(asked.length, 0);
+});
+
+test("guide: Chinese added since the download of a pack with a guide only Japanese has: Chinese is read online by the title Japanese's page links to, and offline the answer says Chinese isn't in the pack yet", async () => {
+  const { run, ws, trip, asked } = await setup({ trip: true });
+  await speaks(ws, ['ja']);
+  const m = await packFrom(ws, /** @type {string} */ (trip), ['みどり市'], ['ja', 'en'], voyageWorld(TOWNS));
+  assert.deepEqual(m.guides.map((g) => [g.edition, g.title, g.also]), [['ja', 'みどり市', []]]);
+  await speaks(ws, ['ja', 'zh']);
+  const online = await run('guide', { place: 'みどり市' }, voyageWorld(TOWNS));
+  assert.deepEqual(headings(online), ['みどり市 (Japanese Wikivoyage)', '綠市 (Chinese Wikivoyage)']);
+  assert.deepEqual(voyageReads(asked), ['ja.wikivoyage.org みどり市 links', 'zh.wikivoyage.org 綠市 text']);
+  assert.match(await run('guide', { place: 'みどり市' }, nothing, { offline: true }), /^みどり市 \(Japanese Wikivoyage, offline pack of [\d-]+\)[\s\S]*\nChinese Wikivoyage isn't in the offline pack yet; it comes with the pack's next download\.$/);
+});
+
+test("guide: a pack whose last guides pass was stopped, after its lookup of a new guide's Chinese page failed, doesn't say Chinese was asked: Chinese is read online by the title Japanese's page links to, as without the pack (みどり市)", async () => {
+  const { run, ws, trip, asked } = await setup({ trip: true });
+  const id = /** @type {string} */ (trip);
+  await speaks(ws, ['ja', 'zh']);
+  await packFrom(ws, id, ['中津市'], ['ja', 'zh', 'en'], voyageWorld(TOWNS));
+  // A new guide's Chinese title comes from Japanese's links, which answer 503; the stop comes with the next town's text.
+  const world = { ...TOWNS, ja: { ...TOWNS.ja, 杵築市: { text: '杵築市は大分県の城下町。' } } };
+  await ws.patch(id, '/trip.json', { places: ['中津市', 'みどり市', '杵築市'] }, { author: 'user' });
+  const stop = new AbortController();
+  const m = await downloadPack({ ws, scope: id, version: '1', editions: ['ja', 'zh', 'en'], gapMs: 0, signal: stop.signal, fetch: async (/** @type {string} */ url) => {
+    const u = new URL(url);
+    if (u.hostname === 'ja.wikivoyage.org' && u.searchParams.get('prop') === 'langlinks') return new Response('', { status: 503 });
+    if (u.hostname === 'ja.wikivoyage.org' && u.searchParams.get('prop') === 'extracts' && u.searchParams.get('titles') === '杵築市') {
+      stop.abort();
+      throw new DOMException('The operation was aborted.', 'AbortError');
+    }
+    return new Response(JSON.stringify(voyageWorld(world)(url)));
+  } });
+  assert.equal(m.stopped, true);
+  assert.deepEqual(m.guides.map((g) => [g.edition, g.title, g.also]), [['ja', '中津市', []], ['ja', 'みどり市', []]]);
+  assert.deepEqual(m.voyage, ['en', 'ja'], 'Chinese is not claimed: the lookup that says whether みどり市 has a Chinese page failed');
+  // Online with the pack: the pack's Japanese part, and Chinese by the title Japanese's page links to, as without the pack.
+  const online = await run('guide', { place: 'みどり市' }, voyageWorld(world));
+  assert.deepEqual(headings(online), ['みどり市 (Japanese Wikivoyage)', '綠市 (Chinese Wikivoyage)']);
+  assert.deepEqual(voyageReads(asked), ['ja.wikivoyage.org みどり市 links', 'zh.wikivoyage.org 綠市 text'], "Japanese's page gives the title; its text is the pack's");
+  const bare = await setup();
+  await speaks(bare.ws, ['ja', 'zh']);
+  assert.equal(await bare.run('guide', { place: 'みどり市' }, voyageWorld(world)), online.replace(/, offline pack of [\d-]+/g, ''), 'the same answer as without the pack');
+  asked.length = 0;
+  assert.match(await run('guide', { place: 'みどり市' }, nothing, { offline: true }), /^みどり市 \(Japanese Wikivoyage, offline pack of [\d-]+\)[\s\S]*\nChinese Wikivoyage isn't in the offline pack yet; it comes with the pack's next download\.$/);
+  assert.equal(asked.length, 0);
+});
+
+test("guide: Granada for a Spanish reader whose pack holds Grenada (its Spanish page is \"Granada\"): online, English's Granada, the city, is read, never the pack's Grenada; offline, no guide (real pages, 2026-12-15)", async () => {
+  const world = {
+    en: { Grenada: { links: { es: 'Granada' }, text: 'Grenada is an island country in the Caribbean.' }, Granada: { links: { es: 'Granada (España)' }, text: 'Granada is a city in Andalusia.' } },
+    es: { Granada: { en: 'Grenada', text: 'Granada es un país del Caribe.' }, 'Granada (España)': { en: 'Granada', text: 'Granada es una ciudad de Andalucía.' } },
+  };
+  const { run, ws, trip, asked } = await setup({ trip: true });
+  await speaks(ws, ['es']);
+  await packFrom(ws, /** @type {string} */ (trip), ['Grenada'], ['es', 'en'], voyageWorld(world));
+  const online = await run('guide', { place: 'Granada' }, voyageWorld(world));
+  assert.deepEqual(headings(online), ['Granada (España) (Spanish Wikivoyage)', 'Granada (English Wikivoyage)']);
+  assert.doesNotMatch(online, /Caribbean|Caribe|offline pack/);
+  assert.equal(new URL(asked[0].url).searchParams.get('titles'), 'Granada', 'English is asked the name first');
+  assert.equal(await run('guide', { place: 'Granada' }, nothing, { offline: true }), 'Not in the offline pack: ask Kokoro.');
+  asked.length = 0;
+  assert.deepEqual(headings(await run('guide', { place: 'Grenada' }, nothing)), ['Granada (Spanish Wikivoyage)', 'Grenada (English Wikivoyage)'], 'by the name the trip gave, the pack\'s');
   assert.equal(asked.length, 0);
 });
 

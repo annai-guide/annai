@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PackKeeper } from '../../src/core/pack/keeper.js';
 import { STALE_MS, guideFile, downloadPack, MANIFEST } from '../../src/core/pack/download.js';
-import { packTrip, services, fakeAgent, wikivoyage as kitGuides, STOPS, YUFUIN, yufuinStop, yufuinAnswer, yufuinWikipedia, wikidataOf } from './pack-kit.js';
+import { packTrip, services, fakeAgent, wikivoyage as kitGuides, voyageWorld, STOPS, YUFUIN, yufuinStop, yufuinAnswer, yufuinWikipedia, wikidataOf } from './pack-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { SIZES, planFor } from '../../src/core/pack/plan.js';
 import { readFile } from 'node:fs/promises';
@@ -242,6 +242,54 @@ test("a pack the release before wrote with Japanese listed (its Wikipedia lists 
   }
 });
 
+test("a pack from before the guides only an edition has, with Japanese listed (voyage names Japanese, no editionOnly): status says missing and by itself (byItself; with a failure annai can't use standing, it waits for Try again), and a download then brings the Japanese guides alone, English's guides and their parts not asked again", async () => {
+  // The run by itself for a language newly lacking is the test "a change of languages is noticed" below; for the guide editions moved or taken off, the tests "a reorder of the guide editions" and "Japanese taken off" below: this one reads status, then downloads by hand.
+  const t = await packTrip();
+  await t.ws.patch(t.trip, '/trip.json', { places: ['中津市'] }, { author: 'user' });
+  // Japanese Wikivoyage has a page for 中津市 with no English twin (real, 2026-12-15); the kit's Wikivoyage has the rest.
+  const voyage = (/** @type {string} */ url) => {
+    const u = new URL(url);
+    const titles = (u.searchParams.get('titles') ?? '').split('|');
+    if (u.hostname !== 'ja.wikivoyage.org' || !titles.includes('中津市')) return kitGuides(url);
+    if (u.searchParams.get('prop')?.startsWith('pageprops')) return { batchcomplete: true, query: { pages: titles.map((title) => (title === '中津市' ? { title } : { title, missing: true })) } };
+    if (u.searchParams.get('prop') === 'langlinks') return { batchcomplete: true, query: { pages: titles.map((title) => ({ title })) } };
+    return { query: { pages: [{ title: '中津市', extract: '中津市は大分県北部の市。' }] } };
+  };
+  const net = services({ wikivoyage: voyage });
+  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => 'cellular', fetch: net.fetch, quietMs: 10, pokeMs: 5, gapMs: 0 });
+  try {
+    await updateAppSettings(t.ws, { languages: { spoken: ['ja'], answer: 'follow' } });
+    const m = await keeper.download(t.trip);
+    assert.deepEqual(m.guides.map((g) => [g.edition ?? 'en', g.title]), [['en', 'Cambria (California)'], ['en', 'Big Sur'], ['ja', '中津市']]);
+    assert.equal((await keeper.status(t.trip)).why, null);
+    // As the release before wrote it: English's guides and their Japanese parts, voyage with Japanese, and no editionOnly (nor its file).
+    const stored = /** @type {any} */ (await t.ws.readJSON(t.trip, MANIFEST));
+    const own = guideFile('ja:中津市', 'ja').path;
+    await t.ws.delete(t.trip, own, { author: 'system' });
+    const before = { ...stored, editionOnly: undefined, files: stored.files.filter((/** @type {any} */ f) => f.path !== own) };
+    await t.ws.write(t.trip, MANIFEST, JSON.stringify(before), { author: 'system' });
+    const s = await keeper.status(t.trip);
+    assert.deepEqual(s.manifest?.voyage, ['en'], 'read as English alone: it kept nothing Japanese had alone');
+    assert.deepEqual([s.why, s.byItself], ['missing', true], 'on a connection annai\'s own downloads take, it comes by itself');
+    assert.match(String(packWords(s, 'wifi').button), /^Download the rest \(about /);
+    // A failure annai can't use standing (a guide with no text): it waits for Try again, as such packs do.
+    const said = { code: 'no-text', where: 'Wikivoyage', title: 'Big Sur' };
+    await t.ws.write(t.trip, MANIFEST, JSON.stringify({ ...before, failed: [{ label: 'Wikivoyage: Big Sur', why: 'Wikivoyage sent no text for Big Sur.', part: { source: 'wikivoyage', title: 'Big Sur' }, said }] }), { author: 'system' });
+    assert.deepEqual(await keeper.status(t.trip).then((x) => [x.why, x.byItself]), ['missing', false]);
+    await t.ws.write(t.trip, MANIFEST, JSON.stringify(before), { author: 'system' });
+    const asked = net.asked.length;
+    await keeper.download(t.trip);
+    const since = net.asked.slice(asked);
+    assert.deepEqual(since.filter((a) => a.url.includes('wikipedia.org') || a.url.includes('overpass') || new URL(a.url).searchParams.get('prop') === 'extracts' && !a.url.includes('ja.wikivoyage.org')), [], "English's guides and every part are fresh");
+    assert.deepEqual(since.filter((a) => a.url.includes('ja.wikivoyage.org') && new URL(a.url).searchParams.get('prop') === 'extracts').map((a) => new URL(a.url).searchParams.get('titles')), ['中津市'], 'its Japanese part of Cambria is fresh too');
+    const after = await keeper.status(t.trip);
+    assert.equal(after.why, null);
+    assert.deepEqual(after.manifest?.voyage, ['en', 'ja']);
+  } finally {
+    keeper.dispose();
+  }
+});
+
 test("a pack without its second stages (an older annai's, or its download over this one's) reads as missing, and on Wi-Fi annai brings them by itself, asking nothing else", async () => {
   const t = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
   const net = services({ overpass: () => ({ elements: [] }), wikipedia: yufuinWikipedia, wikidata: wikidataOf() });
@@ -272,7 +320,7 @@ test("a pack without its second stages (an older annai's, or its download over t
   }
 });
 
-test("a language added: the pack's guides are missing in its edition (\"Download the rest\", about its guides and summaries there); on Wi-Fi they come by themselves, English's guides not again; a language taken off asks for nothing", async () => {
+test("a language added: the pack's guides are missing in its edition (\"Download the rest\", about its guides and summaries there); on Wi-Fi they come by themselves, English's guides not again; a language taken off decides the guides again by itself too, and its files go", async () => {
   const t = await packTrip();
   const agent = fakeAgent(t.trip);
   const net = services();
@@ -294,12 +342,103 @@ test("a language added: the pack's guides are missing in its edition (\"Download
     assert.deepEqual(since.filter((a) => a.url.includes('zh.wikivoyage.org') && new URL(a.url).searchParams.get('prop') === 'extracts').map((a) => new URL(a.url).searchParams.get('titles')), ['大蘇爾']);
     assert.ok(since.every((a) => !a.url.includes('ko.wikivoyage') && new URL(a.url).searchParams.get('lllang') !== 'ko'), 'nothing asked of a Wikivoyage there is none of');
     assert.deepEqual((await keeper.status(t.trip)).manifest?.voyage, ['en', 'zh']);
-    // Chinese and Korean taken off: nothing is missing, and nothing is asked by itself.
+    // Chinese and Korean taken off: the editions the guides were decided by changed (Korean has no Wikivoyage, so it counts for nothing), so they are
+    // decided again, by itself on Wi-Fi; English's guides, fresh, are not downloaded again, and Chinese's files, Wikipedia's lists too, go.
+    const zhFiles = async () => (await t.ws.list(t.trip, '/offline/')).filter((f) => f.path.includes('.zh.')).length;
+    assert.ok(await zhFiles() > 0);
     const now = net.asked.length;
     await updateAppSettings(t.ws, { languages: { spoken: ['en'], answer: 'follow' } });
-    assert.equal((await keeper.status(t.trip)).why, null);
+    const off = await keeper.status(t.trip);
+    assert.deepEqual([off.why, off.byItself], ['missing', true]);
+    await until(async () => (await keeper.status(t.trip)).why === null);
+    assert.deepEqual((await keeper.status(t.trip)).manifest?.voyage, ['en']);
+    assert.equal(await zhFiles(), 0, "the space comes back: no Chinese file stays, Wikipedia's lists and second stages included");
+    const taken = net.asked.slice(now);
+    assert.deepEqual(taken.filter((a) => new URL(a.url).hostname !== 'en.wikivoyage.org' || new URL(a.url).searchParams.get('prop') === 'extracts'), [], "English's guides are fresh, and only English Wikivoyage is asked, for names");
+    // It ran once: nothing loops.
     await new Promise((r) => setTimeout(r, 60));
-    assert.equal(net.asked.length, now);
+    assert.equal(net.asked.length, now + taken.length);
+  } finally {
+    keeper.dispose();
+  }
+});
+
+/**
+ * The real shape of 東北 (checked 2026-12-15, the texts made up): English Wikivoyage has no page by the name. Japanese's 東北 redirects to 東北地方,
+ * whose English link is Tohoku (in Japan), and Chinese's 東北 to 中国东北, whose English link is Northeast China; English's two pages link back to those
+ * titles. The first edition in the reading order with a page decides the place. (The live pages also link Tohoku to zh 东北地方 (日本) and Northeast
+ * China to ja 中国東北部; the fixture leaves those two links out.)
+ */
+const TOHOKU = {
+  en: { Tohoku: { links: { ja: '東北地方' }, text: 'Tohoku is the northeast of Honshu, in Japan.' }, 'Northeast China': { links: { zh: '中国东北' }, text: 'Northeast China is a region of China.' } },
+  ja: { 東北: { to: '東北地方' }, 東北地方: { en: 'Tohoku', text: '東北は本州の北東部。' } },
+  zh: { 東北: { to: '中国东北' }, 中国东北: { en: 'Northeast China', text: '東北是中國的東北地區。' } },
+};
+
+/**
+ * A trip naming 東北 and nothing else (no stops, so no Wikipedia part: with stops, a language taken off also renames the second stages' files, and the
+ * pack is missing for that alone, whatever the keeper does about the guides), a keeper on a connection annai's own downloads don't take (mobile data), and
+ * the guides the manifest holds, by title and the editions they are in.
+ */
+async function tohokuKit() {
+  const t = await packTrip({});
+  await t.ws.patch(t.trip, '/trip.json', { places: ['東北'] }, { author: 'user' });
+  const net = services({ wikivoyage: voyageWorld(TOHOKU) });
+  let connection = 'cellular';
+  const keeper = new PackKeeper({ store: t.store, ws: t.ws, agent: fakeAgent(t.trip), locale: 'en-US', version: '1', connection: () => connection, fetch: net.fetch, quietMs: 10, pokeMs: 5, autoMs: 30, gapMs: 0 });
+  const guides = async () => (await keeper.status(t.trip)).manifest?.guides.map((g) => [g.title, g.also.map((a) => `${a.edition} ${a.title}`)]);
+  return { ...t, net, keeper, guides, wifi: () => { connection = 'wifi'; keeper.poke(); } };
+}
+
+test("a reorder of the guide editions since the download decides the guides again (東北: English has no page, Japanese's is Tohoku in Japan, Chinese's is Northeast China): missing, and by itself, the next download answers by the new order; English moving asks for nothing", async () => {
+  const { keeper, ws, trip, store, net, guides, wifi } = await tohokuKit();
+  try {
+    await updateAppSettings(ws, { languages: { spoken: ['ja', 'zh'], answer: 'follow' } });
+    const m = await keeper.download(trip);
+    assert.deepEqual(m.voyage, ['en', 'ja', 'zh']);
+    assert.deepEqual(await guides(), [['Tohoku', ['ja 東北地方']]], 'Japanese first: Japan');
+    assert.equal((await keeper.status(trip)).why, null);
+    // Chinese moved before Japanese: the same editions, asked in another order, so the pack's answer for the name is another place's.
+    await updateAppSettings(ws, { languages: { spoken: ['zh', 'ja'], answer: 'follow' } });
+    const s = await keeper.status(trip);
+    assert.deepEqual([s.why, s.byItself], ['missing', true], 'on a connection annai\'s own downloads take, it comes by itself');
+    wifi();
+    await until(async () => (await keeper.status(trip)).why === null);
+    assert.deepEqual(await guides(), [['Northeast China', ['zh 中国东北']]], 'Chinese first: China');
+    assert.deepEqual((await keeper.status(trip)).manifest?.voyage, ['en', 'zh', 'ja']);
+    const log = await store.tx(['events'], 'readonly', (x) => x.listEvents(trip, { types: ['pack.download'] }));
+    assert.deepEqual(log.map((e) => e.data.auto), [false, true]);
+    // English before them: English is asked first whatever the order, so the order of the others is as the pack asked it.
+    const asked = net.asked.length;
+    await updateAppSettings(ws, { languages: { spoken: ['en', 'zh', 'ja'], answer: 'follow' } });
+    assert.equal((await keeper.status(trip)).why, null);
+    await new Promise((r) => setTimeout(r, 60));
+    assert.equal(net.asked.length, asked);
+  } finally {
+    keeper.dispose();
+  }
+});
+
+test("Japanese taken off since the download (東北: Japanese's Tohoku held, Chinese's is Northeast China): the guides are decided again, by itself on Wi-Fi, and Japanese's files go", async () => {
+  const { keeper, ws, trip, net, guides, wifi } = await tohokuKit();
+  try {
+    await updateAppSettings(ws, { languages: { spoken: ['ja', 'zh'], answer: 'follow' } });
+    await keeper.download(trip);
+    assert.deepEqual(await guides(), [['Tohoku', ['ja 東北地方']]], 'Japanese first: Japan');
+    const jaFiles = async () => (await ws.list(trip, '/offline/')).filter((f) => f.path.includes('.ja.')).length;
+    assert.ok(await jaFiles() > 0);
+    await updateAppSettings(ws, { languages: { spoken: ['zh'], answer: 'follow' } });
+    const s = await keeper.status(trip);
+    assert.deepEqual([s.why, s.byItself], ['missing', true], 'on a connection annai\'s own downloads take, it comes by itself');
+    wifi();
+    await until(async () => (await keeper.status(trip)).why === null);
+    assert.deepEqual(await guides(), [['Northeast China', ['zh 中国东北']]], 'Chinese: China');
+    assert.deepEqual((await keeper.status(trip)).manifest?.voyage, ['en', 'zh']);
+    assert.equal(await jaFiles(), 0, 'the space comes back: no Japanese file stays');
+    // It ran once: nothing loops.
+    const asked = net.asked.length;
+    await new Promise((r) => setTimeout(r, 60));
+    assert.equal(net.asked.length, asked);
   } finally {
     keeper.dispose();
   }
@@ -371,7 +510,7 @@ test('a plan change while an update annai began by itself runs: once it ends, th
   keeper.dispose();
 });
 
-test("a change of languages is noticed: on Wi-Fi the new edition's files come by themselves, a reorder brings nothing, and live mode's names follow the order and the files", async () => {
+test("a change of languages is noticed: on Wi-Fi the new edition's files come by themselves, Japanese moved before English brings nothing, and live mode's names follow the order and the files", async () => {
   const t = await packTrip({ '/plan/yufuin.json': yufuinStop('Yufuin Station', YUFUIN, 1) });
   const agent = fakeAgent(t.trip);
   const net = services({ overpass: () => ({ elements: [] }), wikipedia: (url) => yufuinAnswer(url) });
