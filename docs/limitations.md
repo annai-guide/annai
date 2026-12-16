@@ -691,6 +691,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a real check or a traveller shows a name-only place switched in, or written, during a day.
 - **Approved:** 2026-12-16, chief's decision C879 (not the user's words), Q-EX 2 option (a) (Q-BP 9, with the three shapes the look of 2026-12-15 probed); undo: "say a swapped-in piece at the swap when its place has no point".
 
+### A booked meal switched to one of its other places keeps its booking at the first place
+- **Kind:** known limitation.
+- **What the traveller sees:** asked for backup places for a booked meal, Shiori adds them (2 of 2 runs in the real check of 2026-12-16). After Go here instead, or her swap_place, the Plan shows one row with the new place, "can't be moved", and the reservation's own row stays hidden, since the item still stands for it. The item's details name the new place, then "Booked: <the booking's title>"; with a title such as "Dinner" that reads as if the new place were booked. The item's notes ("reserved under …") go with the first place into its list of other places. The booking itself still names the first place and lists the item under "On the itinerary". Reminders and the arrival name the new place at the booked time. Shiori's view of the coming items says "can't be moved" without "booked"; Koe's says both. Nothing is lost: switching back restores it all. The same follows any change of a booked item's place (her patch, or their Change it).
+- **Why:** a switch exchanges only what belongs to a place, and a booking is not one. Making it one shows the reservation's own row beside the new place at once and empties the booking's list of plan items, against plan ahead part 3's design and its test. Hiding Go here instead would refuse the backups the traveller asked for. Prepare this day asks other places only of a meal or stop that isn't fixed or booked; a direct ask goes past that.
+- **Revisit when:** a traveller keeps a reservation they meant to drop, or the "Booked:" line misleads someone. The fix then is one sentence in the switch's result and the tap's toast, or the booking as a place field.
+- **Approved:** 2026-12-16, chief's decision C888 (not the user's words), Q-FA option (a); undo: "say in the swap's result and the tap's toast that the booking stays at the first place".
+
 ### After a switch, the new place's missed piece isn't marked "Not heard" when the first place's piece was heard
 - **Kind:** known limitation.
 - **What the traveller sees:** they heard the first place's piece, switched, and annai was off screen as they reached the new place: the Itinerary shows no "Not heard" beside the new place's piece. Its details still show it, with Say it.
