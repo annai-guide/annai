@@ -6,7 +6,7 @@ import { kindOf } from '../../core/scopes.js';
 import { ValidationError, NotFoundError } from '../../core/workspace.js';
 import { photoLine, healRegion } from '../../core/request-photos.js';
 import { readPass } from '../../core/pkpass.js';
-import { isBookingPath, shioriBooking, unalias, checkNote, eq } from '../../core/bookings.js';
+import { isBookingPath, shioriBooking, unalias, checkNote, eq, checkTimes } from '../../core/bookings.js';
 import { t } from '../../core/l10n.js';
 import { NAMES_FILE } from '../../core/names.js';
 import { DIR as PACK_DIR } from '../../core/pack/download.js';
@@ -130,15 +130,18 @@ export function activate(annai) {
   /**
    * Shiori's rule for bookings (spec §4.4), as a guard the workspace runs inside the file's lock, on what is stored and on the value as
    * it will be read, so no wording of the text and no timing gets around it. The booking schema in force is the one the format check
-   * uses. A plan item's, when the write makes its place another place or takes it away (oldPlace): her patch, which says what it gives, leaves out
-   * what was found for the old place that it doesn't give (withNewPlace); her whole write is stored as written. The result's notes say what of its
-   * place she should know (placeNotes), and what a write that gives a piece or other places leaves it still lacking (gapNotes). Anything else: none.
+   * uses. A plan item's: a start or end the write changes is checked against its own zone, as a booking's is (checkTimes), so the clock the
+   * screens draw is the one she wrote; when the write makes its place another place or takes it away (oldPlace), her patch, which says what it
+   * gives, leaves out what was found for the old place that it doesn't give (withNewPlace); her whole write is stored as written. The result's
+   * notes say what of its place she should know (placeNotes), and what a write that gives a piece or other places leaves it still lacking
+   * (gapNotes). Anything else: none.
    * @param {string} scope @param {string} path @param {any} changes a patch's, as renamed; none for a whole write @param {string[]} notes the result's
    * @returns {((before: any, next: any) => any) | undefined}
    */
   const guardOf = (scope, path, changes, notes) => {
     if (kindOf(scope) === 'trip' && PLAN_FILE.test(path)) {
       return (before, next) => {
+        checkTimes(before, next);
         const out = changes ? withNewPlace(before, next, changes) : next;
         notes.push(...placeNotes(before, next, out, changes), ...gapNotes(changes ?? next, Boolean(changes), out, before));
         return out;
@@ -351,7 +354,7 @@ export function activate(annai) {
       // Plan ahead, part 3 (§5.4): the traveller's Go here instead, as her tool, over the same function (swapPlace). Koe has none: its view holds no
       // other places, and a place's change is Kokoro's.
       name: 'swap_place', group: 'Files',
-      description: 'Switch a plan item to one of its other places. A plan item may carry "alternatives": other places for it, each with its title, place, why, dated hours and maybe its own piece (the prepare-a-day skill writes them). Asked what else there is, read the item: its other places come first. Asked to find more for an item with a place and no booking, add new ones with patch and "alternatives+": the item keeps its own place and time; "alternatives" alone replaces them all. The one you name takes the item\'s title, place, why, hours, piece and notes, and the item\'s own go into the list where it was, so the same call with the old title switches back; the time stays. Use it when the user picks one, or says the planned place is closed or full: then switch without asking first (one tap switches back) to the one that fits best, looking its hours up first if not checked today and you can, and say which. A place with coordinates gets annai\'s arrival and its piece there before the item\'s end, and the directions; one with only a name, its piece at the item\'s start if switched to by 2 minutes after.',
+      description: 'Switch a plan item to one of its other places. A plan item may carry "alternatives": other places for it, each with its title, place, why, dated hours and maybe its own piece (the prepare-a-day skill writes them). Asked what else there is, read the item: its other places come first. Asked to find more for an item with a place and no booking, add new ones with patch and "alternatives+": the item keeps its own place and time; "alternatives" alone replaces them all. The one you name takes the item\'s title, place, why, hours, piece and notes, and the item\'s own go into the list where it was, so the same call with the old title switches back; the time stays. Use it when the user picks one, or says the planned place is closed or full: then switch without asking first (one tap switches back) to the one that fits best, looking its hours up first if not checked today and you can, and say which. A place with coordinates gets annai\'s arrival and its piece there before the item\'s end, and the directions; one with no coordinates, its piece at the item\'s start, or not said by itself if it is switched to 2 minutes or more after the start.',
       input: { type: 'object', properties: { path: PATH, to: { type: 'string', description: "the other place's title, or its place's name" } }, required: ['path', 'to'] },
       /** @param {{ path: string, to: string }} i @param {any} call */
       run: caseTolerant('switched', async (i, call) => {

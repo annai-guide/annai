@@ -11,7 +11,7 @@ import { PluginHost } from '../../src/core/plugins.js';
 import { runTool, RESULT_MAX, READ_ON } from '../../src/core/agent/tools.js';
 import { utf8 } from '../../src/core/bytes.js';
 import { wellFormed } from '../../src/core/web-search.js';
-import { checkOf } from '../../src/core/bookings.js';
+import { checkOf, checkTimes } from '../../src/core/bookings.js';
 import { swapped, shioriUndos } from '../../src/core/plan.js';
 
 async function setup() {
@@ -912,4 +912,142 @@ test("her write says what an item lacks only of what Prepare this day asks for: 
     const said = await run('write', { path: `/trip/plan/x${n}.json`, content });
     assert.equal(said.replace(/^Wrote \/trip\/plan\/x\d+\.json \(\d+ bytes\)\.\s?/, ''), note, `${what}: ${said}`);
   }
+});
+
+// zone-check-next: her start or end of a plan item is checked against its own zone, as a booking's is (checkTimes in bookings.js, one rule and one
+// wording), so the clock the Itinerary, "Next:", Driving and the reminders' words draw in the item's zone is the clock she wrote. The real check of
+// 2026-12-16: a 12:30 lunch on a Big Sur trip written with -08:00 under Asia/Tokyo (the instructions' example's zone) showed at 05:30 the next day,
+// while Shiori and Koe said 12:30. Only her write, edit and patch pass the check (the guard of these tools); the traveller's own writes don't.
+const LA = 'America/Los_Angeles';
+const PISMO = { id: 'lunch-pismo', title: 'Lunch at Pismo Pier', kind: 'meal', fixed: false, place: { name: 'Pismo Pier' } };
+const CELL_E = { at: '2026-12-12T12:30:00-08:00', tz: 'Asia/Tokyo' };
+/** The refusal of a time whose offset its zone doesn't have then, in the booking's words. @param {string} k @param {string} at @param {string} tz @param {string} is */
+const offBy = (k, at, tz, is) => `${k} "${at}" has an offset ${tz} doesn't have then (it is ${is}): write ${k} as { "at": "YYYY-MM-DDTHH:MM:SS±HH:MM", "tz": "<IANA zone>" }.`;
+
+test("her whole write of a plan item whose start's offset isn't its zone's then (the real check's lunch: 12:30 at -08:00, under Asia/Tokyo) is refused in a booking's words, and nothing is stored: as an object, as JSON text, an end too, and her edit that moves the zone", async () => {
+  const { ws, trip, run } = await setup();
+  const path = '/trip/plan/lunch-pismo.json';
+  const refused = { message: offBy('start', CELL_E.at, 'Asia/Tokyo', '+09:00') };
+  await assert.rejects(run('write', { path, content: { ...PISMO, start: CELL_E } }), refused);
+  await assert.rejects(run('write', { path, content: JSON.stringify({ ...PISMO, start: CELL_E }) }), refused);
+  await assert.rejects(run('write', { path, content: { ...PISMO, start: { at: CELL_E.at, tz: LA }, end: { at: '2026-12-12T13:30:00-08:00', tz: 'Asia/Tokyo' } } }), { message: offBy('end', '2026-12-12T13:30:00-08:00', 'Asia/Tokyo', '+09:00') });
+  assert.equal(await ws.read(trip, '/plan/lunch-pismo.json'), undefined);
+  // Her edit of the text: the zone moved under the offset she wrote is refused, and the item stays as it was.
+  await run('write', { path, content: { ...PISMO, start: { at: CELL_E.at, tz: LA } } });
+  await assert.rejects(run('edit', { path, old: LA, new: 'Asia/Tokyo' }), refused);
+  assert.deepEqual((await ws.readJSON(trip, '/plan/lunch-pismo.json')).start, { at: CELL_E.at, tz: LA });
+});
+
+test("a plan item's start or end with the offset its zone has then is stored as she wrote it, and one with any other is refused naming the zone's: summer time on a later date, half hours, Z where the zone's offset is zero then (UTC, and Europe/London in winter), the fall's two 01:30s and the spring's gap; a zone annai doesn't know is refused, as a booking's is", async () => {
+  const { ws, trip, run } = await setup();
+  const right = [
+    { at: '2026-12-12T12:30:00-08:00', tz: LA },
+    { at: '2027-03-19T18:00:00-07:00', tz: LA },
+    { at: '2026-12-12T12:30:00+05:30', tz: 'Asia/Kolkata' },
+    { at: '2026-12-12T20:30:00Z', tz: 'UTC' },
+    { at: '2026-12-12T12:30:00Z', tz: 'Europe/London' },
+    // 01:30 comes twice as the clocks go back, at either offset; 03:30 is the first half hour after they go forward.
+    { at: '2026-11-01T01:30:00-07:00', tz: LA },
+    { at: '2026-11-01T01:30:00-08:00', tz: LA },
+    { at: '2027-03-14T03:30:00-07:00', tz: LA },
+  ];
+  for (const [n, time] of right.entries()) {
+    await run('write', { path: `/trip/plan/r${n}.json`, content: { ...PISMO, id: `r${n}`, start: time } });
+    await run('write', { path: `/trip/plan/e${n}.json`, content: { ...PISMO, id: `e${n}`, start: { at: '2026-01-01T00:00:00Z', tz: 'UTC' }, end: time } });
+    assert.deepEqual([(await ws.readJSON(trip, `/plan/r${n}.json`)).start, (await ws.readJSON(trip, `/plan/e${n}.json`)).end], [time, time]);
+  }
+  /** @type {[{ at: string, tz: string }, string][]} each with the offset its zone has then */
+  const wrong = [
+    [{ at: '2027-03-19T18:00:00-08:00', tz: LA }, '-07:00'], // today's offset, for a date after the clocks go forward
+    [{ at: '2026-12-12T20:30:00Z', tz: LA }, '-08:00'], // the right instant, in UTC's clock: the screens would draw 12:30
+    [{ at: '2027-03-14T02:30:00-08:00', tz: LA }, '-07:00'], // 02:30 never comes on that day, at either offset
+    [{ at: '2027-03-14T02:30:00-07:00', tz: LA }, '-08:00'],
+  ];
+  for (const [time, is] of wrong) {
+    await assert.rejects(run('write', { path: '/trip/plan/w.json', content: { ...PISMO, id: 'w', start: time } }), { message: offBy('start', time.at, LA, is) });
+    await assert.rejects(run('write', { path: '/trip/plan/w.json', content: { ...PISMO, id: 'w', end: time } }), { message: offBy('end', time.at, LA, is) });
+  }
+  await assert.rejects(run('write', { path: '/trip/plan/w.json', content: { ...PISMO, id: 'w', start: { at: CELL_E.at, tz: 'Pacific' } } }), {
+    message: `start "${CELL_E.at}" has no time zone annai knows: write start as { "at": "YYYY-MM-DDTHH:MM:SS±HH:MM", "tz": "<IANA zone>" }.`,
+  });
+  assert.equal(await ws.read(trip, '/plan/w.json'), undefined);
+});
+
+test("a stored pair the check would refuse, written by the traveller (their own write passes no guard of hers), never blocks her write that leaves it alone: her patch of its notes, her edit of its title, her patch of its other time, her whole write that carries it back as it was; a time she changes is checked", async () => {
+  const { ws, trip, run } = await setup();
+  const path = '/trip/plan/odd.json';
+  const end = { at: '2026-12-12T13:30:00-08:00', tz: 'Asia/Tokyo' };
+  await ws.write(trip, '/plan/odd.json', { ...PISMO, start: CELL_E, end }, { author: 'user' });
+  assert.deepEqual((await ws.readJSON(trip, '/plan/odd.json')).start, CELL_E);
+  await run('patch', { path, changes: { notes: 'Window table.' } });
+  await run('edit', { path, old: 'Lunch at Pismo Pier', new: 'Lunch on the pier' });
+  await run('patch', { path, changes: { end: { at: '2026-12-13T07:00:00+09:00', tz: 'Asia/Tokyo' } } });
+  const stored = await ws.readJSON(trip, '/plan/odd.json');
+  await run('write', { path, content: { ...stored, notes: 'Window table, booked under Pan.' } });
+  assert.deepEqual(await ws.readJSON(trip, '/plan/odd.json'), { ...PISMO, title: 'Lunch on the pier', start: CELL_E, end: { at: '2026-12-13T07:00:00+09:00', tz: 'Asia/Tokyo' }, notes: 'Window table, booked under Pan.' });
+  // Her patch that moves the start to 13:00 under the stored zone changes it, so it is checked.
+  await assert.rejects(run('patch', { path, changes: { start: { at: '2026-12-12T13:00:00-08:00' } } }), { message: offBy('start', '2026-12-12T13:00:00-08:00', 'Asia/Tokyo', '+09:00') });
+  assert.deepEqual((await ws.readJSON(trip, '/plan/odd.json')).start, CELL_E);
+});
+
+test("her patch of a plan item's start.at alone is checked as merged into the stored zone: refused when its offset isn't the zone's then, taken when it is; the same for end, and for a patch of the zone alone", async () => {
+  const { ws, trip, run } = await setup();
+  const path = '/trip/plan/lunch.json';
+  await run('write', { path, content: { ...PISMO, start: { at: '2026-12-12T12:30:00-08:00', tz: LA }, end: { at: '2026-12-12T13:30:00-08:00', tz: LA } } });
+  const times = async () => { const it = await ws.readJSON(trip, '/plan/lunch.json'); return [it.start, it.end]; };
+  await assert.rejects(run('patch', { path, changes: { start: { at: '2027-03-19T12:30:00-08:00' } } }), { message: offBy('start', '2027-03-19T12:30:00-08:00', LA, '-07:00') });
+  await assert.rejects(run('patch', { path, changes: { end: { at: '2026-12-12T14:00:00+09:00' } } }), { message: offBy('end', '2026-12-12T14:00:00+09:00', LA, '-08:00') });
+  await assert.rejects(run('patch', { path, changes: { start: { tz: 'Asia/Tokyo' } } }), { message: offBy('start', '2026-12-12T12:30:00-08:00', 'Asia/Tokyo', '+09:00') });
+  assert.deepEqual(await times(), [{ at: '2026-12-12T12:30:00-08:00', tz: LA }, { at: '2026-12-12T13:30:00-08:00', tz: LA }]);
+  await run('patch', { path, changes: { start: { at: '2026-12-12T13:00:00-08:00' } } });
+  await run('patch', { path, changes: { end: { at: '2026-12-12T14:00:00-08:00' } } });
+  assert.deepEqual(await times(), [{ at: '2026-12-12T13:00:00-08:00', tz: LA }, { at: '2026-12-12T14:00:00-08:00', tz: LA }]);
+});
+
+test("a plan item's time with no offset is still the format check's refusal, in its words, while one whose offset isn't its zone's is the zone check's", async () => {
+  const { ws, trip, run } = await setup();
+  const path = '/trip/plan/lunch.json';
+  const format = { message: "/trip/plan/lunch.json doesn't match its format, so it wasn't written: $.start.at: must be a date-time like 2026-11-26T14:05:00-08:00" };
+  await assert.rejects(run('write', { path, content: { ...PISMO, start: { at: '2026-12-12T12:30:00', tz: LA } } }), format);
+  await assert.rejects(run('write', { path, content: { ...PISMO, start: { at: '2026-12-12T12:30:00', tz: 'Asia/Tokyo' } } }), format);
+  await run('write', { path, content: { ...PISMO, start: { at: '2026-12-12T12:30:00-08:00', tz: LA } } });
+  await assert.rejects(run('patch', { path, changes: { start: { at: '2026-12-12T13:00' } } }), format);
+  await assert.rejects(run('patch', { path, changes: { start: { at: '2026-12-12T13:00+09:00' } } }), { message: offBy('start', '2026-12-12T13:00+09:00', LA, '-08:00') });
+  assert.deepEqual((await ws.readJSON(trip, '/plan/lunch.json')).start, { at: '2026-12-12T12:30:00-08:00', tz: LA });
+});
+
+test("a plan item's refusal of its time and a booking's are the same words: an offset its zone doesn't have then, for a start and an end, and a zone annai doesn't know; checkTimes itself refuses a time the write changes and passes one it carries back as stored", async () => {
+  const { ws, trip, run } = await setup();
+  const booking = { id: 'lunch', kind: 'restaurant', status: 'unverified', source: '/files/lunch.pdf', unsure: [], title: 'Lunch at Pismo Pier' };
+  /** The refusal's words, or null. @param {Promise<unknown>} p */
+  const words = (p) => p.then(() => null, (/** @type {any} */ e) => String(e?.message));
+  const cases = [{ start: CELL_E }, { end: { at: '2027-03-19T18:00:00-08:00', tz: LA } }, { start: { at: CELL_E.at, tz: 'Pacific' } }];
+  for (const times of cases) {
+    const plan = await words(run('write', { path: '/trip/plan/lunch.json', content: { ...PISMO, ...times } }));
+    const booked = await words(run('write', { path: '/trip/bookings/lunch.json', content: { ...booking, ...times } }));
+    assert.ok(plan, JSON.stringify(times));
+    assert.equal(plan, booked);
+  }
+  assert.equal(await words(run('write', { path: '/trip/plan/lunch.json', content: { ...PISMO, start: CELL_E } })), offBy('start', CELL_E.at, 'Asia/Tokyo', '+09:00'));
+  assert.deepEqual([await ws.read(trip, '/plan/lunch.json'), await ws.read(trip, '/bookings/lunch.json')], [undefined, undefined]);
+  // The one function itself: a time the write changes is checked, one it carries back as stored is not.
+  assert.throws(() => checkTimes(undefined, { start: CELL_E }), { message: offBy('start', CELL_E.at, 'Asia/Tokyo', '+09:00') });
+  assert.doesNotThrow(() => checkTimes({ start: CELL_E }, { start: { ...CELL_E }, notes: 'x' }));
+});
+
+test("a plan item's time with an offset out of range (+25:00, +24:00, -08:60: it fits the pattern but is no instant) is refused in words as no date with a time, not with a raw RangeError, for a start, an end and a patch of the clock alone; +23:59 is a real offset and gets the offset's refusal", async () => {
+  const { ws, trip, run } = await setup();
+  const path = '/trip/plan/lunch.json';
+  const form = 'write %k as { "at": "YYYY-MM-DDTHH:MM:SS±HH:MM", "tz": "<IANA zone>" }.';
+  /** The refusal of a time that is no date with a time. @param {string} k @param {string} at */
+  const noTime = (k, at) => ({ message: `${k} ${JSON.stringify(at)} isn't a date with a time: ${form.replace('%k', k)}` });
+  for (const at of ['2026-12-12T12:30:00+25:00', '2026-12-12T12:30:00+24:00', '2026-12-12T12:30:00-08:60']) {
+    await assert.rejects(run('write', { path, content: { ...PISMO, start: { at, tz: LA } } }), noTime('start', at));
+    await assert.rejects(run('write', { path, content: { ...PISMO, end: { at, tz: LA } } }), noTime('end', at));
+  }
+  assert.equal(await ws.read(trip, '/plan/lunch.json'), undefined);
+  await run('write', { path, content: { ...PISMO, start: { at: '2026-12-12T12:30:00-08:00', tz: LA } } });
+  await assert.rejects(run('patch', { path, changes: { start: { at: '2026-12-12T13:00:00-08:60' } } }), noTime('start', '2026-12-12T13:00:00-08:60'));
+  assert.deepEqual((await ws.readJSON(trip, '/plan/lunch.json')).start, { at: '2026-12-12T12:30:00-08:00', tz: LA });
+  await assert.rejects(run('write', { path, content: { ...PISMO, start: { at: '2026-12-12T12:30:00+23:59', tz: LA } } }), { message: offBy('start', '2026-12-12T12:30:00+23:59', LA, '-08:00') });
 });

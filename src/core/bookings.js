@@ -197,8 +197,8 @@ const AT = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|([+-])
  * A date with a time as it is written: trimmed, a space read as the T, and a day that exists (Nov 31 is none, as Date.parse would read it
  * as Dec 1) with an hour under 24 and a minute and second under 60; null for anything else. `at` is that text, and `m` its parts: [1] the
  * day, [2] the hour, [3] the minute, [4] the second, [5] the Z or the offset when there is one, [6] its sign, [7] and [8] its hours and minutes.
- * The one reading of it: a write is accepted by it (timeOf), and the details draw a flight leg's times by it (format.js bookingFacts), so
- * what is accepted and what is drawn as a time never differ. Its zone is not read: that is the caller's, from where it came.
+ * The one reading of it: a write's time is read by it (timeOf, which also refuses an offset out of range), and the details draw a flight leg's times by it (format.js bookingFacts), so
+ * what is read and what is drawn as a time never differ. Its zone is not read: that is the caller's, from where it came.
  * @param {unknown} v @returns {{ at: string, m: RegExpExecArray } | null}
  */
 export function written(v) {
@@ -235,7 +235,8 @@ function timeOf(name, v, beside, zones, to, far) {
   const tz = [o?.tz, arrives ? '' : beside, !far && zones.length === 1 ? zones[0] : ''].find((z) => typeof z === 'string' && z) ?? '';
   /* en */ const how = `write ${to} as ${WHEN}${name.includes('[') || name === to ? '' : ` in place of ${name}`}`;
   const w = written(raw);
-  /* en */ if (!w) throw new Error(`${name} ${JSON.stringify(raw ?? null)} isn't a date with a time: ${how}.`);
+  // "+25:00" and "-08:60" fit the pattern but are no instant (Date.parse: NaN).
+  /* en */ if (!w || !Number.isFinite(Date.parse(w.at))) throw new Error(`${name} ${JSON.stringify(raw ?? null)} isn't a date with a time: ${how}.`);
   const { at, m } = w;
   if (!validZone(tz)) {
     /* en */ const why = arrives && !tz ? ` (the time of a flight, a train, a ferry, a bus or a coach is in the place it leaves or arrives, and an arrival can be in another time zone than the departure, so the arrival needs a tz of its own)` : far && !tz ? ` (the time of a flight, a train, a ferry, a bus or a coach is in the place it leaves or arrives, so the trip's time zone isn't assumed)` : zones.length > 1 ? ` (this trip has ${zones.join(', ')})` : '';
@@ -273,6 +274,21 @@ export function eq(a, b) {
 function same(a, b) {
   const [p, q] = [record(a), record(b)];
   return eq(a, b) || Boolean(p && q && typeof p.at === 'string' && typeof q.at === 'string' && p.tz === q.tz && validZone(p.tz) && instantAt(p.at, p.tz) === instantAt(q.at, q.tz));
+}
+
+/**
+ * A start or end written as stored ({ at, tz }), a plan item's too, gets the check a booking's other names for them get (timeOf: a real date
+ * and time, a zone annai knows, an offset that zone has then): one rule, one wording. Only a time this write changes is checked: `next` is as
+ * it will be stored (a patch merged in, so a patch of `at` alone meets the stored zone), and one it leaves alone or carries back as it was is
+ * never refused (it may be the user's own, or older). A real date and time with no offset, in a zone annai knows, passes here: the format check refuses it.
+ * @param {unknown} before as stored, or undefined @param {unknown} next as it will be stored
+ */
+export function checkTimes(before, next) {
+  const [old, now] = [record(before), record(next)];
+  for (const k of ['start', 'end']) {
+    const time = record(now?.[k]);
+    if (typeof time?.at === 'string' && typeof time.tz === 'string' && !same(time, old?.[k])) timeOf(k, time, undefined, [], k, false);
+  }
 }
 
 /**
@@ -449,12 +465,8 @@ export function shioriBooking(before, next, { schema, changes } = {}) {
   if (!('unsure' in next) && (!old || 'unsure' in old)) {
     /* en */ throw new Error('A new booking lists the fields you are unsure of in unsure (an empty list when you are sure of all of them), so the user sees what to check.');
   }
-  // A start or an end written as stored gets the check its aliases get (timeOf), when this write changes it: next is the value as it will be
-  // stored (a patch merged in), so a stored time a write leaves alone or carries back as it was is never refused.
-  for (const k of ['start', 'end']) {
-    const time = record(next[k]);
-    if (typeof time?.at === 'string' && typeof time.tz === 'string' && !same(time, old?.[k])) timeOf(k, time, undefined, [], k, false);
-  }
+  // A start or an end written as stored gets the check its aliases get, when this write changes it (checkTimes, a plan item's too).
+  checkTimes(old, next);
   // A booking is one stretch of time: a write that changes its start or its end must not leave the end before the start (a round trip's
   // arrival and departure, written under one booking, came out with Nov 25 for its start and Nov 20 for its end). Instants, each in its own zone.
   const [from, to] = [next.start, next.end].map((x) => (record(x) && validZone(record(x)?.tz) ? instantAt(record(x)?.at, record(x)?.tz) : NaN));

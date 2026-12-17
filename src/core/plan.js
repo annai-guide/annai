@@ -192,8 +192,8 @@ export function heardPieces(entries) {
 
 /**
  * A plan item's where and what (plan ahead, part 3, §2.1): the fields an alternative carries, and the ones a swap exchanges between the item and
- * the alternative chosen, each whole. One list, read by the schema and by the swap. Not `booking`: on a booked item it would stay through a swap,
- * pointing at the old place, and the prepare-a-day skill gives booked items no alternatives.
+ * the alternative chosen, each whole. One list, read by the schema and by the swap. Not `booking`: it stays through a swap. The prepare-a-day skill
+ * gives booked items no other places, but a traveller's direct ask can, and a swap then leaves the booking at the first place.
  */
 export const PLACE_FIELDS = Object.freeze(['title', 'place', 'why', 'hours', 'piece', 'notes']);
 

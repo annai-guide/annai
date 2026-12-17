@@ -224,9 +224,9 @@ test("other places' words (plan ahead, part 3, §5): prepare-a-day writes altern
   assert.match(swap.description, /Asked what else there is, read the item: its other places come first\./);
   // What follows the swap is told as it is: a place with coordinates gets its arrival and its piece there while the arrival window is open (it ends at the
   // item's end: plan-watches.js inPlace), and the directions (the timetable's legs, Driving's next stop and its Directions need a point; only Open in Maps
-  // reaches a place with a name); one with a name only has no arrival to fire, so its piece is said at the item's start (pieceMoment: 'start'), and only
-  // when the swap's look comes less than 2 minutes after it: a start piece found 2 minutes late is not said (live.js LATE_MS).
-  assert.match(swap.description, /A place with coordinates gets annai's arrival and its piece there before the item's end, and the directions; one with only a name, its piece at the item's start if switched to by 2 minutes after\./);
+  // reaches a place with a name); one with no coordinates has no arrival to fire, so its piece is said at the item's start (pieceMoment: 'start'), unless
+  // the swap's look comes 2 minutes or more after it (one before the start is never late): a start piece found 2 minutes late is not said (live.js LATE_MS).
+  assert.match(swap.description, /A place with coordinates gets annai's arrival and its piece there before the item's end, and the directions; one with no coordinates, its piece at the item's start, or not said by itself if it is switched to 2 minutes or more after the start\./);
   assert.doesNotMatch(swap.description, /the directions follow the new place/);
 });
 

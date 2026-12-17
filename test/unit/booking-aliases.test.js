@@ -644,6 +644,18 @@ test("booking-next fix 1: a start or an end written as it is stored gets the che
   assert.equal((await ws.readJSON(trip, '/bookings/ok.json')).start.at, '2026-11-20T15:00:00-08:00');
 });
 
+test("a booking's time with an offset out of range (+25:00, +24:00, -08:60: it fits the pattern but is no instant) is refused in words as no date with a time, not with a raw RangeError: as stored, under another name, and through a write", async () => {
+  for (const at of ['2026-11-20T15:00:00+25:00', '2026-11-20T15:00:00+24:00', '2026-11-20T15:00:00-08:60']) {
+    const refusal = (/** @type {string} */ k, /** @type {string} */ to) => ({ message: `${k} "${at}" isn't a date with a time: write ${to} as { "at": "YYYY-MM-DDTHH:MM:SS±HH:MM", "tz": "<IANA zone>" }${k === to ? '' : ` in place of ${k}`}.` });
+    assert.throws(() => guard({ ...base, kind: 'lodging', start: { at, tz: LA } }), refusal('start', 'start'));
+    assert.throws(() => guard({ ...base, kind: 'flight', end: { at, tz: LA } }), refusal('end', 'end'));
+    assert.throws(() => guard({ ...base, kind: 'lodging', checkin: at, tz: LA }), refusal('checkin', 'start'));
+  }
+  const { ws, trip, run } = await setup([AK]);
+  await assert.rejects(run('write', { path: '/trip/bookings/s.json', content: { ...base, kind: 'lodging', title: 'Inn', start: { at: '2026-11-20T15:00:00+25:00', tz: LA } } }), { message: `start "2026-11-20T15:00:00+25:00" isn't a date with a time: write start as { "at": "YYYY-MM-DDTHH:MM:SS±HH:MM", "tz": "<IANA zone>" }.` });
+  assert.equal(await ws.read(trip, '/bookings/s.json'), undefined);
+});
+
 test("booking-next fix 2: a time with no offset is read in the zone it is written in, so whether two times of one write conflict is the same on a phone in any zone (it was read in the phone's: UTC took 01:00 in Tokyo as the 10:00 in Tokyo it is not, Los Angeles refused the 10:00 that is the same)", () => {
   const was = process.env.TZ;
   try {

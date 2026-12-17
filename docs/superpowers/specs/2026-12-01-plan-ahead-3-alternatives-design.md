@@ -151,7 +151,10 @@ an item with no place (there is nothing to swap).
 
 This is the skill's rule (§5.1), not the code's. The details screen shows whatever alternatives an item has, and the swap works on any item
 with a place. `booking` is not a place field: on a booked item it would stay through a swap, pointing at the old place, a state the skill
-rules out by giving booked items no alternatives. No guard is needed for it (RULES, "a missing guard for a state that can't happen").
+rules out by giving booked items no alternatives. It stays as it is: a known limitation, docs/limitations.md, "A booked meal switched to one of its other places keeps its booking at the first place" (chief's decision C888, 2026-12-16).
+(Corrected 2026-12-16: the state can happen. The skill gives booked items no other places, but a traveller's direct ask can (the real check
+of 2026-12-16: asked for backup places for a booked dinner, she added two, 2 of 2 runs), and a swap then leaves the booking at the first
+place; switching back restores the item. No code changed for this.)
 
 ### 2.3 How many (Open question 1)
 
