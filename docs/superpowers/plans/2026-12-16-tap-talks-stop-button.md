@@ -450,3 +450,13 @@ The section has eight bullets; I checked each. None goes against the user's word
    - one for B6 and one for B7, each outcome forced.
 
 **Ready to build?** Yes, once the main session takes R1 (keep `stopKokoro`), R3 and B6 to B8, with the corrections above. I found no question for the user.
+
+### The main session's calls on the check (2026-12-17)
+
+Each is undoable and listed in the build's Calls to confirm; none drops or reverses the user's words.
+
+- **R1 to R6 taken as the check gives them.** `stopKokoro` stays as it is (Undo and Erase call it; both verified in src); `Halves.stop()` is the three calls of R1, with B8 below. R3: "Tap to talk" under her while Kokoro works (the user's words of 2026-11-16). B1 (a) is built as R6 says; if a Live session doesn't read a note-type line as it opens, the builder says so and Live keeps today's STOP_HELD reply as Koe's way of learning.
+- **B6: (a).** A line heard while she works keeps an end of its own, 8 s from the line's end; the `#armEar` guard keys on what is there (an ear past its `by` that no pending listens on), never on the owner. Why: "A tap's listening has an end" (lessons 2026-11-12); no microphone held open for a whole task.
+- **B7: (a).** `Live.stop()` cuts her first (`interrupt()`), then closes. Why: the settled Q2 (Stop "silences her and ends her turn, no microphone"), and the user's U160 pick, "A silent card at the tap": what she was saying shows on a silent card now, not hours later in the next session.
+- **B8: (a).** `Halves.stop()` calls `stopKokoro()` only while Kokoro is busy. Why: a Stop that only silenced annai's voice or closed Koe's microphone must not leave Koe unable to ask Kokoro until the next line.
+- **The rest of the check's §8 "Facts the builder needs"** (items 1 to 9) are part of the plan.
