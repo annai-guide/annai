@@ -1,10 +1,10 @@
-// The tap (spec §10.8): a tap stops her while she sounds, or while what she says after a call is due (the quiet after "Checking your notes."):
+// The tap (spec §10.8): a tap cuts her while she sounds, or while what she says after a call is due (the quiet after "Checking your notes."):
 // the card for the note in flight, the microphone listens, the session stays; whatever she makes before the next input (the user speaks, any
-// text goes in, a close) is written as her answer and never spoken. A second tap in that quiet closes. Lines and places are synthetic.
+// text goes in, a close) is written as her answer and never spoken. The Stop in that quiet closes. Lines and places are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tone, soon, liveKit, say } from './koe-live-kit.js';
-import { until, idleAtOnce } from './agent-kit.js';
+import { until, idleAtOnce, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
 import { hum, quiet, cat } from './voice-kit.js';
 import { RATE, PASS, FOR_USER, LOOKS, CONT, tell2, shown, lines, words, cues, asks, wait, start, quietSession, lineAt, join, zeros } from './live-flight-kit.js';
 
@@ -38,14 +38,17 @@ test('a tap in the quiet after "Checking your notes." has played out: the note o
   }
 });
 
-test('a second tap in that quiet closes the session', async () => {
+test('the Stop in that quiet closes the session', async () => {
   const { k, w } = await start({ turns: [LOOKS, CONT, OKAY] });
   try {
     await wait(1500);
     assert.equal(k.agent.tap(), 'cut');
     await wait(400);
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
     await wait(300);
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
     assert.equal(k.agent.live.state, 'closed');
     assert.deepEqual(await shown(k), [[FOR_USER, false]]);
   } finally {
@@ -110,7 +113,7 @@ test('a tap in the quiet tail of her own lookup for the user: her answer is writ
   }
 });
 
-// What a tap does not stop cleanly (review of 2026-11-12, F5): a turn of hers that has begun, and isn't heard yet. A tap stops her while a turn of
+// What a tap does not cut cleanly (review of 2026-11-12, F5): a turn of hers that has begun, and isn't heard yet. A tap cuts her while a turn of
 // hers is open and not cut (the dock says Thinking or Speaking): the card, nothing of what she makes before the next input is heard, and the
 // rest of a half-made continuation is written whole when it ends, not cut off at the tap.
 const LOOKS_LONG = { ...LOOKS, audio: tone(3) };
@@ -132,7 +135,7 @@ test('a tap while "Checking your notes." still plays and her continuation has so
   }
 });
 
-test('a tap while nothing plays and her continuation has sound but no word yet: the dock says Thinking, so it stops her (card, session open), not closes', async () => {
+test('a tap while nothing plays and her continuation has sound but no word yet: the dock says Thinking, so the tap cuts her turn (card, session open), and closes nothing', async () => {
   const { k, w } = await start({ turns: [LOOKS, { ...CONT, audio: tone(2.5), delayMs: 300, saidAt: 1500 }, YES] });
   try {
     await wait(2000);
@@ -167,7 +170,7 @@ test('a tap while her own lookup\'s continuation is half made and waits behind t
   }
 });
 
-// Review F4: sound stuck after the tap; the turn the tap stopped is written, never read aloud by the speech voice.
+// Review F4: sound stuck after the tap; the turn the tap cut is written, never read aloud by the speech voice.
 test('sound goes stuck after a tap in the wait: her continuation is written, and the speech voice does not read it aloud', async () => {
   const { k, w } = await start({ turns: [LOOKS, CONT, YES] });
   try {
@@ -183,7 +186,7 @@ test('sound goes stuck after a tap in the wait: her continuation is written, and
   }
 });
 
-// Review F2, with the user's pick (2026-11-12): a tap that stops her keeps annai from asking her aloud, and a new note waits for their first sentence.
+// Review F2, with the user's pick (2026-11-12): a tap that cuts her keeps annai from asking her aloud, and a new note waits for their first sentence.
 test('a tap in the wait after her lookup for the user\'s own question, and no continuation: nothing is asked aloud at 8 s, no answer is played, the session stays open', async () => {
   const k = await liveKit([{ tool: { name: 'watch_list', args: {} } }, { said: 'You have two reminders set.', audio: tone(0.5) }], { pace: 1, agent: { secondMs: 1000 } });
   try {
@@ -206,7 +209,7 @@ test('a tap in the wait after her lookup for the user\'s own question, and no co
   }
 });
 
-test('a note waiting when the user taps to stop her goes in once 2 s pass with no speech, and is said; it does not go in at the tap', async () => {
+test('a note waiting when the user taps her goes in once 2 s pass with no speech, and is said; it does not go in at the tap', async () => {
   const { k, t0, w } = await start({ turns: [{ said: FOR_USER, audio: tone(1.5) }, { said: PASS, audio: tone(0.8) }, OKAY] });
   try {
     await tell2(k);
@@ -226,17 +229,20 @@ test('a note waiting when the user taps to stop her goes in once 2 s pass with n
   }
 });
 
-// Haiku, slice a: the dock says "Thinking · tap to stop" from the moment an urgent note is sent, before she has begun. A tap there closes the session
-// (nothing of hers is begun to stop), and the note, which a close would hand back to wait for the next session, is shown on a silent card: a tap
-// means stop, and the card stands (the user's pick, 2026-11-12).
-test('a tap after Kokoro\'s immediate note went in and before she has begun: the note is shown on a silent card, not kept for the next session', async () => {
+// Haiku, slice a: the dock says Thinking… beside its Stop from the moment an urgent note is sent, before she has begun. The Stop there closes the session
+// (nothing of hers is begun to stop), and the note, which a close would hand back to wait for the next session, is shown on a silent card: the card stands
+// (the user's picks of 2026-11-12 and, for the Stop's button, 2026-11-30).
+test('the Stop after Kokoro\'s immediate note went in and before she has begun: the note is shown on a silent card, not kept for the next session', async () => {
   const { k, w } = await quietSession([{ said: 'The station is open until ten.', audio: tone(0.8), delayMs: 4000 }, OKAY]);
   try {
     await k.agent.channel.send('kokoro', 'Tell the user the fuel station ahead is open until ten tonight.', 'immediate', 'tool', undefined, undefined, FOR_USER);
     await wait(500);
     assert.equal(k.agent.live.view.name, 'thinking');
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
     await idleAtOnce(k);
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
     assert.deepEqual(await shown(k), [[FOR_USER, false]], 'the note, on a silent card');
     assert.equal(k.agent.live.owing, false, 'nothing is kept for the next session');
   } finally {

@@ -17,6 +17,8 @@ import { openDraft, tapShiori } from './plus.js';
 import { explainStorageFull } from './storage-full.js';
 import { sentences } from '../core/intl.js';
 
+/** Her states the sign shows its Stop in without words of work: a tap's open, listening (a tap's, or for her answer), hearing, ignoring (Live's microphone keeping sound out) and speaking. */
+const SIGNED = new Set(['opening', 'listening', 'hearing', 'ignoring', 'speaking']);
 /** How long her last words stay in the bubble once she has stopped, to read them. */
 const CAPTION_LINGER_MS = 2500;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -36,9 +38,9 @@ const cameraIcon = () => icon(/* en */ 'M4 8h3l1.6-2.2h6.8L17 8h3a1 1 0 0 1 1 1v
 const keyboardIcon = () => icon(/* en */ 'M4 6.5h16a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 16V8A1.5 1.5 0 0 1 4 6.5z', /* en */ 'M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M6.5 13.5h.01M17 13.5h.01M9.5 13.8h5');
 
 /**
- * The dock at the bottom of a trip's screens (spec §16.2; shiori.css says where it is not): camera · Shiori · type. Tapping Shiori stops
- * her while she works or speaks (§6.7, §10.4), and starts listening while she rests, with voice off too (the keyboard button opens typing).
- * dispose() lets go of everything it listens to, for a dock made again.
+ * The dock at the bottom of a trip's screens (spec §16.2; shiori.css says where it is not): camera · Shiori · type. A tap on Shiori always talks
+ * (§10.4): it listens, while she works too, with voice off too (the keyboard button opens typing), and cuts her voice while she speaks; the sign above
+ * the bar says her work beside its Stop, which stops all of her and opens nothing (§6.7). dispose() lets go of everything it listens to, for a dock made again.
  * @param {any} ctx
  */
 export function createDock(ctx) {
@@ -223,7 +225,7 @@ export function createDock(ctx) {
   const talk = h('button', {
     class: 'talk', type: 'button', 'aria-label': t`Shiori`,
     onclick: () => {
-      // While she speaks, a tap stops her and listens; asleep, it listens, with voice off too (spec §10.4). Typing opens only with no voice here, inside
+      // A tap talks: it listens, and while she speaks it cuts her voice first, with voice off too (spec §10.4). Typing opens only with no voice here, inside
       // the tap (a phone's keyboard needs it), or once a tap that waited for a draft is made.
       const typing = (/** @type {string | undefined} */ did) => { if (did === 'typing') openTyping(); };
       const did = tapShiori(ctx);
@@ -317,15 +319,23 @@ export function createDock(ctx) {
     if (s.name === 'speaking') clearTimeout(lingering);
     else if (!caption.hidden) letGo();
   }), () => clearTimeout(lingering));
-  // While Kokoro works behind Koe, a sign says so, with Stop for Kokoro's turn alone (the Koe and Kokoro design).
-  // Its space is always kept (visibility, not display): nothing in the bar moves as it comes and goes.
+  // The sign above the bar (spec §16.2): her work's words (the state's `work`: Thinking…, Sending…, Waiting N s, Working on …, Kokoro's too) and Stop,
+  // which stops all of her and opens nothing (§6.7). It shows while she works, speaks or listens, and while annai's own voice says something, asleep too; never while
+  // she waits for the user with no work of hers going on (her question, "Waiting for your OK"; her wait, "Your turn"; with two halves, Kokoro's work shows over Koe's
+  // question and "Your turn"), unless a tap has opened her microphone for it, and never asleep or offline with nothing sounding. Its space is always kept
+  // (visibility, not display): nothing in the bar moves.
+  const signWords = h('span', { class: 'chip', role: 'status' });
   const halves = h('span', { class: 'halves-sign idle' },
-    h('span', { class: 'chip', role: 'status', text: t`Kokoro is working` }),
-    h('button', { class: 'btn', type: 'button', 'aria-label': t`Stop Kokoro`, onclick: () => ctx.agent.stopKokoro() }, t`Stop`));
-  if ('kokoroWorking' in ctx.agent) {
-    halves.classList.toggle('idle', !ctx.agent.kokoroWorking);
-    offs.push(ctx.agent.on('halves', (/** @type {{ kokoroWorking: boolean }} */ x) => { halves.classList.toggle('idle', !x.kokoroWorking); }));
-  }
+    signWords,
+    h('button', { class: 'btn', type: 'button', 'aria-label': t`Stop Shiori`, onclick: () => ctx.agent.stop() }, t`Stop`));
+  const sign = () => {
+    const s = ctx.agent.state;
+    signWords.textContent = s.work ?? '';
+    signWords.hidden = !s.work;
+    halves.classList.toggle('idle', !(s.work || SIGNED.has(s.over ?? s.name) || ctx.voice?.speaker.outLoud));
+  };
+  sign();
+  offs.push(ctx.agent.on('state', sign), ctx.voice?.speaker.onSpeaking(sign));
   // On home, while she isn't asleep or offline or annai's voice speaks, the whole dock shows and says which conversation it is in (shiori.css: body.home.dock-busy).
   const inConvo = h('a', { class: 'in-convo', href: '#/trips' });
   let naming = 0;

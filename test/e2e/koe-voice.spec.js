@@ -53,8 +53,8 @@ test("spoken: a live question gets \"checking\" aloud, then the answer aloud; a 
       new MutationObserver(() => w.announced.push(announcer.textContent)).observe(announcer, { childList: true, characterData: true, subtree: true });
     });
 
-    await page.getByRole('button', { name: 'Shiori' }).click();
-    const sign = page.getByRole('status').filter({ hasText: 'Kokoro is working' });
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
+    const sign = page.getByRole('status').filter({ hasText: /^(Thinking…|Working on|Sending…|Waiting)/ });
     await expect(sign).toBeVisible({ timeout: 20_000 });
     await expect.poll(() => server.bodies('/voice/audio/speech').length, { timeout: 40_000 }).toBe(2);
     await expect(page.locator('.talk-label')).toHaveText('Tap to talk', { timeout: 30_000 });

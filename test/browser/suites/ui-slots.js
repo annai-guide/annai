@@ -232,21 +232,40 @@ export default function (test, assert) {
     assert.deepEqual(second.errors.map((e) => e.data.count), [1]);
   });
 
-  test('minors 13: a dock made again leaves nothing listening: dispose() lets go of Shiori, voice, live mode and the simulation', () => {
+  test('minors 13: a dock made again leaves nothing listening: dispose() lets go of Shiori, voice, annai\'s own voice, live mode and the simulation', () => {
     const { registry } = kit();
     const agent = fakeAgent();
-    const [levels, voiceChanges, liveChanges, simChanges] = [listened(), listened(), listened(), listened()];
+    const [levels, voiceChanges, liveChanges, simChanges, speaking] = [listened(), listened(), listened(), listened(), listened()];
     const ctx = {
       registry, agent, notices: { card() {}, toast() {} }, go() {},
-      voice: { mode: { on: false, setting: 'auto' }, on: false, onLevel: levels.on, onChange: voiceChanges.on, choose: async () => {} },
+      voice: { mode: { on: false, setting: 'auto' }, on: false, onLevel: levels.on, onChange: voiceChanges.on, choose: async () => {}, speaker: { outLoud: false, onSpeaking: speaking.on } },
       live: { on: false, gps: 'ok', activity: 'still', fix: null, onChange: liveChanges.on },
       sim: { running: false, onChange: simChanges.on },
     };
     const dock = createDock(ctx);
-    const all = () => [agent.listening(), levels.fns.size, voiceChanges.fns.size, liveChanges.fns.size, simChanges.fns.size];
+    const all = () => [agent.listening(), levels.fns.size, voiceChanges.fns.size, liveChanges.fns.size, simChanges.fns.size, speaking.fns.size];
     assert.ok(all().every((n) => n > 0), JSON.stringify(all()));
     dock.dispose();
-    assert.deepEqual(all(), [0, 0, 0, 0, 0]);
+    assert.deepEqual(all(), [0, 0, 0, 0, 0, 0]);
+  });
+
+  test("the sign shows, with its Stop, while annai's own voice says something (a reminder said while she sleeps), and is idle again after", () => {
+    const { registry } = kit();
+    const agent = fakeAgent();
+    const speaking = listened();
+    const speaker = { outLoud: false, onSpeaking: speaking.on };
+    const ctx = { registry, agent, notices: { card() {}, toast() {} }, go() {}, voice: { mode: { on: true, setting: 'on' }, on: true, onLevel: () => () => {}, onChange: () => () => {}, choose: async () => {}, speaker } };
+    const dock = createDock(ctx);
+    const sign = /** @type {HTMLElement} */ (dock.el.querySelector('.halves-sign'));
+    assert.ok(sign.classList.contains('idle'), 'idle while nothing speaks');
+    speaker.outLoud = true;
+    for (const fn of speaking.fns) fn(true);
+    assert.ok(!sign.classList.contains('idle'), "annai's voice shows the sign");
+    assert.ok(sign.querySelector('button[aria-label="Stop Shiori"]'), 'with its Stop');
+    speaker.outLoud = false;
+    for (const fn of speaking.fns) fn(false);
+    assert.ok(sign.classList.contains('idle'), 'idle again once it has said it');
+    dock.dispose();
   });
 
   test("key-next: the dock's Shiori button taps through tapShiori: a conversation open, at once, and a tap that says typing opens the box inside the click; nothing open, the ready draft opens first; none ready, the tap and the box come once one is", async () => {
@@ -297,7 +316,7 @@ export default function (test, assert) {
     // The settings are read slowly for the first line only: its answer would arrive after the second's.
     let reads = 0;
     const ws = { readJSON: async () => { if (!reads++) await new Promise((done) => setTimeout(done, 120)); return {}; } };
-    const ctx = { registry, agent, ws, store: {}, notices: { card() {}, toast() {} }, go() {}, voice: { mode: { on: true, setting: 'on' }, on: true, onLevel: () => () => {}, onChange: () => () => {}, choose: async () => {} } };
+    const ctx = { registry, agent, ws, store: {}, notices: { card() {}, toast() {} }, go() {}, voice: { mode: { on: true, setting: 'on' }, on: true, onLevel: () => () => {}, onChange: () => () => {}, choose: async () => {}, speaker: { outLoud: false, onSpeaking: () => () => {} } } };
     const dock = createDock(ctx);
     const line = (/** @type {number} */ seq, /** @type {string} */ text) => ({ type: 'out.speak', seq, data: { voice: true, text } });
     agent.emit('event', line(1, 'first words'));
@@ -318,7 +337,7 @@ export default function (test, assert) {
     const { registry } = kit();
     const agent = fakeAgent();
     const ws = { readJSON: async () => ({}) };
-    const ctx = { registry, agent, ws, store: {}, notices: { card() {}, toast() {} }, go() {}, voice: { mode: { on: true, setting: 'on' }, on: true, onLevel: () => () => {}, onChange: () => () => {}, choose: async () => {} } };
+    const ctx = { registry, agent, ws, store: {}, notices: { card() {}, toast() {} }, go() {}, voice: { mode: { on: true, setting: 'on' }, on: true, onLevel: () => () => {}, onChange: () => () => {}, choose: async () => {}, speaker: { outLoud: false, onSpeaking: () => () => {} } } };
     const dock = createDock(ctx);
     document.body.append(dock.el);
     const caption = /** @type {HTMLElement} */ (dock.el.querySelector('.caption'));
@@ -355,7 +374,7 @@ export default function (test, assert) {
     /** @type {Set<(c: any) => void>} */
     const changes = new Set();
     const ws = { readJSON: async () => { reads++; return app; }, onChange: (/** @type {(c: any) => void} */ fn) => { changes.add(fn); return () => changes.delete(fn); } };
-    const ctx = { registry, agent, ws, store: {}, notices: { card() {}, toast() {} }, go() {}, voice: { mode: { on: true, setting: 'on' }, on: true, onLevel: () => () => {}, onChange: () => () => {}, choose: async () => {} } };
+    const ctx = { registry, agent, ws, store: {}, notices: { card() {}, toast() {} }, go() {}, voice: { mode: { on: true, setting: 'on' }, on: true, onLevel: () => () => {}, onChange: () => () => {}, choose: async () => {}, speaker: { outLoud: false, onSpeaking: () => () => {} } } };
     const dock = createDock(ctx);
     const caption = /** @type {HTMLElement} */ (dock.el.querySelector('.caption'));
     const tick = () => new Promise((done) => setTimeout(done, 30));

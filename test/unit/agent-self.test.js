@@ -1,11 +1,147 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, idleAtOnce } from './agent-kit.js';
+import { agentKit, idleAtOnce, inTime, until } from './agent-kit.js';
+import { useClock } from './clock.js';
 import { TASK_STEPS } from '../../src/core/agent/self-tools.js';
 import { utf8 } from '../../src/core/bytes.js';
 import { typeForPath } from '../../src/core/paths.js';
 
 const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
+
+/**
+ * Watches the end of a task's helper (its finally calls working(null)): `ended` settles once that call has run, and `busy` and `dock` say whether her spell was busy at it and what
+ * the dock read right after it. A stopped helper's end that came while her spell was busy and left the dock asleep ran under the Stop's own controller, which is the order the pins below claim.
+ * @param {any} k @returns {{ ended: Promise<void>, busy: boolean | null, dock: string | null }}
+ */
+function watchEnd(k) {
+  const working = k.agent.working.bind(k.agent);
+  /** @type {() => void} */
+  let done = () => {};
+  const end = { ended: new Promise((/** @type {(v?: any) => void} */ r) => { done = () => r(undefined); }), busy: /** @type {boolean | null} */ (null), dock: /** @type {string | null} */ (null) };
+  k.agent.working = (/** @type {string | null} */ detail) => {
+    const busy = k.agent.busy;
+    working(detail);
+    if (detail === null) {
+      end.busy = busy;
+      end.dock = k.agent.state.name;
+      done();
+    }
+  };
+  return end;
+}
+
+// A tap always talks (the user's pick of 2026-12-16, "She keeps working and listens"): a tap while she is away on a task listens, the sign keeps her work's words, and the task finishes.
+test('a tap while she works away on a task ("Working on …"): the microphone opens, the sign keeps saying what she works on, and the task and her turn finish', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'task', input: { prompt: 'List the trip files', tools: ['list', 'speak'] } }] }, sleep]], {
+    utility: [{ delayMs: 3000, toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, { text: 'There is trip.json and memory.md.' }],
+    voice: { speechIn: ['m-hear'], hears: [] },
+  });
+  k.agent.send('What files do we have?');
+  await until(() => k.agent.state.work === 'Working on List the trip files', 20_000);
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => k.platform.mic.isOpen(), 20_000);
+  assert.equal(k.agent.state.work, 'Working on List the trip files', 'the sign keeps her work');
+  await idleAtOnce(k, 60_000);
+  const result = (await k.events(['tool.result'])).find((e) => e.data.name === 'task');
+  assert.equal(result.data.content, 'There is trip.json and memory.md.', 'the task finished');
+  assert.deepEqual((await k.events(['error'])).filter((e) => e.data.kind === 'stopped'), [], 'nothing stopped her');
+});
+
+// The Stop puts the dock to sleep at once (Agent.stop); the stopped turn's wind-down (the task's finally) sets no work state again, so "Thinking…" and its Stop never flash back.
+test('the Stop while she works away on a task: the dock says sleeping and no work comes back while the helper winds down', async (t) => {
+  useClock(t);
+  const HELPER_MS = 3000; // the helper's first model step takes this long
+  const k = await agentKit([[{ toolCalls: [{ name: 'task', input: { prompt: 'List the trip files', tools: ['list'] } }] }, sleep]], {
+    utility: [{ delayMs: HELPER_MS, toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, { text: 'There is trip.json.' }],
+  });
+  /** @type {string[]} */
+  const states = [];
+  k.agent.on('state', (s) => states.push(`${s.name}${s.work ? `[${s.work}]` : ''}`));
+  // The helper's finally ends its work with working(null): the checks below wait for it, so they see the wind-down's end.
+  const end = watchEnd(k);
+  k.agent.send('What files do we have?');
+  await until(() => k.agent.state.work === 'Working on List the trip files', 20_000);
+  const from = states.length;
+  const helper = () => k.requests.filter((r) => r.messages[0].parts[0].text === 'List the trip files').length;
+  assert.equal(helper(), 1, 'the helper asked its model once');
+  k.agent.stop();
+  assert.deepEqual([k.agent.state.name, k.agent.state.work], ['sleeping', undefined], 'asleep at once, before her turn winds down');
+  await idleAtOnce(k, 60_000);
+  await inTime(end.ended, "the helper's wind-down never ended its work", 60_000);
+  assert.deepEqual([end.busy, end.dock], [true, 'sleeping'], "the helper's end came while her spell was still busy, and left the dock asleep: only the one rule kept Thinking… off it");
+  assert.deepEqual([...new Set(states.slice(from))], ['sleeping'], `only sleeping after the Stop: ${states.slice(from)}`);
+  assert.deepEqual([k.agent.state.name, k.agent.state.work], ['sleeping', undefined]);
+  // A call the Stop had not cut would answer after its delay and ask again: let the delay pass on the test's clock, and the helper has asked once still.
+  await new Promise((r) => setTimeout(r, HELPER_MS + 1000));
+  assert.equal(helper(), 1, 'the helper was stopped: it asked its model no more');
+});
+
+// The helper's wind-down (its finally) can come after the turn ended, when what it was doing could not be cut (a write, a tool that ignores the Stop): working(null) then is no work of hers.
+test('the Stop while the helper is mid-step: its finally after her turn ended leaves the dock asleep (no Thinking… on an idle dock)', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'task', input: { prompt: 'List the trip files', tools: ['list'] } }] }, sleep]], {
+    utility: [{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, { text: 'There is trip.json.' }],
+  });
+  /** @type {string[]} */
+  const states = [];
+  k.agent.on('state', (s) => states.push(`${s.name}${s.work ? `[${s.work}]` : ''}`));
+  // The helper's tool result is described at this door, which a Stop does not cut.
+  const describe = k.agent.describe.bind(k.agent);
+  /** @type {() => void} */
+  let reach = () => {};
+  const reached = new Promise((r) => { reach = () => r(undefined); });
+  /** @type {() => void} */
+  let open = () => {};
+  const door = new Promise((r) => { open = () => r(undefined); });
+  k.agent.describe = async (...a) => { reach(); await door; return describe(...a); };
+  k.agent.send('What files do we have?');
+  await inTime(reached, 'the helper never reached the description of its tool result');
+  const from = states.length;
+  k.agent.stop();
+  await idleAtOnce(k, 60_000);
+  assert.equal(k.agent.busy, false, 'her turn ended');
+  open();
+  await new Promise((r) => setTimeout(r, 50)); // the helper's finally runs a few turns of the loop on
+  assert.deepEqual([...new Set(states.slice(from))], ['sleeping'], `only sleeping, before and after the helper ended: ${states.slice(from)}`);
+  assert.deepEqual([k.agent.state.name, k.agent.state.work], ['sleeping', undefined]);
+});
+
+// Her turn's work belongs to that turn (#turn clears it): after a Stop in a task, the next turn of the same busy spell shows its own "Thinking…" under a tap, not the stopped task's words.
+test('the Stop while she works away on a task with a line waiting, then a tap while the next turn sets up: the sign says Thinking…, not the stopped task', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'task', input: { prompt: 'List the trip files', tools: ['list'] } }] }, sleep]], {
+    utility: [{ delayMs: 3000, toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, { text: 'There is trip.json.' }],
+    voice: { speechIn: ['m-hear'], hears: [] },
+  });
+  const end = watchEnd(k);
+  k.agent.send('What files do we have?');
+  await until(() => k.agent.state.work === 'Working on List the trip files', 20_000);
+  k.agent.send('And the photos?'); // queued behind her turn: the Stop keeps it, and it starts the next turn at once
+  // The next turn's setup waits at the read of the to-do list for its request's tail, which is before its own Thinking….
+  const read = /** @type {(...a: any[]) => Promise<any>} */ (k.ws.readText.bind(k.ws));
+  /** @type {() => void} */
+  let reach = () => {};
+  const reached = new Promise((r) => { reach = () => r(undefined); });
+  /** @type {() => void} */
+  let open = () => {};
+  const door = new Promise((r) => { open = () => r(undefined); });
+  let armed = true;
+  k.ws.readText = async (/** @type {string} */ scope, /** @type {string} */ path, /** @type {any[]} */ ...rest) => {
+    if (armed && /todo/i.test(String(path))) { armed = false; reach(); await door; }
+    return read(scope, path, ...rest);
+  };
+  k.agent.stop();
+  await inTime(reached, "the next turn's setup never reached the to-do list");
+  // The stopped task's end came first, under the Stop's controller (the dock stayed asleep): it left its words in #work, and only the next turn's own clear can empty them.
+  assert.deepEqual([end.busy, end.dock], [true, 'sleeping'], "the stopped helper's end came before the next turn set its own controller");
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => !k.agent.tapOpening, 20_000);
+  assert.equal(k.agent.state.name, 'listening');
+  assert.equal(k.agent.state.work, 'Thinking…', `the new turn's own work, not the stopped task's: ${JSON.stringify(k.agent.state)}`);
+  open();
+  await idleAtOnce(k, 60_000);
+});
 
 test('task: a helper on the utility model, with only the tools it was given, returns what it found', async () => {
   const k = await agentKit([[{ toolCalls: [{ name: 'task', input: { prompt: 'List the trip files', tools: ['list', 'speak'] } }] }, sleep]], {
@@ -13,7 +149,7 @@ test('task: a helper on the utility model, with only the tools it was given, ret
   });
   /** @type {string[]} */
   const states = [];
-  k.agent.on('state', (s) => states.push(s.label));
+  k.agent.on('state', (s) => states.push(s.work ?? s.label)); // her work's words are the sign's (State.work)
   k.agent.send('What files do we have?');
   await idleAtOnce(k);
   const helper = k.requests.filter((r) => r.messages[0].parts[0].text === 'List the trip files');

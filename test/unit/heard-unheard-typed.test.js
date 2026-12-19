@@ -14,6 +14,7 @@ import { updateAppSettings } from '../../src/core/settings.js';
 import { NOT_TRANSCRIBED } from '../../src/core/voice/resolve.js';
 import { WRITE_DOWN } from '../../src/core/voice/voice.js';
 import { KOE_REST_MS } from '../../src/core/agent/halves.js';
+import { STOP_LINE } from '../../src/core/agent/transcript.js';
 import { useClock } from './clock.js';
 
 const say = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'speak', input: { text } }, { name: 'sleep', input: {} }] });
@@ -345,15 +346,16 @@ test("the user's Stop during the heard line's transcription ends the turn as sto
   await until(() => k.agent.state.name === 'listening');
   await hear(k, 'where-eat');
   await until(() => asked);
-  k.agent.interrupt();
+  k.agent.stop(); // the sign's Stop
   await idleAtOnce(k);
   assert.deepEqual(await errors(k), ['Stopped by the user.']);
   assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), []);
   assert.deepEqual(await spoken(k), []);
 });
 
-// The same Stop, then a line typed: the stopped turn's line is read as not transcribed, and the typed line is answered (the model hears nothing of the Stop).
-test("a Stop during the heard line's transcription, then a typed line: the typed line is answered with the stopped line as not transcribed, and no card comes beyond the Stop's", async (t) => {
+// The same Stop, then a line typed: the stopped turn's line is read as not transcribed, and the typed line is answered; the model hears the Stop as annai's one line, between them
+// (the real-model check of 2026-12-18: with no word of it she went back to the stopped question at the next line).
+test("a Stop during the heard line's transcription, then a typed line: the typed line is answered with the stopped line as not transcribed, and no card comes", async (t) => {
   useClock(t);
   const k = await agentKit([[say('Again.')]], { voice: { speechIn: ['m-hear'] } });
   let asked = false;
@@ -365,7 +367,7 @@ test("a Stop during the heard line's transcription, then a typed line: the typed
   await until(() => k.agent.state.name === 'listening');
   await hear(k, 'where-eat');
   await until(() => asked);
-  k.agent.interrupt();
+  k.agent.stop(); // the sign's Stop
   await idleAtOnce(k);
   assert.deepEqual(await errors(k), ['Stopped by the user.']);
   k.llm.transcribe = async () => { throw new ProviderError('unreachable', 'no route to the server'); };
@@ -373,8 +375,11 @@ test("a Stop during the heard line's transcription, then a typed line: the typed
   await idleAtOnce(k);
   const [typed] = holding(k.requests, 'Hello');
   assert.deepEqual(heardAs(typed), [STAND_IN]);
-  assert.doesNotMatch(JSON.stringify(typed.messages), /stopped/i, 'the model hears nothing of the Stop');
+  const lines = typed.messages.flatMap((/** @type {any} */ m) => m.parts.filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text));
+  assert.deepEqual(lines.slice(-2), [STOP_LINE, 'Hello'], 'the Stop is one line of annai\'s, just before the typed line');
+  assert.equal(lines.filter((/** @type {string} */ x) => /stopped/i.test(x)).length, 1, 'and it is the only word of it');
   assert.deepEqual(await errors(k), ['Stopped by the user.']);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), [], 'no card comes');
   assert.deepEqual(await spoken(k), [['one', 'Again.']]);
 });
 

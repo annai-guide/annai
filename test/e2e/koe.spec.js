@@ -71,7 +71,7 @@ test('a typed question: Koe\'s bubble at once, the "Kokoro is working" sign, the
     await type(page, 'Is Nepenthe open?');
     const said = page.locator('.convo .shiori p');
     await expect(said.first()).toHaveText("I'm checking.");
-    const sign = page.getByRole('status').filter({ hasText: 'Kokoro is working' });
+    const sign = page.getByRole('status').filter({ hasText: /^(Thinking…|Working on|Sending…|Waiting)/ });
     await expect(sign).toBeVisible();
     await expect(said.last()).toHaveText("Good news: it's open till 10 tonight.", { timeout: 15_000 });
     await expect(sign).toBeHidden();
@@ -106,17 +106,17 @@ test("while Kokoro works behind a Koe waiting for the user's turn, the dock says
     await type(page, 'Is Nepenthe open?');
     const label = page.locator('.talk-label');
     await expect(page.locator('.convo .shiori p').first()).toHaveText('Let me look.');
-    await expect(page.getByRole('status').filter({ hasText: 'Kokoro is working' })).toBeVisible();
-    await expect(label).toHaveText('Thinking');
+    await expect(page.getByRole('status').filter({ hasText: /^(Thinking…|Working on|Sending…|Waiting)/ })).toBeVisible();
+    await expect(label).toHaveText('Tap to talk'); // Kokoro's Thinking… is in the sign
     // Koe's wait for the traveller isn't rest: on home the whole bar shows, with the sign (her wait is seen; with voice on, a question said aloud can be stopped).
     await goToHash(page, '#/trips');
     await expect(page.getByRole('heading', { level: 1, name: 'Trips', exact: true })).toBeVisible();
-    await expect(page.getByRole('status').filter({ hasText: 'Kokoro is working' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /^(Thinking…|Working on|Sending…|Waiting)/ })).toBeVisible();
     await expect(page.locator('.dock .dock-row')).toBeVisible();
     await openTalk(page);
     release();
     await expect(page.locator('.convo .shiori p').last()).toHaveText("Good news: it's open till 10 tonight.", { timeout: 15_000 });
-    await expect(page.getByRole('status').filter({ hasText: 'Kokoro is working' })).toBeHidden();
+    await expect(page.getByRole('status').filter({ hasText: /^(Thinking…|Working on|Sending…|Waiting)/ })).toBeHidden();
     await expect(label).toHaveText('Your turn');
   } finally {
     release();
@@ -131,11 +131,11 @@ test("on home, while Kokoro works behind a Koe that has gone to sleep, only the 
   try {
     await koeSetUp(page, llm.origin);
     await type(page, 'Is Nepenthe open?');
-    const sign = page.getByRole('status').filter({ hasText: 'Kokoro is working' });
-    // Koe has answered and its turn is over: until then its own "Thinking · tap to stop" is on the dock, and plain Thinking only before its turn begins.
+    const sign = page.getByRole('status').filter({ hasText: /^(Thinking…|Working on|Sending…|Waiting)/ });
+    // Koe has answered and its turn is over: the sign carries Kokoro's Thinking…, and "Tap to talk" is under her.
     await expect(page.locator('.convo .shiori p').first()).toHaveText("I'm checking.");
     await expect(sign).toBeVisible();
-    await expect(page.locator('.talk-label')).toHaveText('Thinking'); // Koe asleep behind Kokoro
+    await expect(page.locator('.talk-label')).toHaveText('Tap to talk'); // Koe asleep behind Kokoro, whose Thinking… is in the sign
     await goToHash(page, '#/trips');
     await expect(page.locator('body')).toHaveClass(/\bhome\b/);
     await expect(sign).toBeVisible();
@@ -211,30 +211,32 @@ test("the halves' notes are notes of their own, set apart from her reminders; an
   }
 });
 
-test("the sign's Stop ends Kokoro's turn and leaves Koe", async ({ page }) => {
-  // After the Stop, Koe hears "Kokoro was stopped" in a turn of its own, waiting or not (spec §6.8, Notes), and the stand-in answers Koe by turn,
-  // not by what it is asked: its second reply is that turn's, its third the one for "Thanks". With the replies of the tests above, that turn
-  // got the second ("Good news…"), shown about half a second after the sign went (median of 96 WebKit runs, 2026-11-30): a check of the
-  // bubbles in that gap failed whenever the bubble came first.
+test("the sign's Stop ends Kokoro's turn and leaves Koe: Koe's note of it wakes nothing, its next turn has it, and Koe still talks", async ({ page }) => {
+  // After the Stop, "Kokoro was stopped" is written for Koe's next turn and wakes nothing (a Stop means quiet: the main session's call B1 (a) on the tap
+  // plan's check, 2026-12-17). The stand-in answers Koe by turn: its second reply is the one for "Thanks", and that request carries the note.
   const reply = (/** @type {string} */ text) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply([{ name: 'speak', input: { text } }, { name: 'sleep', input: {} }]) });
   const routes = halves(20_000);
-  const llm = await startModelServer({ ...routes, '/koe/v1/messages': [routes['/koe/v1/messages'][0], reply("Okay, I've stopped checking."), reply("You're welcome.")] });
+  const llm = await startModelServer({ ...routes, '/koe/v1/messages': [routes['/koe/v1/messages'][0], reply("You're welcome.")] });
   try {
     await koeSetUp(page, llm.origin);
     await type(page, 'Is Nepenthe open?');
     const said = page.locator('.convo .shiori p');
     await expect(said.first()).toHaveText("I'm checking.");
-    const sign = page.getByRole('status').filter({ hasText: 'Kokoro is working' });
+    const sign = page.getByRole('status').filter({ hasText: /^(Thinking…|Working on|Sending…|Waiting)/ });
     await expect(sign).toBeVisible();
-    await page.getByRole('button', { name: 'Stop Kokoro' }).click();
+    await page.getByRole('button', { name: 'Stop Shiori' }).click();
     await expect(sign).toBeHidden();
-    // Koe's answer to the Stop, and nothing of Kokoro's.
-    await expect(said).toHaveText(["I'm checking.", "Okay, I've stopped checking."]);
-    expect(JSON.stringify(llm.bodies('/koe/v1/messages')[1].messages)).toContain('Kokoro was stopped.');
+    await expect(page.getByRole('button', { name: 'Stop Shiori' })).toBeHidden(); // the Stop is gone with her work
+    // No turn of Koe's on the note: the note is written before Koe's next turn reads it, so there is nothing to wait for with a clock. Had it woken Koe, that turn
+    // would have taken the stand-in's second reply and "Thanks" would be a third request.
+    await expect(said).toHaveText(["I'm checking."]);
     await expect(page.getByText("Shiori can't reach her model")).toHaveCount(0);
-    // Koe still talks.
+    // Koe still talks, and its next request has the note, and is the one for "Thanks".
     await type(page, 'Thanks');
     await expect(said.last()).toHaveText("You're welcome.");
+    expect(llm.bodies('/koe/v1/messages').length).toBe(2);
+    expect(JSON.stringify(llm.bodies('/koe/v1/messages')[1].messages.at(-1))).toContain('Thanks');
+    expect(JSON.stringify(llm.bodies('/koe/v1/messages')[1].messages)).toContain('Kokoro was stopped.');
   } finally {
     await llm.stop();
   }

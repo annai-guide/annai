@@ -1,9 +1,9 @@
-// A live session connecting again (after a drop, or the provider's goAway) that the traveller stops with a tap and starts again with another: the
+// A live session connecting again (after a drop, or the provider's goAway) that the traveller stops with the Stop and starts again with a tap: the
 // reconnect, let go by that close, leaves the tap's own session alone (the Deferred entry "A tap that stops and restarts Koe while a dropped session
 // connects again loses the new session", tap-again-next's re-read, 2026-11-28).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { until } from './agent-kit.js';
+import { until, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
 import { liveKit, tone, texts, lives, soon } from './koe-live-kit.js';
 
 /** Every connection's setup from now on held until release() is called; asked() counts the setups asked for. @param {any} k */
@@ -46,7 +46,7 @@ const drop = (k) => k.server.close(1001, 'Connection lost.');
 /** The tap's own session is open and listens, the reconnect's connection let go (closed, or never made: handshake-next): one session open at the stand-in. @param {any} k */
 const tapsSession = (k) => k.agent.live.state === 'open' && k.agent.live.listening && k.server.openCount() === 1;
 
-test('a dropped session connecting again: a tap that stops it and a tap that talks meanwhile: the second tap\'s session opens and listens', async () => {
+test('a dropped session connecting again: the Stop and a tap that talks meanwhile: the second tap\'s session opens and listens', async () => {
   const k = await liveKit([]);
   try {
     k.agent.tap();
@@ -54,18 +54,21 @@ test('a dropped session connecting again: a tap that stops it and a tap that tal
     const h = holdSetups(k);
     drop(k);
     await until(() => h.asked() === 1, 5000); // the drop's retry is connecting
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing, and closes the first tap's microphone
+    assertDockNotListening(k);
     assert.equal(k.agent.tap(), 'listening');
     await until(() => h.asked() === 2, 5000); // and the tap's own session
     h.release();
     await until(() => tapsSession(k), 5000);
-    assert.equal(k.platform.log.filter((/** @type {string} */ l) => l === 'mic open').length, 2, 'the first tap\'s microphone and the third\'s');
+    assert.equal(k.platform.log.filter((/** @type {string} */ l) => l === 'mic open').length, 2, 'the first tap\'s microphone and the second\'s');
   } finally {
     await k.done();
   }
 });
 
-test('a session the provider moves (goAway) connecting again: a tap that stops it and a tap that talks meanwhile: the second tap\'s session opens and listens', async () => {
+test('a session the provider moves (goAway) connecting again: the Stop and a tap that talks meanwhile: the second tap\'s session opens and listens', async () => {
   const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2), handle: 'h-2', goAway: 10 }, {}]);
   try {
     k.agent.tap();
@@ -73,7 +76,10 @@ test('a session the provider moves (goAway) connecting again: a tap that stops i
     const h = holdSetups(k);
     k.agent.send('Hi');
     await until(() => h.asked() === 1, 5000); // the goAway's new connection
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing, and closes the first tap's microphone
+    assertDockNotListening(k);
     assert.equal(k.agent.tap(), 'listening');
     await until(() => h.asked() === 2, 5000);
     h.release();
@@ -91,7 +97,10 @@ test('a dropped session\'s connection that comes after the tap\'s own session is
     const h = holdConnect(k); // the drop's retry, at the network
     drop(k);
     await until(() => h.asked() === 1, 5000);
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing, and closes the first tap's microphone
+    assertDockNotListening(k);
     assert.equal(k.agent.tap(), 'listening');
     await until(() => k.agent.live.state === 'open' && k.agent.live.listening, 5000); // the tap's session first
     h.release();
@@ -105,7 +114,7 @@ test('a dropped session\'s connection that comes after the tap\'s own session is
   }
 });
 
-test('a session that gave nothing back connecting again fresh: a tap that stops it and a tap that talks meanwhile: the second tap\'s session opens and listens', async () => {
+test('a session that gave nothing back connecting again fresh: the Stop and a tap that talks meanwhile: the second tap\'s session opens and listens', async () => {
   const k = await liveKit([{ silent: true }, {}]);
   try {
     k.agent.tap();
@@ -113,7 +122,10 @@ test('a session that gave nothing back connecting again fresh: a tap that stops 
     const h = holdSetups(k);
     k.agent.send('Hi');
     await until(() => h.asked() === 1, 5000); // nothing came back: the fresh connection
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing, and closes the first tap's microphone
+    assertDockNotListening(k);
     assert.equal(k.agent.tap(), 'listening');
     await until(() => h.asked() === 2, 5000);
     h.release();

@@ -1,14 +1,16 @@
 // K1 Task 6: Halves, the coordinator (the Koe and Kokoro design; plan decisions 15, 16, 18, 20, 21; Review Focus 2, 3, 5).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, rescript, watchShared, hear, idleAtOnce, slowLink } from './agent-kit.js';
+import { agentKit, until, rescript, watchShared, hear, idleAtOnce, slowLink, assertDockNotListening } from './agent-kit.js';
 import { tripTools } from '../../src/core/agent/trip-tools.js';
 import { channelTool } from '../../src/core/agent/halves.js';
+import { STOP_LINE } from '../../src/core/agent/transcript.js';
 import { createTrip, ME } from '../../src/core/scopes.js';
 import { prefixFingerprint } from '../../src/core/agent/context.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { readConfig, saveRoles } from '../../src/core/llm/config.js';
 import { KOKORO_PART } from '../../src/core/koe/instructions.js';
+import { StorageFullError } from '../../src/core/errors.js';
 import { useClock } from './clock.js';
 import { setWords } from '../../src/core/l10n.js';
 import { anthropicStandIn } from '../fakes/anthropic-binding.js';
@@ -843,7 +845,7 @@ test("an old conversation opened again, Koe unset or not, takes up nothing: line
       k.agent.send('What time is check-in?');
       if (stop) {
         await until(() => k.agent.kokoro.busy && !(k.sent['model-0'] ?? []).length);
-        k.agent.stopKokoro(); // the sign's Stop while her turn still gathers: it never starts
+        k.agent.stopKokoro(); // Kokoro's Stop (Undo's path) while her turn still gathers: it never starts
         go();
       }
       await idleAtOnce(k);
@@ -1061,7 +1063,9 @@ test("Stop sticks: a note Koe wrote before it heard of the Stop starts no Kokoro
   assert.ok(turns() > 1);
 });
 
-test("after the user's Stop, Koe's question to Kokoro refused while it holds is no cut: coming back takes nothing up, and the stopped question isn't answered (the re-review 2: S1)", async (t) => {
+// A Stop means quiet (B1 a, the main session's call on the tap plan's check, 2026-12-17): Koe's note "Kokoro was stopped" is written for its next turn and wakes
+// nothing, so Koe no longer asks again on hearing it (before, its turn on the note asked and was refused while the Stop held: S1, still pinned by "Stop sticks").
+test("after the user's Stop, Koe is not woken by its note: no turn of Koe's, coming back takes nothing up, and the stopped question isn't answered (the re-review 2: S1)", async (t) => {
   useClock(t);
   const k = await agentKit([{ rules: [{ match: '.', reply: { delayMs: 2000, toolCalls: [{ name: 'tell_koe', input: { text: 'Check-in is at 3.' } }, { name: 'sleep', input: {} }] } }] }], { koe: { type: { rules: [
     { match: 'Kokoro was stopped', reply: { toolCalls: [{ name: 'tell_kokoro', input: { text: 'When is check-in?' } }, { name: 'speak', input: { text: "Okay, I've stopped." } }, { name: 'sleep', input: {} }] } },
@@ -1071,11 +1075,14 @@ test("after the user's Stop, Koe's question to Kokoro refused while it holds is 
   const A = k.trip;
   k.agent.send('What is check-in time?');
   await until(() => (k.sent['model-0'] ?? []).length === 1); // Kokoro's call is in flight
-  k.agent.stopKokoro();
+  await until(() => !k.agent.koe.busy);
+  const asked = k.sent['model-koe'].length;
+  k.agent.stop();
   await idleAtOnce(k);
-  const refused = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'tell_kokoro' && e.data.ok === false);
-  assert.equal(refused.length, 1, "Koe asked again once it heard of the Stop, and was refused");
-  assert.equal(refused[0].data.cut, false, 'a refusal is no cut');
+  assertDockNotListening(k);
+  assert.equal(k.sent['model-koe'].length, asked, 'no turn of Koe\'s on the note');
+  assert.ok((await k.events(['note'])).some((e) => e.data.from === 'kokoro' && e.data.text === 'Kokoro was stopped.'), 'the note is written for its next turn');
+  assert.deepEqual((await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'tell_kokoro' && e.data.ok === false), [], 'nothing asked, nothing refused');
   const [kokoro, koe] = [k.sent['model-0'].length, k.sent['model-koe'].length];
   await k.agent.open(await createTrip(k.ws, { title: 'Kyoto' }));
   await k.agent.open(A);
@@ -1084,18 +1091,59 @@ test("after the user's Stop, Koe's question to Kokoro refused while it holds is 
   assert.ok(!(await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Check-in is at 3.'), 'the stopped question is not answered');
 });
 
-test("Stop while Koe isn't waiting: Koe is told all the same, and once its model has seen that, a later question of Koe's wakes Kokoro (review a1, the reviewer's probe C)", async (t) => {
+test("Stop while Koe isn't waiting: Koe's note is written and wakes nothing, its next turn's request has it, and a later question of Koe's wakes Kokoro (review a1, the reviewer's probe C; B1 a)", async (t) => {
   useClock(t);
   const k = await agentKit([{ rules: [{ match: '.', reply: { toolCalls: [{ name: 'sleep', input: {} }], delayMs: 300 } }] }], { koe: { type: { rules: [{ match: '.', reply: calls(['speak', { text: 'Mm-hm.' }]) }] } } });
   k.agent.send('Plan our afternoon');
-  await until(() => (k.sent['model-0'] ?? []).length > 0, 3000);
-  k.agent.stopKokoro();
+  await until(() => (k.sent['model-0'] ?? []).length > 0 && !k.agent.koe.busy, 3000);
+  const asked = (k.sent['model-koe'] ?? []).length;
+  k.agent.stop();
   await idleAtOnce(k);
+  assertDockNotListening(k);
   assert.ok((await k.events(['note'])).some((e) => e.data.from === 'kokoro' && e.data.text === 'Kokoro was stopped.'));
+  assert.equal((k.sent['model-koe'] ?? []).length, asked, 'the note woke no turn of Koe\'s');
+  k.agent.send('Thanks.');
+  await idleAtOnce(k);
+  assert.ok(JSON.stringify(k.sent['model-koe'].at(asked)).includes('Kokoro was stopped'), "Koe's next turn's request has the note");
   const before = k.sent['model-0'].length;
   await k.agent.channel.send('koe', 'Check the traffic to Carmel', 'append', 'tool'); // an hour later, say: no user input between
   await idleAtOnce(k);
   assert.ok(k.sent['model-0'].length > before, "Koe's later question reached Kokoro");
+});
+
+// B8 (the main session's call on the tap plan's check, 2026-12-17): a Stop with nothing of Kokoro's running (it only silenced annai's voice or closed a
+// microphone) leaves Kokoro free: no hold on Koe's questions to it. Fails if Halves.stop() always ran stopKokoro.
+test("a Stop while Kokoro rests holds nothing: Koe's next question still reaches Kokoro, and no note of a Stop is written", async (t) => {
+  useClock(t);
+  const k = await agentKit([{ rules: [{ match: '.', reply: { toolCalls: [{ name: 'sleep', input: {} }] } }] }], { koe: { type: { rules: [{ match: '.', reply: calls(['speak', { text: 'Mm-hm.' }]) }] } } });
+  assert.equal(k.agent.kokoro.busy, false);
+  k.agent.stop();
+  await idleAtOnce(k);
+  assertDockNotListening(k);
+  assert.deepEqual((await k.events(['note'])).filter((e) => e.data.text === 'Kokoro was stopped.'), [], 'nothing of Kokoro\'s was stopped');
+  await k.agent.channel.send('koe', 'Check the traffic to Carmel', 'append', 'tool');
+  await idleAtOnce(k);
+  assert.ok((k.sent['model-0'] ?? []).length > 0, "Koe's question reached Kokoro");
+});
+
+// s06-4: the sign's own Stop while she is one Shiori (Halves.stop: her talking half's stop() alone, no Koe to tell) ends her turn the same way: nothing written
+// between halves, no card, no microphone, and she answers the next line.
+test("one Shiori (no Koe model): the sign's Stop (stop(), not stopKokoro) ends her turn, writes nothing between the halves, opens no microphone, and she answers the next line (s06-4)", async (t) => {
+  useClock(t);
+  const k = await agentKit([{ rules: [{ match: '.', reply: { ...calls(['speak', { text: 'Planned.' }]), delayMs: 300 } }] }], { halves: true });
+  k.agent.send('Plan our afternoon');
+  await until(() => (k.sent['model-0'] ?? []).length > 0, 3000);
+  k.agent.stop();
+  await idleAtOnce(k);
+  assert.equal(k.agent.koeState, 'off');
+  assert.deepEqual(await k.events(['note']), []);
+  assert.deepEqual((await k.events(['error'])).map((e) => e.data.kind), ['stopped']);
+  assert.deepEqual(k.notices, []);
+  assert.equal(k.agent.busy, false);
+  k.agent.send('Plan it after all');
+  await idleAtOnce(k);
+  assert.equal(k.sent['model-0'].length, 2);
+  assert.deepEqual((await k.events(['out.speak'])).map((e) => e.data.text), ['Planned.'], "only the second line's reply was said: the stopped turn's was not");
 });
 
 // Undo tapped while she works stops her through stopKokoro (talk.js settled): while she is one Shiori, Koe has no model, and a note to it ran a
@@ -1767,7 +1815,7 @@ const heldKokoro = () => {
 };
 const KOKORO_TELLS = { rules: [{ match: 'the user wrote|Koe asks', reply: calls(['tell_koe', { text: 'They ate ramen at the corner.' }]) }] };
 
-test("the dock says Thinking while Kokoro thinks behind a Koe that waits for the user's turn, told as it comes, and Your turn once Kokoro is done", async (t) => {
+test("the dock says Tap to talk under her, Thinking… in the sign, while Kokoro thinks behind a Koe that waits for the user's turn, told as it comes, and Your turn once Kokoro is done", async (t) => {
   useClock(t);
   const { release, hold } = heldKokoro();
   const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks(WAIT, { waits: true }) }, hold });
@@ -1777,9 +1825,9 @@ test("the dock says Thinking while Kokoro thinks behind a Koe that waits for the
   k.agent.send('Where did we eat?');
   await until(() => k.agent.koe.waiting && k.agent.kokoro.state.name === 'thinking', 20_000);
   assert.deepEqual([k.agent.koe.state.name, k.agent.koe.state.label], ['waiting', 'Your turn'], "Koe's own state");
-  assert.deepEqual([k.agent.state.name, k.agent.state.label], ['thinking', 'Thinking'], "the dock's");
+  assert.deepEqual([k.agent.state.name, k.agent.state.label, k.agent.state.work], ['thinking', 'Tap to talk', 'Thinking…'], "the dock's");
   assert.equal(k.agent.state.over, 'waiting', "Koe's own state beneath it, which the screens off a trip read (shell.js)");
-  assert.equal(told.at(-1), 'thinking Thinking', 'the dock was told');
+  assert.equal(told.at(-1), 'thinking Tap to talk', 'the dock was told');
   assert.equal(k.agent.kokoroWorking, true, 'the sign shows too');
   release();
   await until(() => !k.agent.kokoro.busy && k.agent.koe.waiting, 20_000);
@@ -1789,17 +1837,17 @@ test("the dock says Thinking while Kokoro thinks behind a Koe that waits for the
   await idleAtOnce(k);
 });
 
-test('the dock says Thinking while Kokoro thinks behind a Koe that has gone to sleep, and Tap to talk once both are done', async (t) => {
+test('the dock says Thinking… in the sign while Kokoro thinks behind a Koe that has gone to sleep, and Tap to talk with no sign once both are done', async (t) => {
   useClock(t);
   const { release, hold } = heldKokoro();
   const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks({ name: 'sleep', input: {} }) }, hold });
   k.agent.send('Where did we eat?');
   await until(() => k.agent.koe.state.name === 'sleeping' && !k.agent.koe.busy && k.agent.kokoro.state.name === 'thinking', 20_000);
-  assert.deepEqual([k.agent.state.name, k.agent.state.label], ['thinking', 'Thinking']);
+  assert.deepEqual([k.agent.state.name, k.agent.state.label, k.agent.state.work], ['thinking', 'Tap to talk', 'Thinking…']);
   assert.equal(k.agent.state.over, 'sleeping', "Koe's own state beneath it, which the screens off a trip read (shell.js)");
   release();
   await idleAtOnce(k);
-  assert.deepEqual([k.agent.state.name, k.agent.state.label], ['sleeping', 'Tap to talk']);
+  assert.deepEqual([k.agent.state.name, k.agent.state.label, k.agent.state.work], ['sleeping', 'Tap to talk', undefined]);
 });
 
 test("while Kokoro thinks, Koe's own question waiting for an answer still says so on the dock: Thinking is only for a Koe that rests or waits for the user's turn", async (t) => {
@@ -1814,6 +1862,155 @@ test("while Kokoro thinks, Koe's own question waiting for an answer still says s
   await idleAtOnce(k);
 });
 
+// The final review's s02-1, as fix round 3 rules it: the sign's Stop beside Kokoro's work stops Kokoro, and Koe's own question to the user ends with Koe's turn (the user, 2026-11-30: the
+// Stop "stops her without opening the microphone"; the page they saw: "ends her turn"): nothing listens afterwards, and what the traveller says next is a turn of its own.
+test("the sign's Stop while Kokoro works behind Koe's question card ends Kokoro's turn and the card (Stopped by the user), with no microphone opened (s02-1)", async (t) => {
+  useClock(t);
+  const { release, hold } = heldKokoro();
+  const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks({ name: 'ask', input: { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] } }) }, hold });
+  /** @type {string[]} */
+  const told = [];
+  k.agent.on('state', (/** @type {any} */ s) => told.push(`${s.name} ${s.label}${s.work ? ` [${s.work}]` : ''}`));
+  k.agent.send('Where did we eat?');
+  await until(() => k.agent.koe.state.name === 'waiting' && k.agent.kokoro.state.name === 'thinking', 20_000);
+  assert.equal(k.agent.state.work, 'Thinking…', 'the sign (and its Stop) shows beside the card');
+  const before = told.length;
+  k.agent.stop();
+  await until(() => !k.agent.kokoro.busy, 20_000);
+  assertDockNotListening(k);
+  release();
+  await until(() => !k.agent.kokoroWorking, 20_000);
+  await idleAtOnce(k);
+  assert.deepEqual([k.agent.koe.state.name, k.agent.koe.pendingId, k.agent.koe.busy], ['sleeping', null, false], "Koe's question card ended with its turn");
+  assert.deepEqual((await results(k, 'ask')).map((e) => e.data.content), ['Stopped by the user.'], 'its result is the Stop');
+  assert.equal(k.agent.state.work, undefined, 'no sign once Kokoro is done');
+  assert.ok(!told.slice(before).some((x) => x.startsWith('listening') || x.startsWith('opening')), `no microphone opened: ${told.slice(before)}`);
+  assert.ok(!told.slice(before).some((x) => x.includes('Your turn')), 'never Your turn');
+  assert.equal(k.sent['model-koe'].length, 1, "the Stop's quiet note woke no turn of Koe's");
+  assert.equal((await k.events(['out.speak'])).length, 1, 'and Koe said nothing after the Stop');
+  k.agent.send('Lunch');
+  await idleAtOnce(k);
+  assert.ok(k.sent['model-koe'].length > 1 && userTexts(k.sent['model-koe'][1]).some((x) => x.includes('Lunch')), "the line is Koe's next request, a turn of its own");
+});
+
+// The real-model check of 2026-12-18 (Koe · Chat, and Koe · Live behind it): after a Stop, Kokoro ran the stopped lookup again at the next line and Koe said it unasked, because neither half's
+// context said the user had stopped them. Each half's next request reads the Stop as annai's one line, before the next line; the Stop's note to Koe stays as it was.
+test("the sign's Stop while Kokoro works behind Koe: Kokoro's and Koe's next requests read the Stop as annai's one line, before the traveller's next line (tap-talks-next, real-model check)", async (t) => {
+  useClock(t);
+  const { release, hold } = heldKokoro();
+  const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks(WAIT, { waits: true }) }, hold });
+  k.agent.send('Where did we eat?');
+  await until(() => k.agent.kokoroWorking, 20_000);
+  k.agent.stop();
+  release();
+  await idleAtOnce(k);
+  assert.ok(![...(k.sent['model-0'] ?? []), ...(k.sent['model-koe'] ?? [])].some((r) => userTexts(r).includes(STOP_LINE)), 'before the next line neither half has been sent it');
+  k.agent.send('Can you give me three words for a playlist name?');
+  await idleAtOnce(k);
+  for (const [who, key] of /** @type {const} */ ([['Kokoro', 'model-0'], ['Koe', 'model-koe']])) {
+    const texts = userTexts(k.sent[key].at(-1));
+    const at = texts.indexOf(STOP_LINE);
+    assert.equal(texts.filter((x) => x === STOP_LINE).length, 1, `${who}: once: ${JSON.stringify(texts)}`);
+    assert.ok(texts[at + 1].includes('playlist'), `${who}: the next line follows it: ${JSON.stringify(texts)}`);
+    assert.ok(texts.slice(0, at).some((x) => x.includes('Where did we eat?')), `${who}: after the line it stopped: ${JSON.stringify(texts)}`);
+  }
+  assert.ok(userTexts(k.sent['model-koe'].at(-1)).some((x) => x.includes('Kokoro was stopped.')), "Koe still has the Stop's note");
+});
+
+// The final review's Astra 3 (the main session's call 10), run on the base 087766573 too: Undo's path (talk.js settled: stopKokoro, then idle) while Koe's question card
+// stands and Kokoro works. The base's loud note ended the card; the quiet one (B1 a) wakes nothing, so Undo waited for the user's answer. Undo's and Erase's stopKokoro ends the card.
+test("Undo's path (stopKokoro, then idle) while Kokoro works behind Koe's question card: the card ends with her work and idle settles (Astra 3)", async (t) => {
+  useClock(t);
+  const { release, hold } = heldKokoro();
+  const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks({ name: 'ask', input: { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] } }) }, hold });
+  k.agent.send('Where did we eat?');
+  await until(() => k.agent.koe.state.name === 'waiting' && k.agent.kokoro.state.name === 'thinking', 20_000);
+  const said = (await k.events(['out.speak'])).length;
+  k.agent.stopKokoro();
+  release();
+  await idleAtOnce(k);
+  assert.equal(k.agent.kokoro.busy, false);
+  assert.equal(k.agent.koe.busy, false, "Koe's question ended with her work");
+  assert.equal((await k.events(['out.speak'])).length, said, 'and Koe said nothing after Undo');
+});
+
+// s02-2: the sign's Stop stays up until Kokoro's last write ends, so a second press is possible: one note while the first stands; a new Stop after the user wrote again
+// is a new Stop with its own note (the flag says a note is standing, set only where it is written).
+test('two presses of the sign\'s Stop write one "Kokoro was stopped." note; a Stop after the user wrote again writes its own (s02-2)', async (t) => {
+  useClock(t);
+  const { release, hold } = heldKokoro();
+  const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks(WAIT, { waits: true }) }, hold });
+  const notes = async () => (await k.events(['note'])).filter((e) => e.data.from === 'kokoro' && e.data.text === 'Kokoro was stopped.').length;
+  k.agent.send('Where did we eat?');
+  await until(() => k.agent.kokoroWorking, 20_000);
+  k.agent.stop();
+  k.agent.stop();
+  release();
+  await idleAtOnce(k);
+  assert.equal(await notes(), 1, 'the second press wrote no second note');
+  k.agent.send('Where did we eat?');
+  await until(() => k.agent.kokoroWorking, 20_000);
+  k.agent.stop();
+  await idleAtOnce(k);
+  assertDockNotListening(k);
+  assert.equal(await notes(), 2, 'a new Stop after the user wrote again has its own note');
+});
+
+// A stop note the phone refuses (a full phone) was never heard by Koe: the flag that a note stands is cleared, so the next Stop writes it again (the user has not written since,
+// so the Stop still stands). The turn held here is the one the first Stop wound down, still winding down when the next Stop comes, not a new one.
+test('a "Kokoro was stopped." note the phone refuses is written again by the next Stop', async (t) => {
+  useClock(t);
+  const { release, hold } = heldKokoro();
+  const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks(WAIT, { waits: true }) }, hold });
+  const notes = async () => (await k.events(['note'])).filter((e) => e.data.from === 'kokoro' && e.data.text === 'Kokoro was stopped.').length;
+  const write = k.agent.channel.log.kokoro;
+  let refuse = true;
+  k.agent.channel.log.kokoro = async (/** @type {any} */ ev) => {
+    if (refuse && ev.type === 'note' && ev.texts?.[0]?.[1] === 'Kokoro was stopped.') { refuse = false; throw new StorageFullError(); }
+    return write(ev);
+  };
+  k.agent.send('Where did we eat?');
+  await until(() => k.agent.kokoroWorking, 20_000);
+  k.agent.stop();
+  await until(() => !refuse, 20_000); // the first write was refused
+  await new Promise((r) => setTimeout(r, 100)); // and its refusal has come back
+  k.agent.stopKokoro(); // the next Stop (here Undo's path, which needs no turn running), before the user wrote: Kokoro's turn is still the one the first Stop wound down (held)
+  release();
+  await idleAtOnce(k);
+  assert.equal(await notes(), 1, 'the next Stop wrote the note the first one could not');
+});
+
+// The refusal clears the mark of the note it refused, which must be the Stop's one object: a second Stop while the first note's write is still on its way
+// must not leave the mark a copy, or the refusal clears the old one and no later Stop writes the note.
+test('a second Stop while the first "Kokoro was stopped." write is still on its way, then the phone refuses it: the next Stop writes the note', async (t) => {
+  useClock(t);
+  const { release, hold } = heldKokoro();
+  const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks(WAIT, { waits: true }) }, hold });
+  const notes = async () => (await k.events(['note'])).filter((e) => e.data.from === 'kokoro' && e.data.text === 'Kokoro was stopped.').length;
+  const write = k.agent.channel.log.kokoro;
+  let seen = 0;
+  let refused = false;
+  let refuseNow = () => {};
+  const refusal = new Promise((r) => { refuseNow = () => r(undefined); });
+  k.agent.channel.log.kokoro = async (/** @type {any} */ ev) => {
+    if (ev.type === 'note' && ev.texts?.[0]?.[1] === 'Kokoro was stopped.' && !seen++) { await refusal; refused = true; throw new StorageFullError(); }
+    return write(ev);
+  };
+  k.agent.send('Where did we eat?');
+  await until(() => k.agent.kokoroWorking, 20_000);
+  k.agent.stop();
+  await until(() => seen === 1, 20_000); // the first note's write is on its way
+  k.agent.stopKokoro(); // the second Stop, before the refusal comes back
+  refuseNow();
+  await until(() => refused, 20_000);
+  await new Promise((r) => setTimeout(r, 100)); // the refusal has come back
+  assert.equal(await notes(), 0, 'the refused note is not in the log');
+  k.agent.stopKokoro(); // the next Stop (the user has not written since)
+  release();
+  await idleAtOnce(k);
+  assert.equal(await notes(), 1, 'the next Stop wrote the note the first one could not');
+});
+
 test("the dock never says Your turn beside the sign's Kokoro is working, not in the moment before Kokoro's turn begins either (it gathers the user's lines for 1.5 s, busy but not yet thinking): every state the dock is told is read with the sign (the final review's F1)", async (t) => {
   useClock(t);
   const { release, hold } = heldKokoro();
@@ -1823,7 +2020,7 @@ test("the dock never says Your turn beside the sign's Kokoro is working, not in 
   k.agent.on('state', (/** @type {any} */ s) => told.push([s.label, k.agent.kokoroWorking]));
   k.agent.send('Where did we eat?');
   await until(() => k.agent.koe.waiting && k.agent.kokoroWorking, 20_000);
-  assert.deepEqual([k.agent.state.name, k.agent.state.label], ['thinking', 'Thinking'], 'as soon as Koe waits, whatever Kokoro\'s own state is');
+  assert.deepEqual([k.agent.state.name, k.agent.state.label, k.agent.state.work], ['thinking', 'Tap to talk', 'Thinking…'], 'as soon as Koe waits, whatever Kokoro\'s own state is');
   release();
   await until(() => !k.agent.kokoro.busy && k.agent.koe.waiting, 20_000);
   assert.deepEqual([k.agent.state.name, k.agent.state.label], ['waiting', 'Your turn']);
@@ -1833,17 +2030,17 @@ test("the dock never says Your turn beside the sign's Kokoro is working, not in 
   await idleAtOnce(k);
 });
 
-test("Kokoro steps away to work on a task (its own state away, \"Working on …\") behind a Koe that waits for the user's turn: the dock says plain Thinking, and still does when Kokoro is back at its seat", async (t) => {
+test("Kokoro steps away to work on a task (its own state away, \"Working on …\") behind a Koe that waits for the user's turn: the dock's sign says Kokoro's Working on …, and Thinking… when Kokoro is back at its seat", async (t) => {
   useClock(t);
   const { release, hold } = heldKokoro();
   const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks(WAIT, { waits: true }) }, hold });
   k.agent.send('Where did we eat?');
   await until(() => k.agent.koe.waiting && k.agent.kokoro.state.name === 'thinking', 20_000);
   k.agent.kokoro.working('Looking up the restaurant');
-  assert.deepEqual([k.agent.kokoro.state.name, k.agent.kokoro.state.label], ['away', 'Working on Looking up the restaurant'], "Kokoro's own state");
-  assert.deepEqual([k.agent.state.name, k.agent.state.label], ['thinking', 'Thinking'], "the dock's, as for Kokoro thinking");
+  assert.deepEqual([k.agent.kokoro.state.name, k.agent.kokoro.state.label, k.agent.kokoro.state.work], ['away', 'Tap to talk', 'Working on Looking up the restaurant'], "Kokoro's own state");
+  assert.deepEqual([k.agent.state.name, k.agent.state.label, k.agent.state.work], ['thinking', 'Tap to talk', 'Working on Looking up the restaurant'], "the dock's: her look thinking, the sign Kokoro's words");
   k.agent.kokoro.working(null);
-  assert.deepEqual([k.agent.state.name, k.agent.state.label], ['thinking', 'Thinking']);
+  assert.deepEqual([k.agent.state.name, k.agent.state.label, k.agent.state.work], ['thinking', 'Tap to talk', 'Thinking…']);
   release();
   await until(() => !k.agent.kokoro.busy && k.agent.koe.waiting, 20_000);
   assert.deepEqual([k.agent.state.name, k.agent.state.label], ['waiting', 'Your turn']);
@@ -1873,11 +2070,11 @@ const storedPhoto = async (k) => {
   data.set(new TextEncoder().encode('1600x1200'));
   await k.ws.write(k.trip, '/files/p.webp', data, { author: 'user', type: 'image/webp', meta: { width: 1600, height: 1200 } });
 };
-/** The dock's states as they change, `name label`. @param {any} k */
+/** The dock's states as they change, `name label [work]`: the words under her and, while she works, the sign's words (State.work) beside them, both, so neither hides the other. @param {any} k */
 const dockTold = (k) => {
   /** @type {string[]} */
   const told = [];
-  k.agent.on('state', (/** @type {any} */ s) => { if (told.at(-1) !== `${s.name} ${s.label}`) told.push(`${s.name} ${s.label}`); });
+  k.agent.on('state', (/** @type {any} */ s) => { const x = `${s.name} ${s.label}${s.work ? ` [${s.work}]` : ''}`; if (told.at(-1) !== x) told.push(x); });
   return told;
 };
 
@@ -1889,31 +2086,31 @@ test("Kokoro's call sending the photo behind a Koe that has gone to sleep: the d
   const told = dockTold(k);
   k.agent.send("What's this?", { photos: [{ path: '/trip/files/p.webp' }] });
   await until(() => link.asked === 1 && k.agent.koe.state.name === 'sleeping' && !k.agent.koe.busy, 20_000);
-  assert.deepEqual(k.agent.kokoro.state, { name: 'thinking', label: 'Sending… · tap to stop', sending: true }, "Kokoro's own");
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Sending…', sending: true, over: 'sleeping' }, "the dock's");
-  assert.equal(told.at(-1), 'thinking Sending…', 'the dock was told');
+  assert.deepEqual(k.agent.kokoro.state, { name: 'thinking', label: 'Tap to talk', work: 'Sending…', sending: true }, "Kokoro's own");
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Tap to talk', work: 'Sending…', sending: true, over: 'sleeping' }, "the dock's");
+  assert.equal(told.at(-1), 'thinking Tap to talk [Sending…]', 'the dock was told');
   link.open();
   await idleAtOnce(k);
-  assert.deepEqual(told.slice(told.indexOf('thinking Sending…')), ['thinking Sending…', 'thinking Thinking', 'sleeping Tap to talk']);
+  assert.deepEqual(told.slice(told.indexOf('thinking Tap to talk [Sending…]')), ['thinking Tap to talk [Sending…]', 'thinking Tap to talk [Thinking…]', 'sleeping Tap to talk']);
   assert.ok(link.bodies[0].messages.some((/** @type {any} */ m) => m.content.some((/** @type {any} */ b) => b.type === 'image')), 'the photo went in her request');
 });
 
-test("U314: Kokoro's call waiting out a per-minute limit behind a Koe that has gone to sleep: the dock says the wait's seconds over Koe's state, with no tap to stop (a tap talks to Koe), then Thinking (rate-wait-next)", async (t) => {
+test("U314: Kokoro's call waiting out a per-minute limit behind a Koe that has gone to sleep: the dock's sign says the wait's seconds over Koe's state, then Thinking… (rate-wait-next)", async (t) => {
   useClock(t);
   const limited = { error: 'rate', retryAfter: 54_000, status: 429, message: 'Rate limit exceeded (limit: 5 requests per minute on Free Tier). Please retry in 54s' };
   const k = await agentKit([[limited, { toolCalls: [{ name: 'sleep', input: {} }] }]], { koe: { type: koeAsks({ name: 'sleep', input: {} }) }, waits: true });
   const told = dockTold(k);
   k.agent.send('Where did we eat?');
   await until(() => Boolean(k.agent.kokoro.state.rate) && k.agent.koe.state.name === 'sleeping' && !k.agent.koe.busy, 20_000);
-  assert.deepEqual(k.agent.kokoro.state, { name: 'thinking', label: 'Waiting 54 s · tap to stop', rate: { ms: 54_000 } }, "Kokoro's own");
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s', rate: { ms: 54_000 }, over: 'sleeping' }, "the dock's");
-  assert.equal(told.at(-1), 'thinking Waiting 54 s', 'the dock was told');
+  assert.deepEqual(k.agent.kokoro.state, { name: 'thinking', label: 'Tap to talk', work: 'Waiting 54 s', rate: { ms: 54_000 } }, "Kokoro's own");
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Tap to talk', work: 'Waiting 54 s', rate: { ms: 54_000 }, over: 'sleeping' }, "the dock's");
+  assert.equal(told.at(-1), 'thinking Tap to talk [Waiting 54 s]', 'the dock was told');
   await idleAtOnce(k, 120_000);
-  const from = told.indexOf('thinking Waiting 54 s');
-  assert.deepEqual([told[from + 1], told.at(-1)], ['thinking Thinking', 'sleeping Tap to talk']);
+  const from = told.indexOf('thinking Tap to talk [Waiting 54 s]');
+  assert.deepEqual([told[from + 1], told.at(-1)], ['thinking Tap to talk [Thinking…]', 'sleeping Tap to talk']);
 });
 
-test("Koe's own call sending the photo: the dock says Sending… · tap to stop, Koe's own state, then Thinking, then its answer (sending-next)", async (t) => {
+test("Koe's own call sending the photo: the dock's sign says Sending…, Koe's own state, then Thinking…, then its answer (sending-next)", async (t) => {
   useClock(t);
   const link = claudeBehind(true);
   const k = await agentKit([[sleep]], { koe: { type: CLAUDE }, fetch: link.fetch });
@@ -1921,12 +2118,13 @@ test("Koe's own call sending the photo: the dock says Sending… · tap to stop,
   const told = dockTold(k);
   k.agent.send("What's this?", { photos: [{ path: '/trip/files/p.webp' }] });
   await until(() => link.asked === 1, 20_000);
-  assert.deepEqual(k.agent.koe.state, { name: 'thinking', label: 'Sending… · tap to stop', sending: true }, "Koe's own");
+  assert.deepEqual(k.agent.koe.state, { name: 'thinking', label: 'Tap to talk', work: 'Sending…', sending: true }, "Koe's own");
   assert.deepEqual(k.agent.state, k.agent.koe.state, "the dock's: Koe's own");
   link.open();
   await idleAtOnce(k);
-  // Then Kokoro's own turn (a scripted one, which sends nothing annai sees) behind a Koe at rest: Thinking.
-  assert.deepEqual(told.slice(told.indexOf('thinking Sending… · tap to stop')), ['thinking Sending… · tap to stop', 'thinking Thinking · tap to stop', 'speaking Tap to interrupt', 'thinking Thinking', 'sleeping Tap to talk']);
+  // Then Kokoro's own turn (a scripted one, which sends nothing annai sees): its Thinking… in the sign while Koe speaks (one sign for all of her), and behind
+  // a Koe at rest.
+  assert.deepEqual(told.slice(told.indexOf('thinking Tap to talk [Sending…]')), ['thinking Tap to talk [Sending…]', 'thinking Tap to talk [Thinking…]', 'speaking Tap to interrupt [Thinking…]', 'thinking Tap to talk [Thinking…]', 'sleeping Tap to talk']);
   assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text), ['A menu.']);
   assert.ok(link.bodies[0].messages.some((/** @type {any} */ m) => m.content.some((/** @type {any} */ b) => b.type === 'image')), "the photo went in Koe's request");
 });
@@ -1942,14 +2140,15 @@ test("a stop while Kokoro's call sends the photo behind a Koe asleep, and a call
     k.agent.send("What's this?", { photos: [{ path: '/trip/files/p.webp' }] });
     if (how === 'stopped') {
       await until(() => link.asked === 1 && k.agent.koe.state.name === 'sleeping' && !k.agent.koe.busy, 20_000);
-      assert.equal(k.agent.state.label, 'Sending…', how);
-      k.agent.stopKokoro(); // the sign's Stop
+      assert.equal(k.agent.state.work, 'Sending…', how);
+      k.agent.stop(); // the sign's Stop
+      assertDockNotListening(k);
     }
     await idleAtOnce(k);
-    const from = told.indexOf('thinking Sending…');
+    const from = told.indexOf('thinking Tap to talk [Sending…]');
     assert.ok(from >= 0, `${how}: the dock said Sending…`);
     assert.ok(!told.slice(from + 1).some((x) => /Sending/.test(x)), `${how}: nothing says Sending… after it ended: ${told.slice(from)}`);
-    assert.match(told[from + 1] ?? '', /^thinking Thinking/, `${how}: the send's end says Thinking: ${told.slice(from)}`); // before the sleeping Koe's state hides it
+    assert.match(told[from + 1] ?? '', /^thinking Tap to talk \[Thinking/, `${how}: the send's end says Thinking: ${told.slice(from)}`); // before the sleeping Koe's state hides it
     assert.deepEqual([k.agent.state.name, k.agent.state.label], ['sleeping', 'Tap to talk'], how);
     assert.equal(told.at(-1), 'sleeping Tap to talk', how);
   }

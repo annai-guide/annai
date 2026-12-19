@@ -10,7 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ProviderError } from '../../src/core/llm/contract.js';
-import { agentKit, until, idleAtOnce, inTime, holdAtDoor, holdReminders, raw } from './agent-kit.js';
+import { agentKit, until, idleAtOnce, inTime, holdAtDoor, holdReminders, raw, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
 import { liveKit, soon, tone, texts, got, lives, say as sayClip } from './koe-live-kit.js';
 import { codePlugin, storedModules } from './package-kit.js';
 import { quietSession, tell, tell2, cues, notesIn, words, lines, shown, wait, textsIn, silences, SAID, PASS } from './live-flight-kit.js';
@@ -642,11 +642,16 @@ for (const [mode, o] of BOTH) {
 // housekeeping: the sign's): the wake is dropped, and its reminder is shown at the Stop, silently, once (the Stop stops her, not the reminder; spec §6.7), as a
 // Stop of a gathering turn and Start fresh show theirs. Held until then, nothing else would show it in this page: its page mark hides it from this page's open,
 // and the next start would be late.
-/** What the Stop showed: its card once, said nowhere (voice on), and its entry (not said aloud) in the conversation. @param {any} k @param {any[]} cards @param {string} scope @param {string} [words] */
+/**
+ * What the Stop showed: its card once, said nowhere (voice on), and its entry (not said aloud) in the conversation. The entry is written after the card (#remindCounted: the card
+ * first, then the log, one after the other, and it holds the half busy across both): the caller waits for idle() first (of the kit, or of the half alone while a conversation's open,
+ * which holds Halves busy, is still held). @param {any} k @param {any[]} cards @param {string} scope @param {string} [words]
+ */
 async function shownSilently(k, cards, scope, words = LEAVE) {
   assert.deepEqual(reminders(cards), [words], 'shown at the Stop, once');
   assert.equal(k.said.some((/** @type {string} */ x) => x.includes(words)), false, 'not said: silently');
-  assert.deepEqual((await k.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(scope, { types: ['reminder'] }))).map((/** @type {any} */ e) => [e.data.text, e.data.aloud ?? false]), [[words, false]], 'its entry');
+  const read = async () => (await k.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(scope, { types: ['reminder'] }))).map((/** @type {any} */ e) => [e.data.text, e.data.aloud ?? false]);
+  assert.deepEqual(await read(), [[words, false]], 'its entry');
 }
 
 test("Undo's or Erase's Stop while a conversation opens, with a wake waiting for it in the queue: its reminder is shown at the Stop, silently, and the next start shows nothing", async (t) => {
@@ -698,7 +703,7 @@ test("Undo's or Erase's Stop while a conversation opens, with a cue's wake (a pl
   assert.deepEqual(reminders(cards), ['Bixby Bridge is near'], 'and not again when the open is done');
 });
 
-test("the sign's Stop while housekeeping runs, with a wake waiting behind it in the queue: its reminder is shown at the Stop, silently, and the next start shows nothing", async (t) => {
+test("the sign's Stop while housekeeping runs, with a wake waiting behind it in the queue: its reminder is shown at the Stop, silently, and the next start shows nothing (two halves, Kokoro alone: Halves.stop, which every real Stop goes through)", async (t) => {
   useClock(t);
   /** @type {() => void} */
   let release = () => {};
@@ -720,11 +725,16 @@ test("the sign's Stop while housekeeping runs, with a wake waiting behind it in 
   k.agent.wake(fired());
   await settled(); // behind the housekeeping, held
   assert.deepEqual(await heldIn(k), [LEAVE]);
-  k.agent.stopKokoro();
+  const micBefore = micOpens(k);
+  k.agent.stop();
+  await until(() => reminders(cards).length === 1, 5000); // shown at the Stop itself, while the summary's call is still held
+  await idleAtOnce(k);
+  await shownSilently(k, cards, k.trip);
+  assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+  assertDockNotListening(k);
   release();
   await idleAtOnce(k);
   assert.equal(await summary, 'stopped');
-  await shownSilently(k, cards, k.trip);
   const next = await nextStart(k, true);
   assert.deepEqual(reminders(next.cards), [], 'nothing late');
   assert.deepEqual(await entries(k), [LEAVE]);
@@ -1515,9 +1525,9 @@ test("Koe live: open() throws while a watch's wake waits on it: its reminder is 
   }
 });
 
-// U160 (the user's pick, 2026-11-30, "A silent card at the tap"): the traveller's tap stops the session a first tap opened while a watch's wake waits on it: the
+// U160 (the user's pick, 2026-11-30, "A silent card at the tap"): the traveller's Stop stops the session a first tap opened while a watch's wake waits on it: the
 // reminder shows at once on a silent card, and nothing more comes once the attempt ends (before, nothing at the tap, then it was shown and said when the attempt ended).
-test("Koe live: a tap stops the session another tap opened while a watch's wake waits on it: the reminder shows at once on a silent card, once, and is never said", async () => {
+test("Koe live: a Stop stops the session another tap opened while a watch's wake waits on it: the reminder shows at once on a silent card, once, and is never said", async () => {
   const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
   try {
     await k.voice.unlock();
@@ -1527,8 +1537,11 @@ test("Koe live: a tap stops the session another tap opened while a watch's wake 
     await until(conn.reached, 30_000);
     k.agent.wake(train());
     await until(() => k.agent.live.owing, 30_000);
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
     await soon(async () => reminders(cards).length === 1 && (await entries(k)).length === 1);
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
     assert.equal(k.agent.live.owing, false, 'not kept for the next session');
     conn.open(); // the attempt ends
     await until(() => k.agent.live.state === 'closed', 30_000);
@@ -1545,7 +1558,7 @@ test("Koe live: a tap stops the session another tap opened while a watch's wake 
 
 // The same with an urgent watch (#now, which waits on the open in no list): its reminder shows on a silent card once the attempt the tap stopped ends (on a phone at
 // the tap, which ends a connection not yet ready), never said.
-test("Koe live: a tap stops the session another tap opened while an urgent watch's wake waits on it: the reminder shows on a silent card, once, and is never said", async () => {
+test("Koe live: a Stop stops the session another tap opened while an urgent watch's wake waits on it: the reminder shows on a silent card, once, and is never said", async () => {
   const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
   try {
     await k.voice.unlock();
@@ -1558,9 +1571,12 @@ test("Koe live: a tap stops the session another tap opened while an urgent watch
     k.agent.live.wake = (/** @type {any} */ w) => { woke = true; return wake(w); }; // the urgent mark is set as it is called
     k.agent.wake({ ...train(), urgent: true });
     await until(() => woke, 30_000); // it waits on the held connection, so nothing is idle yet
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
     conn.open(); // the attempt ends
     await soon(async () => reminders(cards).length === 1 && (await entries(k)).length === 1);
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
     await new Promise((r) => setTimeout(r, 300));
     await settled();
     await idleAtOnce(k);
@@ -1574,7 +1590,7 @@ test("Koe live: a tap stops the session another tap opened while an urgent watch
 
 // U160, the open shape: a reminder waiting to go into an open session (the traveller still speaking) when their tap closes it shows at once on a silent card;
 // before, it was kept for the next session with nothing shown or said, and could go untold while annai stayed open (probed on main, 2026-11-28).
-test("Koe live: a tap closes an open session while a watch's reminder waits to go in: the reminder shows at once on a silent card, once, never said, and no later session gets it", async () => {
+test("Koe live: a Stop closes an open session while a watch's reminder waits to go in: the reminder shows at once on a silent card, once, never said, and no later session gets it", async () => {
   const k = await liveKit([{ heard: 'Where should we eat?', said, audio: tone(1) }], { pace: 1 });
   try {
     await k.voice.unlock();
@@ -1587,8 +1603,11 @@ test("Koe live: a tap closes an open session while a watch's reminder waits to g
     await until(() => k.agent.live.view.name === 'hearing', 30_000);
     k.agent.wake(train());
     await until(() => k.agent.live.owing, 30_000);
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
     await soon(async () => reminders(cards).length === 1 && (await entries(k)).length === 1);
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
     await new Promise((r) => setTimeout(r, 300));
     await settled();
     await idleAtOnce(k);
@@ -1612,9 +1631,9 @@ const tellKoe = (k) => k.agent.channel.send('kokoro', ANSWER, 'append', 'tool', 
  */
 const answerIn = async (k, scope) => (await entries(k, scope)).filter((/** @type {string} */ x) => x === ANSWER);
 
-// U160: Kokoro's note for the traveller, waiting on the session a tap stops as it connects, stays for the next session (the user's pick, 2026-11-30): nothing
+// U160: Kokoro's note for the traveller, waiting on the session a Stop stops as it connects, stays for the next session (the user's pick, 2026-11-30): nothing
 // of it is shown or said at the tap or when the attempt ends (before, annai placed it then, shown and said), and the next session the traveller opens gets it.
-test("Koe live: a tap stops the session another tap opened while Kokoro's note for the traveller waits on it: nothing of it is shown or said, and the next session gets it", async () => {
+test("Koe live: a Stop stops the session another tap opened while Kokoro's note for the traveller waits on it: nothing of it is shown or said, and the next session gets it", async () => {
   const k = await liveKit([{ said, audio: tone(1) }, { said: 'Sure.', audio: tone(0.2) }], { pace: 1 });
   try {
     await k.voice.unlock();
@@ -1624,9 +1643,12 @@ test("Koe live: a tap stops the session another tap opened while Kokoro's note f
     await until(conn.reached, 30_000);
     await tellKoe(k);
     await until(() => k.agent.live.owing, 30_000);
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
     conn.open(); // the attempt ends
     await until(() => k.agent.live.state === 'closed', 30_000);
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
     await new Promise((r) => setTimeout(r, 300));
     await settled();
     await idleAtOnce(k);
@@ -1653,11 +1675,17 @@ test("Koe live: two stops while the first attempt still connects, Kokoro's note 
     await until(conn.reached, 30_000);
     await tellKoe(k);
     await until(() => k.agent.live.owing, 30_000);
-    assert.equal(k.agent.tap(), 'stopped');
-    assert.equal(k.agent.tap(), 'listening'); // it waits for the stopped attempt to end ("One moment…")
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
+    assert.equal(k.agent.tap(), 'listening'); // a tap opens a session once the stopped attempt ends ("One moment…")
+    const micBeforeSecond = micOpens(k);
+    k.agent.stop();
     conn.open(); // the first attempt ends
     await until(() => k.agent.live.state === 'closed' && !k.agent.live.busy, 30_000);
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
+    assertStopOpenedNoMic(k, micBeforeSecond); // the Stop opens nothing
+    assertDockNotListening(k);
     await new Promise((r) => setTimeout(r, 300));
     await settled();
     await idleAtOnce(k);
@@ -1669,9 +1697,9 @@ test("Koe live: two stops while the first attempt still connects, Kokoro's note 
   }
 });
 
-// U160's re-read (F1): a tap stops the session as it connects while Kokoro's note for the traveller waits on it, then the page goes out of view before the
+// U160's re-read (F1): a Stop stops the session as it connects while Kokoro's note for the traveller waits on it, then the page goes out of view before the
 // attempt ends: the close lets go of the wait but the note stays owed (for when the page is back, the close's own rule), never lost.
-test("Koe live: a tap stops the session another tap opened while Kokoro's note waits on it, then the page goes out of view: the note stays owed, nothing shown or said", async () => {
+test("Koe live: a Stop stops the session another tap opened while Kokoro's note waits on it, then the page goes out of view: the note stays owed, nothing shown or said", async () => {
   const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
   try {
     await k.voice.unlock();
@@ -1681,10 +1709,13 @@ test("Koe live: a tap stops the session another tap opened while Kokoro's note w
     await until(conn.reached, 30_000);
     await tellKoe(k);
     await until(() => k.agent.live.owing, 30_000);
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
     k.agent.live.close('away');
     conn.open(); // the attempt ends
     await until(() => k.agent.live.state === 'closed' && !k.agent.live.busy, 30_000);
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
     await new Promise((r) => setTimeout(r, 300));
     await settled();
     await idleAtOnce(k);
@@ -1964,7 +1995,7 @@ test("Koe live: a read of the settings refused as the session opens leaves it op
 // nothing is awaited between #start's last look at the close and "open". On 6be3017b0 it came after, and a tap or the page going out of view inside the read
 // left the session "open" with no socket: a tap answered "listening" with no microphone, a typed line went to no session and no card said so, and the quiet
 // spell never ended it. The read takes 20 ms here, and the close comes 5 ms into it.
-for (const [how, close] of /** @type {[string, (k: any) => unknown][]} */ ([['a second tap', (k) => k.agent.tap()], ['the page going out of view', (k) => k.agent.hush('away')]])) {
+for (const [how, close] of /** @type {[string, (k: any) => unknown][]} */ ([['a Stop', (k) => k.agent.stop()], ['the page going out of view', (k) => k.agent.hush('away')]])) {
   test(`Koe live: ${how} while the session reads the settings as it opens: it is closed, not open with no socket; the next tap listens and a typed line is given`, async () => {
     const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
     try {
@@ -1987,6 +2018,8 @@ for (const [how, close] of /** @type {[string, (k: any) => unknown][]} */ ([['a 
       await soon(async () => !live.busy, 5000).catch(() => assert.fail('the session is busy for ever: open, with no socket'));
       await settled();
       await idleAtOnce(k);
+      assertStopOpenedNoMic(k, 0, `the close (${how}) opened no microphone, before the next tap does`);
+      assertDockNotListening(k);
       assert.equal(k.agent.tap(), 'listening');
       assert.equal(await live.tapping, 'ok', 'the next tap did not fail');
       await until(() => live.listening, 3000).catch(() => assert.fail('the next tap said "listening" and nothing listens'));
@@ -3428,7 +3461,7 @@ test('Koe live: an urgent reminder, her first bare answer owes the ask once more
   }
 });
 
-// Cut off before she passed it on (§10.4, §7.1): a tap while Koe is saying it, a line typed then, or a tap on an urgent reminder she hasn't begun shows what the
+// Cut off before she passed it on (§10.4, §7.1): a tap while Koe is saying it, a line typed then, or the Stop on an urgent reminder she hasn't begun shows what the
 // traveller didn't hear at once, silently, and its entry settles the held copy. The session passed nothing on, so it writes no `reminder.told`.
 for (const [what, turns, cut] of /** @type {[string, any[], (k: any) => Promise<void>][]} */ ([
   ['a tap while Koe is saying the reminder', [{ said, audio: tone(8) }], async (k) => {
@@ -3439,11 +3472,14 @@ for (const [what, turns, cut] of /** @type {[string, any[], (k: any) => Promise<
     await sayingIt(k);
     k.agent.send('Which platform?', { typed: true });
   }],
-  ['a tap on an urgent reminder Koe has not begun', [{ said, audio: tone(0.3), delayMs: 5000 }], async (k) => {
+  ['a Stop on an urgent reminder Koe has not begun', [{ said, audio: tone(0.3), delayMs: 5000 }], async (k) => {
     await k.voice.unlock();
     await k.agent.wake({ ...train(), urgent: true }); // said now, the page in view: the session opens with the microphone
     await soon(async () => texts(k).length === 1 && k.agent.live.listening);
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing, and closes the microphone the session had
+    assertDockNotListening(k);
   }],
 ])) {
   test(`Koe live: ${what}: a silent card and its entry now, no word from the session that it passed it on, and nothing at the next start`, async () => {

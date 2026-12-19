@@ -198,3 +198,14 @@ test("a plugin's send with a conversation open: the agent's send at once, as bef
   assert.equal(pluginUi({ ...ctx, agent: undefined }, 'trail').shiori.send('Hello'), undefined);
   assert.deepEqual(log, ['send Hello']);
 });
+
+// The final review's s04 F1 (the main session's call 9): a car or headset `stop` key is the sign's Stop, which opens nothing; play and pause stay the tap ("I want to talk").
+test("the media keys: `stop` is the sign's Stop and never a tap; play and pause are the tap", () => {
+  /** @type {string[]} */
+  const log = [];
+  /** @type {Record<string, (() => void) | null>} */
+  const handlers = {};
+  mediaKeys({ session: { setActionHandler: (/** @type {string} */ k, /** @type {any} */ fn) => { handlers[k] = fn; } }, tap: () => log.push('tap'), stop: () => log.push('stop'), voice: { on: true, onChange: () => () => {} } });
+  for (const key of ['play', 'pause', 'stop']) handlers[key]?.();
+  assert.deepEqual(log, ['tap', 'tap', 'stop']);
+});

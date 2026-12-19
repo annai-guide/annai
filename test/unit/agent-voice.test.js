@@ -1,14 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, hear, idleAtOnce } from './agent-kit.js';
+import { agentKit, until, hear, idleAtOnce, inTime, micOpens, assertStopOpenedNoMic, assertDockNotListening, holdNextStep } from './agent-kit.js';
 import { clip, quiet, cat } from './voice-kit.js';
 import { useClock } from './clock.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
+import { STOP_LINE } from '../../src/core/agent/transcript.js';
+import { WRITE_DOWN } from '../../src/core/voice/voice.js';
 
 /** speak, as a model whose arguments stream would send it. @param {string} text @param {any} [more] */
 const speakStep = (text, more = {}) => ({ stream: true, toolCalls: [{ name: 'speak', input: { text } }], ...more });
 const say = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'speak', input: { text } }, { name: 'sleep', input: {} }] });
+const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 /** What played, in order. @param {any} k */
 const plays = (k) => k.platform.log.filter((/** @type {string} */ l) => l.startsWith('play ')).map((/** @type {string} */ l) => l.replace(/^play m-say:/, ''));
 /** The microphone's openings and closings, in order. @param {any} k */
@@ -81,7 +84,7 @@ test('voice off: speak shows a bubble and listens to nothing; the now block says
   assert.equal(typeof calls[0].speech, 'function');
 });
 
-test('tapping her while she speaks stops her, keeps where, and opens the microphone; what is said next answers (spec §10.4)', async (t) => {
+test('tapping her while she speaks cuts her voice, keeps where, and opens the microphone; what is said next answers (spec §10.4)', async (t) => {
   useClock(t);
   const k = await agentKit([[speakStep('Bixby Bridge is two miles ahead. It opened in 1932.'), say('OK, the beach.')]], { voice: { playMs: 60, speechIn: ['m-hear'], hears: ['tell me about the beach'] } });
   k.agent.send('What is ahead?');
@@ -94,6 +97,9 @@ test('tapping her while she speaks stops her, keeps where, and opens the microph
   assert.ok(!plays(k).includes('It opened in 1932.'));
   assert.equal(k.platform.log.filter((/** @type {string} */ l) => l === 'mic open').length, 1, 'one listening window, from the tap');
   assert.equal(k.requests.length, 2);
+  assert.ok(JSON.stringify(k.requests[1].messages).includes('tell me about the beach'), 'her next request carries the line heard');
+  // A tap that only cut her voice is no Stop: her turn went on, and her next request carries the cut line ("The user stopped you after: …") but no Stop line (STOP_LINE is for a turn the user ended).
+  assert.ok(!JSON.stringify(k.requests[1].messages).includes(STOP_LINE), 'no Stop line after a tap that cut her voice');
 });
 
 test('a spoken question answered only in plain text is asked again too, as a typed one is (review a2)', async (t) => {
@@ -166,7 +172,7 @@ test('tapping her while she sleeps starts listening; the first thing said wakes 
   assert.equal(k.agent.state.name, 'sleeping');
 });
 
-test('a tap nobody speaks into closes after the silence limit; a tap while she listens stops listening; voice off opens typing', async (t) => {
+test('a tap nobody speaks into closes after the silence limit; the Stop while she listens stops listening; voice off opens typing', async (t) => {
   useClock(t);
   const k = await agentKit([[say('x')]], { voice: {} });
   k.agent.tap();
@@ -176,7 +182,7 @@ test('a tap nobody speaks into closes after the silence limit; a tap while she l
   assert.equal(k.requests.length, 0);
   k.agent.tap();
   await until(() => k.agent.state.name === 'listening');
-  assert.equal(k.agent.tap(), 'stopped');
+  k.agent.stop();
   assert.equal(k.agent.state.name, 'sleeping');
   assert.equal(mics(k).at(-1), 'mic close');
   const off = await agentKit([[say('x')]], { voice: { mode: 'off' } });
@@ -655,7 +661,7 @@ for (const breaks of [1, 2]) {
 
 // A tap while annai's own piece is being said and her speak still streams in behind it stops the piece, and the rest of her speak begins no utterance (#streamed): its call
 // writes it as a bubble, "Not said aloud", as for a later speak of the reply, and not whole as said (voice: true) though nothing played.
-test("a tap stops annai's own piece while her speak still streams in behind it: her line is a bubble, not marked said, and what the user says next reaches her (spec §10.4)", async (t) => {
+test("a tap cuts annai's own piece while her speak still streams in behind it: her line is a bubble, not marked said, and what the user says next reaches her (spec §10.4)", async (t) => {
   useClock(t);
   const k = await agentKit([[speakStep(LONG, { pieceMs: 400 }), say('OK, the beach.')]], { voice: { playMs: 2000, speechIn: ['m-hear'], hears: ['tell me about the beach'] } });
   await k.voice.unlock();
@@ -695,6 +701,922 @@ test('ask is spoken too, and a spoken answer answers it; wait listens (spec §7.
   assert.equal((await results(k, 'ask'))[0].data.content, 'The user said:');
   assert.deepEqual((await results(k, 'wait')).map((/** @type {any} */ e) => e.data.content), ['The user said:', 'Nothing yet (10 seconds).']);
 });
+
+// One Shiori (the user's pick of 2026-11-30: the Stop "stops her without opening the microphone"): the Stop ends every running turn of hers, her question too, whatever it is doing; nothing
+// listens after it (the Stop closes her own listening), and what the traveller says next is a turn of its own.
+for (const phase of ['being said', 'her own listening for the answer', 'waiting for its buttons']) {
+  test(`the Stop while her spoken question is ${phase} (one Shiori): the question ends, "Stopped by the user.", nothing listens, and the next line is a turn of its own`, async (t) => {
+    useClock(t);
+    const k = await agentKit([[{ toolCalls: [{ name: 'ask', input: { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] } }] }, say('Dinner it is.')]], { voice: { speechIn: ['m-hear'], hears: [], playMs: 1000 } });
+    /** @type {string[]} */
+    const told = [];
+    k.agent.on('state', (/** @type {any} */ s) => told.push(`${s.name}/${s.wait ?? ''}`));
+    k.agent.send('Where should we eat?');
+    await until(() => (phase === 'being said' ? k.voice.speaker.speaking : k.agent.state.name === 'listening'));
+    if (phase === 'waiting for its buttons') await until(() => k.agent.state.name === 'waiting', 40_000);
+    const opens = micOpens(k);
+    const from = told.length;
+    k.agent.stop();
+    await idleAtOnce(k);
+    await new Promise((r) => setTimeout(r, 300));
+    assertStopOpenedNoMic(k, opens);
+    assert.ok(!told.slice(from).some((x) => x.startsWith('listening') || x.startsWith('opening')), `nothing listens after the Stop: ${told.slice(from)}`);
+    assert.ok(!told.slice(from).some((x) => x.startsWith('waiting')), `the dock never says Waiting for your OK after the Stop (interrupt() ends her question first, so her listening's close sets no wait for it): ${told.slice(from)}`);
+    assert.deepEqual([k.agent.state.name, k.agent.pendingId, k.agent.busy], ['sleeping', null, false], 'nothing of hers is left asking');
+    assert.deepEqual((await results(k, 'ask')).map((e) => e.data.content), ['Stopped by the user.'], 'the question ended with her turn');
+    k.agent.send('Dinner');
+    await idleAtOnce(k);
+    assert.equal(k.requests.length, 2, 'the line is a turn of its own, answered by the model');
+    assert.equal(JSON.stringify(k.requests[1].messages.at(-1)).includes('Dinner'), true, 'what the traveller said is what the model was given');
+    assert.deepEqual(plays(k).slice(-1), ['Dinner it is.']);
+  });
+}
+
+// The Stop puts the dock to sleep at once (Agent.stop); the turn it stopped winds down after that (its next request prepared, its last writes), and nothing of that sets Thinking…
+// and the sign's Stop again: the loop checks the Stop before it says Thinking… and before it asks her model, and a tap in the wind-down shows no work of the stopped turn.
+test('the Stop between her steps (her next request being prepared): the dock stays sleeping, no Thinking… and no new request after it', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, sleep]]);
+  const step = holdNextStep(k);
+  /** @type {string[]} */
+  const states = [];
+  k.agent.on('state', (s) => states.push(`${s.name}${s.work ? `[${s.work}]` : ''}`));
+  k.agent.send('What files do we have?');
+  await inTime(step.reached, 'her turn never reached the preparation of its next request');
+  const from = states.length;
+  k.agent.stop();
+  assert.deepEqual([k.agent.state.name, k.agent.state.work], ['sleeping', undefined], 'asleep at once, before the turn winds down');
+  step.open();
+  await idleAtOnce(k);
+  assert.deepEqual([...new Set(states.slice(from))], ['sleeping'], `only sleeping after the Stop: ${states.slice(from)}`);
+  assert.equal(k.requests.length, 1, 'her model was not asked again after the Stop');
+  assert.deepEqual((await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'stopped').length, 1, 'her turn ended as stopped');
+});
+
+test('a tap in the stopped turn\'s wind-down listens ("One moment…", Listening) with no work of hers beside it', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, sleep]], { voice: { speechIn: ['m-hear'], hears: [] } });
+  const step = holdNextStep(k);
+  /** @type {string[]} */
+  const states = [];
+  k.agent.on('state', (s) => states.push(`${s.name}${s.work ? `[${s.work}]` : ''}`));
+  k.agent.send('What files do we have?');
+  await inTime(step.reached, 'her turn never reached the preparation of its next request');
+  const from = states.length;
+  k.agent.stop();
+  assert.equal(k.agent.tap(), 'listening', 'a tap after the Stop talks');
+  assert.deepEqual([k.agent.state.name, k.agent.state.work], ['opening', undefined], 'One moment…, with no work of the stopped turn beside it');
+  await until(() => k.platform.mic.isOpen(), 20_000);
+  assert.equal(k.agent.state.name, 'listening');
+  assert.equal(k.agent.state.work, undefined, 'no work of the stopped turn beside it');
+  step.open();
+  await idleAtOnce(k);
+  assert.deepEqual([...new Set(states.slice(from))].filter((x) => x.includes('[')), [], `no sign after the Stop: ${states.slice(from)}`);
+  assert.equal(k.requests.length, 1, 'her model was not asked again after the Stop');
+});
+
+// A tap in the stopped turn's wind-down whose microphone can't open (denied) shows the dock's work again for a turn still busy (#rework): after a Stop that is no work of hers.
+test("the Stop, then a tap whose microphone is refused, both inside the stopped turn's wind-down: the dock goes back to sleeping, no Thinking… and no Stop come back", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, sleep]], { voice: { speechIn: ['m-hear'], hears: [], micFails: 'NotAllowedError' } });
+  const step = holdNextStep(k);
+  /** @type {string[]} */
+  const states = [];
+  k.agent.on('state', (s) => states.push(`${s.name}${s.work ? `[${s.work}]` : ''}`));
+  k.agent.send('What files do we have?');
+  await inTime(step.reached, 'her turn never reached the preparation of its next request');
+  const from = states.length;
+  k.agent.stop();
+  assert.equal(k.agent.tap(), 'listening', 'the tap started');
+  await until(() => !k.agent.tapOpening, 20_000);
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["annai can't use the microphone"], "the refusal's card");
+  assert.deepEqual([k.agent.state.name, k.agent.state.work], ['sleeping', undefined], 'the refused tap leaves the dock asleep, her turn still winding down');
+  step.open();
+  await idleAtOnce(k);
+  assert.deepEqual([...new Set(states.slice(from))].filter((x) => x.includes('[')), [], `no sign after the Stop: ${states.slice(from)}`);
+  assert.equal(k.requests.length, 1, 'her model was not asked again after the Stop');
+});
+
+// The tap's microphone opened in the stopped turn's wind-down hears a line: the line is the next turn, and until its Thinking… the dock shows the open microphone, Hearing you while they
+// speak and then Listening (the rule for a stopped spell, #setState), then Thinking…. It never shows "Tap to talk" while that microphone is open: that is the Stop's sleeping with no
+// microphone open, and the stopped turn winding down has no work to show again for the line. Once the stopped turn ends it closes that microphone (#afterTurn), and the dock follows the
+// close (the door in #closeEar: for a stopped spell, the Stop's sleeping), true until the line's own turn begins with Thinking….
+test("the Stop, a tap in the stopped turn's wind-down, then a line said into it: the dock shows Hearing you, then Listening while the microphone is open, and Tap to talk only once the stopped turn's end closes it", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, say('Lunch at the bakery.')]], { voice: { speechIn: ['m-hear'], hears: ['where can we have lunch'] } });
+  const step = holdNextStep(k);
+  /** @type {string[]} */
+  const states = [];
+  k.agent.on('state', (s) => states.push(`${s.name}${s.work ? `[${s.work}]` : ''}`));
+  k.agent.send('What files do we have?');
+  await inTime(step.reached, 'her turn never reached the preparation of its next request');
+  k.agent.stop();
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => k.platform.mic.isOpen(), 20_000);
+  const from = states.length;
+  await hear(k, 'where-lunch');
+  // Two of her seconds, well inside the tap's 8: the line is heard and routed, and her stopped turn still winds down, held at its door.
+  await new Promise((r) => setTimeout(r, 2 * k.agent.secondMs));
+  assert.equal(k.requests.length, 1, 'her stopped turn is still winding down');
+  assert.deepEqual(states.slice(from), ['hearing', 'listening'], `Hearing you, then Listening, and no Tap to talk after it: ${states.slice(from)}`);
+  assert.equal(k.agent.state.name, 'listening');
+  step.open();
+  await idleAtOnce(k);
+  assert.deepEqual(states.slice(from, states.indexOf('thinking[Thinking…]', from) + 1), ['hearing', 'listening', 'sleeping', 'thinking[Thinking…]'], `Hearing you, Listening, the Stop's sleeping once the stopped turn's end closes the microphone, then her next turn's Thinking…: ${states.slice(from)}`);
+  assert.equal(k.requests.length, 2, 'the line was her next turn');
+});
+
+// The wind-down of a stopped turn can last seconds (her turn writes down what it heard: a real speech-to-text call). A tap made in it opens a microphone, and the dock says what
+// is true of it while it is open: Listening once the line is said (not Hearing you after they stopped, not Tap to talk), until the tap's own 8 s end closes it (nothing said moves it), and then Tap to talk.
+for (const how of ['stop', 'open']) {
+  test(`${how === 'stop' ? 'the Stop' : 'another conversation opened'} while her turn, which has spoken, writes down what it heard, then a tap and a line: the dock says Listening with the microphone open until the tap's 8 s end, over the held wind-down`, async (t) => {
+    useClock(t);
+    /** @type {() => void} */
+    let release = () => {};
+    const held = new Promise((r) => { release = () => r(undefined); });
+    let writing = false;
+    const k = await agentKit([[say('Somewhere near.'), { text: 'where should we eat' }, say('Hello there.'), { text: 'what about dinner' }]], {
+      models: [{ input: ['text', 'image', 'audio'] }], voice: { speechIn: ['send-audio'] },
+      hold: async (/** @type {any} */ c) => { if (c.request.system === WRITE_DOWN) { writing = true; await held; } },
+    });
+    const other = await createTrip(k.ws, { title: 'Ramen crawl' });
+    const dock = () => `${k.agent.state.name}${k.agent.state.work ? `[${k.agent.state.work}]` : ''}, microphone ${k.platform.mic.isOpen() ? 'open' : 'closed'}`;
+    k.agent.tap();
+    await until(() => mics(k).at(-1) === 'mic open');
+    await hear(k, 'where-eat');
+    await until(() => writing, 20_000); // her turn has spoken and writes down what it heard
+    const opening = how === 'open' ? k.agent.open(other) : null;
+    if (how === 'stop') k.agent.stop();
+    assert.equal(k.agent.tap(), 'listening');
+    await until(() => mics(k).at(-1) === 'mic open', 20_000);
+    await new Promise((r) => setTimeout(r, 5 * k.agent.secondMs)); // the line comes late in the tap's 8 s: the tap's own end (3 s after the line) stands, and the line does not move it
+    await hear(k, 'first-one');
+    /** @type {string[]} */
+    const seen = [];
+    for (let i = 0; i < 8; i++) {
+      await new Promise((r) => setTimeout(r, 0.5 * k.agent.secondMs));
+      seen.push(`${(i + 1) * 0.5} s: ${dock()}`);
+    }
+    // Half a second apart, from the line to 2.5 s: Listening and the microphone open. The tap's 8 s end (3 s after the line) closes it: Tap to talk, no microphone, for good.
+    assert.deepEqual(seen.slice(0, 5), Array.from({ length: 5 }, (_, i) => `${(i + 1) * 0.5} s: listening, microphone open`), `Listening while the microphone is open: ${seen}`);
+    assert.deepEqual(seen.slice(6), ['3.5 s: sleeping, microphone closed', '4 s: sleeping, microphone closed'], `the tap's 8 s end closes the microphone and the dock goes with it: ${seen}`);
+    release();
+    if (opening) await opening;
+    await until(() => k.said.includes('Hello there.'), 20_000);
+    await idleAtOnce(k);
+  });
+
+  // Its held wait is a transcription that ignores the signal: a kit's. A real one takes the call's signal (voice.js #resolve, #hear), and a Stop or an open cuts it, so the spell is
+  // soon over; what this pins is the dock's rule for a wind-down held that long. The write-down of the test above (#afterTurn's, no signal) is the field's.
+  test(`${how === 'stop' ? 'the Stop' : 'another conversation opened'} while her turn waits for what it heard to be written down, then a tap and two lines into it: Listening 3 s after the first line and 4 s after the second, the microphone open`, async (t) => {
+    useClock(t);
+    const k = await agentKit([[sleep, say('Somewhere near.'), sleep, sleep, sleep]], { voice: { speechIn: ['m-hear'], hears: ['where should we eat', 'ramen please', 'and a beer'] } });
+    const transcribe = k.llm.transcribe;
+    /** @type {() => void} */
+    let release = () => {};
+    const held = new Promise((r) => { release = () => r(undefined); });
+    let writing = false;
+    let n = 0;
+    k.llm.transcribe = async (/** @type {any} */ c) => { if (++n === 1) { writing = true; await held; } return transcribe(c); };
+    const other = await createTrip(k.ws, { title: 'Ramen crawl' });
+    const dock = () => `${k.agent.state.name}, microphone ${k.platform.mic.isOpen() ? 'open' : 'closed'}`;
+    k.agent.send('Show me the hotel.');
+    await idleAtOnce(k);
+    k.agent.tap();
+    await until(() => mics(k).at(-1) === 'mic open');
+    await hear(k, 'where-eat');
+    await until(() => writing, 20_000); // her turn waits for its words
+    const opening = how === 'open' ? k.agent.open(other) : null;
+    if (how === 'stop') k.agent.stop();
+    k.agent.tap();
+    await until(() => mics(k).at(-1) === 'mic open', 20_000);
+    await hear(k, 'first-one');
+    await new Promise((r) => setTimeout(r, 3 * k.agent.secondMs));
+    assert.equal(dock(), 'listening, microphone open', 'three seconds after the first line');
+    await hear(k, 'first-one'); // a second line into the same microphone
+    await new Promise((r) => setTimeout(r, 4 * k.agent.secondMs));
+    assert.equal(dock(), 'listening, microphone open', 'four seconds after the second line');
+    release();
+    if (opening) await opening;
+    await idleAtOnce(k, 60_000);
+  });
+}
+
+// The door (#closeEar): the dock never says Listening or Hearing you while no microphone is open, whoever closed it. Every close passes #closeEar, and a close that leaves the dock on
+// those words makes it follow: her work again while a turn runs (a stopped spell: the Stop's sleeping), else she sleeps. The pins below are the closes that once set nothing: each reads the
+// dock and the microphone after the close (every half second; the interrupt() pin reads once). The last, a tap still opening, is the rule's own (#setState reads an open microphone from the
+// ear's session), not the door's.
+/** The dock's words and whether the fake microphone is open. @param {any} k */
+const dockAndMic = (k) => `${k.agent.state.name}${k.agent.state.work ? `[${k.agent.state.work}]` : ''} mic=${k.platform.mic.isOpen() ? 'open' : 'closed'}`;
+/** The dock and the microphone, read every half second, n times. @param {any} k @param {number} n */
+const readsOf = async (k, n) => {
+  /** @type {string[]} */
+  const got = [];
+  for (let i = 0; i < n; i++) {
+    await new Promise((r) => setTimeout(r, 0.5 * k.agent.secondMs));
+    got.push(dockAndMic(k));
+  }
+  return got;
+};
+/** Every read is `want`. @param {string[]} got @param {string} want @param {string} why */
+const allReads = (got, want, why) => assert.deepEqual([...new Set(got)], [want], `${why}: ${got.join(' | ')}`);
+/** A door a test holds shut until it lets go. */
+const latch = () => {
+  /** @type {() => void} */
+  let release = () => {};
+  const held = new Promise((r) => { release = () => r(undefined); });
+  return { held, release };
+};
+/** A kit whose model hears sound, so her turn writes down what it heard at its end; that write-down is held until `release`. @param {any[]} script */
+const heldWriteDown = async (script) => {
+  const wd = latch();
+  const w = { writing: false, release: wd.release };
+  const k = await agentKit([script], {
+    models: [{ input: ['text', 'image', 'audio'] }], voice: { speechIn: ['send-audio'] },
+    hold: async (/** @type {any} */ c) => { if (c.request.system === WRITE_DOWN) { w.writing = true; await wd.held; } },
+  });
+  return { k, w };
+};
+/** Her model's first call is held: she thinks until it is let go. @param {any[]} script */
+const heldThinking = async (script) => {
+  const model = latch();
+  let calls = 0;
+  const k = await agentKit([script], { voice: { speechIn: ['m-hear'], hears: [] }, hold: async () => { if (++calls === 1) await model.held; } });
+  k.agent.send('Where should we eat?');
+  await until(() => calls === 1);
+  return { k, release: model.release };
+};
+
+// The plainest path: no Stop, no tap over her work, no other conversation. Older than the branch, but not the same on base: there the close set nothing and over() set Thinking… only while it was
+// routing a line, so the dock read Listening over the closed microphone through the write-down; the door (#closeEar) is what shows her work instead.
+test("a voice turn, she speaks as her last call and listens, nobody answers: once her listening's time has closed the microphone the dock shows her work to her turn's end (it writes down what it heard), never Listening", async (t) => {
+  useClock(t);
+  const { k, w } = await heldWriteDown([{ toolCalls: [{ name: 'speak', input: { text: 'Lunch or dinner?' } }] }, { text: 'where should we eat' }]);
+  k.agent.tap();
+  await until(() => mics(k).at(-1) === 'mic open');
+  await hear(k, 'where-eat');
+  await until(() => w.writing, 120_000);
+  allReads(await readsOf(k, 6), 'thinking[Thinking…] mic=closed', 'her work, while her turn writes down what it heard');
+  w.release();
+  await idleAtOnce(k, 60_000);
+  assert.equal(dockAndMic(k), 'sleeping mic=closed');
+});
+
+for (const how of ['stop', 'open']) {
+  test(`${how === 'stop' ? 'the Stop' : 'another conversation opened'}, a tap and a line, then the stopped turn's end closes the line's microphone: the dock says she sleeps while that turn writes down what it heard, never Listening`, async (t) => {
+    useClock(t);
+    const wd = latch();
+    let writing = 0;
+    const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Let me check.' } }, { name: 'list', input: { path: '/trip/' } }] }, { text: 'where should we eat' }, say('Hello there.'), { text: 'what about dinner' }]], {
+      models: [{ input: ['text', 'image', 'audio'] }], voice: { speechIn: ['send-audio'] },
+      hold: async (/** @type {any} */ c) => { if (c.request.system === WRITE_DOWN && ++writing === 1) await wd.held; },
+    });
+    const other = await createTrip(k.ws, { title: 'Ramen crawl' });
+    const step = holdNextStep(k);
+    k.agent.tap();
+    await until(() => mics(k).at(-1) === 'mic open');
+    await hear(k, 'where-eat');
+    await inTime(step.reached, 'her turn never reached the preparation of its next request');
+    const opening = how === 'open' ? k.agent.open(other) : null;
+    if (how === 'stop') k.agent.stop();
+    k.agent.tap();
+    await until(() => mics(k).at(-1) === 'mic open', 20_000);
+    await hear(k, 'first-one');
+    await new Promise((r) => setTimeout(r, 2 * k.agent.secondMs));
+    assert.equal(dockAndMic(k), 'listening mic=open', 'the line is said, its microphone open: Listening');
+    step.open();
+    allReads(await readsOf(k, 10), 'sleeping mic=closed', "the stopped turn's end closed the microphone");
+    wd.release();
+    if (opening) await opening;
+    await idleAtOnce(k, 60_000);
+  });
+}
+
+for (const stopped of [true, false]) {
+  test(`${stopped ? 'the Stop, a tap and a line' : 'a tap listening over her work'}, then another conversation opens while her turn still writes down what it heard: the dock ${stopped ? 'says she sleeps' : 'shows her work'}, never Listening`, async (t) => {
+    useClock(t);
+    const { k, w } = await heldWriteDown([say('Somewhere near.'), { text: 'where should we eat' }, say('Hello there.'), { text: 'what about dinner' }]);
+    const other = await createTrip(k.ws, { title: 'Ramen crawl' });
+    k.agent.tap();
+    await until(() => mics(k).at(-1) === 'mic open');
+    await hear(k, 'where-eat');
+    await until(() => w.writing, 20_000);
+    if (stopped) k.agent.stop();
+    k.agent.tap();
+    await until(() => mics(k).at(-1) === 'mic open', 20_000);
+    if (stopped) await hear(k, 'first-one');
+    await new Promise((r) => setTimeout(r, 1 * k.agent.secondMs));
+    assert.equal(dockAndMic(k), stopped ? 'listening mic=open' : 'listening[Thinking…] mic=open');
+    const opening = k.agent.open(other);
+    allReads(await readsOf(k, 8), stopped ? 'sleeping mic=closed' : 'thinking[Thinking…] mic=closed', 'the open closed the microphone');
+    w.release();
+    await opening;
+    await idleAtOnce(k, 60_000);
+  });
+}
+
+test('voice goes off while a tap listens over her work: the dock shows her work again, never Listening', async (t) => {
+  useClock(t);
+  const { k, release } = await heldThinking([say('Here.')]);
+  k.agent.tap();
+  await until(() => mics(k).at(-1) === 'mic open', 20_000);
+  assert.equal(dockAndMic(k), 'listening[Thinking…] mic=open');
+  await k.voice.choose('off');
+  allReads(await readsOf(k, 4), 'thinking[Thinking…] mic=closed', 'voice going off closed the microphone');
+  release();
+  await idleAtOnce(k, 60_000);
+});
+
+test('the microphone stops (sound stuck) while a tap listens over her work: the card says why and the dock shows her work again, never Listening', async (t) => {
+  useClock(t);
+  const { k, release } = await heldThinking([say('Here.')]);
+  await k.voice.unlock();
+  k.agent.tap();
+  await until(() => mics(k).at(-1) === 'mic open', 20_000);
+  assert.equal(dockAndMic(k), 'listening[Thinking…] mic=open');
+  k.voice.soundStopped();
+  allReads(await readsOf(k, 4), 'thinking[Thinking…] mic=closed', 'the failure closed the microphone');
+  assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ['Tap the screen so Shiori can speak'], "the card says why: sound got stuck");
+  release();
+  await idleAtOnce(k, 60_000);
+});
+
+// Older than the branch (base's interrupt() has the same line). On the kit clock, as the pins around it: the poll below and the window's own time are both virtual, so the poll sees the open
+// window before its time can pass (the real-clock version waited for a window of 190 ms, polled every 2 ms).
+test('asleep, the window after she spoke listening, then interrupt() (Erase\'s, Start fresh\'s): the dock says she sleeps, not Listening for good', async (t) => {
+  useClock(t);
+  const model = latch();
+  let calls = 0;
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Which day?' } }] }, { text: 'Tuesday it is.' }]], {
+    voice: { speechIn: ['m-hear'], hears: ['the first one'] }, hold: async () => { if (!calls++) await model.held; },
+  });
+  k.agent.send('Plan our day');
+  await until(() => calls === 1);
+  k.agent.send('Tuesday'); // typed before her line listens: nothing is open as the turn ends, so the window after her line opens anew
+  model.release();
+  await until(() => k.agent.listensOn && !k.agent.busy && k.platform.mic.isOpen(), 20_000);
+  k.agent.interrupt();
+  assert.equal(dockAndMic(k), 'sleeping mic=closed');
+  await idleAtOnce(k, 60_000);
+});
+
+// A tap over her work, its open still inside Voice.open (the ear is set, no microphone yet): her next step sets Thinking…, and the rule reads an open microphone from the ear's session.
+test('a tap over her work whose microphone is still opening when her next step sets Thinking…: the dock keeps One moment…, not Listening before any microphone', async (t) => {
+  useClock(t);
+  const first = latch();
+  const second = latch();
+  let calls = 0;
+  const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, { toolCalls: [{ name: 'sleep', input: {} }] }]], {
+    voice: { speechIn: ['m-hear'], hears: [] }, hold: async () => { calls++; if (calls === 1) await first.held; else if (calls === 2) await second.held; },
+  });
+  const how = k.voice.howToListen.bind(k.voice);
+  let armed = false;
+  k.voice.howToListen = async (/** @type {any[]} */ ...a) => { const r = await how(...a); armed = true; return r; };
+  const settings = k.voice.settings.bind(k.voice);
+  const open = latch();
+  let reached = false;
+  k.voice.settings = async (/** @type {any[]} */ ...a) => { if (armed && !reached) { reached = true; await open.held; } return settings(...a); };
+  /** @type {string[]} */
+  const states = [];
+  k.agent.send('What files do we have?');
+  await until(() => calls === 1);
+  k.agent.on('state', () => states.push(dockAndMic(k)));
+  k.agent.tap();
+  await until(() => reached, 20_000); // inside Voice.open: the ear is set, no microphone yet
+  first.release();
+  await until(() => calls === 2, 20_000); // her next step has set Thinking… under the tap, and her second call is held: her turn still runs
+  assert.ok(states.includes('opening[Thinking…] mic=closed'), `her next step's Thinking… was recorded under the opening tap: ${states.join(' | ')}`);
+  assert.deepEqual(states.filter((s) => /^(listening|hearing).*mic=closed$/.test(s)), [], `Listening before the microphone opened: ${states.join(' | ')}`);
+  assert.equal(dockAndMic(k), 'opening[Thinking…] mic=closed');
+  open.release();
+  await until(() => k.platform.mic.isOpen(), 20_000);
+  await until(() => k.agent.state.name === 'listening', 20_000);
+  assert.equal(dockAndMic(k), 'listening[Thinking…] mic=open');
+  k.agent.stop();
+  second.release();
+  await idleAtOnce(k, 60_000);
+});
+
+// The door's Hearing you arm: a close while a line is being said (the dock says Hearing you) must not leave those words over the closed microphone. Voice going off flushes the line as a segment, which
+// routes after the close, so the door (#closeEar) is what clears the words there; another conversation opening lets the line go (#route drops it) and sets the dock itself (open(): sleeping), so there
+// the door is not the only thing that clears them. Free: the window after she spoke, nothing busy.
+/** Someone starts a line and is still saying it: a fed clip with no pause after it. @param {any} k */
+const midLine = async (k) => k.platform.mic.feed(cat(quiet(0.3), (await clip('gas-station')).subarray(0, 12_000)), 16_000);
+for (const [how, want] of /** @type {const} */ ([['voice goes off', 'thinking[Thinking…] mic=closed'], ['another conversation opens', 'sleeping mic=closed']])) {
+  test(`${how} while a line is said into a tap's microphone over her work: the dock never says Hearing you after the close`, async (t) => {
+    useClock(t);
+    const { k, release } = await heldThinking([sleep]);
+    const other = await createTrip(k.ws, { title: 'Ramen crawl' });
+    k.agent.tap();
+    await until(() => mics(k).at(-1) === 'mic open', 20_000);
+    await midLine(k);
+    await until(() => k.agent.state.name === 'hearing', 20_000);
+    const opening = how === 'voice goes off' ? k.voice.choose('off') : k.agent.open(other);
+    allReads(await readsOf(k, 4), want, `the close came while they spoke (${how})`);
+    release();
+    await opening;
+    await idleAtOnce(k, 60_000);
+  });
+}
+
+test('voice goes off while a line is said into the window after she spoke (nothing busy): the dock says she sleeps, never Hearing you or Listening over the closed microphone', async (t) => {
+  useClock(t);
+  const model = latch();
+  let calls = 0;
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Which day?' } }] }, { text: 'Tuesday it is.' }, sleep]], {
+    voice: { speechIn: ['m-hear'], hears: ['the first one'] }, hold: async () => { if (!calls++) await model.held; },
+  });
+  /** @type {string[]} */
+  const states = [];
+  k.agent.send('Plan our day');
+  await until(() => calls === 1);
+  k.agent.send('Tuesday'); // typed before her line listens: nothing is open as the turn ends, so the window after her line opens anew
+  model.release();
+  await until(() => k.agent.listensOn && !k.agent.busy && k.platform.mic.isOpen(), 20_000);
+  await midLine(k);
+  await until(() => k.agent.state.name === 'hearing', 20_000);
+  k.agent.on('state', () => states.push(dockAndMic(k)));
+  await k.voice.choose('off');
+  await idleAtOnce(k, 60_000);
+  assert.deepEqual(states.filter((s) => /^(hearing|listening)/.test(s)), [], `no Hearing you or Listening after the close: ${states.join(' | ')}`);
+  assert.equal(dockAndMic(k), 'sleeping mic=closed');
+});
+
+/**
+ * A conversation of five long answers (111,030 tokens of prompt each), an hour and a minute ago, whose next turn starts cold and due: it tidies up the conversation first (a slow
+ * summary: the dock says "Working on tidying up the conversation"). Her voice is on, the clock the kit's. @param {import('node:test').TestContext} t
+ */
+const dueCold = async (t) => {
+  useClock(t);
+  const LONG = { input: 460, cacheRead: 100131, cacheWrite: 8718, cacheWrite1h: 1721, output: 893, reasoning: 0 };
+  const k = await agentKit([[...Array.from({ length: 5 }, (_, i) => ({ ...say(`Answer ${i}`), usage: LONG })), say('Back.')]], {
+    models: [{ providerId: 'claude-opus-5-5', contextWindow: 1_000_000, cacheTtls: ['5m', '1h'] }], utility: [{ text: 'Too slow.', delayMs: 20_000 }],
+    agent: { timers: { set: () => 1, clear: () => {} } }, voice: { speechIn: ['m-hear'], hears: [] },
+  });
+  for (const line of ['Question 0', 'Question 1', 'Question 2', 'Question 3', 'Question 4']) {
+    k.agent.send(line);
+    await idleAtOnce(k, 60_000);
+  }
+  await new Promise((r) => setTimeout(r, 61 * 60_000));
+  return k;
+};
+
+// The door's #rework gives her work back whatever it is: while she tidies up the conversation (the cold summary before her turn), a tap's 8 s close leaves her tidying on the dock, not Thinking….
+test('a tap listens while she tidies up the conversation, then its 8 s close the microphone: the dock says she is tidying again, not Thinking…', async (t) => {
+  const k = await dueCold(t);
+  k.agent.send('I am back');
+  await until(() => k.agent.state.name === 'away', 20_000); // the summary is being made (slow)
+  assert.equal(k.agent.state.work, 'Working on tidying up the conversation');
+  k.agent.tap();
+  await until(() => mics(k).at(-1) === 'mic open', 20_000);
+  assert.deepEqual([k.agent.state.name, k.agent.state.work], ['listening', 'Working on tidying up the conversation'], 'the tap listens beside her work');
+  await until(() => mics(k).at(-1) === 'mic close', 20_000); // the tap's 8 s
+  assert.deepEqual([k.agent.state.name, k.agent.state.work], ['away', 'Working on tidying up the conversation'], 'her tidying again, not Thinking…');
+  k.agent.stop();
+  await idleAtOnce(k, 60_000);
+});
+
+// The stopped spell's rule (#setState): a call that sets her work after the Stop (here the tidy-up, whose state is set after reads the Stop landed in) shows the open microphone of a tap made after
+// the Stop, and once a line has made it her turn's (no longer the tap's) the rule's stopped branch decides: Hearing you while a second line is being said (it has no pause after it), not Listening.
+test('the Stop while the turn reads her to-do list, then a tap, a line, and a second line being said, then the tidy-up sets its state: the dock says Hearing you, not Listening or tidying', async (t) => {
+  const k = await dueCold(t);
+  const read = latch();
+  const readText = k.ws.readText.bind(k.ws);
+  let reached = false;
+  k.ws.readText = async (/** @type {string} */ scope, /** @type {string} */ path) => {
+    if (path === '/todo.md' && !reached) { reached = true; await read.held; }
+    return readText(scope, path);
+  };
+  k.agent.send('I am back');
+  await until(() => reached, 20_000);
+  k.agent.stop();
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => mics(k).at(-1) === 'mic open', 20_000);
+  await hear(k, 'first-one'); // the tap's line: it makes the microphone her turn's
+  await new Promise((r) => setTimeout(r, 1 * k.agent.secondMs));
+  assert.equal(dockAndMic(k), 'listening mic=open', 'the line is routed');
+  await midLine(k);
+  await until(() => k.agent.state.name === 'hearing', 20_000);
+  /** @type {string[]} */
+  const states = [];
+  k.agent.on('state', () => states.push(dockAndMic(k)));
+  read.release(); // the turn goes on to its tidy-up, and the rule decides what its state shows
+  await idleAtOnce(k, 60_000);
+  // The tidy-up's state shows the open microphone, Hearing you (never Listening, never tidying); then the stopped turn's end closes the microphone, and the line's own turn (tidying again) follows.
+  assert.deepEqual(states.slice(0, 2), ['hearing mic=open', 'sleeping mic=closed'], `the tidy-up's state after the Stop, then the stopped turn's end: ${states.join(' | ')}`);
+});
+
+// The door's offline arm: a close with nothing busy says Offline when annai is offline, not Tap to talk.
+test("a tap's 8 s close the microphone with nothing busy while annai is offline: the dock says Offline, not Tap to talk", async (t) => {
+  useClock(t);
+  const k = await agentKit([[say('Hello.')]], { voice: { speechIn: ['m-hear'], hears: [] }, agent: { online: () => false } });
+  k.agent.tap();
+  await until(() => mics(k).at(-1) === 'mic open', 20_000);
+  assert.equal(dockAndMic(k), 'listening mic=open');
+  await new Promise((r) => setTimeout(r, 9 * k.agent.secondMs));
+  assert.equal(dockAndMic(k), 'offline mic=closed', "the tap's 8 s closed the microphone and the dock says Offline");
+});
+
+// A tap's microphone already open over her work when she asks with buttons (her turn began with voice off, so her question is no spoken one: #waitFor): it serves her question as a
+// microphone that opens after it does (#tapListen). The dock says Listening, the line said into it answers her question (not a line queued behind it, "[heard while you were
+// thinking]"), her reply to it is said aloud, and with nothing said the card waits for its buttons once the tap's 8 s have closed it.
+for (const said of [true, false]) {
+  test(`a tap's microphone is open over her work when she asks with buttons (voice off at her turn's start): it listens for the answer, ${said ? 'the line said into it answers her question' : 'and when its 8 s close it the card waits for its buttons'}`, async (t) => {
+    useClock(t);
+    const model = latch();
+    let calls = 0;
+    const k = await agentKit([[{ toolCalls: [{ name: 'ask', input: { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] } }] }, say('Lunch it is.')]], {
+      voice: { speechIn: ['m-hear'], hears: ['where can we have lunch'] }, hold: async () => { if (++calls === 1) await model.held; },
+    });
+    await k.voice.choose('off');
+    k.agent.send('Plan our lunch');
+    await until(() => calls === 1);
+    await k.voice.choose('on');
+    k.agent.tap();
+    await until(() => mics(k).at(-1) === 'mic open', 20_000);
+    model.release();
+    await until(() => k.agent.asking && k.agent.pendingId !== null, 20_000);
+    assert.equal(dockAndMic(k), 'listening mic=open', 'her question waits and the open microphone listens for its answer');
+    if (said) {
+      await hear(k, 'where-eat');
+      await idleAtOnce(k, 60_000);
+      assert.deepEqual((await results(k, 'ask')).map((/** @type {any} */ e) => e.data.content), ['The user said:'], 'the line answered her question');
+      assert.deepEqual(k.requests[1].messages.at(-1).parts.map((/** @type {any} */ p) => p.text ?? p.content), ['The user said:', 'where can we have lunch'], 'her next request carries it as the answer, no line queued behind it');
+      assert.deepEqual(plays(k), ['Lunch it is.'], 'her reply to an answer said into the microphone is said aloud');
+    } else {
+      await new Promise((r) => setTimeout(r, 9 * k.agent.secondMs)); // the tap's 8 s and a second
+      allReads(await readsOf(k, 4), 'waiting mic=closed', "the tap's 8 s closed the microphone and her question waits for its buttons");
+      assert.equal(k.agent.asking, true);
+      k.agent.stop();
+      await idleAtOnce(k, 60_000);
+    }
+  });
+}
+
+// A tap's microphone while she works ends 8 s from the tap, and nothing said or judged moves it (spec §10.4): a second line inside those 8 s is heard, a line after them needs another tap.
+// Each line takes 3 s to say (the speech, the clock, then the pause).
+/** One line said over 3 s: its first half, the clock 3 s on, then the rest and the pause that ends it. @param {any} k @param {string} name */
+const saidOver3s = async (k, name) => {
+  const full = await clip(name);
+  k.platform.mic.feed(cat(quiet(0.3), full.subarray(0, 8_000)), 16_000);
+  await new Promise((r) => setTimeout(r, 3 * k.agent.secondMs));
+  k.platform.mic.feed(cat(full.subarray(8_000), quiet(1)), 16_000);
+};
+test("lines said into a tap's microphone while she works: a second line inside the tap's 8 s is heard, and the second moves nothing: the microphone closes at the tap's end", async (t) => {
+  useClock(t);
+  const model = latch();
+  let calls = 0;
+  const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, sleep]], {
+    voice: { speechIn: ['m-hear'], hears: ['line one', 'line two', 'line three'] }, hold: async () => { if (++calls === 1) await model.held; },
+  });
+  const secondMs = k.agent.secondMs;
+  k.agent.send('What files do we have?');
+  await until(() => calls === 1);
+  k.agent.tap();
+  await until(() => mics(k).at(-1) === 'mic open', 20_000);
+  await saidOver3s(k, 'where-eat'); // 0 to 3 s from the tap
+  await new Promise((r) => setTimeout(r, 1 * secondMs));
+  assert.equal(dockAndMic(k), 'thinking[Thinking…] mic=open', "4 s from the tap, after the first line's end");
+  await saidOver3s(k, 'first-one'); // 4 to 7 s: inside the tap's 8 s
+  await new Promise((r) => setTimeout(r, 0.5 * secondMs));
+  assert.equal(dockAndMic(k), 'thinking[Thinking…] mic=open', "7.5 s from the tap, a half second before its 8 s end: the second line moved nothing");
+  await new Promise((r) => setTimeout(r, 1 * secondMs));
+  assert.equal(dockAndMic(k), 'thinking[Thinking…] mic=closed', "the tap's 8 s end closed it, and her work shows");
+  model.release();
+  await idleAtOnce(k, 60_000);
+  const joined = k.requests[1].messages.at(-1).parts.filter((/** @type {any} */ x) => x.type === 'text').map((/** @type {any} */ x) => x.text);
+  assert.deepEqual(joined.filter((/** @type {string} */ x) => x.startsWith('[')), Array(2).fill('[heard while you were thinking]'), 'both lines inside the tap joined her turn');
+});
+
+// A line said after the tap's 8 s while she works is not heard: the microphone is closed and the dock shows her work. A tap then opens a fresh 8 s, and a line said in it is heard.
+test("a line said after the tap's 8 s while she works is not heard, and a tap in that state opens a fresh 8 s for the next line", async (t) => {
+  useClock(t);
+  const model = latch();
+  let calls = 0;
+  const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, sleep]], {
+    voice: { speechIn: ['m-hear'], hears: ['line one', 'line two'] }, hold: async () => { if (++calls === 1) await model.held; },
+  });
+  const secondMs = k.agent.secondMs;
+  k.agent.send('What files do we have?');
+  await until(() => calls === 1);
+  k.agent.tap();
+  await until(() => mics(k).at(-1) === 'mic open', 20_000);
+  const tapped = Date.now();
+  await new Promise((r) => setTimeout(r, 5 * secondMs));
+  await hear(k, 'where-eat'); // 5 s into the tap's 8: a window of its own from this line would run to 13 s
+  await new Promise((r) => setTimeout(r, Math.max(0, tapped + 8.5 * secondMs - Date.now()))); // 8.5 s from the tap: a line said now finds nothing listening
+  assert.equal(dockAndMic(k), 'thinking[Thinking…] mic=closed', "8.5 s from the tap, half a second after its 8 s: the microphone is closed (a line said now is not heard) and the dock shows her work");
+  k.agent.tap(); // a tap in that state: a fresh 8 s
+  await until(() => mics(k).at(-1) === 'mic open', 20_000);
+  const tapped2 = Date.now();
+  await new Promise((r) => setTimeout(r, 7 * secondMs));
+  assert.equal(dockAndMic(k), 'listening[Thinking…] mic=open', "7 s after the second tap, a second before its 8 s end");
+  await hear(k, 'first-one'); // a second before the tap's 8 s end (fed at once on the test's clock): a window of its own from the line's end would run to about 15 s
+  await new Promise((r) => setTimeout(r, Math.max(0, tapped2 + 8.5 * secondMs - Date.now())));
+  assert.equal(dockAndMic(k), 'thinking[Thinking…] mic=closed', "8.5 s after the second tap, half a second past its 8 s: the tap's end closed it, not a window from the line");
+  model.release();
+  await idleAtOnce(k, 60_000);
+  const joined = k.requests[1].messages.at(-1).parts.filter((/** @type {any} */ x) => x.type === 'text').map((/** @type {any} */ x) => x.text);
+  assert.deepEqual(joined.filter((/** @type {string} */ x) => x.startsWith('[')), Array(2).fill('[heard while you were thinking]'), 'the line before the close and the line after the second tap joined her turn');
+});
+
+// Chatter heard while she works gives her working microphone nothing (spec §10.4): a line the gate sets aside 5 s into the window leaves its end where the tap set it.
+test("chatter said into her working microphone 5 s into the tap's 8: the microphone still closes 8 s after the tap, not after the chatter", async (t) => {
+  useClock(t);
+  const model = latch();
+  let calls = 0;
+  const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, sleep]], {
+    voice: { speechIn: ['m-hear'], hears: ['line one', 'the radio'], decide: [{ toolCalls: [{ name: 'decide', input: { option: 'B' } }] }] },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId !== 'model-d' && ++calls === 1) await model.held; },
+  });
+  const secondMs = k.agent.secondMs;
+  k.agent.send('What files do we have?');
+  await until(() => calls === 1);
+  k.agent.tap();
+  await until(() => mics(k).at(-1) === 'mic open', 20_000);
+  await hear(k, 'where-eat');
+  await new Promise((r) => setTimeout(r, 5 * secondMs));
+  await hear(k, 'first-one'); // the gate sets it aside
+  await new Promise((r) => setTimeout(r, 2.5 * secondMs));
+  assert.equal(dockAndMic(k), 'thinking[Thinking…] mic=open', "7.5 s after the first line's end, 2.5 s after the chatter");
+  await new Promise((r) => setTimeout(r, 1 * secondMs));
+  assert.equal(dockAndMic(k), 'thinking[Thinking…] mic=closed', "8.5 s after the first line's end: the tap's 8 s are over, and the chatter gave the microphone no time of its own");
+  model.release();
+  await idleAtOnce(k, 60_000);
+});
+
+// Talk radio over her working microphone (spec §10.4): chatter lines each begun before the verdict on the one before it hold nothing. The chain's first line begins inside the tap's 8 s and is heard to its
+// end; the microphone closes there, before any verdict (the gate takes 1 s or 2 s), so the next chatter line would find nothing open (before, each line's own 8 s kept it open for as long as the chatter came).
+// The test feeds that first chatter line and checks the microphone closed at its end; the next line is not fed.
+for (const gateS of [1, 2]) {
+  test(`radio chatter, gate ${gateS} s: her working microphone closes at the first chatter line's end after the tap's 8 s, before any verdict`, async (t) => {
+    useClock(t);
+    const model = latch();
+    let calls = 0;
+    const gates = [{ toolCalls: [{ name: 'decide', input: { option: 'B' } }] }];
+    const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, sleep]], {
+      voice: { speechIn: ['m-hear'], hears: ['line one', 'radio 0'], decide: gates },
+      hold: async (/** @type {any} */ c) => {
+        if (c.model.providerId === 'model-d') return new Promise((r) => setTimeout(r, gateS * k.agent.secondMs));
+        if (++calls === 1) await model.held;
+      },
+    });
+    const secondMs = k.agent.secondMs;
+    const pause = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+    k.agent.send('What files do we have?');
+    await until(() => calls === 1);
+    k.agent.tap();
+    await until(() => mics(k).at(-1) === 'mic open', 20_000);
+    await hear(k, 'where-eat');
+    await pause(7 * secondMs);
+    const full = await clip('gas-station');
+    k.platform.mic.feed(cat(quiet(0.3), full.subarray(0, 12_000)), 16_000); // the first chatter line begins inside the tap's 8 s
+    await pause(1.5 * secondMs); // and is still being said past it
+    assert.equal(dockAndMic(k), 'hearing[Thinking…] mic=open', "the first chatter line is heard to its end past the tap's 8 s");
+    k.platform.mic.feed(cat(full.subarray(12_000), quiet(1)), 16_000); // it ends
+    await pause(0.25 * secondMs); // the next one would begin before its verdict
+    assert.equal(dockAndMic(k), 'thinking[Thinking…] mic=closed', "the microphone closed at the chatter line's end, before any verdict: the next line has nothing to be heard in");
+    await pause(3 * secondMs);
+    assert.equal(dockAndMic(k), 'thinking[Thinking…] mic=closed', 'and stays closed');
+    model.release();
+    await idleAtOnce(k, 60_000);
+  });
+}
+
+// A line that begins inside her working microphone's 8 s and ends after it is heard to its end, and the microphone closes then (#armEar is not armed while someone speaks, and the line's end arms it
+// at the tap's time, already past), with the quick gate taking 0 s or 1 s to judge it, and with no gate at all but a config read that yields (#gate always awaits it; the kit's read is held by the
+// clock, so the test makes it yield as a real read does). The verdict comes after the close and moves nothing: the line still joins her turn.
+/**
+ * @param {import('node:test').TestContext} t @param {{ gateS?: number, yields?: boolean }} o gateS: the gate's seconds (none: no quick-decision model); yields: the config read takes a turn of the clock
+ */
+const straddleKit = async (t, { gateS, yields = false }) => {
+  useClock(t);
+  const model = latch();
+  let calls = 0;
+  const pause = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+  const gates = ['A', 'A', 'A'].map((option) => ({ toolCalls: [{ name: 'decide', input: { option } }] }));
+  const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, sleep]], {
+    voice: { speechIn: ['m-hear'], hears: ['line one', 'line two', 'line three'], ...(gateS === undefined ? {} : { decide: gates }) },
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId === 'model-d') return pause(Number(gateS) * k.agent.secondMs);
+      if (++calls === 1) await model.held;
+    },
+  });
+  if (yields) {
+    const read = k.llm.config;
+    k.llm.config = async () => { await pause(0); return read(); };
+  }
+  const secondMs = k.agent.secondMs;
+  k.agent.send('What files do we have?');
+  await until(() => calls === 1);
+  k.agent.tap();
+  await until(() => mics(k).at(-1) === 'mic open', 20_000);
+  await hear(k, 'where-eat');
+  await pause(7 * secondMs);
+  assert.equal(dockAndMic(k), 'thinking[Thinking…] mic=open', "7 s after line one, a second before the tap's 8 s end");
+  const full = await clip('gas-station');
+  k.platform.mic.feed(cat(quiet(0.3), full.subarray(0, 12_000)), 16_000); // line two begins inside the tap's 8 s
+  await pause(1.5 * secondMs); // past the tap's end, still being said
+  assert.equal(dockAndMic(k), 'hearing[Thinking…] mic=open', "line two is still being said past the tap's end: the microphone stays until its end");
+  k.platform.mic.feed(cat(full.subarray(12_000), quiet(1)), 16_000); // and ends after it
+  const ended = Date.now();
+  return { k, model, pause, ended };
+};
+for (const o of /** @type {const} */ ([{ name: 'gate 0 s', gateS: 0 }, { name: 'gate 1 s', gateS: 1 }, { name: 'no gate, a config read that yields', yields: true }])) {
+  test(`a line begun inside her working microphone's 8 s and ended after it, ${o.name}: it is heard whole, and the microphone closes at its end`, async (t) => {
+    const { k, model, pause, ended } = await straddleKit(t, o);
+    const secondMs = k.agent.secondMs;
+    await pause((o.gateS ?? 0) * secondMs + 0.25 * secondMs - (Date.now() - ended)); // a quarter second past the verdict, which comes at the gate's seconds (at once with none)
+    assert.equal(dockAndMic(k), 'thinking[Thinking…] mic=closed', "a quarter second after the verdict on line two, the microphone is closed: nothing said or judged moved the tap's end");
+    model.release();
+    await idleAtOnce(k, 60_000);
+    // Her call after the tool result: the gate's calls come before it, and a nudge after.
+    const texts = (/** @type {any} */ r) => r.messages.at(-1).parts.filter((/** @type {any} */ x) => x.type === 'text').map((/** @type {any} */ x) => x.text);
+    const joined = k.requests.map(texts).find((/** @type {string[]} */ x) => x.some((y) => y.startsWith('[heard while'))) ?? [];
+    assert.deepEqual(joined.filter((/** @type {string} */ x) => x.startsWith('[')), Array(2).fill('[heard while you were thinking]'), 'both lines joined her turn, the straddling one whole');
+  });
+}
+test("a line begun inside her working microphone's 8 s and ended after it, judged for 1 s: the microphone closes at its end, not at the verdict", async (t) => {
+  const { k, model, pause, ended } = await straddleKit(t, { gateS: 1 });
+  const secondMs = k.agent.secondMs;
+  await pause(0.5 * secondMs - (Date.now() - ended));
+  assert.equal(dockAndMic(k), 'thinking[Thinking…] mic=closed', "a half second after the line's end, the verdict still 0.5 s off: closed");
+  model.release();
+  await idleAtOnce(k, 60_000);
+});
+
+// A Stop between the tap and its microphone (the read of how to listen, or an open that holds the lock): the tap's open gives up before it opens, so the audio session never goes to
+// play-and-record and the microphone never flickers on (the music keeps playing); a tap after the Stop listens.
+test('a tap, then the Stop while it reads how to listen: no microphone opens and the audio session stays; a fresh tap after listens', async (t) => {
+  useClock(t);
+  const k = await agentKit([[say('Okay.')]], { voice: { speechIn: ['m-hear'], hears: [] } });
+  const how = k.voice.howToListen.bind(k.voice);
+  /** @type {() => void} */
+  let release = () => {};
+  const gate = new Promise((r) => { release = () => r(undefined); });
+  k.voice.howToListen = async (/** @type {any[]} */ ...a) => { await gate; return how(...a); };
+  const sessions = k.platform.sessions.length;
+  assert.equal(k.agent.tap(), 'listening');
+  k.agent.stop();
+  release();
+  await new Promise((r) => setTimeout(r, 200));
+  assertStopOpenedNoMic(k, 0);
+  assert.deepEqual(k.platform.sessions.slice(sessions), [], 'no play-and-record');
+  assert.ok(!['listening', 'opening'].includes(k.agent.state.name), `the dock says ${k.agent.state.name}`);
+  k.voice.howToListen = how;
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => k.agent.state.name === 'listening');
+  assert.equal(micOpens(k), 1, 'the fresh tap opened one');
+});
+
+/** Holds howToListen (the read before a microphone opens): `reached` counts the calls waiting, `release` lets them all go. @param {any} k */
+function gateHow(k) {
+  const how = k.voice.howToListen.bind(k.voice);
+  const g = { reached: 0, release: () => {} };
+  const gate = new Promise((r) => { g.release = () => r(undefined); });
+  k.voice.howToListen = async (/** @type {any[]} */ ...a) => { g.reached++; await gate; return how(...a); };
+  return g;
+}
+
+// The Stop opens nothing, whoever asked for the microphone: one count of the Stop (Agent#stops), read when an open is asked, lets every open asked before it go
+// (a tap's, the turn's own listening, the window after her line), and a tap after the Stop is its own.
+test('the Stop while the window after her line still reads how to listen, and she is no longer busy: no microphone opens and the dock never says Listening', async (t) => {
+  useClock(t);
+  let go = () => {};
+  const gate = new Promise((r) => { go = () => r(undefined); });
+  let calls = 0;
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Which day?' } }] }, { text: 'Tuesday it is.' }]], {
+    voice: { speechIn: ['m-hear'], hears: ['the first one'] },
+    hold: async () => { if (!calls++) await gate; },
+  });
+  /** @type {string[]} */
+  const states = [];
+  k.agent.on('state', (/** @type {any} */ s) => states.push(s.name));
+  const g = gateHow(k);
+  k.agent.send('Plan our day');
+  await until(() => calls === 1);
+  k.agent.send('Tuesday'); // typed before her line listens: nothing is open as the turn ends, so the window after her line opens anew
+  go();
+  await until(() => g.reached >= 1 && k.agent.listensOn && !k.agent.busy);
+  const from = states.length;
+  const before = micOpens(k);
+  k.agent.stop();
+  g.release();
+  await new Promise((r) => setTimeout(r, 300));
+  assertStopOpenedNoMic(k, before);
+  assert.ok(!states.slice(from).includes('listening'), `the dock said Listening after the Stop: ${states.slice(from)}`);
+  assertDockNotListening(k);
+});
+
+test("the Stop while her line's own listening (the turn's) still reads how to listen: no microphone opens, not even to close again", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Which day would you like?' } }] }, { toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { speechIn: ['m-hear'], hears: [] } });
+  const g = gateHow(k);
+  k.agent.send('Plan our day');
+  await until(() => g.reached >= 1 && k.said.includes('Which day would you like?'));
+  const before = micOpens(k);
+  const sessions = k.platform.sessions.length;
+  k.agent.stop();
+  g.release();
+  await new Promise((r) => setTimeout(r, 300));
+  await idleAtOnce(k);
+  assertStopOpenedNoMic(k, before);
+  assert.ok(!k.platform.sessions.slice(sessions).includes('play-and-record'), `play-and-record after the Stop: ${k.platform.sessions.slice(sessions)}`);
+});
+
+test("the Stop with her turn's listening queued behind a tap's microphone that still opens: neither opens", async (t) => {
+  useClock(t);
+  let go = () => {};
+  const gate = new Promise((r) => { go = () => r(undefined); });
+  let calls = 0;
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'Which day would you like?' } }] }, { toolCalls: [{ name: 'sleep', input: {} }] }]], {
+    voice: { speechIn: ['m-hear'], hears: [] },
+    hold: async () => { if (!calls++) await gate; },
+  });
+  const g = gateHow(k);
+  k.agent.send('Plan our day');
+  await until(() => calls === 1);
+  k.agent.tap(); // while she thinks: the tap's open reads how to listen and holds the lock
+  await until(() => g.reached >= 1);
+  go(); // her line is said and its listening queues behind the tap's open
+  await until(() => k.said.includes('Which day would you like?'));
+  await new Promise((r) => setTimeout(r, 100));
+  const before = micOpens(k);
+  const sessions = k.platform.sessions.length;
+  k.agent.stop();
+  g.release();
+  await new Promise((r) => setTimeout(r, 300));
+  await idleAtOnce(k);
+  assertStopOpenedNoMic(k, before);
+  assert.ok(!k.platform.sessions.slice(sessions).includes('play-and-record'), `play-and-record after the Stop: ${k.platform.sessions.slice(sessions)}`);
+});
+
+test('a tap pressed after the Stop, while the open the Stop let go is still reading how to listen, listens: one microphone, the fresh tap\'s', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'sleep', input: {} }] }]], { voice: { speechIn: ['m-hear'], hears: [] } });
+  const g = gateHow(k);
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => g.reached >= 1);
+  k.agent.stop();
+  assert.equal(k.agent.tap(), 'listening'); // queued behind the first open, still held in howToListen
+  g.release();
+  await until(() => k.agent.state.name === 'listening');
+  assert.equal(micOpens(k), 1, `one microphone, the fresh tap's: ${mics(k)}`);
+  assert.equal(k.platform.mic.isOpen(), true);
+});
+
+// A Stop that lands inside Voice.open's own reads (after the loop's last check, before the platform's session is set) can't call that open off: the microphone's mark may flash, but the
+// audio session it set after the Stop's own close goes back to playback, so the traveller's music plays on.
+test("the Stop while Voice.open still reads its settings (past the loop's last check): the audio session ends on playback and no microphone is left open", async (t) => {
+  useClock(t);
+  const k = await agentKit([[sleep]], { voice: { speechIn: ['m-hear'], hears: [] } });
+  const how = k.voice.howToListen.bind(k.voice);
+  let armed = false;
+  k.voice.howToListen = async (/** @type {any[]} */ ...a) => { const r = await how(...a); armed = true; return r; };
+  const settings = k.voice.settings.bind(k.voice);
+  /** @type {() => void} */
+  let release = () => {};
+  const gate = new Promise((r) => { release = () => r(undefined); });
+  let reached = false;
+  k.voice.settings = async (/** @type {any[]} */ ...a) => {
+    if (armed && !reached) {
+      reached = true;
+      await gate;
+    }
+    return settings(...a);
+  };
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => reached);
+  const from = k.platform.sessions.length;
+  k.agent.stop();
+  release();
+  await until(() => !k.agent.tapOpening, 20_000); // cleared once the open has resolved, after its let-go branch
+  assert.deepEqual(k.platform.sessions.slice(from), ['playback', 'play-and-record', 'playback'], 'the Stop closed to playback, the open set play-and-record, and its let-go set playback again');
+  assert.equal(k.platform.mic.isOpen(), false, 'no microphone is left open');
+  assert.ok(!['listening', 'opening', 'hearing'].includes(k.agent.state.name), `the dock says ${k.agent.state.name}`);
+});
+
+// A line of the user's already queued when her question is asked ends it before it is put: neither shown nor said (voice on or off), and she is told, as for a line that came while it waited.
+for (const voice of /** @type {const} */ (['on', 'off'])) {
+  test(`her question asked after a line of the user's was queued (voice ${voice}): neither shown nor said, and she is told it was not put and the line follows (her next request carries it)`, async (t) => {
+    useClock(t);
+    /** @type {() => void} */
+    let release = () => {};
+    const gate = new Promise((r) => { release = () => r(undefined); });
+    let calls = 0;
+    const k = await agentKit([[{ toolCalls: [{ name: 'ask', input: { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] } }] }, say('Near the station, then.')]], { voice: { mode: voice, speechIn: ['m-hear'], hears: [] }, hold: async () => { if (++calls === 1) await gate; } });
+    k.agent.send('Where should we eat?');
+    await until(() => calls === 1);
+    k.agent.send('Somewhere near the station'); // typed while her turn runs: queued
+    release();
+    await idleAtOnce(k);
+    assert.equal((await k.events(['out.ask'])).length, 0, 'not shown');
+    assert.ok(!k.said.includes('Lunch or dinner?'), 'not said');
+    assert.match((await results(k, 'ask'))[0].data.content, /^Your question was not put, neither shown nor said: the user sent a message before it could be, so it has no buttons\. What they sent follows/);
+    assert.equal(k.requests.length, 2, 'her turn went on with one more request');
+    assert.ok(JSON.stringify(k.requests[1].messages).includes('Somewhere near the station'), "the line follows: her next request carries it");
+  });
+}
 
 test('her spoken question beside a sleep: the spoken answer reaches her, and she answers it (the real runs: an ask and a sleep in one reply)', async (t) => {
   useClock(t);
@@ -1016,7 +1938,7 @@ for (const how of ['Stop', 'switch']) {
   }
 }
 
-// The dock's Stop (a tap while she thinks) as her turn ends, while the listening after her line is open or still opening (the backlog triage's pick,
+// The dock's Stop (its own button, agent.stop()) as her turn ends, while the listening after her line is open or still opening (the backlog triage's pick,
 // 2026-11-13, "Approve all"): the Stop takes, so nothing listens on and the dock doesn't say Listening. open: her line's own listening heard the answer,
 // and the turn writes it down; opening: the answer was typed, so the microphone opens anew as the turn ends.
 for (const when of ['open', 'opening']) {
@@ -1032,14 +1954,14 @@ for (const when of ['open', 'opening']) {
     /** @type {string[]} */
     const states = [];
     k.agent.on('state', (/** @type {any} */ s) => states.push(s.name));
-    /** @type {string | null} */
-    let stop = null;
+    let stop = false;
     let from = 0;
     /** The dock's Stop, once the listening after her line is under way and her turn still runs. */
     const press = () => {
-      if (stop !== null || !k.agent.listensOn || !k.agent.busy) return;
+      if (stop || !k.agent.listensOn || !k.agent.busy) return;
       from = states.length;
-      stop = k.agent.tap();
+      k.agent.stop();
+      stop = true;
     };
     if (when === 'open') {
       const writeDown = k.voice.writeDown.bind(k.voice);
@@ -1059,7 +1981,7 @@ for (const when of ['open', 'opening']) {
     }
     await idleAtOnce(k);
     await new Promise((r) => setTimeout(r, 100));
-    assert.equal(stop, 'stopped', 'the tap was a Stop');
+    assert.ok(stop, 'the Stop was pressed');
     assert.equal(k.platform.mic.isOpen(), false, `none left open: ${mics(k)}`);
     assert.ok(!states.slice(from).includes('listening'), `the dock didn't say Listening after the Stop: ${states}`);
     assert.equal(k.agent.state.name, 'sleeping');

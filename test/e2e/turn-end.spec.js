@@ -4,7 +4,7 @@
 // hand-over. Nothing of the record reaches the model.
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { startModelServer, anthropicToolReply, modelSetUp, startTrip, openApp } from './helpers.js';
+import { startModelServer, anthropicToolReply, modelSetUp, startTrip, openApp, pressStop } from './helpers.js';
 
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
 const MESSAGES = '/b/v1/messages';
@@ -494,7 +494,7 @@ for (const shape of [
       const button = page.getByRole('button', { name: 'Undo what Shiori did with these files' });
       if (shape.stop) {
         await expect.poll(() => llm.bodies(MESSAGES).length, { timeout: 30_000 }).toBe(2); // the write is made, the next request is held
-        await page.getByRole('button', { name: 'Shiori', exact: true }).click();
+        await pressStop(page);
       }
       await expect(button).toBeVisible({ timeout: 30_000 });
       expect((await filed(page, trip)).writes).toEqual([['/notes/f.md', expect.any(String)]]);

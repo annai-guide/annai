@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, hear, idleAtOnce, refusing, slowLink } from './agent-kit.js';
+import { agentKit, until, hear, idleAtOnce, micOpens, refusing, slowLink } from './agent-kit.js';
 import { anthropicStandIn } from '../fakes/anthropic-binding.js';
 import { builtinUrl } from './package-kit.js';
-import { Transcript } from '../../src/core/agent/transcript.js';
+import { Transcript, STOP_LINE } from '../../src/core/agent/transcript.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
 import { TALK_TAG, record } from '../../src/core/agent/log.js';
@@ -257,6 +257,45 @@ test('tapping Shiori stops a hanging tool and the turn; every call still has a r
   assert.equal(k.agent.state.name, 'sleeping');
 });
 
+// The real-model check of 2026-12-18: with no word of the Stop in her context she went back to the stopped question at the next line (4 of 6 runs, one Shiori). Her next request now reads
+// the Stop as annai's one line, where it happened: after the stopped tool's result, or after the line her model had not answered; once; and a turn she ended herself (sleep) has none.
+test("the Stop is in her next request as annai's one line, after the stopped tool's result or after the line she had not answered, and the next line follows it (tap-talks-next, real-model check)", async (t) => {
+  useClock(t);
+  /** The text lines of a request, in order. @param {any} req */
+  const lines = (req) => req.messages.flatMap((/** @type {any} */ m) => m.parts.filter((/** @type {any} */ p) => p.type === 'text').map((/** @type {any} */ p) => p.text));
+  for (const shape of ['a tool running', 'her model thinking']) {
+    /** @type {() => void} */
+    let release = () => {};
+    const go = new Promise((r) => { release = () => r(undefined); });
+    let calls = 0;
+    const hold = async () => { if (shape === 'her model thinking' && ++calls === 2) await go; }; // her model's second call: the one for the pullout question
+    const k = await agentKit([[say('Hello.'), shape === 'a tool running' ? { toolCalls: [{ name: 'hang', input: {} }] } : say('x'), say('Pacific Coast Beats.')]], { hold });
+    /** @type {() => void} */
+    let started = () => {};
+    const hanging = new Promise((r) => { started = () => r(undefined); });
+    k.registry.add('test', 'tool', { name: 'hang', description: 'Never ends.', input: { type: 'object' }, run: () => { started(); return new Promise(() => {}); } });
+    // Her own sleep ends the first turn with no Stop: it leaves no Stop line (the one line counted below is the Stop's).
+    k.agent.send('Hi');
+    await idleAtOnce(k);
+    k.agent.send('Is the pullout open?');
+    if (shape === 'a tool running') await hanging;
+    else await until(() => k.requests.length === 2);
+    k.agent.stop(); // the sign's Stop
+    release();
+    await idleAtOnce(k);
+    assert.equal(k.agent.transcript.unanswered, false, `${shape}: the Stop still settles what came before it`);
+    k.agent.send('Can you give me three words for a playlist name?');
+    await idleAtOnce(k);
+    const got = lines(k.requests.at(-1));
+    assert.equal(got.filter((x) => x === STOP_LINE).length, 1, `${shape}: once: ${JSON.stringify(got)}`);
+    // Where it happened: in the message that holds the stopped result (a tool ran) or the unanswered line, between it and the next line.
+    const holder = k.requests.at(-1).messages.find((/** @type {any} */ m) => m.parts.some((/** @type {any} */ p) => p.text === STOP_LINE));
+    assert.deepEqual(holder.parts.map((/** @type {any} */ p) => (p.type === 'tool_result' ? `result: ${p.content}` : p.text)).slice(-3),
+      [shape === 'a tool running' ? 'result: Stopped by the user.' : 'Is the pullout open?', STOP_LINE, 'Can you give me three words for a playlist name?'], `${shape}: where it happened`);
+    assert.deepEqual((await Transcript.load(k.store, k.trip)).messages, k.agent.transcript.messages, `${shape}: a reload reads what was sent`);
+  }
+});
+
 test("tapping Shiori while her model waits to be sent again ends her turn at once, and a line typed just after it reaches her without that wait (llm-rest-next)", async (t) => {
   useClock(t);
   /** Each request the model got: when, by the clock, and whether it holds the typed line. @type {{ at: number, next: boolean }[]} */
@@ -280,7 +319,7 @@ test("tapping Shiori while her model waits to be sent again ends her turn at onc
 const dockTold = (k) => {
   /** @type {string[]} */
   const told = [];
-  k.agent.on('state', (/** @type {any} */ s) => { if (told.at(-1) !== `${s.name} ${s.label}`) told.push(`${s.name} ${s.label}`); });
+  k.agent.on('state', (/** @type {any} */ s) => { const w = `${s.name} ${s.work ?? s.label}`; if (told.at(-1) !== w) told.push(w); });
   return told;
 };
 /** The lines she said aloud, in the log's order: a reply that broke off leaves what it had said before it broke, marked [cut], and the next words follow whole. @param {any} k */
@@ -293,12 +332,12 @@ test("U314: her one model refused for a per-minute limit: the dock says the seco
   const k = await agentKit([[PER_MINUTE, say('Here is the drive.')]], { waits: true });
   const told = dockTold(k);
   k.agent.send('Plan the drive with stops for food');
-  await until(() => k.agent.state.label !== 'Thinking · tap to stop' && k.agent.state.name === 'thinking', 20_000);
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s · tap to stop', rate: { ms: 54_000 } });
+  await until(() => k.agent.state.work !== 'Thinking…' && k.agent.state.name === 'thinking', 20_000);
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Tap to talk', work: 'Waiting 54 s', rate: { ms: 54_000 } });
   const at = Date.now();
   await idleAtOnce(k, 120_000); // twice the wait
   assert.ok(Date.now() - at >= 53_000, `waited the minute out: ${Date.now() - at} ms`);
-  assert.deepEqual(told.slice(told.indexOf('thinking Waiting 54 s · tap to stop'), told.indexOf('thinking Waiting 54 s · tap to stop') + 2), ['thinking Waiting 54 s · tap to stop', 'thinking Thinking · tap to stop']);
+  assert.deepEqual(told.slice(told.indexOf('thinking Waiting 54 s'), told.indexOf('thinking Waiting 54 s') + 2), ['thinking Waiting 54 s', 'thinking Thinking…']);
   assert.deepEqual((await k.events(['out.speak'])).map((e) => e.data.text), ['Here is the drive.']);
   assert.equal(k.requests.length, 2, 'asked once more, after the wait');
   assert.deepEqual(k.notices, [], "no card: she didn't fail");
@@ -330,7 +369,7 @@ test("U314: refused again after that wait: two requests, one card with the newes
   assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.title), ["Shiori can't reach her model"]);
   assert.match(k.notices[0].body, /retry in 300s/);
   assert.doesNotMatch(k.notices[0].body, /retry in 54s/, "the first refusal's words are the Trace's, not the card's");
-  assert.ok(told.includes('thinking Waiting 54 s · tap to stop'), told.join(' | '));
+  assert.ok(told.includes('thinking Waiting 54 s'), told.join(' | '));
   assert.doesNotMatch(/** @type {string} */ (told.at(-1)), /Waiting \d+ s/);
   assert.equal(k.agent.state.rate, undefined);
 });
@@ -343,7 +382,7 @@ test("U314: her reply broke off while she was speaking it, and the next model is
   const told = dockTold(k);
   k.agent.send('Hi');
   await until(() => Boolean(k.agent.state.rate), 20_000);
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s · tap to stop', rate: { ms: 54_000 } });
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Tap to talk', work: 'Waiting 54 s', rate: { ms: 54_000 } });
   assert.ok(told.some((s) => s.startsWith('speaking ')), `the broken reply had the dock at Speaking: ${told.join(' | ')}`);
   await idleAtOnce(k, 120_000);
   assert.deepEqual(await saidAloud(k), ['First sentence here. [cut]', 'First sentence here. [cut]', 'From the other model.'], "each broken reply's first sentence, said aloud before the next try cut it (the third try's cut came at once, with nothing said); then the next model's own, whole");
@@ -358,7 +397,7 @@ test("U314: the model refused for a per-minute limit comes first and the one aft
   const told = dockTold(k);
   k.agent.send('Hi');
   await until(() => Boolean(k.agent.state.rate), 20_000);
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Waiting 54 s · tap to stop', rate: { ms: 54_000 } });
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Tap to talk', work: 'Waiting 54 s', rate: { ms: 54_000 } });
   assert.ok(told.some((s) => s.startsWith('speaking ')), `the broken reply had the dock at Speaking: ${told.join(' | ')}`);
   assert.equal(k.requests.length, 4, 'the first model refused, the second broke off on all of its three tries, and nothing more is sent during the wait');
   await idleAtOnce(k, 120_000);
@@ -380,7 +419,7 @@ test("U314: her reply broke off while she was speaking it and the next model is 
   await until(() => asked, 20_000);
   await new Promise((r) => setTimeout(r, 500)); // the cut of the broken reply's speech is done
   assert.ok(told.some((s) => s.startsWith('speaking ')), `the broken reply had the dock at Speaking: ${told.join(' | ')}`);
-  assert.deepEqual([k.agent.state.name, k.agent.state.label], ['thinking', 'Thinking · tap to stop'], 'while the next model is asked');
+  assert.deepEqual([k.agent.state.name, k.agent.state.work], ['thinking', 'Thinking…'], 'while the next model is asked');
   release();
   await idleAtOnce(k);
 });
@@ -478,20 +517,168 @@ test('the warm model goes first only in the order it answered in: an order the u
   assert.deepEqual((await k.events(['model.turn'])).map((e) => e.data.answeredBy), ['model-1', 'model-1', 'model-0', 'model-0']);
 });
 
-test("a tap while she's thinking stops her turn, and a new one starts at once with what was sent meanwhile; the dock says a tap stops her (item 17)", async (t) => {
+test("the sign's Stop while she's thinking stops her turn, and a new one starts at once with what was sent meanwhile; the dock says a tap talks, and her work is the sign's (item 17)", async (t) => {
   useClock(t);
   const k = await agentKit([[{ delayMs: 5000, ...say('Never said.') }, say('Somewhere vegetarian, then: Big Sur Bakery.')]]);
   k.agent.send('Where should we eat?');
   await until(() => k.requests.length === 1);
   k.agent.send('Actually, somewhere vegetarian.');
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Thinking · tap to stop' });
-  assert.equal(k.agent.tap(), 'stopped');
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Tap to talk', work: 'Thinking…' });
+  k.agent.stop();
   await idleAtOnce(k);
   assert.equal(k.requests.length, 2);
   assert.match(JSON.stringify(k.requests[1].messages), /Where should we eat\?.*Actually, somewhere vegetarian\./);
   assert.deepEqual((await k.events(['out.speak'])).map((e) => e.data.text), ['Somewhere vegetarian, then: Big Sur Bakery.']);
   assert.equal((await k.events(['wake'])).filter((e) => !e.data.meanwhile).length, 2, 'the stopped turn, and a new one');
   assert.deepEqual(k.notices, []);
+});
+
+// A tap always talks (the user's pick of 2026-11-30, "Tap always talks", and of 2026-12-16, "She keeps working and listens"): a tap while she thinks
+// opens the microphone, her turn goes on, and what is said joins it; only Stop ends her work. Fails on main, where that tap returned 'stopped'.
+test("one Shiori, voice on: a tap while she thinks listens and her turn goes on: nothing is stopped, her work stays in the sign, and what is said joins her turn", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ delayMs: 3000, ...say('Let me look.') }, say('Somewhere vegetarian, then: Big Sur Bakery.'), say('Done.')]], { voice: { speechIn: ['m-hear'], hears: ['somewhere vegetarian please'] } });
+  k.agent.send('Where should we eat?');
+  await until(() => k.requests.length === 1);
+  assert.equal(k.agent.tap(), 'listening', 'a tap while she thinks talks');
+  assert.equal(k.agent.tap(), 'listening', 'a second tap while its microphone opens does nothing new');
+  await until(() => k.platform.mic.isOpen());
+  assert.equal(k.platform.log.filter((/** @type {string} */ l) => l.startsWith('mic open')).length, 1, 'one tap and its second: one microphone');
+  assert.deepEqual([k.agent.state.name, k.agent.state.label, k.agent.state.work], ['listening', 'Listening', 'Thinking…'], 'the tap listens; her work stays in the sign');
+  await hear(k, 'where-eat');
+  await idleAtOnce(k, 60_000); // past her 3 s reply, the line's words written down, and the turn it joins or starts
+  assert.deepEqual((await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'stopped'), [], 'nothing stopped her');
+  assert.ok(JSON.stringify(k.requests.slice(1)).includes('somewhere vegetarian please'), 'what was said reached her');
+  assert.ok((await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Let me look.'), 'her turn went on');
+});
+
+// The final review's s12-3 (the main session's call 4): a tap while she thinks, her answer begins to sound while that tap's microphone is still opening, and a
+// second tap cuts her: the microphone ends up open, listening. (In this run her speech closes the first tap's ear before the second tap, so the first open returns
+// "Listening stopped." and closes nothing, and the second open waits for the lock; the pin is the end state, read again after a few seconds of the tap's window.)
+test("one Shiori, voice on: a tap while she thinks, her answer sounding while that tap's microphone is still opening, then a second tap cutting her: the microphone ends up listening (s12-3)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ delayMs: 3000, ...say('A long answer about every place to eat along the coast road tonight.') }, say('Done.')]], { voice: { speechIn: ['m-hear'], hears: [] } });
+  const open = k.platform.mic.open;
+  /** @type {() => void} */
+  let release = () => {};
+  const held = new Promise((r) => { release = () => r(undefined); });
+  k.platform.mic.open = async (/** @type {any} */ o) => { await held; return open.call(k.platform.mic, o); };
+  k.agent.send('Where should we eat?');
+  await until(() => k.requests.length === 1);
+  assert.equal(k.agent.tap(), 'listening', 'the first tap, while she thinks: its microphone is opening');
+  await until(() => k.voice.speaker.speaking, 20_000);
+  assert.equal(k.agent.tap(), 'cut', 'the second tap cuts her voice');
+  release();
+  await until(() => k.platform.mic.isOpen(), 20_000);
+  await until(() => k.agent.state.name === 'listening', 20_000);
+  assert.equal(k.platform.mic.isOpen(), true, 'the microphone is open');
+  await new Promise((r) => setTimeout(r, 3 * k.agent.secondMs)); // inside the second tap's 8 s: nothing closes it
+  assert.deepEqual([k.platform.mic.isOpen(), k.agent.state.name], [true, 'listening'], 'the microphone stays open, listening');
+});
+
+// The same tap pair with her answer sounding before the first tap's open has read how to listen: the first open's ear is set while she speaks, the second tap cuts her and its
+// open waits behind the first. The first open's end closed that ear after the second open had joined it, so no microphone was left: a newer tap's open owns the microphone.
+test("one Shiori, voice on: a tap while she thinks, her answer sounding before that tap's open has set the microphone, then a second tap cutting her: the microphone ends up listening", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ delayMs: 3000, ...say('A long answer about every place to eat along the coast road tonight.') }, say('Done.')]], { voice: { speechIn: ['m-hear'], hears: [] } });
+  const how = k.voice.howToListen.bind(k.voice);
+  let reachedHow = false;
+  /** @type {() => void} */
+  let releaseHow = () => {};
+  const gateHow = new Promise((r) => { releaseHow = () => r(undefined); });
+  k.voice.howToListen = async (/** @type {any[]} */ ...a) => { reachedHow = true; await gateHow; return how(...a); };
+  const open = k.platform.mic.open;
+  let reachedMic = false;
+  /** @type {() => void} */
+  let releaseMic = () => {};
+  const gateMic = new Promise((r) => { releaseMic = () => r(undefined); });
+  k.platform.mic.open = async (/** @type {any} */ o) => { reachedMic = true; await gateMic; return open.call(k.platform.mic, o); };
+  k.agent.send('Where should we eat?');
+  await until(() => k.requests.length === 1);
+  assert.equal(k.agent.tap(), 'listening', 'the first tap, while she thinks: its open reads how to listen');
+  await until(() => reachedHow, 20_000);
+  await until(() => k.voice.speaker.speaking, 20_000); // her answer sounds before the open set its microphone: speech closes no ear
+  releaseHow();
+  await until(() => reachedMic, 20_000); // the first open's ear is set, its platform open held
+  assert.equal(k.agent.tap(), 'cut', 'the second tap cuts her voice; its open waits behind the first');
+  releaseMic();
+  await until(() => k.agent.state.name === 'listening', 20_000);
+  await new Promise((r) => setTimeout(r, 3 * k.agent.secondMs)); // inside the second tap's 8 s: nothing closes it
+  assert.deepEqual([k.platform.mic.isOpen(), k.agent.state.name], [true, 'listening'], 'the microphone stays open, listening');
+  assert.equal(micOpens(k), 1, 'one microphone for the two taps');
+});
+
+// The final review's s01-1 (the main session's call 5): while she listens for her own question's answer the dock says Listening with the Stop alone: no work words
+// ("Thinking…" there would say she works while she waits for the user).
+test("one Shiori, voice on: while she listens for her question's answer the sign says nothing of work (s01-1)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'ask', input: { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] } }] }, say('Dinner it is.')]], { voice: { speechIn: ['m-hear'], hears: ['dinner'] } });
+  /** @type {string[]} */
+  const told = [];
+  k.agent.on('state', (/** @type {any} */ s) => told.push(`${s.name} ${s.label}${s.work ? ` [${s.work}]` : ''}`));
+  k.agent.send('Where should we eat?');
+  await until(() => k.agent.state.name === 'listening', 20_000);
+  assert.deepEqual([k.agent.state.name, k.agent.state.label, k.agent.state.work], ['listening', 'Listening', undefined], 'the question is heard for: no work words beside Listening');
+  assert.ok(!told.some((x) => x.startsWith('listening') && x.includes('[')), `no state of hers while she listens for its answer carried work words: ${told}`);
+  await hear(k, 'where-eat');
+  await idleAtOnce(k, 60_000);
+});
+
+// The final review's Astra 6 (the main session's call 8): a correction said through a tap's microphone while she works, and her next step is a question of her own:
+// the line was heard before the question, so it ends the question as a typed one does (#earlier), and her next call reads it.
+test("one Shiori, voice on: a line said through a tap's microphone while she works, then her own question: the heard line ends it, and her next call reads the line (Astra 6)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ delayMs: 5000, toolCalls: [{ name: 'ask', input: { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] } }] }, say('Okay, the other place then.')]], { voice: { speechIn: ['m-hear'], hears: ['actually make it somewhere vegetarian'] } });
+  k.agent.send('Where should we eat?');
+  await until(() => k.requests.length === 1);
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => k.platform.mic.isOpen());
+  await hear(k, 'where-eat');
+  await until(() => k.requests.length >= 2, 30_000).catch(() => {});
+  assert.ok(k.requests.length >= 2, 'her next call came without a further answer');
+  assert.ok(JSON.stringify(k.requests.at(-1)).includes('actually make it somewhere vegetarian'), 'and read the heard line');
+  await idleAtOnce(k, 60_000);
+});
+
+// The check's B6 (a), as design check 4's route D reads it: a tap's microphone while she works ends 8 s from the tap, and a line heard in it moves nothing, so a long task does not hold the
+// microphone open for all of it; her turn goes on and reads the line.
+test("one Shiori, voice on: a line heard through a tap's microphone while a long call runs closes the microphone 8 s after the tap, with her turn still running, and her next call reads it (B6)", async (t) => {
+  useClock(t);
+  // Real seconds (secondMs 1000, on the test clock): the line comes 5 s after the tap and ends well before its 8 s, so a window that ran from the line (to about 13 s) would still be open at 8.5 s, and the tap's own is not.
+  const k = await agentKit([[{ delayMs: 60_000, ...say('Done looking.') }, say('And the beach.')]], { agent: { secondMs: 1000 }, voice: { speechIn: ['m-hear'], hears: ['somewhere vegetarian please'] } });
+  const at = (/** @type {number} */ t0, /** @type {number} */ s) => new Promise((r) => setTimeout(r, Math.max(0, t0 + s * 1000 - Date.now())));
+  k.agent.send('Where should we eat?');
+  await until(() => k.requests.length === 1);
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => k.platform.mic.isOpen());
+  const t0 = Date.now();
+  await at(t0, 5);
+  await hear(k, 'where-eat');
+  await at(t0, 7.5);
+  assert.equal(k.platform.mic.isOpen(), true, "7.5 s after the tap, half a second before its 8 s end, the microphone is open");
+  await at(t0, 8.5);
+  assert.equal(k.platform.mic.isOpen(), false, "8.5 s after the tap the microphone is closed: its end is the tap's 8 s, not 8 s from the line");
+  assert.equal(k.agent.busy, true, 'her turn still runs when the microphone has closed');
+  assert.equal(k.requests.length, 1, 'her long call is still out');
+  await idleAtOnce(k, 120_000);
+  assert.ok(JSON.stringify(k.requests.at(-1)).includes('somewhere vegetarian please'), 'her next call read the line');
+});
+
+// Stop opens nothing (the user's pick of 2026-11-30: "it stops her without opening the microphone, so the card stands and your music plays on").
+test("one Shiori, voice on: Stop while she speaks silences her and ends her turn, and opens no microphone", async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ toolCalls: [{ name: 'speak', input: { text: 'A long answer about every place to eat along the coast road tonight.' } }, { name: 'sleep', input: {} }] }]], { voice: { speechIn: ['m-hear'], hears: [] } });
+  k.agent.send('Where should we eat?');
+  await until(() => k.voice.speaker.speaking);
+  k.agent.stop();
+  await idleAtOnce(k);
+  assert.equal(k.voice.speaker.speaking, false, 'silenced');
+  assert.equal(k.platform.log.some((/** @type {string} */ l) => l.startsWith('mic open')), false, 'no microphone ever opened');
+  assert.equal(k.platform.mic.isOpen(), false, 'no microphone');
+  assert.equal(k.agent.state.name, 'sleeping');
+  assert.equal(k.agent.state.work, undefined, 'no sign left');
+  assert.ok((await k.events(['error'])).some((/** @type {any} */ e) => e.data.kind === 'stopped'), 'her turn ended as stopped');
+  assert.equal(k.requests.length, 1, 'and nothing started a next turn');
 });
 
 test("no model answers: a system card, never in Shiori's voice", async (t) => {
@@ -1816,6 +2003,9 @@ test("cut by an open, the call running may have finished and says so; a call aft
       ? ['Cut off: another conversation was opened while this ran. It may have finished: check before you do it again.', 'Not run: another conversation was opened first.']
       : ['Stopped by the user.', 'Stopped by the user.'];
     assert.deepEqual(got, [['linger', ran, true], ['speak', unrun, true], ['sleep', unrun, true]], how);
+    // Only the user's Stop gives her the Stop's line; an open that cut her turn is no Stop (she takes the turn up when they come back).
+    const kept = (await Transcript.load(k.store, A)).messages.flatMap((m) => m.parts.filter((p) => p.type === 'text').map((p) => p.text));
+    assert.equal(kept.filter((x) => x === STOP_LINE).length, how === 'stop' ? 1 : 0, `${how}: the Stop's line in her context`);
   }
 });
 
@@ -3452,7 +3642,7 @@ const CLAUDE = { ability: { type: 'anthropic-messages', baseUrl: 'https://api.an
 const dockAndCards = (k) => {
   /** @type {string[]} */
   const seen = [];
-  k.agent.on('state', (/** @type {any} */ s) => { if (seen.at(-1) !== s.label) seen.push(s.label); });
+  k.agent.on('state', (/** @type {any} */ s) => { const w = s.work ?? s.label; if (seen.at(-1) !== w) seen.push(w); });
   k.agent.on('notice', (/** @type {any} */ n) => seen.push(`card: ${n.title}`));
   return seen;
 };
@@ -3465,10 +3655,10 @@ test("the dock says Sending… while her call's photo goes up, then Thinking onc
   const seen = dockAndCards(k);
   k.agent.send("What's this?", { photos: [{ path: '/trip/files/p.webp' }] });
   await until(() => link.asked === 1);
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Sending… · tap to stop', sending: true });
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Tap to talk', work: 'Sending…', sending: true });
   link.open();
   await idleAtOnce(k);
-  assert.deepEqual(seen, ['Thinking · tap to stop', 'Sending… · tap to stop', 'Thinking · tap to stop', 'Tap to interrupt', 'Tap to talk'], 'her answer: Tap to interrupt while she speaks');
+  assert.deepEqual(seen, ['Thinking…', 'Sending…', 'Thinking…', 'Tap to interrupt', 'Tap to talk'], 'her answer: Tap to interrupt while she speaks');
   assert.equal((await k.events(['out.speak']))[0]?.data.text, 'A menu.');
   assert.ok(sentPhoto(link.bodies[0]), 'the photo went in the request');
 });
@@ -3480,10 +3670,10 @@ test("a request of words alone says Thinking while it goes up and after (sending
   const seen = dockAndCards(k);
   k.agent.send('Where should we eat?');
   await until(() => link.asked === 1);
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Thinking · tap to stop' });
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Tap to talk', work: 'Thinking…' });
   link.open();
   await idleAtOnce(k);
-  assert.deepEqual(seen, ['Thinking · tap to stop', 'Tap to interrupt', 'Tap to talk']);
+  assert.deepEqual(seen, ['Thinking…', 'Tap to interrupt', 'Tap to talk']);
   assert.ok(!sentPhoto(link.bodies[0]));
 });
 
@@ -3496,7 +3686,7 @@ test("a photo's send cut at its time, and the next model answers: the dock says 
   k.agent.send("What's this?", { photos: [{ path: '/trip/files/p.webp' }] });
   await idleAtOnce(k, 600_000); // the wait (30 s) and the photo's send time, on the test's clock
   // The second model is a scripted one, whose send annai doesn't see: Thinking while it answers.
-  assert.deepEqual(seen, ['Thinking · tap to stop', 'Sending… · tap to stop', 'Thinking · tap to stop', 'Tap to interrupt', 'Tap to talk']);
+  assert.deepEqual(seen, ['Thinking…', 'Sending…', 'Thinking…', 'Tap to interrupt', 'Tap to talk']);
   assert.deepEqual((await k.events(['model.turn']))[0].data.attempts.map((/** @type {any} */ a) => [a.outcome, a.said?.code]), [['timeout', 'send'], ['ok', undefined]]);
 });
 
@@ -3508,7 +3698,7 @@ test("a photo's send cut at its time: the send is over, so the dock says Thinkin
   const seen = dockAndCards(k);
   k.agent.send("What's this?", { photos: [{ path: '/trip/files/p.webp' }] });
   await idleAtOnce(k, 600_000); // the wait (30 s) and the photo's send time, on the test's clock
-  assert.deepEqual(seen, ['Thinking · tap to stop', 'Sending… · tap to stop', 'Thinking · tap to stop', "card: Shiori can't reach her model", 'Tap to talk'], 'Thinking where the send ended, then the card');
+  assert.deepEqual(seen, ['Thinking…', 'Sending…', 'Thinking…', "card: Shiori can't reach her model", 'Tap to talk'], 'Thinking where the send ended, then the card');
   assert.match(JSON.stringify(k.notices), /too slow to send photos or files/);
   assert.ok(sentPhoto(link.bodies[0]), 'the photo went in the request');
 });
@@ -3520,8 +3710,8 @@ test("a stop during a photo's send leaves no Sending… for a words turn in anot
   await storedPhoto(k, '/files/p.webp', 'image/webp');
   k.agent.send("What's this?", { photos: [{ path: '/trip/files/p.webp' }] });
   await until(() => link.asked === 1);
-  assert.equal(k.agent.state.label, 'Sending… · tap to stop');
-  assert.equal(k.agent.tap(), 'stopped');
+  assert.equal(k.agent.state.work, 'Sending…');
+  k.agent.stop();
   await idleAtOnce(k);
   await k.agent.open(await createTrip(k.ws, { title: 'Kyoto' }));
   await idleAtOnce(k);
@@ -3530,7 +3720,7 @@ test("a stop during a photo's send leaves no Sending… for a words turn in anot
   k.agent.send('Where should we eat?');
   await idleAtOnce(k);
   assert.ok(!sentPhoto(link.bodies.at(-1)), 'the words turn sends no photo');
-  assert.deepEqual(seen, ['Thinking · tap to stop', 'Tap to interrupt', 'Tap to talk'], 'the words turn');
+  assert.deepEqual(seen, ['Thinking…', 'Tap to interrupt', 'Tap to talk'], 'the words turn');
 });
 
 test("a photo's send cut, and its card, leave no Sending… for a words turn in another conversation (sending-next)", async (t) => {
@@ -3547,10 +3737,29 @@ test("a photo's send cut, and its card, leave no Sending… for a words turn in 
   k.agent.send('Where should we eat?');
   await idleAtOnce(k);
   assert.ok(!sentPhoto(link.bodies.at(-1)), 'the words turn sends no photo');
-  assert.deepEqual(seen, ['Thinking · tap to stop', 'Tap to interrupt', 'Tap to talk'], 'the words turn');
+  assert.deepEqual(seen, ['Thinking…', 'Tap to interrupt', 'Tap to talk'], 'the words turn');
 });
 
-test("a sound heard while the photo goes up says Hearing you, then Sending… again: the send is still going up (sending-next)", async (t) => {
+test("a tap while the photo goes up (Sending… shows): it listens, the sign still says Sending…, and once the provider has it the sign says Thinking… (sending-next, tap-talks, s05-3)", async (t) => {
+  useClock(t);
+  const link = claudeBehind();
+  const k = await agentKit([CLAUDE], { fetch: link.fetch, voice: { speechIn: ['m-hear'], hears: [] } });
+  await storedPhoto(k, '/files/p.webp', 'image/webp');
+  k.agent.send("What's this?", { photos: [{ path: '/trip/files/p.webp' }] });
+  await until(() => link.asked === 1);
+  assert.equal(k.agent.state.work, 'Sending…');
+  assert.equal(k.agent.tap(), 'listening', 'a tap while it goes up talks');
+  await until(() => k.platform.mic.isOpen());
+  assert.deepEqual([k.agent.state.name, k.agent.state.work, k.agent.state.sending], ['listening', 'Sending…', true], 'the tap listens; the send is still going up');
+  /** @type {string[]} */
+  const seen = [];
+  k.agent.on('state', (/** @type {any} */ x) => { const w = `${x.label} [${x.work ?? ''}]`; if (seen.at(-1) !== w) seen.push(w); });
+  link.open();
+  await idleAtOnce(k);
+  assert.ok(seen.includes('Listening [Thinking…]'), `once the provider has it the sign says Thinking…: ${seen.join(' | ')}`);
+});
+
+test("a sound heard while the photo goes up, in a tap's microphone: Hearing you under her, then Listening, and the sign says Sending… throughout: the send is still going up (sending-next, tap-talks)", async (t) => {
   useClock(t);
   const link = claudeBehind();
   const k = await agentKit([CLAUDE], { fetch: link.fetch, voice: { speechIn: ['m-hear'], hears: ['where should we eat'] } });
@@ -3559,14 +3768,17 @@ test("a sound heard while the photo goes up says Hearing you, then Sending… ag
   await until(() => k.agent.state.name === 'listening');
   k.agent.send("What's this?", { photos: [{ path: '/trip/files/p.webp' }] });
   await until(() => link.asked === 1);
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Sending… · tap to stop', sending: true });
-  const seen = dockAndCards(k);
+  assert.deepEqual(k.agent.state, { name: 'listening', label: 'Listening', work: 'Sending…', sending: true }, "the tap's microphone is open while she works");
+  /** @type {string[]} */
+  const seen = [];
+  k.agent.on('state', (/** @type {any} */ s) => { const w = `${s.label} [${s.work ?? ''}]`; if (seen.at(-1) !== w) seen.push(w); });
   k.platform.mic.feed(cat(quiet(0.3), burst(0.12, 0.8), quiet(1.5)), 16_000); // a click: it sounded like speech, and wasn't
   await until(() => seen.length >= 2);
-  assert.deepEqual(seen, ['Hearing you', 'Sending… · tap to stop'], 'Hearing you is no Sending…; once the sound is over, she is sending again');
+  assert.deepEqual(seen, ['Hearing you [Sending…]', 'Listening [Sending…]'], 'Hearing you while it sounded like speech, then Listening; the sign says Sending… all the while');
+  assert.equal(k.agent.state.sending, true, 'still sending, whatever her look');
   link.open();
   await idleAtOnce(k);
-  assert.deepEqual(seen.slice(2), ['Thinking · tap to stop', 'Tap to interrupt', 'Tap to talk']);
+  assert.deepEqual(seen.slice(2), ['Listening [Thinking…]', 'Tap to interrupt []', 'Tap to talk []'], 'once the provider has it, the sign says Thinking…, the microphone still the tap\'s; then her answer, then her rest (the base pinned the whole tail)');
 });
 
 test("a retry's wait says Thinking, as nothing goes up while it waits; the send again says Sending… (sending-next)", async (t) => {
@@ -3580,7 +3792,7 @@ test("a retry's wait says Thinking, as nothing goes up while it waits; the send 
   claude.open();
   k.agent.send("What's this?", { photos: [{ path: '/trip/files/p.webp' }] });
   await idleAtOnce(k, 600_000);
-  assert.deepEqual(seen, ['Thinking · tap to stop', 'Sending… · tap to stop', 'Thinking · tap to stop', 'Sending… · tap to stop', 'Thinking · tap to stop', 'Tap to interrupt', 'Tap to talk'], 'sends, the 503, the wait, sends again, the provider has it, her answer');
+  assert.deepEqual(seen, ['Thinking…', 'Sending…', 'Thinking…', 'Sending…', 'Thinking…', 'Tap to interrupt', 'Tap to talk'], 'sends, the 503, the wait, sends again, the provider has it, her answer');
   assert.ok(sentPhoto(claude.bodies[0]), 'the photo went again');
 });
 
@@ -3600,10 +3812,10 @@ test("a reader's photo for a model that sees none says Sending… while it goes 
   const seen = dockAndCards(k);
   k.agent.send("What's this?", { photos: [{ path: '/trip/files/p.webp' }] });
   await until(() => link.asked === 1);
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Sending… · tap to stop', sending: true });
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Tap to talk', work: 'Sending…', sending: true });
   link.open();
   await idleAtOnce(k);
-  assert.deepEqual(seen, ['Thinking · tap to stop', 'Sending… · tap to stop', 'Thinking · tap to stop', 'Tap to interrupt', 'Tap to talk']);
+  assert.deepEqual(seen, ['Thinking…', 'Sending…', 'Thinking…', 'Tap to interrupt', 'Tap to talk']);
   assert.ok(sentPhoto(link.bodies[0]), "the photo went in the reader's request");
   assert.match(JSON.stringify(k.sent['model-0'][0].messages), /the fish is circled/);
 });
@@ -3615,10 +3827,10 @@ test("a tool's PDF read for a model that reads none says Sending… while it goe
   const seen = dockAndCards(k);
   k.agent.send('Read it');
   await until(() => link.asked === 1);
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Sending… · tap to stop', sending: true });
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Tap to talk', work: 'Sending…', sending: true });
   link.open();
   await idleAtOnce(k);
-  assert.deepEqual(seen, ['Thinking · tap to stop', 'Sending… · tap to stop', 'Thinking · tap to stop', 'Tap to interrupt', 'Tap to talk']);
+  assert.deepEqual(seen, ['Thinking…', 'Sending…', 'Thinking…', 'Tap to interrupt', 'Tap to talk']);
   assert.ok(link.bodies[0].messages[0].content.some((/** @type {any} */ b) => b.type === 'document'), "the PDF went in the reader's request");
 });
 
@@ -3630,8 +3842,8 @@ test("a reader's photo whose send is cut at its time says Thinking again when it
   const seen = dockAndCards(k);
   k.agent.send("What's this?", { photos: [{ path: '/trip/files/p.webp' }] });
   await idleAtOnce(k, 600_000); // past the reader's wait for its first words plus its send's time (sendMs), on the test clock
-  assert.deepEqual(seen.slice(0, 3), ['Thinking · tap to stop', 'Sending… · tap to stop', 'Thinking · tap to stop']);
-  assert.ok(!seen.slice(3).includes('Sending… · tap to stop'), 'no Sending… after the cut');
+  assert.deepEqual(seen.slice(0, 3), ['Thinking…', 'Sending…', 'Thinking…']);
+  assert.ok(!seen.slice(3).includes('Sending…'), 'no Sending… after the cut');
   assert.match(JSON.stringify(k.sent['model-0'][0].messages), /couldn't be described/, 'her model is told the photo went undescribed');
   assert.equal(k.agent.state.label, 'Tap to talk');
 });
@@ -3657,11 +3869,11 @@ test("a recording that goes up to the transcription model for her turn says Send
   const seen = dockAndCards(k);
   await hear(k, 'where-eat');
   await until(() => asked === 1);
-  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Sending… · tap to stop', sending: true }, "her turn's transcription is going up");
+  assert.deepEqual(k.agent.state, { name: 'thinking', label: 'Tap to talk', work: 'Sending…', sending: true }, "her turn's transcription is going up");
   open();
   await idleAtOnce(k);
-  const at = seen.indexOf('Sending… · tap to stop');
-  assert.deepEqual(seen.slice(at - 1, at + 2), ['Thinking · tap to stop', 'Sending… · tap to stop', 'Thinking · tap to stop'], 'Thinking, the recording going up, then Thinking once it is heard');
-  assert.equal(seen.filter((s) => s === 'Sending… · tap to stop').length, 1, 'her own request of words says Thinking');
+  const at = seen.indexOf('Sending…');
+  assert.deepEqual(seen.slice(at - 1, at + 2), ['Thinking…', 'Sending…', 'Thinking…'], 'Thinking, the recording going up, then Thinking once it is heard');
+  assert.equal(seen.filter((s) => s === 'Sending…').length, 1, 'her own request of words says Thinking');
   assert.match(JSON.stringify(k.requests[0].messages), /where should we eat/, 'her model got the words');
 });

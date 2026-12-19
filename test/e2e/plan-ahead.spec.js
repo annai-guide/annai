@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved, modelSetUp, koeSetUp, goToHash, userLines, breakOpen, catchAgent, fakeWakeLock, screenHeld, onMobileData, startServer, allFiles } from './helpers.js';
+import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved, modelSetUp, koeSetUp, goToHash, userLines, breakOpen, catchAgent, fakeWakeLock, screenHeld, onMobileData, startServer, allFiles, pressStop } from './helpers.js';
 import { readFileSync } from 'node:fs';
 import { startRealtimeServer } from '../fakes/realtime-server.js';
 import { encodeWav } from '../../src/core/voice/pcm.js';
@@ -593,7 +593,7 @@ test("Prepare this day (plan ahead, part 4): on a day's tab from today on, with 
   const held = new Promise((r) => { release = () => r(undefined); });
   const server = await startModelServer({ '/b/v1/messages': [
     sse([{ name: 'write', input: { path: '/trip/plan/gull.json', content: SPOT } }]),
-    { ...sse([sleep]), until: held }, // she works on, until the Stop
+    { ...sse([{ name: 'speak', input: { text: 'Held answer, never shown.' } }, sleep]), until: held }, // she works on, until the Stop; its words show if the Stop's turn ever takes the answer up
     sse([{ name: 'patch', input: { path: '/trip/plan/lunch.json', changes: { piece: PIECES.diner } } }, { name: 'speak', input: { text: 'Saturday is prepared: I kept Gull Point.' } }, sleep]),
   ] });
   try {
@@ -623,11 +623,15 @@ test("Prepare this day (plan ahead, part 4): on a day's tab from today on, with 
     await expect(page.locator('.convo .you .line-label')).toHaveText(['tapped']);
     await expect.poll(() => server.bodies('/b/v1/messages').length).toBe(2);
     expect(JSON.stringify(server.bodies('/b/v1/messages')[0].messages.at(-1))).toContain(SAT);
-    // The dock's Stop (one Shiori: a tap on her while she thinks); the spot she wrote stays, with its Undo.
-    await expect(page.locator('.talk-label')).toHaveText('Thinking · tap to stop');
-    await page.getByRole('navigation', { name: 'Shiori' }).getByRole('button', { name: 'Shiori', exact: true }).click();
-    await expect(page.locator('.talk-label')).toHaveText('Tap to talk'); // her turn is over: she sleeps
+    // The sign's Stop (one Shiori, beside her Thinking…); the spot she wrote stays, with its Undo.
+    await expect(page.locator('.halves-sign .chip')).toHaveText('Thinking…');
+    await page.getByRole('button', { name: 'Stop Shiori' }).click();
+    await expect(page.locator('.talk-label')).toHaveText('Tap to talk'); // the Stop ended her turn and the sign is gone
+    await expect(page.getByRole('button', { name: 'Stop Shiori' })).toBeHidden(); // the sign's Stop is gone with her turn
     release();
+    // The Stop ended her turn, so the answer held until now is not taken up: the sign stays down. Its words ('Held answer, never shown.') never show, and no request
+    // follows it. None of that can be seen at this instant (the stand-in serves the held reply after it, and has no event for a reply the page already gave up), so it is
+    // checked below: the next prepare's request (bodies[2]), and at the end, once the page has settled, the sign and the count of requests again.
     await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
     await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
     await expect(day.locator('.plan-row', { hasText: 'Gull Point' }).getByRole('button', { name: 'Added by Shiori · Undo' })).toBeVisible();
@@ -641,10 +645,14 @@ test("Prepare this day (plan ahead, part 4): on a day's tab from today on, with 
     await prepare.click();
     await expect(page.locator('.convo .you p')).toHaveText([SAT, SAT_GAPS]);
     await expect(page.locator('.convo .shiori p').last()).toHaveText('Saturday is prepared: I kept Gull Point.');
+    await expect(page.locator('.convo')).not.toContainText('Held answer, never shown.'); // the answer held through the Stop was never taken up
     const again = server.bodies('/b/v1/messages')[2];
     expect(times(again, SAT)).toBe(2);
     expect(times(again, SAT_GAPS)).toBe(1);
     expect(JSON.stringify(again.messages)).toContain('/trip/plan/gull.json');
+    // Looked at again once the page has settled (the held reply was served long ago; a request it started would have come by now): no sign, and still three requests.
+    await page.waitForTimeout(600);
+    await expect(page.getByRole('button', { name: 'Stop Shiori' })).toBeHidden();
     expect(server.bodies('/b/v1/messages')).toHaveLength(3);
 
     // The Itinerary, opened again: the day numbered, the inn, the spot and lunch, with the pieces' lines; lunch still has no other places.
@@ -711,6 +719,7 @@ test("Prepare this day's gaps (the user's U312): a prepared day marks a meal or 
       await expect(page.locator('.talk-head')).toBeVisible();
       await expect.poll(() => server.bodies('/b/v1/messages').length).toBe(n);
       await expect(page.locator('.talk-label')).toHaveText('Tap to talk');
+      await expect(page.getByRole('button', { name: 'Stop Shiori' })).toBeHidden(); // her turn is over: the label alone reads "Tap to talk" while she thinks too
       await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
     };
 
@@ -832,7 +841,7 @@ test("Prepare this day: an Itinerary opened while she works draws what she wrote
     const day = page.getByRole('tabpanel');
     await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
     await day.getByRole('button', { name: 'Prepare this day' }).click();
-    await expect(page.locator('.talk-label')).toHaveText('Thinking · tap to stop');
+    await expect(page.locator('.halves-sign .chip')).toHaveText('Thinking…');
     await expect.poll(() => server.bodies('/b/v1/messages').length).toBe(1);
     await expect.poll(() => screenHeld(page), 'held while she works on their line').toBe(true);
     // The Itinerary, opened while she works: Saturday as it was.
@@ -843,6 +852,7 @@ test("Prepare this day: an Itinerary opened while she works draws what she wrote
     // She writes the spot and ends her turn: the Itinerary shows it, numbered, on the tab picked, with no move.
     release();
     await expect(page.locator('.talk-label')).toHaveText('Tap to talk');
+    await expect(page.getByRole('button', { name: 'Stop Shiori' })).toBeHidden(); // her turn is over: the label alone reads "Tap to talk" while she thinks too
     await expect(day.locator('.plan-row', { hasText: 'Gull Point' }).getByRole('button', { name: 'Added by Shiori · Undo' })).toBeVisible();
     await expect(day.locator('.plan-row .stop-n')).toHaveText(['1', '2', '3']);
     await expect(page.getByRole('tab', { name: 'Sat, Apr 3' })).toHaveAttribute('aria-selected', 'true');
@@ -872,6 +882,7 @@ test("an Itinerary on screen while she is idle draws what she wrote once a turn 
     await expect(day).toContainText('Lunch at Cliffside Diner');
     await expect(day.locator('.plan-row', { hasText: 'Gull Point' })).toHaveCount(0);
     await expect(page.locator('.talk-label')).toHaveText('Tap to talk');
+    await expect(page.getByRole('button', { name: 'Stop Shiori' })).toBeHidden(); // her turn is over: the label alone reads "Tap to talk" while she thinks too
     // A line from outside the screen: no tap on it, no move.
     await page.evaluate((line) => /** @type {any} */ (window).agent.send(line), SAT);
     await expect.poll(() => server.bodies('/b/v1/messages').length).toBe(2);
@@ -903,6 +914,7 @@ test("an Itinerary on screen is drawn again only for a turn of hers that changed
     await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
     await expect(day).toContainText('Lunch at Cliffside Diner');
     await expect(page.locator('.talk-label')).toHaveText('Tap to talk');
+    await expect(page.getByRole('button', { name: 'Stop Shiori' })).toBeHidden(); // her turn is over: the label alone reads "Tap to talk" while she thinks too
     // Every screen put on the page from here on.
     await page.evaluate(() => {
       const w = /** @type {any} */ (window);
@@ -974,7 +986,7 @@ test("a press held on an Itinerary's row while a turn of hers that wrote ends: t
   }
 });
 
-test("Prepare this day with two halves: Koe passes the line on, the sign's Stop ends Kokoro's turn and keeps the spot she wrote, and the button again goes on with both lines and the spot in Kokoro's request (plan ahead, part 4)", async ({ page }) => {
+test("Prepare this day with two halves: Koe passes the line on, the sign's Stop ends Kokoro's turn, wakes no Koe and keeps the spot she wrote, and the button again goes on with both lines and the spot in Kokoro's request (plan ahead, part 4)", async ({ page }) => {
   const sse = (/** @type {any[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
   const never = new Promise(() => {});
   const llm = await startModelServer({
@@ -1003,16 +1015,20 @@ test("Prepare this day with two halves: Koe passes the line on, the sign's Stop 
     await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
     await prepare.click();
     await expect(page.locator('.convo .shiori p').first()).toHaveText('On it.');
-    const sign = page.getByRole('status').filter({ hasText: 'Kokoro is working' });
+    const sign = page.getByRole('status').filter({ hasText: /^(Thinking…|Working on|Sending…|Waiting)/ });
     await expect(sign).toBeVisible();
     await expect.poll(() => llm.bodies('/kokoro/v1/messages').some((/** @type {any} */ b) => JSON.stringify(b.messages).includes('/trip/plan/gull.json'))).toBe(true);
     // Koe passed the line on: Kokoro's first request holds the traveller's line; Koe's note reaches Kokoro too (with it, or as it works).
     const kokoro = llm.bodies('/kokoro/v1/messages').map((/** @type {any} */ b) => JSON.stringify(b.messages));
     expect(kokoro[0]).toContain(JSON.stringify(`[the user chose] "${SAT}"`).slice(1, -1));
     expect(kokoro.some((m) => m.includes(JSON.stringify('[Koe notes] "The traveller wants Saturday prepared."').slice(1, -1)))).toBe(true);
-    await page.getByRole('button', { name: 'Stop Kokoro' }).click();
+    const koeAsked = llm.bodies('/koe/v1/messages').length;
+    await pressStop(page);
     await expect(sign).toBeHidden();
-    await expect(page.locator('.convo .shiori p').last()).toHaveText("Okay, I've stopped.");
+    // A Stop means quiet: Koe's note "Kokoro was stopped" is written for its next turn and wakes nothing.
+    await page.waitForTimeout(500);
+    expect(llm.bodies('/koe/v1/messages').length).toBe(koeAsked);
+    await expect(page.locator('.convo .shiori p').last()).toHaveText('On it.');
     await page.locator('.talk-head').getByRole('link', { name: 'Itinerary' }).click();
     await page.getByRole('tab', { name: 'Sat, Apr 3' }).click();
     await expect(day.locator('.plan-row', { hasText: 'Gull Point' }).getByRole('button', { name: 'Added by Shiori · Undo' })).toBeVisible();

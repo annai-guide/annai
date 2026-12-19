@@ -23,6 +23,11 @@ import { replyPrompt } from './compaction.js';
 /* en */ export const RESTARTED = 'interrupted by app restart';
 /** A tool's result when the user stopped her turn (spec §6.7). */
 /* en */ export const STOPPED = 'Stopped by the user.';
+/**
+ * Her turn's own line where the user stopped it (spec §6.7): her model reads it, after the stopped tool's result when a tool ran. The Stop's quiet record owes her nothing
+ * (it settles what came before), but her model still sees the earlier line with no answer after it, and goes back to it at the next one (the real-model check, 2026-12-18).
+ */
+/* en */ export const STOP_LINE = "[annai] The user stopped you here, and what they asked before it is dropped: don't go back to it unless they ask again.";
 /** A tool's result when opening another conversation cut her turn: no Stop, so it is taken up when they come back. The tool may run on and
  * finish (runTool stops waiting, not the tool), so taken up she checks before doing it again. */
 /* en */ export const CUT = 'Cut off: another conversation was opened while this ran. It may have finished: check before you do it again.';
@@ -308,6 +313,7 @@ export class Transcript {
       const part = { type: 'text', text: koe ? wrapNote(texts.text ?? '', this.nonce, { forUser: texts.forUser }) : /** @type {string} */ (blockFor(e, texts)) };
       if (koe) this.#wrapped.add(part);
       this.#line([part]);
+      if (d.quiet) return; // written only (a Stop's note): read at the next call, owed to no one, so opening the conversation takes nothing up
       this.unanswered = true;
       this.waiting = 'wake';
     } else if (e.type === 'halves') {
@@ -365,7 +371,7 @@ export class Transcript {
       this.#carried = undefined;
     } else if (e.type === 'error' && d.wake) {
       // A turn that ended in an error (no model, a budget, housekeeping that failed) is over: the user
-      // saw a card, and a later start doesn't wake her again for it (spec §6.7). It isn't in the context.
+      // saw a card, and a later start doesn't wake her again for it (spec §6.7). It isn't in the context, but for the Stop's own line (below).
       if (this.#mine(d)) {
         this.#underway = false; // the turn it ended is over
         this.#carried = undefined;
@@ -373,7 +379,9 @@ export class Transcript {
       if (this.#mine(d) && d.kind === 'stopped') this.unanswered = false; // her Stop settles all before it, a line Koe heard too
       else if (this.#mine(d)) this.#owes = false; // another error read nothing: it settles only what she owed
       else if (this.half === 'one' && d.kind === 'stopped') this.#heardSettled(); // the user stopped Koe's reply
-      return;
+      // The Stop is in her context where it happened, after the stopped tool's result when a tool ran (a held line, #line); what comes after it settles nothing.
+      if (!this.#mine(d) || d.kind !== 'stopped') return;
+      this.#line([{ type: 'text', text: STOP_LINE }]);
     } else if (e.type === 'heard') {
       // What the microphone heard (spec §10.3); its words come with it (dictation) or later (heard.text).
       /** @type {Part} */

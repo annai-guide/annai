@@ -200,7 +200,7 @@ test('a capture module whose load hangs: given up within the bound, the sound co
   assert.equal(tracks[1].stopped, true);
 });
 
-test('a live tap whose capture module hangs, then a tap that stops it: no microphone is left on, and the next tap listens', async () => {
+test('a live tap whose capture module hangs, then the Stop: no microphone is left on, and the next tap listens', async () => {
   hangCapture = true;
   const p = browserPlatform();
   const k = await liveKit([]);
@@ -209,7 +209,7 @@ test('a live tap whose capture module hangs, then a tap that stops it: no microp
     k.agent.tap();
     await until(() => k.agent.live.state === 'open' && tracks.length === 1, 5000);
     assert.equal(k.agent.live.view.name, 'opening');
-    assert.equal(k.agent.tap(), 'stopped');
+    k.agent.stop();
     await until(() => tracks[0].stopped, MODULE_LOAD_MS + 1000);
     hangCapture = false;
     k.agent.tap();

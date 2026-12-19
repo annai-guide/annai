@@ -589,6 +589,54 @@ test('a drive ending while her answer waits: it plays at once, whole, since the 
   }
 });
 
+// The plan check's B7 (the final review's F1): the Stop while she speaks cuts her first, then closes the session, and opens nothing.
+test('the Stop while she speaks (B7): her voice is cut and her line is written cut (✂), as a part of what she said from its start (how much depends on the machine\'s pace), the session closes, and no microphone opens (what she was saying of a note shows on a silent card: live-tap-micless, live-flight-tap)', async () => {
+  const k = await liveKit([{ said: 'The bridge ahead was built in 1932 and it is one of the most photographed on the coast.', audio: tone(3) }], { pace: 1 });
+  try {
+    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
+    k.platform.streamSpeed = 1;
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    k.agent.send('Tell me about the bridge');
+    await until(() => k.agent.live.view.name === 'speaking', 5000);
+    await new Promise((r) => setTimeout(r, 600)); // about 0.6 s of her sound plays (the stand-in streams in real time), so her words are part-said when the Stop comes
+    const opened = k.platform.log.filter((/** @type {string} */ l) => l.startsWith('mic open')).length;
+    k.agent.stop();
+    await soon(async () => k.agent.live.state === 'closed', 5000);
+    assert.equal(k.platform.streams[0].stopped, true, 'her voice was cut: the stream stopped');
+    await soon(async () => (await k.events(['out.speak'])).length === 1, 5000);
+    const [cut] = await k.events(['out.speak']);
+    assert.equal(cut.data.cut, true, 'her line is written as cut where it was heard');
+    assert.match(cut.data.text, /✂$/);
+    // Part of her words, from the start, not all of them: how much played depends on the machine's pace, so no share of the line is asserted.
+    const line = 'The bridge ahead was built in 1932 and it is one of the most photographed on the coast.';
+    const heard = cut.data.text.replace(/\s*✂$/, '');
+    assert.ok(heard.length > 0 && heard.length < line.length && line.startsWith(heard), `cut where it was heard: ${cut.data.text}`);
+    assert.equal(k.platform.log.filter((/** @type {string} */ l) => l.startsWith('mic open')).length, opened, 'no microphone opened');
+    assert.equal(k.platform.mic.isOpen(), false);
+    assert.equal(k.agent.live.listening, false);
+  } finally {
+    await k.done();
+  }
+});
+
+// A tap while Koe's sentence is being said after her `sleep` (the wind-down: closeSoon('sleep')) means "I want to talk": it cuts her and drops the sleep's pending close, so the
+// session the user is about to speak in stays, and what they say after the tap is heard and answered.
+test('a tap while her last sentence is said after she went to sleep: the session stays, and what the traveller says after the tap is heard and answered', async () => {
+  const k = await held([{ heard: 'Where should we eat?', said: "There's a taco stand ahead.", audio: tone(0.5) }, { heard: 'Is there parking?', said: 'Parking is free.', audio: tone(0.3) }]);
+  try {
+    k.agent.live.closeSoon('sleep');
+    await soon(async () => k.platform.streams.length === 1, 500);
+    assert.equal(k.agent.tap(), 'cut', 'her sentence is cut');
+    await soon(async () => k.agent.live.state === 'open' && k.agent.live.listening, 6000);
+    await say(k, 'where-eat'); // any speech: the stand-in answers its next scripted turn (Is there parking?) whatever the clip says
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => /^Parking is free/.test(e.data.text)), 6000);
+    assert.equal(k.agent.live.state, 'open', 'the session stayed');
+  } finally {
+    await k.done();
+  }
+});
+
 for (const [why, end] of /** @type {const} */ ([
   ['voice off', (/** @type {any} */ k) => k.agent.live.close('voice off')],
   ['a tap', (/** @type {any} */ k) => k.agent.tap()],
@@ -1276,7 +1324,7 @@ test("a tap that closes the session while the user speaks ends their turn first 
     k.agent.tap();
     await until(() => k.agent.live.listening && k.platform.log.includes('mic open'));
     await speaking(k);
-    assert.equal(k.agent.tap(), 'stopped');
+    k.agent.stop();
     await idleAtOnce(k);
     await soon(async () => k.server.connections().length === 1 && got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityEnd), 1000);
     const input = got(k, 'realtimeInput').map((/** @type {any} */ m) => Object.keys(m.realtimeInput)[0]);
@@ -1603,13 +1651,13 @@ test('P2: a microphone that fails to start never makes her listen: a card says w
   }
 });
 
-test('P2: a tap while the microphone starts stops the session, as a tap on a listening one does, and the microphone that finishes opening afterwards is let go', async () => {
+test('P2: the Stop while the microphone starts ends the session, as it does a listening one, and the microphone that finishes opening afterwards is let go', async () => {
   const k = await liveKit([]);
   try {
     const release = slowMic(k);
     k.agent.tap();
     await until(() => k.agent.live.state === 'open' && k.agent.live.view.name === 'opening', 5000);
-    assert.equal(k.agent.tap(), 'stopped');
+    k.agent.stop();
     assert.equal(k.agent.live.state, 'closed');
     release();
     await soon(async () => k.platform.log.includes('mic open') && k.platform.log.at(-1) === 'mic close');
@@ -1626,7 +1674,7 @@ test('F1: tap, tap, tap with a slow microphone: the third session opens a microp
     const release = slowMic(k);
     k.agent.tap(); // opens a session; its microphone is being asked for
     await until(() => k.agent.live.state === 'open' && k.agent.live.view.name === 'opening', 5000);
-    assert.equal(k.agent.tap(), 'stopped'); // closes it, the microphone's start still out
+    k.agent.stop(); // closes it, the microphone's start still out
     assert.equal(k.agent.live.state, 'closed');
     assert.equal(k.agent.tap(), 'listening'); // a new session, which listens
     await until(() => k.agent.live.state === 'open', 5000);

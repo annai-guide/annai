@@ -3,12 +3,12 @@
 // so the close had nothing to hand on: the answer stopped where it was cut, and nothing said or showed the rest. Now the session keeps it, from when it goes in until the
 // session is next at rest (live.js #given, #rest), and a close before that hands it on: voice off, the pathway, a switch, a drop and the day's spend, with the reminders (Halves' #handOn):
 // Koe · Chat answers it, or, with Koe live and no session, or down, the recap is Kokoro's (#backstop), always in its own conversation, and as the phone's voice mode is then
-// (in text with voice off, spoken with voice on). A tap, her sleep and Start fresh stop her: what went in is let go (the user's pick of 2026-11-12, "a tap means stop, and
+// (in text with voice off, spoken with voice on). The Stop, her sleep and Start fresh stop her: what went in is let go (the user's pick of 2026-11-12, "a tap means stop, and
 // the card stands"); the page going out of view has it go in again once back, as a reminder in flight does; Erase forgets it. Beside it: a recap asked aloud whose route
 // fails before any hand-on (a read its refresh needs refused) is Kokoro's too (#liveFailed), not lost.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { until, idleAtOnce, raw } from './agent-kit.js';
+import { until, idleAtOnce, raw, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
 import { liveKit, soon, tone, texts, lives } from './koe-live-kit.js';
 import { wait, join, zeros } from './live-flight-kit.js';
 import { clip, quiet as hush, cat } from './voice-kit.js';
@@ -353,10 +353,11 @@ test('Koe live: the recap asked aloud waits behind her answer to a typed line an
   }
 });
 
-// What stays as it was: a tap stops her (the user's pick, "a tap means stop, and the card stands": nothing handed on, nothing said); her line heard whole has answered
-// it, so a close after it hands nothing on (never twice), and so does a drive's end, which lets her sentence end whole before it closes.
+// What stays as it was, in this loop's two cases: a tap cuts her and listens, and voice then goes off; a drive ends (her sentence ends whole before the session closes). Her line heard whole has
+// answered the recap, so a close after it hands nothing on (never twice). The Stop's own case (the user's pick of 2026-11-12, "a tap means stop, and the card stands", whose stop is the Stop since
+// 2026-11-30: nothing handed on, and it waits for the next session) is the test of the Stop that closes the session, below.
 for (const [what, then] of /** @type {[string, (k: any) => Promise<unknown>][]} */ ([
-  ['a tap stops her, and voice then goes off', async (k) => {
+  ['a tap cuts her and listens, and voice then goes off', async (k) => {
     assert.equal(k.agent.tap(), 'cut');
     await until(() => k.agent.live.listening, 30_000);
     await k.voice.choose('off');
@@ -496,9 +497,9 @@ test('Koe live: the recap asked aloud went in and her answer has not begun, a se
   }
 });
 
-// A tap that closes the session leaves a recap that waits in memory for the next session; voice going off after it hands it on, once (it was kept in memory for whichever
+// The Stop closes the session and leaves a recap that waits in memory for the next session; voice going off after it hands it on, once (it was kept in memory for whichever
 // session opened next, hours later, before).
-test('Koe live: the recap asked aloud waits behind her answer to a typed line, a tap closes the session, and voice then goes off: it is answered once', async () => {
+test('Koe live: the recap asked aloud waits behind her answer to a typed line, the Stop closes the session, and voice then goes off: it is answered once', async () => {
   const k = await liveKit([{ said: 'Hello! Lovely to hear from you on this long and winding road.', audio: tone(5) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {
     const seen = handedOn(k);
@@ -510,10 +511,13 @@ test('Koe live: the recap asked aloud waits behind her answer to a typed line, a
     await until(() => took, 30_000);
     assert.equal(k.agent.tap(), 'cut');
     await until(() => k.agent.live.listening, 30_000);
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
     await until(() => k.agent.live.state === 'closed', 30_000);
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
     await quiet(k);
-    assert.deepEqual(of(seen, 'Tell the recap'), [], 'the tap handed nothing on');
+    assert.deepEqual(of(seen, 'Tell the recap'), [], 'the Stop handed nothing on');
     assert.equal(k.agent.live.owing, true, 'it waits for the next session');
     await k.voice.choose('off');
     await quiet(k);
@@ -788,9 +792,9 @@ test('Koe live: the recap asked aloud went in, the traveller speaks before her a
   }
 });
 
-// An urgent watch with no reminder waits on the session another tap opened, and the traveller's tap stops it as it connects (#now's tap branch, U160, now given a wake with
+// An urgent watch with no reminder waits on the session another tap opened, and the traveller's Stop ends it as it connects (#now's tap branch, U160, now given a wake with
 // nothing owed): nothing is shown or said (Kokoro had the watch from the start), and no later session gets it.
-test('Koe live: a tap stops the session another tap opened while an urgent watch with no reminder waits on it: nothing is shown or said, and no later session gets it', async () => {
+test('Koe live: the Stop ends the session a tap opened while an urgent watch with no reminder waits on it: nothing is shown or said, and no later session gets it', async () => {
   const k = await liveKit([{ said: SAID, audio: tone(1) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {
     await k.voice.unlock();
@@ -808,9 +812,12 @@ test('Koe live: a tap stops the session another tap opened while an urgent watch
     k.agent.live.wake = (/** @type {any} */ w) => { woke = true; return wake(w); };
     k.agent.wake({ ...MUSEUM, urgent: true });
     await until(() => woke, 30_000); // it waits on the held connection
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
     open();
     await until(() => k.agent.live.state === 'closed', 30_000);
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
     await quiet(k);
     assert.deepEqual(cards.filter((n) => n.title === 'Reminder'), [], 'no card');
     assert.deepEqual(await recordsIn(k, k.trip, 'reminder'), [], 'no entry');

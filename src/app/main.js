@@ -277,8 +277,8 @@ async function boot() {
   const appended = (/** @type {(evs: any[]) => void} */ fn) => { followers.add(fn); return () => followers.delete(fn); };
   const shell = startShell(root, { store, ws, registry, plugins, llm, agent, voice, live, awake, pack, ahead, presets, backups, sim, push, updates, chats, appended, moveWaiting, version: VERSION });
   updates.notices = shell.notices;
-  // Steering-wheel and headset buttons tap Shiori while voice is on (spec §18, an experiment), as the dock's button: the shell's tap.
-  mediaKeys({ session: /** @type {any} */ (navigator).mediaSession, tap: shell.tap, voice });
+  // Steering-wheel and headset buttons tap Shiori while voice is on (spec §18, an experiment), as the dock's button: the shell's tap; the stop key is the sign's Stop.
+  mediaKeys({ session: /** @type {any} */ (navigator).mediaSession, tap: shell.tap, stop: () => agent.stop(), voice });
   // A reload mid-drive starts the shell before live mode has restored the drive; that isn't a change to take over for.
   liveStarted.then(shell.seedActivity, () => {});
   offerReload = (names) => {

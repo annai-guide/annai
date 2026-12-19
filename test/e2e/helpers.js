@@ -612,6 +612,22 @@ export async function breakOpen(page) {
   return () => page.evaluate(() => /** @type {number} */ (/** @type {any} */ (window).opensTried));
 }
 
+/**
+ * Presses the sign's Stop. It opens nothing (the user's pick of 2026-11-30: "it stops her without opening the microphone"): afterwards the sign is gone, and the
+ * dock is not listening. @param {import('@playwright/test').Page} page
+ */
+export async function pressStop(page) {
+  const opens = await page.evaluate(() => /** @type {any} */ (window).__micOpens); // the fake microphone's count, where the test installed one
+  await page.getByRole('button', { name: 'Stop Shiori' }).click();
+  await expect(page.getByRole('button', { name: 'Stop Shiori' })).toBeHidden();
+  await expect(page.locator('.talk-label')).not.toHaveText(/^(Listening|Hearing you)/);
+  // Not at one instant only: a microphone that a tap had begun to open would come up soon after the Stop (the stand-in's own open, and its first clip 0.4 s after it: fakeMicrophone),
+  // so look again after 600 ms, and with the fake microphone, count its openings.
+  await page.waitForTimeout(600);
+  await expect(page.locator('.talk-label')).not.toHaveText(/^(Listening|Hearing you)/);
+  if (typeof opens === 'number') expect(await page.evaluate(() => /** @type {any} */ (window).__micOpens)).toBe(opens);
+}
+
 /** Keeps the page's agent as window.agent from the next open on, to say what only a microphone could. @param {import('@playwright/test').Page} page */
 export async function catchAgent(page) {
   await page.evaluate(async () => {

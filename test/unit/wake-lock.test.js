@@ -210,12 +210,12 @@ test("her own wakes hold the screen too, whatever started them: a plugin's, a re
   assert.deepEqual([lock.requests, lock.released], [5, 5], 'held and let go once for each');
 });
 
-test("a tap on Shiori, the sign's Stop or a Stop while their typed line still gathers (they type on) holds nothing once it ends: writing the stopped line down is no work of hers (U272; the Opus re-review's F1)", async (t) => {
+test("the Stop (stop(), interrupt() or stopKokoro(), Undo's path) while their typed line still gathers (they type on) holds nothing once it ends: writing the stopped line down is no work of hers (U272; the Opus re-review's F1)", async (t) => {
   const { k, lock, awake } = await heldShiori(t, [done]);
   for (const [how, stop] of /** @type {[string, () => unknown][]} */ ([
-    ['a tap', () => assert.equal(k.agent.tap(), 'stopped')],
-    ['a Stop', () => k.agent.interrupt()],
-    ["the sign's Stop", () => k.agent.stopKokoro()],
+    ['stop()', () => k.agent.stop()],
+    ['interrupt()', () => k.agent.interrupt()],
+    ["stopKokoro() (Undo's and Erase's path)", () => k.agent.stopKokoro()],
   ])) {
     k.agent.typing(true); // they type on: her turn on their line waits for them (GATHER)
     k.agent.send('Please prepare Sat, Apr 3 for us.', { typed: true });

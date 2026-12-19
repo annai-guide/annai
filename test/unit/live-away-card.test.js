@@ -7,12 +7,15 @@
 // live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it"). The mark (live.js #asked) is set as the line goes in and ends where a reply
 // of hers answers a wait (#answers: her sound or real words, her words before a call included, her turn ending, a card or a question shown), so a line she has begun to answer gets no card; the call
 // then gives the card while it runs and until her words after it, or 8 s of none (#tools, #due.more), and a count (#coming) covers a line still on its way in, which any close ends. A line a
-// close took first (their own tap, another conversation, a dead link at the line's own open, which has its own card) gets none of the page's either. Each test fails on main, but the ones
+// close took first (their own Stop, another conversation, a dead link at the line's own open, which has its own card) gets none of the page's either. Each test fails on main, but the ones
 // marked (a pin). Lines are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { until, idleAtOnce, inTime } from './agent-kit.js';
+import { until, idleAtOnce, inTime, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
 import { liveKit, tone, texts, soon, got, say } from './koe-live-kit.js';
+
+/** Lets the promise chains a close started run to their end, so a no-microphone check reads a settled state (a chain of setImmediate turns, longer than the chains are). */
+const flush = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => setImmediate(r)); };
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { createTrip } from '../../src/core/scopes.js';
 
@@ -368,7 +371,7 @@ test("send()'s reads throw, then the page goes out of view: the line wasn't save
   }
 });
 
-test("a line sent on an open a tap's stop let go, a conversation switch, then a second line: the first never goes in and its open ending leaves the second line's mark, so the page's close gives the second line its card", async () => {
+test("a line sent on an open the Stop let go, a conversation switch, then a second line: the first never goes in and its open ending leaves the second line's mark, so the page's close gives the second line its card", async () => {
   const k = await kit([LATE, NEXT]);
   /** @type {() => void} */
   let release = () => {};
@@ -386,7 +389,10 @@ test("a line sent on an open a tap's stop let go, a conversation switch, then a 
     const sends = watchSends(k);
     k.agent.tap();
     await until(() => calls === 1, 5000);
-    assert.equal(k.agent.tap(), 'stopped', "the stop lets the open go, its setup still being read: a line's open waits for it");
+    k.agent.stop(); // the stop lets the open go, its setup still being read: a line's open waits for it
+    assert.equal(k.agent.live.listening, false, 'the open was let go: nothing listens');
+    assertStopOpenedNoMic(k, 0);
+    assertDockNotListening(k);
     k.agent.send(LINE);
     await until(() => sends.length === 1, 5000);
     await k.agent.open(await createTrip(k.ws, { title: 'Other' })); // a close of the let-go open's session: the first line's open ends false when it is let go
@@ -396,6 +402,8 @@ test("a line sent on an open a tap's stop let go, a conversation switch, then a 
     assert.equal(await sends[0], false, 'the first line is no longer this session\'s');
     assert.equal(await sends[1], true, 'the second line went in');
     await until(() => sent(k, LINE2) === 1, 5000);
+    assertStopOpenedNoMic(k, 0); // read after the open was released and the lines went in: the held open did not come back to open a microphone
+    assertDockNotListening(k);
     hidden(k, true);
     await until(() => k.agent.live.state === 'closed', 5000);
     assert.deepEqual(cards(k), CARD, "the second line's card at the close");
@@ -407,7 +415,7 @@ test("a line sent on an open a tap's stop let go, a conversation switch, then a 
 
 // The first line's open ends false after a close moved the generation, with a second line (sent with the page out) still counted: the first line's end gives no card of its own
 // (send checks its generation before it asks for one), or the second line would have two.
-test("a line's open let go by a tap's stop, a conversation switch, the page out of view, and a second line sent into the same wait: the first line's open ending adds no card, and the second line has its one", async () => {
+test("a line's open let go by the Stop, a conversation switch, the page out of view, and a second line sent into the same wait: the first line's open ending adds no card, and the second line has its one", async () => {
   const k = await kit([NEXT, NEXT]);
   /** @type {() => void} */
   let release = () => {};
@@ -425,7 +433,10 @@ test("a line's open let go by a tap's stop, a conversation switch, the page out 
     const sends = watchSends(k);
     k.agent.tap();
     await until(() => calls === 1, 5000);
-    assert.equal(k.agent.tap(), 'stopped', "the stop lets the open go, its setup still being read: a line's open waits for it");
+    k.agent.stop(); // the stop lets the open go, its setup still being read: a line's open waits for it
+    assert.equal(k.agent.live.listening, false, 'the open was let go: nothing listens');
+    assertStopOpenedNoMic(k, 0);
+    assertDockNotListening(k);
     k.agent.send(LINE);
     await until(() => sends.length === 1, 5000);
     await k.agent.open(await createTrip(k.ws, { title: 'Other' })); // a close: the first line's count ends with it
@@ -438,6 +449,8 @@ test("a line's open let go by a tap's stop, a conversation switch, the page out 
     assert.equal(await sends[1], false);
     assert.deepEqual(k.own, CARD, "the second line's card at its failed send, and no other");
     assert.equal(sent(k, LINE) + sent(k, LINE2), 0, 'no line went into a session');
+    assertStopOpenedNoMic(k, 0); // after the release: the held open did not come back to open a microphone
+    assertDockNotListening(k);
   } finally {
     release();
     await end(k);
@@ -665,17 +678,21 @@ test('no card where something of hers came before the page went: her answer whol
   }
 });
 
-test("no card of the page's where another close took the line first: their own tap, another conversation, a dead link at the line's own open (its own card, once) (a pin)", async () => {
+test("no card of the page's where another close took the line first: their own Stop, another conversation, a dead link at the line's own open (its own card, once) (a pin)", async () => {
   let k = await kit([LATE]);
   try {
     k.agent.tap();
     await until(() => k.agent.live.listening && k.platform.mic.isOpen(), 5000);
     k.agent.send(LINE);
     await until(() => sent(k) === 1, 5000);
-    k.agent.tap();
+    const micBefore = micOpens(k);
+    k.agent.stop();
     await until(() => k.agent.live.state === 'closed', 5000);
+    await flush(); // what the close left to settle has run before the checks
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
     hidden(k, true);
-    assert.deepEqual(cards(k), [], 'their own tap');
+    assert.deepEqual(cards(k), [], 'their own Stop');
   } finally {
     await end(k);
   }
@@ -707,10 +724,10 @@ test("no card of the page's where another close took the line first: their own t
   }
 });
 
-// Their own tap closes the session while a line's send() still waits in its reads (the line goes in nowhere, and gets no card of the page's: their own tap gives none); the page going
+// Their own Stop closes the session while a line's send() still waits in its reads (the line goes in nowhere, and gets no card of the page's: their own Stop gives none); the page going
 // before those reads end finds no count left for that line, and the page going again once they have ended still finds none: the send's end leaves the count (zero since the close) alone,
 // as it is no longer in the generation the send began in.
-test("their own tap closes the session while a line's send() waits in its reads, and the page goes out of view before they end and again after: no card of the page's (a tap's close gives none) (a pin)", async () => {
+test("their own Stop closes the session while a line's send() waits in its reads, and the page goes out of view before they end and again after: no card of the page's (a Stop's close gives none) (a pin)", async () => {
   const k = await kit([LATE, NEXT]);
   try {
     k.agent.tap();
@@ -719,8 +736,12 @@ test("their own tap closes the session while a line's send() waits in its reads,
     const sends = watchSends(k);
     k.agent.send(LINE);
     await until(() => h.held === 1, 5000);
-    k.agent.tap();
+    const micBefore = micOpens(k);
+    k.agent.stop();
     await until(() => k.agent.live.state === 'closed', 5000);
+    await flush(); // what the close left to settle has run before the checks
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
     hidden(k, true);
     assert.deepEqual(k.own, [], 'none at the page going out of view');
     h.release();

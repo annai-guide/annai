@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ProviderError } from '../../src/core/llm/contract.js';
-import { until, rescript, slowEntry, settlesOnlyAfter, raw, watchShared, idleAtOnce } from './agent-kit.js';
+import { until, rescript, slowEntry, settlesOnlyAfter, raw, watchShared, idleAtOnce, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
 import { tripTools } from '../../src/core/agent/trip-tools.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { readConfig, saveRoles } from '../../src/core/llm/config.js';
@@ -1148,7 +1148,7 @@ test("a live Koe silent on Kokoro's note with no words for the user: nothing is 
   }
 });
 
-test("a tap that closes a live session with Kokoro's note still owed says and shows nothing of it: the note goes into the next session", async () => {
+test("the Stop that closes a live session with Kokoro's note still owed says and shows nothing of it: the note goes into the next session", async () => {
   const k = await liveKit([{ heard: 'Tell me a story.', said: 'Sure.', audio: tone(0.2) }]);
   try {
     k.agent.tap();
@@ -1158,9 +1158,12 @@ test("a tap that closes a live session with Kokoro's note still owed says and sh
     k.platform.mic.feed(cat(quiet(0.5), lunch.subarray(0, lunch.length >> 1)), 16_000); // the user is still speaking
     await until(() => k.agent.live.view.name === 'hearing');
     await k.agent.channel.send('kokoro', STORY, 'append', 'tool', undefined, undefined, 'Highway 1 through Big Sur took from 1919 to 1937 to build.');
-    await new Promise((r) => setTimeout(r, 50));
-    assert.equal(k.agent.tap(), 'stopped');
+    await until(() => k.agent.live.owing, 3000); // the note is owed (waiting for the user to finish) before the Stop comes
+    const micBefore = micOpens(k);
+    k.agent.stop();
     await settled(k);
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
     assert.equal(k.agent.live.state, 'closed');
     assert.deepEqual(await storyOut(k), [], 'no voice.say, no reminder with its words');
     assert.ok(!texts(k).some((t) => t.includes('Big Sur story')), 'it never went in');
@@ -1207,8 +1210,11 @@ test("review S3: the session a tap opens holds a kept note while the user starts
     await until(() => k.agent.live.view.name === 'hearing');
     await k.agent.channel.send('kokoro', STORY, 'append', 'tool', undefined, undefined, 'Highway 1 took from 1919 to 1937 to build.');
     await until(() => k.agent.live.owing);
-    assert.equal(k.agent.tap(), 'stopped');
+    const opened = micOpens(k);
+    k.agent.stop();
     await settled(k);
+    assertStopOpenedNoMic(k, opened); // the count stays where it was: the tap below is what opens the second
+    assertDockNotListening(k);
     k.agent.tap(); // a tap to talk
     await until(() => k.agent.live.listening && k.platform.log.filter((/** @type {string} */ l) => l === 'mic open').length >= 2);
     await new Promise((r) => setTimeout(r, 150)); // they start a moment after the tap
@@ -1887,7 +1893,7 @@ test("a move with a live session open: annai's card is said aloud, and at Open t
 // The dock while Kokoro works behind Koe (the user, 2026-11-16: "when kokoro is thinking and koe is ready, it currently says your turn. maybe that is
 // confusing? maybe put thinking"): over a live Koe with no session open (it is asleep, as a text Koe is) it is Thinking too. A live view never says
 // Your turn, so it is Thinking while the session is closed, or open and not listening; listening, hearing or speaking show their own states.
-test("Koe live with no session open and Kokoro working on a note: the dock says Thinking, told as the sign comes, and Tap to talk once Kokoro is done", async () => {
+test("Koe live with no session open and Kokoro working on a note: the dock's sign says Thinking…, told as the sign comes, and Tap to talk with no sign once Kokoro is done", async () => {
   /** @type {() => void} */
   let release = () => {};
   const go = new Promise((r) => { release = () => r(undefined); });
@@ -1898,17 +1904,72 @@ test("Koe live with no session open and Kokoro working on a note: the dock says 
     assert.deepEqual([k.agent.state.name, k.agent.state.label], ['sleeping', 'Tap to talk']);
     /** @type {string[]} */
     const told = [];
-    k.agent.on('state', (/** @type {any} */ s) => told.push(`${s.name} ${s.label}`));
+    k.agent.on('state', (/** @type {any} */ s) => told.push(`${s.name} ${s.work ?? s.label}`));
     await k.agent.channel.send('koe', 'Is Nepenthe open now?', 'append', 'tool');
     await until(() => k.agent.kokoroWorking, 20_000);
-    assert.deepEqual([k.agent.state.name, k.agent.state.label, k.agent.state.over], ['thinking', 'Thinking', 'sleeping']);
-    assert.equal(told.at(-1), 'thinking Thinking', 'the dock was told');
+    assert.deepEqual([k.agent.state.name, k.agent.state.label, k.agent.state.work, k.agent.state.over], ['thinking', 'Tap to talk', 'Thinking…', 'sleeping']);
+    assert.equal(told.at(-1), 'thinking Thinking…', 'the dock was told');
     release();
     await until(() => !k.agent.kokoroWorking, 20_000);
     assert.deepEqual([k.agent.state.name, k.agent.state.label], ['sleeping', 'Tap to talk']);
     assert.equal(told.at(-1), 'sleeping Tap to talk', 'the dock was told');
   } finally {
     release();
+    await k.done();
+  }
+});
+
+/** Lets what a settled promise chain started run to its end (the follow-up's own awaits are promises of a memory store, so a chain of setImmediate turns is longer than they are). */
+const flush = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => setImmediate(r)); };
+
+// The final review's Astra 2 (the main session's call 3), first half: a Stop while a tap's live open is still failing. The Stop's close ends that open through Live's
+// generation, so the tap ends 'ok', not 'failed', and its failure never reaches the follow-up (#liveTapFailed): nothing listens and no card "Tap to try again." shows.
+// (The follow-up's own check of the Stop, the mark at halves.js's #liveTapFailed, is what the next test pins: with the generation alone broken, the tap would end 'failed'
+// here, and the mark would still keep the card and the microphone away, so this test reads how the tap ended.)
+test("a Stop while a tap's live session is still failing to open: the Stop's close ends the open through Live's generation, so no microphone and no \"Tap to try again.\" card follow it (Astra 2)", async () => {
+  const k = await liveKit([], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  try {
+    const live = k.llm.live;
+    /** @type {(e: Error) => void} */
+    let fail = () => {};
+    const failing = new Promise((_, rej) => { fail = rej; });
+    let started = false;
+    k.llm.live = /** @type {any} */ (async () => { k.llm.live = live; started = true; await failing; });
+    assert.equal(k.agent.tap(), 'listening');
+    await soon(async () => started);
+    const tapping = k.agent.live.tapping;
+    k.agent.stop();
+    fail(new ProviderError('unreachable', "annai couldn't reach the live service."));
+    await flush();
+    await idleAtOnce(k);
+    assert.equal(await tapping, 'ok', "the tap's open ended with the Stop's close, not as a failure");
+    assert.deepEqual(k.notices.filter((/** @type {any} */ n) => /couldn't start/.test(n.title)), [], 'no card after the Stop');
+    assert.equal(k.platform.log.some((/** @type {string} */ l) => l.startsWith('mic open')), false, 'no microphone after the Stop');
+  } finally {
+    await k.done();
+  }
+});
+
+// Second half: the open has failed already and the follow-up is reading Koe's way again when the Stop comes; only the follow-up's own check of the Stop (the mark) keeps
+// the card and the microphone away.
+test("a Stop pressed while a failed live open's follow-up reads Koe's way again: no \"Tap to try again.\" card and no microphone follow it (Astra 2)", async () => {
+  const k = await liveKit([], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  try {
+    const live = k.llm.live;
+    const refresh = k.voice.refresh.bind(k.voice);
+    let armed = false;
+    /** @type {Promise<unknown> | null} the follow-up's refresh that the Stop came in the middle of */
+    let reading = null;
+    k.voice.refresh = async () => { if (armed) { armed = false; k.agent.stop(); reading = refresh(); return reading; } return refresh(); };
+    k.llm.live = async () => { k.llm.live = live; armed = true; throw new ProviderError('unreachable', "annai couldn't reach the live service."); };
+    assert.equal(k.agent.tap(), 'listening');
+    await soon(async () => reading !== null);
+    await reading; // the follow-up's refresh is done: what it decides next is what is checked
+    await flush();
+    await idleAtOnce(k);
+    assert.deepEqual(k.notices.filter((/** @type {any} */ n) => /couldn't start/.test(n.title)), [], 'no card after the Stop');
+    assert.equal(k.platform.log.some((/** @type {string} */ l) => l.startsWith('mic open')), false, 'no microphone after the Stop');
+  } finally {
     await k.done();
   }
 });

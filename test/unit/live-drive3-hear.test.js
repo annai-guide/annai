@@ -1,10 +1,13 @@
 // The third drive's "hears from the first tap" (drive-3 design, D4 and D5): a microphone whose audio thread never runs takes the dock off
 // Listening and says tap, in live voice and in classic; between the user's tap and Listening the dock says "One moment…", while a session
-// opened to speak (a note) shows her thinking; and a tap while it opens stops it.
+// opened to speak (a note) shows her thinking; and a Stop while it opens stops it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, agentKit, inTime } from './agent-kit.js';
 import { liveKit, soon, tone } from './koe-live-kit.js';
+
+/** Lets the promise chains a close or an open started run to their end (a chain of setImmediate turns, longer than the chains are). */
+const flush = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => setImmediate(r)); };
 import { LABELS } from '../../src/core/agent/loop.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 
@@ -81,7 +84,7 @@ test('D5 (fix pass): after a tap the dock is told "One moment…", then Listenin
     await until(() => k.agent.live.listening, 5000);
     await new Promise((r) => setTimeout(r, 30));
     assert.deepEqual(views.map((v) => v.name), ['opening', 'listening'], 'no "Tap to talk" between the session opening and its microphone starting');
-    k.agent.tap(); // stops it
+    k.agent.stop(); // the Stop closes the session
     await until(() => k.agent.live.state === 'closed', 3000);
     views.length = 0;
     const open = k.platform.mic.open;
@@ -114,31 +117,38 @@ test('D5: a session a note opens to speak shows her thinking while it opens, not
   }
 });
 
-test('D5: a tap while a tap\'s session is still connecting stops it: it never opens, and no microphone is asked for', async () => {
+test('D5: the Stop while a tap\'s session is still waiting for Koe\'s conversation to open (before the start reads the settings and the spend) ends it: it never opens, no microphone is asked for, and the start it stopped makes no socket to the provider (the check of the Stop is at the socket\'s construction; a Stop past it lets the socket be made and closes it at once)', async (t) => {
   const k = await liveKit([]);
+  // The sockets made: one closed at once while it connects never reaches the stand-in, so the stand-in's own count (connections()) can't show it.
+  const WS = globalThis.WebSocket;
+  let sockets = 0;
+  globalThis.WebSocket = /** @type {any} */ (class extends WS { constructor(/** @type {any[]} */ ...a) { super(.../** @type {[any]} */ (a)); sockets++; } });
+  t.after(() => { globalThis.WebSocket = WS; });
   try {
     const connected = slowSession(k);
     k.agent.tap();
     await until(() => k.agent.live.state === 'opening', 5000);
-    assert.equal(k.agent.tap(), 'stopped');
+    const opening = k.agent.live.opening; // the start's whole chain: a close leaves it set until its end
+    k.agent.stop();
     assert.equal(k.agent.live.state, 'closed');
     assert.equal(k.agent.live.view.name, 'sleeping');
     connected();
-    await new Promise((r) => setTimeout(r, 300));
-    assert.equal(k.agent.live.state, 'closed', 'the connection that finished afterwards is let go');
+    assert.equal(await opening, false, 'the start went on after the Stop, read the settings and the spend, and ended without a session');
+    assert.equal(k.agent.live.state, 'closed', 'and it stays closed once the start that was still connecting has ended');
+    assert.equal(sockets, 0, 'no socket was made to the provider after the Stop');
     assert.ok(!k.platform.log.includes('mic open'));
   } finally {
     await k.done();
   }
 });
 
-test('a tap after a tap that stopped a connecting session, while that connection still runs, opens its own session once it is let go, and listens', async () => {
+test('a tap after a Stop that ended a connecting session, while that connection still runs, opens its own session once it is let go, and listens', async () => {
   const k = await liveKit([]);
   try {
     const connected = slowSession(k);
     k.agent.tap();
     await until(() => k.agent.live.state === 'opening', 5000);
-    assert.equal(k.agent.tap(), 'stopped');
+    k.agent.stop();
     assert.equal(k.agent.tap(), 'listening', 'a third tap while the stopped one still connects');
     assert.deepEqual(k.agent.live.view, { name: 'opening', label: 'One moment…' });
     connected();
@@ -150,16 +160,16 @@ test('a tap after a tap that stopped a connecting session, while that connection
   }
 });
 
-test('a tap while a tap waits for a stopped connection to end ("One moment…") stops it: nothing opens', async () => {
+test('the Stop while a tap waits for a stopped connection to end ("One moment…") ends it: nothing opens', async () => {
   const k = await liveKit([]);
   try {
     const connected = slowSession(k);
     k.agent.tap();
     await until(() => k.agent.live.state === 'opening', 5000);
-    assert.equal(k.agent.tap(), 'stopped');
+    k.agent.stop();
     assert.equal(k.agent.tap(), 'listening');
     const third = k.agent.live.tapping;
-    assert.equal(k.agent.tap(), 'stopped', 'the fourth tap stops the third');
+    k.agent.stop(); // the Stop ends the third
     assert.equal(k.agent.live.view.name, 'sleeping');
     connected();
     await inTime(third, 'the third tap\'s open never ended', 5000);
@@ -177,7 +187,7 @@ test('a tap and two opens that each come while a stopped connection still runs a
     const connected = slowSession(k);
     k.agent.tap();
     await until(() => k.agent.live.state === 'opening', 5000);
-    assert.equal(k.agent.tap(), 'stopped');
+    k.agent.stop();
     assert.equal(k.agent.tap(), 'listening');
     const third = k.agent.live.tapping;
     const opens = [k.agent.live.open('typed'), k.agent.live.open('shown')];
@@ -226,7 +236,7 @@ test('D4, classic: a microphone whose audio thread never runs: the card says tap
   assert.notEqual(k.agent.state.name, 'listening');
 });
 
-test('D5 in classic voice too (the coordinator\'s call): after a tap the dock is told "One moment…", then Listening; a tap meanwhile stops it, and the window that opens afterwards is let go', async () => {
+test('D5 in classic voice too (the coordinator\'s call): after a tap the dock is told "One moment…", then Listening; a Stop meanwhile ends it, and the window that opens afterwards is let go', async () => {
   const k = await agentKit([[{ text: 'Hi.' }]], { voice: { playMs: 5, speechIn: ['m-hear'] } });
   /** @type {string[]} */
   const names = [];
@@ -236,12 +246,12 @@ test('D5 in classic voice too (the coordinator\'s call): after a tap the dock is
   assert.equal(k.agent.state.label, 'One moment…');
   await until(() => k.agent.state.name === 'listening', 5000);
   assert.deepEqual(names, ['opening', 'listening']);
-  assert.equal(k.agent.tap(), 'stopped');
+  k.agent.stop();
   await until(() => !k.platform.mic.isOpen(), 3000);
   names.length = 0;
   assert.equal(k.agent.tap(), 'listening');
-  assert.equal(k.agent.tap(), 'stopped', 'a tap while it opens stops it');
-  await new Promise((r) => setTimeout(r, 100));
+  k.agent.stop(); // a Stop while it opens stops it
+  await flush(); // the window's open (a promise in the stand-in) has finished
   assert.equal(k.platform.mic.isOpen(), false, 'the window that finished opening afterwards is let go');
   assert.notEqual(k.agent.state.name, 'listening');
   assert.ok(!names.includes('listening'), JSON.stringify(names));
@@ -262,7 +272,7 @@ test('D4 (fix pass): Test the microphone on stuck sound says tap, and the tap ma
 });
 
 for (const type of ['gemini-live', 'openai-realtime']) {
-  test(`R1: a tap that cuts her while the microphone listens tells the dock Listening at once, never "Thinking · tap to stop" (${type === 'gemini-live' ? 'a provider annai sends no cut' : 'a provider annai sends a cut'})`, async () => {
+  test(`R1: a tap that cuts her while the microphone listens tells the dock Listening at once, never Thinking… (${type === 'gemini-live' ? 'a provider annai sends no cut' : 'a provider annai sends a cut'})`, async () => {
     const k = await liveKit([{ said: 'The bridge ahead was built in 1932 and it is one of the most photographed on the coast.', audio: tone(3) }], { pace: 1, live: { type } });
     try {
       await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } }); // the quiet spell, on the kit's 10 ms second, closes nothing here

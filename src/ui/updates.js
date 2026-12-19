@@ -187,7 +187,7 @@ export class Updates {
     try {
       if (this.agent?.busy) {
         this.notices?.card({
-          title: t`annai restarts once Shiori has finished`, body: t`She is in the middle of something, and an update never lands during her turn. Tap her to stop her now.`,
+          title: t`annai restarts once Shiori has finished`, body: t`She is in the middle of something, and an update never lands during her turn. Press Stop beside her work to stop her now, or answer her if she is waiting for you.`,
           actions: [{ label: t`Don't restart`, run: () => { this.#asked = this.#restarting = null; this.changed(false); } }],
         });
         while (this.agent.busy && !off()) await this.agent.idle();

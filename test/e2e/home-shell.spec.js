@@ -120,8 +120,13 @@ test("on Settings the whole bar shows while a caption is up, and Kokoro's sign s
   await expect(row).toBeVisible();
   await page.evaluate(() => { /** @type {HTMLElement} */ (document.querySelector('.dock .caption')).hidden = true; });
   await expect(dock).toBeHidden();
-  await page.evaluate(() => document.querySelector('.dock .halves-sign')?.classList.remove('idle'));
-  const sign = page.getByRole('status').filter({ hasText: 'Kokoro is working' });
+  await page.evaluate(() => {
+    const words = /** @type {HTMLElement} */ (document.querySelector('.dock .halves-sign .chip'));
+    words.textContent = 'Thinking…';
+    words.hidden = false;
+    document.querySelector('.dock .halves-sign')?.classList.remove('idle');
+  });
+  const sign = page.getByRole('status').filter({ hasText: /^(Thinking…|Working on|Sending…|Waiting)/ });
   await expect(sign).toBeVisible();
   await expect(row).toBeHidden();
   expect(await page.evaluate(() => [...document.querySelectorAll('.dock .voice-row > :not(.halves-sign)')].every((e) => getComputedStyle(e).display === 'none'))).toBe(true);
@@ -233,7 +238,7 @@ test("a reminder said aloud while she sleeps shows the bar on Settings until it 
     await remind('Check out by 11');
     await expect.poll(() => server.bodies('/voice/audio/speech').length).toBe(2);
     await expect(dock).toBeVisible();
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await expect.poll(speaking).toBe(false);
     await expect(dock).toBeHidden({ timeout: 15_000 }); // the tap listens too, for up to its own 8 s: then she sleeps, and the bar goes
     await goToHash(page, '#/voice');

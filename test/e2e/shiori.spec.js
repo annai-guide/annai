@@ -446,7 +446,7 @@ test('done: a conversation with tool use, with fallback across two providers, su
     await page.getByRole('button', { name: 'Type' }).click();
     await page.getByLabel('Message to Shiori').fill('Are you there?');
     await page.getByRole('button', { name: 'Send' }).click();
-    await expect(page.locator('.talk-label')).toHaveText('Thinking · tap to stop');
+    await expect(page.locator('.halves-sign .chip')).toHaveText('Thinking…');
     // The dock says Thinking before the request is sent: reload once the stand-in has it.
     await expect.poll(() => llm.bodies('/b/v1/messages').length).toBe(3);
     await page.reload();
@@ -486,7 +486,7 @@ test('removing the trip Shiori is working in: she stops first, and nothing of it
     await page.getByRole('button', { name: 'Type' }).click();
     await page.getByLabel('Message to Shiori').fill('Where should we eat?');
     await page.getByRole('button', { name: 'Send' }).click();
-    await expect(page.locator('.talk-label')).toHaveText('Thinking · tap to stop');
+    await expect(page.locator('.halves-sign .chip')).toHaveText('Thinking…');
     await page.evaluate((trip) => { location.hash = `#/trip/${encodeURIComponent(trip)}`; }, id);
     await page.getByRole('button', { name: 'Remove', exact: true }).click();
     await page.getByRole('dialog', { name: 'Big Sur' }).getByRole('button', { name: 'Remove' }).click();
@@ -608,7 +608,7 @@ test('the conversation follows what comes, clear of the dock: your new question 
     await send("What's the weather at Bixby Bridge today?");
     const mine = page.locator('.convo .you', { hasText: 'Bixby Bridge' });
     await expect(mine).toBeVisible();
-    await expect(page.locator('.talk-label')).toHaveText('Thinking · tap to stop');
+    await expect(page.locator('.halves-sign .chip')).toHaveText('Thinking…');
     await expect.poll(() => clear(mine)).toBe(true);
     const hers = page.locator('.convo .shiori').last();
     await expect(hers).toHaveText(/Light rain around 1 PM\./);
@@ -685,9 +685,10 @@ test("a photo going up slowly is not a model that never started: on a slow uplin
     await page.locator('#dock-camera').setInputFiles({ name: 'IMG_0003.JPG', mimeType: 'image/jpeg', buffer: Buffer.from(noisy) });
     await expect(page.locator('.convo .you img')).toBeVisible({ timeout: 20_000 });
     // While it goes up, the dock says so (sending-next: the user's pick of 2026-11-26, "The dock says "Sending…"").
-    await expect(page.locator('.talk-label')).toHaveText('Sending… · tap to stop', { timeout: 20_000 });
+    await expect(page.locator('.halves-sign .chip')).toHaveText('Sending…', { timeout: 20_000 });
     await expect(page.locator('.convo .shiori p').last()).toHaveText('That is Bixby Bridge.', { timeout: 40_000 });
     await expect(page.locator('.talk-label')).toHaveText('Tap to talk');
+    await expect(page.getByRole('button', { name: 'Stop Shiori' })).toBeHidden(); // her turn is over: the label alone reads "Tap to talk" while she thinks too
     await expect(page.locator('.notice', { hasText: "Shiori can't reach her model" })).toHaveCount(0);
     const sent = JSON.stringify(llm.bodies('/b/v1/messages').at(-1));
     expect(sent.length, 'the photo went in the request, and took longer than the wait to go up').toBeGreaterThan(2 * 64_000);
@@ -696,7 +697,7 @@ test("a photo going up slowly is not a model that never started: on a slow uplin
   }
 });
 
-test("while her request, with a photo's bytes in it, waits for the provider's answer, the dock says Sending… · tap to stop; a typed line alone says Thinking · tap to stop (sending-next: the user's pick of 2026-11-26, \"The dock says \"Sending…\"\")", async ({ page }) => {
+test("while her request, with a photo's bytes in it, waits for the provider's answer, the sign says Sending…; a typed line alone says Thinking… (sending-next: the user's pick of 2026-11-26, \"The dock says \"Sending…\"\")", async ({ page }) => {
   // The stand-in holds each answer until the test lets it go: what this measures is the dock's words while the answer is held, in both engines,
   // not the time the body takes to go up (a browser can't tell a send still going up from an answer not given yet, and the dock says
   // Sending… until the answer's headers come). Only Chromium can throttle an upload: the test above, which also checks the label.
@@ -718,7 +719,7 @@ test("while her request, with a photo's bytes in it, waits for the provider's an
     await page.getByLabel('Message to Shiori').fill('What is that bridge?');
     await page.getByRole('button', { name: 'Send' }).click();
     await expect.poll(() => llm.bodies('/b/v1/messages').length).toBe(1);
-    await expect(label).toHaveText('Thinking · tap to stop');
+    await expect(page.locator('.halves-sign .chip')).toHaveText('Thinking…');
     answer();
     await expect(page.locator('.convo .shiori p').last()).toHaveText('That is Bixby Bridge.');
     await expect(label).toHaveText('Tap to talk');
@@ -733,7 +734,7 @@ test("while her request, with a photo's bytes in it, waits for the provider's an
     await page.locator('#dock-camera').setInputFiles({ name: 'IMG_0004.JPG', mimeType: 'image/jpeg', buffer: Buffer.from(photo) });
     await expect(page.locator('.convo .you img')).toBeVisible({ timeout: 20_000 });
     await expect.poll(() => llm.bodies('/b/v1/messages').length).toBe(2);
-    await expect(label).toHaveText('Sending… · tap to stop');
+    await expect(page.locator('.halves-sign .chip')).toHaveText('Sending…');
     expect(JSON.stringify(llm.bodies('/b/v1/messages').at(-1)), 'the photo went in the request').toContain('"type":"image"');
     answer();
     await expect(page.locator('.convo .shiori p')).toHaveCount(2);
@@ -759,7 +760,7 @@ test('review S3: a scroll of the user\'s own stops the following: what comes the
     await page.getByRole('button', { name: 'Type' }).click();
     await page.getByLabel('Message to Shiori').fill('Weather?');
     await page.getByRole('button', { name: 'Send' }).click();
-    await expect(page.locator('.talk-label')).toHaveText('Thinking · tap to stop');
+    await expect(page.locator('.halves-sign .chip')).toHaveText('Thinking…');
     await page.evaluate(() => { // the user reads back, a wheel's turn (mobile WebKit takes no mouse wheel from Playwright)
       dispatchEvent(new WheelEvent('wheel', { deltaY: -600 }));
       scrollBy(0, -600);

@@ -62,7 +62,7 @@ test('voice on, a tap: "Listening live"; a spoken question gets "checking" aloud
   try {
     await fakeMicrophone(page, [clipPath('where-eat')]);
     await liveSetUp(page, kokoro.origin, s.origin);
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await expect(page.locator('.voice-chip')).toHaveText('Listening live');
     // Kokoro's note goes in once Koe's "checking" has played out, marked with this start's nonce.
     await expect.poll(() => s.received().filter((/** @type {any} */ m) => m.clientContent).length, { timeout: 30_000 }).toBe(1);
@@ -119,7 +119,7 @@ test("a quick ask from Driving over a live session goes to the open conversation
     await liveSetUp(page, kokoro.origin, s.origin);
     const chat = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
     const road = await happeningTrip(page, 'The coast'); // Big Sur stays open: undated, with this trip in play
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await expect(page.locator('.voice-chip')).toHaveText('Listening live');
     await page.goto('/#/drive');
     await page.getByRole('button', { name: 'Fuel' }).click();
@@ -138,7 +138,7 @@ test('the page out of view: the session closes and the microphone stops; back in
   try {
     await fakeMicrophone(page, [clipPath('where-eat')]);
     await liveSetUp(page, kokoro.origin, s.origin);
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await expect(page.locator('.voice-chip')).toHaveText('Listening live');
     /** @param {'hidden' | 'visible'} state */
     const view = (state) => page.evaluate((v) => {
@@ -202,7 +202,7 @@ test('Gemini Live turned off in Settings → Plugins while its session is open: 
     await fakeMicrophone(page, [clipPath('where-eat')]);
     await liveSetUp(page, kokoro.origin, s.origin);
     const chat = new URL(page.url()).hash;
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await expect(page.locator('.voice-chip')).toHaveText('Listening live');
     await expect.poll(() => s.openCount()).toBe(1);
     await page.goto('/#/plugins');
@@ -210,7 +210,7 @@ test('Gemini Live turned off in Settings → Plugins while its session is open: 
     await expect.poll(() => s.openCount(), { timeout: 10_000 }).toBe(0);
     await page.goto(`/${chat}`);
     await expect(page.locator('.voice-chip')).not.toHaveText('Listening live');
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await page.waitForTimeout(1_000);
     expect(s.connections()).toHaveLength(1);
     await page.goto('/#/trace');
@@ -236,7 +236,7 @@ test("on the phone's speaker, her voice coming back into the microphone never cu
     });
     await fakeMicrophone(page, [clipPath('where-eat')], { loopback: true });
     await liveSetUp(page, kokoro.origin, s.origin);
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await expect(page.locator('.voice-chip')).toHaveText('Listening live');
     await openTalk(page);
     const said = page.locator('.convo .shiori.said');
@@ -269,7 +269,7 @@ test('in Koe · Live the bubble over Shiori holds her words while she speaks, be
       const look = () => { if (!caption.hidden && label.textContent === 'Tap to interrupt' && caption.textContent) w.sawBubble = caption.textContent; };
       for (const el of [caption, label]) new MutationObserver(look).observe(el, { attributes: true, childList: true, characterData: true, subtree: true });
     });
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).sawBubble), { timeout: 20_000 }).toBe(words);
     await expect(page.locator('.dock .caption')).toHaveAttribute('aria-live', 'off');
     await openTalk(page);
@@ -295,7 +295,7 @@ test('in Koe · Live the last words heard, coming after her turn, reach the hear
       w.announced = [];
       new MutationObserver(() => w.announced.push(announcer.textContent)).observe(announcer, { childList: true, characterData: true, subtree: true });
     });
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await expect(page.locator('.convo .shiori.said')).toContainText('Somewhere nice by the water.', { timeout: 20_000 });
     await expect(page.locator('.convo .you.heard p')).toHaveText(['Where should we eat tonight?'], { timeout: 10_000 });
     // Announced once, its last words, however many times they were revised (follow-up 2).
@@ -321,7 +321,7 @@ test("OpenAI Realtime as Koe: the same conversation: \"Listening live\", a spoke
   try {
     await fakeMicrophone(page, [clipPath('where-eat')]);
     await liveSetUp(page, kokoro.origin, s.origin, OPENAI);
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await expect(page.locator('.voice-chip')).toHaveText('Listening live');
     /** The text items annai sent. */
     const items = () => s.received().filter((/** @type {any} */ m) => m.type === 'conversation.item.create' && m.item.type === 'message').map((/** @type {any} */ m) => m.item.content[0].text);
@@ -366,11 +366,11 @@ test("a tap in a pause of her sound, the provider still making the rest of Kokor
   try {
     await fakeMicrophone(page, [clipPath('where-eat')]);
     await liveSetUp(page, kokoro.origin, s.origin);
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await expect(page.locator('.voice-chip')).toHaveText('Listening live');
     await expect.poll(() => s.received().filter((/** @type {any} */ m) => m.clientContent).length, { timeout: 30_000 }).toBe(1);
     await page.waitForTimeout(2500); // her first 1.2 s have played; the rest comes at 4 s
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await openTalk(page);
     const shown = page.locator('.convo .line-kokoros-words');
     await expect(shown).toContainText('Nepenthe is open until ten tonight.', { timeout: 15_000 });

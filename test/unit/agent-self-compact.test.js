@@ -311,6 +311,72 @@ test("a Stop as the dock turns to tidying, before the summary's call starts, cut
   assert.equal(k.requests.some((r) => !isUtility(r) && /I am back/.test(words(r))), false);
 });
 
+/** The dock's states from the next one on, as "name" or "name[work]". @param {any} agent @returns {() => string[]} */
+function statesFromNow(agent) {
+  /** @type {string[]} */
+  const states = [];
+  agent.on('state', (/** @type {any} */ s) => states.push(`${s.name}${s.work ? `[${s.work}]` : ''}`));
+  return () => states.slice();
+}
+
+// One rule for a stopped busy spell (#setState): once the Stop has put the dock to sleep, the tidy-up, whose state is set after reads the Stop may land in, puts "Working on tidying up the conversation" and its Stop back on the dock for nothing.
+test("the sign's Stop while the turn reads her to-do list, before the tidy-up: the dock stays asleep, no tidying state and no Stop come back", async (t) => {
+  const { k } = await dueCold(t);
+  const states = statesFromNow(k.agent);
+  const read = k.ws.readText.bind(k.ws);
+  let stopped = false;
+  let at = 0;
+  k.ws.readText = async (/** @type {string} */ scope, /** @type {string} */ path, /** @type {any[]} */ ...rest) => {
+    if (path === '/todo.md' && !stopped) { stopped = true; at = states().length; k.agent.stop(); }
+    return read(scope, path, ...rest);
+  };
+  await talk(k.agent, ['I am back']);
+  assert.equal(stopped, true);
+  assert.deepEqual(states().slice(at).filter((x) => x !== 'sleeping'), [], `only sleeping after the Stop: ${states().slice(at)}`);
+  assert.deepEqual(await k.events(['compaction']), []);
+});
+
+test("the sign's Stop before the warm housekeeping's tidying state (housekeeping runs with no turn): the dock stays asleep and the summary is cut", async () => {
+  /** @type {(() => void)[]} */
+  const timers = [];
+  const k = await agentKit([[...Array.from({ length: 5 }, (_, i) => say(`Answer ${i}`, LONG)), { text: 'Warm summary.', delayMs: 20_000 }]], {
+    models: [OPUS], agent: { timers: { set: (/** @type {() => void} */ fn) => timers.push(fn), clear: () => {} } },
+  });
+  await talk(k.agent, ['Question 0', 'Question 1', 'Question 2', 'Question 3', 'Question 4']);
+  const states = statesFromNow(k.agent);
+  const settings = k.agent.settings.bind(k.agent);
+  let at = -1;
+  k.agent.settings = async () => { if (at < 0) { at = states().length; k.agent.stop(); } return settings(); }; // compact's first read
+  const real = performance.now();
+  timers.at(-1)?.();
+  await idleAtOnce(k, 10_000);
+  assert.ok(at >= 0, 'the Stop came inside housekeeping');
+  assert.ok(performance.now() - real < 5_000, 'the summary was cut, not waited for');
+  assert.deepEqual(states().slice(at).filter((x) => x !== 'sleeping'), [], `only sleeping after the Stop: ${states().slice(at)}`);
+  assert.deepEqual(await k.events(['compaction']), []);
+  assert.deepEqual(k.notices, [], 'a Stop is no failure: no card');
+});
+
+for (const [name, nth] of /** @type {[string, number][]} */ ([['before it starts, at the check of its cache', 1], ["before the tidying state, in compact's own reads", 2]])) {
+  test(`the sign's Stop during Summarize now, ${name}: it answers stopped at once, the dock stays asleep, and nothing is written`, async (t) => {
+    const { k } = await dueCold(t, [{ text: 'Too slow.', delayMs: 20_000 }, { text: 'Too slow.', delayMs: 20_000 }]);
+    const states = statesFromNow(k.agent);
+    const errors = (await k.events(['error'])).length;
+    const settings = k.agent.settings.bind(k.agent);
+    let reads = 0;
+    let at = -1;
+    k.agent.settings = async () => { if (++reads === nth) { at = states().length; k.agent.stop(); } return settings(); };
+    const real = performance.now();
+    assert.equal(await k.agent.summarizeNow(), 'stopped');
+    assert.ok(at >= 0, 'the Stop came inside Summarize now');
+    assert.ok(performance.now() - real < 5_000, 'it was cut, not waited for');
+    assert.deepEqual(states().slice(at).filter((x) => x !== 'sleeping'), [], `only sleeping after the Stop: ${states().slice(at)}`);
+    assert.deepEqual(await k.events(['compaction']), []);
+    assert.deepEqual(k.notices, [], 'a Stop is no failure: no card');
+    assert.equal((await k.events(['error'])).length, errors, 'and no error is written');
+  });
+}
+
 test("opening another conversation as the dock turns to tidying cuts the summary too: the open doesn't wait for the utility model", async (t) => {
   const { k } = await dueCold(t);
   const other = await createTrip(k.ws, { title: 'Other' });

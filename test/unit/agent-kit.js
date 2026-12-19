@@ -442,6 +442,30 @@ export function holdReminders(k, half = k.agent.kokoro ?? k.agent) {
 }
 
 /**
+ * Holds the loop's preparation of her NEXT request, the one after her first step (not the first): its read of the todo list for the request's tail
+ * (#tailFor) waits at the door, so a test can act while her turn has ended a step and has not asked her model again. Made before the turn.
+ * @param {any} k @returns {{ reached: Promise<void>, open: () => void }}
+ */
+export function holdNextStep(k) {
+  const read = k.ws.readText.bind(k.ws);
+  let reads = 0;
+  /** @type {() => void} */
+  let open = () => {};
+  /** @type {() => void} */
+  let reach = () => {};
+  const door = new Promise((r) => { open = () => r(undefined); });
+  const reached = new Promise((r) => { reach = () => r(undefined); });
+  k.ws.readText = async (/** @type {string} */ scope, /** @type {string} */ path, /** @type {any[]} */ ...rest) => {
+    if (/todo/i.test(String(path)) && reads++ === 1) {
+      reach();
+      await door;
+    }
+    return read(scope, path, ...rest);
+  };
+  return { reached, open };
+}
+
+/**
  * The first write after a reminder's card is raised, which is its entry's (everything else of the work is done by then, or counted on its own), waits
  * at the door, as on a phone slow to write: the card is out and the entry is not. A wait that doesn't count the entry finishes first. Made before the
  * reminder comes. @param {any} k @returns {{ open: () => void, cardShown: () => boolean }}
@@ -508,6 +532,26 @@ export function raw(k) {
   const got = [];
   for (const half of k.agent.kokoro ? [k.agent.kokoro, k.agent.koe] : [k.agent]) half.on('notice', (/** @type {any} */ n) => got.push(n));
   return got;
+}
+
+/** How often the platform's microphone opened (it counts the opens the fake let through, not the ones it refused or stuck). Fails in a kit with no voice: there is no microphone to watch. @param {any} k */
+export const micOpens = (k) => {
+  assert.ok(k.platform, 'this kit has no voice, so no microphone is watched: give it one (voice: {...}) or leave the check out');
+  return k.platform.log.filter((/** @type {string} */ l) => l.startsWith('mic open')).length;
+};
+
+/**
+ * The Stop opens nothing (the user's pick of 2026-11-30, "it stops her without opening the microphone"): call it with `micOpens(k)` read before the Stop; no microphone has
+ * opened since and nothing listens. Fails in a kit with no voice (micOpens). The dock check is assertDockNotListening's. @param {any} k @param {number} before @param {string} [why]
+ */
+export function assertStopOpenedNoMic(k, before, why = 'the Stop opened no microphone') {
+  assert.equal(micOpens(k), before, why);
+  assert.equal(k.platform.mic.isOpen(), false, `${why}: nothing listens`);
+}
+
+/** After a Stop the dock is not listening, opening or hearing; it holds after a Stop of a session still connecting or reconnecting too (a close sets 'closed' at once, and a closed session's view is sleeping). @param {any} k */
+export function assertDockNotListening(k) {
+  assert.ok(!['listening', 'opening', 'hearing'].includes(k.agent.state.name), `the dock says ${k.agent.state.name} after a Stop`);
 }
 
 /** The microphone hears one of the speech clips, then a pause: one segment. @param {any} k @param {string} name */

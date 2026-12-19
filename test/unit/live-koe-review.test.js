@@ -5,6 +5,7 @@ import { agentKit, until, idleAtOnce } from './agent-kit.js';
 import { liveKit, got, texts, soon, tone, say, sleep, blocks, lives } from './koe-live-kit.js';
 import { startRealtimeServer } from '../fakes/realtime-server.js';
 import { GATHER } from '../../src/core/agent/loop.js';
+import { isPluginBug } from '../../src/core/registry.js';
 
 const wait = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 /** The page out of view, or back. @param {boolean} on */
@@ -464,6 +465,226 @@ test("item 14 (K6): a kept clip of what was said live is at the session's own ra
     const clip = new TextDecoder().decode(/** @type {Uint8Array} */ (await blobBytes(k.store, heard.scope, heard.data.clip)));
     assert.match(clip, /^ogg<\d+@8000>$/, clip);
   } finally {
+    await k.done();
+  }
+});
+
+// A tool call of hers that lands while what was heard is being written, after the Stop closed the session: it runs nothing (Kokoro's lookup would show the sign again) and
+// answers nothing (what it would do to the state of the session is not for the next one: a Stop drops the handle, so no resumed session takes it either).
+test('a live tool call that waits for what was heard to be written, closed by the Stop meanwhile, calls nothing and answers nothing', async () => {
+  const k = await liveKit([{ heard: 'Is Nepenthe open?', said: "I'm checking.", audio: tone(0.1), tool: { name: 'list', args: { path: '/trip/' } } }, { said: 'Noted.', audio: tone(0.1) }], { pace: 0 });
+  try {
+    await k.voice.unlock();
+    const orig = k.agent.koe.liveCall.bind(k.agent.koe);
+    let calls = 0;
+    k.agent.koe.liveCall = async (/** @type {any} */ c, /** @type {string} */ w) => { calls++; return orig(c, w); };
+    const write = k.agent.koe.log.bind(k.agent.koe);
+    /** @type {() => void} */
+    let release = () => {};
+    const gate = new Promise((r) => { release = () => r(undefined); });
+    let writing = false;
+    k.agent.koe.log = async (/** @type {any} */ ev, /** @type {any} */ o) => {
+      if (ev.type === 'heard') { writing = true; await gate; }
+      return write(ev, o);
+    };
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await say(k, 'where-eat');
+    await soon(async () => writing, 5000); // her call waits for the heard line to be written
+    await wait(100);
+    k.agent.stop();
+    release();
+    await k.agent.live.idle(); // the gated write is over and her call has ended (a tool in flight keeps her busy)
+    assert.equal(calls, 0, 'no tool ran for a session the Stop had closed');
+    assert.equal(answers(k).length, 0, 'and nothing was answered to it');
+  } finally {
+    await k.done();
+  }
+});
+
+/** The tool answers the stand-in got, and each session's setup as fresh or resumed. @param {any} k */
+const answers = (k) => got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses);
+/** A line typed into the open session, and waited for at the stand-in: it arrives after anything the session was sent before it (one socket, in order). @param {any} k @param {string} [line] a second marker in one test needs a line of its own */
+async function marker(k, line = 'Thanks, that is all.') {
+  k.agent.send(line);
+  await soon(async () => texts(k).some((t) => t.includes(line)), 5000);
+}
+const setups = (/** @type {any} */ k) => got(k, 'setup').map((/** @type {any} */ m) => (m.setup.sessionResumption?.handle ? 'resume' : 'fresh'));
+const SLOW_TURNS = [{ heard: 'Is Nepenthe open?', said: "I'm checking.", audio: tone(0.1), tool: { name: 'slow_probe', args: {} } }, { said: 'Noted.', audio: tone(0.1) }];
+/** A tool among Koe's live ones that runs until the test lets it go, and keeps its signal. @param {any} k */
+function slowTool(k) {
+  const s = { /** @type {AbortSignal | null} */ signal: null, release: () => {} };
+  const gate = new Promise((r) => { s.release = () => r(undefined); });
+  const orig = k.agent.koe.liveTools.bind(k.agent.koe);
+  const mine = { name: 'slow_probe', description: 'Looks something up.', input: { type: 'object' }, run: async (/** @type {any} */ _i, /** @type {any} */ call) => { s.signal = call.signal; await gate; return 'open until nine'; } };
+  k.agent.koe.liveTools = async () => [...(await orig()), mine];
+  return s;
+}
+
+// Her tool call in flight is ended by what the traveller does to her work: the Stop, Start fresh and Erase say "Stopped by the user." ("only Stop ends her work", the user, 2026-12-16),
+// opening another conversation leaves the call cut (CUT: it may have finished). The signal's reason is an AbortError (an answer, not a crash of a plugin's tool: isPluginBug).
+for (const [what, close, words] of /** @type {[string, (k: any) => void, string][]} */ ([
+  ['the Stop', (k) => k.agent.stop(), 'Stopped by the user.'],
+  ['Start fresh', (k) => k.agent.live.close('fresh', { forget: true }), 'Stopped by the user.'],
+  ['Erase', (k) => k.agent.live.close('erase', { forget: true }), 'Stopped by the user.'],
+  ['another conversation opening', (k) => k.agent.live.close('switch', { forget: true }), 'Cut off: another conversation was opened while this ran. It may have finished: check before you do it again.'],
+])) {
+  test(`${what} while her live tool call runs aborts it, and its result says ${words.startsWith('Stopped') ? 'the user stopped it' : 'it was cut'}; nothing is answered to the closed session`, async (t) => {
+    const k = await liveKit(SLOW_TURNS, { pace: 0 });
+    const tool = slowTool(k);
+    try {
+      await k.voice.unlock();
+      k.agent.tap();
+      await until(() => k.agent.live.listening, 3000);
+      await say(k, 'where-eat');
+      await soon(async () => tool.signal !== null, 5000);
+      close(k);
+      await soon(async () => (await k.events(['tool.result'])).some((/** @type {any} */ e) => e.data.name === 'slow_probe'), 5000);
+      const results = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'slow_probe').map((/** @type {any} */ e) => e.data.content);
+      assert.equal(tool.signal?.aborted, true, 'the running tool was told to stop');
+      assert.ok(tool.signal?.reason instanceof Error && !isPluginBug(tool.signal.reason), `its reason is an error that is no plugin's crash: ${tool.signal?.reason}`);
+      assert.deepEqual(results, [words]);
+      assert.equal(answers(k).length, 0, 'nothing is answered to a session the traveller closed');
+      // The next tap opens a fresh session (the close dropped the handle), and the call, ending after it opened, answers nothing into it.
+      k.agent.tap();
+      await soon(async () => k.agent.live.state === 'open' && k.server.connections().length === 2, 5000);
+      assert.deepEqual(setups(k), ['fresh', 'fresh'], 'the next session starts fresh, with no handle to resume');
+      tool.release();
+      await k.agent.live.idle(); // the tool's own run ends now, into nothing: her call returned at the close and its result is written
+      await marker(k);
+      // A consistency check only: her call returned at the close, so nothing could answer. The guard on a call whose own return comes late (live.js #tool, `work !== this.#work`) is pinned by the next test.
+      assert.equal(answers(k).length, 0, 'nothing is answered into the new session by the tool that ended after it opened (the late return itself is pinned by the next test)');
+    } finally {
+      tool.release();
+      await k.done();
+    }
+  });
+}
+
+// A call whose return comes late, after the Stop's close and a new session's whole life (its own turn, a handle kept when the page went out of view, a resume): the session it was
+// made for is gone, so it answers nothing into the one that holds a handle now (#tool's guard on #work).
+test('her live tool call whose return comes after the Stop, a new session and its resume answers nothing into the resumed one', async () => {
+  const k = await liveKit([...SLOW_TURNS.slice(0, 1), { said: 'Noted.', audio: tone(0.1), handle: 'h' }], { pace: 0 });
+  const tool = slowTool(k);
+  try {
+    await k.voice.unlock();
+    const orig = k.agent.koe.liveCall.bind(k.agent.koe);
+    /** @type {() => void} */
+    let release = () => {};
+    const gate = new Promise((r) => { release = () => r(undefined); });
+    k.agent.koe.liveCall = async (/** @type {any[]} */ ...a) => { const out = await orig(...a); await gate; return out; }; // the call's return waits, its result is written
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await say(k, 'where-eat');
+    await soon(async () => tool.signal !== null, 5000);
+    k.agent.stop();
+    await soon(async () => (await k.events(['tool.result'])).some((/** @type {any} */ e) => e.data.name === 'slow_probe'), 5000);
+    // The next session starts fresh and has a turn of its own, which gives it a handle; the page goes out of view and back, and a tap resumes it.
+    k.agent.tap();
+    await soon(async () => k.agent.live.state === 'open' && k.server.connections().length === 2, 5000);
+    await marker(k, 'Thanks for the table.');
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Noted.'), 5000); // its own turn's line, not the first session's "I'm checking."
+    hidden(true);
+    k.agent.hush('away');
+    await until(() => k.agent.live.state === 'closed', 3000);
+    hidden(false);
+    k.agent.shown();
+    k.agent.tap();
+    await soon(async () => k.agent.live.state === 'open' && k.server.connections().length === 3, 5000);
+    assert.deepEqual(setups(k), ['fresh', 'fresh', 'resume'], 'the third session resumed the second');
+    release();
+    await k.agent.live.idle();
+    await marker(k, 'And that is all.'); // arrives after anything the session was sent before it
+    assert.equal(answers(k).length, 0, 'the call that returned late answered nothing into the resumed session');
+  } finally {
+    hidden(false);
+    tool.release();
+    await k.done();
+  }
+});
+
+// Her live call's words come from its abort reason alone: a Classic turn of Koe stopped earlier leaves its flag (#userStop) set until the next Classic turn, and a switch that cuts
+// a live call later is a cut ("check before you do it again"), not "Stopped by the user."
+test("the live session closed for another conversation (a switch close, as an open makes it) while her live tool call runs, after a Classic turn of Koe was stopped earlier: the result says it was cut, not stopped", async () => {
+  const k = await liveKit(SLOW_TURNS, { pace: 0 });
+  const tool = slowTool(k);
+  try {
+    await k.voice.unlock();
+    k.agent.koe.interrupt(); // the traveller's Stop of an earlier Classic turn of Koe: #userStop stays set
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await say(k, 'where-eat');
+    await soon(async () => tool.signal !== null, 5000);
+    k.agent.live.close('switch', { forget: true });
+    await soon(async () => (await k.events(['tool.result'])).some((/** @type {any} */ e) => e.data.name === 'slow_probe'), 5000);
+    assert.deepEqual((await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'slow_probe').map((/** @type {any} */ e) => e.data.content),
+      ['Cut off: another conversation was opened while this ran. It may have finished: check before you do it again.']);
+  } finally {
+    tool.release();
+    await k.done();
+  }
+});
+
+// A close that keeps her call (the page out of view) leaves the session closed with the call still running: the traveller's Stop then ends it, as it does in an open session, and the handle
+// that close kept goes with it (the next session starts fresh, with no call left open in it).
+test('the Stop while her live tool call runs on a session the page out of view closed: the call is stopped ("Stopped by the user."), the handle goes, and the next tap starts fresh with nothing answered into it', async () => {
+  const k = await liveKit(SLOW_TURNS, { pace: 0 });
+  const tool = slowTool(k);
+  try {
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await say(k, 'where-eat');
+    await soon(async () => tool.signal !== null, 5000);
+    hidden(true);
+    k.agent.hush('away');
+    await until(() => k.agent.live.state === 'closed', 3000);
+    assert.equal(tool.signal?.aborted, false, 'a page out of view ends no call');
+    hidden(false);
+    k.agent.shown();
+    k.agent.stop(); // the session is closed, her call runs on
+    await soon(async () => (await k.events(['tool.result'])).some((/** @type {any} */ e) => e.data.name === 'slow_probe'), 5000);
+    assert.equal(tool.signal?.aborted, true, 'the Stop told the running tool to stop');
+    assert.deepEqual((await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'slow_probe').map((/** @type {any} */ e) => e.data.content), ['Stopped by the user.']);
+    k.agent.tap();
+    await soon(async () => k.agent.live.state === 'open' && k.server.connections().length === 2, 5000);
+    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'the Stop dropped the handle the page out of view kept');
+    tool.release();
+    await k.agent.live.idle(); // the tool's own run ends now, into nothing: her call returned at the close and its result is written (a call whose own return comes late is pinned by its own test)
+    await marker(k);
+    assert.equal(answers(k).length, 0, 'the call answered nothing into the new session');
+  } finally {
+    hidden(false);
+    tool.release();
+    await k.done();
+  }
+});
+
+// The page out of view during her tool call keeps the call (the base's behaviour: no Stop, the handle is kept): a tap that resumes the session before the call ends gets its answer.
+test('the page goes out of view during her live tool call and a tap resumes the session before the call ends: the call is not aborted, and is answered there', async () => {
+  const k = await liveKit(SLOW_TURNS, { pace: 0 });
+  const tool = slowTool(k);
+  try {
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await say(k, 'where-eat');
+    await soon(async () => tool.signal !== null, 5000);
+    hidden(true);
+    k.agent.hush('away');
+    await wait(50);
+    hidden(false);
+    k.agent.shown();
+    k.agent.tap();
+    await soon(async () => k.agent.live.state === 'open' && k.server.connections().length === 2, 5000);
+    assert.deepEqual(setups(k), ['fresh', 'resume'], 'the tap resumed the session with its handle');
+    assert.equal(tool.signal?.aborted, false, 'a page out of view ends no call');
+    tool.release();
+    await soon(async () => answers(k).length === 1, 5000);
+    assert.equal(answers(k).length, 1, "the resumed session got the call's answer");
+  } finally {
+    hidden(false);
+    tool.release();
     await k.done();
   }
 });

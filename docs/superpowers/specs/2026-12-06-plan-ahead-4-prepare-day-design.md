@@ -51,8 +51,8 @@ write pieces."
   new wake kind, no hidden text, no tool, no stored field, no job record. When the Itinerary's trip isn't the open conversation (for example
   after its open failed), the tap opens it first, as Ask Shiori about this does, and sends nothing if it won't open; the line goes to that trip
   whatever opens meanwhile, and the conversation shows only if that trip is still the open one (§2.1).
-- **Stop is today's Stop:** with one Shiori, a tap on Shiori while she thinks; with two halves, the sign "Kokoro is working · Stop" (a tap on
-  Shiori talks to Koe). The tap-and-Stop build (its own row) changes the one-Shiori Stop when it lands. **Go on is the button again:** what
+- **Stop is the Stop beside her work:** the sign above the bar, "Thinking… [Stop]", with one Shiori and with two halves (a tap on Shiori
+  talks; since the tap-and-Stop build, 2026-12-17). **Go on is the button again:** what
   she wrote stays (each write is a file and its Undo), and the skill asks her, on a day that already has spots, pieces or other places, to
   read it again as it is, keep what fits, patch a piece that names a time or an item that changed, and do only the rest; asked for today,
   only what is still ahead (§7).
@@ -65,8 +65,7 @@ write pieces."
 - **A long day can end part-done with no cap reached** (`FORCED_STEPS`, §3.1): after 10 forced calls, or once she has reached the traveller or
   told Koe, a reply in words ends her turn. The real check counts the days whole after one tap; the button again goes on from what is
   written (§7; the named model's rerun measures it). No design change now.
-- **What the traveller sees while it runs** is what a typed request shows: their line, the dock's "Thinking · tap to stop" (with two halves,
-  "Thinking" and the sign "Kokoro is working · Stop", Koe's word and Kokoro's line through Koe, koe/instructions.js:73), then her closing
+- **What the traveller sees while it runs** is what a typed request shows: their line, the sign's "Thinking…" beside its Stop (with two halves, the sign says "Thinking…" too, Koe's word and Kokoro's line through Koe, koe/instructions.js:73), then her closing
   words, which the skill asks to name each meal or stop still missing its other places or its piece (§7; the named model's rerun measures
   it). The Itinerary is drawn anew when they open it and, while it is on screen, again once the app is idle after a change to its plan, a
   booking or the trip's record, whoever made it; never at each write, and not while a press is on (§2.1). One sentence under the button says
@@ -99,14 +98,13 @@ lunch at Cliffside Diner, Gull Point, the evening's stay. At the top of the day 
 this day**, and under it one line: "Shiori adds spots on the way, what she says at each stop, and other places for meals and stops. Keep annai
 on screen until she's done."
 
-They tap it. The conversation shows, with their own line, "Please prepare Fri, Apr 2 for us.", and the dock says "Thinking · tap to stop".
+They tap it. The conversation shows, with their own line, "Please prepare Fri, Apr 2 for us.", and the sign says "Thinking…" beside its Stop.
 With two halves, Koe says a word ("On it.") and, a moment later, Kokoro's line comes through Koe: "I'm going along tomorrow's drive and writing
 what to say at each stop." Two or three minutes later: "Tomorrow is prepared: I added Hollow Creek viewpoint and the old ferry landing on
 the coast road, wrote what annai says at each stop, and kept other places for lunch and for Gull Point. You can read it all in the
 Itinerary." The Itinerary now numbers the day, shows each piece's first sentence and "2 other places" under lunch, as parts 1 and 3 draw.
 
-**Stopped and gone on.** Halfway, a friend calls; they tap Shiori ("Thinking · tap to stop"; with two halves, Stop on the sign "Kokoro is
-working · Stop"), and she stops. The Itinerary shows what she had written: the two spots and three pieces, Undo beside each, with "Nothing to
+**Stopped and gone on.** Halfway, a friend calls; they press Stop on the sign ("Thinking…" beside it; a tap on Shiori listens and the prepare goes on), and she stops. The Itinerary shows what she had written: the two spots and three pieces, Undo beside each, with "Nothing to
 say here yet" and "No other places" where something is still missing, and the line under the button now says it first ("Still missing: what
 Shiori says at Gull Point; other places for Lunch at Cliffside Diner and Gull Point. Keep annai on screen until Shiori is done."; since U312,
 §4.1). After the call they tap Prepare this day again, and their line carries that sentence. She reads the day, keeps the two spots and the three pieces, and writes the rest: the pieces still missing
@@ -200,12 +198,13 @@ old time), and she patched none of the stale pieces (0 of 2)).
 
 ### 2.2 Stop, and go on
 
-- **Stop is today's Stop.** With one Shiori, a tap on Shiori while she thinks ("Thinking · tap to stop", loop.js:152, 4358-4361; Spec §6.7:
+- **Stop is the Stop beside her work** (since the tap-and-Stop build, 2026-12-17: a tap on Shiori always talks, and Stop stops all of her, the
+  sign above the bar saying "Thinking…" or "Working on …"; spec §6.7, §16.2). Before it: with one Shiori, a tap on Shiori while she thinks ("Thinking · tap to stop", loop.js:152, 4358-4361; Spec §6.7:
   "The turn is over: opening the conversation again doesn't take it up", checked). With two halves a tap on Shiori talks to Koe
   (halves.js:1039-1046) and the dock says "Thinking" with no "tap to stop" (halves.js:92-96); Kokoro's Stop is the sign beside it, "Kokoro is
   working · Stop" (dock.js:320-324; `stopKokoro`, halves.js:1272), all checked. Both are in the dock, which is on the Itinerary sheet too
-  (shell.js:401, checked: every `#/trip/…` route has it). When the tap-and-Stop build lands (docs/progress.md, "A tap on Shiori always means
-  'I want to talk'; Stop is its own button"), the one-Shiori Stop becomes that button, and the words here and in the e2e change with it;
+  (shell.js:401, checked: every `#/trip/…` route has it). Since the tap-and-Stop build (docs/progress.md, "A tap on Shiori always means
+  'I want to talk'; Stop is its own button"), the one-Shiori Stop is that button, and the words here and in the e2e follow it;
   part 4 needs nothing from it.
 - **What a Stop keeps:** every spot, piece and set of other places she wrote before it: each is a write or a patch of its own plan file,
   kept with its Undo chip (ui plan.js:292, 326-348, checked), and the pack follows them (§5). Nothing is half-written: a write is one file.
@@ -409,12 +408,11 @@ what a second tap fills and names as looked for and not found, and items changed
   again when it is done ("When you start something the user waits for (saving a note, changing the plan) … first tell Koe in one short line …
   tell it again once a tool's result says it's done": koe/instructions.js:73, checked). One Shiori has no such line: in part 4's real check on
   the substitute model nothing reached the traveller until her closing words, at her last call (the median of cell A's timed runs: 209 s), and
-  meanwhile the dock's "Thinking · tap to stop" is the job's progress (Open question 1, (a)). A line as she starts was tried and taken out
+  meanwhile the sign's "Thinking…" beside its Stop is the job's progress (Open question 1, (a)). A line as she starts was tried and taken out
   (§7): with voice on, a `speak` listens after it (instructions.js:15, checked) unless her next call is `wait`, or `ask` with no tap that cut
   her line (for Koe, any later `wait` or `tell_kokoro`; loop.js:2893-2895, 3900, checked), and a `speak` that hears nothing, with no call
   after it in her reply, ends her turn (loop.js:3907-3908, checked).
-- **The dock:** with one Shiori, "Thinking · tap to stop" (loop.js:152, checked); with two halves, "Thinking" and the sign "Kokoro is working
-  · Stop" beside it (halves.js:92-96; dock.js:320-324, checked). That is the job's progress and its Stop.
+- **The dock:** the sign "Thinking…" beside its Stop, one Shiori or two halves (loop.js's workWords, halves.js's state; dock.js:320-331). That is the job's progress and its Stop.
 - **The Itinerary** opened meanwhile shows what is written so far, drawn as it opens, and is drawn again once the app is idle after a change
   to its plan, a booking or the trip's record, whoever made it, so it shows what she wrote without being left; not while a press is on
   (§2.1).
@@ -642,7 +640,7 @@ Then tell the user in one sentence what you wrote: name each spot you added, nam
   first reply and nothing was heard, her turn ended there with nothing written (loop.js:3907-3908; agent-voice-after.test.js:387; the
   probe of re-review 3: one call, then the end), and the traveller would tap the button again. It also ended her forced tool calls at once
   (§3.1). With one Shiori nothing reaches the traveller until her closing words (in part 4's real check on the substitute model, at her
-  last call; the median run took 209 s), and the dock's "Thinking · tap to stop" is the job's progress meanwhile (§4.2; Open question 1,
+  last call; the median run took 209 s), and the sign's "Thinking…" beside its Stop is the job's progress meanwhile (§4.2; Open question 1,
   (a)). The walk's first line is main's (part 1's real check), with "other places" added since skill-words-next (8c1cf6a12): "Preparing a
   day means writing plan items, pieces and other places; talking about the day is not preparing it."
 - **What it doesn't say:** a second ask doesn't check the stored hours again (part 3: hours carry the date she checked them; asked in words,
@@ -868,7 +866,7 @@ playwright.config.js:23), so the tab and the line read the same date:
   no screen drawn for the first, one for the second, on the tab picked, and one for the third, its new name in the crumb (the design check).
 - A mouse press on a row held across the end of a turn that wrote: nothing drawn while it is down; released, the row's details open; back,
   the spot is there (the re-review's A4).
-- Stop and go on: the stand-in writes one spot, then waits; a tap on Shiori stops it; the Itinerary shows the spot with its Undo; the button
+- Stop and go on: the stand-in writes one spot, then waits; Stop stops it; the Itinerary shows the spot with its Undo; the button
   again sends a second line, and the stand-in's next request holds both lines and the spot's write. With two halves (Koe on the stand-in, as
   koe.spec.js sets it up), the same through the sign's Stop ("Stop Kokoro", koe.spec.js:229).
 - In each language, the three new strings (plan-ahead.spec.js's words loop).
@@ -936,8 +934,7 @@ Each ready for chief or the user, with the recommended answer first.
    own line, so the job is a watched turn with no step limit of annai's, with one Shiori or two halves (§3.1: budgets.js:121-128;
    loop.js:267, 297; halves.js:341, 1481; pinned by agent-budgets.test.js:350, 486); the 50 meets it only in a restart (another
    conversation opened mid-job, a reload or an update, iOS ending the page), and measured whole days took 5 to 22 model calls (§3.2), so a
-   resumed day stays under 50 on every day measured. Its progress while it runs is the dock ("Thinking · tap to stop"; with two halves, the
-   sign "Kokoro is working · Stop"), Kokoro's line through Koe, her closing words, and the Itinerary's rows (numbers, piece lines, "N other
+   resumed day stays under 50 on every day measured. Its progress while it runs is the sign ("Thinking…" beside its Stop; with two halves the sign says the same), Kokoro's line through Koe, her closing words, and the Itinerary's rows (numbers, piece lines, "N other
    places"); its Stop is the dock's. A progress of its own needs to know that a job runs and for which day: a state in memory or stored,
    with every case of §2.3 to keep right; the pack has a done/total, a model's day has none to show. What is not known yet: how often a long
    day ends part-done (forcing ends early, §3.1; part 3's first check stopped after the first stop on 2 of 6 days); the real check counts
@@ -980,8 +977,8 @@ Each place this spec went beyond the user's words, the draft or parts 1 to 3:
 1. **The tap is the traveller's line, not a wake of annai's own** (§2.1): it made the job watched, so the draft's "50 model calls" met
    it only in a restart (Open question 1); since the user's U282 (2026-12-06) no turn has a step limit of annai's.
 2. **The tap lands in the conversation,** not on the Itinerary as Driving's quick asks stay (§2.1).
-3. **No job state, no progress and no Stop of its own** (§2.3; Open question 1): "as the pack does" is met by today's Stops (the dock's tap
-   with one Shiori; the sign "Kokoro is working · Stop" with two halves) and the button again, not by a Stop and "Download the rest" of its
+3. **No job state, no progress and no Stop of its own** (§2.3; Open question 1): "as the pack does" is met by today's Stops (the sign's Stop,
+  one Shiori or two halves) and the button again, not by a Stop and "Download the rest" of its
    own.
 4. **The button again: she goes on from what is written** (§7; the named model's rerun measures it); "all over" is asked in words.
 5. **Today only what is still ahead** (§7), and **no button on a past day** (§4.1).

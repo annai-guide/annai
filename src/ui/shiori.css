@@ -156,10 +156,17 @@ a.attach-chip, .attach-chip.gone { padding-inline: 12px; text-decoration: none; 
 .voice-row .live-chip, .voice-row .plugin-chip { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .voice-row > :not(:empty):not(.halves-sign) ~ :not(:empty):not(.halves-sign) { border-left: 1px solid var(--line); padding-left: 4px; margin-left: 4px; }
 .voice-row .voice-chip-wrap, .voice-row .plugin-chips, .voice-row .halves-sign { display: inline-flex; align-items: center; gap: 4px; }
-/* The working sign floats just above the bar at every size, so nothing in the bar moves as Kokoro starts and stops. */
-.voice-row .halves-sign { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; margin: 0 0 4px; padding: 0 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+/* The sign (her work's words and Stop) floats just above the bar at every size, so nothing in the bar moves as she starts and stops. Never wider than the
+   screen: long words (a task's) are cut with an ellipsis; Stop is a 44 px touch target, as wide as the voice menu's buttons. */
+.voice-row .halves-sign { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; margin: 0 0 4px; padding: 0 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+  max-width: calc(100vw - 24px); box-sizing: border-box; }
 .voice-row .halves-sign.idle { visibility: hidden; }
-.voice-row .halves-sign .btn { min-height: 32px; padding-block: 2px; }
+/* On home the + (60 px, 14 px over the dock's end) lies over the middle of a sign as wide as the screen: there the sign sits at the start, just above the bar like everywhere
+   else, narrowed to end 12 px before the + (its words are cut with the ellipsis), so a tap on the Stop is never under it, and the padding under the page covers the sign. The +
+   starts at 100vw - 76 px on a phone and at 50vw + 204 px once the screen is wider than 560 px (its end is 50% - 264 px from the screen's), so the sign ends at the smaller of the two. */
+body.home .voice-row .halves-sign { left: 12px; transform: none; max-width: min(calc(100vw - 100px), calc(50vw + 180px)); }
+.voice-row .halves-sign .btn { min-height: 44px; width: 64px; padding-block: 2px; padding-inline: 4px; flex: none; }
+.voice-row .halves-sign > .chip { display: block; min-height: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
 .voice-row .chip { border: 0; background: none; min-height: 32px; padding: 4px 10px; font-size: 13px; color: var(--ink-2); }
 .ib-icon { font-size: 22px; line-height: 1; }
 .voice-row .chip:hover { color: var(--ink); }
@@ -347,7 +354,7 @@ body:has(.dock:not(.seat)) .toasts { bottom: calc(var(--dock-h, 140px) + 8px); }
 .now-line::before, .now-line::after { content: ''; height: 2px; background: var(--ai); flex: 1; }
 .now-line::before { flex: 0 0 14px; }
 /* Off a trip's screens (shell.js: no-dock) the bar shows only while she isn't asleep or offline or annai's voice speaks (dock-busy), her last words
-   linger or its box is open; Kokoro's sign shows alone, with its Stop, while she works behind a Koe asleep or offline: the buttons and chips, a plugin's too, go with the rest. */
+   linger or its box is open; the sign shows alone, with its Stop, whenever it shows (Kokoro working behind a Koe asleep or offline): the buttons and chips, a plugin's too, go with the rest. */
 body.no-dock:not(.dock-busy) .dock:not(.seat):not(:has(> .type-sheet:not([hidden]), > .caption:not([hidden]), .halves-sign:not(.idle))) { display: none; }
 body.no-dock:not(.dock-busy) .dock:not(.seat):not(:has(> .type-sheet:not([hidden]), > .caption:not([hidden]))) :is(.dock-row, .voice-row > :not(.halves-sign)) { display: none; }
 .in-convo { display: none; }

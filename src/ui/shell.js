@@ -96,7 +96,7 @@ export function startShell(root, core) {
   // The + is the shell's, shown on home whatever the dock (a plugin's has none): a new conversation, with no naming step.
   const plus = core.agent && core.chats ? h('button', { class: 'plus', type: 'button', 'aria-label': t`New conversation`, onclick: () => newConversation(ctx) }, '+') : null;
   root.replaceChildren(notices.el, installBanner(), main, notices.toasts, ...(dock ? [dock.el] : []), ...(plus ? [plus] : []));
-  // Not asleep or offline, or annai's voice saying something (a reminder): off a trip's screens the whole dock shows, so a tap can stop it (shiori.css).
+  // Not asleep or offline, or annai's voice saying something (a reminder): off a trip's screens the whole dock shows, so the sign's Stop can stop it (shiori.css).
   // Koe's own state decides (`over`, beneath the dock's Thinking while Kokoro works behind Koe): Kokoro's work alone shows there as the sign.
   const busy = () => {
     const s = /** @type {{ name: string, over?: string }} */ (core.agent.state);

@@ -4,7 +4,7 @@
 // after a reload, never put back above what was drawn since. The real loop with the model stand-in, then logs written by hand.
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { startModelServer, anthropicToolReply, modelSetUp, startTrip, openApp } from './helpers.js';
+import { startModelServer, anthropicToolReply, modelSetUp, startTrip, openApp, pressStop } from './helpers.js';
 
 const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
 const MESSAGES = '/b/v1/messages';
@@ -101,7 +101,7 @@ for (const shape of [
       go();
       if (shape.stop) {
         await expect.poll(() => llm.bodies(MESSAGES).length, { timeout: 30_000 }).toBe(3); // the write is made, the next request is held
-        await page.getByRole('button', { name: 'Shiori', exact: true }).click();
+        await pressStop(page);
       }
       await shownUnder(page, trip, /** @type {['p' | 'strong', string]} */ (shape.under));
       expect(JSON.stringify(llm.bodies(MESSAGES)[1].messages)).toContain('Here is my flight'); // it joined that turn: her next request has it
@@ -181,7 +181,7 @@ for (const end of ['card', 'stop']) {
       await expect(page.locator('.convo').getByText('Let me look.')).toBeVisible({ timeout: 30_000 });
       if (end === 'stop') {
         await expect.poll(() => llm.bodies(MESSAGES).length, { timeout: 30_000 }).toBe(5);
-        await page.getByRole('button', { name: 'Shiori', exact: true }).click();
+        await pressStop(page);
       }
       await shownUnder(page, trip, end === 'card' ? ['strong', "Shiori can't reach her model"] : ['p', 'Let me look.']);
     } finally {

@@ -56,10 +56,7 @@ export function newConversation(ctx) {
   requestPersist(); // inside the tap, so browsers that ask the user can: a traveller who starts trips with + would never be asked otherwise
   const id = ctx.chats?.ready;
   if (!id) return void openDraft(ctx).then(() => newConversation(ctx), (/** @type {unknown} */ e) => tellNotOpen(ctx, e));
-  // Already open (+ again before a word was said): opening it again would close its microphone, and a tap on one listening, or getting ready to, stops it.
-  const here = ctx.agent.target === id;
   openReadyDraft(ctx);
-  const listening = here && ['opening', 'listening', 'hearing'].includes(ctx.agent.state?.name);
-  if (!ctx.voice?.on || (!listening && ctx.agent.tap() === 'typing')) ctx.dock?.openTyping?.();
+  if (!ctx.voice?.on || ctx.agent.tap() === 'typing') ctx.dock?.openTyping?.();
   location.hash = talkHref(id);
 }

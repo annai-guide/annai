@@ -49,6 +49,7 @@ export function pluginUi(ctx, pluginId) {
       state: () => ({ ...(ctx.agent?.state ?? { name: 'sleeping', label: '' }) }),
       on,
       tap: () => (ctx.agent ? tapShiori(ctx) : undefined),
+      stop: () => { ctx.agent?.stop?.(); }, // the sign's Stop: all of her, opening nothing
       send: (/** @type {string} */ text) => { if (ctx.agent) sendToShiori(ctx, String(text)); },
     }),
     live: Object.freeze({

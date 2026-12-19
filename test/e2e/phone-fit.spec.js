@@ -478,7 +478,7 @@ test('on a short screen (an iPhone SE, 320 × 544) the dock is compact: under a 
   const quiet = /** @type {{ y: number, height: number }} */ (await dock.boundingBox());
   expect(quiet.height).toBeLessThan(544 / 5);
   expect(Math.round(quiet.y + quiet.height)).toBe(544);
-  await expect(page.getByRole('button', { name: 'Shiori' })).toContainText('Tap to talk'); // her state still shows
+  await expect(page.getByRole('button', { name: 'Shiori', exact: true })).toContainText('Tap to talk'); // her state still shows
   await page.locator('.voice-chip').click();
   await expect(dock).toHaveClass(/\bvoice\b/);
   const voice = /** @type {{ y: number, height: number }} */ (await dock.boundingBox());

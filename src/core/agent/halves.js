@@ -1,4 +1,4 @@
-import { Agent, GATHER, isTheirs, isForUser, checkCard, checkAsk, CAPS, capped, soundStuck, asWritten, rateSeconds } from './loop.js';
+import { Agent, GATHER, isTheirs, isForUser, checkCard, checkAsk, CAPS, capped, soundStuck, asWritten, LABELS } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
 import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, wrapNote, theirs, conversationLines } from './blocks.js';
 import { linesOf, STOPPED, reaches } from './transcript.js';
@@ -89,24 +89,8 @@ const KOKORO_CARD = 'model:kokoro';
 const ANNAI_NOTES = ['kokoro-failed', 'nothing-to-add', 'stopped'];
 /** The key of the card for both halves' models failing. */
 const BOTH_CARD = 'model:both';
-/**
- * The dock while Kokoro works behind a Koe that rests or waits for the user's turn (the user, 2026-11-16: "when kokoro is thinking and koe is
- * ready, it currently says your turn. maybe that is confusing? maybe put thinking"). No "tap to stop": a tap talks to Koe; the sign's Stop stops Kokoro.
- */
-const THINKING = Object.freeze({ name: /** @type {const} */ ('thinking'), label: t`Thinking` });
-/** The same while Kokoro's call sends its photos, PDF or recording (its own state's `sending`): the dock says Sending… until its send ends (spec §16.3). */
-const SENDING = Object.freeze({ name: /** @type {const} */ ('thinking'), label: t`Sending…`, sending: /** @type {const} */ (true) });
-/**
- * The same while Kokoro's call waits out a provider's per-minute limit (its own state's `rate`): the dock says the seconds it asked for (the user's pick
- * U314, 2026-12-08), not the provider (loop.js rateLabel says why). @param {{ ms: number }} rate
- */
-const waiting = (rate) => {
-  const seconds = rateSeconds(rate);
-  return { name: /** @type {const} */ ('thinking'), label: t`Waiting ${seconds} s`, rate };
-};
-
-/** What the dock shows of a state: a change of either is told. @param {import('./loop.js').State} s */
-const shownKey = (s) => `${s.name}\n${s.label}\n${s.over ?? ''}`;
+/** What the dock shows of a state: her look, the words under her and in the sign; a change of any is told. @param {import('./loop.js').State} s */
+const shownKey = (s) => `${s.name}\n${s.label}\n${s.over ?? ''}\n${s.work ?? ''}`;
 
 export class Channel {
   /**
@@ -129,7 +113,9 @@ export class Channel {
    * @param {Side} from @param {string} text @param {'append' | 'immediate'} mode @param {NoteWhy} why @param {string} [wake]
    * @param {{ name: string, input: any }} [call] the gated call of Kokoro's it stands for
    * @param {string} [forUser] Kokoro's exact words for the user (tell_koe's for_user)
-   * @param {{ by?: any }} [o] by: the model whose words it is, when not the sender's call running now (Kokoro's final text, after its turn)
+   * @param {{ by?: any, deliver?: boolean }} [o] by: the model whose words it is, when not the sender's call running now (Kokoro's final text, after its turn);
+   *   deliver: false, it is written only (data.quiet): the other half reads it with the conversation at its next call, and nothing wakes it, not
+   *   the conversation opening again either (transcript.js owes no answer to it)
    * @returns {Promise<string>} 'sent', or what skip says
    */
   async send(from, text, mode, why, wake, call, forUser = '', o = {}) {
@@ -138,7 +124,8 @@ export class Channel {
     const to = from === 'koe' ? 'kokoro' : 'koe';
     // Which model wrote it, taken now: annai's own notes to a half name none.
     const by = ANNAI_NOTES.includes(why) ? null : o.by !== undefined ? o.by : this.by?.[from]() ?? null;
-    const e = await this.log[from]({ type: 'note', actor: 'shiori', data: { id: newId('n'), from, mode, why, ...(wake ? { wake } : {}), by }, texts: [['text', text], ...(forUser ? /** @type {[string, string][]} */ ([['forUser', forUser]]) : [])] });
+    const e = await this.log[from]({ type: 'note', actor: 'shiori', data: { id: newId('n'), from, mode, why, ...(wake ? { wake } : {}), by, ...(o.deliver === false ? { quiet: true } : {}) }, texts: [['text', text], ...(forUser ? /** @type {[string, string][]} */ ([['forUser', forUser]]) : [])] });
+    if (o.deliver === false) return 'sent';
     // The other half's "woke for": Koe never mentions Kokoro, so its says only that a note came. It keeps the conversation it was written in (scope).
     const here = this.deliver[to]({ kind: 'note', logged: true, from, note: text, mode, why, seq: e?.seq, by, ...(e?.scope ? { scope: e.scope } : {}), ...(wake ? { turn: wake } : {}), ...(call ? { call } : {}), ...(forUser ? { forUser } : {}), text: from === 'koe' ? /* en */ `Koe ${asksOrNotes(text)}: ${quote(text.length > 120 ? `${text.slice(0, 120)}…` : text)}` : /* en */ 'a note from Kokoro' });
     if (mode === 'immediate' && here !== false) this.cut[to](); // a note that stayed in its own conversation cuts nothing in the one open
@@ -223,9 +210,11 @@ export class Halves {
   #bothTold = false;
   /**
    * The user stopped Kokoro (the sign's Stop), and Koe hasn't heard of it: Koe's notes start no Kokoro turn until the user writes
-   * or speaks again, or Koe's model has seen "Kokoro was stopped" (the seq of that note; Infinity: not written yet).
+   * or speaks again, or Koe's model has seen "Kokoro was stopped" (the seq of that note; Infinity: not written yet). `noted`: that note was written
+   * (only where stopKokoro writes it, never for a Stop with no Koe to tell) and stands while `on` does: a second Stop then writes no second one. A write the phone refuses clears it,
+   * since Koe never heard the note: the next Stop or look writes it again.
    */
-  #stopped = { on: false, seq: Infinity };
+  #stopped = { on: false, seq: Infinity, noted: false };
   /** The user stopped Kokoro and hasn't written or spoken since: Koe's tell_kokoro is refused. */
   #stopHeld = false;
   /** A turn at the user's own level, let go, has cued Kokoro since the last exchange. */
@@ -455,19 +444,23 @@ export class Halves {
   /** The half that talks with the user now. */
   get talking() { return this.koeState === 'text' ? this.koe : this.kokoro; }
   /**
-   * The dock's state: the talking half's, or a live session's, as it is when no one works behind it. While the sign says Kokoro is working (kokoroWorking:
-   * the one answer to that, busy before its own state says thinking) and Koe rests or waits for the user's turn, "Your turn" and "Tap to talk" would
-   * say the opposite of the sign: THINKING stands over them (SENDING while Kokoro's call sends its photos, PDF or recording, and the seconds of
-   * the wait while that call waits out a per-minute limit), and Kokoro's own state
-   * where it waits for the user (its card). `over` is Koe's own name beneath it (off a trip's screens the whole dock shows for Koe's states only: shell.js).
+   * The dock's state: the talking half's, or a live session's, with Kokoro's work in the sign (State.work) while it works behind Koe, whatever Koe is
+   * doing (Koe's own work first): one sign, one Stop for all of her. While Koe rests or waits for the user's turn, "Your turn" would say the opposite of
+   * the sign (the user, 2026-11-16: "when kokoro is thinking and koe is ready, it currently says your turn. maybe that is confusing? maybe put thinking"):
+   * her thinking look with a tap's words stand over it, Kokoro's `detail`, `sending` and `rate` with them; and Kokoro's own state where it waits for the
+   * user (its card). `over` is Koe's own name beneath it (off a trip's screens the whole dock shows for Koe's states only: shell.js).
    * @returns {import('./loop.js').State}
    */
   get state() {
     const s = this.koeState === 'live' ? this.live.view : this.talking.state;
-    if (!this.kokoroWorking || !(s.name === 'sleeping' || (s.name === 'waiting' && s.wait === 'wait'))) return s;
+    if (!this.kokoroWorking) return s;
     const k = this.kokoro.state;
-    if (k.name === 'waiting') return s.name === 'sleeping' ? { ...k, over: s.name } : s; // Kokoro's card waits for the user: Koe's wait says so already
-    return k.name === 'thinking' || k.name === 'away' || k.name === 'sleeping' ? { ...(k.sending ? SENDING : k.rate ? waiting(k.rate) : THINKING), over: s.name } : s;
+    const rests = s.name === 'sleeping' || (s.name === 'waiting' && s.wait === 'wait');
+    if (k.name === 'waiting') return rests && s.name === 'sleeping' ? { ...k, over: s.name } : s; // Kokoro's card waits for the user: no work of hers to show
+    // Busy before its own state says thinking (a turn gathering, wakes queued): Thinking….
+    const kokoros = { work: k.work ?? t`Thinking…`, ...(k.detail ? { detail: k.detail } : {}), ...(k.sending ? { sending: k.sending } : {}), ...(k.rate ? { rate: k.rate } : {}) };
+    if (rests) return { name: 'thinking', label: LABELS.thinking, ...kokoros, over: s.name };
+    return s.work ? s : { ...s, ...kokoros };
   }
   /** A live session is open or opening, which opening another conversation would close (koeState 'live' only means the route can go live). */
   get sessionOpen() { return this.live.state !== 'closed'; }
@@ -936,7 +929,7 @@ export class Halves {
 
   /** A Koe with a conversation open follows at once, so neither half writes into one being left. @param {string | null} trip @param {{ quiet?: boolean, moved?: boolean }} [o] */
   open(trip, o) {
-    this.#stopped = { on: false, seq: Infinity }; // a Stop belongs to the conversation it was in
+    this.#stopped = { on: false, seq: Infinity, noted: false }; // a Stop belongs to the conversation it was in
     this.#stopHeld = false;
     this.#ownCued = false;
     if (trip !== this.kokoro.target) {
@@ -1057,21 +1050,23 @@ export class Halves {
    * As annai starts the way isn't known either (plugins come after the dock), so that tap takes the same road, or Kokoro's microphone opens under a live Koe.
    */
   tap() {
-    if (this.#tapWorking) return 'listening';
+    // Read before anything is queued (the hold below queues a settings read ahead of this tap's step): a Stop at any point after this is a Stop since the tap.
+    const mark = this.#stopMark;
+    if (this.#tapWorking === mark) return 'listening'; // a tap since the last Stop; one after a Stop is its own
     const did = this.#way || !this.voice?.platform ? this.#tapNow() : 'typing';
     if (did !== 'typing' || !this.voice?.platform) return did;
     this.#tapHeld = true;
     this.#tapStarting++;
-    this.#tapWorking = true;
+    this.#tapWorking = mark;
     this.voice.hold();
     this.#route(async () => {
       try {
         await this.#refresh();
-        this.#tapWorking = false;
-        this.#tapNow();
+        if (this.#tapWorking === mark) this.#tapWorking = null;
+        if (mark === this.#stopMark) this.#tapNow(); // a Stop meanwhile ended this tap: it opens nothing
         await this.#tapFollow; // the hold stays while a live session that couldn't open is answered by Classic's
       } finally {
-        this.#tapWorking = false;
+        if (this.#tapWorking === mark) this.#tapWorking = null;
         this.#tapStarting--;
         this.#endTapHold();
       }
@@ -1079,8 +1074,10 @@ export class Halves {
     return 'listening';
   }
 
-  /** A tap's hold is on, and Koe's way not yet worked out again. */
-  #tapWorking = false;
+  /** A tap's hold is on, and Koe's way not yet worked out again: the Stop count (#stopMark) it began at. @type {number | null} */
+  #tapWorking = null;
+  /** Counts the Stop (stop()): what a tap starts after an await (Koe's way read, its live open failing) is the tap's, which a Stop meanwhile ended. */
+  #stopMark = 0;
 
   /**
    * A drive ended: voice holds on until the exchange it is in is over, as for a tap (she finishes her sentence, the user's turn is heard), and a reminder
@@ -1105,7 +1102,8 @@ export class Halves {
     this.#koeOpen();
     const did = this.live.tap();
     const opened = this.live.tapping;
-    if (did === 'listening' && opened) this.#tapFollow = opened.then((r) => (r === 'failed' ? this.#liveTapFailed() : undefined)).catch(this.#gone); // the tap is gone
+    const mark = this.#stopMark;
+    if (did === 'listening' && opened) this.#tapFollow = opened.then((r) => (r === 'failed' ? this.#liveTapFailed(mark) : undefined)).catch(this.#gone); // the tap is gone
     return did;
   }
 
@@ -1114,12 +1112,12 @@ export class Halves {
 
   /**
    * A tap's live session could not open: Koe's way is worked out again. If another Realtime model now answers, the tap goes to it;
-   * if Classic (or Kokoro) can answer and is idle, the tap goes to it (a tap on a half at work would stop its turn);
+   * if Classic (or Kokoro) can answer, the tap goes to it, whatever it is doing (a tap only talks: it listens, and cuts her voice if she speaks);
    * else the user is told: with Koe still live (the link failed, which rests nothing), to tap again; with Koe down, that Shiori answers (also when the tap went to Kokoro).
    * Another open under way (a line's, a note's) is waited for first: a session up, or another conversation, ends this with no card, and no next model is tried.
    * With Koe still live, a line in the same open also gets its own card (#live); after a refusal it goes to Koe's next model or Koe · Chat with no card, unless that fails too; with Koe down, Shiori's notice (#live).
    */
-  async #liveTapFailed() {
+  async #liveTapFailed(mark = this.#stopMark) {
     const was = this.#liveId;
     const at = this.kokoro.target;
     await this.#refresh();
@@ -1129,19 +1127,14 @@ export class Halves {
       came = await other.catch(() => false);
       await this.#refresh();
     }
-    if (came || this.live.state === 'open' || at !== this.kokoro.target) return;
+    if (came || this.live.state === 'open' || at !== this.kokoro.target || mark !== this.#stopMark) return; // a Stop since the tap ended it: no microphone, no card
     const again = !other && this.koeState === 'live' && this.#liveId !== was && !this.live.busy;
-    if (again || (this.koeState !== 'live' && this.#idle(this.talking))) {
+    if (again || this.koeState !== 'live') {
       this.#tapNow();
       if (again) return this.#tapFollow; // the next model may fail too
     }
     if (this.koeState === 'live') this.#notice({ tone: 'warn', title: t`Koe's live voice couldn't start`, body: t`Tap to try again.` });
     else if (this.koeState === 'down') this.#notice({ tone: 'warn', title: t`Koe's live voice couldn't start`, body: t`Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.` });
-  }
-
-  /** Nothing is listening, speaking or working on this half, so a tap on it would start something and stop nothing. @param {Agent} a */
-  #idle(a) {
-    return !a.busy && !a.voicing && !a.tapOpening && !a.turning && (a.state.name === 'sleeping' || a.state.name === 'offline');
   }
 
   /** The exchange a tap held voice on for is over once nothing is listening, speaking or working (the window after she spoke counts). Kokoro's answer may still be on its way to Koe's voice, so it counts too. */
@@ -1291,28 +1284,64 @@ export class Halves {
   }
 
   /**
-   * The sign's Stop: Kokoro's turn alone (spec §16.2), and what Koe asked of it meanwhile; Koe's notes start no new turn until Koe
-   * has heard of the Stop or the user asks again (a live Koe's late question would start the plan over). While she is one Shiori (no
-   * Koe model, or Koe down), it is her whole Stop, and Koe hears nothing: with no model, its turn on the note wrote a false card.
+   * The sign's Stop, and a plugin's `ui.shiori.stop()` (spec §6.7, §16.2): all of her, opening nothing: a live session (her voice cut first, live.js stop),
+   * the half that talks (its turn, its voice and annai's, its microphone), and Kokoro's turn while it works behind Koe (stopKokoro). A tap that cut her voice
+   * or annai's (in Koe · Live also a turn being made) or opened a microphone is no Stop: it leaves Kokoro free, with no hold on Koe's questions to it. While she is one Shiori, Kokoro is the half that
+   * talks and its own stop() is her whole Stop: a tap's microphone closes and her turn ends with it, her question too (the Stop always ends every running turn of hers).
+   */
+  stop() {
+    const working = this.kokoro.busy;
+    this.live.stop(); // whatever its state: Live decides (a call of hers that a close kept ends here too)
+    this.#stopMark++;
+    const stopsKokoro = working && this.#works();
+    const started = this.kokoro.turning; // before the Stop: a turn that had not started leaves its queue to the clean-up below
+    this.talking.stop();
+    if (stopsKokoro) this.stopKokoro();
+    else if (working) this.#dropQueued(started); // one Shiori: her own stop() was her whole Stop, but the wakes queued behind housekeeping go as the base's Stop took them (their reminders shown silently)
+  }
+
+  /**
+   * Kokoro's turn stops (the Stop's part, Undo's and Erase's), and what Koe asked of it meanwhile; Koe's notes start no new turn until Koe has heard of the
+   * Stop or the user asks again (a live Koe's late question would start the plan over). While she is one Shiori (no Koe model, or Koe down), it is her
+   * whole Stop, and Koe hears nothing: with no model, its turn on the note wrote a false card.
    */
   stopKokoro() {
-    this.#stopped = { on: true, seq: Infinity };
+    // Undo's and Erase's (talk.js settled, settings.js) wait for her to be idle, so Koe's own question, which nobody may ever answer, ends with her work (the quiet
+    // note below wakes nothing to end it: the base's loud one did), whatever it is doing (waiting, or her own listening for the answer). The sign's Stop has
+    // ended Koe's turn already (stop(): talking.stop()); `asking` can still read true there (the ask tool's finally clears it, after an await), and the second
+    // interrupt is then a no-op: its turn is aborted, nothing is left to take back (#halt).
+    if (this.koeState === 'text' && this.koe.asking) this.koe.interrupt();
+    const again = this.#stopped.on && this.#stopped.noted; // a second Stop while the first's note stands writes no second one (the sign's Stop stays up until her last write ends)
+    if (!again) this.#stopped = { on: true, seq: Infinity, noted: false }; // a second Stop keeps the first's own object: the refusal of its note clears that one (no copy to miss)
     this.#stopHeld = true;
     this.#cue = this.#owed = false; // what was heard before it wakes Kokoro no more, answered or not
     // Still gathering (GATHER): its turn never starts, and a waiting Koe hears so. What it gathered, Koe's question too, is written with a
     // quiet "stopped" (interrupt), so reopening takes nothing up; then Koe's notes left, and wakes queued while a conversation opened (or housekeeping ran)
     // go: what the user sent among them is written as stopped the same way, and their reminders shown silently, as the Stop's own are: it stops her, not what
-    // they sent or the reminder they set (spec §6.7).
+    // they sent or the reminder they set (spec §6.7). That is for a turn not yet started; what the user sent while Kokoro's turn RAN (started) stays queued and
+    // starts a new turn at once, with all of it, as the spec says (only the wakes of no turn, `!started`, are dropped here).
     const started = this.kokoro.turning;
-    const scope = this.kokoro.target ?? ME;
     this.kokoro.interrupt();
+    this.#dropQueued(started);
+    this.kokoro.idle().then(() => this.#emitHalves(), () => {}); // the sign: that write ends after her last change of state
+    if (!this.#works() || again) return;
+    // Koe hears of it: written for its next call, waking nothing (a Stop means quiet), unless its wait for Kokoro waits on it. Once its model has seen
+    // this, its questions reach Kokoro again.
+    const stop = this.#stopped;
+    stop.noted = true;
+    this.#nothingTold = false;
+    this.#nothingToAdd(/* en */ 'Kokoro was stopped.', 'stopped', undefined, !this.koe.waiting, () => { stop.noted = false; }); // refused (a full phone): Koe never heard it, so the next Stop or look writes it again
+  }
+
+  /**
+   * What the Stop takes out of Kokoro's queue (stopKokoro's, and the sign's Stop of one Shiori, which has no Koe to tell): Koe's notes, and, when no turn of hers had started
+   * (`started` read before the Stop: housekeeping or a conversation opening held them), the wakes behind it: what the user sent among them is written as stopped and every
+   * reminder shown silently (stopDropped). @param {boolean} started
+   */
+  #dropQueued(started) {
+    const scope = this.kokoro.target ?? ME;
     this.kokoro.stopDropped(this.kokoro.drop((w) => (w.kind === 'note' && w.from === 'koe') || (!started && w.scope === scope)), scope);
     this.kokoro.poke();
-    this.kokoro.idle().then(() => this.#emitHalves(), () => {}); // the sign: that write ends after her last change of state
-    if (!this.#works()) return;
-    // Koe hears of it, waiting or not: once its model has seen this, its questions reach Kokoro again.
-    this.#nothingTold = false;
-    this.#nothingToAdd(/* en */ 'Kokoro was stopped.', 'stopped');
   }
 
   async idle() {
@@ -1702,20 +1731,20 @@ export class Halves {
     return Boolean(from === 'kokoro' && !forUser && !why.startsWith('gated:') && wake && this.#nonstop.has(wake) && this.koeState === 'live');
   }
 
-  /** @param {string} [text] @param {NoteWhy} [why] @param {string} [wake] the turn of Kokoro's it ends */
-  #nothingToAdd(text = /* en */ 'Kokoro has nothing to add.', why = /** @type {NoteWhy} */ ('nothing-to-add'), wake = undefined) {
+  /** @param {string} [text] @param {NoteWhy} [why] @param {string} [wake] the turn of Kokoro's it ends @param {boolean} [quiet] written only, waking nothing (Channel.send's deliver) @param {() => void} [refused] what a refused write undoes besides the look's own */
+  #nothingToAdd(text = /* en */ 'Kokoro has nothing to add.', why = /** @type {NoteWhy} */ ('nothing-to-add'), wake = undefined, quiet = false, refused = undefined) {
     if (this.#nothingTold) return;
     this.#nothingTold = true; // before the write, so a second look meanwhile doesn't send it twice
-    this.#note(text, why, wake, undefined, () => { this.#nothingTold = false; }); // refused, Koe never heard it: the next look sends it again
+    this.#note(text, why, wake, undefined, () => { this.#nothingTold = false; refused?.(); }, quiet); // refused, Koe never heard it: the next look sends it again
   }
 
   /**
    * A note annai sends Koe from Kokoro, not waited for here; idle() waits for it.
    * @param {string} text @param {NoteWhy} why @param {string} [wake] @param {TurnEnd['by']} [by] the model whose words it is, when its turn is over
-   * @param {() => void} [refused] what a refused note undoes
+   * @param {() => void} [refused] what a refused note undoes @param {boolean} [quiet] written only, waking nothing (Channel.send's deliver)
    */
-  #note(text, why, wake, by, refused) {
-    const p = this.channel.send('kokoro', text, 'append', why, wake, undefined, '', by === undefined ? {} : { by }).catch((e) => { refused?.(); return this.#gone(e); });
+  #note(text, why, wake, by, refused, quiet = false) {
+    const p = this.channel.send('kokoro', text, 'append', why, wake, undefined, '', { ...(by === undefined ? {} : { by }), ...(quiet ? { deliver: false } : {}) }).catch((e) => { refused?.(); return this.#gone(e); });
     this.#sending.add(p);
     p.finally(() => this.#sending.delete(p));
   }

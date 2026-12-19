@@ -3,7 +3,7 @@
 // Times here run at secondMs 100 (a second is 100 ms): quiet 150 ms, a lone photo's 300 ms, the cap 2 s.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, idleAtOnce } from './agent-kit.js';
+import { agentKit, until, idleAtOnce, micOpens, assertStopOpenedNoMic } from './agent-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { GATHER } from '../../src/core/agent/loop.js';
 import { useClock } from './clock.js';
@@ -212,21 +212,39 @@ test('the cap counts from the first wake: a wake that waited out a long turn sta
   await idleAtOnce(k);
 });
 
-test('one Shiori: a tap while a turn of the user\'s is gathering stops it, as Stop does for Kokoro; what they sent is kept, not taken up later (review a3)', async (t) => {
+test('one Shiori: the Stop while a turn of the user\'s is gathering ends it, as it does for Kokoro; what they sent is kept, not taken up later (review a3)', async (t) => {
   useClock(t);
-  const k = await agentKit([[say('Hi.')]], { agent: { secondMs: 100 } });
+  const k = await agentKit([[say('Hi.')]], { agent: { secondMs: 100 }, voice: { speechIn: ['m-hear'] } }); // with a voice, so the check that nothing listens can fail
   k.agent.typing(true);
   k.agent.send('Hello');
   await pause(50);
-  assert.equal(k.agent.tap(), 'stopped');
+  const micBefore = micOpens(k);
+  k.agent.stop();
   k.agent.typing(false);
   await idleAtOnce(k);
+  assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
   assert.equal(k.requests.length, 0);
   assert.deepEqual((await k.events(['msg.user'])).map((e) => e.data.text), ['Hello']);
   assert.equal((await k.events(['error'])).at(-1).data.kind, 'stopped');
   await k.agent.open(k.trip);
   await idleAtOnce(k);
   assert.equal(k.requests.length, 0, 'not taken up when the conversation opens again');
+});
+
+// The tap now listens in every state (the user's pick of 2026-11-30, "Tap always talks"): a turn still gathering goes on (s09-3). No line is spoken here; what is said joins a turn is pinned in agent-loop.test.js (B6).
+test("one Shiori, voice on: a tap while a turn of the user's is gathering listens and the turn goes on: it starts and answers, nothing is stopped (s09-3)", async (t) => {
+  useClock(t);
+  const k = await agentKit([[say('Hi.')]], { agent: { secondMs: 100 }, voice: { speechIn: ['m-hear'], hears: [] } });
+  k.agent.typing(true);
+  k.agent.send('Hello');
+  await pause(50);
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => k.platform.mic.isOpen());
+  k.agent.typing(false);
+  await until(() => k.requests.length === 1, 6000);
+  await idleAtOnce(k, 60_000);
+  assert.deepEqual((await k.events(['error'])).filter((e) => e.data.kind === 'stopped'), [], 'nothing stopped');
+  assert.deepEqual((await k.events(['out.speak'])).map((e) => e.data.text), ['Hi.'], 'and she answered');
 });
 
 test("a typing box left holding text stops holding Kokoro after 5 s without a keystroke (review A3, the reviewer's probe B)", async (t) => {

@@ -41,7 +41,7 @@ test('a spoken back-and-forth: tap, ask aloud, hear her answer, answer her, and 
     await page.goto('/#/talk');
     const label = page.locator('.talk-label');
     await expect(label).toHaveText('Tap to talk');
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await expect(label).not.toHaveText('Tap to talk');
     await expect.poll(() => server.bodies('/voice/audio/speech').length, { timeout: 30_000 }).toBe(3);
     await expect(label).toHaveText('Tap to talk', { timeout: 30_000 });
@@ -91,6 +91,47 @@ async function setUpVoice(page, origin, { decide = false } = {}) {
   await expect(page.locator('.voice-chip')).toHaveText('Voice on');
 }
 
+test('a tap while "Thinking…" shows listens: the microphone opens, the sign stays, her work goes on, and what is said joins her turn: her next request carries it and her answer shows (the user\'s picks of 2026-11-30 and 2026-12-16)', async ({ page }) => {
+  /** @type {() => void} */
+  let release = () => {};
+  const answers = new Promise((r) => { release = () => r(undefined); });
+  const server = await startModelServer({
+    '/b/v1/messages': [
+      { ...sse(anthropicToolReply([{ name: 'speak', input: { text: 'Bixby Bridge is two miles ahead.' } }, { name: 'sleep', input: {} }])), until: answers },
+      sse(anthropicToolReply([{ name: 'speak', input: { text: 'And the beach is past it.' } }, { name: 'sleep', input: {} }])),
+    ],
+    '/ears/audio/transcriptions': json({ text: 'Tell me about the beach too.' }),
+    '/voice/audio/speech': longWav(1),
+  });
+  try {
+    await fakeMicrophone(page, [clipPath('where-lunch')]);
+    await setUpVoice(page, server.origin);
+    await page.getByRole('button', { name: 'Type' }).click();
+    await page.getByLabel('Message to Shiori').fill('What is ahead?');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    const sign = page.locator('.halves-sign .chip');
+    await expect(sign).toHaveText('Thinking…', { timeout: 20_000 });
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
+    await expect(page.locator('.talk-label')).toHaveText('Listening', { timeout: 20_000 });
+    await expect(sign).toHaveText('Thinking…'); // her work goes on beside the microphone
+    // What the user says into it joins her turn (the user's pick of 2026-12-16): written down before her first answer comes, so it reaches her next call. Their line
+    // shows in the conversation before the held answer is let go, so the answer finds it there (the transcription request alone only says it was sent).
+    await expect(page.locator('.convo .you p').last()).toHaveText('Tell me about the beach too.', { timeout: 30_000 });
+    release();
+    // Her next request carries the line, and her answer to it shows (the call that was in flight when it was said is not the answer: the turn takes the line up, and the reply
+    // that call brings never shows).
+    await expect.poll(() => server.bodies('/b/v1/messages').length, { timeout: 30_000 }).toBe(2);
+    expect(JSON.stringify(server.bodies('/b/v1/messages')[1].messages.at(-1))).toContain('Tell me about the beach too.');
+    await expect(page.locator('.convo .shiori p').last()).toHaveText('And the beach is past it.', { timeout: 30_000 });
+    await expect(page.locator('.convo')).not.toContainText('Bixby Bridge is two miles ahead.');
+    await expect(page.locator('.talk-label')).toHaveText('Tap to talk', { timeout: 30_000 }); // her sleep: the line said into the tap made its microphone her turn's and her speech closed it, and she called sleep after her answer, so no window follows
+    await expect(page.locator('.halves-sign')).toHaveClass(/idle/); // asleep with nothing sounding: "Tap to talk" is her label while she thinks too
+    expect(server.bodies('/b/v1/messages')).toHaveLength(2); // the poll above stops at 2: and no third request followed her answer, through to her sleep
+  } finally {
+    await server.stop();
+  }
+});
+
 test('cutting her off: a tap stops her mid-sentence and listens; she hears where she was stopped (spec §10.4)', async ({ page }) => {
   const server = await startModelServer({
     '/b/v1/messages': [
@@ -118,8 +159,9 @@ test('cutting her off: a tap stops her mid-sentence and listens; she hears where
     // Mid-sentence is when her voice has played a while by its own clock: 0.8 s of the 3 s clip, past the first words of the sentence (a wait
     // of the test's, 800 ms, is not that on a slow machine, where the tap came before she had said anything).
     await page.waitForFunction(() => /** @type {any} */ (window).__voice?.currentTime > 0.8);
-    await page.getByRole('button', { name: 'Shiori' }).click();
-    await expect(label).toHaveText('Tap to talk', { timeout: 30_000 });
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
+    // "Tap to talk" shows from the moment she starts thinking on the tap's line (loop.js LABELS), so it is not "her turn is over": wait for the second request.
+    await expect.poll(() => server.bodies('/b/v1/messages').length, { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
     const [, second] = server.bodies('/b/v1/messages');
     const answer = JSON.stringify(second.messages.at(-1));
     expect(answer).toContain('The user stopped you after:');
@@ -157,6 +199,7 @@ test('voice off while she listens for an answer: the dock says "Your turn" at on
     await expect(page.locator('.voice-chip')).toHaveText('Voice on');
     await expect(label).toHaveText('Tap to talk', { timeout: 30_000 });
     expect(await page.evaluate(() => /** @type {any} */ (window).__micOpens)).toBe(2);
+    await expect.poll(() => server.bodies('/b/v1/messages').length, { timeout: 30_000 }).toBe(2); // 'Tap to talk' is also her label while she thinks: her answer's request is made
     const answer = JSON.stringify(server.bodies('/b/v1/messages')[1].messages.at(-1));
     expect(answer).toContain('The user said:');
     expect(answer).toContain('Yes, the first one.');
@@ -204,7 +247,7 @@ test("kept voice clips: kept as the smallest file the phone makes and plays, pla
     await keep.check();
     await expect(savedBy(keep)).toHaveText('Saved');
     await page.goto('/#/talk');
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await expect.poll(() => server.bodies('/voice/audio/speech').length, { timeout: 30_000 }).toBe(1);
     await page.goto('/#/trace');
     await filterTrace(page, { kind: 'Conversation' });
@@ -264,7 +307,7 @@ test('Keep my music playing (spec §10.1): shown only where annai can set the au
     await page.goto('/#/talk');
     const label = page.locator('.talk-label');
     await expect(label).toHaveText('Tap to talk');
-    await page.getByRole('button', { name: 'Shiori' }).click();
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
     await expect.poll(() => server.bodies('/voice/audio/speech').length, { timeout: 30_000 }).toBe(1);
     await expect(label).toHaveText('Tap to talk', { timeout: 30_000 });
     const types = await page.evaluate(() => /** @type {any} */ (window).__types);

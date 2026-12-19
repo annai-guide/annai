@@ -423,11 +423,101 @@ test.describe('the bottom bar, at phone width', () => {
           await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingBottom) - /** @type {Element} */ (document.querySelector('nav.dock')).getBoundingClientRect().height)).toBeGreaterThanOrEqual(40);
           await sign.evaluate((el) => el.classList.add('idle'));
           // Hidden, it takes nothing a tap could find, and no name for a screen reader.
-          await expect(page.getByRole('button', { name: 'Stop Kokoro' })).toHaveCount(0);
+          await expect(page.getByRole('button', { name: 'Stop Shiori' })).toHaveCount(0);
           expect(await boxes()).toEqual(before);
         }
       });
     });
+  }
+
+  // The sign's Stop (the user's pick of 2026-11-30, "Tap always talks": "Stop is always its own button beside "Thinking…" or "Working on…""): 64 px wide and 44 px high,
+  // long work words cut with an ellipsis inside the screen, nothing in the bar moved, from the narrowest phone up.
+  for (const [width, height] of [[280, 640], [320, 568], [360, 640], [390, 844]]) {
+    test(`${width} × ${height}: the sign's Stop is 64 px wide and 44 px high beside her work's words, a long task is cut with an ellipsis inside the screen, and nothing in the bar moves`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openApp(page, '#/talk');
+      const sign = page.locator('.halves-sign');
+      await expect(sign).toBeHidden();
+      const bar = () => page.evaluate(() => [...document.querySelectorAll('nav.dock, .dock .av, .dock .ib, .dock .talk')].map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }));
+      let before = await bar();
+      await expect.poll(async () => { await page.waitForTimeout(150); const now = await bar(); const same = JSON.stringify(now) === JSON.stringify(before); before = now; return same; }).toBe(true);
+      await page.evaluate(() => {
+        const el = /** @type {HTMLElement} */ (document.querySelector('.halves-sign'));
+        const words = /** @type {HTMLElement} */ (el.querySelector('.chip'));
+        words.textContent = 'Working on looking up every restaurant open late along the coast road between Carmel and Big Sur';
+        words.hidden = false;
+        el.classList.remove('idle');
+      });
+      await expect(sign).toBeVisible();
+      const stop = page.getByRole('button', { name: 'Stop Shiori' });
+      await expect(stop).toBeVisible();
+      const box = /** @type {{ width: number, height: number }} */ (await stop.boundingBox());
+      expect([Math.round(box.width), Math.round(box.height)]).toEqual([64, 44]);
+      const seen = await page.evaluate(() => {
+        const el = /** @type {HTMLElement} */ (document.querySelector('.halves-sign'));
+        const words = /** @type {HTMLElement} */ (el.querySelector('.chip'));
+        const r = el.getBoundingClientRect();
+        const dock = /** @type {Element} */ (document.querySelector('nav.dock')).getBoundingClientRect();
+        return { inside: r.left >= 0 && r.right <= innerWidth, above: r.bottom <= dock.top, cut: words.scrollWidth > words.clientWidth, ellipsis: getComputedStyle(words).textOverflow };
+      });
+      expect(seen).toEqual({ inside: true, above: true, cut: true, ellipsis: 'ellipsis' });
+      expect(await bar()).toEqual(before);
+    });
+  }
+
+  // On Home the sign sits just above the bar, at the start, narrowed to leave the + its room: nothing lies over the Stop, the sign covers nothing of the page that the
+  // padding under it doesn't cover (the last of Home scrolls clear of it), and what a finger finds at the Stop's centre is the Stop.
+  // 800 px: past 560 px the + sits at the bar's end (50vw + 204 px), where a sign as wide as the screen would reach it.
+  for (const [width, height] of [[280, 640], [320, 568], [360, 640], [390, 844], [800, 600]]) {
+    test(`${width} × ${height} on Home: the sign sits just above the bar, clear of the +, and the page scrolls clear of it`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openApp(page, '#/trips');
+      await page.evaluate(() => {
+        const el = /** @type {HTMLElement} */ (document.querySelector('.halves-sign'));
+        const words = /** @type {HTMLElement} */ (el.querySelector('.chip'));
+        words.textContent = 'Working on looking up every restaurant open late along the coast road between Carmel and Big Sur';
+        words.hidden = false;
+        el.classList.remove('idle');
+      });
+      await expect(page.getByRole('button', { name: 'Stop Shiori' })).toBeVisible();
+      const seen = await page.evaluate(() => {
+        const box = (/** @type {string} */ s) => { const r = /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
+        const [sign, plus, dock] = [box('.halves-sign'), box('.plus'), box('nav.dock')];
+        // The page scrolled to its end: nothing of it is under the sign.
+        scrollTo(0, document.documentElement.scrollHeight);
+        const lastEls = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && !e.firstElementChild && !e.closest('nav.dock, .plus, .toasts'); });
+        const last = lastEls.map((e) => e.getBoundingClientRect().bottom);
+        const who = lastEls.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom).slice(0, 3).map((e) => `${e.tagName}.${e.className}#${e.id}:${Math.round(e.getBoundingClientRect().bottom)}`);
+        return { dbg: [who, sign.top, sign.bottom, dock.top, Math.max(...last, 0), getComputedStyle(document.body).paddingBottom], near: dock.top - sign.bottom >= 0 && dock.top - sign.bottom <= 8, startsAtTheStart: sign.left < innerWidth / 2 && sign.left >= 0, clearOfPlus: sign.right <= plus.left, padClears: Math.max(...last, 0) <= sign.top };
+      });
+      expect(seen).toMatchObject({ near: true, startsAtTheStart: true, clearOfPlus: true });
+      expect(seen.padClears, `the end of Home scrolls clear of the sign ${JSON.stringify(seen.dbg)}`).toBe(true);
+    });
+  }
+
+  // Nothing lies over the Stop (Home's + must not cover it at 320 px): what the page finds at the Stop's centre is the Stop.
+  for (const [width, height] of [[280, 640], [320, 568], [360, 640], [390, 844]]) {
+    for (const route of ['#/talk', '#/trips']) {
+      test(`${width} × ${height} on ${route}: the sign's Stop is what a finger finds at its centre`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await openApp(page, route);
+        await page.evaluate(() => {
+          const el = /** @type {HTMLElement} */ (document.querySelector('.halves-sign'));
+          const words = /** @type {HTMLElement} */ (el.querySelector('.chip'));
+          words.textContent = 'Working on looking up every restaurant open late along the coast road between Carmel and Big Sur';
+          words.hidden = false;
+          el.classList.remove('idle');
+        });
+        const stop = page.getByRole('button', { name: 'Stop Shiori' });
+        await expect(stop).toBeVisible();
+        const at = await stop.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return { found: hit === el || el.contains(hit), name: hit ? `${hit.tagName}.${hit.className}` : null };
+        });
+        expect(at, `what lies over the Stop's centre: ${at.name}`).toMatchObject({ found: true });
+      });
+    }
   }
 
   for (const [width, height] of [[280, 640], [320, 844], [360, 640], [390, 844]]) {

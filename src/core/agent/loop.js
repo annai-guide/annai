@@ -84,7 +84,7 @@ import { thrownWords } from '../errors.js';
  *   wake: the turn's wake, whose window (Transcript.windowFrom) the step request and the warm summary read
  * @typedef {{ owner: 'tap' | 'turn' | 'after', tap: boolean, by: number, timer?: ReturnType<typeof setTimeout>, scope: string, session: { stop(): void, kind?: string } | null }} Ear
  *   a microphone open (spec §10.4). owner: how it ends; tap: a tap opened or claimed it, until her turn takes it: a line begun in it is for her (#route);
- *   by: when it closes by itself (#armEar), 0 for her turn's; timer: that close; scope: its conversation (#route)
+ *   by: when it closes by itself (#armEar), 0 for her turn's, except one that a line joining her work made her turn's, which keeps the tap's (#route); timer: that close; scope: its conversation (#route)
  * @typedef {{ id: string, kind: 'ask' | 'wait', resolve: (v: Got) => void, listening?: boolean, hold?: () => void, arm?: () => void, tool?: boolean, byHand?: boolean, ear?: Ear,
  *   ask?: { no: (heard: string) => string | null, wake: string, answer: string, scope: string, heard: Map<string, AskLine>, armed: { line: AskLine, chosen: string } | null, settle: any } }} Pending
  *   waiting for the user; listening: an answer may be spoken; hold and arm: her own listening's limit (#listenFor's; none: byTap); tool: the wait tool's;
@@ -92,10 +92,14 @@ import { thrownWords } from '../errors.js';
  *   ask: annai's own card's (confirm): answer: its call's id, its heard lines' mark; armed: the newest listed no
  * @typedef {{ id: string, her?: boolean, kept?: boolean, text?: string, h?: Heard, gate?: string }} AskLine  heard while annai's card waits: her: begun over
  *   her voice; kept: the verdict, once it comes; h: this half's own segment
- * @typedef {{ name: StateName, label: string, detail?: string, wait?: 'ask' | 'wait', over?: StateName, sending?: true, rate?: { ms: number } }} State  label: the dock's words for it (LABELS); detail: what she is away doing (TIDYING, or a task's words);
+ * @typedef {{ name: StateName, label: string, work?: string, detail?: string, wait?: 'ask' | 'wait', over?: StateName, sending?: true, rate?: { ms: number } }} State  name: her look;
+ *   label: the dock's words under her (LABELS), what a tap does; work: the sign's words while her turn works (Thinking…, Sending…, Waiting N s, Working on …), shown
+ *   beside its Stop, absent when no turn works or she only speaks or listens for an answer (a tap's microphone while she works keeps it: name is then
+ *   opening, listening or hearing); detail: what she is away doing (TIDYING, or a task's words), while her work is that;
  *   wait: what she waits for while waiting, her question's answer (ask) or the user's turn (wait); over: Halves' dock state only, standing over Koe's own state of that name (Halves.state);
- *   sending: thinking while her call's photos, PDF or recording go up, until its uploads are done, the answer's headers come, or it fails or stops (the dock says Sending…: callOnce's sending events);
- *   rate: thinking while her call waits out a provider's per-minute limit at its list's end, the wait it stated, in ms (callRole's wait events; the dock says the seconds)
+ *   sending: while her turn's call's photos, PDF or recording go up, until its uploads are done, the answer's headers come, or it fails or stops (the sign says Sending…: callOnce's sending events);
+ *   rate: while her turn's call waits out a provider's per-minute limit at its list's end, the wait it stated, in ms (callRole's wait events; the sign says the seconds).
+ *   detail, sending and rate say her work whatever her look, as long as work is there
  * @typedef {{ tone: 'warn' | 'info', title: string, body: string, actions?: { label: string, primary?: boolean, run: () => void | Promise<void> }[], key?: string, toast?: boolean, error?: unknown, said?: string }} Notice
  *   key: names a card a later turn takes down (the clear event, when that turn works): model, or silent:<its conversation>; error: what stopped it, when a screen has words of its
  *   own for that (the storage card for a full device: main.js shows it in place of this card); said: what that card says first, if not the title
@@ -148,26 +152,32 @@ export const ONE = Object.freeze({
 /** No registry: a half with only its own tools. */
 const NO_TOOLS = /** @type {any} */ ({ entries: () => [] });
 
-/** The dock's words for each state (spec §16.3), in the screens' language: boot.js sets the words before this module loads. */
-export const LABELS = Object.freeze({
-  sleeping: t`Tap to talk`, opening: t`One moment…`, thinking: t`Thinking · tap to stop`, speaking: t`Tap to interrupt`, listening: t`Listening`, ignoring: t`Ignoring sound · tap to talk`, hearing: t`Hearing you`, waiting: t`Waiting for your OK`,
-  away: t`Working on …`, offline: t`Offline · reminders still work`,
-  /** Thinking's words while her call's photos, PDF or recording go up (State.sending). */
-  sending: t`Sending… · tap to stop`,
-});
-/** The seconds a per-minute wait asked for (State.rate), rounded up, as the dock says them: Thinking's words here and Halves' over a Koe at rest. @param {{ ms: number }} rate */
-export const rateSeconds = (rate) => Math.ceil(rate.ms / 1000);
 /**
- * Thinking's words while her call waits out a provider's per-minute limit (State.rate): the seconds it asked for. Not the provider: the dock's label is cut
- * at its end (176 px, an ellipsis), and a provider's name before " · tap to stop" would push the hint, or a long name the seconds, out (the Trace and the
- * card name the model). @param {{ ms: number }} rate
+ * The dock's words under her for each state (spec §16.3), in the screens' language: boot.js sets the words before this module loads. They say what a tap
+ * does: while she thinks or works a tap talks (the user's pick of 2026-11-30, "Tap always talks"), and her work's words are the sign's (State.work).
  */
-const rateLabel = (rate) => {
-  const seconds = rateSeconds(rate);
-  return t`Waiting ${seconds} s · tap to stop`;
-};
-/** What she is away doing while she tidies up the conversation: the dock's words are made from it. */
+export const LABELS = Object.freeze({
+  sleeping: t`Tap to talk`, opening: t`One moment…`, thinking: t`Tap to talk`, speaking: t`Tap to interrupt`, listening: t`Listening`, ignoring: t`Ignoring sound · tap to talk`, hearing: t`Hearing you`, waiting: t`Waiting for your OK`,
+  away: t`Tap to talk`, offline: t`Offline · reminders still work`,
+});
+/** What she is away doing while she tidies up the conversation: the sign's words are made from it. */
 const TIDYING = 'tidying';
+/** The states her work's words show in (State.work): her work's own, and a tap's microphone opening or open while she works (her turn goes on). */
+const SHOWS_WORK = new Set(['thinking', 'away', 'opening', 'listening', 'hearing']);
+/**
+ * The sign's words for her work (State.work, spec §16.3): Sending… while her call's photos, PDF or recording go up (State.sending), the seconds of a
+ * per-minute wait (State.rate; not the provider: the sign cuts long words with an ellipsis, and the Trace and the card name the model), what she is away
+ * doing, else Thinking…. @param {{ name: 'thinking' | 'away', detail?: string }} w @param {boolean} up @param {{ ms: number } | null} rate
+ */
+const workWords = (w, up, rate) => {
+  if (up) return t`Sending…`;
+  if (rate) {
+    const seconds = Math.ceil(rate.ms / 1000);
+    return t`Waiting ${seconds} s`;
+  }
+  if (w.name === 'away' && w.detail) return w.detail === TIDYING ? t`Working on tidying up the conversation` : t`Working on ${w.detail}`;
+  return t`Thinking…`;
+};
 /** Shiori's lines: each names the model that wrote it (data.by). */
 const LINES = new Set(['out.speak', 'out.show', 'out.ask', 'note']);
 export const SPEAK_RESULT = /* en */ "Shown on screen. Voice is off, so you didn't listen; the user may type.";
@@ -323,11 +333,15 @@ const words = (x) => typeof x === 'string' && x.trim() !== '';
 const askSaid = (ask, l) => (l.her || l.text === undefined ? null : ask.no(l.text));
 /** Only a tap's microphone hears this answer (no listening of her own: annai's card, a question by hand, a wait for typing). @param {Pending} p */
 const byTap = (p) => !p.arm;
-/** A wait or a question that didn't wait: a line of the user's from while she worked is queued, and follows whole, its photos and files with it (#earlier). */
+/** What ends a wait, or a question, at once: a line of the user's, queued while she worked, which follows whole, its photos and files with it (#earlier). */
 const EARLIER = Object.freeze({
   spoke: /* en */ 'Not listening for an answer: the user spoke while you were thinking; it follows.',
-  wrote: /* en */ 'Not waiting for an answer: the user wrote while you were thinking; it follows.',
-  asked: /* en */ 'Your question is closed, its buttons too: what the user wrote follows, sent before it could take their answer. If it answers your question, take it as the answer; otherwise ask again if it still matters.',
+  wrote: /* en */ 'Not waiting for an answer: the user sent a message while you were thinking; it follows.',
+  asked: /* en */ 'Your question is closed, its buttons too: what the user sent follows; they sent it before your question could take their answer. If it answers your question, take it as the answer; otherwise ask again if it still matters.',
+  askedSaid: /* en */ 'Your question is closed, its buttons too: what the user said follows, said before it could take their answer. If it answers your question, take it as the answer; otherwise ask again if it still matters.',
+  // Her question never went up (a line of theirs was queued as she asked it): no one saw it, so these say it was not put, not that it was closed.
+  unput: /* en */ 'Your question was not put, neither shown nor said: the user sent a message before it could be, so it has no buttons. What they sent follows. If it answers your question, take it as the answer; otherwise ask again if it still matters.',
+  unputSaid: /* en */ 'Your question was not put, neither shown nor said: the user spoke before it could be, so it has no buttons. What they said follows. If it answers your question, take it as the answer; otherwise ask again if it still matters.',
 });
 /** Typing a listen got, as the log and the model have it: plain, a claim ("This was for Shiori") or a tap that came as words. @param {Got} got @returns {{ data: Record<string, any>, said: string }} */
 const typedAs = (got) => ({
@@ -410,7 +424,7 @@ export class Agent {
   /** @type {Wake[]} */
   #queue = [];
   #busy = false;
-  /** @type {AbortController | null} */
+  /** The busy spell's controller: each turn sets its own (#turn), housekeeping, Summarize now and Start fresh theirs, and the spell's end clears it. #halt aborts it: a Stop (Undo's, Erase's and Start fresh's too), an open, or annai going out of view while her add-on's turn runs alone (away). #setState reads it, and the summary's signal is joined with it (compact). @type {AbortController | null} */
   #abort = null;
   /** @type {Pending | null} */
   #pending = null;
@@ -520,9 +534,9 @@ export class Agent {
   #lastTurn = 0;
   /** @type {AbortController | null} cuts the model call running now, not the turn */
   #callCut = null;
-  /** Her turn's call, or a reader's or transcription's for it, is sending a photo's, a PDF's or a recording's bytes, as their sending events say: Thinking says Sending… meanwhile. Each send ends with its own off, so nothing here clears it. */
+  /** Her turn's call, or a reader's or transcription's for it, is sending a photo's, a PDF's or a recording's bytes, as their sending events say: the sign says Sending… meanwhile. Each send ends with its own off, so nothing here clears it. */
   #up = false;
-  /** Her turn's call waits out a provider's per-minute limit, as its wait events say: Thinking says the wait meanwhile. The wait's own off clears it. @type {{ ms: number } | null} */
+  /** Her turn's call waits out a provider's per-minute limit, as its wait events say: the sign says the wait meanwhile. The wait's own off clears it. @type {{ ms: number } | null} */
   #rate = null;
   /** A note cut her own line: speak says so, and doesn't listen. */
   #noteCut = false;
@@ -541,6 +555,8 @@ export class Agent {
   #facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: false, wrote: false, answeredAt: /** @type {number | null} */ (null), kinds: /** @type {string[]} */ ([]) };
   /** The user stopped the running turn (a tap, or the sign's Stop), not annai opening another conversation. */
   #userStop = false;
+  /** The user's stops so far (stop(), interrupt()): a microphone open asked before one opens nothing (#openEar). */
+  #stops = 0;
   /** The turn running was cut by opening another conversation: the one left is told. */
   #cutByOpen = false;
   /** ...while it waited on the user: their next line answers it. Any open of the turn's unwind may say so (two quick taps). */
@@ -559,6 +575,8 @@ export class Agent {
   #running = /** @type {{ last: boolean, talks: boolean } | null} */ (null);
   /** Her question was put to the user in the reply running and waited on (ask): what it gives back is the user's answer, which a sleep in that reply doesn't end the turn on. */
   #asked = false;
+  /** The `ask` tool's call id while its question is out (being said, listened for, or waiting for its buttons); `asking` reads it, so Undo and Erase end a question being said too. @type {string | null} */
+  #askRun = null;
   /** The turn was started by annai alone (#steps), and no line or act of the user's was written during it (#log). */
   #annais = false;
   #userIn = false;
@@ -773,14 +791,49 @@ export class Agent {
     }
   }
 
-  /** @param {StateName} name @param {{ detail?: string, wait?: 'ask' | 'wait' }} [o] detail: what she is away doing; wait: what a waiting waits for */
+  /**
+   * The dock's state. Thinking or away is her turn's work, kept (#work) for the sign's words (State.work); while a tap's microphone opens or is open
+   * (#tapping, ear.tap) the dock shows it listening instead ("One moment…", Listening, Hearing you), and the sign keeps her work (spec §10.4, §16.3).
+   * @param {StateName} name @param {{ detail?: string, wait?: 'ask' | 'wait' }} [o] detail: what she is away doing; wait: what a waiting waits for
+   */
   #setState(name, { detail, wait } = {}) {
-    const up = name === 'thinking' && this.#up;
-    const rate = name === 'thinking' && !up ? this.#rate : null;
-    const label = up ? LABELS.sending : rate ? rateLabel(rate) : name === 'waiting' && wait === 'wait' ? t`Your turn` : name !== 'away' || !detail ? LABELS[name] : detail === TIDYING ? t`Working on tidying up the conversation` : t`Working on ${detail}`;
-    this.state = { name, label, ...(detail ? { detail } : {}), ...(wait ? { wait } : {}), ...(up ? { sending: /** @type {const} */ (true) } : {}), ...(rate ? { rate } : {}) };
+    if (name === 'thinking' || name === 'away') {
+      // One rule for a stopped spell: once the Stop has taken her work off the dock, nothing of the spell winding down puts it back (a tidy-up, a task's
+      // finally, a tap's open that fails); the dock shows the microphone while one is open (Listening, Hearing you while they speak: a tap made in the
+      // wind-down, and the lines said into it), else the Stop's sleeping.
+      const stopped = this.#abort?.signal.aborted && !this.state.work;
+      if (this.#busy && !stopped) this.#work = { name, ...(name === 'away' && detail ? { detail } : {}) };
+      if (this.#tapping || this.#ear?.tap) name = !this.#ear?.session ? 'opening' : this.#speaking ? 'hearing' : 'listening';
+      else if (stopped) name = this.#ear?.session ? (this.#speaking ? 'hearing' : 'listening') : this.online() ? 'sleeping' : 'offline';
+    }
+    // Thinking or away shows her work even while her turn waits on something (a verdict, after her listening closed): the dock looks busy, so the sign
+    // and its Stop show. Her listening for what her turn waits on (her question's answer) shows no work words: the Stop shows alone there.
+    // Not beside a tap's microphone once the turn is stopped (the Stop, an open): its wind-down is no work of hers.
+    const work = this.#busy && (name === 'thinking' || name === 'away' || (!this.#pending && !this.#abort?.signal.aborted && SHOWS_WORK.has(name))) ? this.#work ?? { name: /** @type {const} */ ('thinking') } : null;
+    const up = work?.name === 'thinking' && this.#up;
+    const rate = work?.name === 'thinking' && !up ? this.#rate : null;
+    const label = name === 'waiting' && wait === 'wait' ? t`Your turn` : LABELS[name];
+    const shown = work?.detail ?? (name === 'away' ? detail : undefined);
+    this.state = {
+      name, label, ...(work ? { work: workWords(work, up, rate) } : {}), ...(shown ? { detail: shown } : {}), ...(wait ? { wait } : {}),
+      ...(up ? { sending: /** @type {const} */ (true) } : {}), ...(rate ? { rate } : {}),
+    };
     this.#emit('state', this.state);
     this.poke(); // a turn waiting while the user speaks looks again
+  }
+
+  /** Her turn's work, while it runs (#setState): the sign's words come from it. Cleared at each turn's start and at her busy spell's end (#rest). @type {{ name: 'thinking' | 'away', detail?: string } | null} */
+  #work = null;
+
+  /** The dock back on her work, once what showed over it is over (a tap's listening, a line heard while she works); she is busy. */
+  #rework() {
+    this.#setState(this.#work?.name ?? 'thinking', { detail: this.#work?.detail });
+  }
+
+  /** The sign's words again, where they show: Sending… or a per-minute wait began or ended. */
+  #redraw() {
+    const s = this.state;
+    if (s.work !== undefined) this.#setState(s.name, { detail: s.detail, wait: s.wait });
   }
 
   /** The model that answered this turn's last call, for the lines it writes (null outside a turn's calls). */
@@ -1123,7 +1176,7 @@ export class Agent {
   }
 
   /**
-   * A line of the user's already queued (written while she worked; for a wait, heard then too) is never taken apart: the wait or question ends,
+   * A line of the user's already queued (written or, through a tap's microphone, heard while she worked) is never taken apart: the wait or question ends,
    * and the turn takes the line whole, as it takes any wake. A queued tap is her question's answer (it came before the question's wait existed, and has no
    * photos or files), never annai's card's (confirm has its own look).
    * @param {'ask' | 'wait'} kind @returns {Got | null}
@@ -1133,7 +1186,7 @@ export class Agent {
     const tap = kind === 'ask' ? this.#queue.findIndex((w) => w.scope === this.scope && w.kind === 'user' && w.chose) : -1;
     if (tap >= 0) return { chosen: this.#queue.splice(tap, 1)[0].text };
     if (mine.some((w) => w.kind === 'user')) return { earlier: kind === 'ask' ? 'asked' : 'wrote' };
-    return kind === 'wait' && mine.some((w) => w.kind === 'heard') ? { earlier: 'spoke' } : null;
+    return mine.some((w) => w.kind === 'heard') ? { earlier: kind === 'ask' ? 'askedSaid' : 'spoke' } : null; // said through a tap's microphone while she worked, before her own question: it ends the question as a typed line does
   }
 
   /**
@@ -1254,7 +1307,7 @@ export class Agent {
     /* en */
     if (got.spoke) return { said: 'What the user said follows.' }; // the other half's line, in the log already: Kokoro hears all
     /* en */
-    if (got.earlier) return { said: 'What the user wrote follows.' };
+    if (got.earlier) return { said: 'What the user sent follows.' };
     if (got.text === undefined) return { said: '' };
     const wrote = typedAs(got);
     await this.#log({ type: 'msg.user', actor: 'user', data: { wake: call.wake, answer: call.id, ...wrote.data }, texts: [['text', got.text]] }).catch((e) => { this.#unsaved([got], e); throw e; });
@@ -1503,9 +1556,9 @@ export class Agent {
     return (await this.#toolsNow()).tools.filter((t) => !['speak', 'wait', 'watch_set'].includes(t.name)).map((t) => (t.name === 'sleep' ? { ...t, description: LIVE_SLEEP } : t));
   }
 
-  /** A live session's tool call, run and recorded as this half's own, and answered at once (plan decision 10). @param {{ id: string, name: string, input: any }} c @param {string} wake */
-  async liveCall(c, wake) {
-    return this.#runCall(c, await this.liveTools(), { wakeId: wake, signal: new AbortController().signal, model: null, sleeping: false, live: true });
+  /** A live session's tool call, run and recorded as this half's own, and answered at once (plan decision 10). @param {{ id: string, name: string, input: any }} c @param {string} wake @param {AbortSignal} [signal] the session's: aborts when the user's Stop or another conversation ends it */
+  async liveCall(c, wake, signal = new AbortController().signal) {
+    return this.#runCall(c, await this.liveTools(), { wakeId: wake, signal, model: null, sleeping: false, live: true });
   }
 
   /** Its turn has the voice, or its tap's window is open: the other half waits to take the voice. */
@@ -1526,6 +1579,11 @@ export class Agent {
   /** The wait tool runs (not speak's listening). */
   get waiting() {
     return Boolean(this.#pending?.tool);
+  }
+
+  /** Her question to the user, or annai's card, is out: being said, waiting for its buttons, or her own microphone listens for the answer (not the wait tool's). */
+  get asking() {
+    return this.#askRun !== null || this.#pending?.kind === 'ask';
   }
 
   get pendingId() {
@@ -1593,8 +1651,27 @@ export class Agent {
     this.#halt();
   }
 
-  /** Tapping Shiori while she works: stops the stream, the running tool, and the turn (spec §6.7), and her voice if it is this half's. */
+  /**
+   * The sign's Stop (spec §6.7): her voice (annai's own too), her turn or one still gathering, and her microphone; it opens nothing. A tap's microphone
+   * (one still opening too) closes, and her turn ends with it, whatever it is doing, her question to the user (`ask`, or annai's own card) and her `wait` among
+   * it: the Stop is for her, and the card that stands is the silent one of a reminder she owed, not her question (the user's pick, 2026-11-30: "it stops her
+   * without opening the microphone, so the card stands and your music plays on"). With nothing running it only lets go of what sounds or listens.
+   */
+  stop() {
+    this.#stops++;
+    this.#tapping = null; // a tap's microphone still opening closes as it opens (#tapListen)
+    if (this.voice?.speaker.speaking) {
+      this.voice.speaker.stop();
+      for (const u of this.#utterances.values()) u.stop();
+    }
+    if (this.#busy) this.interrupt(); // a turn still gathering stops too (#stopGathered); first, so the microphone's close below finds no question to wait for
+    this.#setState(this.online() ? 'sleeping' : 'offline'); // at once, for a turn winding down too: the dock never says Listening or Waiting for your OK after a Stop; first, so the close below finds nothing to say
+    this.#closeEar();
+  }
+
+  /** Stops this half's turn: the Stop's (stop(), or Halves' Stop of this half), Undo's and Erase's (stopKokoro) and what Start fresh and Erase wait on (holdStill): the stream, the running tool, and the turn (spec §6.7), and her voice if it is this half's. */
   interrupt() {
+    this.#stops++;
     this.#userStop = true;
     if (this.#ear?.owner === 'after') this.#closeEar(); // the listening after her line, opened as her turn ends: a Stop leaves nothing listening on
     if (this.#gathering) this.#stopGathered();
@@ -1603,7 +1680,9 @@ export class Agent {
 
   /**
    * The user stopped a turn still gathering their messages: it never starts; what they sent is written into the
-   * conversation all the same, with a quiet "stopped", so nothing is lost and opening it again takes nothing up.
+   * conversation all the same, with a quiet "stopped", so nothing is lost and opening it again takes nothing up. Only a turn that has not started does this:
+   * what the user sent while a turn RUNS (the Stop ends it) starts a new turn at once, with all of it (spec §6.7); lines queued where no turn will take them
+   * (a conversation opening, housekeeping) are written as stopped too (stopDropped).
    */
   #stopGathered() {
     const wakes = this.#queue.filter((w) => w.scope === this.scope);
@@ -1636,14 +1715,15 @@ export class Agent {
 
   /**
    * Wakes that never start a turn, written into their conversation all the same, with a quiet "stopped"; a write that fails is told (#notSaved). One being
-   * opened while this one is still open is written as its late entries are (#logIn: the open takes a stopped line into its transcript, except one over 2000 characters or with photos, which joins at its next read). @param {Wake[]} wakes @param {string} [scope] the open one's if not given
+   * opened while this one is still open is written as its late entries are (#logIn: the open takes a stopped line into its transcript, except one over 2000 characters or with photos, which joins at its next read).
+   * @param {Wake[]} wakes @param {string} [scope] the open one's if not given @returns {Promise<void>} settles once they are written (or told as not saved); never rejects
    */
   #stopWakes(wakes, scope = this.scope) {
-    if (!wakes.length) return;
+    if (!wakes.length) return Promise.resolve();
     const wakeId = newId('w');
     const log = scope === this.scope ? (/** @type {any} */ ev) => this.#log(ev) : (/** @type {any} */ ev) => this.#logIn(scope, ev);
     this.#checking++;
-    this.#logWakes(wakes, wakeId, false, { log, trip: scope === ME ? null : scope })
+    return this.#logWakes(wakes, wakeId, false, { log, trip: scope === ME ? null : scope })
       .then(() => log({ type: 'error', actor: 'system', data: { kind: 'stopped', wake: wakeId, message: STOPPED, quiet: true } }))
       .catch((e) => this.#notSaved(e))
       .finally(() => {
@@ -1772,6 +1852,7 @@ export class Agent {
    * from here, as a tap that finds her free gets (#tapListen; spec §10.4). The dock says she listens while a window is open, else sleeps; the end is armed again.
    */
   #rest() {
+    this.#work = null;
     if (this.#ear?.owner === 'tap') this.#ear.by = Date.now() + LISTEN_S * this.secondMs;
     this.#setState(this.#window() ? 'listening' : this.online() ? 'sleeping' : 'offline');
     this.#armEar();
@@ -1789,13 +1870,15 @@ export class Agent {
   async #housekeep() {
     if (this.#busy || this.#opens || this.#still) return;
     this.#busy = true;
+    this.#abort = new AbortController();
     try {
       await this.compact('warm');
     } catch (e) {
-      if (e instanceof ProviderError && e.kind === 'cancelled') return; // the user left or tapped her: nothing failed
+      if (e instanceof ProviderError && e.kind === 'cancelled') return; // the user left or stopped her: nothing failed
       await this.#notice({ tone: 'info', title: t`Shiori couldn't tidy up the conversation`, body: sentences(await this.#words(e, 'main'), t`She will try again later.`) });
     } finally {
       this.#busy = false;
+      this.#abort = null;
       this.#rest();
       this.#settle();
       if (this.#queue.length) this.#drain();
@@ -1939,7 +2022,7 @@ export class Agent {
    * the last exchange only); frozen: the turn it runs inside, whose tools, provider tools and level it keeps
    */
   async compact(mode, o = {}) {
-    // The summary's one controller, made before anything is awaited, joined with the turn's (#abort; null outside one): a cut reaches it at any point.
+    // The summary's one controller, made before anything is awaited, joined with the busy spell's (#abort; null outside one): a cut reaches it at any point.
     const tidy = new AbortController();
     this.#tidy = tidy;
     const signal = this.#abort ? anySignal([tidy.signal, this.#abort.signal]) : tidy.signal;
@@ -1987,7 +2070,7 @@ export class Agent {
     try {
       summary = mode === 'warm' ? await this.#warmSummary(marker, settings, language, signal, o.frozen) : await this.#coldSummary(cut, language, signal);
     } catch (e) {
-      // A cut first (leaving the page aborts only this summary's controller, a tap the turn's): nothing failed, and nothing more is sent.
+      // A cut first (leaving the page aborts only this summary's controller, a Stop or another conversation opening the turn's): nothing failed, and nothing more is sent.
       if (!o.forced || mode !== 'warm' || this.#leaving || (e instanceof ProviderError && e.kind === 'cancelled')) throw e;
       wrote = 'cold';
       summary = await this.#coldSummary(cut, language, signal);
@@ -2019,6 +2102,7 @@ export class Agent {
     if (this.#busy || this.#opens || this.#still) return 'busy';
     this.#clearTimer();
     this.#busy = true;
+    this.#abort = new AbortController();
     /** Warm or cold as this conversation's own log says (#cold): after another one was opened, the last call's cache is that one's. */
     let warm = false;
     try {
@@ -2030,6 +2114,7 @@ export class Agent {
       return 'failed';
     } finally {
       this.#busy = false;
+      this.#abort = null;
       this.#rest();
       this.#settle();
       if (this.#queue.length) this.#drain();
@@ -2059,7 +2144,7 @@ export class Agent {
     const left = this.#queue.filter((w) => this.#before.includes(w));
     this.#before = [];
     this.#queue = this.#queue.filter((w) => !left.includes(w));
-    this.#stopWakes(left);
+    await this.#stopWakes(left); // written before the fresh cut, which covers them: a stopped line after it would open the fresh context
     await this.remindDropped(left); // idle() waits for its entry: Koe's half is not busy while Halves waits here
   }
 
@@ -2092,6 +2177,7 @@ export class Agent {
       return 'opening';
     }
     this.#busy = true;
+    this.#abort = new AbortController(); // a busy spell has its controller (a turn sets its own at its start, after its gathering: a Stop in a gather is #stopGathered's), so a Stop in this one is read by #setState
     try {
       await this.dropWaiting();
       const unwritten = this.transcript.unwritten();
@@ -2115,6 +2201,7 @@ export class Agent {
       return result;
     } finally {
       this.#busy = false;
+      this.#abort = null;
       this.#rest();
       this.letGo();
       this.#settle();
@@ -2180,6 +2267,7 @@ export class Agent {
 
   /** Shiori steps out of her seat to work on something, or comes back (spec §16.3). @param {string | null} detail */
   working(detail) {
+    if (!this.#busy) return; // a task's finally after its turn ended: no work, so no Thinking… on an idle dock
     this.#setState(detail ? 'away' : 'thinking', { detail: detail ?? undefined });
   }
 
@@ -2448,6 +2536,7 @@ export class Agent {
     this.#cutByOpen = this.#cutWaiting = this.#cutSaying = this.#cutMoved = this.#annais = this.#userIn = this.#cutAway = false;
     this.#addOn = wakes.every((w) => w.fleeting);
     this.#running = null;
+    this.#work = null; // each turn its own work: a stopped turn's "Working on …" does not show under the next turn's setup
     try {
       await this.#half.ready?.(); // the half's rules are known (Halves reads the settings as annai starts)
       await this.#workOutVoice(wakes);
@@ -2777,6 +2866,7 @@ export class Agent {
       this.#noteCut = false;
       this.#wentToSleep = false;
       this.#streaming = '';
+      if (abort.signal.aborted) break; // a Stop while this request was prepared: no Thinking… (and no call) for a stopped turn
       this.#setState('thinking');
       /** @type {any} */
       let result;
@@ -3374,11 +3464,12 @@ export class Agent {
     }
     // Cut short (the turn aborted, the call an error): the user's Stop, or another conversation opening, which is no Stop. Every result
     // says whether (`cut`), which a refusal or a failure is not. Where her turn ends is its turn.end record, not a result's.
+    // A live call's words come from its abort reason alone (the traveller's close says `stopped`, anything else is a plain cut): the flags are a Classic turn's, left over from the last one.
     // The user's Open on open_trip's card ends that call by opening the trip, which is what it was for: no cut, no error.
     const chose = Boolean(o.signal.aborted && output.isError && this.#cutMoved && !this.#userStop && !unrun && c.name === 'open_trip');
     const cut = Boolean(o.signal.aborted && output.isError) && !chose;
     if (chose) output = { content: MOVED };
-    else if (cut) output = { content: this.#userStop ? STOPPED : this.#lettingGo() ? (this.#cutAway ? AWAY : this.#cutWaiting ? (this.#cutSaying ? NOT_HEARD : NOT_ANSWERED) : LET_GO) : unrun ? NOT_RUN : CUT, isError: true };
+    else if (cut) output = { content: o.live ? (/** @type {any} */ (o.signal.reason)?.stopped ? STOPPED : unrun ? NOT_RUN : CUT) : this.#userStop ? STOPPED : this.#lettingGo() ? (this.#cutAway ? AWAY : this.#cutWaiting ? (this.#cutSaying ? NOT_HEARD : NOT_ANSWERED) : LET_GO) : unrun ? NOT_RUN : CUT, isError: true };
     // A tell_koe that came back as an error told no one, whatever the error (refused: Koe can't speak; no text; the tool off): the user is
     // still owed an answer, so [tell_koe, sleep] does not end the turn on it (nudge() asks Kokoro once more; forcing is capped by FORCED_STEPS).
     if (c.name === 'tell_koe' && output.isError) this.#facts.told = toldBefore;
@@ -3675,18 +3766,30 @@ export class Agent {
           // Checked here, since a model may send anything: the screen shows these as buttons.
           const ok = checkAsk(i);
           if ('error' in ok) return { content: ok.error, isError: true };
+          // A line of theirs already queued (typed, or heard through a tap's microphone while she worked) ends the question before it is put: it is neither shown nor said, and
+          // she is told so (`unput`, `unputSaid`: not put, where the others are for a question that was up when theirs came; #earlier).
+          const early = call.live ? null : this.#earlier('ask');
+          if (early) {
+            this.#asked = true; // what comes back is hers to read, as below
+            return this.#answerAsk(early.earlier ? { earlier: early.earlier === 'asked' ? 'unput' : 'unputSaid' } : early, call); // a tap that came first is its answer
+          }
           const aloud = !call.live && call.voice && this.voice && !this.#aloudOnly && this.#half.voice();
           if (aloud) this.#saying = call.id; // as speak's
-          await this.#log({ type: 'out.ask', actor: 'shiori', data: { id: call.id, wake: call.wake, question: ok.question, options: ok.options } });
-          if (call.live) return 'Shown; their tap comes as their next turn.';
-          if (aloud && call.signal.aborted) return { content: STOPPED, isError: true };
-          this.#asked = true; // what comes back is hers to read: a sleep in this reply doesn't end the turn before she has
-          if (aloud) return this.#askAloud(i.question, call);
-          const got = await this.#waitFor(call, 'ask', 0);
-          if (got.stopped) return { content: STOPPED, isError: true };
-          /* en */
-          if (got.note) return `${got.note === 'koe' ? 'Koe' : 'Kokoro'}: see the note below. Your question is closed, its buttons too: ask it again if it still matters.`;
-          return this.#answerAsk(got, call); // tapped, typed, or said (a tap held voice on and opened the microphone for it), as her question aloud is answered
+          this.#askRun = call.id; // her question is out from here, said or shown (asking), not only while a pending waits for it: Undo ends it while it is being said too
+          try {
+            await this.#log({ type: 'out.ask', actor: 'shiori', data: { id: call.id, wake: call.wake, question: ok.question, options: ok.options } });
+            if (call.live) return 'Shown; their tap comes as their next turn.';
+            if (aloud && call.signal.aborted) return { content: STOPPED, isError: true };
+            this.#asked = true; // what comes back is hers to read: a sleep in this reply doesn't end the turn before she has
+            if (aloud) return await this.#askAloud(i.question, call);
+            const got = await this.#waitFor(call, 'ask', 0);
+            if (got.stopped) return { content: STOPPED, isError: true };
+            /* en */
+            if (got.note) return `${got.note === 'koe' ? 'Koe' : 'Kokoro'}: see the note below. Your question is closed, its buttons too: ask it again if it still matters.`;
+            return this.#answerAsk(got, call); // tapped, typed, or said (a tap held voice on and opened the microphone for it), as her question aloud is answered
+          } finally {
+            if (this.#askRun === call.id) this.#askRun = null;
+          }
         },
       },
       {
@@ -3731,6 +3834,12 @@ export class Agent {
       /** @type {Pending} */
       const pending = { id, kind, tool: kind === 'wait', byHand: kind === 'ask', resolve: (v) => { clearTimeout(timer); resolve(v); } };
       this.#pending = pending;
+      // Any microphone already open (a tap's, made while she worked, or the turn's own from a line heard) serves it, as one that opens after it does (#tapListen).
+      if (this.#ear?.session) {
+        Object.assign(pending, { listening: true, ear: this.#ear });
+        if (this.#half.voice()) this.#voiceNow = true;
+        this.#setState('listening');
+      }
       this.#remindWaiting();
       if (ms > 0) timer = setTimeout(() => {
         if (this.#pending === pending) this.#pending = null; // known by its own object: the listening before it shares its call's id
@@ -3754,7 +3863,6 @@ export class Agent {
     this.#voiceNow = false;
     this.#closeEar();
     this.voice?.speaker.stop();
-    if (!this.#busy) this.#setState(this.online() ? 'sleeping' : 'offline'); // a tap's window was listening: the dock says she sleeps again
     const p = this.#pending?.listening ? this.#pending : null;
     if (p) {
       p.listening = false; // a wait for an answer goes on, for typing: now, so the line voice going off cut is not its answer
@@ -3809,12 +3917,12 @@ export class Agent {
 
   /**
    * Her call's (or its reader's or transcription's) photos, PDF or recording start going up (on), or no longer are (off: the uploads done, the request's answer's headers come, or the
-   * send failed or was stopped: the send says it at its own end): Thinking says Sending… meanwhile, on the dock now and at each return to Thinking
-   * (a sound heard while it goes up) (spec §16.3). @param {boolean} on
+   * send failed or was stopped: the send says it at its own end): the sign says Sending… meanwhile, now and at each return to her work
+   * (a sound heard while it goes up, a tap's listening), the State's `sending` with it (spec §16.3). @param {boolean} on
    */
   #sendingNow(on) {
     this.#up = on;
-    if (this.state.name === 'thinking') this.#setState('thinking');
+    this.#redraw();
   }
 
   /** A call's sending events, the dock's: her turn's own and its transcriptions' (#streamed), and each reader's for her turn (readFile), whose other events aren't hers. @param {any} ev */
@@ -3838,7 +3946,7 @@ export class Agent {
     if (ev.type === 'wait') {
       // A per-minute limit's wait at her list's end (callRole): the dock says it until its off (spec §16.3).
       this.#rate = ev.on ? { ms: Number(ev.ms) || 0 } : null;
-      if (this.state.name === 'thinking') this.#setState('thinking'); // the same state, drawn again with the label (or without it, after the wait)
+      this.#redraw(); // the same state, drawn again with the seconds in the sign (or without them, after the wait)
       return;
     }
     if (ev.type === 'restart') {
@@ -4025,7 +4133,7 @@ export class Agent {
     /* en */
     if (got.note) return `${lead}${got.note === 'koe' ? 'Koe' : 'Kokoro'}: see the note below.`;
     if (got.due) return `${lead}${DUE[got.due]} ${this.#half.name === 'koe' ? STILL.koe : STILL.user}`;
-    if (got.earlier && got.earlier !== 'spoke' && this.#half.listenLast) this.#facts.wrote = true; // Koe's: a line it owes
+    if (got.earlier && !['spoke', 'askedSaid', 'unputSaid'].includes(got.earlier) && this.#half.listenLast) this.#facts.wrote = true; // Koe's: a line it owes
     if (got.earlier) return `${lead}${EARLIER[got.earlier]}`;
     return `${lead}${silence}`;
   }
@@ -4052,7 +4160,6 @@ export class Agent {
       return { stopped: true };
     }
     if ((got = queued())) return got;
-    this.#setState('listening');
     return new Promise((resolve) => {
       /** @type {ReturnType<typeof setTimeout> | undefined} */
       let timer;
@@ -4063,7 +4170,7 @@ export class Agent {
         timer = setTimeout(over, Math.max(0, by - Date.now()));
       };
       // Its time, nobody speaking (arm). Lines heard in time may still answer (#closeEar's door; speak and wait: the one routed now). With none, they end before the
-      // close; with one, a close sets Thinking. Her question's closes a microphone with no end of its own, or a tap's still opening.
+      // close, and the close's door shows her work; with one, the close is followed by Thinking… (below) until that line is judged. Her question's closes a microphone with no end of its own, or a tap's still opening.
       const over = () => {
         const routing = this.#routing;
         if (kind !== 'ask' && !routing) end();
@@ -4071,6 +4178,7 @@ export class Agent {
         if (close) this.#closeEar();
         if (kind === 'ask') {
           Object.assign(pending, { arm: undefined, byHand: true });
+          this.#armEar(); // a microphone with an end of its own (a tap's 8 s) that her listening held ends by it now
           return void this.#remindWaiting();
         }
         if (close && routing) this.#setState('thinking');
@@ -4080,10 +4188,12 @@ export class Agent {
         if (this.#pending !== pending) return; // answered meanwhile: a later listening may wait now
         this.#pending = null;
         pending.resolve({}); // its timer too: a line's end may arm it again
+        this.#armEar(); // as for her question, above
       };
       /** @type {Pending} */
       const pending = { id, kind, listening: true, ear: /** @type {Ear} */ (this.#ear), tool, arm, hold: () => clearTimeout(timer), resolve: (v) => { clearTimeout(timer); resolve(v); } };
       this.#pending = pending;
+      this.#setState('listening'); // after #pending: her listening for what her turn waits on shows no work words (the Stop shows alone)
       arm();
     });
   }
@@ -4091,19 +4201,24 @@ export class Agent {
   /**
    * Opens the listening window (spec §10.2, §10.4) if voice can listen: recording or phone
    * dictation, as the speech-in list says. A window already open stays as it is, but a tap claims it.
-   * @param {'tap' | 'turn' | 'after'} owner @returns {Promise<string | null>} null when listening; otherwise why not
+   * @param {'tap' | 'turn' | 'after'} owner @param {object} [tap] a tap's own (#tapping): the Stop lets it go, and it opens nothing then
+   * @returns {Promise<string | null>} null when listening; otherwise why not
    */
-  #openEar(owner) {
+  #openEar(owner, tap) {
     const scope = this.scope;
-    const run = this.#earLock.then(() => this.#openEarNow(owner, scope));
+    const stops = this.#stops; // read as the open is asked: a Stop while it waits its turn or reads how to listen lets it go, whoever asked
+    const run = this.#earLock.then(() => this.#openEarNow(owner, scope, tap, stops));
     this.#earLock = run.catch(() => {});
     return run;
   }
 
-  /** @param {'tap' | 'turn' | 'after'} owner @param {string} scope @returns {Promise<string | null>} */
-  async #openEarNow(owner, scope) {
+  /** @param {'tap' | 'turn' | 'after'} owner @param {string} scope @param {object | undefined} tap @param {number} stops the user's stops as the open was asked @returns {Promise<string | null>} */
+  async #openEarNow(owner, scope, tap, stops) {
     const voice = this.voice;
     if (!voice) return /* en */ "voice isn't available here.";
+    // The Stop (or a newer tap) let this tap go while it waited its turn or read how to listen: nothing opens, so no microphone flickers on and the music keeps playing.
+    const gone = () => stops !== this.#stops || (owner === 'tap' && this.#tapping !== tap);
+    if (gone()) return /* en */ 'Listening stopped.';
     if (this.#ear) {
       // What is said next is for her, never judged (choice 3); the window after she spoke, still opening, becomes the tap's.
       if (owner === 'tap') Object.assign(this.#ear, { tap: true }, this.#ear.owner === 'after' ? { owner } : {});
@@ -4117,6 +4232,7 @@ export class Agent {
     const how = await voice.howToListen(this.#half.role);
     if (!voice.on) return /* en */ 'voice mode is off.';
     if (moved()) return /* en */ 'another conversation is opening.';
+    if (gone()) return /* en */ 'Listening stopped.';
     if ('why' in how) {
       // The mic button explains what to add (spec §10.3): on every tap, and once for her own listening.
       if (owner === 'tap' || !this.#toldDeaf) await this.#notice({ tone: 'warn', title: t`Shiori can't hear you yet`, body: how.words });
@@ -4137,6 +4253,7 @@ export class Agent {
       });
       if (this.#ear !== ear) {
         session.stop(); // closed while it opened (voice off, a Stop): nothing listens
+        voice.session('playback'); // the open set play-and-record after that close did playback: the music plays again (opens run one after another, so no newer ear is open)
         return voice.on ? /* en */ 'Listening stopped.' : /* en */ 'voice mode is off.';
       }
       ear.session = session;
@@ -4155,7 +4272,13 @@ export class Agent {
     }
   }
 
-  /** Closes the listening window; speech still going on becomes a segment first. @param {'playback' | 'speaking'} [next] */
+  /**
+   * Closes the listening window; speech still going on becomes a segment first. Every close passes here, and the dock follows it: her question's door below, and
+   * for a close that leaves Listening or Hearing you on the dock the next lines, so those words never outlive the microphone (the tap's 8 s, voice going off, a
+   * microphone that failed, a turn's end, an open, and interrupt()'s close of the window after she spoke; the close stop() makes finds the dock asleep already, as stop() sets
+   * that first, while interrupt()'s runs before stop() sets it).
+   * @param {'playback' | 'speaking'} [next] 'speaking': she speaks next, and its caller sets the dock (Speaking; annai's card has set Waiting for your OK before it)
+   */
   #closeEar(next = 'playback') {
     const ear = this.#ear;
     clearTimeout(ear?.timer);
@@ -4177,6 +4300,11 @@ export class Agent {
         p.arm?.();
         this.#noted();
       });
+    } else if (next === 'playback' && (this.state.name === 'listening' || this.state.name === 'hearing')) {
+      // The dock follows every close, whoever closed it: Listening or Hearing you never outlives the microphone. At work, her work again (#rework: for a
+      // stopped spell, the Stop's sleeping); else she sleeps. Not when she speaks next: its caller sets the dock.
+      if (this.#busy) this.#rework();
+      else this.#setState(this.online() ? 'sleeping' : 'offline');
     }
     if (next === 'playback') this.voice?.session('playback'); // full-quality Bluetooth audio again (spec §10.1)
   }
@@ -4199,7 +4327,7 @@ export class Agent {
     // Its segment came: they stopped. Begun while annai's voice played (a chat Koe's microphone stays open while the other half says the card's
     // question), it is over her voice for the card.
     this.#spoke(false, { id: h.id, at: began.at, ...(began.over ? { her: true } : {}) });
-    // Nobody speaks now: the limits held run again, as at a click's end. No verdict arms anything.
+    // Nobody speaks now: the limits held run again, as at a click's end. No verdict arms a microphone's 8 s (a kept line's verdict arms the card's settle, #askKept).
     this.#pending?.arm?.();
     this.#armEar();
     this.poke();
@@ -4276,13 +4404,25 @@ export class Agent {
     if (!tapped) verdict ??= await this.#gate(h, ear.scope);
     if (!here()) return drop(); // opened while it was judged
     if (tapped) {
-      // It wakes her, or joins her turn, and the microphone is the turn's from then on.
+      // It wakes her, or joins her turn, and the microphone is the turn's from then on. While she works it keeps the end it has (the tap's 8 s, or 8 s past a busy spell's end, #rest)
+      // (a watch counts from its own start, lessons 2026-11-12): nothing said or judged moves it, and the dock shows her work again
+      // (a stopped spell has none to show: #setState's rule shows the open microphone then).
+      const working = this.#busy;
+      const by = ear.by;
       this.#turnsEar(ear);
+      if (working && this.#ear === ear) {
+        ear.by = by;
+        this.#armEar();
+      }
       this.#push({ kind: 'heard', text: '', heard: h });
       this.#drain();
+      if (working && !this.#pending && !this.#speaking) this.#rework();
       return;
     }
-    if (this.state.name === 'hearing') this.#setState(this.#busy ? 'thinking' : 'listening');
+    if (this.state.name === 'hearing') {
+      if (this.#busy) this.#rework();
+      else this.#setState('listening');
+    }
     if (verdict === 'chatter') {
       // Chatter: recorded, and she sleeps on (spec §10.4).
       if (this.#busy) this.#chatter.push(h);
@@ -4343,8 +4483,12 @@ export class Agent {
     if (click) this.#spoke(false);
     this.#pending?.arm?.();
     this.#armEar();
-    const tapped = this.#window() && !this.#busy;
-    if (this.state.name === 'hearing') this.#setState(this.#pending?.listening || tapped ? 'listening' : 'thinking');
+    // A tap's window says Listening, while she works too; else, at work, her work again.
+    if (this.state.name === 'hearing') {
+      if (this.#pending?.listening || this.#window()) this.#setState('listening');
+      else if (this.#busy) this.#rework();
+      else this.#setState('thinking');
+    }
     this.#noted();
   }
 
@@ -4359,15 +4503,16 @@ export class Agent {
       this.#pending = null;
       p.resolve({ deaf: `${problem.plain}.` }); // the tool's result: annai's English
     }
-    if (!this.#busy) this.#setState(this.online() ? 'sleeping' : 'offline'); // a tap's window was listening: the dock says she sleeps, and a hold on voice ends
   }
 
   /**
-   * Tapping Shiori (spec §6.7, §10.4): while she speaks, stops her and opens the microphone; while she listens or works, stops
-   * her turn; otherwise, with voice on, starts listening (with voice off, typing opens; with nothing open no turn runs to end a microphone, so none opens:
-   * a tap on Shiori opens the draft first, `tapShiori`). fresh: another conversation was just opened, whose open
-   * stopped what the one left was doing; its state may lag, and answers no tap here.
-   * @param {{ fresh?: boolean }} [o] @returns {'cut' | 'stopped' | 'listening' | 'typing'}
+   * Tapping Shiori (spec §10.4): a tap always means "I want to talk" (the user's pick of 2026-11-30, "Tap always talks"). While she speaks it cuts her
+   * voice and opens the microphone, and her turn goes on; otherwise, with voice on, it listens: asleep it wakes her, while she thinks or works what is said
+   * joins her turn (her next step, or the next turn), and on an open microphone it gives a fresh 8 s. A tap's microphone still opening: nothing new.
+   * With voice off typing opens; with nothing open no turn runs to end a microphone, so none opens: a tap on Shiori opens the draft first, `tapShiori`.
+   * Stopping her is the sign's Stop (stop()). fresh: another conversation was just opened, whose open stopped what the one left was doing; its state may
+   * lag, and answers no tap here.
+   * @param {{ fresh?: boolean }} [o] @returns {'cut' | 'listening' | 'typing'}
    */
   tap({ fresh = false } = {}) {
     this.voice?.unlock(); // inside the tap: sound may play from now on (spec §10.1)
@@ -4381,34 +4526,11 @@ export class Agent {
       this.voice.speaker.stop();
       for (const u of this.#utterances.values()) u.stop();
       this.#cut = true;
-      if (canListen) this.#tapListen();
+      if (canListen) this.#tapListen(); // also while a first tap's microphone is opening: her first words closed that open, and this tap's own listens
       return 'cut';
     }
-    if (this.#gathering) {
-      // A turn of theirs that hasn't started yet (GATHER): a tap stops it, as the sign's Stop does Kokoro's.
-      this.#closeEar();
-      this.interrupt();
-      return 'stopped';
-    }
-    const s = this.state.name;
-    // Listening, or getting ready to: a tap stops it (a window still opening is let go as it opens).
-    if (s === 'listening' || s === 'hearing' || s === 'opening') {
-      this.#tapping = null;
-      const p = this.#pending;
-      // A tap's listening for what her turn waits on: the microphone closes, the wait stays (no Stop), and the listening ends after the words being said (#closeEar;
-      // phone dictation's are lost: its close aborts them).
-      const own = this.#busy && p?.listening && byTap(p);
-      this.#closeEar();
-      if (own) return 'stopped';
-      if (this.#busy) this.interrupt();
-      else this.#setState(this.online() ? 'sleeping' : 'offline');
-      return 'stopped';
-    }
-    if (s === 'thinking' || s === 'away') {
-      this.interrupt();
-      return 'stopped';
-    }
     if (!canListen) return 'typing';
+    if (this.#tapping) return 'listening'; // one tap, one microphone: a second tap while it opens is the same wish
     this.#tapListen();
     return 'listening';
   }
@@ -4426,25 +4548,28 @@ export class Agent {
   /** A tap's microphone is opening: it may yet say why it can't. */
   tapOpening = false;
 
-  /** The tap whose window is opening, until it opens or a tap stops it. @type {object | null} */
+  /** The tap whose window is opening, until it opens or the Stop lets it go. @type {object | null} */
   #tapping = null;
 
-  /** The user tapped to talk (spec §10.4): the microphone opens ("One moment…" until then, unless she is busy) and closes 8 s on (#armEar), or 8 s past her busy spell (#rest). */
+  /**
+   * The user tapped to talk (spec §10.4): the microphone opens ("One moment…" until then, while she works too, unless a microphone is open or her question
+   * waits) and closes 8 s from when it opens (#armEar), and again 8 s past her busy spell (#rest) if it is still the tap's then. A line that finds her asleep when it is routed wakes her and makes it her turn's, with
+   * no end of its own; one that joins her work (she works when it is routed) makes it her turn's too, but it keeps the end it has (#route). Her turn's microphone still open at her turn's end closes or
+   * becomes the window after she spoke (#afterTurn). While she works, the sign keeps her work (#setState).
+   */
   #tapListen() {
     this.tapOpening = true;
     const mine = (this.#tapping = {});
-    if (!this.#busy) this.#setState('opening');
+    if (!this.#ear && !this.#pending) this.#setState('opening');
     // An open that fails before its own catch (a store read) is answered as one that couldn't listen: no "One moment…" or tapOpening is left.
-    this.#openEar('tap').catch(() => /* en */ "annai couldn't start listening.").then(async (deaf) => {
+    this.#openEar('tap', mine).catch(() => /* en */ "annai couldn't start listening.").then(async (deaf) => {
       this.tapOpening = false;
-      if (this.#tapping !== mine) {
-        if (!deaf && this.#ear?.owner === 'tap') this.#closeEar(); // a tap stopped it while it opened
-        return void this.#emit('state', this.state);
-      }
+      // A newer tap took its place while it opened (a Stop ends the open itself, as 'Listening stopped.'): its open joins this microphone, or opens its own. Nothing closes here.
+      if (this.#tapping !== mine) return void this.#emit('state', this.state);
       this.#tapping = null;
       if (deaf || !this.#ear) {
-        // The card said why; whoever waits on it hears it came to nothing; with nothing open and no turn, she sleeps.
-        if (!this.#busy && !this.#ear) return void this.#setState(this.online() ? 'sleeping' : 'offline');
+        // The card said why; whoever waits on it hears it came to nothing; with nothing open and no turn, she sleeps; at work, the dock shows her work again.
+        if (!this.#ear && !this.#pending) return void (this.#busy ? this.#rework() : this.#setState(this.online() ? 'sleeping' : 'offline'));
         return void this.#emit('state', this.state);
       }
       const p = this.#pending;
@@ -4453,18 +4578,19 @@ export class Agent {
         p.ear = this.#ear;
         if (this.#half.voice()) this.#voiceNow = true; // the tap holds voice on for this exchange: her reply to the answer is said
       }
-      // With nothing waiting, she is speaking or working: the window serves her turn, and #rest gives it 8 s from its end.
-      if (!p && this.#busy) return;
-      this.#ear.by = Date.now() + LISTEN_S * this.secondMs; // each tap its own 8 s
+      // Each tap its own 8 s from when it opens, while she works too (#rest can move it to 8 s past a busy spell's end). An answer to her question or her wait, or a line that wakes her, makes
+      // the microphone her turn's with no end (#turnsEar); any other line routed while she works makes it her turn's but keeps the end it has, and nothing said moves it (#route). Her turn's
+      // microphone still open at her turn's end closes or becomes the window after she spoke (#afterTurn; spec §10.4).
+      this.#ear.by = Date.now() + LISTEN_S * this.secondMs;
       this.#armEar();
       this.#setState('listening');
     });
   }
 
   /**
-   * The open microphone's own end (by): a tap's 8 s (#tapListen, #rest) or the window after she spoke (#after).
-   * Noise doesn't move it. Never armed while someone speaks (a line's or a click's end arms it again, no verdict does); while her turn runs it closes only
-   * under a tap's listening.
+   * The open microphone's own end (by): a tap's 8 s (#tapListen, #rest; a tap's line that joins her turn keeps it, #route), or the window after she spoke (#after).
+   * Noise doesn't move it. Never armed while someone speaks (a line's or a click's end arms it again, no verdict does; a kept line's verdict arms only the card's settle). While her turn runs, her own
+   * listening for an answer in it decides its end (#listenFor); else it closes at its time, and the dock follows (#closeEar).
    */
   #armEar() {
     const ear = this.#ear;
@@ -4473,13 +4599,12 @@ export class Agent {
     if (!ear.by || this.#speaking) return;
     ear.timer = setTimeout(() => {
       const p = this.#pending;
-      if (this.#ear !== ear || (this.#busy && !(p?.listening && p.ear === ear && byTap(p)))) return;
-      this.#closeEar();
-      if (!this.#busy) this.#setState(this.online() ? 'sleeping' : 'offline');
+      if (this.#ear !== ear || (this.#busy && p?.listening && p.ear === ear && !byTap(p))) return;
+      this.#closeEar(); // the dock follows (#closeEar)
     }, Math.max(0, ear.by - Date.now()));
   }
 
-  /** The microphone, if still open, is her turn's from now on: no end of its own, and what begins in it is no tap's. @param {Ear | undefined} ear */
+  /** The microphone, if still open, is her turn's from now on: no end of its own (#route puts the end back on a line that joins her work), and what begins in it is no tap's. @param {Ear | undefined} ear */
   #turnsEar(ear) {
     if (!ear || this.#ear !== ear) return;
     clearTimeout(ear.timer);
@@ -4493,8 +4618,10 @@ export class Agent {
   }
 
   /**
-   * The end of a turn: speech streamed whose call never ran stops, and what was heard of it is written (#cutSpeech); the microphone closes unless the user
-   * tapped to talk (spec §6.2, §10.4); after a turn that worked, the half that hears writes down what was heard.
+   * The end of a turn: speech streamed whose call never ran stops, and what was heard of it is written (#cutSpeech); a microphone still the tap's (a tap opened it, or claimed
+   * the window after she spoke, and no line made it her turn's) is left to its own end (#rest); her turn's closes, or becomes the window after she spoke when she listens on (with none
+   * open, one opens as that window); an open window after she spoke keeps its own deadline, unless she went to sleep with a speak, show or ask (#facts.closed), which closes it
+   * (spec §6.2, §10.4); after a turn that worked, the half that hears writes down what was heard.
    * @param {boolean} ok @param {string} wakeId @param {TurnEnd['by']} by
    */
   async #afterTurn(ok, wakeId, by) {
@@ -4510,7 +4637,6 @@ export class Agent {
       this.#afterOpening = true;
       this.#openEar('after').then((deaf) => {
         this.#afterOpening = false;
-        if (!deaf && this.#userStop && this.#ear?.owner === 'after') this.#closeEar(); // the user's Stop came as it opened
         if (deaf || this.#ear?.owner !== 'after') {
           // Whoever waits on this window hears it came to nothing; her turn may have ended as it opened (#rest said Listening): with no turn and no microphone, she sleeps.
           if (!this.#busy && !this.#ear && this.state.name === 'listening') return void this.#setState(this.online() ? 'sleeping' : 'offline');

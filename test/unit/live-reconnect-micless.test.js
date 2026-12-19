@@ -5,7 +5,7 @@
 // here fails but five (built and run, 2026-12-14: #listen's two checks back to `this.#s` alone, as before route T: 21 of the 26 fail): a reminder's microphone stays let go (two pins), and a session ends that the link did not lose (three: Gemini's idle close shows no card, twice; the model silent twice shows the card of its own end). Lines and places are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { until, idleAtOnce } from './agent-kit.js';
+import { until, idleAtOnce, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
 import { liveKit, tone, texts, got, soon, say, sleep, blocks } from './koe-live-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { clip, quiet, cat } from './voice-kit.js';
@@ -125,17 +125,20 @@ test('a typed line\'s session drops and connects again; a tap meanwhile: One mom
   }
 });
 
-test('a second tap in that wait stops it: closed, the retry let go, no microphone left open, and the next tap listens', async () => {
+test('the Stop in that wait ends it: closed, the retry let go, no microphone left open, and the next tap listens', async () => {
   const h = heldAt(1);
   const k = await droppedTyped(h);
   try {
     assert.equal(k.agent.tap(), 'listening');
     const first = k.agent.live.tapping; // the second tap resets `tapping`: keep the first's
     await until(() => k.agent.live.listening, 5000);
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
     assert.equal(k.agent.live.state, 'closed');
     assert.equal(k.agent.state.name, 'sleeping');
     await until(() => k.server.openCount() === 0, 5000);
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
     assert.equal(k.platform.mic.isOpen(), false);
     assert.equal(await Promise.race([first, wait(1000).then(() => 'pending')]), 'ok', 'the first tap\'s wait ended');
     assert.equal(k.agent.tap(), 'listening');
@@ -607,7 +610,7 @@ test('what the traveller says after the tap, before it is back: it waits for the
   }
 });
 
-test('a line typed while it connects again, then two taps in the wait: the first listens, the second stops it, as on any listening session, and the line then gets no answer', async () => {
+test('a line typed while it connects again, then a tap and then the Stop in the wait: the tap listens, the Stop ends it, as on any listening session, and the line then gets no answer', async () => {
   const h = heldAt(1);
   const k = await droppedTyped(h, [{ said: 'Sure.', audio: tone(0.2) }, { said: 'It opens at nine.', audio: tone(0.2) }]);
   try {
@@ -615,8 +618,11 @@ test('a line typed while it connects again, then two taps in the wait: the first
     await wait(100);
     assert.equal(k.agent.tap(), 'listening');
     await until(() => k.agent.live.listening, 5000);
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
     await wait(50);
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
     h.release(1);
     await wait(1500); // the stand-in answers in milliseconds: nothing more comes
     assert.equal(k.agent.live.state, 'closed');
@@ -630,7 +636,7 @@ test('a line typed while it connects again, then two taps in the wait: the first
   }
 });
 
-test('in the wait for what she says after a call (Thinking · tap to stop), the session drops and connects again, and a tap: it stops her and listens, there and once back', async () => {
+test('in the wait for what she says after a call (Thinking… beside its Stop), the session drops and connects again, and a tap: it cuts her and listens, there and once back', async () => {
   const h = heldAt(1);
   const k = await liveKit([{ said: 'Let me look.', audio: tone(0.2), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 200, andThen: true }, { said: 'Two files.', audio: tone(0.2), delayMs: 3000 }, { said: 'Yes?', audio: tone(0.2) }], { pace: 1, server: { holdSetup: h.holdSetup } });
   try {

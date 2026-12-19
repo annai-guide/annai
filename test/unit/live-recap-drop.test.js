@@ -10,7 +10,7 @@
 // (since 2026-12-06: the fresh session ends the wait for what she says after her call and is asked again; her call still running once it is up, the shape left).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { until, idleAtOnce } from './agent-kit.js';
+import { until, idleAtOnce, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
 import { liveKit, soon, tone, texts, say, got, lives } from './koe-live-kit.js';
 import { wait, join, zeros, textsIn, silences } from './live-flight-kit.js';
 import { clip, quiet as hush, cat } from './voice-kit.js';
@@ -313,9 +313,9 @@ test('Koe live: the session said the recap asked aloud whole, a line is typed in
   }
 });
 
-// A tap during the reconnect stops her (the user's pick, 2026-11-12, "a tap means stop, and the card stands"): the close lets go of what she was given, and the reconnect,
+// The Stop during the reconnect stops her (the user's pick of 2026-11-12, "a tap means stop, and the card stands", whose stop is the Stop since 2026-11-30): the close lets go of what she was given, and the reconnect,
 // let go by it, puts nothing back. Had the drop itself put it back to wait, the tap would keep it for the next session.
-test('Koe live: the session drops while she says the recap asked aloud, and a tap stops it as it connects again: nothing more of it, in this session or the next', async () => {
+test('Koe live: the session drops while she says the recap asked aloud, and the Stop ends it as it connects again: nothing more of it, in this session or the next', async () => {
   const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {
     const seen = handedOn(k);
@@ -323,9 +323,12 @@ test('Koe live: the session drops while she says the recap asked aloud, and a ta
     const h = holdSetups(k);
     drop(k);
     await until(() => h.asked() === 1, 5000); // the drop's reconnect
-    assert.equal(k.agent.tap(), 'stopped');
+    const micBefore = micOpens(k);
+    k.agent.stop();
     h.release();
     await until(() => k.agent.live.state === 'closed', 5000);
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    assertDockNotListening(k);
     await quiet(k);
     assert.equal(k.agent.live.owing, false, 'nothing waits for the next session');
     assert.equal(k.agent.tap(), 'listening'); // the next session
@@ -429,10 +432,10 @@ test('Koe live: a line typed while the session connects again after a drop in th
   }
 });
 
-// A tap or Start fresh after a line typed while the session connects again, before her answer to it: the recap she was given stays in #given (the line's answer is due, so nothing went
-// back), and the close lets it go as it does with no drop: a tap means stop and the card stands (the user's pick, 2026-11-12), Start fresh hands on nothing that went in.
+// The Stop or Start fresh after a line typed while the session connects again, before her answer to it: the recap she was given stays in #given (the line's answer is due, so nothing went
+// back), and the close lets it go as it does with no drop: the Stop stops her and the card stands (the user's pick of 2026-11-12, the stop moved to the Stop on 2026-11-30), Start fresh hands on nothing that went in.
 for (const [how, act] of /** @type {[string, (k: any) => Promise<unknown>][]} */ ([
-  ['a tap stops her', async (k) => { assert.equal(k.agent.tap(), 'stopped'); await until(() => k.agent.live.state === 'closed', 5000); }],
+  ['a Stop stops her', async (k) => { k.agent.stop(); await until(() => k.agent.live.state === 'closed', 5000); }],
   ['Start fresh runs', async (k) => { assert.equal(await k.agent.startFresh(), 'done'); }],
 ])) {
   test(`Koe live: the session drops while she says the recap asked aloud, a line is typed while it connects again, and ${how} before her answer to it: nothing of the recap comes back or is left for a later session`, async () => {
@@ -454,12 +457,6 @@ for (const [how, act] of /** @type {[string, (k: any) => Promise<unknown>][]} */
       assert.equal(k.agent.live.owing, false, 'nothing waits for the next session');
       assert.deepEqual(seen.filter((w) => w.kind === 'recap'), [], 'nothing was handed on');
       assert.deepEqual(await wokeIn(k, 'Tell the recap'), [], 'no other half has it');
-      if (how.startsWith('a tap')) {
-        assert.equal(k.agent.tap(), 'listening'); // the next session
-        await until(() => k.agent.live.listening, 5000);
-        await wait(1500); // past the floor a tap gives the traveller first
-        await quiet(k);
-      }
       assert.equal(given(k, 'Tell the recap'), 1, 'no session was asked it again');
       assert.deepEqual(seen.filter((w) => w.kind === 'recap'), [], 'and nothing was handed on since');
     } finally {

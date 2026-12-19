@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, idleAtOnce } from './agent-kit.js';
-import { Transcript } from '../../src/core/agent/transcript.js';
+import { agentKit, until, idleAtOnce, inTime, hear } from './agent-kit.js';
+import { useClock } from './clock.js';
+import { Transcript, STOP_LINE } from '../../src/core/agent/transcript.js';
 
 // "do you think we should have some way to let the user compact or clear the transcript / session manually?" (the user, 2026-10-23):
 // Summarize now, and Start fresh (spec §6.5, §16.2).
@@ -226,6 +227,59 @@ test("the fresh note's range starts at the conversation's first event, even afte
   const fresh = (await k.events(['compaction'])).at(-1);
   assert.equal(fresh.data.from, first.seq);
   assert.match(k.agent.transcript.messages[0].parts[0].text, new RegExp(`\\(events ${first.seq}–${fresh.data.to}\\)`));
+});
+
+// Spec §6.5: what waited behind the stopped turn is written down as stopped before the fresh compaction, which covers it: its Stop line would otherwise open the fresh context
+// ("The user stopped you here…" with nothing before it) and its line would sit in it unanswered.
+test('Start fresh with a line waiting behind the turn it stops: that line and its stopped record come before the fresh cut, and the fresh context holds neither it nor the Stop line', async () => {
+  const k = await agentKit([[say('First answer.'), { delayMs: 20_000, ...say('Slow answer.') }, say('Back.')]]);
+  k.agent.send('First question');
+  await idleAtOnce(k);
+  k.agent.send('Second question');
+  await until(() => k.requests.length === 2);
+  k.agent.send('Third question, queued behind');
+  assert.equal(await k.agent.startFresh(), 'done');
+  await idleAtOnce(k, 10_000);
+  const [fresh] = await k.events(['compaction']);
+  const queued = (await k.events(['msg.user'])).find((/** @type {any} */ e) => e.data.text === 'Third question, queued behind');
+  const stops = (await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'stopped');
+  assert.ok(queued && queued.seq <= fresh.data.to, 'the queued line is written before the cut, so it is covered');
+  assert.ok(stops.length === 2 && stops.every((/** @type {any} */ e) => e.seq <= fresh.data.to), `both stopped records come before the cut: ${stops.map((/** @type {any} */ e) => e.seq)} against ${fresh.data.to}`);
+  const seen = JSON.stringify(k.agent.transcript.messages);
+  assert.ok(!seen.includes(STOP_LINE) && !seen.includes('Third question'), 'the fresh context starts with neither');
+});
+
+// Start fresh's busy spell has its controller, as housekeeping's, Summarize now's and a turn's have, so the Stop is read in Start fresh's too: a Stop there, then a line said into a tap, and the dock shows the open microphone (Hearing you, then
+// Listening), as after any other Stop, instead of Thinking… until Start fresh ends.
+test("Start fresh's own spell: the Stop, then a line said into a tap, leaves the dock on Hearing you, then Listening, never Thinking…", async (t) => {
+  useClock(t);
+  const k = await agentKit([[say('Lunch at the bakery.')]], { voice: { speechIn: ['m-hear'], hears: ['where can we have lunch'] } });
+  // Start fresh's spell is held at the step where it drops what waited.
+  const drop = k.agent.dropWaiting.bind(k.agent);
+  /** @type {() => void} */
+  let reach = () => {};
+  const reached = new Promise((r) => { reach = () => r(undefined); });
+  /** @type {() => void} */
+  let open = () => {};
+  const door = new Promise((r) => { open = () => r(undefined); });
+  k.agent.dropWaiting = async () => { reach(); await door; return drop(); };
+  /** @type {string[]} */
+  const states = [];
+  k.agent.on('state', (s) => states.push(`${s.name}${s.work ? `[${s.work}]` : ''}`));
+  const fresh = k.agent.startFresh();
+  await inTime(reached, 'Start fresh never reached the step where it drops what waited');
+  assert.equal(k.agent.busy, true, "in Start fresh's own busy spell");
+  k.agent.stop();
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => k.platform.mic.isOpen(), 20_000);
+  const from = states.length;
+  await hear(k, 'where-lunch');
+  await new Promise((r) => setTimeout(r, 2 * k.agent.secondMs)); // two of her seconds, well inside the tap's 8: the line is heard and routed
+  assert.deepEqual(states.slice(from), ['hearing', 'listening'], `Hearing you, then Listening, no Thinking…: ${states.slice(from)}`);
+  open();
+  await fresh;
+  await idleAtOnce(k);
+  assert.equal(k.requests.length, 1, 'the line she heard was her turn once Start fresh let go');
 });
 
 test('what waited behind her turn is marked stopped only when Start fresh goes ahead: a conversation opening during its hold keeps it (follow-up 1)', async () => {

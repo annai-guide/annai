@@ -1,7 +1,7 @@
 // K2: voice through the speech pipeline (the Koe and Kokoro design; plan decisions 8, 15, 17).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, hear, idleAtOnce, holdAtDoor } from './agent-kit.js';
+import { agentKit, until, hear, idleAtOnce, holdAtDoor, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { clip, quiet, cat } from './voice-kit.js';
 import { useClock } from './clock.js';
@@ -12,9 +12,15 @@ const calls = (...calls) => ({ toolCalls: [...calls.map(([name, input]) => ({ na
 /** What played, in order. @param {any} k */
 const plays = (k) => k.platform.log.filter((/** @type {string} */ l) => l.startsWith('play ')).map((/** @type {string} */ l) => l.replace(/^play m-say:/, ''));
 /** How often the microphone opened. @param {any} k */
-const micOpens = (k) => k.platform.log.filter((/** @type {string} */ l) => l.startsWith('mic open')).length;
 /** Each call of a tool's result, in order. @param {any} k @param {string} name */
 const results = async (k, name) => (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === name);
+/** Kokoro answers through Koe, its model call held until the test lets it go. */
+const heldKokoro = () => {
+  /** @type {() => void} */
+  let release = () => {};
+  const go = new Promise((r) => { release = () => r(undefined); });
+  return { release, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') await go; } };
+};
 /** The states a half went through. @param {any} half */
 function states(half) {
   /** @type {string[]} */
@@ -1409,14 +1415,16 @@ test('voice off: a tap starts voice, held on for that exchange, and she answers 
   assert.equal(k.platform.log.filter((/** @type {string} */ l) => l.startsWith('mic ')).at(-1), 'mic close');
 });
 
-test('a tap that hears nothing lets voice go when its window closes; one with no way to hear says so, and lets it go', async (t) => {
+test('a Stop ends the voice a tap held on, and opens nothing; a tap with no way to hear says so, and lets voice go', async (t) => {
   useClock(t);
   const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { halves: true, voice: { mode: 'off', speechIn: ['m-hear'] } });
   assert.equal(k.agent.tap(), 'listening');
   await until(() => k.agent.state.name === 'listening');
   assert.equal(k.voice.on, true);
-  assert.equal(k.agent.tap(), 'stopped');
+  const micBefore = micOpens(k);
+  k.agent.stop();
   await until(() => !k.voice.on);
+  assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
   const deaf = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { halves: true, voice: { mode: 'off', micFails: 'NotAllowedError', speechIn: ['m-hear'] } });
   assert.equal(deaf.agent.tap(), 'listening');
   await until(() => deaf.notices.length > 0);
@@ -1625,3 +1633,204 @@ test("a chat Koe's speak, with voice turning off as its microphone opens: no mic
   assert.equal(speak.data.half, 'koe');
   assert.equal(speak.data.content, "Said aloud. annai couldn't listen: voice mode is off. The user may type.");
 });
+
+// The final review's Astra 1 (the main session's call 2): a Stop after a tap during Koe's `wait` on Kokoro stops Kokoro, so Koe's wait on her ends, and the note
+// "Kokoro was stopped." wakes nothing (B1 a), tap or no tap; the tap's microphone is closed, and the Stop opens none.
+test('the sign\'s Stop while Koe waits on Kokoro, with or without a tap\'s microphone open: Kokoro stops, the wait ends, the note wakes no turn of Koe\'s, and nothing listens after it (Astra 1)', async (t) => {
+  useClock(t);
+  for (const tapped of [false, true]) {
+    /** @type {() => void} */
+    let release = () => {};
+    const go = new Promise((r) => { release = () => r(undefined); });
+    const k = await agentKit([{ rules: [{ match: '.', reply: calls(['tell_koe', { text: 'Check-in is at 3.' }]) }] }], {
+      koe: { type: { rules: [
+        { match: 'the user wrote', times: 1, reply: { toolCalls: [{ name: 'speak', input: { text: 'Let me check.' } }, { name: 'tell_kokoro', input: { text: 'When is check-in?' } }, { name: 'wait', input: { seconds: 60 } }] } },
+        { match: '.', reply: calls(['speak', { text: 'Anything else?' }]) },
+      ] } },
+      voice: { mode: 'off', speechIn: ['m-hear'], hears: ['when is check-in'] },
+      hold: async (c) => { if (c.model.providerId === 'model-0') await go; },
+    });
+    /** @type {string[]} */
+    const told = [];
+    k.agent.on('state', (/** @type {any} */ s) => told.push(s.name));
+    k.agent.send('When is check-in?');
+    await until(() => k.agent.koe.waiting && k.agent.kokoroWorking, 20_000);
+    if (tapped) {
+      assert.equal(k.agent.tap(), 'listening');
+      await until(() => k.agent.state.name === 'listening', 5000);
+    }
+    const [asked, opens, from] = [k.sent['model-koe'].length, micOpens(k), told.length];
+    const micBefore = micOpens(k);
+    k.agent.stop();
+    await until(() => !k.agent.kokoro.busy && !k.agent.koe.waiting, 20_000);
+    assertStopOpenedNoMic(k, micBefore); // the Stop opens nothing
+    release();
+    await idleAtOnce(k);
+    assert.equal(k.sent['model-koe'].length, asked, `tapped ${tapped}: the note woke no turn of Koe's`);
+    assert.ok((await k.events(['note'])).some((e) => e.data.from === 'kokoro' && e.data.text === 'Kokoro was stopped.'), `tapped ${tapped}: the note is written`);
+    assert.equal(micOpens(k), opens, `tapped ${tapped}: the Stop opened no microphone`);
+    assert.ok(!told.slice(from).some((x) => x === 'listening' || x === 'opening'), `tapped ${tapped}: no listening after the Stop: ${told.slice(from)}`);
+    assert.equal(k.agent.kokoroWorking, false);
+  }
+});
+
+// A tap always talks (the user's pick of 2026-11-30): beside Koe's own question card while Kokoro works, it listens for the answer; Kokoro's work goes on and the card stays (s06-3).
+test("a tap while Kokoro works behind Koe's question card listens: Kokoro's work goes on, the question still waits, and the sign stays (s06-3)", async (t) => {
+  useClock(t);
+  /** @type {() => void} */
+  let release = () => {};
+  const go = new Promise((r) => { release = () => r(undefined); });
+  const k = await agentKit([{ rules: [{ match: '.', reply: calls(['tell_koe', { text: 'They ate ramen.' }]) }] }], {
+    koe: { type: { rules: [{ match: 'the user wrote', times: 1, reply: { toolCalls: [{ name: 'speak', input: { text: 'Let me check.' } }, { name: 'tell_kokoro', input: { text: 'Where did we eat?' } }, { name: 'ask', input: { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] } }] } }, { match: '.', reply: calls(['speak', { text: 'Okay.' }]) }] } },
+    voice: { mode: 'off', speechIn: ['m-hear'], hears: [] },
+    hold: async (c) => { if (c.model.providerId === 'model-0') await go; },
+  });
+  k.agent.send('Where did we eat?');
+  await until(() => k.agent.koe.state.name === 'waiting' && k.agent.kokoroWorking, 20_000);
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => k.platform.mic.isOpen(), 20_000);
+  assert.equal(k.agent.kokoroWorking, true, 'her work goes on');
+  assert.equal(k.agent.state.work, 'Thinking…', 'the sign stays');
+  const asked = (await k.events(['out.ask']))[0].data.id;
+  assert.equal(k.agent.koe.pendingId, asked, "Koe's question still waits, by its id");
+  release();
+  await until(() => !k.agent.kokoroWorking, 20_000);
+  assert.deepEqual((await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'stopped'), [], 'nothing stopped');
+  assert.deepEqual((await k.events(['note'])).filter((e) => e.data.from === 'kokoro' && e.data.why === 'tool').map((e) => e.data.text), ['They ate ramen.'], "Kokoro's answer reached Koe");
+  assert.equal(k.agent.koe.pendingId, asked, "the question still waits after Kokoro's answer");
+});
+
+// The sign's Stop beside Koe's question asked aloud (voice on) while Kokoro works: Kokoro stops, and Koe's turn ends with its question, whatever it is doing (the user, 2026-11-30:
+// the Stop "stops her without opening the microphone"): her own 8 s of listening for the answer closes, nothing opens a microphone, and the next line is a turn of its own.
+for (const phase of ['her own listening for the answer', 'waiting for its buttons']) {
+  test(`the sign's Stop while Koe's spoken question is ${phase}: Kokoro stops, the question ends (Stopped by the user), nothing listens, and the next line is a turn of its own`, async (t) => {
+    useClock(t);
+    const { release, hold } = heldKokoro();
+    const k = await agentKit([{ rules: [{ match: '.', reply: calls(['tell_koe', { text: 'They ate ramen.' }]) }] }], {
+      koe: { type: { rules: [
+        { match: 'the user wrote', times: 1, reply: calls(['tell_kokoro', { text: 'Where did we eat?' }], ['ask', { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] }]) },
+        { match: '.', reply: calls(['speak', { text: 'Okay.' }]) },
+      ] } },
+      voice: { speechIn: ['m-hear'], hears: [] },
+      hold,
+    });
+    /** @type {string[]} */
+    const told = [];
+    k.agent.on('state', (/** @type {any} */ s) => told.push(`${s.name}/${s.wait ?? ''}`));
+    k.agent.send('Where did we eat?');
+    await until(() => k.agent.koe.state.name === 'listening' && k.agent.kokoroWorking, 20_000);
+    if (phase === 'waiting for its buttons') await until(() => k.agent.koe.state.name === 'waiting', 40_000);
+    const asked = (await k.events(['out.ask']))[0].data.id;
+    const opens = micOpens(k);
+    const from = told.length;
+    k.agent.stop();
+    await until(() => !k.agent.kokoro.busy, 20_000);
+    release();
+    await until(() => !k.agent.kokoroWorking, 20_000);
+    await idleAtOnce(k);
+    assertStopOpenedNoMic(k, opens);
+    assert.ok(!told.slice(from).some((x) => x.startsWith('listening') || x.startsWith('opening')), `nothing listens after the Stop: ${told.slice(from)}`);
+    assert.deepEqual([k.agent.koe.state.name, k.agent.koe.pendingId, k.agent.koe.busy], ['sleeping', null, false], 'Koe is not asking any more');
+    assert.deepEqual((await results(k, 'ask')).map((e) => e.data.content), ['Stopped by the user.'], 'the question ended with her turn');
+    k.agent.send('Dinner');
+    await idleAtOnce(k);
+    assert.deepEqual(plays(k).slice(-1), ['Okay.'], 'the line is a turn of its own, and Koe answers it');
+  });
+}
+
+// Round 2's said-aloud phase (fa-said probe), now a pin: the sign's Stop while Koe SAYS its question (voice on) and Kokoro works behind it ends Koe's turn, so the question is never
+// listened for: the Stop opened no microphone, the microphone count after it is the count before, and nothing listens (the Stop always ends every running turn of hers).
+test("the sign's Stop while Koe says its question aloud (Kokoro works behind): Koe's turn ends, the microphone count after the Stop is the one before, and nothing listens", async (t) => {
+  useClock(t);
+  const { release, hold } = heldKokoro();
+  const k = await agentKit([{ rules: [{ match: '.', reply: calls(['tell_koe', { text: 'They ate ramen.' }]) }] }], {
+    koe: { type: { rules: [
+      { match: 'the user wrote', times: 1, reply: calls(['tell_kokoro', { text: 'Where did we eat?' }], ['ask', { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] }]) },
+      { match: '.', reply: calls(['speak', { text: 'Okay.' }]) },
+    ] } },
+    voice: { speechIn: ['m-hear'], hears: [] },
+    hold,
+  });
+  /** @type {string[]} */
+  const told = [];
+  k.agent.on('state', (/** @type {any} */ s) => told.push(`${s.name}/${s.wait ?? ''}`));
+  k.agent.send('Where did we eat?');
+  await until(() => k.agent.koe.state.name === 'speaking' && k.agent.kokoroWorking, 20_000);
+  const opens = micOpens(k);
+  const from = told.length;
+  k.agent.stop();
+  await until(() => !k.agent.kokoro.busy, 20_000);
+  release();
+  await until(() => !k.agent.kokoroWorking, 20_000);
+  await idleAtOnce(k);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(micOpens(k), opens, 'the microphone count after the Stop is the count before');
+  assertStopOpenedNoMic(k, opens);
+  assert.ok(!told.slice(from).some((x) => x.startsWith('listening') || x.startsWith('opening')), `nothing listens after the Stop: ${told.slice(from)}`);
+  assert.deepEqual([k.agent.koe.state.name, k.agent.koe.pendingId, k.agent.koe.busy], ['sleeping', null, false], 'Koe is not asking any more');
+  assert.deepEqual((await results(k, 'ask')).map((e) => e.data.content), ['Stopped by the user.'], 'the question ended with her turn');
+});
+
+// Undo's and Erase's path (stopKokoro, then idle) ends Koe's question at once, whatever the question is doing: with voice on that includes her own 8 s of listening for
+// the answer, where nothing else would end it and idle() would wait for the user.
+for (const phase of ['being said', 'listened for']) test(`Undo's path (stopKokoro, then idle) while Koe's spoken question is ${phase}: the question ends with her work and idle settles${phase === 'being said' ? ' (the base did; the branch left it waiting for an answer until fix round 3)' : ''}`, async (t) => {
+  useClock(t);
+  const { release, hold } = heldKokoro();
+  const k = await agentKit([{ rules: [{ match: '.', reply: calls(['tell_koe', { text: 'They ate ramen.' }]) }] }], {
+    koe: { type: { rules: [
+      { match: 'the user wrote', times: 1, reply: calls(['tell_kokoro', { text: 'Where did we eat?' }], ['ask', { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] }]) },
+      { match: '.', reply: calls(['speak', { text: 'Okay.' }]) },
+    ] } },
+    voice: { speechIn: ['m-hear'], hears: [] },
+    hold,
+  });
+  k.agent.send('Where did we eat?');
+  await until(() => k.agent.koe.state.name === (phase === 'being said' ? 'speaking' : 'listening') && k.agent.kokoroWorking, 20_000);
+  k.agent.stopKokoro();
+  release();
+  await idleAtOnce(k);
+  assert.equal(k.agent.koe.busy, false, "Koe's question ended with her work");
+  assert.deepEqual((await results(k, 'ask')).map((e) => e.data.content), ['Stopped by the user.']);
+});
+
+// A tap reads the Stop count before anything is queued (a hold on voice queues a settings read ahead of the tap's own step): a Stop while that read runs, or during the tap's own,
+// ends this tap (no microphone, no play-and-record: the music keeps playing); a tap after that Stop is its own, and listens.
+for (const [stopAt, second] of /** @type {[number, boolean][]} */ ([[1, false], [2, false], [1, true], [2, true]])) {
+  test(`voice off, she works: a tap, then the Stop during its ${stopAt === 1 ? "voice-on change's settings read" : 'own settings read'}${second ? ', then a tap again' : ''}: ${second ? 'the second tap listens' : 'nothing opens'}`, async (t) => {
+    useClock(t);
+    const { release, hold } = heldKokoro();
+    const k = await agentKit([{ rules: [{ match: '.', reply: calls(['speak', { text: 'Planned.' }]) }] }], { halves: true, voice: { mode: 'off', speechIn: ['m-hear'], hears: [] }, hold });
+    k.agent.send('Plan our afternoon');
+    await until(() => (k.sent['model-0'] ?? []).length > 0 && k.agent.kokoro.busy, 5000);
+    const refresh = k.voice.refresh.bind(k.voice);
+    let reads = 0;
+    /** @type {string[]} */
+    const second_ = [];
+    k.voice.refresh = async () => {
+      if (++reads === stopAt) {
+        await new Promise((r) => setTimeout(r, 20));
+        k.agent.stop();
+        if (second) second_.push(k.agent.tap());
+      }
+      return refresh();
+    };
+    const opens = micOpens(k);
+    k.agent.tap();
+    await new Promise((r) => setTimeout(r, 400));
+    if (second) {
+      assert.deepEqual(second_, ['listening'], 'the tap after the Stop is its own');
+      assert.equal(micOpens(k), opens + 1, 'one microphone opened, for the second tap'); // (it closes by itself once nothing is said and no work runs)
+    } else {
+      assertDockNotListening(k);
+    }
+    release();
+    await idleAtOnce(k);
+    // #endTapHold, run on each half's state change, lets go with an unawaited release(): idle() does not wait for it, so this waits for the voice to turn off.
+    if (!second) {
+      assertStopOpenedNoMic(k, opens); // checked once everything ended: nothing opened at any point, not only in the first 400 ms
+      assert.ok(!k.platform.sessions.includes('play-and-record'), `the audio session stayed as it was: ${k.platform.sessions}`);
+      await until(() => !k.voice.on);
+      assert.equal(k.voice.on, false, "the tap's hold on voice is let go once her work ends (voice was off before the tap)");
+    }
+  });
+}
