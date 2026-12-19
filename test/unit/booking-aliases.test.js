@@ -114,7 +114,7 @@ test('refusals in words: a time with no zone in a trip of two, a date with no ti
     /^Error: checkin "2026-11-20 15:00" has no time zone annai knows \(this trip has America\/Anchorage, Asia\/Tokyo\): write start as \{ "at": "YYYY-MM-DDTHH:MM:SS±HH:MM", "tz": "<IANA zone>" \} in place of checkin\.$/);
   assert.throws(() => guard({ ...base, kind: 'lodging', checkout: '2026-11-27' }), /checkout "2026-11-27" isn't a date with a time: write end as \{ "at"/);
   assert.throws(() => guard({ ...base, kind: 'car', pickup: { location: 'Airport lot' } }), /pickup null isn't a date with a time/);
-  assert.throws(() => guard({ ...base, kind: 'lodging', checkin: '2026-11-20T15:00', tz: 'Alaska' }), /has no time zone annai knows: write start/);
+  assert.throws(() => guard({ ...base, kind: 'lodging', checkin: '2026-11-20T15:00', tz: 'Alaska' }), /^Error: checkin "2026-11-20T15:00" is in "Alaska", no time zone annai knows: write its IANA name \(Area\/City\)\.$/);
   // A booking with none of these names is what she wrote, untouched.
   const plain = { ...base, kind: 'lodging', title: 'x' };
   assert.equal(guard(plain), plain);
@@ -132,7 +132,7 @@ test('an alias beside its own field in the same write: the same, it is dropped q
   assert.throws(() => guard({ ...both, checkin: '2026-11-21T15:00' }), /checkin and start are both given and differ/);
   // A bad alias beside a good own field says what is wrong with the alias, not "both given and differ".
   assert.throws(() => guard({ ...both, checkin: 'next Friday' }), /^Error: checkin "next Friday" isn't a date with a time: write start as/);
-  assert.throws(() => guard({ ...both, checkin: '2026-11-20T15:00', tz: 'Alaska' }), /checkin .* has no time zone annai knows/);
+  assert.throws(() => guard({ ...both, checkin: '2026-11-20T15:00', tz: 'Alaska' }), /checkin .* is in "Alaska", no time zone annai knows/);
   assert.throws(() => guard({ ...base, kind: 'lodging', total: 'about 100 dollars', fields: { total: 'about 90 dollars' } }), /total and fields\.total are both given/);
 });
 
@@ -620,7 +620,7 @@ test("booking-next fix 1: a start or an end written as it is stored gets the che
   const wrong = { at: '2026-11-20T15:00:00+09:00', tz: LA }; // 15:00 in Tokyo, in Los Angeles' zone
   assert.throws(() => guard({ ...base, kind: 'lodging', start: wrong }), /^Error: start "2026-11-20T15:00:00\+09:00" has an offset America\/Los_Angeles doesn't have then \(it is -08:00\): write start as \{ "at"/);
   assert.throws(() => guard({ ...base, kind: 'flight', end: wrong }), /^Error: end "2026-11-20T15:00:00\+09:00" has an offset America\/Los_Angeles doesn't have then/);
-  assert.throws(() => guard({ ...base, kind: 'lodging', start: { at: '2026-11-20T15:00:00+09:00', tz: 'Alaska' } }), /start "2026-11-20T15:00:00\+09:00" has no time zone annai knows: write start as/);
+  assert.throws(() => guard({ ...base, kind: 'lodging', start: { at: '2026-11-20T15:00:00+09:00', tz: 'Alaska' } }), /start "2026-11-20T15:00:00\+09:00" is in "Alaska", no time zone annai knows: write its IANA name/);
   // The same as the alias says.
   assert.throws(() => guard({ ...base, kind: 'lodging', checkin: '2026-11-20T15:00:00+09:00', tz: LA }), /has an offset America\/Los_Angeles doesn't have then \(it is -08:00\)/);
   // Right ones, and a UTC time in a zone that is at UTC then, are taken as written.
@@ -726,4 +726,27 @@ test("booking-next: a write that gives fields.to and an arrival's place that dif
   const flight = (/** @type {any} */ to) => guard({ ...base, kind: 'flight', fields: { from: 'SFO', to }, depart: { at: '2026-11-20T11:05', tz: LA }, arrival: { at: '2026-11-21T18:00', tz: TOKYO, location: 'Haneda Airport' } });
   assert.throws(() => flight('Osaka (KIX)'), /arrival and fields\.to are both given and differ/);
   assert.deepEqual(flight('Haneda Airport').fields, { from: 'SFO', to: 'Haneda Airport' });
+});
+
+test("zone-words: a clock time its zone skips that day is refused naming the time to write, at either offset; the times around it and the hour that happens twice pass with their offsets; a zone given that annai doesn't know is named, from where it came; a carrier's arrival with no zone keeps its reasons", () => {
+  // Anchorage on 2027-03-14: the clocks jump from 02:00 to 03:00, so 02:30 isn't a time there that day.
+  for (const at of ['2027-03-14T02:30-09:00', '2027-03-14T02:30-08:00']) {
+    assert.throws(() => guard({ ...base, kind: 'lodging', start: { at, tz: AK } }), { message: `start "${at}" is a time the clocks in America/Anchorage skip that day: write 2027-03-14T03:30:00-08:00.` });
+    assert.throws(() => guard({ ...base, kind: 'lodging', checkin: at }), { message: `checkin "${at}" is a time the clocks in America/Anchorage skip that day: write 2027-03-14T03:30:00-08:00.` });
+  }
+  // The time it names passes, as do the hour before the jump and 01:30 on 2026-11-01 (it happens twice) with either of its offsets.
+  for (const at of ['2027-03-14T03:30:00-08:00', '2027-03-14T03:30-08:00', '2027-03-14T01:30-09:00', '2026-11-01T01:30-08:00', '2026-11-01T01:30-09:00']) {
+    assert.deepEqual(guard({ ...base, kind: 'lodging', start: { at, tz: AK } }).start, { at, tz: AK });
+  }
+  // A wrong offset on another day keeps its words.
+  assert.throws(() => guard({ ...base, kind: 'lodging', start: { at: '2027-03-14T05:30-09:00', tz: AK } }), /has an offset America\/Anchorage doesn't have then \(it is -08:00\)/);
+  // A zone given that annai doesn't know is named: the time's own, the one beside it, a leg's, the trip's only one.
+  const named = (/** @type {string} */ what) => ({ message: `${what} "2026-10-27T10:00-09:00" is in "America/Nowhere", no time zone annai knows: write its IANA name (Area/City).` });
+  assert.throws(() => guard({ ...base, kind: 'lodging', start: { at: '2026-10-27T10:00-09:00', tz: 'America/Nowhere' } }), named('start'));
+  assert.throws(() => guard({ ...base, kind: 'lodging', checkin: '2026-10-27T10:00-09:00', tz: 'America/Nowhere' }), named('checkin'));
+  assert.throws(() => guard({ ...base, kind: 'flight', flights: [{ flight: 'XX 1', departure: { at: '2026-10-27T10:00-09:00' }, arrival: { at: '2026-10-27T13:00-09:00', tz: AK }, tz: 'America/Nowhere' }] }), named('flights[0].departure'));
+  assert.throws(() => guard({ ...base, kind: 'lodging', checkin: '2026-10-27T10:00-09:00' }, ['America/Nowhere']), named('checkin'));
+  // No zone at all keeps its reasons: a carrier's arrival with none of its own, a trip with several.
+  assert.throws(() => guard({ ...base, kind: 'ferry', depart: '2026-10-27T10:00', arrive: '2026-10-27T13:00', tz: AK }), /^Error: arrive "2026-10-27T13:00" has no time zone annai knows \(.*the arrival needs a tz of its own\): write end as/);
+  assert.throws(() => guard({ ...base, kind: 'lodging', checkin: '2026-10-27T10:00' }, [AK, TOKYO]), /^Error: checkin "2026-10-27T10:00" has no time zone annai knows \(this trip has America\/Anchorage, Asia\/Tokyo\): write start as/);
 });

@@ -938,7 +938,7 @@ test("her whole write of a plan item whose start's offset isn't its zone's then 
   assert.deepEqual((await ws.readJSON(trip, '/plan/lunch-pismo.json')).start, { at: CELL_E.at, tz: LA });
 });
 
-test("a plan item's start or end with the offset its zone has then is stored as she wrote it, and one with any other is refused naming the zone's: summer time on a later date, half hours, Z where the zone's offset is zero then (UTC, and Europe/London in winter), the fall's two 01:30s and the spring's gap; a zone annai doesn't know is refused, as a booking's is", async () => {
+test("a plan item's start or end with the offset its zone has then is stored as she wrote it, and one with any other is refused naming the zone's: summer time on a later date, half hours, Z where the zone's offset is zero then (UTC, and Europe/London in winter), the fall's two 01:30s; the spring's gap is refused naming the time to write, and a zone annai doesn't know naming it, as a booking's is", async () => {
   const { ws, trip, run } = await setup();
   const right = [
     { at: '2026-12-12T12:30:00-08:00', tz: LA },
@@ -960,15 +960,19 @@ test("a plan item's start or end with the offset its zone has then is stored as 
   const wrong = [
     [{ at: '2027-03-19T18:00:00-08:00', tz: LA }, '-07:00'], // today's offset, for a date after the clocks go forward
     [{ at: '2026-12-12T20:30:00Z', tz: LA }, '-08:00'], // the right instant, in UTC's clock: the screens would draw 12:30
-    [{ at: '2027-03-14T02:30:00-08:00', tz: LA }, '-07:00'], // 02:30 never comes on that day, at either offset
-    [{ at: '2027-03-14T02:30:00-07:00', tz: LA }, '-08:00'],
   ];
   for (const [time, is] of wrong) {
     await assert.rejects(run('write', { path: '/trip/plan/w.json', content: { ...PISMO, id: 'w', start: time } }), { message: offBy('start', time.at, LA, is) });
     await assert.rejects(run('write', { path: '/trip/plan/w.json', content: { ...PISMO, id: 'w', end: time } }), { message: offBy('end', time.at, LA, is) });
   }
+  // 02:30 never comes on that day, at either offset: said as such, with the time to write (moved on by the gap, as a time with no offset is read).
+  for (const at of ['2027-03-14T02:30:00-08:00', '2027-03-14T02:30:00-07:00']) {
+    await assert.rejects(run('write', { path: '/trip/plan/w.json', content: { ...PISMO, id: 'w', start: { at, tz: LA } } }), {
+      message: `start "${at}" is a time the clocks in America/Los_Angeles skip that day: write 2027-03-14T03:30:00-07:00.`,
+    });
+  }
   await assert.rejects(run('write', { path: '/trip/plan/w.json', content: { ...PISMO, id: 'w', start: { at: CELL_E.at, tz: 'Pacific' } } }), {
-    message: `start "${CELL_E.at}" has no time zone annai knows: write start as { "at": "YYYY-MM-DDTHH:MM:SS±HH:MM", "tz": "<IANA zone>" }.`,
+    message: `start "${CELL_E.at}" is in "Pacific", no time zone annai knows: write its IANA name (Area/City).`,
   });
   assert.equal(await ws.read(trip, '/plan/w.json'), undefined);
 });

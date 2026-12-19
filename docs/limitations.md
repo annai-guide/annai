@@ -957,12 +957,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the user hears a reply repeated this way and minds it; the fix then: the loop's let-go decision (`#lettingGo`, `#cutWaiting`) knows whether the user's words came after her last line to them, to be chosen first.
 - **Approved:** 2026-11-13, the user picked "Approve all (Recommended)" for the backlog triage of the Deferred entries.
 
-### A time in the hour the clocks skip, and a zone annai doesn't know, get refusal words that don't point at the fix
-- **Kind:** deferred.
-- **What the traveller sees:** in Change it, a start or an end typed at a clock time its zone skips that night (02:30 on the night summer time begins, where the clocks jump from 02:00 to 03:00) is refused, rightly, since no such time exists there; but the words name the other offset: with the winter offset they say "(it is -08:00)", and with that one "(it is -09:00)", so the traveller goes back and forth. A zone annai doesn't know ("Europe/Pariss") is refused with words that quote the time and not the zone typed. Shiori meets the same words on her writes (since zone-check-next). Nothing wrong is stored: each is refused and the typed text stays.
-- **Why:** the words are `timeOf`'s (src/core/bookings.js), shared by Shiori's writes and Change it; the fix is one clause each (a clock time the zone skips: say so and name the first time after the jump; an unknown zone: name the zone given), in the next version, with the size budget raised for them. Found by change-zone-next's final review (2026-12-19), probed.
-- **Revisit when:** the next version (its row in docs/progress.md).
-
 ### A reminder set across a change of summer time can come an hour off what she said
 - **Kind:** known limitation.
 - **What the user sees:** the user asks for a reminder on a date after the clocks change (in November, for March 19, say), and Shiori writes it with today's offset instead of that date's (-08:00 where March 19 is -07:00). Both her halves then say the time as written, "6 PM", and the reminder comes at 7 PM local time. Before this release Koe gave the time in the phone's zone, which showed the mistake, if confusingly. It needs the model to get the offset wrong, and in the real checks it didn't: in the first one the model got it right, and on 2026-11-13 Opus 5.5 and Sonnet 5.5 wrote the summer offset unprompted 11 of 11 times, and corrected a scripted winter offset themselves 8 of 8.

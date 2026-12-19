@@ -650,7 +650,7 @@ for (const [what, path] of [['a plan item', '/plan/fly-home.json'], ['a booking'
 
     await open();
     const nowhere = await saveWith({ ...was, start: { at: was.start.at, tz: 'America/Nowhere' } });
-    await expect(line).toContainText('has no time zone annai knows');
+    await expect(line).toContainText('is in "America/Nowhere", no time zone annai knows: write its IANA name (Area/City).');
     await expect(line).toHaveAttribute('lang', 'en');
     await expect(form).toHaveValue(nowhere);
     expect((await storedRecord(page, trip, path)).start).toEqual(wrong);

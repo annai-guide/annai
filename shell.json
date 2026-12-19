@@ -1,5 +1,5 @@
 {
-  "build": "51b3de5d6b46",
+  "build": "b41b8f63759d",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -65,7 +65,7 @@
     "/src/core/backup.js": "135d23e88d7b",
     "/src/core/backup-auto.js": "64ed2407b9ec",
     "/src/core/backup-targets.js": "91309d766eea",
-    "/src/core/bookings.js": "73a2a799ac11",
+    "/src/core/bookings.js": "4daf7d09744a",
     "/src/core/bytes.js": "b935dfe86a7a",
     "/src/core/catalog-facts.js": "3b27021930f3",
     "/src/core/crc32.js": "0bfef7a8eb00",
