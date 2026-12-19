@@ -957,12 +957,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the user hears a reply repeated this way and minds it; the fix then: the loop's let-go decision (`#lettingGo`, `#cutWaiting`) knows whether the user's words came after her last line to them, to be chosen first.
 - **Approved:** 2026-11-13, the user picked "Approve all (Recommended)" for the backlog triage of the Deferred entries.
 
-### A time the traveller types in Change it is saved even when its offset isn't its zone's then
-- **Kind:** deferred.
-- **What the traveller sees:** in a plan item's or a booking's Change it (the raw form), a start or an end typed as a wall time with an offset its own zone doesn't have at that moment (a date moved across a change of summer time with the old offset kept, say) is saved as typed: the Itinerary, "Next:", Driving and the plan reminders' words draw it at the zone's clock for that instant, off what was typed by the gap between the two offsets (an hour across a change of summer time), and its reminders are timed from that same instant (leave and "In 15 min" come before it). The item's details show its zone. The same on main before zone-check-next.
-- **Why:** zone-check-next put the check where Shiori and Koe write (their tools' guard); the raw form saves with no guard, and giving it the same check is a change of its own (its error line, and what a refused save keeps on screen).
-- **Revisit when:** the next version: Change it's save runs the same check (`checkTimes`) on a start or end it changes and shows the refusal in its error line.
-
 ### A reminder set across a change of summer time can come an hour off what she said
 - **Kind:** known limitation.
 - **What the user sees:** the user asks for a reminder on a date after the clocks change (in November, for March 19, say), and Shiori writes it with today's offset instead of that date's (-08:00 where March 19 is -07:00). Both her halves then say the time as written, "6 PM", and the reminder comes at 7 PM local time. Before this release Koe gave the time in the phone's zone, which showed the mistake, if confusingly. It needs the model to get the offset wrong, and in the real checks it didn't: in the first one the model got it right, and on 2026-11-13 Opus 5.5 and Sonnet 5.5 wrote the summer offset unprompted 11 of 11 times, and corrected a scripted winter offset themselves 8 of 8.

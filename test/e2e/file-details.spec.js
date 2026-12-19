@@ -597,3 +597,87 @@ test('Delete for good on a copy that is still a current file shows no button on 
   await expect(page.getByRole('button', { name: 'Restore', exact: true })).toBeVisible();
   await expect(page.getByText('Delete for good')).toHaveCount(0);
 });
+
+/** A trip record as stored, read through annai's own modules in the page. @param {import('@playwright/test').Page} page @param {string} trip @param {string} path */
+async function storedRecord(page, trip, path) {
+  return page.evaluate(async ({ trip, path }) => {
+    const load = (/** @type {string} */ url) => import(url);
+    const { createIdbStore } = await load('/src/core/store-idb.js');
+    const { Workspace } = await load('/src/core/workspace.js');
+    const store = await createIdbStore();
+    try { return await new Workspace(store).readJSON(trip, path); } finally { store.close(); }
+  }, { trip, path });
+}
+
+// change-zone-next: Change it (the raw form) checks a start or end it changes against its zone, as Shiori's writes are (checkTimes).
+// fileTrip's times are in Anchorage in November (-09:00); Anchorage keeps summer time (-08:00) until Nov 1, 2026.
+for (const [what, path] of [['a plan item', '/plan/fly-home.json'], ['a booking', '/bookings/stay.json']]) {
+  test(`Change it on ${what}: a start moved across the change of summer time with the old offset is refused in English, nothing stored and the text kept; the right offset saves; a stored wrong offset left as it was lets the name change; a zone annai doesn't know is refused`, async ({ page }) => {
+    await openApp(page);
+    const trip = await fileTrip(page);
+    const was = await storedRecord(page, trip, path);
+    const clock = was.start.at.slice(11, 19);
+    const form = page.locator('#file-content');
+    const line = page.locator('.errors li');
+    const open = async () => {
+      await page.goto(`/#/trip/${encodeURIComponent(trip)}/file?path=${encodeURIComponent(path)}`);
+      await expect(form).toHaveValue(/"start"/);
+    };
+    const saveWith = async (/** @type {any} */ rec) => {
+      const text = JSON.stringify(rec, null, 2);
+      await form.fill(text);
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      return text;
+    };
+
+    await open();
+    const typed = await saveWith({ ...was, start: { at: `2026-10-27T${clock}-09:00`, tz: was.start.tz } });
+    await expect(line).toContainText("has an offset America/Anchorage doesn't have then (it is -08:00)");
+    await expect(line).toHaveAttribute('lang', 'en');
+    await expect(form).toHaveValue(typed);
+    expect((await storedRecord(page, trip, path)).start).toEqual(was.start);
+
+    await saveWith({ ...was, start: { at: `2026-10-27T${clock}-08:00`, tz: was.start.tz } });
+    await expect.poll(async () => (await storedRecord(page, trip, path)).start.at).toBe(`2026-10-27T${clock}-08:00`);
+    await expect(page.locator('.errors')).toBeHidden();
+
+    const wrong = { at: `2026-10-27T${clock}-09:00`, tz: was.start.tz };
+    await writeRecords(page, trip, { write: { [path]: { ...was, start: wrong } } });
+    await open();
+    await saveWith({ ...was, start: wrong, title: `${was.title} (moved)` });
+    await expect.poll(async () => (await storedRecord(page, trip, path)).title).toBe(`${was.title} (moved)`);
+    expect((await storedRecord(page, trip, path)).start).toEqual(wrong);
+
+    await open();
+    const nowhere = await saveWith({ ...was, start: { at: was.start.at, tz: 'America/Nowhere' } });
+    await expect(line).toContainText('has no time zone annai knows');
+    await expect(line).toHaveAttribute('lang', 'en');
+    await expect(form).toHaveValue(nowhere);
+    expect((await storedRecord(page, trip, path)).start).toEqual(wrong);
+  });
+}
+
+// The screen only opens a file that is stored; one deleted while its form is open has nothing stored when Save runs, so every time is checked.
+for (const [what, path] of [['a plan item', '/plan/fly-home.json'], ['a booking', '/bookings/stay.json']]) {
+  test(`Change it on ${what} deleted while its form is open: nothing stored, so a wrong offset is refused and nothing is written`, async ({ page }) => {
+    await openApp(page);
+    const trip = await fileTrip(page);
+    const was = await storedRecord(page, trip, path);
+    await page.goto(`/#/trip/${encodeURIComponent(trip)}/file?path=${encodeURIComponent(path)}`);
+    const form = page.locator('#file-content');
+    await expect(form).toHaveValue(/"start"/);
+    await page.evaluate(async ({ trip, path }) => {
+      const load = (/** @type {string} */ url) => import(url);
+      const { createIdbStore } = await load('/src/core/store-idb.js');
+      const { Workspace } = await load('/src/core/workspace.js');
+      const store = await createIdbStore();
+      try { await new Workspace(store).delete(trip, path, { author: 'user' }); } finally { store.close(); }
+    }, { trip, path });
+    const typed = JSON.stringify({ ...was, start: { at: `2026-10-27T${was.start.at.slice(11, 19)}-09:00`, tz: was.start.tz } }, null, 2);
+    await form.fill(typed);
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('.errors li')).toContainText("has an offset America/Anchorage doesn't have then (it is -08:00)");
+    await expect(form).toHaveValue(typed);
+    expect(await storedRecord(page, trip, path) ?? null).toBeNull();
+  });
+}

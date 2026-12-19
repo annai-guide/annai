@@ -1,5 +1,5 @@
 {
-  "build": "34ce9fc449d6",
+  "build": "51b3de5d6b46",
   "files": {
     "/": "14dafa28c7d1",
     "/index.html": "14dafa28c7d1",
@@ -260,7 +260,7 @@
     "/src/ui/screens/drive.js": "ada65c041171",
     "/src/ui/screens/experimental.js": "48f75a37ecf3",
     "/src/ui/screens/ext.js": "2bf551b1f41f",
-    "/src/ui/screens/file.js": "cb4262eb5bd0",
+    "/src/ui/screens/file.js": "d1ab60130b75",
     "/src/ui/screens/import.js": "ec5da1a0274b",
     "/src/ui/screens/item.js": "afbcef3c49dc",
     "/src/ui/screens/mcp.js": "8594db2419e8",
