@@ -1,0 +1,243 @@
+// With Koe · Live, a call of hers (a lookup) that ends while annai is away, or while her session comes back, is answered in the session that comes back for that
+// conversation: its answer is held (live.js #held) and goes in right after that session's setupComplete (#connect), resumed or fresh. Real Gemini 3.8 Live (2026-12-20):
+// a session resumed with the handle still carries the open call and takes and uses its answer sent right after setupComplete (about 80 of 80, close or drop, away up
+// to 295 s); a fresh session that never saw the call takes and uses it too (6 of 6); a handle about 5 minutes old is refused with 1008 "not found or expired", which
+// #resume turns into a fresh session. A held answer goes with the closes that drop the handle and her work: the Stop, another conversation, Start fresh, Erase, her
+// sleep. While away with her lookup running, the dock shows it as her work (Thinking…) with the sign's Stop, which stops it (the user, 2026-11-30, "Tap always talks":
+// "Stop is always its own button beside "Thinking…" or "Working on…": it stops her without opening the microphone"). The goal: the user, 2026-11-21, "live voice
+// does not work consistently"; 2026-10-19, "we are an agent on the go possibly with spotty internet." Each test fails on main but those marked (a pin). Lines are synthetic.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { until, idleAtOnce } from './agent-kit.js';
+import { liveKit, tone, got, soon } from './koe-live-kit.js';
+import { createTrip } from '../../src/core/scopes.js';
+
+const LINE = 'What is in my trip folder?';
+/** Her lookup line, then her call; what she says after its answer is the next turn (the stand-in says nothing on a toolResponse by itself). */
+const LOOKUP = { said: 'Let me look.', audio: tone(0.2), tool: { name: 'list', args: { path: '/trip/' } } };
+const NEXT = { said: 'Two files.', audio: tone(0.2) };
+const wait = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+// What goes over the loopback socket to the stand-in and back: measured with 28 test processes at once on this 32-core host (live-away-card.test.js, 2026-12-14),
+// a line reached the stand-in in 63 ms at the worst. 800 ms is over three times that, for something that must not come.
+const SETTLE_MS = 800;
+
+/** The page out of view (visibilitychange to hidden: the app's hush('away')), or back in view (shown()). @param {any} k @param {boolean} on */
+function hidden(k, on) {
+  if (on) {
+    /** @type {any} */ (globalThis).document = { visibilityState: 'hidden' };
+    k.agent.hush('away');
+  } else {
+    delete /** @type {any} */ (globalThis).document;
+    k.agent.shown();
+  }
+}
+const end = async (/** @type {any} */ k) => {
+  delete /** @type {any} */ (globalThis).document;
+  await k.done();
+};
+/** Her calls, the first held until release(); each one's signal, and whether the first has ended (done). @param {any} k */
+function calls(k) {
+  const koe = /** @type {any} */ (k.agent.live.c.koe);
+  const call = koe.liveCall.bind(koe);
+  /** @type {() => void} */
+  let release = () => {};
+  const gate = new Promise((r) => { release = () => r(undefined); });
+  const st = { begun: 0, done: 0, /** @type {AbortSignal[]} */ signals: [], release: () => release() };
+  koe.liveCall = async (/** @type {any} */ c, /** @type {string} */ w, /** @type {AbortSignal} */ signal) => {
+    st.begun += 1;
+    st.signals.push(signal);
+    const first = st.begun === 1;
+    if (first) await gate;
+    try {
+      return await call(c, w, signal);
+    } finally {
+      if (first) st.done += 1;
+    }
+  };
+  return st;
+}
+/** Her call's answers the stand-in got, by name. @param {any} k */
+const answers = (k) => got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses.map((/** @type {any} */ r) => r.name));
+/** Each setup, resumed with a handle or fresh. @param {any} k */
+const setups = (k) => got(k, 'setup').map((/** @type {any} */ m) => (m.setup.sessionResumption?.handle ? 'resume' : 'fresh'));
+/** The kinds of message the stand-in got, in order. @param {any} k */
+const order = (k) => k.server.received().map((/** @type {any} */ m) => Object.keys(m)[0]);
+/** The answer went in once, as the first thing after the last setup (right after its setupComplete: nothing else went to that connection before it). @param {any} k */
+function inRightAfterSetup(k) {
+  assert.deepEqual(answers(k), ['list'], 'her call answered once');
+  const o = order(k);
+  assert.equal(o[o.lastIndexOf('setup') + 1], 'toolResponse', `right after the setup of the session that came back: ${o.join(' ')}`);
+}
+/** A line typed, her lookup line said, and her call running (held). @param {any} k @param {ReturnType<typeof calls>} c */
+async function lookupRunning(k, c) {
+  await k.voice.unlock();
+  k.agent.send(LINE);
+  await until(() => c.begun === 1, 8000);
+  await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Let me look.'), 8000);
+}
+
+for (const [name, expired] of /** @type {[string, boolean][]} */ ([['the session resumes with its handle', false], ['the resume is refused (1008 not found), so the session starts fresh', true]])) {
+  test(`her lookup ends while annai is away; back in view, ${name}: its answer goes into that session right after its setupComplete, once`, async () => {
+    const k = await liveKit([LOOKUP, NEXT], expired ? { server: { expired: true } } : {});
+    const c = calls(k);
+    try {
+      await lookupRunning(k, c);
+      hidden(k, true);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      c.release();
+      await until(() => c.done === 1, 5000);
+      await wait(SETTLE_MS);
+      assert.deepEqual(answers(k), [], 'no session to take it while away');
+      hidden(k, false);
+      await soon(async () => answers(k).length > 0, 10_000);
+      assert.deepEqual(setups(k), expired ? ['fresh', 'resume', 'fresh'] : ['fresh', 'resume']);
+      inRightAfterSetup(k);
+      await wait(SETTLE_MS);
+      await idleAtOnce(k, 5000);
+      assert.deepEqual(answers(k), ['list'], 'once');
+    } finally {
+      c.release();
+      await end(k);
+    }
+  });
+}
+
+test('her lookup ends while her session is still opening again as the traveller comes back (a tap): its answer goes in once that session is set up, once', async () => {
+  /** @type {() => void} */
+  let open = () => {};
+  const held = new Promise((r) => { open = () => r(undefined); });
+  const k = await liveKit([LOOKUP, NEXT], { server: { holdSetup: (i) => (i === 1 ? held : undefined) } });
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    assert.equal(k.server.connections().length, 1, 'back with her lookup still running: nothing to say yet, no session opens');
+    assert.equal(k.agent.tap(), 'listening');
+    await until(() => k.server.connections().length === 2 && k.agent.live.state === 'opening', 5000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), [], 'the session is not set up yet');
+    open();
+    await soon(async () => answers(k).length > 0, 10_000);
+    assert.deepEqual(setups(k), ['fresh', 'resume']);
+    inRightAfterSetup(k);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), ['list'], 'once');
+  } finally {
+    open();
+    c.release();
+    await end(k);
+  }
+});
+
+test('back in view with her lookup still running: the dock shows it as her work beside its Stop; it ends, a session opens for its answer, which goes in right after setupComplete, once', async () => {
+  const k = await liveKit([LOOKUP, NEXT]);
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    assert.equal(k.agent.live.state, 'closed');
+    assert.deepEqual([k.agent.state.name, k.agent.state.work], ['thinking', 'Thinking…'], 'her lookup is her work, with the Stop beside it');
+    c.release();
+    await soon(async () => answers(k).length > 0, 10_000);
+    assert.deepEqual(setups(k), ['fresh', 'resume']);
+    inRightAfterSetup(k);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), ['list'], 'once');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+test('the dock while away with her lookup running: her work (Thinking…) beside its Stop, away and back; the Stop stops the lookup, and nothing of it is sent later', async () => {
+  const k = await liveKit([LOOKUP, NEXT]);
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.deepEqual([k.agent.state.name, k.agent.state.work], ['thinking', 'Thinking…'], 'away');
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    assert.deepEqual([k.agent.state.name, k.agent.state.work], ['thinking', 'Thinking…'], 'back in view');
+    k.agent.stop();
+    assert.equal(c.signals[0].aborted, true, 'the Stop stops her lookup');
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await idleAtOnce(k, 5000);
+    assert.equal(k.agent.state.name, 'sleeping');
+    assert.equal(k.agent.state.work, undefined);
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), [], 'nothing of the stopped lookup is sent');
+    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'the Stop let go of the handle: the next session starts fresh');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+// The closes that drop the handle and her work let go of the held answer too. These pass on main, which sends no such answer at all (a pin each); each fails where a held
+// answer outlives that close.
+for (const how of /** @type {const} */ (['the Stop', 'another conversation'])) {
+  for (const ended of [false, true]) {
+    test(`${how} while away, her lookup ${ended ? 'already ended (its answer held)' : 'still running'}: the held answer goes, and nothing is sent later (a pin)`, async () => {
+      const k = await liveKit([LOOKUP, NEXT]);
+      const c = calls(k);
+      try {
+        await lookupRunning(k, c);
+        hidden(k, true);
+        await until(() => k.agent.live.state === 'closed', 5000);
+        if (ended) {
+          c.release();
+          await until(() => c.done === 1, 5000);
+        }
+        if (how === 'the Stop') k.agent.stop(); // the phone's stop key reaches the Stop while annai is out of view
+        else await k.agent.open(await createTrip(k.ws, { title: 'Carmel' }));
+        c.release();
+        await until(() => c.done === 1, 5000);
+        hidden(k, false);
+        await wait(SETTLE_MS);
+        assert.equal(k.server.connections().length, 1, 'back in view, nothing is owed: no session opens');
+        k.agent.tap();
+        await until(() => k.agent.live.listening, 5000);
+        await wait(SETTLE_MS);
+        assert.deepEqual(answers(k), [], 'nothing of her lookup is sent');
+        assert.deepEqual(setups(k), ['fresh', 'fresh']);
+      } finally {
+        c.release();
+        await end(k);
+      }
+    });
+  }
+}
+
+// Her sleep drops the handle but stops nothing of hers (live.js close): a lookup it leaves running answers no session, so the dock doesn't show it as her work (a pin).
+test('her sleep while her lookup runs: the lookup is no work of the dock\'s (a pin)', async () => {
+  const k = await liveKit([{ ...LOOKUP, andThen: true }, { tool: { name: 'sleep', args: {} } }, NEXT]);
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    await until(() => k.agent.live.state === 'closed', 8000);
+    await until(() => !k.agent.kokoroWorking, 5000); // Kokoro's own turn on the typed line, which would show its work in the sign
+    assert.equal(c.done, 0, 'her lookup still runs');
+    assert.equal(k.agent.live.view.name, 'sleeping');
+    assert.equal(k.agent.state.name, 'sleeping');
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), ['sleep'], 'only her sleep was answered');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
