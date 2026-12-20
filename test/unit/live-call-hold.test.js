@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
 import { liveKit, tone, got, soon } from './koe-live-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
+import { HELD_MS } from '../../src/core/koe/live.js';
 
 const LINE = 'What is in my trip folder?';
 /** Her lookup line, then her call; what she says after its answer is the next turn (the stand-in says nothing on a toolResponse by itself). */
@@ -35,6 +36,13 @@ const end = async (/** @type {any} */ k) => {
   delete /** @type {any} */ (globalThis).document;
   await k.done();
 };
+/** The clock runs `by` ms ahead from now (timers don't: only what is read with Date.now). Call undo() last. @returns {{ by: (ms: number) => void, undo: () => void }} */
+function skewed() {
+  const real = Date.now;
+  let skew = 0;
+  Date.now = () => real() + skew;
+  return { by: (ms) => { skew = ms; }, undo: () => { Date.now = real; } };
+}
 /** Her calls, the first held until release(); each one's signal, and whether the first has ended (done). @param {any} k */
 function calls(k) {
   const koe = /** @type {any} */ (k.agent.live.c.koe);
@@ -239,6 +247,65 @@ test('her sleep while her lookup runs: the lookup is no work of the dock\'s (a p
     assert.deepEqual(answers(k), ['sleep'], 'only her sleep was answered');
   } finally {
     c.release();
+    await end(k);
+  }
+});
+
+// A held answer is told only while it is younger than HELD_MS (the handle's life): later it is a lookup's result the traveller may take as current ("is it open now?"), and Gemini keeps
+// nothing of the turn either. An answer is let go at shown() and at the connect, whichever comes first.
+for (const [name, age, told] of /** @type {[string, number, boolean][]} */ ([['younger than the bound', HELD_MS - 100_000, true], ['older than the bound', HELD_MS + 1000, false]])) {
+  test(`her lookup ends while away; the page is back ${name}: ${told ? 'its answer goes into the session that comes back' : 'its answer is let go: no session opens for it, and none is sent later'}`, async () => {
+    const clock = skewed();
+    const k = await liveKit([LOOKUP, NEXT]);
+    const c = calls(k);
+    try {
+      await lookupRunning(k, c);
+      hidden(k, true);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      c.release();
+      await until(() => c.done === 1, 5000);
+      clock.by(age);
+      hidden(k, false);
+      if (told) {
+        await soon(async () => answers(k).length > 0, 10_000);
+        inRightAfterSetup(k);
+      } else {
+        await wait(SETTLE_MS);
+        assert.equal(k.server.connections().length, 1, 'nothing is owed: no session opens');
+        k.agent.tap();
+        await until(() => k.agent.live.listening, 5000);
+        await wait(SETTLE_MS);
+        assert.deepEqual(answers(k), [], 'the old answer is not sent into the tap\'s session either');
+        assert.deepEqual(setups(k), ['fresh', 'resume']);
+      }
+    } finally {
+      c.release();
+      clock.undo();
+      await end(k);
+    }
+  });
+}
+
+test('her lookup ends while away and the page comes back unseen by shown() a bound later (a tap): the old answer is let go as the session connects', async () => {
+  const clock = skewed();
+  const k = await liveKit([LOOKUP, NEXT]);
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    clock.by(HELD_MS + 1000);
+    delete /** @type {any} */ (globalThis).document; // in view again, with no call of shown()
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), [], 'the old answer is not sent');
+    assert.deepEqual(setups(k), ['fresh', 'resume']);
+  } finally {
+    c.release();
+    clock.undo();
     await end(k);
   }
 });

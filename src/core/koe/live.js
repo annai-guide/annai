@@ -113,6 +113,12 @@ const FADED_MARGIN_MS = 20;
 const STALL_S = 3;
 /** A session that gives nothing back this many seconds after the user's turn or a text turn is silent. */
 export const SILENT_S = 8;
+/**
+ * How old her call's answer may be and still be told once a session comes back (#held): about the life of a resume handle, which real Gemini 3.8 Live (2026-12-20) resumed at 295 s
+ * after the close and refused at 300 s (1008 "not found or expired"); beyond it Gemini keeps nothing of the turn either, and what a lookup found by then ("open now") is no news. In real ms:
+ * a lookup's age doesn't pass faster on the tests' clock.
+ */
+export const HELD_MS = 300_000;
 /** An urgent note's mark ends this long after it went in if no sound of hers has begun, and this long after it however long she talks. */
 const URGENT_S = SILENT_S;
 const URGENT_MAX_S = 20;
@@ -340,7 +346,7 @@ export class LiveKoe {
   /**
    * Her calls' answers that came with no session of this conversation up (the page out of view, a drop's move, a session opening again): into the next one right after its
    * setupComplete (#connect), resumed or fresh; real Gemini 3.8 Live takes and uses it in both (2026-12-20: about 80 of 80 resumes, 6 of 6 fresh). Let go with the handle (close).
-   * @type {{ answer: (s: LiveSession) => void, silent: boolean }[]}
+   * @type {{ answer: (s: LiveSession) => void, silent: boolean, at: number }[]}
    */
   #held = [];
   /** Connections tried again since Koe's last turn ended. */
@@ -625,6 +631,7 @@ export class LiveKoe {
     if (!resume && this.#due?.text === '') this.#answer(undefined);
     // Her calls' held answers, first (#held). What she says after one is due in a resumed session, as at a drop's resume; a fresh one is not waited on, as for an answer from a
     // drop's move (the line above), and what waits goes in after it (real Gemini 3.8 Live, 2026-12-06: a recap a drop cut, so asked again beside its lookup's answer, told 4 of 5).
+    this.#heldYet();
     for (const { answer, silent } of this.#held.splice(0)) {
       answer(s);
       if (silent || !resume) continue;
@@ -1371,7 +1378,13 @@ export class LiveKoe {
 
   /** The page is back in view: what waited (her calls' answers too, #held) is said, in a session without the microphone, which a tap opens. */
   async shown() {
-    if ((this.#notes.length || this.#owed.waiting.length || this.#held.length) && (await this.open('shown'))) this.#idle();
+    if ((this.#notes.length || this.#owed.waiting.length || this.#heldYet().length) && (await this.open('shown'))) this.#idle();
+  }
+
+  /** Her calls' held answers that are still told: one older than HELD_MS is let go here. */
+  #heldYet() {
+    const old = Date.now() - HELD_MS;
+    return (this.#held = this.#held.filter((h) => h.at > old));
   }
 
   /** @param {(s: LiveSession) => void} fn */
@@ -2101,7 +2114,7 @@ export class LiveKoe {
    * for it, as for a note of Kokoro's (#go). @param {(s: LiveSession) => void} answer @param {boolean} silent
    */
   #holdAnswer(answer, silent) {
-    this.#held.push({ answer, silent });
+    this.#held.push({ answer, silent, at: Date.now() });
     if (this.state === 'closed' && !this.#opening && this.c.visible()) this.open('call', { mic: Boolean(this.c.voice?.unlocked) }).catch((err) => console.warn(/* en */ "a live session for her call's answer did not open", err));
   }
 
