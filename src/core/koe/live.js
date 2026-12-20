@@ -339,7 +339,10 @@ export class LiveKoe {
   #inRate = 16_000;
   #keep = false;
   #rotate = false;
-  /** Her tool calls running, each by the work it runs for (#work): one her sleep left running is for a work that is no longer this one. @type {AbortController[]} */
+  /**
+   * Her tool calls running: the work each runs for (#work: one her sleep left running is for a work that is no longer this one), the session it was made in, and whether it is one
+   * she says nothing after (SILENT). @type {{ work: AbortController, s: LiveSession, silent: boolean }[]}
+   */
   #calls = [];
   /** How many of her tool calls run, whatever work they are for. */
   get #tools() { return this.#calls.length; }
@@ -382,9 +385,9 @@ export class LiveKoe {
     });
   }
 
-  /** Kokoro's notes for the user wait for it, or went in and aren't passed on yet; or a wake she is to say waits (#say). */
+  /** Kokoro's notes for the user wait for it, or went in and aren't passed on yet; or a wake she is to say waits (#say), or stays given for her call's answer (close, 'away'). */
   get owing() {
-    return this.#owed.waiting.length > 0 || this.#owed.sent.length > 0 || this.#notes.some((n) => n.wake);
+    return this.#owed.waiting.length > 0 || this.#owed.sent.length > 0 || this.#notes.some((n) => n.wake) || this.#given.some((n) => n.wake);
   }
 
   /** Opening or reconnecting, Koe's turn or voice, a tool, or the user speaking. */
@@ -562,6 +565,11 @@ export class LiveKoe {
       s?.close('closed');
       if (asked === this.#gen) this.state = 'closed';
       return false;
+    }
+    // A session that came back with no handle never saw the call she was given this, or Kokoro's notes, for (a close, 'away'): they are asked there, beside her call's answer.
+    if (!this.#handle) {
+      this.#notes.unshift(...this.#given.splice(0));
+      this.#again();
     }
     this.#quietMs = (settings?.closeAfterSeconds ?? 30) * (this.c.secondMs ?? 1000);
     this.#keep = Boolean(settings?.keepClips);
@@ -818,7 +826,13 @@ export class LiveKoe {
     // in again once back (shown()); Erase forgets both; the Stop ('tap'), her sleep and the page keep what waits; any other close hands both on with the reminders, Start fresh only what waits (#go's is let go above).
     const given = this.#given;
     this.#given = [];
-    if (why === 'away') this.#notes.unshift(...given);
+    // Her call for it runs, or its answer is held: the session that comes back carries the call and she tells it from the answer (#held), so it is not put back to go in once more behind it
+    // (it would be told twice): it stays given, until that session is at rest, or has no handle (#start). Otherwise it goes in again once back (shown()).
+    const kept = why === 'away' && (this.#keepsCall(true) || this.#held.some((h) => !h.silent));
+    if (why === 'away') {
+      if (kept) this.#given = given;
+      else this.#notes.unshift(...given);
+    }
     const keeps = why === 'tap' || why === 'sleep' || why === 'away' || why === 'erase';
     const handed = [...(keeps || why === 'fresh' ? [] : given), ...(keeps ? [] : this.#notes.filter((n) => n.wake))];
     this.#notes = this.#notes.filter((n) => !handed.includes(n));
@@ -840,7 +854,8 @@ export class LiveKoe {
       this.#owed = { waiting: [], sent: [], cued: false, cue: false, at: 0 };
     }
     if (why === 'away') this.#away(); // before any wait is let go (#again, #answer below): it reads them
-    this.#again();
+    // Kokoro's notes that went in and aren't passed on: not put back to go in once more (#again) where her call for them runs or its answer is held, as with what she was given above.
+    if (!(why === 'away' && kept)) this.#again();
     // The traveller's Stop (stop(): the close's reason is still 'tap'): a reminder still owed (one the session didn't say, or hadn't taken yet) shows at once on a silent card,
     // and Kokoro's notes stay for the next session (the user's pick, 2026-11-30); a session the Stop ended as it connected places nothing more (#go, #now).
     if (why === 'tap') {
@@ -2054,7 +2069,8 @@ export class LiveKoe {
     t.tools = true;
     if (!REACH.includes(e.name) && !SILENT.includes(e.name)) t.goesOn = true;
     t.calls++;
-    this.#calls.push(work);
+    const call = { work, s, silent: SILENT.includes(e.name) };
+    this.#calls.push(call);
     try {
       await this.#answered(false, false);
       if (work !== this.#work) return; // closed while what was heard was written: no tool runs for a session whose close dropped its handle (Kokoro's lookup would show its sign again)
@@ -2103,7 +2119,7 @@ export class LiveKoe {
       if (e.name === 'sleep' && !out.isError) this.closeSoon('sleep');
     } finally {
       t.calls--;
-      takeOut(this.#calls, work);
+      takeOut(this.#calls, call);
       if (t.done && !t.calls) this.#settle(t);
       else if (!t.calls && t.made && t.endBy && this.#t === t) this.#endNow(t); // all made before its last answer
       this.#poke();
@@ -2113,9 +2129,12 @@ export class LiveKoe {
     }
   }
 
-  /** A call of hers for this work runs, and its answer is kept for the session that comes back: the provider gives resume handles (see #tool). */
-  #keepsCall() {
-    return this.#calls.includes(this.#work) && Boolean(this.#handle || this.#s?.handle);
+  /**
+   * A call of hers for this work runs, and its answer is kept for the session that comes back: the provider gives resume handles (see #tool). spoken: one she speaks after only.
+   * @param {boolean} [spoken]
+   */
+  #keepsCall(spoken = false) {
+    return this.#calls.some((c) => c.work === this.#work && !(spoken && c.silent)) && Boolean(this.#handle || this.#s?.handle);
   }
 
   /**

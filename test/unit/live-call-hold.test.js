@@ -10,7 +10,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, micOpens } from './agent-kit.js';
 import { liveKit, tone, got, soon } from './koe-live-kit.js';
+import { textsIn, notesIn, tell } from './live-flight-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
+import { updateAppSettings } from '../../src/core/settings.js';
 import { HELD_MS } from '../../src/core/koe/live.js';
 
 const LINE = 'What is in my trip folder?';
@@ -410,3 +412,92 @@ test('her silent call ends in view with no session up (back from away): no sessi
     await end(k);
   }
 });
+
+// What she was given (the recap asked aloud) for the lookup her call runs: the page goes out of view as it runs, and the session that comes back gets its answer, which she tells the recap
+// from (real Gemini: it takes and uses such an answer). The recap is not put back to go in once more behind it (it would be told twice); a session that comes back without the handle
+// never saw it, so it is asked there, beside the answer (real Gemini 3.8 Live, 2026-12-06: told 4 of 5).
+const RECAP = { kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' };
+const RECAP_LOOK = { said: 'Let me pull up your recap.', audio: tone(0.2), tool: { name: 'list', args: { path: '/trip/' } } };
+const asked = (/** @type {any} */ k) => textsIn(k).filter((x) => x.includes('Tell the recap')).length;
+for (const [name, expired] of /** @type {[string, boolean][]} */ ([['the session resumes with its handle: it is asked once', false], ['the resume is refused, so a fresh session that never saw it: it is asked there too', true]])) {
+  test(`the recap asked aloud, her lookup for it runs as annai goes away and ends there; back in view, ${name}`, async () => {
+    const k = await liveKit([RECAP_LOOK, NEXT], expired ? { server: { expired: true } } : {});
+    const c = calls(k);
+    try {
+      await k.voice.unlock();
+      k.agent.wake(RECAP);
+      await until(() => c.begun === 1, 8000);
+      await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Let me pull up your recap.'), 8000);
+      assert.equal(asked(k), 1);
+      hidden(k, true);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      c.release();
+      await until(() => c.done === 1, 5000);
+      hidden(k, false);
+      await soon(async () => answers(k).length > 0, 10_000);
+      await wait(2500); // her wait for what she says after the answer runs out on this kit's clock (SILENT_S), and what waits goes in then
+      await idleAtOnce(k, 5000);
+      assert.deepEqual(answers(k), ['list']);
+      assert.equal(asked(k), expired ? 2 : 1, expired ? 'asked again in the fresh session, which never saw it' : 'not asked again behind the answer that carries it');
+    } finally {
+      c.release();
+      await end(k);
+    }
+  });
+}
+
+// What she was given while her call runs is still Koe's to say if Koe leaves Live meanwhile (voice off): Halves hands it on, as it does a wake that waits (#notes) for the page.
+test('the recap asked aloud, her lookup for it runs as annai goes away; voice goes off meanwhile: the recap is handed on, once', async () => {
+  const k = await liveKit([RECAP_LOOK, NEXT]);
+  const c = calls(k);
+  try {
+    /** @type {any[]} */
+    const seen = [];
+    const owed = k.agent.live.c.owed;
+    k.agent.live.c.owed = (/** @type {any[]} */ notes) => { seen.push(...notes); return owed(notes); };
+    await k.voice.unlock();
+    k.agent.wake(RECAP);
+    await until(() => c.begun === 1, 8000);
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Let me pull up your recap.'), 8000);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.deepEqual(seen, [], 'not yet');
+    await updateAppSettings(k.ws, { voice: { mode: 'off' } });
+    await k.voice.refresh();
+    await wait(SETTLE_MS);
+    assert.equal(seen.length, 1, 'handed on once');
+    assert.equal(seen[0].kind, 'recap');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+// Kokoro's note for the user that went in and isn't passed on is kept in flight the same way (#owed.sent, not put back to go in once more: close's #again), and goes back to wait where the
+// session that comes back is fresh.
+for (const [name, expired] of /** @type {[string, boolean][]} */ ([['the session resumes with its handle: it is told in once', false], ['the resume is refused, so a fresh session that never saw it: it goes in there too', true]])) {
+  test(`Kokoro's note is in flight, her lookup for it runs as annai goes away and ends there; back in view, ${name}`, async () => {
+    const k = await liveKit([RECAP_LOOK, NEXT], expired ? { server: { expired: true } } : {});
+    const c = calls(k);
+    try {
+      await k.voice.unlock();
+      tell(k);
+      await until(() => c.begun === 1, 8000);
+      await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Let me pull up your recap.'), 8000);
+      assert.equal(notesIn(k).length, 1);
+      hidden(k, true);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      c.release();
+      await until(() => c.done === 1, 5000);
+      hidden(k, false);
+      await soon(async () => answers(k).length > 0, 10_000);
+      await wait(2500);
+      await idleAtOnce(k, 5000);
+      assert.deepEqual(answers(k), ['list']);
+      assert.equal(notesIn(k).length, expired ? 2 : 1, expired ? 'asked again in the fresh session, which never saw it' : 'not sent again behind the answer that carries it');
+    } finally {
+      c.release();
+      await end(k);
+    }
+  });
+}
