@@ -347,8 +347,9 @@ export class LiveKoe {
   /** How many of her tool calls run, whatever work they are for. */
   get #tools() { return this.#calls.length; }
   /**
-   * Her calls' answers that came with no session of this conversation up (the page out of view, a drop's move, a session opening again): into the next one right after its
-   * setupComplete (#connect), resumed or fresh; real Gemini 3.8 Live takes and uses it in both (2026-12-20: about 80 of 80 resumes, 6 of 6 fresh). Let go with the handle (close).
+   * Her calls' answers that came with no session of this conversation up (the page out of view, a drop's move, a session opening again), only where the provider gives resume handles
+   * (#tool): into the next one right after its setupComplete (#connect), resumed or fresh. Real Gemini 3.8 Live (2026-12-20) takes and uses it there: 62 of 62 resumes (94 in all), 32 of 32 sent
+   * late, 6 of 6 in a fresh session, which had no conversation context. Let go with the handle (close), when Koe leaves Live ('pathway'), and once older than HELD_MS (#heldYet).
    * @type {{ answer: (s: LiveSession) => void, silent: boolean, at: number }[]}
    */
   #held = [];
