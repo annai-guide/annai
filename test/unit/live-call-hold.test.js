@@ -309,3 +309,30 @@ test('her lookup ends while away and the page comes back unseen by shown() a bou
     await end(k);
   }
 });
+
+// Only where the provider gives a resume handle (Gemini Live's) is her call's answer held: OpenAI Realtime has none, so a session that comes back is a fresh one that never saw the call, and
+// an output for a call id it doesn't know is refused there (community reports: "Tool call ID ... not found in conversation"; not run here, no key). There the answer goes nowhere, as on main.
+test('OpenAI Realtime, no resume handle: her lookup ends while annai is away: its answer is not held (no dock Stop for it, no session for it, nothing sent later)', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { live: { type: 'openai-realtime' } });
+  const c = calls(k);
+  /** The outputs of calls the stand-in got. */
+  const outputs = () => k.server.received().filter((/** @type {any} */ m) => m.type === 'conversation.item.create' && m.item?.type === 'function_call_output');
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.equal(k.agent.live.view.name, 'sleeping', 'her answer would go nowhere: no Thinking… with a Stop for it');
+    c.release();
+    await until(() => c.done === 1, 5000);
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    assert.equal(k.server.connections().length, 1, 'nothing is owed: no session opens');
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(outputs(), [], 'no output for a call the new session never saw');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});

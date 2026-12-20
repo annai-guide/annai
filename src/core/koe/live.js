@@ -411,7 +411,7 @@ export class LiveKoe {
   get view() {
     const ready = this.#readying ? 'opening' : 'thinking';
     const rest = this.#readying ? 'opening' : 'sleeping';
-    const name = this.state === 'opening' ? ready : this.state === 'closed' ? (!this.#readying && this.#calls.includes(this.#work) ? 'thinking' : rest) : this.#sounding ? 'speaking'
+    const name = this.state === 'opening' ? ready : this.state === 'closed' ? (!this.#readying && this.#keepsCall() ? 'thinking' : rest) : this.#sounding ? 'speaking'
       : this.#input?.active ? 'hearing' : (this.#t && !this.#t.cut) || this.#pending || this.#queue.length || this.#urgent || (this.#due?.more && !this.#stopped) ? 'thinking' : this.#input && !this.listening ? ready
         : this.listening ? (this.#ignoring ? 'ignoring' : 'listening') : rest;
     return { name, label: LABELS[name], ...(name === 'thinking' ? { work: t`Thinking…` } : {}) };
@@ -2081,9 +2081,13 @@ export class LiveKoe {
       } else if (e.name === 'tell_kokoro' && !out.isError) this.#answered(false); // asking Kokoro about it answers the user too: they are in it
       const silent = SILENT.includes(e.name);
       const answer = (/** @type {LiveSession} */ x) => x.answer(e.id, e.name, theirs(out.content), { silent });
-      // To the session of this conversation that is up, its own or one that came back (resumed or fresh: #held); with none, to the next.
-      if (this.#s) answer(this.#s);
-      else this.#holdAnswer(answer, silent);
+      // To its own session, or, where the provider keeps a call across a close (it gives resume handles: Gemini Live's), to the session of this conversation that is up, one that came back
+      // (resumed or fresh) or, with none, the next (#held). With no handle (OpenAI Realtime) what comes back never saw the call, and an output for a call id it doesn't know is refused there.
+      if (s === this.#s) answer(s);
+      else if (s.handle || this.#handle) {
+        if (this.#s) answer(this.#s);
+        else this.#holdAnswer(answer, silent);
+      }
       if (this.#t === t) { // a turn whose call is answered is over once all made (#endNow); its turnComplete may never come
         // A call alone, answered silently, is all of her turn: it ends here, and what she says next is a turn of its own. The finally settles it with its own `first`;
         // the provider's end, when it comes, is swallowed (#endedEarly), and if it never does the 8-second rule still covers a note.
@@ -2107,6 +2111,11 @@ export class LiveKoe {
       this.#changed();
       this.#idle(); // what waited for the call goes in now
     }
+  }
+
+  /** A call of hers for this work runs, and its answer is kept for the session that comes back: the provider gives resume handles (see #tool). */
+  #keepsCall() {
+    return this.#calls.includes(this.#work) && Boolean(this.#handle || this.#s?.handle);
   }
 
   /**
