@@ -9,8 +9,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, micOpens } from './agent-kit.js';
-import { liveKit, tone, got, soon } from './koe-live-kit.js';
-import { textsIn, notesIn, tell } from './live-flight-kit.js';
+import { liveKit, tone, got, soon, sleep } from './koe-live-kit.js';
+import { textsIn, notesIn, tell, silences } from './live-flight-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { HELD_MS } from '../../src/core/koe/live.js';
@@ -501,3 +501,133 @@ for (const [name, expired] of /** @type {[string, boolean][]} */ ([['the session
     }
   });
 }
+
+// Her lookup from before the close still runs once a session is open again (any open for another reason, say the page back with a note waiting: shown()): no turn of hers is going on in it,
+// but the lookup is her work, so the dock still says Thinking… with its Stop (the Stop stops it); a tap that opens the microphone says Listening, as in a session whose own turn a tap cut.
+test('her lookup still runs when a session opens again for another reason: the dock says Thinking… with its Stop; the Stop stops it; after a tap, Listening', async () => {
+  const k = await liveKit([LOOKUP, NEXT]);
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    delete /** @type {any} */ (globalThis).document;
+    assert.equal(await k.agent.live.open('shown'), true); // a session with no microphone, nothing to say yet
+    await wait(SETTLE_MS);
+    assert.deepEqual([k.agent.live.state, k.agent.live.listening, k.agent.state.name, k.agent.state.work], ['open', false, 'thinking', 'Thinking…'], 'her lookup is her work, with the Stop beside it');
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    assert.equal(k.agent.state.name, 'listening', 'a tap that listens says so');
+    k.agent.stop();
+    assert.equal(c.signals[0].aborted, true, 'the Stop stops her lookup');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+// A line the traveller types while the session connects again after a drop, her lookup answered in that move, and a fresh session behind a refused resume: the fresh one never saw her call,
+// so nothing she says after it is due beyond her answer to the line (#connect), and a tap listens rather than cutting her.
+test('a drop, a line typed while the session connects again and her lookup answered in that move, the resume refused: in the fresh session a tap listens (nothing is due after her call)', async () => {
+  const k = await liveKit([LOOKUP, { said: 'Fine.', audio: tone(0.2), delayMs: 2500 }], { server: { expired: true } });
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    /** @type {() => void} */
+    let go = () => {};
+    const gate = new Promise((r) => { go = () => r(undefined); });
+    let asked = 0;
+    const setup = k.agent.live.c.setup;
+    k.agent.live.c.setup = async () => { asked += 1; await gate; return setup(); };
+    k.server.close(1001, 'Connection lost.');
+    await until(() => asked === 1, 8000);
+    k.agent.send('And is it open?');
+    await wait(200);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(300);
+    go();
+    await soon(async () => answers(k).length > 0, 10_000);
+    await wait(300);
+    assert.deepEqual(setups(k), ['fresh', 'resume', 'fresh']);
+    assert.equal(k.agent.tap(), 'listening', 'her answer to the line is due, nothing after her call');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+// Koe leaving Live (its model rests, Live chosen off) lets go of what Live was to tell: a held answer is not sent into the next live session, nor is a lookup's that ends after. Voice off keeps it
+// (voice comes back to the same session, within the bound).
+for (const [how, goes] of /** @type {[string, boolean][]} */ ([['Koe leaves Live (Classic answers)', true], ['voice goes off and comes back', false]])) {
+  test(`her lookup ends while away; ${how} meanwhile: ${goes ? 'its answer is let go' : 'its answer is kept, and goes in with the next session'}`, async () => {
+    const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } }); // Koe · Chat answers while Live is away
+    const c = calls(k);
+    try {
+      await lookupRunning(k, c);
+      hidden(k, true);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      c.release();
+      await until(() => c.done === 1, 5000);
+      if (goes) {
+        k.llm.bench.bench('m-live', 60_000);
+        await k.agent.split();
+        assert.equal(k.agent.koeState, 'text');
+        k.llm.bench.clear('m-live');
+        await k.agent.split();
+        await soon(async () => k.agent.koeState === 'live', 3000);
+      } else {
+        await updateAppSettings(k.ws, { voice: { mode: 'off' } });
+        await k.voice.refresh();
+        await wait(SETTLE_MS);
+        await updateAppSettings(k.ws, { voice: { mode: 'on' } });
+        await k.voice.refresh();
+        await soon(async () => k.agent.koeState === 'live', 3000);
+      }
+      assert.deepEqual(answers(k), [], 'nothing went in meanwhile');
+      hidden(k, false);
+      if (goes) {
+        await wait(SETTLE_MS);
+        assert.equal(k.server.connections().length, 1, 'no session opens for it');
+        k.agent.tap();
+        await until(() => k.agent.live.listening, 5000);
+        await wait(SETTLE_MS);
+        assert.deepEqual(answers(k), [], 'it was let go with the pathway');
+      } else {
+        await soon(async () => answers(k).length > 0, 10_000);
+        inRightAfterSetup(k);
+      }
+    } finally {
+      c.release();
+      await end(k);
+    }
+  });
+}
+
+test('her lookup still runs when Koe leaves Live while annai is away, and ends after Live is back: its answer is let go too', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    k.llm.bench.bench('m-live', 60_000);
+    await k.agent.split();
+    assert.equal(k.agent.koeState, 'text');
+    k.llm.bench.clear('m-live');
+    await k.agent.split();
+    await soon(async () => k.agent.koeState === 'live', 3000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    assert.equal(k.server.connections().length, 1, 'no session opens for it');
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), [], 'Koe left Live while it ran: nothing is sent');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});

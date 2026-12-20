@@ -385,9 +385,12 @@ export class LiveKoe {
     });
   }
 
-  /** Kokoro's notes for the user wait for it, or went in and aren't passed on yet; or a wake she is to say waits (#say), or stays given for her call's answer (close, 'away'). */
+  /**
+   * Kokoro's notes for the user wait for it, or went in and aren't passed on yet; or a wake she is to say waits (#say), or stays given for her call's answer (close, 'away'); or an answer
+   * of her call waits for a session (#held) or runs for one: Halves closes a session that Koe's pathway leaves for any of them.
+   */
   get owing() {
-    return this.#owed.waiting.length > 0 || this.#owed.sent.length > 0 || this.#notes.some((n) => n.wake) || this.#given.some((n) => n.wake);
+    return this.#owed.waiting.length > 0 || this.#owed.sent.length > 0 || this.#notes.some((n) => n.wake) || this.#given.some((n) => n.wake) || this.#held.length > 0 || this.#keepsCall();
   }
 
   /** Opening or reconnecting, Koe's turn or voice, a tool, or the user speaking. */
@@ -409,14 +412,15 @@ export class LiveKoe {
    * The dock's state, as a half's (spec §16.3). Until a tap's open settles she is "opening", never asleep, and Listening (the cue to speak) comes
    * only once the microphone hears; a session opening to speak (a note, a typed line) shows her thinking (drive 3, D5), with Thinking… in the sign beside
    * its Stop (State.work). A turn the user cut isn't thinking: its rest may still come from a provider that has no cut. Closed with a call of hers running for this
-   * work (one the page's close left running), she is thinking too, the Stop beside it (stop()); one her sleep left running answers nobody. @returns {import('../agent/loop.js').State}
+   * work (one the page's close left running), she is thinking too, the Stop beside it (stop()), also in a session opened again meanwhile (no turn of hers goes on in it, and a listening one says
+   * Listening); one her sleep left running answers nobody. @returns {import('../agent/loop.js').State}
    */
   get view() {
     const ready = this.#readying ? 'opening' : 'thinking';
     const rest = this.#readying ? 'opening' : 'sleeping';
-    const name = this.state === 'opening' ? ready : this.state === 'closed' ? (!this.#readying && this.#keepsCall() ? 'thinking' : rest) : this.#sounding ? 'speaking'
+    const name = this.state === 'opening' ? ready : this.state === 'closed' ? (!this.#readying && this.#orphan() ? 'thinking' : rest) : this.#sounding ? 'speaking'
       : this.#input?.active ? 'hearing' : (this.#t && !this.#t.cut) || this.#pending || this.#queue.length || this.#urgent || (this.#due?.more && !this.#stopped) ? 'thinking' : this.#input && !this.listening ? ready
-        : this.listening ? (this.#ignoring ? 'ignoring' : 'listening') : rest;
+        : this.listening ? (this.#ignoring ? 'ignoring' : 'listening') : this.#orphan() ? 'thinking' : rest;
     return { name, label: LABELS[name], ...(name === 'thinking' ? { work: t`Thinking…` } : {}) };
   }
 
@@ -635,8 +639,11 @@ export class LiveKoe {
       return null;
     }
     this.#s = s;
-    // Fresh or refused: it never saw her call, so nothing she says after it comes.
-    if (!resume && this.#due?.text === '') this.#answer(undefined);
+    // Fresh or refused: it never saw her call, so nothing she says after it comes (a line's answer, still due, comes as it does).
+    if (!resume && this.#due) {
+      if (this.#due.text === '') this.#answer(undefined);
+      else this.#due.more = false;
+    }
     // Her calls' held answers, first (#held). What she says after one is due in a resumed session, as at a drop's resume; a fresh one is not waited on, as for an answer from a
     // drop's move (the line above), and what waits goes in after it (real Gemini 3.8 Live, 2026-12-06: a recap a drop cut, so asked again beside its lookup's answer, told 4 of 5).
     this.#heldYet();
@@ -848,6 +855,12 @@ export class LiveKoe {
       this.#work = new AbortController();
       this.#held = []; // her calls' answers that waited for the next session: there is none for that work now
       this.#handle = undefined;
+    }
+    // Koe leaves Live (its model rests or goes, or Live is off): her calls' answers, held or still to come, have no session to go into, and what comes back may be another model. Her lookup
+    // runs out, as one her sleep leaves does, answering nobody; the handle stays.
+    if (why === 'pathway') {
+      this.#held = [];
+      this.#work = new AbortController();
     }
     if (forget) {
       this.#notes = [];
@@ -2135,6 +2148,11 @@ export class LiveKoe {
    */
   #keepsCall(spoken = false) {
     return this.#calls.some((c) => c.work === this.#work && !(spoken && c.silent)) && Boolean(this.#handle || this.#s?.handle);
+  }
+
+  /** A call of hers for this work runs that no session up holds: the one it was made in is closed (the page's close left it running), and its answer is kept (#keepsCall). */
+  #orphan() {
+    return this.#keepsCall() && this.#calls.some((c) => c.work === this.#work && c.s !== this.#s);
   }
 
   /**
