@@ -1,9 +1,10 @@
 // With Koe · Live, a call of hers (a lookup) that ends while annai is away, or while her session comes back, is answered in the session that comes back for that
 // conversation: its answer is held (live.js #held) and goes in right after that session's setupComplete (#connect), resumed or fresh. Real Gemini 3.8 Live (2026-12-20):
-// a session resumed with the handle still carries the open call and takes and uses its answer sent right after setupComplete (about 80 of 80, close or drop, away up
-// to 295 s); a fresh session that never saw the call takes and uses it too (6 of 6); a handle about 5 minutes old is refused with 1008 "not found or expired", which
-// #resume turns into a fresh session. A held answer goes with the closes that drop the handle and her work: the Stop, another conversation, Start fresh, Erase, her
-// sleep. While away with her lookup running, the dock shows it as her work (Thinking…) with the sign's Stop, which stops it (the user, 2026-11-30, "Tap always talks":
+// a session resumed with the handle still carries the open call and takes and uses its answer sent right after setupComplete (62 of 62: close or drop, away 0.5 to 295 s, 94
+// resumes in all); a late answer too (32 of 32); a fresh session that never saw the call, with no conversation context, takes and uses it too (6 of 6); a handle about 5 minutes
+// old is refused with 1008 "not found or expired", which #resume turns into a fresh session. A held answer goes with the closes that drop the handle and her work (the Stop,
+// another conversation, Start fresh, Erase, her sleep) and with Koe leaving Live; it is let go once older than the handle's life (HELD_MS); only where the provider gives resume
+// handles is it held; the session opened for it has no microphone before her words; the page's close gives no card for a lookup whose answer is held. While away with her lookup running, the dock shows it as her work (Thinking…) with the sign's Stop, which stops it (the user, 2026-11-30, "Tap always talks":
 // "Stop is always its own button beside "Thinking…" or "Working on…": it stops her without opening the microphone"). The goal: the user, 2026-11-21, "live voice
 // does not work consistently"; 2026-10-19, "we are an agent on the go possibly with spotty internet." Each test fails on main but those marked (a pin). Lines are synthetic.
 import { test } from 'node:test';
@@ -21,7 +22,8 @@ const LOOKUP = { said: 'Let me look.', audio: tone(0.2), tool: { name: 'list', a
 const NEXT = { said: 'Two files.', audio: tone(0.2) };
 const wait = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 // What goes over the loopback socket to the stand-in and back: measured with 28 test processes at once on this 32-core host (live-away-card.test.js, 2026-12-14),
-// a line reached the stand-in in 63 ms at the worst. 800 ms is over three times that, for something that must not come.
+// a line reached the stand-in in 63 ms at the worst, and a tap's session was listening in 253 ms. 800 ms is about twelve times the first and over three times the second, for
+// something that must not come.
 const SETTLE_MS = 800;
 
 /** The page out of view (visibilitychange to hidden: the app's hush('away')), or back in view (shown()). @param {any} k @param {boolean} on */
@@ -197,11 +199,11 @@ test('the dock while away with her lookup running: her work (Thinking…) beside
 });
 
 // The closes that drop the handle and her work let go of the held answer too. Main sends no such answer at all, so these pass there (a pin), but for the Stop after her lookup
-// ended: on main a Stop with nothing of hers running kept the handle, and the next session resumed; a held answer is hers, so the Stop now lets go of both. Each fails where a
-// held answer outlives that close.
+// ended: on main a Stop with nothing of hers running kept the handle, and the next session resumed; a held answer is hers, so the Stop now lets go of both. Those with her
+// lookup already ended fail where a held answer outlives that close; those with it still running pin the work check (a call's answer for a work that is gone goes nowhere).
 for (const how of /** @type {const} */ (['the Stop', 'another conversation'])) {
   for (const ended of [false, true]) {
-    test(`${how} while away, her lookup ${ended ? 'already ended (its answer held)' : 'still running'}: the held answer goes, and nothing is sent later${how === 'the Stop' && ended ? '' : ' (a pin)'}`, async () => {
+    test(`${how} while away, her lookup ${ended ? 'already ended (its answer held): the held answer goes' : 'still running: its answer goes nowhere'}, and nothing is sent later${how === 'the Stop' && ended ? '' : ' (a pin)'}`, async () => {
       const k = await liveKit([LOOKUP, NEXT]);
       const c = calls(k);
       try {
@@ -243,6 +245,7 @@ test('her sleep while her lookup runs: the lookup is no work of the dock\'s (a p
     assert.equal(c.done, 0, 'her lookup still runs');
     assert.equal(k.agent.live.view.name, 'sleeping');
     assert.equal(k.agent.state.name, 'sleeping');
+    assert.equal(c.signals[0].aborted, false, 'her sleep ends nothing of hers: her lookup is not stopped');
     c.release();
     await until(() => c.done === 1, 5000);
     await wait(SETTLE_MS);
@@ -385,7 +388,8 @@ test('her silent call ends while annai is away: back in view no session opens fo
     k.agent.tap();
     await soon(async () => answers(k).length > 0, 10_000);
     inRightAfterSetup(k, 'already_told');
-    await wait(SETTLE_MS);
+    await wait(2500); // longer than her wait for what she says after a call would run (SILENT_S, 1 s on this kit's clock)
+    assert.deepEqual(await silences(k), [], 'a silent answer waits for no words after it');
     assert.equal(micOpens(k), 1, 'the tap\'s own microphone only');
   } finally {
     c.release();
@@ -550,6 +554,8 @@ test('a drop, a line typed while the session connects again and her lookup answe
     await soon(async () => answers(k).length > 0, 10_000);
     await wait(300);
     assert.deepEqual(setups(k), ['fresh', 'resume', 'fresh']);
+    const o = order(k);
+    assert.deepEqual(o.slice(o.lastIndexOf('setup') + 1, o.lastIndexOf('setup') + 3), ['toolResponse', 'clientContent'], 'her call\'s answer first, then the line typed while the session connected again');
     assert.equal(k.agent.tap(), 'listening', 'her answer to the line is due, nothing after her call');
   } finally {
     c.release();
@@ -626,6 +632,61 @@ test('her lookup still runs when Koe leaves Live while annai is away, and ends a
     await until(() => k.agent.live.listening, 5000);
     await wait(SETTLE_MS);
     assert.deepEqual(answers(k), [], 'Koe left Live while it ran: nothing is sent');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+// A resumed session waits for what she says after the held answer (#due.more, as at a drop's resume): what waited (a note for the traveller) goes in only once her words come or the wait
+// (SILENT_S, 1 s on this kit's clock) runs out; a fresh one is not waited on (live-recap-drop.test.js pins that shape).
+test('her lookup ends while away, a note waits for the page: the resumed session takes the answer and waits for her words; the note goes in once that wait has run out', async () => {
+  const k = await liveKit([LOOKUP, NEXT]);
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    tell(k); // a note for the traveller, waiting for the page
+    c.release();
+    await until(() => c.done === 1, 5000);
+    hidden(k, false);
+    await soon(async () => answers(k).length > 0, 10_000);
+    const after = () => { const o = order(k); return o.slice(o.lastIndexOf('setup') + 1); };
+    await wait(300);
+    assert.deepEqual(after(), ['toolResponse'], 'only her call\'s answer so far: her words after it are waited for');
+    await soon(async () => after().length > 1, 5000);
+    assert.deepEqual(after(), ['toolResponse', 'clientContent'], 'the note went in once the wait had run out');
+    assert.equal(notesIn(k).length, 1);
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+// A held answer is sent into one session only: a later session of that conversation (another away and back, a tap) is sent nothing of it.
+test('her lookup ends while away, its answer goes into the session that comes back; away again and back with a tap: that session gets no second copy', async () => {
+  const k = await liveKit([LOOKUP, NEXT]);
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    hidden(k, false);
+    await soon(async () => answers(k).length > 0, 10_000);
+    await wait(2500);
+    await idleAtOnce(k, 5000);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(setups(k), ['fresh', 'resume', 'resume']);
+    assert.deepEqual(answers(k), ['list'], 'once, in the first session that came back');
   } finally {
     c.release();
     await end(k);
