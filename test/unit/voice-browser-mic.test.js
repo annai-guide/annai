@@ -219,3 +219,36 @@ test('a live tap whose capture module hangs, then the Stop: no microphone is lef
     await k.done();
   }
 });
+
+// The dictation path of the same plugin (the browser suite has this sequence on a real engine's types; the plugin's own code runs here): words coming before their line is final
+// are speech under way, once, whether or not a speech start came before them, so the loop's microphone end waits for the line (spec §10.4).
+test('dictation: words coming before their line is final are speech under way, once, even with no speech start of their own (a later line of one run); its final words end it', () => {
+  const g = /** @type {any} */ (globalThis);
+  const savedRecognition = [g.SpeechRecognition, g.webkitSpeechRecognition];
+  /** @type {any[]} */
+  const made = [];
+  g.SpeechRecognition = class {
+    constructor() { made.push(this); }
+    start() {}
+    abort() {}
+  };
+  try {
+    /** @type {string[]} */
+    const got = [];
+    const session = /** @type {any} */ (browserPlatform().dictation).open({
+      onSegment: (/** @type {string} */ text) => got.push(`words ${text}`), onSpeech: () => got.push('speech'), onQuiet: () => got.push('quiet'), onError: (/** @type {Error} */ e) => got.push(`error ${e.message}`),
+    });
+    const r = made[0];
+    const result = (/** @type {string} */ text, /** @type {boolean} */ isFinal) => ({ resultIndex: 0, results: [Object.assign([{ transcript: text }], { isFinal })] });
+    r.onresult(result('the', false)); // no speech start before it: a later line of the same run
+    r.onresult(result('the beach', false));
+    r.onresult(result('the beach house', true));
+    r.onspeechstart(); // a line that has its start: once
+    r.onresult(result('and', false));
+    r.onresult(result(' ', true)); // no words came of it
+    session.close();
+    assert.deepEqual(got, ['speech', 'words the beach house', 'speech', 'quiet']);
+  } finally {
+    [g.SpeechRecognition, g.webkitSpeechRecognition] = savedRecognition;
+  }
+});

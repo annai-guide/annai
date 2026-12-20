@@ -52,6 +52,19 @@ test('a voice that fails partway is benched; the same sentence plays on the next
   assert.deepEqual(done.voices, ['v1', 'v2']);
 });
 
+test("a sentence no voice could say keeps her last sound's time as the end: what the window after she spoke counts from is when the sentence before it ended, not when the failing voice gave up", async (t) => {
+  useClock(t);
+  const p = fakePlatform({ playMs: 100 });
+  const v = fakeVoices(['v1'], { failing: { v1: 'Second' }, fetchMs: 500 });
+  const u = speaker(v, p).begin();
+  const t0 = Date.now();
+  u.end('First sentence here. Second sentence follows.');
+  const done = await u.done;
+  assert.equal(done.failed, 'no-voice');
+  assert.equal(done.heard, 'First sentence here.');
+  assert.equal(done.endedAt - t0, 600, 'the first sentence ended 600 ms on (500 ms fetched, 100 ms played); the second failed at 1000 ms');
+});
+
 test('done names the voices that failed and why, for the Voice test to say before who spoke (the second emulator re-check, N39)', async (t) => {
   useClock(t);
   const p = fakePlatform();
@@ -321,6 +334,18 @@ test('a kept clip plays its whole text with no request: one take, one sentence s
   assert.equal(done.heard, KEPT_TEXT);
   assert.deepEqual(done.voices, ['v1']);
   assert.deepEqual(p.sessions, ['playback']);
+});
+
+test("a kept clip's end is when its playback ended, which the window after she spoke counts from, not when it began (part 5, §3)", async (t) => {
+  useClock(t);
+  const p = fakePlatform({ playMs: 300 });
+  const v = fakeVoices(['v1']);
+  const u = speaker(v, p).begin({ ahead: kept() });
+  const t0 = Date.now();
+  u.end(KEPT_TEXT);
+  const done = await u.done;
+  assert.equal(done.heard, KEPT_TEXT);
+  assert.equal(done.endedAt - t0, 300, 'her last sound ended 300 ms after the clip began to play');
 });
 
 test('a kept clip stopped mid-way: cut at the word the fraction reaches, heard up to there; none in Japanese, which has no spaces (part 5, §3)', async (t) => {

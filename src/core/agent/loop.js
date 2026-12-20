@@ -51,7 +51,7 @@ import { thrownWords } from '../errors.js';
  *   answer" in place of "Reminder"; plan: a plan watch's, the data its words for the user are made from (text is the English a model reads);
  *   prepared: a piece Shiori wrote ahead on a plan item (plan ahead), said as written: text is the piece, and this the item's path ("/trip/plan/x.json") and title
  * @typedef {{ path: string, region?: number[] }} SentPhoto a photo the user sends: a path, and a part of it
- * @typedef {{ kind: WakeKind, text: string, plugin?: string, scope?: string, photos?: SentPhoto[], heard?: import('../voice/resolve.js').Heard, gate?: string, fallbacks?: Reminder[], aloud?: boolean, window?: boolean,
+ * @typedef {{ kind: WakeKind, text: string, plugin?: string, scope?: string, photos?: SentPhoto[], heard?: import('../voice/resolve.js').Heard, gate?: string, fallbacks?: Reminder[], aloud?: boolean, window?: number,
  *   logged?: boolean, from?: 'koe' | 'kokoro', note?: string, mode?: 'append' | 'immediate', again?: boolean, at?: number, input?: boolean, why?: string,
  *   call?: { name: string, input: any }, seq?: number, forUser?: string, retold?: boolean, files?: string[], titles?: string[],
  *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean, fleeting?: boolean }} Wake
@@ -63,7 +63,7 @@ import { thrownWords } from '../errors.js';
  *   written into another conversation, the one it came from
  *   files, titles: a file wake's paths, and what a trigger's watches are for: the screens' data for its line
  *   scope: the conversation it was meant for, set as it comes (wake: the one open then) or when it is queued, and kept: one that lands once another is open is written there (#keepFor); heard: what the microphone heard (spec §6.1); gate: what the quick-decision gate made of it;
- *   fallbacks: what annai shows and says by itself if no model answers (spec §11.3); aloud: this turn is spoken even with voice off (the user asked to hear her, spec §13); window: it was heard in the window after she spoke, so it may not be for her (it owes no answer);
+ *   fallbacks: what annai shows and says by itself if no model answers (spec §11.3); aloud: this turn is spoken even with voice off (the user asked to hear her, spec §13); window: it was heard in the window after she spoke, so it may not be for her (it owes no answer), and that window's end (the turn it starts listens to it, #facts.until);
  *   logged: its lines are in the log already (the other half's), so only the wake is written; from, note, mode: a note's half, words and mode;
  *   again: the user tapped Try again after a turn that said nothing to them: the turn is theirs; at: when it was queued (GATHER's cap counts from it);
  *   input: it comes from the user's input (Koe answering what was heard), so a turn gathers for it; why: a note's reason (NoteWhy);
@@ -82,16 +82,20 @@ import { thrownWords } from '../errors.js';
  *   what a turn's requests keep from its first step to its end (the keep-reasoning design §3): the system text (rebuilt only from a new snapshot,
  *   after housekeeping), the tools and provider tools, the reasoning level, the half's rule for its messages, and where the previous turn began;
  *   wake: the turn's wake, whose window (Transcript.windowFrom) the step request and the warm summary read
- * @typedef {{ owner: 'tap' | 'turn' | 'after', tap: boolean, by: number, timer?: ReturnType<typeof setTimeout>, scope: string, session: { stop(): void, kind?: string } | null }} Ear
- *   a microphone open (spec §10.4). owner: how it ends; tap: a tap opened or claimed it, until her turn takes it: a line begun in it is for her (#route);
- *   by: when it closes by itself (#armEar), 0 for her turn's, except one that a line joining her work made her turn's, which keeps the tap's (#route); timer: that close; scope: its conversation (#route)
- * @typedef {{ id: string, kind: 'ask' | 'wait', resolve: (v: Got) => void, listening?: boolean, hold?: () => void, arm?: () => void, tool?: boolean, byHand?: boolean, ear?: Ear,
+ * @typedef {{ owner: 'tap' | 'turn' | 'after', by: number, mark: number, timer?: ReturnType<typeof setTimeout>, scope: string, session: { stop(): void, kind?: string } | null }} Ear
+ *   a microphone open (spec §10.4). owner: whose it is: a tap's (a line begun in it is for her, #route; it outlives her turn's end), her turn's (her own listening's, from its open,
+ *   or a tap's once she took a line from it), or the window after she spoke's; by: its one end, given as it opens, as a tap claims it or as her turn's becomes the window (#openEarNow,
+ *   #after), which nothing said or judged moves (#armEar); mark: new as it opens and at each tap's claim (#marks); timer: that close; scope: its conversation (#route)
+ * @typedef {{ id: string, kind: 'ask' | 'wait', resolve: (v: Got) => void, listening?: boolean, hold?: () => void, arm?: () => void, tool?: boolean, byHand?: boolean, ear?: Ear, by?: number,
  *   ask?: { no: (heard: string) => string | null, wake: string, answer: string, scope: string, heard: Map<string, AskLine>, armed: { line: AskLine, chosen: string } | null, settle: any } }} Pending
- *   waiting for the user; listening: an answer may be spoken; hold and arm: her own listening's limit (#listenFor's; none: byTap); tool: the wait tool's;
- *   byHand: set once this half's own listening for its answer is over, or never opens (#remindWaiting); ear: the microphone listening for it (#closeEar);
- *   ask: annai's own card's (confirm): answer: its call's id, its heard lines' mark; armed: the newest listed no
- * @typedef {{ id: string, her?: boolean, kept?: boolean, text?: string, h?: Heard, gate?: string }} AskLine  heard while annai's card waits: her: begun over
- *   her voice; kept: the verdict, once it comes; h: this half's own segment
+ *   waiting for the user; listening: an answer may be spoken; hold and arm: her own listening's limit (#listenFor's; none: any open microphone hears it, as for annai's card,
+ *   a question by hand or a wait for typing; arm gone, hold kept: her wait's or speak's time passed with a line still being judged, whose verdict alone answers it, and for her question by hand); tool: the wait tool's;
+ *   byHand: set once this half's own listening for its answer is over, or never opens (#remindWaiting); ear: the microphone listening for it (#closeEar); by: the end of the one it opens (#listenAgain's too);
+ *   ask: annai's own card's (confirm): answer: its call's id, which its heard lines are written with; armed: the newest listed no
+ * @typedef {{ id: string, her?: boolean, kept?: boolean, text?: string, h?: Heard, gate?: string, mark?: number }} AskLine  heard while annai's card waits: her: begun over
+ *   her voice; kept: the verdict, once it comes; h: this half's own segment; mark: its Began's (#settleAsk)
+ * @typedef {{ at: number, over: boolean, tap: boolean, mark?: number }} Began  a line as its speech began: when, over her voice, in a tap's microphone, and that
+ *   microphone's mark then (Ear.mark): a line takes it for her turn only if no tap has claimed it since (#route)
  * @typedef {{ name: StateName, label: string, work?: string, detail?: string, wait?: 'ask' | 'wait', over?: StateName, sending?: true, rate?: { ms: number } }} State  name: her look;
  *   label: the dock's words under her (LABELS), what a tap does; work: the sign's words while her turn works (Thinking…, Sending…, Waiting N s, Working on …), shown
  *   beside its Stop, absent when no turn works or she only speaks or listens for an answer (a tap's microphone while she works keeps it: name is then
@@ -331,8 +335,6 @@ const inside = (p, root) => typeof p === 'string' && root.test(p) && !p.split('/
 const words = (x) => typeof x === 'string' && x.trim() !== '';
 /** What a line's words arm: a no, on annai's list, at any time (declining is safe); nothing begun over her voice. @param {NonNullable<Pending['ask']>} ask @param {AskLine} l */
 const askSaid = (ask, l) => (l.her || l.text === undefined ? null : ask.no(l.text));
-/** Only a tap's microphone hears this answer (no listening of her own: annai's card, a question by hand, a wait for typing). @param {Pending} p */
-const byTap = (p) => !p.arm;
 /** What ends a wait, or a question, at once: a line of the user's, queued while she worked, which follows whole, its photos and files with it (#earlier). */
 const EARLIER = Object.freeze({
   spoke: /* en */ 'Not listening for an answer: the user spoke while you were thinking; it follows.',
@@ -485,10 +487,12 @@ export class Agent {
   /** Speech streaming in, by speak call (spec §10.1). @type {Map<string, import('../voice/speaker.js').Utterance>} */
   #utterances = new Map();
   /**
-   * The listening window (spec §10.4), and who opened it: a tap (until the first thing said, or its 8 s), the turn (until it ends), or the time after a turn
-   * that spoke and didn't sleep (a silence; what is heard goes through the gate). @type {Ear | null}
+   * The listening window (spec §10.4), and whose it is: a tap's, her turn's, or the window after a turn that spoke and didn't sleep (what is heard goes through
+   * the gate); each closes at its own end, set as it opens or as a tap claims it, or sooner (her turn's end, her speaking, a Stop). @type {Ear | null}
    */
   #ear = null;
+  /** The last mark given (Ear.mark). */
+  #marks = 0;
   /** Openings of the window, one at a time. @type {Promise<unknown>} */
   #earLock = Promise.resolve();
   /** Heard segments are handled one at a time, in order. @type {Promise<void>} */
@@ -515,8 +519,6 @@ export class Agent {
   #simScope = null;
   /** This turn speaks because the user asked to hear her, with voice mode off: it doesn't listen (spec §10.5, §6.2). */
   #aloudOnly = false;
-  /** When the window after she spoke ends (#after). */
-  #afterBy = 0;
   #afterOpening = false;
   /** Write-downs that failed, by segment id (WRITE_TRIES). @type {Map<string, number>} */
   #writeTries = new Map();
@@ -549,10 +551,11 @@ export class Agent {
   /** Every hand-over the turn running took, oldest first (ToolCall.handovers). @type {string[]} */
   #handovers = [];
   /**
-   * What the running turn did (Half.ended). answeredAt: how often she had reached the user when they last answered her question, or typed into her wait or
+   * What the running turn did (Half.ended). until: when the window after she spoke ends (#say sets it from her last sound; a line heard in that window
+   * carries it in, Wake.window), else 0: no later turn's wait runs on to it (#listenFor). answeredAt: how often she had reached the user when they last answered her question, or typed into her wait or
    * the listening after her line; that line is owed a reply while she hasn't reached them since (#answerAsk, #answer).
    */
-  #facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: false, wrote: false, answeredAt: /** @type {number | null} */ (null), kinds: /** @type {string[]} */ ([]) };
+  #facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: false, until: 0, wrote: false, answeredAt: /** @type {number | null} */ (null), kinds: /** @type {string[]} */ ([]) };
   /** The user stopped the running turn (a tap, or the sign's Stop), not annai opening another conversation. */
   #userStop = false;
   /** The user's stops so far (stop(), interrupt()): a microphone open asked before one opens nothing (#openEar). */
@@ -605,7 +608,7 @@ export class Agent {
   #gathering = false;
   /** The microphone hears the user now: from speech starting until its segment comes, or it wasn't speech (GATHER). */
   #speaking = false;
-  /** When the speech going on began, whether annai's voice played then, and in a tap's microphone, until it ends (a click, or its segment). @type {{ at: number, over: boolean, tap: boolean } | null} */
+  /** The speech going on, as it began, until it ends (a click, or its segment). @type {Began | null} */
   #start = null;
   /** The role's list as the last turn found it: the warm model goes first only while the user hasn't changed it. @type {string | null} */
   #order = null;
@@ -791,9 +794,15 @@ export class Agent {
     }
   }
 
+  /** While a tap's microphone opens or is open (#tapping, owner 'tap'), the dock shows it: "One moment…" until it can hear, then Listening, Hearing you while they speak. @returns {StateName | null} */
+  #tapLook() {
+    if (!this.#tapping && this.#ear?.owner !== 'tap') return null;
+    return !this.#ear?.session ? 'opening' : this.#speaking ? 'hearing' : 'listening';
+  }
+
   /**
-   * The dock's state. Thinking or away is her turn's work, kept (#work) for the sign's words (State.work); while a tap's microphone opens or is open
-   * (#tapping, ear.tap) the dock shows it listening instead ("One moment…", Listening, Hearing you), and the sign keeps her work (spec §10.4, §16.3).
+   * The dock's state. Thinking or away is her turn's work, kept (#work) for the sign's words (State.work); a tap's microphone shows instead (#tapLook), and the
+   * sign keeps her work (spec §10.4, §16.3).
    * @param {StateName} name @param {{ detail?: string, wait?: 'ask' | 'wait' }} [o] detail: what she is away doing; wait: what a waiting waits for
    */
   #setState(name, { detail, wait } = {}) {
@@ -803,7 +812,8 @@ export class Agent {
       // wind-down, and the lines said into it), else the Stop's sleeping.
       const stopped = this.#abort?.signal.aborted && !this.state.work;
       if (this.#busy && !stopped) this.#work = { name, ...(name === 'away' && detail ? { detail } : {}) };
-      if (this.#tapping || this.#ear?.tap) name = !this.#ear?.session ? 'opening' : this.#speaking ? 'hearing' : 'listening';
+      const tap = this.#tapLook();
+      if (tap) name = tap;
       else if (stopped) name = this.#ear?.session ? (this.#speaking ? 'hearing' : 'listening') : this.online() ? 'sleeping' : 'offline';
     }
     // Thinking or away shows her work even while her turn waits on something (a verdict, after her listening closed): the dock looks busy, so the sign
@@ -1413,7 +1423,7 @@ export class Agent {
       if (!last.h) {
         return void p.resolve(chosen ? { voiced: chosen } : { spoke: last.id });
       }
-      this.#turnsEar(p.ear);
+      if (last.mark === p.ear?.mark) this.#turnsEar(p.ear); // not one a tap has claimed since the line began (Began)
       this.#setState('thinking');
       // Unanswered, it carries all they said, in order; an answer, its own line.
       const also = chosen ? [] : lines.flatMap((l) => (l.h && l !== last ? [{ heard: l.h, gate: l.gate }] : []));
@@ -1840,7 +1850,7 @@ export class Agent {
       this.#abort = null;
       this.#owing = this.#owedNow = this.#owedCut = null;
       this.#noteOwed = () => false;
-      this.#rest(); // a tap's window outlives the turn until something is said, or 8 s from here (spec §10.4)
+      this.#rest();
       this.#settle();
       this.#schedule();
       if (threw && this.#queue.length) this.#drain();
@@ -1848,14 +1858,12 @@ export class Agent {
   }
 
   /**
-   * Every busy spell's end comes here (a turn's, housekeeping's, Summarize now's, Start fresh's). A tap's window outlives it until something is said, or 8 s
-   * from here, as a tap that finds her free gets (#tapListen; spec §10.4). The dock says she listens while a window is open, else sleeps; the end is armed again.
+   * Every busy spell's end comes here (a turn's, housekeeping's, Summarize now's, Start fresh's): an open microphone outlives it to its own end (spec §10.4), and the
+   * dock shows a tap's (#tapLook), or Listening for the window after she spoke, else she sleeps.
    */
   #rest() {
     this.#work = null;
-    if (this.#ear?.owner === 'tap') this.#ear.by = Date.now() + LISTEN_S * this.secondMs;
-    this.#setState(this.#window() ? 'listening' : this.online() ? 'sleeping' : 'offline');
-    this.#armEar();
+    this.#setState(this.#tapLook() ?? (this.#window() ? 'listening' : this.online() ? 'sleeping' : 'offline'));
   }
 
   /** A due housekeeping waits for this pause, then runs warm shortly before the cache expires (spec §6.5); if it is out already, the next cold turn does it. */
@@ -2541,7 +2549,7 @@ export class Agent {
       await this.#half.ready?.(); // the half's rules are known (Halves reads the settings as annai starts)
       await this.#workOutVoice(wakes);
       this.#heardBy = null;
-      this.#facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: wakes.some((w) => w.window), wrote: false, answeredAt: null, kinds: wakes.map((w) => w.kind) };
+      this.#facts = { finalText: '', told: false, slept: false, closed: false, spoke: false, aloud: wakes.some((w) => w.window), until: Math.max(0, ...wakes.map((w) => w.window ?? 0)), wrote: false, answeredAt: null, kinds: wakes.map((w) => w.kind) };
       // Shiori became two halves, or one again.
       if (this.transcript.half !== this.#rules()) await this.#serially(() => this.reread());
       // Calls a turn left open (the phone refused their results, or an open's repair) get them before this turn's first line, so its requests hold
@@ -3830,7 +3838,7 @@ export class Agent {
     return new Promise((resolve) => {
       /** @type {ReturnType<typeof setTimeout> | undefined} */
       let timer;
-      // No microphone of hers listens for it here (byHand: her question's mark); a tap's may (byTap).
+      // Her listening opens no microphone here (byHand: her question's flag); any open one serves it.
       /** @type {Pending} */
       const pending = { id, kind, tool: kind === 'wait', byHand: kind === 'ask', resolve: (v) => { clearTimeout(timer); resolve(v); } };
       this.#pending = pending;
@@ -3877,7 +3885,8 @@ export class Agent {
     const p = this.#pending;
     // arm: her own listening's, its timer ending it.
     const again = () => this.#pending === p && p?.arm && !p.listening && this.#half.voice() && this.voice?.on;
-    if (!again() || (await this.#openEar('turn'))) return;
+    // Her own microphone again, to the end it had (one gone as it opens is closed then: #openEarNow).
+    if (!again() || (await this.#openEar('turn', () => /** @type {number} */ (/** @type {Pending} */ (p).by)))) return;
     if (again()) {
       Object.assign(/** @type {Pending} */ (p), { listening: true, ear: this.#ear });
       this.#voiceNow = true; // the answer is spoken: her reply to it is said, and she may listen on
@@ -4020,7 +4029,8 @@ export class Agent {
       u = voice.speaker.begin({ reply: call.wake });
       if (this.#cut) u.stop();
     }
-    if (!u.stopped) {
+    // While her words are said the microphone closes; one open after they ended (a tap's, or an earlier call's listening) stays.
+    if (!u.stopped && voice.speaker.speaking) {
       this.#closeEar('speaking');
       this.#setState('speaking');
     }
@@ -4030,7 +4040,7 @@ export class Agent {
     const { silenceSeconds } = await voice.settings();
     if (spoken.heard) {
       this.#facts.aloud = true;
-      this.#afterBy = Date.now() + silenceSeconds * this.secondMs;
+      this.#facts.until = spoken.endedAt + silenceSeconds * this.secondMs; // from her last sound, not from when this call runs
     }
     // Cut with the turn (an open, the user's Stop): its result is written already, and it listens for nothing.
     if (call.signal.aborted) return spokenText(spoken);
@@ -4056,7 +4066,7 @@ export class Agent {
     if (call.more && (call.more !== 'ask' || !spoken.cut)) return before;
     /* en */
     if (this.#aloudOnly) return `${before} Voice mode is off, so you didn't listen; the user may type.`;
-    const got = await this.#listenFor(call, 'wait', silenceSeconds, false, Boolean(call.last));
+    const got = await this.#listenFor(call, 'wait', silenceSeconds);
     const answer = await this.#answer(before, got, call, /* en */ `Heard nothing (${silenceSeconds} seconds).`);
     // Its window passed in silence, or with Keep my music playing nothing listened (a tap's microphone would have): she would only call sleep, so the turn
     // ends here, for no model call.
@@ -4066,7 +4076,7 @@ export class Agent {
 
   /**
    * ask with voice on (spec §7.1): the question is spoken; the answer is a tap, typing, or speech.
-   * Listening stops after the silence limit; the buttons keep waiting.
+   * Listening stops after her question's 8 s (LISTEN_S), and the microphone it opened ends with them; the buttons keep waiting.
    * @param {string} question @param {any} call
    */
   async #askAloud(question, call) {
@@ -4143,9 +4153,9 @@ export class Agent {
    * listen: it reaches her at once. Chatter or a noise neither ends the silence nor restarts it; it is not armed while someone speaks
    * (a line across its time is heard to its end). What happens at its time is `over`'s.
    * @param {{ id: string, signal?: AbortSignal }} call a stopped turn's call listens for no one, and leaves nothing waiting (as #waitFor)
-   * @param {'wait' | 'ask'} kind @param {number} seconds @param {boolean} [tool] the wait tool's @param {boolean} [last] speak as her reply's last call @returns {Promise<Got>}
+   * @param {'wait' | 'ask'} kind @param {number} seconds @param {boolean} [tool] the wait tool's @returns {Promise<Got>}
    */
-  async #listenFor({ id, signal }, kind, seconds, tool = false, last = false) {
+  async #listenFor({ id, signal }, kind, seconds, tool = false) {
     if (signal?.aborted) return { stopped: true };
     // Looked at again once the microphone is open: what came while it opened found no wait.
     const queued = () => this.#earlier(kind) ?? (kind === 'wait' ? this.#cameDue(tool) : null);
@@ -4153,13 +4163,15 @@ export class Agent {
     if (got) return got;
     if (!this.#half.voice()) return { deaf: /* en */ 'the other half has the microphone now.' };
     const had = this.#ear;
-    const deaf = await this.#openEar('turn');
+    // A microphone it opens ends with her listening, or for speak and wait with the window after she spoke where later: a short wait after her line closes nothing that her turn's end reopens.
+    const mine = () => (kind === 'ask' ? Date.now() + seconds * this.secondMs : Math.max(Date.now() + seconds * this.secondMs, this.#facts.until));
+    const deaf = await this.#openEar('turn', mine);
     if (deaf) return { deaf };
     if (signal?.aborted) {
       if (!had && this.#ear?.owner === 'turn') this.#closeEar(); // the turn ended while it opened: nothing is left listening
       return { stopped: true };
     }
-    if ((got = queued())) return got;
+    if ((got = queued())) return got; // the microphone it opened ends at its own end
     return new Promise((resolve) => {
       /** @type {ReturnType<typeof setTimeout> | undefined} */
       let timer;
@@ -4169,29 +4181,32 @@ export class Agent {
         if (this.#speaking) return; // their line's end arms it again (#heard)
         timer = setTimeout(over, Math.max(0, by - Date.now()));
       };
-      // Its time, nobody speaking (arm). Lines heard in time may still answer (#closeEar's door; speak and wait: the one routed now). With none, they end before the
-      // close, and the close's door shows her work; with one, the close is followed by Thinking… (below) until that line is judged. Her question's closes a microphone with no end of its own, or a tap's still opening.
+      // Its time, nobody speaking (arm). Lines heard in time may still answer (#closeEar's door; speak and wait: the one routed now, whose verdict alone answers it,
+      // the wait no longer listening and holding nothing open). Her turn's microphone whose end has passed closes now; a tap's, or one whose end is still to come, ends by it (#armEar).
       const over = () => {
         const routing = this.#routing;
-        if (kind !== 'ask' && !routing) end();
-        const close = kind === 'ask' ? !this.#ear?.by && !this.#tapping : last && this.#ear?.owner === 'turn';
+        if (kind !== 'ask') {
+          Object.assign(pending, { listening: false, arm: undefined });
+          if (!routing) end();
+        }
+        const close = this.#ear?.owner === 'turn' && this.#ear.by <= Date.now();
         if (close) this.#closeEar();
         if (kind === 'ask') {
           Object.assign(pending, { arm: undefined, byHand: true });
-          this.#armEar(); // a microphone with an end of its own (a tap's 8 s) that her listening held ends by it now
+          this.#armEar(); // a microphone whose end is still to come (a tap's 8 s) that her listening held ends by it now
           return void this.#remindWaiting();
         }
-        if (close && routing) this.#setState('thinking');
+        if (routing) this.#armEar(); // one whose end passed under the hold (a tap's that claimed it, the window after she spoke) has no timer left
         routing?.then(end, end);
       };
       const end = () => {
         if (this.#pending !== pending) return; // answered meanwhile: a later listening may wait now
         this.#pending = null;
         pending.resolve({}); // its timer too: a line's end may arm it again
-        this.#armEar(); // as for her question, above
       };
       /** @type {Pending} */
-      const pending = { id, kind, listening: true, ear: /** @type {Ear} */ (this.#ear), tool, arm, hold: () => clearTimeout(timer), resolve: (v) => { clearTimeout(timer); resolve(v); } };
+      // However her listening ends, the microphone it held ends by its own end again (at once if passed).
+      const pending = { id, kind, listening: true, ear: /** @type {Ear} */ (this.#ear), tool, arm, by: mine(), hold: () => clearTimeout(timer), resolve: (v) => { clearTimeout(timer); resolve(v); this.#armEar(); } };
       this.#pending = pending;
       this.#setState('listening'); // after #pending: her listening for what her turn waits on shows no work words (the Stop shows alone)
       arm();
@@ -4200,28 +4215,33 @@ export class Agent {
 
   /**
    * Opens the listening window (spec §10.2, §10.4) if voice can listen: recording or phone
-   * dictation, as the speech-in list says. A window already open stays as it is, but a tap claims it.
-   * @param {'tap' | 'turn' | 'after'} owner @param {object} [tap] a tap's own (#tapping): the Stop lets it go, and it opens nothing then
+   * dictation, as the speech-in list says. A window already open stays as it is, with its own end, but a tap claims it.
+   * @param {'tap' | 'turn' | 'after'} owner @param {() => number} end the microphone's one end (spec §10.4), read as it is ready to hear: a new one's, or a tap's on one it claims
+   * @param {object} [tap] a tap's own (#tapping): the Stop lets it go, and it opens nothing then
    * @returns {Promise<string | null>} null when listening; otherwise why not
    */
-  #openEar(owner, tap) {
+  #openEar(owner, end, tap) {
     const scope = this.scope;
     const stops = this.#stops; // read as the open is asked: a Stop while it waits its turn or reads how to listen lets it go, whoever asked
-    const run = this.#earLock.then(() => this.#openEarNow(owner, scope, tap, stops));
+    const run = this.#earLock.then(() => this.#openEarNow(owner, end, scope, tap, stops));
     this.#earLock = run.catch(() => {});
     return run;
   }
 
-  /** @param {'tap' | 'turn' | 'after'} owner @param {string} scope @param {object | undefined} tap @param {number} stops the user's stops as the open was asked @returns {Promise<string | null>} */
-  async #openEarNow(owner, scope, tap, stops) {
+  /** @param {'tap' | 'turn' | 'after'} owner @param {() => number} end @param {string} scope @param {object | undefined} tap @param {number} stops the user's stops as the open was asked @returns {Promise<string | null>} */
+  async #openEarNow(owner, end, scope, tap, stops) {
     const voice = this.voice;
     if (!voice) return /* en */ "voice isn't available here.";
     // The Stop (or a newer tap) let this tap go while it waited its turn or read how to listen: nothing opens, so no microphone flickers on and the music keeps playing.
     const gone = () => stops !== this.#stops || (owner === 'tap' && this.#tapping !== tap);
     if (gone()) return /* en */ 'Listening stopped.';
     if (this.#ear) {
-      // What is said next is for her, never judged (choice 3); the window after she spoke, still opening, becomes the tap's.
-      if (owner === 'tap') Object.assign(this.#ear, { tap: true }, this.#ear.owner === 'after' ? { owner } : {});
+      // A tap makes any open microphone the tap's, with the tap's end: what is said next is for her, never judged (choice 3), and it outlives her turn's end.
+      if (owner === 'tap') {
+        Object.assign(this.#ear, { owner, by: end() });
+        this.#ear.mark = ++this.#marks;
+        this.#armEar();
+      }
       return null;
     }
     // Keep my music playing: play-and-record pauses the music, so only a tap opens a microphone (spec §10.1, §10.4); her own listening hears in a tap's, as above.
@@ -4240,8 +4260,10 @@ export class Agent {
       return how.why;
     }
     if (!this.#turnRuns()) return /* en */ 'nothing is open.'; // the app switched to me while it opened: no microphone
+    // Its end passed while it waited (voice back on late, a slow read of how to listen): nothing opens, so the audio session never flickers to play-and-record.
+    if (end() <= Date.now()) return /* en */ 'Listening stopped.';
     /** @type {Ear} */
-    const ear = { owner, tap: owner === 'tap', by: 0, scope: this.#target ?? ME, session: null };
+    const ear = { owner, by: end(), mark: ++this.#marks, scope: this.#target ?? ME, session: null };
     this.#ear = ear;
     try {
       const session = await voice.open({
@@ -4253,16 +4275,18 @@ export class Agent {
       });
       if (this.#ear !== ear) {
         session.stop(); // closed while it opened (voice off, a Stop): nothing listens
-        voice.session('playback'); // the open set play-and-record after that close did playback: the music plays again (opens run one after another, so no newer ear is open)
+        voice.session('playback'); // the open set play-and-record after that close did playback: the session goes back (opens run one after another, so no newer ear is open)
         return voice.on ? /* en */ 'Listening stopped.' : /* en */ 'voice mode is off.';
       }
       ear.session = session;
       this.#toldDeaf = false;
-      // Its time gone as it opened (a tap's claim has 8 s of its own): no window.
-      if (ear.owner === 'after' && this.#afterBy <= Date.now()) {
+      ear.by = end(); // counted from when it hears: a tap's 8 s lose nothing to the open (a permission prompt, say)
+      // Its end gone as it opened (the window after she spoke, her listening's own again): nothing listens.
+      if (ear.by <= Date.now()) {
         this.#closeEar();
         return /* en */ 'Listening stopped.';
       }
+      this.#armEar();
       return null;
     } catch (e) {
       if (this.#ear === ear) this.#ear = null;
@@ -4315,7 +4339,7 @@ export class Agent {
    */
   #spoke(on, line) {
     this.#speaking = on;
-    this.#start = on ? { at: Date.now(), over: Boolean(this.voice?.speaker.speaking), tap: Boolean(this.#ear?.tap) } : null;
+    this.#start = on ? { at: Date.now(), over: Boolean(this.voice?.speaker.speaking), tap: this.#ear?.owner === 'tap', mark: this.#ear?.mark } : null;
     this.confirmSpeech(on, Boolean(line));
     this.#half.speech?.(on, line);
   }
@@ -4323,11 +4347,11 @@ export class Agent {
   /** What the microphone heard (spec §10.4), handled in order. @param {Heard} h @param {Ear} ear the microphone that heard it */
   #heard(h, ear) {
     // A recorded segment begins at its own speech start; a dictation result's isn't tied to it (one per run, a noise can own it): it begins on arrival.
-    const began = (h.source !== 'dictation' && this.#start) || { at: h.at, over: Boolean(this.voice?.speaker.speaking), tap: ear.tap };
+    const began = (h.source !== 'dictation' && this.#start) || { at: h.at, over: Boolean(this.voice?.speaker.speaking), tap: ear.owner === 'tap', mark: ear.mark };
     // Its segment came: they stopped. Begun while annai's voice played (a chat Koe's microphone stays open while the other half says the card's
     // question), it is over her voice for the card.
     this.#spoke(false, { id: h.id, at: began.at, ...(began.over ? { her: true } : {}) });
-    // Nobody speaks now: the limits held run again, as at a click's end. No verdict arms a microphone's 8 s (a kept line's verdict arms the card's settle, #askKept).
+    // Nobody speaks now: the limits held run again, as at a click's end. A verdict moves no microphone's end (a kept line's arms the card's settle, #askKept).
     this.#pending?.arm?.();
     this.#armEar();
     this.poke();
@@ -4340,8 +4364,7 @@ export class Agent {
   /**
    * Where a segment goes (spec §10.4): the answer she listens for; a tap's first words, which wake her; or, while she works,
    * her next call, which a new turn takes if this one ends first: nothing heard is lost, but a line still being said or judged as another conversation
-   * opens is let go, as the turn is. @param {Heard} h @param {{ at: number, over: boolean, tap: boolean }} began when its speech began, over her voice, in a tap's microphone
-   * @param {Ear} ear heard it
+   * opens is let go, as the turn is. @param {Heard} h @param {Began} began @param {Ear} ear heard it
    */
   async #route(h, began, ear) {
     // The other half's card hears it first, as hers does below: one it takes reaches nothing here.
@@ -4362,7 +4385,7 @@ export class Agent {
     if (p) {
       const ask = p.ask;
       /** @type {AskLine | null} over her voice (a reminder said into the open microphone), it arms nothing. */
-      const line = ask ? { id: h.id, ...(began.over ? { her: true } : {}) } : null;
+      const line = ask ? { id: h.id, mark: began.mark, ...(began.over ? { her: true } : {}) } : null;
       let said = null;
       if (ask && line) {
         ask.heard.set(h.id, line);
@@ -4395,7 +4418,7 @@ export class Agent {
       }
       if (this.#pending === p) {
         this.#pending = null;
-        this.#turnsEar(ear);
+        if (began.mark === ear.mark) this.#turnsEar(ear);
         this.#setState('thinking');
         p.resolve({ heard: h, ...(verdict ? { gate: verdict } : {}) });
         return;
@@ -4404,16 +4427,10 @@ export class Agent {
     if (!tapped) verdict ??= await this.#gate(h, ear.scope);
     if (!here()) return drop(); // opened while it was judged
     if (tapped) {
-      // It wakes her, or joins her turn, and the microphone is the turn's from then on. While she works it keeps the end it has (the tap's 8 s, or 8 s past a busy spell's end, #rest)
-      // (a watch counts from its own start, lessons 2026-11-12): nothing said or judged moves it, and the dock shows her work again
-      // (a stopped spell has none to show: #setState's rule shows the open microphone then).
+      // It wakes her, or joins her turn, and the microphone is the turn's from then on, unless a later tap has claimed it, with the end it has (the tap's 8 s)
+      // (a watch counts from its own start, lessons 2026-11-12): nothing said or judged moves it. While she works the dock shows her work again.
       const working = this.#busy;
-      const by = ear.by;
-      this.#turnsEar(ear);
-      if (working && this.#ear === ear) {
-        ear.by = by;
-        this.#armEar();
-      }
+      if (began.mark === ear.mark) this.#turnsEar(ear);
       this.#push({ kind: 'heard', text: '', heard: h });
       this.#drain();
       if (working && !this.#pending && !this.#speaking) this.#rework();
@@ -4430,8 +4447,9 @@ export class Agent {
       return;
     }
     const after = ear.owner === 'after';
-    if (after) this.#turnsEar(ear);
-    this.#push({ kind: 'heard', text: '', heard: h, ...(verdict ? { gate: verdict } : {}), ...(after ? { window: true } : {}) });
+    if (after) this.#turnsEar(ear); // a window line: heard by the window's microphone, wherever it began, even if it closed since; a tap's claim makes it ordinary
+    // The window's end, or none later than now if it closed meanwhile (already past when the turn it wakes starts).
+    this.#push({ kind: 'heard', text: '', heard: h, ...(verdict ? { gate: verdict } : {}), ...(after ? { window: this.#ear === ear ? ear.by : Math.min(ear.by, Date.now()) } : {}) });
     this.#drain();
   }
 
@@ -4472,8 +4490,12 @@ export class Agent {
 
   /** Someone started speaking: Hearing you, and no timer runs while they speak, so a line across a time is heard to its end (#armEar, #listenFor). */
   #speechStarted() {
+    // A line that begins after the microphone's end keeps nothing open: the close its last line's end armed would be cleared by this start when both come in one batch of sound.
+    // A start while a line is under way is a second report of that line (phone dictation's), which it keeps.
+    const ear = this.#ear;
+    if (!this.#speaking && ear?.session && ear.by <= Date.now() && this.#endEar(ear)) return;
     this.#spoke(true);
-    clearTimeout(this.#ear?.timer);
+    clearTimeout(ear?.timer);
     this.#pending?.hold?.();
     if (!this.voice?.speaker.speaking) this.#setState('hearing');
   }
@@ -4553,16 +4575,16 @@ export class Agent {
 
   /**
    * The user tapped to talk (spec §10.4): the microphone opens ("One moment…" until then, while she works too, unless a microphone is open or her question
-   * waits) and closes 8 s from when it opens (#armEar), and again 8 s past her busy spell (#rest) if it is still the tap's then. A line that finds her asleep when it is routed wakes her and makes it her turn's, with
-   * no end of its own; one that joins her work (she works when it is routed) makes it her turn's too, but it keeps the end it has (#route). Her turn's microphone still open at her turn's end closes or
-   * becomes the window after she spoke (#afterTurn). While she works, the sign keeps her work (#setState).
+   * waits), or an open one becomes the tap's, and it closes 8 s from when it can hear (from the tap, on one open), whatever her work does (#openEarNow, #armEar). A line taken from it (one that wakes her, joins
+   * her work, or answers her) makes it her turn's, unless a tap has claimed it since the line began (#route, Began); her turn's microphone still open at her turn's end
+   * closes or becomes the window after she spoke (#afterTurn). While she works, the sign keeps her work (#setState).
    */
   #tapListen() {
     this.tapOpening = true;
     const mine = (this.#tapping = {});
     if (!this.#ear && !this.#pending) this.#setState('opening');
     // An open that fails before its own catch (a store read) is answered as one that couldn't listen: no "One moment…" or tapOpening is left.
-    this.#openEar('tap', mine).catch(() => /* en */ "annai couldn't start listening.").then(async (deaf) => {
+    this.#openEar('tap', () => Date.now() + LISTEN_S * this.secondMs, mine).catch(() => /* en */ "annai couldn't start listening.").then(async (deaf) => {
       this.tapOpening = false;
       // A newer tap took its place while it opened (a Stop ends the open itself, as 'Listening stopped.'): its open joins this microphone, or opens its own. Nothing closes here.
       if (this.#tapping !== mine) return void this.#emit('state', this.state);
@@ -4574,52 +4596,57 @@ export class Agent {
       }
       const p = this.#pending;
       if (p) {
-        p.listening = true; // an ask's answer may be spoken, a wait's too, and one voice going off stopped listening for
-        p.ear = this.#ear;
+        // Not a wait whose own listening's time is over (arm gone, hold kept): only its line's verdict answers it.
+        if (!(p.kind === 'wait' && p.hold && !p.arm)) {
+          p.listening = true; // an ask's answer may be spoken, a wait's too, and one voice going off stopped listening for
+          p.ear = this.#ear;
+        }
         if (this.#half.voice()) this.#voiceNow = true; // the tap holds voice on for this exchange: her reply to the answer is said
       }
-      // Each tap its own 8 s from when it opens, while she works too (#rest can move it to 8 s past a busy spell's end). An answer to her question or her wait, or a line that wakes her, makes
-      // the microphone her turn's with no end (#turnsEar); any other line routed while she works makes it her turn's but keeps the end it has, and nothing said moves it (#route). Her turn's
-      // microphone still open at her turn's end closes or becomes the window after she spoke (#afterTurn; spec §10.4).
-      this.#ear.by = Date.now() + LISTEN_S * this.secondMs;
-      this.#armEar();
-      this.#setState('listening');
+      this.#setState('listening'); // its 8 s run from when it opened, or from this tap's claim (#openEarNow)
     });
   }
 
   /**
-   * The open microphone's own end (by): a tap's 8 s (#tapListen, #rest; a tap's line that joins her turn keeps it, #route), or the window after she spoke (#after).
-   * Noise doesn't move it. Never armed while someone speaks (a line's or a click's end arms it again, no verdict does; a kept line's verdict arms only the card's settle). While her turn runs, her own
-   * listening for an answer in it decides its end (#listenFor); else it closes at its time, and the dock follows (#closeEar).
+   * The open microphone's one end (by), given as it opens, as a tap claims it (#openEarNow) or as her turn's becomes the window after she spoke (#after). Nothing said or
+   * judged moves it, nor does noise. Never armed while someone speaks (a line's or a click's end arms it again; a verdict moves no end); at its time
+   * it closes unless her own listening holds it (#endEar).
    */
   #armEar() {
     const ear = this.#ear;
     if (!ear) return;
     clearTimeout(ear.timer);
-    if (!ear.by || this.#speaking) return;
-    ear.timer = setTimeout(() => {
-      const p = this.#pending;
-      if (this.#ear !== ear || (this.#busy && p?.listening && p.ear === ear && !byTap(p))) return;
-      this.#closeEar(); // the dock follows (#closeEar)
-    }, Math.max(0, ear.by - Date.now()));
+    if (this.#speaking || !ear.session) return; // one that can't hear yet has no end to keep: #openEarNow arms it once it hears
+    ear.timer = setTimeout(() => this.#endEar(ear), Math.max(0, ear.by - Date.now()));
   }
 
-  /** The microphone, if still open, is her turn's from now on: no end of its own (#route puts the end back on a line that joins her work), and what begins in it is no tap's. @param {Ear | undefined} ear */
+  /**
+   * The microphone's end has come: it closes (#closeEar), unless her own listening holds it while its limit is to come, never with Keep my music playing on: there only
+   * a tap's microphone is open, and it ends at its 8 s, so the session goes back to the mixing kind.
+   * @param {Ear} ear @returns {boolean} whether it closed
+   */
+  #endEar(ear) {
+    const p = this.#pending;
+    if (this.#ear !== ear || (p?.arm && p.listening && p.ear === ear && !this.voice?.keepMusic)) return false;
+    this.#closeEar();
+    return true;
+  }
+
+  /** The microphone, if still open, is her turn's from now on, with the end it has: what begins in it is no tap's, and her turn's end closes it (#afterTurn). @param {Ear | undefined} ear */
   #turnsEar(ear) {
     if (!ear || this.#ear !== ear) return;
-    clearTimeout(ear.timer);
-    Object.assign(ear, { owner: 'turn', tap: false, by: 0 });
+    ear.owner = 'turn';
   }
 
-  /** The window after she spoke: its microphone closes at #afterBy, and no tap's line is said into it (a tap that claimed it is over). @param {Ear} ear */
-  #after(ear) {
-    Object.assign(ear, { owner: 'after', tap: false, by: this.#afterBy });
+  /** The window after she spoke: its microphone closes at its end, and no tap's line is said into it. @param {Ear} ear @param {number} by */
+  #after(ear, by) {
+    Object.assign(ear, { owner: 'after', by });
     this.#armEar();
   }
 
   /**
-   * The end of a turn: speech streamed whose call never ran stops, and what was heard of it is written (#cutSpeech); a microphone still the tap's (a tap opened it, or claimed
-   * the window after she spoke, and no line made it her turn's) is left to its own end (#rest); her turn's closes, or becomes the window after she spoke when she listens on (with none
+   * The end of a turn: speech streamed whose call never ran stops, and what was heard of it is written (#cutSpeech); a microphone still the tap's (a tap opened or claimed
+   * it, and no line made it her turn's) is left to its own end; her turn's closes, or becomes the window after she spoke when she listens on (with none
    * open, one opens as that window); an open window after she spoke keeps its own deadline, unless she went to sleep with a speak, show or ask (#facts.closed), which closes it
    * (spec §6.2, §10.4); after a turn that worked, the half that hears writes down what was heard.
    * @param {boolean} ok @param {string} wakeId @param {TurnEnd['by']} by
@@ -4627,15 +4654,16 @@ export class Agent {
   async #afterTurn(ok, wakeId, by) {
     await this.#cutSpeech(wakeId, by);
     // She spoke and didn't sleep: she listens on (the second-drive design), through the gate, while its time is left; sleep, the user's Stop, or none left closes it.
-    // Not with Keep my music playing on: a tap's microphone ends with her turn too, and none opens by itself (spec §10.4).
+    // Not with Keep my music playing on: her turn's microphone (a tap's that a line made hers) closes with her turn, and none opens by itself (spec §10.4).
+    const until = this.#facts.until; // read now: a next turn may begin while the window opens
     const listens = ok && !this.#userStop && this.#facts.aloud && !this.#facts.closed && !this.#wentToSleep && !this.#aloudOnly && !this.#cut && this.#half.voice() && Boolean(this.voice?.on)
-      && !this.voice?.keepMusic && this.#afterBy > Date.now();
+      && !this.voice?.keepMusic && until > Date.now();
     if (this.#ear?.owner === 'turn' || (this.#ear?.owner === 'after' && this.#facts.closed)) {
-      if (listens && this.#ear) this.#after(this.#ear); // the deadline stands: her last words plus the silence
+      if (listens && this.#ear) this.#after(this.#ear, until); // the deadline stands: her last words plus the silence
       else this.#closeEar();
     } else if (!this.#ear && listens) {
       this.#afterOpening = true;
-      this.#openEar('after').then((deaf) => {
+      this.#openEar('after', () => until).then((deaf) => {
         this.#afterOpening = false;
         if (deaf || this.#ear?.owner !== 'after') {
           // Whoever waits on this window hears it came to nothing; her turn may have ended as it opened (#rest said Listening): with no turn and no microphone, she sleeps.
@@ -4644,7 +4672,7 @@ export class Agent {
         }
         if (this.#busy) this.#emit('state', this.state); // a turn runs (writing down what it heard, or a second one): its end sets Listening (#drain)
         else this.#setState('listening');
-        this.#after(this.#ear); // its deadline stands under a turn too: #drain's end arms it (#armEar)
+        this.#after(this.#ear, until); // its deadline stands under a turn too
       });
     } else if (!this.#ear && this.#voiceNow) this.voice?.session('playback'); // after speaking (spec §10.1)
     await this.#writeChatter(wakeId);

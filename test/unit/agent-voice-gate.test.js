@@ -137,3 +137,37 @@ test("the gate is shown the question an ask just spoke aloud, so the answer to i
   await idleAtOnce(k);
   assert.match(gateRequests(k)[0].messages[0].parts[0].text, /She: "Coastal or inland\?"/);
 });
+
+// mic-own-next (spec §10.4): her answer leaves her speak's microphone its end, so radio chatter after it is heard only until then; before, the microphone stayed open through
+// her silent work, and the gate judged and recorded every line the radio said.
+test('with the gate, her answer 2 s into her speak\'s 20 s, then radio chatter every 10 s through her 40 s lookup: only the line inside the 20 s is heard (1065-f)', async (t) => {
+  useClock(t);
+  /** @type {() => void} */
+  let release = () => {};
+  const held = new Promise((r) => { release = () => r(undefined); });
+  let calls = 0;
+  const k = await agentKit([[speakOnly('Where to?'), { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, { toolCalls: [{ name: 'sleep', input: {} }] }]], {
+    voice: { speechIn: ['m-hear'], hears: ['to the coast', 'radio 0', 'radio 1', 'radio 2', 'radio 3'], decide: [choose('A'), choose('B'), choose('B'), choose('B'), choose('B')] },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId !== 'model-d' && ++calls === 2) await held; },
+  });
+  const at = (/** @type {number} */ t0, /** @type {number} */ s) => new Promise((r) => setTimeout(r, Math.max(0, t0 + s * k.agent.secondMs - Date.now())));
+  k.agent.send('Plan the day');
+  await until(() => k.platform.log.at(-1) === 'mic open', 20_000);
+  const t0 = Date.now();
+  await at(t0, 2);
+  await hear(k, 'where-eat'); // the answer, for her
+  await until(() => calls === 2, 20_000);
+  /** @type {boolean[]} */
+  const open = [];
+  for (const s of [10, 20, 30, 40]) {
+    await at(t0, s);
+    open.push(k.platform.mic.isOpen());
+    await hear(k, 'gas-station'); // the radio, heard only while the microphone is open
+  }
+  assert.deepEqual(open, [true, false, false, false], 'open at 10 s, inside her listening\'s end; closed from 20 s on');
+  release();
+  await idleAtOnce(k, 60_000);
+  const aside = (await k.events(['heard'])).filter((/** @type {any} */ e) => e.data.dismissed);
+  assert.equal(aside.length, 1, 'one radio line heard and set aside, not four');
+  assert.deepEqual(k.platform.log.filter((/** @type {string} */ l) => l.startsWith('mic ')), ['mic open', 'mic close']);
+});

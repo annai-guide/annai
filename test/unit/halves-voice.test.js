@@ -1834,3 +1834,43 @@ for (const [stopAt, second] of /** @type {[number, boolean][]} */ ([[1, false], 
     }
   });
 }
+
+// mic-own-next (spec §10.4: every microphone has one end, set as it opens): with Koe · Chat, a tap while only Kokoro works goes to Koe, and the line said into it wakes Koe
+// and makes the microphone Koe's turn's with the tap's end; before, it stayed open through Koe's silent work until Koe spoke or its turn ended.
+test("Koe · Chat: a tap while only Kokoro works, a line 2 s in wakes Koe, then Koe's slow reply: the microphone closes at the tap's 8 s, both halves' work going on", async (t) => {
+  useClock(t);
+  /** @type {() => void} */
+  let goKokoro = () => {};
+  const kokoroHeld = new Promise((r) => { goKokoro = () => r(undefined); });
+  let koeHeard = 0;
+  const k = await agentKit([{ rules: [{ match: '.', reply: calls(['tell_koe', { text: 'You ate ramen.' }]) }] }], {
+    koe: {
+      talk: { rules: [{ match: 'the user spoke', reply: calls(['speak', { text: 'One moment.' }]) }] },
+      type: { rules: [{ match: 'the user wrote', reply: calls(['tell_kokoro', { text: 'Where did we eat?' }]) }, { match: '.', reply: sleep }] },
+    },
+    voice: { speechIn: ['m-hear'], hears: ['and is there coffee nearby'] },
+    hold: async (c) => {
+      if (c.model.providerId === 'model-0') await kokoroHeld;
+      // Koe's reply to the line it heard takes 15 s of the test clock (150 ms: far inside its call's own first-output limit, 15 s of real time, so no model after it in Koe's list answers instead).
+      if (c.model.providerId === 'model-koet' && JSON.stringify(c.request).includes('the user spoke') && ++koeHeard === 1) await new Promise((r) => setTimeout(r, 15 * k.agent.secondMs));
+    },
+  });
+  const at = (/** @type {number} */ t0, /** @type {number} */ s) => new Promise((r) => setTimeout(r, Math.max(0, t0 + s * k.agent.secondMs - Date.now())));
+  const mics = () => k.platform.log.filter((/** @type {string} */ l) => l.startsWith('mic '));
+  k.agent.send('Where did we eat?', { typed: true });
+  await until(() => k.agent.kokoroWorking && !k.agent.koe.busy, 20_000);
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => mics().at(-1) === 'mic open', 20_000);
+  const t0 = Date.now();
+  await at(t0, 2);
+  await hear(k, 'gas-station'); // wakes Koe, whose reply is slow
+  await until(() => koeHeard === 1, 20_000);
+  await at(t0, 7.5);
+  assert.deepEqual([k.platform.mic.isOpen(), k.agent.koe.busy, k.agent.kokoroWorking], [true, true, true], "inside the tap's 8 s: Koe thinks, Kokoro works");
+  await at(t0, 8.5);
+  assert.deepEqual([k.platform.mic.isOpen(), k.agent.koe.busy, k.agent.kokoroWorking], [false, true, true], "the tap's 8 s closed the microphone, both halves' work going on");
+  await until(() => !k.agent.koe.busy, 20_000);
+  assert.ok(k.platform.log.includes('play m-say:One moment.'), "Koe's slow reply is said");
+  goKokoro();
+  await idleAtOnce(k, 60_000);
+});

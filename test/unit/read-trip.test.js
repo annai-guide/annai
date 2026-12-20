@@ -3684,10 +3684,12 @@ test('one Shiori, voice on, the quick gate set: a "for her" verdict that lands a
     if (c.model.providerId === 'model-d') await new Promise((r) => gate.push(() => r(undefined)));
     else if (c.model.providerId === 'model-0' && ++main === 2) await mainHeld;
   };
-  const script = [{ toolCalls: [{ name: 'wait', input: { seconds: 2 } }] }, { toolCalls: [{ name: 'wait', input: { seconds: 600 } }] }, say('A lighthouse.')];
+  const script = [{ toolCalls: [{ name: 'wait', input: { seconds: 30 } }] }, { toolCalls: [{ name: 'wait', input: { seconds: 600 } }] }, say('A lighthouse.')];
   const k = await gateKit(script, { hold, voice: { speechIn: ['m-hear'], hears: ['Where next?'], decide: gates(['A']) } });
   k.agent.send('Plan our day');
-  await until(() => main === 2, 5000); // her first wait ran out; her second call is held, the microphone still open
+  await until(() => k.agent.kokoro.waiting && k.platform.mic.isOpen(), 5000);
+  k.agent.send('one thing first', { typed: true }); // a typed line ends her first wait early: its microphone keeps its own end (30 s)
+  await until(() => main === 2, 5000); // her second call is held, the microphone still open
   k.platform.mic.feed(cat(quiet(0.3), await clip('first-one'), quiet(1)), 16_000); // the user speaks, and stops: one segment, at the gate
   await until(() => gate.length === 1, 5000);
   goMain(); // her reply: wait 600, which listens
@@ -4460,20 +4462,21 @@ test("classic voice, a plain tap's window, then a typed line, and her wait tool 
   assert.equal((await resultsOf(k, 'wait'))[0], 'Nothing yet (20 seconds).', 'to its own end');
 });
 
-test("classic voice: a tap cuts her line while her reply goes on working, nothing is said into it, and her turn ends: the tap's window outlives the turn by 8 s from its end, then closes", async (t) => {
+// A tap's 8 s run from when its microphone can hear, whatever her work does, not again from her turn's end.
+test("classic voice: a tap cuts her line while her reply goes on working, nothing is said into it, and her turn ends: the tap's window outlives the turn to the tap's 8 s, then closes", async (t) => {
   useClock(t);
   const k = await gateKit([{ toolCalls: [{ name: 'speak', input: { text: 'Let me look that up for you now.' } }, { name: 'wait', input: { seconds: 1 } }] }, sleep], { voice: { speechIn: ['m-hear'], hears: [], playMs: 400 } });
   k.agent.send('Where did we eat?');
   await until(() => k.voice.speaker.speaking);
   assert.equal(k.agent.tap(), 'cut');
   await until(() => micLog(k).at(-1) === 'mic open');
-  await until(() => !k.agent.busy);
   const t0 = Date.now();
+  await until(() => !k.agent.busy);
   assert.deepEqual(dock(k), ['listening', 'Listening'], 'her turn is over; the tap still listens');
   await atS(k, t0, 7.5);
   assert.equal(micLog(k).at(-1), 'mic open');
-  await atS(k, t0, 9);
-  assert.equal(micLog(k).at(-1), 'mic close', "8 s from the turn's end");
+  await atS(k, t0, 8.5);
+  assert.equal(micLog(k).at(-1), 'mic close', "8 s from when it could hear");
   assert.deepEqual(dock(k), ['sleeping', 'Tap to talk']);
 });
 
@@ -4494,7 +4497,7 @@ test("classic voice: her question said aloud, and speech that begins as its micr
   assert.equal((await resultsOf(k, 'ask'))[0], 'The user said:', 'their line answered it');
 });
 
-test("classic voice: a tap that cuts her line opens a microphone that is refused as it opens, after her turn has ended and given that tap's window its 8 s; a second tap 3 s later: the dock said she sleeps meanwhile, and the refused microphone's 8 s close nothing, so the second tap's microphone stays open to its own 8 s", async (t) => {
+test("classic voice: a tap that cuts her line opens a microphone that is refused as it opens, after her turn has ended; a second tap 3 s later: the dock said she sleeps meanwhile, and the refused microphone's 8 s close nothing, so the second tap's microphone stays open to its own 8 s", async (t) => {
   useClock(t);
   /** @type {() => void} */
   let looked = () => {};
@@ -4516,10 +4519,10 @@ test("classic voice: a tap that cuts her line opens a microphone that is refused
   await until(() => k.voice.speaker.speaking);
   assert.equal(k.agent.tap(), 'cut', 'the tap stops her, and its microphone starts to open');
   await until(() => opens === 1);
-  looked(); // her turn ends while that microphone opens: the tap's window gets its 8 s from here
+  looked(); // her turn ends while that microphone opens
   await until(() => !k.agent.busy);
   const t0 = Date.now();
-  assert.deepEqual(dock(k), ['listening', 'Listening']);
+  assert.deepEqual(dock(k), ['opening', 'One moment…'], 'its microphone still opens: One moment…, as at work, not Listening before it can hear');
   refuse();
   await until(() => !k.agent.kokoro.tapOpening);
   await pause(1 * k.agent.secondMs);
@@ -4816,29 +4819,138 @@ test("classic voice with a quick gate: a line that begins in the microphone a ta
   assert.deepEqual(await heardAside(k), [['Where did we eat?', false], ['Turn left here', true]], "the question was not judged, the passenger's line was set aside");
 });
 
-test("classic voice with a quick gate: a tap claims her speak's microphone as it opens, nobody speaks in her listening (a speak, then a 3 s wait), and her turn ends with most of the window after she spoke left: that window is no tap's, so a passenger's line in it is judged by the gate and set aside (tap false in #after)", async (t) => {
+// Reversed by mic-own-next, which closed the Deferred entry "Her open microphone that a tap claims can close before the tap's 8 seconds" as its Revisit asked: a tap
+// makes any open microphone the tap's, so her turn's end leaves it open to the tap's 8 s (from the claim), and a line said in them is the tap's, for her, never judged.
+for (const said of [false, true]) {
+  test(`classic voice with a quick gate: a tap claims her wait's microphone as it opens, nobody speaks in her listening (a speak, then a 3 s wait), and her turn ends: the microphone is still the tap's, to the tap's 8 s, ${said ? "and a passenger's line in them is the tap's: for her, never judged" : 'not the window after she spoke'}`, async (t) => {
+    useClock(t);
+    const k = await gateKit([{ toolCalls: [{ name: 'speak', input: { text: 'Here it is.' } }, { name: 'wait', input: { seconds: 3 } }] }, { text: 'done' }, sleep], { voice: { speechIn: ['m-hear'], hears: ['Turn left here'], decide: gates(['B']) } });
+    const open = k.platform.mic.open;
+    let go = () => {};
+    let opening = false;
+    k.platform.mic.open = async (/** @type {any} */ o) => { // her wait's listening opens slowly
+      opening = true;
+      await new Promise((r) => { go = () => r(undefined); });
+      k.platform.mic.open = open;
+      return open(o);
+    };
+    k.agent.send('What is ahead?');
+    await until(() => opening);
+    assert.equal(k.agent.tap(), 'listening', 'a tap claims it as it opens');
+    go();
+    await until(() => micLog(k).at(-1) === 'mic open');
+    const claimed = Date.now(); // the tap's open follows hers, and claims it at once
+    await idleAtOnce(k); // her listening's time passes with nobody speaking, and her turn ends
+    assert.deepEqual(dock(k), ['listening', 'Listening'], "still the tap's microphone");
+    assert.equal(micLog(k).at(-1), 'mic open');
+    if (said) {
+      await pause(3 * k.agent.secondMs);
+      await hear(k, 'gas-station'); // a passenger's line, 3 s after her turn's end
+      await idleAtOnce(k);
+      assert.equal(gated(k), 0, 'the gate judged nothing');
+      assert.deepEqual((await heardAside(k)).map(([, aside]) => aside), [false], 'the line was for her: it woke her');
+      return;
+    }
+    await atS(k, claimed, 7.5);
+    assert.equal(micLog(k).at(-1), 'mic open', "inside the tap's 8 s");
+    await atS(k, claimed, 8.5);
+    assert.deepEqual(micLog(k), ['mic open', 'mic close'], "the tap's 8 s closed it, though the window after she spoke had time left, and it never opened again as that window");
+    assert.equal(gated(k), 0);
+  });
+}
+
+// annai's card ends on a kept line SETTLE_S after it was said; a tap made in those seconds keeps the microphone the tap's (Began.mark), so a line said into it
+// while her turn works is for her, never judged.
+test("classic voice with a quick gate: a tap on Shiori while annai's card waits, a line in it, and a second tap before the card settles on that line: the microphone stays the second tap's, so a passenger's line while her turn works is for her, never judged", async (t) => {
   useClock(t);
-  const k = await gateKit([{ toolCalls: [{ name: 'speak', input: { text: 'Here it is.' } }, { name: 'wait', input: { seconds: 3 } }] }, { text: 'done' }], { voice: { speechIn: ['m-hear'], hears: ['Turn left here'], decide: gates(['B']) } });
-  const open = k.platform.mic.open;
-  let go = () => {};
-  let opening = false;
-  k.platform.mic.open = async (/** @type {any} */ o) => { // her speak's listening opens slowly
-    opening = true;
-    await new Promise((r) => { go = () => r(undefined); });
-    k.platform.mic.open = open;
-    return open(o);
-  };
-  k.agent.send('What is ahead?');
-  await until(() => opening);
-  assert.equal(k.agent.tap(), 'listening', 'a tap claims it as it opens');
-  go();
-  await idleAtOnce(k); // her listening's time passes with nobody speaking, and her turn ends
-  assert.deepEqual(dock(k), ['listening', 'Listening'], 'the window after she spoke');
-  assert.equal(micLog(k).at(-1), 'mic open', 'with most of its 20 s left: nothing is about to close it');
-  await hear(k, 'gas-station'); // a passenger's line
+  let free = () => {};
+  const working = new Promise((r) => { free = () => r(undefined); });
+  let calls = 0;
+  const k = await gateKit([call('read_trip', { trip: TV }), call('list', { path: '/trip/' }), sleep, sleep], {
+    voice: { speechIn: ['m-hear'], hears: ["What's on tomorrow?", 'Turn left here'], decide: gates(['B']) },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId !== 'model-d' && ++calls === 2) await working; },
+  });
+  k.agent.send('Where did we eat in Testville?');
+  await saidCard(k);
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => micLog(k).at(-1) === 'mic open');
+  const t0 = Date.now();
+  await hear(k, 'first-one'); // kept: the card ends on it 3 s on
+  await atS(k, t0, 1.5);
+  assert.equal(calls, 1, 'the card still waits at the second tap');
+  assert.equal(k.agent.tap(), 'listening', 'a second tap: 8 s from here');
+  await until(() => calls === 2, 20_000); // the card ended unanswered, and her lookup runs
+  await atS(k, t0, 5);
+  await hear(k, 'gas-station');
+  free();
   await idleAtOnce(k);
-  assert.equal(gated(k), 1, 'the gate judged it');
-  assert.deepEqual((await heardAside(k)).map(([, aside]) => aside), [true], 'and set it aside');
+  assert.equal(gated(k), 0, 'the gate judged nothing');
+  assert.deepEqual((await heardAside(k)).map(([, aside]) => aside), [false, false], 'both lines were for her');
+});
+
+// The same, with the line's own microphone closed by its 8 s before the second tap: the new microphone is not the line's, so the card's settle leaves it the tap's.
+test("classic voice with a quick gate: a tap on Shiori while annai's card waits, a line late in its 8 s, the microphone closes, a second tap opens a new one before the card settles: the new microphone stays the second tap's, so a passenger's line while her turn works is for her, never judged", async (t) => {
+  useClock(t);
+  let free = () => {};
+  const working = new Promise((r) => { free = () => r(undefined); });
+  let calls = 0;
+  const k = await gateKit([call('read_trip', { trip: TV }), call('list', { path: '/trip/' }), sleep, sleep], {
+    voice: { speechIn: ['m-hear'], hears: ["What's on tomorrow?", 'Turn left here'], decide: gates(['B']) },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId !== 'model-d' && ++calls === 2) await working; },
+  });
+  k.agent.send('Where did we eat in Testville?');
+  await saidCard(k);
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => micLog(k).at(-1) === 'mic open');
+  const t0 = Date.now();
+  await atS(k, t0, 6.5);
+  await hear(k, 'first-one'); // kept: the card ends on it 3 s on, after the first tap's 8 s
+  await atS(k, t0, 8.3);
+  assert.deepEqual(micLog(k), ['mic open', 'mic close'], "the first tap's 8 s closed its microphone");
+  assert.equal(calls, 1, 'the card still waits at the second tap');
+  assert.equal(k.agent.tap(), 'listening', 'a second tap: a new microphone, 8 s from here');
+  await until(() => micLog(k).at(-1) === 'mic open');
+  await until(() => calls === 2, 20_000); // the card ended on the kept line, and her lookup runs
+  await atS(k, t0, 11);
+  await hear(k, 'gas-station'); // a passenger's line into the second tap's microphone while her turn works
+  free();
+  await idleAtOnce(k);
+  assert.equal(gated(k), 0, 'the gate judged nothing: the second tap keeps its microphone');
+  assert.deepEqual((await heardAside(k)).map(([, aside]) => aside), [false, false], 'both lines were for her');
+});
+
+// The same, with the first microphone claimed by a second tap (a later 8 s): marks are unique across microphones, so the card's ending on the first microphone's line
+// never matches the third tap's new one, which stays the tap's.
+test("classic voice with a quick gate: a tap on Shiori while annai's card waits, a second tap that claims the open microphone, a line in it, its microphone closing, a third tap opening a new one before the card settles: the new microphone stays the third tap's, so a passenger's line while her turn works is for her, never judged", async (t) => {
+  useClock(t);
+  let free = () => {};
+  const working = new Promise((r) => { free = () => r(undefined); });
+  let calls = 0;
+  const k = await gateKit([call('read_trip', { trip: TV }), call('list', { path: '/trip/' }), sleep, sleep], {
+    voice: { speechIn: ['m-hear'], hears: ["What's on tomorrow?", 'Turn left here'], decide: gates(['B']) },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId !== 'model-d' && ++calls === 2) await working; },
+  });
+  k.agent.send('Where did we eat in Testville?');
+  await saidCard(k);
+  assert.equal(k.agent.tap(), 'listening');
+  await until(() => micLog(k).at(-1) === 'mic open');
+  const t0 = Date.now();
+  await atS(k, t0, 1);
+  assert.equal(k.agent.tap(), 'listening', 'the second tap claims the open microphone: 8 s from here');
+  await atS(k, t0, 6.5);
+  await hear(k, 'first-one'); // kept: the card ends on it 3 s on
+  await atS(k, t0, 9.3);
+  assert.deepEqual(micLog(k), ['mic open', 'mic close'], "the second tap's 8 s closed the first microphone");
+  assert.equal(calls, 1, 'the card still waits at the third tap');
+  assert.equal(k.agent.tap(), 'listening', 'a third tap: a new microphone');
+  await until(() => micLog(k).at(-1) === 'mic open');
+  await until(() => calls === 2, 20_000); // the card ended on the kept line, and her lookup runs
+  await atS(k, t0, 11);
+  await hear(k, 'gas-station'); // a passenger's line into the third tap's microphone while her turn works
+  free();
+  await idleAtOnce(k);
+  assert.equal(gated(k), 0, 'the gate judged nothing: the third tap keeps its microphone');
+  assert.deepEqual((await heardAside(k)).map(([, aside]) => aside), [false, false], 'both lines were for her');
 });
 
 // ---- tap-ear-next, fix round 2: her listening ends once, and a tap's microphone gets its 8 s when she is free. ----
@@ -5263,17 +5375,17 @@ test("classic voice with a quick gate: her speak as the last call, a passenger's
   assert.deepEqual(dock(k), ['sleeping', 'Tap to talk']);
 });
 
-test("classic voice: a tap cuts her line (speak as the last call) and nobody speaks: her listening's time closes only her turn's own microphone, so the one the tap opened stays open until 8 s after her turn's end, as before", async (t) => {
+test("classic voice: a tap cuts her line (speak as the last call) and nobody speaks: her listening holds the tap's microphone to its 20 s, and the tap's 8 s having passed meanwhile it closes with her turn, not 8 s after it (B3)", async (t) => {
   useClock(t);
   const k = await gateKit([{ toolCalls: [{ name: 'speak', input: { text: 'Here is the plan for the whole day, hour by hour.' } }] }, sleep], { voice: { speechIn: ['m-hear'], playMs: 400 } });
   k.agent.send('Plan our day');
   await until(() => k.voice.speaker.speaking);
   const t0 = Date.now();
   assert.equal(k.agent.tap(), 'cut');
-  await atS(k, t0, 27);
-  assert.deepEqual([micLog(k).at(-1), ...dock(k)], ['mic open', 'listening', 'Listening'], "her 20 s are over, her turn too: the tap's window has its 8 s");
-  await atS(k, t0, 29);
-  assert.deepEqual(micLog(k), ['mic open', 'mic close']);
+  await atS(k, t0, 19);
+  assert.deepEqual([micLog(k).at(-1), ...dock(k)], ['mic open', 'listening', 'Listening'], "her listening holds the tap's microphone past the tap's 8 s");
+  await atS(k, t0, 21);
+  assert.deepEqual(micLog(k), ['mic open', 'mic close'], "her 20 s are over, her turn too: the tap's 8 s had passed, so it closed then");
   assert.deepEqual(dock(k), ['sleeping', 'Tap to talk']);
 });
 

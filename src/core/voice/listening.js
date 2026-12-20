@@ -30,16 +30,19 @@ export async function listen(c) {
     else running = r;
   };
   if (kind === 'dictation') {
+    /** Speech it reported that neither words nor a quiet have answered: its failing ends it, or the owner would hear someone speaking for good. */
+    let began = false;
     running = c.platform.dictation.open({
       lang: c.lang,
       local: Boolean(c.local),
-      onSpeech: c.onSpeech,
-      onQuiet: c.onQuiet,
-      onSegment: (text) => c.onSegment({ id: newId('s'), source: 'dictation', text, ms: 0, at: now() }),
+      onSpeech: () => { began = true; c.onSpeech?.(); },
+      onQuiet: () => { began = false; c.onQuiet?.(); },
+      onSegment: (text) => { began = false; c.onSegment({ id: newId('s'), source: 'dictation', text, ms: 0, at: now() }); },
       onError: (e) => {
         if (stopped) return;
         running?.close();
         running = null;
+        if (began) c.onQuiet?.();
         c.onSwitch?.(e);
         recording().catch((err) => c.onError(err));
       },

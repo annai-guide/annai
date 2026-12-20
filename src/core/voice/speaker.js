@@ -16,8 +16,9 @@ import { thrownWords } from '../errors.js';
  * @typedef {import('./platform.js').Clip} Clip
  * @typedef {import('../llm/contract.js').SpeechStream} SpeechStream
  * @typedef {{ id: string, name: string, kind: 'browser' | 'api' }} VoiceEntry
- * @typedef {{ sentences: string[], said: number, cut: { index: number, at: number } | null, heard: string, failed: null | 'no-voice' | 'blocked', voices: string[], failedVoices: { name: string, why: string, error: unknown }[] }} Spoken
+ * @typedef {{ sentences: string[], said: number, cut: { index: number, at: number } | null, heard: string, failed: null | 'no-voice' | 'blocked', voices: string[], failedVoices: { name: string, why: string, error: unknown }[], endedAt: number }} Spoken
  *   said: sentences spoken whole; cut: where she was stopped (a sentence, and characters into it); heard: what the user heard; voices: who spoke, in order;
+ *   endedAt: when her last sound ended (Date.now);
  *   failedVoices: the voices that failed, each once, with why in the provider's own plain words, so the Voice test can say the first voice failed;
  *   failed: no voice could speak ('no-voice'), or the page may not play sound yet ('blocked', an iPhone before the first tap)
  * @typedef {{ entries: () => Promise<VoiceEntry[]>, synthesize: (entry: VoiceEntry, text: string, signal: AbortSignal) => Promise<Clip | SpeechStream>,
@@ -339,6 +340,7 @@ export class Utterance {
     /** @type {Spoken['failed']} */
     let failed = null;
     let i = 0;
+    let endedAt = Date.now();
     try {
       const kept = await this.#kept();
       if (kept) return kept;
@@ -352,6 +354,7 @@ export class Utterance {
           failed = r.failed;
           break;
         }
+        endedAt = Date.now(); // not for a failed sentence: that keeps her last sound's time
         if (!r.ended) {
           cut = { index: i, at: r.at };
           break;
@@ -363,7 +366,7 @@ export class Utterance {
       this.#deps.onLevel?.(0);
     }
     const said = cut ? cut.index : failed ? i : this.#texts.length;
-    return { sentences: [...this.#texts], said, cut, heard: heardText(this.#texts, said, cut), failed, voices: this.#voices, failedVoices: this.#failedVoices };
+    return { sentences: [...this.#texts], said, cut, heard: heardText(this.#texts, said, cut), failed, voices: this.#voices, failedVoices: this.#failedVoices, endedAt };
   }
 
   /**
@@ -384,7 +387,7 @@ export class Utterance {
     } catch (e) {
       if (/** @type {any} */ (e)?.name === 'NotAllowedError') {
         this.#deps.onBlocked?.();
-        return { sentences: [k.text], said: 0, cut: null, heard: '', failed: 'blocked', voices: this.#voices, failedVoices: this.#failedVoices };
+        return { sentences: [k.text], said: 0, cut: null, heard: '', failed: 'blocked', voices: this.#voices, failedVoices: this.#failedVoices, endedAt: Date.now() };
       }
       if (this.#stopped) r = { ended: false, fraction: 0 };
       else return null;
@@ -393,7 +396,7 @@ export class Utterance {
     const sentences = [k.text];
     const cut = r.ended ? null : { index: 0, at: wordStart(k.text, r.fraction) };
     const said = cut ? 0 : 1;
-    return { sentences, said, cut, heard: heardText(sentences, said, cut), failed: null, voices: this.#voices, failedVoices: this.#failedVoices };
+    return { sentences, said, cut, heard: heardText(sentences, said, cut), failed: null, voices: this.#voices, failedVoices: this.#failedVoices, endedAt: Date.now() };
   }
 
   /**

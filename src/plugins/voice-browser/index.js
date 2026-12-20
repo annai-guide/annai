@@ -744,7 +744,14 @@ export function browserPlatform({ limitMs = 2000 } = {}) {
         r.onresult = (/** @type {any} */ e) => {
           for (let i = e.resultIndex; i < e.results.length; i++) {
             const res = e.results[i];
-            if (!res.isFinal) continue;
+            if (!res.isFinal) {
+              // Words coming with no speech start before them (a later line of one run: not verified that a browser sends one): speech is under way, so the microphone's end waits for them.
+              if (!speaking) {
+                speaking = true;
+                onSpeech?.();
+              }
+              continue;
+            }
             const text = String(res[0]?.transcript ?? '').trim();
             if (!text) quiet();
             else {

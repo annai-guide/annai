@@ -240,6 +240,115 @@ test('on: a tap answers her wait, and her reply has no speech: the tap\'s microp
   assert.equal(k.platform.sessions.at(-1), 'ambient');
 });
 
+// mic-own-next (spec §10.4): the line a tap's microphone hears wakes her and leaves the tap's 8 s, so the session goes back to the mixing kind at them, her lookup going on; before,
+// play-and-record held until her turn ended (whether the music the phone paused starts again is the phone's, spec §10.1).
+test('on: a tap, a line 2 s in wakes her, then her silent lookup: the tap\'s microphone closes at its 8 s, and the mixing kind comes back then, not at her turn\'s end (P6)', async (t) => {
+  useClock(t);
+  /** @type {() => void} */
+  let release = () => {};
+  const held = new Promise((r) => { release = () => r(undefined); });
+  let calls = 0;
+  const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, speak('Here you go.'), { toolCalls: [{ name: 'sleep', input: {} }] }]], {
+    voice: { speechIn: ['m-hear'], hears: ['is there coffee nearby'] }, hold: async () => { if (++calls === 1) await held; },
+  });
+  await keepClear(k, true);
+  const at = (/** @type {number} */ t0, /** @type {number} */ s) => new Promise((r) => setTimeout(r, Math.max(0, t0 + s * k.agent.secondMs - Date.now())));
+  k.agent.tap();
+  await until(() => mics(k).at(-1) === 'mic open', 20_000);
+  const t0 = Date.now();
+  await at(t0, 2);
+  await hear(k, 'gas-station'); // wakes her: the microphone is her turn's, its end the tap's
+  await until(() => calls === 1, 20_000);
+  await at(t0, 7.5);
+  assert.deepEqual([k.platform.mic.isOpen(), k.platform.sessions.at(-1)], [true, 'play-and-record'], "inside the tap's 8 s: the music is held down");
+  await at(t0, 8.5);
+  assert.deepEqual([k.platform.mic.isOpen(), k.platform.sessions.at(-1)], [false, 'ambient'], "the tap's 8 s closed it: the mixing kind is back, her lookup going on");
+  assert.equal(k.agent.busy, true);
+  release();
+  await idleAtOnce(k, 60_000);
+  assert.deepEqual(mics(k), ['mic open', 'mic close'], 'and nothing opened again for her line after the lookup');
+  assert.ok(!k.platform.sessions.includes('playback'), `never playback: ${k.platform.sessions}`);
+});
+
+// mic-own-next, B1: with the switch on, her own listening never holds a tap's microphone past its 8 s (the hold is for the switch off, where her listening opens
+// microphones of its own): the session goes back to the mixing kind at the tap's end, and her wait goes on waiting for a tap or typing.
+test('on: a tap while she works, then her wait(60) inside its 8 s, nobody answers: the tap\'s microphone closes at its 8 s and the mixing kind comes back; her wait goes on waiting (B1)', async (t) => {
+  useClock(t);
+  /** @type {() => void} */
+  let release = () => {};
+  const held = new Promise((r) => { release = () => r(undefined); });
+  let calls = 0;
+  const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, { toolCalls: [{ name: 'wait', input: { seconds: 60 } }] }, { text: 'Noted.' }]], {
+    voice: { speechIn: ['m-hear'], hears: [] }, hold: async () => { if (++calls === 2) await held; },
+  });
+  await keepClear(k, true);
+  const at = (/** @type {number} */ t0, /** @type {number} */ s) => new Promise((r) => setTimeout(r, Math.max(0, t0 + s * k.agent.secondMs - Date.now())));
+  k.agent.send('Find me a place');
+  await until(() => calls === 2, 20_000);
+  k.agent.tap(); // while her lookup runs
+  await until(() => k.agent.state.name === 'listening', 20_000);
+  const t0 = Date.now();
+  release(); // her wait(60) starts inside the tap's 8 s and joins its microphone
+  await at(t0, 7.5);
+  assert.deepEqual([k.platform.mic.isOpen(), k.platform.sessions.at(-1)], [true, 'play-and-record'], "inside the tap's 8 s: the music is held down");
+  await at(t0, 8.5);
+  assert.deepEqual([k.platform.mic.isOpen(), k.platform.sessions.at(-1), k.agent.state.name], [false, 'ambient', 'waiting'], "the tap's 8 s closed it though her wait joined it: the mixing kind is back, her wait goes on");
+  await at(t0, 30);
+  assert.deepEqual([k.platform.mic.isOpen(), k.platform.sessions.at(-1), k.agent.state.name], [false, 'ambient', 'waiting'], 'and nothing opened again for her wait');
+  await idleAtOnce(k, 120_000);
+  assert.deepEqual(mics(k), ['mic open', 'mic close']);
+  assert.ok(!k.platform.sessions.includes('playback'), `never playback: ${k.platform.sessions}`);
+});
+
+test('on: a tap while her lookup runs, the lookup ends 1 s later and nothing is said: the tap\'s microphone closes at its 8 s, not 8 s from her work\'s end, and the mixing kind comes back then (B1, her work\'s end)', async (t) => {
+  useClock(t);
+  /** @type {() => void} */
+  let release = () => {};
+  const held = new Promise((r) => { release = () => r(undefined); });
+  let calls = 0;
+  const k = await agentKit([[{ toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, { text: 'Noted.' }]], {
+    voice: { speechIn: ['m-hear'], hears: [] }, hold: async () => { if (++calls === 1) await held; },
+  });
+  await keepClear(k, true);
+  const at = (/** @type {number} */ t0, /** @type {number} */ s) => new Promise((r) => setTimeout(r, Math.max(0, t0 + s * k.agent.secondMs - Date.now())));
+  k.agent.send('Find me a place');
+  await until(() => calls === 1, 20_000);
+  k.agent.tap(); // while her lookup runs
+  await until(() => mics(k).at(-1) === 'mic open', 20_000);
+  const t0 = Date.now();
+  await at(t0, 1);
+  release();
+  await until(() => !k.agent.busy, 20_000);
+  await at(t0, 7.5);
+  assert.deepEqual([k.platform.mic.isOpen(), k.platform.sessions.at(-1)], [true, 'play-and-record'], "inside the tap's 8 s: the music is held down");
+  await at(t0, 8.5);
+  assert.deepEqual([k.platform.mic.isOpen(), k.platform.sessions.at(-1)], [false, 'ambient'], "the tap's 8 s closed it, her work's end gave it no more: the mixing kind is back");
+  await idleAtOnce(k, 60_000);
+  assert.deepEqual(mics(k), ['mic open', 'mic close']);
+  assert.ok(!k.platform.sessions.includes('playback'), `never playback: ${k.platform.sessions}`);
+});
+
+test('on: a tap while she speaks, then speak\'s own listening (Listen for an answer) joins it, nobody answers: the tap\'s microphone closes at its 8 s, the mixing kind back (B1)', async (t) => {
+  useClock(t);
+  const k = await agentKit([[{ stream: true, toolCalls: [{ name: 'speak', input: { text: 'Bixby Bridge is two miles ahead. It opened in 1932.' } }] }, { toolCalls: [{ name: 'sleep', input: {} }] }]], {
+    voice: { playMs: 60, speechIn: ['m-hear'], hears: [] },
+  });
+  await keepClear(k, true);
+  const at = (/** @type {number} */ t0, /** @type {number} */ s) => new Promise((r) => setTimeout(r, Math.max(0, t0 + s * k.agent.secondMs - Date.now())));
+  k.agent.send('What is ahead?');
+  await until(() => k.platform.log.some((/** @type {string} */ l) => l.startsWith('play ')), 20_000);
+  assert.equal(k.agent.tap(), 'cut'); // her line is cut; her speak goes on to listen, and joins the tap's microphone
+  await until(() => mics(k).at(-1) === 'mic open', 20_000);
+  const t0 = Date.now();
+  await at(t0, 7.5);
+  assert.deepEqual([k.platform.mic.isOpen(), k.platform.sessions.at(-1)], [true, 'play-and-record'], "inside the tap's 8 s: the music is held down");
+  await at(t0, 8.5);
+  assert.deepEqual([k.platform.mic.isOpen(), k.platform.sessions.at(-1), k.agent.state.name], [false, 'ambient', 'waiting'], "the tap's 8 s closed it though her listening joined it: the mixing kind is back, and the dock says she waits");
+  await idleAtOnce(k, 120_000);
+  assert.deepEqual(mics(k), ['mic open', 'mic close']);
+  assert.ok(!k.platform.sessions.includes('playback'), `never playback: ${k.platform.sessions}`);
+});
+
 test('on: a tap\'s microphone that hears nothing closes on its time with the mixing kind, never playback', async (t) => {
   useClock(t);
   const k = await agentKit([[say('x')]], { voice: { speechIn: ['m-hear'] } });

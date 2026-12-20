@@ -105,6 +105,37 @@ export default function (test, assert) {
     }
   });
 
+  test('dictation: words coming before their line is final are speech under way, once, even with no speech start of their own (a later line of one run); its final words end it (spec §10.4)', async () => {
+    const w = /** @type {any} */ (window);
+    const saved = [w.SpeechRecognition, w.webkitSpeechRecognition];
+    /** @type {any[]} */
+    const made = [];
+    w.SpeechRecognition = class {
+      constructor() { made.push(this); }
+      start() {}
+      abort() {}
+    };
+    try {
+      /** @type {string[]} */
+      const got = [];
+      const session = /** @type {any} */ (browserPlatform().dictation).open({
+        onSegment: (/** @type {string} */ t) => got.push(`words ${t}`), onSpeech: () => got.push('speech'), onQuiet: () => got.push('quiet'), onError: (/** @type {Error} */ e) => got.push(`error ${e.message}`),
+      });
+      const r = made[0];
+      const result = (/** @type {string} */ text, /** @type {boolean} */ isFinal) => ({ resultIndex: 0, results: [Object.assign([{ transcript: text }], { isFinal })] });
+      r.onresult(result('the', false)); // no speech start before it: a later line of the same run
+      r.onresult(result('the beach', false));
+      r.onresult(result('the beach house', true));
+      r.onspeechstart(); // a line that has its start: once
+      r.onresult(result('and', false));
+      r.onresult(result(' ', true)); // no words came of it
+      session.close();
+      assert.deepEqual(got, ['speech', 'words the beach house', 'speech', 'quiet']);
+    } finally {
+      [w.SpeechRecognition, w.webkitSpeechRecognition] = saved;
+    }
+  });
+
   test("dictation never asks whether it could stay on the phone (Chrome 153's check crashed the page), so it says it can't; the voices say which are on the phone (spec §11.7)", async () => {
     const w = /** @type {any} */ (window);
     const saved = [w.SpeechRecognition, w.webkitSpeechRecognition];
