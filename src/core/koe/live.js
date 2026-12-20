@@ -1378,7 +1378,7 @@ export class LiveKoe {
 
   /** The page is back in view: what waited (her calls' answers too, #held) is said, in a session without the microphone, which a tap opens. */
   async shown() {
-    if ((this.#notes.length || this.#owed.waiting.length || this.#heldYet().length) && (await this.open('shown'))) this.#idle();
+    if ((this.#notes.length || this.#owed.waiting.length || this.#heldYet().some((h) => !h.silent)) && (await this.open('shown'))) this.#idle();
   }
 
   /** Her calls' held answers that are still told: one older than HELD_MS is let go here. */
@@ -2119,12 +2119,13 @@ export class LiveKoe {
   }
 
   /**
-   * Her call's answer with no session up waits for the next (#held); with the page in view and nothing opening (back while it ran, or the link gone for good), one opens
-   * for it, as for a note of Kokoro's (#go). @param {(s: LiveSession) => void} answer @param {boolean} silent
+   * Her call's answer with no session up waits for the next (#held); one she speaks after, with the page in view and nothing opening (back while it ran, or the link gone for good),
+   * opens a session for it, with no microphone before her words, as shown() opens one (§10.8, Opening; a tap gives it the microphone). A silent call's answer (SILENT) is no reason to
+   * open one: it goes in with the next session. @param {(s: LiveSession) => void} answer @param {boolean} silent
    */
   #holdAnswer(answer, silent) {
     this.#held.push({ answer, silent, at: Date.now() });
-    if (this.state === 'closed' && !this.#opening && this.c.visible()) this.open('call', { mic: Boolean(this.c.voice?.unlocked) }).catch((err) => console.warn(/* en */ "a live session for her call's answer did not open", err));
+    if (!silent && this.state === 'closed' && !this.#opening && this.c.visible()) this.open('call').catch((err) => console.warn(/* en */ "a live session for her call's answer did not open", err));
   }
 
   /**

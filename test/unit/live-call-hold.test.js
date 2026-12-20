@@ -8,7 +8,7 @@
 // does not work consistently"; 2026-10-19, "we are an agent on the go possibly with spotty internet." Each test fails on main but those marked (a pin). Lines are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { until, idleAtOnce } from './agent-kit.js';
+import { until, idleAtOnce, micOpens } from './agent-kit.js';
 import { liveKit, tone, got, soon } from './koe-live-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { HELD_MS } from '../../src/core/koe/live.js';
@@ -70,9 +70,9 @@ const answers = (k) => got(k, 'toolResponse').flatMap((/** @type {any} */ m) => 
 const setups = (k) => got(k, 'setup').map((/** @type {any} */ m) => (m.setup.sessionResumption?.handle ? 'resume' : 'fresh'));
 /** The kinds of message the stand-in got, in order. @param {any} k */
 const order = (k) => k.server.received().map((/** @type {any} */ m) => Object.keys(m)[0]);
-/** The answer went in once, as the first thing after the last setup (right after its setupComplete: nothing else went to that connection before it). @param {any} k */
-function inRightAfterSetup(k) {
-  assert.deepEqual(answers(k), ['list'], 'her call answered once');
+/** The answer went in once, as the first thing after the last setup (right after its setupComplete: nothing else went to that connection before it). @param {any} k @param {string} [name] her call's */
+function inRightAfterSetup(k, name = 'list') {
+  assert.deepEqual(answers(k), [name], 'her call answered once');
   const o = order(k);
   assert.equal(o[o.lastIndexOf('setup') + 1], 'toolResponse', `right after the setup of the session that came back: ${o.join(' ')}`);
 }
@@ -331,6 +331,80 @@ test('OpenAI Realtime, no resume handle: her lookup ends while annai is away: it
     await until(() => k.agent.live.listening, 5000);
     await wait(SETTLE_MS);
     assert.deepEqual(outputs(), [], 'no output for a call the new session never saw');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+// The session a held answer opens listens to nobody before her words: with Keep my music playing off (the default) a microphone opened with no tap would cut the traveller's music on
+// iOS (the user, 2026-11-21: "whenever Shiori speaks, the music is cut off and does not return on iOS. that is not really desirable."), and the spec's note rule has such a session
+// listen once she has spoken (§10.8, Opening). A tap gives it the microphone, as it does a typed line's session.
+test('back in view with her lookup still running, sound unlocked, Keep my music playing off: the session that opens for its answer opens no microphone, and a tap gives it one', async () => {
+  const k = await liveKit([LOOKUP, NEXT]);
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    assert.equal(micOpens(k), 0, 'no microphone yet');
+    c.release();
+    await soon(async () => answers(k).length > 0, 10_000);
+    await wait(SETTLE_MS);
+    assert.equal(micOpens(k), 0, 'none opened for her answer');
+    assert.equal(k.agent.live.listening, false);
+    assert.deepEqual(answers(k), ['list'], 'its answer went in once');
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    assert.equal(micOpens(k), 1, 'a tap gives the session its microphone');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+// A silent call (show, ask, tell_kokoro, already_told, sleep) says nothing in a session of hers: its answer, held while away, opens no session by itself (page back, or a call that ended in view),
+// and goes in once a session opens for another reason, with no wait for words after it.
+const SILENT_LOOK = { said: 'Let me look.', audio: tone(0.2), tool: { name: 'already_told', args: {} } };
+test('her silent call ends while annai is away: back in view no session opens for its answer; a tap\'s session takes it, with nothing to wait for', async () => {
+  const k = await liveKit([SILENT_LOOK, NEXT]);
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    assert.equal(k.server.connections().length, 1, 'a silent answer is no reason to open a session');
+    k.agent.tap();
+    await soon(async () => answers(k).length > 0, 10_000);
+    inRightAfterSetup(k, 'already_told');
+    await wait(SETTLE_MS);
+    assert.equal(micOpens(k), 1, 'the tap\'s own microphone only');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+test('her silent call ends in view with no session up (back from away): no session opens for its answer', async () => {
+  const k = await liveKit([SILENT_LOOK, NEXT]);
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
+    assert.equal(k.server.connections().length, 1, 'no session opens for a silent answer');
+    assert.deepEqual(answers(k), []);
   } finally {
     c.release();
     await end(k);
