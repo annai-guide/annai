@@ -186,11 +186,12 @@ test('the dock while away with her lookup running: her work (Thinking…) beside
   }
 });
 
-// The closes that drop the handle and her work let go of the held answer too. These pass on main, which sends no such answer at all (a pin each); each fails where a held
-// answer outlives that close.
+// The closes that drop the handle and her work let go of the held answer too. Main sends no such answer at all, so these pass there (a pin), but for the Stop after her lookup
+// ended: on main a Stop with nothing of hers running kept the handle, and the next session resumed; a held answer is hers, so the Stop now lets go of both. Each fails where a
+// held answer outlives that close.
 for (const how of /** @type {const} */ (['the Stop', 'another conversation'])) {
   for (const ended of [false, true]) {
-    test(`${how} while away, her lookup ${ended ? 'already ended (its answer held)' : 'still running'}: the held answer goes, and nothing is sent later (a pin)`, async () => {
+    test(`${how} while away, her lookup ${ended ? 'already ended (its answer held)' : 'still running'}: the held answer goes, and nothing is sent later${how === 'the Stop' && ended ? '' : ' (a pin)'}`, async () => {
       const k = await liveKit([LOOKUP, NEXT]);
       const c = calls(k);
       try {
