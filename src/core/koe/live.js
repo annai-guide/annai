@@ -192,7 +192,7 @@ export class LiveKoe {
   #handle;
   /** The model of the session last opened: a handle is for it alone (#otherModel). @type {string | null} */
   #lastModel = null;
-  /** Her work in the conversation the handle carries: replaced when the handle goes (a close that drops it, or another model's session) and at Koe leaving Live or the spend with none to keep; aborted when the user dropped it. Her tool calls run on its signal and answer only while it is still this one (#tool). */
+  /** Her work in the conversation the handle carries: replaced when the handle goes (a close that drops it, or another model next) and at Koe leaving Live or the spend with none to keep; aborted when the user dropped it. Her tool calls run on its signal and answer only while it is still this one (#tool). */
   #work = new AbortController();
   /** The setup of the session in use, or of the one a kept handle resumes. @type {{ instructions: string, context: string, tools: string[], after: number } | null} */
   #setUp = null;
@@ -349,7 +349,7 @@ export class LiveKoe {
   get #tools() { return this.#calls.length; }
   /**
    * Her calls' answers that came with no session of this conversation up, where the provider gives resume handles (#tool): sent into the next one right after its setupComplete (#connect; spec §10.8).
-   * Let go with the handle (#letGoOfHandle), and once older than HELD_MS (#heldYet); they wait while another model is next (#toTell).
+   * Let go with the handle (#letGoOfHandle; another model next is one reason, #toTell), and once older than HELD_MS (#heldYet).
    * @type {{ answer: (s: LiveSession) => void, silent: boolean, at: number }[]}
    */
   #held = [];
@@ -937,10 +937,10 @@ export class LiveKoe {
     this.#handle = undefined;
   }
 
-  /** The next model is not the one the handle came from (it rests, or left the list): its session never saw her call, so #start lets the handle go. None next (voice off) is no other. */
+  /** With no session up or opening (one that is passed #start's check and carries the handle), the next would be of another model than the handle's (Koe's way as Halves last worked it out): it never saw her call. None next (voice off) is no other. */
   #otherModel() {
     const id = this.c.model();
-    return Boolean(this.#handle && id && id !== this.#lastModel);
+    return Boolean(this.state === 'closed' && this.#handle && id && id !== this.#lastModel);
   }
 
   /**
@@ -1419,9 +1419,10 @@ export class LiveKoe {
     return (this.#held = this.#held.filter((h) => h.at > old));
   }
 
-  /** Whether a session opened now has a held answer to tell: not while another model is next, whose session lets them go (#start). */
+  /** Whether a session opened now has a held answer to tell. With another model next the handle goes first, and they with it, as that model's session would let them go (#start): nothing waits for a model. */
   #toTell() {
-    return this.#heldYet().some((h) => !h.silent) && !this.#otherModel();
+    if (this.#otherModel()) this.#letGoOfHandle();
+    return this.#heldYet().some((h) => !h.silent);
   }
 
   /** @param {(s: LiveSession) => void} fn */
@@ -2166,9 +2167,9 @@ export class LiveKoe {
   }
 
   /**
-   * A held answer of a call she speaks after opens a session for it where one can: closed, the page in view, the handle's model next (#toTell); no microphone (a tap gives it one). open() joins an
+   * A held answer of a call she speaks after opens a session for it where one can: closed, the page in view (#toTell); no microphone (a tap gives it one). open() joins an
    * open under way, and waits for one a close let go of. A silent call's (SILENT) opens none. Tried as the answer comes and at each refresh with voice on (unmute): events, not a timer. Else
-   * the next session takes it, if it is of the handle's model (#start).
+   * the next session takes it.
    */
   #openForHeld() {
     if (this.state !== 'closed' || !this.c.visible() || !this.#toTell()) return;

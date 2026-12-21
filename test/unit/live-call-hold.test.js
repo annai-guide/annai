@@ -1370,8 +1370,8 @@ test('her lookup ends in view while an open a close let go of (the page went awa
   }
 });
 
-// A handle, and the answers held with it, are for the model whose session they came from: a session of another model (the first one's rested) opens fresh and is sent nothing of her call
-// (Halves' own close at the pathway can't tell: an away close has cleared the model by then); until it opens, no session opens for her answer (the return finds none).
+// A handle, and the answers held with it, are for the model whose session they came from: with no session up and another model next (the first one's rested), they go at the page's return,
+// and a tap opens that model fresh, sent nothing of her call (Halves' own close at the pathway can't tell: an away close has cleared the model by then).
 for (const ended of [true, false]) {
   test(`her lookup ${ended ? 'ends (its answer held)' : 'still runs'} while annai is away; her model rests and the next live model opens: a fresh session, with nothing of her call sent into it`, async () => {
     const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
@@ -1390,6 +1390,7 @@ for (const ended of [true, false]) {
       hidden(k, false);
       await wait(SETTLE_MS);
       assert.equal(k.server.connections().length, 1, 'no session opens at the return for another model\'s answer');
+      assert.equal(k.agent.live.owing, false, 'let go at the return, with the handle');
       k.agent.tap();
       await until(() => k.agent.live.listening, 5000);
       if (!ended) {
@@ -1407,8 +1408,8 @@ for (const ended of [true, false]) {
   });
 }
 
-// The check is where another model's session opens (#start): a model that rests with nothing of hers running leaves a handle the next model does not take, a session still up that connects
-// again keeps its own handle and answers, and a held answer waits while another model is next, told once its own is back (nothing refreshes at a rest's end: the next return, refresh or tap).
+// A model that rests with nothing of hers running leaves a handle the next model's session does not take (#start); a session still up that connects again keeps its own handle and answers;
+// with no session up and another model next, a held answer goes, as when the only model rests: nothing waits for a model.
 test('a model rests while its session is up with nothing of hers running (Halves closes it, the handle kept); a tap opens the next model: a fresh session, not the first one\'s handle', async () => {
   const k = await liveKit([LOOKUP, NEXT], { live: { second: true } });
   try {
@@ -1441,6 +1442,11 @@ for (const ended of [true, false]) {
       assert.equal(k.agent.live.modelId, 'm-live2', 'the session is on the second model');
       k.llm.bench.clear('m-live');
       await k.agent.split();
+      const llm = /** @type {any} */ (k.agent.live.c.llm);
+      const live = llm.live;
+      /** @type {Promise<unknown> | null} */
+      let up = null; // the connection made again is ready (the state reads 'open' throughout a reconnect)
+      llm.live = async (/** @type {any[]} */ ...a) => { const s = await live.apply(llm, a); up = s.ready; return s; };
       k.server.close(1001, 'Connection lost.');
       await soon(async () => setups(k).length === 2, 8000);
       if (ended) {
@@ -1450,7 +1456,9 @@ for (const ended of [true, false]) {
       }
       letIn();
       if (!ended) {
-        await until(() => k.agent.live.state === 'open', 5000);
+        await until(() => up !== null, 5000);
+        await up;
+        await wait(0); // the session takes it as its own in the same turn of the event loop (#connect)
         c.release();
       }
       await soon(async () => answers(k).length > 0, 10_000);
@@ -1464,60 +1472,7 @@ for (const ended of [true, false]) {
   });
 }
 
-test('her lookup ends while annai is away and its model rests; the page comes back in the rest: no session opens for the answer, and once the model is back the next return tells it', async () => {
-  const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
-  const c = calls(k);
-  try {
-    await lookupRunning(k, c);
-    hidden(k, true);
-    await until(() => k.agent.live.state === 'closed', 5000);
-    c.release();
-    await until(() => c.done === 1, 5000);
-    k.llm.bench.bench('m-live', 60_000);
-    await k.agent.split();
-    hidden(k, false);
-    await wait(SETTLE_MS);
-    assert.equal(k.server.connections().length, 1, 'no session opens for another model\'s answer');
-    assert.equal(k.agent.live.owing, true, 'her answer waits');
-    k.llm.bench.clear('m-live');
-    hidden(k, true);
-    await k.agent.split(); // nothing refreshes at a rest's end: the next return, refresh or tap finds the model back
-    hidden(k, false);
-    await soon(async () => answers(k).length > 0, 10_000);
-    assert.deepEqual(setups(k), ['fresh', 'resume']);
-    inRightAfterSetup(k);
-  } finally {
-    c.release();
-    await end(k);
-  }
-});
-
-test('her lookup ends while annai is away and its model rests; the page comes back after the bound, the model still resting: the answer is let go, and no session opens', async () => {
-  const clock = skewed();
-  const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
-  const c = calls(k);
-  try {
-    await lookupRunning(k, c);
-    hidden(k, true);
-    await until(() => k.agent.live.state === 'closed', 5000);
-    c.release();
-    await until(() => c.done === 1, 5000);
-    k.llm.bench.bench('m-live', 1_000_000);
-    await k.agent.split();
-    assert.equal(k.agent.live.owing, true, 'her answer waits');
-    clock.set(310_000);
-    hidden(k, false);
-    await wait(SETTLE_MS);
-    assert.equal(k.agent.live.owing, false, 'let go at the bound, as with no rest');
-    assert.equal(k.server.connections().length, 1, 'no session opens');
-  } finally {
-    c.release();
-    clock.undo();
-    await end(k);
-  }
-});
-
-test('in view, her session closed with her lookup running and its model rests; a refresh, then the lookup ends: no session opens for the answer, and once the model is back the next refresh tells it', async () => {
+test('in view, her session closed with her lookup running and its model rests; a refresh, then the lookup ends: no session opens for the answer, and it goes with the handle; a tap opens the next model fresh', async () => {
   const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   const c = calls(k);
   try {
@@ -1529,12 +1484,45 @@ test('in view, her session closed with her lookup running and its model rests; a
     await until(() => c.done === 1, 5000);
     await wait(SETTLE_MS);
     assert.equal(k.server.connections().length, 1, 'no session opens for another model\'s answer');
-    assert.equal(k.agent.live.owing, true, 'her answer waits');
+    assert.equal(k.agent.live.owing, false, 'let go as it arrived, with the handle');
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(setups(k), ['fresh', 'fresh']);
+    assert.equal(k.agent.live.modelId, 'm-live2');
+    assert.deepEqual(answers(k), []);
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+// The session is on the second model (the first rested); the page goes with her lookup running, the first is back by a refresh, and the lookup ends: the first is next and never saw
+// her call, so the return lets the answer and the handle go and opens nothing, and a tap opens the first model fresh with nothing sent.
+test('her lookup runs in a session of the second model as annai goes away; the first model is back meanwhile and the lookup ends: the return lets it go, and a tap opens the first model fresh', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  try {
+    k.llm.bench.bench('m-live', 60_000);
+    await k.agent.split();
+    await lookupRunning(k, c);
+    assert.equal(k.agent.live.modelId, 'm-live2');
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
     k.llm.bench.clear('m-live');
     await k.agent.split();
-    await soon(async () => answers(k).length > 0, 10_000);
-    assert.deepEqual(setups(k), ['fresh', 'resume']);
-    inRightAfterSetup(k);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    assert.equal(k.server.connections().length, 1, 'no session opens at the return');
+    assert.equal(k.agent.live.owing, false, 'let go at the return, with the handle');
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(setups(k), ['fresh', 'fresh']);
+    assert.equal(k.agent.live.modelId, 'm-live');
+    assert.deepEqual(answers(k), [], 'nothing of her call goes to a session that never saw it');
   } finally {
     c.release();
     await end(k);
