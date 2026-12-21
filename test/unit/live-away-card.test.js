@@ -886,9 +886,8 @@ test('"Let me check." aloud, then a lookup, the page out of view before her answ
 });
 
 // A lookup still running at the page's close gives the card, with her words before it or without, as on main; where the provider gives a resume handle (Gemini Live) its answer goes into
-// the session that comes back, beside the card, and the wait for her words after it gives no second card; with OpenAI Realtime it is never sent (a pin). Her turn after her first is NEXT:
-// the stand-in plays it at once after "Let me check." (andThen), before the page goes, and never after a lookup alone, so nothing of hers follows the held answer and that wait runs
-// out; her answer not yet begun as the page goes is the test above's (LATE).
+// the session that comes back, beside the card, and the wait for her words after it gives no second card; with OpenAI Realtime it is never sent (a pin). NEXT is the kit's second turn: the page's
+// close clears it before it plays, so nothing of hers follows the held answer and that wait runs out; her answer not yet begun as the page goes is the test above's (LATE).
 for (const [name, first, flavour, held] of /** @type {[string, any, any, boolean][]} */ ([
   ['a lookup alone, no words before it', LOOKUP, {}, true],
   ['"Let me check." aloud, then a lookup', SAID_FIRST, {}, true],

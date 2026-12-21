@@ -941,9 +941,10 @@ for (const [what, first] of /** @type {[string, any][]} */ ([['her lookup', LOOK
 }
 
 // The traveller's Stop ends every lookup of hers, whatever close came before (the user, 2026-11-30, "Tap always talks": "Stop … stops her"): a close that lets a lookup run out (Koe leaving Live,
-// the spend, her sleep) replaces its work without aborting it, so the Stop reaches the work each call runs for, not only the current one. A show of hers that the Stop reached writes no card.
+// the spend, her sleep, another model next) replaces its work without aborting it, so the Stop reaches the work each call runs for, not only the current one. A show of hers that the Stop reached writes no card.
+// Main's Stop stopped what Koe leaving Live and the spend left running (a pin); her sleep's lookup it never stopped.
 for (const [why, close] of /** @type {[string, string][]} */ ([['Koe leaves Live', 'pathway'], ['the spend is reached', 'budget'], ['her sleep closes the session', 'sleep']])) {
-  test(`her lookup runs as ${why}: it runs out unstopped, and the traveller's Stop then stops it`, async () => {
+  test(`her lookup runs as ${why}: it runs out unstopped, and the traveller's Stop then stops it${close === 'sleep' ? '' : ' (a pin)'}`, async () => {
     const k = await liveKit([LOOKUP, NEXT]);
     const c = calls(k);
     try {
@@ -964,7 +965,7 @@ for (const [why, close] of /** @type {[string, string][]} */ ([['Koe leaves Live
   });
 }
 
-test('her lookup runs as the refresh finds Koe off Live (its model rests, Classic answers): the traveller\'s Stop stops it', async () => {
+test('her lookup runs as the refresh finds Koe off Live (its model rests, Classic answers): the traveller\'s Stop stops it (a pin)', async () => {
   const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   const c = calls(k);
   try {
@@ -981,7 +982,7 @@ test('her lookup runs as the refresh finds Koe off Live (its model rests, Classi
   }
 });
 
-test('her show runs as Koe leaves Live, the traveller\'s Stop comes, and it ends after: no card is written', async () => {
+test('her show runs as Koe leaves Live, the traveller\'s Stop comes, and it ends after: no card is written (a pin)', async () => {
   const k = await liveKit([{ said: 'Let me look.', audio: tone(0.2), tool: { name: 'show', args: { card: { title: 'Fuel', text: 'Open until ten tonight.' } } } }, NEXT]);
   const c = calls(k);
   try {
@@ -999,7 +1000,7 @@ test('her show runs as Koe leaves Live, the traveller\'s Stop comes, and it ends
   }
 });
 
-test('her lookup runs while annai is away and its model rests, and the return lets its handle go: the traveller\'s Stop stops it', async () => {
+test('her lookup runs while annai is away and its model rests, and the return lets its handle go: the traveller\'s Stop stops it (a pin)', async () => {
   const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   const c = calls(k);
   try {
@@ -1530,8 +1531,7 @@ for (const [why, call] of /** @type {[string, any][]} */ ([['pathway', { name: '
   });
 }
 
-// A held answer that could not open a session as it arrived waits for the next session: voice back on opens none for it, a tap's does; an open a close let go of, still settling as
-// it arrives, is waited for (in view, no tap).
+// A held answer that could not open a session as it arrived waits for the next session: voice back on opens none for it, a tap's does.
 test('her lookup for a typed line ends in view while voice is off; voice comes back on: no session opens for it, and the next tap\'s session takes it first, once', async () => {
   const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   const c = calls(k);
@@ -1561,6 +1561,7 @@ test('her lookup for a typed line ends in view while voice is off; voice comes b
   }
 });
 
+// An open a close let go of, still settling as the answer arrives, is waited for: in view, with no tap, a session opens for the answer once it has settled.
 test('her lookup ends in view while an open a close let go of (the page went away as a tap opened it) is still under way: once it has settled, a session opens for the answer', async () => {
   const k = await liveKit([LOOKUP, NEXT]);
   const c = calls(k);
@@ -1599,8 +1600,8 @@ test('her lookup ends in view while an open a close let go of (the page went awa
   }
 });
 
-// Her answer held and the page back on a dead link: each event that opens a session tries to connect once (the return, a tap, a typed line) and a bare refresh not at all; nothing
-// tries again by itself. With the link back, a tap's session takes the answer first.
+// Her answer held and the page back on a dead link: each event that opens a session tries to connect once (the return, a tap, a typed line) and a bare refresh not at all, counted over
+// SETTLE_MS after the return and the refresh and three times that after the tap and the line (no later try is looked for). With the link back, a tap's session takes the answer first.
 test('her lookup ends while annai is away and the page is back on a dead link: one try to connect per return, tap or line, none at a bare refresh; with the link back a tap tells it', async () => {
   const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   const c = calls(k);
@@ -1702,8 +1703,9 @@ test('a model rests while its session is up with nothing of hers running (Halves
   }
 });
 
+// Either way her answer goes in (held for the session that connects again, or sent into it just after it is up: the same once, right after its setup, which the test does not tell apart).
 for (const ended of [true, false]) {
-  test(`the first model is back while a session on the second one is up, and the link drops with her lookup ${ended ? 'ending as the session connects again' : 'still running after it has'}: the session keeps its own handle, and her answer goes in (a pin)`, async () => {
+  test(`the first model is back while a session on the second one is up, and the link drops with her lookup ending ${ended ? 'while the session connects again' : 'just as it is set up'}: the session keeps its own handle, and her answer goes in once, right after its setup (a pin)`, async () => {
     /** @type {() => void} */
     let letIn = () => {};
     const hold = new Promise((r) => { letIn = () => r(undefined); });
@@ -1716,28 +1718,22 @@ for (const ended of [true, false]) {
       assert.equal(k.agent.live.modelId, 'm-live2', 'the session is on the second model');
       k.llm.bench.clear('m-live');
       await k.agent.split();
-      const llm = /** @type {any} */ (k.agent.live.c.llm);
-      const live = llm.live;
-      /** @type {Promise<unknown> | null} */
-      let up = null; // the connection made again is ready (the state reads 'open' throughout a reconnect)
-      llm.live = async (/** @type {any[]} */ ...a) => { const s = await live.apply(llm, a); up = s.ready; return s; };
       k.server.close(1001, 'Connection lost.');
       await soon(async () => setups(k).length === 2, 8000);
       if (ended) {
         c.release();
         await until(() => c.done === 1, 5000);
         await wait(SETTLE_MS);
-      }
-      letIn();
-      if (!ended) {
-        await until(() => up !== null, 5000);
-        await up;
-        await wait(0); // the session takes it as its own in the same turn of the event loop (#connect)
+        letIn();
+      } else {
+        letIn();
         c.release();
       }
       await soon(async () => answers(k).length > 0, 10_000);
       assert.deepEqual(setups(k), ['fresh', 'resume']);
       inRightAfterSetup(k);
+      await wait(SETTLE_MS);
+      assert.deepEqual(answers(k), ['list'], 'once');
     } finally {
       c.release();
       letIn();
