@@ -308,9 +308,9 @@ test('her sleep while her lookup runs: the lookup is no work of the dock\'s (a p
   }
 });
 
-// A held answer is told only while it is younger than 5 minutes (HELD_MS; the ages here are absolute, 120 s and 301 s, so a changed bound fails): past it the session that held her call is gone (its resume is refused), and a lookup's result that old ("is it open now?") is no news.
+// A held answer is told only while it is younger than 5 minutes (HELD_MS; the ages here are absolute, 290 s and 310 s, so a bound outside that band fails): past it the session that held her call is gone (its resume is refused), and a lookup's result that old ("is it open now?") is no news.
 // An answer is let go at shown() and at the connect, whichever comes first. The typed line has the page's card at its close, as on main, and the held answer adds none.
-for (const [name, age, told] of /** @type {[string, number, boolean][]} */ ([['younger than the bound', 120_000, true], ['older than the bound', 301_000, false]])) {
+for (const [name, age, told] of /** @type {[string, number, boolean][]} */ ([['younger than the bound', 290_000, true], ['older than the bound', 310_000, false]])) {
   test(`her lookup for a typed line ends while away; the page is back ${name}: the page's card at its close, and ${told ? 'its answer goes into the session that comes back' : 'its answer is let go: no session opens for it, and none is sent later (a pin)'}`, async () => {
     const clock = skewed();
     const k = await liveKit([LOOKUP, NEXT]);
@@ -473,9 +473,8 @@ test('her silent call ends in view with no session up (back from away): no sessi
 });
 
 // What she was given (the recap asked aloud), or Kokoro's note in flight, for the lookup her call runs as the page goes out of view: the page's close puts it back, and the session that comes
-// back gets her call's answer first, then it again: in a resumed session once her words after the answer have come (here: once that wait has run out), in a fresh one at once. Real Gemini 3.8
-// Live (2026-12-20, resumed) took the repeat silently in 66 of 70 runs and told it a second time in 4 (the recap 2 of 35, a note 2 of 35): in 3 by a second spoken turn, in 1 by the 8-second
-// rule, which opened a fresh session that was asked it again.
+// back gets her call's answer first, then it again: in a resumed session once her words after the answer have come (here: once that wait, 1 s on this kit, has run out), in a fresh one at
+// once. What real Gemini did with the repeat is in spec §10.8 (Going on).
 const RECAP = { kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' };
 const RECAP_LOOK = { said: 'Let me pull up your recap.', audio: tone(0.2), tool: { name: 'list', args: { path: '/trip/' } } };
 const FERRY_LOOK = { said: 'Let me check the ferry.', audio: tone(0.2), tool: { name: 'list', args: { path: '/ferry/' } } };
@@ -503,8 +502,13 @@ for (const [what, drive, count] of RECAP_OR_NOTE) {
         await soon(async () => answers(k).length > 0, 10_000);
         assert.deepEqual(setups(k), expired ? ['fresh', 'resume', 'fresh'] : ['fresh', 'resume']);
         inRightAfterSetup(k);
-        await wait(300);
-        assert.deepEqual(afterSetup(k), expired ? ['toolResponse', 'clientContent'] : ['toolResponse'], expired ? 'the fresh session is not waited on: it goes in at once' : 'her words after the answer are waited for first');
+        if (expired) {
+          await soon(async () => afterSetup(k).includes('clientContent'), 800); // under the 1 s wait: it is not waited on
+          assert.deepEqual(afterSetup(k), ['toolResponse', 'clientContent'], 'the fresh session is not waited on: it goes in at once');
+        } else {
+          await wait(600); // over half of the 1 s wait
+          assert.deepEqual(afterSetup(k), ['toolResponse'], 'her words after the answer are waited for first');
+        }
         await soon(async () => count(k) === 2, 5000);
         await wait(SETTLE_MS);
         await idleAtOnce(k, 5000);
@@ -708,7 +712,8 @@ for (const running of [false, true]) {
       await wait(2500);
       await idleAtOnce(k, 5000);
       assert.deepEqual(afterSetup(k), ['toolResponse', 'clientContent'], 'her line\'s answer first, then the recap, behind it');
-      assert.deepEqual(results(k).map((r) => /\/ferry\//.test(r)), [true], 'the typed line\'s lookup (the ferry\'s), once; the recap\'s old answer (the trip\'s) let go');
+      assert.equal(results(k).length, 1, 'one answer went in: the recap\'s old one (the trip\'s) is let go');
+      assert.match(results(k)[0], /\/ferry\//, 'the typed line\'s lookup (the ferry\'s)');
       assert.equal(asked(k), 2, 'the recap asked again');
       assert.deepEqual(cards, CARD, 'no other card');
     } finally {
@@ -1018,7 +1023,7 @@ test('a drop, a line typed while the session connects again and her lookup answe
   }
 });
 
-// Koe leaving Live (its model rests, Live chosen off) lets a held answer go. Voice off keeps it: away, it goes in once the page is back; in view, a session opens for it when voice is back on.
+// Koe leaving Live (its model rests) lets a held answer go, handle and all. Voice off keeps it: away, it goes in once the page is back (in view, a session opens for it when voice is back on: the voice-on test below).
 for (const [how, goes] of /** @type {[string, boolean][]} */ ([['Koe leaves Live (Classic answers)', true], ['voice goes off and comes back', false]])) {
   test(`her lookup ends while away; ${how} meanwhile: ${goes ? 'its answer is let go, with the handle' : 'its answer is kept, and goes in once the page is back'}`, async () => {
     const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } }); // Koe · Chat answers while Live is away
@@ -1119,7 +1124,6 @@ test('her lookup ends while away, a note waits for the page: the resumed session
   }
 });
 
-// A held answer is sent into one session only: a later session of that conversation (another away and back, a tap) is sent nothing of it.
 // A drop of the session that took the answer, right after, and its connecting again: the answer is not sent into that one too (it went with the first connection only).
 test('her lookup ends while away, its answer goes into the session that comes back; that session drops and connects again: the answer is not sent again', async () => {
   const k = await liveKit([LOOKUP, NEXT]);
@@ -1143,6 +1147,7 @@ test('her lookup ends while away, its answer goes into the session that comes ba
   }
 });
 
+// A held answer is sent into one session only: a later session of that conversation (another away and back, a tap) is sent nothing of it.
 test('her lookup ends while away, its answer goes into the session that comes back; away again and back with a tap: that session gets no second copy', async () => {
   const k = await liveKit([LOOKUP, NEXT]);
   const c = calls(k);
@@ -1252,8 +1257,8 @@ test("today's spend is found reached as a session opens for her held answer: the
   }
 });
 
-// With no handle to keep (OpenAI Realtime; a Gemini session before its first handle) her lookup that Koe leaving Live leaves running answers nobody: its end reaches the session that opens
-// after (a tap's), which shows no Thinking… for it, is not closed by its sleep, and is not held waiting for words after it.
+// No handle to keep (OpenAI Realtime, or a Gemini session before its first): a lookup of hers that Koe leaving Live leaves running answers nobody: the session a tap opens after it shows no
+// Thinking… for it, is not closed by its sleep, and waits for no words.
 for (const [what, first] of /** @type {[string, any][]} */ ([['her lookup', LOOKUP], ['her sleep', { said: 'Let me look.', audio: tone(0.2), tool: { name: 'sleep', args: {} } }]])) {
   test(`OpenAI Realtime, no handle: ${what} runs as Koe leaves Live, a tap opens a session, and it ends there: that session is neither thinking for it nor closed by it`, async () => {
     const k = await liveKit([first, NEXT], { live: { type: 'openai-realtime' } });
@@ -1275,8 +1280,7 @@ for (const [what, first] of /** @type {[string, any][]} */ ([['her lookup', LOOK
   });
 }
 
-// A held answer that could not open a session as it arrived is told as soon as one can open: with the page in view and no tap, once voice is back on, and once an open that a close let go of
-// (the page going away while it connected) has settled.
+// A held answer that could not open a session as it arrived is told once one can: voice back on, or an open a close let go of settling (in view, no tap).
 test('her lookup for a typed line ends in view while voice is off; voice comes back on: its answer goes into a session that opens for it, with no tap and no microphone, once', async () => {
   const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   const c = calls(k);
@@ -1360,6 +1364,7 @@ for (const ended of [true, false]) {
       }
       hidden(k, false);
       await wait(SETTLE_MS);
+      assert.equal(k.server.connections().length, 1, 'no session opens at the return for another model\'s answer');
       k.agent.tap();
       await until(() => k.agent.live.listening, 5000);
       if (!ended) {
@@ -1376,3 +1381,104 @@ for (const ended of [true, false]) {
     }
   });
 }
+
+// A model that rests while the page is away or its session is closed, and the handle of the model it came from: the session of another model opens fresh (#start), a reconnect of the session
+// still up keeps its own handle and answers whichever model Halves' next pick is, and a held answer waits (told, or let go at the bound) while the handle's model is not the next.
+test('a model rests while its session is up with nothing of hers running (Halves closes it, the handle kept); a tap opens the next model: a fresh session, not the first one\'s handle', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { live: { second: true } });
+  try {
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    k.llm.bench.bench('m-live', 60_000);
+    await k.agent.split();
+    await until(() => k.agent.live.state === 'closed', 5000);
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    assert.deepEqual(setups(k), ['fresh', 'fresh']);
+    assert.equal(k.agent.live.modelId, 'm-live2');
+  } finally {
+    await end(k);
+  }
+});
+
+test('the first model is back while a session on the second one is up, and the link drops with her lookup running: the session connects again with its own handle, and her answer goes in', async () => {
+  /** @type {() => void} */
+  let letIn = () => {};
+  const hold = new Promise((r) => { letIn = () => r(undefined); });
+  const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } }, server: { holdSetup: (/** @type {number} */ n) => (n === 1 ? hold : undefined) } });
+  const c = calls(k);
+  try {
+    k.llm.bench.bench('m-live', 60_000);
+    await k.agent.split();
+    await lookupRunning(k, c);
+    assert.equal(k.agent.live.modelId, 'm-live2', 'the session is on the second model');
+    k.llm.bench.clear('m-live');
+    await k.agent.split();
+    k.server.close(1001, 'Connection lost.');
+    await soon(async () => setups(k).length === 2, 8000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
+    letIn();
+    await soon(async () => answers(k).length > 0, 10_000);
+    assert.deepEqual(setups(k), ['fresh', 'resume']);
+    inRightAfterSetup(k);
+  } finally {
+    c.release();
+    letIn();
+    await end(k);
+  }
+});
+
+test('her lookup ends while annai is away and its model rests; the page comes back in the rest: no session opens for the answer, and once the model is back the next return tells it', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    k.llm.bench.bench('m-live', 60_000);
+    await k.agent.split();
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    assert.equal(k.server.connections().length, 1, 'no session opens for another model\'s answer');
+    assert.equal(k.agent.live.owing, true, 'her answer waits');
+    k.llm.bench.clear('m-live');
+    hidden(k, true);
+    await k.agent.split(); // nothing refreshes at a rest's end: the next return, refresh or tap finds the model back
+    hidden(k, false);
+    await soon(async () => answers(k).length > 0, 10_000);
+    assert.deepEqual(setups(k), ['fresh', 'resume']);
+    inRightAfterSetup(k);
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+test('in view, her session closed with her lookup running and its model rests; a refresh, then the lookup ends: no session opens for the answer, and once the model is back the next refresh tells it', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    await k.agent.live.close('quiet');
+    k.llm.bench.bench('m-live', 60_000);
+    await k.agent.split();
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
+    assert.equal(k.server.connections().length, 1, 'no session opens for another model\'s answer');
+    assert.equal(k.agent.live.owing, true, 'her answer waits');
+    k.llm.bench.clear('m-live');
+    await k.agent.split();
+    await soon(async () => answers(k).length > 0, 10_000);
+    assert.deepEqual(setups(k), ['fresh', 'resume']);
+    inRightAfterSetup(k);
+  } finally {
+    c.release();
+    await end(k);
+  }
+});

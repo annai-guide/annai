@@ -190,7 +190,7 @@ export class LiveKoe {
   #s = null;
   /** The resume handle, in memory only (decision 28). @type {string | undefined} */
   #handle;
-  /** The model of the session last opened: a handle is for it alone (#modelChanged). @type {string | null} */
+  /** The model of the session last opened: a handle is for it alone (#otherModel). @type {string | null} */
   #lastModel = null;
   /** Her work in the conversation the handle carries: replaced whenever a close drops the handle (the Stop, her sleep, another conversation, Start fresh, Erase), aborted when the user dropped it. Her tool calls run on its signal and answer only while it is still this one (#tool). */
   #work = new AbortController();
@@ -349,7 +349,7 @@ export class LiveKoe {
   get #tools() { return this.#calls.length; }
   /**
    * Her calls' answers that came with no session of this conversation up, where the provider gives resume handles (#tool): sent into the next one right after its setupComplete (#connect; spec §10.8).
-   * Let go with the handle (close: also when Koe leaves Live or the spend is reached with her call open or an answer held), when another model is next (#modelChanged), and once older than HELD_MS (#heldYet).
+   * Let go with the handle (close: also when Koe leaves Live or the spend is reached with her call open or an answer held), when a session of another model opens (#start), and once older than HELD_MS (#heldYet).
    * @type {{ answer: (s: LiveSession) => void, silent: boolean, at: number }[]}
    */
   #held = [];
@@ -553,7 +553,7 @@ export class LiveKoe {
     const id = this.c.model();
     // Never from a page out of view: what comes meanwhile waits for it (shown()).
     if (asked !== this.#gen || !id || !this.c.visible()) return false;
-    this.#modelChanged();
+    if (this.#otherModel()) this.#letGoOfHandle(); // a session of another model never saw her call: nothing of it is sent there
     this.state = 'opening'; // a close from now on wins
     this.#changed();
     await this.c.koe.opening.catch(() => {}); // its lines go into Koe's conversation
@@ -937,10 +937,10 @@ export class LiveKoe {
     this.#handle = undefined;
   }
 
-  /** The next model is not the last session's (its own rested while annai was away): it never saw her call, so the handle goes. None next (voice off) changes nothing. */
-  #modelChanged() {
+  /** The next model is not the one the handle came from (that one rests, or left the list). None next (voice off) is no other. */
+  #otherModel() {
     const id = this.c.model();
-    if (this.#handle && id && id !== this.#lastModel) this.#letGoOfHandle();
+    return Boolean(this.#handle && id && id !== this.#lastModel);
   }
 
   /**
@@ -1409,15 +1409,19 @@ export class LiveKoe {
 
   /** The page is back in view: what waited (her calls' answers too, #held) is said, in a session without the microphone, which a tap opens. */
   async shown() {
-    const held = this.#heldYet().some((h) => !h.silent);
+    const held = this.#toTell();
     if ((held || this.#notes.length || this.#owed.waiting.length) && (await this.open('shown'))) this.#idle();
   }
 
-  /** Her calls' held answers that are still told: one older than HELD_MS goes, untold, as do all of another model's (#modelChanged). */
+  /** Her calls' held answers that are still told: one older than HELD_MS goes, untold. */
   #heldYet() {
-    this.#modelChanged();
     const old = Date.now() - HELD_MS;
     return (this.#held = this.#held.filter((h) => h.at > old));
+  }
+
+  /** Whether a session opened now has a held answer to tell: not while another model is next, whose session lets them go (#start). */
+  #toTell() {
+    return this.#heldYet().some((h) => !h.silent) && !this.#otherModel();
   }
 
   /** @param {(s: LiveSession) => void} fn */
@@ -2166,7 +2170,7 @@ export class LiveKoe {
    * (a tap gives it one). A silent call's (SILENT) opens none. Tried as the answer comes and when voice is back on (unmute); else the next session takes it.
    */
   #openForHeld() {
-    if (this.state !== 'closed' || (this.#opening && this.#opening !== this.#letGo) || !this.c.visible() || !this.#heldYet().some((h) => !h.silent)) return;
+    if (this.state !== 'closed' || !this.c.visible() || !this.#toTell()) return;
     this.open('call').catch((err) => console.warn(/* en */ "a live session for her call's answer did not open", err));
   }
 

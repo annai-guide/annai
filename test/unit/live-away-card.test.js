@@ -886,14 +886,14 @@ test('"Let me check." aloud, then a lookup, the page out of view before her answ
 });
 
 // A lookup still running at the page's close gives the card, with her words before it or without, as on main; where the provider gives a resume handle (Gemini Live) its answer goes into
-// the session that comes back, beside the card, and the wait for her words after it gives no second card; with OpenAI Realtime it is never sent (a pin). Her answer is not begun as the page goes (LATE).
+// the session that comes back, beside the card, and the wait for her words after it gives no second card; with OpenAI Realtime it is never sent (a pin).
 for (const [name, first, flavour, held] of /** @type {[string, any, any, boolean][]} */ ([
   ['a lookup alone, no words before it', LOOKUP, {}, true],
   ['"Let me check." aloud, then a lookup', SAID_FIRST, {}, true],
   ['"Let me check." aloud, then a lookup, on OpenAI Realtime (no handle) (a pin)', SAID_FIRST, { live: { type: 'openai-realtime' } }, false],
 ])) {
   test(`${name}, still running as the page goes out of view: the card, and ${held ? 'its answer goes into the session that comes back' : 'its answer is never sent'}`, async () => {
-    const k = await kit([first, LATE], flavour);
+    const k = await kit([first, NEXT], flavour);
     const c = calls(k, true);
     try {
       await k.voice.unlock();
