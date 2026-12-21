@@ -10,7 +10,6 @@ import { textsIn, notesIn, tell, silences, NOTE, FOR_USER } from './live-flight-
 import { createTrip } from '../../src/core/scopes.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
-import { HELD_MS } from '../../src/core/koe/live.js';
 
 const LINE = 'What is in my trip folder?';
 /** Her lookup line, then her call; what she says after its answer is the next turn (the stand-in says nothing on a toolResponse by itself). */
@@ -307,9 +306,9 @@ test('her sleep while her lookup runs: the lookup is no work of the dock\'s (a p
   }
 });
 
-// A held answer is told only while it is younger than HELD_MS: past it the session that held her call is gone (its resume is refused), and a lookup's result that old ("is it open now?") is no news.
+// A held answer is told only while it is younger than 5 minutes (HELD_MS; the ages here are absolute, 120 s and 301 s, so a changed bound fails): past it the session that held her call is gone (its resume is refused), and a lookup's result that old ("is it open now?") is no news.
 // An answer is let go at shown() and at the connect, whichever comes first. The typed line has the page's card at its close, as on main, and the held answer adds none.
-for (const [name, age, told] of /** @type {[string, number, boolean][]} */ ([['younger than the bound', HELD_MS / 3, true], ['older than the bound', HELD_MS + 1000, false]])) {
+for (const [name, age, told] of /** @type {[string, number, boolean][]} */ ([['younger than the bound', 120_000, true], ['older than the bound', 301_000, false]])) {
   test(`her lookup for a typed line ends while away; the page is back ${name}: the page's card at its close, and ${told ? 'its answer goes into the session that comes back' : 'its answer is let go: no session opens for it, and none is sent later (a pin)'}`, async () => {
     const clock = skewed();
     const k = await liveKit([LOOKUP, NEXT]);
@@ -356,7 +355,7 @@ test('her lookup ends while away and the page comes back unseen by shown() a bou
     await until(() => k.agent.live.state === 'closed', 5000);
     c.release();
     await until(() => c.done === 1, 5000);
-    clock.by(HELD_MS + 1000);
+    clock.by(301_000);
     delete /** @type {any} */ (globalThis).document; // in view again, with no call of shown()
     k.agent.tap();
     await until(() => k.agent.live.listening, 5000);
@@ -598,7 +597,7 @@ for (const [what, drive, count] of RECAP_OR_NOTE) {
       await until(() => k.agent.live.state === 'closed', 5000);
       c.release();
       await until(() => c.done === 1, 5000);
-      clock.by(HELD_MS + 1000);
+      clock.by(301_000);
       hidden(k, false);
       await soon(async () => k.server.connections().length === 2, 10_000);
       await wait(2500); // her wait for what she says after an answer would run out on this kit's clock (SILENT_S): none comes
@@ -631,7 +630,7 @@ test('her lookup for a question asked aloud ends while away, and the page is bac
     await until(() => k.agent.live.state === 'closed', 5000);
     c.release();
     await until(() => c.done === 1, 5000);
-    clock.by(HELD_MS + 1000);
+    clock.by(301_000);
     hidden(k, false);
     await wait(SETTLE_MS);
     assert.equal(k.server.connections().length, 1, 'nothing is owed: no session opens');
@@ -658,7 +657,7 @@ test('her lookup for a typed line ends while away and a note waits: the page is 
     tell(k);
     c.release();
     await until(() => c.done === 1, 5000);
-    clock.by(HELD_MS + 1000);
+    clock.by(301_000);
     hidden(k, false);
     await soon(async () => notesIn(k).length === 1, 10_000);
     await wait(SETTLE_MS);
@@ -693,7 +692,7 @@ for (const running of [false, true]) {
       assert.deepEqual(cards, CARD, 'the page\'s card at its close, for the typed line');
       g.release(0); // A ends while away, held at the real clock
       await wait(SETTLE_MS);
-      clock.by(HELD_MS + 1000); // A is past the bound from here on
+      clock.by(301_000); // A is past the bound from here on
       if (!running) {
         g.release(1); // B ends, held, younger
         await wait(SETTLE_MS);
@@ -706,6 +705,7 @@ for (const running of [false, true]) {
       await soon(async () => answers(k).length > 0 && asked(k) === 2, 10_000);
       await wait(2500);
       await idleAtOnce(k, 5000);
+      assert.deepEqual(afterSetup(k), ['toolResponse', 'clientContent'], 'her line\'s answer first, then the recap, behind it');
       assert.deepEqual(answers(k), ['list'], 'the typed line\'s lookup, once; the recap\'s old answer let go');
       assert.equal(asked(k), 2, 'the recap asked again');
       assert.deepEqual(cards, CARD, 'no other card');
@@ -734,7 +734,7 @@ test('an urgent note goes in during her lookup for a typed line, unsaid as the p
     assert.deepEqual(cards, CARD, 'the page\'s card at its close');
     c.release();
     await until(() => c.done === 1, 5000);
-    clock.by(HELD_MS + 1000);
+    clock.by(301_000);
     hidden(k, false);
     await soon(async () => notesIn(k).length === 2, 10_000);
     await wait(SETTLE_MS);
@@ -763,7 +763,7 @@ test('the link drops for good while her lookup for a typed line runs: the line\'
     c.release();
     await until(() => c.done === 1, 5000);
     back();
-    clock.by(HELD_MS + 1000);
+    clock.by(301_000);
     hidden(k, false);
     await wait(SETTLE_MS);
     assert.equal(k.server.connections().length, 1, 'nothing is owed: no session opens');
@@ -867,6 +867,7 @@ for (const [what, first] of /** @type {[string, any][]} */ ([['her lookup', LOOK
     try {
       await lookupRunning(k, c);
       k.agent.live.close('pathway');
+      assert.equal(c.signals[0].aborted, false, 'Koe leaving Live ends nothing of hers');
       await until(() => k.agent.live.state === 'closed', 5000);
       c.release();
       await until(() => c.done === 1, 5000);
@@ -1144,3 +1145,170 @@ test('her lookup ends while away, its answer goes into the session that comes ba
     await end(k);
   }
 });
+
+// Today's spend reached (Spend per day) closes the session with the budget card, and a lookup of hers that runs then answers nobody, as when Koe leaves Live: no held answer opens a session
+// that would show the card again at every return, and the next session, once the traveller has raised the cap, starts fresh.
+const textIn = (/** @type {number} */ n) => ({ promptTokenCount: n, responseTokenCount: 0, promptTokensDetails: [{ modality: 'TEXT', tokenCount: n }] });
+const BUDGET = "Shiori stopped: today's budget is spent";
+test("today's spend is reached as her lookup for a typed line runs: the budget card shows once, not again as it ends or at a return; her lookup is not stopped", async () => {
+  const k = await liveKit([{ ...LOOKUP, usage: textIn(800_000) }, NEXT]);
+  const c = calls(k);
+  const cards = cardsOf(k);
+  const budget = () => cards.filter((x) => x.startsWith(BUDGET)).length;
+  try {
+    await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
+    await k.voice.unlock();
+    k.agent.send(LINE);
+    await until(() => c.begun === 1, 8000);
+    await until(() => k.agent.live.state === 'closed', 8000);
+    assert.equal(budget(), 1, 'the card at the close');
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
+    assert.equal(budget(), 1, 'none as her lookup ends');
+    for (let i = 0; i < 2; i++) {
+      hidden(k, true);
+      await wait(300);
+      hidden(k, false);
+      await wait(SETTLE_MS);
+    }
+    assert.equal(budget(), 1, 'none at a return');
+    assert.equal(k.server.connections().length, 1, 'no session opens for her answer');
+    assert.equal(k.agent.live.owing, false, 'nothing of hers is kept');
+    assert.equal(c.signals[0].aborted, false, 'her lookup is not "Stopped by the user"');
+    await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 100 } } });
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'no handle: the next session starts fresh');
+    assert.deepEqual(answers(k), []);
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+// With no handle to keep (OpenAI Realtime; a Gemini session before its first handle) her lookup that Koe leaving Live leaves running answers nobody: its end reaches the session that opens
+// after (a tap's), which shows no Thinking… for it, is not closed by its sleep, and is not held waiting for words after it.
+for (const [what, first] of /** @type {[string, any][]} */ ([['her lookup', LOOKUP], ['her sleep', { said: 'Let me look.', audio: tone(0.2), tool: { name: 'sleep', args: {} } }]])) {
+  test(`OpenAI Realtime, no handle: ${what} runs as Koe leaves Live, a tap opens a session, and it ends there: that session is neither thinking for it nor closed by it`, async () => {
+    const k = await liveKit([first, NEXT], { live: { type: 'openai-realtime' } });
+    const c = calls(k);
+    try {
+      await lookupRunning(k, c);
+      k.agent.live.close('pathway');
+      await until(() => k.agent.live.state === 'closed', 5000);
+      k.agent.tap();
+      await until(() => k.agent.live.listening, 5000);
+      c.release();
+      await until(() => c.done === 1, 5000);
+      await wait(SETTLE_MS);
+      assert.deepEqual([k.agent.live.state, k.agent.live.listening, k.agent.live.view.name], ['open', true, 'listening'], 'the new session listens, as if the call were not there');
+    } finally {
+      c.release();
+      await end(k);
+    }
+  });
+}
+
+// A held answer that could not open a session as it arrived is told as soon as one can open: with the page in view and no tap, once voice is back on, and once an open that a close let go of
+// (the page going away while it connected) has settled.
+test('her lookup for a typed line ends in view while voice is off; voice comes back on: its answer goes into a session that opens for it, with no tap and no microphone, once', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    await voiceOff(k);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), [], 'no session can open while voice is off');
+    assert.equal(k.agent.live.owing, true, 'her answer is held');
+    await updateAppSettings(k.ws, { voice: { mode: 'on' } });
+    await k.voice.refresh();
+    await soon(async () => answers(k).length > 0, 10_000);
+    assert.deepEqual(setups(k), ['fresh', 'resume']);
+    inRightAfterSetup(k);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), ['list'], 'once');
+    assert.equal(micOpens(k), 0, 'no microphone: a tap gives it one');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+test('her lookup ends in view while an open a close let go of (the page went away as a tap opened it) is still under way: once it has settled, a session opens for the answer', async () => {
+  const k = await liveKit([LOOKUP, NEXT]);
+  const c = calls(k);
+  /** @type {() => void} */
+  let go = () => {};
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    const gate = new Promise((r) => { go = () => r(undefined); });
+    let asked = 0;
+    const setup = k.agent.live.c.setup;
+    k.agent.live.c.setup = async () => { asked += 1; await gate; return setup(); }; // the tap's open waits here, as a slow read would hold it
+    k.agent.tap();
+    await until(() => asked === 1, 5000);
+    hidden(k, true); // the tap's open is let go of while it waits
+    await until(() => k.agent.live.state === 'closed', 5000);
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
+    assert.equal(k.server.connections().length, 1, 'the let-go open has not settled: nothing connects yet');
+    go();
+    await soon(async () => answers(k).length > 0, 10_000);
+    assert.deepEqual(setups(k), ['fresh', 'resume']);
+    inRightAfterSetup(k);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), ['list'], 'once');
+  } finally {
+    go();
+    c.release();
+    await end(k);
+  }
+});
+
+// A handle, and the answers held with it, are for the model whose session they came from: when its model rests while annai is away, the next live model starts fresh and is sent nothing of
+// her call (Halves' own close at the pathway can't tell: an away close has cleared the model by then).
+for (const ended of [true, false]) {
+  test(`her lookup ${ended ? 'ends (its answer held)' : 'still runs'} while annai is away; her model rests and the next live model opens: a fresh session, with nothing of her call sent into it`, async () => {
+    const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+    const c = calls(k);
+    try {
+      await lookupRunning(k, c);
+      hidden(k, true);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      k.llm.bench.bench('m-live', 60_000);
+      await k.agent.split();
+      assert.equal(k.agent.koeState, 'live', 'the other model carries on');
+      if (ended) {
+        c.release();
+        await until(() => c.done === 1, 5000);
+      }
+      hidden(k, false);
+      await wait(SETTLE_MS);
+      k.agent.tap();
+      await until(() => k.agent.live.listening, 5000);
+      if (!ended) {
+        c.release();
+        await until(() => c.done === 1, 5000);
+      }
+      await wait(SETTLE_MS);
+      assert.deepEqual(setups(k), ['fresh', 'fresh'], 'the other model is not resumed with the first one\'s handle');
+      assert.equal(k.agent.live.modelId, 'm-live2');
+      assert.deepEqual(answers(k), [], 'her call was made in another model\'s session');
+    } finally {
+      c.release();
+      await end(k);
+    }
+  });
+}
