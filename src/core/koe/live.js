@@ -190,7 +190,7 @@ export class LiveKoe {
   #s = null;
   /** The resume handle, in memory only (decision 28). @type {string | undefined} */
   #handle;
-  /** The model of the session last opened: the handle, and the answers held with it, are for that model alone (#start). @type {string | null} */
+  /** The model of the session last opened: the handle, and the answers held with it, are for that model alone (#modelChanged). @type {string | null} */
   #lastModel = null;
   /** Her work in the conversation the handle carries: replaced whenever a close drops the handle (the Stop, her sleep, another conversation, Start fresh, Erase), aborted when the user dropped it. Her tool calls run on its signal and answer only while it is still this one (#tool). */
   #work = new AbortController();
@@ -349,7 +349,7 @@ export class LiveKoe {
   get #tools() { return this.#calls.length; }
   /**
    * Her calls' answers that came with no session of this conversation up, where the provider gives resume handles (#tool): sent into the next one right after its setupComplete (#connect; spec §10.8).
-   * Let go with the handle (close), when Koe leaves Live with her call open or an answer held ('pathway'), and once older than HELD_MS (#heldYet).
+   * Let go with the handle (close; also when Koe leaves Live or today's spend is reached with her call open or an answer held), when another model is next (#modelChanged), and once older than HELD_MS (#heldYet).
    * @type {{ answer: (s: LiveSession) => void, silent: boolean, at: number }[]}
    */
   #held = [];
@@ -1008,7 +1008,7 @@ export class LiveKoe {
    * the next session. The close is the traveller's ('tap').
    */
   stop() {
-    // Closed with nothing opening, running or held: nothing of hers to stop, and an idle close keeps its handle. A call of hers that a close kept (away, budget, dropped...) ends here, and the
+    // Closed with nothing opening, running or held: nothing of hers to stop, and an idle close keeps its handle. A call of hers that a close kept (away, dropped...) ends here, and the
     // handle goes with it, as does the answer of one that ended while no session was up (#held).
     if (this.state === 'closed' && !this.#opening && !this.#tools && !this.#held.length) return;
     if (this.#otherVoice()) this.c.release();
@@ -2380,7 +2380,7 @@ export class LiveKoe {
   /**
    * The page went out of view (close), or a line was sent with it already out (send): the line's card where a line of theirs is on its way in (#coming), or went in and nothing has answered a wait
    * since (#asked), or, in a session one went into (#typed), a call of hers runs or what she says after one is still due (#tools; #due.more: "Let me check", a lookup, and no answer yet; her words
-   * before a call answer the wait, as her instructions ask for them before every call). Nothing is kept for the call: it is the session's own state, which ends with her words after it, or SILENT_S of none (#silent).
+   * before a call answer the wait, as her instructions ask for them before every call). The card keeps nothing for the call: it reads the session's own state, which ends with her words after it, or SILENT_S of none (#silent); a held answer (#held) gives none.
    */
   #away() {
     if (this.#coming || this.#asked || (this.#typed && (this.#due?.more || this.#tools))) this.unanswered(t`Koe's live voice was interrupted`);

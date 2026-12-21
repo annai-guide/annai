@@ -35,7 +35,7 @@ const end = async (/** @type {any} */ k) => {
   delete /** @type {any} */ (globalThis).document;
   await k.done();
 };
-/** Each card LiveKoe raises, title and body (Halves' own list drops one identical to the one before within 5 s). @param {any} k @returns {string[]} */
+/** Each card LiveKoe raises, title and body (before Halves' 5 s de-duplication). @param {any} k @returns {string[]} */
 function cardsOf(k) {
   const live = k.agent.live;
   const real = live.c.notice;
@@ -49,7 +49,7 @@ function cardsOf(k) {
 }
 /** The line's card ("Tap to try again." is another card under the same title). */
 const CARD = ["Koe's live voice was interrupted|If no answer comes, send your message again."];
-/** What a close hands on to Halves (Kokoro tells it), by kind, as it is handed on. @param {any} k @returns {string[]} */
+/** What a close hands on to Halves (Kokoro tells it), by kind. @param {any} k @returns {string[]} */
 function handedOn(k) {
   const live = k.agent.live;
   const owed = live.c.owed;
@@ -73,12 +73,12 @@ function dropForGood(k) {
   k.server.close(1001, 'Connection lost.');
   return () => { llm.live = live; };
 }
-/** From then on the clock reads `by(ms)` ahead of the real one (timers don't: only what is read with Date.now). Call undo() in the finally. @returns {{ by: (ms: number) => void, undo: () => void }} */
+/** From then on the clock reads `set(ms)` ahead of the real one (timers don't: only what is read with Date.now). Call undo() in the finally. @returns {{ set: (ms: number) => void, undo: () => void }} */
 function skewed() {
   const real = Date.now;
   let skew = 0;
   Date.now = () => real() + skew;
-  return { by: (ms) => { skew = ms; }, undo: () => { Date.now = real; } };
+  return { set: (ms) => { skew = ms; }, undo: () => { Date.now = real; } };
 }
 /** Her calls, the first held until release(); each one's signal, and whether the first has ended (done). @param {any} k */
 function calls(k) {
@@ -323,7 +323,7 @@ for (const [name, age, told] of /** @type {[string, number, boolean][]} */ ([['y
       assert.deepEqual(cards, CARD, 'the page\'s card at its close');
       c.release();
       await until(() => c.done === 1, 5000);
-      clock.by(age);
+      clock.set(age);
       hidden(k, false);
       if (told) {
         await soon(async () => answers(k).length > 0, 10_000);
@@ -357,7 +357,7 @@ test('her lookup ends while away and the page comes back unseen by shown() a bou
     await until(() => k.agent.live.state === 'closed', 5000);
     c.release();
     await until(() => c.done === 1, 5000);
-    clock.by(301_000);
+    clock.set(301_000);
     delete /** @type {any} */ (globalThis).document; // in view again, with no call of shown()
     k.agent.tap();
     await until(() => k.agent.live.listening, 5000);
@@ -474,7 +474,8 @@ test('her silent call ends in view with no session up (back from away): no sessi
 
 // What she was given (the recap asked aloud), or Kokoro's note in flight, for the lookup her call runs as the page goes out of view: the page's close puts it back, and the session that comes
 // back gets her call's answer first, then it again: in a resumed session once her words after the answer have come (here: once that wait has run out), in a fresh one at once. Real Gemini 3.8
-// Live (2026-12-20, resumed) took the repeat silently in 45 of 48 runs and told it a second time in 3 (the recap 1 of 24, a note 2 of 24).
+// Live (2026-12-20, resumed) took the repeat silently in 66 of 70 runs and told it a second time in 4 (the recap 2 of 35, a note 2 of 35): in 3 by a second spoken turn, in 1 by the 8-second
+// rule, which opened a fresh session that was asked it again.
 const RECAP = { kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' };
 const RECAP_LOOK = { said: 'Let me pull up your recap.', audio: tone(0.2), tool: { name: 'list', args: { path: '/trip/' } } };
 const FERRY_LOOK = { said: 'Let me check the ferry.', audio: tone(0.2), tool: { name: 'list', args: { path: '/ferry/' } } };
@@ -598,7 +599,7 @@ for (const [what, drive, count] of RECAP_OR_NOTE) {
       await until(() => k.agent.live.state === 'closed', 5000);
       c.release();
       await until(() => c.done === 1, 5000);
-      clock.by(301_000);
+      clock.set(301_000);
       hidden(k, false);
       await soon(async () => k.server.connections().length === 2, 10_000);
       await wait(2500); // her wait for what she says after an answer would run out on this kit's clock (SILENT_S): none comes
@@ -615,8 +616,8 @@ for (const [what, drive, count] of RECAP_OR_NOTE) {
   });
 }
 
-// A question asked aloud gets no card at the page's close, as on main (the page's card entry: a spoken line they did not claim for Shiori), nor as its lookup's answer is let go (a pin).
-test('her lookup for a question asked aloud ends while away, and the page is back older than the bound: its answer is let go, with no card and no session (a pin)', async () => {
+// A question asked aloud gets no card at the page's close, as on main (a spoken line they did not claim for Shiori: docs/limitations.md, the page's card entry), nor as its lookup's answer is let go (a pin).
+test('her lookup for a question asked aloud ends while away, and the page is back older than the bound: its answer is let go (no session opens for it at the return), with no card (a pin)', async () => {
   const clock = skewed();
   const k = await liveKit([LOOKUP, NEXT]);
   const c = calls(k);
@@ -631,7 +632,7 @@ test('her lookup for a question asked aloud ends while away, and the page is bac
     await until(() => k.agent.live.state === 'closed', 5000);
     c.release();
     await until(() => c.done === 1, 5000);
-    clock.by(301_000);
+    clock.set(301_000);
     hidden(k, false);
     await wait(SETTLE_MS);
     assert.equal(k.server.connections().length, 1, 'nothing is owed: no session opens');
@@ -658,7 +659,7 @@ test('her lookup for a typed line ends while away and a note waits: the page is 
     tell(k);
     c.release();
     await until(() => c.done === 1, 5000);
-    clock.by(301_000);
+    clock.set(301_000);
     hidden(k, false);
     await soon(async () => notesIn(k).length === 1, 10_000);
     await wait(SETTLE_MS);
@@ -672,8 +673,8 @@ test('her lookup for a typed line ends while away and a note waits: the page is 
   }
 });
 
-// Two lookups of hers run as the page goes, one for the recap asked aloud (A), one for a typed line (B), and A's answer is older than the bound when the page is back: the recap went back at
-// the page's close, so it goes in again whatever becomes of A's answer (behind B's, while B runs); B, held younger or still running, is told; the typed line's one card is the page's.
+// Two lookups run as the page goes: A for the recap asked aloud, B for a typed line. A's answer is older than the bound when the page is back: the recap goes in again behind B's answer, B is
+// told, and the typed line's one card is the page's.
 for (const running of [false, true]) {
   test(`two lookups of hers, the recap's answer older than the bound when the page is back, the typed line's ${running ? 'still running' : 'held and younger'}: the recap is asked again, the line's lookup told, the page's one card${running ? ' (a pin)' : ''}`, async () => {
     const clock = skewed();
@@ -693,7 +694,7 @@ for (const running of [false, true]) {
       assert.deepEqual(cards, CARD, 'the page\'s card at its close, for the typed line');
       g.release(0); // A ends while away, held at the real clock
       await wait(SETTLE_MS);
-      clock.by(301_000); // A is past the bound from here on
+      clock.set(301_000); // A is past the bound from here on
       if (!running) {
         g.release(1); // B ends, held, younger
         await wait(SETTLE_MS);
@@ -735,7 +736,7 @@ test('an urgent note goes in during her lookup for a typed line, unsaid as the p
     assert.deepEqual(cards, CARD, 'the page\'s card at its close');
     c.release();
     await until(() => c.done === 1, 5000);
-    clock.by(301_000);
+    clock.set(301_000);
     hidden(k, false);
     await soon(async () => notesIn(k).length === 2, 10_000);
     await wait(SETTLE_MS);
@@ -764,7 +765,7 @@ test('the link drops for good while her lookup for a typed line runs: the line\'
     c.release();
     await until(() => c.done === 1, 5000);
     back();
-    clock.by(301_000);
+    clock.set(301_000);
     hidden(k, false);
     await wait(SETTLE_MS);
     assert.equal(k.server.connections().length, 1, 'nothing is owed: no session opens');
@@ -903,8 +904,7 @@ test('Koe leaves Live with nothing of hers open or held: the handle stays (a tap
   }
 });
 
-// After a refused resume (#resume let the handle go) her lookup's answer is still kept, by the handle of the session her call was made in: the dock still says Thinking… with its Stop,
-// and an answer that ends while the fresh session connects goes into it.
+// After a refused resume (#resume let the handle go) her lookup's answer is still kept, by the handle of the session her call was made in: the dock still says Thinking… with its Stop.
 test('away and back, the resume refused, the page goes away again while the fresh session connects, her lookup running: the dock still shows it as her work', async () => {
   /** @type {() => void} */
   let open = () => {};
@@ -1018,9 +1018,9 @@ test('a drop, a line typed while the session connects again and her lookup answe
   }
 });
 
-// Koe leaving Live (its model rests, Live chosen off) lets a held answer go, and one still to come. Voice off keeps it until Halves' next refresh, which closes as the pathway.
+// Koe leaving Live (its model rests, Live chosen off) lets a held answer go. Voice off keeps it: away, it goes in once the page is back; in view, a session opens for it when voice is back on.
 for (const [how, goes] of /** @type {[string, boolean][]} */ ([['Koe leaves Live (Classic answers)', true], ['voice goes off and comes back', false]])) {
-  test(`her lookup ends while away; ${how} meanwhile: ${goes ? 'its answer is let go (a pin)' : 'its answer is kept, and goes in with the next session'}`, async () => {
+  test(`her lookup ends while away; ${how} meanwhile: ${goes ? 'its answer is let go (a pin)' : 'its answer is kept, and goes in once the page is back'}`, async () => {
     const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } }); // Koe · Chat answers while Live is away
     const c = calls(k);
     try {
@@ -1094,7 +1094,7 @@ test('her lookup still runs when Koe leaves Live while annai is away, and ends a
   }
 });
 
-// A resumed session waits for what she says after the held answer (#due.more, as at a drop's resume): what waited (a note for the traveller) goes in only once her words come or the wait
+// A resumed session waits for what she says after the held answer (#due.more): what waited (a note for the traveller) goes in only once her words come or the wait
 // (SILENT_S, 1 s on this kit's clock) runs out; a fresh one is not waited on (live-recap-drop.test.js pins that shape).
 test('her lookup ends while away, a note waits for the page: the resumed session takes the answer and waits for her words; the note goes in once that wait has run out', async () => {
   const k = await liveKit([LOOKUP, NEXT]);

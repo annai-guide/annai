@@ -7,8 +7,7 @@
 // own text still due, a call of hers running or the wait for what she says after its answer, the recap said whole and the session at rest, the quiet tail of a line heard whole at a
 // drop that comes back, the same with a line due, a tap during the reconnect); a line typed or spoken while the session connects again (answered, the recap not asked again; a tap or Start
 // fresh after it lets nothing come back); and, at a resume, the known limitation C332's kind (OpenAI Realtime). Then, behind a refused resume, a drop in her lookup's window
-// (since 2026-12-06: the fresh session ends the wait for what she says after her call and is asked again; her call still running once it is up: its answer goes into that session, and
-// whether she tells the recap from it was not run).
+// (the fresh session ends the wait for what she says after her call and is asked again; her call still running once it is up: its answer goes into that session).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
@@ -564,9 +563,8 @@ for (const [what, held] of /** @type {[string, boolean][]} */ ([['while her call
 
 // Behind a refused resume a fresh session opens, which never saw her call: the connection installed without the handle ends the wait for what she says after it (#connect), so
 // the session is at rest and what she was given goes in again, as after a drop in her spoken answer (the refused-resume Deferred entry's second part): a drop in the wait after
-// her call's answer, or while her call runs and is answered as the session connects again. Her call still running once the fresh session is up: its answer goes into that session (real Gemini
-// took one sent right after setupComplete with no conversation context, 6 of 6; not run with the lookup still running as the session came up); the stand-in says nothing after a call's
-// answer, so here the wait runs out and the recap is not told; whether real Gemini tells the recap from it was not run.
+// her call's answer, or while her call runs and is answered as the session connects again. Her call still running once the fresh session is up: its answer goes into that session; the stand-in says
+// nothing after a call's answer, so here the wait runs out and the recap is not told (what real Gemini does is in docs/limitations.md, the refused-resume Deferred entry).
 for (const [what, when, told] of /** @type {[string, 'answered' | 'before' | 'after', boolean][]} */ ([
   ['in the wait for what she says after its answer', 'answered', true],
   ['while her call for it runs, answered as it connects again', 'before', true],
