@@ -192,7 +192,7 @@ export class LiveKoe {
   #handle;
   /** The model of the session last opened: a handle is for it alone (#otherModel). @type {string | null} */
   #lastModel = null;
-  /** Her work in the conversation the handle carries: replaced when the handle goes (a close that drops it, or another model next) and at Koe leaving Live or the spend with none to keep; aborted when the user dropped it, with the work of every call of hers still running (#calls). Her tool calls run on its signal and answer only while it is still this one (#tool). */
+  /** Her work in the conversation the handle carries: replaced when the handle goes (a close that drops it, or another model next) and at Koe leaving Live or the spend with none to keep; aborted when the user dropped it. Her tool calls run on its signal and answer only while it is still this one (#tool). */
   #work = new AbortController();
   /** The setup of the session in use, or of the one a kept handle resumes. @type {{ instructions: string, context: string, tools: string[], after: number } | null} */
   #setUp = null;
@@ -348,9 +348,9 @@ export class LiveKoe {
   /** How many of her tool calls run, whatever work they are for. */
   get #tools() { return this.#calls.length; }
   /**
-   * Her calls' answers that came with no session of this conversation up, or one still opening, where the provider gives resume handles (#tool): sent into the next one right after its setupComplete, once its opener
-   * has found it still wanted (#connect; spec §10.8). Let go with #letGoOfHandle (a close that drops the handle, another model next: #otherModel); a handle that goes otherwise (a fresh reconnect, changed
-   * instructions, a refused resume) leaves them held. Older than HELD_MS they go at the next connect and at the page's return (#heldYet).
+   * Her calls' answers that came with no session of this conversation open, where the provider gives resume handles (#tool): sent into the next one right after its setupComplete (#connect; spec §10.8).
+   * Let go with #letGoOfHandle (a close that drops the handle, another model next) and once older than HELD_MS (#heldYet, at a connect and the page's return); a handle that goes otherwise (a fresh
+   * reconnect, changed instructions, a refused resume) leaves them.
    * @type {{ answer: (s: LiveSession) => void, silent: boolean, at: number }[]}
    */
   #held = [];
@@ -601,8 +601,8 @@ export class LiveKoe {
   }
 
   /**
-   * One connection, ready, its events handled while it is the session's; none once a close let go of its generation. settle: what a session that opens waits for once the socket is up (annai's own voice
-   * that began meanwhile finishes first: the session hasn't let go of the speech pipeline yet); nothing goes into the session before it ends, and a close meanwhile ends the connection with her held answers still held.
+   * One connection, ready, its events handled while it is the session's; none once a close let go of its generation. settle: what an open waits for once the socket is up (annai's own voice, begun meanwhile,
+   * finishes first: the session hasn't let go of the speech pipeline yet); nothing goes in before it ends, and a close in it lets the connection go with her held answers still held.
    * @param {string} id @param {string | undefined} resume @param {string} why @param {number} gen @param {() => Promise<void> | null | undefined} [settle] @returns {Promise<LiveSession | null>}
    */
   async #connect(id, resume, why, gen, settle) {
@@ -856,10 +856,10 @@ export class LiveKoe {
     this.#stopped = false;
     clearTimeout(this.#hearFirst);
     this.#hearFirst = null;
-    const drops = forget || ASLEEP.includes(why) || leaves; // the user stopped it (the Stop, Start fresh, Erase, another conversation), Kokoro did (her sleep), or Koe left Live or the spend was reached with a call kept: the next one starts fresh, with the last lines
+    const drops = forget || ASLEEP.includes(why) || leaves; // the user stopped it, Kokoro did (her sleep), or Koe left Live or the spend ran out with a call kept: the next one starts fresh, with the last lines
     if (drops) {
       // Aborted but for her sleep and the closes above: every close the traveller makes (the Stop, Start fresh, Erase) says so with `stopped` (#runCall's STOPPED); another conversation opening leaves the plain abort.
-      // Every call of hers that runs, whatever work it is for: a close above, or another model next (#letGoOfHandle), left one running that this work replaced.
+      // Each call that runs, whatever work it is for: Koe leaving Live, the spend, her sleep or another model next left one running.
       if (why !== 'sleep' && !stops) {
         const reason = why === 'switch' ? undefined : Object.assign(new DOMException(STOPPED, 'AbortError'), { stopped: true });
         this.#work.abort(reason);
@@ -954,8 +954,8 @@ export class LiveKoe {
   }
 
   /**
-   * Closed (a session up or opening is the handle's own: #start), the next would be of another model than the one of the handle or of the held answers (the session last opened; Koe's way as Halves last worked it out): it never
-   * saw her call. A handle that went (a refused resume) leaves the answers held. None next (voice off) is no other.
+   * Closed (a session up or opening is the handle's own: #start), the next would be of another model than the one of the handle or the held answers (the last opened; Koe's way as Halves last worked it out): it never saw
+   * her call. None next (voice off) is no other.
    */
   #otherModel() {
     const id = this.c.model();
@@ -2139,7 +2139,7 @@ export class LiveKoe {
       } else if (e.name === 'tell_kokoro' && !out.isError) this.#answered(false); // asking Kokoro about it answers the user too: they are in it
       const silent = SILENT.includes(e.name);
       const answer = (/** @type {LiveSession} */ x) => x.answer(e.id, e.name, theirs(out.content), { silent });
-      // To its own session or, where the provider gives resume handles (Gemini Live), to the one of this conversation that is open, else the next (#held; a session still opening takes it after the answers held before, #connect). With none (OpenAI Realtime) it goes nowhere.
+      // To its own session or, where the provider gives resume handles (Gemini Live), to the one of this conversation that is open, else the next (#held). With none (OpenAI Realtime) it goes nowhere.
       if (s === this.#s) answer(s);
       else if (s.handle || this.#handle) this.#s && this.state === 'open' ? answer(this.#s) : this.#holdAnswer(answer, silent);
       if (this.#t === t) { // a turn whose call is answered is over once all made (#endNow); its turnComplete may never come
