@@ -1213,6 +1213,45 @@ test("today's spend is reached as her lookup for a typed line runs: the budget c
   }
 });
 
+// The same spend found reached as a session opens (the cap lowered while away, or its read refused): the open ends with the card, and the answer held and the handle go with it, as at the
+// close above, so the card shows once and no return or refresh opens for it again.
+test("today's spend is found reached as a session opens for her held answer: the budget card shows once, not again at a refresh; nothing of hers is kept", async () => {
+  const k = await liveKit([{ ...LOOKUP, usage: textIn(800_000) }, NEXT]);
+  const c = calls(k);
+  const cards = cardsOf(k);
+  const budget = () => cards.filter((x) => x.startsWith(BUDGET)).length;
+  try {
+    await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 100 } } });
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 0.5 } } });
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
+    assert.equal(k.agent.live.owing, true, 'her answer is held');
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    assert.equal(budget(), 1, 'the card at the return');
+    assert.equal(k.agent.live.owing, false, 'nothing of hers is kept');
+    for (let i = 0; i < 2; i++) {
+      await k.agent.split();
+      await wait(SETTLE_MS);
+    }
+    assert.equal(budget(), 1, 'none at a refresh');
+    assert.equal(k.server.connections().length, 1, 'no session opens');
+    await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 100 } } });
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'no handle: the next session starts fresh');
+    assert.deepEqual(answers(k), [], 'her answer is let go');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
 // With no handle to keep (OpenAI Realtime; a Gemini session before its first handle) her lookup that Koe leaving Live leaves running answers nobody: its end reaches the session that opens
 // after (a tap's), which shows no Thinking… for it, is not closed by its sleep, and is not held waiting for words after it.
 for (const [what, first] of /** @type {[string, any][]} */ ([['her lookup', LOOKUP], ['her sleep', { said: 'Let me look.', audio: tone(0.2), tool: { name: 'sleep', args: {} } }]])) {

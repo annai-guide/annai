@@ -562,6 +562,7 @@ export class LiveKoe {
     const settings = await this.c.voice?.settings();
     // Spend per day reached, or its read refused: a card says why, and the model isn't at fault (#over).
     const over = await this.#over();
+    if (over && asked === this.#gen && (this.#keepsCall() || this.#held.length > 0)) this.#letGoOfHandle(); // as the 'budget' close: none would open for her answer and show the card again
     // One still wanted that can't open rests its model (Koe's next model answers meanwhile), but never for the link's failure, annai's own refused read or
     // its protocol not running (type-missing), which aren't the model's (the user's pick, 2026-11-30): a dead spot no longer puts live voice off. One a close let go of rests nothing.
     const s = over ? null : await this.#resume(id, this.#handle, why, asked).catch((e) => { if (asked === this.#gen && e instanceof ProviderError && !LINK.has(e.kind)) this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
