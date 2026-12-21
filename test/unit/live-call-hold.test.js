@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, micOpens } from './agent-kit.js';
 import { liveKit, tone, got, soon, sleep, say } from './koe-live-kit.js';
-import { textsIn, notesIn, tell, silences, NOTE, FOR_USER } from './live-flight-kit.js';
+import { textsIn, notesIn, tell, silences, quietSession, shown, NOTE, FOR_USER } from './live-flight-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
@@ -1280,6 +1280,31 @@ for (const [what, first] of /** @type {[string, any][]} */ ([['her lookup', LOOK
   });
 }
 
+// Kokoro's note in flight for a call of hers that reaches the user (already_told, show) as Koe leaves Live or the spend is reached, with no handle to keep: the close hands the note on and
+// the call's end passes nothing on again, so the note is shown once (a pin).
+for (const [why, call] of /** @type {[string, any][]} */ ([['pathway', { name: 'already_told', args: {} }], ['budget', { name: 'show', args: { card: { title: 'The fuel', text: 'Open until ten tonight.' } } }]])) {
+  test(`OpenAI Realtime, no handle: her ${call.name} for Kokoro's note runs as ${why === 'pathway' ? 'Koe leaves Live' : 'the spend is reached'}: the note is handed on once and shown once (a pin)`, async () => {
+    const { k, w } = await quietSession([{ tool: call }, { said: 'Okay.', audio: tone(0.1) }], { live: { type: 'openai-realtime' } });
+    const c = calls(k);
+    const seen = handedOn(k);
+    try {
+      await tell(k);
+      await until(() => c.begun === 1, 8000);
+      k.agent.live.close(why);
+      await wait(SETTLE_MS);
+      c.release();
+      await until(() => c.done === 1, 5000);
+      await wait(SETTLE_MS);
+      assert.deepEqual(seen, ['note'], 'handed on once');
+      assert.equal((await shown(k)).length, 1, 'shown once');
+    } finally {
+      c.release();
+      w.stop();
+      await end(k);
+    }
+  });
+}
+
 // A held answer that could not open a session as it arrived is told once one can: voice back on, or an open a close let go of settling (in view, no tap).
 test('her lookup for a typed line ends in view while voice is off; voice comes back on: its answer goes into a session that opens for it, with no tap and no microphone, once', async () => {
   const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
@@ -1345,8 +1370,8 @@ test('her lookup ends in view while an open a close let go of (the page went awa
   }
 });
 
-// A handle, and the answers held with it, are for the model whose session they came from: when its model rests while annai is away, the next live model starts fresh and is sent nothing of
-// her call (Halves' own close at the pathway can't tell: an away close has cleared the model by then).
+// A handle, and the answers held with it, are for the model whose session they came from: a session of another model (the first one's rested) opens fresh and is sent nothing of her call
+// (Halves' own close at the pathway can't tell: an away close has cleared the model by then); until it opens, no session opens for her answer (the return finds none).
 for (const ended of [true, false]) {
   test(`her lookup ${ended ? 'ends (its answer held)' : 'still runs'} while annai is away; her model rests and the next live model opens: a fresh session, with nothing of her call sent into it`, async () => {
     const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
@@ -1382,8 +1407,8 @@ for (const ended of [true, false]) {
   });
 }
 
-// A model that rests while the page is away or its session is closed, and the handle of the model it came from: the session of another model opens fresh (#start), a reconnect of the session
-// still up keeps its own handle and answers whichever model Halves' next pick is, and a held answer waits (told, or let go at the bound) while the handle's model is not the next.
+// The check is where another model's session opens (#start): a model that rests with nothing of hers running leaves a handle the next model does not take, a session still up that connects
+// again keeps its own handle and answers, and a held answer waits while another model is next, told once its own is back (nothing refreshes at a rest's end: the next return, refresh or tap).
 test('a model rests while its session is up with nothing of hers running (Halves closes it, the handle kept); a tap opens the next model: a fresh session, not the first one\'s handle', async () => {
   const k = await liveKit([LOOKUP, NEXT], { live: { second: true } });
   try {
@@ -1402,7 +1427,7 @@ test('a model rests while its session is up with nothing of hers running (Halves
   }
 });
 
-test('the first model is back while a session on the second one is up, and the link drops with her lookup running: the session connects again with its own handle, and her answer goes in', async () => {
+test('the first model is back while a session on the second one is up, and the link drops with her lookup running: the session connects again with its own handle, and her answer goes in (a pin)', async () => {
   /** @type {() => void} */
   let letIn = () => {};
   const hold = new Promise((r) => { letIn = () => r(undefined); });
