@@ -572,10 +572,7 @@ export class LiveKoe {
       return false;
     }
     // A session that came back with no handle never saw the call she was given this, or Kokoro's notes, for (a close, 'away'): they are asked there, beside her call's answer.
-    if (!this.#handle) {
-      this.#notes.unshift(...this.#given.splice(0));
-      this.#again();
-    }
+    if (!this.#handle) this.#putBack();
     this.#quietMs = (settings?.closeAfterSeconds ?? 30) * (this.c.secondMs ?? 1000);
     this.#keep = Boolean(settings?.keepClips);
     this.#answerMs = this.answerSeconds * (this.c.secondMs ?? 1000);
@@ -832,15 +829,16 @@ export class LiveKoe {
     if (forget && (why === 'switch' || why === 'fresh') && owed.length) this.c.left?.(owed);
     // A wake with nothing owed, given since the last rest (#given) or still waiting (#say): a tap, her sleep and Start fresh let go of what went in; the page out of view has it go
     // in again once back (shown()); Erase forgets both; the Stop ('tap'), her sleep and the page keep what waits; any other close hands both on with the reminders, Start fresh only what waits (#go's is let go above).
+    // Her call for it runs, or its answer is held: the session that comes back carries the call and she tells it from the answer (#held), so what was given stays given (not put back to go in
+    // once more behind it) until that session is at rest or has no handle (#start). Koe leaving Live lets that answer go with her call and the handle, and what was given goes on as at any close.
+    const spoken = this.#keepsCall(true) || this.#held.some((h) => !h.silent);
+    const leaves = why === 'pathway' && (spoken || this.#held.length > 0);
+    if (why === 'pathway' && spoken) this.#putBack(true);
     const given = this.#given;
     this.#given = [];
-    // Her call for it runs, or its answer is held: the session that comes back carries the call and she tells it from the answer (#held), so it is not put back to go in once more behind it
-    // (it would be told twice): it stays given, until that session is at rest, or has no handle (#start). Otherwise it goes in again once back (shown()).
-    const kept = why === 'away' && (this.#keepsCall(true) || this.#held.some((h) => !h.silent));
-    if (why === 'away') {
-      if (kept) this.#given = given;
-      else this.#notes.unshift(...given);
-    }
+    const kept = why === 'away' && spoken;
+    if (kept) this.#given = given;
+    else if (why === 'away') this.#notes.unshift(...given);
     const keeps = why === 'tap' || why === 'sleep' || why === 'away' || why === 'erase';
     const handed = [...(keeps || why === 'fresh' ? [] : given), ...(keeps ? [] : this.#notes.filter((n) => n.wake))];
     this.#notes = this.#notes.filter((n) => !handed.includes(n));
@@ -849,27 +847,23 @@ export class LiveKoe {
     this.#stopped = false;
     clearTimeout(this.#hearFirst);
     this.#hearFirst = null;
-    const drops = forget || ASLEEP.includes(why); // the user (or Kokoro, through sleep) stopped it: the next one starts fresh, with the last lines
+    const drops = forget || ASLEEP.includes(why) || leaves; // the user (or Kokoro, through sleep) stopped it: the next one starts fresh, with the last lines
     if (drops) {
       // Her own sleep ends nothing of hers; every close the traveller makes (the Stop, Start fresh, Erase) says so with `stopped` (#runCall's STOPPED); another conversation opening leaves the plain abort.
-      if (why !== 'sleep') this.#work.abort(why === 'switch' ? undefined : Object.assign(new DOMException(STOPPED, 'AbortError'), { stopped: true }));
+      if (why !== 'sleep' && why !== 'pathway') this.#work.abort(why === 'switch' ? undefined : Object.assign(new DOMException(STOPPED, 'AbortError'), { stopped: true }));
       this.#work = new AbortController();
       this.#held = []; // her calls' answers that waited for the next session: there is none for that work now
       this.#handle = undefined;
     }
-    // Koe leaves Live (its model rests or goes, or Live is off): her calls' answers, held or still to come, have no session to go into, and what comes back may be another model. Her lookup
-    // runs out, as one her sleep leaves does, answering nobody; the handle stays.
-    if (why === 'pathway') {
-      this.#held = [];
-      this.#work = new AbortController();
-    }
+    // Koe leaves Live (its model rests or goes, or Live is off) with none of hers open or held: her lookup runs out as one her sleep leaves does, answering nobody; the handle stays.
+    if (why === 'pathway' && !drops) this.#work = new AbortController();
     if (forget) {
       this.#notes = [];
       this.#owed = { waiting: [], sent: [], cued: false, cue: false, at: 0 };
     }
     if (why === 'away') this.#away(); // before any wait is let go (#again, #answer below): it reads them
     // Kokoro's notes that went in and aren't passed on: not put back to go in once more (#again) where her call for them runs or its answer is held, as with what she was given above.
-    if (!(why === 'away' && kept)) this.#again();
+    if (!kept) this.#again();
     // The traveller's Stop (stop(): the close's reason is still 'tap'): a reminder still owed (one the session didn't say, or hadn't taken yet) shows at once on a silent card,
     // and Kokoro's notes stay for the next session (the user's pick, 2026-11-30); a session the Stop ended as it connected places nothing more (#go, #now).
     if (why === 'tap') {
@@ -1407,13 +1401,29 @@ export class LiveKoe {
 
   /** The page is back in view: what waited (her calls' answers too, #held) is said, in a session without the microphone, which a tap opens. */
   async shown() {
-    if ((this.#notes.length || this.#owed.waiting.length || this.#heldYet().some((h) => !h.silent)) && (await this.open('shown'))) this.#idle();
+    const held = this.#heldYet().some((h) => !h.silent); // before #notes is read: an answer let go may put its recap or note back there
+    if ((held || this.#notes.length || this.#owed.waiting.length) && (await this.open('shown'))) this.#idle();
   }
 
-  /** Her calls' held answers that are still told: one older than HELD_MS is let go here. */
+  /** Her calls' held answers that are still told: one older than HELD_MS is let go here, untold if none of hers is left (#putBack). */
   #heldYet() {
     const old = Date.now() - HELD_MS;
-    return (this.#held = this.#held.filter((h) => h.at > old));
+    const aged = this.#held.some((h) => h.at <= old && !h.silent);
+    this.#held = this.#held.filter((h) => h.at > old);
+    if (aged && !this.#keepsCall(true) && !this.#held.some((h) => !h.silent)) this.#putBack(true);
+    return this.#held;
+  }
+
+  /**
+   * What stayed given for her call's answer (close, 'away': #given, and Kokoro's notes in flight) goes in again, to be told in its place. With none kept, and `untold` (a spoken
+   * answer let go), one card says to ask again. @param {boolean} [untold]
+   */
+  #putBack(untold = false) {
+    if (untold && !this.#given.length && !this.#owed.sent.length) this.unanswered(t`Koe's live voice was interrupted`);
+    else {
+      this.#notes.unshift(...this.#given.splice(0));
+      this.#again();
+    }
   }
 
   /** @param {(s: LiveSession) => void} fn */
@@ -2148,7 +2158,7 @@ export class LiveKoe {
    * @param {boolean} [spoken]
    */
   #keepsCall(spoken = false) {
-    return this.#calls.some((c) => c.work === this.#work && !(spoken && c.silent)) && Boolean(this.#handle || this.#s?.handle);
+    return this.#calls.some((c) => c.work === this.#work && !(spoken && c.silent) && Boolean(c.s.handle || this.#handle));
   }
 
   /** A call of hers for this work runs that no session up holds: the one it was made in is closed (the page's close left it running), and its answer is kept (#keepsCall). */

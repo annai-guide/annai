@@ -10,7 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, micOpens } from './agent-kit.js';
-import { liveKit, tone, got, soon, sleep } from './koe-live-kit.js';
+import { liveKit, tone, got, soon, sleep, say } from './koe-live-kit.js';
 import { textsIn, notesIn, tell, silences } from './live-flight-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { updateAppSettings } from '../../src/core/settings.js';
@@ -40,6 +40,19 @@ const end = async (/** @type {any} */ k) => {
   delete /** @type {any} */ (globalThis).document;
   await k.done();
 };
+/** Each card LiveKoe raises, by title (Halves' own list drops one identical to the one before within 5 s). @param {any} k @returns {string[]} */
+function cardsOf(k) {
+  const live = k.agent.live;
+  const real = live.c.notice;
+  /** @type {string[]} */
+  const own = [];
+  live.c.notice = (/** @type {any} */ n) => {
+    own.push(n.title);
+    return real(n);
+  };
+  return own;
+}
+const CARD = ["Koe's live voice was interrupted"];
 /** The clock runs `by` ms ahead from now (timers don't: only what is read with Date.now). Call undo() last. @returns {{ by: (ms: number) => void, undo: () => void }} */
 function skewed() {
   const real = Date.now;
@@ -263,10 +276,12 @@ for (const [name, age, told] of /** @type {[string, number, boolean][]} */ ([['y
     const clock = skewed();
     const k = await liveKit([LOOKUP, NEXT]);
     const c = calls(k);
+    const cards = cardsOf(k);
     try {
       await lookupRunning(k, c);
       hidden(k, true);
       await until(() => k.agent.live.state === 'closed', 5000);
+      assert.deepEqual(cards, [], 'none at the page going away: her answer is kept');
       c.release();
       await until(() => c.done === 1, 5000);
       clock.by(age);
@@ -274,9 +289,11 @@ for (const [name, age, told] of /** @type {[string, number, boolean][]} */ ([['y
       if (told) {
         await soon(async () => answers(k).length > 0, 10_000);
         inRightAfterSetup(k);
+        assert.deepEqual(cards, []);
       } else {
         await wait(SETTLE_MS);
         assert.equal(k.server.connections().length, 1, 'nothing is owed: no session opens');
+        assert.deepEqual(cards, CARD, 'one card: nothing was kept for it, so it says to ask again');
         k.agent.tap();
         await until(() => k.agent.live.listening, 5000);
         await wait(SETTLE_MS);
@@ -505,6 +522,220 @@ for (const [name, expired] of /** @type {[string, boolean][]} */ ([['the session
     }
   });
 }
+
+// A held answer let go untold (older than HELD_MS, or Koe leaves Live) never loses what was kept for it: the recap she was given, or Kokoro's note in flight, goes in again and is told in its
+// place; with none kept, one card says to ask again. (The same put-back a session that comes back without the handle does.)
+for (const [name, drive, check] of /** @type {[string, (k: any) => void, (k: any) => Promise<void>][]} */ ([
+  ['the recap asked aloud', (k) => k.agent.wake(RECAP), async (k) => assert.equal(asked(k), 2, 'the recap is asked again, so she tells it')],
+  ["Kokoro's note in flight", (k) => tell(k), async (k) => assert.equal(notesIn(k).length, 2, 'the note goes in again, so she tells it')],
+])) {
+  test(`${name}, her lookup for it ends while away, and the page is back older than the bound: its answer is let go, and what was kept for it is told in its place, no card`, async () => {
+    const clock = skewed();
+    const k = await liveKit([RECAP_LOOK, NEXT]);
+    const c = calls(k);
+    const cards = cardsOf(k);
+    try {
+      await k.voice.unlock();
+      drive(k);
+      await until(() => c.begun === 1, 8000);
+      await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Let me pull up your recap.'), 8000);
+      hidden(k, true);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      c.release();
+      await until(() => c.done === 1, 5000);
+      clock.by(HELD_MS + 1000);
+      hidden(k, false);
+      await soon(async () => k.server.connections().length === 2, 10_000);
+      await wait(2500); // her wait for what she says after an answer would run out on this kit's clock (SILENT_S): none comes
+      await idleAtOnce(k, 5000);
+      await check(k);
+      assert.deepEqual(answers(k), [], 'the old answer is not sent');
+      assert.deepEqual(cards, [], 'what was kept is told: no card');
+      assert.equal(k.agent.live.owing, false, 'nothing is left owing');
+    } finally {
+      c.release();
+      clock.undo();
+      await end(k);
+    }
+  });
+}
+
+// The same, for a question she was asked aloud: nothing was kept for it, so one card says to ask again (a typed line's is pinned with the bound above).
+test('her lookup for a question asked aloud ends while away, and the page is back older than the bound: its answer is let go, with one card and no session', async () => {
+  const clock = skewed();
+  const k = await liveKit([LOOKUP, NEXT]);
+  const c = calls(k);
+  const cards = cardsOf(k);
+  try {
+    k.agent.tap();
+    await until(() => k.agent.live.listening && k.platform.mic.isOpen(), 5000);
+    await say(k, 'where-eat');
+    await until(() => c.begun === 1, 8000);
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Let me look.'), 8000);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.deepEqual(cards, [], 'none at the page going away: her answer is kept');
+    c.release();
+    await until(() => c.done === 1, 5000);
+    clock.by(HELD_MS + 1000);
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    assert.equal(k.server.connections().length, 1, 'nothing is owed: no session opens');
+    assert.deepEqual(cards, CARD);
+    assert.deepEqual(answers(k), []);
+  } finally {
+    c.release();
+    clock.undo();
+    await end(k);
+  }
+});
+
+// An answer older than the bound is let go when the page comes back even where a note waits (shown() asks first), and the card comes once.
+test('her lookup ends while away and a note waits: the page is back older than the bound: the answer is let go once, with one card, and the note is told', async () => {
+  const clock = skewed();
+  const k = await liveKit([LOOKUP, NEXT]);
+  const c = calls(k);
+  const cards = cardsOf(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    tell(k);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    clock.by(HELD_MS + 1000);
+    hidden(k, false);
+    await soon(async () => notesIn(k).length === 1, 10_000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), [], 'the old answer is not sent');
+    assert.deepEqual(cards, CARD, 'one card');
+    assert.equal(k.agent.live.owing, false);
+  } finally {
+    c.release();
+    clock.undo();
+    await end(k);
+  }
+});
+
+// An answer let go when Koe leaves Live while annai is away: a typed line's lookup gets the card too (none came at the page's close, her answer being kept), and what was kept (the recap)
+// is handed on with the close, as every close but the page's does.
+test('her lookup for the recap asked aloud runs as annai goes away; Koe leaves Live meanwhile: the recap is handed on, once, with no card', async () => {
+  const k = await liveKit([RECAP_LOOK, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  const cards = cardsOf(k);
+  try {
+    /** @type {any[]} */
+    const seen = [];
+    const owed = k.agent.live.c.owed;
+    k.agent.live.c.owed = (/** @type {any[]} */ notes) => { seen.push(...notes); return owed(notes); };
+    await k.voice.unlock();
+    k.agent.wake(RECAP);
+    await until(() => c.begun === 1, 8000);
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Let me pull up your recap.'), 8000);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    k.llm.bench.bench('m-live', 60_000);
+    await k.agent.split();
+    assert.equal(k.agent.koeState, 'text');
+    await wait(SETTLE_MS);
+    assert.deepEqual(seen.map((w) => w.kind), ['recap'], 'handed on once');
+    assert.deepEqual(cards, []);
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+test('her lookup for a typed line runs as annai goes away; Koe leaves Live meanwhile and its answer is let go: one card, at that close', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  const cards = cardsOf(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.deepEqual(cards, []);
+    k.llm.bench.bench('m-live', 60_000);
+    await k.agent.split();
+    assert.equal(k.agent.koeState, 'text');
+    assert.deepEqual(cards, CARD, 'at the pathway close');
+    c.release();
+    await until(() => c.done === 1, 5000);
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    assert.deepEqual(cards, CARD, 'and no second one');
+    assert.equal(k.server.connections().length, 1, 'no session opens');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+// Koe leaving Live with her call open or its answer held lets go of the handle too: a session that resumed would carry a call nobody answers, and be silent.
+test('her lookup runs as Koe leaves Live (in view), and ends after: the next session starts fresh, with nothing sent into it', async () => {
+  const k = await liveKit([LOOKUP, NEXT]);
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    k.agent.live.close('pathway');
+    await until(() => k.agent.live.state === 'closed', 5000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
+    assert.equal(k.server.connections().length, 1, 'no session opens for it');
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'no handle: a resumed session would hold her call open and say nothing');
+    assert.deepEqual(answers(k), []);
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+test('Koe leaves Live with nothing of hers open or held: the handle stays (a tap resumes)', async () => {
+  const k = await liveKit([LOOKUP, NEXT]);
+  try {
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    k.agent.live.close('pathway');
+    await until(() => k.agent.live.state === 'closed', 5000);
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    assert.deepEqual(setups(k), ['fresh', 'resume']);
+  } finally {
+    await end(k);
+  }
+});
+
+// A refused resume (#resume cleared the handle), the fresh session still connecting as the page goes away again, her lookup still running: its answer is still kept (the call's own session
+// had a handle), so the dock still says Thinking… with its Stop.
+test('away and back, the resume refused, the page goes away again while the fresh session connects, her lookup running: the dock still shows it as her work', async () => {
+  /** @type {() => void} */
+  let open = () => {};
+  const held = new Promise((r) => { open = () => r(undefined); });
+  const k = await liveKit([LOOKUP, NEXT], { server: { expired: true, holdSetup: (i) => (i === 2 ? held : undefined) } });
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    k.agent.tap();
+    await until(() => k.server.connections().length === 3 && k.agent.live.state === 'opening', 5000);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.deepEqual([k.agent.state.name, k.agent.state.work], ['thinking', 'Thinking…'], 'her lookup is her work, with the Stop beside it');
+    assert.equal(k.agent.live.owing, true);
+  } finally {
+    open();
+    c.release();
+    await end(k);
+  }
+});
 
 // Her lookup from before the close still runs once a session is open again (any open for another reason, say the page back with a note waiting: shown()): no turn of hers is going on in it,
 // but the lookup is her work, so the dock still says Thinking… with its Stop (the Stop stops it); a tap that opens the microphone says Listening, as in a session whose own turn a tap cut.
