@@ -1528,3 +1528,37 @@ test('her lookup runs in a session of the second model as annai goes away; the f
     await end(k);
   }
 });
+
+// A session of the handle's model already opening keeps what it carries when Koe's way changes before the page's return is handled (#otherModel reads only with none up or opening).
+test('her lookup ends while annai is away; back in view a tap opens her model, Koe\'s way changes to the second model as it connects, and then the return is handled: the answer goes in', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  /** @type {() => void} */
+  let go = () => {};
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    delete /** @type {any} */ (globalThis).document; // in view; its shown() comes below
+    const gate = new Promise((r) => { go = () => r(undefined); });
+    let asked = 0;
+    const setup = k.agent.live.c.setup;
+    k.agent.live.c.setup = async () => { asked += 1; await gate; return setup(); };
+    k.agent.tap();
+    await until(() => asked === 1, 5000);
+    k.llm.bench.bench('m-live', 60_000);
+    await k.agent.split(); // the second model is next; a session still opening has no model to close for
+    k.agent.shown();
+    await wait(SETTLE_MS);
+    go();
+    await soon(async () => answers(k).length > 0, 10_000);
+    assert.deepEqual(setups(k), ['fresh', 'resume']);
+    inRightAfterSetup(k);
+  } finally {
+    go();
+    c.release();
+    await end(k);
+  }
+});
