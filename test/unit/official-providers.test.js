@@ -180,6 +180,19 @@ test("Anthropic's Claude 5.5 models send the effort of each level's name: the re
   assert.deepEqual(levels(byId['claude-haiku-5-5']), { off: 'disabled', ...efforts }, 'Haiku took max too, which annai sent as high');
 });
 
+test("Anthropic's Claude 5.5 models ask for their thinking summarized at every level but off, so a long think streams a sign of life to annai's wait (think-alive)", async () => {
+  // Omitted, the default, sends nothing while Claude thinks (17 to 20 s at medium, the first-output look of 2026-12-21), and annai's 30 s
+  // wait cut one write step of five; summarized streams from about 2 s, never silent more than about 4.2 s, at the same price and cache.
+  // "off" stays as it is: Sonnet's between_tools takes no other field, and Haiku's disabled has no thinking to show.
+  for (const m of (await official('provider-anthropic')).provider.abilities.chat.models ?? []) {
+    for (const [level, patch] of Object.entries(m.reasoning)) {
+      const thinking = /** @type {any} */ (patch).thinking;
+      if (level === 'off') assert.equal(thinking?.display, undefined, `${m.providerId} off`);
+      else assert.deepEqual(thinking, { type: 'adaptive', display: 'summarized' }, `${m.providerId} ${level}`);
+    }
+  }
+});
+
 /** OpenRouter's lists by what the models put out, as its /models answers with output_modalities. */
 const LISTS = /** @type {Record<string, any[]>} */ ({
   transcription: [{ id: 'openai/whisper-large-v3-turbo', name: 'OpenAI: Whisper Large V3 Turbo', pricing: { prompt: '0.00000333', completion: '0' } }, { id: 'x-ai/grok-stt-1.0', name: 'SpaceXAI: Grok STT 1.0' }],

@@ -1,7 +1,7 @@
 {
   "id": "provider-anthropic",
   "name": "Anthropic",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "api": 1,
   "description": "Claude models through Anthropic's Messages API, with web search, and a cache that can last an hour.",
   "category": "providers",
@@ -124,21 +124,37 @@
               "low": {
                 "output_config": {
                   "effort": "low"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               },
               "medium": {
                 "output_config": {
                   "effort": "medium"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               },
               "high": {
                 "output_config": {
                   "effort": "high"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               },
               "max": {
                 "output_config": {
                   "effort": "max"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               }
             }
@@ -228,21 +244,37 @@
               "low": {
                 "output_config": {
                   "effort": "low"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               },
               "medium": {
                 "output_config": {
                   "effort": "medium"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               },
               "high": {
                 "output_config": {
                   "effort": "high"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               },
               "max": {
                 "output_config": {
                   "effort": "max"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               }
             }
@@ -317,21 +349,37 @@
               "low": {
                 "output_config": {
                   "effort": "low"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               },
               "medium": {
                 "output_config": {
                   "effort": "medium"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               },
               "high": {
                 "output_config": {
                   "effort": "high"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               },
               "max": {
                 "output_config": {
                   "effort": "max"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               }
             }

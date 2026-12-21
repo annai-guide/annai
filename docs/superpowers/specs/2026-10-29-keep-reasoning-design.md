@@ -321,6 +321,8 @@ Versions: chat-completions and provider-openrouter get version bumps and stay at
 - words for Sonnet 5.5 at `between_tools`;
 - summaries through OpenRouter.
 
+(Since think-alive, 2026-12-21: annai asks Claude for summarized thinking as a sign of life to its wait, and the Anthropic Messages plugin keeps no thinking words at all, `between_tools` notes included: each block is kept and sent back empty, its signature kept, which the real API takes with the same cache reads and prompt size (Opus, Sonnet and Haiku 5.5, Sonnet 5.5 at `between_tools` too). The Trace has no words for Claude through Anthropic; OpenRouter's summaries are as before. Spec §9.3.)
+
 It also keeps a refused attempt, and `natives: { sent, changed }` on each `net.request`.
 
 **The transcript, live:**

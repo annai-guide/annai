@@ -6,6 +6,7 @@ import { sse } from '../../src/core/llm/sse.js';
 import { parsePartialJSON } from '../../src/core/llm/partial-json.js';
 import { retry } from '../../src/core/llm/retry.js';
 import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js';
+import { callOnce } from '../../src/core/llm/call.js';
 
 /** @returns {any} */
 function load() {
@@ -138,16 +139,114 @@ test("read: the stream's last usage repeats the cache write as one total; after 
   assert.deepEqual((await read(total)).filter((e) => e.type === 'usage').map((e) => e.usage.cacheWrite), [2000, 2000]);
 });
 
-test('read: thinking as words alone, redacted thinking left out, and a tool call streamed in pieces', async () => {
+test("read: thinking's words stream as a sign of life and are kept nowhere, the block kept empty with its signature; redacted thinking left out; a tool call streamed in pieces", async () => {
   const events = await read(await fixture('thinking-tools.sse'));
-  // Kept for the Trace as words only (phone-fixes-1), so a signature, redacted thinking or an empty block (display "omitted") isn't
-  // carried in parts, steps and backups (its review); what goes back within a turn is the native, never stored (keep-reasoning).
-  assert.deepEqual(events.filter((e) => e.type === 'reasoning'), [{ type: 'reasoning', text: 'A red square. Call the tool.' }]);
   // Thinking is shown as it streams, so a long think never looks like a model that never started (spec §9.6).
   assert.equal(events.filter((e) => e.type === 'reasoning_delta').map((e) => e.text).join(''), 'A red square. Call the tool.');
+  // Its words (a summary, display "summarized") are a sign of life only (think-alive): no reasoning part in parts, steps, the transcript or
+  // backups; the native, sent back within a turn, holds the block empty, its signature kept, as the real API takes it back (2026-12-21).
+  assert.deepEqual(events.filter((e) => e.type === 'reasoning'), []);
+  assert.deepEqual(events.find((e) => e.type === 'native')?.content[0], { type: 'thinking', thinking: '', signature: 'EqQBCgIYAh==' });
+  assert.equal(JSON.stringify(events.filter((e) => e.type !== 'reasoning_delta')).includes('red square'), false);
   assert.deepEqual(events.filter((e) => e.type === 'tool_input').map((e) => e.partial), ['', '{"color": "re', '{"color": "red"}']);
   assert.deepEqual(events.filter((e) => e.type === 'tool_call'), [{ type: 'tool_call', id: 'toolu_01A', name: 'report_color', input: { color: 'red' } }]);
   assert.deepEqual(events.at(-1), { type: 'stop', reason: 'tool' });
+});
+
+/**
+ * A stream the test feeds as its mocked clock moves: Anthropic's events as SSE, one push at a time (think-alive).
+ * @returns {{ fetch: () => Promise<Response>, push: (d: any) => void, close: () => void }}
+ */
+function fed() {
+  /** @type {ReadableStreamDefaultController<Uint8Array> | undefined} */
+  let c;
+  const body = new ReadableStream({ start: (x) => { c = x; } });
+  const enc = new TextEncoder();
+  return {
+    fetch: async () => new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } }),
+    // Once the call is cut, its read is cancelled: what comes after goes nowhere.
+    push: (d) => { try { c?.enqueue(enc.encode(`event: ${d.type}\ndata: ${JSON.stringify(d)}\n\n`)); } catch { /* cancelled */ } },
+    close: () => { try { c?.close(); } catch { /* cancelled */ } },
+  };
+}
+/** Lets what was pushed run through the read before the clock moves on. */
+const settle = async () => { for (let i = 0; i < 3; i++) await new Promise((r) => setImmediate(r)); };
+/** callOnce on the Anthropic type, at a 15 s wait, its stream fed by the test. @param {ReturnType<typeof fed>} s */
+const waitingCall = (s, keepNative = false) => {
+  const { endpoint, model } = spec();
+  return callOnce({ type, endpoint: /** @type {any} */ ({ ...endpoint, provider: 'anthropic', ability: 'chat' }), model: /** @type {any} */ ({ ...model, provider: 'anthropic', ability: 'chat', providerTools: [], images: {} }),
+    key: 'sk-ant-test', request: { messages: [{ role: 'user', parts: [{ type: 'text', text: 'Plan Saturday.' }] }] }, fetch: /** @type {any} */ (s.fetch), firstOutputMs: 15_000, keepNative });
+};
+const START = { type: 'message_start', message: { usage: { input_tokens: 10, output_tokens: 1 } } };
+const THINKING = { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '', signature: '' } };
+/** The end of a thinking reply: its signature, then a text block and the stop. @param {ReturnType<typeof fed>} s */
+const finish = (s) => {
+  for (const d of [{ type: 'content_block_delta', index: 0, delta: { type: 'signature_delta', signature: 'EqQBsig==' } }, { type: 'content_block_stop', index: 0 },
+    { type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: 'Lunch at the Taphouse.' } },
+    { type: 'content_block_stop', index: 1 }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 900 } }, { type: 'message_stop' }]) s.push(d);
+  s.close();
+};
+
+test('a long think with its summary streamed passes the wait: thinking words 10 s apart under a 15 s wait (think-alive)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const s = fed();
+  const call = waitingCall(s);
+  await settle();
+  s.push(START);
+  s.push(THINKING);
+  for (const words of ['Lunch first. ', 'Then the beach. ', 'The sunset last.']) {
+    await settle();
+    t.mock.timers.tick(10_000);
+    s.push({ type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: words } });
+  }
+  await settle();
+  t.mock.timers.tick(10_000);
+  finish(s);
+  const reply = await call;
+  assert.equal(reply.text, 'Lunch at the Taphouse.', '40 s of thinking, never 15 s without a word');
+});
+
+test('a stream silent for the wait is still cut, a ping or an empty thinking delta in its silence being no output (think-alive: a dead link)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const s = fed();
+  const call = waitingCall(s);
+  const cut = assert.rejects(call, (/** @type {any} */ e) => e instanceof ProviderError && e.kind === 'timeout' && e.said?.code === 'late');
+  await settle();
+  s.push(START);
+  s.push(THINKING);
+  await settle();
+  t.mock.timers.tick(10_000);
+  // What the API sends in a silent think (display omitted): a ping, and an empty thinking delta before the signature (the look, 2026-12-21).
+  s.push({ type: 'ping' });
+  s.push({ type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: '' } });
+  await settle();
+  t.mock.timers.tick(10_000);
+  await settle();
+  finish(s);
+  await cut;
+});
+
+test("what annai keeps of a summarized think is what it keeps of a silent one: no words in the reply's parts, its text or its native, the signature kept (think-alive)", async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  /** @param {string[]} deltas the thinking_delta words, as the API streams them */
+  const kept = async (deltas) => {
+    const s = fed();
+    const call = waitingCall(s, true);
+    await settle();
+    s.push(START);
+    s.push(THINKING);
+    for (const thinking of deltas) s.push({ type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking } });
+    finish(s);
+    const reply = await call;
+    return { parts: reply.parts, text: reply.text, native: reply.native?.content };
+  };
+  const summarized = await kept(['Lunch first. ', 'Then the beach.']);
+  // display "omitted", as annai asked before: one empty delta, then the signature.
+  const omitted = await kept(['']);
+  assert.deepEqual(summarized, omitted);
+  assert.deepEqual(summarized.native?.[0], { type: 'thinking', thinking: '', signature: 'EqQBsig==' });
+  assert.deepEqual(summarized.parts.map((p) => p.type), ['text'], 'no reasoning part: none for the transcript, its token estimates or its summaries');
+  assert.equal(JSON.stringify(summarized).includes('Lunch first'), false);
 });
 
 test('read: an error event and a stream that stops early', async () => {

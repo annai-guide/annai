@@ -634,6 +634,7 @@ Precedence: **user setting > description (template) > plugin default.** Roles re
 - **Each model has a map from level → request patch.** The provider's description ships it, and the user can edit it.
 - **A missing level uses the nearest one; on a tie, the cheaper one.**
 - **Each endpoint type also declares where the reasoning text comes back:** `thinking` blocks, `reasoning_content`, `reasoning`, or OpenAI Responses' reasoning summaries. Reasoning is stored, never shown to the user, and visible in the trace.
+  - **Claude's is a sign of life, kept nowhere.** annai asks Claude for its thinking summarized (`thinking: {type: "adaptive", display: "summarized"}` in each level's patch but off), so a long think streams words to the wait for the first output (below) instead of silence: Opus 5.5 at medium thought 17 to 20 s in silence when annai left `display` out, and annai's 30 s wait cut one write step of five (the first-output look, 2026-12-21). The words stream and go: the Anthropic Messages plugin keeps each thinking block empty, its signature carrying the reasoning, so no reasoning part, transcript line, summary or trace holds them and no request grows; the real API takes the emptied block back, with the same cache reads and prompt size (Opus, Sonnet and Haiku 5.5, 2026-12-21). Same price and caches as omitted (Anthropic's docs).
 - **The Test button can try each level** and record which ones work.
 
 ### 9.4 Patch format
@@ -682,7 +683,7 @@ Each role is an **ordered list** of models, tried front to back:
 | can't connect, blocked by browser, bad key, out of credit (402) | next model |
 | rate-limited | next model at once, no wait on the same model at the refusal: the model rests for the wait it stated (below); speech out rests the voice and a live session its model, with no wait either (below); at the end of Shiori's own list, when one was asked to wait a minute or less, the longest such wait once (below) |
 | overloaded | two quick retries, then next model |
-| no first output within a time limit (configurable; tighter for voice) | next model |
+| no first output within a time limit (configurable, "Wait for the first words"; tighter for voice; the same limit runs between pieces of output). 30 s unless set, Koe · Classic 8 s: a healthy stream, Claude 5.5 thinking with its summary streamed (§9.3), was never silent more than about 4.7 s (2026-12-21), so 30 s of nothing is a dead link | next model |
 | request too long | compact first, in Kokoro's half (Koe's has none; a request tested at once is not compacted: §4.8, "Housekeeping first"); skip models whose window is too small |
 | the model answers, including declining | that's an answer: no fallback |
 | its ability is switched off, or its protocol plugin isn't running | skipped ("off", "type-missing"); a call never installs one |

@@ -7,7 +7,8 @@ import { deferred, resultFor } from './anthropic-rules.js';
  * - the model;
  * - everything sent before it but thinking blocks: the system prompt, the tools, every earlier message and the earlier blocks of its own reply;
  * - the thinking block before it, which a block chain needs (so a gap, or a block put back, is refused; removing the oldest or all is not);
- * - its own words ("cannot be modified").
+ * - its own words ("cannot be modified"), but for words emptied: the real API takes a block back with its summary emptied, the signature
+ *   carrying the reasoning (Opus, Sonnet and Haiku 5.5 in tool turns of four steps, also with prefix_mismatch_behavior "error", 2026-12-21).
  * A block sent back after any of those changed is refused with a 400; one another model signed is dropped without a word. reply(body) gives
  * the rest of each reply's content (tool_use, text with citations, server_tool_use and its result, more thinking), and may give
  * { content, stop } to choose the stop reason (pause_turn).
@@ -66,7 +67,7 @@ export function anthropicStandIn(reply, { empty = false } = {}) {
         // A chain: the block it followed is the one before it here, or every earlier one is gone (the oldest removed).
         const here = before(body, i, j);
         if (here ? sha(here) !== prev : false) return `messages.${i}.content.${j}: Invalid \`signature\` in \`thinking\` block. The block is bound to a different conversation. Remove the block, or set \`thinking.block_binding.prefix_mismatch_behavior\` to "drop_block".`;
-        if (words !== sha(b.thinking ?? '')) return `messages.${i}.content.${j}: \`thinking\` or \`redacted_thinking\` blocks in the latest assistant message cannot be modified. These blocks must remain as they were in the original response.`;
+        if (b.thinking && words !== sha(b.thinking)) return `messages.${i}.content.${j}: \`thinking\` or \`redacted_thinking\` blocks in the latest assistant message cannot be modified. These blocks must remain as they were in the original response.`;
       }
     }
     return null;

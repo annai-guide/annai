@@ -65,17 +65,22 @@ const CONTENT = [
   { type: 'tool_use', id: 'toolu_1', name: 'list', input: { path: '/trip/' } },
 ];
 
-test("read: a finished reply's content, as Claude sent it, once at its end: empty thinking, redacted thinking, cited text blocks and the parsed tool input", async () => {
+test("read: a finished reply's content, as Claude sent it but for its thinking's words, once at its end: empty thinking, redacted thinking, cited text blocks and the parsed tool input", async () => {
+  // A summary's words are a sign of life only (think-alive): the block goes back empty, its signature kept, as the real API takes it (2026-12-21).
+  const kept = CONTENT.map((b) => (b.type === 'thinking' ? { ...b, thinking: '' } : b));
   for (const [stop, reason] of [['tool_use', 'tool'], ['end_turn', 'end'], ['stop_sequence', 'end'], ['pause_turn', 'pause']]) {
     const events = await read(reply(CONTENT, stop));
     const natives = events.filter((e) => e.type === 'native');
     assert.equal(natives.length, 1, stop);
-    assert.deepEqual(natives[0].content, CONTENT);
+    assert.deepEqual(natives[0].content, kept);
     assert.deepEqual(events.slice(-2).map((e) => e.type), ['native', 'stop']);
     assert.equal(events.at(-1).reason, reason);
   }
-  // The words still go to the Trace as before.
-  assert.deepEqual((await read(reply(CONTENT, 'tool_use'))).filter((e) => e.type === 'reasoning'), [{ type: 'reasoning', text: 'Now the plan.' }]);
+  // The words stream, and nothing keeps them: no reasoning part for the Trace, the transcript or its summaries.
+  const events = await read(reply(CONTENT, 'tool_use'));
+  assert.deepEqual(events.filter((e) => e.type === 'reasoning_delta'), [{ type: 'reasoning_delta', text: 'Now the plan.' }]);
+  assert.deepEqual(events.filter((e) => e.type === 'reasoning'), []);
+  assert.equal(JSON.stringify(events.filter((e) => e.type !== 'reasoning_delta')).includes('Now the plan.'), false);
 });
 
 test('read: a paused turn with a server search keeps its blocks as they came', async () => {

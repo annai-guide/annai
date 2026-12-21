@@ -4,7 +4,7 @@
     {
       "id": "anthropic-messages",
       "name": "Anthropic Messages",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "description": "Talks to Anthropic's Messages API and to endpoints that speak it.",
       "category": "developer",
       "keywords": [],
@@ -12,7 +12,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 22465,
+      "size": 22611,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -20,8 +20,8 @@
         ]
       },
       "files": {
-        "annai-plugin.json": "d1ec31456df8574cafd0ad7c3574ee1f8822081b97f50f8dabebb93acf212104",
-        "index.js": "9dd8b4fde8d33c51128be653dcfa05d152699a2f5e4924aa0c20c73b92132d4c"
+        "annai-plugin.json": "5bb04745cf76c7239b467cf14a053d7e2043b0f45e35bbd828bca8e32febd18d",
+        "index.js": "86212954d92082c6e8cefa3b858029ed49525df75c7c09ca040e45e9165c0784"
       }
     },
     {
@@ -230,7 +230,7 @@
     {
       "id": "provider-anthropic",
       "name": "Anthropic",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "description": "Claude models through Anthropic's Messages API, with web search, and a cache that can last an hour.",
       "category": "providers",
       "keywords": [],
@@ -240,7 +240,7 @@
       "free": false,
       "local": false,
       "code": false,
-      "size": 9569,
+      "size": 11117,
       "requires": [
         {
           "id": "anthropic-messages",
@@ -249,7 +249,7 @@
       ],
       "provides": {},
       "files": {
-        "annai-plugin.json": "40b84be40c1ea770e2451da96ad3c04228d62a2aa0c95bc86238e29fe6980b58"
+        "annai-plugin.json": "9d379c359b86406352e4f04bf0a4411eb4ebb3a2fec29782460ec1ab71e4ee73"
       }
     },
     {

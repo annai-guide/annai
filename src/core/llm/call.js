@@ -248,7 +248,8 @@ async function billed(usage, tools, tally) {
  *   registry?: import('../registry.js').Registry, now?: () => number, uploads?: import('./uploads.js').Uploads, keep?: Keep,
  *   tally?: import('../workspace.js').Workspace, keepNative?: boolean, shared?: boolean, ability?: import('./config.js').Ability }} c
  *   ability: the endpoint's, for its name where the address is wrong
- *   firstOutputMs: how long to wait for the first output once the provider has the request, and then between pieces of output
+ *   firstOutputMs: how long to wait for the first output once the provider has the request, and then between pieces of output (30 s
+ *   unless given: that long silent is a dead link, firstWordsMs)
  *   shared: the other half may send its request on the same link at the same time (Koe and Kokoro): the send is timed on twice its bytes, as two
  *   sends sharing a link evenly carry, by the time the first is up, its bytes and as many of the other's
  *   uploads: photos go to the provider's files API once, then by id, where the endpoint type can (spec §4.8)

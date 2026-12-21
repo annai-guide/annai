@@ -514,7 +514,11 @@ const heardIds = (was, now) => (was === now ? now : {
   ...now, messages: now.messages.map((m, i) => ({ ...m, parts: m.parts.map((p, j) => { const h = was.messages[i]?.parts[j]; return h?.type === 'speech' && !(p.type === 'text' && p.text === NOT_TRANSCRIBED) ? /** @type {any} */ ({ ...p, heard: h.id }) : p; }) })),
 });
 
-/** How long a role waits for a model's first words, in ms: its own setting, else 8 seconds for Koe and 30 for the rest. @param {ModelConfig} config @param {string} role */
+/**
+ * How long a role waits for a model's first words, in ms: its own setting, else 8 seconds for Koe (it answers at once) and 30 for the rest.
+ * The wait runs again between pieces of output (callOnce), so 30 s of nothing is a dead link: a healthy Claude stream (Opus and Sonnet 5.5
+ * at medium, thinking summarized) was never silent more than about 4.7 s (measured 2026-12-21). @param {ModelConfig} config @param {string} role
+ */
 export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutputSeconds ?? (role === KOE_CLASSIC ? 8 : 30)) * 1000;
 
 /**

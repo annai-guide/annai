@@ -1,9 +1,10 @@
 /**
  * The Anthropic Messages endpoint type (spec §9.1). Browsers may call Anthropic only with the
- * "anthropic-dangerous-direct-browser-access" header. Thinking comes back as signed blocks; their words are kept for
- * the trace (no signature, no redacted block, no empty block). A reply that finished, with thinking in it, is also given whole as it
- * came (a native: its content array), which annai sends back within the turn in place of the reply's parts: Claude 5.5 binds each
- * block to the system prompt, the tools and everything before it, its own reply's earlier blocks included, so only the reply exactly
+ * "anthropic-dangerous-direct-browser-access" header. Thinking comes back as signed blocks, the reasoning in the signature; their words
+ * (a summary) stream as reasoning_delta, a sign of life to annai's wait, and are kept nowhere: a block is kept empty, which the API takes
+ * back with the same cache and prompt size (the real API, 2026-12-21). A reply that finished, with thinking in it, is also given whole as it
+ * came, but for those words (a native: its content array), which annai sends back within the turn in place of the reply's parts: Claude 5.5
+ * binds each block to the system prompt, the tools and everything before it, its own reply's earlier blocks included, so only the reply
  * as returned can go back (the keep-reasoning design §4). annai keeps the rest of the turn's requests as they were sent; a refusal
  * anyway is a bad request like another, and annai (callOnce) asks again without them, whatever the error's words (§8). A server tool (web search
  * or fetch) called beside one of annai's tools is left to the next request, which the API lets hold nothing but tool results there: settle.
@@ -207,7 +208,8 @@ function settle(out, defined) {
 }
 
 /**
- * The events of a streamed Messages API reply; at its end, when it finished with thinking in it, the reply as it came (native).
+ * The events of a streamed Messages API reply; at its end, when it finished with thinking in it, the reply as it came but for thinking's
+ * words (native).
  * @param {Response} res @param {any} sse @param {any} ProviderError
  */
 async function* read(res, sse, ProviderError) {
@@ -248,6 +250,7 @@ async function* read(res, sse, ProviderError) {
       if (u) yield { type: 'usage', usage: usageOf(u, hour) };
     } else if (type === 'content_block_start') {
       const b = structuredClone(e.content_block ?? {});
+      if (b.type === 'thinking') b.thinking = ''; // never its words (the top)
       blocks.set(e.index, b);
       if (b.type === 'tool_use' || b.type === 'server_tool_use') args.set(e.index, { json: '' });
       if (b.type === 'text' && b.text) yield { type: 'text', text: b.text };
@@ -265,8 +268,7 @@ async function* read(res, sse, ProviderError) {
         b.text = (b.text ?? '') + d.text;
         yield { type: 'text', text: d.text };
       } else if (d.type === 'thinking_delta') {
-        b.thinking = (b.thinking ?? '') + d.thinking;
-        if (d.thinking) yield { type: 'reasoning_delta', text: d.thinking };
+        if (d.thinking) yield { type: 'reasoning_delta', text: d.thinking }; // a sign of life (the top)
       } else if (d.type === 'signature_delta') {
         b.signature = (b.signature ?? '') + d.signature;
       } else if (d.type === 'input_json_delta') {
@@ -281,9 +283,7 @@ async function* read(res, sse, ProviderError) {
     } else if (type === 'content_block_stop') {
       const b = blocks.get(e.index);
       if (b?.type === 'tool_use' || b?.type === 'server_tool_use') b.input = parseArgs(args.get(e.index)?.json ?? '');
-      if (b?.type === 'thinking') {
-        if (b.thinking) yield { type: 'reasoning', text: b.thinking };
-      } else if (b?.type === 'tool_use') yield { type: 'tool_call', id: b.id, name: b.name, input: b.input };
+      if (b?.type === 'tool_use') yield { type: 'tool_call', id: b.id, name: b.name, input: b.input };
       else if (b?.type === 'server_tool_use') yield { type: 'provider', block: { type: 'server_tool_use', id: b.id, name: b.name, input: b.input } };
     } else if (type === 'message_delta') {
       if (e.delta?.stop_reason) stop = e.delta.stop_reason;
