@@ -1945,7 +1945,7 @@ test('her lookup ends while away; the page is back, the resume is refused and th
 });
 
 // The same with her lookup still running at the switch, not ended: it is kept for the handle's model too, so it goes with the handle (spec §10.8, Handles) and its answer goes into no other model's session.
-test('her lookup still runs; the page is back, the resume is refused and the fresh try fails, so her model rests; a tap opens the next model, and the lookup ends in it: its answer is sent nowhere', async () => {
+test('her lookup still runs; the page is back, the resume is refused and the fresh try fails, so her model rests; a tap opens the next model, and the lookup ends in it: its answer is sent nowhere (a pin)', async () => {
   const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   const c = calls(k);
   try {
