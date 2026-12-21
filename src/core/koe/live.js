@@ -114,9 +114,8 @@ const STALL_S = 3;
 /** A session that gives nothing back this many seconds after the user's turn or a text turn is silent. */
 export const SILENT_S = 8;
 /**
- * How old her call's answer may be and still be told once a session comes back (#held): about the life of a resume handle, which real Gemini 3.8 Live (2026-12-20) resumed at 295 s
- * after the close and refused at 300 s (1008 "not found or expired"); beyond it Gemini keeps nothing of the turn either, and what a lookup found by then ("open now") is no news. In real ms:
- * a lookup's age doesn't pass faster on the tests' clock.
+ * How old her call's answer may be and still be told once a session comes back (#held). Past about 5 minutes the resume is refused, so the session that held her call is gone (real Gemini 3.8
+ * Live, 2026-12-20: resumed at 295 s, refused at 300 s); a fresh session still takes an answer that old, so the bound is also a rule against old news ("open now", said 5 minutes later).
  */
 export const HELD_MS = 300_000;
 /** An urgent note's mark ends this long after it went in if no sound of hers has begun, and this long after it however long she talks. */
@@ -191,7 +190,7 @@ export class LiveKoe {
   #s = null;
   /** The resume handle, in memory only (decision 28). @type {string | undefined} */
   #handle;
-  /** Her work in the conversation the handle carries: replaced whenever a close drops the handle (the Stop, her sleep, another conversation, Start fresh, Erase), aborted when the user dropped it. Her tool calls run on its signal and answer only while it is still this one (#tool), in the session up then or, with none, in the next (#held). */
+  /** Her work in the conversation the handle carries: replaced whenever a close drops the handle (the Stop, her sleep, another conversation, Start fresh, Erase), aborted when the user dropped it. Her tool calls run on its signal and answer only while it is still this one (#tool). */
   #work = new AbortController();
   /** The setup of the session in use, or of the one a kept handle resumes. @type {{ instructions: string, context: string, tools: string[], after: number } | null} */
   #setUp = null;
@@ -265,7 +264,7 @@ export class LiveKoe {
   #notes = [];
   /**
    * The wakes with nothing owed (#say's; one whose cues a model has now, #went) that went in: let go when the session is at rest (#rest: the session's verdict, not a sure answer to them),
-   * handed on at a close before that, except where a tap, her sleep, Start fresh or Erase let go of them (the page out of view, or a resume at rest, has them go in again). @type {Waiting[]}
+   * handed on at a close before that, except where a tap, her sleep, Start fresh or Erase let go of them (the page out of view has them go in again; where her call's answer is kept they stay given, #putBack). @type {Waiting[]}
    */
   #given = [];
   /**
@@ -347,9 +346,8 @@ export class LiveKoe {
   /** How many of her tool calls run, whatever work they are for. */
   get #tools() { return this.#calls.length; }
   /**
-   * Her calls' answers that came with no session of this conversation up (the page out of view, a drop's move, a session opening again), only where the provider gives resume handles
-   * (#tool): into the next one right after its setupComplete (#connect), resumed or fresh. Real Gemini 3.8 Live (2026-12-20) takes and uses it there: 62 of 62 resumes (94 in all), 32 of 32 sent
-   * late, 6 of 6 in a fresh session, which had no conversation context. Let go with the handle (close), when Koe leaves Live ('pathway'), and once older than HELD_MS (#heldYet).
+   * Her calls' answers that came with no session of this conversation up, where the provider gives resume handles (#tool): sent into the next one right after its setupComplete (#connect; spec §10.8).
+   * Let go with the handle (close), when Koe leaves Live with her call open or an answer held ('pathway'), and once older than HELD_MS (#heldYet).
    * @type {{ answer: (s: LiveSession) => void, silent: boolean, at: number }[]}
    */
   #held = [];
@@ -413,8 +411,8 @@ export class LiveKoe {
    * The dock's state, as a half's (spec §16.3). Until a tap's open settles she is "opening", never asleep, and Listening (the cue to speak) comes
    * only once the microphone hears; a session opening to speak (a note, a typed line) shows her thinking (drive 3, D5), with Thinking… in the sign beside
    * its Stop (State.work). A turn the user cut isn't thinking: its rest may still come from a provider that has no cut. Closed with a call of hers running for this
-   * work (one the page's close left running), she is thinking too, the Stop beside it (stop()), also in a session opened again meanwhile (no turn of hers goes on in it, and a listening one says
-   * Listening); one her sleep left running answers nobody. @returns {import('../agent/loop.js').State}
+   * work whose answer is kept (where the provider gives resume handles), she is thinking too, the Stop beside it (stop()), also in a session opened again meanwhile unless it listens; one her sleep
+   * left running answers nobody. @returns {import('../agent/loop.js').State}
    */
   get view() {
     const ready = this.#readying ? 'opening' : 'thinking';
@@ -643,7 +641,7 @@ export class LiveKoe {
       else this.#due.more = false;
     }
     // Her calls' held answers, first (#held). What she says after one is due in a resumed session, as at a drop's resume; a fresh one is not waited on, as for an answer from a
-    // drop's move (the line above), and what waits goes in after it (real Gemini 3.8 Live, 2026-12-06: a recap a drop cut, so asked again beside its lookup's answer, told 4 of 5).
+    // drop's move (the line above), and what waits goes in after it.
     this.#heldYet();
     for (const { answer, silent } of this.#held.splice(0)) {
       answer(s);
@@ -828,9 +826,9 @@ export class LiveKoe {
     const owed = [...this.#owed.sent, ...this.#owed.waiting];
     if (forget && (why === 'switch' || why === 'fresh') && owed.length) this.c.left?.(owed);
     // A wake with nothing owed, given since the last rest (#given) or still waiting (#say): a tap, her sleep and Start fresh let go of what went in; the page out of view has it go
-    // in again once back (shown()); Erase forgets both; the Stop ('tap'), her sleep and the page keep what waits; any other close hands both on with the reminders, Start fresh only what waits (#go's is let go above).
-    // Her call for it runs, or its answer is held: the session that comes back carries the call and she tells it from the answer (#held), so what was given stays given (not put back to go in
-    // once more behind it) until that session is at rest or has no handle (#start). Koe leaving Live lets that answer go with her call and the handle, and what was given goes on as at any close.
+    // in again once back (shown(); #putBack); Erase forgets both; the Stop ('tap'), her sleep and the page keep what waits; any other close hands both on with the reminders, Start fresh only what waits (#go's is let go above).
+    // Her call for it runs, or its answer is held (away): the session that comes back carries the call and she tells it from the answer (#held), so what was given, and Kokoro's notes in flight,
+    // are not put back to go in once more behind it (told twice): they stay until that session is at rest or has no handle (#start). Koe leaving Live lets that answer go: #putBack.
     const spoken = this.#keepsCall(true) || this.#held.some((h) => !h.silent);
     const leaves = why === 'pathway' && (spoken || this.#held.length > 0);
     if (why === 'pathway' && spoken) this.#putBack(true);
@@ -862,7 +860,6 @@ export class LiveKoe {
       this.#owed = { waiting: [], sent: [], cued: false, cue: false, at: 0 };
     }
     if (why === 'away') this.#away(); // before any wait is let go (#again, #answer below): it reads them
-    // Kokoro's notes that went in and aren't passed on: not put back to go in once more (#again) where her call for them runs or its answer is held, as with what she was given above.
     if (!kept) this.#again();
     // The traveller's Stop (stop(): the close's reason is still 'tap'): a reminder still owed (one the session didn't say, or hadn't taken yet) shows at once on a silent card,
     // and Kokoro's notes stay for the next session (the user's pick, 2026-11-30); a session the Stop ended as it connected places nothing more (#go, #now).
@@ -874,7 +871,7 @@ export class LiveKoe {
     }
     this.#liftBy = 0;
     this.#notIgnoring();
-    // Kokoro's notes it owes: a page out of view has them go in once back (shown()), and the user's Stop with the next session (handed
+    // Kokoro's notes it owes: a page out of view has them go in once back (shown(), or told from her call's answer, where kept), and the user's Stop with the next session (handed
     // on, a Stop had annai read one aloud); any other close, a sleep too, hands them on (Halves), and the wakes the rule above hands on after them.
     if (why !== 'away' && why !== 'tap' && (this.#owed.waiting.length || handed.length)) this.c.owed([...this.#owed.waiting.splice(0), ...handed.flatMap((n) => (n.wake ? [n.wake] : []))]);
     const was = this.state;
@@ -2089,7 +2086,7 @@ export class LiveKoe {
     // What a card answers: the notes in flight as the call came, not one that goes in while it runs (an urgent reminder); none in a cut turn's call, which was
     // on its way before them (they go in only between her turns, #idle, or after a cut of each one, #now): a turn begun before the notes went in passes none.
     const flight = t.cut ? [] : [...this.#owed.sent];
-    const work = this.#work; // a close that drops the handle meanwhile (the Stop's, another conversation's): this call answers nothing and calls nothing; one that keeps it (the page out of view) leaves its answer for the next session (#held)
+    const work = this.#work; // a close that drops the handle meanwhile (the Stop's, another conversation's): this call answers nothing and calls nothing; one that keeps it (the page out of view) leaves its answer for the next session where the provider gives handles (#held)
     t.tools = true;
     if (!REACH.includes(e.name) && !SILENT.includes(e.name)) t.goesOn = true;
     t.calls++;
@@ -2121,13 +2118,9 @@ export class LiveKoe {
       } else if (e.name === 'tell_kokoro' && !out.isError) this.#answered(false); // asking Kokoro about it answers the user too: they are in it
       const silent = SILENT.includes(e.name);
       const answer = (/** @type {LiveSession} */ x) => x.answer(e.id, e.name, theirs(out.content), { silent });
-      // To its own session, or, where the provider keeps a call across a close (it gives resume handles: Gemini Live's), to the session of this conversation that is up, one that came back
-      // (resumed or fresh) or, with none, the next (#held). With no handle (OpenAI Realtime) what comes back never saw the call, and an output for a call id it doesn't know is refused there.
+      // To its own session or, where the provider gives resume handles (Gemini Live), to the one of this conversation that is up, else the next (#held). With none (OpenAI Realtime) it goes nowhere.
       if (s === this.#s) answer(s);
-      else if (s.handle || this.#handle) {
-        if (this.#s) answer(this.#s);
-        else this.#holdAnswer(answer, silent);
-      }
+      else if (s.handle || this.#handle) this.#s ? answer(this.#s) : this.#holdAnswer(answer, silent);
       if (this.#t === t) { // a turn whose call is answered is over once all made (#endNow); its turnComplete may never come
         // A call alone, answered silently, is all of her turn: it ends here, and what she says next is a turn of its own. The finally settles it with its own `first`;
         // the provider's end, when it comes, is swallowed (#endedEarly), and if it never does the 8-second rule still covers a note.
@@ -2167,9 +2160,8 @@ export class LiveKoe {
   }
 
   /**
-   * Her call's answer with no session up waits for the next (#held); one she speaks after, with the page in view and nothing opening (back while it ran, or the link gone for good),
-   * opens a session for it, with no microphone before her words, as shown() opens one (§10.8, Opening; a tap gives it the microphone). A silent call's answer (SILENT) is no reason to
-   * open one: it goes in with the next session. @param {(s: LiveSession) => void} answer @param {boolean} silent
+   * Her call's answer with no session up waits for the next (#held). One she speaks after opens a session for it at once, with the page in view and nothing opening, with no microphone (a tap
+   * gives it one); a silent call's (SILENT) opens none. @param {(s: LiveSession) => void} answer @param {boolean} silent
    */
   #holdAnswer(answer, silent) {
     this.#held.push({ answer, silent, at: Date.now() });
@@ -2207,7 +2199,7 @@ export class LiveKoe {
   /**
    * The session is at rest: nothing of hers goes on or waits (#hers), the user isn't speaking, and no answer is due (what she says after a call included). That is the session's
    * own verdict that her answer is over: no provider says which input a reply answers, so it may not be the answer to what #given holds, which it lets go; a close before it
-   * hands that on, except where the Stop, her sleep, Start fresh or Erase let go of it, and the page out of view has it go in again (close).
+   * hands that on, except where the Stop, her sleep, Start fresh or Erase let go of it, and the page out of view has it go in again (close; #putBack).
    * t: her line a close or a drop finds heard whole, which doesn't count. @param {Turn | null} [t]
    */
   #rest(t = null) {
@@ -2387,8 +2379,8 @@ export class LiveKoe {
   /**
    * The page went out of view (close), or a line was sent with it already out (send): the line's card where a line of theirs is on its way in (#coming), or went in and nothing has answered a wait
    * since (#asked), or, in a session one went into (#typed), a call of hers runs or what she says after one is still due (#tools; #due.more: "Let me check", a lookup, and no answer yet; her words
-   * before a call answer the wait, as her instructions ask for them before every call). No card for a call of hers still running whose answer is kept for the session that comes back
-   * (#keepsCall, #held): the answer comes there, and a line sent again would ask the lookup a second time; her words after a call already answered go with the close, and give it.
+   * before a call answer the wait, as her instructions ask for them before every call). No card for a call still running whose answer is kept for the session that comes back (#keepsCall,
+   * #held): a line sent again would ask the lookup twice; her words after a call already answered still get the card.
    */
   #away() {
     if (this.#coming || this.#asked || (this.#typed && (this.#due?.more || (this.#tools && !this.#keepsCall())))) this.unanswered(t`Koe's live voice was interrupted`);
