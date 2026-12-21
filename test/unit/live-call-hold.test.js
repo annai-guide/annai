@@ -921,7 +921,7 @@ for (const [what, first] of /** @type {[string, any][]} */ ([['her lookup', LOOK
     try {
       await lookupRunning(k, c);
       k.agent.live.close('pathway');
-      assert.equal(c.signals[0].aborted, false, 'Koe leaving Live ends nothing of hers');
+      assert.equal(c.signals[0].aborted, false, 'Koe leaving Live does not stop her lookup');
       await until(() => k.agent.live.state === 'closed', 5000);
       c.release();
       await until(() => c.done === 1, 5000);
