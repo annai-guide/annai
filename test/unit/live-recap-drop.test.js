@@ -7,7 +7,7 @@
 // own text still due, a call of hers running or the wait for what she says after its answer, the recap said whole and the session at rest, the quiet tail of a line heard whole at a
 // drop that comes back, the same with a line due, a tap during the reconnect); a line typed or spoken while the session connects again (answered, the recap not asked again; a tap or Start
 // fresh after it lets nothing come back); and, at a resume, the known limitation C332's kind (OpenAI Realtime). Then, behind a refused resume, a drop in her lookup's window
-// (since 2026-12-06: the fresh session ends the wait for what she says after her call and is asked again; her call still running once it is up, the shape left).
+// (the fresh session ends the wait for what she says after her call and is asked again; her call still running once it is up: its answer goes into that session).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
@@ -563,14 +563,14 @@ for (const [what, held] of /** @type {[string, boolean][]} */ ([['while her call
 
 // Behind a refused resume a fresh session opens, which never saw her call: the connection installed without the handle ends the wait for what she says after it (#connect), so
 // the session is at rest and what she was given goes in again, as after a drop in her spoken answer (the refused-resume Deferred entry's second part): a drop in the wait after
-// her call's answer, or while her call runs and is answered as the session connects again. Her call still running once the fresh session is up is the shape left: its answer,
-// sent nowhere (the handle went with the refusal), starts that wait in a session that never made the call, and the recap is not told (real Gemini 3.8 Live, 2026-12-06: 4 of 4).
+// her call's answer, or while her call runs and is answered as the session connects again. Her call still running once the fresh session is up: its answer goes into that session; the stand-in says
+// nothing after a call's answer, so here the wait runs out and the recap is not told (what real Gemini does is in docs/limitations.md, the refused-resume Deferred entry).
 for (const [what, when, told] of /** @type {[string, 'answered' | 'before' | 'after', boolean][]} */ ([
   ['in the wait for what she says after its answer', 'answered', true],
   ['while her call for it runs, answered as it connects again', 'before', true],
   ['while her call for it runs, answered once the fresh session is up', 'after', false],
 ])) {
-  test(`Koe live: the session drops ${what}, and the provider refuses the resume: ${told ? 'the fresh session is asked the recap again at once, and she tells it' : 'the recap is not told (the shape left)'}`, async () => {
+  test(`Koe live: the session drops ${what}, and the provider refuses the resume: ${told ? 'the fresh session is asked the recap again at once, and she tells it' : 'its answer goes into the fresh session, and on the stand-in, which says nothing after it, the recap is not told'}`, async () => {
     const k = await liveKit(LOOKUP, { pace: 1, server: { expired: true }, koe: { type: [asleep, asleep, asleep] } });
     try {
       const seen = handedOn(k);
@@ -618,9 +618,13 @@ for (const [what, when, told] of /** @type {[string, 'answered' | 'before' | 'af
         assert.deepEqual(lines.map((l) => l.text.split(/[\s,✂]/)[0]), ['Let', 'Recap:'], 'her lookup line, then the recap');
         assert.equal(lines[1].cut, false, 'told whole');
         assert.equal((await silences(k)).length, 0, 'no wait ran out: it ended as the fresh session came');
+        assert.equal(got(k, 'toolResponse').length, 1, 'her call answered once');
       } else {
         assert.equal(given(k, 'Tell the recap'), 1, 'not asked again');
         assert.deepEqual((await hers(k)).map((l) => l.text.split(/[\s,✂]/)[0]), ['Let'], 'her lookup line alone');
+        const order = k.server.received().map((/** @type {any} */ m) => Object.keys(m)[0]);
+        assert.ok(order.lastIndexOf('setup') < order.indexOf('toolResponse'), 'her call answered in the fresh session (on main: sent nowhere)');
+        assert.equal(order.filter((x) => x === 'toolResponse').length, 1, 'once');
       }
       k.agent.live.close('quiet');
       assert.deepEqual(seen, [], 'nothing was handed on');
