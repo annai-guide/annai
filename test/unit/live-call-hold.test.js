@@ -1092,6 +1092,102 @@ test('away and back, the resume refused, her lookup ends while the fresh session
   }
 });
 
+// A session that opens waits for annai's own voice after its socket is up (a reminder begun as it connected: voiceOut), and her held answer goes into it only once that wait has ended and the open is
+// still wanted: a close meanwhile lets the session go with the answer still held, told by the next session that comes back. Stands in for that voice: the first wait ends at once, the second holds until open().
+/** @param {any} k */
+function reminderSpeaks(k) {
+  let n = 0;
+  /** @type {() => void} */
+  let open = () => {};
+  const gate = new Promise((r) => { open = () => r(undefined); });
+  k.agent.live.c.voiceOut = () => (++n === 2 ? gate : null);
+  return { open, waiting: () => n >= 2 };
+}
+for (const goesAway of [false, true]) {
+  test(`her lookup ends while away; back in view a reminder of annai's own is said as her session is set up: its answer goes in once that is over${goesAway ? ', and the page going away meanwhile lets the session go: the next session that comes back takes it, once' : ', once'}`, async () => {
+    const k = await liveKit([LOOKUP, NEXT]);
+    const c = calls(k);
+    /** @type {() => void} */
+    let open = () => {};
+    try {
+      await lookupRunning(k, c);
+      hidden(k, true);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      c.release();
+      await until(() => c.done === 1, 5000);
+      await wait(SETTLE_MS);
+      const speaks = reminderSpeaks(k);
+      open = speaks.open;
+      hidden(k, false);
+      await until(() => speaks.waiting() && setups(k).length === 2, 5000);
+      await wait(SETTLE_MS);
+      assert.deepEqual(answers(k), [], 'the session is set up, and nothing goes into it while annai\'s voice is said');
+      if (goesAway) {
+        hidden(k, true);
+        await until(() => k.agent.live.state === 'closed', 5000);
+        open();
+        await wait(SETTLE_MS);
+        assert.deepEqual(answers(k), [], 'nothing was sent into the session that went');
+        hidden(k, false);
+        await until(() => setups(k).length === 3, 10_000);
+      } else open();
+      await soon(async () => answers(k).length > 0, 10_000);
+      assert.deepEqual(setups(k), goesAway ? ['fresh', 'resume', 'resume'] : ['fresh', 'resume']);
+      inRightAfterSetup(k);
+      await wait(SETTLE_MS);
+      assert.deepEqual(answers(k), ['list'], 'once');
+    } finally {
+      open();
+      c.release();
+      await end(k);
+    }
+  });
+}
+
+// A second lookup of hers that ends while that session waits for annai's voice is held too, not sent into a session its opener has not confirmed.
+test('two lookups of hers; the second ends as the page is back and her session waits for annai\'s own voice, and the page goes away meanwhile: the next session that comes back takes both answers', async () => {
+  const k = await liveKit([RECAP_LOOK, FERRY_LOOK, NEXT]);
+  const g = gated(k);
+  /** @type {() => void} */
+  let open = () => {};
+  try {
+    await k.voice.unlock();
+    k.agent.wake(RECAP);
+    await until(() => g.begun() === 1, 8000);
+    await soon(() => spoke(k, 'Let me pull up your recap.'), 8000);
+    k.agent.send('What about the ferry?');
+    await until(() => g.begun() === 2, 8000);
+    await soon(() => spoke(k, 'Let me check the ferry.'), 8000);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    g.release(0); // held while away
+    await wait(SETTLE_MS);
+    const speaks = reminderSpeaks(k);
+    open = speaks.open;
+    hidden(k, false);
+    await until(() => speaks.waiting() && setups(k).length === 2, 10_000);
+    g.release(1); // ends while the session waits for annai's voice
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), [], 'nothing goes into a session its opener has not confirmed');
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    open();
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), [], 'nothing was sent into the session that went');
+    hidden(k, false);
+    await until(() => setups(k).length === 3, 10_000);
+    await soon(async () => answers(k).length === 2, 10_000);
+    assert.deepEqual(afterSetup(k).slice(0, 2), ['toolResponse', 'toolResponse'], 'both answers first, in the session that came back');
+    assert.match(results(k)[0], /\/trip\/memory\.md/, 'the first held, the recap\'s lookup (the trip\'s)');
+    assert.match(results(k)[1], /not \/ferry\//, 'then the second, the line\'s lookup (the ferry\'s)');
+  } finally {
+    open();
+    g.release(0);
+    g.release(1);
+    await end(k);
+  }
+});
+
 // Her lookup from before the close still runs once a session is open again (any open for another reason, say the page back with a note waiting: shown()): no turn of hers is going on in it,
 // but the lookup is her work, so the dock still says Thinking… with its Stop (the Stop stops it); a tap that opens the microphone says Listening.
 test('her lookup still runs when a session opens again for another reason: the dock says Thinking… with its Stop; the Stop stops it; after a tap, Listening', async () => {

@@ -565,8 +565,7 @@ export class LiveKoe {
     if (over && asked === this.#gen && (this.#keepsCall() || this.#held.length > 0)) this.#letGoOfHandle(); // as the 'budget' close: none would open for her answer and show the card again
     // One still wanted that can't open rests its model (Koe's next model answers meanwhile), but never for the link's failure, annai's own refused read or
     // its protocol not running (type-missing), which aren't the model's (the user's pick, 2026-11-30): a dead spot no longer puts live voice off. One a close let go of rests nothing.
-    const s = over ? null : await this.#resume(id, this.#handle, why, asked).catch((e) => { if (asked === this.#gen && e instanceof ProviderError && !LINK.has(e.kind)) this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
-    if (s) await this.c.voiceOut?.(); // one that began while the socket connected finishes first too: the session hasn't let go of the speech pipeline yet
+    const s = over ? null : await this.#resume(id, this.#handle, why, asked, () => this.c.voiceOut?.()).catch((e) => { if (asked === this.#gen && e instanceof ProviderError && !LINK.has(e.kind)) this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
     if (asked !== this.#gen || !s) {
       this.failed = !s && !over && asked === this.#gen;
       s?.close('closed');
@@ -589,19 +588,23 @@ export class LiveKoe {
     return true;
   }
 
-  /** A connection with the handle, or a fresh one where the provider no longer keeps it (1008): never a rest. @param {string} id @param {string | undefined} handle @param {string} why @param {number} gen */
-  async #resume(id, handle, why, gen) {
+  /** A connection with the handle, or a fresh one where the provider no longer keeps it (1008): never a rest. @param {string} id @param {string | undefined} handle @param {string} why @param {number} gen @param {() => Promise<void> | null | undefined} [settle] see #connect */
+  async #resume(id, handle, why, gen, settle) {
     try {
-      return await this.#connect(id, handle, why, gen);
+      return await this.#connect(id, handle, why, gen, settle);
     } catch (e) {
       if (!handle || /** @type {any} */ (e)?.kind !== 'not-found') throw e;
       this.#handle = undefined;
-      return this.#connect(id, undefined, why, gen);
+      return this.#connect(id, undefined, why, gen, settle);
     }
   }
 
-  /** One connection, ready, its events handled while it is the session's; none once a close let go of its generation. @param {string} id @param {string | undefined} resume @param {string} why @param {number} gen @returns {Promise<LiveSession | null>} */
-  async #connect(id, resume, why, gen) {
+  /**
+   * One connection, ready, its events handled while it is the session's; none once a close let go of its generation. settle: what a session that opens waits for once the socket is up (annai's own voice
+   * that began meanwhile finishes first: the session hasn't let go of the speech pipeline yet); nothing goes into the session before it ends, and a close meanwhile ends the connection with her held answers still held.
+   * @param {string} id @param {string | undefined} resume @param {string} why @param {number} gen @param {() => Promise<void> | null | undefined} [settle] @returns {Promise<LiveSession | null>}
+   */
+  async #connect(id, resume, why, gen, settle) {
     const { instructions, context, languages, known } = await this.c.setup();
     this.#languages = known ?? null;
     const tools = definitions(await this.c.koe.liveTools());
@@ -642,6 +645,17 @@ export class LiveKoe {
       if (this.#due.text === '') this.#answer(undefined);
       else this.#due.more = false;
     }
+    this.#rate = s.audioOut.rate || 24_000; // never 0 or missing: her stall wait is worked out from it
+    this.#inRate = s.audioIn.rate; // the microphone's (one may open while the next connection is made, #listen); what is said is kept at it too
+    this.#makes = s.made === true;
+    const wait = settle?.();
+    if (wait) {
+      await wait;
+      if (gen !== this.#gen) {
+        s.close('closed');
+        return null;
+      }
+    }
     // Her calls' held answers, first (#held). What she says after one is due in a resumed session, as at a drop's resume; a fresh one is not waited on, as for an answer from a
     // drop's move (the line above), and what waits goes in after it.
     this.#heldYet();
@@ -651,9 +665,6 @@ export class LiveKoe {
       if (!this.#due) this.#answer('');
       if (this.#due) this.#due.more = true;
     }
-    this.#rate = s.audioOut.rate || 24_000; // never 0 or missing: her stall wait is worked out from it
-    this.#inRate = s.audioIn.rate; // the microphone's (one may open while the next connection is made, #listen); what is said is kept at it too
-    this.#makes = s.made === true;
     for (const fn of this.#waiting.splice(0)) fn(s);
     this.#arm();
     return s;
@@ -2124,9 +2135,9 @@ export class LiveKoe {
       } else if (e.name === 'tell_kokoro' && !out.isError) this.#answered(false); // asking Kokoro about it answers the user too: they are in it
       const silent = SILENT.includes(e.name);
       const answer = (/** @type {LiveSession} */ x) => x.answer(e.id, e.name, theirs(out.content), { silent });
-      // To its own session or, where the provider gives resume handles (Gemini Live), to the one of this conversation that is up, else the next (#held). With none (OpenAI Realtime) it goes nowhere.
+      // To its own session or, where the provider gives resume handles (Gemini Live), to the one of this conversation that is open, else the next (#held; a session still opening takes it after the answers held before, #connect). With none (OpenAI Realtime) it goes nowhere.
       if (s === this.#s) answer(s);
-      else if (s.handle || this.#handle) this.#s ? answer(this.#s) : this.#holdAnswer(answer, silent);
+      else if (s.handle || this.#handle) this.#s && this.state === 'open' ? answer(this.#s) : this.#holdAnswer(answer, silent);
       if (this.#t === t) { // a turn whose call is answered is over once all made (#endNow); its turnComplete may never come
         // A call alone, answered silently, is all of her turn: it ends here, and what she says next is a turn of its own. The finally settles it with its own `first`;
         // the provider's end, when it comes, is swallowed (#endedEarly), and if it never does the 8-second rule still covers a note.
