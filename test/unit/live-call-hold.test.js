@@ -1427,34 +1427,42 @@ test('a model rests while its session is up with nothing of hers running (Halves
   }
 });
 
-test('the first model is back while a session on the second one is up, and the link drops with her lookup running: the session connects again with its own handle, and her answer goes in (a pin)', async () => {
-  /** @type {() => void} */
-  let letIn = () => {};
-  const hold = new Promise((r) => { letIn = () => r(undefined); });
-  const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } }, server: { holdSetup: (/** @type {number} */ n) => (n === 1 ? hold : undefined) } });
-  const c = calls(k);
-  try {
-    k.llm.bench.bench('m-live', 60_000);
-    await k.agent.split();
-    await lookupRunning(k, c);
-    assert.equal(k.agent.live.modelId, 'm-live2', 'the session is on the second model');
-    k.llm.bench.clear('m-live');
-    await k.agent.split();
-    k.server.close(1001, 'Connection lost.');
-    await soon(async () => setups(k).length === 2, 8000);
-    c.release();
-    await until(() => c.done === 1, 5000);
-    await wait(SETTLE_MS);
-    letIn();
-    await soon(async () => answers(k).length > 0, 10_000);
-    assert.deepEqual(setups(k), ['fresh', 'resume']);
-    inRightAfterSetup(k);
-  } finally {
-    c.release();
-    letIn();
-    await end(k);
-  }
-});
+for (const ended of [true, false]) {
+  test(`the first model is back while a session on the second one is up, and the link drops with her lookup ${ended ? 'ending as the session connects again' : 'still running after it has'}: the session keeps its own handle, and her answer goes in (a pin)`, async () => {
+    /** @type {() => void} */
+    let letIn = () => {};
+    const hold = new Promise((r) => { letIn = () => r(undefined); });
+    const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } }, server: { holdSetup: (/** @type {number} */ n) => (n === 1 ? hold : undefined) } });
+    const c = calls(k);
+    try {
+      k.llm.bench.bench('m-live', 60_000);
+      await k.agent.split();
+      await lookupRunning(k, c);
+      assert.equal(k.agent.live.modelId, 'm-live2', 'the session is on the second model');
+      k.llm.bench.clear('m-live');
+      await k.agent.split();
+      k.server.close(1001, 'Connection lost.');
+      await soon(async () => setups(k).length === 2, 8000);
+      if (ended) {
+        c.release();
+        await until(() => c.done === 1, 5000);
+        await wait(SETTLE_MS);
+      }
+      letIn();
+      if (!ended) {
+        await until(() => k.agent.live.state === 'open', 5000);
+        c.release();
+      }
+      await soon(async () => answers(k).length > 0, 10_000);
+      assert.deepEqual(setups(k), ['fresh', 'resume']);
+      inRightAfterSetup(k);
+    } finally {
+      c.release();
+      letIn();
+      await end(k);
+    }
+  });
+}
 
 test('her lookup ends while annai is away and its model rests; the page comes back in the rest: no session opens for the answer, and once the model is back the next return tells it', async () => {
   const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
@@ -1480,6 +1488,31 @@ test('her lookup ends while annai is away and its model rests; the page comes ba
     inRightAfterSetup(k);
   } finally {
     c.release();
+    await end(k);
+  }
+});
+
+test('her lookup ends while annai is away and its model rests; the page comes back after the bound, the model still resting: the answer is let go, and no session opens', async () => {
+  const clock = skewed();
+  const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    k.llm.bench.bench('m-live', 1_000_000);
+    await k.agent.split();
+    assert.equal(k.agent.live.owing, true, 'her answer waits');
+    clock.set(310_000);
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    assert.equal(k.agent.live.owing, false, 'let go at the bound, as with no rest');
+    assert.equal(k.server.connections().length, 1, 'no session opens');
+  } finally {
+    c.release();
+    clock.undo();
     await end(k);
   }
 });
