@@ -563,11 +563,9 @@ for (const [what, held] of /** @type {[string, boolean][]} */ ([['while her call
 
 // Behind a refused resume a fresh session opens, which never saw her call: the connection installed without the handle ends the wait for what she says after it (#connect), so
 // the session is at rest and what she was given goes in again, as after a drop in her spoken answer (the refused-resume Deferred entry's second part): a drop in the wait after
-// her call's answer, or while her call runs and is answered as the session connects again. Her call still running once the fresh session is up was the shape left: its answer,
-// sent nowhere (the handle went with the refusal), started that wait in a session that never made the call, and the recap was not told (real Gemini 3.8 Live, 2026-12-06: 4 of 4).
-// Since live-call-hold-next (2026-12-20) that answer goes into the fresh session, which takes and uses such an answer sent right after setupComplete, with no conversation context
-// (real Gemini, 6 of 6; not run in this shape: the lookup still running as the fresh session came up); the stand-in says nothing after a
-// call's answer, so here the wait still runs out and the recap is not told (whether real Gemini tells it from the answer in this shape has not been run).
+// her call's answer, or while her call runs and is answered as the session connects again. Her call still running once the fresh session is up: its answer goes into that session (real Gemini
+// took one sent right after setupComplete with no conversation context, 6 of 6; not run with the lookup still running as the session came up); the stand-in says nothing after a call's
+// answer, so here the wait runs out and the recap is not told.
 for (const [what, when, told] of /** @type {[string, 'answered' | 'before' | 'after', boolean][]} */ ([
   ['in the wait for what she says after its answer', 'answered', true],
   ['while her call for it runs, answered as it connects again', 'before', true],
@@ -621,6 +619,7 @@ for (const [what, when, told] of /** @type {[string, 'answered' | 'before' | 'af
         assert.deepEqual(lines.map((l) => l.text.split(/[\s,✂]/)[0]), ['Let', 'Recap:'], 'her lookup line, then the recap');
         assert.equal(lines[1].cut, false, 'told whole');
         assert.equal((await silences(k)).length, 0, 'no wait ran out: it ended as the fresh session came');
+        assert.equal(got(k, 'toolResponse').length, 1, 'her call answered once');
       } else {
         assert.equal(given(k, 'Tell the recap'), 1, 'not asked again');
         assert.deepEqual((await hers(k)).map((l) => l.text.split(/[\s,✂]/)[0]), ['Let'], 'her lookup line alone');

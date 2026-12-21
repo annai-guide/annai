@@ -6,8 +6,8 @@
 // (the user, 2026-11-21: "live voice does not work consistently"; chief's decisions C747, C765, C766 and C767, 2026-12-14, not the user's words: the known limitation "A line sent to Koe's
 // live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it"). The mark (live.js #asked) is set as the line goes in and ends where a reply
 // of hers answers a wait (#answers: her sound or real words, her words before a call included, her turn ending, a card or a question shown), so a line she has begun to answer gets no card; the call
-// then gives the card once answered, until her words after it, or 8 s of none (#due.more); one still running gives none where its answer is kept for the session that comes back (live-call-hold-next:
-// #keepsCall, #held), and a count (#coming) covers a line still on its way in, which any close ends. A line a
+// then gives the card once answered, until her words after it, or 8 s of none (#due.more); one still running gives it only where no handle keeps its answer (OpenAI Realtime), none where one does
+// (#keepsCall, #held), and a count (#coming) covers a line still on its way in, which any close ends. A line a
 // close took first (their own Stop, another conversation, a dead link at the line's own open, which has its own card) gets none of the page's either. Each test fails on main, but the ones
 // marked (a pin). Lines are synthetic.
 import { test } from 'node:test';
@@ -857,7 +857,7 @@ function calls(k, hold = false) {
 }
 
 // Her instructions ask for a word or two aloud before every call but already_told and sleep (instructions.js KOE_LIVE), so this is the commonest shape of a lookup.
-test('"Let me check." aloud, then a lookup, the page out of view before her answer: the card once the call is answered, until her words after it; none while it runs (its answer is held for the session that comes back; her words before the call end the mark)', async () => {
+test('"Let me check." aloud, then a lookup, the page out of view before her answer: the card once the call is answered, until her words after it; none while it runs (a handle keeps its answer)', async () => {
   for (const running of [false, true]) {
     const k = await kit([SAID_FIRST, LATE, NEXT]);
     const c = calls(k, running);
@@ -871,6 +871,7 @@ test('"Let me check." aloud, then a lookup, the page out of view before her answ
       assert.deepEqual(cards(k), running ? [] : CARD, running ? 'the call still running: its answer comes' : 'the call answered, her answer not begun');
       c.release();
       await backAndTap(k, 1);
+      if (running) await soon(async () => got(k, 'toolResponse').length === 1, 10_000); // its answer went into the session that came back
       assert.deepEqual(cards(k), running ? [] : CARD, running ? 'still none' : 'one card');
     } finally {
       c.release();
@@ -879,9 +880,8 @@ test('"Let me check." aloud, then a lookup, the page out of view before her answ
   }
 });
 
-// live-call-hold-next: where her call's answer is kept for the session that comes back (Gemini Live gives a resume handle: #keepsCall, #held), a lookup still running at the page's close gives no card
-// ("If no answer comes, send your message again." would have the traveller ask the lookup a second time), with her words before it or without; the answer goes into the session that comes back.
-// Where no handle is given (OpenAI Realtime) the answer goes nowhere, and the card stays (a pin).
+// Where her call's answer is kept for the session that comes back (Gemini Live gives a resume handle: #keepsCall, #held), a lookup still running at the page's close gives no card ("If no answer comes,
+// send your message again." would have the traveller ask it a second time), with her words before it or without. Where no handle is given (OpenAI Realtime) the card stays (a pin).
 for (const [name, first, flavour, card] of /** @type {[string, any, any, boolean][]} */ ([
   ['a lookup alone, no words before it', LOOKUP, {}, false],
   ['"Let me check." aloud, then a lookup', SAID_FIRST, {}, false],
@@ -901,7 +901,10 @@ for (const [name, first, flavour, card] of /** @type {[string, any, any, boolean
       await until(() => c.done === 1, 5000);
       hidden(k, false);
       await wait(SETTLE_MS);
-      if (!card) await soon(async () => got(k, 'toolResponse').length === 1, 10_000);
+      if (!card) {
+        await soon(async () => got(k, 'toolResponse').length === 1, 10_000);
+        await soon(async () => (await k.events(['error'])).some((/** @type {any} */ e) => e.data.kind === 'live-silent'), 10_000); // the wait for her words after it has run out: it gives no card either
+      } else assert.deepEqual(k.server.received().filter((/** @type {any} */ m) => m.type === 'conversation.item.create' && m.item?.type === 'function_call_output'), [], 'its answer is never sent');
       assert.deepEqual(cards(k), card ? CARD : [], 'and none later');
     } finally {
       c.release();

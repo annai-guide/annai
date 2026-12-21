@@ -1,12 +1,7 @@
-// With Koe · Live, a call of hers (a lookup) that ends while annai is away, or while her session comes back, is answered in the session that comes back for that
-// conversation: its answer is held (live.js #held) and goes in right after that session's setupComplete (#connect), resumed or fresh. Real Gemini 3.8 Live (2026-12-20):
-// a session resumed with the handle still carries the open call and takes and uses its answer sent right after setupComplete (62 of 62: close or drop, away 0.5 to 295 s, 94
-// resumes in all); a late answer too (32 of 32); a fresh session that never saw the call, with no conversation context, takes and uses it too (6 of 6); a handle about 5 minutes
-// old is refused with 1008 "not found or expired", which #resume turns into a fresh session. A held answer goes with the closes that drop the handle and her work (the Stop,
-// another conversation, Start fresh, Erase, her sleep) and with Koe leaving Live; it is let go once older than the handle's life (HELD_MS); only where the provider gives resume
-// handles is it held; the session opened for it has no microphone before her words; the page's close gives no card for a lookup whose answer is held. While away with her lookup running, the dock shows it as her work (Thinking…) with the sign's Stop, which stops it (the user, 2026-11-30, "Tap always talks":
-// "Stop is always its own button beside "Thinking…" or "Working on…": it stops her without opening the microphone"). The goal: the user, 2026-11-21, "live voice
-// does not work consistently"; 2026-10-19, "we are an agent on the go possibly with spotty internet." Each test fails on main but those marked (a pin). Lines are synthetic.
+// With Koe · Live, a lookup of hers that ends while annai is away, or while her session comes back, is answered in the session that comes back for that conversation, right after its
+// setupComplete, resumed or fresh (live.js #held, #connect; spec §10.8 has the real-Gemini numbers). A held answer let go untold gives back what was kept for it, or the card. The goal: the user,
+// 2026-11-21, "live voice does not work consistently"; 2026-10-19, "we are an agent on the go possibly with spotty internet." Each test fails on main but those marked (a pin), which pass there
+// too. Lines are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, micOpens } from './agent-kit.js';
@@ -53,7 +48,7 @@ function cardsOf(k) {
   return own;
 }
 const CARD = ["Koe's live voice was interrupted"];
-/** The clock runs `by` ms ahead from now (timers don't: only what is read with Date.now). Call undo() last. @returns {{ by: (ms: number) => void, undo: () => void }} */
+/** The clock runs `by` ms ahead from now (timers don't: only what is read with Date.now). Call undo() in the finally. @returns {{ by: (ms: number) => void, undo: () => void }} */
 function skewed() {
   const real = Date.now;
   let skew = 0;
@@ -182,6 +177,8 @@ test('back in view with her lookup still running: the dock shows it as her work 
   }
 });
 
+// The dock shows her running lookup as her work, Thinking…, with the sign's Stop, which stops it without opening the microphone (the user, 2026-11-30, "Tap always talks": "Stop is always its own button
+// beside "Thinking…" or "Working on…": it stops her without opening the microphone").
 test('the dock while away with her lookup running: her work (Thinking…) beside its Stop, away and back; the Stop stops the lookup, and nothing of it is sent later', async () => {
   const k = await liveKit([LOOKUP, NEXT]);
   const c = calls(k);
@@ -269,9 +266,9 @@ test('her sleep while her lookup runs: the lookup is no work of the dock\'s (a p
   }
 });
 
-// A held answer is told only while it is younger than HELD_MS (the handle's life): later it is a lookup's result the traveller may take as current ("is it open now?"), and Gemini keeps
-// nothing of the turn either. An answer is let go at shown() and at the connect, whichever comes first.
-for (const [name, age, told] of /** @type {[string, number, boolean][]} */ ([['younger than the bound', HELD_MS - 100_000, true], ['older than the bound', HELD_MS + 1000, false]])) {
+// A held answer is told only while it is younger than HELD_MS: past it the session that held her call is gone (its resume is refused), and a lookup's result that old ("is it open now?") is no news.
+// An answer is let go at shown() and at the connect, whichever comes first.
+for (const [name, age, told] of /** @type {[string, number, boolean][]} */ ([['younger than the bound', HELD_MS / 3, true], ['older than the bound', HELD_MS + 1000, false]])) {
   test(`her lookup ends while away; the page is back ${name}: ${told ? 'its answer goes into the session that comes back' : 'its answer is let go: no session opens for it, and none is sent later'}`, async () => {
     const clock = skewed();
     const k = await liveKit([LOOKUP, NEXT]);
@@ -308,7 +305,7 @@ for (const [name, age, told] of /** @type {[string, number, boolean][]} */ ([['y
   });
 }
 
-test('her lookup ends while away and the page comes back unseen by shown() a bound later (a tap): the old answer is let go as the session connects', async () => {
+test('her lookup ends while away and the page comes back unseen by shown() a bound later (a tap): the old answer is let go as the session connects (a pin)', async () => {
   const clock = skewed();
   const k = await liveKit([LOOKUP, NEXT]);
   const c = calls(k);
@@ -332,9 +329,9 @@ test('her lookup ends while away and the page comes back unseen by shown() a bou
   }
 });
 
-// Only where the provider gives a resume handle (Gemini Live's) is her call's answer held: OpenAI Realtime has none, so a session that comes back is a fresh one that never saw the call, and
-// an output for a call id it doesn't know is refused there (community reports: "Tool call ID ... not found in conversation"; not run here, no key). There the answer goes nowhere, as on main.
-test('OpenAI Realtime, no resume handle: her lookup ends while annai is away: its answer is not held (no dock Stop for it, no session for it, nothing sent later)', async () => {
+// Only where the provider gives a resume handle (Gemini Live's) is her call's answer held: OpenAI Realtime has none, so a session that comes back never saw the call (community threads show its
+// "Tool call ID ... not found in conversation" error for an output; read, not run: whether a fresh session refuses one for a call it never saw is not known). There the answer goes nowhere.
+test('OpenAI Realtime, no resume handle: her lookup ends while annai is away: its answer is not held (no dock Stop for it, no session for it, nothing sent later) (a pin)', async () => {
   const k = await liveKit([LOOKUP, NEXT], { live: { type: 'openai-realtime' } });
   const c = calls(k);
   /** The outputs of calls the stand-in got. */
@@ -359,9 +356,8 @@ test('OpenAI Realtime, no resume handle: her lookup ends while annai is away: it
   }
 });
 
-// The session a held answer opens listens to nobody before her words: with Keep my music playing off (the default) a microphone opened with no tap would cut the traveller's music on
-// iOS (the user, 2026-11-21: "whenever Shiori speaks, the music is cut off and does not return on iOS. that is not really desirable."), and the spec's note rule has such a session
-// listen once she has spoken (§10.8, Opening). A tap gives it the microphone, as it does a typed line's session.
+// The session a held answer opens has no microphone until a tap: with Keep my music playing off (the default) one opened with no tap would cut the traveller's music on iOS (the user, 2026-11-21:
+// "whenever Shiori speaks, the music is cut off and does not return on iOS. that is not really desirable."). A tap gives it the microphone, as it does a typed line's session.
 test('back in view with her lookup still running, sound unlocked, Keep my music playing off: the session that opens for its answer opens no microphone, and a tap gives it one', async () => {
   const k = await liveKit([LOOKUP, NEXT]);
   const c = calls(k);
@@ -414,7 +410,7 @@ test('her silent call ends while annai is away: back in view no session opens fo
   }
 });
 
-test('her silent call ends in view with no session up (back from away): no session opens for its answer', async () => {
+test('her silent call ends in view with no session up (back from away): no session opens for its answer (a pin)', async () => {
   const k = await liveKit([SILENT_LOOK, NEXT]);
   const c = calls(k);
   try {
@@ -435,8 +431,7 @@ test('her silent call ends in view with no session up (back from away): no sessi
 });
 
 // What she was given (the recap asked aloud) for the lookup her call runs: the page goes out of view as it runs, and the session that comes back gets its answer, which she tells the recap
-// from (real Gemini: it takes and uses such an answer). The recap is not put back to go in once more behind it (it would be told twice); a session that comes back without the handle
-// never saw it, so it is asked there, beside the answer (real Gemini 3.8 Live, 2026-12-06: told 4 of 5).
+// from. The recap is not put back to go in once more behind it (it would be told twice); a session that comes back without the handle never saw it, so it is asked there, beside the answer.
 const RECAP = { kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' };
 const RECAP_LOOK = { said: 'Let me pull up your recap.', audio: tone(0.2), tool: { name: 'list', args: { path: '/trip/' } } };
 const asked = (/** @type {any} */ k) => textsIn(k).filter((x) => x.includes('Tell the recap')).length;
@@ -468,7 +463,7 @@ for (const [name, expired] of /** @type {[string, boolean][]} */ ([['the session
 }
 
 // What she was given while her call runs is still Koe's to say if Koe leaves Live meanwhile (voice off): Halves hands it on, as it does a wake that waits (#notes) for the page.
-test('the recap asked aloud, her lookup for it runs as annai goes away; voice goes off meanwhile: the recap is handed on, once', async () => {
+test('the recap asked aloud, her lookup for it runs as annai goes away; voice goes off meanwhile: the recap is handed on, once (a pin)', async () => {
   const k = await liveKit([RECAP_LOOK, NEXT]);
   const c = calls(k);
   try {
@@ -529,7 +524,7 @@ for (const [name, drive, check] of /** @type {[string, (k: any) => void, (k: any
   ['the recap asked aloud', (k) => k.agent.wake(RECAP), async (k) => assert.equal(asked(k), 2, 'the recap is asked again, so she tells it')],
   ["Kokoro's note in flight", (k) => tell(k), async (k) => assert.equal(notesIn(k).length, 2, 'the note goes in again, so she tells it')],
 ])) {
-  test(`${name}, her lookup for it ends while away, and the page is back older than the bound: its answer is let go, and what was kept for it is told in its place, no card`, async () => {
+  test(`${name}, her lookup for it ends while away, and the page is back older than the bound: its answer is let go, and what was kept for it is told in its place, no card (a pin)`, async () => {
     const clock = skewed();
     const k = await liveKit([RECAP_LOOK, NEXT]);
     const c = calls(k);
@@ -591,7 +586,7 @@ test('her lookup for a question asked aloud ends while away, and the page is bac
 });
 
 // An answer older than the bound is let go when the page comes back even where a note waits (shown() asks first), and the card comes once.
-test('her lookup ends while away and a note waits: the page is back older than the bound: the answer is let go once, with one card, and the note is told', async () => {
+test('her lookup ends while away and a note waits: the page is back older than the bound: the answer is let go once, with one card, and the note is told (a pin)', async () => {
   const clock = skewed();
   const k = await liveKit([LOOKUP, NEXT]);
   const c = calls(k);
@@ -619,7 +614,7 @@ test('her lookup ends while away and a note waits: the page is back older than t
 
 // An answer let go when Koe leaves Live while annai is away: a typed line's lookup gets the card too (none came at the page's close, her answer being kept), and what was kept (the recap)
 // is handed on with the close, as every close but the page's does.
-test('her lookup for the recap asked aloud runs as annai goes away; Koe leaves Live meanwhile: the recap is handed on, once, with no card', async () => {
+test('her lookup for the recap asked aloud runs as annai goes away; Koe leaves Live meanwhile: the recap is handed on, once, with no card (a pin)', async () => {
   const k = await liveKit([RECAP_LOOK, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   const c = calls(k);
   const cards = cardsOf(k);
@@ -694,7 +689,7 @@ test('her lookup runs as Koe leaves Live (in view), and ends after: the next ses
   }
 });
 
-test('Koe leaves Live with nothing of hers open or held: the handle stays (a tap resumes)', async () => {
+test('Koe leaves Live with nothing of hers open or held: the handle stays (a tap resumes) (a pin)', async () => {
   const k = await liveKit([LOOKUP, NEXT]);
   try {
     await k.voice.unlock();
@@ -738,7 +733,7 @@ test('away and back, the resume refused, the page goes away again while the fres
 });
 
 // Her lookup from before the close still runs once a session is open again (any open for another reason, say the page back with a note waiting: shown()): no turn of hers is going on in it,
-// but the lookup is her work, so the dock still says Thinking… with its Stop (the Stop stops it); a tap that opens the microphone says Listening, as in a session whose own turn a tap cut.
+// but the lookup is her work, so the dock still says Thinking… with its Stop (the Stop stops it); a tap that opens the microphone says Listening.
 test('her lookup still runs when a session opens again for another reason: the dock says Thinking… with its Stop; the Stop stops it; after a tap, Listening', async () => {
   const k = await liveKit([LOOKUP, NEXT]);
   const c = calls(k);
@@ -794,10 +789,10 @@ test('a drop, a line typed while the session connects again and her lookup answe
   }
 });
 
-// Koe leaving Live (its model rests, Live chosen off) lets go of what Live was to tell: a held answer is not sent into the next live session, nor is a lookup's that ends after. Voice off keeps it
-// (voice comes back to the same session, within the bound).
+// Koe leaving Live (its model rests, Live chosen off) lets go of what Live was to tell: a held answer is not sent into the next live session, nor is a lookup's that ends after. Voice off closes with the answer kept;
+// Halves' next refresh while voice is still off closes as 'pathway', which lets it go with the handle.
 for (const [how, goes] of /** @type {[string, boolean][]} */ ([['Koe leaves Live (Classic answers)', true], ['voice goes off and comes back', false]])) {
-  test(`her lookup ends while away; ${how} meanwhile: ${goes ? 'its answer is let go' : 'its answer is kept, and goes in with the next session'}`, async () => {
+  test(`her lookup ends while away; ${how} meanwhile: ${goes ? 'its answer is let go (a pin)' : 'its answer is kept, and goes in with the next session'}`, async () => {
     const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } }); // Koe · Chat answers while Live is away
     const c = calls(k);
     try {
@@ -863,6 +858,7 @@ test('her lookup still runs when Koe leaves Live while annai is away, and ends a
     await until(() => k.agent.live.listening, 5000);
     await wait(SETTLE_MS);
     assert.deepEqual(answers(k), [], 'Koe left Live while it ran: nothing is sent');
+    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'and no handle: a session resumed with her call open would say nothing');
   } finally {
     c.release();
     await end(k);
