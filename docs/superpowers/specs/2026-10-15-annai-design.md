@@ -683,7 +683,7 @@ Each role is an **ordered list** of models, tried front to back:
 | can't connect, blocked by browser, bad key, out of credit (402) | next model |
 | rate-limited | next model at once, no wait on the same model at the refusal: the model rests for the wait it stated (below); speech out rests the voice and a live session its model, with no wait either (below); at the end of Shiori's own list, when one was asked to wait a minute or less, the longest such wait once (below) |
 | overloaded | two quick retries, then next model |
-| no first output within a time limit (configurable, "Wait for the first words"; tighter for voice; the same limit runs between pieces of output). 30 s unless set, Koe · Classic 8 s: a healthy stream, Claude 5.5 thinking with its summary streamed (§9.3), was never silent more than about 4.7 s (2026-12-21), so 30 s of nothing is a dead link | next model |
+| no first output within a time limit (configurable, "Wait for the first words"; tighter for voice; the same limit runs between pieces of output). 30 s unless set, Koe · Classic 8 s: a healthy stream, Claude 5.5 thinking with its summary streamed (§9.3), was never silent more than about 5.4 s (the first-output look and the think-alive check, 2026-12-21), so 30 s of nothing is a dead link | next model |
 | request too long | compact first, in Kokoro's half (Koe's has none; a request tested at once is not compacted: §4.8, "Housekeeping first"); skip models whose window is too small |
 | the model answers, including declining | that's an answer: no fallback |
 | its ability is switched off, or its protocol plugin isn't running | skipped ("off", "type-missing"); a call never installs one |

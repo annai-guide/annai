@@ -517,7 +517,7 @@ const heardIds = (was, now) => (was === now ? now : {
 /**
  * How long a role waits for a model's first words, in ms: its own setting, else 8 seconds for Koe (it answers at once) and 30 for the rest.
  * The wait runs again between pieces of output (callOnce), so 30 s of nothing is a dead link: a healthy Claude stream (Opus and Sonnet 5.5
- * at medium, thinking summarized) was never silent more than about 4.7 s (measured 2026-12-21). @param {ModelConfig} config @param {string} role
+ * at medium, thinking summarized) was never silent more than about 5.4 s (measured 2026-12-21). @param {ModelConfig} config @param {string} role
  */
 export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutputSeconds ?? (role === KOE_CLASSIC ? 8 : 30)) * 1000;
 
