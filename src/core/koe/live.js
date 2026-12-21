@@ -657,7 +657,8 @@ export class LiveKoe {
         s.close('closed');
         return null;
       }
-      // A drop ended it meanwhile (#closed): the reconnect takes what waits. Returns s, not null (that says no connection was made): the open is then 'open' with no session up, as a reconnect has it.
+      // A drop ended it meanwhile (#closed): its reconnect, 250 ms after the drop, takes what waits if annai's voice has ended by then. Else the reconnect has no model to ask for (#start sets modelId
+      // once this returns), fails, and #gone closes the session; her held answers stay held for the next. Returns s, not null (that says no connection was made): the open is then 'open' with no session up, as a reconnect has it.
       if (s !== this.#s) return s;
     }
     // Her calls' held answers, first (#held). What she says after one is due in a resumed session, as at a drop's resume; a fresh one is not waited on, as for an answer from a
