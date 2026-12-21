@@ -936,7 +936,7 @@ export class LiveKoe {
     this.#handle = undefined;
   }
 
-  /** With no session up or opening (one that is passed #start's check and carries the handle), the next would be of another model than the handle's (Koe's way as Halves last worked it out): it never saw her call. None next (voice off) is no other. */
+  /** Closed (a session up or opening is the handle's own: #start), the next would be of another model than the handle's (Koe's way as Halves last worked it out): it never saw her call. None next (voice off) is no other. */
   #otherModel() {
     const id = this.c.model();
     return Boolean(this.state === 'closed' && this.#handle && id && id !== this.#lastModel);
@@ -1418,7 +1418,7 @@ export class LiveKoe {
     return (this.#held = this.#held.filter((h) => h.at > old));
   }
 
-  /** Whether a session opened now has a held answer to tell. With another model next the handle goes first, and they with it, as that model's session would let them go (#start): nothing waits for a model. */
+  /** Whether a session opened now has a held answer to tell. With another model next the handle goes first, and they with it, as at #start: nothing waits for a model. */
   #toTell() {
     if (this.#otherModel()) this.#letGoOfHandle();
     return this.#heldYet().some((h) => !h.silent);
@@ -2087,7 +2087,7 @@ export class LiveKoe {
     // What a card answers: the notes in flight as the call came, not one that goes in while it runs (an urgent reminder); none in a cut turn's call, which was
     // on its way before them (they go in only between her turns, #idle, or after a cut of each one, #now): a turn begun before the notes went in passes none.
     const flight = t.cut ? [] : [...this.#owed.sent];
-    const work = this.#work; // replaced meanwhile (the Stop, another conversation, another model's session, Koe leaving Live, the spend): this call answers nothing and calls nothing; a close that keeps the handle (the page out of view) leaves its answer for the next session where the provider gives handles (#held)
+    const work = this.#work; // replaced meanwhile (#work): this call answers nothing and calls nothing; a close that keeps the handle (the page out of view, voice off) leaves its answer for the next session where the provider gives handles (#held)
     t.tools = true;
     if (!REACH.includes(e.name) && !SILENT.includes(e.name)) t.goesOn = true;
     t.calls++;
