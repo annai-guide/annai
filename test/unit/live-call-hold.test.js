@@ -940,6 +940,85 @@ for (const [what, first] of /** @type {[string, any][]} */ ([['her lookup', LOOK
   });
 }
 
+// The traveller's Stop ends every lookup of hers, whatever close came before (the user, 2026-11-30, "Tap always talks": "Stop … stops her"): a close that lets a lookup run out (Koe leaving Live,
+// the spend, her sleep) replaces its work without aborting it, so the Stop reaches the work each call runs for, not only the current one. A show of hers that the Stop reached writes no card.
+for (const [why, close] of /** @type {[string, string][]} */ ([['Koe leaves Live', 'pathway'], ['the spend is reached', 'budget'], ['her sleep closes the session', 'sleep']])) {
+  test(`her lookup runs as ${why}: it runs out unstopped, and the traveller's Stop then stops it`, async () => {
+    const k = await liveKit([LOOKUP, NEXT]);
+    const c = calls(k);
+    try {
+      await lookupRunning(k, c);
+      k.agent.live.close(close);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      assert.equal(c.signals[0].aborted, false, 'the close lets it run out');
+      k.agent.stop();
+      assert.equal(c.signals[0].aborted, true, 'the Stop stops her lookup');
+      c.release();
+      await until(() => c.done === 1, 5000);
+      await wait(SETTLE_MS);
+      assert.deepEqual(answers(k), [], 'nothing of the stopped lookup is sent');
+    } finally {
+      c.release();
+      await end(k);
+    }
+  });
+}
+
+test('her lookup runs as the refresh finds Koe off Live (its model rests, Classic answers): the traveller\'s Stop stops it', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    k.llm.bench.bench('m-live', 60_000);
+    await k.agent.split();
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.equal(c.signals[0].aborted, false, 'the refresh lets it run out');
+    k.agent.stop();
+    assert.equal(c.signals[0].aborted, true, 'the Stop stops her lookup');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+test('her show runs as Koe leaves Live, the traveller\'s Stop comes, and it ends after: no card is written', async () => {
+  const k = await liveKit([{ said: 'Let me look.', audio: tone(0.2), tool: { name: 'show', args: { card: { title: 'Fuel', text: 'Open until ten tonight.' } } } }, NEXT]);
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    k.agent.live.close('pathway');
+    await until(() => k.agent.live.state === 'closed', 5000);
+    k.agent.stop();
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
+    assert.equal((await k.events(['out.show'])).length, 0, 'no card after the Stop');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+test('her lookup runs while annai is away and its model rests, and the return lets its handle go: the traveller\'s Stop stops it', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    k.llm.bench.bench('m-live', 60_000);
+    await k.agent.split();
+    hidden(k, false);
+    await wait(SETTLE_MS);
+    assert.equal(c.signals[0].aborted, false, 'the return lets it run out');
+    k.agent.stop();
+    assert.equal(c.signals[0].aborted, true, 'the Stop stops her lookup');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
 test('Koe leaves Live with nothing of hers open or held: the handle stays (a tap resumes) (a pin)', async () => {
   const k = await liveKit([LOOKUP, NEXT]);
   try {

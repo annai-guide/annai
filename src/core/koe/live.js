@@ -847,7 +847,12 @@ export class LiveKoe {
     const drops = forget || ASLEEP.includes(why) || leaves; // the user (or Kokoro, through sleep) stopped it: the next one starts fresh, with the last lines
     if (drops) {
       // Aborted but for her sleep and the closes above: every close the traveller makes (the Stop, Start fresh, Erase) says so with `stopped` (#runCall's STOPPED); another conversation opening leaves the plain abort.
-      if (why !== 'sleep' && !stops) this.#work.abort(why === 'switch' ? undefined : Object.assign(new DOMException(STOPPED, 'AbortError'), { stopped: true }));
+      // Every call of hers that runs, whatever work it is for: a close above, or another model next (#letGoOfHandle), left one running that this work replaced.
+      if (why !== 'sleep' && !stops) {
+        const reason = why === 'switch' ? undefined : Object.assign(new DOMException(STOPPED, 'AbortError'), { stopped: true });
+        this.#work.abort(reason);
+        for (const { work } of this.#calls) work.abort(reason);
+      }
       this.#letGoOfHandle();
     }
     // No call of hers kept (none runs, or no handle to keep it for: OpenAI Realtime, a session before it has had its first handle): a lookup still running ends for no later session.
