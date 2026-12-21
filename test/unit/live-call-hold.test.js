@@ -1267,8 +1267,8 @@ test("today's spend is reached as her lookup for a typed line runs: the budget c
 });
 
 // The same spend found reached as a session opens (the cap lowered while away, or its read refused): the open ends with the card, and the answer held and the handle go with it, as at the
-// close above, so the card shows once and no return or refresh opens for it again.
-test("today's spend is found reached as a session opens for her held answer: the budget card shows once, not again at a refresh; nothing of hers is kept", async () => {
+// close above, so the card shows once and no return opens for it again.
+test("today's spend is found reached as a session opens for her held answer: the budget card shows once, not again at a return; nothing of hers is kept", async () => {
   const k = await liveKit([{ ...LOOKUP, usage: textIn(800_000) }, NEXT]);
   const c = calls(k);
   const cards = cardsOf(k);
@@ -1288,10 +1288,12 @@ test("today's spend is found reached as a session opens for her held answer: the
     assert.equal(budget(), 1, 'the card at the return');
     assert.equal(k.agent.live.owing, false, 'nothing of hers is kept');
     for (let i = 0; i < 2; i++) {
-      await k.agent.split();
+      hidden(k, true);
+      await wait(300);
+      hidden(k, false);
       await wait(SETTLE_MS);
     }
-    assert.equal(budget(), 1, 'none at a refresh');
+    assert.equal(budget(), 1, 'none at a later return');
     assert.equal(k.server.connections().length, 1, 'no session opens');
     await updateAppSettings(k.ws, { shiori: { budgets: { spendPerDay: 100 } } });
     k.agent.tap();
@@ -1353,8 +1355,9 @@ for (const [why, call] of /** @type {[string, any][]} */ ([['pathway', { name: '
   });
 }
 
-// A held answer that could not open a session as it arrived is told once one can: voice back on, or an open a close let go of settling (in view, no tap).
-test('her lookup for a typed line ends in view while voice is off; voice comes back on: its answer goes into a session that opens for it, with no tap and no microphone, once', async () => {
+// A held answer that could not open a session as it arrived waits for the next session: voice back on opens none for it, a tap's does; an open a close let go of, still settling as
+// it arrives, is waited for (in view, no tap).
+test('her lookup for a typed line ends in view while voice is off; voice comes back on: no session opens for it, and the next tap\'s session takes it first, once', async () => {
   const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   const c = calls(k);
   try {
@@ -1368,12 +1371,15 @@ test('her lookup for a typed line ends in view while voice is off; voice comes b
     assert.equal(k.agent.live.owing, true, 'her answer is held');
     await updateAppSettings(k.ws, { voice: { mode: 'on' } });
     await k.voice.refresh();
+    await soon(async () => k.agent.koeState === 'live', 3000);
+    await wait(SETTLE_MS);
+    assert.equal(k.server.connections().length, 1, 'voice back on opens nothing by itself');
+    k.agent.tap();
     await soon(async () => answers(k).length > 0, 10_000);
     assert.deepEqual(setups(k), ['fresh', 'resume']);
     inRightAfterSetup(k);
     await wait(SETTLE_MS);
     assert.deepEqual(answers(k), ['list'], 'once');
-    assert.equal(micOpens(k), 0, 'no microphone: a tap gives it one');
   } finally {
     c.release();
     await end(k);
@@ -1414,6 +1420,51 @@ test('her lookup ends in view while an open a close let go of (the page went awa
   } finally {
     go();
     c.release();
+    await end(k);
+  }
+});
+
+// Her answer held and the page back on a dead link: each event that opens a session tries to connect once (the return, a tap, a typed line) and a bare refresh not at all; nothing
+// tries again by itself. With the link back, a tap's session takes the answer first.
+test('her lookup ends while annai is away and the page is back on a dead link: one try to connect per return, tap or line, none at a bare refresh; with the link back a tap tells it', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  const llm = /** @type {any} */ (k.agent.live.c.llm);
+  const live = llm.live;
+  let down = false;
+  let tries = 0;
+  llm.live = async (/** @type {any[]} */ ...a) => {
+    if (!down) return live.apply(llm, a);
+    tries += 1;
+    throw new ProviderError('unreachable', 'No link.');
+  };
+  /** @param {() => unknown} event @param {number} ms */
+  const triesFor = async (event, ms) => {
+    const was = tries;
+    await event();
+    await wait(ms);
+    return tries - was;
+  };
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    down = true;
+    c.release();
+    await until(() => c.done === 1, 5000);
+    assert.equal(await triesFor(() => hidden(k, false), SETTLE_MS), 1, 'the return');
+    assert.equal(await triesFor(() => k.agent.tap(), SETTLE_MS * 3), 1, 'a tap');
+    assert.equal(await triesFor(() => k.agent.send('Hello?'), SETTLE_MS * 3), 1, 'a typed line');
+    assert.equal(await triesFor(() => k.agent.split(), SETTLE_MS), 0, 'a bare refresh');
+    assert.equal(k.agent.live.owing, true, 'her answer is still held');
+    down = false;
+    k.agent.tap();
+    await soon(async () => answers(k).length > 0, 10_000);
+    assert.deepEqual(setups(k), ['fresh', 'resume']);
+    inRightAfterSetup(k);
+  } finally {
+    c.release();
+    llm.live = live;
     await end(k);
   }
 });

@@ -675,9 +675,8 @@ export class LiveKoe {
     return Boolean(v?.on && v.unlocked && this.c.visible() && v.platform?.player.stream);
   }
 
-  /** An open session's voice plays from now on, where it may. Halves calls it at every refresh with voice on, so with none open a held answer may open one here (#openForHeld). */
+  /** An open session's voice plays from now on, where it may. */
   unmute() {
-    this.#openForHeld();
     if (this.state !== 'open') return;
     const was = this.voiced;
     this.voiced = this.#maySound();
@@ -2167,9 +2166,8 @@ export class LiveKoe {
   }
 
   /**
-   * A held answer of a call she speaks after opens a session for it where one can: closed, the page in view (#toTell); no microphone (a tap gives it one). open() joins an
-   * open under way, and waits for one a close let go of. A silent call's (SILENT) opens none. Tried as the answer comes and at each refresh with voice on (unmute): events, not a timer. Else
-   * the next session takes it.
+   * A held answer of a call she speaks after opens a session for it as it comes, where one can: closed, the page in view (#toTell); no microphone (a tap gives it one). open() joins an
+   * open under way, and waits for one a close let go of. A silent call's (SILENT) opens none. Nothing tries again: else the next session takes it (the page's return opens one, shown()).
    */
   #openForHeld() {
     if (this.state !== 'closed' || !this.c.visible() || !this.#toTell()) return;
