@@ -965,6 +965,51 @@ for (const [why, close] of /** @type {[string, string][]} */ ([['Koe leaves Live
   });
 }
 
+// The same reach for Start fresh, Erase and another conversation: each stops every call of hers, her sleep's left-over lookup too (main's stopped only the current work). A show of hers that the
+// first two stopped writes no card as it ends; for another conversation a no-card check passes without the reach (measured), so only its signal is pinned.
+for (const [how, go, noCard] of /** @type {[string, (k: any) => Promise<void> | void, boolean][]} */ ([
+  ['Start fresh', (k) => void k.agent.startFresh().catch(() => {}), true],
+  ['Erase', (k) => k.agent.hush('erase'), true],
+  ['another conversation', async (k) => { await k.agent.open(await createTrip(k.ws, { title: 'Carmel' })); }, false],
+])) {
+  test(`her sleep leaves her show running; ${how} stops it${noCard ? ': it ends after with no card' : ''}`, async () => {
+    const k = await liveKit([{ said: 'Let me look.', audio: tone(0.2), tool: { name: 'show', args: { card: { title: 'Fuel', text: 'Open until ten tonight.' } } } }, NEXT]);
+    const c = calls(k);
+    try {
+      await lookupRunning(k, c);
+      k.agent.live.close('sleep');
+      await until(() => k.agent.live.state === 'closed', 5000);
+      assert.equal(c.signals[0].aborted, false, 'her sleep lets it run out');
+      await go(k);
+      assert.equal(c.signals[0].aborted, true, `${how} stops her lookup her sleep left running`);
+      c.release();
+      await until(() => c.done === 1, 5000);
+      await wait(SETTLE_MS);
+      if (noCard) assert.equal((await k.events(['out.show'])).length, 0, `no card after ${how}`);
+    } finally {
+      c.release();
+      await end(k);
+    }
+  });
+}
+
+// OpenAI Realtime gives no resume handle, so no call of hers is kept for a session that comes back: Koe leaving Live lets her lookup run out, and the Stop still stops it (a pin).
+test('OpenAI Realtime: her lookup runs as Koe leaves Live, and the traveller\'s Stop stops it (a pin)', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { live: { type: 'openai-realtime' } });
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    k.agent.live.close('pathway');
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.equal(c.signals[0].aborted, false, 'Koe leaving Live lets it run out');
+    k.agent.stop();
+    assert.equal(c.signals[0].aborted, true, 'the Stop stops her lookup');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
 test('her lookup runs as the refresh finds Koe off Live (its model rests, Classic answers): the traveller\'s Stop stops it (a pin)', async () => {
   const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   const c = calls(k);
@@ -1094,7 +1139,8 @@ test('away and back, the resume refused, her lookup ends while the fresh session
 });
 
 // A session that opens waits for annai's own voice after its socket is up (a reminder begun as it connected: voiceOut), and her held answer goes into it only once that wait has ended and the open is
-// still wanted: a close meanwhile lets the session go with the answer still held, told by the next session that comes back. Stands in for that voice: the first wait ends at once, the second holds until open().
+// still wanted: a close meanwhile lets the session go with the answer still held, told by the next session that comes back. Stands in for that voice by counting voiceOut's calls: #start's own, first, ends
+// at once; #connect's settle, second, holds until open().
 /** @param {any} k */
 function reminderSpeaks(k) {
   let n = 0;
@@ -1105,7 +1151,7 @@ function reminderSpeaks(k) {
   return { open, waiting: () => n >= 2 };
 }
 for (const goesAway of [false, true]) {
-  test(`her lookup ends while away; back in view a reminder of annai's own is said as her session is set up: its answer goes in once that is over${goesAway ? ', and the page going away meanwhile lets the session go: the next session that comes back takes it, once' : ', once'}`, async () => {
+  test(`her lookup ends while away; back in view a reminder of annai's own is said as her session is set up: its answer goes in when that is over${goesAway ? ', and the page going away meanwhile lets the session go: the next session that comes back takes it, once' : ', once'}`, async () => {
     const k = await liveKit([LOOKUP, NEXT]);
     const c = calls(k);
     /** @type {() => void} */
@@ -1129,6 +1175,7 @@ for (const goesAway of [false, true]) {
         open();
         await wait(SETTLE_MS);
         assert.deepEqual(answers(k), [], 'nothing was sent into the session that went');
+        assert.equal(k.agent.live.owing, true, 'the answer is still held');
         hidden(k, false);
         await until(() => setups(k).length === 3, 10_000);
       } else open();
@@ -1175,9 +1222,12 @@ test('two lookups of hers; the second ends as the page is back and her session w
     open();
     await wait(SETTLE_MS);
     assert.deepEqual(answers(k), [], 'nothing was sent into the session that went');
+    assert.equal(k.agent.live.owing, true, 'both answers are still held');
     hidden(k, false);
     await until(() => setups(k).length === 3, 10_000);
     await soon(async () => answers(k).length === 2, 10_000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), ['list', 'list'], 'once each');
     assert.deepEqual(afterSetup(k).slice(0, 2), ['toolResponse', 'toolResponse'], 'both answers first, in the session that came back');
     assert.match(results(k)[0], /\/trip\/memory\.md/, 'the first held, the recap\'s lookup (the trip\'s)');
     assert.match(results(k)[1], /not \/ferry\//, 'then the second, the line\'s lookup (the ferry\'s)');
