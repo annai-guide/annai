@@ -1803,6 +1803,44 @@ test('her lookup runs in a session of the second model as annai goes away; the f
   }
 });
 
+// A held answer is for the model whose session her call was made in, whether or not its handle is still there: a refused resume lets the handle go, and when the fresh try fails too (its model rests),
+// the answer stays held for a model that never saw her call.
+test('her lookup ends while away; the page is back, the resume is refused and the fresh try fails, so her model rests; a tap opens the next model: a fresh session, with nothing of her call sent into it', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
+    assert.equal(k.agent.live.owing, true, 'her answer is held');
+    const llm = /** @type {any} */ (k.agent.live.c.llm);
+    const live = llm.live;
+    let tries = 0;
+    llm.live = async (/** @type {any[]} */ ...a) => {
+      if (++tries === 1) throw new ProviderError('not-found', 'The provider no longer has the session.'); // the resume is refused (the handle goes)
+      if (tries === 2) throw new ProviderError('overloaded', 'Busy.'); // the fresh try fails: the model rests
+      return live.apply(llm, a);
+    };
+    hidden(k, false);
+    await until(() => tries === 2, 5000);
+    await wait(SETTLE_MS);
+    await k.agent.split();
+    assert.equal(k.agent.koeState, 'live', 'the other model carries on');
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await wait(SETTLE_MS);
+    assert.equal(k.agent.live.modelId, 'm-live2');
+    assert.deepEqual(answers(k), [], 'her call was made in another model\'s session');
+    assert.equal(k.agent.live.owing, false, 'let go');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
 // A session of the handle's model already opening keeps what it carries when Koe's way changes before the page's return is handled (#otherModel reads only with none up or opening).
 test('her lookup ends while annai is away; back in view a tap opens her model, Koe\'s way changes to the second model as it connects, and then the return is handled: the answer goes in', async () => {
   const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });

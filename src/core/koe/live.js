@@ -952,10 +952,13 @@ export class LiveKoe {
     this.#handle = undefined;
   }
 
-  /** Closed (a session up or opening is the handle's own: #start), the next would be of another model than the handle's (Koe's way as Halves last worked it out): it never saw her call. None next (voice off) is no other. */
+  /**
+   * Closed (a session up or opening is the handle's own: #start), the next would be of another model than the one of the handle or of the held answers (the session last opened; Koe's way as Halves last worked it out): it never
+   * saw her call. A handle that went (a refused resume) leaves the answers held. None next (voice off) is no other.
+   */
   #otherModel() {
     const id = this.c.model();
-    return Boolean(this.state === 'closed' && this.#handle && id && id !== this.#lastModel);
+    return Boolean(this.state === 'closed' && (this.#handle || this.#held.length > 0) && id && id !== this.#lastModel);
   }
 
   /**
