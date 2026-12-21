@@ -192,7 +192,7 @@ export class LiveKoe {
   #handle;
   /** The model of the session last opened: a handle is for it alone (#otherModel). @type {string | null} */
   #lastModel = null;
-  /** Her work in the conversation the handle carries: replaced when the handle goes (a close that drops it, or another model next) and at Koe leaving Live or the spend with none to keep; aborted when the user dropped it. Her tool calls run on its signal and answer only while it is still this one (#tool). */
+  /** Her work in the conversation the handle carries: replaced when the handle goes (a close that drops it, or another model next) and at Koe leaving Live or the spend with none to keep; aborted when the user dropped it, with the work of every call of hers still running (#calls). Her tool calls run on its signal and answer only while it is still this one (#tool). */
   #work = new AbortController();
   /** The setup of the session in use, or of the one a kept handle resumes. @type {{ instructions: string, context: string, tools: string[], after: number } | null} */
   #setUp = null;
@@ -348,8 +348,9 @@ export class LiveKoe {
   /** How many of her tool calls run, whatever work they are for. */
   get #tools() { return this.#calls.length; }
   /**
-   * Her calls' answers that came with no session of this conversation up, where the provider gives resume handles (#tool): sent into the next one right after its setupComplete (#connect; spec §10.8).
-   * Let go with the handle (#letGoOfHandle; another model next is one reason, #toTell), and once older than HELD_MS (#heldYet).
+   * Her calls' answers that came with no session of this conversation up, or one still opening, where the provider gives resume handles (#tool): sent into the next one right after its setupComplete, once its opener
+   * has found it still wanted (#connect; spec §10.8). Let go with #letGoOfHandle (a close that drops the handle, another model next: #otherModel); a handle that goes otherwise (a fresh reconnect, changed
+   * instructions, a refused resume) leaves them held. Older than HELD_MS they go at the next connect and at the page's return (#heldYet).
    * @type {{ answer: (s: LiveSession) => void, silent: boolean, at: number }[]}
    */
   #held = [];
@@ -840,8 +841,8 @@ export class LiveKoe {
     if (forget && (why === 'switch' || why === 'fresh') && owed.length) this.c.left?.(owed);
     // A wake with nothing owed, given since the last rest (#given) or still waiting (#say): a tap, her sleep and Start fresh let go of what went in; the page out of view has it go
     // in again once back (shown()); Erase forgets both; the Stop ('tap'), her sleep and the page keep what waits; any other close hands both on with the reminders, Start fresh only what waits (#go's is let go above).
-    // Koe leaving Live, or the spend reached ('budget'), ends nothing of hers: her lookup answers nobody. With a call of hers running or an answer held the handle goes too: a resumed session would
-    // carry a call nobody answers (and one opened for the answer would show the budget card again).
+    // Koe leaving Live, or the spend reached ('budget'), does not stop her lookup: it runs out answering nobody (the traveller's Stop still stops it). With a call of hers running or an answer held the
+    // handle goes too: a resumed session would carry a call nobody answers (and one opened for the answer would show the budget card again).
     const stops = why === 'pathway' || why === 'budget';
     const leaves = stops && (this.#keepsCall() || this.#held.length > 0);
     const given = this.#given;
@@ -855,7 +856,7 @@ export class LiveKoe {
     this.#stopped = false;
     clearTimeout(this.#hearFirst);
     this.#hearFirst = null;
-    const drops = forget || ASLEEP.includes(why) || leaves; // the user (or Kokoro, through sleep) stopped it: the next one starts fresh, with the last lines
+    const drops = forget || ASLEEP.includes(why) || leaves; // the user stopped it (the Stop, Start fresh, Erase, another conversation), Kokoro did (her sleep), or Koe left Live or the spend was reached with a call kept: the next one starts fresh, with the last lines
     if (drops) {
       // Aborted but for her sleep and the closes above: every close the traveller makes (the Stop, Start fresh, Erase) says so with `stopped` (#runCall's STOPPED); another conversation opening leaves the plain abort.
       // Every call of hers that runs, whatever work it is for: a close above, or another model next (#letGoOfHandle), left one running that this work replaced.
@@ -866,7 +867,7 @@ export class LiveKoe {
       }
       this.#letGoOfHandle();
     }
-    // No call of hers kept (none runs, or no handle to keep it for: OpenAI Realtime, a session before it has had its first handle): a lookup still running ends for no later session.
+    // No call of hers kept (none runs, or no handle to keep it for: OpenAI Realtime, a session before it has had its first handle): a lookup still running runs out with its end reaching no later session.
     if (stops && !drops) this.#work = new AbortController();
     if (forget) {
       this.#notes = [];

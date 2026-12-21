@@ -674,7 +674,7 @@ export class Halves {
     const leftUs = Boolean(model && model !== this.#liveId && (!cfg.roles[KOE_REALTIME]?.models?.includes(model) || until(model) > Date.now()));
     // One closed with Kokoro's notes waiting for the page lets go of them too (they are handed on).
     // A drive's end lets Koe's sentence end whole; the user's Off, an audio device gone, or another pathway, closes at once. Voice off, then and at every refresh while it stays off,
-    // keeps her call and its held answer, as the page's close does; another pathway lets them go (LiveKoe.close).
+    // keeps her call and its held answer, as the page's close does; with voice on, Koe leaving Live or its model resting lets them go (LiveKoe.close, 'pathway').
     if ((this.live.state !== 'closed' || this.live.owing) && (!this.#liveId || leftUs || voiceOff)) {
       if (voiceOff && !this.voice?.stopNow) this.live.closeSoon(/* en */ 'voice off');
       else this.live.close(voiceOn ? 'pathway' : /* en */ 'voice off');
