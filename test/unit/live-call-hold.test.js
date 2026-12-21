@@ -558,7 +558,7 @@ for (const [name, drive, kind, away, ended] of /** @type {[string, (k: any) => v
   });
 }
 
-test('her lookup for a typed line runs in view and voice goes off: no card then, as it ends, or at the next line, which Koe · Chat answers; its answer is let go there (a pin)', async () => {
+test('her lookup for a typed line runs in view and voice goes off: no card then, as it ends, or at the next line, which Koe · Chat answers; its answer is let go there', async () => {
   const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Koe · Chat here.' } }, { name: 'sleep', input: {} }] } }] } } });
   const c = calls(k);
   const cards = cardsOf(k);
@@ -1020,7 +1020,7 @@ test('a drop, a line typed while the session connects again and her lookup answe
 
 // Koe leaving Live (its model rests, Live chosen off) lets a held answer go. Voice off keeps it: away, it goes in once the page is back; in view, a session opens for it when voice is back on.
 for (const [how, goes] of /** @type {[string, boolean][]} */ ([['Koe leaves Live (Classic answers)', true], ['voice goes off and comes back', false]])) {
-  test(`her lookup ends while away; ${how} meanwhile: ${goes ? 'its answer is let go (a pin)' : 'its answer is kept, and goes in once the page is back'}`, async () => {
+  test(`her lookup ends while away; ${how} meanwhile: ${goes ? 'its answer is let go, with the handle' : 'its answer is kept, and goes in once the page is back'}`, async () => {
     const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } }); // Koe · Chat answers while Live is away
     const c = calls(k);
     try {
