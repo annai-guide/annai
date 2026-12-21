@@ -1241,7 +1241,7 @@ test('two lookups of hers; the second ends as the page is back and her session w
 
 // The link drops while the session waits for annai's own voice: the drop ends that session (#closed), so its answers go nowhere once the wait is over, and what is held stays held for the session that
 // comes back. Two orders of the drop's reconnect and the voice's end: the voice ends before the reconnect begins (that reconnect resumes and takes the answer right after its setup), or as it begins
-// (annai's open has not set the model's id yet, so that reconnect has none to ask for and fails: the next tap's session takes the answer).
+// (annai's open has not set the model's id yet, so that reconnect has none to ask for and fails as a model gone, which lets go of the handle: the next tap's session is fresh and takes the answer).
 for (const when of /** @type {const} */ (['before the reconnect begins', 'as the reconnect begins'])) {
   test(`the link drops while her session waits for annai's own voice, and the voice ends ${when}: her held answer is not lost, and goes in once`, async () => {
     const k = await liveKit([LOOKUP, NEXT]);
@@ -1283,6 +1283,7 @@ for (const when of /** @type {const} */ (['before the reconnect begins', 'as the
         assert.equal(k.agent.live.owing, true, 'the answer is still held');
         k.agent.tap();
         await until(() => setups(k).length === 3, 10_000);
+        assert.deepEqual(setups(k), ['fresh', 'resume', 'fresh'], 'the failed reconnect let go of the handle (a model gone, as the app\'s resolve() refuses it)');
       }
       await soon(async () => answers(k).length > 0, 10_000);
       inRightAfterSetup(k);

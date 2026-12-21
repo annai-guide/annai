@@ -203,12 +203,13 @@ export async function agentKit(scripts, { models = [], open = true, agent: agent
     },
     /**
      * A live session at the stand-in, as the service opens one: the provider's refusal at its close rests the model by the service's own rule
-     * (restOnRefusal). @param {string} modelId @param {any} setup @param {{ scope?: string, wake?: string, output?: any }} [o]
+     * (restOnRefusal); a model gone (an unknown or null id) is refused as the app's resolve() refuses it ('not-found'), which Koe's resume answers by letting go of the handle. @param {string} modelId @param {any} setup @param {{ scope?: string, wake?: string, output?: any }} [o]
      */
     live: async (modelId, setup, o = {}) => {
       const cfg = await readConfig(ws);
       const rec = cfg.models[modelId];
-      const pRec = cfg.providers[rec.provider];
+      const pRec = rec ? cfg.providers[rec.provider] : undefined;
+      if (!rec || !pRec) throw new ProviderError('not-found', 'That model no longer exists.', { said: { code: 'model-gone' } });
       const type = /** @type {any} */ (types.get(providerOf(pRec).abilities[rec.ability].type));
       const endpoint = endpointOf(pRec, rec.ability, type.tunables);
       const s = openLive({
