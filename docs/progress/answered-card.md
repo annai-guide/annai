@@ -1,0 +1,7 @@
+# An answered question card always gets a reply: row history
+
+Moved word for word from docs/progress.md on 2026-12-21 (RULES, "Long work": the file past one read; the user, 2026-12-19: "cleanup / archive their progress file so they don't explode their context"). Detail only: the open rows stay in docs/progress.md.
+
+## Route A, step 2: the loop records a turn's end: where it stood
+
+Plan revised after its spec check (2026-11-14) with the user's answers; branch turn-end from main ef833e39, beside stage 7. Built: cc3615ae (the record), 2bdd1d32 (tests), fbf3576d (the real-browser check), 8d149fe4; check 5149/5149; full e2e 1807 passed, 56 flaky, 11 failed (all 11 pass alone, none in touched code). Final review (`.superpowers` notes: turn-end-review.md, two -haiku files): merge as is; merged into main 7fd64a2b (2026-11-14). A small follow-up on branch turn-end-f1 (turn-end-f1-brief.md) built (bb4ca7d3, 6ccddabe; check 5164/5164), under re-review: a cut right after a silent reply no longer recorded as an end (the review's fix B, no approved entry changed), two rules pinned by tests, a comment, F2 (older than the branch) written as a Deferred entry, and the Call 3 clause the user approved, "Widen the entry (Recommended)" (2026-11-14). Gate on main d903f411 green (check 5168/5168; e2e 1873 passed, 7 flaky). The follow-up merged and both released in 78006090 with the approved old-log limitation. Next: the user's phone check (an answered card always gets a reply; a cut turn taken up when it should be).
