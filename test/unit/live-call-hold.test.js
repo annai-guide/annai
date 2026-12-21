@@ -1189,6 +1189,63 @@ test('two lookups of hers; the second ends as the page is back and her session w
   }
 });
 
+// The link drops while the session waits for annai's own voice: the drop ends that session (#closed), so its answers go nowhere once the wait is over, and what is held stays held for the session that
+// comes back. Two orders of the drop's reconnect and the voice's end: the voice ends before the reconnect begins (that reconnect resumes and takes the answer right after its setup), or as it begins
+// (annai's open has not set the model's id yet, so that reconnect has none to ask for and fails: the next tap's session takes the answer).
+for (const when of /** @type {const} */ (['before the reconnect begins', 'as the reconnect begins'])) {
+  test(`the link drops while her session waits for annai's own voice, and the voice ends ${when}: her held answer is not lost, and goes in once`, async () => {
+    const k = await liveKit([LOOKUP, NEXT]);
+    const c = calls(k);
+    /** @type {() => void} */
+    let open = () => {};
+    try {
+      await lookupRunning(k, c);
+      hidden(k, true);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      c.release();
+      await until(() => c.done === 1, 5000);
+      await wait(SETTLE_MS);
+      const speaks = reminderSpeaks(k);
+      open = speaks.open;
+      const llm = /** @type {any} */ (k.agent.live.c.llm);
+      const live = llm.live;
+      let made = 0;
+      llm.live = async (/** @type {any[]} */ ...a) => {
+        made += 1;
+        if (made === 2 && when === 'as the reconnect begins') {
+          speaks.open();
+          await wait(0);
+        }
+        const s = await live.apply(llm, a);
+        if (made === 1 && when === 'before the reconnect begins') s.closed.then(() => speaks.open());
+        return s;
+      };
+      hidden(k, false);
+      await until(() => speaks.waiting() && setups(k).length === 2, 5000);
+      await wait(SETTLE_MS);
+      assert.deepEqual(answers(k), [], 'nothing goes into the session while annai\'s voice is said');
+      k.server.close(1001, 'Connection lost.');
+      await wait(SETTLE_MS);
+      if (when === 'before the reconnect begins') {
+        assert.deepEqual(setups(k), ['fresh', 'resume', 'resume']);
+      } else {
+        assert.deepEqual(answers(k), [], 'the session that was going has nothing sent into it');
+        assert.equal(k.agent.live.owing, true, 'the answer is still held');
+        k.agent.tap();
+        await until(() => setups(k).length === 3, 10_000);
+      }
+      await soon(async () => answers(k).length > 0, 10_000);
+      inRightAfterSetup(k);
+      await wait(SETTLE_MS);
+      assert.deepEqual(answers(k), ['list'], 'once');
+    } finally {
+      open();
+      c.release();
+      await end(k);
+    }
+  });
+}
+
 // Her lookup from before the close still runs once a session is open again (any open for another reason, say the page back with a note waiting: shown()): no turn of hers is going on in it,
 // but the lookup is her work, so the dock still says Thinking… with its Stop (the Stop stops it); a tap that opens the microphone says Listening.
 test('her lookup still runs when a session opens again for another reason: the dock says Thinking… with its Stop; the Stop stops it; after a tap, Listening', async () => {
@@ -1829,6 +1886,43 @@ test('her lookup ends while away; the page is back, the resume is refused and th
     await until(() => k.agent.live.listening, 5000);
     await wait(SETTLE_MS);
     assert.equal(k.agent.live.modelId, 'm-live2');
+    assert.deepEqual(answers(k), [], 'her call was made in another model\'s session');
+    assert.equal(k.agent.live.owing, false, 'let go');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+// The same with her lookup still running at the switch, not ended: it is kept for the handle's model too, so it goes with the handle (spec §10.8, Handles) and its answer goes into no other model's session.
+test('her lookup still runs; the page is back, the resume is refused and the fresh try fails, so her model rests; a tap opens the next model, and the lookup ends in it: its answer is sent nowhere', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    const llm = /** @type {any} */ (k.agent.live.c.llm);
+    const live = llm.live;
+    let tries = 0;
+    llm.live = async (/** @type {any[]} */ ...a) => {
+      if (++tries === 1) throw new ProviderError('not-found', 'The provider no longer has the session.'); // the resume is refused (the handle goes)
+      if (tries === 2) throw new ProviderError('overloaded', 'Busy.'); // the fresh try fails: the model rests
+      return live.apply(llm, a);
+    };
+    hidden(k, false);
+    k.agent.tap();
+    await until(() => tries === 2, 5000);
+    await wait(SETTLE_MS);
+    await k.agent.split();
+    assert.equal(k.agent.koeState, 'live', 'the other model carries on');
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await wait(SETTLE_MS);
+    assert.equal(k.agent.live.modelId, 'm-live2');
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
     assert.deepEqual(answers(k), [], 'her call was made in another model\'s session');
     assert.equal(k.agent.live.owing, false, 'let go');
   } finally {

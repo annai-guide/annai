@@ -656,6 +656,8 @@ export class LiveKoe {
         s.close('closed');
         return null;
       }
+      // A drop ended it meanwhile (#closed): the reconnect takes what waits. Returns s, not null (that says no connection was made): the open is then 'open' with no session up, as a reconnect has it.
+      if (s !== this.#s) return s;
     }
     // Her calls' held answers, first (#held). What she says after one is due in a resumed session, as at a drop's resume; a fresh one is not waited on, as for an answer from a
     // drop's move (the line above), and what waits goes in after it.
@@ -954,12 +956,12 @@ export class LiveKoe {
   }
 
   /**
-   * Closed (a session up or opening is the handle's own: #start), the next would be of another model than the one of the handle or the held answers (the last opened; Koe's way as Halves last worked it out): it never saw
+   * Closed (a session up or opening is the handle's own: #start), the next would be of another model than the one of the handle, the held answers or her calls still running (the last opened; Koe's way as Halves last worked it out): it never saw
    * her call. None next (voice off) is no other.
    */
   #otherModel() {
     const id = this.c.model();
-    return Boolean(this.state === 'closed' && (this.#handle || this.#held.length > 0) && id && id !== this.#lastModel);
+    return Boolean(this.state === 'closed' && (this.#handle || this.#held.length > 0 || this.#keepsCall()) && id && id !== this.#lastModel);
   }
 
   /**
