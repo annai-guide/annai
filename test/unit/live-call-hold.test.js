@@ -562,7 +562,7 @@ for (const [name, drive, kind, away, ended] of /** @type {[string, (k: any) => v
   });
 }
 
-test('her lookup for a typed line runs in view and voice goes off: no card then, as it ends, or at the next line, which Koe · Chat answers; its answer is let go there', async () => {
+test('her lookup for a typed line runs in view and voice goes off: no card then, as it ends, or at the next line, which Koe · Chat answers; its answer stays held, and with voice back on a tap\'s session takes it first', async () => {
   const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Koe · Chat here.' } }, { name: 'sleep', input: {} }] } }] } } });
   const c = calls(k);
   const cards = cardsOf(k);
@@ -574,17 +574,64 @@ test('her lookup for a typed line runs in view and voice goes off: no card then,
     c.release();
     await until(() => c.done === 1, 5000);
     await wait(SETTLE_MS);
-    assert.equal(k.agent.live.owing, true, 'her answer is held until the next refresh');
+    assert.equal(k.agent.live.owing, true, 'her answer is held');
     await k.agent.send('And where do I park?');
     await soon(() => spoke(k, 'Koe · Chat here.'), 5000);
     await wait(SETTLE_MS);
     assert.deepEqual(cards, []);
-    assert.equal(k.agent.live.owing, false, "the next line's refresh let her answer go");
+    assert.equal(k.agent.live.owing, true, "the next line's refresh, voice still off, keeps it");
+    await updateAppSettings(k.ws, { voice: { mode: 'on' } });
+    await k.voice.refresh();
+    await soon(async () => k.agent.koeState === 'live', 3000);
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await soon(async () => answers(k).length > 0, 10_000);
+    assert.deepEqual(setups(k), ['fresh', 'resume']);
+    inRightAfterSetup(k);
   } finally {
     c.release();
     await end(k);
   }
 });
+
+// The voice setting off (annai's default): a tap holds voice on for its exchange, so her lookup that ends while annai is away ends that hold, and voice off keeps her answer, at its
+// close and at every refresh while voice stays off (a typed line, which Koe · Chat answers, or a bare refresh); back in view nothing opens for it, and the next tap's session takes it first.
+for (const between of ['nothing', 'a typed line', 'a bare refresh']) {
+  test(`voice setting off, a tap's session, her lookup ends while away; ${between} before the page is back: nothing opens at the return, and the next tap's session takes her answer first`, async () => {
+    const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+    const c = calls(k);
+    try {
+      await voiceOff(k);
+      await idleAtOnce(k);
+      await k.voice.unlock();
+      k.agent.tap();
+      await soon(async () => k.agent.koeState === 'live' && k.agent.live.listening, 8000);
+      k.agent.send(LINE);
+      await until(() => c.begun === 1, 8000);
+      await soon(() => spoke(k, 'Let me look.'), 8000);
+      hidden(k, true);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      c.release();
+      await until(() => c.done === 1, 5000);
+      await wait(SETTLE_MS);
+      assert.equal(k.voice.on, false, "the tap's hold ended with her lookup");
+      if (between === 'a typed line') await k.agent.send('And where do I park?');
+      else if (between === 'a bare refresh') await k.agent.split();
+      await wait(SETTLE_MS);
+      assert.equal(k.agent.live.owing, true, 'her answer is held');
+      hidden(k, false);
+      await wait(SETTLE_MS);
+      assert.equal(k.server.connections().length, 1, 'no session opens at the return with voice off');
+      k.agent.tap();
+      await soon(async () => answers(k).length > 0, 10_000);
+      assert.deepEqual(setups(k), ['fresh', 'resume']);
+      inRightAfterSetup(k);
+    } finally {
+      c.release();
+      await end(k);
+    }
+  });
+}
 
 // Older than the bound, her lookup's answer is let go, untold; what she was given for it, or Kokoro's note, went back at the page's close as on main, so it goes in once back and is told,
 // with no card (a pin).
@@ -1023,7 +1070,8 @@ test('a drop, a line typed while the session connects again and her lookup answe
   }
 });
 
-// Koe leaving Live (its model rests) lets a held answer go, handle and all. Voice off keeps it: away, it goes in once the page is back (in view, a session opens for it when voice is back on: the voice-on test below).
+// Koe leaving Live with voice on (its model rests) lets a held answer go, handle and all. Voice off keeps it, at every refresh while it stays off: away, it goes in once the page is back
+// with voice on (with voice still off, at the next tap: the voice setting's tests above).
 for (const [how, goes] of /** @type {[string, boolean][]} */ ([['Koe leaves Live (Classic answers)', true], ['voice goes off and comes back', false]])) {
   test(`her lookup ends while away; ${how} meanwhile: ${goes ? 'its answer is let go, with the handle' : 'its answer is kept, and goes in once the page is back'}`, async () => {
     const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } }); // Koe · Chat answers while Live is away

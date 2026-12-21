@@ -673,10 +673,11 @@ export class Halves {
     // Its own model has left the list, or rests. An earlier one coming back from a rest closes nothing: a healthy session is kept, and the next session uses it.
     const leftUs = Boolean(model && model !== this.#liveId && (!cfg.roles[KOE_REALTIME]?.models?.includes(model) || until(model) > Date.now()));
     // One closed with Kokoro's notes waiting for the page lets go of them too (they are handed on).
-    // A drive's end lets Koe's sentence end whole; the user's Off, an audio device gone, or another pathway, closes at once.
+    // A drive's end lets Koe's sentence end whole; the user's Off, an audio device gone, or another pathway, closes at once. Voice off, at its change and at every refresh while it
+    // stays off, keeps a call of hers and its held answer, as the page going away does; another pathway with voice on lets them go (LiveKoe.close).
     if ((this.live.state !== 'closed' || this.live.owing) && (!this.#liveId || leftUs || voiceOff)) {
       if (voiceOff && !this.voice?.stopNow) this.live.closeSoon(/* en */ 'voice off');
-      else this.live.close(voiceOff ? /* en */ 'voice off' : 'pathway');
+      else this.live.close(voiceOn ? 'pathway' : /* en */ 'voice off');
     }
     else if (voiceOn) this.live.unmute();
     this.#voiceWas = voiceOn;
