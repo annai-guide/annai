@@ -6,8 +6,7 @@
 // (the user, 2026-11-21: "live voice does not work consistently"; chief's decisions C747, C765, C766 and C767, 2026-12-14, not the user's words: the known limitation "A line sent to Koe's
 // live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it"). The mark (live.js #asked) is set as the line goes in and ends where a reply
 // of hers answers a wait (#answers: her sound or real words, her words before a call included, her turn ending, a card or a question shown), so a line she has begun to answer gets no card; the call
-// then gives the card once answered, until her words after it, or 8 s of none (#due.more); one still running gives it only where no handle keeps its answer (OpenAI Realtime), none where one does
-// (#keepsCall, #held), and a count (#coming) covers a line still on its way in, which any close ends. A line a
+// then gives the card while it runs and until her words after it, or 8 s of none (#tools, #due.more), and a count (#coming) covers a line still on its way in, which any close ends. A line a
 // close took first (their own Stop, another conversation, a dead link at the line's own open, which has its own card) gets none of the page's either. Each test fails on main, but the ones
 // marked (a pin). Lines are synthetic.
 import { test } from 'node:test';
@@ -857,7 +856,7 @@ function calls(k, hold = false) {
 }
 
 // Her instructions ask for a word or two aloud before every call but already_told and sleep (instructions.js KOE_LIVE), so this is the commonest shape of a lookup.
-test('"Let me check." aloud, then a lookup, the page out of view before her answer: the card once the call is answered, until her words after it; none while it runs (a handle keeps its answer), and its answer goes into the session that comes back', async () => {
+test('"Let me check." aloud, then a lookup, the page out of view before her answer: the card (her words before the call end the mark; the call gives the card while it runs and until her words after it), and a call still running is answered in the session that comes back', async () => {
   for (const running of [false, true]) {
     const k = await kit([SAID_FIRST, LATE, NEXT]);
     const c = calls(k, running);
@@ -868,7 +867,7 @@ test('"Let me check." aloud, then a lookup, the page out of view before her answ
       await soon(async () => (await spoken(k)).includes('Let me check.'), 8000); // her words, which come in the stand-in's turn before the call, are in, and the call runs (running) or is answered with nothing said after it yet
       hidden(k, true);
       await until(() => k.agent.live.state === 'closed', 5000);
-      assert.deepEqual(cards(k), running ? [] : CARD, running ? 'the call still running: its answer comes' : 'the call answered, her answer not begun');
+      assert.deepEqual(cards(k), CARD, running ? 'the call still running' : 'the call answered, her answer not begun');
       c.release();
       if (running) {
         await until(() => c.done === 1, 5000);
@@ -878,7 +877,7 @@ test('"Let me check." aloud, then a lookup, the page out of view before her answ
         assert.equal(got(k, 'toolResponse').length, 1, 'its answer went into the session that came back, once');
       }
       await backAndTap(k, 1);
-      assert.deepEqual(cards(k), running ? [] : CARD, running ? 'still none' : 'one card');
+      assert.deepEqual(cards(k), CARD, 'one card');
     } finally {
       c.release();
       await end(k);
@@ -886,15 +885,14 @@ test('"Let me check." aloud, then a lookup, the page out of view before her answ
   }
 });
 
-// Where her call's answer is kept for the session that comes back (Gemini Live gives a resume handle: #keepsCall, #held), a lookup still running at the page's close gives no card ("If no answer comes,
-// send your message again." would have the traveller ask it a second time), with her words before it or without, nor does the wait for her words after its answer. Where no handle is given
-// (OpenAI Realtime) the card stays, and the answer is never sent (a pin).
+// A lookup still running at the page's close gives the card, with her words before it or without, as on main; where the provider gives a resume handle (Gemini Live) its answer goes into
+// the session that comes back, beside the card, and the wait for her words after it gives no second one; with OpenAI Realtime it is never sent (a pin).
 for (const [name, first, flavour, held] of /** @type {[string, any, any, boolean][]} */ ([
   ['a lookup alone, no words before it', LOOKUP, {}, true],
   ['"Let me check." aloud, then a lookup', SAID_FIRST, {}, true],
   ['"Let me check." aloud, then a lookup, on OpenAI Realtime (no handle) (a pin)', SAID_FIRST, { live: { type: 'openai-realtime' } }, false],
 ])) {
-  test(`${name}, still running as the page goes out of view: ${held ? 'no card, and its answer goes into the session that comes back' : 'the card, and its answer is never sent'}`, async () => {
+  test(`${name}, still running as the page goes out of view: the card, and ${held ? 'its answer goes into the session that comes back' : 'its answer is never sent'}`, async () => {
     const k = await kit([first, NEXT], flavour);
     const c = calls(k, true);
     try {
@@ -903,19 +901,19 @@ for (const [name, first, flavour, held] of /** @type {[string, any, any, boolean
       await until(() => c.begun === 1, 8000);
       hidden(k, true);
       await until(() => k.agent.live.state === 'closed', 5000);
-      assert.deepEqual(cards(k), held ? [] : CARD);
+      assert.deepEqual(cards(k), CARD);
       c.release();
       await until(() => c.done === 1, 5000);
       hidden(k, false);
       await wait(SETTLE_MS);
       if (held) {
         await soon(async () => got(k, 'toolResponse').length >= 1, 10_000);
-        // the wait for her words after it has run out (#silent): it gives no card either
+        // the wait for her words after it has run out (#silent): it gives no card
         await soon(async () => (await k.events(['error'])).some((/** @type {any} */ e) => e.data.kind === 'live-silent' && e.data.message.includes("of a tool's answer")), 10_000);
         await wait(SETTLE_MS);
         assert.equal(got(k, 'toolResponse').length, 1, 'once');
       } else assert.deepEqual(k.server.received().filter((/** @type {any} */ m) => m.type === 'conversation.item.create' && m.item?.type === 'function_call_output'), [], 'its answer is never sent');
-      assert.deepEqual(cards(k), held ? [] : CARD, 'and none later');
+      assert.deepEqual(cards(k), CARD, 'and none later');
     } finally {
       c.release();
       await end(k);

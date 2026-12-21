@@ -1,6 +1,6 @@
 // With Koe · Live, a lookup of hers that ends while annai is away, or while her session comes back, is answered in the session that comes back for that conversation, right after its
-// setupComplete, resumed or fresh (live.js #held, #connect; spec §10.8 has the real-Gemini numbers). Every close does what main does with what she was given and Kokoro's notes; the page's
-// card is not given for a call of hers still running whose answer is held. The goal: the user, 2026-11-21, "live voice does not work consistently"; 2026-10-19, "we are an agent on the go possibly with spotty internet." Each test fails on main but those
+// setupComplete, resumed or fresh (live.js #held, #connect; spec §10.8 has the real-Gemini numbers). Every close does what main does with what she was given, Kokoro's notes and the page's
+// card. The goal: the user, 2026-11-21, "live voice does not work consistently"; 2026-10-19, "we are an agent on the go possibly with spotty internet." Each test fails on main but those
 // marked (a pin), which pass there too. Lines are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -308,9 +308,9 @@ test('her sleep while her lookup runs: the lookup is no work of the dock\'s (a p
 });
 
 // A held answer is told only while it is younger than HELD_MS: past it the session that held her call is gone (its resume is refused), and a lookup's result that old ("is it open now?") is no news.
-// An answer is let go at shown() and at the connect, whichever comes first. A typed line whose lookup still runs as the page goes gets no card there, its answer held, nor when it is let go.
+// An answer is let go at shown() and at the connect, whichever comes first. The typed line has the page's card at its close, as on main, and the held answer adds none.
 for (const [name, age, told] of /** @type {[string, number, boolean][]} */ ([['younger than the bound', HELD_MS / 3, true], ['older than the bound', HELD_MS + 1000, false]])) {
-  test(`her lookup for a typed line ends while away; the page is back ${name}: no card, and ${told ? 'its answer goes into the session that comes back' : 'its answer is let go: no session opens for it, and none is sent later'}`, async () => {
+  test(`her lookup for a typed line ends while away; the page is back ${name}: the page's card at its close, and ${told ? 'its answer goes into the session that comes back' : 'its answer is let go: no session opens for it, and none is sent later (a pin)'}`, async () => {
     const clock = skewed();
     const k = await liveKit([LOOKUP, NEXT]);
     const c = calls(k);
@@ -319,7 +319,7 @@ for (const [name, age, told] of /** @type {[string, number, boolean][]} */ ([['y
       await lookupRunning(k, c);
       hidden(k, true);
       await until(() => k.agent.live.state === 'closed', 5000);
-      assert.deepEqual(cards, [], 'none at the page\'s close: her answer is held');
+      assert.deepEqual(cards, CARD, 'the page\'s card at its close');
       c.release();
       await until(() => c.done === 1, 5000);
       clock.by(age);
@@ -337,7 +337,7 @@ for (const [name, age, told] of /** @type {[string, number, boolean][]} */ ([['y
         assert.deepEqual(answers(k), [], 'the old answer is not sent into the tap\'s session either');
         assert.deepEqual(setups(k), ['fresh', 'resume']);
       }
-      assert.deepEqual(cards, [], 'none later');
+      assert.deepEqual(cards, CARD, 'no other card');
     } finally {
       c.release();
       clock.undo();
@@ -644,8 +644,8 @@ test('her lookup for a question asked aloud ends while away, and the page is bac
   }
 });
 
-// An answer older than the bound is let go when the page comes back even where a note waits (shown() asks first): the note is told, and no card comes.
-test('her lookup for a typed line ends while away and a note waits: the page is back older than the bound: the old answer is let go and the note told, with no card', async () => {
+// An answer older than the bound is let go when the page comes back even where a note waits (shown() asks first): the note is told, and the typed line's one card is the page's (a pin).
+test('her lookup for a typed line ends while away and a note waits: the page is back older than the bound: the old answer is let go, the note told, and the page\'s card is the one card (a pin)', async () => {
   const clock = skewed();
   const k = await liveKit([LOOKUP, NEXT]);
   const c = calls(k);
@@ -654,7 +654,7 @@ test('her lookup for a typed line ends while away and a note waits: the page is 
     await lookupRunning(k, c);
     hidden(k, true);
     await until(() => k.agent.live.state === 'closed', 5000);
-    assert.deepEqual(cards, [], 'none at the page\'s close: her answer is held');
+    assert.deepEqual(cards, CARD, 'the page\'s card at its close');
     tell(k);
     c.release();
     await until(() => c.done === 1, 5000);
@@ -663,7 +663,7 @@ test('her lookup for a typed line ends while away and a note waits: the page is 
     await soon(async () => notesIn(k).length === 1, 10_000);
     await wait(SETTLE_MS);
     assert.deepEqual(answers(k), [], 'the old answer is not sent');
-    assert.deepEqual(cards, []);
+    assert.deepEqual(cards, CARD, 'no other card');
     assert.equal(k.agent.live.owing, false);
   } finally {
     c.release();
@@ -673,9 +673,9 @@ test('her lookup for a typed line ends while away and a note waits: the page is 
 });
 
 // Two lookups of hers run as the page goes, one for the recap asked aloud (A), one for a typed line (B), and A's answer is older than the bound when the page is back: the recap went back at
-// the page's close, so it goes in again whatever becomes of A's answer (behind B's, while B runs); B, held younger or still running, is told; no card comes.
+// the page's close, so it goes in again whatever becomes of A's answer (behind B's, while B runs); B, held younger or still running, is told; the typed line's one card is the page's.
 for (const running of [false, true]) {
-  test(`two lookups of hers, the recap's answer older than the bound when the page is back, the typed line's ${running ? 'still running' : 'held and younger'}: the recap is asked again, the line's lookup told, no card`, async () => {
+  test(`two lookups of hers, the recap's answer older than the bound when the page is back, the typed line's ${running ? 'still running' : 'held and younger'}: the recap is asked again, the line's lookup told, the page's one card${running ? ' (a pin)' : ''}`, async () => {
     const clock = skewed();
     const k = await liveKit([RECAP_LOOK, FERRY_LOOK, NEXT]);
     const g = gated(k);
@@ -690,7 +690,7 @@ for (const running of [false, true]) {
       await soon(() => spoke(k, 'Let me check the ferry.'), 8000);
       hidden(k, true);
       await until(() => k.agent.live.state === 'closed', 5000);
-      assert.deepEqual(cards, [], 'none at the page\'s close: the typed line\'s answer is held');
+      assert.deepEqual(cards, CARD, 'the page\'s card at its close, for the typed line');
       g.release(0); // A ends while away, held at the real clock
       await wait(SETTLE_MS);
       clock.by(HELD_MS + 1000); // A is past the bound from here on
@@ -708,7 +708,7 @@ for (const running of [false, true]) {
       await idleAtOnce(k, 5000);
       assert.deepEqual(answers(k), ['list'], 'the typed line\'s lookup, once; the recap\'s old answer let go');
       assert.equal(asked(k), 2, 'the recap asked again');
-      assert.deepEqual(cards, []);
+      assert.deepEqual(cards, CARD, 'no other card');
     } finally {
       g.release(0);
       g.release(1);
@@ -719,8 +719,8 @@ for (const running of [false, true]) {
 }
 
 // An urgent note of Kokoro's goes in while her lookup for a typed line runs and is not yet said as the page goes; the lookup's answer is older than the bound when the page is back: the note
-// goes in again and the old answer is let go, with no card.
-test('an urgent note goes in during her lookup for a typed line, unsaid as the page goes; back after the bound: the note again and the old answer let go, with no card', async () => {
+// goes in again, the old answer is let go, and the typed line's one card is the page's (a pin).
+test('an urgent note goes in during her lookup for a typed line, unsaid as the page goes; back after the bound: the note again, the old answer let go, the page\'s one card (a pin)', async () => {
   const clock = skewed();
   const k = await liveKit([LOOKUP, { said: 'Two files.', audio: tone(0.2), delayMs: 60_000 }, NEXT]); // her answer to the note is not said before the page goes
   const c = calls(k);
@@ -731,7 +731,7 @@ test('an urgent note goes in during her lookup for a typed line, unsaid as the p
     await until(() => notesIn(k).length === 1, 8000);
     hidden(k, true);
     await until(() => k.agent.live.state === 'closed', 5000);
-    assert.deepEqual(cards, [], 'none at the page\'s close: her answer is held');
+    assert.deepEqual(cards, CARD, 'the page\'s card at its close');
     c.release();
     await until(() => c.done === 1, 5000);
     clock.by(HELD_MS + 1000);
@@ -739,7 +739,7 @@ test('an urgent note goes in during her lookup for a typed line, unsaid as the p
     await soon(async () => notesIn(k).length === 2, 10_000);
     await wait(SETTLE_MS);
     assert.deepEqual(answers(k), [], 'the old answer is not sent');
-    assert.deepEqual(cards, []);
+    assert.deepEqual(cards, CARD, 'no other card');
   } finally {
     c.release();
     clock.undo();
@@ -832,8 +832,8 @@ test('her lookup for the recap asked aloud runs as annai goes away; Koe leaves L
   }
 });
 
-// Away with her lookup for a typed line running, then Koe leaves Live: its answer is let go, with no card (none came at the page's close, her answer being held).
-test('her lookup for a typed line runs as annai goes away; Koe leaves Live meanwhile and its answer is let go, with no card', async () => {
+// Away with her lookup for a typed line running, then Koe leaves Live: its answer is let go; the line's one card is the page's, from its close (a pin).
+test('her lookup for a typed line runs as annai goes away; Koe leaves Live meanwhile and its answer is let go: the page\'s card is the one card (a pin)', async () => {
   const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   const c = calls(k);
   const cards = cardsOf(k);
@@ -841,7 +841,7 @@ test('her lookup for a typed line runs as annai goes away; Koe leaves Live meanw
     await lookupRunning(k, c);
     hidden(k, true);
     await until(() => k.agent.live.state === 'closed', 5000);
-    assert.deepEqual(cards, [], 'none at the page\'s close: her answer is held');
+    assert.deepEqual(cards, CARD, 'the page\'s card at its close');
     k.llm.bench.bench('m-live', 60_000);
     await k.agent.split();
     assert.equal(k.agent.koeState, 'text');
@@ -849,7 +849,7 @@ test('her lookup for a typed line runs as annai goes away; Koe leaves Live meanw
     await until(() => c.done === 1, 5000);
     hidden(k, false);
     await wait(SETTLE_MS);
-    assert.deepEqual(cards, [], 'none at the pathway or later');
+    assert.deepEqual(cards, CARD, 'none at the pathway or later');
     assert.equal(k.server.connections().length, 1, 'no session opens');
   } finally {
     c.release();

@@ -2354,11 +2354,10 @@ export class LiveKoe {
   /**
    * The page went out of view (close), or a line was sent with it already out (send): the line's card where a line of theirs is on its way in (#coming), or went in and nothing has answered a wait
    * since (#asked), or, in a session one went into (#typed), a call of hers runs or what she says after one is still due (#tools; #due.more: "Let me check", a lookup, and no answer yet; her words
-   * before a call answer the wait, as her instructions ask for them before every call). No card for a call still running whose answer is kept for the session that comes back (#keepsCall,
-   * #held): a line sent again would ask the lookup twice; her words after a call already answered still get the card.
+   * before a call answer the wait, as her instructions ask for them before every call). Nothing is kept for the call: it is the session's own state, which ends with her words after it, or SILENT_S of none (#silent).
    */
   #away() {
-    if (this.#coming || this.#asked || (this.#typed && (this.#due?.more || (this.#tools && !this.#keepsCall())))) this.unanswered(t`Koe's live voice was interrupted`);
+    if (this.#coming || this.#asked || (this.#typed && (this.#due?.more || this.#tools))) this.unanswered(t`Koe's live voice was interrupted`);
   }
 
   /**
