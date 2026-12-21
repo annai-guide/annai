@@ -116,6 +116,8 @@ function gated(k) {
 const spoke = async (/** @type {any} */ k, /** @type {string} */ text) => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === text);
 /** Her call's answers the stand-in got, by name. @param {any} k */
 const answers = (k) => got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses.map((/** @type {any} */ r) => r.name));
+/** What her calls' answers said (their result text), in the order sent. @param {any} k @returns {string[]} */
+const results = (k) => got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses.map((/** @type {any} */ r) => String(r.response.result)));
 /** Each setup, resumed with a handle or fresh. @param {any} k */
 const setups = (k) => got(k, 'setup').map((/** @type {any} */ m) => (m.setup.sessionResumption?.handle ? 'resume' : 'fresh'));
 /** The kinds of message the stand-in got, in order. @param {any} k */
@@ -470,14 +472,13 @@ test('her silent call ends in view with no session up (back from away): no sessi
   }
 });
 
-// What she was given (the recap asked aloud), or Kokoro's note in flight, for the lookup her call runs as the page goes out of view: the page's close puts it back, as every page's close does,
-// and the session that comes back gets her call's answer first, then it again: in a resumed session once her words after the answer have come (on this stand-in, which says nothing after an
-// answer, once that wait runs out), in a fresh one at once. Real Gemini 3.8 Live (2026-12-20, resumed) took the repeat with a silent already_told in 45 of 48 runs and told it a second
-// time in 3 (the recap 1 of 24, a note 2 of 24).
+// What she was given (the recap asked aloud), or Kokoro's note in flight, for the lookup her call runs as the page goes out of view: the page's close puts it back, and the session that comes
+// back gets her call's answer first, then it again: in a resumed session once her words after the answer have come (here: once that wait has run out), in a fresh one at once. Real Gemini 3.8
+// Live (2026-12-20, resumed) took the repeat silently in 45 of 48 runs and told it a second time in 3 (the recap 1 of 24, a note 2 of 24).
 const RECAP = { kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' };
 const RECAP_LOOK = { said: 'Let me pull up your recap.', audio: tone(0.2), tool: { name: 'list', args: { path: '/trip/' } } };
 const FERRY_LOOK = { said: 'Let me check the ferry.', audio: tone(0.2), tool: { name: 'list', args: { path: '/ferry/' } } };
-const asked =(/** @type {any} */ k) => textsIn(k).filter((x) => x.includes('Tell the recap')).length;
+const asked = (/** @type {any} */ k) => textsIn(k).filter((x) => x.includes('Tell the recap')).length;
 const RECAP_OR_NOTE = /** @type {[string, (k: any) => void, (k: any) => number][]} */ ([
   ['the recap asked aloud', (k) => k.agent.wake(RECAP), asked],
   ["Kokoro's note in flight", (k) => tell(k), (k) => notesIn(k).length],
@@ -499,11 +500,10 @@ for (const [what, drive, count] of RECAP_OR_NOTE) {
         await until(() => c.done === 1, 5000);
         hidden(k, false);
         await soon(async () => answers(k).length > 0, 10_000);
+        assert.deepEqual(setups(k), expired ? ['fresh', 'resume', 'fresh'] : ['fresh', 'resume']);
         inRightAfterSetup(k);
-        if (!expired) {
-          await wait(300);
-          assert.deepEqual(afterSetup(k), ['toolResponse'], 'her words after the answer are waited for first');
-        }
+        await wait(300);
+        assert.deepEqual(afterSetup(k), expired ? ['toolResponse', 'clientContent'] : ['toolResponse'], expired ? 'the fresh session is not waited on: it goes in at once' : 'her words after the answer are waited for first');
         await soon(async () => count(k) === 2, 5000);
         await wait(SETTLE_MS);
         await idleAtOnce(k, 5000);
@@ -517,13 +517,12 @@ for (const [what, drive, count] of RECAP_OR_NOTE) {
   }
 }
 
-// Voice off while her lookup for the recap or Kokoro's note runs, or with its answer held: the recap or the note is handed on (Kokoro tells it), once, as on main, and no card comes, then
-// or as Halves' next refresh, which closes as the pathway, lets her answer go.
+// Voice off while her lookup for the recap or Kokoro's note runs, or ended: the recap or the note is handed on (Kokoro tells it), once, as on main, and no card comes, then or as the lookup ends.
 for (const [name, drive, kind, away, ended] of /** @type {[string, (k: any) => void, string, boolean, boolean][]} */ ([
   ['the recap asked aloud, her lookup for it running as annai goes away', (k) => k.agent.wake(RECAP), 'recap', true, false],
   ['the recap asked aloud, her lookup for it running in view', (k) => k.agent.wake(RECAP), 'recap', false, false],
   ["Kokoro's note in flight, her lookup for it running in view", (k) => tell(k), 'note', false, false],
-  ['the recap asked aloud, her lookup for it ended while away (its answer held)', (k) => k.agent.wake(RECAP), 'recap', true, true],
+  ['the recap asked aloud, her lookup for it ended while away', (k) => k.agent.wake(RECAP), 'recap', true, true],
 ])) {
   test(`${name}; voice goes off: it is handed on once, with no card (a pin)`, async () => {
     const k = await liveKit([RECAP_LOOK, NEXT]);
@@ -538,12 +537,12 @@ for (const [name, drive, kind, away, ended] of /** @type {[string, (k: any) => v
       if (away) {
         hidden(k, true);
         await until(() => k.agent.live.state === 'closed', 5000);
-        assert.deepEqual(seen, [], 'not yet');
       }
       if (ended) {
         c.release();
         await until(() => c.done === 1, 5000);
       }
+      assert.deepEqual(seen, [], 'not yet');
       await voiceOff(k);
       await wait(SETTLE_MS);
       c.release();
@@ -558,8 +557,8 @@ for (const [name, drive, kind, away, ended] of /** @type {[string, (k: any) => v
   });
 }
 
-test('her lookup for a typed line runs in view and voice goes off: no card then, as it ends, or at the next line, which Koe · Chat answers (a pin)', async () => {
-  const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: { text: 'Chat here.' } }] } } });
+test('her lookup for a typed line runs in view and voice goes off: no card then, as it ends, or at the next line, which Koe · Chat answers; its answer is let go there (a pin)', async () => {
+  const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Koe · Chat here.' } }, { name: 'sleep', input: {} }] } }] } } });
   const c = calls(k);
   const cards = cardsOf(k);
   try {
@@ -570,7 +569,9 @@ test('her lookup for a typed line runs in view and voice goes off: no card then,
     c.release();
     await until(() => c.done === 1, 5000);
     await wait(SETTLE_MS);
+    assert.equal(k.agent.live.owing, true, 'her answer is held until the next refresh');
     await k.agent.send('And where do I park?');
+    await soon(() => spoke(k, 'Koe · Chat here.'), 5000);
     await wait(SETTLE_MS);
     assert.deepEqual(cards, []);
     assert.equal(k.agent.live.owing, false, "the next line's refresh let her answer go");
@@ -706,7 +707,7 @@ for (const running of [false, true]) {
       await wait(2500);
       await idleAtOnce(k, 5000);
       assert.deepEqual(afterSetup(k), ['toolResponse', 'clientContent'], 'her line\'s answer first, then the recap, behind it');
-      assert.deepEqual(answers(k), ['list'], 'the typed line\'s lookup, once; the recap\'s old answer let go');
+      assert.deepEqual(results(k).map((r) => /\/ferry\//.test(r)), [true], 'the typed line\'s lookup (the ferry\'s), once; the recap\'s old answer (the trip\'s) let go');
       assert.equal(asked(k), 2, 'the recap asked again');
       assert.deepEqual(cards, CARD, 'no other card');
     } finally {
@@ -1052,6 +1053,7 @@ for (const [how, goes] of /** @type {[string, boolean][]} */ ([['Koe leaves Live
         await until(() => k.agent.live.listening, 5000);
         await wait(SETTLE_MS);
         assert.deepEqual(answers(k), [], 'it was let go with the pathway');
+        assert.deepEqual(setups(k), ['fresh', 'fresh'], 'and the handle with it: a resumed session would hold her call open');
       } else {
         await soon(async () => answers(k).length > 0, 10_000);
         inRightAfterSetup(k);
@@ -1118,6 +1120,29 @@ test('her lookup ends while away, a note waits for the page: the resumed session
 });
 
 // A held answer is sent into one session only: a later session of that conversation (another away and back, a tap) is sent nothing of it.
+// A drop of the session that took the answer, right after, and its connecting again: the answer is not sent into that one too (it went with the first connection only).
+test('her lookup ends while away, its answer goes into the session that comes back; that session drops and connects again: the answer is not sent again', async () => {
+  const k = await liveKit([LOOKUP, NEXT]);
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    hidden(k, false);
+    await soon(async () => answers(k).length > 0, 10_000);
+    k.server.close(1001, 'Connection lost.');
+    await soon(async () => k.server.connections().length === 3 && k.agent.live.state === 'open', 15_000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(setups(k), ['fresh', 'resume', 'resume']);
+    assert.deepEqual(answers(k), ['list'], 'once');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
 test('her lookup ends while away, its answer goes into the session that comes back; away again and back with a tap: that session gets no second copy', async () => {
   const k = await liveKit([LOOKUP, NEXT]);
   const c = calls(k);
