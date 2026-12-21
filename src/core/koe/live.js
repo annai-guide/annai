@@ -348,9 +348,9 @@ export class LiveKoe {
   /** How many of her tool calls run, whatever work they are for. */
   get #tools() { return this.#calls.length; }
   /**
-   * Her calls' answers that came with no session of this conversation open, where the provider gives resume handles (#tool): sent into the next one right after its setupComplete (#connect; spec §10.8).
-   * Let go with #letGoOfHandle (a close that drops the handle, another model next) and once older than HELD_MS (#heldYet, at a connect and the page's return); a handle that goes otherwise (a fresh
-   * reconnect, changed instructions, a refused resume) leaves them.
+   * Her calls' answers that came with no session of this conversation open, where the provider gives resume handles (#tool): sent into the next one once it is set up, after annai's own voice when that is
+   * speaking (#connect; spec §10.8). Let go with #letGoOfHandle (a close that drops the handle, another model next) and once older than HELD_MS (#heldYet, at a connect, as an answer arrives and at the page's
+   * return); a handle that goes otherwise (a fresh reconnect, changed instructions, a refused resume) keeps them.
    * @type {{ answer: (s: LiveSession) => void, silent: boolean, at: number }[]}
    */
   #held = [];
@@ -602,7 +602,8 @@ export class LiveKoe {
 
   /**
    * One connection, ready, its events handled while it is the session's; none once a close let go of its generation. settle: what an open waits for once the socket is up (annai's own voice, begun meanwhile,
-   * finishes first: the session hasn't let go of the speech pipeline yet); nothing goes in before it ends, and a close in it lets the connection go with her held answers still held.
+   * finishes first: the session hasn't let go of the speech pipeline yet); nothing goes in before it ends. A close in it lets the connection go: one that keeps the handle (the page going away, voice going
+   * off) leaves her held answers held, one that drops it (the Stop, her sleep, Koe leaving Live) lets them go; a drop leaves them to its reconnect.
    * @param {string} id @param {string | undefined} resume @param {string} why @param {number} gen @param {() => Promise<void> | null | undefined} [settle] @returns {Promise<LiveSession | null>}
    */
   async #connect(id, resume, why, gen, settle) {
@@ -858,10 +859,10 @@ export class LiveKoe {
     this.#stopped = false;
     clearTimeout(this.#hearFirst);
     this.#hearFirst = null;
-    const drops = forget || ASLEEP.includes(why) || leaves; // the user stopped it, Kokoro did (her sleep), or Koe left Live or the spend ran out with a call kept: the next one starts fresh, with the last lines
+    const drops = forget || ASLEEP.includes(why) || leaves; // Start fresh, Erase or another conversation (forget), the Stop or her sleep (ASLEEP), or Koe left Live or the spend ran out with a call kept: the next one starts fresh, with the last lines
     if (drops) {
       // Aborted but for her sleep and the closes above: every close the traveller makes (the Stop, Start fresh, Erase) says so with `stopped` (#runCall's STOPPED); another conversation opening leaves the plain abort.
-      // Each call that runs, whatever work it is for: Koe leaving Live, the spend, her sleep or another model next left one running.
+      // Every call still running is aborted here, whatever work it is for, those Koe leaving Live, the spend, her sleep or another model next left running included (their own closes abort none).
       if (why !== 'sleep' && !stops) {
         const reason = why === 'switch' ? undefined : Object.assign(new DOMException(STOPPED, 'AbortError'), { stopped: true });
         this.#work.abort(reason);
