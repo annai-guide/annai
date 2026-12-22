@@ -108,6 +108,59 @@ test('the last line names who answered, each once: Cloudflare alone only when ev
   assert.equal((await check(r.dir, wrong)).out, `${wrong} differs from this release in 1 place(s) (answered by cloudflare)\n`);
 });
 
+test('told a release folder it compares with that one, whatever folder it stands in; a folder that is no release is said to be none', async (t) => {
+  const own = await release(t);
+  const other = await release(t);
+  other.files['src/app.js'] = '// the app of another release';
+  await writeFile(join(other.dir, 'src/app.js'), other.files['src/app.js']);
+  let asked = 0;
+  const origin = await serve(t, other, () => { asked++; return false; });
+  assert.deepEqual(await check(own.dir, origin, other.dir), { code: 0, out: `${origin} serves this release: 8 files, their bytes and headers, and both redirect rules (answered by an unnamed server)\n`, err: '' });
+  assert.equal((await check(own.dir, origin)).code, 1, "with no folder named, it is the script's own");
+  asked = 0;
+  // A folder of a release without its list of files, as one typed one level too high.
+  const none = join(other.dir, 'src');
+  assert.deepEqual(await check(own.dir, origin, none), { code: 2, out: '', err: `${none} is no release of annai: it has no shell.json\n` });
+  assert.equal(asked, 0);
+});
+
+test("the files are asked several at once, and what differs is still named in the files' order", async (t) => {
+  const r = await release(t);
+  // 24 more, so there are 33 paths with "/": two groups of 16 and one of 1, then the share by itself.
+  for (let i = 10; i < 34; i++) {
+    r.files[`catalog/more-${i}.json`] = `{"n":${i}}`;
+    await writeFile(join(r.dir, `catalog/more-${i}.json`), r.files[`catalog/more-${i}.json`]);
+  }
+  // Answers are held until nothing new has come for half a second: what waits then is what was asked at once. "/" is answered last of
+  // its group, so a report in the order the answers come would name it after /sw.js, which is asked after it.
+  /** @type {{ path: string, res: http.ServerResponse }[]} */
+  let waiting = [];
+  /** @type {number[]} */
+  const groups = [];
+  let quiet = setTimeout(() => {}, 0);
+  const answer = (/** @type {{ path: string, res: http.ServerResponse }} */ { path, res }) => {
+    if (path === '/share-target') res.writeHead(303, { Location: '/#/import' }).end();
+    else if (path === '/' || path === '/sw.js') res.end('other');
+    else res.end(r.files[path.slice(1)]);
+  };
+  const origin = await serve(t, r, (path, res) => {
+    waiting.push({ path, res });
+    clearTimeout(quiet);
+    quiet = setTimeout(() => {
+      const group = waiting;
+      waiting = [];
+      groups.push(group.length);
+      for (const one of group.filter((w) => w.path !== '/')) answer(one);
+      for (const one of group.filter((w) => w.path === '/')) setTimeout(answer, 100, one);
+    }, 500);
+    return true;
+  });
+  const { code, out, err } = await check(r.dir, origin);
+  assert.equal(err, `/: other bytes than this release's (5, not 23)\n/sw.js: other bytes than this release's (5, not 13)\n`);
+  assert.deepEqual([code, out], [1, `${origin} differs from this release in 2 place(s) (answered by an unnamed server)\n`]);
+  assert.deepEqual(groups, [16, 16, 1, 1]);
+});
+
 test('an address that does not answer is no difference: the check says it could not look', async (t) => {
   const { dir } = await release(t);
   // Port 9 (discard): nothing listens there.
