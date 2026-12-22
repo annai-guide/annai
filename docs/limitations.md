@@ -1189,12 +1189,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller who lists such a pair reports it; what fixes it for a traveller today: Settings → Languages, "Shiori answers in" set to that language.
 - **Approved:** chief's decision, 2026-11-17 (C100; not the user's words), on the proposal "Accept it as a known limitation (Recommended)".
 
-### Her reply to the "you haven't answered" cue can still be private text
-- **Kind:** deferred.
-- **What the user sees:** after answering her question card, if her reply showed nothing and the cue followed, in about 1 of 9 forced runs she answered again in plain text the user never sees, and "Shiori didn't answer" showed.
-- **Why:** the cue says only speak, show and ask reach the user; a model can still write plain text.
-- **Revisit when:** the next version: firmer cue words, measured on the ask-owed run's forced set.
-
 ### Photo encoder plugins
 - **Kind:** deferred.
 - **What the user sees:** a model that takes photos only in a format this browser can't make (AVIF or JPEG XL anywhere, WebP on an iPhone) is sent the photo and refuses it: the next model in the role's list is then tried, and a card says "This model takes photos only as AVIF, which this browser can't make. Try another model in Settings → Models." On an iPhone, photos go as JPEG (or PNG when a model asks for it), since Safari writes no WebP (Settings → Photos says so).
