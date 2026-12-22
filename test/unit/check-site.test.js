@@ -56,7 +56,7 @@ test("home's own server serves the release it stands in, file for file", async (
     child.stdout.on('data', (d) => resolve(/http:\/\/[\d.:]+/.exec(String(d))[0]));
     child.once('exit', () => reject(new Error('serve.mjs exited')));
   });
-  assert.deepEqual(await check(dir, origin), { code: 0, out: `${origin} serves this release: 8 files, their bytes and headers, and both redirect rules\n`, err: '' });
+  assert.deepEqual(await check(dir, origin), { code: 0, out: `${origin} serves this release: 8 files, their bytes and headers, and both redirect rules (answered by an unnamed server)\n`, err: '' });
 });
 
 test('each difference is named: other bytes, a file not there, a page answered by a redirect, a header missing or added to, a share sent elsewhere', async (t) => {
@@ -80,7 +80,7 @@ test('each difference is named: other bytes, a file not there, a page answered b
     "/src/app.js: other bytes than this release's (32, not 10)",
     "/src/ui/grounding.html: no Content-Security-Policy, not default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'self'; frame-ancestors 'self'",
   ]);
-  assert.equal(out, `${origin} differs from this release in 6 place(s)\n`);
+  assert.equal(out, `${origin} differs from this release in 6 place(s) (answered by an unnamed server)\n`);
 });
 
 test('run through a linked folder, as by way of "current", it still asks, and names a share answered with another status', async (t) => {
@@ -93,8 +93,19 @@ test('run through a linked folder, as by way of "current", it still asks, and na
     return res.writableEnded;
   });
   assert.deepEqual(await check(join(at, 'current'), origin), {
-    code: 1, out: `${origin} differs from this release in 1 place(s)\n`, err: '/share-target: 307 to /#/import, not 303 to /#/import\n',
+    code: 1, out: `${origin} differs from this release in 1 place(s) (answered by an unnamed server)\n`, err: '/share-target: 307 to /#/import, not 303 to /#/import\n',
   });
+});
+
+test('the last line names who answered, each once: Cloudflare alone only when every answer was its own', async (t) => {
+  const r = await release(t);
+  const all = await serve(t, r, (_, res) => { res.setHeader('Server', 'cloudflare'); return false; });
+  assert.deepEqual(await check(r.dir, all), { code: 0, out: `${all} serves this release: 8 files, their bytes and headers, and both redirect rules (answered by cloudflare)\n`, err: '' });
+  // The share is asked for last: it alone came from elsewhere, as when the name's address changes under way.
+  const most = await serve(t, r, (path, res) => { if (path !== '/share-target') res.setHeader('Server', 'cloudflare'); return false; });
+  assert.match((await check(r.dir, most)).out, / \(answered by cloudflare and an unnamed server\)\n$/);
+  const wrong = await serve(t, r, (path, res) => { res.setHeader('Server', 'cloudflare'); if (path === '/sw.js') res.end('// the worker before'); return res.writableEnded; });
+  assert.equal((await check(r.dir, wrong)).out, `${wrong} differs from this release in 1 place(s) (answered by cloudflare)\n`);
 });
 
 test('an address that does not answer is no difference: the check says it could not look', async (t) => {
