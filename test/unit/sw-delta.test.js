@@ -498,7 +498,7 @@ test('on a nearly full phone, what a failed install left does not hide the versi
 });
 
 test('a try after a failed one writes only what its cache lacks: a full phone has no room to write the shell twice', async () => {
-  const p = phone();
+  const p = phone({ languages: ['ja-JP'] });
   p.ship('aaaaaaaaaaaa');
   await p.install('aaaaaaaaaaaa');
   p.site.set('/src/core/sun.js', 'the sun, version B');
@@ -573,13 +573,17 @@ test("an activate that deletes this version's cache while it still reads what to
   p.still.set('/src/core/sun.js', 'the sun, version B');
   await assert.rejects(p.install('cccccccccccc'), /sun\.js/); // C's cache: everything but sun.js
   p.still.clear();
-  // C tries again, reads what its own cache holds, and goes on to B's. Restart now brings B in there: its activate deletes the others.
+  // C tries again, reads what its own cache holds, and goes on to B's. Restart now brings B in there, once: its activate deletes the
+  // others.
+  let restarted = false;
   p.hooks.onRead = (name) => {
-    if (name === C('bbbbbbbbbbbb')) for (const other of [...p.stores.keys()]) if (other !== name) p.stores.delete(other);
+    if (restarted || name !== C('bbbbbbbbbbbb')) return;
+    restarted = true;
+    for (const other of [...p.stores.keys()]) if (other !== name) p.stores.delete(other);
   };
-  await assert.rejects(p.install('cccccccccccc'), /cache/);
+  await assert.rejects(p.install('cccccccccccc'), /cache was deleted/);
+  assert.equal(restarted, true);
   assert.deepEqual([...p.stores.keys()], [C('bbbbbbbbbbbb')]);
-  p.hooks.onRead = () => {};
   assert.deepEqual(await p.install('cccccccccccc'), only(['/src/core/sun.js']));
   whole(p, 'cccccccccccc');
 });
