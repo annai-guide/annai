@@ -1,8 +1,8 @@
 // A line the traveller sent into Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, a hand-over), then the page goes out of view (the
 // phone locked, another app in front) before anything of hers answered it: the session closes there (its microphone never runs unseen), and the line gets the card every other end
 // of a session gives it, "Koe's live voice was interrupted" with "If no answer comes, send your message again.", at that close and once. The page's close puts no line back: nothing says
-// the line again once the page is back, and no later session is sent it as an input (a fresh session's setup lists it with the conversation so far, as it lists every line; a resumed one, which the page's close
-// allows as it keeps the handle, goes on from the provider's own context, which holds it if it went into that session; a line main's silent-session rescue had put back goes in once back, as on main; main's rescue is untouched)
+// the line again once the page is back, and no later session is sent it as an input (the next session is fresh, and its setup lists it with the conversation so far, as it lists every line; a line main's
+// silent-session rescue, or a drop, had put back goes in once back)
 // (the user, 2026-11-21: "live voice does not work consistently"; chief's decisions C747, C765, C766 and C767, 2026-12-14, not the user's words: the known limitation "A line sent to Koe's
 // live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it"). The mark (live.js #asked) is set as the line goes in and ends where a reply
 // of hers answers a wait (#answers: her real words, her words before a call included, her turn ending, a card or a question shown), so a line she has begun to answer gets no card; the call
@@ -43,9 +43,12 @@ async function kit(turns, o) {
   };
   return k;
 }
-/** What the traveller is shown, after checking that it is all LiveKoe raised: no card hidden as a repeat, none raised and not shown. @param {any} k */
+/**
+ * What the traveller is shown, after checking that it is all LiveKoe raised: no card hidden as a repeat, none raised and not shown. Kokoro's own toast for work another conversation's
+ * opening cut (loop.js #paused) is left out: on a slow host her turn on the line still runs then, and the toast is true. @param {any} k
+ */
 function cards(k) {
-  const shown = notes(k);
+  const shown = notes(k).filter(([title]) => !title.startsWith('Shiori was in the middle of something'));
   assert.deepEqual(k.own, shown, 'the cards LiveKoe raised are the ones shown, each once');
   return shown;
 }

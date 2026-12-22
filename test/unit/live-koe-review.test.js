@@ -594,6 +594,7 @@ test('her live tool call whose return comes after the Stop, a new session and an
     await k.agent.live.idle();
     await marker(k, 'And that is all.'); // arrives after anything the session was sent before it
     assert.equal(answers(k).length, 0, 'the call that returned late answered nothing');
+    assert.notEqual(k.agent.live.view.name, 'thinking', 'and nothing she would say after it is due there');
   } finally {
     hidden(false);
     tool.release();
@@ -681,6 +682,7 @@ test('the page goes out of view during her live tool call and a tap opens a sess
     await k.agent.live.idle();
     await wait(200);
     assert.equal(answers(k).length, 0);
+    assert.notEqual(k.agent.live.view.name, 'thinking', 'nothing she would say after it is due in the session that is up');
   } finally {
     hidden(false);
     tool.release();

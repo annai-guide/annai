@@ -174,8 +174,8 @@ test('her sleep while her lookup runs: the lookup is no work of the dock\'s (a p
   }
 });
 
-// Only where the provider gives a resume handle (Gemini Live's) is her call's answer held: OpenAI Realtime has none, so a session that comes back never saw the call (community threads show its
-// "Tool call ID ... not found in conversation" error for an output; read, not run: whether a fresh session refuses one for a call it never saw is not known). There the answer goes nowhere.
+// Her call's answer goes nowhere once its session is gone, on any provider. On OpenAI Realtime, which has no handle, the session that comes back never saw the call either (community threads show
+// its "Tool call ID ... not found in conversation" error for an output; read, not run: whether a fresh session refuses one for a call it never saw is not known).
 test('OpenAI Realtime, no resume handle: her lookup ends while annai is away: its answer is not held (no dock Stop for it, no session for it, nothing sent later) (a pin)', async () => {
   const k = await liveKit([LOOKUP, NEXT], { live: { type: 'openai-realtime' } });
   const c = calls(k);
@@ -201,13 +201,11 @@ test('OpenAI Realtime, no resume handle: her lookup ends while annai is away: it
   }
 });
 
-// A silent call (show, ask, tell_kokoro, already_told, sleep) says nothing in a session of hers: its answer, held while away, opens no session by itself (page back, or a call that ended in view),
-// and goes in once a session opens for another reason, with no wait for words after it.
+// A silent call (show, ask, tell_kokoro, already_told, sleep): she says nothing after it.
 const SILENT_LOOK = { said: 'Let me look.', audio: tone(0.2), tool: { name: 'already_told', args: {} } };
 
 // What she was given (the recap asked aloud), or Kokoro's note in flight, for the lookup her call runs as the page goes out of view: the page's close puts it back, and the session that comes
-// back gets her call's answer first, then it again: in a resumed session once her words after the answer have come (here: once that wait, 1 s on this kit, has run out), in a fresh one at
-// once. What real Gemini did with the repeat is in spec §10.8 (Going on).
+// back, a fresh one, gets it again at once, and nothing of the call.
 const RECAP = { kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' };
 const RECAP_LOOK = { said: 'Let me pull up your recap.', audio: tone(0.2), tool: { name: 'list', args: { path: '/trip/' } } };
 const asked = (/** @type {any} */ k) => textsIn(k).filter((x) => x.includes('Tell the recap')).length;
@@ -501,7 +499,7 @@ test('her show runs as Koe leaves Live, the traveller\'s Stop comes, and it ends
   }
 });
 
-test('her lookup runs while annai is away and its model rests, and the return lets its handle go: the traveller\'s Stop stops it (a pin)', async () => {
+test('her lookup runs while annai is away and its model rests: the traveller\'s Stop stops it (a pin)', async () => {
   const k = await liveKit([LOOKUP, NEXT], { live: { second: true }, koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
   const c = calls(k);
   try {
@@ -521,7 +519,7 @@ test('her lookup runs while annai is away and its model rests, and the return le
   }
 });
 
-test('Koe leaves Live with nothing of hers open or held: the handle stays (a tap resumes) (a pin)', async () => {
+test('Koe leaves Live with nothing of hers open: the handle stays (a tap resumes) (a pin)', async () => {
   const k = await liveKit([LOOKUP, NEXT]);
   try {
     await k.voice.unlock();
@@ -538,7 +536,7 @@ test('Koe leaves Live with nothing of hers open or held: the handle stays (a tap
 });
 
 // The link drops while a session that opens waits for annai's own voice: that connection is gone, and annai connects again once the voice is over and the open with it (live.js #closed), so the
-// reminder is heard whole, one connection takes what waited (the held answer first), and a drop costs what it costs at any other time. Before, it asked for no model under the reminder ("not found") and closed.
+// reminder is heard whole, one connection takes what waited, and a drop costs what it costs at any other time. Before, it asked for no model under the reminder ("not found") and closed.
 // The reminder here is annai's real voice (Speaker), on the stand-in player, its clip played until ends() (or a stop).
 const ASK = 'When does the ferry leave?';
 const ANSWERED = { said: 'The ferry leaves at four.', audio: tone(0.2) };
@@ -1051,8 +1049,7 @@ for (const [why, call] of /** @type {[string, any][]} */ ([['pathway', { name: '
   });
 }
 
-// A model that rests with nothing of hers running leaves a handle the next model's session does not take (#start); a session still up that connects again keeps its own handle and answers;
-// with no session up and another model next, a held answer goes, as when the only model rests: nothing waits for a model.
+// A model that rests with nothing of hers running leaves a handle the next model's session does not take (#start).
 test('a model rests while its session is up with nothing of hers running (Halves closes it, the handle kept); a tap opens the next model: a fresh session, not the first one\'s handle', async () => {
   const k = await liveKit([LOOKUP, NEXT], { live: { second: true } });
   try {

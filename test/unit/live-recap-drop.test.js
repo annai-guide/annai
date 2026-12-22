@@ -1,13 +1,11 @@
 // A wake the live session was given to say with nothing owed (the recap asked aloud, a watch with no reminder) and a drop the session comes back from (the Deferred entry "A drop the
 // live session comes back from loses the rest of a recap Koe was saying", which this change closes; spec §10.8, Closing and Going on). What she was given is let go when the session
-// is at rest (live.js #given, #rest). The drop took her answer, still arriving, with it, and a resume after a drop in her answer says nothing by itself (real Gemini 3.8 Live, 2026-11-30), so a resume
-// that finds the session at rest has what she was given go in again from its start, as after the page was out of view; anything else due decides as with no drop (the entry's own
-// rule). What this file tests: what the branch changes: a drop in her answer while it is still arriving (the recap, a watch with no reminder, two drops in a row, a watch she owes a reminder
-// for with the recap in one text, a resume the provider refuses), a drop for good in the quiet tail of a line heard whole (it hands nothing on now: it narrows C332), and a GoAway; what stays as it was (an owed reminder alone, the wake's
-// own text still due, a call of hers running or the wait for what she says after its answer, the recap said whole and the session at rest, the quiet tail of a line heard whole at a
-// drop that comes back, the same with a line due, a tap during the reconnect); a line typed or spoken while the session connects again (answered, the recap not asked again; a tap or Start
-// fresh after it lets nothing come back); and, at a resume, the known limitation C332's kind (OpenAI Realtime). Then, behind a refused resume, a drop in her lookup's window
-// (the fresh session ends the wait for what she says after her call and is asked again; her call still running once it is up: its answer goes into that session).
+// is at rest (live.js #given, #rest). The drop took her answer, still arriving, with it, and the session that comes back is a fresh one, so what she was given goes in again from its start, as
+// after the page was out of view (live.js #goAgain; what they typed or said: live-goes-again.test.js). What this file tests: a drop in her answer while it is still arriving (the recap, a watch
+// with no reminder, two drops in a row, a watch she owes a reminder for with the recap in one text), a drop for good in the quiet tail of a line heard whole (it hands nothing on: it narrows
+// C332), and a GoAway; an owed reminder alone, the wake's own text still due, the recap said whole and the session at rest, the quiet tail of a line heard whole at a drop that comes back, the
+// same with a line due, the Stop during the reconnect; a line typed or spoken while the session connects again (answered, then the recap told once; the Stop or Start fresh after it lets
+// nothing come back); an answer on OpenAI Realtime to a line typed over the recap. Then a drop in her lookup's window (the recap goes in again, and nothing of the call into the fresh session).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
@@ -23,7 +21,7 @@ const MUSEUM = { kind: 'trigger', text: 'Your watch fired: the museum opens at t
 const BRIDGE = { kind: 'trigger', text: 'Your watch fired: the old bridge is near.', fallbacks: [{ watch: 'bridge', text: 'The old bridge is near.' }] };
 const SAID = 'Recap: the museum, the bridge, the bay, and the long drive home along the coast.';
 const AGAIN = 'Recap: the museum, the bridge and the bay.';
-/** The link drops, as in a dead spot: a network kind, so the session connects again with its handle and no model rests (U161). @param {any} k */
+/** The link drops, as in a dead spot: a network kind, so the session connects again, fresh, and no model rests (U161). @param {any} k */
 const drop = (k) => k.server.close(1001, 'Connection lost.');
 /** The session is back: its n-th connection open at the stand-in, the one before gone. @param {any} k @param {number} [n] */
 const back = (k, n = 2) => soon(async () => k.server.connections().length === n && k.server.openCount() === 1 && k.agent.live.state === 'open', 10_000);
@@ -31,7 +29,7 @@ const back = (k, n = 2) => soon(async () => k.server.connections().length === n 
 const settled = () => new Promise((r) => setTimeout(r, 30));
 /** The text turns the session got that carry these words, of either flavour. @param {any} k @param {string} words */
 const given = (k, words) => textsIn(k).filter((x) => x.includes(words)).length;
-/** Everything settled, twice: a resume, and the turn it starts. @param {any} k */
+/** Everything settled, twice: a session that comes back, and the turn it starts. @param {any} k */
 const quiet = async (k) => {
   await settled();
   await idleAtOnce(k);
@@ -108,7 +106,7 @@ for (const [what, wake, words, said, again] of /** @type {[string, any, string, 
   });
 }
 
-// Two drops in a row, each in her answer: each resume asks it again from its start, and the last answer, said whole, lets it go.
+// Two drops in a row, each in her answer: each session that comes back is asked it again from its start, and the last answer, said whole, lets it go.
 test('Koe live: the session drops twice while she says the recap asked aloud, coming back each time: it is asked again each time, said whole the last, and nothing more', async () => {
   const k = await liveKit([{ said: SAID, audio: tone(5), ...ARRIVING }, { said: SAID, audio: tone(5), ...ARRIVING }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {
@@ -123,7 +121,7 @@ test('Koe live: the session drops twice while she says the recap asked aloud, co
     await back(k, 3);
     await soon(async () => (await hers(k)).length === 3, 10_000);
     await quiet(k);
-    assert.equal(given(k, 'Tell the recap'), 3, 'asked again at each resume, once');
+    assert.equal(given(k, 'Tell the recap'), 3, 'asked again at each new session, once');
     assert.deepEqual((await hers(k)).map((l) => l.cut), [true, true, false], 'cut twice, then said whole');
     assert.deepEqual(seen, [], 'nothing was handed on');
     k.agent.live.close('quiet'); // a close that hands on what is still held
@@ -136,8 +134,7 @@ test('Koe live: the session drops twice while she says the recap asked aloud, co
 
 // The pins of what stays as it was.
 
-// Her answer had not begun at the drop: the wait for it carries over to the connection that comes back (#due), and with nothing from it in 8 s a fresh session gets the
-// text again (#silent), as with no drop. Had the resume also put the recap back to wait, it would (by reading, not run) go in a third time and be said twice.
+// Her answer had not begun at the drop: the recap goes in again as the fresh session comes up, once (#goAgain lets go of the old wait, or #silent would send it a third time 8 s later).
 test('Koe live: the session drops after the recap asked aloud went in and before her answer began, and comes back: it is said once, never twice', async () => {
   const k = await liveKit([{ said: SAID, audio: tone(5), delayMs: 3000 }, { said: AGAIN, audio: tone(0.3) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {
@@ -160,8 +157,8 @@ test('Koe live: the session drops after the recap asked aloud went in and before
   }
 });
 
-// A watch whose reminder she owes, and the recap, went in as one text; the drop comes before her answer. The reminder goes in again at the resume (#again, which lets the wait
-// for that text go), and the recap with it: before, the resume found the session at rest and let the recap go, and only the reminder went in again.
+// A watch whose reminder she owes, and the recap, went in as one text; the drop comes before her answer. The reminder goes in again in the session that comes back (#again), and the recap
+// with it, as one text.
 test('Koe live: a watch she owes a reminder for and the recap asked aloud went in as one text, the session drops before her answer and comes back: both go in again, once', async () => {
   const k = await liveKit([{ said: SAID, audio: tone(5), delayMs: 3000 }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {
@@ -186,7 +183,7 @@ test('Koe live: a watch she owes a reminder for and the recap asked aloud went i
   }
 });
 
-// A watch whose reminder she owes: #again had it go in again at a resume already, and the resume adds nothing: it goes in once more, never twice.
+// A watch whose reminder she owes: #again has it go in again, and #goAgain adds nothing: it goes in once more, never twice.
 test('Koe live: the session drops while she says a watch she owes a reminder for, and comes back: it goes in again once', async () => {
   const k = await liveKit([{ said: SAID, audio: tone(5), ...ARRIVING }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {
@@ -257,8 +254,7 @@ for (const [how, after] of /** @type {[string, (k: any) => Promise<unknown>][]} 
   });
 }
 
-// The same quiet tail with a line due in it (a line typed there): the session is not at rest at the drop or at the resume, so nothing goes back: the recap was heard whole, and it is told
-// once. The resumed session says nothing to the line, a fresh one gets it after 8 seconds (#silent) and answers it.
+// The same quiet tail with a line due in it (a line typed there): the line goes in again as the fresh session comes up, and the recap, heard whole before it, does not: it is told once.
 test('Koe live: the session said the recap asked aloud whole, a line is typed in the quiet tail of her sound, and the session drops and comes back before it is answered: the recap is told once', async () => {
   const k = await liveKit([{ said: SAID, audio: join(tone(0.4), zeros(1.5)), endAt: 500 }, { silent: true }, { said: 'Ten, every day.', audio: tone(0.3) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, kokoro: [{ rules: [{ match: '.', reply: asleep }] }], koe: { type: [asleep, asleep, asleep] } });
   try {
@@ -318,9 +314,9 @@ test('Koe live: the session drops while she says the recap asked aloud, and the 
   }
 });
 
-// The kind of the known limitation "With Koe · Realtime, a recap Koe has just said can be told a second time when the live session closes before it has come to rest" (C332), at a resume: OpenAI
-// Realtime answers one response at a time, so a line typed while she says the recap is answered after it, whole; the drop in that answer takes it with it, the resume finds
-// the session at rest, and the recap goes in again: told once more, as a close there hands it on. Never more than once more.
+// The kind of the known limitation "With Koe · Realtime, a recap Koe has just said can be told a second time when the live session closes before it has come to rest" (C332): OpenAI
+// Realtime answers one response at a time, so a line typed while she says the recap is answered after it, whole; a close in that answer hands the recap on, but a drop the session comes back
+// from does not (since 2026-12-22): the line goes in again, alone.
 // Her answer to the line is 12 s long, so that the stand-in (0.4 of real time: 4.8 s) is still making it as the link drops, about 2.6 s after it began: one all made is said to its end.
 test('OpenAI Realtime: the session says the recap asked aloud whole, a line typed meanwhile is answered next, and the session drops in that answer and comes back: the line goes in again, and the recap is told once', async () => {
   const k = await liveKit([{ said: SAID, audio: tone(3) }, { said: 'Yes, until ten tonight, and the line is short.', audio: tone(12) }, { said: 'Yes, until ten tonight.', audio: tone(0.3) }, { said: 'Fine.', audio: tone(0.2) }], { pace: 0.4, live: { type: 'openai-realtime' }, koe: { type: [asleep, asleep, asleep] } });
@@ -543,7 +539,7 @@ for (const [what, when] of /** @type {[string, 'answered' | 'before' | 'after'][
   });
 }
 
-// A GoAway moves the session with its handle (#reconnect('goaway')), as a drop does: the reminder and the recap went in as one text and her answer had not begun, so both go in
+// A GoAway moves the session with its handle (#reconnect('goaway')): the reminder and the recap went in as one text and her answer had not begun, so both go in
 // again as one text; the wait for the text, which the reminder's owed word ends (#again), carries nothing over.
 test('Koe live: a GoAway comes after a reminder she owes and the recap asked aloud went in as one text and before her answer: both go in again, once, as one text', async () => {
   const k = await liveKit([{ said: 'Hello.', delayMs: 400, goAway: 5 }, { said: SAID, audio: tone(0.3), delayMs: 2500 }, { said: AGAIN, audio: tone(0.3) }, { said: 'Third.', audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });

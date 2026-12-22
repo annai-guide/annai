@@ -127,12 +127,12 @@ test('a tap in the gap, in the wait for what she says after a lookup: it cuts he
   await k.agent.send('Is the museum open?');
   await soon(async () => got(k, 'toolResponse').length === 1 && (await words(k)).length === 1, 10_000);
   drop(k);
-  await wait(20);
+  await until(() => k.agent.live.busy && k.server.openCount() === 0, 5000); // the page has noticed: the tap finds no connection
   assert.equal(k.agent.tap(), 'cut');
   await back(k);
-  await wait(400);
-  assert.deepEqual([setups(k), askedAloud(k)], [['fresh', 'fresh'], 0]);
-}));
+  await wait(2400); // past the floor the tap gives
+  assert.deepEqual([setups(k), textsIn(k).length], [['fresh', 'fresh'], 1]);
+}, { secondMs: 1000 }));
 
 test("annai's own words told her (fyi), and the link drops before anything came back: the fresh session is asked nothing, as silence answers them", () => live([
   { said: ANSWER, audio: tone(0.3) },
@@ -195,10 +195,10 @@ test('voice goes off in the middle of her turn: the next session is fresh', () =
 
 // OpenAI Realtime has no handle: its session after a drop was fresh already, and now gets what was owed too, by the same path.
 for (const [what, turns] of /** @type {[string, any[]][]} */ ([
-  ['a line typed, her answer begun and none of it heard', [{ said: 'Never sent.', audio: tone(0.3), delayMs: 3000 }]],
-  ['a lookup answered, her words after it still due', [{ said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400, andThen: true }, { said: 'Never sent.', audio: tone(0.3), delayMs: 3000 }]],
+  ['a line typed, and her answer to it still being made', [{ said: 'Never said whole.', audio: tone(12) }]],
+  ['a lookup answered, and her words after it still being made', [{ said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400, andThen: true }, { said: 'Never said whole.', audio: tone(12) }]],
 ])) {
-  test(`OpenAI Realtime, ${what}, and the link drops: the next session gets it again at once, once, and she answers`, async () => {
+  test(`OpenAI Realtime, ${what}, and the link drops: the next session gets their line again at once, once, and she answers`, async () => {
     const k = await liveKit([...turns, { said: ANSWER, audio: tone(0.3) }], { pace: 1, koe: KOE, live: { type: 'openai-realtime' } });
     try {
       k.platform.streamSpeed = 1;

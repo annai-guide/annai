@@ -937,7 +937,7 @@ test('a drop while the user speaks: what they had said goes into the fresh sessi
   }
 });
 
-test("a drop that can't resume after the provider's server error: its model rests, Kokoro is told, and the next model down Koe's list finishes the answer through the speech pipeline (the design, \"Failures\")", async () => {
+test("a drop annai can't connect again after, a server error of the provider's: its model rests, Kokoro is told, and the next model down Koe's list finishes the answer through the speech pipeline (the design, \"Failures\")", async () => {
   const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5), ...ARRIVING }], {
     pace: 1,
     koe: { talk: { rules: [{ match: 'the live session dropped', reply: { toolCalls: [{ name: 'speak', input: { text: 'Sorry, we got cut off: it has a view south along the coast.' } }, { name: 'sleep', input: {} }] } }] } },
@@ -949,7 +949,7 @@ test("a drop that can't resume after the provider's server error: its model rest
     await until(() => k.agent.live.view.name === 'speaking');
     await new Promise((r) => setTimeout(r, 500));
     k.server.close(1011, 'Internal error.'); // the provider's own failure, which rests the model (U161)
-    await k.server.stop(); // gone: no resuming
+    await k.server.stop(); // gone: nothing to connect to
     await soon(async () => (await k.events(['out.speak'])).length === 2, 5000);
     await idleAtOnce(k);
     const said = (await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text.replace(/^(.{12}).*✂$/, '$1…✂'), Boolean(e.data.live), Boolean(e.data.voice)]);
@@ -966,7 +966,7 @@ test("a drop that can't resume after the provider's server error: its model rest
   }
 });
 
-test("a drop that can't resume after the provider's server error, with no model after it: Koe is down, and Kokoro finishes the answer", async () => {
+test("a drop annai can't connect again after, a server error of the provider's, with no model after it: Koe is down, and Kokoro finishes the answer", async () => {
   const k = await liveKit([{ said: 'The drive to Carmel takes about an hour along the coast road, with views all the way.', audio: tone(5), ...ARRIVING }], {
     pace: 1,
     kokoro: [{ rules: [{ match: "Koe can't speak", reply: { toolCalls: [{ name: 'speak', input: { text: 'We lost the line: about an hour.' } }, { name: 'sleep', input: {} }] } }, { match: '.', reply: sleep }] }],
@@ -1001,7 +1001,7 @@ test("a drop the link can't come back from rests nothing: Kokoro is told, Koe st
     k.agent.send('What is Nepenthe?');
     await until(() => k.agent.live.view.name === 'speaking');
     await new Promise((r) => setTimeout(r, 500));
-    await k.server.stop(); // gone: no resuming, and no word from the provider
+    await k.server.stop(); // gone: nothing to connect to, and no word from the provider
     await soon(async () => (await k.events(['halves'])).some((/** @type {any} */ e) => e.data.state === 'live-dropped'), 5000);
     await idleAtOnce(k);
     await new Promise((r) => setTimeout(r, 300));
@@ -1289,7 +1289,7 @@ test("the stall is only for a protocol whose transcript streams in as the user s
   }
 });
 
-test('a drop mid-turn lets go of the stall timer: the resumed session\'s turn is not cut by the old one (review M2 d)', async () => {
+test('a drop mid-turn lets go of the stall timer: the next session\'s turn is not cut by the old one (review M2 d)', async () => {
   const k = await liveKit([{ heard: 'Where should we eat?', heardAt: 1200, said: 'A taco stand.', audio: tone(0.3) }], { pace: 1, live: { tunables: { heardLive: true } } });
   try {
     const lunch = await clip('where-lunch');
@@ -1299,13 +1299,13 @@ test('a drop mid-turn lets go of the stall timer: the resumed session\'s turn is
     let dropped = false;
     const started = Date.now();
     await feedLive(k, gatedRoom(lunch, 6.5), () => {
-      // Once the transcript came (the stall's timer runs), the connection drops; the resumed one sends none.
+      // Once the transcript came (the stall's timer runs), the connection drops; the turn goes on in the next one.
       if (!dropped && Date.now() - started > 2500) {
         dropped = true;
         k.server.close(1001, 'Going away.');
       }
     });
-    assert.equal(k.server.connections().length, 2, 'resumed');
+    assert.equal(k.server.connections().length, 2, 'connected again');
     assert.ok(!(await turnEnds(k)).includes('transcript'), JSON.stringify(await turnEnds(k)));
   } finally {
     await k.done();
