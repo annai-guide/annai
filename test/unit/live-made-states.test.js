@@ -490,3 +490,108 @@ test('Koe live: one still arriving at the drop is cut at once, and annai connect
   await back(k);
   assert.deepEqual([k.platform.streams[0].stopped, (await hers(k)).map((l) => l.cut)], [true, [true]]);
 }));
+
+// With the connection gone what waits to sound had all arrived: whoever cuts in on it, it is written (#cutIn), never let go.
+test('Koe live: her answer is held a moment after the traveller\'s words, the link gone, and they speak again: the answer is written, and what they then say is answered', async () => {
+  const k = await liveKit([{ heard: ASK, said: ANSWER, audio: tone(0.6) }, { heard: 'And the bay?', said: NEXT, audio: tone(0.3) }], { pace: 0, koe: KOE, agent: { secondMs: 1000 } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await say(k, 'where-eat');
+    await soon(async () => k.server.ended() === 1, 5000);
+    await wait(80);
+    drop(k);
+    await soon(async () => k.server.openCount() === 0, 5000);
+    await wait(50);
+    assert.deepEqual([k.platform.streams.length, await hers(k)], [0, []], 'it waits still');
+    await say(k, 'gas-station');
+    await soon(async () => (await hers(k)).length === 2, 15_000);
+    assert.deepEqual(await hers(k), [...WHOLE, { text: NEXT, cut: false }], 'neither is lost');
+  } finally {
+    await k.done();
+  }
+});
+
+test('Koe live: her answer waits behind annai\'s own voice, the link gone, and an urgent note comes: the answer is written, and the note is said', async () => {
+  const k = await liveKit([{ said: ANSWER, audio: tone(0.6), delayMs: 300 }, { said: FOR_USER, audio: tone(0.3) }], { pace: 0, voice: { playMs: 4000 }, koe: KOE });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    await k.agent.send(ASK);
+    await soon(async () => got(k, 'clientContent').length === 1, 5000);
+    const reminder = k.voice.say('Your reminder, whole.').catch(() => {});
+    await soon(async () => k.server.ended() === 1, 5000);
+    await wait(150);
+    drop(k);
+    await soon(async () => k.server.openCount() === 0, 5000);
+    await wait(50);
+    assert.deepEqual([k.platform.streams.length, await hers(k)], [0, []], 'it waits still');
+    await k.agent.channel.send('kokoro', NOTE, 'immediate', 'tool', undefined, undefined, FOR_USER);
+    await reminder;
+    await soon(async () => (await hers(k)).length === 2, 15_000);
+    assert.deepEqual(await hers(k), [...WHOLE, { text: FOR_USER, cut: false }], 'neither is lost');
+  } finally {
+    await k.done();
+  }
+});
+
+test('Koe live: two of her finished lines wait behind one whose sound gets stuck after a drop: each is written, and annai connects again', async () => {
+  const k = await liveKit([{ said: 'Line one is long.', audio: tone(4), endAt: 100 }], { pace: 1, koe: KOE });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    await k.agent.send(ASK);
+    await soon(async () => k.platform.streams.length === 1, 10_000);
+    await wait(400);
+    k.server.goOn({ said: 'Line two.', audio: tone(0.4), endAt: 50 });
+    await wait(300);
+    k.server.goOn({ said: 'Line three.', audio: tone(0.4), endAt: 50 });
+    await wait(300);
+    drop(k);
+    await wait(200);
+    k.platform.streams[0].stall(); // a call comes in
+    await back(k);
+    await soon(async () => (await hers(k)).length === 3, 10_000);
+    assert.deepEqual((await hers(k)).map((l) => l.text), ['Line one is long.', 'Line two.', 'Line three.']);
+  } finally {
+    await k.done();
+  }
+});
+
+// A provider's refusal rests her model when annai gives up on it, not while it is about to connect again: a rest at the close had Halves close Live under her voice at
+// the next thing that read Koe's way, a typed line say.
+for (const connects of [true, false]) {
+  test(`Koe live: a server error while she speaks on, then a typed line, and the try ${connects ? 'connects: Live answers the line, and nothing rests' : 'fails for the link: the model rests'}`, async () => {
+    const chat = { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Chat here.' } }, ...asleep.toolCalls] } }] };
+    const k = await liveKit([{ said: ANSWER, audio: tone(3) }, { said: NEXT, audio: tone(0.3) }], { pace: 1, koe: { talk: chat } });
+    try {
+      k.platform.streamSpeed = 1;
+      await k.voice.unlock();
+      await k.agent.send(ASK);
+      await until(() => k.agent.live.view.name === 'speaking', 30_000);
+      await wait(600);
+      k.server.close(1011, 'Internal error.');
+      await soon(async () => k.server.openCount() === 0, 5000);
+      if (!connects) await k.server.stop();
+      await wait(50);
+      await k.agent.send('And the bay?');
+      const resting = () => k.notices.some((/** @type {any} */ n) => n.title === 'Live is resting; Koe · Chat is answering');
+      if (connects) {
+        await soon(async () => (await hers(k)).some((l) => l.text === NEXT), 15_000);
+        await idleAtOnce(k);
+        assert.deepEqual([links(k), k.llm.bench.until('m-live') > Date.now(), resting()], [2, false, false]);
+      } else {
+        await until(() => k.agent.live.state === 'closed', 15_000);
+        await soon(async () => resting(), 5000);
+        await idleAtOnce(k);
+        assert.equal(k.llm.bench.until('m-live') > Date.now(), true);
+      }
+    } finally {
+      await k.done();
+    }
+  });
+}
