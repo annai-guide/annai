@@ -44,7 +44,7 @@ async function compare(address, dir) {
   return { files: names.length, wrong };
 }
 
-// A program only: no test for "run as one", which is false through a linked folder such as "current" and would check nothing.
+// Always run as a program, never imported. No guard for that: the usual one is false through a linked folder such as "current".
 const typed = process.argv[2];
 if (!typed) {
   console.error('Which address? node scripts/check-site.mjs <address>');

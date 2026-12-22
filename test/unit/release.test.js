@@ -135,7 +135,7 @@ test('an upload that fails stops the release with home as it was, and says how t
   assert.equal(again.current, `releases/${m.now}`);
 });
 
-test('a token file that does not hold the token alone stops the release before anything is written, and the token shows nowhere', async (t) => {
+test('a token file that does not hold the token alone stops the release with nothing copied or switched, and the token shows nowhere', async (t) => {
   const m = await standInMachine(t);
   const folder = join(m.dir, 'a folder');
   await mkdir(folder);

@@ -40,8 +40,8 @@ token_file=$(git -C "$REPO" config --type=path annai.cloudflareTokenFile) || [ $
 if [ -z "$token_file" ]; then
   echo "Not uploaded to Cloudflare: this machine names no token for it (README, Deploying)"
 else
-  # The file holds the token and nothing else: given more, wrangler prints all of it in an error. It is judged here, before anything
-  # is written, and from the folder the release was started in.
+  # The file holds the token and nothing else: given more, wrangler prints all of it in an error. It is judged first, so a refused one
+  # leaves an older release's folder as it was, and from the folder the release was started in.
   [ -f "$token_file" ] && [ "$(wc -w < "$token_file")" -eq 1 ] \
     || { echo "Nothing was switched: git config annai.cloudflareTokenFile must give the full path of a file that holds the token and nothing else" >&2; exit 1; }
   cf_token=$(tr -d '[:space:]' < "$token_file")
