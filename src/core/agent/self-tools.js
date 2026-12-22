@@ -138,13 +138,31 @@ async function mediaParts(store, scope, output) {
   return { parts, lost };
 }
 
+/** A text as recall compares it: small letters, no accents, full and half width alike. @param {string} s */
+const plain = (s) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase();
+/** A letter or digit of a language that puts spaces between words. */
+const SPACED = String.raw`[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{N}]`;
+
 /**
- * Earlier conversation word for word (spec §7.2), with photos as stubs: an event range, or up to five
- * exchanges that mention the words. Lines like "#12 user: …", "#15 Shiori said: …", "#16 read {…}".
+ * What finds a word or another form of it in a plain text: from where a word begins, the same beginning (all but its last three letters, at least four;
+ * "keys" without its s) and no longer an ending than that: "ferry" and "ferries", "cheaper" and "cheap", never "car" and "Carmel". Any other language's
+ * is found anywhere (Japanese, Chinese and Thai have no spaces; Korean, Hebrew and Arabic join small words on), 安い by what is before its last kana: 安かった.
+ * @param {string} word
+ */
+function formsOf(word) {
+  const start = word.slice(0, Math.max(4, word.length - 3)).replace(/^(...)s$/, '$1');
+  return new RegExp(new RegExp(`^${SPACED}`, 'u').test(word) ? `(?<!${SPACED})${start}\\p{L}{0,${start.length - 1}}(?!${SPACED})` : word.replace(/\p{Script=Hiragana}+$/u, '') || word, 'u');
+}
+
+/**
+ * Earlier conversation word for word (spec §7.2), with photos as stubs: an event range, or the five exchanges that best
+ * match the words. Lines like "#12 user: …", "#15 Shiori said: …", "#16 read {…}".
  * @param {import('./loop.js').Agent} agent @param {{ query?: string, from?: number, to?: number, start?: number }} i
  * @param {string} [half] the half that called it (Koe calls Kokoro's tool too): the labels are in its words; Kokoro's when none is named
  */
 async function recall(agent, i, half = 'kokoro') {
+  // A search is of everything: 7 of 18 a small model wrote came with a range it made up, events 1 to 50 or 100 (gemini-3.5-flash-lite, 2026-12-22).
+  if (i.query) i = { query: i.query, start: i.start };
   const shown = ['wake', 'msg.user', 'heard', 'out.speak', 'out.show', 'out.ask', 'tool.call', 'tool.result'];
   // By type: a day of location points isn't walked. A range bounds the lines shown, not the words written down for one later.
   const from = i.from ? { after: i.from - 1 } : {};
@@ -152,7 +170,10 @@ async function recall(agent, i, half = 'kokoro') {
     await t.listEvents(agent.scope, { types: shown, ...from, ...(i.to ? { before: i.to + 1 } : {}) }),
     await t.listEvents(agent.scope, { types: ['heard.text'], ...from }),
   ]);
-  const events = listed.filter((e) => !e.data?.task);
+  const kept = listed.filter((e) => !e.data?.task);
+  // A search ends before the user's last line: she is answering it, and it holds the words she looks for.
+  const asked = i.query ? kept.findLastIndex((e) => e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed)) : -1;
+  const events = asked < 0 ? kept : kept.slice(0, asked);
   /** @type {any[][]} exchanges: from a wake that isn't "meanwhile" to the next */
   const exchanges = [];
   for (const e of events) {
@@ -178,17 +199,32 @@ async function recall(agent, i, half = 'kokoro') {
         if (others.length) out.push(`#${e.seq} [annai] ${others.map((/** @type {any} */ w) => w.text).join('; ')}`);
       }
     }
-    return out.join('\n');
+    return out;
   };
-  let picked = exchanges;
+  let picked = (await Promise.all(exchanges.map(lines))).filter((x) => x.length);
+  let note = '';
   if (i.query) {
-    const q = i.query.toLowerCase();
-    picked = [];
-    for (const ex of exchanges) if ((await lines(ex)).toLowerCase().includes(q)) picked.push(ex);
-    picked = picked.slice(-5);
-    if (!picked.length) /* en */ return `Nothing in the conversation mentions "${i.query}".`;
+    const asWords = new Intl.Segmenter(undefined, { granularity: 'word' }).segment(plain(i.query).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' '));
+    const sought = [...new Set([...asWords].filter((s) => s.isWordLike).map((s) => s.segment))];
+    const forms = sought.map(formsOf);
+    const hits = (/** @type {string[]} */ ls) => {
+      const has = plain(ls.map((l) => l.replace(/^#\d+/, '')).join(' '));
+      return forms.map((f) => Number(f.test(has)));
+    };
+    // A word counts once where it is, and once more in what the user told, not asked: that may stand nowhere else.
+    const all = picked.map((ls) => {
+      const told = hits(ls.filter((l) => /^#\d+ user/.test(l) && !/[?？؟]\s*$/.test(l)));
+      return hits(ls).map((h, n) => h + told[n]);
+    });
+    // The fewer places a word is in, the more it tells; between equals, the later place.
+    const places = sought.map((_, n) => all.filter((h) => h[n]).length);
+    const best = all.map((h, at) => ({ at, score: h.reduce((sum, x, n) => sum + (x && x / places[n]), 0) })).filter((x) => x.score).sort((a, b) => b.score - a.score || b.at - a.at);
+    /* en */ if (!best.length) return `Nothing found for "${i.query}": it may have been said in other words. Try another word, or ${half === 'koe' ? 'ask Kokoro' : 'a range of events (from, to)'}, before you say it was never said.`;
+    const missing = sought.filter((_, n) => !places[n]).map((w) => `"${w}"`);
+    /* en */ note = [missing.length ? `No line has ${missing.join(', ')}; it may have been said in other words.` : '', best.length > 5 ? `The best 5 of ${best.length} places: add a word to find others.` : ''].filter(Boolean).join(' ');
+    picked = best.slice(0, 5).sort((a, b) => a.at - b.at).map((x) => picked[x.at]);
   }
-  const text = (await Promise.all(picked.map(lines))).filter(Boolean).join('\n\n');
+  const text = [note, ...picked.map((ls) => ls.join('\n'))].filter(Boolean).join('\n\n');
   const start = Math.max(0, i.start ?? 0);
   const piece = text.slice(start, start + 20_000);
   const rest = text.length - start - piece.length;
