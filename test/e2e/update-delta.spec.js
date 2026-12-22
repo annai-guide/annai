@@ -185,11 +185,12 @@ test('an update with one changed file downloads that file, the pages and the man
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
     const running = await page.evaluate(async () => ({
-      build: await /** @type {any} */ (window).buildOf(navigator.serviceWorker.controller), sun: await (await fetch('/src/core/sun.js')).text(), names: await caches.keys(),
+      build: await /** @type {any} */ (window).buildOf(navigator.serviceWorker.controller), sun: await (await fetch('/src/core/sun.js')).text(),
     }));
     expect(running.build).toBe('c0c0c0c0c0c0');
     expect(running.sun).toContain('// e2e: version C');
-    expect(running.names.filter((n) => n.startsWith('annai-shell-'))).toEqual(['annai-shell-0.1.0-c0c0c0c0c0c0']);
+    // The older versions' files go beside that start.
+    await expect.poll(async () => Object.keys(await shells(page))).toEqual(['c0c0c0c0c0c0']);
   } finally {
     await site.stop();
   }
@@ -229,8 +230,16 @@ test("a release that changes the site's policy with one file runs under the new 
   }
 });
 
-test('Restart now into a waiting version while a newer one installs: the newer install fails, and annai still opens offline', async ({ page }) => {
-  // The waiting version's activate deletes every other shell cache, the installing one's too: that install must not go on to run.
+/** The version each shell cache on the device is of, and how many files it holds. @param {import('@playwright/test').Page} page */
+const shells = (page) => page.evaluate(async () => {
+  /** @type {Record<string, number>} */
+  const sizes = {};
+  for (const n of await caches.keys()) if (n.startsWith('annai-shell-')) sizes[n.replace('annai-shell-0.1.0-', '')] = (await (await caches.open(n)).keys()).length;
+  return sizes;
+});
+
+test('Restart now into a waiting version while a newer one installs: annai opens on the first, the newer one goes in whole and runs next, offline too', async ({ page }) => {
+  // annai opening on B deletes older versions' files, but not while C installs: C's are among them.
   const site = await startSite();
   await askable(page);
   try {
@@ -243,21 +252,45 @@ test('Restart now into a waiting version while a newer one installs: the newer i
     page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); }).catch(() => {});
     await expect.poll(() => site.state.asked.includes('/src/core/sun.js'), { timeout: 30_000 }).toBe(true);
     await takeOver(page); // B
-    await expect.poll(() => page.evaluate(async () => !(await navigator.serviceWorker.getRegistration())?.installing), { timeout: 30_000 }).toBe(true);
-    const after = await page.evaluate(async () => {
-      const reg = await navigator.serviceWorker.getRegistration();
-      /** @type {Record<string, number>} */
-      const sizes = {};
-      for (const n of await caches.keys()) if (n.startsWith('annai-shell-')) sizes[n] = (await (await caches.open(n)).keys()).length;
-      return { waiting: Boolean(reg?.waiting), active: await /** @type {any} */ (window).buildOf(reg?.active), sizes };
-    });
-    expect(after.waiting).toBe(false);
-    expect(after.active).toBe('b0b0b0b0b0b0');
-    expect(Object.keys(after.sizes)).toEqual(['annai-shell-0.1.0-b0b0b0b0b0b0']);
-    expect(after.sizes['annai-shell-0.1.0-b0b0b0b0b0b0']).toBeGreaterThan(SHELL.size);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+    await expect.poll(() => waitingBuild(page), { timeout: 30_000 }).toBe('c0c0c0c0c0c0');
+    expect(await page.evaluate(() => /** @type {any} */ (window).buildOf(navigator.serviceWorker.controller))).toBe('b0b0b0b0b0b0');
+    const { b0b0b0b0b0b0: b, c0c0c0c0c0c0: c } = await shells(page);
+    expect([b > SHELL.size, c > SHELL.size]).toEqual([true, true]);
+    await takeOver(page); // C
     site.state.up = false;
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+    await expect.poll(async () => Object.keys(await shells(page))).toEqual(['c0c0c0c0c0c0']);
+  } finally {
+    await site.stop();
+  }
+});
+
+test("a second window opened while a version waits leaves that version's files; they are all it needs, and the old ones go as annai opens on it", async ({ page, context }) => {
+  const site = await startSite();
+  await askable(page);
+  try {
+    await page.goto(`${site.origin}/#/trips`);
+    await waitForServiceWorker(page);
+    const old = Object.keys(await shells(page));
+    await update(page, site, 'b0b0b0b0b0b0', '// e2e: version B');
+    const second = await context.newPage();
+    await askable(second);
+    await second.goto(`${site.origin}/#/trips`);
+    await expect(second.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+    await second.reload();
+    await expect(second.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+    expect(Object.keys(await shells(second)).sort()).toEqual([...old, 'b0b0b0b0b0b0'].sort());
+    // B takes over with both windows open: nothing goes until annai opens.
+    await takeOver(second);
+    expect(Object.keys(await shells(second)).sort()).toEqual([...old, 'b0b0b0b0b0b0'].sort());
+    await second.close();
+    site.state.up = false;
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+    await expect.poll(async () => Object.keys(await shells(page))).toEqual(['b0b0b0b0b0b0']);
   } finally {
     await site.stop();
   }

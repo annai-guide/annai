@@ -55,6 +55,7 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
     filter: (/** @type {string} */ path, /** @type {string} */ body) => body,
     full: (/** @type {string} */ name, /** @type {string} */ path) => false,
     onRead: (/** @type {string} */ name, /** @type {string} */ path) => {},
+    onDelete: /** @type {(name: string) => unknown} */ (() => {}),
     puts: /** @type {string[]} */ ([]),
   };
   const serve = (/** @type {Request} */ req) => {
@@ -88,7 +89,8 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
   };
   // A cache deleted while it is open stays usable, but what goes in it is gone with it, as in a browser.
   const caches = {
-    open: async (/** @type {string} */ n) => open(n), keys: async () => [...stores.keys()], delete: async (/** @type {string} */ n) => stores.delete(n),
+    open: async (/** @type {string} */ n) => open(n), keys: async () => [...stores.keys()],
+    delete: async (/** @type {string} */ n) => { await hooks.onDelete(n); return stores.delete(n); },
     match: async (/** @type {string | Request} */ r, /** @type {{ cacheName: string }} */ { cacheName }) => {
       hooks.onRead(cacheName, pathOf(r));
       const body = stores.get(cacheName)?.get(pathOf(r));
@@ -104,27 +106,52 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
     site.set('/shell.json', JSON.stringify({ build, files: Object.fromEntries([...shell, ...CATALOGS].map((p) => [p, named(p, /** @type {string} */ (site.get(p)))])) }));
   };
 
-  /**
-   * The phone installs a version of sw.js: its build and its SHELL. Resolves with the paths that install fetched, or fails as it does.
-   * @param {string} build @param {string[]} [shell]
-   */
-  const install = async (build, shell = SHELL) => {
+  /** The versions beside the one annai runs, as its worker sees them. */
+  const registration = { installing: /** @type {object | null} */ (null), waiting: /** @type {object | null} */ (null) };
+  /** A version's worker: what it listens to. @param {string} build @param {string[]} [shell] */
+  const worker = (build, shell = SHELL) => {
     const source = SOURCE.replace(/^const BUILD = '[^']*';$/m, `const BUILD = '${build}';`)
       .replace(SHELL_BLOCK, `const SHELL = ${JSON.stringify(shell)};`);
     /** @type {Record<string, (e: any) => void>} */
     const handlers = {};
-    const self = { location: new URL(`${origin}/sw.js`), navigator: { languages }, addEventListener: (/** @type {string} */ t, /** @type {any} */ f) => { handlers[t] = f; } };
+    const self = { location: new URL(`${origin}/sw.js`), navigator: { languages }, registration, clients: { claim: async () => {} }, addEventListener: (/** @type {string} */ t, /** @type {any} */ f) => { handlers[t] = f; } };
     vm.runInNewContext(source, {
       self, caches, Request: SwRequest, Response, URL, console, TextDecoder, crypto,
       fetch: async (/** @type {Request} */ r) => serve(r),
       setTimeout: (/** @type {() => void} */ f, /** @type {number} */ ms) => setTimeout(f, ms).unref(),
     });
+    return handlers;
+  };
+
+  /**
+   * The phone installs a version of sw.js: its build and its SHELL. Resolves with the paths that install fetched, or fails as it does.
+   * @param {string} build @param {string[]} [shell]
+   */
+  const install = async (build, shell = SHELL) => {
     const from = fetched.length;
     /** @type {Promise<unknown> | undefined} */
     let done;
-    handlers.install({ waitUntil: (/** @type {Promise<unknown>} */ p) => { done = p; } });
+    worker(build, shell).install({ waitUntil: (/** @type {Promise<unknown>} */ p) => { done = p; } });
     await done;
     return fetched.slice(from);
+  };
+
+  /** A version takes over, as annai closes or on Restart now. @param {string} build */
+  const activate = async (build) => {
+    /** @type {Promise<unknown> | undefined} */
+    let done;
+    worker(build).activate({ waitUntil: (/** @type {Promise<unknown>} */ p) => { done = p; } });
+    await done;
+  };
+
+  /** annai opens on this version: the page it opens with, and `after`, what the worker still does then. @param {string} build @param {string} [path] @param {string} [mode] */
+  const start = async (build, path = '/', mode = 'navigate') => {
+    /** @type {Promise<Response> | undefined} */
+    let answer;
+    /** @type {Promise<unknown>[]} */
+    const after = [];
+    worker(build).fetch({ request: { url: `${origin}${path}`, method: 'GET', mode }, respondWith: (/** @type {Promise<Response>} */ p) => { answer = p; }, waitUntil: (/** @type {Promise<unknown>} */ p) => { after.push(p); } });
+    return { page: await (await /** @type {Promise<Response>} */ (answer)).text(), after: Promise.all(after) };
   };
 
   /** What a version's cache holds, and its record. @param {string} build */
@@ -133,7 +160,7 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
     const raw = store?.get(RECORD);
     return { store, record: raw === undefined ? undefined : JSON.parse(raw) };
   };
-  return { stores, site, still, redirect, hooks, fetched, notReload, meanwhile, ship, install, cacheOf, offline: () => { down = true; }, online: () => { down = false; } };
+  return { stores, site, still, redirect, hooks, fetched, notReload, meanwhile, ship, install, activate, start, registration, cacheOf, offline: () => { down = true; }, online: () => { down = false; } };
 }
 
 /** The record a whole cache should carry: what names each shell file it holds. @param {Map<string, string>} store @param {string[]} [shell] */
@@ -395,8 +422,8 @@ test('a new sw.js with the same build (a change to the worker alone) fetches onl
   assert.deepEqual(store, before);
 });
 
-test("an install whose cache another version's activate deleted meanwhile fails, so it never runs on an empty cache", async () => {
-  // B waits; C installs; Restart now brings B in, and B's activate deletes every other shell cache, C's too, while C fetches.
+test("an install whose cache a start deleted meanwhile fails, so it never runs on an empty cache", async () => {
+  // B waits; C installs; Restart now brings B in, and the page opens on B, which deletes every other shell cache, C's too, while C fetches.
   const p = phone();
   p.ship('aaaaaaaaaaaa');
   await p.install('aaaaaaaaaaaa');
@@ -515,7 +542,7 @@ test('a try after a failed one writes only what its cache lacks: a full phone ha
   assert.deepEqual(p.hooks.puts.sort(), [...PAGES, '/src/core/time.js', RECORD].map((path) => `${C('bbbbbbbbbbbb')} ${path}`).sort());
 });
 
-test("releases that fail leave no pile: each one's install copies from the failed one before it, then deletes it", async () => {
+test("releases that fail leave no pile: each one's install copies from the failed one before it, and the next start deletes them all", async () => {
   const p = phone();
   p.ship('aaaaaaaaaaaa');
   await p.install('aaaaaaaaaaaa');
@@ -526,43 +553,92 @@ test("releases that fail leave no pile: each one's install copies from the faile
     const from = p.fetched.length;
     await assert.rejects(p.install(build), /index\.html/);
     assert.deepEqual(p.fetched.slice(from), only([path]), `${build}: what the one before got right is copied`);
-    assert.deepEqual([...p.stores.keys()], [C('aaaaaaaaaaaa'), C(build)], `${build}: the running version's, and this try's`);
-    // The next check tries the same build again, and it fails again: its cache stays marked, so the next release deletes it.
-    await assert.rejects(p.install(build), /index\.html/);
   }
-  assert.equal(p.cacheOf('dddddddddddd').record.partial, true);
+  const before = new Map(p.cacheOf('aaaaaaaaaaaa').store);
+  p.offline();
+  const { page, after } = await p.start('aaaaaaaaaaaa');
+  assert.equal(page, before.get('/index.html'), 'annai opens, with no connection too');
+  await after;
+  assert.deepEqual([...p.stores], [[C('aaaaaaaaaaaa'), before]], "the running version's alone is left, as it was");
+  p.online();
+  p.still.clear();
+  assert.deepEqual(await p.install('dddddddddddd'), only(['/src/core/sun.js', '/src/core/time.js', '/src/core/tsv.js']), 'and the next try fetches what changed, no more');
+  whole(p, 'dddddddddddd');
 });
 
-test("only a failed install's cache is deleted: never the running version's, a waiting one's, or an older version's, whose record has no mark", async () => {
+test("older versions' files go at the first start on the new version, not as it takes over: WebKit runs that as annai closes, and can lose every cache", async () => {
   const p = phone();
-  // What a version from before the mark left: a record that says only what the cache holds.
-  p.stores.set(C('000000000000'), new Map([[RECORD, '{"files":{"/src/core/sun.js":"000000000000"}}'], ['/src/core/sun.js', 'an old sun']]));
   p.ship('aaaaaaaaaaaa');
   await p.install('aaaaaaaaaaaa');
-  // A new sw.js alone goes into the same cache, the running one's; it fails, and that cache stays whole.
-  p.still.set('/index.html', 'a page with no mark');
-  await assert.rejects(p.install('aaaaaaaaaaaa'), /index\.html/);
-  p.still.clear();
   p.site.set('/src/core/sun.js', 'the sun, version B');
   p.ship('bbbbbbbbbbbb');
-  await p.install('bbbbbbbbbbbb'); // waits
-  p.still.set('/index.html', 'a page with no mark');
-  await assert.rejects(p.install('bbbbbbbbbbbb'), /index\.html/);
-  const kept = () => [C('000000000000'), C('aaaaaaaaaaaa'), C('bbbbbbbbbbbb')];
-  for (const build of ['cccccccccccc', 'dddddddddddd']) {
+  await p.install('bbbbbbbbbbbb');
+  p.stores.set('annai-inbox', new Map([['/inbox/1', 'a shared photo']]));
+  const before = [...p.stores].map(([name, store]) => /** @type {const} */ ([name, new Map(store)]));
+  await p.activate('bbbbbbbbbbbb');
+  assert.deepEqual([...p.stores], before, 'taking over deletes nothing');
+  // Nor does a request that isn't a start: a file, or the frame of the search suggestions.
+  for (const [path, mode] of [['/src/core/sun.js', 'cors'], ['/src/ui/grounding.html', 'navigate']]) await (await p.start('bbbbbbbbbbbb', path, mode)).after;
+  assert.deepEqual([...p.stores], before);
+  await (await p.start('bbbbbbbbbbbb')).after;
+  assert.deepEqual([...p.stores.keys()], [C('bbbbbbbbbbbb'), 'annai-inbox']);
+  whole(p, 'bbbbbbbbbbbb');
+});
+
+test('a start is never held up by the deleting, nor stopped by one that fails: the next start deletes', async () => {
+  const p = phone();
+  p.ship('aaaaaaaaaaaa');
+  await p.install('aaaaaaaaaaaa');
+  p.ship('bbbbbbbbbbbb');
+  await p.install('bbbbbbbbbbbb');
+  p.hooks.onDelete = () => new Promise(() => {}); // never ends
+  assert.equal((await p.start('bbbbbbbbbbbb')).page, p.site.get('/index.html'));
+  p.hooks.onDelete = () => { throw new TypeError('Internal error'); };
+  await (await p.start('bbbbbbbbbbbb')).after;
+  assert.deepEqual([...p.stores.keys()], [C('aaaaaaaaaaaa'), C('bbbbbbbbbbbb')]);
+  p.hooks.onDelete = () => {};
+  await (await p.start('bbbbbbbbbbbb')).after;
+  assert.deepEqual([...p.stores.keys()], [C('bbbbbbbbbbbb')]);
+});
+
+test("a start deletes nothing while a version waits or installs (a second window opened), nor once one begins to: its cache is among them", async () => {
+  const p = phone();
+  for (const build of ['aaaaaaaaaaaa', 'bbbbbbbbbbbb', 'cccccccccccc']) {
     p.ship(build);
-    await assert.rejects(p.install(build), /index\.html/);
-    assert.deepEqual([...p.stores.keys()], [...kept(), C(build)]);
+    await p.install(build);
   }
-  for (const name of kept()) assert.equal(JSON.parse(/** @type {string} */ (p.stores.get(name)?.get(RECORD))).partial, undefined, name);
-  // A try that ends whole takes the mark away: what follows leaves that cache, which waits now.
-  p.still.clear();
-  await p.install('dddddddddddd');
-  assert.equal(p.cacheOf('dddddddddddd').record.partial, undefined);
-  p.ship('eeeeeeeeeeee');
-  p.still.set('/index.html', 'a page with no mark');
-  await assert.rejects(p.install('eeeeeeeeeeee'), /index\.html/);
-  assert.deepEqual([...p.stores.keys()], [...kept(), C('dddddddddddd'), C('eeeeeeeeeeee')]);
+  const all = [...p.stores.keys()];
+  for (const which of /** @type {const} */ (['waiting', 'installing'])) {
+    p.registration[which] = {};
+    await (await p.start('bbbbbbbbbbbb')).after;
+    assert.deepEqual([...p.stores.keys()], all, which);
+    p.registration[which] = null;
+    // The browser finds an update while the first cache goes.
+    const q = phone();
+    for (const name of all) q.stores.set(name, new Map(p.stores.get(name)));
+    q.hooks.onDelete = () => { q.registration[which] = {}; };
+    await (await q.start('bbbbbbbbbbbb')).after;
+    assert.deepEqual([...q.stores.keys()], [C('bbbbbbbbbbbb'), C('cccccccccccc')], `${which} from the first one on`);
+  }
+});
+
+test("another version's cache that can't be read stops no update: its files are fetched, and what a cache before it holds is copied", async () => {
+  for (const unread of [RECORD, '/src/core/time.js', '/l10n/ja.json']) {
+    const p = phone({ languages: ['ja-JP'] });
+    p.ship('aaaaaaaaaaaa');
+    await p.install('aaaaaaaaaaaa');
+    p.hooks.onRead = (name, path) => { if (name === C('aaaaaaaaaaaa') && path === unread) throw new TypeError('Internal error'); };
+    p.site.set('/src/core/sun.js', 'the sun, version B');
+    p.ship('bbbbbbbbbbbb');
+    const got = await p.install('bbbbbbbbbbbb');
+    assert.ok(got.includes(unread === RECORD ? '/src/core/time.js' : unread), `${unread}: fetched`);
+    whole(p, 'bbbbbbbbbbbb');
+    assert.equal(p.cacheOf('bbbbbbbbbbbb').store?.get('/l10n/ja.json'), p.site.get('/l10n/ja.json'));
+    // B waits, readable; C copies from it, A's record or file as unreadable as before.
+    p.site.set('/src/core/sun.js', 'the sun, version C');
+    p.ship('cccccccccccc');
+    assert.deepEqual(await p.install('cccccccccccc'), only(['/src/core/sun.js']), `${unread}: B's are copied`);
+  }
 });
 
 test("a storage error as an install reads its own record fails it: the running version's cache is never taken for one with none", async () => {
@@ -581,37 +657,13 @@ test("a storage error as an install reads its own record fails it: the running v
   await assert.rejects(p.install('aaaaaaaaaaaa'), /Internal error/);
   assert.equal(p.cacheOf('aaaaaaaaaaaa').store, running, 'not made anew');
   assert.deepEqual(running, before);
-});
-
-test("an install into the running version's cache never marks it, so a worker stopped part-way can't leave it to be deleted", async () => {
-  const p = phone();
-  p.ship('aaaaaaaaaaaa');
-  await p.install('aaaaaaaaaaaa');
-  /** @type {unknown[]} */
-  const marks = [];
-  p.meanwhile.set('/index.html', () => { marks.push(p.cacheOf('aaaaaaaaaaaa').record?.partial); });
-  await p.install('aaaaaaaaaaaa');
-  assert.deepEqual(marks, [undefined]);
-});
-
-test("a failed try is marked from its start: the next version's install deletes one whose record couldn't be written", async () => {
-  const p = phone();
-  p.ship('aaaaaaaaaaaa');
-  await p.install('aaaaaaaaaaaa');
-  p.site.set('/src/core/sun.js', 'the sun, version B');
+  // The last look, whether the cache is still there, is as strict: no answer is no yes.
   p.ship('bbbbbbbbbbbb');
-  // The phone fills as B goes in: its files fit, the record that comes after them doesn't.
-  p.hooks.full = (name, path) => path === RECORD && Boolean(p.stores.get(name)?.has('/src/core/sun.js'));
-  await assert.rejects(p.install('bbbbbbbbbbbb'), /the phone is full/);
-  p.hooks.full = () => false;
-  p.site.set('/src/core/sun.js', 'the sun, version C');
-  p.ship('cccccccccccc');
-  p.still.set('/src/core/sun.js', 'the sun, version B'); // C fails too: what it deletes, it deletes without succeeding
-  await assert.rejects(p.install('cccccccccccc'), /sun\.js/);
-  assert.deepEqual([...p.stores.keys()], [C('aaaaaaaaaaaa'), C('cccccccccccc')]);
+  p.hooks.onRead = (name, path) => { if (name === C('bbbbbbbbbbbb') && path === RECORD && p.cacheOf('bbbbbbbbbbbb').record) throw new TypeError('Internal error'); };
+  await assert.rejects(p.install('bbbbbbbbbbbb'), /Internal error/);
 });
 
-test("an activate that deletes this version's cache while it still reads what to copy fails the install: it never runs on an empty cache", async () => {
+test("a start that deletes this version's cache while it still reads what to copy fails the install: it never runs on an empty cache", async () => {
   const p = phone();
   p.ship('aaaaaaaaaaaa');
   await p.install('aaaaaaaaaaaa');
@@ -623,8 +675,8 @@ test("an activate that deletes this version's cache while it still reads what to
   p.still.set('/src/core/sun.js', 'the sun, version B');
   await assert.rejects(p.install('cccccccccccc'), /sun\.js/); // C's cache: everything but sun.js
   p.still.clear();
-  // C tries again, reads what its own cache holds, and goes on to B's. Restart now brings B in there, once: its activate deletes the
-  // others.
+  // C tries again, reads what its own cache holds, and goes on to B's. Restart now brings B in there, once: the page opens on it, and
+  // the others are deleted.
   let restarted = false;
   p.hooks.onRead = (name) => {
     if (restarted || name !== C('bbbbbbbbbbbb')) return;
