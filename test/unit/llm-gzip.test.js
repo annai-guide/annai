@@ -242,6 +242,37 @@ for (const [status, then] of [[200, 'and is answered'], [400, 'and, refused as i
   });
 }
 
+// A bad request and a good one at once: the good answer shows that the address reads gzip, whether it comes before the bad one is refused as it is or after.
+for (const [when, goodAt] of /** @type {[string, number][]} */ ([['before the bad one is refused as it is', 1], ['after the bad one was refused as it is', 2]])) {
+  test(`a good answer to a gzipped request beside a bad one, ${when}, keeps the address on gzip`, async (t) => {
+    /** @type {((x?: any) => void)[]} */
+    const open = [];
+    const gates = [0, 1, 2].map((i) => new Promise((r) => { open[i] = r; }));
+    let gzipped = 0;
+    const p = provider(t, async (packed) => {
+      if (!packed) {
+        open[1](); // the bad one is up as it is
+        if (goodAt === 1) await gates[2];
+        return 400;
+      }
+      if (++gzipped === 1) return gates[0].then(() => 400);
+      if (gzipped === 2) {
+        open[0]();
+        await gates[goodAt];
+      }
+      return 200;
+    });
+    const bad = call(p, CLAUDE, { shared: true }).then(() => 200, (e) => e.status);
+    const good = call(p, CLAUDE, { shared: true }).then(() => 200, (e) => e.status);
+    if (goodAt === 1) assert.equal(await good, 200);
+    else assert.equal(await bad, 400);
+    open[2]();
+    assert.deepEqual(await Promise.all([bad, good]), [400, 200]);
+    await call(p, CLAUDE);
+    assert.deepEqual(p.sent.map((x) => x.packed), [true, true, false, true]);
+  });
+}
+
 test('any other failure of a gzipped request, and a 400 to a plain one, is not sent again', async (t) => {
   for (const status of [401, 404, 413, 429, 500]) {
     const p = provider(t, [status]);

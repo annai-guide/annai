@@ -621,7 +621,8 @@ export async function post(get, { url, headers, body }, signal, going) {
   if (res.ok) READS_GZIP.set(url, true);
   if ((res.status !== 400 && res.status !== 415) || READS_GZIP.get(url)) return res;
   const plain = await send({ packedRefused: res.status }, headers, body);
-  if (plain.ok || plain.status === res.status) READS_GZIP.delete(url);
+  // Asked again: a send beside this one may have been answered well meanwhile.
+  if (!READS_GZIP.get(url) && (plain.ok || plain.status === res.status)) READS_GZIP.delete(url);
   return plain;
 }
 
