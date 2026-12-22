@@ -243,7 +243,7 @@ test('a look that did not reach Cloudflare, or not with every answer, is no chec
   assert.equal(slept(home.calls), 60);
   m.site.by = (path) => (path === '/shell.json' ? null : 'cloudflare');
   const mixed = await m.release(m.now);
-  assert.deepEqual([mixed.code, mixed.stdout, mixed.stderr], [3, asking(m.now), `${serves(m, 'cloudflare and an unnamed server')}${unchecked}`]);
+  assert.deepEqual([mixed.code, mixed.stdout, mixed.stderr], [3, asking(m.now), `${serves(m, 'an unnamed server and cloudflare')}${unchecked}`]);
   m.site.by = () => 'nginx';
   m.site.late = Infinity;
   const other = await m.release(m.now);

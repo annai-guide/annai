@@ -22,7 +22,7 @@ const AT_ONCE = 24;
 /**
  * How an address differs from the release in dir. @param {string} address @param {string} dir
  * @returns {Promise<{ files: number, wrong: string[], by: string[] }>} files: how many files were asked for; wrong: a line for each
- *   difference; by: who answered, each once
+ *   difference; by: who answered, each once, sorted
  */
 async function compare(address, dir) {
   const rules = parseHeaders(await readFile(join(dir, '_headers'), 'utf8'));
@@ -56,7 +56,8 @@ async function compare(address, dir) {
   for (let i = 0; i < paths.length; i += AT_ONCE) wrong.push(...(await Promise.all(paths.slice(i, i + AT_ONCE).map(differs))).flat());
   const share = await ask('/share-target', { method: 'POST' });
   if (share.res.status !== 303 || share.to !== new URL('/#/import', address).href) wrong.push(`/share-target: ${share.answer}, not 303 to /#/import`);
-  return { files: names.length, wrong, by: [...by] };
+  // Sorted: with several asked at once, which of them answers first is chance.
+  return { files: names.length, wrong, by: [...by].sort() };
 }
 
 // Always run as a program, never imported. No guard for that: the usual one is false through a linked folder such as "current".

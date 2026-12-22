@@ -103,7 +103,8 @@ test('the last line names who answered, each once: Cloudflare alone only when ev
   assert.deepEqual(await check(r.dir, all), { code: 0, out: `${all} serves this release: 8 files, their bytes and headers, and both redirect rules (answered by cloudflare)\n`, err: '' });
   // The share is asked for last: it alone came from elsewhere, as when the name's address changes under way.
   const most = await serve(t, r, (path, res) => { if (path !== '/share-target') res.setHeader('Server', 'cloudflare'); return false; });
-  assert.match((await check(r.dir, most)).out, / \(answered by cloudflare and an unnamed server\)\n$/);
+  // In one order, whichever answered first: here Cloudflare's answers all come before the other.
+  assert.match((await check(r.dir, most)).out, / \(answered by an unnamed server and cloudflare\)\n$/);
   const wrong = await serve(t, r, (path, res) => { res.setHeader('Server', 'cloudflare'); if (path === '/sw.js') res.end('// the worker before'); return res.writableEnded; });
   assert.equal((await check(r.dir, wrong)).out, `${wrong} differs from this release in 1 place(s) (answered by cloudflare)\n`);
 });
