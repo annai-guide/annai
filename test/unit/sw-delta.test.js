@@ -5,7 +5,9 @@ import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 
 // An update downloads only the files that changed (the user, 2026-10-23: "The service worker keeps each file's hash and copies
-// unchanged files from the old version"). These run the real sw.js against a phone's caches and a site, version after version.
+// unchanged files from the old version"), and is installed only whole: a release takes a few seconds to reach every location of the
+// host, and one may still answer with another version's file. These run the real sw.js against a phone's caches and a site, version
+// after version.
 
 const SOURCE = await readFile(new URL('../../sw.js', import.meta.url), 'utf8');
 const SHELL_BLOCK = /const SHELL = \[([\s\S]*?)\];/;
@@ -23,8 +25,8 @@ assert.ok(PAGES.every((p) => SHELL.includes(p)));
 const only = (changed, shell = SHELL) => ['/shell.json', ...shell.filter((p) => PAGES.includes(p) || changed.includes(p))];
 
 /** A phone and the site it updates from. The site holds version A of every shell file; `ship` publishes a version's manifest. */
-/** @param {{ languages?: string[] }} [o] the phone's languages, for the screens' catalog */
-function phone({ languages = /** @type {string[]} */ ([]) } = {}) {
+/** @param {{ languages?: string[], origin?: string }} [o] the phone's languages, for the screens' catalog; annai's address */
+function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {}) {
   /** The phone's caches, in the order they were made: name → path → body. @type {Map<string, Map<string, string>>} */
   const stores = new Map();
   /** The site: path → body. @type {Map<string, string>} */
@@ -36,36 +38,28 @@ function phone({ languages = /** @type {string[]} */ ([]) } = {}) {
   let down = false;
   /** Runs as the site is asked for a path: what else happens meanwhile. @type {Map<string, () => void>} */
   const meanwhile = new Map();
+  /** What the location this phone reaches still answers for a path while a release spreads: another version's file, a 404 (null) or a
+   * connection that drops ('drop'). @type {Map<string, string | null>} */
+  const still = new Map();
   const serve = (/** @type {Request} */ req) => {
     if (down) throw new TypeError('Failed to fetch');
     const path = pathOf(req);
     fetched.push(path);
     meanwhile.get(path)?.();
     if (req.cache !== 'reload') notReload.push(path);
-    const body = site.get(path);
-    return body === undefined ? new Response('not found', { status: 404 }) : new Response(body);
+    const body = still.has(path) ? still.get(path) : site.get(path);
+    if (body === 'drop') throw new TypeError('Failed to fetch');
+    return body === undefined || body === null ? new Response('not found', { status: 404 }) : new Response(body);
   };
   const open = (/** @type {string} */ name) => {
     if (!stores.has(name)) stores.set(name, new Map());
     const store = /** @type {Map<string, string>} */ (stores.get(name));
     return {
-      addAll: async (/** @type {Request[]} */ reqs) => {
-        // All or nothing, as the Cache API's addAll is.
-        /** @type {[string, string][]} */
-        const got = [];
-        for (const r of reqs) {
-          const res = serve(r);
-          if (!res.ok) throw new TypeError(`${r.url} ${res.status}`);
-          got.push([pathOf(r), await res.text()]);
-        }
-        for (const [p, body] of got) store.set(p, body);
-      },
       match: async (/** @type {string | Request} */ r) => {
         const body = store.get(pathOf(r));
         return body === undefined ? undefined : new Response(body);
       },
       put: async (/** @type {string | Request} */ r, /** @type {Response} */ res) => { store.set(pathOf(r), await res.text()); },
-      delete: async (/** @type {string | Request} */ r) => store.delete(pathOf(r)),
     };
   };
   // A cache deleted while it is open stays usable, but what goes in it is gone with it, as in a browser.
@@ -77,7 +71,7 @@ function phone({ languages = /** @type {string[]} */ ([]) } = {}) {
     },
   };
   class SwRequest extends Request {
-    constructor(/** @type {string | Request} */ u, /** @type {RequestInit} */ init) { super(typeof u === 'string' ? new URL(u, `${ORIGIN}/sw.js`) : u, init); }
+    constructor(/** @type {string | Request} */ u, /** @type {RequestInit} */ init) { super(typeof u === 'string' ? new URL(u, `${origin}/sw.js`) : u, init); }
   }
 
   /** The site publishes a version: its manifest names the build and the hash of each of its shell files as the site holds them. */
@@ -86,7 +80,7 @@ function phone({ languages = /** @type {string[]} */ ([]) } = {}) {
   };
 
   /**
-   * The phone installs a version of sw.js: its build and its SHELL. Resolves with the paths that install fetched.
+   * The phone installs a version of sw.js: its build and its SHELL. Resolves with the paths that install fetched, or fails as it does.
    * @param {string} build @param {string[]} [shell]
    */
   const install = async (build, shell = SHELL) => {
@@ -94,7 +88,7 @@ function phone({ languages = /** @type {string[]} */ ([]) } = {}) {
       .replace(SHELL_BLOCK, `const SHELL = ${JSON.stringify(shell)};`);
     /** @type {Record<string, (e: any) => void>} */
     const handlers = {};
-    const self = { location: new URL(`${ORIGIN}/sw.js`), navigator: { languages }, addEventListener: (/** @type {string} */ t, /** @type {any} */ f) => { handlers[t] = f; } };
+    const self = { location: new URL(`${origin}/sw.js`), navigator: { languages }, addEventListener: (/** @type {string} */ t, /** @type {any} */ f) => { handlers[t] = f; } };
     vm.runInNewContext(source, {
       self, caches, Request: SwRequest, Response, URL, console, TextDecoder, crypto,
       fetch: async (/** @type {Request} */ r) => serve(r),
@@ -114,17 +108,27 @@ function phone({ languages = /** @type {string[]} */ ([]) } = {}) {
     const raw = store?.get(RECORD);
     return { store, record: raw === undefined ? undefined : JSON.parse(raw) };
   };
-  return { stores, site, fetched, notReload, meanwhile, ship, install, cacheOf, offline: () => { down = true; }, online: () => { down = false; } };
+  return { stores, site, still, fetched, notReload, meanwhile, ship, install, cacheOf, offline: () => { down = true; }, online: () => { down = false; } };
 }
 
 /** The record a cache should carry: the hash of each shell file it holds. @param {Map<string, string>} store @param {string[]} [shell] */
 const recordOf = (store, shell = SHELL) => ({ files: Object.fromEntries(shell.map((p) => [p, hashOf(/** @type {string} */ (store.get(p)))])) });
 
+/** That a version's cache holds the site's file under each path of the shell, and its record says so. @param {ReturnType<typeof phone>} p @param {string} build */
+const whole = (p, build) => {
+  const { store, record } = p.cacheOf(build);
+  assert.ok(store);
+  for (const path of SHELL) {
+    assert.equal(store.get(path), p.site.get(path), `${path} is the site's`);
+    assert.equal(record.files[path], hashOf(/** @type {string} */ (store.get(path))), `${path} is in the record`);
+  }
+};
+
 test('a first install fetches the whole shell, past the HTTP cache, and records the hash of each file it holds', async () => {
   const p = phone();
   p.ship('aaaaaaaaaaaa');
   const got = await p.install('aaaaaaaaaaaa');
-  assert.deepEqual(got, SHELL, 'every file, and no manifest: there is nothing to copy from');
+  assert.deepEqual(got, ['/shell.json', ...SHELL], 'every file, and the manifest they are checked by');
   const { store, record } = p.cacheOf('aaaaaaaaaaaa');
   assert.ok(store);
   for (const path of SHELL) assert.equal(store.get(path), `the ${path} of version A`);
@@ -165,8 +169,20 @@ test('a cache whose record is missing or unreadable is copied from not at all', 
     if (bad === null) old.delete(RECORD); // a version from before records
     else old.set(RECORD, bad);
     p.ship('bbbbbbbbbbbb');
-    assert.deepEqual(await p.install('bbbbbbbbbbbb'), SHELL, `record ${bad}`);
+    assert.deepEqual(await p.install('bbbbbbbbbbbb'), ['/shell.json', ...SHELL], `record ${bad}`);
+    assert.equal(p.stores.get('annai-shell-0.1.0-aaaaaaaaaaaa'), old, 'and it stays: annai may be running from it');
   }
+});
+
+test("what an install cut off part-way left (its worker stopped: no record) is thrown away, and the next one copies from the version before", async () => {
+  const p = phone();
+  p.ship('aaaaaaaaaaaa');
+  await p.install('aaaaaaaaaaaa');
+  p.ship('bbbbbbbbbbbb');
+  p.stores.set('annai-shell-0.1.0-bbbbbbbbbbbb', new Map([['/src/core/moon.js', 'left over']]));
+  assert.deepEqual(await p.install('bbbbbbbbbbbb'), only([]));
+  whole(p, 'bbbbbbbbbbbb');
+  assert.equal(p.cacheOf('bbbbbbbbbbbb').store?.has('/src/core/moon.js'), false);
 });
 
 test('a hash in the record that is not the manifest\'s, or none, is fetched', async () => {
@@ -208,30 +224,100 @@ test('an update while offline fails, and the version running keeps its cache as 
   p.ship('bbbbbbbbbbbb');
   p.offline();
   await assert.rejects(p.install('bbbbbbbbbbbb'), /Failed to fetch/);
+  assert.deepEqual([...p.stores.keys()], ['annai-shell-0.1.0-aaaaaaaaaaaa'], 'B has not even a cache');
   assert.deepEqual(p.cacheOf('aaaaaaaaaaaa').store, before);
-  assert.equal(p.cacheOf('bbbbbbbbbbbb').record, undefined, 'a cache cut off has no record, so nothing is ever copied from it');
-  // A shell file the site no longer has fails the install too, as it always has.
   p.online();
-  p.site.delete('/src/core/sun.js');
-  await assert.rejects(p.install('bbbbbbbbbbbb'), /404/);
-  // Back online, the next try copies from A, not from B's half.
-  p.site.set('/src/core/sun.js', 'the sun, version B');
   assert.deepEqual(await p.install('bbbbbbbbbbbb'), only(['/src/core/sun.js']));
 });
 
-test("a manifest that can't be had, or is another build's, copies nothing, and the update goes on", async () => {
-  for (const manifest of [undefined, '<html>Sign in to the hotel Wi-Fi</html>', '{"build":"cccccccccccc","files":{}}', '{"build":"bbbbbbbbbbbb","files":7}']) {
+test("while shell.json isn't the new build's, or can't be had, an update asks for nothing else and isn't installed; the next check takes it", async () => {
+  // A release spreads: the location that answers has the new sw.js, and still the old shell.json (or a later release's).
+  for (const manifest of ['the old one', '{"build":"cccccccccccc","files":{}}', null, 'drop', '<html>Sign in to the hotel Wi-Fi</html>']) {
     const p = phone();
     p.ship('aaaaaaaaaaaa');
     await p.install('aaaaaaaaaaaa');
+    const before = new Map(p.cacheOf('aaaaaaaaaaaa').store);
+    p.still.set('/shell.json', manifest === 'the old one' ? /** @type {string} */ (p.site.get('/shell.json')) : manifest);
     p.site.set('/src/core/sun.js', 'the sun, version B');
-    if (manifest === undefined) p.site.delete('/shell.json');
-    else p.site.set('/shell.json', manifest);
-    assert.deepEqual(await p.install('bbbbbbbbbbbb'), ['/shell.json', ...SHELL], `manifest ${manifest}`);
-    const { store, record } = p.cacheOf('bbbbbbbbbbbb');
-    assert.ok(store);
-    assert.deepEqual(record, recordOf(store));
+    p.ship('bbbbbbbbbbbb');
+    p.fetched.length = 0;
+    await assert.rejects(p.install('bbbbbbbbbbbb'), undefined, `manifest ${manifest}`);
+    assert.deepEqual(p.fetched, ['/shell.json'], `one small file, and not the shell (manifest ${manifest})`);
+    assert.deepEqual([...p.stores], [['annai-shell-0.1.0-aaaaaaaaaaaa', before]], 'the version running is as it was');
+    p.still.clear();
+    assert.deepEqual(await p.install('bbbbbbbbbbbb'), only(['/src/core/sun.js']));
+    assert.deepEqual(p.cacheOf('bbbbbbbbbbbb').record, recordOf(/** @type {Map<string, string>} */ (p.cacheOf('bbbbbbbbbbbb').store)));
   }
+});
+
+test("an update that gets one file of another version, or can't get it, isn't installed, and the next check fetches only that file", async () => {
+  // The release has reached this phone's location but for one file: the old version's still comes, or a 404 (a file the old one hadn't),
+  // or the connection drops. Two files changed; sun.js comes right.
+  for (const path of ['/src/core/time.js', '/index.html', '/', '/l10n/ja.json']) {
+    for (const answer of ["A's", "the version's between", null, 'drop']) {
+      const p = phone({ languages: ['ja-JP'] });
+      p.ship('aaaaaaaaaaaa');
+      await p.install('aaaaaaaaaaaa');
+      const before = new Map(p.cacheOf('aaaaaaaaaaaa').store);
+      // "Between": the phone missed a release, whose file the location still serves: neither what the phone has nor what it is to get.
+      p.still.set(path, answer === "A's" ? /** @type {string} */ (p.site.get(path)) : answer);
+      p.site.set('/src/core/sun.js', 'the sun, version B');
+      p.site.set(path, '{"a":"version B"}');
+      p.ship('bbbbbbbbbbbb');
+      const what = `${path}: ${answer}`;
+      await assert.rejects(p.install('bbbbbbbbbbbb'), (/** @type {any} */ e) => e.message.endsWith(` ${path}`), `${what}: it fails, and says which file`);
+      assert.deepEqual(p.cacheOf('aaaaaaaaaaaa').store, before, `${what}: the version running is as it was`);
+      assert.equal(p.cacheOf('bbbbbbbbbbbb').store?.has(path), false, `${what}: the wrong file is kept nowhere`);
+      p.still.clear();
+      const next = await p.install('bbbbbbbbbbbb');
+      assert.deepEqual(next, path.startsWith('/l10n/') ? [...only([]), path] : only([path]), `${what}: what came right isn't fetched again`);
+      whole(p, 'bbbbbbbbbbbb');
+      assert.equal(p.cacheOf('bbbbbbbbbbbb').store?.get('/l10n/ja.json'), p.site.get('/l10n/ja.json'));
+    }
+  }
+});
+
+test('a first install that gets a file of another version, or an old shell.json, keeps nothing wrong, and the next open installs the rest', async () => {
+  // The page that opened runs from the network; with no worker, the next open does too, and installs again.
+  const p = phone();
+  p.still.set('/src/core/sun.js', 'the sun of the version before');
+  p.ship('aaaaaaaaaaaa');
+  await assert.rejects(p.install('aaaaaaaaaaaa'), /sun\.js/);
+  assert.equal(p.cacheOf('aaaaaaaaaaaa').store?.has('/src/core/sun.js'), false);
+  p.still.clear();
+  assert.deepEqual(await p.install('aaaaaaaaaaaa'), only(['/src/core/sun.js']), 'the rest of the shell is not fetched again');
+  whole(p, 'aaaaaaaaaaaa');
+  const q = phone();
+  q.ship('aaaaaaaaaaaa');
+  q.still.set('/shell.json', '{"build":"000000000000","files":{}}');
+  await assert.rejects(q.install('aaaaaaaaaaaa'), /shell\.json/);
+  assert.deepEqual(q.fetched, ['/shell.json']);
+  q.still.clear();
+  assert.deepEqual(await q.install('aaaaaaaaaaaa'), ['/shell.json', ...SHELL]);
+});
+
+test("a later release whose page comes while the running build's worker alone changes doesn't touch the running version's cache", async () => {
+  // sw.js changed and no shell file did: the same build, so the same cache, the one annai runs from.
+  const p = phone();
+  p.ship('aaaaaaaaaaaa');
+  await p.install('aaaaaaaaaaaa');
+  const page = p.cacheOf('aaaaaaaaaaaa').store?.get('/index.html');
+  p.still.set('/index.html', 'the page of version B');
+  await assert.rejects(p.install('aaaaaaaaaaaa'), /index\.html/);
+  assert.equal(p.cacheOf('aaaaaaaaaaaa').store?.get('/index.html'), page);
+});
+
+test('in development (localhost) files change without a stamp, and annai still installs, but for a file that is missing', async () => {
+  const p = phone({ origin: 'http://localhost:8790' });
+  p.ship('aaaaaaaaaaaa');
+  p.site.set('/src/core/sun.js', 'the sun, edited since the stamp');
+  await p.install('aaaaaaaaaaaa');
+  whole(p, 'aaaaaaaaaaaa');
+  p.site.set('/src/core/time.js', 'time, edited too');
+  await p.install('bbbbbbbbbbbb');
+  whole(p, 'bbbbbbbbbbbb');
+  p.site.delete('/src/core/sun.js');
+  await assert.rejects(p.install('cccccccccccc'), /sun\.js/);
 });
 
 test('a file added to SHELL is fetched; one taken out is neither fetched nor kept', async () => {
@@ -249,24 +335,29 @@ test('a file added to SHELL is fetched; one taken out is neither fetched nor kep
   assert.deepEqual(record, recordOf(store, next));
 });
 
-test('a record says what the cache holds, not what the manifest said: a file that changed mid-release is fetched again', async () => {
+test('a version from before this check that kept another version\'s file is put right by the next update: its record says what it holds', async () => {
   const p = phone();
-  // A's sw.js was fetched, then the site moved on before A's install fetched the sun.
-  p.site.set('/src/core/sun.js', 'the sun, half released');
+  p.ship('aaaaaaaaaaaa');
   await p.install('aaaaaaaaaaaa');
-  p.site.set('/src/core/sun.js', 'the /src/core/sun.js of version A');
+  const { store, record } = p.cacheOf('aaaaaaaaaaaa');
+  assert.ok(store);
+  store.set('/src/core/sun.js', 'the sun, half released');
+  store.set(RECORD, JSON.stringify({ files: { ...record.files, '/src/core/sun.js': hashOf('the sun, half released') } }));
   p.ship('bbbbbbbbbbbb');
   assert.deepEqual(await p.install('bbbbbbbbbbbb'), only(['/src/core/sun.js']));
-  assert.equal(p.cacheOf('bbbbbbbbbbbb').store?.get('/src/core/sun.js'), 'the /src/core/sun.js of version A');
+  whole(p, 'bbbbbbbbbbbb');
 });
 
 test('a new sw.js with the same build (a change to the worker alone) fetches only the manifest and the pages, and keeps the record', async () => {
   const p = phone();
   p.ship('aaaaaaaaaaaa');
   await p.install('aaaaaaaaaaaa');
-  const before = new Map(p.cacheOf('aaaaaaaaaaaa').store);
+  const { store, record } = p.cacheOf('aaaaaaaaaaaa');
+  const before = new Map(store);
   assert.deepEqual(await p.install('aaaaaaaaaaaa'), only([]));
-  assert.deepEqual(p.cacheOf('aaaaaaaaaaaa').store, before);
+  assert.deepEqual(p.cacheOf('aaaaaaaaaaaa').record, record);
+  before.set(RECORD, /** @type {string} */ (store?.get(RECORD))); // the same files, in any order
+  assert.deepEqual(store, before);
 });
 
 test("an install whose cache another version's activate deleted meanwhile fails, so it never runs on an empty cache", async () => {

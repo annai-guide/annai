@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 
 const root = new URL('../../', import.meta.url);
@@ -57,9 +58,10 @@ function fakeIndexedDB(settings, hang = false) {
 
 /**
  * The service worker in a context of its own, listing these languages, with the phone's languages, the app settings and a network.
- * network: the catalogs by tag (a missing one is a 404); caches start with these names (a waiting version's too).
+ * network: the catalogs by tag (a missing one is a 404), beside this build's shell (each file 'x') and its shell.json, which names every
+ * language's catalog; caches start with these names (a waiting version's too).
  */
-async function swKit({ langs = ['ja', 'zh-Hans'], shipped = langs, phone = /** @type {string[]} */ ([]), settings = /** @type {Record<string, string> | null} */ (null), network = /** @type {Record<string, string>} */ ({ ja: '{"a":"b"}', 'zh-Hans': '{"a":"c"}' }), cacheNames = ['annai-shell-0.1.0-old'], failAll = false, host = 'annai.guide', hang = false } = {}) {
+async function swKit({ langs = ['ja', 'zh-Hans'], shipped = langs, phone = /** @type {string[]} */ ([]), settings = /** @type {Record<string, string> | null} */ (null), network = /** @type {Record<string, string>} */ ({ ja: '{"a":"b"}', 'zh-Hans': '{"a":"c"}' }), cacheNames = ['annai-shell-0.1.0-old'], host = 'annai.guide', hang = false } = {}) {
   // Whatever languages sw.js lists today (strings.mjs writes the lines), the test's own.
   const line = (/** @type {string} */ name) => new RegExp(`^const ${name} = \\[[^\\]\\n]*\\];$`, 'm');
   const text = await readFile(new URL('sw.js', root), 'utf8');
@@ -72,26 +74,21 @@ async function swKit({ langs = ['ja', 'zh-Hans'], shipped = langs, phone = /** @
   const stores = new Map(cacheNames.map((n) => [n, new Map()]));
   /** The headers each stored response had, by "cache path". @type {Map<string, Record<string, string>>} */
   const heads = new Map();
-  /** @type {string[][]} */
-  const added = [];
   /** @type {string[]} */
   const fetched = [];
+  const shell = new Set([...(/const SHELL = \[([\s\S]*?)\];/.exec(text)?.[1] ?? '').matchAll(/'(\/[^']*)'/g)].map((m) => m[1]));
+  const hashOf = (/** @type {string} */ body) => createHash('sha256').update(body).digest('hex').slice(0, 12);
+  const manifest = JSON.stringify({
+    build: /const BUILD = '([^']*)';/.exec(text)?.[1],
+    files: Object.fromEntries([...[...shell].map((p) => [p, hashOf('x')]), ...langs.map((tag) => [`/l10n/${tag}.json`, hashOf(network[tag] ?? '{}')])]),
+  });
   const cache = (/** @type {string} */ name) => {
     if (!stores.has(name)) stores.set(name, new Map());
     return {
-      addAll: async (/** @type {Request[]} */ reqs) => {
-        added.push([...reqs].map((r) => new URL(r.url).pathname));
-        for (const r of reqs) if (r.cache !== 'reload') throw new Error('not past the HTTP cache');
-        if (failAll) throw new TypeError('Failed to fetch');
-        const bad = reqs.find((r) => /^\/l10n\/(.+)\.json$/.test(new URL(r.url).pathname) && !(/** @type {string} */ (/^\/l10n\/(.+)\.json$/.exec(new URL(r.url).pathname)?.[1]) in network));
-        if (bad) throw new TypeError(`${bad.url} 404`);
-        for (const r of reqs) /** @type {Map<string, string>} */ (stores.get(name)).set(new URL(r.url).pathname, 'x');
-      },
       match: async (/** @type {Request | string} */ req) => {
         const text = /** @type {Map<string, string>} */ (stores.get(name)).get(new URL(typeof req === 'string' ? req : req.url, 'https://annai.guide').pathname);
         return text === undefined ? undefined : new Response(text, { headers: heads.get(`${name} ${new URL(typeof req === 'string' ? req : req.url, 'https://annai.guide').pathname}`) });
       },
-      delete: async (/** @type {Request | string} */ req) => /** @type {Map<string, string>} */ (stores.get(name)).delete(new URL(typeof req === 'string' ? req : req.url, 'https://annai.guide').pathname),
       put: async (/** @type {string} */ key, /** @type {Response} */ res) => {
         const path = new URL(key, 'https://annai.guide').pathname;
         heads.set(`${name} ${path}`, Object.fromEntries(res.headers));
@@ -111,8 +108,10 @@ async function swKit({ langs = ['ja', 'zh-Hans'], shipped = langs, phone = /** @
   let down = false;
   const fetchStub = async (/** @type {Request} */ req) => {
     if (down) throw new TypeError('Failed to fetch');
-    const m = /^\/l10n\/(.+)\.json$/.exec(new URL(req.url).pathname);
-    fetched.push(new URL(req.url).pathname);
+    const { pathname } = new URL(req.url);
+    const m = /^\/l10n\/(.+)\.json$/.exec(pathname);
+    fetched.push(pathname);
+    if (pathname === '/shell.json' || shell.has(pathname)) return new Response(pathname === '/shell.json' ? manifest : 'x');
     if (m && m[1] in network && network[m[1]].startsWith('<')) return new Response(network[m[1]], { headers: { 'Content-Type': 'text/html' } }); // a captive portal's page
     return m && m[1] in network ? new Response(network[m[1]], { headers: { 'Content-Type': 'application/json' } }) : new Response('not found', { status: 404 });
   };
@@ -146,7 +145,7 @@ async function swKit({ langs = ['ja', 'zh-Hans'], shipped = langs, phone = /** @
     await Promise.all(after); // what the worker goes on doing once it has answered
     return text;
   };
-  return { fire, ask, get, offline: () => { down = true; }, online: () => { down = false; }, stores, heads, added, fetched, install: async () => { await fire('install'); return [...added[added.length - 1]].filter((p) => p.startsWith('/l10n/')); } };
+  return { fire, ask, get, offline: () => { down = true; }, online: () => { down = false; }, stores, heads, fetched, install: async () => { await fire('install'); return fetched.filter((p) => p.startsWith('/l10n/')); } };
 }
 
 const app = (/** @type {Record<string, unknown>} */ languages) => ({ '/app.json': JSON.stringify({ languages }) });
@@ -154,8 +153,8 @@ const app = (/** @type {Record<string, unknown>} */ languages) => ({ '/app.json'
 test('install caches the catalog of the language chosen in the app settings, with the shell', async () => {
   const k = await swKit({ settings: app({ ui: 'zh-Hans' }), phone: ['ja-JP'] });
   assert.deepEqual(await k.install(), ['/l10n/zh-Hans.json']);
-  assert.ok(k.added[0].length > 100 && k.added[0].includes('/index.html'), 'in the same call as the shell');
-  assert.equal(k.added.length, 1);
+  const mine = k.stores.get(await running());
+  assert.ok(mine?.has('/index.html') && mine.has('/l10n/zh-Hans.json'), 'in one cache with the shell');
 });
 
 test('without a choice, install takes the first of the worker\'s own languages that annai has, by language and script', async () => {
@@ -193,12 +192,10 @@ test('a choice of English caches no catalog, and one annai no longer has is the 
   assert.deepEqual(await (await swKit({ langs: [], phone: ['ja-JP'], settings: app({ ui: 'ja' }) })).install(), [], 'no language listed');
 });
 
-test('a new version whose words cannot be fetched is not installed: the shell and the words are one call', async () => {
+test('a new version whose words cannot be fetched is not installed: the shell and the words are one', async () => {
   const k = await swKit({ settings: app({ ui: 'ja' }), network: {} });
-  await assert.rejects(k.fire('install'), /404/);
+  await assert.rejects(k.fire('install'), /not this version's yet: \/l10n\/ja\.json$/);
   assert.equal(k.stores.get('annai-shell-0.1.0-old')?.size, 0, 'and nothing of it is kept in the old cache');
-  const shell = await swKit({ settings: app({ ui: 'ja' }), failAll: true });
-  await assert.rejects(shell.fire('install'), /Failed to fetch/);
 });
 
 test('the worker keeps one catalog when asked, in every shell cache, and answers when it is stored', async () => {

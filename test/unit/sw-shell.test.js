@@ -52,24 +52,22 @@ test('installing fetches the shell past the HTTP cache, so an update never store
   /** @type {Record<string, (e: any) => void>} */
   const handlers = {};
   /** @type {any[]} */
-  let added = [];
-  const self = { location: new URL('https://annai.guide/sw.js'), addEventListener: (/** @type {string} */ type, /** @type {any} */ fn) => { handlers[type] = fn; } };
-  const caches = {
-    keys: async () => [],
-    match: async () => new Response('{}'),
-    open: async () => ({ addAll: async (/** @type {any[]} */ reqs) => { added = reqs; }, match: async () => new Response('a file'), put: async () => {}, delete: async () => false }),
-  };
+  const asked = [];
+  // Development's address, where any file is taken: sw-delta.test.js has what is checked.
+  const self = { location: new URL('http://localhost/sw.js'), addEventListener: (/** @type {string} */ type, /** @type {any} */ fn) => { handlers[type] = fn; } };
+  const caches = { keys: async () => [], match: async () => new Response('{}'), open: async () => ({ put: async () => {} }) };
+  const fetch = async (/** @type {any} */ req) => { asked.push(req); return new Response('{}'); };
   // In a service worker, relative URLs resolve against its own location.
   class SwRequest extends Request {
     constructor(/** @type {string} */ u, /** @type {RequestInit} */ init) { super(new URL(u, self.location.href), init); }
   }
-  vm.runInNewContext(source, { self, caches, Request: SwRequest, Response, URL, console, crypto, setTimeout: () => 0 });
+  vm.runInNewContext(source, { self, caches, Request: SwRequest, Response, URL, console, crypto, fetch, setTimeout: () => 0 });
   /** @type {Promise<unknown> | undefined} */
   let done;
   handlers.install({ waitUntil: (/** @type {Promise<unknown>} */ p) => { done = p; } });
   await done;
-  assert.ok(added.length > 10);
-  for (const r of added) assert.equal(r instanceof Request ? r.cache : 'default', 'reload', `${r instanceof Request ? r.url : r} is fetched through the HTTP cache`);
+  assert.ok(asked.length > 10);
+  for (const r of asked) assert.equal(r instanceof Request ? r.cache : 'default', 'reload', `${r instanceof Request ? r.url : r} is fetched through the HTTP cache`);
 });
 
 test('the service worker tells a page its build, on the port the page sends, for Settings → About', async () => {

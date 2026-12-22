@@ -1,14 +1,16 @@
 import { test, expect } from '@playwright/test';
 import http from 'node:http';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { extname } from 'node:path';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { extname, join } from 'node:path';
 import { parseHeaders, headersFor } from '../../scripts/headers.mjs';
 import { brotli, TEXT } from '../../scripts/build-release.mjs';
 import { waitForServiceWorker } from './helpers.js';
 
 // "Updates fetch only changes" (the user, 2026-10-23): the service worker keeps each file's hash and copies unchanged files from
-// the old version, so an update downloads only what changed. The worker runs as in production (DEV off), from a site of the test's own.
+// the old version, so an update downloads only what changed, and a version is installed only whole. The worker runs as in production
+// (DEV off), from a site of the test's own.
 
 const root = new URL('../../', import.meta.url);
 /** @type {Record<string, string>} */
@@ -45,8 +47,11 @@ test.beforeAll(async () => {
  * path and the bytes sent for it are logged.
  */
 async function startSite() {
-  /** slow: paths answered 5 s late; asked: each path as its request arrives. */
-  const state = { up: true, rules: parseHeaders(HEADERS), slow: new Set(), asked: /** @type {string[]} */ ([]) };
+  /**
+   * slow: paths answered 5 s late; asked: each path as its request arrives; still: what the host's location these requests reach
+   * answers for a path while a release spreads (the version before's file).
+   */
+  const state = { up: true, rules: parseHeaders(HEADERS), slow: new Set(), asked: /** @type {string[]} */ ([]), still: /** @type {Map<string, string>} */ (new Map()) };
   /** @type {Map<string, string | Buffer>} */
   const changed = new Map([['/sw.js', SW]]);
   /** @type {{ path: string, bytes: number }[]} */
@@ -62,7 +67,7 @@ async function startSite() {
     if (state.slow.has(path)) await new Promise((resolve) => setTimeout(resolve, 5000));
     for (const [k, v] of headersFor(state.rules, path)) res.setHeader(k, v);
     try {
-      const own = changed.get(file) ?? await readFile(new URL(`.${file}`, root));
+      const own = state.still.get(file) ?? changed.get(file) ?? await readFile(new URL(`.${file}`, root));
       res.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream');
       if (!res.hasHeader('Cache-Control')) res.setHeader('Cache-Control', 'no-cache');
       let body = typeof own === 'string' ? Buffer.from(own) : own;
@@ -95,12 +100,11 @@ const shellRequests = (log) => log.filter((r) => SHELL.has(r.path) || r.path ===
 /** @typedef {Awaited<ReturnType<typeof startSite>>} Site */
 
 /**
- * Ships a version whose sun.js ends with this line, and waits for its install; with no manifest, as annai was before it had one.
- * Returns the shell requests it made, and sw.js's.
+ * Ships a version whose sun.js ends with this line, and waits for its install. Returns the shell requests it made, and sw.js's.
  * @param {import('@playwright/test').Page} page @param {Site} site @param {string} build @param {string} line
  */
-async function update(page, site, build, line, { manifest = true } = {}) {
-  await ship(site, build, line, { manifest });
+async function update(page, site, build, line) {
+  await ship(site, build, line);
   site.log.length = 0;
   await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
   await expect.poll(() => page.evaluate(async (b) => {
@@ -110,12 +114,15 @@ async function update(page, site, build, line, { manifest = true } = {}) {
   return { shell: shellRequests(site.log), sw: site.log.filter((r) => r.path === '/sw.js') };
 }
 
-/** The site serves a version whose sun.js ends with this line. @param {Site} site @param {string} build @param {string} line */
-async function ship(site, build, line, { manifest = true } = {}) {
-  const sun = `${await readFile(new URL('src/core/sun.js', root), 'utf8')}\n${line}\n`;
-  site.changed.set('/src/core/sun.js', sun);
-  if (manifest) site.changed.set('/shell.json', JSON.stringify({ build, files: { ...MANIFEST.files, '/src/core/sun.js': createHash('sha256').update(sun).digest('hex').slice(0, 12) } }));
-  else site.changed.set('/shell.json', '<html>not found</html>');
+/** The site serves a version in which these files (sun.js alone, unless said) end with this line. @param {Site} site @param {string} build @param {string} line */
+async function ship(site, build, line, paths = ['/src/core/sun.js']) {
+  const files = { ...MANIFEST.files };
+  for (const path of paths) {
+    const text = `${await readFile(new URL(`.${path}`, root), 'utf8')}\n${line}\n`;
+    site.changed.set(path, text);
+    files[path] = createHash('sha256').update(text).digest('hex').slice(0, 12);
+  }
+  site.changed.set('/shell.json', JSON.stringify({ build, files }));
   site.changed.set('/sw.js', SW.replace(/^const BUILD = '[^']*';$/m, `const BUILD = '${build}';`));
 }
 
@@ -147,15 +154,12 @@ test('an update with one changed file downloads that file, the pages and the man
     await page.goto(`${site.origin}/#/trips`);
     await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
     await waitForServiceWorker(page);
-    expect(shellRequests(site.log).some((r) => r.path === '/shell.json')).toBe(false); // a first install has nothing to copy from
-
-    // Before: a one-file update with no manifest to go by downloads the whole shell, as every update did.
-    const before = await update(page, site, 'b0b0b0b0b0b0', '// e2e: version B', { manifest: false });
-    expect(new Set(before.shell.map((r) => r.path))).toEqual(new Set([...SHELL, '/shell.json']));
-    // After: the next one-file update downloads that file, the pages and the manifest. It copies from B, the newest, which waits.
-    const after = await update(page, site, 'c0c0c0c0c0c0', '// e2e: version C');
-    expect(after.shell.map((r) => r.path).sort()).toEqual([...PAGES, '/shell.json', '/src/core/sun.js'].sort());
-    console.log(`${testInfo.project.name}, bytes sent: a one-file update before ${sum(before.shell)} (${before.shell.length} requests), after ${sum(after.shell)} (${after.shell.length}); sw.js ${sum(after.sw)} each`);
+    // A one-file update downloads that file, the pages and the manifest. C's copies the rest from B, the newest, which waits.
+    for (const [build, line] of [['b0b0b0b0b0b0', '// e2e: version B'], ['c0c0c0c0c0c0', '// e2e: version C']]) {
+      const got = await update(page, site, build, line);
+      expect(got.shell.map((r) => r.path).sort()).toEqual([...PAGES, '/shell.json', '/src/core/sun.js'].sort());
+      console.log(`${testInfo.project.name}, bytes sent: a one-file update ${sum(got.shell)} (${got.shell.length} requests), and sw.js ${sum(got.sw)}`);
+    }
 
     // C takes over, and runs from its cache: the changed file is C's, and with the site gone every other file is there.
     await takeOver(page);
@@ -236,6 +240,103 @@ test('Restart now into a waiting version while a newer one installs: the newer i
     site.state.up = false;
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+  } finally {
+    await site.stop();
+  }
+});
+
+/** The host's location this phone reaches still answers with the old sun.js, while a version that changes it spreads. @param {Site} site */
+const spreading = async (site) => site.state.still.set('/src/core/sun.js', await readFile(new URL('src/core/sun.js', root), 'utf8'));
+
+test("an update that gets the old version's file, as a release spreads, isn't installed: Check now says so, and the next check brings that file alone, and the new version", async ({ playwright, browserName }) => {
+  const site = await startSite();
+  // A profile on disk, as a phone has: Playwright's own is kept in memory, as a private tab is (the last test).
+  const dir = await mkdtemp(join(tmpdir(), 'annai-profile-'));
+  const context = await playwright[/** @type {'chromium' | 'webkit'} */ (browserName)].launchPersistentContext(dir, { locale: 'en-US' });
+  const page = context.pages()[0] ?? await context.newPage();
+  await askable(page);
+  try {
+    await page.goto(`${site.origin}/#/updates`);
+    await waitForServiceWorker(page);
+    await expect(page.getByText('Everything is up to date.')).toBeVisible({ timeout: 30_000 });
+    // Two files changed: time.js comes right, sun.js doesn't. The plugins' catalog comes 5 s late: the check goes on after the
+    // install has failed, and still says it did.
+    await ship(site, 'b0b0b0b0b0b0', '// e2e: version B', ['/src/core/sun.js', '/src/core/time.js']);
+    await spreading(site);
+    site.state.slow.add('/catalog/plugins.json');
+    await page.getByRole('button', { name: 'Check now' }).click();
+    await expect(page.getByRole('button', { name: 'Check now' })).toBeEnabled({ timeout: 30_000 });
+    await expect(page.getByText("The download of the new version didn't finish. annai tries again the next time it checks.")).toBeVisible();
+    await expect(page.getByRole('region', { name: 'A new version of annai' })).toHaveCount(0);
+    // The release has spread: the next check fetches the one file that was missing, not time.js again.
+    site.state.slow.clear();
+    site.state.still.clear();
+    site.log.length = 0;
+    await page.getByRole('button', { name: 'Check now' }).click();
+    await expect(page.getByRole('region', { name: 'A new version of annai' }).getByRole('button', { name: 'Restart now' })).toBeVisible({ timeout: 30_000 });
+    expect(shellRequests(site.log).map((r) => r.path).sort()).toEqual([...PAGES, '/shell.json', '/src/core/sun.js'].sort());
+    await takeOver(page);
+    const now = await page.evaluate(async () => ({
+      build: await /** @type {any} */ (window).buildOf(navigator.serviceWorker.controller), files: await Promise.all(['sun', 'time'].map(async (f) => (await fetch(`/src/core/${f}.js`)).text())),
+    }));
+    expect(now.build).toBe('b0b0b0b0b0b0');
+    for (const text of now.files) expect(text).toContain('// e2e: version B');
+  } finally {
+    await context.close();
+    await rm(dir, { recursive: true, force: true });
+    await site.stop();
+  }
+});
+
+test("after an update that wasn't installed, annai opens as it was, offline too", async ({ page }) => {
+  const site = await startSite();
+  await askable(page);
+  try {
+    await page.goto(`${site.origin}/#/trips`);
+    await waitForServiceWorker(page);
+    const running = () => page.evaluate(async () => ({ build: await /** @type {any} */ (window).buildOf(navigator.serviceWorker.controller), sun: await (await fetch('/src/core/sun.js')).text() }));
+    const before = await running();
+    await ship(site, 'b0b0b0b0b0b0', '// e2e: version B');
+    await spreading(site);
+    site.state.asked.length = 0;
+    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
+    await expect.poll(() => site.state.asked.includes('/src/core/sun.js'), { timeout: 30_000 }).toBe(true);
+    await expect.poll(() => page.evaluate(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      return Boolean(reg?.installing || reg?.waiting);
+    }), { timeout: 30_000 }).toBe(false);
+    site.state.up = false;
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+    expect(await running()).toEqual(before);
+  } finally {
+    await site.stop();
+  }
+});
+
+test('a first visit as a release spreads opens annai, and the next one installs it whole, so it opens offline: in a private tab too', async ({ page }) => {
+  // Playwright's own profile is in memory, as a private tab's: there WebKit can't read or replace what a failed install left in a cache.
+  const site = await startSite();
+  await ship(site, 'b0b0b0b0b0b0', '// e2e: version B');
+  await spreading(site);
+  /** @type {string[]} */
+  const problems = [];
+  page.on('pageerror', (e) => problems.push(String(e)));
+  try {
+    await page.goto(`${site.origin}/#/trips`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+    // The page asks for sun.js, then the install, which fails: no worker is left, and annai runs from the network.
+    await expect.poll(() => site.state.asked.filter((p) => p === '/src/core/sun.js').length, { timeout: 30_000 }).toBe(2);
+    await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration()) === undefined), { timeout: 30_000 }).toBe(true);
+    expect(problems).toEqual([]);
+    site.state.still.clear();
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+    await waitForServiceWorker(page);
+    site.state.up = false;
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+    expect(await page.evaluate(async () => (await fetch('/src/core/sun.js')).text())).toContain('// e2e: version B');
   } finally {
     await site.stop();
   }

@@ -47,6 +47,8 @@ export class Updates {
   /** What the last check found, and whether this one changed it. */
   #found = '';
   #moved = false;
+  /** downloadFailed's words, until annai is checked again. @type {string[]} */
+  #lost = [];
   /** @type {(() => void) | null} */
   #card = null;
 
@@ -126,9 +128,10 @@ export class Updates {
    * @param {Kinds} what @returns {Promise<Result>}
    */
   async #run(what) {
+    if (what.app) this.#lost = [];
     const [own, plugins] = await Promise.all([what.app ? this.#checkApp() : [], checkPlugins(this.host, this.env, what)]);
     this.checkedAt = this.now();
-    this.last = { failed: [...own, ...plugins.failed], found: plugins.found };
+    this.last = { failed: [...own, ...this.#lost, ...plugins.failed], found: plugins.found };
     this.#offer(plugins.found, Boolean(what.manual));
     return this.last;
   }
@@ -170,7 +173,8 @@ export class Updates {
 
   /** The new version found didn't finish downloading: said, and "It is downloading" goes. */
   downloadFailed() {
-    this.last = { failed: [t`The download of the new version didn't finish. annai tries again the next time it checks.`], found: this.last?.found ?? [] };
+    this.#lost = [t`The download of the new version didn't finish. annai tries again the next time it checks.`];
+    this.last = { failed: this.#lost, found: this.last?.found ?? [] };
     this.changed(false);
   }
 

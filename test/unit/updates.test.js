@@ -328,6 +328,21 @@ test("a new version that didn't finish downloading is said, and Settings → Upd
   assert.deepEqual(changed, [false]);
 });
 
+test("a new version whose install fails before the check that found it has ended is still said: never \"Everything is up to date\"", async () => {
+  // Right after a release: the install fails after one small request, while the plugins are still being asked for.
+  const DIDNT = "The download of the new version didn't finish. annai tries again the next time it checks.";
+  const k = await kit();
+  k.updates.downloadFailed(); // the browser's own check, as it opened the page
+  await k.updates.start();
+  assert.deepEqual(k.updates.last?.failed, [DIDNT], "the check at start, which leaves annai itself to the browser, keeps it");
+  k.appCheck = async () => { setTimeout(() => k.updates.downloadFailed()); };
+  k.answer({ catalog: async () => { await tick(); await tick(); return new Response(JSON.stringify({ plugins: [] })); } });
+  assert.deepEqual((await k.updates.checkNow()).failed, [DIDNT]);
+  assert.deepEqual(k.updates.last?.failed, [DIDNT]);
+  k.appCheck = async () => {};
+  assert.deepEqual((await k.updates.checkNow()).failed, [], 'the next check, whose install is whole, says it no more');
+});
+
 test("a check (Check now) with a plugin whose address's site goes dead ends after QUIET_MS, saying which plugin and why, and the addresses after it are checked, asked at the same time (addr-limit-next: it ran to the check's 45 s and asked nothing after it)", async (t) => {
   const GONE = 'https://gone.example/tide-pools/SKILL.md';
   const LIVE = 'https://trails.example/rock-pools/SKILL.md';
