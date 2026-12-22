@@ -7,6 +7,7 @@ import { parsePartialJSON } from '../../src/core/llm/partial-json.js';
 import { retry } from '../../src/core/llm/retry.js';
 import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js';
 import { callOnce } from '../../src/core/llm/call.js';
+import { bodyText } from '../fakes/body.js';
 
 /** The endpoint type, registered the way annai's plugin host would. @returns {any} */
 function load() {
@@ -362,12 +363,12 @@ test("a tool call's extra_content (Gemini's thought signature) comes back on tha
   /** @type {any} */
   let body = null;
   const next = { messages: [...s.request.messages, { role: /** @type {const} */ ('assistant'), parts: reply.parts }, { role: /** @type {const} */ ('user'), parts: [{ type: /** @type {const} */ ('tool_result'), id: 'c1', content: 'a' }, { type: /** @type {const} */ ('tool_result'), id: 'c2', content: 'b' }] }] };
-  await callOnce({ type, endpoint: s.endpoint, model: s.model, key: s.key, request: next, fetch: async (_u, init) => { body = JSON.parse(String(init.body)); return new Response(await fixture('text.sse')); } });
+  await callOnce({ type, endpoint: s.endpoint, model: s.model, key: s.key, request: next, fetch: async (_u, init) => { body = JSON.parse(bodyText(init)); return new Response(await fixture('text.sse')); } });
   const sent = body.messages.find((/** @type {any} */ m) => m.tool_calls).tool_calls;
   assert.deepEqual(sent[0].extra_content, { google: { thought_signature: 'sig' } });
   assert.equal('extra_content' in sent[1], false);
   // To another model the signature isn't sent: it was written for the one that made the call.
-  await callOnce({ type, endpoint: s.endpoint, model: { ...s.model, providerId: 'gpt-6-luna' }, key: s.key, request: next, fetch: async (_u, init) => { body = JSON.parse(String(init.body)); return new Response(await fixture('text.sse')); } });
+  await callOnce({ type, endpoint: s.endpoint, model: { ...s.model, providerId: 'gpt-6-luna' }, key: s.key, request: next, fetch: async (_u, init) => { body = JSON.parse(bodyText(init)); return new Response(await fixture('text.sse')); } });
   assert.equal('extra_content' in body.messages.find((/** @type {any} */ m) => m.tool_calls).tool_calls[0], false);
 });
 

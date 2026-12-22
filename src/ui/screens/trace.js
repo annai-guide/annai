@@ -321,8 +321,9 @@ export function traceSummary(e, { costs: perWake, names = (n) => n } = {}) {
   if (e.type === 'net.request') {
     // Each clip's format and size (spec §10.6).
     const clips = d.format ? `${d.format}, ${size(d.bytes ?? 0)}` : d.audio?.length ? t`audio: ${d.audio.map((/** @type {any} */ a) => `${a.format}, ${size(a.bytes)}`).join('; ')}` : null;
-    // How much it sent, and whether after a kept turn (G2).
-    const sent = !d.format && d.bytes ? (d.kept ? t`${size(d.bytes)} sent, after a kept turn` : t`${size(d.bytes)} sent`) : null;
+    // How much went up (gzipped, where it was: call.js post), and whether after a kept turn (G2).
+    const up = size(d.packed ?? d.bytes ?? 0);
+    const sent = !d.format && d.bytes ? (d.kept ? t`${up} sent, after a kept turn` : t`${up} sent`) : null;
     // Claude's earlier thinking sent back within a turn, counted (the keep-reasoning design §5): never the thinking itself.
     const natives = d.natives ? (d.natives.changed ? t`earlier thinking not sent: something before it changed` : plural(d.natives.sent ?? 0, 'thinking of # earlier step sent back', 'thinking of # earlier steps sent back')) : null;
     return line(d.model ? withProvider(d.endpoint ?? '', d.model) : '', `${d.outcome ?? ''}${d.status ? ` (${d.status})` : ''}`, `${d.ms ?? '?'} ms`, clips, sent, natives);

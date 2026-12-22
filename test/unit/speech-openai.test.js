@@ -17,6 +17,7 @@ import { readConfig, modelOf } from '../../src/core/llm/config.js';
 import { speechCall } from '../../src/core/llm/speech.js';
 import { speechCost } from '../../src/core/llm/cost.js';
 import { pluginWords } from './l10n-kit.js';
+import { bodyText } from '../fakes/body.js';
 
 /** @type {Record<string, any>} */
 const types = {};
@@ -82,7 +83,7 @@ test("format auto asks OpenAI for opus when the device plays Ogg Opus, mp3 when 
   /** @type {string[]} */
   const asked = [];
   const fetch = async (/** @type {string} */ _url, /** @type {any} */ init) => {
-    asked.push(JSON.parse(init.body).response_format);
+    asked.push(JSON.parse(bodyText(init)).response_format);
     return new Response(new Uint8Array([1]), { headers: { 'content-type': 'audio/ogg' } });
   };
   const s = spec(say);
@@ -221,7 +222,7 @@ test("a voice asked to go without its style (unstyled: the server refused instru
   const endpoint = { ...s.endpoint, baseUrl: 'https://openrouter.ai/api/v1', headers: {} };
   /** @type {any[]} */
   const bodies = [];
-  const fetch = async (/** @type {string} */ _url, /** @type {any} */ init) => { bodies.push(JSON.parse(init.body)); return new Response(new Uint8Array([1]), { headers: { 'content-type': 'audio/mpeg' } }); };
+  const fetch = async (/** @type {string} */ _url, /** @type {any} */ init) => { bodies.push(JSON.parse(bodyText(init))); return new Response(new Uint8Array([1]), { headers: { 'content-type': 'audio/mpeg' } }); };
   const text = 'x'.repeat(100);
   const styled = await speechCall({ type: say, endpoint, model: /** @type {any} */ (fishModel), key: null, text, fetch });
   const plain = await speechCall({ type: say, endpoint, model: /** @type {any} */ (fishModel), key: null, text, fetch, unstyled: true });

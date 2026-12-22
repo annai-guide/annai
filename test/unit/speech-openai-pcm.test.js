@@ -13,6 +13,7 @@ import { createMemoryStore } from '../fakes/store-memory.js';
 import { fakePlatform } from './voice-fakes.js';
 import { pluginWords } from './l10n-kit.js';
 import { useClock } from './clock.js';
+import { bodyText } from '../fakes/body.js';
 
 // Raw audio from the OpenAI-compatible voice (stream-voice-next): OpenRouter's voices that answer only PCM (HeyGen's, Gemini's) are
 // asked for it and played as WAV, and Fish Audio's streams with the voice page's Stream switch on, always at the rate the answer
@@ -70,7 +71,7 @@ function openRouter({ samples = 44100, type, fail } = {}) {
   const bodies = [];
   const { bytes } = tone(samples);
   const fetch = async (/** @type {string} */ _url, /** @type {RequestInit} */ init) => {
-    const body = JSON.parse(String(init.body));
+    const body = JSON.parse(bodyText(init));
     bodies.push(body);
     const pcmOnly = /^heygen\//.test(body.model) ? probe.heygenMp3Refused : /^google\//.test(body.model) ? probe.geminiMp3Refused : null;
     if (pcmOnly && body.response_format !== 'pcm') return new Response(pcmOnly.body, { status: pcmOnly.status, headers: { 'content-type': pcmOnly.contentType } });

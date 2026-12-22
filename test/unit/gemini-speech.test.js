@@ -9,6 +9,7 @@ import { decodeWav, encodeWav, pcm16 } from '../../src/core/voice/pcm.js';
 import { ulawToPcm } from '../../src/core/voice/g711.js';
 import { toBase64, fromBase64 } from '../../src/core/bytes.js';
 import { pluginWords } from './l10n-kit.js';
+import { bodyText } from '../fakes/body.js';
 
 // Gemini's transcription and voices (G3), through the Interactions API, read from what Google sent on 2026-10-20
 // (test/fixtures/gemini/tts-*, transcribe-lite.json; their audio cut short).
@@ -200,7 +201,7 @@ test("an ability-level voice (the provider page's Tunables) is the voice of a Ge
   const { speechCall } = await import('../../src/core/llm/speech.js');
   /** @type {any[]} */
   const bodies = [];
-  const fetch = async (/** @type {string} */ _url, /** @type {any} */ init) => { bodies.push(JSON.parse(init.body)); return sse(await readFile(new URL('../fixtures/voices/gemini-tts-style-sulafat.sse', import.meta.url), 'utf8')); };
+  const fetch = async (/** @type {string} */ _url, /** @type {any} */ init) => { bodies.push(JSON.parse(bodyText(init))); return sse(await readFile(new URL('../fixtures/voices/gemini-tts-style-sulafat.sse', import.meta.url), 'utf8')); };
   const endpoint = { ...spec(say, 'x').endpoint, tunables: { ...say.tunables, voice: 'Achird' } };
   const model = { id: 'm', name: 'TTS', providerId: 'gemini-3.8-flash-lite-tts', prices: null, tunables: { style: 'calm' }, extraBody: {} };
   await speechCall({ type: say, endpoint: /** @type {any} */ (endpoint), model: /** @type {any} */ (model), key: KEY, text: 'Hi.', fetch });

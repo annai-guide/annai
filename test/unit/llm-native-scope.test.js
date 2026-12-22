@@ -7,6 +7,7 @@ import { parsePartialJSON } from '../../src/core/llm/partial-json.js';
 import { retry } from '../../src/core/llm/retry.js';
 import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js';
 import { callOnce, nativeKey, nativePrints } from '../../src/core/llm/call.js';
+import { bodyText } from '../fakes/body.js';
 
 // A native reaches only the models that can read it: its endpoint, and the scope the endpoint type gives a model (the keep-reasoning
 // review, F3). OpenRouter is one endpoint for every vendor, so a fallback from Claude to GPT must not be sent Claude's reasoning.
@@ -57,7 +58,7 @@ async function bodyTo(to, request) {
   /** @type {any} */
   let body = null;
   const fetch = async (/** @type {string} */ _u, /** @type {RequestInit} */ init) => {
-    body = JSON.parse(String(init.body));
+    body = JSON.parse(bodyText(init));
     return new Response('data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n', { status: 200, headers: { 'content-type': 'text/event-stream' } });
   };
   const events = /** @type {any[]} */ ([]);
