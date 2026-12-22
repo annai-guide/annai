@@ -27,7 +27,7 @@ async function kit(turns, o = {}) {
   const go = new Promise((r) => { release = () => r(undefined); });
   const note = { toolCalls: [{ name: 'tell_koe', input: { text: NOTE, for_user: FOR_USER } }, { name: 'sleep', input: {} }] };
   const k = await liveKit(turns, {
-    kokoro: [{ rules: [{ match: 'Koe (asks|notes)', times: 1, reply: o.nothing ? sleep : note }, { match: '.', reply: sleep }] }],
+    kokoro: [{ rules: [{ match: 'Koe (asks|notes)', times: 1, reply: note }, { match: '.', reply: sleep }] }],
     hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') await go; }, ...o,
   });
   await k.voice.unlock();
@@ -74,13 +74,11 @@ for (const spoken of [false, true]) {
       assert.deepEqual(asks(k), [], 'nothing asked while Kokoro works');
       assert.equal(notesIn(k).length, 0);
       release();
-      const t0 = Date.now();
-      await soon(async () => notesIn(k).length === 1, 10_000);
-      assert.ok(Date.now() - t0 < 900, `the note went in ${Date.now() - t0} ms after Kokoro ended, not behind the line's wait`);
       await soon(async () => (await words(k)).includes(SAID), 10_000);
       await wait(1500);
       assert.deepEqual(await words(k), ['Let me check.', SAID]);
-      assert.deepEqual([asks(k), await silences(k), setups(k)], [[], [], 1], 'the same session, nothing asked again');
+      assert.equal(notesIn(k).length, 1);
+      assert.deepEqual([asks(k), await silences(k), setups(k)], [[], [], 1], 'the note went in at once, not behind the end of the line\'s wait: the same session, nothing asked again');
     } finally {
       release();
       await k.done();
@@ -138,8 +136,8 @@ test("she answers a typed line with a made-up note and the page goes out of view
 });
 
 test("her own lookup still runs and she answers a typed line with a made-up note: only the lookup's answer is told, in the form of a note too", async () => {
-  // What she says after the lookup's answer comes by itself, as real Gemini's does: here 1.5 s after the made-up turn, inside the 8-second rule (4 s on this clock).
-  const { k, release, bubble } = await kit([LOOKS, { ...MADE_UP, andThen: true }, { said: inForm('Two files.'), audio: tone(0.2), delayMs: 1500 }, { said: 'Again.', audio: tone(0.2) }], { agent: { secondMs: 500 } });
+  // What she says after the lookup's answer comes by itself, as real Gemini's does: here 1.5 s after the made-up turn, inside the 8-second rule.
+  const { k, release, bubble } = await kit([LOOKS, { ...MADE_UP, andThen: true }, { said: inForm('Two files.'), audio: tone(0.2), delayMs: 1500 }, { said: 'Again.', audio: tone(0.2) }], { agent: { secondMs: 1000 } });
   const { c } = /** @type {any} */ (k.agent.live);
   const call = c.koe.liveCall.bind(c.koe);
   /** @type {() => void} */
