@@ -1,5 +1,5 @@
 {
-  "build": "6590d2a3b503",
+  "build": "4d60048a344b",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -207,7 +207,7 @@
     "/src/plugins/voice-browser/index.js": "890dbec93f43",
     "/src/plugins/web/free.js": "c7f9d95958be",
     "/src/plugins/web/index.js": "89a94fa5259d",
-    "/src/ui/base.css": "f28234f02f6c",
+    "/src/ui/base.css": "156dcda8090a",
     "/src/ui/cards.js": "cc78cef84d11",
     "/src/ui/composer.js": "b05c0677dd23",
     "/src/ui/credits.js": "41a7b364b5ae",

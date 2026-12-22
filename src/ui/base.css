@@ -171,8 +171,7 @@ body.home .notices.scrolls { overscroll-behavior-y: contain; }
 .notice-stack .notice { box-shadow: none; }
 /* A card taller than the box scrolls inside it, and its buttons stay at the bottom edge of what is seen, Dismiss always in reach. */
 .notice .acts { position: sticky; bottom: 0; background: var(--sheet); padding-top: 4px; }
-/* A card longer than the box shows its first lines until More opens it (notices.js); open, the box's cap is lifted. The prefixed name alone:
-   under the standard line-clamp (WebKit 27.2) the hidden lines leave scrollHeight, so no words read as cut and More never shows. */
+/* A long card shows its first lines until More opens it (notices.js), lifting the cap. No standard line-clamp: scrollHeight would miss the cut. */
 .notice.clamp:not(.open) p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 3); overflow: hidden; }
 /* A card whose title and buttons need more than the box, an opened card, or an opened stack lifts the box's quarter: each card in it shows whole (on
    home, up to half the screen's room: --lifted, above). Such a card is no scroll box of its own, so its buttons stay at the box's edge (the user,
