@@ -210,7 +210,7 @@ test("a release that changes the site's policy with one file runs under the new 
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
     const policy = await page.evaluate(async () => {
-      const pages = await Promise.all(['/', '/index.html'].map(async (p) => (await caches.match(p))?.headers.get('content-security-policy') ?? ''));
+      const pages = await Promise.all(['/', '/index.html'].map(async (p) => (await caches.match(p, { cacheName: 'annai-shell-0.1.0-b0b0b0b0b0b0' }))?.headers.get('content-security-policy') ?? ''));
       // What the running page's policy does to a wss: connection.
       const wss = await new Promise((resolve) => {
         document.addEventListener('securitypolicyviolation', (e) => resolve(`blocked (${e.violatedDirective})`), { once: true });
@@ -279,9 +279,9 @@ test("a second window opened while a version waits leaves that version's files; 
     const second = await context.newPage();
     await askable(second);
     await second.goto(`${site.origin}/#/trips`);
-    await expect(second.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+    await expect(second.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
     await second.reload();
-    await expect(second.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+    await expect(second.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
     expect(Object.keys(await shells(second)).sort()).toEqual([...old, 'b0b0b0b0b0b0'].sort());
     // B takes over with both windows open: nothing goes until annai opens.
     await takeOver(second);
@@ -370,7 +370,7 @@ test("a page from a location still on the version before isn't installed: its ma
     await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
     await expect.poll(() => waitingBuild(page), { timeout: 30_000 }).toBe('b0b0b0b0b0b0');
     await takeOver(page);
-    expect(await page.evaluate(async () => (await (await caches.match('/index.html'))?.text())?.includes('0badc0de0bad'))).toBe(true);
+    expect(await page.evaluate(async () => (await (await caches.match('/index.html', { cacheName: 'annai-shell-0.1.0-b0b0b0b0b0b0' }))?.text())?.includes('0badc0de0bad'))).toBe(true);
   } finally {
     await site.stop();
   }
