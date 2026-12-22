@@ -8,5 +8,6 @@ test-results/
 playwright-report/
 .superpowers/
 .claude/worktrees/
+.wrangler/
 # browser crash dumps (WebKit's page process ends itself when it is slow to exit; one test crashes Chromium on purpose): run the Docker e2e with --ulimit core=0
 core.[0-9]*
