@@ -2,6 +2,7 @@
 // and through OpenRouter, a synthetic trip, then what each request sent and got back, checked. Nothing of a request's body is kept, and
 // every text written or printed passes the keys' scrub first.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 import { createMemoryStore } from '../../test/fakes/store-memory.js';
 import { bodyText } from '../../test/fakes/body.js';
 import { Workspace } from '../../src/core/workspace.js';
@@ -255,7 +256,7 @@ export async function runProvider({ provider, key, fetch: send, log, timeoutMs =
   /** The Claude-to-Claude turn: Sonnet is stubbed with 529 from its first request that carries thinking until the next Claude answers. @type {'idle' | 'stubbing' | 'done'} */
   let cross = 'idle';
   const fetch = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
-    // annai gzips a request to these providers (call.js READS_GZIP); the check reads it, may change it, and sends it on as plain JSON.
+    // annai gzips a request to these providers (call.js READS_GZIP): the check reads it, may change it, and sends it on gzipped, as annai did.
     const body = init.body && !(init.body instanceof FormData) ? JSON.parse(bodyText(init)) : {};
     const t = thinkingOf(body);
     const model = String(body.model ?? '');
@@ -266,14 +267,15 @@ export async function runProvider({ provider, key, fetch: send, log, timeoutMs =
       // The negative control: an earlier message changed, thinking sent with it, which the check in callOnce cannot see.
       rec.altered = altered = alter(body);
     }
-    let { 'content-encoding': _gzip, ...headers } = /** @type {Record<string, string>} */ (init.headers ?? {});
+    let headers = /** @type {Record<string, string>} */ (init.headers ?? {});
     if (provider === 'anthropic') {
       const c = bindingControls(headers, body);
       headers = c.headers;
       rec.bound = c.bound;
     }
-    const next = { ...init, headers, body: JSON.stringify(body) };
-    rec.bytes = Buffer.byteLength(next.body);
+    const text = JSON.stringify(body);
+    const next = { ...init, headers, body: headers['content-encoding'] === 'gzip' ? gzipSync(text) : text };
+    rec.bytes = Buffer.byteLength(text);
     if (phase === 'cross' && model === which.kokoro && cross !== 'done') {
       if (cross === 'idle' && t.count > 0) cross = 'stubbing';
       if (cross === 'stubbing') {
@@ -405,7 +407,8 @@ export function checks(all) {
       problems: [...(sentBy(null) ? [] : [`${provider}: no request on a step 2 or later sent a native`]), ...(sentBy(null) && !sentBy('Kokoro') ? [`${provider}: no Kokoro request on a step 2 or later sent a native (Koe's did)`] : [])],
     },
     { name: 'every step after a reply with thinking sends it back', problems: back },
-    { name: 'no attempt refused for its reasoning, and no 400', problems: rows.flatMap((r) => [...(r.outcomes.includes('reasoning') ? [`${whereOf(r)}: refused for its reasoning`] : []), ...(r.statuses.includes(400) ? [`${whereOf(r)}: a 400`] : [])]) },
+    // A 415 too: it is a refusal of the gzip, which annai answers by sending the request again as it is (call.js post), so nothing else shows it.
+    { name: 'no attempt refused for its reasoning, and no 400 or 415', problems: rows.flatMap((r) => [...(r.outcomes.includes('reasoning') ? [`${whereOf(r)}: refused for its reasoning`] : []), ...[400, 415].filter((x) => r.statuses.includes(x)).map((x) => `${whereOf(r)}: a ${x}`)]) },
     { name: "every call answered by the role's first model", problems: rows.filter((r) => r.outcomes.length !== 1 || r.outcomes[0] !== 'ok' || (r.first && r.answeredBy !== r.first)).map((r) => `${whereOf(r)}: ${r.outcomes.join(', ')}; answered by ${r.answeredBy}`) },
     { name: 'within a turn, and at each half\'s next turn, a request reads at least what the one before it read and wrote', problems: cache },
     { name: 'from a turn\'s second step on, a request writes its new part to the cache: something past the system prompt is cached', problems: grow },

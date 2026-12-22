@@ -22,7 +22,9 @@ release that touches the providers' plugins or the loop, with the user's OK each
   3. **The negative control:** a third turn in which the first request that carries thinking has an earlier message changed by a few words, in the check's fetch wrapper (so annai's own check, which would hold the thinking back, never sees it).
   4. **Claude to Claude:** a fourth turn in which the check answers Sonnet's first request that carries thinking with a stubbed 529, again and again until annai's fallback asks the next Claude model (Opus 5.5, added to Kokoro's list for this run only), which then receives Sonnet's thinking on the same endpoint (the user, 2026-10-29: "Send it across Claude").
 - **On Anthropic, in this run only** (never production code): every request carries the `thinking-binding-controls-2026-08-01` beta, and a request whose thinking is adaptive (or unset, which Claude 5.5 reads as adaptive) carries `thinking.block_binding.prefix_mismatch_behavior: "error"`, so a broken binding fails on an account of any age (before 2026-08-31 a failing block is otherwise let through). The replies' `input_transformations` are recorded.
-- **What it records:** for each request, never its body: the half, the step, the model, the bytes sent, how much thinking went back
+- **Sent as annai sends it:** annai gzips its requests to these two providers, and the check, which reads each one and on Anthropic
+  adds to it (below), sends it on gzipped.
+- **What it records:** for each request, never its body: the half, the step, the model, its size as JSON, how much thinking went back
   in it, the natives sent or changed (as the Trace has them), the outcome, the cache reads and writes, the cost, and, through OpenRouter,
   the upstream provider its stream names.
 
@@ -32,7 +34,8 @@ Of the conversation (steps 1 and 2 above), on each provider:
 
 0. **A native was sent on a step 2 or later, Kokoro's own among them.** Kokoro is the half whose requests Anthropic refused on the phone (2026-10-28), so Koe's thinking going back is not enough. A run in which Claude never thought passes nothing (and says "no reply thought before another step: inconclusive, rerun"); one in which only Koe's did says "Kokoro never thought before another step: inconclusive for Kokoro, rerun".
 1. Every step after a reply for which annai kept a native sends it back (a signed reply cut at `max_tokens` has none, correctly).
-2. No attempt was refused for its reasoning (outcome `reasoning`), and no request got a 400.
+2. No attempt was refused for its reasoning (outcome `reasoning`), and no request got a 400 or a 415. A provider that refuses a
+   gzipped request answers one of these, and annai sends it again as it is, so the turn is answered all the same.
 3. Every call was answered by the role's first model: nothing fell back.
 4. **The cache, with real limits:** within a turn, step k reads at least what step k-1 read plus wrote; each half's next turn's first
    request reads at least what the turn before it had read plus written at its first step (where it began, `cacheAt`). Any read above
