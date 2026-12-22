@@ -40,8 +40,8 @@ token_file=$(git -C "$REPO" config --type=path annai.cloudflareTokenFile) || [ $
 if [ -z "$token_file" ]; then
   echo "Not uploaded to Cloudflare: this machine names no token for it (README, Deploying)"
 else
-  # The file holds the token and nothing else: given more, wrangler prints all of it in an error. It is judged first, so a refused one
-  # leaves an older release's folder as it was, and from the folder the release was started in.
+  # The file holds the token and nothing else: given more, wrangler prints all of it in an error. It is judged before anything is
+  # copied, so a refused one leaves the release's folder as it was, and read from the folder the release was started in.
   [ -f "$token_file" ] && [ "$(wc -w < "$token_file")" -eq 1 ] \
     || { echo "Nothing was switched: git config annai.cloudflareTokenFile must give the full path of a file that holds the token and nothing else" >&2; exit 1; }
   cf_token=$(tr -d '[:space:]' < "$token_file")
@@ -56,7 +56,8 @@ else
   ) || {
     old=$(basename "$(readlink "$R/current")")
     echo "The upload to Cloudflare failed. Home still serves $old; Cloudflare may already have $c: release again, or release $old to put both back." >&2
-    echo "To release at home alone: git -C $REPO config --unset annai.cloudflareTokenFile" >&2
+    echo "To release at home alone (Cloudflare keeps what it has): git -C $REPO config --unset annai.cloudflareTokenFile" >&2
+    echo "To upload again afterwards: git -C $REPO config annai.cloudflareTokenFile '$token_file'" >&2
     exit 1
   }
 fi

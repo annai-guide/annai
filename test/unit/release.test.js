@@ -126,7 +126,8 @@ test('an upload that fails stops the release with home as it was, and says how t
   const failed = await m.release(m.now, { WRANGLER_EXIT: '1' });
   assert.equal(failed.code, 1);
   assert.equal(failed.stderr, `The upload to Cloudflare failed. Home still serves before; Cloudflare may already have ${m.now}: release again, or release before to put both back.\n`
-    + `To release at home alone: git -C ${m.repo} config --unset annai.cloudflareTokenFile\n`);
+    + `To release at home alone (Cloudflare keeps what it has): git -C ${m.repo} config --unset annai.cloudflareTokenFile\n`
+    + `To upload again afterwards: git -C ${m.repo} config annai.cloudflareTokenFile '${m.tokenFile}'\n`);
   assert.equal(failed.current, 'releases/before');
   assert.ok(!failed.calls.some((c) => c.startsWith('systemctl')));
   // The same command again, once it can go up, finishes the release.
