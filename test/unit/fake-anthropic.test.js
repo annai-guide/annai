@@ -50,6 +50,10 @@ test('the whole chain sent back is taken; all removed, or the oldest removed, is
   assert.ok(messages[1].content[0].thinking, 'the stand-in streams words');
   assert.equal((await send(emptied)).status, 200, 'emptied words');
   assert.deepEqual(claude.refused, []);
+  // Emptied is not left out: the API's schema requires the field.
+  const bare = messages.map((m) => ({ ...m, content: m.content.map((/** @type {any} */ b) => (b.type === 'thinking' ? { type: 'thinking', signature: b.signature } : b)) }));
+  assert.equal((await send(bare)).status, 400, 'no thinking field');
+  assert.match(claude.refused.at(-1), /thinking: Field required/);
 });
 
 test('a gap in the chain, a changed message before a block, or changed words are refused', async () => {
