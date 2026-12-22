@@ -196,7 +196,7 @@ npx playwright install chromium webkit
 npm run serve      # http://127.0.0.1:8790 with the production CSP
 npm run check      # type-check, unit tests, size budget, sw.js stamp
 npm run e2e        # Playwright: Chromium as a Pixel 7, WebKit as an iPhone 15
-npm run stamp      # after changing any shipped file: re-stamps sw.js and shell.json
+npm run stamp      # after changing any shipped file: re-stamps sw.js, shell.json and the pages' marks
 ```
 
 On Linux without WebKit's system libraries, run the browser tests in Playwright's image
@@ -212,9 +212,12 @@ ImageMagick 7 with HEIC and WebP support. They're committed; rebuild them only t
 **Deploying.** `sw.js` names its offline cache after a hash of every file it ships and of
 `_headers` (`BUILD`, written by `npm run stamp`), so installed copies update whenever anything
 changes. Beside it, `shell.json` holds each of those files' hash, so an update downloads only the
-files that changed and copies the rest from the version before. annai looks for a new `sw.js` when it starts, when it comes back to the screen (at most
-every 15 minutes) and on Settings → Updates → Check now; the new version runs from the next start,
-or at once with Restart now. CI fails when the stamp is stale.
+files that changed and copies the rest from the version before, and no version installs with a file whose
+hash isn't there. A page is named by a mark written into it instead (a hash of it and of `_headers`), so a
+filter that adds a script to pages stops no install. annai looks for a new `sw.js` when it starts, when it
+comes back to the screen (at most every 15 minutes) and on Settings → Updates → Check now; the new version
+runs from the next start, or at once with Restart now. CI fails when the stamp is stale, and the release
+script stops at such a commit.
 
 annai.guide is served from a machine of the author's: a release
 (`scripts/release.sh [commit]`) is `git archive <commit>` unpacked into a folder of its own, with a brotli

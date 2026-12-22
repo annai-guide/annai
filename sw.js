@@ -1,7 +1,7 @@
 /* annai service worker: offline app shell, installed plugin files, Android share target (spec §3). */
 const VERSION = '0.1.0';
 // A hash of the SHELL files, written by scripts/stamp.mjs: any change to them makes a new cache.
-const BUILD = 'ab896ababdea';
+const BUILD = '39eea51fcc92';
 const CACHE = `annai-shell-${VERSION}-${BUILD}`;
 const INBOX = 'annai-inbox';
 const PUSH_NEWS = 'annai-push';
@@ -319,37 +319,56 @@ const SHELL = [
 ];
 
 sw.addEventListener('install', (event) => {
-  // The shell and the screens' words, as one: a version whose words can't be fetched isn't installed. Past the HTTP cache. A shell
-  // file an older version holds unchanged is copied from it instead.
+  // The shell and the screens' words, whole or not at all, each file the one this version's shell.json names: a release takes seconds
+  // to reach the host's every location, and one can still answer with another version's. The running version stays then, and the next
+  // check tries again. Past the HTTP cache.
   event.waitUntil((async () => {
+    const { build, files: want } = await (await fetch(new Request('/shell.json', { cache: 'reload' }))).json();
+    // In development files change unstamped: any is taken.
+    if (build !== BUILD && !DEV) throw new Error("shell.json isn't this version's yet");
     const words = (await wordsToCache()).map(wordsPath);
+    // This build's cache with no list of files (its install cut off) is made anew (a private tab in WebKit can't replace what it
+    // holds) and marked a failed try from the start, to stay known if cut off or out of room. Opened before any file is read from
+    // it: if Restart now's activate deletes it from here on, what goes in is lost with it, and the check at the end fails.
+    const own = await recordOf(CACHE);
+    if (!own?.files) await caches.delete(CACHE);
     const cache = await caches.open(CACHE);
-    const copies = await unchanged(words);
-    // The record goes first and comes back last, so a cache cut off part-way has none.
-    await cache.delete(RECORD);
-    await cache.addAll([...SHELL, ...words].filter((p) => !copies.has(p)).map((u) => new Request(u, { cache: 'reload' })));
-    for (const path of words) {
-      const copy = copies.get(path);
-      if (copy?.res) await cache.put(path, copy.res);
-    }
+    if (!own?.files) await cache.put(RECORD, new Response('{"partial":true}'));
+    const copies = build === BUILD ? await unchanged(want, words) : new Map();
     /** @type {Record<string, string>} */
     const files = {};
-    for (const path of SHELL) {
+    const all = [...SHELL, ...words];
+    // Only a right file goes in: annai may be running from this cache (a new worker, the same build).
+    await Promise.allSettled(all.map(async (path) => {
       const copy = copies.get(path);
-      if (copy?.res) await cache.put(path, copy.res);
-      // A fetched file is recorded as it came: one that changed mid-release is fetched again next time.
-      const res = copy ? null : await cache.match(path);
-      const hash = copy?.hash ?? (res && await hashOf(res));
-      if (hash) files[path] = hash;
-    }
-    await cache.put(RECORD, new Response(JSON.stringify({ files })));
+      const res = copy ? copy.res : await fetch(new Request(path, { cache: 'reload' }));
+      // A redirected page wouldn't open. A page is known by the mark stamp.mjs wrote in it, which a filter on the way leaves in place.
+      const hash = copy?.hash ?? (res?.ok && !res.redirected && (PAGE.test(path) && !DEV ? (await res.clone().text()).includes(want[path]) && want[path] : await hashOf(res.clone())));
+      if (!hash || (!DEV && hash !== want[path])) return;
+      if (res) await cache.put(path, res);
+      files[path] = hash;
+    }));
+    // Other builds' failed tries, copied from above, only hold room.
+    for (const name of await caches.keys()) if (name !== CACHE && name.startsWith('annai-shell-') && (await recordOf(name))?.partial) await caches.delete(name);
+    const missing = all.filter((path) => !files[path]);
+    // Whole or not, the next try has these from here. `partial` marks a failed try, never a cache that was whole: it can be the running one.
+    const partial = missing.length > 0 && (!own || own.partial) || undefined;
+    await cache.put(RECORD, new Response(JSON.stringify({ files, partial })));
     // A waiting version brought in meanwhile (Restart now) deletes this cache as it activates: this version would start on none.
     if (!(await caches.match(RECORD, { cacheName: CACHE }))) throw new Error("this version's cache was deleted while it installed");
+    if (missing.length) throw new Error(`not this version's yet: ${missing}`);
   })());
 });
 
-/** Where a shell cache records the hash of each shell file it holds: { files: { path: hash } }. */
+/** Where a shell cache records each file its last install put in, by the name shell.json has for it: { files: { path: hash }, partial? };
+ * { partial: true } alone in a cache no install has ended in. */
 const RECORD = '/shell-record.json';
+/** The pages of the shell: '/' and the .html files. */
+const PAGE = /(?:\/|\.html)$/;
+/** A shell cache's record, or none where it holds none in JSON. A failed read throws: only an answer says none. @param {string} name */
+async function recordOf(name) {
+  return (await caches.match(RECORD, { cacheName: name }))?.json().catch(() => null);
+}
 /** A file's hash, as stamp.mjs writes them in shell.json ({ build, files: { path: hash } }): 12 hex digits of its SHA-256. @param {Response} res */
 async function hashOf(res) {
   const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await res.arrayBuffer()));
@@ -357,41 +376,32 @@ async function hashOf(res) {
 }
 
 /**
- * The shell files the newest shell cache with a readable record holds under this build's hash, and the catalogs (words) it holds
- * unchanged (res: null when that cache is this build's own). None when there is no such cache (a first install), or this build's manifest can't be had. Never a page: its
- * headers carry the site's policy (CSP, Permissions-Policy), and a release may change that alone.
+ * The shell files the shell caches hold under this build's hash, as their records say, and the catalogs (words) they hold unchanged
+ * (res: null when the cache is this build's own). The newest cache first; older ones fill what it lacks, as after an install a full
+ * phone cut short. Never a page: its headers carry the site's policy (CSP, Permissions-Policy), and a release may change that alone.
+ * @param {Record<string, string>} want this build's hashes @param {string[]} words
  * @returns {Promise<Map<string, { res: Response | null, hash: string }>>}
  */
-async function unchanged(words = /** @type {string[]} */ ([])) {
+async function unchanged(want, words) {
   const copies = new Map();
   for (const name of (await caches.keys()).reverse()) {
     if (!name.startsWith('annai-shell-')) continue;
-    const old = await caches.open(name);
-    const had = filesOf(await (await old.match(RECORD))?.json().catch(() => null));
+    const had = (await recordOf(name))?.files;
     if (!had) continue;
-    const res = await fetch(new Request('/shell.json', { cache: 'reload' })).catch(() => null);
-    const manifest = res?.ok ? await res.json().catch(() => null) : null;
-    const want = manifest?.build === BUILD ? filesOf(manifest) : null;
-    for (const path of want ? SHELL.filter((p) => !/(?:\/|\.html)$/.test(p)) : []) {
-      const hash = want?.[path];
-      const kept = typeof hash === 'string' && had[path] === hash ? await old.match(path) : null;
+    const old = await caches.open(name);
+    for (const path of SHELL.filter((p) => !PAGE.test(p) && !copies.has(p))) {
+      const hash = want[path];
+      const kept = hash && had[path] === hash ? await old.match(path) : null;
       if (kept) copies.set(path, { res: name === CACHE ? null : kept, hash });
     }
-    // A catalog by its own bytes' hash: words kept since (cache-words) are in no record.
-    for (const path of want ? words : []) {
-      const hash = want?.[path];
-      const kept = typeof hash === 'string' ? await old.match(path) : null;
+    // A catalog by its own bytes' hash: cache-words may have put other words there since.
+    for (const path of words.filter((p) => !copies.has(p))) {
+      const hash = want[path];
+      const kept = await old.match(path);
       if (kept && (await hashOf(kept.clone())) === hash) copies.set(path, { res: name === CACHE ? null : new Response(await kept.arrayBuffer(), { headers: { 'Content-Type': 'application/json' } }), hash });
     }
-    break;
   }
   return copies;
-}
-
-/** The files of a record or a manifest, or null when it isn't one. @param {any} parsed @returns {Record<string, unknown> | null} */
-function filesOf(parsed) {
-  const files = parsed?.files;
-  return files && typeof files === 'object' && !Array.isArray(files) ? files : null;
 }
 
 /** @param {string} tag */
@@ -523,15 +533,16 @@ sw.addEventListener('fetch', (event) => {
  * @param {Request} req @param {string | null} fallback @param {(p: Promise<unknown>) => unknown} [later] work that goes on after the answer
  */
 async function respond(req, fallback, later = (p) => p) {
-  const cache = await caches.open(CACHE);
-  const cached = () => cache.match(fallback ?? req, { ignoreSearch: true });
+  // WebKit can fail to read the cache as annai starts, and read it when it is opened again; where it can't, the network opens annai.
+  const read = async () => (await caches.open(CACHE)).match(fallback ?? req, { ignoreSearch: true });
+  const cached = () => read().catch(read).catch(() => undefined);
   const tag = LANGS.find((l) => new URL(req.url).pathname === wordsPath(l));
   const fetched = async () => {
     const res = await fetch(req);
     if (!tag) return res;
     // Words are kept only when they are a catalog; else the words kept here answer, if there are any.
     if (!(await isCatalog(res))) return (await cached()) ?? res;
-    await cache.put(wordsPath(tag), res.clone()).catch(() => {});
+    await caches.open(CACHE).then((cache) => cache.put(wordsPath(tag), res.clone())).catch(() => {});
     return res;
   };
   if (DEV) {

@@ -328,6 +328,46 @@ test("a new version that didn't finish downloading is said, and Settings → Upd
   assert.deepEqual(changed, [false]);
 });
 
+test("a new version whose install fails before the check that found it has ended is still said: never \"Everything is up to date\"", async () => {
+  // Right after a release: the install fails after one small request, while the plugins are still being asked for.
+  const DIDNT = "The download of the new version didn't finish. annai tries again the next time it checks.";
+  const k = await kit();
+  k.updates.downloadFailed(); // the browser's own check, as it opened the page
+  await k.updates.start();
+  assert.deepEqual(k.updates.last?.failed, [DIDNT], "the check at start, which leaves annai itself to the browser, keeps it");
+  k.appCheck = async () => { setTimeout(() => k.updates.downloadFailed()); };
+  k.answer({ catalog: async () => { await tick(); await tick(); return new Response(JSON.stringify({ plugins: [] })); } });
+  assert.deepEqual((await k.updates.checkNow()).failed, [DIDNT]);
+  assert.deepEqual(k.updates.last?.failed, [DIDNT]);
+  k.appCheck = async () => {};
+  assert.deepEqual((await k.updates.checkNow()).failed, [], 'the next check, whose install is whole, says it no more');
+  k.updates.downloadFailed();
+  k.t += SOON;
+  assert.deepEqual((await k.updates.auto())?.failed, [], 'coming back checks annai too, and says it no more');
+});
+
+test("a download that didn't finish is said no more once the version is ready, whoever brought it, and another failure is still said", async () => {
+  const DIDNT = "The download of the new version didn't finish. annai tries again the next time it checks.";
+  const k = await kit();
+  // A plugin's failure from a check, which the download's words go beside.
+  k.answer({ catalog: async () => new Response('', { status: 500 }) });
+  const [plugins, ...more] = (await k.updates.start(), k.updates.last?.failed ?? []);
+  assert.ok(plugins && !more.length, 'the catalog failed, one line');
+  k.updates.downloadFailed();
+  assert.deepEqual(k.updates.last?.failed, [plugins, DIDNT]);
+  k.updates.downloadFailed();
+  assert.deepEqual(k.updates.last?.failed, [plugins, DIDNT], 'said once, however often it fails');
+  // The browser's own check, or another tab's, brought the version: no check of annai's from this page.
+  k.updates.ready(() => {});
+  assert.deepEqual(k.updates.last?.failed, [plugins]);
+  // A newer version's download fails while this one waits: not said beside "It is ready".
+  k.updates.downloadFailed();
+  assert.deepEqual(k.updates.last?.failed, [plugins]);
+  // Nor does a check that leaves annai to the browser bring the words back.
+  k.answer({ catalog: async () => new Response(JSON.stringify({ plugins: [] })) });
+  assert.deepEqual((await k.updates.start()).failed, []);
+});
+
 test("a check (Check now) with a plugin whose address's site goes dead ends after QUIET_MS, saying which plugin and why, and the addresses after it are checked, asked at the same time (addr-limit-next: it ran to the check's 45 s and asked nothing after it)", async (t) => {
   const GONE = 'https://gone.example/tide-pools/SKILL.md';
   const LIVE = 'https://trails.example/rock-pools/SKILL.md';

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
-import { access, mkdir, mkdtemp, readFile, readlink, rm, symlink, utimes, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, mkdtemp, readFile, readlink, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -180,6 +180,44 @@ test('a setting git cannot read stops the release: only an absent one means no t
   assert.equal(r.stdout, '');
   assert.equal(r.current, 'releases/before');
   assert.ok(!wentOn(r.calls));
+});
+
+test('a release whose stamps do not match its files stops before anything goes up or is switched, and says what to do', async (t) => {
+  const m = await standInMachine(t);
+  await m.nameToken();
+  // The release's own stamp.mjs, the real one, over a shell of its own.
+  await cp(new URL('../../scripts/stamp.mjs', import.meta.url), join(m.repo, 'scripts/stamp.mjs'));
+  await writeFile(join(m.repo, 'sw.js'), "const BUILD = 'dev';\nconst SHELL = [\n  '/',\n  '/a.js',\n];\n");
+  await writeFile(join(m.repo, 'index.html'), '<head>\n<meta name="annai-page" content="">\n</head>\n');
+  await writeFile(join(m.repo, 'a.js'), 'export const a = 1;\n');
+  const commit = (/** @type {string} */ message) => {
+    m.git('add', '-A');
+    m.git('commit', '-qm', message);
+    return m.git('rev-parse', '--short', 'HEAD');
+  };
+  const stamp = () => execFileSync(process.execPath, [join(m.repo, 'scripts/stamp.mjs')]);
+  stamp();
+  const good = commit('stamped');
+  const released = await m.release(good);
+  assert.equal(released.code, 0, released.stderr);
+  assert.equal(released.current, `releases/${good}`);
+
+  await writeFile(join(m.repo, 'a.js'), 'export const a = 2;\n');
+  const stale = commit('a file edited after its stamp');
+  stamp(); // the checkout is stamped now, the commit isn't: it is the commit's own stamps that decide
+  // Once unpacked, and again from the folder that unpacking left.
+  for (const attempt of ['unpacked', 'its folder there already']) {
+    const r = await m.release(stale);
+    assert.equal(r.code, 1, attempt);
+    assert.match(r.stderr, /aren't stamped[^]*Nothing was switched: \w+ is not stamped\. Run npm run stamp, commit, and release that commit\.\n$/, attempt);
+    assert.equal(r.stdout, '', attempt);
+    assert.equal(r.current, `releases/${good}`, attempt);
+    assert.ok(!wentOn(r.calls), attempt);
+  }
+  const again = commit('stamped again');
+  const fixed = await m.release(again);
+  assert.equal(fixed.code, 0, fixed.stderr);
+  assert.equal(fixed.current, `releases/${again}`);
 });
 
 test('a release refused over a plugin\'s version does not go up to Cloudflare', async (t) => {
