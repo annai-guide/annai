@@ -535,15 +535,16 @@ sw.addEventListener('fetch', (event) => {
  * @param {Request} req @param {string | null} fallback @param {(p: Promise<unknown>) => unknown} [later] work that goes on after the answer
  */
 async function respond(req, fallback, later = (p) => p) {
-  const cache = await caches.open(CACHE);
-  const cached = () => cache.match(fallback ?? req, { ignoreSearch: true });
+  // WebKit can fail to read the cache as annai starts, and read it when it is opened again; where it can't, the network opens annai.
+  const read = async () => (await caches.open(CACHE)).match(fallback ?? req, { ignoreSearch: true });
+  const cached = () => read().catch(read).catch(() => undefined);
   const tag = LANGS.find((l) => new URL(req.url).pathname === wordsPath(l));
   const fetched = async () => {
     const res = await fetch(req);
     if (!tag) return res;
     // Words are kept only when they are a catalog; else the words kept here answer, if there are any.
     if (!(await isCatalog(res))) return (await cached()) ?? res;
-    await cache.put(wordsPath(tag), res.clone()).catch(() => {});
+    await caches.open(CACHE).then((cache) => cache.put(wordsPath(tag), res.clone())).catch(() => {});
     return res;
   };
   if (DEV) {
