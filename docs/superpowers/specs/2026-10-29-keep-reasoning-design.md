@@ -40,7 +40,7 @@ The user's words:
 ## Non-goals
 
 - Carrying thinking from one turn to the next. The user's words are "within a turn".
-- Showing the thinking. Anthropic's `display` stays at its default, "omitted"; OpenRouter's stays at its default, "summarized" (§9).
+- Showing the thinking. Anthropic's `display` stays at its default, "omitted"; OpenRouter's stays at its default, "summarized" (§9). (Since 2026-12-21 annai asks Claude for summaries, as a sign of life only, still shown nowhere: the dated note under §10's "The Trace".)
 - Reasoning for other models through OpenRouter, such as GPT or Gemini (§9).
 - Anthropic's betas: `drop_block`, turn-scoped system messages (`clear_at`), `tool_addition`, on-demand compaction. None is needed.
 
@@ -320,6 +320,8 @@ Versions: chat-completions and provider-openrouter get version bumps and stay at
 - empty for Claude 5.5 under adaptive thinking;
 - words for Sonnet 5.5 at `between_tools`;
 - summaries through OpenRouter.
+
+(Since think-alive, 2026-12-21: annai asks Claude for summarized thinking as a sign of life to its wait, and the Anthropic Messages plugin keeps no words of a model it asks a summary of (a level whose patch sets `thinking.display: "summarized"`: provider-anthropic's Claude 5.5 models), `between_tools` notes included: each block is kept and sent back empty, its signature kept, which the real API takes with the same cache reads and prompt size (Opus, Sonnet and Haiku 5.5, Sonnet 5.5 at `between_tools` too). The Trace has no words for those models; OpenRouter's summaries are as before. A server of Anthropic's format that annai asks no summary of (MiniMax, llama.cpp) keeps its words, in the Trace and in what goes back within the turn, as before (the user's pick of 2026-11-01). Spec §9.3.)
 
 It also keeps a refused attempt, and `natives: { sent, changed }` on each `net.request`.
 

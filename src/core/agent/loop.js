@@ -12,7 +12,7 @@ import { record, storedTexts, TALK_TAG } from './log.js';
 import { blobBytes, canRead } from '../reach.js';
 import { compactionNeed, cutAt, replyPrompt, dueTokens, tokensAfter, instruction, renderForSummary, coldSystem, summaryLanguage, KEEP_EXCHANGES, WARM_LEAD_MS, SUMMARY_MAX_CHARS } from './compaction.js';
 import { Transcript, resolveEvent, repair, reaches, NOT_SAID, SAID, STOPPED, CUT, NOT_RUN, NOT_ANSWERED, NOT_HEARD, LET_GO, AWAY, MOVED, OWN_LINES } from './transcript.js';
-import { toolList, definitions, runTool, Stuck, toolSwitches, resolvePath, ALWAYS_ON } from './tools.js';
+import { toolList, definitions, runTool, unreadable, Stuck, toolSwitches, resolvePath, ALWAYS_ON } from './tools.js';
 import { takeSnapshot, nextSnapshot, nowBlock, nextPlanItems, buildRequest, prefixFingerprint, systemText } from './context.js';
 import { Warmth, TTL_MS, ttlFor, wantedTtl, SOON_MS } from './warmth.js';
 import { tracedFetch, withoutSecrets, shownWithoutSecrets } from './net.js';
@@ -2247,7 +2247,7 @@ export class Agent {
         const tool = tools.find((t) => t.name === c.name);
         const out = memory && tool
           ? (await runTool(tool, c.input, { id: c.id, scope: this.scope, trip: this.trip, signal: new AbortController().signal, model: null, wake: 'housekeeping', llm: this.llm, author: 'shiori', fetch: this.get }, this.store)).output
-          : { content: /* en */ 'Not during housekeeping: only memory moves work now.', isError: true };
+          : unreadable(c.name, c.input) ?? { content: /* en */ 'Not during housekeeping: only memory moves work now.', isError: true };
         await record(this.store, this.scope, { now: this.#stamp(this.scope), type: 'tool.result', actor: 'system', data: { id: c.id, name: c.name, ok: !out.isError, ms: 0, wake: 'housekeeping' }, texts: [['content', out.content]] });
         results.push({ type: 'tool_result', id: c.id, content: out.content, ...(out.isError ? { isError: true } : {}) });
       }
@@ -3427,7 +3427,8 @@ export class Agent {
    *   awake: a sleep that doesn't run, with the words that say why (a call of its reply failed, or her question came back); unsent: a tell_koe after a failed call, which isn't sent
    */
   async #runCall(c, tools, o) {
-    const input = typeof c.input === 'object' && c.input !== null ? c.input : {};
+    const bad = unreadable(c.name, c.input);
+    const input = bad ? {} : c.input;
     const inputText = JSON.stringify(input);
     await this.#log({ type: 'tool.call', actor: 'shiori', data: { id: c.id, name: c.name, wake: o.wakeId, ...(inputText.length <= 2000 ? { input } : {}) }, texts: inputText.length > 2000 ? [['input', inputText]] : [] });
     const tool = tools.find((t) => t.name === c.name);
@@ -3437,7 +3438,7 @@ export class Agent {
     let output;
     let ms = 0;
     // Kokoro's output tools while Koe talks (plan decision 15).
-    const gated = tool && !off && !o.signal.aborted && this.#half.gate ? await this.#half.gate({ id: c.id, name: c.name, input, wake: o.wakeId }) : null;
+    const gated = tool && !off && !bad && !o.signal.aborted && this.#half.gate ? await this.#half.gate({ id: c.id, name: c.name, input, wake: o.wakeId }) : null;
     const toldBefore = this.#facts.told;
     if (c.name === 'tell_koe' || c.name === 'tell_kokoro' || gated?.told) this.#facts.told = true;
     const unrun = o.signal.aborted; // cut before it started: it never ran
@@ -3446,7 +3447,11 @@ export class Agent {
     else if (off) output = { content: `Error: the user switched ${c.name} off during this turn, so it didn't run.`, isError: true };
     else if (gated) output = { content: gated.content, ...(gated.isError ? { isError: true } : {}) };
     else if (!tool) output = { content: /* en */ `Error: there is no tool called ${c.name}, or it is switched off.`, isError: true };
-    else if (typeof c.input !== 'object' || c.input === null) output = { content: /* en */ `Error: the input for ${c.name} wasn't valid JSON.`, isError: true };
+    else if (bad) {
+      // Its line, if playing, is written cut above her retry, and she learns what was heard.
+      const said = this.#utterances.has(c.id) ? await this.#cutSpeech(o.wakeId, this.#by) : '';
+      output = said ? { ...bad, content: `${bad.content} They heard "${said}", so go on from there.` } : bad;
+    }
     else if (o.awake) output = { content: o.awake };
     else if (o.unsent) output = { content: UNSENT, isError: true };
     else {

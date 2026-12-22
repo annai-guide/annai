@@ -7,7 +7,8 @@ import { deferred, resultFor } from './anthropic-rules.js';
  * - the model;
  * - everything sent before it but thinking blocks: the system prompt, the tools, every earlier message and the earlier blocks of its own reply;
  * - the thinking block before it, which a block chain needs (so a gap, or a block put back, is refused; removing the oldest or all is not);
- * - its own words ("cannot be modified").
+ * - its own words ("cannot be modified"), but for words emptied: the real API takes a block back with its summary emptied, the signature
+ *   carrying the reasoning (Opus, Sonnet and Haiku 5.5 in tool turns of four steps, also with prefix_mismatch_behavior "error", 2026-12-21).
  * A block sent back after any of those changed is refused with a 400; one another model signed is dropped without a word. reply(body) gives
  * the rest of each reply's content (tool_use, text with citations, server_tool_use and its result, more thinking), and may give
  * { content, stop } to choose the stop reason (pause_turn).
@@ -21,6 +22,8 @@ import { deferred, resultFor } from './anthropic-rules.js';
  * The binding controls of the docs (thinking-binding-controls-2026-08-01): with the beta header in a request, each reply carries a top-level
  * input_transformations (empty here: a block that fails is always refused); thinking.block_binding without the header is its own 400.
  * A thinking block given as { type: 'thinking', pad: n } has a signature n characters longer (the signature carries the encrypted reasoning).
+ * A call to a tool that asks for eager_input_streaming streams its arguments in pieces, any other's come whole (the API sends each value only once it
+ * is written); an input given as a string is the arguments' text as it is, so a call can be cut short or broken.
  * @param {{ empty?: boolean }} [o] empty: thinking comes back with no words (display "omitted"), the signature carrying it
  */
 export const BINDING_BETA = 'thinking-binding-controls-2026-08-01';
@@ -60,13 +63,14 @@ export function anthropicStandIn(reply, { empty = false } = {}) {
     for (const [i, m] of body.messages.entries()) {
       for (const [j, b] of m.content.entries()) {
         if (b.type !== 'thinking') continue;
+        if (typeof b.thinking !== 'string') return `messages.${i}.content.${j}.thinking.thinking: Field required`; // emptied, never left out: the real API's words (count_tokens, 2026-12-21)
         const [model, prefix, prev, words] = String(b.signature).split(SEP);
         if (model !== body.model) continue; // another model's: dropped, unbilled
         if (prefix !== prefixOf(body, i, j)) return `messages.${i}.content.${j}: Invalid \`signature\` in \`thinking\` block. The block is bound to a different conversation. Remove the block, or set \`thinking.block_binding.prefix_mismatch_behavior\` to "drop_block".`;
         // A chain: the block it followed is the one before it here, or every earlier one is gone (the oldest removed).
         const here = before(body, i, j);
         if (here ? sha(here) !== prev : false) return `messages.${i}.content.${j}: Invalid \`signature\` in \`thinking\` block. The block is bound to a different conversation. Remove the block, or set \`thinking.block_binding.prefix_mismatch_behavior\` to "drop_block".`;
-        if (words !== sha(b.thinking ?? '')) return `messages.${i}.content.${j}: \`thinking\` or \`redacted_thinking\` blocks in the latest assistant message cannot be modified. These blocks must remain as they were in the original response.`;
+        if (b.thinking && words !== sha(b.thinking)) return `messages.${i}.content.${j}: \`thinking\` or \`redacted_thinking\` blocks in the latest assistant message cannot be modified. These blocks must remain as they were in the original response.`;
       }
     }
     return null;
@@ -143,7 +147,9 @@ export function anthropicStandIn(reply, { empty = false } = {}) {
     for (const [index, b] of content.entries()) {
       if (b.type === 'tool_use' || b.type === 'server_tool_use') {
         out += ev({ type: 'content_block_start', index, content_block: { type: b.type, id: b.id, name: b.name, input: {} } });
-        out += ev({ type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: JSON.stringify(b.input) } });
+        const json = typeof b.input === 'string' ? b.input : JSON.stringify(b.input);
+        const step = body.tools?.find((/** @type {any} */ t) => t.name === b.name)?.eager_input_streaming ? 24 : json.length;
+        for (let at = 0; at < json.length; at += step) out += ev({ type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: json.slice(at, at + step) } });
       } else if (b.type === 'thinking') {
         out += ev({ type: 'content_block_start', index, content_block: { type: 'thinking', thinking: '', signature: '' } });
         if (b.thinking) out += ev({ type: 'content_block_delta', index, delta: { type: 'thinking_delta', thinking: b.thinking } });

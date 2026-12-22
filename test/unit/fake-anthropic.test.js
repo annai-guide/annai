@@ -45,7 +45,15 @@ test('the whole chain sent back is taken; all removed, or the oldest removed, is
   const drop = (/** @type {number[]} */ at) => messages.map((m, i) => (at.includes(i) ? { ...m, content: m.content.filter((/** @type {any} */ b) => b.type !== 'thinking') } : m));
   assert.equal((await send(drop([1, 3, 5]))).status, 200, 'all of them');
   assert.equal((await send(drop([1]))).status, 200, 'the oldest');
+  // Every block's words emptied, the signature kept, as annai keeps them (think-alive): the real API takes it, Opus, Sonnet and Haiku 5.5, 2026-12-21.
+  const emptied = messages.map((m) => ({ ...m, content: m.content.map((/** @type {any} */ b) => (b.type === 'thinking' ? { ...b, thinking: '' } : b)) }));
+  assert.ok(messages[1].content[0].thinking, 'the stand-in streams words');
+  assert.equal((await send(emptied)).status, 200, 'emptied words');
   assert.deepEqual(claude.refused, []);
+  // Emptied is not left out: the API's schema requires the field.
+  const bare = messages.map((m) => ({ ...m, content: m.content.map((/** @type {any} */ b) => (b.type === 'thinking' ? { type: 'thinking', signature: b.signature } : b)) }));
+  assert.equal((await send(bare)).status, 400, 'no thinking field');
+  assert.match(claude.refused.at(-1), /thinking: Field required/);
 });
 
 test('a gap in the chain, a changed message before a block, or changed words are refused', async () => {

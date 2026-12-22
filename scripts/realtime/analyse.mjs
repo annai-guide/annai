@@ -24,11 +24,11 @@ import { languageOf, vietnameseMarks } from '../../src/core/languages.js';
  */
 
 /**
- * The Kokoro a scenario for a real one ran with, said in its record: a real Claude (Opus 5.5, or Sonnet 5.5 with --real-model sonnet) only when the run has the
+ * The Kokoro a scenario for a real one ran with, said in its record: a real Claude (Opus 5.5, or Sonnet 5.6 with --real-model sonnet) only when the run has the
  * stand-in server, the one thing that sets the real Kokoro up; with --kokoro gemini there is none, and Gemini's chat model is Kokoro for it, whatever Anthropic key was given.
  * @param {{ standIn: boolean, real?: { model?: string } }} run
  */
-export const kokoroUsed = ({ standIn, real }) => (standIn && real ? (real.model === 'sonnet' ? 'Claude Sonnet 5.5' : 'Claude Opus 5.5') : "Gemini's chat model");
+export const kokoroUsed = ({ standIn, real }) => (standIn && real ? (real.model === 'sonnet' ? 'Claude Sonnet 5.6' : 'Claude Opus 5.5') : "Gemini's chat model");
 
 /** The loudness (rms, 0..1) from which what annai plays is sound; and the quiet that ends a run of it. */
 export const SOUND = 0.01;
