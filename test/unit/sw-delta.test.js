@@ -21,6 +21,12 @@ const pathOf = (/** @type {string | Request} */ r) => new URL(typeof r === 'stri
 /** The pages: fetched by every install, as their headers carry the site's policy (CSP, Permissions-Policy) of the version that has them. */
 const PAGES = ['/', '/index.html', '/src/ui/grounding.html'];
 assert.ok(PAGES.every((p) => SHELL.includes(p)));
+/** A page as stamp.mjs leaves it: it carries a mark, which the manifest names in place of its hash. @param {string} text */
+const pageOf = (text) => `<meta name="annai-page" content="${hashOf(text)}">\n${text}`;
+/** What a manifest names a file by: a page's mark, any other file's hash. @param {string} path @param {string} body */
+const named = (path, body) => PAGES.includes(path) ? /name="annai-page" content="([^"]*)"/.exec(body)?.[1] ?? '' : hashOf(body);
+/** A version's shell cache. @param {string} build */
+const C = (build) => `annai-shell-0.1.0-${build}`;
 /** What an update that can copy fetches: the manifest, the pages, and these files, in SHELL order. @param {string[]} changed */
 const only = (changed, shell = SHELL) => ['/shell.json', ...shell.filter((p) => PAGES.includes(p) || changed.includes(p))];
 
@@ -30,7 +36,7 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
   /** The phone's caches, in the order they were made: name → path → body. @type {Map<string, Map<string, string>>} */
   const stores = new Map();
   /** The site: path → body. @type {Map<string, string>} */
-  const site = new Map([...SHELL, ...CATALOGS].map((p) => [p, p.startsWith('/l10n/') ? '{"a":"version A"}' : `the ${p} of version A`]));
+  const site = new Map([...SHELL, ...CATALOGS].map((p) => [p, p.startsWith('/l10n/') ? '{"a":"version A"}' : PAGES.includes(p) ? pageOf(`the ${p} of version A`) : `the ${p} of version A`]));
   /** Each path the phone asked the site for, in order. @type {string[]} */
   const fetched = [];
   /** @type {string[]} */
@@ -41,6 +47,16 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
   /** What the location this phone reaches still answers for a path while a release spreads: another version's file, a 404 (null) or a
    * connection that drops ('drop'). @type {Map<string, string | null>} */
   const still = new Map();
+  /** Paths the site answers through a redirect. @type {Set<string>} */
+  const redirect = new Set();
+  /** What the tests change of the phone and the way to it: a filter on what comes, a storage too full for a put, what a cache is asked
+   * for, and every put. */
+  const hooks = {
+    filter: (/** @type {string} */ path, /** @type {string} */ body) => body,
+    full: (/** @type {string} */ name, /** @type {string} */ path) => false,
+    onRead: (/** @type {string} */ name, /** @type {string} */ path) => {},
+    puts: /** @type {string[]} */ ([]),
+  };
   const serve = (/** @type {Request} */ req) => {
     if (down) throw new TypeError('Failed to fetch');
     const path = pathOf(req);
@@ -49,23 +65,32 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
     if (req.cache !== 'reload') notReload.push(path);
     const body = still.has(path) ? still.get(path) : site.get(path);
     if (body === 'drop') throw new TypeError('Failed to fetch');
-    return body === undefined || body === null ? new Response('not found', { status: 404 }) : new Response(body);
+    if (body === undefined || body === null) return new Response('not found', { status: 404 });
+    const res = new Response(hooks.filter(path, body));
+    if (redirect.has(path)) Object.defineProperty(res, 'redirected', { value: true });
+    return res;
   };
   const open = (/** @type {string} */ name) => {
     if (!stores.has(name)) stores.set(name, new Map());
     const store = /** @type {Map<string, string>} */ (stores.get(name));
     return {
       match: async (/** @type {string | Request} */ r) => {
+        hooks.onRead(name, pathOf(r));
         const body = store.get(pathOf(r));
         return body === undefined ? undefined : new Response(body);
       },
-      put: async (/** @type {string | Request} */ r, /** @type {Response} */ res) => { store.set(pathOf(r), await res.text()); },
+      put: async (/** @type {string | Request} */ r, /** @type {Response} */ res) => {
+        if (hooks.full(name, pathOf(r))) throw new DOMException('the phone is full', 'QuotaExceededError');
+        hooks.puts.push(`${name} ${pathOf(r)}`);
+        store.set(pathOf(r), await res.text());
+      },
     };
   };
   // A cache deleted while it is open stays usable, but what goes in it is gone with it, as in a browser.
   const caches = {
     open: async (/** @type {string} */ n) => open(n), keys: async () => [...stores.keys()], delete: async (/** @type {string} */ n) => stores.delete(n),
     match: async (/** @type {string | Request} */ r, /** @type {{ cacheName: string }} */ { cacheName }) => {
+      hooks.onRead(cacheName, pathOf(r));
       const body = stores.get(cacheName)?.get(pathOf(r));
       return body === undefined ? undefined : new Response(body);
     },
@@ -74,9 +99,9 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
     constructor(/** @type {string | Request} */ u, /** @type {RequestInit} */ init) { super(typeof u === 'string' ? new URL(u, `${origin}/sw.js`) : u, init); }
   }
 
-  /** The site publishes a version: its manifest names the build and the hash of each of its shell files as the site holds them. */
+  /** The site publishes a version: its manifest names the build and each of its shell files as the site holds them. */
   const ship = (/** @type {string} */ build, shell = SHELL) => {
-    site.set('/shell.json', JSON.stringify({ build, files: Object.fromEntries([...shell, ...CATALOGS].map((p) => [p, hashOf(/** @type {string} */ (site.get(p)))])) }));
+    site.set('/shell.json', JSON.stringify({ build, files: Object.fromEntries([...shell, ...CATALOGS].map((p) => [p, named(p, /** @type {string} */ (site.get(p)))])) }));
   };
 
   /**
@@ -108,11 +133,11 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
     const raw = store?.get(RECORD);
     return { store, record: raw === undefined ? undefined : JSON.parse(raw) };
   };
-  return { stores, site, still, fetched, notReload, meanwhile, ship, install, cacheOf, offline: () => { down = true; }, online: () => { down = false; } };
+  return { stores, site, still, redirect, hooks, fetched, notReload, meanwhile, ship, install, cacheOf, offline: () => { down = true; }, online: () => { down = false; } };
 }
 
-/** The record a cache should carry: the hash of each shell file it holds. @param {Map<string, string>} store @param {string[]} [shell] */
-const recordOf = (store, shell = SHELL) => ({ files: Object.fromEntries(shell.map((p) => [p, hashOf(/** @type {string} */ (store.get(p)))])) });
+/** The record a whole cache should carry: what names each shell file it holds. @param {Map<string, string>} store @param {string[]} [shell] */
+const recordOf = (store, shell = SHELL) => ({ files: Object.fromEntries(shell.map((p) => [p, named(p, /** @type {string} */ (store.get(p)))])) });
 
 /** That a version's cache holds the site's file under each path of the shell, and its record says so. @param {ReturnType<typeof phone>} p @param {string} build */
 const whole = (p, build) => {
@@ -120,7 +145,7 @@ const whole = (p, build) => {
   assert.ok(store);
   for (const path of SHELL) {
     assert.equal(store.get(path), p.site.get(path), `${path} is the site's`);
-    assert.equal(record.files[path], hashOf(/** @type {string} */ (store.get(path))), `${path} is in the record`);
+    assert.equal(record.files[path], named(path, /** @type {string} */ (store.get(path))), `${path} is in the record`);
   }
 };
 
@@ -131,7 +156,7 @@ test('a first install fetches the whole shell, past the HTTP cache, and records 
   assert.deepEqual(got, ['/shell.json', ...SHELL], 'every file, and the manifest they are checked by');
   const { store, record } = p.cacheOf('aaaaaaaaaaaa');
   assert.ok(store);
-  for (const path of SHELL) assert.equal(store.get(path), `the ${path} of version A`);
+  for (const path of SHELL) assert.equal(store.get(path), p.site.get(path));
   assert.deepEqual(record, recordOf(store));
   assert.deepEqual(p.notReload, []);
 });
@@ -262,7 +287,7 @@ test("an update that gets one file of another version, or can't get it, isn't in
       // "Between": the phone missed a release, whose file the location still serves: neither what the phone has nor what it is to get.
       p.still.set(path, answer === "A's" ? /** @type {string} */ (p.site.get(path)) : answer);
       p.site.set('/src/core/sun.js', 'the sun, version B');
-      p.site.set(path, '{"a":"version B"}');
+      p.site.set(path, PAGES.includes(path) ? pageOf('version B') : '{"a":"version B"}');
       p.ship('bbbbbbbbbbbb');
       const what = `${path}: ${answer}`;
       await assert.rejects(p.install('bbbbbbbbbbbb'), (/** @type {any} */ e) => e.message.endsWith(` ${path}`), `${what}: it fails, and says which file`);
@@ -302,7 +327,7 @@ test("a later release whose page comes while the running build's worker alone ch
   p.ship('aaaaaaaaaaaa');
   await p.install('aaaaaaaaaaaa');
   const page = p.cacheOf('aaaaaaaaaaaa').store?.get('/index.html');
-  p.still.set('/index.html', 'the page of version B');
+  p.still.set('/index.html', pageOf('the page of version B'));
   await assert.rejects(p.install('aaaaaaaaaaaa'), /index\.html/);
   assert.equal(p.cacheOf('aaaaaaaaaaaa').store?.get('/index.html'), page);
 });
@@ -310,12 +335,20 @@ test("a later release whose page comes while the running build's worker alone ch
 test('in development (localhost) files change without a stamp, and annai still installs, but for a file that is missing', async () => {
   const p = phone({ origin: 'http://localhost:8790' });
   p.ship('aaaaaaaaaaaa');
+  /** Every shell file is in the version's cache, as the site holds it; a page's mark isn't looked at. @param {string} build */
+  const taken = (build) => {
+    for (const path of SHELL) assert.equal(p.cacheOf(build).store?.get(path), p.site.get(path), path);
+  };
   p.site.set('/src/core/sun.js', 'the sun, edited since the stamp');
   await p.install('aaaaaaaaaaaa');
-  whole(p, 'aaaaaaaaaaaa');
+  taken('aaaaaaaaaaaa');
   p.site.set('/src/core/time.js', 'time, edited too');
   await p.install('bbbbbbbbbbbb');
-  whole(p, 'bbbbbbbbbbbb');
+  taken('bbbbbbbbbbbb');
+  // A page with no mark at all is taken too.
+  p.site.set('/index.html', 'a page being written');
+  await p.install('dddddddddddd');
+  assert.equal(p.cacheOf('dddddddddddd').store?.get('/index.html'), 'a page being written');
   p.site.delete('/src/core/sun.js');
   await assert.rejects(p.install('cccccccccccc'), /sun\.js/);
 });
@@ -399,4 +432,49 @@ test("an update that changes one file fetches no catalog: an unchanged one is co
   p.site.set('/src/core/sun.js', 'the sun, version D');
   p.ship('dddddddddddd');
   assert.deepEqual(await p.install('dddddddddddd'), [...only(['/src/core/sun.js']), '/l10n/ja.json']);
+});
+
+test('a redirected answer is never taken, a page least of all: annai would not open on it', async () => {
+  for (const path of [...PAGES, '/src/core/sun.js']) {
+    const p = phone();
+    p.ship('aaaaaaaaaaaa');
+    await p.install('aaaaaaaaaaaa');
+    p.site.set('/src/core/sun.js', 'the sun, version B');
+    p.ship('bbbbbbbbbbbb');
+    p.redirect.add(path);
+    await assert.rejects(p.install('bbbbbbbbbbbb'), (/** @type {any} */ e) => e.message.endsWith(` ${path}`), path);
+    assert.equal(p.cacheOf('bbbbbbbbbbbb').store?.has(path), false, `${path} is kept nowhere`);
+    p.redirect.clear();
+    await p.install('bbbbbbbbbbbb');
+    whole(p, 'bbbbbbbbbbbb');
+  }
+});
+
+test('a filter that adds its script to every page, at every fetch, stops neither a first install nor an update: a page is known by its mark', async () => {
+  const p = phone();
+  p.hooks.filter = (path, body) => PAGES.includes(path) ? `<script src="https://filter.example/added.js"></script>\n${body}\n<script>/* added */</script>` : body;
+  p.ship('aaaaaaaaaaaa');
+  await p.install('aaaaaaaaaaaa');
+  p.site.set('/src/core/sun.js', 'the sun, version B');
+  p.ship('bbbbbbbbbbbb');
+  assert.deepEqual(await p.install('bbbbbbbbbbbb'), only(['/src/core/sun.js']));
+  const { store, record } = p.cacheOf('bbbbbbbbbbbb');
+  assert.ok(store);
+  assert.deepEqual(record, recordOf(store), 'whole');
+  for (const path of PAGES) assert.equal(store.get(path), p.hooks.filter(path, /** @type {string} */ (p.site.get(path))), `${path} as it came`);
+});
+
+test('a page from a location still on the version before, its words the same under the old headers, is not taken: its mark is the old one', async () => {
+  const p = phone();
+  p.ship('aaaaaaaaaaaa');
+  await p.install('aaaaaaaaaaaa');
+  const old = /** @type {string} */ (p.site.get('/index.html'));
+  // The release changes _headers alone: the page's words are A's, its mark is B's.
+  p.site.set('/index.html', old.replace(/content="[^"]*"/, 'content="0123456789ab"'));
+  p.ship('bbbbbbbbbbbb');
+  p.still.set('/index.html', old);
+  await assert.rejects(p.install('bbbbbbbbbbbb'), /: \/index\.html$/);
+  p.still.clear();
+  await p.install('bbbbbbbbbbbb');
+  whole(p, 'bbbbbbbbbbbb');
 });

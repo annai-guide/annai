@@ -55,7 +55,7 @@ test('installing fetches the shell past the HTTP cache, so an update never store
   const asked = [];
   // Development's address, where any file is taken: sw-delta.test.js has what is checked.
   const self = { location: new URL('http://localhost/sw.js'), addEventListener: (/** @type {string} */ type, /** @type {any} */ fn) => { handlers[type] = fn; } };
-  const caches = { keys: async () => [], match: async () => new Response('{}'), open: async () => ({ put: async () => {} }) };
+  const caches = { keys: async () => [], match: async () => new Response('{}'), delete: async () => false, open: async () => ({ put: async () => {} }) };
   const fetch = async (/** @type {any} */ req) => { asked.push(req); return new Response('{}'); };
   // In a service worker, relative URLs resolve against its own location.
   class SwRequest extends Request {

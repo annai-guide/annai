@@ -58,8 +58,8 @@ function fakeIndexedDB(settings, hang = false) {
 
 /**
  * The service worker in a context of its own, listing these languages, with the phone's languages, the app settings and a network.
- * network: the catalogs by tag (a missing one is a 404), beside this build's shell (each file 'x') and its shell.json, which names every
- * language's catalog; caches start with these names (a waiting version's too).
+ * network: the catalogs by tag (a missing one is a 404), beside this build's shell (each file 'x', a page its mark) and its shell.json,
+ * which names every language's catalog; caches start with these names (a waiting version's too).
  */
 async function swKit({ langs = ['ja', 'zh-Hans'], shipped = langs, phone = /** @type {string[]} */ ([]), settings = /** @type {Record<string, string> | null} */ (null), network = /** @type {Record<string, string>} */ ({ ja: '{"a":"b"}', 'zh-Hans': '{"a":"c"}' }), cacheNames = ['annai-shell-0.1.0-old'], host = 'annai.guide', hang = false } = {}) {
   // Whatever languages sw.js lists today (strings.mjs writes the lines), the test's own.
@@ -97,7 +97,7 @@ async function swKit({ langs = ['ja', 'zh-Hans'], shipped = langs, phone = /** @
     };
   };
   const caches = {
-    open: async (/** @type {string} */ n) => cache(n), keys: async () => [...stores.keys()],
+    open: async (/** @type {string} */ n) => cache(n), keys: async () => [...stores.keys()], delete: async (/** @type {string} */ n) => stores.delete(n),
     match: async (/** @type {Request | string} */ req, /** @type {{ cacheName: string }} */ { cacheName }) => (stores.has(cacheName) ? cache(cacheName).match(req) : undefined),
   };
   const self = {
@@ -111,7 +111,8 @@ async function swKit({ langs = ['ja', 'zh-Hans'], shipped = langs, phone = /** @
     const { pathname } = new URL(req.url);
     const m = /^\/l10n\/(.+)\.json$/.exec(pathname);
     fetched.push(pathname);
-    if (pathname === '/shell.json' || shell.has(pathname)) return new Response(pathname === '/shell.json' ? manifest : 'x');
+    // A page holds its mark, which is what shell.json names it by.
+    if (pathname === '/shell.json' || shell.has(pathname)) return new Response(pathname === '/shell.json' ? manifest : /(?:\/|\.html)$/.test(pathname) ? hashOf('x') : 'x');
     if (m && m[1] in network && network[m[1]].startsWith('<')) return new Response(network[m[1]], { headers: { 'Content-Type': 'text/html' } }); // a captive portal's page
     return m && m[1] in network ? new Response(network[m[1]], { headers: { 'Content-Type': 'application/json' } }) : new Response('not found', { status: 404 });
   };

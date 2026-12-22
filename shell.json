@@ -1,8 +1,8 @@
 {
-  "build": "7b6e3b0f8198",
+  "build": "8bdda7672a26",
   "files": {
-    "/": "14dafa28c7d1",
-    "/index.html": "14dafa28c7d1",
+    "/": "11c15a2c7d58",
+    "/index.html": "11c15a2c7d58",
     "/manifest.webmanifest": "e5bc2d883f96",
     "/LICENSE": "8d56b405468a",
     "/assets/fonts/OFL.txt": "315cf441fe5b",
@@ -222,7 +222,7 @@
     "/src/ui/export-panel.js": "d47f7564bd96",
     "/src/ui/file-delete.js": "207b1b0e5902",
     "/src/ui/format.js": "e2129267ad4c",
-    "/src/ui/grounding.html": "5dab86abb302",
+    "/src/ui/grounding.html": "57094c568513",
     "/src/ui/grounding.js": "1e27c30fc392",
     "/src/ui/import-state.js": "ac11af4a3775",
     "/src/ui/install.js": "5890fbdf8367",

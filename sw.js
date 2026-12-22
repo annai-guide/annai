@@ -1,7 +1,7 @@
 /* annai service worker: offline app shell, installed plugin files, Android share target (spec §3). */
 const VERSION = '0.1.0';
 // A hash of the SHELL files, written by scripts/stamp.mjs: any change to them makes a new cache.
-const BUILD = '7b6e3b0f8198';
+const BUILD = '8bdda7672a26';
 const CACHE = `annai-shell-${VERSION}-${BUILD}`;
 const INBOX = 'annai-inbox';
 const PUSH_NEWS = 'annai-push';
@@ -336,7 +336,8 @@ sw.addEventListener('install', (event) => {
     await Promise.allSettled(all.map(async (path) => {
       const copy = copies.get(path);
       const res = copy ? copy.res : await fetch(new Request(path, { cache: 'reload' }));
-      const hash = copy?.hash ?? (res?.ok && await hashOf(res.clone()));
+      // A redirected page wouldn't open. A page is known by the mark stamp.mjs wrote in it, which a filter on the way leaves in place.
+      const hash = copy?.hash ?? (res?.ok && !res.redirected && (PAGE.test(path) && !DEV ? (await res.clone().text()).includes(want[path]) && want[path] : await hashOf(res.clone())));
       if (!hash || (!DEV && hash !== want[path])) return;
       if (res) await cache.put(path, res);
       files[path] = hash;
@@ -350,8 +351,10 @@ sw.addEventListener('install', (event) => {
   })());
 });
 
-/** Where a shell cache records the hash of each file its install put in: { files: { path: hash } }. */
+/** Where a shell cache records each file its install put in, by the name shell.json has for it: { files: { path: hash } }. */
 const RECORD = '/shell-record.json';
+/** The pages of the shell: '/' and the .html files. */
+const PAGE = /(?:\/|\.html)$/;
 /** A file's hash, as stamp.mjs writes them in shell.json ({ build, files: { path: hash } }): 12 hex digits of its SHA-256. @param {Response} res */
 async function hashOf(res) {
   const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await res.arrayBuffer()));
@@ -374,7 +377,7 @@ async function unchanged(want, words) {
     // This build's own, cut off, is made anew: a private tab in WebKit can't replace what a failed install left.
     if (!had && name === CACHE) await caches.delete(name);
     if (!had) continue;
-    for (const path of SHELL.filter((p) => !/(?:\/|\.html)$/.test(p))) {
+    for (const path of SHELL.filter((p) => !PAGE.test(p))) {
       const hash = want[path];
       const kept = hash && had[path] === hash ? await old.match(path) : null;
       if (kept) copies.set(path, { res: name === CACHE ? null : kept, hash });
