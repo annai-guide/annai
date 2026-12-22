@@ -30,7 +30,8 @@ test("a line to Shiori goes up gzipped: the browser asks for the header first, a
 
     const line = llm.requests.filter((r) => r.method === 'POST' && r.path === PATH).slice(-2);
     expect(line.map((r) => r.headers['content-encoding'])).toEqual([undefined, 'gzip']);
-    // Playwright's WebKit asks no server first, whatever the request (seen 2026-12-22: no OPTIONS from any of this page's); Safari does.
+    // Playwright's WebKit sends no preflight from a page annai's service worker controls (2026-12-22: a server that disallowed the header still
+    // got the POST); from a page without one it does, which the next test checks in both browsers.
     if (browserName === 'chromium') {
       const [preflight] = llm.requests.slice(before).filter((r) => r.path === PATH);
       expect([preflight.method, String(preflight.headers['access-control-request-headers']).split(',').includes('content-encoding')]).toEqual(['OPTIONS', true]);
@@ -46,31 +47,36 @@ test("a line to Shiori goes up gzipped: the browser asks for the header first, a
   }
 });
 
-test('two megabytes of JSON go up gzipped and arrive as they were; a server that answers the gzip 415 gets them as they are, then and later', async ({ page }) => {
-  const words = 'Kyōto: 竹林の小径 🎋, then lunch at the Taphouse. '.repeat(40_000);
-  const ok = { status: 200, type: 'application/json', body: '{}' };
-  const llm = await startModelServer({ '/reads': ok, '/refuses': [{ status: 415, type: 'application/json', body: '{}' }, ok] });
-  try {
-    await openApp(page);
-    for (const path of ['/reads', '/refuses']) await readsGzip(page, llm.origin + path);
-    const sent = await page.evaluate(async ({ origin, words }) => {
-      const at = '/src/core/llm/call.js';
-      const { post } = await import(at);
-      /** @type {any[]} */
-      const out = [];
-      for (const path of ['/reads', '/refuses', '/refuses']) {
-        const went = /** @type {any[]} */ ([]);
-        const res = await post((/** @type {string} */ u, /** @type {any} */ i) => fetch(u, i), { url: origin + path, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: 'm', words }) },
-          new AbortController().signal, (/** @type {any} */ as) => went.push(as));
-        out.push([res.status, went]);
-      }
-      return out;
-    }, { origin: llm.origin, words });
-    expect(sent).toEqual([[200, [{ packed: expect.any(Number) }]], [200, [{ packed: expect.any(Number) }, { packedRefused: 415 }]], [200, [{}]]]);
-    expect(sent[0][1][0].packed).toBeLessThan(200_000);
-    for (const body of [...llm.bodies('/refuses'), ...llm.bodies('/reads')]) expect(body.words === words).toBe(true);
-    expect(llm.requests.filter((r) => r.method === 'POST').map((r) => r.headers['content-encoding'])).toEqual(['gzip', 'gzip', undefined, undefined]);
-  } finally {
-    await llm.stop();
-  }
+test.describe('without the offline service', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('two megabytes of JSON go up gzipped, after a preflight that asks for the header, and arrive as they were; a server that answers the gzip 415 gets them as they are, then and later', async ({ page }) => {
+    const words = 'Kyōto: 竹林の小径 🎋, then lunch at the Taphouse. '.repeat(40_000);
+    const ok = { status: 200, type: 'application/json', body: '{}' };
+    const llm = await startModelServer({ '/reads': ok, '/refuses': [{ status: 415, type: 'application/json', body: '{}' }, ok] });
+    try {
+      await openApp(page);
+      for (const path of ['/reads', '/refuses']) await readsGzip(page, llm.origin + path);
+      const sent = await page.evaluate(async ({ origin, words }) => {
+        const at = '/src/core/llm/call.js';
+        const { post } = await import(at);
+        /** @type {any[]} */
+        const out = [];
+        for (const path of ['/reads', '/refuses', '/refuses']) {
+          const went = /** @type {any[]} */ ([]);
+          const res = await post((/** @type {string} */ u, /** @type {any} */ i) => fetch(u, i), { url: origin + path, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: 'm', words }) },
+            new AbortController().signal, (/** @type {any} */ as) => went.push(as));
+          out.push([res.status, went]);
+        }
+        return out;
+      }, { origin: llm.origin, words });
+      expect(sent).toEqual([[200, [{ packed: expect.any(Number) }]], [200, [{ packed: expect.any(Number) }, { packedRefused: 415 }]], [200, [{}]]]);
+      expect(sent[0][1][0].packed).toBeLessThan(200_000);
+      for (const body of [...llm.bodies('/refuses'), ...llm.bodies('/reads')]) expect(body.words === words).toBe(true);
+      expect(llm.requests.filter((r) => r.method === 'POST').map((r) => r.headers['content-encoding'])).toEqual(['gzip', 'gzip', undefined, undefined]);
+      const [preflight] = llm.requests.filter((r) => r.path === '/reads');
+      expect([preflight.method, String(preflight.headers['access-control-request-headers']).split(',').includes('content-encoding')]).toEqual(['OPTIONS', true]);
+    } finally {
+      await llm.stop();
+    }
+  });
 });
