@@ -327,8 +327,13 @@ sw.addEventListener('install', (event) => {
     // In development files change unstamped: any is taken.
     if (build !== BUILD && !DEV) throw new Error("shell.json isn't this version's yet");
     const words = (await wordsToCache()).map(wordsPath);
-    const copies = build === BUILD ? await unchanged(want, words) : new Map();
+    // This build's cache with no record (its install cut off) is made anew: a private tab in WebKit can't replace what it holds.
+    // Opened before anything is read from it: if Restart now's activate deletes it from here on, what goes in is lost with it, and
+    // the check at the end fails the install.
+    const own = await recordOf(CACHE);
+    if (!own) await caches.delete(CACHE);
     const cache = await caches.open(CACHE);
+    const copies = build === BUILD ? await unchanged(want, words) : new Map();
     /** @type {Record<string, string>} */
     const files = {};
     const all = [...SHELL, ...words];
@@ -342,19 +347,27 @@ sw.addEventListener('install', (event) => {
       if (res) await cache.put(path, res);
       files[path] = hash;
     }));
-    // Whole or not: the next try has these from here.
-    await cache.put(RECORD, new Response(JSON.stringify({ files })));
+    // Other builds' failed tries, copied from above, only hold room.
+    for (const name of await caches.keys()) if (name !== CACHE && name.startsWith('annai-shell-') && (await recordOf(name))?.partial) await caches.delete(name);
+    const missing = all.filter((path) => !files[path]);
+    // Whole or not, the next try has these from here. `partial` marks a failed try, never a cache that was whole: it can be the running one.
+    const partial = missing.length > 0 && (!own || own.partial) || undefined;
+    await cache.put(RECORD, new Response(JSON.stringify({ files, partial })));
     // A waiting version brought in meanwhile (Restart now) deletes this cache as it activates: this version would start on none.
     if (!(await caches.match(RECORD, { cacheName: CACHE }))) throw new Error("this version's cache was deleted while it installed");
-    const missing = all.filter((path) => !files[path]);
     if (missing.length) throw new Error(`not this version's yet: ${missing}`);
   })());
 });
 
-/** Where a shell cache records each file its install put in, by the name shell.json has for it: { files: { path: hash } }. */
+/** Where a shell cache records each file its last install put in, by the name shell.json has for it: { files: { path: hash }, partial? }. */
 const RECORD = '/shell-record.json';
 /** The pages of the shell: '/' and the .html files. */
 const PAGE = /(?:\/|\.html)$/;
+/** A shell cache's record, or null where none can be read. @param {string} name */
+async function recordOf(name) {
+  const record = await caches.match(RECORD, { cacheName: name }).then((res) => res?.json()).catch(() => null);
+  return record?.files ? record : null;
+}
 /** A file's hash, as stamp.mjs writes them in shell.json ({ build, files: { path: hash } }): 12 hex digits of its SHA-256. @param {Response} res */
 async function hashOf(res) {
   const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await res.arrayBuffer()));
@@ -362,9 +375,9 @@ async function hashOf(res) {
 }
 
 /**
- * The shell files the newest shell cache with a readable record holds under this build's hash, and the catalogs (words) it holds
- * unchanged (res: null when that cache is this build's own). Never a page: its headers carry the site's policy (CSP,
- * Permissions-Policy), and a release may change that alone.
+ * The shell files the shell caches hold under this build's hash, as their records say, and the catalogs (words) they hold unchanged
+ * (res: null when the cache is this build's own). The newest cache first; older ones fill what it lacks, as after an install a full
+ * phone cut short. Never a page: its headers carry the site's policy (CSP, Permissions-Policy), and a release may change that alone.
  * @param {Record<string, string>} want this build's hashes @param {string[]} words
  * @returns {Promise<Map<string, { res: Response | null, hash: string }>>}
  */
@@ -372,23 +385,20 @@ async function unchanged(want, words) {
   const copies = new Map();
   for (const name of (await caches.keys()).reverse()) {
     if (!name.startsWith('annai-shell-')) continue;
-    const old = await caches.open(name);
-    const had = (await (await old.match(RECORD))?.json().catch(() => null))?.files;
-    // This build's own, cut off, is made anew: a private tab in WebKit can't replace what a failed install left.
-    if (!had && name === CACHE) await caches.delete(name);
+    const had = (await recordOf(name))?.files;
     if (!had) continue;
-    for (const path of SHELL.filter((p) => !PAGE.test(p))) {
+    const old = await caches.open(name);
+    for (const path of SHELL.filter((p) => !PAGE.test(p) && !copies.has(p))) {
       const hash = want[path];
       const kept = hash && had[path] === hash ? await old.match(path) : null;
       if (kept) copies.set(path, { res: name === CACHE ? null : kept, hash });
     }
     // A catalog by its own bytes' hash: cache-words may have put other words there since.
-    for (const path of words) {
+    for (const path of words.filter((p) => !copies.has(p))) {
       const hash = want[path];
       const kept = await old.match(path);
       if (kept && (await hashOf(kept.clone())) === hash) copies.set(path, { res: name === CACHE ? null : new Response(await kept.arrayBuffer(), { headers: { 'Content-Type': 'application/json' } }), hash });
     }
-    break;
   }
   return copies;
 }

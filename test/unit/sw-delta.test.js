@@ -224,7 +224,7 @@ test('a hash in the record that is not the manifest\'s, or none, is fetched', as
   assert.deepEqual(await p.install('bbbbbbbbbbbb'), only(['/src/core/sun.js', '/src/core/time.js', '/src/core/tsv.js']));
 });
 
-test('with two older caches, the newest is copied from', async () => {
+test('with two older caches, the newest is copied from, and the older one fills what it lacks', async () => {
   const p = phone();
   p.ship('aaaaaaaaaaaa');
   await p.install('aaaaaaaaaaaa');
@@ -236,8 +236,8 @@ test('with two older caches, the newest is copied from', async () => {
   // C keeps B's sun, and takes time back to A's.
   p.site.set('/src/core/time.js', 'the /src/core/time.js of version A');
   p.ship('cccccccccccc');
-  assert.deepEqual(await p.install('cccccccccccc'), only(['/src/core/time.js']), "B's sun is copied; A's time is not looked for");
-  assert.equal(p.cacheOf('cccccccccccc').store?.get('/src/core/sun.js'), 'the sun, version B');
+  assert.deepEqual(await p.install('cccccccccccc'), only([]), "B's sun is copied, and A's time");
+  whole(p, 'cccccccccccc');
 });
 
 test('an update while offline fails, and the version running keeps its cache as it was', async () => {
@@ -477,4 +477,109 @@ test('a page from a location still on the version before, its words the same und
   p.still.clear();
   await p.install('bbbbbbbbbbbb');
   whole(p, 'bbbbbbbbbbbb');
+});
+
+test('on a nearly full phone, what a failed install left does not hide the version running: each try asks only for what no cache holds', async () => {
+  const p = phone();
+  p.ship('aaaaaaaaaaaa');
+  await p.install('aaaaaaaaaaaa');
+  p.site.set('/src/core/sun.js', 'the sun, version B');
+  p.ship('bbbbbbbbbbbb');
+  // No room for any file, though the small record still fits.
+  p.hooks.full = (name, path) => name === C('bbbbbbbbbbbb') && path !== RECORD;
+  for (const attempt of [1, 2, 3]) {
+    const from = p.fetched.length;
+    await assert.rejects(p.install('bbbbbbbbbbbb'), /not this version/);
+    assert.deepEqual(p.fetched.slice(from), only(['/src/core/sun.js']), `try ${attempt}`);
+  }
+  p.hooks.full = () => false;
+  assert.deepEqual(await p.install('bbbbbbbbbbbb'), only(['/src/core/sun.js']));
+  whole(p, 'bbbbbbbbbbbb');
+});
+
+test('a try after a failed one writes only what its cache lacks: a full phone has no room to write the shell twice', async () => {
+  const p = phone();
+  p.ship('aaaaaaaaaaaa');
+  await p.install('aaaaaaaaaaaa');
+  p.site.set('/src/core/sun.js', 'the sun, version B');
+  p.site.set('/src/core/time.js', 'time, version B');
+  p.ship('bbbbbbbbbbbb');
+  p.still.set('/src/core/time.js', 'the /src/core/time.js of version A');
+  await assert.rejects(p.install('bbbbbbbbbbbb'), /time\.js/);
+  p.still.clear();
+  p.hooks.puts.length = 0;
+  await p.install('bbbbbbbbbbbb');
+  whole(p, 'bbbbbbbbbbbb');
+  assert.deepEqual(p.hooks.puts.sort(), [...PAGES, '/src/core/time.js', RECORD].map((path) => `${C('bbbbbbbbbbbb')} ${path}`).sort());
+});
+
+test("releases that fail leave no pile: each one's install copies from the failed one before it, then deletes it", async () => {
+  const p = phone();
+  p.ship('aaaaaaaaaaaa');
+  await p.install('aaaaaaaaaaaa');
+  p.still.set('/index.html', 'a page with no mark'); // every release from here fails
+  for (const [build, path] of [['bbbbbbbbbbbb', '/src/core/sun.js'], ['cccccccccccc', '/src/core/time.js'], ['dddddddddddd', '/src/core/tsv.js']]) {
+    p.site.set(path, `${path} of ${build}`);
+    p.ship(build);
+    const from = p.fetched.length;
+    await assert.rejects(p.install(build), /index\.html/);
+    assert.deepEqual(p.fetched.slice(from), only([path]), `${build}: what the one before got right is copied`);
+    assert.deepEqual([...p.stores.keys()], [C('aaaaaaaaaaaa'), C(build)], `${build}: the running version's, and this try's`);
+  }
+  assert.equal(p.cacheOf('dddddddddddd').record.partial, true);
+});
+
+test("only a failed install's cache is deleted: never the running version's, a waiting one's, or an older version's, whose record has no mark", async () => {
+  const p = phone();
+  // What a version from before the mark left: a record that says only what the cache holds.
+  p.stores.set(C('000000000000'), new Map([[RECORD, '{"files":{"/src/core/sun.js":"000000000000"}}'], ['/src/core/sun.js', 'an old sun']]));
+  p.ship('aaaaaaaaaaaa');
+  await p.install('aaaaaaaaaaaa');
+  // A new sw.js alone goes into the same cache, the running one's; it fails, and that cache stays whole.
+  p.still.set('/index.html', 'a page with no mark');
+  await assert.rejects(p.install('aaaaaaaaaaaa'), /index\.html/);
+  p.still.clear();
+  p.site.set('/src/core/sun.js', 'the sun, version B');
+  p.ship('bbbbbbbbbbbb');
+  await p.install('bbbbbbbbbbbb'); // waits
+  p.still.set('/index.html', 'a page with no mark');
+  await assert.rejects(p.install('bbbbbbbbbbbb'), /index\.html/);
+  const kept = () => [C('000000000000'), C('aaaaaaaaaaaa'), C('bbbbbbbbbbbb')];
+  for (const build of ['cccccccccccc', 'dddddddddddd']) {
+    p.ship(build);
+    await assert.rejects(p.install(build), /index\.html/);
+    assert.deepEqual([...p.stores.keys()], [...kept(), C(build)]);
+  }
+  for (const name of kept()) assert.equal(JSON.parse(/** @type {string} */ (p.stores.get(name)?.get(RECORD))).partial, undefined, name);
+  // A try that ends whole takes the mark away: what follows leaves that cache, which waits now.
+  p.still.clear();
+  await p.install('dddddddddddd');
+  assert.equal(p.cacheOf('dddddddddddd').record.partial, undefined);
+  p.ship('eeeeeeeeeeee');
+  p.still.set('/index.html', 'a page with no mark');
+  await assert.rejects(p.install('eeeeeeeeeeee'), /index\.html/);
+  assert.deepEqual([...p.stores.keys()], [...kept(), C('dddddddddddd'), C('eeeeeeeeeeee')]);
+});
+
+test("an activate that deletes this version's cache while it still reads what to copy fails the install: it never runs on an empty cache", async () => {
+  const p = phone();
+  p.ship('aaaaaaaaaaaa');
+  await p.install('aaaaaaaaaaaa');
+  p.site.set('/src/core/sun.js', 'the sun, version B');
+  p.ship('bbbbbbbbbbbb');
+  await p.install('bbbbbbbbbbbb'); // waits
+  p.site.set('/src/core/sun.js', 'the sun, version C');
+  p.ship('cccccccccccc');
+  p.still.set('/src/core/sun.js', 'the sun, version B');
+  await assert.rejects(p.install('cccccccccccc'), /sun\.js/); // C's cache: everything but sun.js
+  p.still.clear();
+  // C tries again, reads what its own cache holds, and goes on to B's. Restart now brings B in there: its activate deletes the others.
+  p.hooks.onRead = (name) => {
+    if (name === C('bbbbbbbbbbbb')) for (const other of [...p.stores.keys()]) if (other !== name) p.stores.delete(other);
+  };
+  await assert.rejects(p.install('cccccccccccc'), /cache/);
+  assert.deepEqual([...p.stores.keys()], [C('bbbbbbbbbbbb')]);
+  p.hooks.onRead = () => {};
+  assert.deepEqual(await p.install('cccccccccccc'), only(['/src/core/sun.js']));
+  whole(p, 'cccccccccccc');
 });
