@@ -1470,7 +1470,7 @@ export class Halves {
     // Live mode's reminders wait for its own work: Koe never waits long on them.
     const next = this.next ? await Promise.race([this.next().catch(() => null), new Promise((r) => { setTimeout(() => r(null), 150); })]) : null;
     const view = await compactView({ ws: this.ws, trip: this.koe.trip, now: now.now, timeZone: now.timeZone, next: /** @type {any} */ (next) });
-    const own = this.#types() ? /* en */ 'Voice is off: Kokoro tells the user its answers itself, as [said to the user] and [shown to the user]: they have those, so never repeat one. Answer yourself, in words, only a greeting, what they ask again, and what <today> says of the days it shows; everything else, a card or another day too, gets your word or two to hold on, and goes to Kokoro.\n' : '';
+    const own = this.#types() ? /* en */ 'Voice is off: Kokoro tells the user its answers itself, as [said to the user] and [shown to the user]: they have those, so never repeat one. Answer yourself, with speak, only a greeting, what they ask again, and what <today> says of the days it shows; everything else, a card or another day too, gets your word or two to hold on, and goes to Kokoro.\n' : '';
     return /* en */ `${block}\n${view}\n${own}Kokoro's notes carry id="${this.nonce}".`;
   }
 
