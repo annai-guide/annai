@@ -1,5 +1,5 @@
 // Koe live: a session is resumed only where it was left at rest. After a drop, and after a close with something of hers still owed, the next session starts fresh (a resumed Gemini is deaf then: real Gemini 3.8 Live,
-// 2026-12-22), and after a drop what was still owed goes in again, once (live.js #askAgain, #closed, close).
+// 2026-12-22), and after a drop what she hasn't answered whole goes in again (live.js #goAgain, #closed, close; as it went in: live-goes-again.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
@@ -46,37 +46,7 @@ test('a line typed, and the link drops before her first word: the fresh session 
   assert.deepEqual([askedAloud(k), await silences(k)], [0, []], 'not after the 8 seconds of silence, as before');
 }));
 
-test('a question asked aloud, written, and the link drops before her first word: the fresh session is asked to answer it, once', () => live([
-  { heard: 'Is the museum open?', heardFirst: true, said: 'Never sent.', audio: tone(0.3), delayMs: 3000 },
-  { said: ANSWER, audio: tone(0.3) },
-], async (k) => {
-  k.agent.tap();
-  await until(() => k.agent.live.listening, 3000);
-  await say(k, 'where-eat');
-  await soon(async () => got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityEnd), 10_000);
-  await wait(50);
-  drop(k);
-  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
-  assert.deepEqual([setups(k), askedAloud(k)], [['fresh', 'fresh'], 1]);
-  assert.ok(JSON.stringify(got(k, 'setup')[1]).includes('Is the museum open?'), 'the fresh session has the question in its setup');
-}));
-
-test('a question asked aloud whose words were not written yet, and the link drops: nothing is asked, as an older line would be answered', () => live([
-  { heard: 'Is the museum open?', said: 'Never sent.', audio: tone(0.3), delayMs: 3000 },
-  { said: ANSWER, audio: tone(0.3) },
-], async (k) => {
-  k.agent.tap();
-  await until(() => k.agent.live.listening, 3000);
-  await say(k, 'where-eat');
-  await soon(async () => got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityEnd), 10_000);
-  await wait(50);
-  drop(k);
-  await back(k);
-  await wait(600);
-  assert.deepEqual([setups(k), askedAloud(k)], [['fresh', 'fresh'], 0]);
-}));
-
-test('her answer still arriving as the link drops: cut, and asked again: she says it whole', () => live([
+test('her answer still arriving as the link drops: cut, and their line goes in again: she says it whole', () => live([
   { said: ANSWER, audio: tone(5), ...ARRIVING },
   { said: ANSWER, audio: tone(0.3) },
 ], async (k) => {
@@ -89,10 +59,10 @@ test('her answer still arriving as the link drops: cut, and asked again: she say
   const all = await words(k);
   assert.equal(all.length, 2);
   assert.ok(all[0].endsWith('✂'));
-  assert.equal(askedAloud(k), 1);
+  assert.deepEqual([askedAloud(k), textsIn(k)], [0, ['[typed] Is the museum open?', '[typed] Is the museum open?']]);
 }));
 
-test('"Let me check.", a lookup answered, and the link drops before what she says after it: she is asked to answer, and looks again', () => live([
+test('"Let me check.", a lookup answered, and the link drops before what she says after it: their line goes in again, and she answers', () => live([
   { said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400, andThen: true },
   { said: 'Never sent.', audio: tone(0.3), delayMs: 3000 },
   { said: ANSWER, audio: tone(0.3) },
@@ -101,7 +71,7 @@ test('"Let me check.", a lookup answered, and the link drops before what she say
   await soon(async () => got(k, 'toolResponse').length === 1 && (await words(k)).length === 1, 10_000);
   drop(k);
   await soon(async () => (await words(k)).includes(ANSWER), 10_000);
-  assert.deepEqual([setups(k), askedAloud(k), got(k, 'toolResponse').length], [['fresh', 'fresh'], 1, 1]);
+  assert.deepEqual([setups(k), askedAloud(k), textsIn(k).length, got(k, 'toolResponse').length], [['fresh', 'fresh'], 0, 2, 1]);
 }));
 
 test('nothing owed as the link drops: the fresh session is asked nothing', () => live([{ said: ANSWER, audio: tone(0.3) }], async (k) => {
@@ -224,9 +194,9 @@ test('voice goes off in the middle of her turn: the next session is fresh', () =
 }));
 
 // OpenAI Realtime has no handle: its session after a drop was fresh already, and now gets what was owed too, by the same path.
-for (const [what, turns, again] of /** @type {[string, any[], RegExp][]} */ ([
-  ['a line typed, her answer begun and none of it heard', [{ said: 'Never sent.', audio: tone(0.3), delayMs: 3000 }], ASKED],
-  ['a lookup answered, her words after it still due', [{ said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400, andThen: true }, { said: 'Never sent.', audio: tone(0.3), delayMs: 3000 }], ASKED],
+for (const [what, turns] of /** @type {[string, any[]][]} */ ([
+  ['a line typed, her answer begun and none of it heard', [{ said: 'Never sent.', audio: tone(0.3), delayMs: 3000 }]],
+  ['a lookup answered, her words after it still due', [{ said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400, andThen: true }, { said: 'Never sent.', audio: tone(0.3), delayMs: 3000 }]],
 ])) {
   test(`OpenAI Realtime, ${what}, and the link drops: the next session gets it again at once, once, and she answers`, async () => {
     const k = await liveKit([...turns, { said: ANSWER, audio: tone(0.3) }], { pace: 1, koe: KOE, live: { type: 'openai-realtime' } });
@@ -241,7 +211,7 @@ for (const [what, turns, again] of /** @type {[string, any[], RegExp][]} */ ([
       await soon(async () => (await words(k)).includes(ANSWER), 10_000);
       await idleAtOnce(k);
       assert.equal(k.server.connections().length, 2);
-      assert.deepEqual([textsIn(k).length, again.test(textsIn(k)[1]), await silences(k)], [2, true, []]);
+      assert.deepEqual([textsIn(k).length, textsIn(k)[1] === textsIn(k)[0], await silences(k)], [2, true, []]);
     } finally {
       await k.done();
     }

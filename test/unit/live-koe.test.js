@@ -870,7 +870,7 @@ test("a photo sent to a live Koe whose model takes only JPEG and PNG goes to the
 });
 
 // Task 7: when the session drops (Review Focus 4).
-test('a drop mid-sentence: the half-said line is kept, cut where it was heard; a fresh session starts at once, is asked for the answer again, and the conversation carries on there', async () => {
+test('a drop mid-sentence: the half-said line is kept, cut where it was heard; a fresh session starts at once, gets their line again, and the conversation carries on there', async () => {
   const k = await liveKit([
     { said: 'Big Sur stretches ninety miles along the coast, from Carmel down to San Simeon, with redwoods and cliffs all the way.', audio: tone(5), ...ARRIVING },
     { said: 'Big Sur is ninety miles of coast.', audio: tone(0.2) },
@@ -892,7 +892,7 @@ test('a drop mid-sentence: the half-said line is kept, cut where it was heard; a
     assert.ok(cut.data.text.length < 60);
     assert.ok(k.platform.streams[0].stopped, 'her voice stopped with it');
     assert.equal(got(k, 'setup')[1].setup.sessionResumption?.handle, undefined, 'fresh');
-    assert.match(texts(k).at(-1), /answer them aloud/);
+    assert.deepEqual(texts(k), ['[typed] Tell me about Big Sur', '[typed] Tell me about Big Sur']);
     assert.ok(read(k.agent.kokoro).some((/** @type {string} */ l) => /^\[Koe said aloud\] "Big Sur.*✂"$/.test(l)), 'Kokoro sees the cut');
     assert.deepEqual((await k.events(['halves'])).map((/** @type {any} */ e) => e.data.state), ['live-open'], 'one session, as Kokoro sees it');
     // Back, its model doesn't rest for the close: Koe stays live, and the next question goes to the new connection.
@@ -906,8 +906,8 @@ test('a drop mid-sentence: the half-said line is kept, cut where it was heard; a
   }
 });
 
-test('a drop while the user speaks: their half-line is kept, marked ✂, and their speech goes on in the resumed session', async () => {
-  const k = await liveKit([{ heard: 'Where should we', heardFirst: true, heardAfter: 'eat tonight', said: 'Somewhere nice.', audio: tone(0.2) }]);
+test('a drop while the user speaks: what they had said goes into the fresh session with the rest, and their line is written whole', async () => {
+  const k = await liveKit([{ heard: 'Where should we', heardFirst: true, heardAfter: ' eat tonight', said: 'Somewhere nice.', audio: tone(0.2) }]);
   try {
     k.agent.tap();
     await until(() => k.agent.live.listening);
@@ -920,16 +920,18 @@ test('a drop while the user speaks: their half-line is kept, marked ✂, and the
     await until(() => k.server.connections().length === 2);
     await soon(async () => (await k.events(['heard'])).length === 1);
     const [half] = await k.events(['heard']);
-    assert.equal(half.data.text, 'Where should we✂');
+    assert.equal(half.data.text, 'Where should we', 'the words heard so far');
     // The rest of what they say starts again in the new connection.
     k.platform.mic.feed(cat(words.subarray(Math.floor(words.length / 2)), quiet(1)), 16_000);
-    await soon(async () => (await k.events(['heard'])).length === 2 && (await k.events(['out.speak'])).length === 1);
+    await soon(async () => (await k.events(['heard.text'])).length === 1 && (await k.events(['out.speak'])).length === 1);
     assert.equal((await k.events(['out.speak']))[0].data.text, 'Somewhere nice.');
     const second = k.server.received().slice(k.server.received().findLastIndex((/** @type {any} */ m) => m.setup));
     const input = second.filter((/** @type {any} */ m) => m.realtimeInput).map((/** @type {any} */ m) => Object.keys(m.realtimeInput)[0]);
     assert.equal(input[0], 'activityStart');
     assert.equal(input.at(-1), 'activityEnd');
-    assert.deepEqual((await k.events(['heard'])).map((/** @type {any} */ e) => e.data.text), ['Where should we✂', 'eat tonight']);
+    const sound = (/** @type {any[]} */ all) => all.filter((m) => m.realtimeInput?.audio).reduce((n, m) => n + m.realtimeInput.audio.data.length, 0);
+    assert.ok(sound(second) > 1.5 * (sound(k.server.received()) - sound(second)), 'all of it, from its start');
+    assert.deepEqual([(await k.events(['heard'])).length, (await k.events(['heard.text']))[0].data.text], [1, 'Where should we eat tonight']);
   } finally {
     await k.done();
   }

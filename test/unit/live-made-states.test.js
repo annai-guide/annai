@@ -595,7 +595,7 @@ for (const connects of [true, false]) {
   });
 }
 
-test('Koe live: a lookup of hers still runs at a drop and ends while she speaks on: its answer goes nowhere, and the fresh connection is asked to answer them, once', () => on(dropped([{ said: NEXT, audio: tone(0.3) }], {
+test('Koe live: a lookup of hers still runs at a drop and ends while she speaks on: its answer goes nowhere, and their line goes into the fresh connection again, once', () => on(dropped([{ said: NEXT, audio: tone(0.3) }], {
   first: { tool: { name: 'list', args: { path: '/trip/' } } },
   ask: async (/** @type {any} */ k) => {
     const gate = new Promise((r) => { k.release = r; });
@@ -611,7 +611,7 @@ test('Koe live: a lookup of hers still runs at a drop and ends while she speaks 
   await wait(500);
   const all = k.server.received();
   const after = all.slice(all.map((/** @type {any} */ m) => Boolean(m.setup)).lastIndexOf(true) + 1);
-  assert.deepEqual([after.filter((/** @type {any} */ m) => /answer them aloud/.test(JSON.stringify(m))).length, all.filter((/** @type {any} */ m) => m.toolResponse).length], [1, 0]);
+  assert.deepEqual([after.filter((/** @type {any} */ m) => m.clientContent).length, all.filter((/** @type {any} */ m) => m.toolResponse).length], [1, 0]);
   assert.deepEqual([(await hers(k))[0], played(k)[0]], [WHOLE[0], true], 'heard whole');
 }));
 

@@ -403,6 +403,7 @@ function geminiSession(c) {
         if ((version === 'v1beta' || noProactivity) && s.proactivity) return conn.close(1007, 'Invalid JSON payload received. Unknown name "proactivity" at \'setup\': Cannot find field.');
         if (noLanguageCodes && s.inputAudioTranscription?.languageCodes) return conn.close(1007, 'Invalid JSON payload received. Unknown name "languageCodes" at \'setup.input_audio_transcription\': Cannot find field.');
         if (expired && s.sessionResumption?.handle) return conn.close(1008, 'BidiGenerateContent session not found or expired');
+        if (!s.sessionResumption?.handle) early.clear(); // a session that starts fresh has heard nothing yet: a turn's first words come again with its sound
         const held = handles.get(s.sessionResumption?.handle);
         if (held && held !== conn && links.has(held) && !held.closing) return conn.close(1008, 'BidiGenerateContent session is already connected to an existing client');
         const complete = () => {

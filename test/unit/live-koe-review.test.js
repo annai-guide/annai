@@ -214,7 +214,7 @@ test('item 14 (K6): a drop with no resume handle (OpenAI has none) still goes on
   }
 });
 
-test('item 6 (probe M): a tool call being worked out when the session drops is answered nowhere: the fresh session never had it, and is asked again', async () => {
+test('item 6 (probe M): a tool call being worked out when the session drops is answered nowhere: the fresh session never had it, and gets their line again', async () => {
   const k = await liveKit([{ said: 'Looking.', audio: tone(0.1), tool: { name: 'list', args: { path: '/trip/' } } }, { said: 'Two files.', audio: tone(0.1) }], { pace: 1 });
   try {
     await k.voice.unlock();
@@ -228,10 +228,10 @@ test('item 6 (probe M): a tool call being worked out when the session drops is a
     await wait(80); // the call has come, and is held
     k.server.close(1011, 'Internal error encountered.');
     await until(() => k.server.connections().length === 2, 3000);
-    await soon(async () => /answer them aloud/.test(texts(k).at(-1)), 3000);
     release();
+    await soon(async () => texts(k).length === 2, 3000);
     await wait(200);
-    assert.equal(got(k, 'toolResponse').length, 0);
+    assert.deepEqual([texts(k), got(k, 'toolResponse').length], [['[typed] List my trip', '[typed] List my trip'], 0]);
   } finally {
     await k.done();
   }
