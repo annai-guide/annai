@@ -18,6 +18,7 @@ import { officialManifests, official } from './provider-kit.js';
 import { startRealtimeServer } from '../fakes/realtime-server.js';
 import { pluginWords } from './l10n-kit.js';
 import { clockOf } from './clock.js';
+import { bodyText } from '../fakes/body.js';
 
 const root = new URL('../../', import.meta.url);
 const catalog = JSON.parse(await readFile(new URL('catalog/plugins.json', root), 'utf8')).plugins;
@@ -276,7 +277,7 @@ test("annai's Anthropic provider asks for tool values as they are written at its
     await callOnce({
       type, endpoint: endpointOf(rec, ability, type.tunables), model: modelOf(newModel(rec.id, ability, { user: model })), key: 'k', level: 'medium',
       request: { messages: [{ role: 'user', parts: [{ type: 'text', text: 'Hours?' }] }], tools: [{ name: 'write', description: 'Save a file.', input: { type: 'object' } }, { name: 'sleep', description: 'End.', input: { type: 'object' } }], providerTools: { kinds: ['search', 'fetch'] } },
-      fetch: /** @type {any} */ (async (/** @type {string} */ _url, /** @type {any} */ init) => { body = JSON.parse(init.body); return new Response('', { status: 200 }); }),
+      fetch: /** @type {any} */ (async (/** @type {string} */ _url, /** @type {any} */ init) => { body = JSON.parse(bodyText(init)); return new Response('', { status: 200 }); }),
     }).catch(() => {});
     return body.tools;
   };
@@ -313,7 +314,7 @@ test("OpenRouter's speech abilities: OpenAI-style requests to its audio API with
       }
     }
     const headers = { ...(init.headers ?? {}) };
-    seen.push({ url: String(url), method: init.method ?? 'GET', headers, body: init.body });
+    seen.push({ url: String(url), method: init.method ?? 'GET', headers, body: init.body instanceof FormData ? init.body : bodyText(init) });
     if (headers.authorization !== `Bearer ${KEY}`) return Response.json({ error: { code: 401, message: 'No cookie auth credentials found' } }, { status: 401 });
     if (u.pathname === '/api/v1/audio/transcriptions') return Response.json({ text: ' Where should we stop for lunch? ', usage: { seconds: 2, cost: 0.0000067 } });
     if (u.pathname === '/api/v1/audio/speech') return new Response(new Uint8Array([0xff, 0xf3, 1, 2]), { headers: { 'content-type': 'audio/mpeg' } });

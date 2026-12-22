@@ -8,7 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
-import { callOnce } from '../../src/core/llm/call.js';
+import { callOnce, READS_GZIP } from '../../src/core/llm/call.js';
 import { toBase64 } from '../../src/core/bytes.js';
 import { levelsFor } from '../../plugins-official/gemini-api/levels.js';
 import { STAND_IN_SIGNATURE } from '../../plugins-official/gemini-api/steps.js';
@@ -21,6 +21,7 @@ import { ensureBaseScopes } from '../../src/core/scopes.js';
 import { loadGemini, loadTypes, endpointOf, modelOf, tripFiles } from '../unit/gemini-kit.js';
 import { speechCall } from '../../src/core/llm/speech.js';
 import { pcm16, encodeWav } from '../../src/core/voice/pcm.js';
+import { bodyText } from '../fakes/body.js';
 
 const KEY = process.env.GEMINI_KEY ?? '';
 const skip = KEY ? false : 'GEMINI_KEY is not set';
@@ -37,7 +38,7 @@ const NOW = 'Now: Saturday 19 October 2026, 11:40, in Kyoto, near the station.';
 const sent = [];
 /** @type {import('../../src/core/llm/call.js').Fetch} */
 const fetching = (url, init) => {
-  sent.push(JSON.parse(String(init.body)));
+  sent.push(JSON.parse(bodyText(init)));
   return fetch(url, init);
 };
 
@@ -50,10 +51,18 @@ const recording = process.env.GEMINI_RECORD ? async (url, init) => {
   return res;
 } : fetching;
 
+/**
+ * Google read annai's requests gzipped: had it refused one, annai would have sent it again as it is, the call answered all the same, and taken
+ * the address out (call.js post).
+ */
+const readGzipped = () => assert.equal(READS_GZIP.get('https://generativelanguage.googleapis.com/v1beta/interactions'), true, 'Google refused a gzipped request, or none went up gzipped');
+
 /** One call, or a polite skip when the free day is used up. @param {any} t @param {any} request @param {string} [level] */
 async function call(t, request, level = 'low') {
   try {
-    return await callOnce({ type, endpoint, model, key: KEY, request, level, fetch: recording, firstOutputMs: 60_000 });
+    const r = await callOnce({ type, endpoint, model, key: KEY, request, level, fetch: recording, firstOutputMs: 60_000 });
+    readGzipped();
+    return r;
   } catch (e) {
     if (/** @type {any} */ (e)?.kind === 'rate' && /** @type {any} */ (e).retryAfter > 10 * 60_000) t.skip(`the free day is used up for ${MODEL}: ${/** @type {any} */ (e).message}`);
     throw e;
@@ -186,8 +195,10 @@ test('Google keeps the conversation (G2): turn 2 sends only the tool result afte
   /** A conversation's turn, kept. @param {any[]} messages */
   const turn = async (messages) => {
     try {
-      return await callRole({ role: 'main', config, types: new Map([['gemini', type]]), bench: new Bench(), keyFor: async () => KEY, kept, scope: 'trip-live',
+      const r = await callRole({ role: 'main', config, types: new Map([['gemini', type]]), bench: new Bench(), keyFor: async () => KEY, kept, scope: 'trip-live',
         record: { keepParts: true }, fetch: fetching, firstOutputMs: 60_000, sleep: async () => {}, request: { system, tools: [TOOL], tail: NOW, messages } });
+      readGzipped();
+      return r;
     } catch (e) {
       if (/** @type {any} */ (e)?.attempts?.some((/** @type {any} */ a) => /daily limit/.test(String(a.error)))) t.skip(`the free day is used up for ${MODEL}`);
       throw e;
@@ -245,7 +256,9 @@ const speechSpec = (t, providerId, name) => {
 /** One speech call, or a polite skip when the free day is used up. @param {any} t @param {any} c */
 async function speak(t, c) {
   try {
-    return await speechCall(c);
+    const r = await speechCall(c);
+    readGzipped();
+    return r;
   } catch (e) {
     if (/** @type {any} */ (e)?.kind === 'rate' && /** @type {any} */ (e).retryAfter > 10 * 60_000) t.skip(`the free day is used up for ${c.model.providerId}: ${/** @type {any} */ (e).message}`);
     throw e;

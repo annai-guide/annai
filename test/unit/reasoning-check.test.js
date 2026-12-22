@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { runCheck, checks, notes, reread, bindingControls, scan, BINDING_BETA } from '../../scripts/reasoning/run.mjs';
 import { standIns } from '../../scripts/reasoning/stand-ins.mjs';
 import { Keys } from '../../scripts/realtime/keys.mjs';
+import { bodyText } from '../fakes/body.js';
 
 // The real check of keep-reasoning (docs/testing/reasoning-check.md), run here against the stand-ins only: no network, no key.
 
@@ -23,13 +24,20 @@ test('the reasoning check against the stand-ins: both providers pass every check
   const before = timers();
   /** @type {any[]} */
   const bodies = [];
-  const fetch = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => { bodies.push(JSON.parse(String(init.body))); return s.fetch(url, init); };
+  /** @type {boolean[]} */
+  const gzipped = [];
+  const fetch = async (/** @type {string} */ url, /** @type {any} */ init) => {
+    gzipped.push(init.headers['content-encoding'] === 'gzip' && typeof init.body !== 'string');
+    bodies.push(JSON.parse(bodyText(init)));
+    return s.fetch(url, init);
+  };
   const r = await runCheck({ providers: [{ provider: 'anthropic', key: () => key.key, fetch, sleep }, { provider: 'openrouter', key: () => key.key, fetch, sleep }], out, keys: [key], log: (x) => printed.push(x) });
   // Kokoro's main role runs at high in this run (adaptive thinking may skip thinking on easy steps at medium).
   const kokoroAsks = bodies.filter((b) => /sonnet/.test(b.model));
   assert.ok(kokoroAsks.length && kokoroAsks.every((b) => (b.output_config?.effort ?? b.reasoning?.effort) === 'high'));
   assert.ok(timers() <= before, 'the 240 s timer of the run is cleared once the turn is answered');
   assert.equal(r.pass, true, r.text);
+  assert.ok(gzipped.length && gzipped.every(Boolean), 'each request goes on to the provider gzipped, as annai sent it');
   // Each provider refused exactly one request: the negative control's, with an earlier message changed.
   assert.equal(s.refused().length, 2);
   assert.deepEqual(r.results.map((x) => x.provider), ['anthropic', 'openrouter']);
@@ -108,6 +116,13 @@ test('the cache checks hold a step to what the one before it read and wrote, and
   // A read of any size above zero is no longer enough.
   const small = good().map((r) => (r.wake === 'w-1' && r.step === 2 ? { ...r, cacheRead: 5 } : r));
   assert.ok(find(small).length >= 1);
+});
+
+test('a gzipped request the provider refused fails the check: annai sends it again as it is and is answered, so only its status shows it', () => {
+  for (const status of [400, 415]) {
+    const refused = good().map((r, i) => (i ? r : { ...r, statuses: [status, 200] }));
+    assert.deepEqual(checks(refused).flatMap((c) => c.problems), [`anthropic Kokoro turn w-1 step 1: a ${status}`]);
+  }
 });
 
 test("Anthropic's input_transformations are only reported: with an error set on a mismatch, a dropped block would be a 400 the check already fails on", () => {

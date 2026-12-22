@@ -67,28 +67,28 @@ test('OpenRouter for real: uploads on with their switch, Test deletes its photo,
     const { parsePartialJSON } = await import(at('/src/core/llm/partial-json.js'));
     const { retry } = await import(at('/src/core/llm/retry.js'));
     const { ProviderError, errorFromResponse } = await import(at('/src/core/llm/contract.js'));
-    const { callOnce } = await import(at('/src/core/llm/call.js'));
+    const { callOnce, READS_GZIP } = await import(at('/src/core/llm/call.js'));
+    const { Uploads } = await import(at('/src/core/llm/uploads.js'));
     /** @type {any} */
     let type;
     activate({ providers: { register: (/** @type {any} */ x) => { type = x; return () => {}; } }, helpers: { sse, parsePartialJSON, ProviderError, errorFromResponse, retry } });
-    /** @type {Map<string, { id: string, expiresAt: number }>} */
-    const held = new Map();
-    const uploads = {
-      get: async (/** @type {string} */ _e, /** @type {string} */ h) => held.get(h)?.id ?? null,
-      expires: async (/** @type {string} */ _e, /** @type {string} */ h) => held.get(h)?.expiresAt ?? 0,
-      set: async (/** @type {string} */ _e, /** @type {string} */ h, /** @type {string} */ id, /** @type {number} */ expiresAt) => { held.set(h, { id, expiresAt }); },
-      forget: async () => held.clear(), isOff: () => false, off: () => {},
-    };
+    // annai's own record of uploads, with nothing stored: what is uploaded is known on this page alone.
+    const uploads = new Uploads({ readJSON: async () => null, patch: async () => {} });
     const endpoint = { id: 'live/chat', provider: 'live', ability: 'chat', type: 'chat-completions', name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', headers: { 'HTTP-Referer': 'https://annai.guide', 'X-Title': 'annai tests' }, tunables: { ...type.tunables, reasoningField: 'reasoning', uploads: true }, extraBody: {} };
     const model = { id: 'nano', provider: 'live', ability: 'chat', name: 'nano', providerId: 'openai/gpt-4.1-nano', input: ['text', 'image'], tools: true, contextWindow: null, maxOutput: null, prices: null, cacheTtls: [], reasoning: {}, tunables: {}, extraBody: {} };
     /** @type {string[]} */
     const bodies = [];
-    const watch = (/** @type {string} */ u, /** @type {any} */ i) => { if (u.endsWith('/chat/completions')) bodies.push(String(i.body)); return fetch(u, i); };
+    // annai sends OpenRouter's requests gzipped (call.js READS_GZIP).
+    const read = (/** @type {any} */ i) => (i.headers['content-encoding'] === 'gzip' ? new Response(new Blob([i.body]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : String(i.body));
+    const watch = async (/** @type {string} */ u, /** @type {any} */ i) => { if (u.endsWith('/chat/completions')) bodies.push(await read(i)); return fetch(u, i); };
     const request = { messages: [{ role: 'user', parts: [{ type: 'image', mediaType: 'image/webp', data, hash: 'live-sign' }, { type: 'text', text: 'What text does the picture say? Quote it exactly, and nothing else.' }] }], maxOutput: 100 };
     const first = await callOnce({ type, endpoint, model, key, request, uploads, fetch: watch });
     const second = await callOnce({ type, endpoint, model, key, request, uploads, fetch: watch });
-    return { texts: [first.text, second.text], ids: bodies.map((b) => /"file_id":"(or_file_[^"]+)"/.exec(b)?.[1] ?? null), inline: bodies.some((b) => b.includes(data.slice(0, 40))) };
+    const gzip = READS_GZIP.get('https://openrouter.ai/api/v1/chat/completions');
+    return { gzip, texts: [first.text, second.text], ids: bodies.map((b) => /"file_id":"(or_file_[^"]+)"/.exec(b)?.[1] ?? null), inline: bodies.some((b) => b.includes(data.slice(0, 40))) };
   }, { key, data });
+  // Had OpenRouter refused a gzipped request, annai would have sent it again as it is, answered all the same, and taken the address out.
+  expect(r.gzip, 'OpenRouter refused a gzipped request, or none went up gzipped').toBe(true);
   expect(r.texts[0]).toMatch(/LYCHEE\s*9T27/i);
   expect(r.texts[1]).toMatch(/LYCHEE\s*9T27/i);
   expect(r.ids[0]).toBeTruthy();

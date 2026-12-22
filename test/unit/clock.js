@@ -1,5 +1,6 @@
 // A clock for tests of code that waits on timers (windows, quiet spells, limits), so that they do not depend on how fast the machine is.
 import { createHook } from 'node:async_hooks';
+import { READS_GZIP } from '../../src/core/llm/call.js';
 
 /** The kinds of async resource that are a request to the runtime, to be answered once (a hash, a file read, a write); a handle stays open. */
 const REQUEST = /(REQ|REQUEST|REQCALLBACK|REQPROMISE|REQWRAP|CONNECTWRAP|WRITEWRAP|SHUTDOWNWRAP)$/;
@@ -20,7 +21,8 @@ const IDLE_TURNS = 16;
  *   REQWRAP, CONNECTWRAP, WRITEWRAP or SHUTDOWNWRAP: a hash, a file read, a write, a connection being made).
  * - NOT held back for, so a timer may fire before they finish: a setImmediate chain deeper than IDLE_TURNS; work that goes through
  *   streams or native code with no request of those names (a Response over a Blob's stream, a CompressionStream: measured, a 20 s timer
- *   fired before a gzip finished); anything that waits on real time itself.
+ *   fired before a gzip finished); anything that waits on real time itself. A model's request is gzipped at some addresses (READS_GZIP), so
+ *   on this clock none is: each goes as it is, as to any other address (llm-gzip.test.js has the gzipped ones, on the real clock).
  * - Not replaced, so they stay on real time: new Date() without an argument, performance.now(), AbortSignal.timeout() and
  *   timers/promises. Code that times itself with those (a latency in ms, a timeout signal) does not see the clock.
  * - While a request is in flight the clock spins on the event loop at full speed (100% of a CPU) until it is answered.
@@ -118,8 +120,11 @@ export function useClock(t) {
     clearInterval: clear,
   });
   Date.now = () => now;
+  const gzips = [...READS_GZIP];
+  READS_GZIP.clear();
   t.after(() => {
     hook.disable();
+    for (const [address, seen] of gzips) READS_GZIP.set(address, seen);
     Object.assign(globalThis, { setTimeout: real.setTimeout, clearTimeout: real.clearTimeout, setInterval: real.setInterval, clearInterval: real.clearInterval });
     Date.now = real.now;
     if (turn) real.clearImmediate(turn);

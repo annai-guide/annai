@@ -1,7 +1,7 @@
 /* annai service worker: offline app shell, installed plugin files, Android share target (spec §3). */
 const VERSION = '0.1.0';
 // A hash of the SHELL files, written by scripts/stamp.mjs: any change to them makes a new cache.
-const BUILD = '78a4e209e466';
+const BUILD = '8471bfae1546';
 const CACHE = `annai-shell-${VERSION}-${BUILD}`;
 const INBOX = 'annai-inbox';
 const PUSH_NEWS = 'annai-push';
@@ -541,10 +541,12 @@ sw.addEventListener('fetch', (event) => {
  * @param {Request} req @param {string | null} fallback @param {(p: Promise<unknown>) => unknown} [later] work that goes on after the answer
  */
 async function respond(req, fallback, later = (p) => p) {
+  const { pathname } = new URL(req.url);
   // WebKit can fail to read the cache as annai starts, and read it when it is opened again; where it can't, the network opens annai.
-  const read = async () => (await caches.open(CACHE)).match(fallback ?? req, { ignoreSearch: true });
+  // By the path: with ignoreSearch Chromium goes through every entry.
+  const read = async () => (await caches.open(CACHE)).match(fallback ?? pathname);
   const cached = () => read().catch(read).catch(() => undefined);
-  const tag = LANGS.find((l) => new URL(req.url).pathname === wordsPath(l));
+  const tag = LANGS.find((l) => pathname === wordsPath(l));
   const fetched = async () => {
     const res = await fetch(req);
     if (!tag) return res;
@@ -563,7 +565,8 @@ async function respond(req, fallback, later = (p) => p) {
   const hit = await cached();
   // Words marked as an older version's: served at once, and this version's own fetched in the background, once.
   if (tag && hit?.headers.get(FROM_DEVICE)) later(fetched().catch(() => {}));
-  return hit ?? fetched();
+  // A copy: given the saved answer itself, Chromium writes compiled code into it, and a browser closed meanwhile loses the entry.
+  return hit ? new Response(hit.body, hit) : fetched();
 }
 
 /** Opens the app's database without ever creating it from here. @returns {Promise<IDBDatabase>} */

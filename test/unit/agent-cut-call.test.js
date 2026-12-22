@@ -6,6 +6,7 @@ import { agentKit, idleAtOnce } from './agent-kit.js';
 import { useClock } from './clock.js';
 import { anthropicStandIn } from '../fakes/anthropic-binding.js';
 import { ME } from '../../src/core/scopes.js';
+import { bodyText } from '../fakes/body.js';
 
 const AT = { type: 'anthropic-messages', baseUrl: 'https://api.anthropic.com' };
 const CLAUDE = { providerId: 'claude-sonnet-5-6', contextWindow: 1000000, input: ['text', 'image', 'pdf'] };
@@ -124,7 +125,7 @@ test("the helper's broken calls get the same words and are not run: cut argument
   const main = anthropicStandIn((body) => (results(body).length ? [use('sleep')] : [use('task', { prompt: 'Save a note.' })]));
   const cut = '{"path":"/trip/notes/a.md","content":"Lunch';
   const helper = anthropicStandIn((body) => (results(body).length ? [{ type: 'text', text: 'done' }] : [use('write', cut), use('write', ['/trip/notes/a.md', 'Lunch']), use('list', 'null')]));
-  const fetch = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => (JSON.parse(String(init.body)).model === 'claude-haiku-5-5' ? helper : main).fetch(url, init);
+  const fetch = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => (JSON.parse(bodyText(init)).model === 'claude-haiku-5-5' ? helper : main).fetch(url, init);
   const k = await agentKit([{ ability: AT }], { models: [CLAUDE], fetch, utility: { ability: AT }, utilityModel: { providerId: 'claude-haiku-5-5', contextWindow: 200000, input: ['text'] } });
   k.agent.send('Have a helper save it.');
   await idleAtOnce(k);

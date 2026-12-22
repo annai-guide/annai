@@ -9,6 +9,7 @@ import { speechProblem } from '../../src/ui/speech-check.js';
 import { hostKit } from './package-kit.js';
 import { useClock } from './clock.js';
 import { SPEECH_LIST, KATKAT, PCM_TYPE, refusal, recordedType } from '../fakes/openrouter-speech.js';
+import { bodyText } from '../fakes/body.js';
 
 // A voice added by id on OpenRouter's Voice section (voice-id-next): it starts with the voice OpenRouter's list gives that id, as one
 // added from Fetch model list does, and a sample its server refuses says what to change. The stand-in is test/fakes/openrouter-speech.js,
@@ -53,7 +54,7 @@ function openRouter({ list = 'up' } = {}) {
       return Response.json({ data: SPEECH_LIST });
     }
     if (u.pathname !== '/api/v1/audio/speech') return new Response('not found', { status: 404 });
-    const body = JSON.parse(String(init.body));
+    const body = JSON.parse(bodyText(init));
     said.push(body);
     const no = refusal(body);
     if (no) return new Response(no.body, { status: no.status, headers: { 'content-type': no.type } });

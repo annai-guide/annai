@@ -8,6 +8,7 @@ import { createMemoryStore } from '../fakes/store-memory.js';
 import { SYS } from '../../src/core/scopes.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
 import { levelsFor } from '../../plugins-official/gemini-api/levels.js';
+import { bodyText } from '../fakes/body.js';
 
 const type = loadGemini();
 const fixture = (/** @type {string} */ name) => readFile(new URL(`../fixtures/gemini/${name}`, import.meta.url), 'utf8');
@@ -132,7 +133,7 @@ test('a 429 carries its wait as retryAfter; the per-day one says when, in words,
     role: 'main', config, types: new Map([['gemini', type]]), bench, keyFor: async () => KEY, now: () => now, sleep: async () => {},
     request: { messages: [{ role: 'user', parts: [{ type: 'text', text: 'Hi' }] }] },
     fetch: async (_url, init) => {
-      const model = JSON.parse(String(init.body)).model;
+      const model = JSON.parse(bodyText(init)).model;
       asked.push(model);
       return model === 'gemini-3.6-flash' ? new Response(body, { status: 429 }) : new Response(answer, { headers: { 'content-type': 'text/event-stream' } });
     },
@@ -207,6 +208,28 @@ test('uploads: one multipart request to the Files API, as measured; the answer g
   assert.deepEqual([file.name, file.type, [...new Uint8Array(await file.arrayBuffer())]], ['annai-0123456789abcdef.png', 'image/png', [1, 2, 3]]);
   assert.deepEqual(type.readUpload(JSON.parse(await fixture('upload-200.json'))), { id: 'https://generativelanguage.googleapis.com/v1beta/files/rg15gsb4uz8n', expiresAt: Date.parse('2026-10-21T23:51:27.665Z') });
   assert.throws(() => type.readUpload({ file: { name: 'files/x' } }), /no address/, "an answer without the file's address isn't kept: the photo goes in the request");
+});
+
+test('two calls that send the same photo at once (the two halves) upload it to Gemini once, and both name that file (photo-once)', async () => {
+  const { startGeminiServer } = await import('../fakes/gemini-server.js');
+  const { Uploads } = await import('../../src/core/llm/uploads.js');
+  const { Workspace } = await import('../../src/core/workspace.js');
+  const { ensureBaseScopes } = await import('../../src/core/scopes.js');
+  const ws = new Workspace(createMemoryStore());
+  await ensureBaseScopes(ws);
+  const uploads = new Uploads(ws);
+  const s = await startGeminiServer({ key: KEY, replies: [{ text: 'A pelican.' }] });
+  try {
+    const half = (/** @type {string} */ providerId) => callOnce({
+      type, endpoint: endpointOf(type, { baseUrl: s.url }), model: modelOf({ providerId }), key: KEY, uploads,
+      request: { messages: [{ role: 'user', parts: [{ type: 'text', text: 'What is this?' }, { type: 'image', mediaType: 'image/png', data: 'AAAA', hash: 'h1' }] }] },
+    });
+    await Promise.all([half('gemini-3.5-flash-lite'), half('gemini-3.8-flash')]);
+    assert.equal(s.requests().filter((r) => r.url === '/upload/v1beta/files').length, 1);
+    assert.deepEqual(s.bodies().map((b) => b.input[0].content.find((/** @type {any} */ c) => c.type === 'image').uri), Array(2).fill(`${s.url}/v1beta/files/stand-in-1`));
+  } finally {
+    await s.close();
+  }
 });
 
 test("the move-over: a model added from the OpenAI-compatible endpoint's list before provider-gemini 2.0 (\"models/<id>\") is asked for by its id, and its own signed steps still go back to it", () => {
@@ -389,7 +412,7 @@ test("a grounded turn's search steps go back to the model that made them even wh
   const first = await callOnce({ type, endpoint: endpointOf(type), model: lite, key: KEY, request: { messages: [ask] }, fetch: async () => new Response(recorded, { headers: { 'content-type': 'text/event-stream' } }) });
   /** @type {any} */
   let body;
-  const answer = async (/** @type {string} */ _u, /** @type {any} */ init) => { body = JSON.parse(init.body); return new Response(await readFile(new URL('../fixtures/gemini/lite-result-chained.sse', import.meta.url), 'utf8'), { headers: { 'content-type': 'text/event-stream' } }); };
+  const answer = async (/** @type {string} */ _u, /** @type {any} */ init) => { body = JSON.parse(bodyText(init)); return new Response(await readFile(new URL('../fixtures/gemini/lite-result-chained.sse', import.meta.url), 'utf8'), { headers: { 'content-type': 'text/event-stream' } }); };
   const messages = [ask, { role: /** @type {const} */ ('assistant'), parts: first.parts }, { role: /** @type {const} */ ('user'), parts: [{ type: /** @type {const} */ ('text'), text: 'And tomorrow?' }] }];
   await callOnce({ type, endpoint: endpointOf(type, { free: true }), model: lite, key: KEY, request: { messages, providerTools: { kinds: ['search'] } }, fetch: answer });
   assert.equal(body.tools, undefined, 'a key marked free never offers Google Search');

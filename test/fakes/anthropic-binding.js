@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { deferred, resultFor } from './anthropic-rules.js';
+import { bodyText } from './body.js';
 
 /**
  * A stand-in for Anthropic's Messages API as a fetch, that checks thinking blocks the way Claude 5.5 does on an enforced account (the
@@ -98,7 +99,7 @@ export function anthropicStandIn(reply, { empty = false } = {}) {
   };
   /** @param {string} _url @param {RequestInit} init */
   const fetch = async (_url, init) => {
-    const body = JSON.parse(String(init.body));
+    const body = JSON.parse(bodyText(init));
     bodies.push(body);
     const beta = Object.entries(/** @type {Record<string, string>} */ (init.headers ?? {})).filter(([k]) => k.toLowerCase() === 'anthropic-beta').flatMap(([, v]) => String(v).split(',').map((x) => x.trim()));
     const controls = beta.includes(BINDING_BETA);

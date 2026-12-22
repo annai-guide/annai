@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { bodyText } from './body.js';
 
 /**
  * A stand-in for Claude through OpenRouter's Chat Completions, as a fetch (the keep-reasoning design, "Stand-ins"). Each reply streams its
@@ -57,7 +58,7 @@ export function openRouterStandIn(reply) {
   };
   /** @param {string} _url @param {RequestInit} init */
   const fetch = async (_url, init) => {
-    const body = JSON.parse(String(init.body));
+    const body = JSON.parse(bodyText(init));
     bodies.push(body);
     const no = check(body);
     if (no) {

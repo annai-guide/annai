@@ -11,6 +11,7 @@ import { readConfig, saveRoles } from '../../src/core/llm/config.js';
 import { storedTexts } from '../../src/core/agent/log.js';
 import { exportArchive, PRESETS } from '../../src/core/archive.js';
 import { readZip } from '../../src/core/zip.js';
+import { bodyText } from '../fakes/body.js';
 
 const AT = { type: 'anthropic-messages', baseUrl: 'https://api.anthropic.com', tunables: { cacheTtl: '5m' } };
 const PLACES = ['/trip/', '/trip/notes/', '/me/', '/trip/files/', '/trip/plan/', '/me/notes/', '/trip/a/', '/trip/b/'];
@@ -394,7 +395,7 @@ test('9. a fallback mid-turn to another model and back: the other model gets no 
   const claude = anthropicStandIn(threeSteps);
   const fetch = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
     if (claude.bodies.length === 1 && !claude.refused.length) {
-      claude.bodies.push(JSON.parse(String(init.body)));
+      claude.bodies.push(JSON.parse(bodyText(init)));
       claude.refused.push('too long once');
       return new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'prompt is too long: 999999 tokens > 200000 maximum' } }), { status: 400 });
     }
