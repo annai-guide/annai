@@ -204,6 +204,7 @@ test('a release whose stamps do not match its files stops before anything goes u
 
   await writeFile(join(m.repo, 'a.js'), 'export const a = 2;\n');
   const stale = commit('a file edited after its stamp');
+  stamp(); // the checkout is stamped now, the commit isn't: it is the commit's own stamps that decide
   // Once unpacked, and again from the folder that unpacking left.
   for (const attempt of ['unpacked', 'its folder there already']) {
     const r = await m.release(stale);
@@ -213,7 +214,6 @@ test('a release whose stamps do not match its files stops before anything goes u
     assert.equal(r.current, `releases/${good}`, attempt);
     assert.ok(!wentOn(r.calls), attempt);
   }
-  stamp();
   const again = commit('stamped again');
   const fixed = await m.release(again);
   assert.equal(fixed.code, 0, fixed.stderr);
