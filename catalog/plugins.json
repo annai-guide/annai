@@ -12,7 +12,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 23638,
+      "size": 24288,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -21,7 +21,7 @@
       },
       "files": {
         "annai-plugin.json": "5bb04745cf76c7239b467cf14a053d7e2043b0f45e35bbd828bca8e32febd18d",
-        "index.js": "47869a02b4f7deb3a7533e122f562540146db103e94af5f8b78280b9ae90c21c"
+        "index.js": "0d9d3db008ecc4b7fa008208d0353ddfdba346268fd04721f3e6f3d8fbfffbf0"
       }
     },
     {
@@ -240,7 +240,7 @@
       "free": false,
       "local": false,
       "code": false,
-      "size": 16075,
+      "size": 16137,
       "requires": [
         {
           "id": "anthropic-messages",
@@ -249,7 +249,7 @@
       ],
       "provides": {},
       "files": {
-        "annai-plugin.json": "6552d46651fb39e06958c46fa289b743c0d3f86c23b3cd2b39af2e2321a1ab51"
+        "annai-plugin.json": "0cd35b3a9f912e2e880c8c42056ce3466802b8e73f8458662a9e6a8262cae741"
       }
     },
     {

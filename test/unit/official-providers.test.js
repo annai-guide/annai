@@ -4,7 +4,11 @@ import { readFile } from 'node:fs/promises';
 import { checkProviderDesc } from '../../src/core/llm/provider-desc.js';
 import { catalogFacts } from '../../src/core/catalog-facts.js';
 import { satisfies } from '../../src/core/requires.js';
-import { readConfig, modelOf, providerOf, saveRoles, removeModel } from '../../src/core/llm/config.js';
+import { readConfig, modelOf, providerOf, saveRoles, removeModel, newProvider, newModel, endpointOf } from '../../src/core/llm/config.js';
+import { providerValues } from '../../src/core/llm/providers.js';
+import { callOnce } from '../../src/core/llm/call.js';
+import { sse } from '../../src/core/llm/sse.js';
+import { ProviderError } from '../../src/core/llm/contract.js';
 import { createLlm } from '../../src/core/llm/service.js';
 import { koeWay } from '../../src/core/llm/fallback.js';
 import { encodeWav } from '../../src/core/voice/pcm.js';
@@ -213,6 +217,34 @@ test("Claude Opus 5.6 and Sonnet 5.6 send each level's effort and no thinking fi
     assert.deepEqual(rest, before, providerId);
   }
   assert.deepEqual(roles, { recommended: { main: ['claude-sonnet-5-5'], utility: ['claude-haiku-5-5'], decide: ['claude-haiku-5-5'] } });
+});
+
+test("annai's Anthropic provider asks for tool values as they are written; no other provider that speaks Anthropic Messages does, and its web tools never carry the field (claude-rest)", async () => {
+  /** What a request to a provider's Anthropic Messages ability sends as its tools, made and called as an install's. @param {string} id @param {string} ability @param {Record<string, any>} model */
+  const toolsOf = async (id, ability, model) => {
+    /** @type {any} */
+    let type = null;
+    const { activate } = await import('../../plugins-official/anthropic-messages/index.js');
+    activate({ providers: { register: (/** @type {any} */ x) => { type = x; return () => {}; } }, helpers: { sse, ProviderError } });
+    const src = await official(id);
+    const rec = newProvider(id, { template: { version: src.version, values: providerValues(src) }, user: { baseUrl: src.provider.baseUrl || 'https://messages.example' } });
+    /** @type {any} */
+    let body = null;
+    await callOnce({
+      type, endpoint: endpointOf(rec, ability, type.tunables), model: modelOf(newModel(rec.id, ability, { user: model })), key: 'k', level: 'medium',
+      request: { messages: [{ role: 'user', parts: [{ type: 'text', text: 'Hours?' }] }], tools: [{ name: 'write', description: 'Save a file.', input: { type: 'object' } }, { name: 'sleep', description: 'End.', input: { type: 'object' } }], providerTools: { kinds: ['search', 'fetch'] } },
+      fetch: /** @type {any} */ (async (/** @type {string} */ _url, /** @type {any} */ init) => { body = JSON.parse(init.body); return new Response('', { status: 200 }); }),
+    }).catch(() => {});
+    return body.tools;
+  };
+  const own = await official('provider-anthropic');
+  for (const m of own.provider.abilities.chat.models ?? []) {
+    const tools = await toolsOf('provider-anthropic', 'chat', m);
+    assert.deepEqual(tools.map((/** @type {any} */ x) => [x.name, x.eager_input_streaming]), [['write', true], ['sleep', true], ['web_search', undefined], ['web_fetch', undefined]], m.providerId);
+  }
+  const speak = (await officialManifests()).flatMap((m) => Object.entries(m.provider?.abilities ?? {}).filter(([, a]) => /** @type {any} */ (a).type === 'anthropic-messages').map(([ability]) => [m.id, ability]));
+  assert.deepEqual(speak.filter(([id]) => id !== 'provider-anthropic'), [['provider-another-address', 'messages']]);
+  assert.equal(JSON.stringify(await toolsOf('provider-another-address', 'messages', { providerId: 'claude-sonnet-5-6' })).includes('eager'), false);
 });
 
 /** OpenRouter's lists by what the models put out, as its /models answers with output_modalities. */

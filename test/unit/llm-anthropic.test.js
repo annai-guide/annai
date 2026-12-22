@@ -111,6 +111,17 @@ test('build: the tail goes last, after the cache marker; documents and a forced 
   assert.equal(type.tail, true);
 });
 
+test("build: with eagerInput on, annai's Anthropic provider's, each of annai's own tools asks for its values as they are written; off, the default, no server is sent the field (claude-rest)", () => {
+  const tools = [{ name: 'write', description: 'Save a file.', input: { type: 'object' } }, { name: 'speak', description: 'Say.', input: { type: 'object' } }];
+  const request = { system: 'S', cacheTtl: '1h', tools, tail: '<now>16:12</now>', messages: [{ role: 'user', parts: [{ type: 'text', text: 'Note this' }] }] };
+  const off = type.build(spec({ request })).body;
+  assert.equal(JSON.stringify(off).includes('eager'), false, 'a server that speaks this may refuse a field it does not know');
+  const on = type.build(spec({ request, tunables: { ...type.tunables, eagerInput: true } })).body;
+  assert.deepEqual(on.tools, off.tools.map((/** @type {any} */ x) => ({ ...x, eager_input_streaming: true })));
+  assert.deepEqual({ ...on, tools: 0 }, { ...off, tools: 0 }, 'nothing else changes');
+  assert.equal(type.build(spec({ request: { messages: [] }, tunables: { ...type.tunables, eagerInput: true } })).body.tools, undefined);
+});
+
 test("Anthropic Messages never forces a tool for Shiori's turns: Claude 5.5 and 5.1 models refuse forced tool use, and the others think by default, which refuses it too (review A1)", () => {
   const tools = [{ name: 'speak', description: 'Say.', input: { type: 'object' } }, { name: 'sleep', description: 'End.', input: { type: 'object' } }];
   const { body } = type.build(spec({ request: { tools, toolRequired: true, messages: [{ role: 'user', parts: [{ type: 'text', text: 'Hi' }] }] } }));
@@ -289,6 +300,58 @@ test('a link that dies in the middle of a think is still cut, as output that sto
   // Had the wait not run out, the reply would end here and be no rejection.
   finish(s);
   await cut;
+});
+
+/** The start of a write call, and a piece of its arguments. */
+const WRITE = { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'toolu_1', name: 'write', input: {} } };
+/** @param {string} partial_json */
+const piece = (partial_json) => ({ type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json } });
+
+test('a long tool value streamed as it is written passes the wait: pieces 10 s apart under a 15 s wait, and the call comes whole (claude-rest)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const s = fed();
+  const call = waitingCall(s);
+  await settle();
+  s.push(START);
+  s.push(WRITE);
+  const input = { path: '/trip/notes/day.md', content: '土曜日はビクスビー橋から。"霧"の前に着く。\n昼は川辺で。'.repeat(3) };
+  const json = JSON.stringify(input);
+  // Cut anywhere, inside an escape too, as the API's pieces are.
+  for (let at = 0; at < json.length; at += 31) {
+    await settle();
+    t.mock.timers.tick(10_000);
+    s.push(piece(json.slice(at, at + 31)));
+  }
+  await settle();
+  for (const d of [{ type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 90 } }, { type: 'message_stop' }]) s.push(d);
+  s.close();
+  assert.deepEqual((await call).parts, [{ type: 'tool_call', id: 'toolu_1', name: 'write', input }]);
+});
+
+test('a value that sends nothing for the wait is still cut, and what had come of it is no call (claude-rest)', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const s = fed();
+  const call = waitingCall(s);
+  const cut = assert.rejects(call, (/** @type {any} */ e) => e instanceof ProviderError && e.kind === 'timeout' && e.said?.code === 'paused' && e.partial === '');
+  await settle();
+  s.push(START);
+  s.push(WRITE);
+  s.push(piece('{"path":"/trip/notes/day.md","content":"Lunch first. '));
+  await settle();
+  t.mock.timers.tick(15_000);
+  await cut;
+});
+
+test("read: a stream cut in the middle of a value gives no call; one ended there by the reply's own limit gives its text, never an input cut short (claude-rest)", async () => {
+  const sent = (/** @type {any[]} */ events) => events.map((d) => `event: ${d.type}\ndata: ${JSON.stringify(d)}\n\n`).join('');
+  const half = '{"path":"/trip/notes/day.md","content":"Lunch first. Then the be';
+  /** @type {any[]} */
+  const got = [];
+  await assert.rejects((async () => { for await (const e of type.read(new Response(sent([START, WRITE, piece(half)])), spec())) got.push(e); })(), (e) => e instanceof ProviderError && e.kind === 'network');
+  assert.deepEqual(got.map((e) => e.type), ['usage', 'tool_input'], 'its words so far (a spoken line starts on them), and no tool_call');
+  const limit = await read(sent([START, WRITE, piece(half), { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'max_tokens' } }, { type: 'message_stop' }]));
+  assert.deepEqual(limit.filter((e) => e.type === 'tool_call').map((e) => e.input), [half], 'text, which annai refuses to run');
+  assert.deepEqual(limit.at(-1), { type: 'stop', reason: 'length' });
 });
 
 test("what annai keeps of a summarized think is what it keeps of a silent one: no words in the reply's parts, its text or its native, the signature kept (think-alive)", async (t) => {

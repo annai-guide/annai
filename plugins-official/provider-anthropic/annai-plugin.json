@@ -19,6 +19,9 @@
       "chat": {
         "kind": "chat",
         "type": "anthropic-messages",
+        "tunables": {
+          "eagerInput": true
+        },
         "modelDefaults": {
           "input": [
             "text",

@@ -13,7 +13,10 @@
  */
 // uploads is off: Anthropic's files API refuses a browser (its CORS preflight answers 400 with no Access-Control-Allow-Origin, checked
 // 2026-11-13, where /v1/messages answers 200), so photos go in the request; a server that speaks this and takes uploads turns it on (spec §4.8).
-const TUNABLES = Object.freeze({ path: '/v1/messages', version: '2023-06-01', browserAccess: true, beta: '', defaultMaxTokens: 8192, uploads: false });
+// eagerInput is off: another server may refuse eager_input_streaming. provider-anthropic turns it on: Claude's API otherwise sends each value of a
+// tool call only once it is whole, so a long one (a saved note) was silent while it was written, up to annai's wait for output. The API then doesn't
+// check the call's JSON: a call cut short gives no tool_call, or its text, which annai never runs (parseArgs). It is the same in every request.
+const TUNABLES = Object.freeze({ path: '/v1/messages', version: '2023-06-01', browserAccess: true, beta: '', defaultMaxTokens: 8192, uploads: false, eagerInput: false });
 const STOP = /** @type {Record<string, string>} */ ({ end_turn: 'end', stop_sequence: 'end', tool_use: 'tool', max_tokens: 'length', refusal: 'refusal', pause_turn: 'pause' });
 /** The stops whose reply is whole and can go back as it came. */
 const WHOLE = new Set(['end_turn', 'stop_sequence', 'tool_use', 'pause_turn']);
@@ -81,7 +84,7 @@ function build({ endpoint, model, key, tunables: t, request }) {
   /** @type {Record<string, any>} */
   const body = { model: model.providerId, max_tokens: request.maxOutput ?? model.maxOutput ?? t.defaultMaxTokens, messages, stream: true };
   if (request.system) body.system = [{ type: 'text', text: request.system, ...(request.cacheTtl ? { cache_control: cacheControl(request.cacheTtl) } : {}) }];
-  if (request.tools?.length) body.tools = request.tools.map((/** @type {any} */ x) => ({ name: x.name, description: x.description, input_schema: x.input }));
+  if (request.tools?.length) body.tools = request.tools.map((/** @type {any} */ x) => ({ name: x.name, description: x.description, input_schema: x.input, ...(t.eagerInput ? { eager_input_streaming: true } : {}) }));
   if (request.toolChoice) body.tool_choice = { type: 'tool', name: request.toolChoice };
   const last = body.messages.at(-1);
   if (request.cacheTtl && last) {
@@ -314,7 +317,7 @@ async function* read(res, sse, ProviderError, spec) {
   yield { type: 'stop', reason: STOP[stop ?? 'end_turn'] ?? 'other' };
 }
 
-/** @param {string} json */
+/** A call's arguments, or, when they don't parse (cut short, or broken), their text as it is, never mended: annai refuses to run it. @param {string} json */
 function parseArgs(json) {
   try {
     return JSON.parse(json || '{}');

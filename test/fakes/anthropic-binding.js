@@ -22,6 +22,8 @@ import { deferred, resultFor } from './anthropic-rules.js';
  * The binding controls of the docs (thinking-binding-controls-2026-08-01): with the beta header in a request, each reply carries a top-level
  * input_transformations (empty here: a block that fails is always refused); thinking.block_binding without the header is its own 400.
  * A thinking block given as { type: 'thinking', pad: n } has a signature n characters longer (the signature carries the encrypted reasoning).
+ * A call to a tool that asks for eager_input_streaming streams its arguments in pieces, any other's come whole (the API sends each value only once it
+ * is written); an input given as a string is the arguments' text as it is, so a call can be cut short or broken.
  * @param {{ empty?: boolean }} [o] empty: thinking comes back with no words (display "omitted"), the signature carrying it
  */
 export const BINDING_BETA = 'thinking-binding-controls-2026-08-01';
@@ -145,7 +147,9 @@ export function anthropicStandIn(reply, { empty = false } = {}) {
     for (const [index, b] of content.entries()) {
       if (b.type === 'tool_use' || b.type === 'server_tool_use') {
         out += ev({ type: 'content_block_start', index, content_block: { type: b.type, id: b.id, name: b.name, input: {} } });
-        out += ev({ type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: JSON.stringify(b.input) } });
+        const json = typeof b.input === 'string' ? b.input : JSON.stringify(b.input);
+        const step = body.tools?.find((/** @type {any} */ t) => t.name === b.name)?.eager_input_streaming ? 24 : json.length;
+        for (let at = 0; at < json.length; at += step) out += ev({ type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: json.slice(at, at + step) } });
       } else if (b.type === 'thinking') {
         out += ev({ type: 'content_block_start', index, content_block: { type: 'thinking', thinking: '', signature: '' } });
         if (b.thinking) out += ev({ type: 'content_block_delta', index, delta: { type: 'thinking_delta', thinking: b.thinking } });
