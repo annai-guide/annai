@@ -184,6 +184,9 @@ test("the now block's plan: the next five and whatever else is on their days, so
   // Cut at five, tomorrow would lose its last two (Opus 5.5 then told tomorrow without the booked train): tomorrow comes whole, the day after doesn't.
   assert.deepEqual(await planOf([nov(26, 13), nov(26, 14), nov(26, 15), nov(27, 8), nov(27, 9), nov(27, 10), nov(27, 11), nov(28, 9)]),
     { shown: [0, 1, 2, 3, 4, 5, 6], heading: 'next in the plan (7 of 8; the rest in /trip/plan/):' });
+  // The fifth is its day's first: that day still comes whole.
+  assert.deepEqual(await planOf([nov(26, 13), nov(26, 14), nov(26, 15), nov(26, 16), nov(27, 8), nov(27, 9), nov(27, 10), nov(28, 9)]),
+    { shown: [0, 1, 2, 3, 4, 5, 6], heading: 'next in the plan (7 of 8; the rest in /trip/plan/):' });
   // Five on one day with more that day: all of it, and with nothing later the heading says nothing.
   const today = [13, 14, 15, 16, 17, 18, 19].map((h) => nov(26, h));
   assert.deepEqual(await planOf(today), { shown: [0, 1, 2, 3, 4, 5, 6], heading: 'next in the plan:' });
