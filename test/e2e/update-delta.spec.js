@@ -49,9 +49,13 @@ test.beforeAll(async () => {
 async function startSite() {
   /**
    * slow: paths answered 5 s late; asked: each path as its request arrives; still: what the host's location these requests reach
-   * answers for a path while a release spreads (the version before's file).
+   * answers for a path while a release spreads (the version before's file); redirect: paths answered through a redirect to another;
+   * filter: a filter on the way adds its script to every page.
    */
-  const state = { up: true, rules: parseHeaders(HEADERS), slow: new Set(), asked: /** @type {string[]} */ ([]), still: /** @type {Map<string, string>} */ (new Map()) };
+  const state = {
+    up: true, rules: parseHeaders(HEADERS), slow: new Set(), asked: /** @type {string[]} */ ([]), still: /** @type {Map<string, string>} */ (new Map()),
+    redirect: /** @type {Map<string, string>} */ (new Map()), filter: false,
+  };
   /** @type {Map<string, string | Buffer>} */
   const changed = new Map([['/sw.js', SW]]);
   /** @type {{ path: string, bytes: number }[]} */
@@ -65,12 +69,18 @@ async function startSite() {
     const file = path.endsWith('/') ? `${path}index.html` : path;
     state.asked.push(path);
     if (state.slow.has(path)) await new Promise((resolve) => setTimeout(resolve, 5000));
+    const to = state.redirect.get(path);
+    if (to) {
+      res.writeHead(307, { Location: to }).end();
+      return;
+    }
     for (const [k, v] of headersFor(state.rules, path)) res.setHeader(k, v);
     try {
       const own = state.still.get(file) ?? changed.get(file) ?? await readFile(new URL(`.${file}`, root));
       res.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream');
       if (!res.hasHeader('Cache-Control')) res.setHeader('Cache-Control', 'no-cache');
       let body = typeof own === 'string' ? Buffer.from(own) : own;
+      if (state.filter && file.endsWith('.html')) body = Buffer.from(String(body).replace('<head>', '<head>\n<script src="/added-by-a-filter.js"></script>'));
       if (TEXT.test(file)) {
         if (!packed.get(file)?.own.equals(body)) packed.set(file, { own: body, br: brotli(body) });
         const { br } = /** @type {{ br: Buffer }} */ (packed.get(file));
@@ -114,9 +124,17 @@ async function update(page, site, build, line) {
   return { shell: shellRequests(site.log), sw: site.log.filter((r) => r.path === '/sw.js') };
 }
 
-/** The site serves a version in which these files (sun.js alone, unless said) end with this line. @param {Site} site @param {string} build @param {string} line */
-async function ship(site, build, line, paths = ['/src/core/sun.js']) {
+/**
+ * The site serves a version in which these files (sun.js alone, unless said) end with this line, and the pages carry this mark when one
+ * is given, as after a change to _headers. @param {Site} site @param {string} build @param {string} line @param {string[]} [paths] @param {string} [mark]
+ */
+async function ship(site, build, line, paths = ['/src/core/sun.js'], mark = '') {
   const files = { ...MANIFEST.files };
+  for (const path of mark ? ['/index.html', '/src/ui/grounding.html'] : []) {
+    site.changed.set(path, (await readFile(new URL(`.${path}`, root), 'utf8')).replace(/(name="annai-page" content=")[^"]*/, `$1${mark}`));
+    files[path] = mark;
+    if (path === '/index.html') files['/'] = mark;
+  }
   for (const path of paths) {
     const text = `${await readFile(new URL(`.${path}`, root), 'utf8')}\n${line}\n`;
     site.changed.set(path, text);
@@ -240,6 +258,89 @@ test('Restart now into a waiting version while a newer one installs: the newer i
     site.state.up = false;
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+  } finally {
+    await site.stop();
+  }
+});
+
+/** Waits for annai to have asked for a path and for its install to be over, installed or not. @param {import('@playwright/test').Page} page @param {Site} site @param {string} path */
+async function tried(page, site, path) {
+  site.state.asked.length = 0;
+  await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
+  await expect.poll(() => site.state.asked.includes(path), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.installing)), { timeout: 30_000 }).toBe(false);
+}
+
+/** Whether a version waits, and which build. @param {import('@playwright/test').Page} page */
+const waitingBuild = (page) => page.evaluate(async () => {
+  const w = (await navigator.serviceWorker.getRegistration())?.waiting;
+  return w ? /** @type {any} */ (window).buildOf(w) : null;
+});
+
+test("a page that comes through a redirect isn't installed, so annai still opens; once the site is right the update comes", async ({ page }) => {
+  // As Cloudflare would answer /index.html without html_handling = "none": the same bytes, through a redirect to "/".
+  const site = await startSite();
+  await askable(page);
+  try {
+    await page.goto(`${site.origin}/#/trips`);
+    await waitForServiceWorker(page);
+    await ship(site, 'b0b0b0b0b0b0', '// e2e: version B');
+    site.state.redirect.set('/index.html', '/');
+    await tried(page, site, '/src/core/sun.js');
+    expect(await waitingBuild(page)).toBe(null);
+    // A navigation the worker answers from its cache: a redirected page there wouldn't open, online either. No offline reload
+    // here: in Playwright's WebKit, kept in memory, one now and then loses the registration and every cache (with the worker before
+    // this change too).
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+    site.state.redirect.clear();
+    await update(page, site, 'b0b0b0b0b0b0', '// e2e: version B');
+    await takeOver(page);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+  } finally {
+    await site.stop();
+  }
+});
+
+test('a filter that adds its script to every page stops nothing: a first visit installs, a plugin goes in, and an update comes', async ({ page }) => {
+  const site = await startSite();
+  site.state.filter = true;
+  await askable(page);
+  try {
+    await page.goto(`${site.origin}/#/add`);
+    await waitForServiceWorker(page);
+    await page.getByRole('button', { name: 'Install Remote trace (for developers)' }).click();
+    await expect(page.getByText('Installed Remote trace (for developers).')).toBeVisible();
+    expect(await page.evaluate(async () => (await (await caches.match('/index.html'))?.text())?.includes('added-by-a-filter'))).toBe(true);
+    const got = await update(page, site, 'b0b0b0b0b0b0', '// e2e: version B');
+    expect(got.shell.map((r) => r.path).sort()).toEqual([...PAGES, '/shell.json', '/src/core/sun.js'].sort());
+    await takeOver(page);
+    site.state.up = false;
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Add' })).toBeVisible();
+  } finally {
+    await site.stop();
+  }
+});
+
+test("a page from a location still on the version before isn't installed when only its headers differ: its mark is the old one", async ({ page }) => {
+  const site = await startSite();
+  await askable(page);
+  try {
+    await page.goto(`${site.origin}/#/trips`);
+    await waitForServiceWorker(page);
+    // A release that changes _headers: the pages' words are the same, their mark is new; one location still answers the old page.
+    const old = await readFile(new URL('index.html', root), 'utf8');
+    await ship(site, 'b0b0b0b0b0b0', '// e2e: version B', ['/src/core/sun.js'], '0badc0de0bad');
+    site.state.still.set('/index.html', old);
+    await tried(page, site, '/index.html');
+    expect(await waitingBuild(page)).toBe(null);
+    site.state.still.clear();
+    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
+    await expect.poll(() => waitingBuild(page), { timeout: 30_000 }).toBe('b0b0b0b0b0b0');
+    await takeOver(page);
+    expect(await page.evaluate(async () => (await (await caches.match('/index.html'))?.text())?.includes('0badc0de0bad'))).toBe(true);
   } finally {
     await site.stop();
   }
