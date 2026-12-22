@@ -240,7 +240,7 @@
       "free": false,
       "local": false,
       "code": false,
-      "size": 11117,
+      "size": 16075,
       "requires": [
         {
           "id": "anthropic-messages",
@@ -249,7 +249,7 @@
       ],
       "provides": {},
       "files": {
-        "annai-plugin.json": "9d379c359b86406352e4f04bf0a4411eb4ebb3a2fec29782460ec1ab71e4ee73"
+        "annai-plugin.json": "6552d46651fb39e06958c46fa289b743c0d3f86c23b3cd2b39af2e2321a1ab51"
       }
     },
     {

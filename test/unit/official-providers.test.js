@@ -42,7 +42,7 @@ test('every official provider is valid, its id is provider-*, and its requires c
 /** Where each of the 22 templates went (plan, "Where each of today's templates goes"): plugin, ability, protocol, its models. */
 const WENT = {
   openrouter: ['provider-openrouter', 'chat', 'chat-completions', ['anthropic/claude-sonnet-5.5', 'anthropic/claude-haiku-5.5', 'anthropic/claude-opus-5.5', 'google/gemma-4-31b-it:free', 'google/gemma-4-26b-a4b-it:free']],
-  anthropic: ['provider-anthropic', 'chat', 'anthropic-messages', ['claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-5-5']],
+  anthropic: ['provider-anthropic', 'chat', 'anthropic-messages', ['claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6']],
   'openai-responses': ['provider-openai', 'chat', 'openai-responses', ['gpt-6-astra', 'gpt-6.1-sol', 'gpt-6-luna']],
   openai: ['provider-openai', 'chat-completions', 'chat-completions', []],
   gemini: ['provider-gemini', 'chat', 'gemini', ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite']],
@@ -185,13 +185,34 @@ test("Anthropic's Claude 5.5 models ask for their thinking summarized at every l
   // 2026-12-21), and annai's 30 s wait cut one write step in five (a real check the same day); summarized streams from under 3 s, never
   // silent more than about 5.4 s at medium, at the same price and cache.
   // "off" stays as it is: Sonnet's between_tools takes no other field, and Haiku's disabled has no thinking to show.
-  for (const m of (await official('provider-anthropic')).provider.abilities.chat.models ?? []) {
+  const listed = ((await official('provider-anthropic')).provider.abilities.chat.models ?? []).filter((m) => m.providerId.endsWith('-5-5'));
+  assert.equal(listed.length, 3);
+  for (const m of listed) {
     for (const [level, patch] of Object.entries(m.reasoning)) {
       const thinking = /** @type {any} */ (patch).thinking;
       if (level === 'off') assert.equal(thinking?.display, undefined, `${m.providerId} off`);
       else assert.deepEqual(thinking, { type: 'adaptive', display: 'summarized' }, `${m.providerId} ${level}`);
     }
   }
+});
+
+test("Claude Opus 5.6 and Sonnet 5.6 send each level's effort and no thinking field, and have no off; the recommended models stay 5.5 (claude-rest)", async () => {
+  // The real API, 2026-12-21: every level answers 200 on both; thinking disabled or between_tools is a 400. With no thinking field they
+  // stream an empty thinking piece about every 1.25 s, which annai's wait counts; a summary would come only once the think is over.
+  const { abilities, roles } = (await official('provider-anthropic')).provider;
+  const byId = Object.fromEntries((abilities.chat.models ?? []).map((m) => [m.providerId, m]));
+  const effort = (/** @type {string} */ x) => ({ output_config: { effort: x } });
+  const prices = { 'claude-sonnet': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5, cacheWrite1h: 4 }, 'claude-opus': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5, cacheWrite1h: 8 } };
+  for (const [line, price] of Object.entries(prices)) {
+    const { providerId, name, reasoning, ...rest } = byId[`${line}-5-6`];
+    assert.equal(name, line === 'claude-opus' ? 'Claude Opus 5.6' : 'Claude Sonnet 5.6');
+    assert.deepEqual(reasoning, { low: effort('low'), medium: effort('medium'), high: effort('high'), max: effort('max') }, providerId);
+    assert.deepEqual(rest.prices, price, providerId);
+    // What it takes, its limits and its web tools are the 5.5 model's (Anthropic's docs; both web tools answered on the real API).
+    const { providerId: _id, name: _name, reasoning: _levels, ...before } = byId[`${line}-5-5`];
+    assert.deepEqual(rest, before, providerId);
+  }
+  assert.deepEqual(roles, { recommended: { main: ['claude-sonnet-5-5'], utility: ['claude-haiku-5-5'], decide: ['claude-haiku-5-5'] } });
 });
 
 /** OpenRouter's lists by what the models put out, as its /models answers with output_modalities. */

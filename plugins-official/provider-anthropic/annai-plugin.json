@@ -383,6 +383,184 @@
                 }
               }
             }
+          },
+          {
+            "providerId": "claude-sonnet-5-6",
+            "name": "Claude Sonnet 5.6",
+            "contextWindow": 1000000,
+            "maxOutput": 128000,
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "tools": true,
+            "images": {
+              "formats": [
+                "image/jpeg",
+                "image/png",
+                "image/gif",
+                "image/webp"
+              ],
+              "maxEdge": 8000,
+              "maxBytes": 5242880,
+              "maxCount": 100
+            },
+            "providerTools": [
+              {
+                "id": "anthropic-web-search",
+                "name": "Anthropic web search",
+                "kind": "search",
+                "patch": {
+                  "tools+": [
+                    {
+                      "type": "web_search_20250305",
+                      "name": "web_search",
+                      "max_uses": 5
+                    }
+                  ]
+                },
+                "pricePerCall": 0.01,
+                "usageKey": "web_search_requests"
+              },
+              {
+                "id": "anthropic-web-fetch",
+                "name": "Anthropic web fetch",
+                "kind": "fetch",
+                "patch": {
+                  "tools+": [
+                    {
+                      "type": "web_fetch_20250910",
+                      "name": "web_fetch",
+                      "max_uses": 5
+                    }
+                  ]
+                },
+                "usageKey": "web_fetch_requests"
+              }
+            ],
+            "prices": {
+              "input": 2,
+              "output": 10,
+              "cacheRead": 0.1,
+              "cacheWrite": 2.5,
+              "cacheWrite1h": 4
+            },
+            "cacheTtls": [
+              "5m",
+              "1h"
+            ],
+            "reasoning": {
+              "low": {
+                "output_config": {
+                  "effort": "low"
+                }
+              },
+              "medium": {
+                "output_config": {
+                  "effort": "medium"
+                }
+              },
+              "high": {
+                "output_config": {
+                  "effort": "high"
+                }
+              },
+              "max": {
+                "output_config": {
+                  "effort": "max"
+                }
+              }
+            }
+          },
+          {
+            "providerId": "claude-opus-5-6",
+            "name": "Claude Opus 5.6",
+            "contextWindow": 1000000,
+            "maxOutput": 128000,
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "tools": true,
+            "images": {
+              "formats": [
+                "image/jpeg",
+                "image/png",
+                "image/gif",
+                "image/webp"
+              ],
+              "maxEdge": 8000,
+              "maxBytes": 5242880,
+              "maxCount": 100
+            },
+            "providerTools": [
+              {
+                "id": "anthropic-web-search",
+                "name": "Anthropic web search",
+                "kind": "search",
+                "patch": {
+                  "tools+": [
+                    {
+                      "type": "web_search_20250305",
+                      "name": "web_search",
+                      "max_uses": 5
+                    }
+                  ]
+                },
+                "pricePerCall": 0.01,
+                "usageKey": "web_search_requests"
+              },
+              {
+                "id": "anthropic-web-fetch",
+                "name": "Anthropic web fetch",
+                "kind": "fetch",
+                "patch": {
+                  "tools+": [
+                    {
+                      "type": "web_fetch_20250910",
+                      "name": "web_fetch",
+                      "max_uses": 5
+                    }
+                  ]
+                },
+                "usageKey": "web_fetch_requests"
+              }
+            ],
+            "prices": {
+              "input": 4,
+              "output": 20,
+              "cacheRead": 0.2,
+              "cacheWrite": 5,
+              "cacheWrite1h": 8
+            },
+            "cacheTtls": [
+              "5m",
+              "1h"
+            ],
+            "reasoning": {
+              "low": {
+                "output_config": {
+                  "effort": "low"
+                }
+              },
+              "medium": {
+                "output_config": {
+                  "effort": "medium"
+                }
+              },
+              "high": {
+                "output_config": {
+                  "effort": "high"
+                }
+              },
+              "max": {
+                "output_config": {
+                  "effort": "max"
+                }
+              }
+            }
           }
         ]
       }
