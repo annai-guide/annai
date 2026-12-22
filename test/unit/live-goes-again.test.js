@@ -77,7 +77,7 @@ for (const [when, ms] of /** @type {[string, number][]} */ ([['before its words 
   }));
 }
 
-test('the link drops while they are still asking: the next session hears the question from its first word, as one turn, written once', () => live([
+for (const [when, ready] of /** @type {[string, (k: any) => Promise<unknown>][]} */ ([['before it is up', (k) => gone(k)], ['once it is up', (k) => back(k)]])) test(`the link drops while they are still asking, and they end ${when}: the next session hears the question from its first word, as one turn, written once`, () => live([
   { heard: ASK, said: ANSWER, audio: tone(0.3) },
 ], async (k) => {
   k.agent.tap();
@@ -87,7 +87,7 @@ test('the link drops while they are still asking: the next session hears the que
   k.platform.mic.feed(all.subarray(0, at), 16_000);
   await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.audio).length >= 3, 10_000);
   drop(k);
-  await gone(k);
+  await ready(k);
   k.platform.mic.feed(all.subarray(at), 16_000);
   await soon(async () => (await words(k)).includes(ANSWER), 10_000);
   const [first, second] = perConnection(k);
@@ -423,6 +423,20 @@ test('her call for what they asked before ends after they ask something else, an
   drop(k);
   await soon(async () => (await words(k)).includes(ANSWER), 10_000);
   assert.deepEqual(perConnection(k)[1], [`[typed] ${ASK}`]);
+}));
+
+test('her call for what they asked is refused, and the link drops before she says so: nothing was done, so it goes in again', () => live([
+  { tool: { name: 'write', args: { path: '/nowhere/lighthouse.md', content: 'See the lighthouse.' } }, andThen: true },
+  NEVER,
+  { said: ANSWER, audio: tone(0.3) },
+], async (k) => {
+  await k.agent.send('Note that we want to see the lighthouse.');
+  await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+  assert.match(JSON.stringify(got(k, 'toolResponse')[0]), /That's a bigger change/);
+  await wait(50);
+  drop(k);
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  assert.deepEqual(perConnection(k)[1], ['[typed] Note that we want to see the lighthouse.']);
 }));
 
 test('her call comes in a turn she had begun before they asked something else, and the link drops: what they ask now goes in again', () => live([
