@@ -243,10 +243,14 @@ const shells = (page) => page.evaluate(async () => {
   return sizes;
 });
 
-test('Restart now into a waiting version while a newer one installs: annai opens on the first, the newer one goes in whole and runs next, offline too', async ({ page }) => {
+test('Restart now into a waiting version while a newer one installs: annai opens on the first, the newer one goes in whole and runs next, offline too', async ({ playwright, browserName }) => {
   // annai opening on B deletes older shell caches, the newest aside, but not while C installs. C's can be among them: C's first try and
   // then D's failed with no start between, and C comes back into its own cache, which is no longer the newest.
   const site = await startSite();
+  // A profile on disk, as a phone has: Playwright's WebKit, kept in memory, keeps nothing of a failed try.
+  const dir = await mkdtemp(join(tmpdir(), 'annai-profile-'));
+  const context = await playwright[/** @type {'chromium' | 'webkit'} */ (browserName)].launchPersistentContext(dir, { locale: 'en-US' });
+  const page = context.pages()[0] ?? await context.newPage();
   await askable(page);
   try {
     await page.goto(`${site.origin}/#/trips`);
@@ -284,6 +288,8 @@ test('Restart now into a waiting version while a newer one installs: annai opens
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
   } finally {
+    await context.close();
+    await rm(dir, { recursive: true, force: true });
     await site.stop();
   }
 });
