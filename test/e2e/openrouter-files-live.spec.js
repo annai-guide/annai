@@ -68,17 +68,12 @@ test('OpenRouter for real: uploads on with their switch, Test deletes its photo,
     const { retry } = await import(at('/src/core/llm/retry.js'));
     const { ProviderError, errorFromResponse } = await import(at('/src/core/llm/contract.js'));
     const { callOnce, READS_GZIP } = await import(at('/src/core/llm/call.js'));
+    const { Uploads } = await import(at('/src/core/llm/uploads.js'));
     /** @type {any} */
     let type;
     activate({ providers: { register: (/** @type {any} */ x) => { type = x; return () => {}; } }, helpers: { sse, parsePartialJSON, ProviderError, errorFromResponse, retry } });
-    /** @type {Map<string, { id: string, expiresAt: number }>} */
-    const held = new Map();
-    const uploads = {
-      get: async (/** @type {string} */ _e, /** @type {string} */ h) => held.get(h)?.id ?? null,
-      expires: async (/** @type {string} */ _e, /** @type {string} */ h) => held.get(h)?.expiresAt ?? 0,
-      set: async (/** @type {string} */ _e, /** @type {string} */ h, /** @type {string} */ id, /** @type {number} */ expiresAt) => { held.set(h, { id, expiresAt }); },
-      forget: async () => held.clear(), isOff: () => false, off: () => {},
-    };
+    // annai's own record of uploads, with nothing stored: what is uploaded is known on this page alone.
+    const uploads = new Uploads({ readJSON: async () => null, patch: async () => {} });
     const endpoint = { id: 'live/chat', provider: 'live', ability: 'chat', type: 'chat-completions', name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', headers: { 'HTTP-Referer': 'https://annai.guide', 'X-Title': 'annai tests' }, tunables: { ...type.tunables, reasoningField: 'reasoning', uploads: true }, extraBody: {} };
     const model = { id: 'nano', provider: 'live', ability: 'chat', name: 'nano', providerId: 'openai/gpt-4.1-nano', input: ['text', 'image'], tools: true, contextWindow: null, maxOutput: null, prices: null, cacheTtls: [], reasoning: {}, tunables: {}, extraBody: {} };
     /** @type {string[]} */

@@ -1,5 +1,5 @@
 {
-  "build": "7d2dc2e62c84",
+  "build": "e9b4375a3f38",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -76,7 +76,7 @@
     "/src/core/hash.js": "e3cf309df8cf",
     "/src/core/hooks.js": "b340de3a5102",
     "/src/core/html-text.js": "ad9b5709befa",
-    "/src/core/llm/call.js": "87d4d5be6e97",
+    "/src/core/llm/call.js": "635280cd3097",
     "/src/core/llm/check.js": "5a581d686cbf",
     "/src/core/llm/config.js": "18e92d4dc09c",
     "/src/core/llm/contract.js": "f795de186947",
@@ -95,7 +95,7 @@
     "/src/core/llm/speech.js": "7e7185208b03",
     "/src/core/llm/sse.js": "656d2989d833",
     "/src/core/llm/trace.js": "15cccf758e27",
-    "/src/core/llm/uploads.js": "ffafb46c8fa7",
+    "/src/core/llm/uploads.js": "5832d5d9c086",
     "/src/core/llm/kept.js": "c04cb50b0f3a",
     "/src/core/live/activity.js": "9e8f9b62e9ad",
     "/src/core/live/clock.js": "e8699d74a329",

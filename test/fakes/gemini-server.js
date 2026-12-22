@@ -17,11 +17,12 @@ import { readFileSync } from 'node:fs';
  *   one answer to an interaction: a thought, words, calls (stop "requires_action"), or an error response; delayMs: a pause after the interaction is named;
  *   search: Google searched first (G4), as recorded on 2026-10-21: its call and result (the suggestions' HTML), then the words with their links
  * @typedef {{ method: string, url: string, headers: Record<string, any>, body: any }} Seen  body: parsed JSON, else the bytes' length
- * @param {{ key?: string, replies?: (Reply | ((body: any) => Reply))[], models?: any, ids?: string }} [o]
+ * @param {{ key?: string, replies?: (Reply | ((body: any) => Reply))[], models?: any, ids?: string, uploaded?: Promise<unknown> }} [o]
  *   key: the only key it takes (else any); replies: given in turn, the last repeats; none: the default answers
- *   (a call to report_color with red when that tool is offered, else "OK"); models: its model list (the recorded one); ids: how it names interactions
+ *   (a call to report_color with red when that tool is offered, else "OK"); models: its model list (the recorded one); ids: how it names interactions;
+ *   uploaded: photos' uploads are answered once this settles (none: at once)
  */
-export async function startGeminiServer({ key, replies = [], models, ids = 'v1_stand-in-' } = {}) {
+export async function startGeminiServer({ key, replies = [], models, ids = 'v1_stand-in-', uploaded } = {}) {
   const list = models ?? JSON.parse(readFileSync(new URL('../fixtures/gemini/models.json', import.meta.url), 'utf8'));
   /** @type {Seen[]} */
   const seen = [];
@@ -62,7 +63,8 @@ export async function startGeminiServer({ key, replies = [], models, ids = 'v1_s
       }
       if (req.method === 'POST' && path === '/upload/v1beta/files') {
         const id = `stand-in-${++n}`;
-        return void json(200, { file: { name: `files/${id}`, uri: `http://${req.headers.host}/v1beta/files/${id}`, mimeType: 'image/png', expirationTime: new Date(Date.now() + 48 * 3600_000).toISOString(), state: 'ACTIVE' } });
+        const file = { name: `files/${id}`, uri: `http://${req.headers.host}/v1beta/files/${id}`, mimeType: 'image/png', expirationTime: new Date(Date.now() + 48 * 3600_000).toISOString(), state: 'ACTIVE' };
+        return void Promise.resolve(uploaded).then(() => json(200, { file }));
       }
       if (req.method !== 'POST' || path !== '/v1beta/interactions') return void json(404, { error: { message: 'Requested entity was not found.', code: 'not_found' } });
       if (body?.previous_interaction_id && !stored.has(body.previous_interaction_id)) return void json(404, { error: { message: 'Requested entity was not found.', code: 'not_found' } });

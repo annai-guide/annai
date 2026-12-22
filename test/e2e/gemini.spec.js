@@ -442,3 +442,52 @@ test('Google Search with Koe on and the halves\' notes hidden: Kokoro\'s grounde
     await s.close();
   }
 });
+
+test('a photo sent with Koe and Kokoro both on Gemini goes up once: the sign says Sending… while it does, and both name the one file (photo-once)', async ({ page }) => {
+  // On a slow link the photo is still going up for Koe as Kokoro comes to it, 3.5 s after it was sent (KOE_FIRST_S), and each uploaded it. The stand-in answers an
+  // upload only when the test lets it.
+  /** @type {() => void} */
+  let answer = () => {};
+  const uploaded = new Promise((r) => { answer = () => r(undefined); });
+  let spoken = false;
+  const s = await startGeminiServer({ key: KEY, uploaded, replies: [(b) => {
+    if (!offered(b).includes('tell_kokoro') || spoken) return { calls: [{ name: 'sleep', input: {} }] };
+    spoken = true;
+    return { calls: [{ name: 'speak', input: { text: 'That is a pelican.' } }, { name: 'sleep', input: {} }] };
+  }] });
+  try {
+    await geminiTrip(page, s.url);
+    await page.goto('/#/models');
+    await page.getByLabel('Add a model to Koe · Chat').selectOption({ label: 'Google Gemini / Gemini 3.5 Flash Lite' });
+    await page.getByRole('button', { name: 'Add to Koe · Chat' }).click();
+    await expect(page.getByRole('region', { name: 'Roles' }).locator('.role').nth(2).getByText('1. Google Gemini / Gemini 3.5 Flash Lite')).toBeVisible();
+    await page.goto('/#/trips');
+    await startTrip(page, 'Big Sur');
+    await openTalk(page);
+    const photo = await page.evaluate(async () => {
+      const c = new OffscreenCanvas(400, 300);
+      const g = /** @type {OffscreenCanvasRenderingContext2D} */ (c.getContext('2d'));
+      g.fillStyle = '#0a7';
+      g.fillRect(0, 0, 400, 300);
+      return [...new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg', quality: 0.9 })).arrayBuffer())];
+    });
+    await page.locator('#dock-camera').setInputFiles({ name: 'IMG_0005.JPG', mimeType: 'image/jpeg', buffer: Buffer.from(photo) });
+    const uploads = () => s.requests().filter((r) => r.method === 'POST' && r.url === '/upload/v1beta/files').length;
+    await expect.poll(uploads, { timeout: 20_000 }).toBe(1);
+    await expect(page.locator('.halves-sign .chip')).toHaveText('Sending…');
+    // Past Kokoro's 3.5 s: a slower machine could miss a second upload here, never see one that isn't there.
+    await page.waitForTimeout(6000);
+    expect(uploads()).toBe(1);
+    expect(s.bodies(), 'neither half asks before the photo is up').toHaveLength(0);
+    answer();
+    await expect(page.locator('.convo .shiori p').last()).toHaveText('That is a pelican.', { timeout: 20_000 });
+    /** The file each request that shows a photo names, with whether it is Koe's. */
+    const named = () => s.bodies().flatMap((b) => (b.input ?? []).flatMap((/** @type {any} */ i) => i.content ?? []).filter((/** @type {any} */ c) => c.type === 'image').map((/** @type {any} */ c) => [offered(b).includes('tell_kokoro'), c.uri]));
+    const uri = `${s.url}/v1beta/files/stand-in-1`;
+    await expect.poll(() => named().sort()).toEqual([[false, uri], [true, uri]]);
+    expect(uploads()).toBe(1);
+  } finally {
+    answer();
+    await s.close();
+  }
+});
