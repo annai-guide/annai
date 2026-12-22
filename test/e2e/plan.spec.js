@@ -348,7 +348,6 @@ const manyRows = (day, stem) => Object.fromEntries(Array.from({ length: 14 }, (_
  */
 async function longTrip(page) {
   await openApp(page);
-  await catchAgent(page);
   const trip = await startTrip(page, 'Long way');
   const write = { ...manyRows('2030-11-27', 'today'), ...manyRows('2030-12-02', 'late') };
   await records(page, trip, { patch: { '/trip.json': { start: '2030-11-20', end: '2030-12-03' } }, write });
@@ -419,9 +418,6 @@ test("on a phone, a reload opens today's, whatever was picked", async ({ page })
   await page.clock.setFixedTime(NOON);
   await longTrip(page);
   await page.getByRole('tab', { name: LATE_TAB }).click();
-  // The page's first tap starts annai's silent clip, and WebKit on Linux hangs for good when a page goes away while a clip starts. annai's own
-  // restarts wait for it (Voice.settled); page.reload() can't, so the test does. 10 s: this config's expect timeout.
-  await page.evaluate(() => /** @type {any} */ (window).agent.voice.settled(10_000));
   await page.reload();
   await expect(page.getByRole('tab', { selected: true })).toHaveText(TODAY_TAB);
   await expect.poll(() => tabInView(page)).toBe(true);
