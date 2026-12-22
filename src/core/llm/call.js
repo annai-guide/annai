@@ -585,11 +585,10 @@ async function* untilAborted(iterable, signal) {
 }
 
 /**
- * The addresses whose provider reads a gzipped request body, each seen on real requests on 2026-12-22 (Gemini's, which its voices and
- * transcription use too; Anthropic's, its prompt cache hit across plain and packed ones; OpenRouter's chat); no provider's page was found to
- * promise it. Whole addresses, as a provider can be pointed at another, a router's, and another path at one of these (OpenRouter's voices) was
- * not seen reading one. Its value: whether it answered a packed request well since annai started. One found to read none is taken out until
- * annai starts again (post).
+ * The addresses seen reading a gzipped request body, on real requests on 2026-12-22; no provider's page was found to promise it. Whole
+ * addresses: a provider can be pointed at another, and another path at one of these was not tried. The value: whether it answered a gzipped
+ * request well since annai started. One found to read none is taken out until annai starts again (post). The one place the core holds
+ * providers' addresses (spec §9.1).
  */
 export const READS_GZIP = new Map([['https://generativelanguage.googleapis.com/v1beta/interactions', false], ['https://api.anthropic.com/v1/messages', false], ['https://openrouter.ai/api/v1/chat/completions', false]]);
 

@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { runCheck, checks, notes, reread, bindingControls, scan, BINDING_BETA } from '../../scripts/reasoning/run.mjs';
 import { standIns } from '../../scripts/reasoning/stand-ins.mjs';
 import { Keys } from '../../scripts/realtime/keys.mjs';
+import { bodyText } from '../fakes/body.js';
 
 // The real check of keep-reasoning (docs/testing/reasoning-check.md), run here against the stand-ins only: no network, no key.
 
@@ -23,7 +24,7 @@ test('the reasoning check against the stand-ins: both providers pass every check
   const before = timers();
   /** @type {any[]} */
   const bodies = [];
-  const fetch = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => { bodies.push(JSON.parse(String(init.body))); return s.fetch(url, init); };
+  const fetch = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => { bodies.push(JSON.parse(bodyText(init))); return s.fetch(url, init); };
   const r = await runCheck({ providers: [{ provider: 'anthropic', key: () => key.key, fetch, sleep }, { provider: 'openrouter', key: () => key.key, fetch, sleep }], out, keys: [key], log: (x) => printed.push(x) });
   // Kokoro's main role runs at high in this run (adaptive thinking may skip thinking on easy steps at medium).
   const kokoroAsks = bodies.filter((b) => /sonnet/.test(b.model));

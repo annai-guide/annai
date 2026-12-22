@@ -403,7 +403,7 @@ export function activate(annai) {
 
 - **What annai does around it:**
   - It merges the ability's and the model's extra fields, and the reasoning level's patch, into the body `build()` returns.
-  - It sends the request and reads it until the first output arrives in time.
+  - It sends the request and reads it until the first output arrives in time. To a few addresses known to read one (Gemini's, Anthropic's, OpenRouter's chat), the JSON goes up gzipped, a speech type's too when its `body` is a string: that is annai's doing, so return the plain `body`, and no `content-encoding` header.
   - It assembles the reply, and works out its cost.
   - It falls back to the next model of the role when this one fails.
   - It records every attempt in the trace, without keys.

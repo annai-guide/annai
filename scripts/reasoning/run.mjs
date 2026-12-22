@@ -3,6 +3,7 @@
 // every text written or printed passes the keys' scrub first.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createMemoryStore } from '../../test/fakes/store-memory.js';
+import { bodyText } from '../../test/fakes/body.js';
 import { Workspace } from '../../src/core/workspace.js';
 import { makeSchemaFor } from '../../src/core/schema.js';
 import { kindOf, ensureBaseScopes, createTrip } from '../../src/core/scopes.js';
@@ -254,7 +255,8 @@ export async function runProvider({ provider, key, fetch: send, log, timeoutMs =
   /** The Claude-to-Claude turn: Sonnet is stubbed with 529 from its first request that carries thinking until the next Claude answers. @type {'idle' | 'stubbing' | 'done'} */
   let cross = 'idle';
   const fetch = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
-    const body = typeof init.body === 'string' ? JSON.parse(init.body) : {};
+    // annai gzips a request to these providers (call.js READS_GZIP); the check reads it, may change it, and sends it on as plain JSON.
+    const body = init.body && !(init.body instanceof FormData) ? JSON.parse(bodyText(init)) : {};
     const t = thinkingOf(body);
     const model = String(body.model ?? '');
     /** @type {Sent} */
@@ -264,7 +266,7 @@ export async function runProvider({ provider, key, fetch: send, log, timeoutMs =
       // The negative control: an earlier message changed, thinking sent with it, which the check in callOnce cannot see.
       rec.altered = altered = alter(body);
     }
-    let headers = /** @type {Record<string, string>} */ (init.headers ?? {});
+    let { 'content-encoding': _gzip, ...headers } = /** @type {Record<string, string>} */ (init.headers ?? {});
     if (provider === 'anthropic') {
       const c = bindingControls(headers, body);
       headers = c.headers;
