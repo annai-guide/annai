@@ -65,6 +65,17 @@ async function dropped(turns, { ask, mic = false, first = {}, ...o } = /** @type
     throw e;
   }
 }
+/** The traveller speaks on as the connection comes back: the first half of their words before it, the rest after. @param {any} k */
+async function speaksAcross(k) {
+  const words = await clip('where-eat');
+  const half = Math.floor(words.length / 2);
+  k.platform.mic.feed(cat(hush(0.3), words.subarray(0, half)), 16_000);
+  await wait(20);
+  assert.equal(k.agent.live.view.name, 'hearing', 'their turn has begun');
+  assert.equal(links(k), 1, 'before annai connects again');
+  await back(k);
+  k.platform.mic.feed(cat(words.subarray(half), hush(1)), 16_000);
+}
 /** Runs a test's body on a kit, which is let go however it ends. @param {Promise<any>} made @param {(k: any) => Promise<void>} fn */
 async function on(made, fn) {
   const k = await made;
@@ -298,7 +309,7 @@ test('Koe live, in the car: she speaks on after a drop, and the traveller speaks
   },
 }), async (k) => {
   assert.equal(k.agent.live.listening, true);
-  await say(k, 'where-eat');
+  await speaksAcross(k);
   await soon(async () => (await hers(k)).some((l) => l.text === NEXT), 15_000);
   const [cut] = await hers(k);
   assert.ok(cut.cut && cut.text.endsWith('✂'), 'their voice cut her');
@@ -313,11 +324,11 @@ test('Koe live: the link drops while annai listens, and the traveller speaks bef
     await k.voice.unlock();
     k.agent.tap();
     await until(() => k.agent.live.listening, 5000);
-    const words = cat(hush(0.3), await clip('where-eat'), hush(1));
+    await clip('where-eat'); // read before the drop
     drop(k); // annai connects again after a quarter of the page's second: 1 s here
     await soon(async () => k.server.openCount() === 0, 5000);
     await wait(50);
-    k.platform.mic.feed(words, 16_000); // at once: begun before the try
+    await speaksAcross(k); // at once: begun before the try
     await soon(async () => (await hers(k)).length === 1, 20_000);
     assert.deepEqual([sent(k), links(k)], [['start', 'audio', 'end'], 2]);
   } finally {
@@ -342,7 +353,7 @@ test('Koe live: an urgent note that comes while she speaks on cuts her, goes in 
   k.voice.route = async () => 'car'; // where sound could cut her
   k.agent.live.unmute();
   await wait(50);
-  k.platform.mic.feed(cat(await clip('where-eat'), hush(1)), 16_000);
+  await say(k, 'where-eat');
   await soon(async () => (await hers(k)).length === 2, 10_000);
   const [cut, note] = await hers(k);
   assert.ok(cut.cut, 'her answer, cut where the note cut it');
