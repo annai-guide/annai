@@ -139,7 +139,7 @@ test("Kokoro's next in the plan and the wakes say \"can't be moved\" of a fixed 
   const hotel = { id: 'hotel', kind: 'lodging', status: 'unverified', source: '/files/h.pdf', title: 'Test Harbor Hotel', unsure: [], start: at('2026-11-26T15:00:00'), end: at('2026-11-27T11:00:00') };
   await k.ws.write(k.trip, '/bookings/hotel.json', hotel, { author: 'user' });
   for (const [id, item] of Object.entries(PLAN_ITEMS)) await k.ws.write(k.trip, `/plan/${id}.json`, item, { author: 'user' });
-  assert.deepEqual((await nextPlanItems(k.ws, k.trip, now, { fallbackTz: LA })).map((r) => [r[1], r[2]]), [['Museum ticket', "can't be moved"]]);
+  assert.deepEqual((await nextPlanItems(k.ws, k.trip, now, { fallbackTz: LA })).rows.map((r) => [r[1], r[2]]), [['Museum ticket', "can't be moved"]]);
   const watches = planWatches(Object.entries(PLAN_ITEMS).map(([id, item]) => ({ path: `/plan/${id}.json`, item })), new Map([['/bookings/hotel.json', hotel]]), { fallbackTz: LA });
   // The trek's three: off plan, arrived, and its end (plan ahead, part 2: an item with a place and an end); each carries its own fixed, false.
   assert.deepEqual(watches.map((w) => [w.id, w.when.fixed]), [['plan:trek:off-plan', false], ['plan:trek:arrived', false], ['plan:trek:ended', false], ['plan:festival:coming-up', true], ['plan:ticket:coming-up', true], ['plan:linger', undefined]]);
@@ -280,7 +280,7 @@ test("plan ahead (§9): both halves' views say which items are spots, so neither
   assert.match(view, /\tKestrel Bridge\tspot, passed on the road\tKestrel Bridge\n/);
   assert.match(view, /\tLunch at Cliffside Diner\tcan't be moved\tCliffside Diner\n/);
   assert.doesNotMatch(view, /piece|Look left/); // Koe's view has no piece column, and no piece's words
-  const next = await nextPlanItems(k.ws, k.trip, now, { fallbackTz: LA });
+  const { rows: next } = await nextPlanItems(k.ws, k.trip, now, { fallbackTz: LA });
   assert.deepEqual(next.map((r) => r.slice(1)), [
     ['Kestrel Bridge', 'spot, passed on the road', 'Kestrel Bridge', 'yes'],
     ['Lunch at Cliffside Diner', "can't be moved", 'Cliffside Diner', 'yes'],

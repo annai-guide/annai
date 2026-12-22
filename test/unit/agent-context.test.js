@@ -152,7 +152,7 @@ test('the now block: local time to the second and zone, voice, connection, why s
   // A time to the second: a reminder "in 1 minute" set from a time to the minute came up to 60 s early, or was refused as passed.
   const now = Date.parse('2026-11-26T16:12:37-08:00');
   const plan = await nextPlanItems(ws, trip, now, { fallbackTz: 'America/Los_Angeles' });
-  assert.deepEqual(plan.map((r) => r[1]), ['sunset', 'dinner']);
+  assert.deepEqual(plan.rows.map((r) => r[1]), ['sunset', 'dinner']);
   const block = nowBlock({ now, timeZone: 'America/Los_Angeles', voice: 'off', online: true, reasons: ['the user wrote'], plan });
   assert.match(block, /^<now>\ntime: Thursday 2026-11-26 16:12:37, America\/Los_Angeles \(GMT-8\)\n/);
   assert.match(block, /\nvoice: off \(speak shows a bubble; wait waits for typing\)\n/);
@@ -162,6 +162,22 @@ test('the now block: local time to the second and zone, voice, connection, why s
   assert.doesNotMatch(nowBlock({ now, timeZone: 'America/Los_Angeles', voice: 'off', online: true, reasons: [], plan }), /woke for/);
   // The piece column (plan ahead): empty for an item that carries none.
   assert.match(block, /\nnext in the plan:\nstart\ttitle\tconstraint\tplace\tpiece\n2026-11-26T16:53:00-08:00\tsunset\t\tsunset place\t\n2026-11-26T18:30:00-08:00\tdinner\tcan't be moved\tdinner place\t\n<\/now>$/);
+});
+
+test("the now block's plan, cut at five, says of how many and where the rest are; whole, it says nothing of it (unsaid, Opus 5.5 left out the sixth item, a booked train)", async () => {
+  const { ws, trip } = await setup();
+  const LA = 'America/Los_Angeles';
+  const heading = async () => nowBlock({ now, timeZone: LA, voice: 'off', online: true, reasons: [], plan: await nextPlanItems(ws, trip, now, { fallbackTz: LA }) }).split('\n').find((l) => l.startsWith('next in the plan'));
+  const now = Date.parse('2026-11-26T12:00:00-08:00');
+  const item = (/** @type {number} */ n, /** @type {string} */ at) => ws.write(trip, `/plan/i${n}.json`, { id: `i${n}`, title: `Item ${n}`, fixed: false, start: { at, tz: LA } }, { author: 'user' });
+  // One already past isn't counted: she is told of what is still to come.
+  await item(0, '2026-11-26T09:00:00-08:00');
+  for (const n of [1, 2, 3, 4, 5]) await item(n, `2026-11-26T1${n + 2}:00:00-08:00`);
+  assert.equal(await heading(), 'next in the plan:');
+  await item(6, '2026-11-27T09:00:00-08:00');
+  assert.equal(await heading(), 'next in the plan (5 of 6; the rest in /trip/plan/):');
+  await item(7, '2026-11-27T11:00:00-08:00');
+  assert.equal(await heading(), 'next in the plan (5 of 7; the rest in /trip/plan/):');
 });
 
 test("the now block's plan: an item at its booking's time Shiori isn't sure of says so beside \"can't be moved\"; one at a sure time doesn't (the 固定 re-review's L2)", async () => {
@@ -174,7 +190,7 @@ test("the now block's plan: an item at its booking's time Shiori isn't sure of s
   // A booking that isn't there: nothing to be unsure of.
   await ws.write(trip, '/plan/gone.json', { id: 'gone', title: 'Dinner', fixed: true, booking: '/trip/bookings/gone.json', start: t('2026-11-27T19:00:00') }, { author: 'user' });
   const plan = await nextPlanItems(ws, trip, Date.parse('2026-11-26T12:00:00-08:00'), { fallbackTz: LA });
-  assert.deepEqual(plan.map((r) => [r[1], r[2]]), [['Check in', "can't be moved"], ['Check out', "can't be moved; not sure the time was read right"], ['Dinner', "can't be moved"]]);
+  assert.deepEqual(plan.rows.map((r) => [r[1], r[2]]), [['Check in', "can't be moved"], ['Check out', "can't be moved; not sure the time was read right"], ['Dinner', "can't be moved"]]);
 });
 
 test("the now block's plan shows an item's start alone: it is unsure only when the booking's start is, never for an unsure end it doesn't show (the review of booking-check, F1)", async () => {
@@ -188,7 +204,7 @@ test("the now block's plan shows an item's start alone: it is unsure only when t
   await ws.write(trip, '/plan/a.json', { id: 'a', title: 'Stay A', fixed: true, booking: '/trip/bookings/endmarked.json', start: t('2026-11-26T15:00:00'), end: t('2026-11-29T11:00:00') }, { author: 'user' });
   await ws.write(trip, '/plan/b.json', { id: 'b', title: 'Stay B', fixed: true, booking: '/trip/bookings/startmarked.json', start: t('2026-11-26T15:00:00'), end: t('2026-11-29T11:00:00') }, { author: 'user' });
   const plan = await nextPlanItems(ws, trip, Date.parse('2026-11-26T12:00:00-08:00'), { fallbackTz: LA });
-  assert.deepEqual(plan.map((r) => [r[1], r[2]]), [['Stay A', "can't be moved"], ['Stay B', "can't be moved; not sure the time was read right"]]);
+  assert.deepEqual(plan.rows.map((r) => [r[1], r[2]]), [['Stay A', "can't be moved"], ['Stay B', "can't be moved; not sure the time was read right"]]);
 });
 
 test('warmth: warm within the lifetime of the same prefix; cold after it, or for another prefix', async () => {

@@ -582,7 +582,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### On a prepared day, Shiori's own "next in the plan" can be all spots, keeps a spot already passed, and leaves out an item already begun
 - **Kind:** deferred.
-- **What the traveller sees:** nothing on screen; Shiori's context lists the next five plan items by time, so with five spots before the next stop she isn't shown that stop, and a spot already passed stays listed until its time. An item already begun isn't in it either (it lists items whose start is still to come), so right after the traveller switches its place by tap (plan ahead part 3), asked where they are eating she may name the old place, until she reads the plan or the new place's arrival tells her.
+- **What the traveller sees:** nothing on screen; Shiori's context lists the next five plan items by time, so with five spots before the next stop she isn't shown that stop (its heading says how many are coming and where the rest are, since 2026-12-22), and a spot already passed stays listed until its time. An item already begun isn't in it either (it lists items whose start is still to come), so right after the traveller switches its place by tap (plan ahead part 3), asked where they are eating she may name the old place, until she reads the plan or the new place's arrival tells her.
 - **Why:** her context's list predates spots; the user asked to measure request sizes and change her context after plan ahead ("measure after the plan ahead is done. and I expect the context for llm also probably need some change", 2026-11-30).
 - **Revisit when:** that measurement (its row in docs/progress.md, "Smaller requests").
 
