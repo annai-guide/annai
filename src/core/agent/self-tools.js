@@ -201,11 +201,12 @@ async function recall(agent, i, half = 'kokoro') {
     }
     return out;
   };
-  let picked = (await Promise.all(exchanges.map(lines))).filter((x) => x.length);
+  let picked = await Promise.all(exchanges.map(lines));
   let note = '';
   if (i.query) {
-    const asWords = new Intl.Segmenter(undefined, { granularity: 'word' }).segment(plain(i.query).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' '));
-    const sought = [...new Set([...asWords].filter((s) => s.isWordLike).map((s) => s.segment))];
+    const parts = [...new Intl.Segmenter(undefined, { granularity: 'word' }).segment(plain(i.query).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' '))].map((s) => s.segment).join(' ');
+    // A word in kana that it doesn't know comes in single letters (ごま as ご, ま): one word again; a single one left is a particle (の).
+    const sought = parts.replace(/(?<=(?:^| )\p{Script=Hiragana}) (?=\p{Script=Hiragana}(?: |$))/gu, '').split(' ').filter((w) => !/^\p{Script=Hiragana}?$/u.test(w));
     const forms = sought.map(formsOf);
     const hits = (/** @type {string[]} */ ls) => {
       const has = plain(ls.map((l) => l.replace(/^#\d+/, '')).join(' '));

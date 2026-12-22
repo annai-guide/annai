@@ -72,12 +72,21 @@ test('the lodge: with more places than five, what the user told comes before the
   assert.deepEqual(places(out).map((p) => /user(?: said)?: (.*)/.exec(p)?.[1].slice(0, 20)), ['I booked the lodge un', "What's first tomorrow", 'Where is breakfast?', 'Where do we park ton', 'What time should we '].map((s) => s.slice(0, 20)), 'in the order they were said; between equals, the later ones');
 });
 
+test('five places are all there are: no line above them', async () => {
+  const { recall } = await talk([...LODGE.slice(0, 2), ...LODGE.slice(3, 6)]);
+  const out = await recall('lodge');
+  assert.equal(places(out).length, 5);
+  assert.ok(out.startsWith('#'), out);
+});
+
 test('what the user asked counts no more than what she said: a dozen later questions with the word leave the one line that told it', async () => {
   const asks = Array.from({ length: 12 }, (_, i) => [`user: Is the lodge near stop ${i}?`, 'her: Not far.']);
   const { recall } = await talk([LODGE[0], ...asks]);
   assert.match(await recall('lodge'), /which is Marlowe/);
   const ja = await talk([['said: ロッジは叔母の旧姓のマーロウで予約したよ。'], ...Array.from({ length: 12 }, (_, i) => [`said: ロッジは${i}番の駅から近い？`, 'her: はい。'])]);
   assert.match(await ja.recall('ロッジ'), /旧姓のマーロウ/);
+  const ar = await talk([['said: حجزت النزل باسم مارلو.'], ...Array.from({ length: 12 }, (_, i) => [`said: هل النزل قريب من ${i}؟`, 'her: نعم.'])]);
+  assert.match(await ar.recall('نزل'), /باسم مارلو/);
 });
 
 test('the rarer word of the talk decides, not how many places hold the other', async () => {
@@ -113,12 +122,20 @@ test('Japanese: words found inside a line with no spaces, in any order, a word\'
     ['said: ロッジは叔母の旧姓のマーロウで予約したよ。', 'her: はい。'],
     ['said: 妹はごまが食べられないんだ。', 'her: 覚えておきます。'],
     ['user: ボートは黄色いやつを借りる。', 'her: 了解です。'],
+    ['said: 部屋は302号室で、かぎは箱の中。', 'her: はい。'],
     ...Array.from({ length: 6 }, (_, i) => [`user: 明日の予定${i}は？`, 'her: 朝食、それから散歩です。']),
   ], '帰りのフェリーはどっちが安いって言った？');
   for (const q of ['フェリー 安い', '安いフェリー', 'ﾌｪﾘｰ 安い']) assert.match(places(await recall(q)).join('\n'), /9時より安かったよ/, q);
   assert.match(await recall('ロッジの名前'), /旧姓のマーロウ/);
   assert.match(await recall('妹 食べ物'), /ごまが食べられない/);
   assert.match(await recall('ﾎﾞｰﾄ'), /黄色いやつ/);
+  // One word alone: another ending of it, one in kana, one beside a digit; かき (an oyster) is not かぎ (a key).
+  for (const [q, line] of [['安い', '9時より安かったよ'], ['ごま', 'ごまが食べられない'], ['号室', '302号室']]) {
+    const out = await recall(q);
+    assert.ok(out.startsWith('#') && places(out).length === 1 && out.includes(line), `${q}: ${out}`);
+  }
+  assert.match(await recall('かき'), /^Nothing found/);
+  assert.match(await recall('船の時間'), /^Nothing found/, 'の is no word to look for');
 });
 
 test('Chinese: words found inside a line with no spaces, in any order', async () => {
@@ -175,7 +192,9 @@ test('a range alone gives every line in it, and start reads on in a long answer'
   const first = await recall('lodge');
   const at = Number(/recall again with start: (\d+)$/.exec(first)?.[1]);
   assert.equal(at, 20_000);
-  assert.ok((await recall({ query: 'lodge', start: at })).length > 1000);
+  const next = await recall({ query: 'lodge', start: at });
+  assert.match(next, /about the lodge\. ?$/);
+  assert.ok(first.length + next.length > 24_000 && !next.includes('Marlowe'), 'the rest, not the start again');
 });
 
 test('an exchange is found by what a tool was asked and by what it gave', async () => {
