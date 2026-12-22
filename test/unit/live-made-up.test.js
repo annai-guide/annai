@@ -111,34 +111,30 @@ for (const spoken of [false, true]) {
   });
 }
 
-// Kokoro has ended, so nothing of it runs, but its note can't go in yet: the traveller speaks. One list holds the notes owed to the traveller (its final text too), the other those nobody is owed
-// (live.note() with no wake, as annai's own lines wait).
-for (const [what, alone] of /** @type {[string, boolean][]} */ ([['owed to the traveller', false], ['for her alone', true]])) {
-  test(`Kokoro ends while the traveller still speaks and its note, ${what}, waits: a made-up note answering them is not said, and the real one is told`, async () => {
-    const { k, release, bubble } = await kit([ASKS, { ...MADE_UP, heard: 'Where can I eat?' }, TOLD], alone ? NOTHING : {});
-    try {
-      await working(k);
-      k.agent.tap();
-      await until(() => k.agent.live.listening, 5000);
-      k.platform.mic.feed(cat(quiet(0.3), await clip('where-eat')), 16_000);
-      await wait(300);
-      release();
-      await until(() => !k.agent.kokoroWorking, 5000);
-      if (alone) k.agent.live.note(NOTE, 'append');
-      await wait(300);
-      assert.deepEqual([/** @type {any} */ (k.agent.live).c.asked(), notesIn(k).length, k.server.ended()], [false, 0, 1], 'Kokoro is done, its note waits, and they still speak');
-      k.platform.mic.feed(quiet(1), 16_000);
-      await soon(async () => (await words(k)).includes(SAID), 10_000);
-      await wait(1500);
-      assert.deepEqual(await words(k), ['Let me check.', SAID]);
-      assert.ok(!bubble.some((x) => x.includes('closed')), 'not shown');
-      assert.deepEqual([(await madeUps(k)).length, asks(k), notesIn(k).length, setups(k)], [1, [], 1, 1]);
-    } finally {
-      release();
-      await k.done();
-    }
-  });
-}
+// Kokoro has ended, so nothing of it runs, but its note can't go in yet: the traveller speaks.
+test('Kokoro ends while the traveller still speaks and its note waits: a made-up note answering them is not said, and the real one is told', async () => {
+  const { k, release, bubble } = await kit([ASKS, { ...MADE_UP, heard: 'Where can I eat?' }, TOLD]);
+  try {
+    await working(k);
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    k.platform.mic.feed(cat(quiet(0.3), await clip('where-eat')), 16_000);
+    await wait(300);
+    release();
+    await until(() => !k.agent.kokoroWorking, 5000);
+    await wait(300);
+    assert.deepEqual([/** @type {any} */ (k.agent.live).c.asked(), notesIn(k).length, k.server.ended()], [false, 0, 1], 'Kokoro is done, its note waits, and they still speak');
+    k.platform.mic.feed(quiet(1), 16_000);
+    await soon(async () => (await words(k)).includes(SAID), 10_000);
+    await wait(1500);
+    assert.deepEqual(await words(k), ['Let me check.', SAID]);
+    assert.ok(!bubble.some((x) => x.includes('closed')), 'not shown');
+    assert.deepEqual([(await madeUps(k)).length, asks(k), notesIn(k).length, setups(k)], [1, [], 1, 1]);
+  } finally {
+    release();
+    await k.done();
+  }
+});
 
 // Her made-up notes as real Gemini's came, a transcript piece each (2026-12-21: the typed-lookup check's five and the built page's two), with what ran then; the last is a tag split inside its word (not seen).
 for (const [what, runs, pieces, spoken] of /** @type {[string, 'kokoro' | 'call', string[], boolean?][]} */ ([
