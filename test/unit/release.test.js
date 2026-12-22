@@ -16,7 +16,7 @@ import { headersFor, parseHeaders } from '../../scripts/headers.mjs';
 const RELEASE = await readFile(new URL('../../scripts/release.sh', import.meta.url), 'utf8');
 const TOKEN = 'the-token-in-the-file';
 const OURS = ['wrangler.toml', '_redirects', '.assetsignore'];
-/** The check a release ends with, and what it is made of: the real ones. */
+/** The check a release ends with, and what it is made of: the real ones, in the checkout. */
 const CHECK = ['check-site.mjs', 'build-release.mjs', 'headers.mjs'];
 
 /** A stand-in's script: it writes its name and arguments, and what else it is told to, to the log. @param {string} name @param {string} [more] */
@@ -62,6 +62,11 @@ async function standInSite(t, dir) {
   return site;
 }
 
+/**
+ * The check of a release from before its last line named who answered: it says the site serves it, whoever answered.
+ */
+const MUTE_CHECK = "console.log(`${process.argv[2]} serves this release: 5 files, their bytes and headers, and both redirect rules`);\n";
+
 /** @param {import('node:test').TestContext} t */
 async function standInMachine(t) {
   const dir = await mkdtemp(join(tmpdir(), 'annai-release-sh-'));
@@ -78,19 +83,23 @@ async function standInMachine(t) {
   const clean = { PATH: process.env.PATH, HOME: dir, GIT_CONFIG_GLOBAL: '/dev/null' };
   const git = (/** @type {string[]} */ ...args) => execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { env: clean }).toString().trim();
   git('init', '-q', '-b', 'main');
-  await writeFile(join(repo, '.gitignore'), 'node_modules/\n');
-  await writeFile(join(repo, 'index.html'), 'an older release');
-  git('add', '-A');
-  git('commit', '-qm', 'before the files for Cloudflare');
-  const older = git('rev-parse', '--short', 'HEAD');
-  for (const f of OURS) await writeFile(join(repo, f), `${f} as committed`);
-  for (const f of CHECK) await cp(new URL(`../../scripts/${f}`, import.meta.url), join(repo, 'scripts', f));
+  /** @param {Record<string, string>} files @param {string} message */
+  const commit = async (files, message) => {
+    for (const [f, text] of Object.entries(files)) await writeFile(join(repo, f), text);
+    git('add', '-A');
+    git('commit', '-qm', message);
+    return git('rev-parse', '--short', 'HEAD');
+  };
   const shell = { '/': '0', '/index.html': '0' };
-  for (const [f, text] of Object.entries({ '_headers': '/sw.js\n  Cache-Control: no-cache\n', 'sw.js': '// the worker', 'shell.json': JSON.stringify({ files: shell }), 'catalog/plugins.json': '{}', 'plugins-official/README.md': 'plugins' })) await writeFile(join(repo, f), text);
-  await writeFile(join(repo, 'scripts/wrangler/package-lock.json'), '{}');
-  git('add', '-A');
-  git('commit', '-qm', 'now');
-  const now = git('rev-parse', '--short', 'HEAD');
+  const older = await commit({
+    '.gitignore': 'node_modules/\n', 'index.html': 'an older release', 'sw.js': "// an older release's worker", '_headers': '/sw.js\n  Cache-Control: no-cache\n',
+    'shell.json': JSON.stringify({ files: shell }), 'catalog/plugins.json': '{}', 'plugins-official/README.md': 'plugins',
+  }, 'before the files for Cloudflare, and before any check');
+  const mute = await commit({ 'scripts/check-site.mjs': MUTE_CHECK }, 'a check that names nobody');
+  for (const f of CHECK) await cp(new URL(`../../scripts/${f}`, import.meta.url), join(repo, 'scripts', f));
+  const now = await commit({
+    ...Object.fromEntries(OURS.map((f) => [f, `${f} as committed`])), 'index.html': 'the release', 'sw.js': '// the worker', 'scripts/wrangler/package-lock.json': '{}',
+  }, 'now');
 
   for (const name of ['systemctl', 'sync', 'sleep']) await writeFile(join(bin, name), standIn(name), { mode: 0o755 });
   // npm ci puts wrangler there, and its own copy of the lockfile last.
@@ -105,6 +114,8 @@ async function standInMachine(t) {
   assert.ok(!/\/mnt\/|\/srv\/|\/var\/www|:\/\/annai/.test(script), 'no folder of the real machine, nor the real site, is left in the script');
   await writeFile(join(dir, 'release.sh'), script);
   const log = join(dir, 'log');
+  // What the release under way has printed so far.
+  let printed = '';
   /**
    * Runs a release from the folder `from`, and gives its exit code, its output (but for build-release.mjs's line of sizes), the
    * stand-ins' calls and where "current" points.
@@ -115,13 +126,16 @@ async function standInMachine(t) {
     const all = { ...clean, PATH: `${bin}:${process.env.PATH}`, LOG: log, DIR: dir, R: deploy, WANTED: TOKEN, ...env };
     assert.equal(execFileSync('sh', ['-c', 'command -v systemctl'], { env: all }).toString().trim(), join(bin, 'systemctl'), "the test's own systemctl");
     const { code, stdout, stderr } = await new Promise((resolve) => {
-      execFile('sh', [join(dir, 'release.sh'), commit], { env: all, cwd: from }, (error, out, err) => resolve({ code: error ? error.code : 0, stdout: out, stderr: err }));
+      printed = '';
+      const child = execFile('sh', [join(dir, 'release.sh'), commit], { env: all, cwd: from }, (error, out, err) => resolve({ code: error ? error.code : 0, stdout: out, stderr: err }));
+      child.stdout?.on('data', (d) => { printed += d; });
     });
     return { code, stdout: stdout.replace(/^\d+ text files: .*\n/, ''), stderr, calls: (await readFile(log, 'utf8')).split('\n').filter(Boolean), current: await readlink(join(deploy, 'current')) };
   };
   const tokenFile = join(dir, 'token');
   return {
-    older, now, release, git, dir, repo, deploy, installed, tokenFile, site, folder: (/** @type {string} */ c) => join(deploy, 'releases', c),
+    older, mute, now, release, git, dir, repo, deploy, installed, tokenFile, site, folder: (/** @type {string} */ c) => join(deploy, 'releases', c),
+    printed: () => printed,
     /** Names the token's file, as the machine would. */
     async nameToken(/** @type {string} */ text = `${TOKEN}\n`) {
       await writeFile(tokenFile, text);
@@ -132,6 +146,10 @@ async function standInMachine(t) {
 
 /** What the check says when the site serves the release. @param {{ site: { address: string } }} m @param {string} by */
 const serves = (m, by) => `${m.site.address} serves this release: 5 files, their bytes and headers, and both redirect rules (answered by ${by})\n`;
+/** The line a release prints before it looks. @param {string} c */
+const asking = (c) => `Asking annai.guide for ${c}, up to about a minute\n`;
+/** The command a release gives to look again. @param {{ repo: string, site: { address: string }, folder: (c: string) => string }} m @param {string} c */
+const lookAgain = (m, c) => `node ${m.repo}/scripts/check-site.mjs ${m.site.address} ${m.folder(c)}`;
 /** How many seconds a release waited. @param {string[]} calls */
 const slept = (calls) => calls.reduce((sum, c) => sum + (c.startsWith('sleep ') ? Number(c.slice(6)) : 0), 0);
 const RESTARTS = ['systemctl restart annai-site annai-relay', 'systemctl try-restart annai-trace'];
@@ -161,7 +179,7 @@ test('with a token, the release goes up from its own folder before home switches
   assert.deepEqual(r.calls, ['sync ', 'sync ', `wrangler deploy --config ${m.folder(m.now)}/wrangler.toml`, 'while current is releases/before', 'with the token', 'no log file', 'sync ', ...RESTARTS]);
   for (const f of OURS) assert.equal(await readFile(join(m.folder(m.now), f), 'utf8'), `${f} as committed`);
   assert.equal(r.current, `releases/${m.now}`);
-  assert.equal(r.stdout, `${serves(m, 'cloudflare')}annai.guide now serves ${m.now}, checked\n`);
+  assert.equal(r.stdout, `${asking(m.now)}${serves(m, 'cloudflare')}annai.guide now serves ${m.now}, checked\n`);
   assert.equal(r.stderr, '');
   assert.ok(!`${r.stdout}${r.stderr}${r.calls.join('\n')}`.includes(TOKEN));
 });
@@ -171,13 +189,21 @@ test('the site is asked once home has the release, and while it still serves the
   await m.nameToken();
   /** @type {Set<string>} */
   const home = new Set();
-  m.site.by = () => { home.add(readlinkSync(join(m.deploy, 'current'))); return 'cloudflare'; };
+  /** @type {Set<string>} */
+  const said = new Set();
+  m.site.by = () => {
+    home.add(readlinkSync(join(m.deploy, 'current')));
+    said.add(m.printed().replace(/^\d+ text files: .*\n/, ''));
+    return 'cloudflare';
+  };
   // Right only once the whole minute is over: the last look counts too.
   m.site.late = 4;
   const r = await m.release(m.now);
-  assert.deepEqual([r.code, r.stderr, r.stdout], [0, '', `${serves(m, 'cloudflare')}annai.guide now serves ${m.now}, checked\n`]);
+  assert.deepEqual([r.code, r.stderr, r.stdout], [0, '', `${asking(m.now)}${serves(m, 'cloudflare')}annai.guide now serves ${m.now}, checked\n`]);
   assert.deepEqual(r.calls.slice(-6), [...RESTARTS, 'sleep 5', 'sleep 10', 'sleep 15', 'sleep 30']);
   assert.deepEqual([...home], [`releases/${m.now}`]);
+  // Every time the site was asked, the release had said it was asking, and nothing of what it found yet.
+  assert.deepEqual([...said], [asking(m.now)]);
 });
 
 test('a site that still differs after a minute is said to: what differs, that nothing was undone, and what to do', async (t) => {
@@ -185,11 +211,12 @@ test('a site that still differs after a minute is said to: what differs, that no
   await m.nameToken();
   m.site.late = Infinity;
   const r = await m.release(m.now);
-  assert.deepEqual([r.code, r.stdout, r.current], [3, '', `releases/${m.now}`]);
+  assert.deepEqual([r.code, r.stdout, r.current], [3, asking(m.now), `releases/${m.now}`]);
   assert.equal(r.stderr, `/sw.js: other bytes than this release's (20, not 13)\n`
     + `${m.site.address} differs from this release in 1 place(s) (answered by cloudflare)\n`
     + `annai.guide still differs from ${m.now} a minute after the upload, as listed above. Cloudflare took the upload and home serves ${m.now}: nothing was undone.\n`
-    + `Look again: node ${m.folder(m.now)}/scripts/check-site.mjs ${m.site.address}. If it still differs, release ${m.now} again, or an earlier release to put both back.\n`);
+    + `Look again: ${lookAgain(m, m.now)}\n`
+    + `If it still differs, release ${m.now} again, or an earlier release to put both back.\n`);
   assert.equal(slept(r.calls), 60);
 });
 
@@ -199,7 +226,7 @@ test('a name that leads home at first, as from a resolver that gives an old addr
   // The first look asks for five files, "/" and the share.
   m.site.by = () => (m.site.asked <= 7 ? null : 'cloudflare');
   const r = await m.release(m.now);
-  assert.deepEqual([r.code, r.stderr, r.stdout], [0, '', `${serves(m, 'cloudflare')}annai.guide now serves ${m.now}, checked\n`]);
+  assert.deepEqual([r.code, r.stderr, r.stdout], [0, '', `${asking(m.now)}${serves(m, 'cloudflare')}annai.guide now serves ${m.now}, checked\n`]);
   assert.equal(m.site.asked, 14);
   assert.equal(slept(r.calls), 5);
 });
@@ -208,15 +235,15 @@ test('a look that did not reach Cloudflare, or not with every answer, is no chec
   const m = await standInMachine(t);
   await m.nameToken();
   const unchecked = `What Cloudflare serves was not checked: the look above doesn't say that every answer was Cloudflare's. Cloudflare took the upload and home serves ${m.now}.\n`
-    + `Look again later: node ${m.folder(m.now)}/scripts/check-site.mjs ${m.site.address}\n`;
+    + `Look again later: ${lookAgain(m, m.now)}\n`;
   // Home answers: it serves the release too, so the look finds nothing wrong.
   m.site.by = () => null;
   const home = await m.release(m.now);
-  assert.deepEqual([home.code, home.stdout, home.stderr, home.current], [3, '', `${serves(m, 'an unnamed server')}${unchecked}`, `releases/${m.now}`]);
+  assert.deepEqual([home.code, home.stdout, home.stderr, home.current], [3, asking(m.now), `${serves(m, 'an unnamed server')}${unchecked}`, `releases/${m.now}`]);
   assert.equal(slept(home.calls), 60);
   m.site.by = (path) => (path === '/shell.json' ? null : 'cloudflare');
   const mixed = await m.release(m.now);
-  assert.deepEqual([mixed.code, mixed.stdout, mixed.stderr], [3, '', `${serves(m, 'cloudflare and an unnamed server')}${unchecked}`]);
+  assert.deepEqual([mixed.code, mixed.stdout, mixed.stderr], [3, asking(m.now), `${serves(m, 'cloudflare and an unnamed server')}${unchecked}`]);
   m.site.by = () => 'nginx';
   m.site.late = Infinity;
   const other = await m.release(m.now);
@@ -225,7 +252,7 @@ test('a look that did not reach Cloudflare, or not with every answer, is no chec
   // No answer at all.
   await m.site.close();
   const none = await m.release(m.now);
-  assert.deepEqual([none.code, none.stdout], [3, '']);
+  assert.deepEqual([none.code, none.stdout], [3, asking(m.now)]);
   assert.ok(none.stderr.startsWith(`${m.site.address} could not be checked: `) && none.stderr.endsWith(unchecked), none.stderr);
   assert.equal(slept(none.calls), 60);
 });
@@ -366,18 +393,26 @@ test('wrangler is installed when it is not there or its lockfile is newer, and a
   assert.ok(!failed.calls.some((c) => /^(?:wrangler|systemctl)/.test(c)));
 });
 
-test('going back to a release from before the files for Cloudflare takes it there too, with the ones of this checkout', async (t) => {
+test('going back to an earlier release is checked like any other, whether its own check names nobody or it has none, and takes it to Cloudflare with this checkout\'s files for it', async (t) => {
   const m = await standInMachine(t);
   await m.nameToken();
   await m.release(m.now);
-  const asked = m.site.asked;
-  const r = await m.release(m.older);
-  // It holds no check of its own, and it says so.
-  assert.deepEqual([r.code, r.stdout, r.stderr], [3, '', `What Cloudflare serves was not checked: ${m.older} is from before scripts/check-site.mjs. Cloudflare took the upload and home serves ${m.older}.\n`]);
-  assert.equal(m.site.asked, asked);
-  assert.ok(r.calls.includes(`wrangler deploy --config ${m.folder(m.older)}/wrangler.toml`));
-  for (const f of OURS) assert.equal(await readFile(join(m.folder(m.older), f), 'utf8'), `${f} as committed`);
-  assert.equal(r.current, `releases/${m.older}`);
+  for (const c of [m.mute, m.older]) {
+    const r = await m.release(c);
+    assert.deepEqual([r.code, r.stderr, r.stdout, r.current], [0, '', `${asking(c)}${serves(m, 'cloudflare')}annai.guide now serves ${c}, checked\n`, `releases/${c}`], c);
+    assert.ok(r.calls.includes(`wrangler deploy --config ${m.folder(c)}/wrangler.toml`), c);
+    for (const f of OURS) assert.equal(await readFile(join(m.folder(c), f), 'utf8'), `${f} as committed`);
+    assert.equal(slept(r.calls), 0, c);
+  }
+  // The command it gives to look again is this checkout's check, told the older release's folder; typed as it stands, it answers.
+  m.site.by = () => null;
+  const home = await m.release(m.older);
+  assert.equal(home.code, 3);
+  assert.ok(home.stderr.endsWith(`\nLook again later: ${lookAgain(m, m.older)}\n`), home.stderr);
+  const typed = await new Promise((resolve) => {
+    execFile('sh', ['-c', lookAgain(m, m.older)], (error, out, err) => resolve({ code: error ? error.code : 0, out, err }));
+  });
+  assert.deepEqual(typed, { code: 0, out: serves(m, 'an unnamed server'), err: '' });
   // With no token, an older release's folder stays as it was unpacked.
   const other = await standInMachine(t);
   await other.release(other.older);

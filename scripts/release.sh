@@ -6,8 +6,8 @@
 # keeps the last 5 releases. It stops before switching when the release's stamps don't match its files (phones would not
 # install it), and when an official plugin changed under a version already released.
 # annai.guide is served by Cloudflare; "current" is the copy at home, the way back. Before the switch the release goes up to Cloudflare
-# from the same folder, and after it annai.guide is asked for every file of the release. Without the file that holds Cloudflare's token
-# (README, "Deploying") the release is home's alone, and says so.
+# from the same folder, and after it annai.guide is asked for every file of the release. With no token file named (git config
+# annai.cloudflareTokenFile; README, "Deploying") the release is home's alone, and says so.
 # Exits 0 when all that is done; 3 when Cloudflare and home both have the release but annai.guide wasn't seen to serve it; with any other
 # code it stopped before it was done, and says why (2 is tar's own, for a release it couldn't unpack).
 # /usr/local/sbin/annai-release is a link to this file.
@@ -88,18 +88,17 @@ if [ -z "$token_file" ]; then
   exit 0
 fi
 both="Cloudflare took the upload and home serves $c"
-check=$R/releases/$c/scripts/check-site.mjs
-if [ ! -f "$check" ]; then
-  echo "What Cloudflare serves was not checked: $c is from before scripts/check-site.mjs. $both." >&2
-  exit 3
-fi
-# Looked at again, for a minute, until every answer is Cloudflare's and right. One of its locations can serve the release before for some
-# seconds after an upload (seen 2026-12-22); 99% of such changes reach every machine of theirs in 2.29 s (blog.cloudflare.com, "Details of
-# the Cloudflare outage on July 2, 2019"), so what differs after a minute is no delay. And a resolver can give out annai.guide's old
-# address once more after its time is up, and only then ask for the new one (seen the same day).
+# This checkout's check, told the release's folder, for every release: an older one's own check may name nobody, or not be there.
+check=$REPO/scripts/check-site.mjs
+folder=$R/releases/$c
+# Looked at again, with a minute of waits in all, until every answer is Cloudflare's and right. One of its locations can serve the release
+# before for some seconds after an upload (seen 2026-12-22); 99% of such changes reach every machine of theirs in 2.29 s
+# (blog.cloudflare.com, "Details of the Cloudflare outage on July 2, 2019"), so what differs after a minute is no delay. And a resolver can
+# give out annai.guide's old address once more after its time is up, and only then ask for the new one (seen the same day).
+echo "Asking annai.guide for $c, up to about a minute"
 for wait in 5 10 15 30 0; do
   code=0
-  said=$(node "$check" "$SITE" 2>&1) || code=$?
+  said=$(node "$check" "$SITE" "$folder" 2>&1) || code=$?
   case "$code $said" in
     "0 "*"(answered by cloudflare)"*)
       printf '%s\n' "$said"
@@ -109,12 +108,14 @@ for wait in 5 10 15 30 0; do
   sleep "$wait"
 done
 printf '%s\n' "$said" >&2
+# The command to look again ends its line: a full stop after the folder would be read as part of its name.
 case "$code $said" in
   "1 "*"(answered by cloudflare)"*)
     echo "annai.guide still differs from $c a minute after the upload, as listed above. $both: nothing was undone." >&2
-    echo "Look again: node $check $SITE. If it still differs, release $c again, or an earlier release to put both back." >&2 ;;
+    echo "Look again: node $check $SITE $folder" >&2
+    echo "If it still differs, release $c again, or an earlier release to put both back." >&2 ;;
   *)
     echo "What Cloudflare serves was not checked: the look above doesn't say that every answer was Cloudflare's. $both." >&2
-    echo "Look again later: node $check $SITE" >&2 ;;
+    echo "Look again later: node $check $SITE $folder" >&2 ;;
 esac
 exit 3
