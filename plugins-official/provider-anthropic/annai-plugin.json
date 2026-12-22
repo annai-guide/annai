@@ -15,6 +15,7 @@
     "baseUrl": "https://api.anthropic.com",
     "key": "required",
     "keyUrl": "https://platform.claude.com/settings/keys",
+    "note": "annai recommends Claude Sonnet 5.6 for Main. Preparing a day with it costs about $0.70, about 3 to 4 times as much as with Claude Sonnet 5.5, for a fuller day. To spend less, choose Sonnet 5.5 for Main in Settings → Models.",
     "abilities": {
       "chat": {
         "kind": "chat",
@@ -568,7 +569,7 @@
     "roles": {
       "recommended": {
         "main": [
-          "claude-sonnet-5-5"
+          "claude-sonnet-5-6"
         ],
         "utility": [
           "claude-haiku-5-5"

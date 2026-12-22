@@ -371,7 +371,7 @@ test('the notes carry what annai did with the languages: the setup frame\'s hint
 test('the Kokoro a real scenario ran with is in its record and in the report line, so --kokoro gemini is not read as a real Kokoro', () => {
   assert.equal(kokoroUsed({ standIn: true, real: {} }), 'Claude Opus 5.5');
   assert.equal(kokoroUsed({ standIn: true, real: { model: 'opus' } }), 'Claude Opus 5.5');
-  assert.equal(kokoroUsed({ standIn: true, real: { model: 'sonnet' } }), 'Claude Sonnet 5.5');
+  assert.equal(kokoroUsed({ standIn: true, real: { model: 'sonnet' } }), 'Claude Sonnet 5.6');
   assert.equal(kokoroUsed({ standIn: false, real: { model: 'sonnet' } }), "Gemini's chat model", '--kokoro gemini with a key: no stand-in sets the real one up');
   assert.equal(kokoroUsed({ standIn: false }), "Gemini's chat model");
   const r = spoke('sure', 'Sure.', 'Great.', { model: { requests: 0, capped: false, kokoro: kokoroUsed({ standIn: false, real: {} }) } });

@@ -10,7 +10,8 @@ import { callOnce } from '../../src/core/llm/call.js';
 import { sse } from '../../src/core/llm/sse.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { createLlm } from '../../src/core/llm/service.js';
-import { koeWay } from '../../src/core/llm/fallback.js';
+import { koeWay, levelOf } from '../../src/core/llm/fallback.js';
+import { levelPatch } from '../../src/core/llm/reasoning.js';
 import { encodeWav } from '../../src/core/voice/pcm.js';
 import { hostKit } from './package-kit.js';
 import { officialManifests, official } from './provider-kit.js';
@@ -200,10 +201,10 @@ test("Anthropic's Claude 5.5 models ask for their thinking summarized at every l
   }
 });
 
-test("Claude Opus 5.6 and Sonnet 5.6 send each level's effort and no thinking field, and have no off; the recommended models stay 5.5 (claude-rest)", async () => {
+test("Claude Opus 5.6 and Sonnet 5.6 send each level's effort and no thinking field, and have no off (claude-rest)", async () => {
   // The real API, 2026-12-21: every level answers 200 on both; thinking disabled or between_tools is a 400. With no thinking field they
   // stream an empty thinking piece about every 1.25 s, which annai's wait counts; a summary would come only once the think is over.
-  const { abilities, roles } = (await official('provider-anthropic')).provider;
+  const { abilities } = (await official('provider-anthropic')).provider;
   const byId = Object.fromEntries((abilities.chat.models ?? []).map((m) => [m.providerId, m]));
   const effort = (/** @type {string} */ x) => ({ output_config: { effort: x } });
   const prices = { 'claude-sonnet': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5, cacheWrite1h: 4 }, 'claude-opus': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5, cacheWrite1h: 8 } };
@@ -216,7 +217,49 @@ test("Claude Opus 5.6 and Sonnet 5.6 send each level's effort and no thinking fi
     const { providerId: _id, name: _name, reasoning: _levels, ...before } = byId[`${line}-5-5`];
     assert.deepEqual(rest, before, providerId);
   }
-  assert.deepEqual(roles, { recommended: { main: ['claude-sonnet-5-5'], utility: ['claude-haiku-5-5'], decide: ['claude-haiku-5-5'] } });
+});
+
+// The user's pick, 2026-12-21: "Yes, recommend 5.6 (Recommended)", whose text said 5.5 stays in the list as the cheaper choice; nobody's chosen model changes by itself.
+test('Anthropic recommends Claude Sonnet 5.6 for Main: a new traveller gets it there, named as costing money, at a level it has', async () => {
+  const { addProvider } = await import('../../src/core/llm/providers.js');
+  const k = await hostKit();
+  const src = await official('provider-anthropic');
+  assert.deepEqual(src.provider.roles, { recommended: { main: ['claude-sonnet-5-6'], utility: ['claude-haiku-5-5'], decide: ['claude-haiku-5-5'] } });
+  /** @type {Record<string, string>} */
+  const costs = {};
+  await addProvider({ ws: k.ws, store: k.store }, src, { costs });
+  assert.deepEqual(costs, { main: 'Claude Sonnet 5.6', utility: 'Claude Haiku 5.5', decide: 'Claude Haiku 5.5' });
+  const cfg = await readConfig(k.ws);
+  const { reasoning } = modelOf(cfg.models[cfg.roles.main.models[0]]);
+  assert.equal(levelOf(cfg, 'main'), 'medium');
+  assert.ok(Object.hasOwn(reasoning, 'medium'), 'its own level, not the nearest');
+  assert.deepEqual(levelPatch(reasoning, 'medium'), { output_config: { effort: 'medium' } });
+  assert.deepEqual(levelPatch(reasoning, 'off'), { output_config: { effort: 'low' } }, 'a Main left at off, which 5.6 has not, asks for the least it takes');
+});
+
+test('an install that took the recommended Claude Sonnet 5.5 keeps every role through the update that recommends 5.6, which joins none; the tap changes Main alone, at the level it had', async () => {
+  const { addProvider, syncProviders, useSuggestion } = await import('../../src/core/llm/providers.js');
+  const k = await hostKit();
+  const now = await official('provider-anthropic');
+  const before = /** @type {any} */ (structuredClone(now));
+  before.version = '1.2.2';
+  before.provider.abilities.chat.models = before.provider.abilities.chat.models.filter((/** @type {any} */ m) => m.providerId.endsWith('-5-5'));
+  before.provider.roles.recommended.main = ['claude-sonnet-5-5'];
+  const id = await addProvider({ ws: k.ws, store: k.store }, before, { roles: 'recommended' });
+  const took = await readConfig(k.ws);
+  const idsOf = (/** @type {any} */ cfg, /** @type {string} */ role) => cfg.roles[role].models.map((/** @type {string} */ m) => modelOf(cfg.models[m]).providerId);
+  assert.deepEqual(idsOf(took, 'main'), ['claude-sonnet-5-5']);
+  // Koe on a chat model of hers, and Main's level changed: both the traveller's own.
+  await saveRoles(k.ws, { ...took.roles, main: { ...took.roles.main, level: 'high' }, 'koe-classic': { models: took.roles.utility.models, level: 'low' } });
+  const { roles } = await readConfig(k.ws);
+  assert.equal(await syncProviders({ ws: k.ws }, [now]), 1);
+  const updated = await readConfig(k.ws);
+  assert.deepEqual(updated.roles, roles);
+  assert.ok(Object.values(updated.models).some((m) => modelOf(m).providerId === 'claude-sonnet-5-6'), 'listed, to choose');
+  await useSuggestion({ ws: k.ws }, id, now, 'recommended');
+  const tapped = await readConfig(k.ws);
+  assert.deepEqual([idsOf(tapped, 'main'), tapped.roles.main.level], [['claude-sonnet-5-6'], 'high']);
+  assert.deepEqual({ ...tapped.roles, main: null }, { ...roles, main: null }, "Koe's, utility's and quick decision's stay");
 });
 
 test("annai's Anthropic provider asks for tool values as they are written at its own address; not at another one the user set, nor does the Custom provider, and web tools never carry the field (claude-rest)", async () => {

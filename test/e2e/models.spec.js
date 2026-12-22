@@ -119,6 +119,8 @@ test("Opus from Anthropic and from OpenRouter are told apart by their provider's
     await waitForServiceWorker(page);
     for (const [provider, path] of [['Anthropic', '/anthropic'], ['OpenRouter', '/api/v1']]) {
       await pickProvider(page, provider);
+      // Anthropic's page says what a day with its recommended main model costs, above the button that takes it (the user, 2026-12-21).
+      if (provider === 'Anthropic') await expect(page.getByText(/recommends Claude Sonnet 5\.6 for Main.*\$0\.70/)).toBeVisible();
       await page.getByLabel('Address', { exact: true }).fill(`${llm.origin}${path}`);
       await page.getByLabel('API key').fill(`sk-test-${provider.toLowerCase()}`);
       await page.getByRole('button', { name: 'Save' }).click();
@@ -133,7 +135,7 @@ test("Opus from Anthropic and from OpenRouter are told apart by their provider's
     // Main had Anthropic's recommended model: OpenRouter's Opus goes first, then Anthropic's. Each change draws Models again: the next
     // choice waits for it.
     const main = page.locator('.role', { has: page.getByRole('heading', { name: 'Main: talks with you' }) });
-    await page.getByRole('button', { name: 'Remove Anthropic / Claude Sonnet 5.5 from main' }).click();
+    await page.getByRole('button', { name: 'Remove Anthropic / Claude Sonnet 5.6 from main' }).click();
     await expect(main.locator('.role-item')).toHaveCount(0);
     for (const m of [router, anthropic]) {
       await pick.selectOption({ label: m });

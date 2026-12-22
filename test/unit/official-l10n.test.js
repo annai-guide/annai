@@ -280,6 +280,27 @@ test("a model's own fetch tool is named with the word the screen's own fetch row
   }
 });
 
+// The user's pick, 2026-12-21: "about 3 to 4 times the cost. The page and the README state the cost, and 5.5 stays in the list as the cheaper choice."
+test("Anthropic's page says, in each language annai ships, which main model it recommends, what preparing a day with it costs, and the cheaper one", async () => {
+  const m = JSON.parse(await readFile(new URL('../../plugins-official/provider-anthropic/annai-plugin.json', import.meta.url), 'utf8'));
+  const { roles, abilities, note } = m.provider;
+  const nameOf = (/** @type {string} */ id) => abilities.chat.models.find((/** @type {any} */ x) => x.providerId === id).name;
+  const says = (/** @type {string} */ tag, /** @type {string} */ words) => {
+    assert.ok(words.includes(nameOf(roles.recommended.main[0])), `${tag}: the one it recommends`);
+    assert.match(words, /0\.7/, `${tag}: what a day costs`);
+    assert.match(words, /3\D{1,5}4/, `${tag}: 3 to 4 times`);
+    assert.ok(words.includes(nameOf('claude-sonnet-5-5')), `${tag}: the cheaper one, still listed`);
+  };
+  says('en', note ?? '');
+  for (const tag of /** @type {const} */ (['ja', 'zh-Hans', 'zh-Hant'])) {
+    setWords(tag, {});
+    const bytes = utf8(await readFile(new URL(`../../catalog/l10n/${tag}/provider-anthropic.json`, import.meta.url), 'utf8'));
+    const words = valueAt(wordsOf(m, () => bytes, { tag, official: true }).manifest, 'provider.note');
+    assert.match(words, /[\u3040-\u30ff\u4e00-\u9fff]/u, tag);
+    says(tag, words);
+  }
+});
+
 // Settings → Tools (and the Trace's switches) read a tool's name from its plugin's running words, else its stored ones, and never wait for a
 // plugin to start: one that hangs starting (10 s each, one after another) would hold both screens. Here `ready` never settles.
 test("Settings → Tools names a model's own tool from its plugin's stored words and waits for no plugin to start; a running plugin's words are used as they are", async () => {

@@ -134,7 +134,7 @@ export const SCENARIOS = {
 };
 
 /**
- * Koe's own words in Japanese (2026-11-14 and the languages build of 2026-11-17), and English counterparts. With a real Kokoro (Claude Opus 5.5, or Sonnet 5.5 with
+ * Koe's own words in Japanese (2026-11-14 and the languages build of 2026-11-17), and English counterparts. With a real Kokoro (Claude Opus 5.5, or Sonnet 5.6 with
  * --real-model sonnet) behind a live Koe on Gemini Live: relay-fact's two questions (Koe's hold-on words, the language of Kokoro's notes and Koe's saying of them),
  * the typed greeting and request (real-typed-live is the English one), and a spoken "Stop." over Kokoro's note (real-stop: cut-note-stop with a real Kokoro's own
  * note). With the stand-in Kokoro: a request Koe does with its own tools (relay-stop-request's, in Japanese: its line before a tool) and the filler trap
