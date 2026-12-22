@@ -241,14 +241,13 @@ test('a look that did not reach Cloudflare, or not with every answer, is no chec
   const home = await m.release(m.now);
   assert.deepEqual([home.code, home.stdout, home.stderr, home.current], [3, asking(m.now), `${serves(m, 'an unnamed server')}${unchecked}`, `releases/${m.now}`]);
   assert.equal(slept(home.calls), 60);
-  m.site.by = (path) => (path === '/shell.json' ? null : 'cloudflare');
+  m.site.by = (path) => (path === '/shell.json' ? 'nginx' : 'cloudflare');
   const mixed = await m.release(m.now);
-  assert.deepEqual([mixed.code, mixed.stdout, mixed.stderr], [3, asking(m.now), `${serves(m, 'an unnamed server and cloudflare')}${unchecked}`]);
-  m.site.by = () => 'nginx';
+  assert.deepEqual([mixed.code, mixed.stdout, mixed.stderr], [3, asking(m.now), `${serves(m, 'cloudflare and nginx')}${unchecked}`]);
   m.site.late = Infinity;
   const other = await m.release(m.now);
   assert.equal(other.code, 3);
-  assert.ok(other.stderr.endsWith(`differs from this release in 1 place(s) (answered by nginx)\n${unchecked}`), other.stderr);
+  assert.ok(other.stderr.endsWith(`differs from this release in 1 place(s) (answered by cloudflare and nginx)\n${unchecked}`), other.stderr);
   // No answer at all.
   await m.site.close();
   const none = await m.release(m.now);

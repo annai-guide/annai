@@ -14,9 +14,9 @@ import { fileURLToPath } from 'node:url';
 import { shipped } from './build-release.mjs';
 import { parseHeaders, headersFor } from './headers.mjs';
 
-// How many files are asked at once. One after another, a look at annai.guide's 501 files took 17 to 28 s; a quarter of them at each of
-// 8, 12, 16 and 24 at once made that about 4.8, 3.1, 2.8 and 2.0 s for a whole look, and a whole look at 24 then took 1.9 s (measured
-// 2026-12-22 on the machine that releases).
+// How many files are asked at once. A look at annai.guide took 17 to 28 s one after another, and about 4.8, 3.1, 2.8 and 2.0 s at 8, 12,
+// 16 and 24 at once (reckoned from a quarter of the files at each); a whole look at 24 then took 1.9 s (2026-12-22, from the machine that
+// releases).
 const AT_ONCE = 24;
 
 /**

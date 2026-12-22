@@ -236,8 +236,11 @@ code 3: Cloudflare and home both have the release, and nothing is undone by itse
 
 The copy at home is the way back: with annai.guide's DNS record pointed there, it serves the same release
 (while the name points to Cloudflare, home's own certificate for it can't renew by itself, so check the
-certificate before pointing the record back). Until the record points to Cloudflare again, release at home
-alone (below). The copy is a folder with a brotli form of each text file annai fetches written beside that file
+certificate before pointing the record home). Until the record points to Cloudflare again, release as always:
+it goes to both, so pointing the record back needs nothing more, and it ends with exit code 3, since home
+answers. If you released at home alone meanwhile (below), name the token's file again and release once more
+before that: Cloudflare keeps the release it had, and visitors would go back to it. The copy is a folder with
+a brotli form of each text file annai fetches written beside that file
 (`node scripts/build-release.mjs <dir>`), served by `node scripts/serve.mjs --port <port>` (which sends
 `x.br` when the browser takes brotli, and applies the `_headers` rules as Cloudflare does: a header two rules
 set is joined, and `! Name` detaches one) behind an HTTPS reverse proxy, and a `current` link is switched to

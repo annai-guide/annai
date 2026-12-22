@@ -114,9 +114,15 @@ test('told a release folder it compares with that one, whatever folder it stands
   const other = await release(t);
   other.files['src/app.js'] = '// the app of another release';
   await writeFile(join(other.dir, 'src/app.js'), other.files['src/app.js']);
+  // Its own list of files and its own header rules, too.
+  other.files['src/more.js'] = '// a file only that release has';
+  await writeFile(join(other.dir, 'src/more.js'), other.files['src/more.js']);
+  other.files['shell.json'] = other.files['shell.json'].replace('"/src/app.js"', '"/src/more.js":"0","/src/app.js"');
+  await writeFile(join(other.dir, 'shell.json'), other.files['shell.json']);
+  await writeFile(join(other.dir, '_headers'), '/sw.js\n  Cache-Control: no-store\n');
   let asked = 0;
   const origin = await serve(t, other, () => { asked++; return false; });
-  assert.deepEqual(await check(own.dir, origin, other.dir), { code: 0, out: `${origin} serves this release: 8 files, their bytes and headers, and both redirect rules (answered by an unnamed server)\n`, err: '' });
+  assert.deepEqual(await check(own.dir, origin, other.dir), { code: 0, out: `${origin} serves this release: 9 files, their bytes and headers, and both redirect rules (answered by an unnamed server)\n`, err: '' });
   assert.equal((await check(own.dir, origin)).code, 1, "with no folder named, it is the script's own");
   asked = 0;
   // A folder of a release without its list of files, as one typed one level too high.
@@ -171,4 +177,12 @@ test('an address that does not answer is no difference: the check says it could 
   assert.match(err, /^http:\/\/127\.0\.0\.1:9 could not be checked: /);
   assert.match((await check(dir, '127.0.0.1:9')).err, /^https:\/\/127\.0\.0\.1:9 could not be checked: /, 'an address typed without its scheme is an https one');
   assert.equal((await check(dir)).code, 2, 'no address');
+});
+
+test('one answer cut off among several: the check could not look, and never says the rest serves the release', async (t) => {
+  const r = await release(t);
+  const origin = await serve(t, r, (path, res) => { if (path === '/src/app.js') res.destroy(); return res.destroyed; });
+  const { code, out, err } = await check(r.dir, origin);
+  assert.deepEqual([code, out], [2, '']);
+  assert.match(err, / could not be checked: /);
 });
