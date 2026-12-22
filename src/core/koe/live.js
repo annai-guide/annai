@@ -2317,9 +2317,9 @@ export class LiveKoe {
     this.#now(n.text, 'note').catch(() => {});
   }
 
-  /** A new connection with the handle (fresh: without), the conversation going on; the old one's close sent first, not awaited (a margin that held in 34 of 34 moves, 2026-12-06), as Gemini refuses a resume beside it (3 of 3, 2026-11-30). @param {string} why @param {{ fresh?: boolean, spell?: boolean }} [o] spell: false: the quiet spell isn't begun again @returns {Promise<boolean>} */
-  async #reconnect(why, { fresh = false, spell = true } = {}) {
-    if (!fresh) this.#again(); // a fresh one gets the text in flight again from #silent, alone: its notes stay in flight
+  /** A new connection with the handle (fresh: without), the conversation going on; the old one's close sent first, not awaited (a margin that held in 34 of 34 moves, 2026-12-06), as Gemini refuses a resume beside it (3 of 3, 2026-11-30). @param {string} why @param {{ fresh?: boolean, spell?: boolean, again?: boolean }} [o] spell: false: the quiet spell isn't begun again; again: the notes in flight go back to wait (#again) @returns {Promise<boolean>} */
+  async #reconnect(why, { fresh = false, spell = true, again = !fresh } = {}) {
+    if (again) this.#again(); // a fresh one gets the text in flight again from #silent, alone: its notes stay in flight
     this.#hold();
     const old = this.#s;
     // Its latest handle is the session's now, as at a drop (#closed), for a close during the move too (close()); a fresh move keeps none.
@@ -2368,13 +2368,14 @@ export class LiveKoe {
     this.#s = null; // what is said meanwhile waits
     const n = ++this.#tries;
     const gen = this.#gen;
+    const first = this.#owed.sent[0];
     const link = kind !== 'auth' && kind !== 'not-found'; // else the provider's own close
     if (link && n <= 3) {
       await new Promise((r) => setTimeout(r, (250 * 2 ** (n - 1) * (this.c.secondMs ?? 1000)) / 1000));
-      // An open still waiting for annai's voice (#connect) ends first: it sets the model to ask for. Awaited after the backoff: where the voice outlasts that, #again runs before what
-      // waited for the open goes on, so an immediate note (#now) goes in once.
+      // An open still waiting for annai's voice (#connect) ends first: it sets the model to ask for.
       await this.#opening;
-      if (gen === this.#gen && (await this.#reconnect(why))) {
+      // An urgent note that came since the drop (#now) stays in flight: its text waits for the new connection (#waiting), and put back it would go in twice.
+      if (gen === this.#gen && (await this.#reconnect(why, { again: first === this.#owed.sent[0] }))) {
         this.c.llm.bench?.clear(/** @type {string} */ (this.modelId));
         return;
       }

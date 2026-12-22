@@ -1446,6 +1446,84 @@ test("Kokoro's immediate note opens a session that waits for a reminder of annai
   }
 });
 
+// An urgent note or watch that comes in a drop's gap, before annai's try to connect again (250 ms after a first drop), is sent on the connection that comes, and not put back to wait as one that went in
+// before the drop is: put back too, it was said twice. The gap is met in an open session, or as a session that opens for it stops waiting for annai's own voice.
+const immediate = (/** @type {any} */ k) => k.agent.channel.send('kokoro', NOTE, 'immediate', 'tool', undefined, undefined, FOR_USER);
+const URGENT = { kind: 'trigger', urgent: true, text: 'The gate closes in ten minutes.', fallbacks: [{ title: 'Gate', text: 'The gate closes in ten minutes.' }] };
+/** A session that listens drops, and this comes as annai has seen it, in the same moment. @param {any} k @param {(k: any) => void} comes */
+async function dropsListening(k, comes) {
+  k.agent.tap();
+  await until(() => k.agent.live.listening, 10_000);
+  const seen = k.sessions.at(-1).closed.then(() => comes(k)); // after LiveKoe's own, asked for first
+  k.server.close(1001, 'Connection lost.');
+  await seen;
+}
+for (const [what, urgent, line] of /** @type {[string, (k: any) => void, string][]} */ ([
+  ["Kokoro's immediate note", immediate, SAID],
+  ['an urgent watch', (k) => k.agent.live.wake({ ...URGENT, fallbacks: [...URGENT.fallbacks] }), 'The gate closes in ten minutes.'],
+])) {
+  for (const waits of [false, true]) {
+    test(`${what} ${waits ? "opens a session that waits for a reminder of annai's own, the link drops, and the reminder ends in the drop's gap" : "comes in the gap of an open session's link drop"}: it goes into the session that comes back, and is said, once`, async () => {
+      const k = await liveKit([{ said: line, audio: tone(0.2) }], { agent: { secondMs: 1000 } });
+      try {
+        await k.voice.unlock();
+        if (waits) {
+          const r = reminderAsItConnects(k);
+          urgent(k);
+          await until(() => r.made === 1 && setups(k).length === 1, 5000);
+          await wait(200);
+          k.server.close(1001, 'Connection lost.');
+          await until(() => r.dropped === 1, 5000);
+          await heardWhole(r);
+        } else await dropsListening(k, urgent);
+        assert.equal(setups(k).length, 1, 'in the gap: no try yet');
+        await soon(() => spoke(k, line), 10_000);
+        await wait(2000);
+        assert.deepEqual(setups(k), ['fresh', 'resume']);
+        assert.equal(textsIn(k).length, 1, 'in once');
+        assert.equal((await k.events(['out.speak'])).length, 1, 'said once');
+        assert.deepEqual(await shown(k), [], 'and not shown too');
+      } finally {
+        await end(k);
+      }
+    });
+  }
+}
+
+// It is urgent there too: first, whatever waits, the microphone deaf until she has said it, and on a silent card at a Stop before she has (the user's pick, "A silent card at the tap").
+test("Kokoro's immediate note comes in the gap of a link drop with a line of theirs unanswered: it goes in as the session is back, before that line's wait is over (a pin)", async () => {
+  const k = await liveKit([{ silent: true }, TOLD], { agent: { secondMs: 1000 } });
+  try {
+    await k.voice.unlock();
+    k.agent.send(ASK);
+    await soon(async () => textsIn(k).length === 1, 5000);
+    k.server.close(1001, 'Connection lost.');
+    await until(() => k.agent.live.busy && k.server.openCount() === 0, 5000);
+    immediate(k);
+    await soon(async () => notesIn(k).length > 0, 5000);
+    await soon(() => spoke(k, SAID), 5000);
+  } finally {
+    await end(k);
+  }
+});
+test("Kokoro's immediate note comes in the gap of a link drop, and the traveller's Stop: it stands on a silent card at once (a pin)", async () => {
+  const k = await liveKit([TOLD], { agent: { secondMs: 1000 } });
+  try {
+    await k.voice.unlock();
+    await dropsListening(k, immediate);
+    await wait(50);
+    assert.equal(setups(k).length, 1, 'in the gap');
+    k.agent.stop();
+    await soon(async () => (await shown(k)).length > 0, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(await shown(k), [[FOR_USER, false]]);
+    assert.equal(notesIn(k).length, 0);
+    assert.equal(k.agent.live.state, 'closed');
+  } finally {
+    await end(k);
+  }
+});
+
 // The traveller taps in that wait: the tap stops the reminder, as it always does, so the open is over, its microphone opens, and annai connects again.
 test("the link drops while a session opened for Kokoro's note waits for a reminder of annai's own, and the traveller taps: the reminder stops, the microphone opens, and the session is back with the note told once", async () => {
   const k = await liveKit([TOLD]);
