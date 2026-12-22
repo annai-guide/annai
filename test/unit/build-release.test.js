@@ -74,4 +74,19 @@ test('every file annai fetches goes up to Cloudflare (.assetsignore), and the te
   assert.deepEqual((await shipped(root)).filter((f) => home.has(f)), [], 'add what holds them to .assetsignore');
   for (const f of ['README.md', 'package.json', 'docs/vision.md', 'relay/wrangler.toml', 'scripts/release.sh', 'test/unit/build-release.test.js', 'l10n/ja.tsv']) assert.ok(home.has(f), f);
   assert.match(await readFile(join(root, '.assetsignore'), 'utf8'), /^\*\.br$/m);
+  // A folder annai comes to fetch from must go up too, or it is missing on Cloudflare alone: every one does, or stays home by name.
+  const top = (/** @type {string[]} */ files) => new Set(files.filter((f) => f.includes('/')).map((f) => f.split('/')[0]));
+  const tracked = git();
+  const goesUp = top(tracked.filter((f) => !home.has(f)));
+  assert.deepEqual([...top(tracked)].filter((d) => !goesUp.has(d)).sort(), ['.github', 'docs', 'relay', 'scripts', 'test'], 'a new folder goes up (.assetsignore), or is named here');
+});
+
+test('Cloudflare gives every file under its own name, "/" as the page, and an early share to Import', async () => {
+  const read = (/** @type {string} */ name) => readFile(new URL(`../../${name}`, import.meta.url), 'utf8');
+  // Without this line /index.html and the suggestions frame would be redirects, which the service worker can't keep as pages: an
+  // installed copy would no longer open after its next update.
+  assert.match(await read('wrangler.toml'), /^html_handling = "none"$/m);
+  const redirects = await read('_redirects');
+  assert.match(redirects, /^\/ \/index\.html 200$/m);
+  assert.match(redirects, /^\/share-target \/#\/import 303$/m);
 });
