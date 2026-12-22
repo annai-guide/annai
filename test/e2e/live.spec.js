@@ -45,11 +45,18 @@ test('a watch Shiori sets fires on arriving; she is told where you are; the trac
     await writeRecords(page, trip, { write: { '/plan/bixby.json': { id: 'bixby', title: 'Bixby Bridge photo stop', fixed: false, start: { at: plus(Date.now(), 60), tz: 'UTC' }, place: BIXBY } } });
     await goToHash(page, `#/trip/${encodeURIComponent(trip)}`); // a screen with the dock
     await page.reload(); // written outside the app's own files layer: live mode reads the plan again as it starts
-    await expect(page.getByRole('heading', { name: 'Big Sur' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Big Sur' })).toBeVisible(FIRST_DRAW);
     await liveOn(page);
     await expect.poll(() => llm.bodies('/b/v1/messages').length).toBe(1);
     expect(JSON.stringify(llm.bodies('/b/v1/messages')[0])).toContain('The user turned GPS on');
-    await expect(page.locator('.talk-label')).toHaveText('Tap to talk');
+    // Her watch must stand before the phone moves: one set there already tells nothing, and "Tap to talk" shows before her reply too.
+    await expect.poll(() => page.evaluate(async (trip) => {
+      const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
+      const store = await createIdbStore();
+      const done = await store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(trip, { types: ['tool.result'] }));
+      store.close();
+      return done.map((/** @type {any} */ e) => e.data.name);
+    }, trip)).toContain('watch_set');
     await context.setGeolocation({ latitude: BIXBY.lat, longitude: BIXBY.lng, accuracy: 10 });
     await expect.poll(() => llm.bodies('/b/v1/messages').length).toBe(2);
     const second = JSON.stringify(llm.bodies('/b/v1/messages')[1]);
@@ -170,7 +177,7 @@ test('location refused: a card with steps for this phone, and "Where are you?" w
   await expect(page.locator('.today-top .now-place')).toHaveText('At Bixby Creek Bridge');
   // annai starts again with location still refused: the card isn't shown again.
   await page.reload();
-  await expect(page.locator('.live-chip')).toHaveText('No GPS');
+  await expect(page.locator('.live-chip')).toHaveText('No GPS', FIRST_DRAW);
   await expect(page.locator('.notice', { hasText: "annai can't see where you are" })).toHaveCount(0);
 });
 
@@ -237,7 +244,7 @@ test('the GPS chip is a switch on a narrow phone: no menu; with no location, Dri
   await writeRecords(page, trip, { write: { '/plan/bixby.json': { id: 'bixby', title: 'Bixby Bridge photo stop', fixed: false, start: { at: plus(Date.now(), 60), tz: 'UTC' }, place: BIXBY } } });
   await goToHash(page, `#/trip/${encodeURIComponent(trip)}`); // a screen with the dock
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Big Sur' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Big Sur' })).toBeVisible(FIRST_DRAW);
   const chip = page.locator('.live-chip');
   await expect(chip).toHaveAttribute('aria-pressed', 'false');
   await expect(chip).not.toHaveAttribute('aria-haspopup', /./);
