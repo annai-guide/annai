@@ -378,6 +378,9 @@ test('in development (localhost) files change without a stamp, and annai still i
   p.site.set('/index.html', 'a page being written');
   await p.install('dddddddddddd');
   assert.equal(p.cacheOf('dddddddddddd').store?.get('/index.html'), 'a page being written');
+  // Older stamps' files go here too, as the page opens.
+  await (await p.start('dddddddddddd')).after;
+  assert.deepEqual([...p.stores.keys()], [C('dddddddddddd')]);
   p.site.delete('/src/core/sun.js');
   await assert.rejects(p.install('cccccccccccc'), /sun\.js/);
 });
@@ -634,10 +637,11 @@ test("another version's cache that can't be read stops no update: its files are 
     assert.ok(got.includes(unread === RECORD ? '/src/core/time.js' : unread), `${unread}: fetched`);
     whole(p, 'bbbbbbbbbbbb');
     assert.equal(p.cacheOf('bbbbbbbbbbbb').store?.get('/l10n/ja.json'), p.site.get('/l10n/ja.json'));
-    // B waits, readable; C copies from it, A's record or file as unreadable as before.
+    // B waits, and now it is the one that can't be read, the newest: C copies from A.
+    p.hooks.onRead = (name, path) => { if (name === C('bbbbbbbbbbbb') && path === unread) throw new TypeError('Internal error'); };
     p.site.set('/src/core/sun.js', 'the sun, version C');
     p.ship('cccccccccccc');
-    assert.deepEqual(await p.install('cccccccccccc'), only(['/src/core/sun.js']), `${unread}: B's are copied`);
+    assert.deepEqual(await p.install('cccccccccccc'), only(['/src/core/sun.js']), `${unread}: A's are copied`);
   }
 });
 

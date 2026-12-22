@@ -328,8 +328,8 @@ sw.addEventListener('install', (event) => {
     if (build !== BUILD && !DEV) throw new Error("shell.json isn't this version's yet");
     const words = (await wordsToCache()).map(wordsPath);
     // This build's cache with no list of files (its install cut off) is made anew: a private tab in WebKit can't replace what it
-    // holds. A failed look-up fails the install: annai may be running from this cache. Opened before any file is read from it: if a
-    // start deletes it from here on (tidy), what goes in is lost with it, and the check at the end fails.
+    // holds. Opened before any file is read from it: if a start deletes it from here on (tidy), what goes in is lost with it, and
+    // the check at the end fails.
     if (!(await recordOf(CACHE))?.files) await caches.delete(CACHE);
     const cache = await caches.open(CACHE);
     const copies = build === BUILD ? await unchanged(want, words) : new Map();
@@ -348,7 +348,7 @@ sw.addEventListener('install', (event) => {
     }));
     // Whole or not, the next try has these from here, until annai opens again (tidy).
     await cache.put(RECORD, new Response(JSON.stringify({ files })));
-    // A start just before this install can have deleted the cache as it went in (tidy): this version would start on none.
+    // Deleted meanwhile, this version would start on none.
     if (!(await caches.match(RECORD, { cacheName: CACHE }))) throw new Error("this version's cache was deleted while it installed");
     const missing = all.filter((path) => !files[path]);
     if (missing.length) throw new Error(`not this version's yet: ${missing}`);
@@ -359,7 +359,7 @@ sw.addEventListener('install', (event) => {
 const RECORD = '/shell-record.json';
 /** The pages of the shell: '/' and the .html files. */
 const PAGE = /(?:\/|\.html)$/;
-/** A shell cache's record, or none where it holds none in JSON; a look-up that fails throws. @param {string} name */
+/** A shell cache's record, or none where it holds none in JSON. A failed look-up throws: annai may be running from that cache. @param {string} name */
 async function recordOf(name) {
   return (await caches.match(RECORD, { cacheName: name }))?.json().catch(() => null);
 }
@@ -497,9 +497,8 @@ sw.addEventListener('activate', (event) => {
 });
 
 /**
- * Deletes every shell cache but this version's: older versions' and failed tries'. As annai opens, never in activate: closing annai
- * starts the waiting version, and WebKit, cut off by the closing as it rewrites its list of caches, loses all of them for good
- * (2026-12-22). Not while a version installs or waits: one of them is its own. What fails here, the next start tries again.
+ * Deletes older versions' caches and failed tries', as annai opens. Never in activate: that runs as annai closes, and WebKit, stopped
+ * as it rewrites its list of caches, loses them all for good (2026-12-22). Not while a version installs or waits: one is its own.
  */
 async function tidy() {
   for (const name of await caches.keys()) {
