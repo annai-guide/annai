@@ -754,14 +754,14 @@ export async function photoHash(data) {
  * @param {{ type: EndpointType, endpoint: Endpoint, model: Model, key: string | null, uploads?: import('./uploads.js').Uploads, get: Fetch, trace?: ModelTrace, signal?: AbortSignal, now: () => number,
  *   registry?: import('../registry.js').Registry, from?: number, onEvent?: (e: StreamEvent) => void }} c
  * from: the first of request's messages (the portable ones) that is sent, the ones before it being held by a kept turn; expires: when the earliest of the photos sent by id expires (0: none);
- * registry: where a bug in the type's upload request counts (spec §5.5); onEvent: told as each photo starts going up (sending on), and once the uploads end (off), whether they are done or a stop or a throw ended them
+ * registry: where a bug in the type's upload request counts (spec §5.5); onEvent: told as each photo goes up or is waited for (sending on), and once that ends (off), done, stopped or thrown
  * @returns {Promise<{ request: Request, expires: number }>}
  */
 async function withUploads(request, { type, endpoint, model, key, uploads, get, trace, signal, now, registry, from = 0, onEvent = () => {} }) {
   if (!uploads || !type.uploadRequest || !type.readUpload || endpoint.tunables?.uploads === false || uploads.isOff(endpoint.id) || !model.input.includes('image')) return { request, expires: 0 };
   /** @type {Map<string, string>} upload ids, by the hash of the bytes uploaded */
   const ids = new Map();
-  /** A photo's upload was sent (the dock said Sending… for it): off however the uploads end (done, stopped or thrown). */
+  /** A photo went up or was waited for (the dock said Sending…): off however that ends (done, stopped or thrown). */
   let went = false;
   /** When each photo's upload expires, by the same hash. @type {Map<string, number>} */
   const expiry = new Map();
