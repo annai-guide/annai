@@ -346,7 +346,7 @@ sw.addEventListener('install', (event) => {
       if (res) await cache.put(path, res);
       files[path] = hash;
     }));
-    // Whole or not, the next try has these from here (tidy keeps the newest cache).
+    // Whole or not, the next try has these from here (tidy keeps the cache made last).
     await cache.put(RECORD, new Response(JSON.stringify({ files })));
     // Deleted meanwhile, this version would start on none.
     if (!(await caches.match(RECORD, { cacheName: CACHE }))) throw new Error("this version's cache was deleted while it installed");
@@ -497,9 +497,9 @@ sw.addEventListener('activate', (event) => {
 });
 
 /**
- * Deletes older shell caches as annai opens, never the newest: where that isn't this version's own, it is a failed try's, and the next
- * try copies from it. Never in activate: that can run as annai closes, and WebKit, stopped as it rewrites its list of caches, loses
- * them all for good (2026-12-22). Not while a version installs or waits: one is its own.
+ * Deletes older shell caches as annai opens, never the one made last: where that isn't this version's own, it is a failed try's (around
+ * a rollback, another version's), and the next try copies from it. Never in activate: that can run as annai closes, and WebKit, stopped
+ * as it rewrites its list of caches, loses them all for good (2026-12-22). Not while a version installs or waits: one is its own.
  */
 async function tidy() {
   for (const name of (await caches.keys()).filter((n) => n.startsWith('annai-shell-')).slice(0, -1)) {
