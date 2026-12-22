@@ -5,12 +5,16 @@
 # the relay (whose waiting reminders are in /var/lib/annai-relay and survive) and a running trace sink, and
 # keeps the last 5 releases. It stops before switching when the release's stamps don't match its files (phones would not
 # install it), and when an official plugin changed under a version already released.
-# Before switching, the release goes up to Cloudflare too, from the same folder, once this machine names the file its token
-# is in (README, "Deploying"); until then one line says it didn't.
+# annai.guide is served by Cloudflare; "current" is the copy at home, the way back. Before the switch the release goes up to Cloudflare
+# from the same folder, and after it annai.guide is asked for every file of the release. Without the file that holds Cloudflare's token
+# (README, "Deploying") the release is home's alone, and says so.
+# Exits 0 when all that is done; 3 when Cloudflare and home both have the release but annai.guide wasn't seen to serve it; with any other
+# code it stopped before it was done, and says why (2 is tar's own, for a release it couldn't unpack).
 # /usr/local/sbin/annai-release is a link to this file.
 set -eu
 REPO=/mnt/optane/work/annai
 R=/mnt/klein/deploy/annai
+SITE=https://annai.guide
 c=$(git -C "$REPO" rev-parse --short "${1:-main}")
 if [ ! -d "$R/releases/$c" ]; then
   rm -rf -- "${R:?}/releases/$c.tmp"
@@ -36,7 +40,7 @@ fi
 # it: such a release stops here, naming the plugins to give new versions (the release's own scripts/catalog-versions.mjs).
 if [ -f "$R/releases/$c/scripts/catalog-versions.mjs" ] && [ -f "$R/current/catalog/plugins.json" ]; then
   node "$R/releases/$c/scripts/catalog-versions.mjs" "$R/current/catalog/plugins.json" "$R/releases/$c/catalog/plugins.json" \
-    || { echo "annai.guide still serves $(basename "$(readlink "$R/current")"): give those plugins new versions, then release again" >&2; exit 1; }
+    || { echo "Nothing was switched: give those plugins new versions, then release again" >&2; exit 1; }
 fi
 # Cloudflare gets the release before home does, so an upload that fails stops here with home as it was (Cloudflare may already have
 # the new one). Wrangler is Cloudflare's own tool, in the version scripts/wrangler/package-lock.json names, installed there when it
@@ -79,4 +83,38 @@ systemctl try-restart annai-trace
 ls -1t "$R/releases" | tail -n +6 | while read -r d; do
   [ "$d" = "$c" ] || rm -rf -- "${R:?}/releases/${d:?}"
 done
-echo "annai.guide now serves $c"
+if [ -z "$token_file" ]; then
+  echo "Home now serves $c. annai.guide keeps what Cloudflare has, as long as it points there."
+  exit 0
+fi
+both="Cloudflare took the upload and home serves $c"
+check=$R/releases/$c/scripts/check-site.mjs
+if [ ! -f "$check" ]; then
+  echo "What Cloudflare serves was not checked: $c is from before scripts/check-site.mjs. $both." >&2
+  exit 3
+fi
+# Looked at again, for a minute, until every answer is Cloudflare's and right. One of its locations can serve the release before for some
+# seconds after an upload (seen 2026-12-22); 99% of such changes reach every machine of theirs in 2.29 s (blog.cloudflare.com, "Details of
+# the Cloudflare outage on July 2, 2019"), so what differs after a minute is no delay. And a resolver can give out annai.guide's old
+# address once more after its time is up, and only then ask for the new one (seen the same day).
+for wait in 5 10 15 30 0; do
+  code=0
+  said=$(node "$check" "$SITE" 2>&1) || code=$?
+  case "$code $said" in
+    "0 "*"(answered by cloudflare)"*)
+      printf '%s\n' "$said"
+      echo "annai.guide now serves $c, checked"
+      exit 0 ;;
+  esac
+  sleep "$wait"
+done
+printf '%s\n' "$said" >&2
+case "$code $said" in
+  "1 "*"(answered by cloudflare)"*)
+    echo "annai.guide still differs from $c a minute after the upload, as listed above. $both: nothing was undone." >&2
+    echo "Look again: node $check $SITE. If it still differs, release $c again, or an earlier release to put both back." >&2 ;;
+  *)
+    echo "What Cloudflare serves was not checked: the look above doesn't say that every answer was Cloudflare's. $both." >&2
+    echo "Look again later: node $check $SITE" >&2 ;;
+esac
+exit 3
