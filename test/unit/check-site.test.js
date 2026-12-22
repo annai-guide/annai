@@ -83,12 +83,13 @@ test('each difference is named: other bytes, a file not there, a page answered b
   assert.equal(out, `${origin} differs from this release in 6 place(s)\n`);
 });
 
-test('an address that does not answer is no difference: the check says it could not ask', async (t) => {
+test('an address that does not answer is no difference: the check says it could not look', async (t) => {
   const { dir } = await release(t);
   // Port 9 (discard): nothing listens there.
   const { code, out, err } = await check(dir, 'http://127.0.0.1:9');
   assert.equal(code, 2);
   assert.equal(out, '');
-  assert.match(err, /^http:\/\/127\.0\.0\.1:9 could not be asked: /);
+  assert.match(err, /^http:\/\/127\.0\.0\.1:9 could not be checked: /);
+  assert.match((await check(dir, '127.0.0.1:9')).err, /^https:\/\/127\.0\.0\.1:9 could not be checked: /, 'an address typed without its scheme is an https one');
   assert.equal((await check(dir)).code, 2, 'no address');
 });

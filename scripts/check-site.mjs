@@ -3,7 +3,7 @@
 //   node <release>/scripts/check-site.mjs <address>
 // Asks it for every file annai fetches (build-release.mjs) and compares the bytes with the files beside this script and the headers
 // with their _headers rules; no file may be a redirect, "/" is the page, and a share sent before the service worker is there goes to
-// Import. Exits 0 when all of it is so, 1 with a line for each difference, 2 when the address didn't answer.
+// Import. Exits 0 when all of it is so, 1 with a line for each difference, 2 when it couldn't look (no answer).
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +14,7 @@ import { parseHeaders, headersFor } from './headers.mjs';
  * How an address differs from the release in dir. @param {string} address @param {string} dir
  * @returns {Promise<{ files: number, wrong: string[] }>} files: how many files were asked for; wrong: a line for each difference
  */
-export async function compare(address, dir) {
+async function compare(address, dir) {
   const rules = parseHeaders(await readFile(join(dir, '_headers'), 'utf8'));
   const names = await shipped(dir);
   /** @type {string[]} */
@@ -45,11 +45,12 @@ export async function compare(address, dir) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const address = process.argv[2];
-  if (!address) {
+  const typed = process.argv[2];
+  if (!typed) {
     console.error('Which address? node scripts/check-site.mjs <address>');
     process.exit(2);
   }
+  const address = /^https?:\/\//i.test(typed) ? typed : `https://${typed}`;
   try {
     const { files, wrong } = await compare(address, fileURLToPath(new URL('..', import.meta.url)));
     for (const line of wrong) console.error(line);
@@ -57,7 +58,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(wrong.length ? 1 : 0);
   } catch (e) {
     const cause = e instanceof Error && e.cause instanceof Error ? `: ${e.cause.message}` : '';
-    console.error(`${address} could not be asked: ${e instanceof Error ? e.message : e}${cause}`);
+    console.error(`${address} could not be checked: ${e instanceof Error ? e.message : e}${cause}`);
     process.exit(2);
   }
 }
