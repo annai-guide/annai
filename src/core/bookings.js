@@ -52,7 +52,7 @@ export function dropsAtPlace(b) {
 
 /**
  * What of a booking the screens mark for the user to check: the names in `unsure` of fields it has (its own, or keys of `fields`, as
- * written), once each. A key of `fields` named like one of its own fields is that part when the booking has none of its own (a model wrote
+ * written, or with `fields.` in front of a key of `fields`: a model writes `fields.total`), once each. A key of `fields` named like one of its own fields is that part when the booking has none of its own (a model wrote
  * `fields.place`), and the same part, marked once, when it has (the details draw one line for it, bookingFacts); so is a drop-off that names
  * the booking's own place (dropsAtPlace), which the details draw as its Place line alone. A name for a time (every name in TIMES, read for
  * every kind but a restaurant or an event: a flight's `checkin` is its start, as unalias reads it; never `dropoff` and its spellings, a
@@ -77,7 +77,8 @@ export function checkOf(b) {
   /** @type {string[]} */
   const fields = [];
   for (const name of named) {
-    let k = name === 'dropoff' && atPlace ? 'place' : name;
+    let k = typeof name === 'string' && name.startsWith('fields.') && Object.hasOwn(extra, name.slice(7)) ? name.slice(7) : name;
+    if (k === 'dropoff' && atPlace) k = 'place';
     if (readsTimes && typeof k === 'string' && !has(k) && !/^drop/i.test(k)) k = fieldOf(k, b.kind) ?? k;
     if (typeof k === 'string' && !fields.includes(k) && has(k)) fields.push(k);
   }

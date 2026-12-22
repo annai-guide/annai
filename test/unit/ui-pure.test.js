@@ -735,6 +735,17 @@ test("bookingFacts: a flight's place has a line, as a stay's has: an old flight'
   assert.equal(checkCount(old), checkOf(old).fields.length, 'one check for each part Shiori is told of');
 });
 
+test("bookingFacts: a doubt she names as fields.total marks the total (typed-booking-next): the booking screen draws its check, the chip counts it, and she is told of it", () => {
+  const b = { kind: 'car', status: 'unverified', title: 'Test Cars', unsure: ['fields.total'], fields: { total: '$120' } };
+  assert.deepEqual(bookingFacts(b).filter((x) => x.unsure).map((x) => x.key), ['total']);
+  assert.deepEqual([checkOf(b).fields, checkCount(b), checkWords(b)], [['total'], 1, 'not sure the total was read right']);
+  assert.deepEqual(checkOf({ ...b, unsure: ['total', 'fields.total'] }).fields, ['total'], 'once, beside the key as written');
+  // Only for a key fields has: a name in front of a part of its own, or of a key that is not there, marks nothing.
+  assert.deepEqual(checkOf({ ...b, confirmation: 'TESTQ1', unsure: ['fields.confirmation', 'fields.gate'] }).fields, []);
+  // A drop-off written so that names the booking's own place is that place, as a drop-off written plain is.
+  assert.deepEqual(checkOf({ ...b, unsure: ['fields.dropoff'], place: { name: 'Testville Airport' }, fields: { dropoff: 'Testville Airport' } }).fields, ['place']);
+});
+
 test("checkCount: the checks the details draw, which the Plan's chip says: a flight's from and to are one Route line, one check; an old flight with a route says one fewer than the parts it marks (booking-say's round 4, fix 1)", () => {
   const at = { at: '2026-11-20T11:20:00-08:00', tz: 'America/Los_Angeles' };
   const marksDrawn = (/** @type {any} */ b) => bookingFacts(b).filter((x) => x.unsure).length + (b.title ? 1 : 0);
