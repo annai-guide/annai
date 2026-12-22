@@ -176,6 +176,8 @@ const takeOut = (list, item) => {
 const samples = (b) => new Int16Array(b.slice(0, b.length & ~1).buffer);
 /** @returns {Turn} */
 const newTurn = () => ({ said: '', bytes: 0, held: [], stream: null, spoken: false, wordAt: 0, soundAt: 0, tools: false, cut: false, whole: false, logged: false, goesOn: false, calls: 0, done: false, loud: newLoud() });
+/** What was heard of a turn cut off there is marked so, once. @param {Hearing} h */
+const cutOff = (h) => { if (h.text.trim() && !h.text.endsWith('✂')) h.text += '✂'; };
 /** @returns {Hearing} */
 const hearing = () => ({ id: newId('h'), text: '', at: Date.now(), ms: 0, pcm: [], logged: null });
 
@@ -2312,13 +2314,17 @@ export class LiveKoe {
     this.#idle();
   }
 
-  /** Their spoken turn goes in from its start, its sound so far at once; one that has ended ends there too, and its answer is due. Its words come again with it. @param {Hearing} h @param {boolean} [ended] */
+  /**
+   * Their spoken turn goes in from its start, its sound so far at once; one that has ended ends there too, and its answer is due. Its words come again with it: those an ended one had are written first, those of
+   * one still going on only, cut (✂), where no session comes to take it (close). @param {Hearing} h @param {boolean} [ended]
+   */
   #sayAgain(h, ended = true) {
     this.#hear = h;
-    this.#flushHeard(false);
-    Object.assign(h, { text: '', answered: false, dismissed: false });
+    if (ended) this.#flushHeard(false);
+    else cutOff(h);
     const pcm = [...h.pcm];
     this.#send((s) => {
+      Object.assign(h, { text: '', answered: false, dismissed: false });
       s.activity('start', {});
       for (const x of pcm) s.audio(new Uint8Array(x.buffer));
       if (ended) s.activity('end', {});
@@ -2373,7 +2379,7 @@ export class LiveKoe {
   /** The user's words cut off as they spoke are kept, marked ✂; what they say next is a line of its own. */
   #cutHearing() {
     const h = this.#input?.active ? this.#hear : null;
-    if (h && (h.text.trim() || h.logged)) h.text = `${h.text.trim() ? h.text : h.logged}✂`; // after a drop none of it may have been heard anew (#sayAgain): what was written then is what there is
+    if (h) cutOff(h);
     this.#flushHeard(false);
     this.#tell(h);
     if (h) this.#hear = hearing();

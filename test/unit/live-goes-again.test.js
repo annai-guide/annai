@@ -520,18 +520,27 @@ test('they are speaking as a silent session is replaced: the next one hears thei
   assert.ok(Number(second[1]) >= 1900, `all of it: ${second[1]} ms after ${first}`);
 }, { agent: { secondMs: 125 } }));
 
-test('the link drops while they are still asking, and it does not come back: the words written so far are kept, cut (✂)', () => live([
-  { heard: 'Where should we', heardFirst: true },
-], async (k) => {
-  k.agent.tap();
-  await until(() => k.agent.live.listening, 3000);
-  k.platform.mic.feed(cat(quiet(0.3), await clip('where-eat')).subarray(0, 16 * 1300), 16_000);
-  await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.audio).length >= 3, 10_000);
-  await k.server.stop();
-  await until(() => k.agent.live.state === 'closed', 10_000);
-  await idleAtOnce(k);
-  assert.equal((await heard(k)).at(-1), 'Where should we✂');
-}));
+for (const [when, finish] of /** @type {[string, boolean][]} */ ([['they are still speaking', false], ['they have finished', true]])) {
+  test(`the link drops while they are still asking, and it does not come back, ${when} by then: the words heard so far are written once, cut (✂)`, () => live([
+    { heard: 'Where should we', heardFirst: true },
+  ], async (k) => {
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
+    const at = 16 * 1300;
+    k.platform.mic.feed(all.subarray(0, at), 16_000);
+    await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.audio).length >= 3, 10_000);
+    await wait(50); // the words heard so far
+    drop(k);
+    await k.server.stop(); // nothing to connect to
+    await gone(k);
+    await wait(20);
+    if (finish) k.platform.mic.feed(all.subarray(at), 16_000);
+    await until(() => k.agent.live.state === 'closed', 10_000);
+    await idleAtOnce(k);
+    assert.deepEqual(await heard(k), ['Where should we✂']);
+  }));
+}
 
 test("Kokoro's note cut by the drop: it goes in again, once, alone", () => live([
   { said: 'It closes at four.', audio: tone(0.2) },

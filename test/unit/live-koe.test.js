@@ -906,7 +906,7 @@ test('a drop mid-sentence: the half-said line is kept, cut where it was heard; a
   }
 });
 
-test('a drop while the user speaks: what they had said goes into the fresh session with the rest, and their line is written whole', async () => {
+test('a drop while the user speaks: what they had said goes into the fresh session with the rest, and their line is written once, whole', async () => {
   const k = await liveKit([{ heard: 'Where should we', heardFirst: true, heardAfter: ' eat tonight', said: 'Somewhere nice.', audio: tone(0.2) }]);
   try {
     k.agent.tap();
@@ -918,9 +918,7 @@ test('a drop while the user speaks: what they had said goes into the fresh sessi
     await new Promise((r) => setTimeout(r, 50)); // the words heard so far
     k.server.close(1001, 'Connection reset');
     await until(() => k.server.connections().length === 2);
-    await soon(async () => (await k.events(['heard'])).length === 1);
-    const [half] = await k.events(['heard']);
-    assert.equal(half.data.text, 'Where should we', 'the words heard so far');
+    assert.deepEqual(await k.events(['heard']), [], 'the words heard so far are written with the rest');
     // The rest of what they say starts again in the new connection.
     k.platform.mic.feed(cat(words.subarray(Math.floor(words.length / 2)), quiet(1)), 16_000);
     await soon(async () => (await k.events(['heard.text'])).length === 1 && (await k.events(['out.speak'])).length === 1);
