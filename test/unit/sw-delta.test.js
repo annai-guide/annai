@@ -78,9 +78,11 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
     if (!stores.has(name)) stores.set(name, new Map());
     const store = /** @type {Map<string, string>} */ (stores.get(name));
     return {
-      match: async (/** @type {string | Request} */ r) => {
+      // As a browser's: a query in what is asked for misses a file kept without one, unless the reader says to ignore it.
+      match: async (/** @type {string | Request} */ r, /** @type {{ ignoreSearch?: boolean }} [opts] */ opts) => {
         hooks.onRead(name, pathOf(r));
-        const body = store.get(pathOf(r));
+        const { pathname, search } = new URL(typeof r === 'string' ? r : r.url, ORIGIN);
+        const body = store.get(opts?.ignoreSearch ? pathname : pathname + search);
         return body === undefined ? undefined : new Response(body);
       },
       put: async (/** @type {string | Request} */ r, /** @type {Response} */ res) => {
@@ -812,6 +814,13 @@ test('keeping a lost file never holds up its answer, nor fails it', async () => 
   const slow = await Promise.race([open('/src/core/sun.js'), new Promise((resolve) => { timer = setTimeout(resolve, 5000, { page: 'held up' }); })]);
   clearTimeout(timer);
   assert.equal(/** @type {{ page: string }} */ (slow).page, 'the /src/core/sun.js of version A');
+});
+
+test('a file asked for with a query is found in the cache', async () => {
+  const { p, open } = await lostFrom([]);
+  p.offline();
+  assert.equal((await open('/src/core/sun.js?v=2')).page, 'the /src/core/sun.js of version A');
+  assert.equal((await open('/?from=share', 'navigate')).page, p.site.get('/index.html'));
 });
 
 test("what isn't a shell file is only passed on, and in development nothing is kept", async () => {

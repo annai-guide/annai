@@ -555,10 +555,11 @@ sw.addEventListener('fetch', (event) => {
  * @param {Request} req @param {string | null} fallback @param {(p: Promise<unknown>) => unknown} [later] work that goes on after the answer
  */
 async function respond(req, fallback, later = (p) => p) {
+  // By the exact path, so a query still finds its file: ignoreSearch makes Chromium go through every entry, for each file.
   const { pathname } = new URL(req.url);
   const path = fallback ?? pathname;
   // WebKit can fail to read the cache as annai starts, and read it when it is opened again; where it can't, the network opens annai.
-  const read = async () => (await caches.open(CACHE)).match(fallback ?? req, { ignoreSearch: true });
+  const read = async () => (await caches.open(CACHE)).match(path);
   const cached = () => read().catch(read).catch(() => undefined);
   const tag = LANGS.find((l) => pathname === wordsPath(l));
   const fetched = async () => {
