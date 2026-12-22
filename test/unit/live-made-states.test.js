@@ -109,6 +109,67 @@ test('Koe live: she speaks on after a drop for good: she finishes, then the card
   await gone;
 }));
 
+// Where the provider's refusal rests her model, Koe · Chat finishes an answer the drop cut; one she said to its end is finished.
+for (const [what, turn, asked] of /** @type {[string, any, number][]} */ ([['all made', { said: ANSWER, audio: tone(2) }, 0], ['still arriving', { said: ANSWER, audio: tone(5), ...ARRIVING }, 1]])) {
+  test(`Koe live: a server error she can't come back from, her answer ${what}: ${asked ? 'Koe · Chat is asked to finish it' : 'nobody is asked to finish it'}`, async () => {
+    const k = await liveKit([turn], { pace: 1, koe: { talk: { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'We were cut off.' } }, { name: 'sleep', input: {} }] } }] } } });
+    try {
+      k.platform.streamSpeed = 1;
+      await k.voice.unlock();
+      await k.agent.send(ASK);
+      await until(() => k.agent.live.view.name === 'speaking', 30_000);
+      await wait(500);
+      k.server.close(1011, 'Internal error.');
+      await k.server.stop();
+      await until(() => k.agent.live.state === 'closed', 15_000);
+      await wait(300);
+      await idleAtOnce(k);
+      assert.equal(k.agent.koeState, 'text', 'her live model rests');
+      assert.equal(JSON.stringify(k.sent['model-koet'] ?? []).split('finish briefly').length - 1 > 0 ? 1 : 0, asked);
+      assert.equal((await hers(k))[0].cut, Boolean(asked));
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+test('Koe live: a provider that never says a turn is all made: a drop once all of the recap has played counts it as told; one with sound left cuts it, and it is asked again', async () => {
+  for (const [waited, asks] of [[900, 1], [300, 2]]) {
+    const k = await liveKit([{ said: ANSWER, audio: tone(0.6), endAt: 5000 }, { said: NEXT, audio: tone(0.2) }], { pace: 1, live: { made: false }, koe: KOE });
+    try {
+      k.platform.streamSpeed = 1;
+      await k.voice.unlock();
+      k.agent.wake(RECAP);
+      await until(() => k.agent.live.view.name === 'speaking', 30_000);
+      await wait(waited);
+      drop(k);
+      await back(k);
+      await wait(800);
+      await idleAtOnce(k);
+      assert.equal(textsIn(k).filter((/** @type {string} */ t) => t.includes('Tell the recap')).length, asks);
+      assert.equal((await hers(k))[0].cut, asks === 2);
+    } finally {
+      await k.done();
+    }
+  }
+});
+
+test('Koe live: idle() settles only once she has finished, whatever changes meanwhile', async () => {
+  const k = await liveKit([{ said: ANSWER, audio: tone(1) }], { pace: 1, koe: KOE });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    await k.agent.send(ASK);
+    await until(() => k.agent.live.view.name === 'speaking', 30_000);
+    const idle = k.agent.live.idle().then(() => k.agent.live.busy);
+    void k.agent.channel.send('kokoro', 'The pass is open.', 'append', 'tool'); // a change while she speaks
+    assert.equal(await idle, false);
+    assert.deepEqual(await hers(k), WHOLE);
+  } finally {
+    await k.done();
+  }
+});
+
 for (const [what, end] of /** @type {[string, (k: any) => unknown][]} */ ([['the link lost for good', (k) => k.server.stop()], ['a refused key, with no try to connect again', () => undefined]])) {
   test(`Koe live: the recap asked aloud, all made, plays on at ${what}: nothing tells it again`, async () => {
     const key = what.startsWith('a refused');

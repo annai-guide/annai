@@ -409,7 +409,7 @@ export class LiveKoe {
   /**
    * What is going on that isn't the user's microphone turn: opening or reconnecting, Koe's turn or voice, a tool. cut: a turn of hers that was cut off
    * counts too, though nothing of it is heard any more: the provider's end of it lets it go, as Koe's own end of it after an answered call (#endNow, #endLater) or of
-   * the user's turn it was cut for that got nothing back (#silent) does, and a close or a new connection (#reconnect). leave: a turn that doesn't count (#rest's, at a close or a drop).
+   * the user's turn it was cut for that got nothing back (#silent) does, and a close or a new connection (#reconnect). leave: a turn that doesn't count (#rest's, at a close).
    * @param {boolean} [cut] @param {Turn | null} [leave]
    */
   #hers(cut = true, leave = null) {
@@ -974,7 +974,7 @@ export class LiveKoe {
   }
 
   /**
-   * A close or a drop in the quiet tail of her last line, heard whole (#whole): if the session is at rest (that line left out of #rest), what she was given is let go.
+   * A close in the quiet tail of her last line, heard whole (#whole): if the session is at rest (that line left out of #rest), what she was given is let go.
    * @returns {boolean} whether her line was heard whole
    */
   #tail() {
@@ -1318,7 +1318,7 @@ export class LiveKoe {
    * voice stops, and the provider cuts its turn, one with no word yet too, so it never starts over what comes. @param {boolean} [begins] the
    * user's spoken start (#whole) @param {boolean} [replaces] Kokoro's immediate note: Kokoro's own note in flight is neither finished nor shown (the
    * user's pick; tell_koe tells Kokoro so), and only that: annai's reminder in flight is shown as for any cut @param {boolean} [keep] what waits to sound
-   * is written, not let go (annai's own voice gives way: giveWay) @returns {{ playedMs?: number }}
+   * is written, not let go (annai's own voice gives way: giveWay; a line sent with the connection gone: send) @returns {{ playedMs?: number }}
    */
   #cutIn(begins = false, replaces = false, keep = false) {
     if (this.#owed.sent.length) {
@@ -2002,7 +2002,7 @@ export class LiveKoe {
 
   /**
    * Koe cut off: its voice stops, its words kept up to where they were heard; one heard whole (#whole) is whole. One still
-   * waiting was never heard: let go by the user going on, or, shown, written as her answer (a close or a drop: never an answer lost).
+   * waiting was never heard: let go by the user going on, or, shown, written as her answer (a close, or a drop while the rest of it was still to come: never an answer lost).
    * @param {Turn} t @param {boolean} [shown] @returns {number | undefined} ms heard
    */
   #stop(t, shown = false) {
@@ -2252,7 +2252,7 @@ export class LiveKoe {
    * The session is at rest: nothing of hers goes on or waits (#hers), the user isn't speaking, and no answer is due (what she says after a call included). That is the session's
    * own verdict that her answer is over: no provider says which input a reply answers, so it may not be the answer to what #given holds, which it lets go; a close before it
    * hands that on, except where the Stop, her sleep, Start fresh or Erase let go of it, and the page out of view has it go in again (close).
-   * t: her line a close or a drop finds heard whole, which doesn't count. @param {Turn | null} [t]
+   * t: her line a close finds heard whole, which doesn't count. @param {Turn | null} [t]
    */
   #rest(t = null) {
     return this.state === 'open' && !this.#hers(true, t) && !this.#input?.active && !this.#due;
@@ -2391,7 +2391,6 @@ export class LiveKoe {
     this.#t = null;
     while (this.#sounding || this.#pending || this.#queue.length) await new Promise((r) => { this.#idlers.push(() => r(undefined)); });
     this.#lost = false;
-    if (gen !== this.#gen) return; // a close meanwhile did it all
     this.#unmark(mark); // the connection that was to answer it is gone; one that came since waits for the next
     const n = ++this.#tries;
     const link = kind !== 'auth' && kind !== 'not-found'; // else the provider's own close
@@ -2473,15 +2472,18 @@ export class LiveKoe {
    * one still open whose end is overdue: TURN_END_S past where its sound ends, in real seconds (her sound plays in real time, whatever the page's second is), with no call
    * it waits on. Her sound plays from the later of its first chunk's arrival and her voice's start (playAt: her voice waits for her first word, or for annai's other
    * voice), so it ends no earlier than that plus its length; one queued behind another turn of hers (OpenAI's answer to a line typed while she talks) has not begun
-   * to play, and is judged once it plays, after that turn's own end or stall. It is cut where it was heard, as a tap's stop cuts it, and her words written (✂) even if her voice was
-   * yet to start (#stop's shown, as a close or a drop does); unlike a tap, it tells the provider nothing. Not before: the provider holds a turn open until its sound
+   * to play, and is judged once it plays, after that turn's own end or stall. All made, only its end is missing: it ends as any does (#endNow), so what she said whole counts as said. Else it
+   * is cut where it was heard, as a tap's stop cuts it, and her words written (✂) even if her voice was yet to start (#stop's shown, as a close does); unlike a tap, it tells the provider nothing. Not before: the provider holds a turn open until its sound
    * would have played out (pace 1, as Gemini does), a long line with no voice playing is quiet that long, and a pause inside a turn is no sign of a dead link
    * (9 of 234 real replies, 0.10 to 1.23 s).
    */
   #quietEnd() {
     clearTimeout(this.#quiet);
     const t = this.#t;
-    if (t?.soundAt && !t.cut && !this.#tools && !this.#queue.includes(t) && Date.now() >= Math.max(t.soundAt, t.playAt ?? 0) + t.bytes / (this.#rate / 500) + TURN_END_S * 1000) t.made ? this.#endNow(t) : this.#stop(t, true);
+    if (t?.soundAt && !t.cut && !this.#tools && !this.#queue.includes(t) && Date.now() >= Math.max(t.soundAt, t.playAt ?? 0) + t.bytes / (this.#rate / 500) + TURN_END_S * 1000) {
+      if (t.made) this.#endNow(t);
+      else this.#stop(t, true);
+    }
     if (this.#hers(false) || this.c.asked() || (this.#due && this.#due.text !== null)) return this.#poke();
     if (this.#input?.active || this.#due) {
       this.#lapsed = true;

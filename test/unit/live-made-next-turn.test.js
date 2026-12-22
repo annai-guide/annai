@@ -16,12 +16,18 @@ const back = (k) => soon(async () => k.server.connections().length === 2 && k.se
 /** @param {any} k */
 const hers = async (k) => (await k.events(['out.speak'])).filter((/** @type {any} */ e) => e.data.live).map((/** @type {any} */ e) => e.data.text);
 
-for (const [name, end] of /** @type {[string, any][]} */ ([['no turnComplete', { noEnd: true }], ['control: turnComplete as usual', {}]])) {
+const NOEND = { noEnd: true };
+const CARD = { name: 'show', args: { card: { title: 'The bay', text: 'Ten minutes further on.' } } };
+for (const [name, end, reply, answer] of /** @type {[string, any, any, any][]} */ ([
+  ['no turnComplete', NOEND, { said: NEXT, audio: tone(0.5) }, { played: 1, written: true, cards: 0 }],
+  ['control: turnComplete as usual', {}, { said: NEXT, audio: tone(0.5) }, { played: 1, written: true, cards: 0 }],
+  ['no turnComplete, and her answer is a card alone', NOEND, { tool: CARD }, { played: 0, written: false, cards: 1 }],
+])) {
   test(`Koe live, ${name}: she goes on after a resume, the traveller asks by voice: they hear the answer`, async () => {
     const k = await liveKit([
       { said: 'Let me check.', audio: tone(0.4), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 500, andThen: true },
       { said: ON, audio: tone(0.5), delayMs: 3000 }, // owed on the first connection, lost with it
-      { heard: 'And the bay?', said: NEXT, audio: tone(0.5) },
+      { heard: 'And the bay?', ...reply },
     ], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
     try {
       k.platform.streamSpeed = 1;
@@ -40,8 +46,8 @@ for (const [name, end] of /** @type {[string, any][]} */ ([['no turnComplete', {
       await say(k, 'where-eat');
       await wait(2500); // past the 8-second rule (1 s here)
       await idleAtOnce(k);
-      assert.deepEqual({ played: k.platform.streams.length - heard, written: (await hers(k)).includes(NEXT), silent: (await silences(k)).map((m) => m.replace(/.*seconds/, '').trim()) },
-        { played: 1, written: true, silent: [] }, 'her answer to the second question is played and written');
+      assert.deepEqual({ played: k.platform.streams.length - heard, written: (await hers(k)).includes(NEXT), cards: (await k.events(['out.show'])).length, silent: (await silences(k)).map((m) => m.replace(/.*seconds/, '').trim()) },
+        { ...answer, silent: [] }, 'her answer to the second question reaches them, and is taken as one');
     } finally {
       await k.done();
     }

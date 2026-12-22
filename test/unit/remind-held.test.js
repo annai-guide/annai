@@ -3297,7 +3297,7 @@ test('Koe live: her turn waits for annai\'s other voice, which is still speaking
 // All of it made, nothing of it needs the link: it waits its turn as with its end come (live-made-next).
 test('Koe live: her turn waits for annai\'s other voice, which is still speaking, and the link goes dead with all of it made: the quiet spell ends it, and she says it whole once annai is done', async () => {
   const link = slowLink(); // before the session opens
-  const k = await liveKit([{ said: LINE, audio: tone(0.3), saidAt: 1500, endAt: 20_000 }], { pace: 1, voice: { playMs: 7000 } });
+  const k = await liveKit([{ said: LINE, audio: tone(0.3), saidAt: 1500, endAt: 20_000 }], { pace: 1, voice: { playMs: 10_000 } });
   try {
     k.platform.streamSpeed = 1;
     await k.voice.unlock();
