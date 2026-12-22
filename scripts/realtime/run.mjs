@@ -76,7 +76,7 @@ export function realKokoroGiven(names, { anthropic, kokoro = 'stand-in' }) {
  *   maxSessions?: number, kokoro?: 'stand-in' | 'gemini', app?: string, ui?: string, asr?: string, anthropic?: import('./keys.mjs').Keys, realModel?: string, times?: number, log?: (s: string) => void }} o
  *   ui: the screens' language to run under (localization L6), chosen in Settings → Shiori once annai is set up; asr: the origin of a speech-to-text server the
  *   stand-in passes transcription requests to (classic voice, stage 5); anthropic: the Anthropic key (a file's one line, read inside the process, used only by the
- *   scenarios that ask for a real Kokoro, typed into annai's own key field, and checked out of everything written); realModel: that Kokoro's model, 'sonnet' for Claude Sonnet 5.5, else Claude Opus 5.5; times: each scenario is run that many times,
+ *   scenarios that ask for a real Kokoro, typed into annai's own key field, and checked out of everything written); realModel: that Kokoro's model, 'sonnet' for Claude Sonnet 5.6, else Claude Opus 5.5; times: each scenario is run that many times,
  *   one session each (a bar over more lines than one run says, such as 9 of 10), its records numbered from the second
  */
 export async function runChecks({ keys, only, out, port = 18061, roomDb = -60, settleMs = 3000, answerTimeoutMs = 40_000, maxSessions = 10, kokoro = 'stand-in', app, ui, asr, anthropic, realModel, times = 1, log = console.log }) {

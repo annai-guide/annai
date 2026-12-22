@@ -122,7 +122,7 @@ export async function addToKoe(page, model) {
  * classic (with a stand-in, and card): classic voice, no live session: Koe has no live model (Gemini's Live voice stays off), the user's own speech-to-text
  * server is Speech in (Local speech server, at the stand-in's /asr, which passes transcription requests on), and Gemini 3.5 Flash Lite, which adding
  * Gemini puts in Quick decision, is the gate.
- * real (with a stand-in, for its voice, and card): Kokoro is the real model, Claude Opus 5.5 (Claude Sonnet 5.5 with real.model 'sonnet': --real-model sonnet) through the Anthropic provider (given its key), and the utility
+ * real (with a stand-in, for its voice, and card): Kokoro is the real model, Claude Opus 5.5 (Claude Sonnet 5.6 with real.model 'sonnet': --real-model sonnet) through the Anthropic provider (given its key), and the utility
  * and quick-decision models Claude Haiku 5.5, which adding the provider put there; Koe is on Gemini Live as before, and Gemini's chat models are taken out of
  * Main, Utility and Quick decision so that no free model answers for a real one that fails.
  * koeChat (with classic): Koe on a chat model, Gemini 3.5 Flash Lite in Koe · Chat, so the two halves talk through classic voice.
@@ -139,9 +139,9 @@ export async function setUp(page, key, log, { standIn, card = false, classic = f
   if (standIn && real) {
     await addAnthropic(page, real.anthropic);
     await page.goto('/#/models');
-    // real.model 'sonnet' (--real-model sonnet): Kokoro stays on Claude Sonnet 5.5, which adding the provider put in Main; else Claude Opus 5.5.
+    // real.model 'sonnet' (--real-model sonnet): Kokoro stays on Claude Sonnet 5.6, which adding the provider put in Main; else Claude Opus 5.5.
     if (real.model !== 'sonnet') {
-      const sonnet = page.getByRole('button', { name: /^Remove (?:.+ \/ )?Claude Sonnet 5\.5 from main$/ });
+      const sonnet = page.getByRole('button', { name: /^Remove (?:.+ \/ )?Claude Sonnet 5\.6 from main$/ });
       await sonnet.click();
       await sonnet.waitFor({ state: 'detached' });
       await addToRole(page, 'main', 'Claude Opus 5.5');
@@ -162,7 +162,7 @@ export async function setUp(page, key, log, { standIn, card = false, classic = f
         await page.waitForTimeout(400);
       }
     }
-    log(`    providers: Kokoro is Claude ${real.model === 'sonnet' ? 'Sonnet' : 'Opus'} 5.5 (Anthropic), utility and quick decision Claude Haiku 5.5, Koe on Gemini Live, speech out on a stand-in voice`);
+    log(`    providers: Kokoro is Claude ${real.model === 'sonnet' ? 'Sonnet 5.6' : 'Opus 5.5'} (Anthropic), utility and quick decision Claude Haiku 5.5, Koe on Gemini Live, speech out on a stand-in voice`);
   } else if (standIn) {
     await page.getByRole('heading', { level: 1, name: 'Models' }).waitFor();
     await page.getByRole('button', { name: 'Getting the sign-in ready…' }).waitFor({ state: 'detached', timeout: 30_000 }).catch(() => {});

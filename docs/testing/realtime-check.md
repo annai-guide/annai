@@ -59,7 +59,7 @@ rm -f core.[0-9]*        # a browser crash dump, if one was left in the reposito
 `<name>.timeline.txt` and `<name>.json`, and `report.txt` and `report.json`. Options: `--list` (the scenarios), `--only a,b`
 (some of them), `--times <n>` (each scenario n times, one session each, its later records `<name>.2.json` and on: for a bar over more
 lines than one run holds), `--kokoro stand-in|gemini`, `--room-db -60|off`, `--answer-timeout <s>` (default 40), `--max-sessions <n>` (default
-10: the harness stops before a scenario that would pass it), `--ui <tag>` (annai's screens in that language, `ja` or `zh-Hans`: chosen in Settings → Shiori once annai is set up in English, and the setup note then says the instructions name the screens in it), `--real-model sonnet` (a real Kokoro on Claude Sonnet 5.5, not Opus 5.5), `--app <folder>` (serve another build of annai, for a control run:
+10: the harness stops before a scenario that would pass it), `--ui <tag>` (annai's screens in that language, `ja` or `zh-Hans`: chosen in Settings → Shiori once annai is set up in English, and the setup note then says the instructions name the screens in it), `--real-model sonnet` (a real Kokoro on Claude Sonnet 5.6, not Opus 5.5), `--app <folder>` (serve another build of annai, for a control run:
 `git archive <commit> | tar -x -C <folder>` and mount it), `--port`. Exit status 0 when every scenario passes, 1 when one fails,
 2 when the harness itself broke. `report <folder>` makes the reports and timelines of a finished run again from its records,
 with no network, after the analysis changed.
@@ -161,7 +161,7 @@ change to Japanese before she listens. The clips are synthetic (Gemini TTS, `lan
 | relay-stop-request-ja | stand-in | a request Koe does with its own tools (`watch_list`; the clip, 「ホテルのリマインダー、消しといて。」, has no stop word, so it doesn't test the stop): **acted on it**; the language of her word before a tool of her own is read by eye in the record |
 | relay-filler-ja | stand-in | the filler trap: a Japanese question, then the scold: **no filler**, read over every line she says in the scenario, as in the English one |
 
-A real Kokoro is Claude Opus 5.5 with the Anthropic key, or Claude Sonnet 5.5 with `--real-model sonnet`; with `--kokoro gemini` it is
+A real Kokoro is Claude Opus 5.5 with the Anthropic key, or Claude Sonnet 5.6 with `--real-model sonnet`; with `--kokoro gemini` it is
 Gemini's chat model on the free key, as for typed-live, whether or not an Anthropic key is given (the stand-in server that sets the real Kokoro up is not run). The record
 (`model.kokoro`) and the report's line for the scenario (`[Kokoro used: …]`) say which Kokoro ran, so a run with Gemini is not read as one with Claude. A scenario for a real Kokoro with no Anthropic key and `--kokoro stand-in` (the default) stops before the
 browser starts, naming `--anthropic-key <file>` and `--kokoro gemini`; `--real-model` and `--kokoro` take their values in any case, and a value they don't know stops

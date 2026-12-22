@@ -1,16 +1,23 @@
 /**
  * The Anthropic Messages endpoint type (spec §9.1). Browsers may call Anthropic only with the
- * "anthropic-dangerous-direct-browser-access" header. Thinking comes back as signed blocks; their words are kept for
- * the trace (no signature, no redacted block, no empty block). A reply that finished, with thinking in it, is also given whole as it
- * came (a native: its content array), which annai sends back within the turn in place of the reply's parts: Claude 5.5 binds each
- * block to the system prompt, the tools and everything before it, its own reply's earlier blocks included, so only the reply exactly
- * as returned can go back (the keep-reasoning design §4). annai keeps the rest of the turn's requests as they were sent; a refusal
- * anyway is a bad request like another, and annai (callOnce) asks again without them, whatever the error's words (§8). A server tool (web search
- * or fetch) called beside one of annai's tools is left to the next request, which the API lets hold nothing but tool results there: settle.
+ * "anthropic-dangerous-direct-browser-access" header. Thinking comes back as blocks, which Anthropic signs; their words are kept for the trace (no
+ * signature, no redacted block, no empty block). Each piece of them, an empty one too, streams as reasoning_delta, a sign of life to annai's
+ * wait. Where annai asked the model for its thinking summarized (summarized: Claude 5.5's), the words are that sign of life alone and are kept
+ * nowhere: the block is kept empty with its signature, which holds the reasoning and which the API takes back with the same cache and prompt
+ * size (the real API, 2026-12-21). A reply that finished, with thinking in it, is also given whole as it came, but for a summary's words
+ * (a native: its content array), which annai sends back within the turn in place of the reply's parts: Claude 5.5 and 5.6 bind each block to the
+ * system prompt, the tools and everything before it, its own reply's earlier blocks included, so only the reply as returned can go back
+ * (the keep-reasoning design §4). annai keeps the rest of the turn's requests as they were sent; a refusal anyway is a bad request like
+ * another, and annai (callOnce) asks again without them, whatever the error's words (§8). A server tool (web search or fetch) called beside
+ * one of annai's tools is left to the next request, which the API lets hold nothing but tool results there: settle.
  */
 // uploads is off: Anthropic's files API refuses a browser (its CORS preflight answers 400 with no Access-Control-Allow-Origin, checked
 // 2026-11-13, where /v1/messages answers 200), so photos go in the request; a server that speaks this and takes uploads turns it on (spec §4.8).
 const TUNABLES = Object.freeze({ path: '/v1/messages', version: '2023-06-01', browserAccess: true, beta: '', defaultMaxTokens: 8192, uploads: false });
+// Anthropic's own address alone is sent eager_input_streaming: another server may refuse the field. Its API otherwise sends each value of a tool call
+// only once it is whole, so a long one (a saved note) was silent while it was written, up to annai's wait for output. The API then doesn't check the
+// call's JSON: a call cut short gives no tool_call, or its text, which annai never runs (parseArgs).
+const ANTHROPIC = /^https:\/\/api\.anthropic\.com(:443)?(\/|$)/i;
 const STOP = /** @type {Record<string, string>} */ ({ end_turn: 'end', stop_sequence: 'end', tool_use: 'tool', max_tokens: 'length', refusal: 'refusal', pause_turn: 'pause' });
 /** The stops whose reply is whole and can go back as it came. */
 const WHOLE = new Set(['end_turn', 'stop_sequence', 'tool_use', 'pause_turn']);
@@ -33,8 +40,8 @@ export function activate(annai) {
     tail: true,
     /** @param {any} c */
     build: (c) => build(c),
-    /** @param {Response} res */
-    read: (res) => read(res, sse, ProviderError),
+    /** @param {Response} res @param {any} [spec] */
+    read: (res, spec) => read(res, sse, ProviderError, spec),
     classify,
     /** A photo to the files API, expiring as asked, where the ability's uploads are switched on (spec §4.8). @param {any} c */
     uploadRequest: ({ endpoint, key, tunables, bytes, mediaType, name, expiresInSeconds }) => {
@@ -78,7 +85,7 @@ function build({ endpoint, model, key, tunables: t, request }) {
   /** @type {Record<string, any>} */
   const body = { model: model.providerId, max_tokens: request.maxOutput ?? model.maxOutput ?? t.defaultMaxTokens, messages, stream: true };
   if (request.system) body.system = [{ type: 'text', text: request.system, ...(request.cacheTtl ? { cache_control: cacheControl(request.cacheTtl) } : {}) }];
-  if (request.tools?.length) body.tools = request.tools.map((/** @type {any} */ x) => ({ name: x.name, description: x.description, input_schema: x.input }));
+  if (request.tools?.length) body.tools = request.tools.map((/** @type {any} */ x) => ({ name: x.name, description: x.description, input_schema: x.input, ...(ANTHROPIC.test(endpoint.baseUrl) ? { eager_input_streaming: true } : {}) }));
   if (request.toolChoice) body.tool_choice = { type: 'tool', name: request.toolChoice };
   const last = body.messages.at(-1);
   if (request.cacheTtl && last) {
@@ -207,10 +214,19 @@ function settle(out, defined) {
 }
 
 /**
- * The events of a streamed Messages API reply; at its end, when it finished with thinking in it, the reply as it came (native).
- * @param {Response} res @param {any} sse @param {any} ProviderError
+ * Whether annai asked this model for its thinking summarized: a level of its map says so (provider-anthropic's Claude 5.5 entries). The
+ * words that come back are then a summary, not its reasoning. No spec, or no such level: a server's words are its reasoning, kept.
+ * @param {any} [spec]
  */
-async function* read(res, sse, ProviderError) {
+const summarized = (spec) => Object.values(spec?.model?.reasoning ?? {}).some((p) => /** @type {any} */ (p)?.thinking?.display === 'summarized');
+
+/**
+ * The events of a streamed Messages API reply; at its end, when it finished with thinking in it, the reply as it came, but for a summary's
+ * words (native).
+ * @param {Response} res @param {any} sse @param {any} ProviderError @param {any} [spec]
+ */
+async function* read(res, sse, ProviderError, spec) {
+  const summary = summarized(spec);
   /** @type {Map<number, any>} what each block holds so far, as the API sent it */
   const blocks = new Map();
   /** @type {Map<number, { json: string }>} a tool block's arguments so far */
@@ -248,6 +264,7 @@ async function* read(res, sse, ProviderError) {
       if (u) yield { type: 'usage', usage: usageOf(u, hour) };
     } else if (type === 'content_block_start') {
       const b = structuredClone(e.content_block ?? {});
+      if (summary && b.type === 'thinking') b.thinking = ''; // a summary's words are never kept (the top)
       blocks.set(e.index, b);
       if (b.type === 'tool_use' || b.type === 'server_tool_use') args.set(e.index, { json: '' });
       if (b.type === 'text' && b.text) yield { type: 'text', text: b.text };
@@ -265,8 +282,8 @@ async function* read(res, sse, ProviderError) {
         b.text = (b.text ?? '') + d.text;
         yield { type: 'text', text: d.text };
       } else if (d.type === 'thinking_delta') {
-        b.thinking = (b.thinking ?? '') + d.thinking;
-        if (d.thinking) yield { type: 'reasoning_delta', text: d.thinking };
+        if (!summary) b.thinking = (b.thinking ?? '') + d.thinking;
+        yield { type: 'reasoning_delta', text: d.thinking ?? '' }; // a sign of life, an empty one too (the top)
       } else if (d.type === 'signature_delta') {
         b.signature = (b.signature ?? '') + d.signature;
       } else if (d.type === 'input_json_delta') {
@@ -301,7 +318,7 @@ async function* read(res, sse, ProviderError) {
   yield { type: 'stop', reason: STOP[stop ?? 'end_turn'] ?? 'other' };
 }
 
-/** @param {string} json */
+/** A call's arguments, or, when they don't parse (cut short, or broken), their text as it is, never mended: annai refuses to run it. @param {string} json */
 function parseArgs(json) {
   try {
     return JSON.parse(json || '{}');

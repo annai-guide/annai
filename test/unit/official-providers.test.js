@@ -4,9 +4,14 @@ import { readFile } from 'node:fs/promises';
 import { checkProviderDesc } from '../../src/core/llm/provider-desc.js';
 import { catalogFacts } from '../../src/core/catalog-facts.js';
 import { satisfies } from '../../src/core/requires.js';
-import { readConfig, modelOf, providerOf, saveRoles, removeModel } from '../../src/core/llm/config.js';
+import { readConfig, modelOf, providerOf, saveRoles, removeModel, newProvider, newModel, endpointOf } from '../../src/core/llm/config.js';
+import { providerValues } from '../../src/core/llm/providers.js';
+import { callOnce } from '../../src/core/llm/call.js';
+import { sse } from '../../src/core/llm/sse.js';
+import { ProviderError } from '../../src/core/llm/contract.js';
 import { createLlm } from '../../src/core/llm/service.js';
-import { koeWay } from '../../src/core/llm/fallback.js';
+import { koeWay, levelOf } from '../../src/core/llm/fallback.js';
+import { levelPatch } from '../../src/core/llm/reasoning.js';
 import { encodeWav } from '../../src/core/voice/pcm.js';
 import { hostKit } from './package-kit.js';
 import { officialManifests, official } from './provider-kit.js';
@@ -42,7 +47,7 @@ test('every official provider is valid, its id is provider-*, and its requires c
 /** Where each of the 22 templates went (plan, "Where each of today's templates goes"): plugin, ability, protocol, its models. */
 const WENT = {
   openrouter: ['provider-openrouter', 'chat', 'chat-completions', ['anthropic/claude-sonnet-5.5', 'anthropic/claude-haiku-5.5', 'anthropic/claude-opus-5.5', 'google/gemma-4-31b-it:free', 'google/gemma-4-26b-a4b-it:free']],
-  anthropic: ['provider-anthropic', 'chat', 'anthropic-messages', ['claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-5-5']],
+  anthropic: ['provider-anthropic', 'chat', 'anthropic-messages', ['claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-5-5', 'claude-sonnet-5-6', 'claude-opus-5-6']],
   'openai-responses': ['provider-openai', 'chat', 'openai-responses', ['gpt-6-astra', 'gpt-6.1-sol', 'gpt-6-luna']],
   openai: ['provider-openai', 'chat-completions', 'chat-completions', []],
   gemini: ['provider-gemini', 'chat', 'gemini', ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite']],
@@ -178,6 +183,112 @@ test("Anthropic's Claude 5.5 models send the effort of each level's name: the re
   assert.deepEqual(levels(byId['claude-opus-5-5']), efforts, 'Opus has no off: its thinking cannot be disabled');
   assert.deepEqual(levels(byId['claude-sonnet-5-5']), { off: 'between_tools', ...efforts });
   assert.deepEqual(levels(byId['claude-haiku-5-5']), { off: 'disabled', ...efforts }, 'Haiku took max too, which annai sent as high');
+});
+
+test("Anthropic's Claude 5.5 models ask for their thinking summarized at every level but off, so a long think streams a sign of life to annai's wait (think-alive)", async () => {
+  // Omitted, the default, sends nothing while Claude thinks (8.8 to 20.7 s on Opus 5.5 at medium, 17.0 s on Sonnet 5.5, measured
+  // 2026-12-21), and annai's 30 s wait cut one write step in five (a real check the same day); summarized streams from under 3 s, never
+  // silent more than about 5.4 s at medium, at the same price and cache.
+  // "off" stays as it is: Sonnet's between_tools takes no other field, and Haiku's disabled has no thinking to show.
+  const listed = ((await official('provider-anthropic')).provider.abilities.chat.models ?? []).filter((m) => m.providerId.endsWith('-5-5'));
+  assert.equal(listed.length, 3);
+  for (const m of listed) {
+    for (const [level, patch] of Object.entries(m.reasoning)) {
+      const thinking = /** @type {any} */ (patch).thinking;
+      if (level === 'off') assert.equal(thinking?.display, undefined, `${m.providerId} off`);
+      else assert.deepEqual(thinking, { type: 'adaptive', display: 'summarized' }, `${m.providerId} ${level}`);
+    }
+  }
+});
+
+test("Claude Opus 5.6 and Sonnet 5.6 send each level's effort and no thinking field, and have no off (claude-rest)", async () => {
+  // The real API, 2026-12-21: every level answers 200 on both; thinking disabled or between_tools is a 400. With no thinking field they
+  // stream an empty thinking piece about every 1.25 s, which annai's wait counts; a summary would come only once the think is over.
+  const { abilities } = (await official('provider-anthropic')).provider;
+  const byId = Object.fromEntries((abilities.chat.models ?? []).map((m) => [m.providerId, m]));
+  const effort = (/** @type {string} */ x) => ({ output_config: { effort: x } });
+  const prices = { 'claude-sonnet': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5, cacheWrite1h: 4 }, 'claude-opus': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5, cacheWrite1h: 8 } };
+  for (const [line, price] of Object.entries(prices)) {
+    const { providerId, name, reasoning, ...rest } = byId[`${line}-5-6`];
+    assert.equal(name, line === 'claude-opus' ? 'Claude Opus 5.6' : 'Claude Sonnet 5.6');
+    assert.deepEqual(reasoning, { low: effort('low'), medium: effort('medium'), high: effort('high'), max: effort('max') }, providerId);
+    assert.deepEqual(rest.prices, price, providerId);
+    // What it takes, its limits and its web tools are the 5.5 model's (Anthropic's docs; both web tools answered on the real API).
+    const { providerId: _id, name: _name, reasoning: _levels, ...before } = byId[`${line}-5-5`];
+    assert.deepEqual(rest, before, providerId);
+  }
+});
+
+// The user's pick, 2026-12-21: "Yes, recommend 5.6 (Recommended)", whose text said 5.5 stays in the list as the cheaper choice; nobody's chosen model changes by itself.
+test('Anthropic recommends Claude Sonnet 5.6 for Main: a new traveller gets it there, named as costing money, at a level it has', async () => {
+  const { addProvider } = await import('../../src/core/llm/providers.js');
+  const k = await hostKit();
+  const src = await official('provider-anthropic');
+  assert.deepEqual(src.provider.roles, { recommended: { main: ['claude-sonnet-5-6'], utility: ['claude-haiku-5-5'], decide: ['claude-haiku-5-5'] } });
+  /** @type {Record<string, string>} */
+  const costs = {};
+  await addProvider({ ws: k.ws, store: k.store }, src, { costs });
+  assert.deepEqual(costs, { main: 'Claude Sonnet 5.6', utility: 'Claude Haiku 5.5', decide: 'Claude Haiku 5.5' });
+  const cfg = await readConfig(k.ws);
+  const { reasoning } = modelOf(cfg.models[cfg.roles.main.models[0]]);
+  assert.equal(levelOf(cfg, 'main'), 'medium');
+  assert.ok(Object.hasOwn(reasoning, 'medium'), 'its own level, not the nearest');
+  assert.deepEqual(levelPatch(reasoning, 'medium'), { output_config: { effort: 'medium' } });
+  assert.deepEqual(levelPatch(reasoning, 'off'), { output_config: { effort: 'low' } }, 'a Main left at off, which 5.6 has not, asks for the least it takes');
+});
+
+test('an install that took the recommended Claude Sonnet 5.5 keeps every role through the update that recommends 5.6, which joins none; the tap changes Main alone, at the level it had', async () => {
+  const { addProvider, syncProviders, useSuggestion } = await import('../../src/core/llm/providers.js');
+  const k = await hostKit();
+  const now = await official('provider-anthropic');
+  const before = /** @type {any} */ (structuredClone(now));
+  before.version = '1.2.2';
+  before.provider.abilities.chat.models = before.provider.abilities.chat.models.filter((/** @type {any} */ m) => m.providerId.endsWith('-5-5'));
+  before.provider.roles.recommended.main = ['claude-sonnet-5-5'];
+  const id = await addProvider({ ws: k.ws, store: k.store }, before, { roles: 'recommended' });
+  const took = await readConfig(k.ws);
+  const idsOf = (/** @type {any} */ cfg, /** @type {string} */ role) => cfg.roles[role].models.map((/** @type {string} */ m) => modelOf(cfg.models[m]).providerId);
+  assert.deepEqual(idsOf(took, 'main'), ['claude-sonnet-5-5']);
+  // Koe on a chat model of hers, and Main's level changed: both the traveller's own.
+  await saveRoles(k.ws, { ...took.roles, main: { ...took.roles.main, level: 'high' }, 'koe-classic': { models: took.roles.utility.models, level: 'low' } });
+  const { roles } = await readConfig(k.ws);
+  assert.equal(await syncProviders({ ws: k.ws }, [now]), 1);
+  const updated = await readConfig(k.ws);
+  assert.deepEqual(updated.roles, roles);
+  assert.ok(Object.values(updated.models).some((m) => modelOf(m).providerId === 'claude-sonnet-5-6'), 'listed, to choose');
+  await useSuggestion({ ws: k.ws }, id, now, 'recommended');
+  const tapped = await readConfig(k.ws);
+  assert.deepEqual([idsOf(tapped, 'main'), tapped.roles.main.level], [['claude-sonnet-5-6'], 'high']);
+  assert.deepEqual({ ...tapped.roles, main: null }, { ...roles, main: null }, "Koe's, utility's and quick decision's stay");
+});
+
+test("annai's Anthropic provider asks for tool values as they are written at its own address; not at another one the user set, nor does the Custom provider, and web tools never carry the field (claude-rest)", async () => {
+  /** What a request to a provider's Anthropic Messages ability sends as its tools, made and called as an install's. @param {string} id @param {string} ability @param {Record<string, any>} model @param {string} [address] the one the user set */
+  const toolsOf = async (id, ability, model, address) => {
+    /** @type {any} */
+    let type = null;
+    const { activate } = await import('../../plugins-official/anthropic-messages/index.js');
+    activate({ providers: { register: (/** @type {any} */ x) => { type = x; return () => {}; } }, helpers: { sse, ProviderError } });
+    const src = await official(id);
+    const rec = newProvider(id, { template: { version: src.version, values: providerValues(src) }, user: { baseUrl: address || src.provider.baseUrl || 'https://messages.example' } });
+    /** @type {any} */
+    let body = null;
+    await callOnce({
+      type, endpoint: endpointOf(rec, ability, type.tunables), model: modelOf(newModel(rec.id, ability, { user: model })), key: 'k', level: 'medium',
+      request: { messages: [{ role: 'user', parts: [{ type: 'text', text: 'Hours?' }] }], tools: [{ name: 'write', description: 'Save a file.', input: { type: 'object' } }, { name: 'sleep', description: 'End.', input: { type: 'object' } }], providerTools: { kinds: ['search', 'fetch'] } },
+      fetch: /** @type {any} */ (async (/** @type {string} */ _url, /** @type {any} */ init) => { body = JSON.parse(init.body); return new Response('', { status: 200 }); }),
+    }).catch(() => {});
+    return body.tools;
+  };
+  const own = await official('provider-anthropic');
+  for (const m of own.provider.abilities.chat.models ?? []) {
+    const tools = await toolsOf('provider-anthropic', 'chat', m);
+    assert.deepEqual(tools.map((/** @type {any} */ x) => [x.name, x.eager_input_streaming]), [['write', true], ['sleep', true], ['web_search', undefined], ['web_fetch', undefined]], m.providerId);
+  }
+  const speak = (await officialManifests()).flatMap((m) => Object.entries(m.provider?.abilities ?? {}).filter(([, a]) => /** @type {any} */ (a).type === 'anthropic-messages').map(([ability]) => [m.id, ability]));
+  assert.deepEqual(speak.filter(([id]) => id !== 'provider-anthropic'), [['provider-another-address', 'messages']]);
+  assert.equal(JSON.stringify(await toolsOf('provider-another-address', 'messages', { providerId: 'claude-sonnet-5-6' })).includes('eager'), false);
+  assert.equal(JSON.stringify(await toolsOf('provider-anthropic', 'chat', /** @type {any} */ (own.provider.abilities.chat.models)[0], 'https://claude.example')).includes('eager'), false);
 });
 
 /** OpenRouter's lists by what the models put out, as its /models answers with output_modalities. */

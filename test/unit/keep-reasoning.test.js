@@ -77,6 +77,24 @@ test('1. a three-step Kokoro turn on Claude: requests 2 and 3 carry the earlier 
   assert.ok((await turns(k)).every((e) => e.data.attempts.length === 1 && e.data.attempts[0].outcome === 'ok'), 'nothing fell back');
   assert.deepEqual((await requests(k)).map((e) => e.data.natives?.sent ?? 0), [0, 1, 2]);
   assert.deepEqual(k.notices, []);
+  // This model has no level asking a summary (another server's): its words go back with its blocks.
+  assert.deepEqual(thoughts(claude.bodies[2]).map((b) => b.thinking), ['Thinking it over.', 'Thinking it over.']);
+});
+
+test('1b. on a model annai asks a summary of, as the Anthropic provider’s Claude 5.5 entries, each block goes back with its words emptied, and nothing is refused (think-alive)', async (t) => {
+  useClock(t);
+  const claude = anthropicStandIn(threeSteps);
+  const asked = { ...SONNET, reasoning: { medium: { thinking: { type: 'adaptive', display: 'summarized' } } } };
+  const k = await agentKit([{ ability: AT }], { models: [asked], fetch: claude.fetch });
+  await k.ws.write(k.trip, '/notes/hotel.md', 'Hotel in Monterey.', { author: 'user' });
+  k.agent.send('Where is our hotel?');
+  await idleAtOnce(k);
+  assert.deepEqual(claude.refused, []);
+  assert.equal(claude.bodies.length, 3);
+  appendOnly(claude.bodies);
+  assert.deepEqual(claude.bodies[2].thinking, { type: 'adaptive', display: 'summarized' });
+  assert.deepEqual(thoughts(claude.bodies[2]).map((b) => b.thinking), ['', '']);
+  assert.ok(thoughts(claude.bodies[2]).every((b) => b.signature), 'the signature goes back');
 });
 
 test('2. Shiori as one half: a line logged during a call goes after the reply, and nothing is refused', async (t) => {

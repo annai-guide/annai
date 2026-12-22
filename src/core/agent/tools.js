@@ -96,6 +96,9 @@ function cut(s) {
   /* en */ return `${kept}\n… ${s.length - kept.length} more characters were cut.`;
 }
 
+/** The refusal of a call whose arguments are no object (cut short, broken, a list), else null. */
+export const unreadable = (name, input) => (typeof input === 'object' && input !== null && !Array.isArray(input) ? null : { content: /* en */ `Error: the input for ${name} wasn't valid JSON.`, isError: true });
+
 /**
  * Runs a tool. Errors become results the model sees (spec §6.7), every key annai keeps blanked in their words (§9.9: a plugin may repeat
  * its provider's error, its key in the address); a stop by the user ends a tool
@@ -104,6 +107,8 @@ function cut(s) {
  * @returns {Promise<{ output: ToolOutput, ms: number }>}
  */
 export async function runTool(tool, input, call, store) {
+  const bad = unreadable(tool.name, input);
+  if (bad) return { output: bad, ms: 0 };
   const started = Date.now();
   const limit = UNTIMED.includes(tool.name) ? 0 : TOOL_MS.ms;
   const late = new AbortController();
