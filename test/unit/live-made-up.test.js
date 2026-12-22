@@ -120,6 +120,7 @@ for (const [what, runs, pieces, spoken] of /** @type {[string, 'kokoro' | 'call'
   ['typed, the built page, five pieces', 'kokoro', ['<from_kokoro id="30871d9226bf219d">Nepenthe is ', 'currently closed.', ' It reopens tomorrow', ' at eleven-thirty', ' in the morning.</from_kokoro>']],
   ['typed, the built page, eight pieces', 'kokoro', ['<from_kokoro id="4271a910b57274cd">Nepenthe is ', 'currently closed.', ' It is scheduled', ' to reopen on', ' Wednesday, December twenty-third,', ' at eleven', ' AM.', ' </from_kokoro>']],
   ['typed, a tag split inside its word', 'kokoro', ['<from_', 'kokoro id="x">It is closed until Wednesday.</from_kokoro>']],
+  ['typed, a space before the tag (one real turn in 2436 began with one)', 'kokoro', [` ${inForm('It is closed until Wednesday.')}`]],
 ])) {
   test(`a made-up note (${what}): nothing of it is said, shown or kept, and the Trace has its line`, async () => {
     const { k, release, bubble } = await kit([runs === 'call' ? LOOKS : ASKS, { pieces, audio: tone(2.4), ...(spoken ? { heard: 'Where can I eat?' } : {}) }]);
@@ -146,19 +147,13 @@ for (const [what, runs, pieces, spoken] of /** @type {[string, 'kokoro' | 'call'
   });
 }
 
-test('a line typed as she speaks, before a tag in her later words: what the traveller heard stays, and the turn is told (a pin)', async () => {
-  const pieces = ['The station is open until ten, ', 'but check the sign. ', inForm('It is closed.')];
-  // The tag's piece comes 1.5 s after the two before it, so the second line goes in between them.
-  const { k, release } = await kit([ASKS, { pieces, audio: tone(2.4), gap: { at: 8 * 9600, ms: 1500 }, interruptOn: 'activity' }, { said: 'Again.', audio: tone(0.2) }]);
+test('words of hers before the tag, in its very piece: the turn does not open with it, and is told (a pin)', async () => {
+  const { k, release } = await kit([ASKS, { pieces: [`The station is open until ten. ${inForm('Check the sign.')}`], audio: tone(0.6) }]);
   try {
     await working(k);
-    const played = k.platform.streams.length;
     k.agent.send(LINE);
-    await soon(async () => k.platform.streams.length > played, 10_000);
-    k.agent.send('And where do I park?');
-    await soon(async () => textsIn(k).length === 3, 5000);
-    await soon(async () => (await words(k)).length >= 2, 10_000);
-    assert.deepEqual(await words(k), ['Let me check.', 'The station is open until ten, but check the sign. It is closed.']);
+    await soon(async () => (await words(k)).length === 2, 10_000);
+    assert.deepEqual(await words(k), ['Let me check.', 'The station is open until ten. Check the sign.']);
     assert.deepEqual(await madeUps(k), []);
   } finally {
     release();
