@@ -207,7 +207,7 @@ test("Settings → Tools lists the models of a provider's tool by their own name
     const own = page.locator('.tool-switches > div').filter({ has: page.getByRole('heading', { name: "Your models' own tools" }) });
     const row = own.locator('li', { hasText: 'Anthropic web search' });
     await expect(row).toHaveCount(1);
-    await expect(row.locator('.sub')).toHaveText(/^ \(Claude (Sonnet|Haiku|Opus) 5\.5(, Claude (Sonnet|Haiku|Opus) 5\.5)*\)$/);
+    await expect(row.locator('.sub')).toHaveText(/^ \(Claude (Sonnet|Haiku|Opus) 5\.[56](, Claude (Sonnet|Haiku|Opus) 5\.[56])*\)$/);
     await expect(own).not.toContainText(' / ');
   } finally {
     await llm.stop();
