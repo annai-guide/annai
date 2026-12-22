@@ -593,8 +593,8 @@ async function* untilAborted(iterable, signal) {
 export const READS_GZIP = new Map([['https://generativelanguage.googleapis.com/v1beta/interactions', false], ['https://api.anthropic.com/v1/messages', false], ['https://openrouter.ai/api/v1/chat/completions', false]]);
 
 /**
- * How a request's body went up, for its time limit and the trace. packed: its size, when it went gzipped; packedRefused: the status a gzipped one
- * got before this one went as it is.
+ * How a request's body went up, for its time limit and a model request's line in the Trace. packed: its size, when it went gzipped;
+ * packedRefused: the status a gzipped one got before this one went as it is.
  * @typedef {{ packed?: number, packedRefused?: number }} Went
  */
 

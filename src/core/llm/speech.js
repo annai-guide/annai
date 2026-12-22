@@ -65,8 +65,6 @@ export async function speechCall(c) {
     t = setTimeout(() => timer.abort(new DOMException(why, 'TimeoutError')), ms);
   };
   let sending = 0; // the time the request has, until the answer's headers
-  /** @type {import('./call.js').Went} */
-  let went = {};
   /** The dock's Sending… is on (spec §16.3): a recording's request, from just before its POST until its send ends (`sendOver`), as callOnce says it. */
   let up = false;
   const sendOver = () => {
@@ -80,7 +78,7 @@ export async function speechCall(c) {
   /** @param {string} outcome @param {string} [error] */
   const trace = (outcome, error) => c.trace?.request({
     ...(clip ? { format: formatOf(clip.mediaType) ?? clip.mediaType, bytes: clip.data.byteLength } : sound ?? {}),
-    ...went, kind: hearing ? 'speech-in' : 'speech-out', endpoint: endpoint.name, model: model.name, providerModel: model.providerId, url, status,
+    kind: hearing ? 'speech-in' : 'speech-out', endpoint: endpoint.name, model: model.name, providerModel: model.providerId, url, status,
     ms: now() - started, firstMs, outcome, usage: null, ...(error ? { error } : {}), ...(outcome === 'ok' && cost !== undefined ? { cost } : {}),
     ...(c.wake ? { wake: c.wake } : {}), ...(hearing ? { seconds: c.audio?.seconds } : { chars: text.length }),
   });
@@ -107,7 +105,6 @@ export async function speechCall(c) {
     up = hearing;
     if (up) c.onEvent?.({ type: 'sending', on: true });
     let res = await post(c.fetch ?? ((url, init) => fetch(url, init)), built, signal, (as) => {
-      went = as;
       // The bytes that go up: at least the recording's, more as base64 in JSON (a string body), fewer when it goes gzipped. `sending` is that time until the headers come.
       sending = timeoutMs + sendMs(as.packed ?? Math.max(c.audio?.data.byteLength ?? 0, typeof built.body === 'string' ? built.body.length : 0), c.shared);
       limit(/* en */ 'No answer in time.', sending);

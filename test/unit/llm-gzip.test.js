@@ -314,7 +314,7 @@ test('speech goes the same way: a JSON body gzipped, its time limit from the byt
   assert.equal(heard.limit, 15_000 + sendMs(heard.body.byteLength));
   assert.equal(form.limit, 15_000 + sendMs(30_000));
   assert.equal(said.limit, 15_000 + sendMs(said.body.byteLength));
-  assert.deepEqual((await s.lines()).map((e) => [e.data.kind, e.data.packed]), [['speech-in', heard.body.byteLength], ['speech-in', undefined], ['speech-out', said.body.byteLength]]);
+  assert.deepEqual((await s.lines()).map((e) => [e.data.kind, 'packed' in e.data]), [['speech-in', false], ['speech-in', false], ['speech-out', false]], 'a speech entry keeps its clip’s size alone');
 });
 
 test('a gzipped transcription answered 400 goes once more as it is, with the time of those bytes, under one Sending…', async (t) => {
@@ -327,5 +327,5 @@ test('a gzipped transcription answered 400 goes once more as it is, with the tim
   assert.deepEqual(p.sent.map((x) => x.packed), [true, false]);
   assert.equal(p.sent[1].limit, 15_000 + sendMs(p.sent[1].text.length));
   assert.deepEqual(events, [{ type: 'sending', on: true }, { type: 'sending', on: false }]);
-  assert.deepEqual((await s.lines()).map((e) => [e.data.outcome, e.data.packedRefused]), [['ok', 400]]);
+  assert.deepEqual((await s.lines()).map((e) => [e.data.outcome, 'packedRefused' in e.data]), [['ok', false]]);
 });

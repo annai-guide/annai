@@ -613,7 +613,7 @@ The core provides:
 - **What it saves,** on a made-up trip (2026-12-22): a first typed line 32 KB as JSON and 10 KB gzipped, on Gemini and on Claude; the hundredth line on Claude, which gets the whole conversation each time, 234 KB and 16 (its made-up replies repeat, so expect less of a real one); a line with a 250 KB photo in the request, 584 KB and 274. A photo or a recording is base64 in the JSON, of which gzip takes back the quarter that base64 adds.
 - **The time a request has to go up** (§4.8) counts the bytes that go up, so a dead link is noticed sooner.
 - **A way back.** No provider's page was found to promise it. So a gzipped request answered 400 or 415, at an address that hasn't shown since annai started that it reads one, goes once more as it is; when that is answered well, the address gets plain requests until annai starts again. When it gets the same refusal, the request was the trouble (an account out of credit, say), so the address counts as one that reads gzip, and isn't sent everything twice. A gzipped request answered well shows it too. Both sends are one attempt in the model list (§9.6), under one Sending…, and a Stop between them is a Stop.
-- **The Trace** keeps a request's size as JSON (`bytes`) and, gzipped, what went up (`packed`), which its line shows; `packedRefused` is the status that made annai send a request again.
+- **The Trace** keeps a model request's size as JSON (`bytes`) and, gzipped, what went up (`packed`), which its line shows; `packedRefused` is the status that made annai send that request again. A transcription's or a voice's entry keeps neither.
 
 Search and speech providers work the same way, as on-demand plugins with their own quirk settings.
 
