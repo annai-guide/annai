@@ -28,7 +28,10 @@ async function standInMachine(t) {
   const installed = join(repo, 'scripts/wrangler/node_modules');
   for (const d of [join(repo, 'scripts/wrangler'), join(installed, '.bin'), join(deploy, 'releases/before'), bin]) await mkdir(d, { recursive: true });
   await symlink('releases/before', join(deploy, 'current'));
-  const git = (/** @type {string[]} */ ...args) => execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null' } }).toString().trim();
+  // Nothing of the caller's environment reaches git or the script: with a GIT_DIR of theirs (git rebase -x exports one in a worktree),
+  // the commits and the settings here would go into the real repository.
+  const clean = { PATH: process.env.PATH, HOME: dir, GIT_CONFIG_GLOBAL: '/dev/null' };
+  const git = (/** @type {string[]} */ ...args) => execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { env: clean }).toString().trim();
   git('init', '-q', '-b', 'main');
   await writeFile(join(repo, '.gitignore'), 'node_modules/\n');
   await writeFile(join(repo, 'index.html'), 'an older release');
@@ -57,7 +60,7 @@ async function standInMachine(t) {
   /** Runs a release, and gives its exit code, its output, the stand-ins' calls and where "current" points. @param {string} commit @param {Record<string, string>} [env] */
   const release = async (commit, env = {}) => {
     await writeFile(log, '');
-    const all = { PATH: `${bin}:${process.env.PATH}`, HOME: dir, GIT_CONFIG_GLOBAL: '/dev/null', LOG: log, DIR: dir, R: deploy, WANTED: TOKEN, ...env };
+    const all = { ...clean, PATH: `${bin}:${process.env.PATH}`, LOG: log, DIR: dir, R: deploy, WANTED: TOKEN, ...env };
     assert.equal(execFileSync('sh', ['-c', 'command -v systemctl'], { env: all }).toString().trim(), join(bin, 'systemctl'), "the test's own systemctl");
     const { code, stdout, stderr } = await new Promise((resolve) => {
       execFile('sh', [join(dir, 'release.sh'), commit], { env: all }, (error, out, err) => resolve({ code: error ? error.code : 0, stdout: out, stderr: err }));

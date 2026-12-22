@@ -68,7 +68,8 @@ test('a release gets x.br beside each text file annai fetches, and no file of it
 test('every file annai fetches goes up to Cloudflare (.assetsignore), and the tests, docs, scripts and brotli forms stay home', async () => {
   const root = fileURLToPath(new URL('../../', import.meta.url));
   // git reads the file as wrangler does. safe.directory: CI's checkout belongs to another user than its container's.
-  const git = (/** @type {string[]} */ ...args) => execFileSync('git', ['-c', 'safe.directory=*', '-C', root, 'ls-files', '-z', ...args]).toString().split('\0').filter(Boolean);
+  // With nothing of the caller's git variables, which could point it at another repository or index.
+  const git = (/** @type {string[]} */ ...args) => execFileSync('git', ['-c', 'safe.directory=*', '-C', root, 'ls-files', '-z', ...args], { env: { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: '/dev/null' } }).toString().split('\0').filter(Boolean);
   const home = new Set(git('-c', '-i', '--exclude-from=.assetsignore'));
   assert.deepEqual((await shipped(root)).filter((f) => home.has(f)), [], 'add what holds them to .assetsignore');
   for (const f of ['README.md', 'package.json', 'docs/vision.md', 'relay/wrangler.toml', 'scripts/release.sh', 'test/unit/build-release.test.js', 'l10n/ja.tsv']) assert.ok(home.has(f), f);
