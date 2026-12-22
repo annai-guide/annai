@@ -21,6 +21,7 @@ const CARD = { name: 'show', args: { card: { title: 'The bay', text: 'Ten minute
 for (const [name, end, reply, answer] of /** @type {[string, any, any, any][]} */ ([
   ['no turnComplete', NOEND, { said: NEXT, audio: tone(0.5) }, { played: 1, written: true, cards: 0 }],
   ['control: turnComplete as usual', {}, { said: NEXT, audio: tone(0.5) }, { played: 1, written: true, cards: 0 }],
+  ['no turnComplete, and a lookup of that turn still runs', { ...NOEND, tool: { name: 'list', args: { path: '/trip/' } } }, { said: NEXT, audio: tone(0.5) }, { played: 1, written: true, cards: 0 }],
   ['no turnComplete, and her answer is a card alone', NOEND, { tool: CARD }, { played: 0, written: false, cards: 1 }],
 ])) {
   test(`Koe live, ${name}: she goes on after a resume, the traveller asks by voice: they hear the answer`, async () => {
@@ -39,12 +40,19 @@ for (const [name, end, reply, answer] of /** @type {[string, any, any, any][]} *
       drop(k);
       await back(k);
       await wait(200);
+      let release = () => {};
+      if (end.tool) { // her lookup runs until the test ends
+        const call = k.agent.koe.liveCall.bind(k.agent.koe);
+        const gate = new Promise((r) => { release = () => r(undefined); });
+        k.agent.koe.liveCall = async (/** @type {any} */ e, /** @type {any[]} */ ...a) => { if (e.name === 'list') await gate; return call(e, ...a); };
+      }
       k.server.goOn({ said: ON, audio: tone(0.6), ...end });
       await wait(1100); // her sound has played out: the microphone hears again
       assert.ok(k.platform.streams.length === 2, 'she went on by herself');
       const heard = k.platform.streams.length;
       await say(k, 'where-eat');
       await wait(2500); // past the 8-second rule (1 s here)
+      release();
       await idleAtOnce(k);
       assert.deepEqual({ played: k.platform.streams.length - heard, written: (await hers(k)).includes(NEXT), cards: (await k.events(['out.show'])).length, silent: (await silences(k)).map((m) => m.replace(/.*seconds/, '').trim()) },
         { ...answer, silent: [] }, 'her answer to the second question reaches them, and is taken as one');

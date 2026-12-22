@@ -1664,7 +1664,7 @@ export class LiveKoe {
     }
     if (e.type === 'turn' && e.end === 'interrupted' && !this.#t) return; // nothing of hers is open: it cuts nothing and answers nothing
     // Nothing more comes of a turn all made: sound or a call after one cut off is her next turn's, though its end never came (after a resume, 14 of 20: real Gemini 3.8 Live, 2026-11-30).
-    if ((e.type === 'audio' || e.type === 'tool') && this.#t?.cut && this.#t.made && !this.#t.calls) this.#t = null;
+    if ((e.type === 'audio' || e.type === 'tool') && this.#t?.cut && this.#t.made) this.#t = null;
     // Her sound, words or tool calls are an exchange; what was heard, and turn edges, are not.
     if (e.type === 'audio' || e.type === 'tool' || (e.type === 'said' && realWord(e.text))) this.#poke();
     // While Kokoro works on her question, its note waits to go in or a call of hers runs, a turn of hers that opens as a note of Kokoro's (in one piece or split), with no note's
