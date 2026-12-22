@@ -340,8 +340,7 @@ sw.addEventListener('install', (event) => {
     await Promise.allSettled(all.map(async (path) => {
       const copy = copies.get(path);
       const res = copy ? copy.res : await fetch(new Request(path, { cache: 'reload' }));
-      // A redirected page wouldn't open. A page is known by the mark stamp.mjs wrote in it, which a filter on the way leaves in place.
-      const hash = copy?.hash ?? (res?.ok && !res.redirected && (PAGE.test(path) && !DEV ? (await res.clone().text()).includes(want[path]) && want[path] : await hashOf(res.clone())));
+      const hash = copy?.hash ?? await nameOf(path, res, want);
       if (!hash || (!DEV && hash !== want[path])) return;
       if (res) await cache.put(path, res);
       files[path] = hash;
@@ -367,6 +366,21 @@ async function recordOf(name) {
 async function hashOf(res) {
   const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await res.arrayBuffer()));
   return [...sum].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+}
+
+/**
+ * The name a fetched file goes by, to be held against the one shell.json has for it (names): its hash, or for a page the mark
+ * stamp.mjs wrote in it, which a filter on the way leaves in place. Falsy for one that is never kept: an error, or a redirected
+ * page, which wouldn't open. @param {string} path @param {Response | null | undefined} res @param {Record<string, string>} names
+ */
+async function nameOf(path, res, names) {
+  return res?.ok && !res.redirected && (PAGE.test(path) && !DEV ? (await res.clone().text()).includes(names[path]) && names[path] : await hashOf(res.clone()));
+}
+
+/** Puts a shell file this version's cache lost back, only the one its record names. @param {string} path @param {Response} res */
+async function keep(path, res) {
+  const names = (await recordOf(CACHE))?.files;
+  if (names?.[path] && (await nameOf(path, res, names)) === names[path]) await (await caches.open(CACHE)).put(path, res);
 }
 
 /**
@@ -537,14 +551,16 @@ sw.addEventListener('fetch', (event) => {
   if (start) event.waitUntil(answer.then(tidy).catch(() => {}));
 });
 
-/** Production: cache first. Development (localhost): network first, so edits show up. A catalog that comes from the network is kept for the next start offline.
+/** Production: cache first. Development (localhost): network first, so edits show up. A catalog that comes from the network is kept for the next start offline, and so is a shell file the cache lost.
  * @param {Request} req @param {string | null} fallback @param {(p: Promise<unknown>) => unknown} [later] work that goes on after the answer
  */
 async function respond(req, fallback, later = (p) => p) {
+  const { pathname } = new URL(req.url);
+  const path = fallback ?? pathname;
   // WebKit can fail to read the cache as annai starts, and read it when it is opened again; where it can't, the network opens annai.
   const read = async () => (await caches.open(CACHE)).match(fallback ?? req, { ignoreSearch: true });
   const cached = () => read().catch(read).catch(() => undefined);
-  const tag = LANGS.find((l) => new URL(req.url).pathname === wordsPath(l));
+  const tag = LANGS.find((l) => pathname === wordsPath(l));
   const fetched = async () => {
     const res = await fetch(req);
     if (!tag) return res;
@@ -563,7 +579,11 @@ async function respond(req, fallback, later = (p) => p) {
   const hit = await cached();
   // Words marked as an older version's: served at once, and this version's own fetched in the background, once.
   if (tag && hit?.headers.get(FROM_DEVICE)) later(fetched().catch(() => {}));
-  return hit ?? fetched();
+  if (hit) return hit;
+  const res = await fetched();
+  // Chromium, stopped just after an update, can lose a saved file: kept again, or annai would fail offline until the next release.
+  if (SHELL.includes(path)) later(keep(path, res.clone()).catch(() => {}));
+  return res;
 }
 
 /** Opens the app's database without ever creating it from here. @returns {Promise<IDBDatabase>} */
