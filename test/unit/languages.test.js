@@ -250,7 +250,9 @@ test('kanji alone is Japanese when Japanese is listed and Chinese is not, and Ch
 test('CJK text is counted by character, not as one word: a sentence is not a short transcript, two characters are (review item 4)', () => {
   const en = languageSettings({ languages: { spoken: ['en'] } }, 'en');
   assert.equal(strayLanguage('안녕', en), 'Korean');
-  assert.equal(strayLanguage('안녕하세요 반갑습니다', en), '', 'a sentence');
+  assert.equal(strayLanguage('안녕하세요!', en), 'Korean', 'Korean writes its words apart: a run of Hangul is one word');
+  assert.equal(strayLanguage('좋은 아침이에요', en), 'Korean');
+  assert.equal(strayLanguage('오늘 저녁 어디서 먹을까요', en), '', 'a sentence');
   assert.equal(strayLanguage('ありがとうございます', en), '');
   assert.equal(strayLanguage('はい', en), 'Japanese');
   assert.equal(strayLanguage('我们今晚去哪里吃饭', en), '', 'nine characters: a sentence');

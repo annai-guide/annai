@@ -151,7 +151,7 @@ export const modelLanguages = (s) => ({ spoken: s.explicit ? s.spoken.map((l) =>
 
 /** Han, kana and Hangul by script (so Extension A, 々, half-width katakana and jamo count), and the prolonged sound mark. */
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u30fc]/gu;
-/** How many words a text has, counting each Chinese, Japanese or Korean character as one (they have no spaces between words). @param {string} text */
+/** How many words a text has, counting each Chinese, Japanese or Korean character as one. @param {string} text */
 export const units = (text) => (text.match(CJK)?.length ?? 0) + (text.replace(CJK, ' ').match(/[\p{L}\p{N}]+/gu)?.length ?? 0);
 const ONE_CJK = new RegExp(CJK.source, 'u');
 export const isCJK = (c) => ONE_CJK.test(c);
@@ -529,15 +529,16 @@ export function speechLocale(s, text = '', { before = [] } = {}) {
 export const dictationLocale = (s) => s.spoken[0].locale;
 
 /**
- * A transcript of a user turn of fewer than 3 words (a Chinese, Japanese or Korean character counts as a word) plainly in a language not
- * listed ("¿Qué?" for a short English reply): that language's name, else ''. annai never treats it as the user changing language: it is
+ * A transcript of a user turn of fewer than 3 words (a Chinese or Japanese character counts as one, a run of Hangul too) plainly in a language
+ * not listed ("¿Qué?" for a short English reply): that language's name, else ''. annai never treats it as the user changing language: it is
  * flagged in the trace, and languagesText covers the model's side. Plainly: a script, a mark only that language has, or two of its small
  * words; one word could be a name or English's own ("Per se.", "Um.").
  * @param {string} text @param {LanguageSettings} s
  */
 export function strayLanguage(text, s) {
   const said = String(text).trim();
-  if (!said || units(said) >= 3) return '';
+  // Korean writes its words apart ("안녕하세요" is one), where units counts its syllables.
+  if (!said || units(said.replace(/\p{Script=Hangul}+/gu, 'x')) >= 3) return '';
   const guess = languageOf(said, 2) || vietnameseMarks(said, s.spoken);
   return guess && !listedFor(guess, s.spoken) ? guess : '';
 }
