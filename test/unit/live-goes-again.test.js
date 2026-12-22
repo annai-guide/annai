@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
 import { liveKit, soon, tone, say, got, ARRIVING } from './koe-live-kit.js';
-import { wait, textsIn, words, FOR_USER, NOTE } from './live-flight-kit.js';
+import { wait, textsIn, words, FOR_USER, NOTE, join, zeros } from './live-flight-kit.js';
 import { clip, quiet, cat } from './voice-kit.js';
 
 const asleep = { toolCalls: [{ name: 'sleep', input: {} }] };
@@ -11,7 +11,7 @@ const KOE = { type: [asleep, asleep, asleep] };
 const RECAP = { kind: 'recap', aloud: true, text: 'Tell the recap of this trip, aloud.' };
 const ANSWER = 'The museum is open until five today.';
 const ASK = 'Is the museum open?';
-/** Heard on every turn the stand-in answers, as the provider writes it after the turn's end. */
+/** An answer that never comes while the test runs. */
 const NEVER = { said: 'Never sent.', audio: tone(0.3), delayMs: 5000 };
 /** @param {any} k */
 const drop = (k) => k.server.close(1001, 'Connection lost.');
@@ -163,7 +163,7 @@ test('a line unanswered, the link drops, and an urgent note comes while annai co
   assert.deepEqual(perConnection(k)[1].map((t) => (/from_kokoro/.test(String(t)) ? 'note' : t)), ['note', `[typed] ${ASK}`]);
 }));
 
-test("Kokoro's urgent note for her alone, and the link drops before she says anything: it goes in again", () => live([
+test("Kokoro's urgent note, and the link drops before she says anything: it goes in again", () => live([
   { said: 'It closes at four.', audio: tone(0.2) },
   NEVER,
   { said: ANSWER, audio: tone(0.3) },
@@ -356,3 +356,160 @@ test('OpenAI Realtime: a question asked aloud, and the link drops before her ans
   assert.equal(appended(), 2 * n);
   await soon(async () => (await words(k)).includes(ANSWER), 10_000);
 }, { live: { type: 'openai-realtime' } }));
+
+// The page's own corrections on the rule (lm-owed-build, 2026-12-22): what waits to go in again waits as anything does (live.js #notes), what a call did is let go with what it was for, and their turn's sound follows them into any next connection.
+
+/** Her tool calls wait for `release()`, then run. @param {any} k */
+const heldCalls = (k) => {
+  const koe = k.agent.live.c.koe;
+  const call = koe.liveCall.bind(koe);
+  let release = () => {};
+  let came = 0;
+  const gate = new Promise((r) => { release = () => r(undefined); });
+  koe.liveCall = async (/** @type {any[]} */ ...a) => { came++; await gate; return call(...a); };
+  return { release: () => release(), came: () => came };
+};
+const LIGHTHOUSE = { name: 'write', args: { path: '/trip/notes/lighthouse.md', content: 'See the lighthouse.' } };
+
+test('they ask for a note over the recap, she writes it, and the link drops as she says so: neither the line nor the recap goes in again', () => live([
+  { said: 'Recap: the museum, the bridge, the bay.', audio: tone(5), ...ARRIVING },
+  { said: 'Let me note that.', audio: tone(0.3), tool: LIGHTHOUSE, endAt: 400, andThen: true },
+  { said: 'Noted: the lighthouse is on the list.', audio: tone(5), ...ARRIVING },
+], async (k) => {
+  k.agent.wake(RECAP);
+  await until(() => k.agent.live.view.name === 'speaking', 10_000);
+  await wait(300);
+  await k.agent.send('Note that we want to see the lighthouse.');
+  await soon(async () => got(k, 'toolResponse').length === 1 && (await words(k)).includes('Let me note that.'), 10_000);
+  await until(() => k.agent.live.view.name === 'speaking', 10_000);
+  await wait(300);
+  drop(k);
+  await back(k);
+  await wait(600);
+  assert.deepEqual(perConnection(k)[1], []);
+}));
+
+test('her call for what they asked before ends after they ask something else, and the link drops: what they ask now goes in again', () => live([
+  { tool: LIGHTHOUSE },
+  NEVER,
+  { said: ANSWER, audio: tone(0.3) },
+], async (k) => {
+  const calls = heldCalls(k);
+  await k.agent.send('Note that we want to see the lighthouse.');
+  await until(() => calls.came() === 1, 5000);
+  await k.agent.send(ASK);
+  await soon(async () => textsIn(k).length === 2, 5000);
+  calls.release();
+  await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+  await wait(50);
+  drop(k);
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  assert.deepEqual(perConnection(k)[1], [`[typed] ${ASK}`]);
+}));
+
+test('her call for what they asked ends while it waits to go in again: it is done, so it does not go in', () => live([
+  { tool: LIGHTHOUSE },
+  { said: FOR_USER, audio: tone(3) },
+  { said: 'Noted twice.', audio: tone(0.3) },
+], async (k) => {
+  const calls = heldCalls(k);
+  await k.agent.send('Note that we want to see the lighthouse.');
+  await until(() => calls.came() === 1, 5000);
+  drop(k);
+  await gone(k);
+  await k.agent.channel.send('kokoro', NOTE, 'immediate', 'tool', undefined, undefined, FOR_USER);
+  await until(() => k.agent.live.view.name === 'speaking', 10_000);
+  calls.release();
+  await soon(async () => (await words(k)).includes(FOR_USER), 10_000);
+  await idleAtOnce(k);
+  await wait(300);
+  assert.deepEqual(perConnection(k)[1].map((t) => /from_kokoro/.test(String(t))), [true]);
+}));
+
+/** The recap cut by a drop, and a line typed while annai connects again: she is saying her answer to the line, and the recap waits to go in again. @param {any} k */
+const recapWaits = async (k) => {
+  k.agent.wake(RECAP);
+  await until(() => k.agent.live.view.name === 'speaking', 10_000);
+  await wait(300);
+  drop(k);
+  await gone(k);
+  await k.agent.send(ASK);
+  await back(k);
+  await until(() => k.agent.live.view.name === 'speaking', 10_000);
+};
+const RECAPS = { said: 'Recap: the museum, the bridge, the bay.', audio: tone(5), ...ARRIVING };
+
+test('the recap waits to go in again behind her answer to a line, and voice goes off in the quiet tail of that answer: the recap is handed on, once', () => live([
+  RECAPS,
+  { said: ANSWER, audio: join(tone(0.4), zeros(2)) },
+], async (k) => {
+  const seen = /** @type {any[]} */ ([]);
+  const owed = k.agent.live.c.owed;
+  k.agent.live.c.owed = (/** @type {any[]} */ notes) => { seen.push(...notes); return owed(notes); };
+  await recapWaits(k);
+  await wait(700);
+  assert.equal(k.agent.live.view.name, 'speaking', 'in its quiet tail');
+  k.agent.live.close('voice off');
+  assert.deepEqual(seen.map((w) => w.text), [RECAP.text]);
+}));
+
+test('the recap waits to go in again behind her answer to a line, and they tap in that answer and say nothing: it goes in once the floor the tap gives is over, as anything that waits does', () => live([
+  RECAPS,
+  { said: ANSWER, audio: tone(5) },
+  { said: 'Recap: the museum.', audio: tone(0.3) },
+], async (k) => {
+  await recapWaits(k);
+  k.agent.tap();
+  await soon(async () => (await words(k)).at(-1) === 'Recap: the museum.', 15_000);
+  assert.deepEqual(perConnection(k)[1].map((t) => /Tell the recap/.test(String(t))), [false, true]);
+}));
+
+test('they are speaking as a silent session is replaced: the next one hears their turn from its start', () => live([
+  { silent: true },
+  { heard: 'Where should we eat?', said: 'At the pier.', audio: tone(0.3) },
+  { said: ANSWER, audio: tone(0.3) },
+], async (k) => {
+  k.agent.tap();
+  await until(() => k.agent.live.listening, 3000);
+  const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
+  const at = 16 * 1300;
+  k.platform.mic.feed(all.subarray(0, at), 16_000);
+  await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.audio).length >= 3, 10_000);
+  await k.agent.send(ASK);
+  await back(k);
+  k.platform.mic.feed(all.subarray(at), 16_000);
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  const [first, second] = perConnection(k);
+  assert.deepEqual(second.map((x) => (typeof x === 'number' ? 'sound' : x)), ['start', 'sound', 'end', `[typed] ${ASK}`]);
+  assert.ok(Number(second[1]) >= 1900, `all of it: ${second[1]} ms after ${first}`);
+}, { agent: { secondMs: 125 } }));
+
+test('the link drops while they are still asking, and it does not come back: the words written so far are kept, cut (✂)', () => live([
+  { heard: 'Where should we', heardFirst: true },
+], async (k) => {
+  k.agent.tap();
+  await until(() => k.agent.live.listening, 3000);
+  k.platform.mic.feed(cat(quiet(0.3), await clip('where-eat')).subarray(0, 16 * 1300), 16_000);
+  await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.audio).length >= 3, 10_000);
+  await k.server.stop();
+  await until(() => k.agent.live.state === 'closed', 10_000);
+  await idleAtOnce(k);
+  assert.equal((await heard(k)).at(-1), 'Where should we✂');
+}));
+
+test("Kokoro's note cut by the drop: it goes in again, once, alone", () => live([
+  { said: 'It closes at four.', audio: tone(0.2) },
+  { said: FOR_USER, audio: tone(5), ...ARRIVING },
+  { said: FOR_USER, audio: tone(0.3) },
+], async (k) => {
+  await k.agent.send(ASK);
+  await soon(async () => (await words(k)).length === 1, 10_000);
+  await idleAtOnce(k);
+  await k.agent.channel.send('kokoro', NOTE, 'append', 'tool', undefined, undefined, FOR_USER);
+  await until(() => k.agent.live.view.name === 'speaking', 10_000);
+  await wait(300);
+  drop(k);
+  await soon(async () => (await words(k)).at(-1) === FOR_USER, 10_000);
+  await idleAtOnce(k);
+  assert.deepEqual(perConnection(k)[1].map((t) => /from_kokoro/.test(String(t))), [true]);
+}));

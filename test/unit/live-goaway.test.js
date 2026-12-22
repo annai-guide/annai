@@ -110,7 +110,7 @@ test('Koe live: a GoAway between turns: the connection left closes before the ne
     assert.equal((await lives(k, 'resumed')).length, 1);
     await soon(async () => (await lives(k, 'closed')).length === 1, 10_000);
     assert.equal((await lives(k, 'closed'))[0].data.why, 'goaway', 'the trace says why the old one closed');
-    assert.equal(k.server.openCount(), 1);
+    await soon(async () => k.server.openCount() === 1, 5000); // the stand-in sees the old one's close a moment later
   } finally {
     await k.done();
   }
@@ -195,6 +195,29 @@ test('Koe live: a reminder and a typed line come while a GoAway moves the sessio
     assert.deepEqual(after(k, 2), ['text', 'text'], 'both into the resumed connection');
     assert.deepEqual(await k.events(['reminder']), [], 'no reminder shown');
     assert.deepEqual(seen, [], 'nothing handed on');
+  } finally {
+    await k.done();
+  }
+});
+
+// A note of Kokoro's alone in the move's gap: nothing else comes that would send it in later, so the move's own end does (live.js #goAgain).
+test("Koe live: Kokoro's note comes while a GoAway moves the session: it goes in as the resumed connection comes up, once, and is said", async () => {
+  const k = await liveKit([
+    { said: 'Hello there.', audio: tone(0.2), handle: 'h-2', goAway: 300 },
+    { said: 'The old bridge is just ahead.', audio: tone(0.3) },
+  ]);
+  try {
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    const h = holdSetups(k);
+    k.agent.send('Hi');
+    await until(() => h.asked() === 1, 10_000);
+    k.agent.channel.send('kokoro', 'Tell the user the old bridge is just ahead.', 'append', 'tool', undefined, undefined, 'The old bridge is just ahead.');
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(notesIn(k).length, 0, 'nothing went in while it moved');
+    h.release();
+    await soon(async () => (await spoken(k)).length === 2, 10_000);
+    assert.deepEqual([setups(k), after(k, 2), notesIn(k).length], [['fresh', 'h-2'], ['text'], 1]);
   } finally {
     await k.done();
   }

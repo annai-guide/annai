@@ -2,11 +2,11 @@
 // Gemini 3.8 Live, 2026-12-06: 9 of 9 idle connections; a resume with the handle after it taken 9 of 9). annai reads 1008 as not-found, which rested the
 // live model 3 minutes for a session opened without a handle: the toast "Live is resting; Koe · Chat is answering", and Koe · Chat answered. A model gone or
 // a handle expired closes before the session is ready, so once ready that close rests nothing (U161, the user's pick of 2026-11-30: only a provider's
-// refusals rest it): Koe stays live, and what comes next resumes the session. The guard, a 1008 before ready still resting, is realtime-open.test.js's.
+// refusals rest it): Koe stays live, and what comes next resumes the session, where it was left at rest (live.js #rest). The guard, a 1008 before ready still resting, is realtime-open.test.js's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
-import { liveKit, got, texts, soon, tone, say, sleep, blocks } from './koe-live-kit.js';
+import { liveKit, got, texts, soon, tone, say, sleep, blocks, ARRIVING } from './koe-live-kit.js';
 
 const IDLE = 'Session closed due to client inactivity.';
 const RESTING = 'Live is resting; Koe · Chat is answering';
@@ -47,7 +47,25 @@ test("Gemini's inactivity close of a fresh session that was ready rests nothing:
   }
 });
 
-test("Kokoro's note that comes after Gemini's inactivity close (Kokoro worked on Koe's question that long) opens a resumed session and is said live", async () => {
+test('the same close in the middle of her answer is no idle one: nothing goes in again, and the next session is fresh, as a session left not at rest is deaf when resumed', async () => {
+  const k = await liveKit([{ said: 'Sure, it opens at nine every morning.', audio: tone(5), ...ARRIVING }, { said: 'Still here.', audio: tone(0.1) }], { pace: 1, koe: { talk: CHAT } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send('Hi');
+    await until(() => k.agent.live.view.name === 'speaking', 10_000);
+    k.server.close(1008, IDLE);
+    await soon(async () => (await blocks(k)).includes('live-dropped'), 5000);
+    stillLive(k);
+    k.agent.send('Are you there?');
+    await soon(async () => (await said(k)).some(([text]) => text === 'Still here.'), 5000);
+    assert.deepEqual([setups(k), texts(k)], [['fresh', 'fresh'], ['[typed] Hi', '[typed] Are you there?']]);
+  } finally {
+    await k.done();
+  }
+});
+
+test("Kokoro's note that comes after Gemini's inactivity close (Kokoro worked on Koe's question that long) opens a session and is said live", async () => {
   /** @type {() => void} */
   let release = () => {};
   const go = new Promise((r) => { release = () => r(undefined); });
@@ -71,7 +89,7 @@ test("Kokoro's note that comes after Gemini's inactivity close (Kokoro worked on
     await soon(async () => (await k.events(['out.speak'])).length === 1, 10_000);
     await idleAtOnce(k);
     assert.deepEqual(await said(k), [['About twenty minutes ahead.', true]]);
-    assert.deepEqual(setups(k), ['fresh', 'resume']);
+    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'an answer to them is due as it closes: not at rest');
     stillLive(k);
   } finally {
     release();
