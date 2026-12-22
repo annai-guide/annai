@@ -223,23 +223,35 @@ detaches one) behind an HTTPS reverse proxy, and a `current` link is switched
 to it. The push relay runs there too, as [relay/README.md](relay/README.md) describes.
 
 The site is moving to Cloudflare, as a Worker of static files alone (`wrangler.toml`). The same release
-command uploads the release there first, from the same folder, once the machine it runs on names the file
-that holds its API token (permission: Workers Scripts, Edit):
+command uploads the release there first, from the same folder, once the machine it runs on names a file that
+holds an API token.
+
+First make the Worker `annai` by hand, in Cloudflare's dashboard: making a Worker takes a wider permission
+than uploading to one. The token then needs to edit that one Worker and nothing more (the role `Editor`,
+granted for `annai`: developers.cloudflare.com/workers/authorization/workers/, read 2026-12-21). Put it in a
+file that holds the token and nothing else, and name that file by its full path:
 
 ```bash
 git config annai.cloudflareTokenFile <path>
 ```
 
-Until then it says that nothing was uploaded, and goes on. An upload that fails stops the release with
-nothing switched. What goes up is what annai fetches (`.assetsignore`), and Cloudflare answers by the same
-`_headers`, and by `_redirects` for `/` and `/share-target`. The upload tool, Cloudflare's wrangler, is
-pinned in `scripts/wrangler/` and installed there by the first upload; annai, its tests and CI don't use it.
-To go back to an earlier release, release it again, however old it is: it goes to both places.
+Until then the release says that nothing was uploaded, and goes on. An upload that fails stops it with home
+as it was, though Cloudflare may already have the new release: release it again, or release the one home
+serves to put both back. To release at home alone, run `git config --unset annai.cloudflareTokenFile`
+(Cloudflare then keeps what it has). What goes up is what annai fetches (`.assetsignore`), and Cloudflare
+answers by the same `_headers`, and by `_redirects` for `/` and `/share-target`. The upload tool,
+Cloudflare's wrangler, is pinned in `scripts/wrangler/` and installed there by the first upload; annai, its
+tests and CI don't use it.
 
-`node <release>/scripts/check-site.mjs <address>` says whether an address serves exactly that release: every file
-annai fetches, its headers, and the two redirect rules. To try a release on Cloudflare's own runtime, with
-no account, run `npm ci --ignore-scripts` in `scripts/wrangler`, then
-`scripts/wrangler/node_modules/.bin/wrangler dev` here.
+To go back to an earlier release, release it again: it goes to both places. Never past a release that
+raised the database version, though ([docs/limitations.md](docs/limitations.md): a phone that opened the
+newer one could not start the older).
+
+`node <release>/scripts/check-site.mjs <address>` says whether an address serves exactly that release: every
+file annai fetches, its headers, and the two redirect rules (releases from before the move to Cloudflare
+don't have the script). To try this checkout on Cloudflare's own runtime, with no account, run
+`npm ci --ignore-scripts` in `scripts/wrangler`, then `scripts/wrangler/node_modules/.bin/wrangler dev`
+here: it serves the checkout as it stands, not a release.
 
 `docs/testing/device-checklist-*.md`, one for each milestone, list what to verify by hand on real phones.
 
