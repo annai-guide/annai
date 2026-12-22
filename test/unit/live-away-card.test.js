@@ -5,7 +5,7 @@
 // allows as it keeps the handle, goes on from the provider's own context, which holds it if it went into that session; a line main's silent-session rescue had put back goes in once back, as on main; main's rescue is untouched)
 // (the user, 2026-11-21: "live voice does not work consistently"; chief's decisions C747, C765, C766 and C767, 2026-12-14, not the user's words: the known limitation "A line sent to Koe's
 // live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it"). The mark (live.js #asked) is set as the line goes in and ends where a reply
-// of hers answers a wait (#answers: her sound or real words, her words before a call included, her turn ending, a card or a question shown), so a line she has begun to answer gets no card; the call
+// of hers answers a wait (#answers: her real words, her words before a call included, her turn ending, a card or a question shown), so a line she has begun to answer gets no card; the call
 // then gives the card while it runs and until her words after it, or 8 s of none (#tools, #due.more), and a count (#coming) covers a line still on its way in, which any close ends. A line a
 // close took first (their own Stop, another conversation, a dead link at the line's own open, which has its own card) gets none of the page's either. Each test fails on main, but the ones
 // marked (a pin). Lines are synthetic.

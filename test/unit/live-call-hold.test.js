@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, micOpens } from './agent-kit.js';
 import { liveKit, tone, got, soon, sleep, say } from './koe-live-kit.js';
-import { textsIn, notesIn, tell, silences, quietSession, shown, NOTE, FOR_USER, SAID } from './live-flight-kit.js';
+import { textsIn, notesIn, tell, tell2, silences, quietSession, shown, NOTE, FOR_USER, SAID } from './live-flight-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
@@ -1446,6 +1446,105 @@ test("Kokoro's immediate note opens a session that waits for a reminder of annai
   }
 });
 
+// An urgent note or watch that comes in a drop's gap, before annai's try to connect again (250 ms after a first drop), is sent on the connection that comes, and not put back to wait as one that went in
+// before the drop is: put back too, it was said twice. The gap is met in an open session, or as a session that opens for it stops waiting for annai's own voice.
+const immediate = (/** @type {any} */ k) => k.agent.channel.send('kokoro', NOTE, 'immediate', 'tool', undefined, undefined, FOR_USER);
+const URGENT = { kind: 'trigger', urgent: true, text: 'The gate closes in ten minutes.', fallbacks: [{ title: 'Gate', text: 'The gate closes in ten minutes.' }] };
+/** A session that listens drops, and this comes as annai has seen it, in the same moment. @param {any} k @param {(k: any) => void} comes */
+async function dropsListening(k, comes) {
+  k.agent.tap();
+  await until(() => k.agent.live.listening, 10_000);
+  const seen = k.sessions.at(-1).closed.then(() => comes(k)); // after LiveKoe's own, asked for first
+  k.server.close(1001, 'Connection lost.');
+  await seen;
+}
+for (const [what, urgent, line] of /** @type {[string, (k: any) => void, string][]} */ ([
+  ["Kokoro's immediate note", immediate, SAID],
+  ['an urgent watch', (k) => k.agent.live.wake({ ...URGENT, fallbacks: [...URGENT.fallbacks] }), 'The gate closes in ten minutes.'],
+])) {
+  for (const waits of [false, true]) {
+    test(`${what} ${waits ? "opens a session that waits for a reminder of annai's own, the link drops, and the reminder ends in the drop's gap" : "comes in the gap of an open session's link drop"}: it goes into the session that comes back, and is said, once`, async () => {
+      // Where the reminder ends in the gap, the gap is 1 s here (250 ms × 4): annai's try must not have come before it, however slow the host.
+      const k = await liveKit([{ said: line, audio: tone(0.2) }], { agent: { secondMs: waits ? 4000 : 1000 } });
+      try {
+        await k.voice.unlock();
+        if (waits) {
+          const r = reminderAsItConnects(k);
+          urgent(k);
+          await until(() => r.made === 1 && setups(k).length === 1, 5000);
+          await wait(200);
+          k.server.close(1001, 'Connection lost.');
+          await until(() => r.dropped === 1, 5000);
+          await heardWhole(r);
+        } else await dropsListening(k, urgent);
+        assert.equal(setups(k).length, 1, 'in the gap: no try yet');
+        await soon(() => spoke(k, line), 10_000);
+        await wait(2000);
+        assert.deepEqual(setups(k), ['fresh', 'resume']);
+        assert.equal(textsIn(k).length, 1, 'in once');
+        assert.equal((await k.events(['out.speak'])).length, 1, 'said once');
+        assert.deepEqual(await shown(k), [], 'and not shown too');
+      } finally {
+        await end(k);
+      }
+    });
+  }
+}
+
+// The reconnect puts back only what was in flight as the link dropped: an earlier note here, which the urgent one replaces, so the urgent one is not put back.
+test("Kokoro's immediate note comes in the gap of a link drop that left an earlier note of hers unanswered: it goes in once, and is said once", async () => {
+  const k = await liveKit([{ silent: true }, TOLD], { agent: { secondMs: 1000 } });
+  try {
+    await k.voice.unlock();
+    tell2(k);
+    await soon(async () => notesIn(k).length === 1, 5000);
+    const seen = k.sessions.at(-1).closed.then(() => immediate(k)); // after LiveKoe's own, asked for first
+    k.server.close(1001, 'Connection lost.');
+    await seen;
+    assert.equal(setups(k).length, 1, 'in the gap: no try yet');
+    await soon(() => spoke(k, SAID), 10_000);
+    await wait(2000);
+    assert.equal(notesIn(k).length, 2, 'the earlier one and the urgent one, once each');
+    assert.equal((await k.events(['out.speak'])).length, 1, 'said once');
+  } finally {
+    await end(k);
+  }
+});
+
+// It is urgent there too: first, whatever waits, the microphone deaf until she has said it, and on a silent card at a Stop before she has (the user's pick, "A silent card at the tap").
+test("Kokoro's immediate note comes in the gap of a link drop with a line of theirs unanswered: it goes in as the session is back, before that line's wait is over (a pin)", async () => {
+  const k = await liveKit([{ silent: true }, TOLD], { agent: { secondMs: 1000 } });
+  try {
+    await k.voice.unlock();
+    k.agent.send(ASK);
+    await soon(async () => textsIn(k).length === 1, 5000);
+    k.server.close(1001, 'Connection lost.');
+    await until(() => k.agent.live.busy && k.server.openCount() === 0, 5000);
+    immediate(k);
+    await soon(async () => notesIn(k).length > 0, 5000);
+    await soon(() => spoke(k, SAID), 5000);
+  } finally {
+    await end(k);
+  }
+});
+test("Kokoro's immediate note comes in the gap of a link drop, and the traveller's Stop: it stands on a silent card at once (a pin)", async () => {
+  const k = await liveKit([TOLD], { agent: { secondMs: 1000 } });
+  try {
+    await k.voice.unlock();
+    await dropsListening(k, immediate);
+    await wait(50);
+    assert.equal(setups(k).length, 1, 'in the gap');
+    k.agent.stop();
+    await soon(async () => (await shown(k)).length > 0, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(await shown(k), [[FOR_USER, false]]);
+    assert.equal(notesIn(k).length, 0);
+    assert.equal(k.agent.live.state, 'closed');
+  } finally {
+    await end(k);
+  }
+});
+
 // The traveller taps in that wait: the tap stops the reminder, as it always does, so the open is over, its microphone opens, and annai connects again.
 test("the link drops while a session opened for Kokoro's note waits for a reminder of annai's own, and the traveller taps: the reminder stops, the microphone opens, and the session is back with the note told once", async () => {
   const k = await liveKit([TOLD]);
@@ -1562,6 +1661,40 @@ for (const [how, go, keeps] of /** @type {[string, (k: any) => Promise<void> | v
     }
   });
 }
+
+// Voice off ends the reminder first, so the open goes on a moment before voice's own close: the answer stays held through it, as voice off keeps it (spec §10.8, Going on).
+test("her held answer's session waits for a reminder of annai's own, and voice goes off in the wait: her answer stays held, and the next tap's session takes it, once, with the voice setting still off", async () => {
+  const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
+    const r = reminderAsItConnects(k);
+    hidden(k, false);
+    await until(() => r.made === 1 && setups(k).length === 2, 5000);
+    await wait(200);
+    assert.equal(k.agent.live.state, 'opening', 'it waits for the reminder');
+    await voiceOff(k);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.notEqual((await r.said).cut, null, 'voice off ended the reminder');
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), [], 'nothing went into the session that closed');
+    assert.equal(k.agent.live.owing, true, 'her answer is still held');
+    k.agent.tap();
+    await soon(async () => answers(k).length > 0, 10_000);
+    assert.deepEqual(setups(k), ['fresh', 'resume', 'resume']);
+    inRightAfterSetup(k);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), ['list'], 'once');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
 
 // The model is really gone by the time annai connects again (the provider's own "not found", for the resume and for the fresh session behind it), or the link stays dead: the session ends there, and nothing goes
 // on trying, for her held answer either.
