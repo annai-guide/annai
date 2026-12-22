@@ -1,5 +1,5 @@
 {
-  "build": "c5fc2366a391",
+  "build": "bd5420aa96ab",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -301,7 +301,7 @@
     "/src/ui/trip-rows.js": "d3a7e6b5fd82",
     "/src/ui/tokens.css": "57d6e5c15ae0",
     "/src/ui/unlock.js": "c1b491262a90",
-    "/src/ui/updates.js": "ba347be47d66",
+    "/src/ui/updates.js": "f10e6a76dacf",
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",

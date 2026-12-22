@@ -174,8 +174,10 @@ export class Updates {
     this.#card = offerCard({ plugins: this.host, notices: this.notices }, found, { ...this.env, reload: () => this.restart(), applied: () => this.changed(true) });
   }
 
-  /** The new version found didn't finish downloading: said, once, beside what else failed, and "It is downloading" goes. */
+  /** The new version found didn't finish downloading: said, once, beside what else failed, and "It is downloading" goes. Not while a
+   * version waits: that one is ready to restart into either way, and the next check tries the newer one again. */
   downloadFailed() {
+    if (this.waiting) return;
     this.#lost = [t`The download of the new version didn't finish. annai tries again the next time it checks.`];
     this.last = { failed: [...new Set([...this.last?.failed ?? [], ...this.#lost])], found: this.last?.found ?? [] };
     this.changed(false);

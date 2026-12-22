@@ -360,6 +360,9 @@ test("a download that didn't finish is said no more once the version is ready, w
   // The browser's own check, or another tab's, brought the version: no check of annai's from this page.
   k.updates.ready(() => {});
   assert.deepEqual(k.updates.last?.failed, [plugins]);
+  // A newer version's download fails while this one waits: not said beside "It is ready".
+  k.updates.downloadFailed();
+  assert.deepEqual(k.updates.last?.failed, [plugins]);
   // Nor does a check that leaves annai to the browser bring the words back.
   k.answer({ catalog: async () => new Response(JSON.stringify({ plugins: [] })) });
   assert.deepEqual((await k.updates.start()).failed, []);
