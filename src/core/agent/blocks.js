@@ -45,16 +45,16 @@ export function asksOrNotes(text) {
 
 /**
  * A card in a line: its title and text, else what it holds, cut; and its place as show takes it (a name, an address, lat and lng) after the cut, so the card the
- * user sees keeps its place (Open in Maps) where the other half reads the card to pass it on. @param {any} card
+ * user sees keeps its place (Open in Maps) where the other half reads the card to pass it on. @param {any} card @param {number} [max]
  */
-export function cardText(card) {
+export function cardText(card, max = 300) {
   const c = card && typeof card === 'object' ? card : {};
   const words = [c.title, c.text].filter((x) => typeof x === 'string' && x.trim()).join(': ');
   const p = c.place;
   const place = p && typeof p === 'object' && typeof p.name === 'string' && p.name.trim()
     ? { name: p.name, ...(typeof p.address === 'string' && p.address.trim() ? { address: p.address } : {}), ...(Number.isFinite(p.lat) && Number.isFinite(p.lng) ? { lat: p.lat, lng: p.lng } : {}) } : null;
   const out = words || JSON.stringify(place ? { ...c, place: undefined } : c);
-  const text = out.length > 300 ? `${out.slice(0, 300)}…` : out;
+  const text = out.length > max ? `${out.slice(0, max)}…` : out;
   /* en */ return place ? `${text === '{}' ? '' : `${text} `}(place: ${JSON.stringify(place)})` : text;
 }
 
@@ -147,7 +147,7 @@ export function saidWithout(e, texts) {
   const d = e.data ?? {};
   if (d.half === 'koe' && !d.live) return null;
   if (e.type === 'out.speak') /* en */ return `[said to the user] ${quote(texts.text)}`;
-  if (e.type === 'out.show') /* en */ return `[shown to the user] ${quote(cardText(d.card))}`;
+  if (e.type === 'out.show') /* en */ return `[shown to the user] ${quote(cardText(d.card, MAX_TEXT))}`; // whole: cut, Koe told the user a card hadn't said what it had (real Haiku)
   if (e.type === 'out.ask') /* en */ return `[asked the user] ${askText(d)}`;
   return null;
 }

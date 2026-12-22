@@ -125,7 +125,7 @@ async function heldShiori(t, script, { koe, holding = ['model-0'], open = true, 
   /** @type {{ who: string, go: () => void }[]} */
   const held = [];
   const hold = (/** @type {any} */ c) => (holding.includes(c.model.providerId) ? new Promise((r) => held.push({ who: c.model.providerId, go: () => r(undefined) })) : Promise.resolve());
-  const k = await agentKit([script], { halves: true, open, ...(koe ? { koe: { type: koe } } : {}), hold });
+  const k = await agentKit([script], { halves: true, open, ...(koe ? { voice: {}, koe: { type: koe } } : {}), hold });
   /** The held call of that model (the first's, if none is named) goes on, once it waits. @param {string} [who] */
   const next = async (who) => {
     await until(() => held.some((x) => !who || x.who === who));

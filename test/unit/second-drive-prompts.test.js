@@ -146,7 +146,7 @@ test("Koe's prompts, fix pass 2: a language the user speaks, speech recognition 
   assert.equal(KOE_LIVE.split('\n').filter((l) => /a (couple of|word or two)/.test(l)).length, 2, 'two lines, not three');
   const lines = KOE_LIVE.split('\n');
   assert.ok(lines.findIndex((l) => l.startsWith('- <now> and <today>')) > lines.findIndex((l) => l.startsWith('- Anything else')), 'the clock line does not sit between the told list and the question rule');
-  assert.match(KOKORO_PART, /Koe says it\./);
+  assert.match(KOKORO_PART, /Through Koe: with tell_koe, and Koe says it/);
   assert.doesNotMatch(KOKORO_PART, /own words/);
   const { NOTE_UNSAID } = await import('../../src/core/agent/loop.js');
   assert.match(NOTE_UNSAID, /without changing what it claims/);

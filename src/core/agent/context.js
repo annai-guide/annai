@@ -207,7 +207,7 @@ function localTime(now, timeZone) {
 
 /* en */ const VOICE = /** @type {Record<string, string>} */ ({ off: 'off (speak shows a bubble; wait waits for typing)', on: 'on (speak plays aloud, then listens; wait listens; ask is spoken too)' });
 /** Koe's state, as Kokoro's now block says it (the Koe and Kokoro design). */
-/* en */ const KOE = /** @type {Record<string, string>} */ ({ text: 'talking with the user (use tell_koe)', live: 'talking with the user live (use tell_koe)', down: "can't speak now: talk to the user directly" });
+/* en */ const KOE = /** @type {Record<string, string>} */ ({ text: 'talking with the user (use tell_koe)', live: 'talking with the user live (use tell_koe)', direct: 'gives the first word, as voice is off: tell the user the rest directly, nothing it has said already, with sleep in the same reply as your last words', down: "can't speak now: talk to the user directly" });
 
 /**
  * The now block (spec §6.3, item 4): sent last, never cached.

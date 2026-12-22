@@ -100,7 +100,7 @@ test("row 5: Koe after its cue and two more steps, only Kokoro's notes owed: Koe
   const more = Array.from({ length: 40 }, (_, j) => ({ toolCalls: [{ name: 'tell_kokoro', input: { text: `More ${j}` } }] }));
   const CHECK = { toolCalls: [speak('Let me check.'), { name: 'tell_kokoro', input: { text: 'Is it open?' } }, { name: 'wait', input: { seconds: 600 } }] };
   const kokoro = [{ toolCalls: [{ name: 'tell_koe', input: { text: 'Say: it is open.', for_user: 'It is open.' } }, sleep] }];
-  const k = await agentKit([kokoro], { koe: { type: [CHECK, ...more] } });
+  const k = await agentKit([kokoro], { voice: {}, koe: { type: [CHECK, ...more] } });
   k.agent.send('Is Nepenthe open?');
   await idleAtOnce(k);
   assert.equal(k.sent['model-koe'].length, 4, 'the step that owed, then two more after the cue');
@@ -108,7 +108,7 @@ test("row 5: Koe after its cue and two more steps, only Kokoro's notes owed: Koe
   assert.deepEqual(koe.map((/** @type {any} */ e) => `${e.type}:${e.data.kind ?? e.data.handover}`), ['turn.end:null']);
   assert.equal((await Transcript.load(k.store, k.trip, { half: 'koe' })).unanswered, false);
   // The user's own words owed too (a line typed into Koe's wait): the silent card instead, and no end of Koe's.
-  const w = await agentKit([[{ delayMs: 300, ...kokoro[0] }, { toolCalls: [sleep] }]], { koe: { type: [CHECK, ...more] } });
+  const w = await agentKit([[{ delayMs: 300, ...kokoro[0] }, { toolCalls: [sleep] }]], { voice: {}, koe: { type: [CHECK, ...more] } });
   w.agent.send('Is Nepenthe open?');
   await until(() => w.agent.koe.waiting);
   w.agent.send('And tomorrow?');

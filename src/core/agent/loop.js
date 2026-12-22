@@ -121,7 +121,7 @@ import { thrownWords } from '../errors.js';
  * @property {() => import('./transcript.js').HalfName} [rules] whose rules its transcript reads now
  * @property {(snapshot: import('./context.js').Snapshot) => string} [system]
  * @property {(c: { now: number, timeZone: string, voice: string, online: boolean, reasons: string[], place?: string, activity?: string, voiceWhy?: string }) => Promise<string>} [tail] in place of the now block
- * @property {() => string | null} [koe] Koe's state, for Kokoro's now block @property {() => Promise<string[]>} [hidden] loop tools left out now
+ * @property {() => string | null} [koe] Koe's state, for Kokoro's now block ('direct': voice is off, and she tells the user herself) @property {() => Promise<string[]>} [hidden] loop tools left out now
  * @property {() => Promise<(messages: import('../llm/contract.js').Message[]) => import('../llm/contract.js').Message[]>} [sendRule] how its messages are
  *   sent this turn: read once at a turn's first step, and kept to its end (Koe's photo rule; the keep-reasoning design §3)
  * @property {(type: string) => Record<string, any>} [mark] what it adds to an event of a type it writes
@@ -1586,6 +1586,11 @@ export class Agent {
     return this.#turning;
   }
 
+  /** Its turn is one annai started by itself (a reminder, an arrival), with nobody's words in it yet. */
+  get annais() {
+    return this.#annais;
+  }
+
   /** The wait tool runs (not speak's listening). */
   get waiting() {
     return Boolean(this.#pending?.tool);
@@ -1598,6 +1603,11 @@ export class Agent {
 
   get pendingId() {
     return this.#pending?.id ?? null;
+  }
+
+  /** annai's card (confirm) waits, which what is typed ends; her own question doesn't take it: Koe's note of it does (#noted). */
+  get cardWaits() {
+    return this.#pending !== null && this.#askRun === null;
   }
 
   /** The other half's event, added once by this half's rules, in the log's order (plan decision 2). @param {any} e @param {Resolved} r */
@@ -2658,6 +2668,9 @@ export class Agent {
     let owed = wakes.flatMap((w) => w.fallbacks ?? []);
     /** The user's own message (or tap) is in this turn, and nothing has reached them since. */
     let theirs = wakes.some(owesAnswer);
+    /** While Kokoro tells the user herself behind Koe's first word: only what Koe passed on is hers to answer (Koe may have answered the rest), or what she sent by tell_koe, which reached nobody. */
+    let passed = false;
+    const direct = () => this.#half.koe?.() === 'direct';
     this.#annais = wakes.every(byAnnai);
     let reached = this.#reached;
     /** What had reached the user when the turn began: a tool call is asked for only until something more has. */
@@ -2666,7 +2679,7 @@ export class Agent {
     const settle = () => {
       if (this.#reached !== reached) {
         owed = [];
-        theirs = false;
+        theirs = passed = false;
         notes = [];
         wrote = false;
       }
@@ -2712,7 +2725,7 @@ export class Agent {
      * The user's own words wait for an answer: their message, or their answer to her question or a line they typed into her wait, that nothing she
      * has made reached them since (unless the turn told the other half), or what they wrote in Koe's wait.
      */
-    const unanswered = () => wrote || ((theirs || this.#facts.answeredAt === this.#reached) && !this.#facts.told);
+    const unanswered = () => wrote || (((direct() ? passed : theirs) || this.#facts.answeredAt === this.#reached) && !this.#facts.told);
     /**
      * Wakes joining the turn (first: those that began it): what they owe; not a note a reply that reached the user had read already (a
      * wake can trail its note). A hand-over the turn takes up here (one that joins it, or one still owed that the user's words take up) is
@@ -2725,6 +2738,7 @@ export class Agent {
       this.#handover = handoverOf(more) ?? this.#handover ?? (more.some(owesAnswer) ? this.transcript.owedHandover : null);
       for (const h of [this.#handover, ...more.map((w) => w.handover)]) if (h && !this.#handovers.includes(h)) this.#handovers.push(h);
       theirs ||= more.some(owesAnswer);
+      passed ||= more.some((w) => w.kind === 'note' && w.from === 'koe');
       const read = this.#reachedTo.scope === this.scope ? this.#reachedTo.to : 0;
       // An immediate note replaces the notes before it, begun or not, and a question or card of Kokoro's still waiting (tell_koe; §7.1, as in Live).
       const from = more.findLastIndex((w) => isForUser(w) && w.mode === 'immediate');
@@ -2749,12 +2763,12 @@ export class Agent {
     };
     /**
      * A turn that ends owing the user (spec §7.1): she is asked once more; true when she is. A second silent end is a card for
-     * their own words, and annai's backstop for Kokoro's notes. Not for the half behind Koe. Cut then (an open or a Stop), she isn't
+     * their own words, and annai's backstop for Kokoro's notes. Not for the half behind Koe, unless it tells the user itself (direct). Cut then (an open or a Stop), she isn't
      * asked, and cutOwing keeps the record of an end the loop didn't reach out of the log.
      */
     const nudge = async () => {
       settle();
-      if (!this.#half.voice() || !(owes() || unanswered())) return false;
+      if (!(this.#half.voice() || direct()) || !(owes() || unanswered())) return false;
       if (abort.signal.aborted) {
         cutOwing = true;
         return false;
@@ -3028,6 +3042,7 @@ export class Agent {
         const output = await this.#runCall(c, tools, { wakeId, signal: abort.signal, model, sleeping, providerOff: via.off, more, last: i === ordered.length - 1, reads, awake, unsent });
         this.#running = null;
         if (breaks(c.name, Boolean(output.isError))) broke = true;
+        if (c.name === 'tell_koe' && output.isError) passed = true;
         if (abort.signal.aborted && output.isError && c.name !== 'sleep') cutCall = true;
         if (output.endTurn) endTurn = this.#wentToSleep = true;
         if (stuck.see(c.name, c.input, output.content)) stop = true;
@@ -3445,7 +3460,7 @@ export class Agent {
     if (unrun) output = { content: NOT_RUN, isError: true };
     /* en */
     else if (off) output = { content: `Error: the user switched ${c.name} off during this turn, so it didn't run.`, isError: true };
-    else if (gated) output = { content: gated.content, ...(gated.isError ? { isError: true } : {}) };
+    else if (gated) output = gated;
     else if (!tool) output = { content: /* en */ `Error: there is no tool called ${c.name}, or it is switched off.`, isError: true };
     else if (bad) {
       // Its line, if playing, is written cut above her retry, and she learns what was heard.
@@ -3535,7 +3550,7 @@ export class Agent {
    * sends are timed as shared (callOnce, speechCall): its turn's model call, its readers' calls and its turn's transcription.
    */
   get #shared() {
-    return this.#half.name === 'koe' || ['text', 'live'].includes(this.#half.koe?.() ?? '');
+    return this.#half.name === 'koe' || ['text', 'direct', 'live'].includes(this.#half.koe?.() ?? '');
   }
 
   /**

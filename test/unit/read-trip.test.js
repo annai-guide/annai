@@ -799,7 +799,7 @@ test("annai's card is no answer of hers, with voice on too: the question it says
 
 test("annai's card is no answer of hers, with Koe talking: Kokoro is still asked for a tool call after it, until it tells Koe", async (t) => {
   useClock(t);
-  const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: call('read_trip', { trip: TV }), then: { toolCalls: [{ name: 'tell_koe', input: { text: 'Tomorrow: the museum at 10 (Testville plan).' } }, { name: 'sleep', input: {} }] } }, { match: '.', reply: sleep }] }], { koe: { type: KOE } });
+  const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: call('read_trip', { trip: TV }), then: { toolCalls: [{ name: 'tell_koe', input: { text: 'Tomorrow: the museum at 10 (Testville plan).' } }, { name: 'sleep', input: {} }] } }, { match: '.', reply: sleep }] }], { voice: {}, koe: { type: KOE } });
   k.agent.addLoopTools(tripTools(k.agent));
   await fixedTrip(k.ws, TV, { title: 'Testville', start: '2027-04-01', end: '2027-04-08' });
   /** @type {any[]} */
@@ -2619,19 +2619,19 @@ const koeWaits = async (k) => (await k.events(['tool.result'])).filter((/** @typ
 const REMINDER_DUE = "A reminder came due: say it (below). Kokoro's note is still to come.";
 const CUE_DUE = "An alert came (below): say it if it helps them now, or let it pass. Kokoro's note is still to come.";
 
-for (const [what, voice, seconds] of /** @type {[string, boolean, number][]} */ ([['voice off, its wait 120 s', false, 120], ['voice on, its wait 120 s', true, 120], ['voice on, its wait 600 s', true, 600], ['voice on, its turn ended', true, 0]])) {
+for (const [what, voice, seconds] of /** @type {[string, boolean, number][]} */ ([['voice off, its wait ended as it began', false, 120], ['voice on, its wait 120 s', true, 120], ['voice on, its wait 600 s', true, 600], ['voice on, its turn ended', true, 0]])) {
   test(`with Koe on a chat model waiting for Kokoro (${what}) while annai's card waits unanswered, a reminder reaches the user within a second, said by Koe once: annai neither shows nor says it, and Kokoro reads that Koe says it`, async (t) => {
     useClock(t);
     const k = await gateKit(KOKORO, { koe: { type: waitingKoe(seconds) }, ...(voice ? VOICE : {}) });
     k.agent.send('Where did we eat in Testville?');
     await until(() => k.asks.length === 1);
     await pause(30 * k.agent.secondMs);
-    if (seconds) assert.ok(k.agent.koe.waiting, 'Koe waits for Kokoro');
+    assert.equal(k.agent.koe.waiting, voice && seconds > 0, 'Koe waits for Kokoro only with voice on');
     const t0 = Date.now();
     k.agent.wake(DUE);
     await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === LEAVE_NOW), 700 * k.agent.secondMs);
     assert.ok(Date.now() - t0 <= 1 * k.agent.secondMs, `said ${(Date.now() - t0) / k.agent.secondMs} s after it came due`);
-    if (seconds) assert.deepEqual(await koeWaits(k), [REMINDER_DUE], "what Koe's model reads as its wait ends");
+    if (voice && seconds) assert.deepEqual(await koeWaits(k), [REMINDER_DUE], "what Koe's model reads as its wait ends");
     assert.deepEqual(await reminders(k), { filed: [], cards: 0 }, 'annai shows nothing itself');
     assert.notEqual(k.agent.kokoro.pendingId, null, 'the card still waits');
     k.agent.answer(/** @type {string} */ (k.agent.kokoro.pendingId), 'Not now');
@@ -2645,7 +2645,7 @@ for (const [what, voice, seconds] of /** @type {[string, boolean, number][]} */ 
 
 test("with Koe on a chat model waiting for Kokoro while annai's card waits, a place alert ends Koe's wait too, with words that say it may let it pass: Koe says it on time", async (t) => {
   useClock(t);
-  const k = await gateKit(KOKORO, { koe: { type: waitingKoe(120) } });
+  const k = await gateKit(KOKORO, { voice: {}, koe: { type: waitingKoe(120) } });
   k.agent.send('Where did we eat in Testville?');
   await until(() => k.asks.length === 1);
   await pause(30 * k.agent.secondMs);
@@ -2665,7 +2665,7 @@ test("with Koe on a chat model, a reminder or a place alert due while Koe's mode
     let release = () => {};
     const go = new Promise((r) => { release = () => r(undefined); });
     let koeCalls = 0;
-    const k = await gateKit(KOKORO, { koe: { type: waitingKoe(120) }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && !koeCalls++) await go; } });
+    const k = await gateKit(KOKORO, { voice: {}, koe: { type: waitingKoe(120) }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && !koeCalls++) await go; } });
     k.agent.send('Where did we eat in Testville?');
     await until(() => koeCalls === 1 && k.asks.length === 1);
     k.agent.wake(w); // queued while Koe's first call runs
@@ -3089,13 +3089,13 @@ test('after a Stop, a card left unanswered keeps the hold', async (t) => {
 // ---- With voice off, a tap on Shiori opens the ordinary microphone of whichever half hears, for its own 8 s: what is said there is a line, never a yes
 // (the card is answered by tap only). ----
 
-test("with voice off and Koe on a chat model waiting for Kokoro, annai's card shown: a tap opens Koe's microphone, and \"Yes.\" said into it is a line: nothing is granted, and the card ends unanswered", async (t) => {
+test("with voice off and Koe on a chat model, annai's card of Kokoro's shown: a tap opens Koe's microphone, and \"Yes.\" said into it is a line: nothing is granted, and the card ends unanswered", async (t) => {
   useClock(t);
   const k = await gateKit(KOKORO_ASKED, { koe: { type: KOE_CHAT }, voice: { speechIn: ['m-hear'], hears: ['Yes.'], decide: gates(['A', 'A', 'A']) } });
   await voiceOff(k);
   const t0 = Date.now();
   k.agent.send('Where did we eat in Testville?');
-  await until(() => k.asks.length === 1 && k.agent.koe.waiting, 20_000);
+  await until(() => k.asks.length === 1 && !k.agent.koe.busy, 20_000);
   await atS(k, t0, 15);
   k.agent.tap();
   await until(() => micLog(k).at(-1) === 'mic open', 20_000);
@@ -3108,14 +3108,14 @@ test("with voice off and Koe on a chat model waiting for Kokoro, annai's card sh
   await idleAtOnce(k);
 });
 
-for (const [what, koe] of /** @type {[string, any][]} */ ([['waiting for Kokoro', KOE_CHAT], ['its turn ended', waitingKoe(0)]])) {
+for (const [what, koe] of /** @type {[string, any][]} */ ([['its wait for Kokoro ended as it began', KOE_CHAT], ['its turn ended', waitingKoe(0)]])) {
   test(`with voice off and Koe on a chat model (${what}), annai's card: Koe's microphone a tap opens listens for its own 8 s, as with no card, and the card waits for a tap`, async (t) => {
     useClock(t);
     const k = await gateKit(KOKORO_ASKED, { koe: { type: koe }, voice: { speechIn: ['m-hear'] } });
     await voiceOff(k);
     const t0 = Date.now();
     k.agent.send('Where did we eat in Testville?');
-    await until(() => k.asks.length === 1 && !k.agent.koe.busy === (what === 'its turn ended'), 20_000);
+    await until(() => k.asks.length === 1 && !k.agent.koe.busy, 20_000);
     await atS(k, t0, 15);
     k.agent.tap();
     await until(() => micLog(k).at(-1) === 'mic open', 20_000);
@@ -3227,7 +3227,7 @@ test("with voice on and no Koe model, a tap while annai's card waits after its q
   await idleAtOnce(k);
 });
 
-test("with voice off and Koe on a chat model waiting for Kokoro, whose model call is still running (no card): the dock says Thinking; a tap on Shiori shows Koe's listening, and Thinking again when its 8 s end; once Kokoro's card is up, Koe's wait says Your turn again (the user, 2026-11-16: \"when kokoro is thinking and koe is ready, it currently says your turn\")", async (t) => {
+test("with voice off, Koe on a chat model has given the first word and Kokoro's model call is still running (no card): the dock says Thinking; a tap on Shiori shows Koe's listening, and Thinking again when its 8 s end; once Kokoro's card is up, the dock says so (the user, 2026-11-16: \"when kokoro is thinking and koe is ready, it currently says your turn\")", async (t) => {
   useClock(t);
   /** @type {() => void} */
   let release = () => {};
@@ -3235,7 +3235,7 @@ test("with voice off and Koe on a chat model waiting for Kokoro, whose model cal
   const k = await gateKit(KOKORO_ASKED, { koe: { type: KOE_CHAT }, voice: { speechIn: ['m-hear'] }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') await go; } });
   await voiceOff(k);
   k.agent.send('Where did we eat in Testville?');
-  await until(() => k.agent.koe.waiting, 20_000);
+  await until(() => k.sent['model-koe']?.length === 1 && !k.agent.koe.busy, 20_000);
   await until(() => k.agent.kokoro.state.name === 'thinking', 20_000);
   assert.deepEqual([...dock(k), k.agent.state.work], ['thinking', 'Tap to talk', 'Thinking…']);
   k.agent.tap();
@@ -3244,12 +3244,11 @@ test("with voice off and Koe on a chat model waiting for Kokoro, whose model cal
   assert.deepEqual([...dock(k), k.agent.state.work], ['listening', 'Listening', 'Thinking…'], "Koe listens; the sign keeps Kokoro's words (one sign for all of her)");
   await pause(8 * k.agent.secondMs);
   assert.deepEqual([micLog(k).at(-1), ...dock(k), k.agent.state.work], ['mic close', 'thinking', 'Tap to talk', 'Thinking…']);
-  assert.ok(k.agent.koe.waiting, 'Koe still waits');
   assert.equal(k.asks.length, 0, 'no card');
   release();
   await until(() => k.asks.length === 1, 20_000);
   await until(() => k.agent.kokoro.state.name === 'waiting', 20_000);
-  assert.deepEqual(dock(k), ['waiting', 'Your turn'], "Kokoro's card waits for the user, Koe for their turn: nothing is thinking");
+  assert.deepEqual(dock(k), ['waiting', 'Waiting for your OK'], "Kokoro's card waits for the user: nothing is thinking");
   k.agent.stopKokoro(); // ends the card
   k.agent.interrupt();
   await idleAtOnce(k);
@@ -3533,7 +3532,7 @@ for (const [what, o] of /** @type {[string, Record<string, any>][]} */ ([['voice
     /** @type {() => void} */
     let go = () => {};
     const held = new Promise((r) => { go = () => r(undefined); });
-    const k = await gateKit([sleep], { koe: { type: KOE_WAITS }, ...o, hold: (/** @type {any} */ c) => (c.model.providerId === 'model-0' ? held : undefined) });
+    const k = await gateKit([sleep], { voice: {}, koe: { type: KOE_WAITS }, ...o, hold: (/** @type {any} */ c) => (c.model.providerId === 'model-0' ? held : undefined) });
     k.agent.send('Where did we eat in Testville?');
     await until(() => k.agent.koe.waiting);
     await pause(5 * k.agent.secondMs);
