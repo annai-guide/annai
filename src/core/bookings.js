@@ -464,22 +464,25 @@ export function shioriBooking(before, next, { schema, changes, notes = [] } = {}
   if (next.status === 'confirmed' && old?.status !== 'confirmed') {
     /* en */ throw new Error('Only the user confirms a booking. Write it with status "unverified", and list in unsure the fields you are not sure of.');
   }
-  // What the user typed or said has no file: a word where its path goes ("user") is none. A stored booking keeps the source and the unsure a
-  // write leaves out, so no file and no mark is lost that way.
+  // What the user typed or said has no file: nothing, or a word where its path goes ("user"), is none. What isn't text (a list of files) or
+  // looks like a file (a "/", or an extension at its end) is left for the format check, which takes only a path from "/". A stored booking
+  // keeps the source and the unsure a write leaves out, so no file and no mark is lost that way.
   const { source, ...rest } = next;
   const path = (/** @type {unknown} */ x) => typeof x === 'string' && x.startsWith('/');
+  const noFile = source === undefined || source === null || (typeof source === 'string' && !/\/|\.[a-z]\w*$/i.test(source));
   /** @type {string[]} */
   const kept = [];
   let none = '';
-  if (!path(source) && changes?.source !== null) {
+  if (noFile && changes?.source !== null) {
     next = path(old?.source) ? { ...rest, source: old?.source } : rest;
     if (next !== rest) kept.push('source');
     /* en */ else if (!old || source !== undefined) none = 'It names no file';
   }
   // A new booking, and one written with unsure, always carry it: without it, it would read as one from before. With no file there is no
-  // reading to doubt: none given marks nothing, and the result says so. Of a file, only she knows what she couldn't read. A patch's null is [].
-  if (!('unsure' in next) && (!old || 'unsure' in old)) {
-    /* en */ if (!old && next.source) throw new Error('A new booking lists the fields you are unsure of in unsure (an empty list when you are sure of all of them), so the user sees what to check.');
+  // reading to doubt: none given marks nothing, and the result says so. Of a file, only she knows what she couldn't read, so a new one from a
+  // file, or a whole write that names another file, gives it. A patch's null is [], on one from before unsure too.
+  if (!('unsure' in next) && (!old || 'unsure' in old || changes?.unsure === null)) {
+    /* en */ if (next.source && (!old || (!changes && next.source !== old.source))) throw new Error('A booking read from a file lists the fields you are unsure of in unsure (an empty list when you are sure of all of them), so the user sees what to check.');
     const keep = old && !changes;
     next = { ...next, unsure: keep ? old.unsure : [] };
     if (keep) kept.push('unsure');
@@ -487,6 +490,8 @@ export function shioriBooking(before, next, { schema, changes, notes = [] } = {}
   }
   if (none) notes.push(`${none}.`);
   /* en */ if (kept.length) notes.push(`Kept as stored, as this write gave none: ${kept.join(' and ')}.`);
+  // A whole write may be another booking, typed over one from a file: deleting that file would take it, so she is told how to take it off.
+  /* en */ if (!changes && kept.includes('source')) notes.push('If the booking is no longer from that file, patch source to null.');
   // A start or an end written as stored gets the check its aliases get, when this write changes it (checkTimes, a plan item's too).
   checkTimes(old, next);
   // A booking is one stretch of time: a write that changes its start or its end must not leave the end before the start (a round trip's

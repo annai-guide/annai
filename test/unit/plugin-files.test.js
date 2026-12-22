@@ -326,6 +326,8 @@ const LA_ZONE = 'America/Los_Angeles';
 /** A table as she writes one the user typed: no source, and no unsure. */
 const TABLE_TYPED = { id: 'table', kind: 'restaurant', status: 'unverified', title: 'The Pink Door', start: { at: '2027-04-10T19:15:00-07:00', tz: LA_ZONE }, confirmation: '4471', fields: { party: 2 } };
 const UNMARKED = "It names no file, and nothing is marked for the user to check: if you aren't sure of a field, patch unsure to name it.";
+const FROM_FILE = 'A booking read from a file lists the fields you are unsure of in unsure (an empty list when you are sure of all of them), so the user sees what to check.';
+const OFF_FILE = 'If the booking is no longer from that file, patch source to null.';
 
 test('a booking the user typed is saved at the first try (typed-booking-next): no source, a source that is no path, no unsure, or neither; it is stored with no source and nothing more marked than she names, and the result says so', async () => {
   const { ws, trip, run } = await setup();
@@ -342,8 +344,8 @@ test('a booking the user typed is saved at the first try (typed-booking-next): n
   assert.deepEqual(await typed({}), { b: plain, said: UNMARKED }, 'neither');
   assert.deepEqual(await typed({}, true), { b: plain, said: UNMARKED }, 'as JSON text');
   assert.deepEqual(await typed({ unsure: [] }), { b: plain, said: 'It names no file.' }, 'no source');
-  // What models wrote there (2026-12-22, real runs), and what is no text at all.
-  for (const source of ['user', 'chat', 'typed in chat', 'Typed in chat', '', null, 5]) {
+  // What models wrote there (2026-12-22, real runs), other words with no "/" and no extension, and null.
+  for (const source of ['user', 'chat', 'typed in chat', 'Typed in chat.', 'screenshot', '', null]) {
     assert.deepEqual(await typed({ source, unsure: [] }), { b: plain, said: 'It names no file.' }, JSON.stringify(source));
     assert.deepEqual(await typed({ source }), { b: plain, said: UNMARKED }, `${JSON.stringify(source)}, and no unsure`);
   }
@@ -356,7 +358,7 @@ test('a booking the user typed is saved at the first try (typed-booking-next): n
 test('a booking read from a file is written as before (typed-booking-next): it names its file, with nothing more in the result; without unsure it is refused, as only she knows what she could not read', async () => {
   const { ws, trip, run } = await setup();
   const content = { ...TABLE_TYPED, source: '/trip/files/table.txt' };
-  await assert.rejects(run('write', { path: TABLE, content }), (e) => e instanceof Error && e.message === 'A new booking lists the fields you are unsure of in unsure (an empty list when you are sure of all of them), so the user sees what to check.');
+  await assert.rejects(run('write', { path: TABLE, content }), (e) => e instanceof Error && e.message === FROM_FILE);
   assert.equal(await ws.read(trip, '/bookings/table.json'), undefined);
   assert.match(await run('write', { path: TABLE, content: { ...content, unsure: [] } }), /^Wrote \S+ \(\d+ bytes\)\.$/);
   assert.deepEqual(await ws.readJSON(trip, '/bookings/table.json'), { ...content, unsure: [] });
@@ -391,7 +393,7 @@ test('a booking from a file keeps its file and its marks when a write of hers gi
   const read = { ...TABLE_TYPED, source: '/trip/files/table.txt', unsure: ['start'] };
   await run('write', { path: TABLE, content: read });
   for (const source of [undefined, 'user']) {
-    assert.match(await run('write', { path: TABLE, content: { ...TABLE_TYPED, ...(source ? { source } : {}), confirmation: '4472' } }), /bytes\)\. Kept as stored, as this write gave none: source and unsure\.$/);
+    assert.match(await run('write', { path: TABLE, content: { ...TABLE_TYPED, ...(source ? { source } : {}), confirmation: '4472' } }), /bytes\)\. Kept as stored, as this write gave none: source and unsure\. If the booking is no longer from that file, patch source to null\.$/);
     assert.deepEqual(await stored(), { ...read, confirmation: '4472' });
   }
   assert.equal(await run('patch', { path: TABLE, changes: { source: 'user', confirmation: '4473' } }), `Patched ${TABLE}. Kept as stored, as this write gave none: source.`);
@@ -400,8 +402,54 @@ test('a booking from a file keeps its file and its marks when a write of hers gi
   assert.deepEqual(await stored(), { ...TABLE_TYPED, confirmation: '4473', unsure: ['start'] });
   // One from before unsure, not confirmed, reads as every part to check: a whole write that gives none leaves it so.
   await ws.write(trip, '/bookings/table.json', { ...TABLE_TYPED, source: '/trip/files/table.txt' }, { author: 'user' });
-  assert.match(await run('write', { path: TABLE, content: TABLE_TYPED }), /bytes\)\. Kept as stored, as this write gave none: source\.$/);
+  assert.equal((await run('write', { path: TABLE, content: TABLE_TYPED })).replace(/^Wrote \S+ \(\d+ bytes\)\. /, ''), `Kept as stored, as this write gave none: source. ${OFF_FILE}`);
   assert.deepEqual(await stored(), { ...TABLE_TYPED, source: '/trip/files/table.txt' });
+});
+
+test('a whole write that names another file than the stored one needs unsure, as a new one from a file does (typed-booking-next): a new reading is never stored under the old marks', async () => {
+  const { ws, trip, run } = await setup();
+  const stored = () => ws.readJSON(trip, '/bookings/table.json');
+  /** @param {Record<string, any>} content */
+  const refused = async (content) => {
+    const was = await stored();
+    await assert.rejects(run('write', { path: TABLE, content }), (e) => e instanceof Error && e.message === FROM_FILE);
+    assert.deepEqual(await stored(), was);
+  };
+  // A typed one, and then its confirmation's file.
+  await run('write', { path: TABLE, content: TABLE_TYPED });
+  await refused({ ...TABLE_TYPED, source: '/trip/files/a.pdf' });
+  await run('write', { path: TABLE, content: { ...TABLE_TYPED, source: '/trip/files/a.pdf', unsure: ['start'] } });
+  // Another file in its place.
+  await refused({ ...TABLE_TYPED, source: '/trip/files/b.pdf', confirmation: '9999' });
+  // The same file again is no new reading.
+  assert.match(await run('write', { path: TABLE, content: { ...TABLE_TYPED, source: '/trip/files/a.pdf' } }), /bytes\)\. Kept as stored, as this write gave none: unsure\.$/);
+  assert.deepEqual((await stored()).unsure, ['start']);
+  // A patch gives what it changes: it keeps the marks, or clears them with unsure: null.
+  await run('patch', { path: TABLE, changes: { source: '/trip/files/b.pdf' } });
+  assert.deepEqual((await stored()).unsure, ['start']);
+  assert.equal(await run('patch', { path: TABLE, changes: { source: '/trip/files/c.pdf', unsure: null } }), `Patched ${TABLE}.`);
+  assert.deepEqual(await stored(), { ...TABLE_TYPED, source: '/trip/files/c.pdf', unsure: [] });
+});
+
+test("a patch of unsure to null clears the marks of a booking from before unsure too (typed-booking-next): told all is right, the Plan no longer asks", async () => {
+  const { ws, trip, run } = await setup();
+  await ws.write(trip, '/bookings/table.json', { ...TABLE_TYPED, source: '/trip/files/table.txt' }, { author: 'user' });
+  assert.notDeepEqual(checkOf(await ws.readJSON(trip, '/bookings/table.json')).fields, []);
+  assert.equal(await run('patch', { path: TABLE, changes: { unsure: null } }), `Patched ${TABLE}.`);
+  const b = await ws.readJSON(trip, '/bookings/table.json');
+  assert.deepEqual([b.unsure, checkOf(b).fields], [[], []]);
+});
+
+test('a source that names a file and is no path is refused by the format, as before (typed-booking-next): a list, an object, a name with no "/" in front are never dropped as a word is', async () => {
+  const { ws, trip, run } = await setup();
+  /** @param {unknown} source */
+  const refused = (source) => assert.rejects(run('write', { path: TABLE, content: { ...TABLE_TYPED, source, unsure: [] } }), /doesn't match its format, so it wasn't written: \$\.source/, JSON.stringify(source));
+  const sources = ['inn.pdf', 'IMG_4021.HEIC', 'trip/files/inn.pdf', './files/scan', ' /trip/files/inn.pdf', ['/trip/files/a.png', '/trip/files/b.png'], { path: '/trip/files/a.png' }, 5];
+  for (const source of sources) await refused(source);
+  assert.equal(await ws.read(trip, '/bookings/table.json'), undefined);
+  // Over a booking with a file too: it is not taken as none given, which would keep the old file.
+  await run('write', { path: TABLE, content: { ...TABLE_TYPED, source: '/trip/files/a.png', unsure: [] } });
+  for (const source of sources) await refused(source);
 });
 
 test('a typed booking is refused for what it was (typed-booking-next): confirmed, a kind or a time the format does not know, a field it has not', async () => {
