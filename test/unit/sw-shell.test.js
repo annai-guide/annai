@@ -119,8 +119,9 @@ test("the worker leaves annai's own site's catalogs to the browser: one slow to 
     handlers.fetch({ request: { url: `https://annai.guide${path}`, method: 'GET', mode }, respondWith: () => { took = true; }, waitUntil: () => {} });
     return took;
   };
-  for (const path of ['/catalog/links.json', '/catalog/plugins.json', '/plugins-official/voice-kokoro/manifest.json', '/shell.json']) assert.equal(takes(path), false, path);
-  for (const path of ['/src/ui/dom.js', '/assets/shiori.svg', '/l10n/ja.json']) assert.equal(takes(path), true, path);
+  for (const path of ['/catalog/links.json', '/catalog/plugins.json', '/catalog/l10n/ja.json', '/plugins-official/voice-kokoro/manifest.json', '/shell.json']) assert.equal(takes(path), false, path);
+  const { files } = JSON.parse(await readFile(new URL('shell.json', root), 'utf8'));
+  for (const path of Object.keys(files)) assert.equal(takes(path), true, path); // all it holds, or annai isn't whole offline
   assert.equal(takes('/nowhere', 'navigate'), true);
 });
 
