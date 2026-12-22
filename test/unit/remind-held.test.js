@@ -3281,13 +3281,34 @@ test('Koe live: her turn waits for annai\'s other voice, which is still speaking
   try {
     k.platform.streamSpeed = 1;
     await k.voice.unlock();
-    link.match = /"turnComplete"/; // her end never reaches the page
+    link.match = /"generationComplete"/; // neither that nor her end reaches the page: for all it knows, more of her turn was to come
     k.agent.send('Tell me about the bridge');
     await soon(async () => textsIn(k).length === 1, 30_000); // the session is open and has the turn (a session that opens while annai's other voice speaks waits for it)
     k.voice.say('A reminder that never ends.').catch(() => {});
     await soon(async () => (await lives(k, 'closed')).length === 1, 30_000);
     assert.deepEqual((await lives(k, 'closed')).map((/** @type {any} */ e) => e.data.why), ['quiet'], 'closed by the quiet spell');
     assert.deepEqual((await lines(k)).map((l) => [l.text, l.cut]), [[`${LINE}✂`, true]], 'her words, written cut');
+  } finally {
+    link.restore();
+    await k.done();
+  }
+});
+
+// All of it made, nothing of it needs the link: it waits its turn as with its end come (live-made-next).
+test('Koe live: her turn waits for annai\'s other voice, which is still speaking, and the link goes dead with all of it made: the quiet spell ends it, and she says it whole once annai is done', async () => {
+  const link = slowLink(); // before the session opens
+  const k = await liveKit([{ said: LINE, audio: tone(0.3), saidAt: 1500, endAt: 20_000 }], { pace: 1, voice: { playMs: 7000 } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    link.match = /"turnComplete"/; // her end never reaches the page, though all of it does
+    k.agent.send('Tell me about the bridge');
+    await soon(async () => textsIn(k).length === 1, 30_000); // the session is open and has the turn (a session that opens while annai's other voice speaks waits for it)
+    k.voice.say('A long reminder.').catch(() => {});
+    await soon(async () => (await lines(k)).length === 1, 30_000);
+    assert.deepEqual((await lines(k)).map((l) => [l.text, l.cut, l.voice]), [[LINE, false, true]], 'heard whole');
+    assert.ok(!k.voice.speaker.speaking, 'after annai, not over it');
+    assert.equal(k.platform.streams.length, 1);
   } finally {
     link.restore();
     await k.done();
