@@ -228,15 +228,16 @@ too. What goes up is what annai fetches (`.assetsignore`), and Cloudflare answer
 `_redirects` for `/` and `/share-target`. The upload tool, Cloudflare's wrangler, is pinned in
 `scripts/wrangler/` and installed there by the first upload; annai, its tests and CI don't use it.
 
-The release ends by asking annai.guide itself for every file, and says so: `annai.guide now serves <commit>,
-checked`. While an answer differs or isn't Cloudflare's, it looks again for a minute, since for some seconds
-after an upload one of Cloudflare's locations can still serve the release before. What is still not right
-then it names, with the command to look again, and ends with exit code 3: Cloudflare and home both have the
-release, and nothing is undone by itself.
+With an upload, the release ends by asking annai.guide itself for every file, and when all is right says so:
+`annai.guide now serves <commit>, checked`. While an answer differs or isn't Cloudflare's, it looks again,
+waiting a minute in all, since for some seconds after an upload one of Cloudflare's locations can still serve
+the release before. It then names what is still not right, with the command to look again, and ends with exit
+code 3: Cloudflare and home both have the release, and nothing is undone by itself.
 
 The copy at home is the way back: with annai.guide's DNS record pointed there, it serves the same release
-(while the name points to Cloudflare, home's own certificate for it can't renew by itself, so look at that
-first). It is a folder with a brotli form of each text file annai fetches written beside it
+(while the name points to Cloudflare, home's own certificate for it can't renew by itself, so check the
+certificate before pointing the record back). Until the record points to Cloudflare again, release at home
+alone (below). The copy is a folder with a brotli form of each text file annai fetches written beside that file
 (`node scripts/build-release.mjs <dir>`), served by `node scripts/serve.mjs --port <port>` (which sends
 `x.br` when the browser takes brotli, and applies the `_headers` rules as Cloudflare does: a header two rules
 set is joined, and `! Name` detaches one) behind an HTTPS reverse proxy, and a `current` link is switched to
@@ -253,19 +254,20 @@ holds the token and nothing else, and name that file by its full path:
 git config annai.cloudflareTokenFile <path>
 ```
 
-Without it a release is home's alone: it says so, and annai.guide keeps what Cloudflare has. To release that
-way on purpose, run `git config --unset annai.cloudflareTokenFile`, and name the file again afterwards. An
-upload that fails stops the release with home as it was, though Cloudflare may already have the new one:
-release it again, or release the one home serves to put both back. If wrangler says it can't find the account,
-set `CLOUDFLARE_ACCOUNT_ID` for the release command.
+Without it a release is home's alone: it says so, and Cloudflare keeps what it has, which is what annai.guide
+serves while it points there. To release that way on purpose, run
+`git config --unset annai.cloudflareTokenFile`, and name the file again afterwards. An upload that fails stops
+the release with home as it was, though Cloudflare may already have the new one: release it again, or release
+the one home serves to put both back. If wrangler says it can't find the account, set `CLOUDFLARE_ACCOUNT_ID`
+for the release command.
 
 To go back to an earlier release, release it again: it goes to both places. Never past a release that
 raised the database version, though ([docs/limitations.md](docs/limitations.md): a phone that opened the
 newer one could not start the older).
 
-`node <release>/scripts/check-site.mjs <address>` says whether an address serves exactly that release, and who
-answered: every file annai fetches, its headers, and the two redirect rules (a release older than the script
-doesn't have it, and says at its end that it wasn't checked). To try this checkout on Cloudflare's own
+`node scripts/check-site.mjs <address> <release folder>` says whether an address serves exactly that release
+(every file annai fetches, its headers, and the two redirect rules), and who answered; with no folder named,
+the release is the folder the script stands in. To try this checkout on Cloudflare's own
 runtime, with no account, run `npm ci --ignore-scripts` in `scripts/wrangler`, then
 `scripts/wrangler/node_modules/.bin/wrangler dev` here: it serves the checkout as it stands, not a release.
 
