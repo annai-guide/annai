@@ -91,10 +91,11 @@ both="Cloudflare took the upload and home serves $c"
 # This checkout's check, told the release's folder, for every release: an older one's own check may name nobody, or not be there.
 check=$REPO/scripts/check-site.mjs
 folder=$R/releases/$c
-# Looked at again, with a minute of waits in all, until every answer is Cloudflare's and right. One of its locations can serve the release
-# before for some seconds after an upload (seen 2026-12-22); 99% of such changes reach every machine of theirs in 2.29 s
-# (blog.cloudflare.com, "Details of the Cloudflare outage on July 2, 2019"), so what differs after a minute is no delay. And a resolver can
-# give out annai.guide's old address once more after its time is up, and only then ask for the new one (seen the same day).
+# Looked at again, with a minute of waits in all between looks of about 2 s each (check-site.mjs), until every answer is Cloudflare's and
+# right. One of its locations can serve the release before for some seconds after an upload (seen 2026-12-22); 99% of such changes reach
+# every machine of theirs in 2.29 s (blog.cloudflare.com, "Details of the Cloudflare outage on July 2, 2019"), so what differs after a
+# minute is no delay. And a resolver can give out annai.guide's old address once more after its time is up, and only then ask for the new
+# one (seen the same day).
 echo "Asking annai.guide for $c, up to about a minute"
 for wait in 5 10 15 30 0; do
   code=0

@@ -14,8 +14,10 @@ import { fileURLToPath } from 'node:url';
 import { shipped } from './build-release.mjs';
 import { parseHeaders, headersFor } from './headers.mjs';
 
-// How many files are asked at once. One after another, a look at annai.guide took 17 to 28 s for its 501 files (2026-12-22).
-const AT_ONCE = 16;
+// How many files are asked at once. One after another, a look at annai.guide's 501 files took 17 to 28 s; a quarter of them at each of
+// 8, 12, 16 and 24 at once made that about 4.8, 3.1, 2.8 and 2.0 s for a whole look, and a whole look at 24 then took 1.9 s (measured
+// 2026-12-22 on the machine that releases).
+const AT_ONCE = 24;
 
 /**
  * How an address differs from the release in dir. @param {string} address @param {string} dir

@@ -126,8 +126,8 @@ test('told a release folder it compares with that one, whatever folder it stands
 
 test("the files are asked several at once, and what differs is still named in the files' order", async (t) => {
   const r = await release(t);
-  // 24 more, so there are 33 paths with "/": two groups of 16 and one of 1, then the share by itself.
-  for (let i = 10; i < 34; i++) {
+  // 40 more, so there are 49 paths with "/": two groups of 24 and one of 1, then the share by itself.
+  for (let i = 10; i < 50; i++) {
     r.files[`catalog/more-${i}.json`] = `{"n":${i}}`;
     await writeFile(join(r.dir, `catalog/more-${i}.json`), r.files[`catalog/more-${i}.json`]);
   }
@@ -158,7 +158,7 @@ test("the files are asked several at once, and what differs is still named in th
   const { code, out, err } = await check(r.dir, origin);
   assert.equal(err, `/: other bytes than this release's (5, not 23)\n/sw.js: other bytes than this release's (5, not 13)\n`);
   assert.deepEqual([code, out], [1, `${origin} differs from this release in 2 place(s) (answered by an unnamed server)\n`]);
-  assert.deepEqual(groups, [16, 16, 1, 1]);
+  assert.deepEqual(groups, [24, 24, 1, 1]);
 });
 
 test('an address that does not answer is no difference: the check says it could not look', async (t) => {
