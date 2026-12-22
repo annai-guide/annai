@@ -120,7 +120,7 @@ test("Opus from Anthropic and from OpenRouter are told apart by their provider's
     for (const [provider, path] of [['Anthropic', '/anthropic'], ['OpenRouter', '/api/v1']]) {
       await pickProvider(page, provider);
       // Anthropic's page says what a day with its recommended main model costs, above the button that takes it (the user, 2026-12-21).
-      if (provider === 'Anthropic') await expect(page.getByText(/recommends Claude Sonnet 5\.6 for Main.*\$0\.70/)).toBeVisible();
+      if (provider === 'Anthropic') await expect(page.getByText(/recommends Claude Sonnet 5\.6 for Main.*\$0\.55.*Claude Sonnet 5\.5 \(about \$0\.30\).*put Sonnet 5\.5 first in Main/)).toBeVisible();
       await page.getByLabel('Address', { exact: true }).fill(`${llm.origin}${path}`);
       await page.getByLabel('API key').fill(`sk-test-${provider.toLowerCase()}`);
       await page.getByRole('button', { name: 'Save' }).click();

@@ -13,7 +13,7 @@
     "provider.abilities.chat.models.3.providerTools.1.name": "Anthropic 網頁抓取",
     "provider.abilities.chat.models.4.providerTools.0.name": "Anthropic 網頁搜尋",
     "provider.abilities.chat.models.4.providerTools.1.name": "Anthropic 網頁抓取",
-    "provider.note": "「主要」角色推薦使用 Claude Sonnet 5.6。用它準備一天的行程約需 0.7 美元，大約是 Claude Sonnet 5.5 的 3 到 4 倍，但內容更充實。想省錢的話，可以在設定 → 模型中把「主要」換成 Sonnet 5.5。"
+    "provider.note": "「主要」角色推薦使用 Claude Sonnet 5.6。用它為一天做準備約需 0.55 美元，接近 Claude Sonnet 5.5（約 0.3 美元）的兩倍，但內容更充實。想省錢的話，可以在設定 → 模型中把 Sonnet 5.5 排在「主要」角色的第一位。"
   },
   "messages": {}
 }

@@ -280,16 +280,24 @@ test("a model's own fetch tool is named with the word the screen's own fetch row
   }
 });
 
-// The user's pick, 2026-12-21: "about 3 to 4 times the cost. The page and the README state the cost, and 5.5 stays in the list as the cheaper choice."
-test("Anthropic's page says, in each language annai ships, which main model it recommends, what preparing a day with it costs, and the cheaper one", async () => {
+// The user's pick, 2026-12-21: "The page and the README state the cost, and 5.5 stays in the list as the cheaper choice." The figures are real runs on
+// annai's defaults that day ($0.53 and $0.54 with 5.6, $0.29 with 5.5), and the way out puts 5.5 first: Add alone leaves it behind 5.6, which goes on
+// answering. Chinese takes the app's own words for preparing a day (为这一天做准备), not ones that read as making its itinerary.
+const SAYS = /** @type {Record<string, RegExp[]>} */ ({
+  en: [/nearly twice as much/, /put Sonnet 5\.5 first in Main/],
+  ja: [/2倍近く/, /Sonnet 5\.5をメインの先頭に/],
+  'zh-Hans': [/接近[^。]*两倍/, /Sonnet 5\.5 排在“主要”角色的第一位/, /为一天做准备/],
+  'zh-Hant': [/接近[^。]*兩倍/, /Sonnet 5\.5 排在「主要」角色的第一位/, /為一天做準備/],
+});
+test("Anthropic's page says, in each language annai ships, which main model it recommends, what preparing a day costs with it and with Sonnet 5.5, and how to spend less", async () => {
   const m = JSON.parse(await readFile(new URL('../../plugins-official/provider-anthropic/annai-plugin.json', import.meta.url), 'utf8'));
   const { roles, abilities, note } = m.provider;
   const nameOf = (/** @type {string} */ id) => abilities.chat.models.find((/** @type {any} */ x) => x.providerId === id).name;
   const says = (/** @type {string} */ tag, /** @type {string} */ words) => {
     assert.ok(words.includes(nameOf(roles.recommended.main[0])), `${tag}: the one it recommends`);
-    assert.match(words, /0\.7/, `${tag}: what a day costs`);
-    assert.match(words, /3\D{1,5}4/, `${tag}: 3 to 4 times`);
-    assert.ok(words.includes(nameOf('claude-sonnet-5-5')), `${tag}: the cheaper one, still listed`);
+    assert.match(words, /0\.55(?!\d)/, `${tag}: what a day costs with it`);
+    assert.match(words, new RegExp(`${nameOf('claude-sonnet-5-5')} ?[（(][^）)]*0\\.30?(?!\\d)`), `${tag}: what it costs with the cheaper one, still listed`);
+    for (const want of SAYS[tag]) assert.match(words, want, `${tag}`);
   };
   says('en', note ?? '');
   for (const tag of /** @type {const} */ (['ja', 'zh-Hans', 'zh-Hant'])) {
