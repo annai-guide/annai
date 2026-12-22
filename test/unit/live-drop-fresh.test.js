@@ -222,3 +222,28 @@ test('voice goes off in the middle of her turn: the next session is fresh', () =
   await soon(async () => got(k, 'setup').length === 2, 10_000);
   assert.deepEqual(setups(k), ['fresh', 'fresh']);
 }));
+
+// OpenAI Realtime has no handle: its session after a drop was fresh already, and now gets what was owed too, by the same path.
+for (const [what, turns, again] of /** @type {[string, any[], RegExp][]} */ ([
+  ['a line typed, her answer begun and none of it heard', [{ said: 'Never sent.', audio: tone(0.3), delayMs: 3000 }], ASKED],
+  ['a lookup answered, her words after it still due', [{ said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400, andThen: true }, { said: 'Never sent.', audio: tone(0.3), delayMs: 3000 }], ASKED],
+])) {
+  test(`OpenAI Realtime, ${what}, and the link drops: the next session gets it again at once, once, and she answers`, async () => {
+    const k = await liveKit([...turns, { said: ANSWER, audio: tone(0.3) }], { pace: 1, koe: KOE, live: { type: 'openai-realtime' } });
+    try {
+      k.platform.streamSpeed = 1;
+      await k.voice.unlock();
+      await k.agent.send('Is the museum open?');
+      const answered = () => k.server.received().some((/** @type {any} */ m) => m.item?.type === 'function_call_output');
+      await soon(async () => textsIn(k).length === 1 && (turns.length === 1 || (answered() && (await words(k)).length === 1)), 10_000);
+      await wait(50);
+      drop(k);
+      await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+      await idleAtOnce(k);
+      assert.equal(k.server.connections().length, 2);
+      assert.deepEqual([textsIn(k).length, again.test(textsIn(k)[1]), await silences(k)], [2, true, []]);
+    } finally {
+      await k.done();
+    }
+  });
+}

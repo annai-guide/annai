@@ -1004,13 +1004,15 @@ test("today's spend is reached as her lookup for a typed line runs: the budget c
 // No handle to keep (OpenAI Realtime, or a Gemini session before its first): a lookup of hers that Koe leaving Live leaves running answers nobody: the session a tap opens after it shows no
 // Thinking… for it, is not closed by its sleep, and waits for no words.
 for (const [what, first] of /** @type {[string, any][]} */ ([['her lookup', LOOKUP], ['her sleep', { said: 'Let me look.', audio: tone(0.2), tool: { name: 'sleep', args: {} } }]])) {
-  test(`OpenAI Realtime, no handle: ${what} runs as Koe leaves Live, a tap opens a session, and it ends there: that session is neither thinking for it nor closed by it`, async () => {
+  for (const how of ['Koe leaves Live', 'the page goes out of view']) test(`OpenAI Realtime, no handle: ${what} runs as ${how}, a tap opens a session, and it ends there: that session is neither thinking for it nor closed by it`, async () => {
     const k = await liveKit([first, NEXT], { live: { type: 'openai-realtime' } });
     const c = calls(k);
     try {
       await lookupRunning(k, c);
-      k.agent.live.close('pathway');
+      if (how === 'Koe leaves Live') k.agent.live.close('pathway');
+      else hidden(k, true);
       await until(() => k.agent.live.state === 'closed', 5000);
+      if (how !== 'Koe leaves Live') hidden(k, false);
       k.agent.tap();
       await until(() => k.agent.live.listening, 5000);
       c.release();
