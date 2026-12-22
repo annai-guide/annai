@@ -402,8 +402,9 @@ test('a booking from a file keeps its file and its marks when a write of hers gi
     assert.match(await run('write', { path: TABLE, content: { ...TABLE_TYPED, ...(source ? { source } : {}), confirmation: '4472' } }), /bytes\)\. Kept as stored, as this write gave none: source and unsure\. If the booking is no longer from that file, patch source to null\.$/);
     assert.deepEqual(await stored(), { ...read, confirmation: '4472' });
   }
-  assert.match(await run('write', { path: TABLE, content: { ...TABLE_TYPED, unsure: ['start'], confirmation: '4472' } }), /bytes\)\. Kept as stored, as this write gave none: source\. If the booking is no longer from that file, patch source to null\.$/);
-  assert.deepEqual(await stored(), { ...read, confirmation: '4472' });
+  assert.match(await run('write', { path: TABLE, content: { ...TABLE_TYPED, unsure: ['title'], confirmation: '4472' } }), /bytes\)\. Kept as stored, as this write gave none: source\. If the booking is no longer from that file, patch source to null\.$/);
+  assert.deepEqual(await stored(), { ...read, confirmation: '4472', unsure: ['title'] });
+  await run('patch', { path: TABLE, changes: { unsure: ['start'] } });
   assert.equal(await run('patch', { path: TABLE, changes: { source: 'user', confirmation: '4473' } }), `Patched ${TABLE}. Kept as stored, as this write gave none: source.`);
   assert.deepEqual(await stored(), { ...read, confirmation: '4473' });
   assert.equal(await run('patch', { path: TABLE, changes: { source: null } }), `Patched ${TABLE}.`);
@@ -444,6 +445,10 @@ test('a whole write that names another file than the stored one needs unsure, as
     await refused({ ...old, source: '/trip/files/b.pdf' });
     await run('write', { path: TABLE, content: { ...old, confirmation: '9999' } });
     assert.deepEqual(await stored(), { ...old, confirmation: '9999' }, status);
+    // One more write with unsure is the way out.
+    const read = { ...old, source: '/trip/files/b.pdf', unsure: ['start'] };
+    await run('write', { path: TABLE, content: read });
+    assert.deepEqual(await stored(), read, status);
   }
 });
 

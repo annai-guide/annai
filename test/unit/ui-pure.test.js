@@ -740,8 +740,9 @@ test("bookingFacts: a doubt she names as fields.total marks the total (typed-boo
   assert.deepEqual(bookingFacts(b).filter((x) => x.unsure).map((x) => x.key), ['total']);
   assert.deepEqual([checkOf(b).fields, checkCount(b), checkWords(b)], [['total'], 1, 'not sure the total was read right']);
   assert.deepEqual(checkOf({ ...b, unsure: ['total', 'fields.total'] }).fields, ['total'], 'once, beside the key as written');
-  // Only for a key fields has: a name in front of a part of its own, or of a key that is not there, marks nothing.
-  assert.deepEqual(checkOf({ ...b, confirmation: 'TESTQ1', unsure: ['fields.confirmation', 'fields.gate'] }).fields, []);
+  // In front of a part of its own too; a key that is not there marks nothing, and one really called so is itself.
+  assert.deepEqual(checkOf({ ...b, confirmation: 'TESTQ1', unsure: ['fields.confirmation', 'fields.gate'] }).fields, ['confirmation']);
+  assert.deepEqual(checkOf({ ...b, unsure: ['fields.total'], fields: { total: '$120', 'fields.total': '$130' } }).fields, ['fields.total']);
   // A drop-off written so that names the booking's own place is that place, as a drop-off written plain is.
   assert.deepEqual(checkOf({ ...b, unsure: ['fields.dropoff'], place: { name: 'Testville Airport' }, fields: { dropoff: 'Testville Airport' } }).fields, ['place']);
 });
