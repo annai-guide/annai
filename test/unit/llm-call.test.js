@@ -969,6 +969,20 @@ test('a files service that hangs at every upload while chat answers costs one wa
   assert.equal(dead.tries, 2);
 });
 
+test('calls that need the same new photos while a files service hangs share one try and one limit (UPLOAD_MS): one that came a minute later waits what is left of it, and all send the photos as bytes (photo-once)', async (t) => {
+  onTestClock(t);
+  const { UPLOAD_MS } = await import('../../src/core/llm/uploads.js');
+  const k = await heldKit();
+  k.files = 'hang';
+  const t0 = Date.now();
+  const call = async () => [await k.call('pv-1/chat', 'AAAA', 'AAAB'), Date.now() - t0];
+  const calls = [call(), call()];
+  await new Promise((r) => setTimeout(r, 60_000));
+  calls.push(call());
+  assert.deepEqual(await Promise.all(calls), Array(3).fill([['bytes', 'bytes'], UPLOAD_MS]));
+  assert.equal(k.tries, 1);
+});
+
 test('a turn whose steps each bring a new photo (a closer look, a photo Shiori reads) pays one wait of UPLOAD_MS, not one a step: only a reply that calls no tool, answering a request that sent a photo\'s bytes, lets the next new photo be uploaded (upload-rest-next, review F1)', async (t) => {
   onTestClock(t);
   const k = await heldKit();

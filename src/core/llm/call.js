@@ -519,8 +519,7 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
   // A photo upload held there (Uploads.hold) is tried again for the next new photo once a reply that calls no tool answers a request that sent a photo's bytes
   // (Uploads.answered): a step that calls a tool goes on, and its next request may bring a new photo (a closer look: 120 s a step), and an answer to a request
   // that sends no photo's bytes (what a kept chain holds is not sent) says nothing about photos getting through (a link too slow for them: 120 s a new photo).
-  // Such a reply is not always a turn's end: another call there that gives one (Koe's, a reader's or a task's) between Kokoro's steps lets her next new
-  // photo be tried, and so does any reply with no tool call that the loop goes on after (a pause, or its nudge when a turn would end owing the user).
+  // Such a reply is not always a turn's end (Uploads.answered says which others are taken for one).
   if (!parts.some((p) => p.type === 'tool_call') && sendsBytes(spec, (p) => p.type === 'image' && !p.fileId)) uploads?.answered(endpoint.id);
   // The turn kept, to continue next time; one refused is deleted, or it would be in every later turn's history.
   // Borrowed (warm housekeeping): nothing is recorded, the response is deleted, and the chain it continued is as it was.
@@ -560,21 +559,27 @@ function textOf(parts) {
   return parts.filter((p) => p.type === 'text').map((p) => /** @type {any} */ (p).text).join('');
 }
 
+/** Rejects with the signal's reason as it aborts, for a race. @param {AbortSignal} [signal] */
+function aborted(signal) {
+  /** @type {Promise<never>} */
+  const p = new Promise((_, reject) => {
+    if (signal?.aborted) reject(signal.reason);
+    else signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+  });
+  p.catch(() => {});
+  return p;
+}
+
 /**
  * The events of an async iterable until the signal aborts, even if the iterable is stuck waiting.
  * @template T @param {AsyncIterable<T>} iterable @param {AbortSignal} signal @returns {AsyncGenerator<T>}
  */
 async function* untilAborted(iterable, signal) {
   const it = iterable[Symbol.asyncIterator]();
-  /** @type {Promise<never>} */
-  const aborted = new Promise((_, reject) => {
-    if (signal.aborted) reject(signal.reason);
-    else signal.addEventListener('abort', () => reject(signal.reason), { once: true });
-  });
-  aborted.catch(() => {});
+  const stopped = aborted(signal);
   try {
     for (;;) {
-      const r = await Promise.race([it.next(), aborted]);
+      const r = await Promise.race([it.next(), stopped]);
       if (r.done) return;
       yield r.value;
     }
@@ -735,13 +740,12 @@ export async function photoHash(data) {
 
 /**
  * Photos go by id to an endpoint that stores files (spec §4.8): each is uploaded once, named
- * annai-… (uploadName, the rule the sweep deletes by), used for 48 hours. A failed upload sends the bytes. One the link failed at once, by where it
+ * annai-… (uploadName, the rule the sweep deletes by), used for 48 hours; calls that need it there while it goes up (the two halves') share that
+ * upload (Uploads.under). A failed upload sends the bytes. One the link failed at once, by where it
  * failed (annai's own fetch not made, or its answer's read broken off: watched, both before UPLOAD_MS ran out), sends this request's other new
- * photos as bytes too and leaves uploads on for the next. One cut at UPLOAD_MS, or answered 408, 429 or a server error, holds uploads there
- * (Uploads.hold): that photo, and every new one until a reply there that calls no tool answers a request that sent a photo's bytes (Uploads.answered), goes
- * as bytes there from then on, so a link that hangs costs the whole wait once until then, not at each attempt, step or model, and a files service
- * that keeps hanging, one wait a turn that brings new photos (up to one a step when a reply like that lifts it between steps: Uploads.hold); a
- * restart, a new key or address or a Test that passes ends a hold too. Any other (a refusal, a redirect, an unreadable
+ * photos as bytes too and leaves uploads on for the next. One cut at UPLOAD_MS, or answered 408, 429 or a server error, holds uploads there:
+ * that photo, and every new one while the hold lasts, goes as bytes there from then on (Uploads.hold says why, what it costs and what ends
+ * it). Any other (a refusal, a redirect, an unreadable
  * reply, the plugin's failure) stops uploading there until annai restarts, or its provider's key or address changes, or a Test passes. A photo
  * uploaded before goes by its id while uploads are held. An upload answered after uploads went off there (a refused upload, a refused key, a list
  * annai can't read), or while its provider goes, changes its key or address, or everything is erased (Erase), is deleted at once and its photo
@@ -773,13 +777,25 @@ async function withUploads(request, { type, endpoint, model, key, uploads, get, 
         if (p.type !== 'image' || !p.hash || !p.data || uploads.isOff(endpoint.id)) continue;
         const hash = /** @type {string} */ (await hashOf(p.data));
         if (ids.has(hash)) continue;
-        const known = await uploads.get(endpoint.id, hash, now());
+        /** Not uploaded, it goes as bytes without a try. */
+        const asBytes = () => dropped || uploads.isOff(endpoint.id) || uploads.held(endpoint.id, hash);
+        const way = `${endpoint.id} ${hash}`;
+        let known = await uploads.get(endpoint.id, hash, now());
+        for (let other; !known && !asBytes() && (other = uploads.under.get(way));) {
+          // Another call (the other half's) is uploading it there: this one waits for that, and takes how it failed as its own upload's; one stopped leaves it to this call.
+          went = true;
+          onEvent({ type: 'sending', on: true });
+          dropped = await Promise.race([other, aborted(signal)]);
+          known = await uploads.get(endpoint.id, hash, now());
+        }
         if (known) {
           ids.set(hash, known);
           expiry.set(hash, (await uploads.expires?.(endpoint.id, hash)) || 0);
           continue;
         }
-        if (dropped || uploads.held(endpoint.id, hash)) continue;
+        if (asBytes()) continue;
+        let ended = (/** @type {boolean} */ _) => {};
+        uploads.under.set(way, new Promise((r) => { ended = r; })); // nothing is awaited since the last look, so no two calls send it
         let r;
         const started = now();
         let traced = false;
@@ -789,9 +805,8 @@ async function withUploads(request, { type, endpoint, model, key, uploads, get, 
           r = type.uploadRequest({ endpoint, key, tunables: { ...endpoint.tunables, ...model.tunables }, bytes: fromBase64(p.data), mediaType: p.mediaType, name: uploadName(hash, p.mediaType), expiresInSeconds: UPLOAD_TTL_S });
           if (typeof r?.url !== 'string') throw new TypeError(/* en */ `${type.type}'s uploadRequest gave no request (a result with a url, not a promise)`);
           sameOrigin(endpoint, r.url); // elsewhere: never sent, and the photo goes in the request
-          // Its own time limit, body included: one cut by it (a hang) holds uploads there until a reply that calls no tool answers a request that sent a photo's
-          // bytes (Uploads.answered; or a restart, a new key or address, a Test that passes), since a try at once would wait it out again; one not made or broken off before it is the link's, which a later try may meet
-          // again, for as long as that failure took. A Stop is told apart in the catch (the caller's signal aborted).
+          // Its own time limit, body included: one cut by it (a hang) holds uploads there (Uploads.hold), since a try at once would wait it out again; one not
+          // made or broken off before it is the link's, which a later try may meet again, for as long as that failure took. A Stop is told apart in the catch.
           const limit = AbortSignal.timeout(UPLOAD_MS);
           went = true;
           onEvent({ type: 'sending', on: true });
@@ -833,8 +848,11 @@ async function withUploads(request, { type, endpoint, model, key, uploads, get, 
             Promise.resolve(r).catch(() => {}); // an async builder's rejection: not the page's to report
           }
           if (!traced) await trace?.upload({ endpoint: endpoint.name, url: typeof r?.url === 'string' ? r.url : `${type.type}:`, status: 0, ms: now() - started, error: thrownWords(e) });
-          if (later) uploads.hold(endpoint.id, hash); // this photo, and the new ones until a reply there that calls no tool answers a request that sent a photo's bytes (or a restart, a new key or address, a Test that passes), go as bytes there from then on
-          else if (!dropped) uploads.off(endpoint.id); // a refusal, a redirect, the plugin's failure or an unreadable reply: until annai restarts, or a new key or address, or a Test that passes
+          if (later) uploads.hold(endpoint.id, hash);
+          else if (!dropped) uploads.off(endpoint.id); // a refusal, a redirect, the plugin's failure or an unreadable reply
+        } finally {
+          uploads.under.delete(way);
+          ended(dropped && !signal?.aborted); // a Stop fails the fetch too, and says nothing of the link
         }
       }
     }

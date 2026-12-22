@@ -35,6 +35,8 @@ export class Uploads {
   #waiting = new Set();
   /** @type {Set<string>} endpoints whose list answered and isn't one annai can read: the provider's, not the key's, so until annai restarts or a Test reads the list */
   #unread = new Set();
+  /** @type {Map<string, Promise<boolean>>} the uploads under way, by endpoint and photo: each resolves as it ends, however it ends, with whether the link failed it at once (call.js withUploads) */
+  under = new Map();
   /** @param {Workspace} ws @param {(endpointId: string) => boolean} [going] whether an endpoint's provider is going, or its key or address changing: nothing is uploaded there meanwhile, and an upload answered meanwhile is deleted (withUploads) */
   constructor(ws, going = () => false) {
     this.ws = ws;

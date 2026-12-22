@@ -119,6 +119,166 @@ test('a photo is uploaded once, named by the shared rule, and sent by id on late
   assert.equal(or.held.length, 1, 'uploaded again');
 });
 
+/**
+ * Calls that need a photo while another's upload of it is under way, as the two halves' do on a slow link, with one record of uploads. The first `held` uploads wait in `ups` until the test answers them ('ok';
+ * a status; 'lost': the link failed it; 'broken': its answer broke off) or their call is stopped; any after them is answered well at once. call gives how its
+ * request sent each photo (its upload's id, or 'bytes'), or the kind of its failure, and what the dock was told of its sending. going: once each of these calls
+ * has said Sending…, so it is uploading or waits for another's upload.
+ * @param {number} [held]
+ */
+async function atOnce(held = 1) {
+  const or = openRouterFiles({ now: () => NOW });
+  const uploads = await uploadsOf();
+  /** @type {((how: 'ok' | 'lost' | 'broken' | number) => void)[]} */
+  const ups = [];
+  /** @type {any[]} */
+  const traced = [];
+  const fetch = /** @type {any} */ (async (/** @type {string} */ url, /** @type {any} */ init) => {
+    if (init.method !== 'POST' || !url.endsWith('/files')) return or.fetch(url, init);
+    const how = await new Promise((answer, fail) => {
+      if (ups.push(answer) > held) answer('ok');
+      init.signal.addEventListener('abort', () => fail(init.signal.reason));
+    });
+    if (how === 'lost') throw new TypeError('Failed to fetch');
+    if (how === 'broken') return new Response(new ReadableStream({ start: (c) => c.error(new TypeError('network error')) }));
+    return how === 'ok' ? or.fetch(url, init) : new Response('{}', { status: how });
+  });
+  let calls = 0;
+  /** @param {readonly string[]} photos each photo's data @param {AbortSignal} [signal] @param {string} [at] the endpoint */
+  const call = (photos, signal, at = 'or-1/chat') => {
+    const who = `call ${++calls}`;
+    /** @type {boolean[]} */
+    const dock = [];
+    const parts = [{ type: 'text', text: who }, ...photos.map((data) => ({ type: 'image', mediaType: 'image/webp', data, hash: data }))];
+    const trace = /** @type {any} */ ({ secret: () => {}, request: () => {}, upload: (/** @type {any} */ i) => { traced.push(i.status); } });
+    /** @type {Promise<any>} */
+    const sent = callOnce({
+      type, endpoint: endpoint({ id: at }), model: model(), key: 'sk-or-test', request: /** @type {any} */ ({ messages: [{ role: 'user', parts }] }), fetch, uploads, now: () => NOW, trace,
+      onEvent: (e) => { if (e.type === 'sending') dock.push(e.on); }, ...(signal ? { signal } : {}),
+    }).then(() => or.chats.map((b) => b.messages.at(-1).content).find((c) => c[0].text === who).slice(1).map((/** @type {any} */ p) => p.file?.file_id ?? 'bytes'), (e) => e.kind);
+    return { sent, dock };
+  };
+  const going = async (/** @type {{ dock: boolean[] }[]} */ ...calls) => {
+    const from = Date.now();
+    while (!calls.every((c) => c.dock.length)) {
+      assert.ok(Date.now() - from < 10_000, 'a call neither uploads nor waits');
+      await new Promise((r) => setTimeout(r, 1));
+    }
+  };
+  return { or, uploads, ups, traced, call, going };
+}
+const FIRST = 'or_file_test00000001';
+
+test('two calls that need a photo at the same moment upload it once: the second waits for the first’s upload and sends its id, the dock saying Sending… for both; a third a moment later uploads nothing (photo-once)', async () => {
+  const k = await atOnce();
+  const koe = k.call(['AAAA']);
+  const kokoro = k.call(['AAAA']);
+  await k.going(koe, kokoro);
+  assert.equal(k.ups.length, 1, 'one upload');
+  assert.equal(k.or.chats.length, 0, 'neither request goes before it');
+  k.ups[0]('ok');
+  assert.deepEqual([await koe.sent, await kokoro.sent], [[FIRST], [FIRST]]);
+  assert.deepEqual([koe.dock, kokoro.dock], [[true, false], [true, false]]);
+  assert.deepEqual(k.traced, [200], 'one upload in the Trace');
+  assert.deepEqual(await k.call(['AAAA']).sent, [FIRST]);
+  assert.deepEqual([k.ups.length, k.or.held.length, k.uploads.under.size], [1, 1, 0]);
+});
+
+test('the call that uploads a photo is stopped: one that waited uploads it at once, any other waits for that one; uploads stay on, and nothing is held (photo-once)', async () => {
+  const k = await atOnce();
+  const stop = new AbortController();
+  const first = k.call(['AAAA'], stop.signal);
+  await k.going(first);
+  const others = [k.call(['AAAA']), k.call(['AAAA'])];
+  await k.going(...others);
+  stop.abort();
+  assert.equal(await first.sent, 'cancelled');
+  assert.deepEqual(await Promise.all(others.map((c) => c.sent)), [[FIRST], [FIRST]]);
+  assert.equal(k.ups.length, 2, 'one new upload for the two that waited');
+  assert.equal(k.uploads.isOff('or-1/chat'), false);
+});
+
+test('a call that waits for another’s upload is stopped, or was before it began to wait: it ends at once, and the upload goes on for the other (photo-once)', async () => {
+  const k = await atOnce();
+  const first = k.call(['AAAA']);
+  await k.going(first);
+  const stop = new AbortController();
+  const waiting = k.call(['AAAA'], stop.signal);
+  await k.going(waiting);
+  stop.abort();
+  /** The upload is not answered yet: a call that still waits for it never ends. @param {{ sent: Promise<any> }} c */
+  const ends = (c) => Promise.race([c.sent, new Promise((r) => { setTimeout(r, 5_000, 'still waiting').unref(); })]);
+  assert.equal(await ends(waiting), 'cancelled');
+  assert.deepEqual(waiting.dock, [true, false]);
+  assert.equal(await ends(k.call(['AAAA'], stop.signal)), 'cancelled');
+  assert.deepEqual([k.ups.length, k.or.chats.length], [1, 0]);
+  k.ups[0]('ok');
+  assert.deepEqual(await first.sent, [FIRST]);
+});
+
+test('an upload that fails counts for the call that waited as its own would: no second try for that photo, nor for the request’s other new one; both go as bytes, and what the failure left (on, held, off) is as after one call’s (photo-once)', async () => {
+  // How the next call, once both were answered, sends the same photo and a new one.
+  for (const [how, next] of /** @type {const} */ ([
+    ['lost', ['id', 'id']], // the link's: uploads stay on
+    ['broken', ['id', 'id']],
+    [503, ['bytes', 'id']], // held: the photo that failed stays as bytes, a new one is tried after an answer
+    [403, ['bytes', 'bytes']], // off
+  ])) {
+    const k = await atOnce();
+    const both = [k.call(['AAAA', 'AAAB']), k.call(['AAAA', 'AAAB'])];
+    await k.going(...both);
+    k.ups[0](how);
+    assert.deepEqual(await Promise.all(both.map((c) => c.sent)), [['bytes', 'bytes'], ['bytes', 'bytes']], `${how}`);
+    assert.equal(k.ups.length, 1, `${how}: one try for both calls`);
+    assert.deepEqual((await k.call(['AAAA', 'AAAC']).sent).map((/** @type {string} */ x) => (x === 'bytes' ? x : 'id')), next, `${how}: the next call`);
+  }
+});
+
+test('an upload answered after uploads went off there is deleted, and the call that waited for it sends the photo as bytes without a try; where uploads are held, a call sends it as bytes without waiting (photo-once)', async () => {
+  const k = await atOnce();
+  const both = [k.call(['AAAA']), k.call(['AAAA'])];
+  await k.going(...both);
+  k.uploads.off('or-1/chat'); // a refused list, say
+  k.ups[0]('ok');
+  assert.deepEqual(await Promise.all(both.map((c) => c.sent)), [['bytes'], ['bytes']]);
+  assert.deepEqual([k.ups.length, k.or.held.length], [1, 0]);
+  // Another photo's upload was cut there meanwhile: no call waits there again until an answer.
+  const h = await atOnce();
+  const first = h.call(['AAAA']);
+  await h.going(first);
+  h.uploads.hold('or-1/chat', 'another photo');
+  assert.deepEqual(await h.call(['AAAA']).sent, ['bytes']);
+  h.ups[0]('ok');
+  assert.deepEqual(await first.sent, [FIRST]);
+});
+
+test('a photo going up at one endpoint is not waited for at another, whose files are its own (photo-once)', async () => {
+  const k = await atOnce();
+  const first = k.call(['AAAA']);
+  await k.going(first);
+  assert.deepEqual(await k.call(['AAAA'], undefined, 'or-2/chat').sent, [FIRST]);
+  k.ups[0]('ok');
+  assert.deepEqual(await first.sent, ['or_file_test00000002']);
+});
+
+test('several photos: each goes up once whatever order two calls take them in, and neither call waits for the other for ever (photo-once)', async () => {
+  for (const [a, b, first] of /** @type {const} */ ([
+    [['AAAA', 'AAAB', 'AAAC'], ['AAAA', 'AAAB', 'AAAC'], 1], // one message, both halves: one at a time
+    [['AAAA', 'AAAB'], ['AAAB', 'AAAA'], 2], // each uploads its first, then takes the other's
+    [['AAAA', 'AAAB', 'AAAC'], ['AAAC', 'AAAA'], 2],
+  ])) {
+    const k = await atOnce(first);
+    const both = [k.call(a), k.call(b)];
+    await k.going(...both);
+    assert.equal(k.ups.length, first, `${a} and ${b}`);
+    for (const answer of k.ups) answer('ok');
+    const [x, y] = await Promise.all(both.map((c) => c.sent));
+    assert.equal(k.ups.length, a.length, `${a} and ${b}: each once`);
+    assert.equal(new Set(x).size, a.length);
+    assert.deepEqual(y, b.map((p) => x[/** @type {readonly string[]} */ (a).indexOf(p)]), 'the same ids');
+  }
+});
+
 test('a Chat Completions provider whose uploads are off sends exactly what it sent before: the photo in the request, nothing uploaded', async () => {
   const or = openRouterFiles();
   const uploads = await uploadsOf();

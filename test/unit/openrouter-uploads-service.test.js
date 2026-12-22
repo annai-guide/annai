@@ -69,6 +69,21 @@ test('OpenRouter: photo uploads are on by default, the photo goes once and then 
   assert.equal(k.or.chats.at(-1).messages.at(-1).content.find((/** @type {any} */ b) => b.type === 'file').file.file_id, k.or.held[0].id);
 });
 
+test('OpenRouter: two calls at once (the two halves’) upload a photo once, and once again when OpenRouter no longer has the file both name (photo-once)', async () => {
+  // An upload takes a moment, so the second call comes to the photo while the first's is under way.
+  const k = await kit({ delay: (m, p) => (m === 'POST' && p === '/files' ? new Promise((r) => setTimeout(r, 200)) : undefined) });
+  const posts = () => k.or.requests.filter((r) => r.method === 'POST' && r.url.endsWith('/files')).length;
+  /** The file each chat request names, or none. */
+  const named = () => k.or.chats.map((b) => b.messages.at(-1).content.find((/** @type {any} */ c) => c.type === 'file')?.file.file_id);
+  await Promise.all([k.send(), k.send()]);
+  assert.equal(posts(), 1);
+  assert.deepEqual(named(), Array(2).fill(k.or.held[0].id));
+  k.or.held.splice(0); // another device's sweep
+  await Promise.all([k.send(), k.send()]);
+  assert.equal(posts(), 2, 'one new upload for both');
+  assert.deepEqual(named().slice(-2), Array(2).fill(k.or.held[0].id));
+});
+
 test("another Chat Completions provider's files path is left alone by the sweep: no request to it (that its calls upload nothing is llm-call's, by the type's hooks and the switch)", async () => {
   const k = await kit({}, 'provider-groq');
   await k.llm.sweepUploads();
