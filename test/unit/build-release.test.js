@@ -84,8 +84,8 @@ test('every file annai fetches goes up to Cloudflare (.assetsignore), and the te
 test('Cloudflare gives every file under its own name, "/" as the page, and an early share to Import', async () => {
   const read = (/** @type {string} */ name) => readFile(new URL(`../../${name}`, import.meta.url), 'utf8');
   // Without this line /index.html and the suggestions frame would be redirects, which the service worker can't keep as pages: an
-  // installed copy would no longer open after its next update.
-  assert.match(await read('wrangler.toml'), /^html_handling = "none"$/m);
+  // installed copy would no longer open after its next update. Under [assets]: wrangler only warns of a setting in another table.
+  assert.match(await read('wrangler.toml'), /^\[assets\]\n(?:(?!\[).*\n)*html_handling = "none"$/m);
   const redirects = await read('_redirects');
   assert.match(redirects, /^\/ \/index\.html 200$/m);
   assert.match(redirects, /^\/share-target \/#\/import 303$/m);

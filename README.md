@@ -227,9 +227,10 @@ command uploads the release there first, from the same folder, once the machine 
 holds an API token.
 
 First make the Worker `annai` by hand, in Cloudflare's dashboard: making a Worker takes a wider permission
-than uploading to one. The token then needs to edit that one Worker and nothing more (the role `Editor`,
-granted for `annai`: developers.cloudflare.com/workers/authorization/workers/, read 2026-12-21). Put it in a
-file that holds the token and nothing else, and name that file by its full path:
+than uploading to one. Then make the token: an account-owned API token (made under the account, not under a
+person's profile) that may edit that one Worker and nothing more (the role `Editor`, granted for `annai`:
+developers.cloudflare.com/workers/authorization/, read 2026-12-21). Put it in a file that holds the token and
+nothing else, and name that file by its full path:
 
 ```bash
 git config annai.cloudflareTokenFile <path>
@@ -237,8 +238,10 @@ git config annai.cloudflareTokenFile <path>
 
 Until then the release says that nothing was uploaded, and goes on. An upload that fails stops it with home
 as it was, though Cloudflare may already have the new release: release it again, or release the one home
-serves to put both back. To release at home alone, run `git config --unset annai.cloudflareTokenFile`
-(Cloudflare then keeps what it has). What goes up is what annai fetches (`.assetsignore`), and Cloudflare
+serves to put both back. If wrangler says it can't find the account, set `CLOUDFLARE_ACCOUNT_ID` for the
+release command. To release at home alone, run `git config --unset annai.cloudflareTokenFile`: Cloudflare then
+keeps what it has, so once annai.guide points there, visitors don't get that release; name the file again
+afterwards. What goes up is what annai fetches (`.assetsignore`), and Cloudflare
 answers by the same `_headers`, and by `_redirects` for `/` and `/share-target`. The upload tool,
 Cloudflare's wrangler, is pinned in `scripts/wrangler/` and installed there by the first upload; annai, its
 tests and CI don't use it.
@@ -248,8 +251,8 @@ raised the database version, though ([docs/limitations.md](docs/limitations.md):
 newer one could not start the older).
 
 `node <release>/scripts/check-site.mjs <address>` says whether an address serves exactly that release: every
-file annai fetches, its headers, and the two redirect rules (releases from before the move to Cloudflare
-don't have the script). To try this checkout on Cloudflare's own runtime, with no account, run
+file annai fetches, its headers, and the two redirect rules (releases older than the script
+don't have it). To try this checkout on Cloudflare's own runtime, with no account, run
 `npm ci --ignore-scripts` in `scripts/wrangler`, then `scripts/wrangler/node_modules/.bin/wrangler dev`
 here: it serves the checkout as it stands, not a release.
 
