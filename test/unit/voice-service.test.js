@@ -299,6 +299,53 @@ test('firstVoice: Speech out\'s first voice as the config has it, rests ignored;
   assert.equal(new Set([key, ...keys]).size, 5);
 });
 
+test("a prepared piece said by the very tap that unlocks sound waits for the unlock's silent clip to have started, as both play on one element: taken over, the unlock failed though the piece was heard, and the next spot's piece came silent; one that never starts holds the piece 3 s at most", async () => {
+  const k = await voiceKit();
+  const trip = await createTrip(k.ws, { title: 'Big Sur' });
+  const first = /** @type {any} */ (await k.voice.firstVoice());
+  await k.ws.write(trip, AHEAD_DIR + (await aheadKey(first, PIECE)), enc.encode('kept clip'), { author: 'system', type: 'audio/mpeg' });
+  // The one element: a clip that comes while the silent one is starting makes that one's play() fail, as browsers do (AbortError).
+  /** @type {(ok: boolean) => void} */
+  let started = () => {};
+  k.platform.player.unlock = () => new Promise((r) => { started = r; });
+  const play = k.platform.player.play;
+  k.platform.player.play = (/** @type {any[]} */ ...a) => { started(false); return /** @type {any} */ (play)(...a); };
+  k.voice.unlock();
+  const done = k.voice.say(PIECE, { trip });
+  await new Promise((r) => { setTimeout(r, 50); });
+  assert.ok(!k.platform.log.includes('play kept clip'), 'not over the silent clip still starting');
+  started(true);
+  assert.equal((await done).said, 1);
+  assert.ok(k.platform.log.includes('play kept clip'));
+  assert.equal(k.voice.unlocked, true, 'so the next spot is said');
+
+  const n = await voiceKit();
+  const there = await createTrip(n.ws, { title: 'Big Sur' });
+  await n.ws.write(there, AHEAD_DIR + (await aheadKey(first, PIECE)), enc.encode('kept clip'), { author: 'system', type: 'audio/mpeg' });
+  n.platform.player.unlock = () => new Promise(() => {});
+  n.voice.unlock();
+  const t0 = Date.now();
+  assert.equal((await n.voice.say(PIECE, { trip: there })).said, 1);
+  assert.ok(Date.now() - t0 < 10_000);
+  assert.ok(n.platform.log.includes('play kept clip'));
+});
+
+test("a prepared piece asked for just after annai starts, before the plugins that bring the voices' types have, waits for them (llm.ready) and plays its kept clip with no request, not another voice", async () => {
+  const k = await voiceKit();
+  const trip = await createTrip(k.ws, { title: 'Big Sur' });
+  const first = /** @type {any} */ (await k.voice.firstVoice());
+  await k.ws.write(trip, AHEAD_DIR + (await aheadKey(first, PIECE)), enc.encode('kept clip'), { author: 'system', type: 'audio/mpeg' });
+  const types = k.llm.types;
+  let up = () => {};
+  Object.assign(k.llm, { types: () => new Map(), ready: new Promise((r) => { up = () => { k.llm.types = types; r(undefined); }; }) });
+  const done = k.voice.say(PIECE, { trip });
+  await new Promise((r) => { setTimeout(r, 50); });
+  up();
+  assert.deepEqual((await done).voices, ['tts']);
+  assert.deepEqual(k.platform.log.filter((l) => l.startsWith('play') || l.startsWith('browser')), ['play kept clip']);
+  assert.deepEqual(k.calls, []);
+});
+
 test('say() with a trip plays the kept clip of the whole text, with no request, even while the first voice rests; with none, a missing content, a failed read, the phone\'s own voice first or a Test, the usual way (part 5, §3)', async () => {
   const k = await voiceKit();
   const trip = await createTrip(k.ws, { title: 'Big Sur' });

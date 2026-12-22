@@ -358,8 +358,8 @@ export class Voice {
    * Settles once the unlock in progress has started its silent clip or failed, and the player module's load in flight has settled (the
    * platform's loading(), whether a tap, a stream or the microphone started it), at most after limitMs. A page that goes away while the clip
    * starts deadlocks WebKit on Linux, so a tap that leaves the page waits for it. Chromium can lose a restart's skip-waiting to the worklet
-   * module's fetch in flight: only settled()'s callers (the restart, Check now, Erase, a plain reload, a microphone opening while sound is
-   * stuck) wait for it, and the unlock and what reads it settle on the clip.
+   * module's fetch in flight: only settled()'s callers (the restart, Check now, Erase, a plain reload, a prepared piece, a microphone opening
+   * while sound is stuck) wait for it, and the unlock and what reads it settle on the clip.
    * @param {number} [limitMs]
    */
   settled(limitMs = 1000) {
@@ -477,6 +477,10 @@ export class Voice {
    */
   async #ahead(text, trip) {
     try {
+      // The tap on Say it may be the one unlocking sound, by a silent clip on the same element: taken over before it has started, sound stays locked though
+      // the piece is heard, so the next spot's is silent (and WebKit on Linux can deadlock). 3 s: 95% of 208 starts on a very busy host took 2.9 s or less.
+      // Just after annai starts, the voices' types are still loading (llm.ready): until then no voice is first.
+      await Promise.all([this.settled(3000), this.llm.ready]);
       const first = await this.firstVoice();
       const got = first ? await this.ws.read(trip, AHEAD_DIR + (await aheadKey(first, text))) : undefined;
       return got && first ? { clip: { data: got.bytes, mediaType: got.entry.type }, voice: { id: first.id, name: first.name, kind: 'api' }, text } : null;

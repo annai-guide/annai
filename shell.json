@@ -1,5 +1,5 @@
 {
-  "build": "bd5420aa96ab",
+  "build": "f6ab9fa531f5",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -186,7 +186,7 @@
     "/src/core/voice/settings.js": "246513dfd036",
     "/src/core/voice/speaker.js": "57dba7555e13",
     "/src/core/voice/stream-start.js": "824d34b902ff",
-    "/src/core/voice/voice.js": "fb8f43d0ced8",
+    "/src/core/voice/voice.js": "84e71e98553e",
     "/src/core/voice/where.js": "91b1deb9d78f",
     "/src/core/types.js": "34ef03fe15fb",
     "/src/core/ui-slots.js": "355a32f019cb",
