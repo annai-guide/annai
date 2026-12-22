@@ -454,20 +454,38 @@ export function unalias(own, { zones = [], schema, kind, append = false, notes =
  * read it. Keys already stored never block her. The schema itself stays open, so the user's own edits, Undo, Restore and imports work as
  * before; a plugin adds fields in `fields`, or as properties of a booking schema it registers.
  * @param {any} before the booking as stored, or undefined @param {any} next what she would store
- * @param {{ schema?: any, changes?: any }} [o] the booking schema in force; a patch's changes (as renamed), which decide what of a
- * renamed place is stale
+ * @param {{ schema?: any, changes?: any, notes?: string[] }} [o] the booking schema in force; a patch's changes (as renamed), which decide
+ * what of a renamed place is stale; the result's notes
  * @returns {any}
  */
-export function shioriBooking(before, next, { schema, changes } = {}) {
+export function shioriBooking(before, next, { schema, changes, notes = [] } = {}) {
   if (!next || typeof next !== 'object' || Array.isArray(next)) return next; // the format check says what is wrong
   const old = record(before);
   if (next.status === 'confirmed' && old?.status !== 'confirmed') {
     /* en */ throw new Error('Only the user confirms a booking. Write it with status "unverified", and list in unsure the fields you are not sure of.');
   }
-  // A new booking, and one written with unsure, always carry it: without it, it would read as one from before.
-  if (!('unsure' in next) && (!old || 'unsure' in old)) {
-    /* en */ throw new Error('A new booking lists the fields you are unsure of in unsure (an empty list when you are sure of all of them), so the user sees what to check.');
+  // What the user typed or said has no file: a word where its path goes ("user") is none. A stored booking keeps the source and the unsure a
+  // write leaves out, so no file and no mark is lost that way.
+  const { source, ...rest } = next;
+  const path = (/** @type {unknown} */ x) => typeof x === 'string' && x.startsWith('/');
+  /** @type {string[]} */
+  const kept = [];
+  let none = '';
+  if (!path(source) && changes?.source !== null) {
+    next = path(old?.source) ? { ...rest, source: old?.source } : rest;
+    if (next !== rest) kept.push('source');
+    /* en */ else if (!old || source !== undefined) none = 'It names no file';
   }
+  // A new booking, and one written with unsure, always carry it: without it, it would read as one from before. With no file there is no
+  // reading to doubt: none given marks nothing, and the result says so. Of a file, only she knows what she couldn't read.
+  if (!('unsure' in next) && (!old || 'unsure' in old)) {
+    /* en */ if (old ? changes : next.source) throw new Error('A booking lists the fields you are unsure of in unsure (an empty list when you are sure of all of them), so the user sees what to check.');
+    next = { ...next, unsure: old ? old.unsure : [] };
+    if (old) kept.push('unsure');
+    /* en */ else none += ", and nothing is marked for the user to check: if you aren't sure of a field, patch unsure to name it";
+  }
+  if (none) notes.push(`${none}.`);
+  /* en */ if (kept.length) notes.push(`Kept as stored, as this write gave none: ${kept.join(' and ')}.`);
   // A start or an end written as stored gets the check its aliases get, when this write changes it (checkTimes, a plan item's too).
   checkTimes(old, next);
   // A booking is one stretch of time: a write that changes its start or its end must not leave the end before the start (a round trip's

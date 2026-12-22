@@ -43,6 +43,18 @@ test('records are checked against their format before saving', async ({ page }) 
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 });
 
+test('a booking added by hand starts with no file named, and saves so', async ({ page }) => {
+  await openApp(page);
+  await startTrip(page, 'Big Sur');
+  await allFiles(page);
+  await page.getByLabel('File path').fill('/bookings/table.json');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByLabel('Content')).toHaveValue('{\n  "id": "table",\n  "kind": "other",\n  "status": "unverified",\n  "unsure": []\n}\n');
+  await page.getByLabel('Content').fill('{ "id": "table", "kind": "restaurant", "status": "unverified", "title": "Nepenthe", "unsure": [] }');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+});
+
 test('upload a photo and see it', async ({ page }) => {
   await openApp(page);
   await startTrip(page, 'Big Sur');
