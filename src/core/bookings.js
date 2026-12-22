@@ -1,4 +1,5 @@
 import { kindOf } from './scopes.js';
+import { typeForPath } from './paths.js';
 // plan.js imports this module too: its names are read only inside functions here, never while the modules load.
 import { BOOKING_FILE, record, CARRIERS } from './plan.js';
 import { validZone, instantAt, isoInZone, offsetMinutes } from './time.js';
@@ -51,8 +52,9 @@ export function dropsAtPlace(b) {
 
 /**
  * What of a booking the screens mark for the user to check: the names in `unsure` of fields it has (its own, or keys of `fields`, as
- * written), once each. A key of `fields` named like one of its own fields is that part when the booking has none of its own (a model wrote
- * `fields.place`), and the same part, marked once, when it has (the details draw one line for it, bookingFacts); so is a drop-off that names
+ * written or with `fields.` in front: a model wrote `fields.total`), once each. A key of `fields` named like one of its own fields is that
+ * part when the booking has none of its own (a model wrote `fields.place`), and the same part, marked once, when it has (the details draw
+ * one line for it, bookingFacts); so is a drop-off that names
  * the booking's own place (dropsAtPlace), which the details draw as its Place line alone. A name for a time (every name in TIMES, read for
  * every kind but a restaurant or an event: a flight's `checkin` is its start, as unalias reads it; never `dropoff` and its spellings, a
  * place too) marks the part it stands for (fieldOf) where the booking has it, its own or a detail named like it (the details draw that
@@ -76,7 +78,8 @@ export function checkOf(b) {
   /** @type {string[]} */
   const fields = [];
   for (const name of named) {
-    let k = name === 'dropoff' && atPlace ? 'place' : name;
+    let k = typeof name === 'string' && !has(name) ? name.replace(/^fields\./, '') : name;
+    if (k === 'dropoff' && atPlace) k = 'place';
     if (readsTimes && typeof k === 'string' && !has(k) && !/^drop/i.test(k)) k = fieldOf(k, b.kind) ?? k;
     if (typeof k === 'string' && !fields.includes(k) && has(k)) fields.push(k);
   }
@@ -454,20 +457,36 @@ export function unalias(own, { zones = [], schema, kind, append = false, notes =
  * read it. Keys already stored never block her. The schema itself stays open, so the user's own edits, Undo, Restore and imports work as
  * before; a plugin adds fields in `fields`, or as properties of a booking schema it registers.
  * @param {any} before the booking as stored, or undefined @param {any} next what she would store
- * @param {{ schema?: any, changes?: any }} [o] the booking schema in force; a patch's changes (as renamed), which decide what of a
- * renamed place is stale
+ * @param {{ schema?: any, changes?: any, notes?: string[] }} [o] the booking schema in force; a patch's changes (as renamed), which decide
+ * what of a renamed place is stale; the result's notes
  * @returns {any}
  */
-export function shioriBooking(before, next, { schema, changes } = {}) {
+export function shioriBooking(before, next, { schema, changes, notes = [] } = {}) {
   if (!next || typeof next !== 'object' || Array.isArray(next)) return next; // the format check says what is wrong
   const old = record(before);
   if (next.status === 'confirmed' && old?.status !== 'confirmed') {
     /* en */ throw new Error('Only the user confirms a booking. Write it with status "unverified", and list in unsure the fields you are not sure of.');
   }
-  // A new booking, and one written with unsure, always carry it: without it, it would read as one from before.
-  if (!('unsure' in next) && (!old || 'unsure' in old)) {
-    /* en */ throw new Error('A new booking lists the fields you are unsure of in unsure (an empty list when you are sure of all of them), so the user sees what to check.');
-  }
+  // What the user typed or said has no file: nothing, or a word where its path goes ("user", "N/A", "Booking.com"), is none: text that is no
+  // path from "/" and has no file's ending (paths.js). A list, or a name with a file's ending, is left for the format check, which takes only
+  // a path from "/".
+  const { source, ...rest } = next;
+  const path = (/** @type {unknown} */ x) => typeof x === 'string' && x.startsWith('/');
+  if (source == null || (typeof source === 'string' && !path(source) && typeForPath(source) === 'application/octet-stream')) next = rest;
+  // Of a file, only she knows what she couldn't read: a new booking from one, or a whole write that names another file, gives unsure. Over a
+  // booking from before unsure too: a confirmed one would show no mark at all for the new reading.
+  /* en */ if (path(next.source) && !changes && next.source !== old?.source && !('unsure' in next)) throw new Error('A booking read from a file lists the fields you are unsure of in unsure (an empty list when you are sure of all of them), so the user sees what to check.');
+  // A stored booking keeps the source and the unsure a write leaves out, so no file and no mark is lost that way; a patch's null takes them off.
+  const kept = ['source', 'unsure'].filter((k) => old && k in old && !(k in next) && changes?.[k] !== null);
+  for (const k of kept) next = { ...next, [k]: old?.[k] };
+  // A new booking always carries unsure (without it, it would read as one from before): with no file there is no reading to doubt, so none
+  // given marks nothing, and the result says so. A patch's null is [], on one from before unsure too.
+  const bare = !('unsure' in next) && (!old || changes?.unsure === null);
+  if (bare) next = { ...next, unsure: [] };
+  /* en */ if (!next.source && (!old || source !== undefined)) notes.push(`It names no file${bare && !old ? ", and nothing is marked for the user to check: if you aren't sure of a field, patch unsure to name it" : ''}.`);
+  /* en */ if (kept.length) notes.push(`Kept as stored, as this write gave none: ${kept.join(' and ')}.`);
+  // A whole write may be another booking, typed over one from a file: deleting that file would take it, so she is told how to take it off.
+  /* en */ if (!changes && kept.includes('source')) notes.push('If the booking is no longer from that file, patch source to null.');
   // A start or an end written as stored gets the check its aliases get, when this write changes it (checkTimes, a plan item's too).
   checkTimes(old, next);
   // A booking is one stretch of time: a write that changes its start or its end must not leave the end before the start (a round trip's
