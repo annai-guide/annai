@@ -642,6 +642,9 @@ test("her instructions' plan item and booking are records of their formats, whic
   // without it Sonnet 5.6 linked none of its items (2026-12-22), and the Plan listed each booked thing twice.
   const { bookingRef } = await import('../../src/core/plan.js');
   assert.equal(bookingRef(item.booking), `/bookings/${booking.id}.json`);
+  // It is booked, so it is fixed (plan-a-trip's rule): copied as false it gives a table no "Leave soon" or "Running late", and a check-in a false
+  // "Off plan" (2026-12-22: every typed check-in was written flexible, and Haiku 5.5's booked dinner).
+  assert.equal(item.fixed, true);
   // What isn't a booking's own field goes in fields: the example shows it (three of four bookings in the rerun put rooms and guests beside id).
   assert.equal(typeof booking.fields, 'object');
   assert.ok(CORE.includes(`kind: ${BOOKING_SCHEMA.properties.kind.enum.slice(0, -1).join(', ')} or ${BOOKING_SCHEMA.properties.kind.enum.at(-1)};`), "the kinds are the format's");
