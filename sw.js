@@ -565,7 +565,8 @@ async function respond(req, fallback, later = (p) => p) {
   const hit = await cached();
   // Words marked as an older version's: served at once, and this version's own fetched in the background, once.
   if (tag && hit?.headers.get(FROM_DEVICE)) later(fetched().catch(() => {}));
-  return hit ?? fetched();
+  // A copy: given the saved answer itself, Chromium writes compiled code into it, and a browser closed meanwhile loses the entry.
+  return hit ? new Response(hit.body, hit) : fetched();
 }
 
 /** Opens the app's database without ever creating it from here. @returns {Promise<IDBDatabase>} */

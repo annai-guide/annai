@@ -72,6 +72,9 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
     if (redirect.has(path)) Object.defineProperty(res, 'redirected', { value: true });
     return res;
   };
+  /** A browser's answer from a cache has its address and headers, and its clone too; one the worker makes has no address.
+   * @param {Response} res @param {string} path @returns {Response} */
+  const saved = (res, path) => Object.defineProperties(res, { url: { value: `${origin}${path}` }, clone: { value: () => saved(Response.prototype.clone.call(res), path) } });
   const open = (/** @type {string} */ name) => {
     if (!stores.has(name)) stores.set(name, new Map());
     const store = /** @type {Map<string, string>} */ (stores.get(name));
@@ -81,7 +84,7 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
         hooks.onRead(name, pathOf(r));
         const { pathname, search } = new URL(typeof r === 'string' ? r : r.url, ORIGIN);
         const body = store.get(opts?.ignoreSearch ? pathname : pathname + search);
-        return body === undefined ? undefined : new Response(body);
+        return body === undefined ? undefined : saved(new Response(body, { headers: { 'Content-Security-Policy': "default-src 'self'", 'Content-Type': 'text/x-saved' } }), pathname);
       },
       put: async (/** @type {string | Request} */ r, /** @type {Response} */ res) => {
         if (hooks.full(name, pathOf(r))) throw new DOMException('the phone is full', 'QuotaExceededError');
@@ -155,7 +158,8 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
     /** @type {Promise<unknown>[]} */
     const after = [];
     worker(build).fetch({ request: { url: `${origin}${path}`, method: 'GET', mode }, respondWith: (/** @type {Promise<Response>} */ p) => { answer = p; }, waitUntil: (/** @type {Promise<unknown>} */ p) => { after.push(p); } });
-    return { page: await (await /** @type {Promise<Response>} */ (answer)).text(), after: Promise.all(after) };
+    const res = await /** @type {Promise<Response>} */ (answer);
+    return { page: await res.text(), res, after: Promise.all(after) };
   };
 
   /** What a version's cache holds, and its record. @param {string} build */
@@ -740,6 +744,23 @@ test("this version's cache deleted while it still reads what to copy fails the i
   assert.deepEqual([...p.stores.keys()], [C('bbbbbbbbbbbb')]);
   assert.deepEqual(await p.install('cccccccccccc'), only(['/src/core/sun.js']));
   whole(p, 'cccccccccccc');
+});
+
+test('what the cache holds goes to the page as a copy, headers and all, never as the saved answer itself', async () => {
+  // Chromium writes a script's compiled code into the saved answer it is given, and a browser closed meanwhile loses that entry
+  // (2026-12-22): a copy has no entry to write to.
+  const p = phone();
+  p.ship('aaaaaaaaaaaa');
+  await p.install('aaaaaaaaaaaa');
+  p.offline();
+  for (const [path, mode, held] of [['/src/core/sun.js', 'cors', '/src/core/sun.js'], ['/', 'navigate', '/index.html']]) {
+    const { res, page } = await p.start('aaaaaaaaaaaa', path, mode);
+    assert.equal(res.url, '', `${path}: not the saved answer, nor its clone`);
+    assert.equal(res.status, 200, path);
+    assert.equal(res.headers.get('content-security-policy'), "default-src 'self'", path);
+    assert.equal(res.headers.get('content-type'), 'text/x-saved', path);
+    assert.equal(page, p.site.get(held), path);
+  }
 });
 
 test('a file asked for with a query is found in the cache', async () => {
