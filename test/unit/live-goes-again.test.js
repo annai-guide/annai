@@ -47,6 +47,17 @@ const asked = async (k) => {
   await soon(async () => got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityEnd), 10_000);
 };
 
+/** Her tool calls wait for `release()`, then run. @param {any} k */
+const heldCalls = (k) => {
+  const koe = k.agent.live.c.koe;
+  const call = koe.liveCall.bind(koe);
+  let release = () => {};
+  let came = 0;
+  const gate = new Promise((r) => { release = () => r(undefined); });
+  koe.liveCall = async (/** @type {any[]} */ ...a) => { came++; await gate; return call(...a); };
+  return { release: () => release(), came: () => came };
+};
+
 /** @param {any[]} turns @param {(k: any) => Promise<void>} fn @param {any} [more] the agent's second is a real one: the wait before it connects again is a quarter of it */
 async function live(turns, fn, more = {}) {
   const k = await liveKit(turns, { pace: 1, koe: KOE, agent: { secondMs: 1000 }, ...more });
@@ -184,21 +195,31 @@ const URGENT = { kind: 'trigger', text: 'Your watch fired: the train leaves in 2
 /** What went into the second connection: 'train' for the urgent watch, else the words. @param {any} k */
 const trainFirst = (k) => perConnection(k)[1].map((t) => (/the train leaves/.test(String(t)) ? 'train' : t));
 
-test('a line unanswered, an urgent watch goes in after it, and the link drops before she says anything: the watch goes in again first, then the line', () => live([
-  { ...NEVER, interruptOn: 'activity' },
-  NEVER,
-  { said: 'The train leaves in 20 minutes.', audio: tone(0.3) },
-  { said: ANSWER, audio: tone(0.3) },
-], async (k) => {
-  await k.agent.send(ASK);
-  await soon(async () => textsIn(k).length === 1, 5000);
-  await k.agent.wake(URGENT);
-  await soon(async () => textsIn(k).length === 2, 5000);
-  await wait(50);
-  drop(k);
-  await soon(async () => (await words(k)).includes(ANSWER), 15_000);
-  assert.deepEqual(trainFirst(k), ['train', `[typed] ${ASK}`]);
-}));
+for (const [what, turn, urgent, went] of /** @type {[string, any, (k: any) => unknown, string][]} */ ([
+  ['a line unanswered, an urgent watch', NEVER, (k) => k.agent.wake(URGENT), 'train'],
+  ["a line unanswered, Kokoro's urgent note", NEVER, (k) => k.agent.channel.send('kokoro', NOTE, 'immediate', 'tool', undefined, undefined, FOR_USER), 'note'],
+  ['her lookup for a line still running, an urgent watch', { said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400 }, (k) => k.agent.wake(URGENT), 'train'],
+])) {
+  test(`${what} goes in after it, and the link drops before she says anything more: the urgent one goes in again first, then the line`, () => live([
+    turn,
+    NEVER,
+    { said: 'Said first.', audio: tone(0.3) },
+    { said: ANSWER, audio: tone(0.3) },
+  ], async (k) => {
+    const calls = heldCalls(k);
+    await k.agent.send(ASK);
+    await soon(async () => textsIn(k).length === 1 && calls.came() === (turn.tool ? 1 : 0), 5000);
+    await wait(turn.tool ? 600 : 0); // her words before the call are said
+    await urgent(k);
+    await soon(async () => textsIn(k).length === 2, 5000);
+    await wait(50);
+    drop(k);
+    await gone(k);
+    calls.release();
+    await soon(async () => (await words(k)).includes(ANSWER), 15_000);
+    assert.deepEqual(perConnection(k)[1].map((t) => (/the train leaves/.test(String(t)) ? 'train' : /from_kokoro/.test(String(t)) ? 'note' : t)), [went, `[typed] ${ASK}`]);
+  }));
+}
 
 for (const [what, begin] of /** @type {[string, (k: any) => unknown][]} */ ([['the recap', (k) => k.agent.wake(RECAP)], ['her answer to a line', (k) => k.agent.send(ASK)]])) {
   test(`an urgent watch cuts ${what}, and the link drops as she says it: the watch goes in again, and what it cut stays cut, as with the link up`, () => live([
@@ -434,16 +455,6 @@ test('OpenAI Realtime: a question asked aloud, and the link drops before her ans
 
 // The page's own corrections on the rule (lm-owed-build, 2026-12-22): what waits to go in again waits as anything does (live.js #notes), what a call did is let go with what it was for, and their turn's sound follows them into any next connection.
 
-/** Her tool calls wait for `release()`, then run. @param {any} k */
-const heldCalls = (k) => {
-  const koe = k.agent.live.c.koe;
-  const call = koe.liveCall.bind(koe);
-  let release = () => {};
-  let came = 0;
-  const gate = new Promise((r) => { release = () => r(undefined); });
-  koe.liveCall = async (/** @type {any[]} */ ...a) => { came++; await gate; return call(...a); };
-  return { release: () => release(), came: () => came };
-};
 const LIGHTHOUSE = { name: 'write', args: { path: '/trip/notes/lighthouse.md', content: 'See the lighthouse.' } };
 
 test('they ask for a note over the recap, she writes it, and the link drops as she says so: neither the line nor the recap goes in again', () => live([

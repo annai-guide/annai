@@ -2223,7 +2223,8 @@ export class LiveKoe {
     const o = this.#owed;
     const free = !o.sent.length && !(this.#due && !this.#due.tools);
     const first = free && !this.#hearFirst; // after a tap the user has the floor first: nothing waiting goes in until #heardFirst
-    const pressing = o.waiting[0]?.urgent || o.waiting[0]?.mode === 'immediate'; // an urgent one goes alone, before their line, as it did before a drop put both back
+    // What a drop put back waits behind an urgent one, which goes alone, as it did before the drop.
+    const pressing = (o.waiting[0]?.urgent || o.waiting[0]?.mode === 'immediate') && this.#notes.some((n) => n.again);
     const line = first && !pressing && this.#notes.find((n) => n.theirs);
     if (line) { // what they said or sent, alone, as it went in; the rest after her answer
       takeOut(this.#notes, line);
