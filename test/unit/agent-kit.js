@@ -202,7 +202,7 @@ export async function agentKit(scripts, { models = [], open = true, agent: agent
       return { text: hears.length > 1 ? hears.shift() : hears[0], cost: 0, ms: 1 };
     },
     /**
-     * A live session at the stand-in, as the service opens one: the provider's refusal at its close rests the model by the service's own rule
+     * A live session at the stand-in, as the service opens one: the provider's refusal before it is ready rests the model by the service's own rule
      * (restOnRefusal); a model gone (an unknown or null id) is refused as the app's resolve() refuses it ('not-found'), which Koe's resume answers by letting go of the handle. @param {string} modelId @param {any} setup @param {{ scope?: string, wake?: string, output?: any }} [o]
      */
     live: async (modelId, setup, o = {}) => {

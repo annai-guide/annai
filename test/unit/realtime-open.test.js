@@ -357,12 +357,12 @@ test('callRole skips a realtime model as not-chat; a chat role never sends it a 
   assert.ok(!JSON.stringify(await events(store)).includes(KEY));
 });
 
-// U161 (the user's pick, 2026-11-30, "Only provider refusals"): a session that drops once ready rests its model for the provider's refusal (here a
-// server error, 1011; a refused key or a rate limit rest too; Koe's own rule rests it after no answer twice, koe/live.js #silent); a close with no
-// frame (1006, the link) rests nothing, nor does Gemini's 1008 120 s after her last turn ended with nothing from annai since (real Gemini 3.8 Live,
-// 2026-12-06: 9 of 9 idle connections, a resume after it taken 9 of 9; idle-close-next): read as not-found, which rests only before a fresh session is ready.
-for (const [code, reason, kind, rests] of /** @type {const} */ ([[1011, 'Internal error.', 'server', true], [1006, '', 'network', false], [1008, 'Session closed due to client inactivity.', 'not-found', false]])) {
-  test(`live(): a ready session that closes with ${code} ends as ${kind}, and ${rests ? 'rests' : "doesn't rest"} the model`, async () => {
+// U161 (the user's pick, 2026-11-30, "Only provider refusals"): the service rests a model for a refusal before the session is ready only. One that drops once
+// ready is its holder's to rest, when it gives up on it and not while it is about to connect again (Koe, koe/live.js #closed; live-made-states.test.js). Gemini's
+// 1008 120 s after her last turn ended with nothing from annai since (real Gemini 3.8 Live, 2026-12-06: 9 of 9 idle connections, a resume after it taken 9 of 9;
+// idle-close-next) is read as not-found, which rests nothing once ready, whoever holds it.
+for (const [code, reason, kind] of /** @type {const} */ ([[1011, 'Internal error.', 'server'], [1006, '', 'network'], [1008, 'Session closed due to client inactivity.', 'not-found']])) {
+  test(`live(): a ready session that closes with ${code} ends as ${kind}, and rests nothing by itself`, async () => {
     const registry = new Registry();
     const store = createMemoryStore();
     const ws = new Workspace(store, { schemaFor: makeSchemaFor(registry, kindOf) });
@@ -381,7 +381,7 @@ for (const [code, reason, kind, rests] of /** @type {const} */ ([[1011, 'Interna
     FakeSocket.made[0].drop(code, reason);
     assert.equal((await session.closed).kind, kind);
     await tick();
-    assert.equal(llm.bench.until(m.id) > Date.now(), rests);
+    assert.ok(!(llm.bench.until(m.id) > Date.now()));
   });
 }
 

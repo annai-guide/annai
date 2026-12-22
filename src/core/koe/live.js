@@ -1187,8 +1187,8 @@ export class LiveKoe {
       if (gen !== this.#gen) return false;
       for (const im of takes ? images : []) if (im.type === 'image' && im.data) this.#send((s) => s.image({ mediaType: im.mediaType, data: im.data }));
       // A line the user sends (typed, a tapped choice, a hand-over) cuts in on the note in flight as their spoken start does (#cutIn); and, with the connection gone, on what she still says
-      // of what had arrived (#closed), as Gemini cuts her for it with one up: what waited is written.
-      const cut = this.#owed.sent.length || !this.#s ? this.#cutIn(false, false, !this.#s) : {};
+      // of what had arrived (#closed), as Gemini cuts her for it with one up.
+      const cut = this.#owed.sent.length || !this.#s ? this.#cutIn() : {};
       this.#text(koeLine(e.data, String(text ?? '').trim(), { unseen: !takes }), 'playedMs' in cut ? cut : undefined);
       this.#typed = this.#asked = true;
       return true;
@@ -1318,7 +1318,8 @@ export class LiveKoe {
    * voice stops, and the provider cuts its turn, one with no word yet too, so it never starts over what comes. @param {boolean} [begins] the
    * user's spoken start (#whole) @param {boolean} [replaces] Kokoro's immediate note: Kokoro's own note in flight is neither finished nor shown (the
    * user's pick; tell_koe tells Kokoro so), and only that: annai's reminder in flight is shown as for any cut @param {boolean} [keep] what waits to sound
-   * is written, not let go (annai's own voice gives way: giveWay; a line sent with the connection gone: send) @returns {{ playedMs?: number }}
+   * is written, not let go (annai's own voice gives way: giveWay). With the connection gone it always is: it had all arrived, and the drop would have written it (#closed)
+   * @returns {{ playedMs?: number }}
    */
   #cutIn(begins = false, replaces = false, keep = false) {
     if (this.#owed.sent.length) {
@@ -1329,7 +1330,7 @@ export class LiveKoe {
       }
       this.#passed();
     }
-    return this.#sounding || this.#t || this.#pending || this.#queue.length ? this.#cut(keep) : {};
+    return this.#sounding || this.#t || this.#pending || this.#queue.length ? this.#cut(keep || !this.#s) : {};
   }
 
   /**
@@ -1845,7 +1846,10 @@ export class LiveKoe {
         this.#saying(t);
       });
       if (t.done) this.#ending(t);
-    } else if (t.done) this.#said(t, null);
+    } else if (t.done) {
+      this.#said(t, null);
+      this.#next(); // a finished turn may wait behind this one (her sound stuck)
+    }
     t.held = [];
   }
 
@@ -2391,6 +2395,7 @@ export class LiveKoe {
     this.#t = null;
     while (this.#sounding || this.#pending || this.#queue.length) await new Promise((r) => { this.#idlers.push(() => r(undefined)); });
     this.#lost = false;
+    if (gen !== this.#gen) return;
     this.#unmark(mark); // the connection that was to answer it is gone; one that came since waits for the next
     const n = ++this.#tries;
     const link = kind !== 'auth' && kind !== 'not-found'; // else the provider's own close
@@ -2399,13 +2404,11 @@ export class LiveKoe {
       // An open still waiting for annai's voice (#connect) ends first: it sets the model to ask for.
       await this.#opening;
       // An urgent note that came since the drop (#now) stays in flight: its text waits for the new connection (#waiting), and put back it would go in twice.
-      if (gen === this.#gen && (await this.#reconnect(why, { again: first === this.#owed.sent[0] }))) {
-        this.c.llm.bench?.clear(/** @type {string} */ (this.modelId));
-        return;
-      }
+      if (gen === this.#gen && (await this.#reconnect(why, { again: first === this.#owed.sent[0] }))) return;
     }
     // A card (#gone) comes whatever the close once its try, where one is made, has failed (a connected try returned above), except "not found": a refused key ends a session that was up, and the line went into it.
     // Gemini closes an idle session with a 1008 whose words name no key and no limit, read as not found, 120 s after her last turn ended with nothing from annai since (live-idle-close.test.js), and a card then would come for a line answered minutes before.
+    if (gen === this.#gen && ['auth', 'rate', 'server'].includes(kind)) this.c.llm.bench?.bench(/** @type {string} */ (this.modelId), COOLDOWN_MS);
     this.#gone(cut, gen, kind !== 'not-found');
   }
 

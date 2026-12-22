@@ -950,7 +950,7 @@ test('the microphone listening, her answer to a line cut by a server error whose
 
 /**
  * The service's own live() opens the sessions from now, in place of the kit's, whose copy of the rest (agent-kit.js live, its own restOnRefusal) would hide a rest the service
- * sets late: the order the card relies on is the service's (service.js live registers its restOnRefusal before LiveKoe hears the session close, so the rest is set first).
+ * sets late: the order the card relies on is the service's (service.js live registers its restOnRefusal before it gives the session out, so a try refused before it is ready rests the model before #gone reads it).
  * The protocol is Gemini's real plugin, started as a built-in in a registry of its own; the service's rest goes to the kit's bench, which Halves and LiveKoe read.
  * opened(): the sessions the service has opened. @param {any} k
  */
