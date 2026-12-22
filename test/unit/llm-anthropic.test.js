@@ -166,8 +166,12 @@ test("read and build: a server annai asks no summary of keeps its thinking's wor
   const unsigned = signed.replace(/event: content_block_delta\ndata: [^\n]*signature_delta[^\n]*\n\n/, '');
   assert.notEqual(unsigned, signed);
   const words = 'A red square. Call the tool.';
-  for (const [text, signature] of [[signed, 'EqQBCgIYAh=='], [unsigned, '']]) {
-    const events = await read(text);
+  // Its levels may ask for thinking their own way: only a summary asked of it (display "summarized") makes the words annai's to drop.
+  const levels = { off: { thinking: { type: 'disabled' } }, medium: { thinking: { type: 'enabled', budget_tokens: 4096 } }, high: { thinking: { type: 'adaptive', display: 'omitted' } } };
+  for (const [text, signature, reasoning] of [[signed, 'EqQBCgIYAh==', {}], [unsigned, '', {}], [signed, 'EqQBCgIYAh==', levels], [unsigned, '', levels]]) {
+    const asked = spec();
+    asked.model.reasoning = reasoning;
+    const events = await read(/** @type {string} */ (text), asked);
     assert.deepEqual(events.filter((e) => e.type === 'reasoning'), [{ type: 'reasoning', text: words }]);
     const content = events.find((e) => e.type === 'native')?.content;
     const { body } = type.build(spec({ request: { messages: [
