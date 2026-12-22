@@ -102,6 +102,21 @@ test('she answers a typed line with a made-up note and nothing else comes: she i
   }
 });
 
+test('her made-up note is still open as the 8-second rule runs out (its sound is long): she is asked again then, and her answer is told', async () => {
+  const { k, release, bubble } = await kit([{ ...MADE_UP, audio: tone(8) }, { said: 'I have not looked yet.', audio: tone(0.2) }], { pace: 1 });
+  try {
+    k.agent.send(LINE);
+    await soon(async () => asks(k).length === 1, 20_000);
+    assert.equal(k.server.ended(), 0, 'before its end, 8 s after it began');
+    await soon(async () => (await words(k)).length > 0, 10_000);
+    assert.deepEqual(await words(k), ['I have not looked yet.']);
+    assert.ok(!bubble.some((x) => x.includes('closed')));
+  } finally {
+    release();
+    await k.done();
+  }
+});
+
 test('she makes up a note, is asked again and makes up another: as a session silent twice, it is let go once, and nothing of either is said', async () => {
   const { k, release, bubble } = await kit([MADE_UP]);
   try {
@@ -196,6 +211,20 @@ test('what she says after her lookup, in the form of a note, is told, once (a pi
     await wait(1500);
     assert.deepEqual(await words(k), ['Let me look.', 'Two files.']);
     assert.deepEqual(asks(k), []);
+  } finally {
+    release();
+    await k.done();
+  }
+});
+
+// Her sound with no word yet holds the 8-second rule (her words can come seconds after it: remind-held.test.js), but only while her turn can still go on: one whose end is overdue is cut at the quiet spell.
+test('a typed line is answered by sound with no word, and her end never comes: the line goes once more, to a fresh session', async () => {
+  const { k, release } = await kit([{ audio: tone(0.3), noEnd: true }, { said: 'Nothing yet.', audio: tone(0.2) }]);
+  try {
+    k.agent.send(LINE);
+    await soon(async () => (await words(k)).length === 1, 20_000);
+    assert.deepEqual(await words(k), ['Nothing yet.']);
+    assert.equal(setups(k), 2);
   } finally {
     release();
     await k.done();

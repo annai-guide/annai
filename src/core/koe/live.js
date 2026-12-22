@@ -1501,7 +1501,7 @@ export class LiveKoe {
   }
 
   /**
-   * No answer in SILENT_S: while Kokoro works on Koe's question, or a tool call runs, the wait goes on. Else traced, and once, the session
+   * No answer in SILENT_S: while Kokoro works on Koe's question, a tool call runs, or her answer's sound comes with no word yet, the wait goes on. Else traced, and once, the session
    * is asked again where the user's turn got calls alone, or a fresh session gets the words of a text with no answer; silent again, Koe's next model
    * answers. The wait for annai's told text (fyi, told) is answered by silence: traced, nothing asked, no fresh session. @param {LiveSession} s
    */
@@ -1513,7 +1513,8 @@ export class LiveKoe {
       due.timer = null;
       return this.#arm();
     }
-    if (this.c.asked() || this.#tools) {
+    const t = this.#t;
+    if (this.c.asked() || this.#tools || (t?.bytes && !t.before && !t.cut)) {
       due.timer = null;
       return this.#arm();
     }
