@@ -769,6 +769,18 @@ const tripJson = (page, trip) => page.evaluate(async (trip) => {
   return v;
 }, trip);
 
+/**
+ * Empties a date field as a person at a keyboard does, part by part. Not fill(''): the Linux WebKit these tests run (27.2) edits a date in parts, as a
+ * Mac does and an iPhone's picker doesn't, and a field a script emptied fails checkValidity() there (its validity reads valid), so its form silently
+ * doesn't submit.
+ * @param {import('@playwright/test').Locator} field
+ */
+async function emptyDate(field) {
+  await field.focus();
+  for (const key of ['Delete', 'ArrowRight', 'Delete', 'ArrowRight', 'Delete']) await field.page().keyboard.press(key);
+  await expect(field).toHaveValue('');
+}
+
 test('Details changes the name and the dates; a cleared date goes, a backward range and a blank name say why', async ({ page }) => {
   await openApp(page);
   const id = await startNamed(page, 'Kyoto');
@@ -780,7 +792,7 @@ test('Details changes the name and the dates; a cleared date goes, a backward ra
   await expect(page.getByRole('heading', { level: 1, name: 'Kyoto in spring' })).toBeVisible();
   expect(await tripJson(page, id)).toMatchObject({ title: 'Kyoto in spring', start: '2027-04-01', end: '2027-04-05' });
   // A cleared date goes from the file: a blank is never written (the schema refuses '').
-  await form.getByLabel('Ends').fill('');
+  await emptyDate(form.getByLabel('Ends'));
   await form.getByRole('button', { name: 'Save' }).click();
   await expect.poll(async () => 'end' in (await tripJson(page, id))).toBe(false);
   expect((await tripJson(page, id)).start).toBe('2027-04-01');
@@ -790,14 +802,14 @@ test('Details changes the name and the dates; a cleared date goes, a backward ra
   await expect(form.getByRole('alert')).toHaveText("The trip can't end before it starts.");
   expect('end' in (await tripJson(page, id))).toBe(false);
   // A blank name: said, and nothing is written.
-  await form.getByLabel('Ends').fill('');
+  await emptyDate(form.getByLabel('Ends'));
   await form.getByLabel('Name', { exact: true }).fill('  ');
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(form.getByRole('alert')).toHaveText('Give it a name.');
   expect((await tripJson(page, id)).title).toBe('Kyoto in spring');
   // Both dates cleared: an undated trip again.
   await form.getByLabel('Name', { exact: true }).fill('Kyoto in spring');
-  await form.getByLabel('Starts').fill('');
+  await emptyDate(form.getByLabel('Starts'));
   await form.getByRole('button', { name: 'Save' }).click();
   await expect.poll(async () => 'start' in (await tripJson(page, id))).toBe(false);
   // Shown on Trips by its new name.
@@ -1689,7 +1701,7 @@ test('Details saves a date; with the draw it asked for waiting for a field, the 
   await expect.poll(async () => (await tripJson(page, id)).start).toBe('2027-04-01');
   await expect(starts).toBeEditable();
   // Back to the date the screen was drawn with (none), and Save: the tap ends the draw that waited, and the date goes from the file.
-  await starts.fill('');
+  await emptyDate(starts);
   await form.getByRole('button', { name: 'Save' }).click();
   await expect.poll(async () => 'start' in (await tripJson(page, id))).toBe(false);
   await expect(starts).toHaveValue('');

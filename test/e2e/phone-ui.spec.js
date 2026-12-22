@@ -249,16 +249,18 @@ test("a card whose text is longer than the box gets More, which opens it to its 
   await expect(card.getByRole('button', { name: 'Dismiss' })).toBeInViewport();
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   // Closed, the text stops short of its end; open, all of it shows, and so does Dismiss.
-  const shown = () => card.locator('p').evaluate((p) => p.scrollHeight - p.clientHeight);
-  expect(await shown()).toBeGreaterThan(0);
+  // Its height, not how much scrollHeight counts beyond it, which on a cut text differs between engines.
+  const shown = () => card.locator('p').evaluate((p) => /** @type {HTMLElement} */ (p).offsetHeight);
+  const closed = await shown();
   await more.click();
   await expect(card.getByRole('button', { name: 'Less' })).toHaveAttribute('aria-expanded', 'true');
-  expect(await shown()).toBeLessThanOrEqual(1);
+  expect(await shown()).toBeGreaterThan(closed);
+  expect(await card.locator('p').evaluate((p) => p.scrollHeight - p.clientHeight)).toBeLessThanOrEqual(1);
   await expect(card.locator('p')).toContainText('move them up under Roles.');
   await expect(card.getByRole('button', { name: 'Dismiss' })).toBeInViewport();
   expect((await box.boundingBox())?.height ?? 0).toBeGreaterThan(cap);
   await card.getByRole('button', { name: 'Less' }).click();
-  expect(await shown()).toBeGreaterThan(0);
+  expect(await shown()).toBe(closed);
   expect((await box.boundingBox())?.height ?? 0).toBeLessThanOrEqual(cap + 1);
   await card.getByRole('button', { name: 'Dismiss' }).click();
   await expect(card).toHaveCount(0);

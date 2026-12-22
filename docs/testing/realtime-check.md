@@ -48,7 +48,7 @@ GEMINI_KEY="$(sed -n 1p /path/to/keys)" NODE_OPTIONS=--max-old-space-size=2048 t
 timeout 1500 docker run --rm --ulimit core=0 --ipc=host --memory=6g \
   -v "$PWD":/work -v /path/to/main/node_modules:/path/to/main/node_modules:ro \
   -v /path/to/keys:/keys:ro -w /work \
-  mcr.microsoft.com/playwright:v1.63.0-noble \
+  mcr.microsoft.com/playwright:v1.66.1-noble \
   timeout 1400 node --max-old-space-size=2048 scripts/realtime-check.mjs run --keys-file /keys --lines 1-11
 rm -f core.[0-9]*        # a browser crash dump, if one was left in the repository root
 ```
@@ -132,7 +132,7 @@ NODE_OPTIONS=--max-old-space-size=2048 timeout 900 node scripts/realtime-check.m
 # The bars, with the stand-in Kokoro: six sessions, about 20 minutes.
 timeout 2700 docker run --rm --ulimit core=0 --ipc=host --memory=6g \
   -v "$PWD":/work -v /path/to/main/node_modules:/path/to/main/node_modules:ro -v /path/to/keys:/keys:ro -w /work \
-  mcr.microsoft.com/playwright:v1.63.0-noble \
+  mcr.microsoft.com/playwright:v1.66.1-noble \
   timeout 2600 node --max-old-space-size=2048 scripts/realtime-check.mjs run --keys-file /keys --lines 1-11 --only relay-pass,relay-annai,relay-ack --times 2
 
 # The cut note (three sessions each), and a typed line with a real Kokoro: Gemini's chat model, or Opus with the Anthropic key's file mounted too,

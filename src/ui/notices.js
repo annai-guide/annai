@@ -91,8 +91,9 @@ export function createNotices() {
     const top = el.scrollTop;
     el.style.minHeight = `${el.getBoundingClientRect().height}px`;
     node.style.removeProperty('--lines');
-    node.classList.remove('brief', 'grow');
-    const cut = () => words.some((p) => p.scrollHeight > p.clientHeight + 1);
+    node.classList.remove('brief', 'grow', 'clamp');
+    const whole = words.map((p) => p.offsetHeight); // uncut: engines differ on what a cut one's scrollHeight counts
+    const cut = () => words.some((p, i) => whole[i] > p.offsetHeight + 1);
     const over = () => node.scrollHeight > node.clientHeight + 1;
     if (words.length) {
       acts.before(more);
