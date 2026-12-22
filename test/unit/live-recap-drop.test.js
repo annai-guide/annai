@@ -346,20 +346,20 @@ test('Koe live: the session drops while she says the recap asked aloud, and the 
 // The kind of the known limitation "With Koe · Realtime, a recap Koe has just said can be told a second time when the live session closes before it has come to rest" (C332), at a resume: OpenAI
 // Realtime answers one response at a time, so a line typed while she says the recap is answered after it, whole; the drop in that answer takes it with it, the resume finds
 // the session at rest, and the recap goes in again: told once more, as a close there hands it on. Never more than once more.
-// Her answer to the line is 90 s long, so that the stand-in (0.05 of real time: 4.5 s) is still making it as the link drops, about 3 s after it began.
+// Her answer to the line is 9 s long, so that the stand-in (0.4 of real time: 3.6 s) is still making it as the link drops, about 2.6 s after it began: one all made is said to its end.
 test('OpenAI Realtime: the session says the recap asked aloud whole, a line typed meanwhile is answered next, and the session drops in that answer and comes back: the recap is told once more, never twice', async () => {
-  const k = await liveKit([{ said: SAID, audio: tone(3) }, { said: 'Yes, until ten tonight, and the line is short.', audio: tone(90) }, { said: AGAIN, audio: tone(0.3) }, { said: 'Fine.', audio: tone(0.2) }], { pace: 0.05, live: { type: 'openai-realtime' }, koe: { type: [asleep, asleep, asleep] } });
+  const k = await liveKit([{ said: SAID, audio: tone(3) }, { said: 'Yes, until ten tonight, and the line is short.', audio: tone(9) }, { said: AGAIN, audio: tone(0.3) }, { said: 'Fine.', audio: tone(0.2) }], { pace: 0.4, live: { type: 'openai-realtime' }, koe: { type: [asleep, asleep, asleep] } });
   try {
     const seen = handedOn(k);
     k.platform.streamSpeed = 1;
     await k.voice.unlock();
     k.agent.wake(RECAP);
     await soon(async () => k.agent.live.view.name === 'speaking', 6000);
-    await wait(500);
+    await wait(1500); // the recap is all made (1.2 s)
     k.agent.send('When does the museum open?');
     await soon(async () => (await hers(k)).some((l) => l.text === SAID), 10_000); // her recap, whole
     await soon(async () => k.agent.live.view.name === 'speaking', 6000); // her answer to the line
-    await wait(300);
+    await wait(1000);
     drop(k);
     await back(k);
     await soon(async () => (await hers(k)).length === 3, 10_000);
