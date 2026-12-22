@@ -45,7 +45,7 @@ held in private fields, typed into the page, and checked out of every file and l
 GEMINI_KEY="$(sed -n 1p /path/to/keys)" NODE_OPTIONS=--max-old-space-size=2048 timeout 900 node scripts/realtime-check.mjs clips
 
 # The run, in Docker under a memory cap (the browser runs there, never on the host):
-timeout 1500 docker run --rm --ipc=host --memory=6g \
+timeout 1500 docker run --rm --ulimit core=0 --ipc=host --memory=6g \
   -v "$PWD":/work -v /path/to/main/node_modules:/path/to/main/node_modules:ro \
   -v /path/to/keys:/keys:ro -w /work \
   mcr.microsoft.com/playwright:v1.63.0-noble \
@@ -130,7 +130,7 @@ NODE_OPTIONS=--max-old-space-size=2048 timeout 900 node scripts/realtime-check.m
 NODE_OPTIONS=--max-old-space-size=2048 timeout 900 node scripts/realtime-check.mjs clips --keys-file /path/to/keys --lines 1-11 --only stop,stop-reminder
 
 # The bars, with the stand-in Kokoro: six sessions, about 20 minutes.
-timeout 2700 docker run --rm --ipc=host --memory=6g \
+timeout 2700 docker run --rm --ulimit core=0 --ipc=host --memory=6g \
   -v "$PWD":/work -v /path/to/main/node_modules:/path/to/main/node_modules:ro -v /path/to/keys:/keys:ro -w /work \
   mcr.microsoft.com/playwright:v1.63.0-noble \
   timeout 2600 node --max-old-space-size=2048 scripts/realtime-check.mjs run --keys-file /keys --lines 1-11 --only relay-pass,relay-annai,relay-ack --times 2
