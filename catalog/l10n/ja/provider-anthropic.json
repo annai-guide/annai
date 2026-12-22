@@ -8,7 +8,12 @@
     "provider.abilities.chat.models.1.providerTools.0.name": "AnthropicのWeb検索",
     "provider.abilities.chat.models.1.providerTools.1.name": "Anthropicのページ取得",
     "provider.abilities.chat.models.2.providerTools.0.name": "AnthropicのWeb検索",
-    "provider.abilities.chat.models.2.providerTools.1.name": "Anthropicのページ取得"
+    "provider.abilities.chat.models.2.providerTools.1.name": "Anthropicのページ取得",
+    "provider.abilities.chat.models.3.providerTools.0.name": "AnthropicのWeb検索",
+    "provider.abilities.chat.models.3.providerTools.1.name": "Anthropicのページ取得",
+    "provider.abilities.chat.models.4.providerTools.0.name": "AnthropicのWeb検索",
+    "provider.abilities.chat.models.4.providerTools.1.name": "Anthropicのページ取得",
+    "provider.note": "メインのおすすめはClaude Sonnet 5.6です。1日分の準備にかかる費用は約0.55ドルで、Claude Sonnet 5.5（約0.3ドル）の2倍近くになりますが、そのぶん充実した内容になります。費用を抑えたいときは、「設定 → モデル」でSonnet 5.5をメインの先頭に置いてください。"
   },
   "messages": {}
 }

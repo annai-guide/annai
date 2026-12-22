@@ -24,12 +24,14 @@ function spec(over = {}) {
 }
 /** A stream of these events, as SSE. @param {any[]} events */
 const stream = (events) => events.map((d) => `event: ${d.type}\ndata: ${JSON.stringify(d)}\n\n`).join('');
-/** @param {any[]} events */
-async function read(events) {
+/** @param {any[]} events @param {any} [s] the model asked: any server's, unless given */
+async function read(events, s = spec()) {
   const out = [];
-  for await (const e of type.read(new Response(stream(events)), spec())) out.push(e);
+  for await (const e of type.read(new Response(stream(events)), s)) out.push(e);
   return out;
 }
+/** A model annai asks a summary of, as provider-anthropic's Claude 5.5 entries do. */
+const claude = () => { const s = spec(); return { ...s, model: { ...s.model, reasoning: { medium: { thinking: { type: 'adaptive', display: 'summarized' } } } } }; };
 /** A reply's events: each block of content streamed as the API streams it, then the stop. @param {any[]} content @param {string} stop */
 function reply(content, stop) {
   /** @type {any[]} */
@@ -65,7 +67,7 @@ const CONTENT = [
   { type: 'tool_use', id: 'toolu_1', name: 'list', input: { path: '/trip/' } },
 ];
 
-test("read: a finished reply's content, as Claude sent it, once at its end: empty thinking, redacted thinking, cited text blocks and the parsed tool input", async () => {
+test("read: a finished reply's content, as the server sent it, once at its end: empty thinking, redacted thinking, cited text blocks and the parsed tool input", async () => {
   for (const [stop, reason] of [['tool_use', 'tool'], ['end_turn', 'end'], ['stop_sequence', 'end'], ['pause_turn', 'pause']]) {
     const events = await read(reply(CONTENT, stop));
     const natives = events.filter((e) => e.type === 'native');
@@ -74,8 +76,18 @@ test("read: a finished reply's content, as Claude sent it, once at its end: empt
     assert.deepEqual(events.slice(-2).map((e) => e.type), ['native', 'stop']);
     assert.equal(events.at(-1).reason, reason);
   }
-  // The words still go to the Trace as before.
+  // The words still go to the Trace.
   assert.deepEqual((await read(reply(CONTENT, 'tool_use'))).filter((e) => e.type === 'reasoning'), [{ type: 'reasoning', text: 'Now the plan.' }]);
+});
+
+test("read: on a model annai asked a summary of, the content goes back but for those words, each block empty with its signature", async () => {
+  // A summary's words are a sign of life only (think-alive), and the real API takes the block back without them (2026-12-21).
+  const events = await read(reply(CONTENT, 'tool_use'), claude());
+  assert.deepEqual(events.find((e) => e.type === 'native')?.content, CONTENT.map((b) => (b.type === 'thinking' ? { ...b, thinking: '' } : b)));
+  // The words stream, and nothing keeps them: no reasoning part for the Trace, the transcript or its summaries.
+  assert.deepEqual(events.filter((e) => e.type === 'reasoning_delta'), [{ type: 'reasoning_delta', text: 'Now the plan.' }]);
+  assert.deepEqual(events.filter((e) => e.type === 'reasoning'), []);
+  assert.equal(JSON.stringify(events.filter((e) => e.type !== 'reasoning_delta')).includes('Now the plan.'), false);
 });
 
 test('read: a paused turn with a server search keeps its blocks as they came', async () => {

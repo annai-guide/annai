@@ -1,7 +1,7 @@
 {
   "id": "provider-anthropic",
   "name": "Anthropic",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "api": 1,
   "description": "Claude models through Anthropic's Messages API, with web search, and a cache that can last an hour.",
   "category": "providers",
@@ -15,6 +15,7 @@
     "baseUrl": "https://api.anthropic.com",
     "key": "required",
     "keyUrl": "https://platform.claude.com/settings/keys",
+    "note": "annai recommends Claude Sonnet 5.6 for Main. Preparing a day with it costs about $0.55, nearly twice as much as with Claude Sonnet 5.5 (about $0.30), for a fuller day. To spend less, put Sonnet 5.5 first in Main (Settings → Models).",
     "abilities": {
       "chat": {
         "kind": "chat",
@@ -124,21 +125,37 @@
               "low": {
                 "output_config": {
                   "effort": "low"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               },
               "medium": {
                 "output_config": {
                   "effort": "medium"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               },
               "high": {
                 "output_config": {
                   "effort": "high"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               },
               "max": {
                 "output_config": {
                   "effort": "max"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
                 }
               }
             }
@@ -228,6 +245,216 @@
               "low": {
                 "output_config": {
                   "effort": "low"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
+                }
+              },
+              "medium": {
+                "output_config": {
+                  "effort": "medium"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
+                }
+              },
+              "high": {
+                "output_config": {
+                  "effort": "high"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
+                }
+              },
+              "max": {
+                "output_config": {
+                  "effort": "max"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
+                }
+              }
+            }
+          },
+          {
+            "providerId": "claude-opus-5-5",
+            "name": "Claude Opus 5.5",
+            "contextWindow": 1000000,
+            "maxOutput": 128000,
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "tools": true,
+            "images": {
+              "formats": [
+                "image/jpeg",
+                "image/png",
+                "image/gif",
+                "image/webp"
+              ],
+              "maxEdge": 8000,
+              "maxBytes": 5242880,
+              "maxCount": 100
+            },
+            "providerTools": [
+              {
+                "id": "anthropic-web-search",
+                "name": "Anthropic web search",
+                "kind": "search",
+                "patch": {
+                  "tools+": [
+                    {
+                      "type": "web_search_20250305",
+                      "name": "web_search",
+                      "max_uses": 5
+                    }
+                  ]
+                },
+                "pricePerCall": 0.01,
+                "usageKey": "web_search_requests"
+              },
+              {
+                "id": "anthropic-web-fetch",
+                "name": "Anthropic web fetch",
+                "kind": "fetch",
+                "patch": {
+                  "tools+": [
+                    {
+                      "type": "web_fetch_20250910",
+                      "name": "web_fetch",
+                      "max_uses": 5
+                    }
+                  ]
+                },
+                "usageKey": "web_fetch_requests"
+              }
+            ],
+            "prices": {
+              "input": 4,
+              "output": 20,
+              "cacheRead": 0.2,
+              "cacheWrite": 5,
+              "cacheWrite1h": 8
+            },
+            "cacheTtls": [
+              "5m",
+              "1h"
+            ],
+            "reasoning": {
+              "low": {
+                "output_config": {
+                  "effort": "low"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
+                }
+              },
+              "medium": {
+                "output_config": {
+                  "effort": "medium"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
+                }
+              },
+              "high": {
+                "output_config": {
+                  "effort": "high"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
+                }
+              },
+              "max": {
+                "output_config": {
+                  "effort": "max"
+                },
+                "thinking": {
+                  "type": "adaptive",
+                  "display": "summarized"
+                }
+              }
+            }
+          },
+          {
+            "providerId": "claude-sonnet-5-6",
+            "name": "Claude Sonnet 5.6",
+            "contextWindow": 1000000,
+            "maxOutput": 128000,
+            "input": [
+              "text",
+              "image",
+              "pdf"
+            ],
+            "tools": true,
+            "images": {
+              "formats": [
+                "image/jpeg",
+                "image/png",
+                "image/gif",
+                "image/webp"
+              ],
+              "maxEdge": 8000,
+              "maxBytes": 5242880,
+              "maxCount": 100
+            },
+            "providerTools": [
+              {
+                "id": "anthropic-web-search",
+                "name": "Anthropic web search",
+                "kind": "search",
+                "patch": {
+                  "tools+": [
+                    {
+                      "type": "web_search_20250305",
+                      "name": "web_search",
+                      "max_uses": 5
+                    }
+                  ]
+                },
+                "pricePerCall": 0.01,
+                "usageKey": "web_search_requests"
+              },
+              {
+                "id": "anthropic-web-fetch",
+                "name": "Anthropic web fetch",
+                "kind": "fetch",
+                "patch": {
+                  "tools+": [
+                    {
+                      "type": "web_fetch_20250910",
+                      "name": "web_fetch",
+                      "max_uses": 5
+                    }
+                  ]
+                },
+                "usageKey": "web_fetch_requests"
+              }
+            ],
+            "prices": {
+              "input": 2,
+              "output": 10,
+              "cacheRead": 0.1,
+              "cacheWrite": 2.5,
+              "cacheWrite1h": 4
+            },
+            "cacheTtls": [
+              "5m",
+              "1h"
+            ],
+            "reasoning": {
+              "low": {
+                "output_config": {
+                  "effort": "low"
                 }
               },
               "medium": {
@@ -248,8 +475,8 @@
             }
           },
           {
-            "providerId": "claude-opus-5-5",
-            "name": "Claude Opus 5.5",
+            "providerId": "claude-opus-5-6",
+            "name": "Claude Opus 5.6",
             "contextWindow": 1000000,
             "maxOutput": 128000,
             "input": [
@@ -342,7 +569,7 @@
     "roles": {
       "recommended": {
         "main": [
-          "claude-sonnet-5-5"
+          "claude-sonnet-5-6"
         ],
         "utility": [
           "claude-haiku-5-5"

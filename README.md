@@ -35,6 +35,7 @@ memories afterwards.
 - When every model a request went to refuses it, and it holds PDFs (too long for them, too many pages, a locked or damaged file), annai sends it once more with its PDFs as words. If a model that refused it then answers, a card names the PDFs and she goes on without them (each goes as a note) until the conversation is next summarized or started fresh; a fine PDF in the same request goes as a note too, and can be read again after that, as can one marked because a model was resting or a refusal was passing; a PDF marked once is tested at once the next time every model refuses it as too long, without the summary that might have made room ([docs/limitations.md](docs/limitations.md)). To show her a page of one meanwhile, send that page as a photo. If another model answers, no card shows, nothing is marked, and the PDFs go whole again at the next request.
 - When Shiori waits out a per-minute limit at the end of her list ("Waiting N s") and every model she waited for refuses again, "Shiori can't reach her model" comes, though another model in her list might have answered by then; sending your message again asks each of her models that isn't resting, then one resting only for a short time ([docs/limitations.md](docs/limitations.md)).
 - A rate limit is not waited out at the refusal, however short the wait it asks for: the model rests for that wait and the next model in the list is asked at once (Shiori's own list waits once at its end, the item above). When no other model in the list answers (only one model, or the others resting, failing or unable to take the request), it ends that list: in Koe · Chat's list Koe rests a minute and Kokoro answers; in the transcription list a heard line goes to Shiori as not heard, unless it reaches her as sound; and a side job (a summary, a recap, a helper task, a plugin's call, the web tool's fetch through a model's own fetch tool) fails as it does while its models rest, and a photo's or PDF's reader goes on without its reading. A second model in the list makes it rarer ([docs/limitations.md](docs/limitations.md)).
+- If you add Claude Opus 5, Sonnet 5 or Fable 5.2 yourself, or remove a Claude 5.5 that annai lists and add it again, that same wait can cut it off while it thinks for a long time, with "No output started in time": such a model sends nothing until it has thought it through. Claude behind a gateway or the Custom provider can be cut the same way, while it writes a long note too. Raising the wait helps (Settings → Models, "Wait for the first words"; with voice on also Settings → Voice, "Wait for her first words": the lower of the two applies), and so does picking a Claude annai lists, which shows that it is thinking ([docs/limitations.md](docs/limitations.md)).
 - A model you add by hand keeps what you gave it: if an update of annai later describes the same model, its prices and context window don't reach yours (type them on its page, or remove the provider and add it again), and a model you removed can come back if a third-party plugin stops listing it and later lists it again (docs/limitations.md).
 - With a model that can't see photos, the model that reads a photo for it may refuse the first one when its own photo limits aren't on its page (give them there, Settings → Models); with Gemini's uploads on, a photo in a message Google refused can be uploaded again (docs/limitations.md).
 - After you change a provider's address, key or headers, a model list fetched before stays on its page until you fetch again; its Add buttons say so and add nothing (docs/limitations.md).
@@ -51,6 +52,7 @@ memories afterwards.
 - After a flight, train, ferry, bus or coach leaves, the Next line shows its "Arrive" until half an hour after it lands, and Driving's list of next stops drops its airport, station or port at the planned time, even when it is delayed ([docs/limitations.md](docs/limitations.md)).
 - A booking's detail named like a line the details already show (a second confirmation code, another departure time) is kept for Shiori but not shown; a booking saved by an older annai keeps what it wrote (a ferry, bus or coach saved as "other", a stay's check-in and check-out swapped when written as Arrival and Departure, a flight's arrival in its departure's time zone or left at an earlier leg); a hotel named at check-in and given its address at check-out shows that address as a Drop-off line: tell Shiori the right kind or time ([docs/limitations.md](docs/limitations.md)).
 - Prepare a day ahead: ask Shiori to "prepare tomorrow" while you have a connection. She adds spots along the way (a view, a bridge, a story: places passed on the road, not stopped at) and writes a piece for each, and for the stops worth a word: what annai says there by itself on the day, word for word, with no model and no connection. annai says a stop's piece on arriving, a spot's on coming within about 1 km, and one with no place at its start, on a "Prepared by Shiori" card and in the voice. The Itinerary numbers the stops and spots of a day with a piece, shows each piece's first sentence, and marks one you didn't hear "Not heard"; an item's details show the whole piece, when it is said, and Say it. Driving shows the whole day's list, and its directions go to the next stop past the spots. The conversation's top bar opens the Itinerary in one tap. Or tap Prepare this day on a day of the Itinerary that has items, today or later (not with a plugin's dock): the same ask in one tap. Tap it again on a day that already has spots, pieces or other places (after a stop, say) and she is asked to go on from what is written. Keep annai on screen while she works. On a prepared day, the Itinerary marks a meal or stop that still has no piece ("Nothing to say here yet") or no other places ("No other places"; Shiori is never asked for other places for a booked or fixed one), and Prepare this day's line names those still ahead ("Still missing: …"), and another tap sends that line, which names what is missing. With a provider's voice first in Speech out, annai keeps Shiori's voice on the phone for each piece it says by itself, from today on, while annai is on screen with the trip open (the side button or another app pauses it) on Wi-Fi with Data Saver off (where the browser doesn't say which connection it is on, as on every iPhone, on any connection, mobile data included, as for the offline pack: about 3 to 13 MB a day as MP3), so once its clip is kept and plays, it is said in her voice with no connection; while that voice is first, the trip's Offline pack panel says how many are kept ([docs/limitations.md](docs/limitations.md)).
+  - What preparing a day costs depends on your main model. With Claude Sonnet 5.6, which annai recommends on its Anthropic provider page, it is about $0.55, nearly twice as much as with Claude Sonnet 5.5 (about $0.30), which looks up less and finds fewer other places (real runs on 2026-12-21 of one made-up day in English on annai's defaults, Claude's own web search and the one-hour cache, as annai counted their cost: $0.53 and $0.54 in two days with 5.6, $0.29 in one with 5.5). Sonnet 5.5 stays in the list as the cheaper choice; if you already use it, an update leaves it in place until you tap "Use the recommended models".
   - annai says or shows a piece only while it is on the phone's screen, with GPS on for a piece at a place: with Maps in front on the phone, or the phone locked, the pieces passed meanwhile are not said later; they wait in the Itinerary. Run Maps on the car's screen (CarPlay) with annai in front on the phone, or let a passenger hold it ([docs/limitations.md](docs/limitations.md)).
   - annai gives no turn by turn: Directions open Apple Maps or Google Maps to one stop, past the spots ([docs/limitations.md](docs/limitations.md)).
   - annai draws no map: a day with a piece is a numbered list with the distance from stop to stop ([docs/limitations.md](docs/limitations.md)).
@@ -201,7 +203,7 @@ On Linux without WebKit's system libraries, run the browser tests in Playwright'
 (its tag must match `@playwright/test` in package.json):
 
 ```bash
-docker run --rm --ipc=host -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.63.0-noble npx playwright test
+docker run --rm --ulimit core=0 --ipc=host -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.63.0-noble npx playwright test
 ```
 
 The photos in `test/fixtures/photos/` are built by `node scripts/make-photo-fixtures.mjs`, which needs
@@ -212,16 +214,49 @@ ImageMagick 7 with HEIC and WebP support. They're committed; rebuild them only t
 changes. Beside it, `shell.json` holds each of those files' hash, so an update downloads only the
 files that changed and copies the rest from the version before. annai looks for a new `sw.js` when it starts, when it comes back to the screen (at most
 every 15 minutes) and on Settings → Updates → Check now; the new version runs from the next start,
-or at once with Restart now. CI fails when the stamp is stale; the Cloudflare Pages build command should be
-`node scripts/stamp.mjs`, so the deployed `sw.js` and `shell.json` are always current.
+or at once with Restart now. CI fails when the stamp is stale.
 
-While annai is being tested, annai.guide is served from a machine of the author's: a release
+annai.guide is served from a machine of the author's: a release
 (`scripts/release.sh [commit]`) is `git archive <commit>` unpacked into a folder of its own, with a brotli
 form of each text file annai fetches written beside it (`node scripts/build-release.mjs <dir>`),
 served by `node scripts/serve.mjs --port <port>` (which sends `x.br` when the browser takes brotli, and
-applies the `_headers` rules as Cloudflare Pages does: a header two rules set is joined, and `! Name`
+applies the `_headers` rules as Cloudflare does: a header two rules set is joined, and `! Name`
 detaches one) behind an HTTPS reverse proxy, and a `current` link is switched
 to it. The push relay runs there too, as [relay/README.md](relay/README.md) describes.
+
+The site is moving to Cloudflare, as a Worker of static files alone (`wrangler.toml`). The same release
+command uploads the release there first, from the same folder, once the machine it runs on names a file that
+holds an API token.
+
+First make the Worker `annai` by hand, in Cloudflare's dashboard: making a Worker takes a wider permission
+than uploading to one. Then make the token: an account-owned API token (made under the account, not under a
+person's profile) that may edit that one Worker and nothing more (the role `Editor`, granted for `annai`:
+developers.cloudflare.com/workers/authorization/, read 2026-12-21). Put it in a file that holds the token and
+nothing else, and name that file by its full path:
+
+```bash
+git config annai.cloudflareTokenFile <path>
+```
+
+Until then the release says that nothing was uploaded, and goes on. An upload that fails stops it with home
+as it was, though Cloudflare may already have the new release: release it again, or release the one home
+serves to put both back. If wrangler says it can't find the account, set `CLOUDFLARE_ACCOUNT_ID` for the
+release command. To release at home alone, run `git config --unset annai.cloudflareTokenFile`: Cloudflare then
+keeps what it has, so once annai.guide points there, visitors don't get that release; name the file again
+afterwards. What goes up is what annai fetches (`.assetsignore`), and Cloudflare
+answers by the same `_headers`, and by `_redirects` for `/` and `/share-target`. The upload tool,
+Cloudflare's wrangler, is pinned in `scripts/wrangler/` and installed there by the first upload; annai, its
+tests and CI don't use it.
+
+To go back to an earlier release, release it again: it goes to both places. Never past a release that
+raised the database version, though ([docs/limitations.md](docs/limitations.md): a phone that opened the
+newer one could not start the older).
+
+`node <release>/scripts/check-site.mjs <address>` says whether an address serves exactly that release: every
+file annai fetches, its headers, and the two redirect rules (releases older than the script
+don't have it). To try this checkout on Cloudflare's own runtime, with no account, run
+`npm ci --ignore-scripts` in `scripts/wrangler`, then `scripts/wrangler/node_modules/.bin/wrangler dev`
+here: it serves the checkout as it stands, not a release.
 
 `docs/testing/device-checklist-*.md`, one for each milestone, list what to verify by hand on real phones.
 

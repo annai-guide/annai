@@ -1,0 +1,4 @@
+# Cloudflare's rules for the two paths that aren't files, answered as scripts/serve.mjs answers them: the start, and a share sent
+# before the service worker is there to take it.
+/ /index.html 200
+/share-target /#/import 303

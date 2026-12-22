@@ -1,0 +1,14 @@
+# annai.guide on Cloudflare: a Worker of static files, with no code of its own (spec §19). scripts/release.sh uploads it with
+# each release (README, "Deploying"); its addresses are set at Cloudflare and stay as they are there, since none is named here.
+# The push relay is another Worker, with its own file in relay/. What goes up: .assetsignore. Its answers: _headers, _redirects.
+name = "annai"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+send_metrics = false
+
+[assets]
+directory = "."
+# Every file under its own name. By default /index.html and /src/ui/grounding.html would be redirects, which the service worker can't
+# keep as pages: an installed copy would no longer open after its next update.
+html_handling = "none"
