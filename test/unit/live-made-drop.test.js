@@ -1,5 +1,5 @@
 // Koe live: a short drop while she says an answer that had all arrived (real Gemini 3.8 Live, 2026-12-20: about 84% of her speaking time) cuts nothing: she says it to its end, and only then does annai connect again (live.js
-// #closed). One still arriving stays cut, and a question whose answer had not begun gets none (docs/limitations.md, the Deferred entry on both).
+// #closed). One still arriving is cut and asked again, as a question whose answer had not begun is (live-drop-fresh.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
