@@ -148,3 +148,45 @@ test('a broken memory move while tidying up gets the same words, not "only memor
   assert.equal(moves[0].data.content, "Error: the input for edit wasn't valid JSON.");
   assert.match(await k.ws.readText(ME, '/memory.md'), /Vegetarian/);
 });
+
+/** A reply whose end comes a second after the rest of it (the test's clock), so what has arrived is said by then. @param {Response} res */
+async function endsLate(res) {
+  const all = await res.text();
+  const at = all.indexOf('event: message_delta');
+  let pulls = 0;
+  const body = new ReadableStream({
+    async pull(c) {
+      if (!pulls++) return c.enqueue(new TextEncoder().encode(all.slice(0, at)));
+      await new Promise((r) => setTimeout(r, 1000));
+      c.enqueue(new TextEncoder().encode(all.slice(at)));
+      c.close();
+    },
+  });
+  return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+}
+
+const OPEN = 'Nepenthe is open till ten.';
+const BOTH = `${OPEN} The beach gate closes at eight.`;
+for (const [what, name, broken, after, heard, lines] of /** @type {[string, string, string, [string, any][], string, [string, boolean][]][]} */ ([
+  ['a speak that breaks after its first sentence: written as far as it was said, above her retry, and she is told', 'speak', `{"text":"${OPEN} The beach gate cl`, [], OPEN, [[OPEN, true], [BOTH, false]]],
+  ['a speak that breaks before a sentence is whole: nothing was heard, so she is told of none', 'speak', '{"text":"Nepenthe is op', [], '', [[BOTH, false]]],
+  ['a write that breaks before her line: the line is not cut for it', 'write', '{"path":"/trip/notes/a.md","content":"Lu', [['speak', { text: OPEN }]], '', [[OPEN, false]]],
+])) {
+  test(`voice on, ${what} (claude-rest)`, async (t) => {
+    useClock(t);
+    const claude = anthropicStandIn((body) => {
+      if (!results(body).length) return [use(name, broken), ...after.map(([n2, i]) => use(n2, i)), use('sleep')];
+      return name === 'speak' && results(body).some((/** @type {any} */ r) => r.is_error) ? [use('speak', { text: BOTH }), use('sleep')] : [use('sleep')];
+    });
+    const fetch = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
+      const res = await claude.fetch(url, init);
+      return claude.bodies.length === 1 ? endsLate(res) : res;
+    };
+    const k = await agentKit([{ ability: AT }], { models: [CLAUDE], fetch, voice: {} });
+    k.agent.send('Is Nepenthe open?');
+    await idleAtOnce(k);
+    const [refused] = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === name);
+    assert.equal(refused.data.content, `Error: the input for ${name} wasn't valid JSON.${heard ? ` They heard "${heard}", so go on from there.` : ''}`);
+    assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.cut)]), lines);
+  });
+}

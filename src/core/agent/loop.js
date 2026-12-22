@@ -3447,7 +3447,11 @@ export class Agent {
     else if (off) output = { content: `Error: the user switched ${c.name} off during this turn, so it didn't run.`, isError: true };
     else if (gated) output = { content: gated.content, ...(gated.isError ? { isError: true } : {}) };
     else if (!tool) output = { content: /* en */ `Error: there is no tool called ${c.name}, or it is switched off.`, isError: true };
-    else if (bad) output = bad;
+    else if (bad) {
+      // A line of it that had begun to play (it streams as written) stops here, written as cut above her retry, and she is told what they heard.
+      const said = this.#utterances.has(c.id) ? await this.#cutSpeech(o.wakeId, this.#by) : '';
+      output = said ? { ...bad, content: `${bad.content} They heard "${said}", so go on from there.` } : bad;
+    }
     else if (o.awake) output = { content: o.awake };
     else if (o.unsent) output = { content: UNSENT, isError: true };
     else {
