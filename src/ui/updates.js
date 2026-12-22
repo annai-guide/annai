@@ -78,6 +78,9 @@ export class Updates {
   /** A new version of annai has installed: swap restarts into it. @param {() => void} swap */
   ready(swap) {
     this.#swap = swap;
+    // A download that didn't finish is said no more: the version has come, by this page's check or not.
+    if (this.last) this.last.failed = this.last.failed.filter((w) => !this.#lost.includes(w));
+    this.#lost = [];
     this.changed(true);
   }
 
@@ -171,10 +174,10 @@ export class Updates {
     this.#card = offerCard({ plugins: this.host, notices: this.notices }, found, { ...this.env, reload: () => this.restart(), applied: () => this.changed(true) });
   }
 
-  /** The new version found didn't finish downloading: said, and "It is downloading" goes. */
+  /** The new version found didn't finish downloading: said, once, beside what else failed, and "It is downloading" goes. */
   downloadFailed() {
     this.#lost = [t`The download of the new version didn't finish. annai tries again the next time it checks.`];
-    this.last = { failed: this.#lost, found: this.last?.found ?? [] };
+    this.last = { failed: [...new Set([...this.last?.failed ?? [], ...this.#lost])], found: this.last?.found ?? [] };
     this.changed(false);
   }
 
