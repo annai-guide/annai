@@ -2,7 +2,7 @@
 // only. With voice on, Live, and a turn annai starts, her words go through Koe (halves.test.js, koe-relay.test.js, halves-live.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, idleAtOnce, hear } from './agent-kit.js';
+import { agentKit, until, idleAtOnce, hear, rescript } from './agent-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { useClock } from './clock.js';
 
@@ -137,6 +137,10 @@ test("voice off, what Koe passed on is Kokoro's to answer: ending with nothing s
   await idleAtOnce(silent);
   assert.deepEqual(silent.notices.map((n) => n.title), ["Shiori didn't answer"]);
   assert.equal(silent.sent['model-koe'].length, 1);
+  await rescript(silent, { rules: [{ match: "hasn't been answered", reply: REPLY }, { match: '.', reply: sleep }] });
+  silent.notices[0].actions[0].run(); // Try again: Kokoro's alone, so a turn of hers that says nothing is asked once more too
+  await idleAtOnce(silent);
+  assert.deepEqual((await shown(silent)).at(-1), ['out.speak', 'kokoro', ANSWER]);
   for (const end of [sleep, { text: 'Koe answered this.' }]) {
     const alone = await agentKit([{ rules: [{ match: '.', reply: end }] }], { koe: { type: { rules: [{ match: '.', reply: calls(['speak', { text: 'Hello! Off to Carmel at nine.' }]) }] } } });
     alone.agent.send('Good morning!');
@@ -165,25 +169,45 @@ test("voice off, Koe waits without passing anything on, and Kokoro has nothing t
   assert.deepEqual((await shown(k)).slice(1), [['out.speak', 'koe', 'One moment.'], ['out.speak', 'koe', 'I have nothing on that.']]);
 });
 
-test("voice off, a reminder: Koe says it at once, and what Kokoro adds goes through Koe, who has said it; a line typed into Kokoro's turn is answered by Kokoro", async (t) => {
+test("voice off, a reminder: Koe says it at once, and what Kokoro adds goes through Koe, who has said it; a line typed into that turn is answered once, through a Koe that waits for it, or by Kokoro where Koe doesn't", async (t) => {
   useClock(t);
   const koe = { rules: [{ match: 'a note from Kokoro', reply: calls(['speak', { text: 'And bring a coat.' }]) }, { match: 'the user wrote', reply: PASSED }, { match: '.', reply: calls(['speak', { text: 'Time to leave.' }]) }] };
   const wake = { kind: /** @type {const} */ ('trigger'), text: 'Time to leave for the walk.', fallbacks: [{ watch: 'w-1', text: 'Leave for the walk.' }] };
-  const k = await agentKit([[calls(['tell_koe', { text: 'It is cold there: bring a coat.', for_user: 'Bring a coat.' }])]], { koe: { type: koe } });
-  k.agent.wake(wake);
-  await idleAtOnce(k);
-  assert.deepEqual(await shown(k), [['out.speak', 'koe', 'Time to leave.'], ['out.speak', 'koe', 'And bring a coat.']]);
-  assert.match(k.sent['model-0'][0].tail, /^koe: talking with the user \(use tell_koe\)$/m);
-  // They write while Kokoro works on it: her next request says so, and her words are hers.
-  /** @type {any} */
-  let j = null;
-  j = await agentKit([[goesOn(['tell_kokoro', {}]), REPLY]], { koe: { type: koe }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && j.sent['model-0'].length === 1) await until(() => j.sent['model-koe']?.length > 1, 5000); } });
-  j.agent.wake(wake);
-  await until(() => j.sent['model-0']?.length === 1);
-  j.agent.send('Is Nepenthe open?');
-  await idleAtOnce(j);
-  assert.match(j.sent['model-0'][1].tail, /^koe: gives the first word/m);
-  assert.deepEqual(await shown(j), [['out.speak', 'koe', 'Time to leave.'], ['msg.user', '', 'Is Nepenthe open?'], ['out.speak', 'koe', 'One moment.'], ['out.speak', 'kokoro', ANSWER]]);
+  for (const adds of [calls(['tell_koe', { text: 'It is cold there: bring a coat.', for_user: 'Bring a coat.' }]), { text: 'It is cold there: bring a coat.' }]) {
+    const k = await agentKit([[adds, REPLY]], { koe: { type: koe } });
+    k.agent.wake(wake);
+    await idleAtOnce(k);
+    assert.deepEqual(await shown(k), [['out.speak', 'koe', 'Time to leave.'], ['out.speak', 'koe', 'And bring a coat.']]);
+    assert.match(k.sent['model-0'][0].tail, /^koe: talking with the user \(use tell_koe\)$/m);
+    k.agent.send('Is Nepenthe open?'); // the next line is Kokoro's to answer again
+    await idleAtOnce(k);
+    assert.deepEqual((await shown(k)).slice(2), [['msg.user', '', 'Is Nepenthe open?'], ['out.speak', 'koe', 'One moment.'], ['out.speak', 'kokoro', ANSWER]]);
+  }
+  // Koe passes something on as it says it: still a reminder's turn, so its wait and her note are as ever.
+  const asks = goesOn(['speak', { text: 'Time to leave.' }], ['tell_kokoro', { text: 'Anything to add?' }], ['wait', { seconds: 30 }]);
+  for (const adds of [true, false]) {
+    /** @type {any} */
+    let a = null;
+    a = await agentKit([adds ? [calls(['tell_koe', { text: 'Bring a coat.' }])] : { rules: [{ match: '.', reply: sleep }] }], { koe: { type: [asks, calls(['speak', { text: adds ? 'And bring a coat.' : 'Nothing more on it.' }]), sleep] }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && a.sent['model-0'].length === 1) await until(() => a.agent.koe.waiting, 5000); } });
+    a.agent.wake(wake);
+    await idleAtOnce(a);
+    assert.deepEqual(await shown(a), [['out.speak', 'koe', 'Time to leave.'], ['out.speak', 'koe', adds ? 'And bring a coat.' : 'Nothing more on it.']]);
+    assert.deepEqual(await results(a, 'koe', 'wait'), ['Kokoro: see the note below.']);
+  }
+  // They write while Kokoro works on it.
+  for (const waits of [true, false]) {
+    /** @type {any} */
+    let j = null;
+    const typed = waits ? PASSED : calls(['speak', { text: 'One moment.' }], ['tell_kokoro', { text: 'Is Nepenthe open?' }]);
+    j = await agentKit([[goesOn(['tell_kokoro', {}]), REPLY]], { koe: { type: { rules: [{ match: 'a note from Kokoro', reply: calls(['speak', { text: 'Open till ten.' }]) }, { match: 'the user wrote', reply: typed }, { match: '.', reply: calls(['speak', { text: 'Time to leave.' }]) }] } },
+      hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && j.sent['model-0'].length === 1) await until(() => j.sent['model-koe']?.length > 1 && (j.agent.koe.waiting || !j.agent.koe.busy), 5000); } });
+    j.agent.wake(wake);
+    await until(() => j.sent['model-0']?.length === 1);
+    j.agent.send('Is Nepenthe open?');
+    await idleAtOnce(j);
+    assert.match(j.sent['model-0'][1].tail, waits ? /^koe: talking with the user/m : /^koe: gives the first word/m);
+    assert.deepEqual(await shown(j), [['out.speak', 'koe', 'Time to leave.'], ['msg.user', '', 'Is Nepenthe open?'], ['out.speak', 'koe', 'One moment.'], waits ? ['out.speak', 'koe', 'Open till ten.'] : ['out.speak', 'kokoro', ANSWER]]);
+  }
 });
 
 test("voice turned on while Kokoro works: her answer goes through Koe, aloud; turned off while Koe waits for it: through Koe too, in text. Once each way", async (t) => {

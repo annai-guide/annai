@@ -1,4 +1,4 @@
-import { Agent, GATHER, isTheirs, isForUser, checkCard, checkAsk, CAPS, capped, soundStuck, asWritten, LABELS } from './loop.js';
+import { Agent, GATHER, annais, isTheirs, isForUser, checkCard, checkAsk, CAPS, capped, soundStuck, asWritten, LABELS } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
 import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, wrapNote, theirs, conversationLines } from './blocks.js';
 import { linesOf, STOPPED, reaches } from './transcript.js';
@@ -345,8 +345,8 @@ export class Halves {
         // A call that saw "Kokoro was stopped": what Koe asks from now on, it asks knowing.
         calling: (context) => { if (context && context.to >= this.#stopped.seq) this.#stopped.on = false; },
         hold: () => 0, // Koe answers at once (GATHER)
-        // Typing, Koe waits for no note: Kokoro tells the user (#direct), so its turn ends there. A wait she doesn't know of goes on as ever.
-        gate: async ({ name }) => (name === 'wait' && this.#types() && (this.#asked || this.#answered) ? { content: /* en */ 'Kokoro tells the user itself.', endTurn: true } : null),
+        // Koe waits for no note where Kokoro tells the user herself. A wait for nothing passed on goes on as ever.
+        gate: async ({ name }) => (name === 'wait' && this.#direct() && (this.#asked || this.#answered) ? { content: /* en */ 'Kokoro tells the user itself.', endTurn: true } : null),
         paused: () => !this.#kokoroCut,
         // How Kokoro's last call ended (#down, #up): when it failed, Koe answers a line nothing can hear, with it as not transcribed (loop.js, the turn's standIn).
         kokoroDown: () => Boolean(this.#lost.kokoro),
@@ -483,13 +483,13 @@ export class Halves {
   #visible() { return globalThis.document?.visibilityState !== 'hidden'; }
   /** Koe talks with the user: through the loop, or live. */
   #works() { return this.koeState === 'text' || this.koeState === 'live'; }
-  /** Koe talks through the loop with voice off. */
+  /** Koe talks, with voice off. */
   #types() { return this.koeState === 'text' && !this.voice?.on; }
   /**
-   * With voice off, Kokoro tells the user herself (the user, 2026-12-22): her speak, show and ask run, and Koe says the first word only. Through Koe as ever: a
-   * turn annai started (a reminder, an arrival), which Koe says at once and compares her note with, and what Koe waits for since before voice went off.
+   * With voice off, Kokoro tells the user herself: her speak, show and ask run (the user, 2026-12-22). Through Koe as ever: a turn annai started (a reminder, an
+   * arrival: Koe says it at once, and compares her note with it) until the user writes into it, and what Koe has waited for since before voice went off.
    */
-  #direct() { return this.#types() && !this.kokoro.annais && !this.koe.waiting; }
+  #direct(kinds = this.kokoro.kinds) { return this.#types() && !this.koe.waiting && !annais(kinds); }
   /** @type {Promise<unknown>[]} Kokoro's owed words being shown in the conversation left or started fresh from */
   #left = [];
   /** Start fresh, while it runs: held settles once it is done, and a live session opens only then. @type {{ held: Promise<void>, done: Promise<import('./loop.js').Fresh> } | null} */
@@ -1464,7 +1464,7 @@ export class Halves {
     this.live.told(list.map((r) => lineTold(r, said)));
   }
 
-  /** The now block, the trip's view, whose answers are whose with voice off (#direct), and the nonce (never in Koe's cached prefix). @param {Parameters<NonNullable<import('./loop.js').Half['tail']>>[0]} now */
+  /** The now block, the trip's view, and the nonce (never in Koe's cached prefix). @param {Parameters<NonNullable<import('./loop.js').Half['tail']>>[0]} now */
   async #koeTail(now) {
     const block = nowBlock({ ...now, plan: null, reasons: now.reasons.map(escapeTags), place: escapeTags(now.place ?? 'unknown'), activity: escapeTags(now.activity ?? 'unknown') });
     // Live mode's reminders wait for its own work: Koe never waits long on them.
@@ -1539,7 +1539,7 @@ export class Halves {
     const answered = (out && !(this.#owed = this.#asking)) || failed;
     // A hand-over typed to Koe is Kokoro's to file: its turn carries it, so what it does can be undone.
     if (typed) this.#koeOwes = Date.now();
-    if (typed) this.#wakeKokoro({ kind: 'user', text: String(r.texts.text ?? e.data.text ?? ''), logged: true, ...(e.data.handover ? { handover: e.data.handover } : {}) });
+    if (typed) this.#wakeKokoro({ kind: 'user', from: 'koe', text: String(r.texts.text ?? e.data.text ?? ''), logged: true, ...(e.data.handover ? { handover: e.data.handover } : {}) });
     else if (answered) this.#wakeKokoro({ kind: 'cue', text: /* en */ 'Koe answered the user', logged: true, input: true });
     else if (e.type === 'heard') this.#cue ||= !e.data?.dismissed;
     if (typed || answered || !LINES.includes(e.type) || !this.#works()) return;
@@ -1548,7 +1548,7 @@ export class Halves {
     else if (now - this.#unseen >= REVIEW_MS) this.#wakeKokoro({ kind: 'cue', text: REVIEW, logged: true });
   }
 
-  /** Kokoro's speak, show and ask while Koe talks for her become notes to Koe; its wait is answered (plan decision 15). @param {{ id: string, name: string, input: any, wake: string }} call */
+  /** Kokoro's speak, show and ask while Koe talks become notes to Koe (not #direct); its wait is answered (plan decision 15). @param {{ id: string, name: string, input: any, wake: string }} call */
   async #gate({ name, input, wake }) {
     if (!this.#works()) return null;
     if (name === 'wait') return { content: /* en */ "Koe is talking with the user; what they say reaches you. Call sleep when you're done." };
@@ -1682,7 +1682,7 @@ export class Halves {
   }
 
   /**
-   * Final text goes to Koe (decision 20), unless she tells the user herself (#direct: it is her notes there, as one Shiori's); a waiting Koe hears there's nothing to add, or that Kokoro
+   * Final text goes to Koe (decision 20; #direct, it is her own notes); a waiting Koe hears there's nothing to add, or that Kokoro
    * was stopped. Once Kokoro has told Koe, Koe's question about the same message takes no turn.
    * @param {TurnEnd} t
    */
@@ -1696,7 +1696,7 @@ export class Halves {
     if (t.spoke) this.kokoro.drop((w) => w.kind === 'halves' && w.text === BLOCKS['koe-down'] && !w.fallbacks?.length);
     if (!this.#works()) return;
     let told = t.told || t.spoke;
-    if (t.ok && t.finalText && !told && !t.slept && !this.#direct()) {
+    if (t.ok && t.finalText && !told && !t.slept && !this.#direct(t.kinds)) {
       told = true;
       this.#note(t.finalText, 'final-text', t.wakeId, t.by);
     } else if (!told && this.koe.waiting) {

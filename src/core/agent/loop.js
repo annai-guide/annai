@@ -64,7 +64,7 @@ import { thrownWords } from '../errors.js';
  *   files, titles: a file wake's paths, and what a trigger's watches are for: the screens' data for its line
  *   scope: the conversation it was meant for, set as it comes (wake: the one open then) or when it is queued, and kept: one that lands once another is open is written there (#keepFor); heard: what the microphone heard (spec §6.1); gate: what the quick-decision gate made of it;
  *   fallbacks: what annai shows and says by itself if no model answers (spec §11.3); aloud: this turn is spoken even with voice off (the user asked to hear her, spec §13); window: it was heard in the window after she spoke, so it may not be for her (it owes no answer), and that window's end (the turn it starts listens to it, #facts.until);
- *   logged: its lines are in the log already (the other half's), so only the wake is written; from, note, mode: a note's half, words and mode;
+ *   logged: its lines are in the log already (the other half's), so only the wake is written; from, note, mode: a note's half (or the one that had a typed line first), words and mode;
  *   again: the user tapped Try again after a turn that said nothing to them: the turn is theirs; at: when it was queued (GATHER's cap counts from it);
  *   input: it comes from the user's input (Koe answering what was heard), so a turn gathers for it; why: a note's reason (NoteWhy);
  *   urgent: a trigger with an urgent watch, said at once in a live voice session (drive-test design §7);
@@ -121,7 +121,7 @@ import { thrownWords } from '../errors.js';
  * @property {() => import('./transcript.js').HalfName} [rules] whose rules its transcript reads now
  * @property {(snapshot: import('./context.js').Snapshot) => string} [system]
  * @property {(c: { now: number, timeZone: string, voice: string, online: boolean, reasons: string[], place?: string, activity?: string, voiceWhy?: string }) => Promise<string>} [tail] in place of the now block
- * @property {() => string | null} [koe] Koe's state, for Kokoro's now block ('direct': voice is off, and she tells the user herself) @property {() => Promise<string[]>} [hidden] loop tools left out now
+ * @property {() => string | null} [koe] Koe's state, for Kokoro's now block ('direct': she tells the user herself) @property {() => Promise<string[]>} [hidden] loop tools left out now
  * @property {() => Promise<(messages: import('../llm/contract.js').Message[]) => import('../llm/contract.js').Message[]>} [sendRule] how its messages are
  *   sent this turn: read once at a turn's first step, and kept to its end (Koe's photo rule; the keep-reasoning design §3)
  * @property {(type: string) => Record<string, any>} [mark] what it adds to an event of a type it writes
@@ -293,8 +293,10 @@ export const WRITE_TRIES = 3;
 export const isTheirs = (w) => w.kind === 'user' || w.kind === 'choice' || (w.kind === 'heard' && w.gate !== 'chatter') || Boolean(w.again);
 /** A wake the user is owed an answer to: a word heard in the window after she spoke may be no one's, and claims nothing. @param {Wake} w */
 const owesAnswer = (w) => isTheirs(w) && !w.window;
-/** A wake annai started by itself, no line or act of the user's: GPS turned on, a reminder or watch firing, a catch-up, a plugin's. @param {Wake} w */
+/** A wake annai started by itself, no line or act of the user's: GPS turned on, a reminder or watch firing, a catch-up, a plugin's. @param {{ kind: string }} w */
 const byAnnai = (w) => w.kind === 'live' || w.kind === 'trigger' || w.kind === 'catch-up' || w.kind === 'plugin';
+/** A turn annai started, with no line of the user's in it, by the kinds of its wakes (Agent.kinds). @param {string[]} kinds */
+export const annais = (kinds) => kinds.some((kind) => byAnnai({ kind })) && !kinds.some((k) => ['user', 'choice', 'heard'].includes(k));
 /**
  * What a wake tells a model: its words, and that annai showed the user its reminder already, when it did (#remindWaiting, #keepWakes, admit's held copy), else
  * for a watch's wake with a reminder owed, that she says it now (SAY_IT; not Koe-down's wake, whose words name none). The one
@@ -1586,9 +1588,9 @@ export class Agent {
     return this.#turning;
   }
 
-  /** Its turn is one annai started by itself (a reminder, an arrival), with nobody's words in it yet. */
-  get annais() {
-    return this.#annais;
+  /** The kinds of what woke its running turn, or joined it. */
+  get kinds() {
+    return this.#turning ? this.#facts.kinds : [];
   }
 
   /** The wait tool runs (not speak's listening). */
@@ -1605,7 +1607,7 @@ export class Agent {
     return this.#pending?.id ?? null;
   }
 
-  /** annai's card (confirm) waits, which what is typed ends; her own question doesn't take it: Koe's note of it does (#noted). */
+  /** annai's card waits, which a typed line ends; not her own question, which Koe's note of the line ends (#noted). */
   get cardWaits() {
     return this.#pending !== null && this.#askRun === null;
   }
@@ -2668,7 +2670,7 @@ export class Agent {
     let owed = wakes.flatMap((w) => w.fallbacks ?? []);
     /** The user's own message (or tap) is in this turn, and nothing has reached them since. */
     let theirs = wakes.some(owesAnswer);
-    /** While Kokoro tells the user herself behind Koe's first word: only what Koe passed on is hers to answer (Koe may have answered the rest), or what she sent by tell_koe, which reached nobody. */
+    /** Kokoro telling the user herself (direct) owes them what Koe passed on (it may have answered the rest), a line Koe never had, and what she sent by tell_koe, refused. */
     let passed = false;
     const direct = () => this.#half.koe?.() === 'direct';
     this.#annais = wakes.every(byAnnai);
@@ -2738,7 +2740,7 @@ export class Agent {
       this.#handover = handoverOf(more) ?? this.#handover ?? (more.some(owesAnswer) ? this.transcript.owedHandover : null);
       for (const h of [this.#handover, ...more.map((w) => w.handover)]) if (h && !this.#handovers.includes(h)) this.#handovers.push(h);
       theirs ||= more.some(owesAnswer);
-      passed ||= more.some((w) => w.kind === 'note' && w.from === 'koe');
+      passed ||= more.some((w) => (w.from === 'koe' ? w.kind === 'note' : owesAnswer(w)));
       const read = this.#reachedTo.scope === this.scope ? this.#reachedTo.to : 0;
       // An immediate note replaces the notes before it, begun or not, and a question or card of Kokoro's still waiting (tell_koe; §7.1, as in Live).
       const from = more.findLastIndex((w) => isForUser(w) && w.mode === 'immediate');
@@ -2763,7 +2765,7 @@ export class Agent {
     };
     /**
      * A turn that ends owing the user (spec §7.1): she is asked once more; true when she is. A second silent end is a card for
-     * their own words, and annai's backstop for Kokoro's notes. Not for the half behind Koe, unless it tells the user itself (direct). Cut then (an open or a Stop), she isn't
+     * their own words, and annai's backstop for Kokoro's notes. Not for the half behind Koe, but direct. Cut then (an open or a Stop), she isn't
      * asked, and cutOwing keeps the record of an end the loop didn't reach out of the log.
      */
     const nudge = async () => {
@@ -2948,6 +2950,7 @@ export class Agent {
             owed.push(...more.flatMap((w) => w.fallbacks ?? [])); // before the write: a refused write shows them (#showOwed)
             await this.#logWakes(more, wakeId, true);
             reasons.push(...more.map((w) => this.#reason(w)));
+            this.#facts.kinds.push(...more.map((w) => w.kind));
             this.#annais &&= more.every(byAnnai);
             await join(more);
           }

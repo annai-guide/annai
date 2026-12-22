@@ -147,7 +147,7 @@ export function saidWithout(e, texts) {
   const d = e.data ?? {};
   if (d.half === 'koe' && !d.live) return null;
   if (e.type === 'out.speak') /* en */ return `[said to the user] ${quote(texts.text)}`;
-  if (e.type === 'out.show') /* en */ return `[shown to the user] ${quote(cardText(d.card, MAX_TEXT))}`; // whole: cut, Koe told the user a card hadn't said what it had (real Haiku)
+  if (e.type === 'out.show') /* en */ return `[shown to the user] ${quote(cardText(d.card, MAX_TEXT))}`; // whole: they may ask Koe about any of it
   if (e.type === 'out.ask') /* en */ return `[asked the user] ${askText(d)}`;
   return null;
 }
