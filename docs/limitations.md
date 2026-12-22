@@ -1124,6 +1124,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the user sees it; the change then: a card's choice names its card in what she reads.
 - **Approved:** 2026-11-13, the user picked "Known limitation (Recommended)".
 
+### Koe and Kokoro can now and then say the same thing
+- **Kind:** known limitation.
+- **What the traveller sees:** with two halves, at an arrival or a reminder, or when they type a line while Kokoro still works on the one before, both halves can say the same thing: the second a moment after the first, in its own words.
+- **Why:** both start at once there, so that neither waits for the other. Kokoro reads what Koe said before she speaks, which ended most of it (two releases of November 2026); what is left is rare. Silencing her there would lose what she often adds: a moved time, a new forecast, directions. Making her wait for Koe's words was built and taken out in November: it held up the queue and left reminders unanswered.
+- **Revisit when:** the user finds the repeats bothersome, or a build with voice off lets Kokoro answer for herself (Q-FW).
+- **Approved:** 2026-12-22, chief's decision C1033 (not the user's words), Q-FX option (a); undo: "Koe and Kokoro must never say the same thing twice".
+
 ### Koe on a chat model can show "Shiori didn't answer" for a line it answers a moment later
 - **Kind:** known limitation.
 - **What the user sees:** with Koe on a chat model, in a rare turn shape (Koe's one reminder to answer already used, then a reply with a wait plus sleep, while the user types a line), a warning card ("Her model finished without saying anything to you", with Try again) shows, then Koe answers the line in the next turn. Nothing is lost; before this release the line was never answered. A reply with a question plus sleep no longer has this shape (narrowed 2026-11-14, with the ask-sleep fix, which keeps the turn going when her question comes back: one turn takes the line, and no card shows).
