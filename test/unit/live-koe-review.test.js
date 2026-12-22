@@ -214,8 +214,8 @@ test('item 14 (K6): a drop with no resume handle (OpenAI has none) still goes on
   }
 });
 
-test('item 6 (probe M): a tool call being worked out when the session drops is answered in the session that resumes it', async () => {
-  const k = await liveKit([{ said: 'Looking.', audio: tone(0.1), tool: { name: 'list', args: { path: '/trip/' } } }], { pace: 1 });
+test('item 6 (probe M): a tool call being worked out when the session drops is answered nowhere: the fresh session never had it, and is asked again', async () => {
+  const k = await liveKit([{ said: 'Looking.', audio: tone(0.1), tool: { name: 'list', args: { path: '/trip/' } } }, { said: 'Two files.', audio: tone(0.1) }], { pace: 1 });
   try {
     await k.voice.unlock();
     const orig = k.agent.koe.liveCall.bind(k.agent.koe);
@@ -228,12 +228,10 @@ test('item 6 (probe M): a tool call being worked out when the session drops is a
     await wait(80); // the call has come, and is held
     k.server.close(1011, 'Internal error encountered.');
     await until(() => k.server.connections().length === 2, 3000);
-    await soon(async () => (await lives(k, 'resumed')).length === 1);
+    await soon(async () => /answer them aloud/.test(texts(k).at(-1)), 3000);
     release();
-    await until(() => got(k, 'toolResponse').length === 1, 3000);
-    const at = k.server.received().findIndex((/** @type {any} */ m) => m.toolResponse);
-    const resumedAt = k.server.received().findLastIndex((/** @type {any} */ m) => m.setup);
-    assert.ok(at > resumedAt, 'answered in the resumed session');
+    await wait(200);
+    assert.equal(got(k, 'toolResponse').length, 0);
   } finally {
     await k.done();
   }
@@ -561,9 +559,9 @@ for (const [what, close, words] of /** @type {[string, (k: any) => void, string]
   });
 }
 
-// A call whose return comes late, after the Stop's close and a new session's whole life (its own turn, a handle kept when the page went out of view, a resume): the session it was
-// made for is gone, so it answers nothing into the one that holds a handle now (#tool's guard on #work).
-test('her live tool call whose return comes after the Stop, a new session and its resume answers nothing into the resumed one', async () => {
+// A call whose return comes late, after the Stop's close and a new session's whole life (its own turn, the page out of view, another session): the session it was
+// made for is gone, so it answers nothing into the one that is up now (#tool's guard on #work).
+test('her live tool call whose return comes after the Stop, a new session and another after the page was away answers nothing into the last one', async () => {
   const k = await liveKit([...SLOW_TURNS.slice(0, 1), { said: 'Noted.', audio: tone(0.1), handle: 'h' }], { pace: 0 });
   const tool = slowTool(k);
   try {
@@ -579,7 +577,7 @@ test('her live tool call whose return comes after the Stop, a new session and it
     await soon(async () => tool.signal !== null, 5000);
     k.agent.stop();
     await soon(async () => (await k.events(['tool.result'])).some((/** @type {any} */ e) => e.data.name === 'slow_probe'), 5000);
-    // The next session starts fresh and has a turn of its own, which gives it a handle; the page goes out of view and back, and a tap resumes it.
+    // The next session starts fresh and has a turn of its own, which gives it a handle; the page goes out of view and back, and a tap opens another: fresh, as a call of hers still runs (#rest).
     k.agent.tap();
     await soon(async () => k.agent.live.state === 'open' && k.server.connections().length === 2, 5000);
     await marker(k, 'Thanks for the table.');
@@ -591,11 +589,11 @@ test('her live tool call whose return comes after the Stop, a new session and it
     k.agent.shown();
     k.agent.tap();
     await soon(async () => k.agent.live.state === 'open' && k.server.connections().length === 3, 5000);
-    assert.deepEqual(setups(k), ['fresh', 'fresh', 'resume'], 'the third session resumed the second');
+    assert.deepEqual(setups(k), ['fresh', 'fresh', 'fresh']);
     release();
     await k.agent.live.idle();
     await marker(k, 'And that is all.'); // arrives after anything the session was sent before it
-    assert.equal(answers(k).length, 0, 'the call that returned late answered nothing into the resumed session');
+    assert.equal(answers(k).length, 0, 'the call that returned late answered nothing');
   } finally {
     hidden(false);
     tool.release();
@@ -660,8 +658,8 @@ test('the Stop while her live tool call runs on a session the page out of view c
   }
 });
 
-// The page out of view during her tool call keeps the call (the base's behaviour: no Stop, the handle is kept): a tap that resumes the session before the call ends gets its answer.
-test('the page goes out of view during her live tool call and a tap resumes the session before the call ends: the call is not aborted, and is answered there', async () => {
+// The page out of view during her tool call lets the call run out (no Stop), answering nobody: a tap before it ends opens a fresh session, which never had it.
+test('the page goes out of view during her live tool call and a tap opens a session before the call ends: the call is not aborted, and is answered nowhere', async () => {
   const k = await liveKit(SLOW_TURNS, { pace: 0 });
   const tool = slowTool(k);
   try {
@@ -677,11 +675,12 @@ test('the page goes out of view during her live tool call and a tap resumes the 
     k.agent.shown();
     k.agent.tap();
     await soon(async () => k.agent.live.state === 'open' && k.server.connections().length === 2, 5000);
-    assert.deepEqual(setups(k), ['fresh', 'resume'], 'the tap resumed the session with its handle');
+    assert.deepEqual(setups(k), ['fresh', 'fresh']);
     assert.equal(tool.signal?.aborted, false, 'a page out of view ends no call');
     tool.release();
-    await soon(async () => answers(k).length === 1, 5000);
-    assert.equal(answers(k).length, 1, "the resumed session got the call's answer");
+    await k.agent.live.idle();
+    await wait(200);
+    assert.equal(answers(k).length, 0);
   } finally {
     hidden(false);
     tool.release();

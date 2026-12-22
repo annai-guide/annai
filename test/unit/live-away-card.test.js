@@ -856,7 +856,7 @@ function calls(k, hold = false) {
 }
 
 // Her instructions ask for a word or two aloud before every call but already_told and sleep (instructions.js KOE_LIVE), so this is the commonest shape of a lookup.
-test('"Let me check." aloud, then a lookup, the page out of view before her answer: the card, and a call still running is answered in the session that comes back', async () => {
+test('"Let me check." aloud, then a lookup, the page out of view before her answer: the card, and the answer of a call still running goes nowhere', async () => {
   for (const running of [false, true]) {
     const k = await kit([SAID_FIRST, LATE, NEXT]);
     const c = calls(k, running);
@@ -871,12 +871,9 @@ test('"Let me check." aloud, then a lookup, the page out of view before her answ
       c.release();
       if (running) {
         await until(() => c.done === 1, 5000);
-        hidden(k, false); // back in view, before any tap: the session the page opens for her answer takes it
-        await soon(async () => got(k, 'toolResponse').length >= 1, 10_000);
-        await wait(SETTLE_MS);
-        assert.equal(got(k, 'toolResponse').length, 1, 'its answer went into the session that came back, once');
       }
       await backAndTap(k, 1);
+      assert.equal(got(k, 'toolResponse').length, running ? 0 : 1, 'nothing of the call into a later session');
       assert.deepEqual(cards(k), CARD, 'one card');
     } finally {
       c.release();
@@ -885,15 +882,13 @@ test('"Let me check." aloud, then a lookup, the page out of view before her answ
   }
 });
 
-// A lookup still running at the page's close gives the card, with her words before it or without, as on main; where the provider gives a resume handle (Gemini Live) its answer goes into
-// the session that comes back, beside the card, and the wait for her words after it gives no second card; with OpenAI Realtime it is never sent (a pin). NEXT is the kit's second turn: after a lookup
-// alone it never plays, after "Let me check." (andThen) it is said before the page goes; either way nothing of hers follows the held answer, so that wait runs out. Her answer not yet begun as the page goes is the test above's (LATE).
-for (const [name, first, flavour, held] of /** @type {[string, any, any, boolean][]} */ ([
-  ['a lookup alone, no words before it', LOOKUP, {}, true],
-  ['"Let me check." aloud, then a lookup', SAID_FIRST, {}, true],
-  ['"Let me check." aloud, then a lookup, on OpenAI Realtime (no handle) (a pin)', SAID_FIRST, { live: { type: 'openai-realtime' } }, false],
+// A lookup still running at the page's close gives the card, with her words before it or without; its answer is never sent. Her answer not yet begun as the page goes is the test above's (LATE).
+for (const [name, first, flavour] of /** @type {[string, any, any][]} */ ([
+  ['a lookup alone, no words before it', LOOKUP, {}],
+  ['"Let me check." aloud, then a lookup', SAID_FIRST, {}],
+  ['"Let me check." aloud, then a lookup, on OpenAI Realtime (a pin)', SAID_FIRST, { live: { type: 'openai-realtime' } }],
 ])) {
-  test(`${name}, still running as the page goes out of view: the card, and ${held ? 'its answer goes into the session that comes back' : 'its answer is never sent'}`, async () => {
+  test(`${name}, still running as the page goes out of view: the card, and its answer is never sent`, async () => {
     const k = await kit([first, NEXT], flavour);
     const c = calls(k, true);
     try {
@@ -907,13 +902,7 @@ for (const [name, first, flavour, held] of /** @type {[string, any, any, boolean
       await until(() => c.done === 1, 5000);
       hidden(k, false);
       await wait(SETTLE_MS);
-      if (held) {
-        await soon(async () => got(k, 'toolResponse').length >= 1, 10_000);
-        // the wait for her words after it has run out (#silent): it gives no card
-        await soon(async () => (await k.events(['error'])).some((/** @type {any} */ e) => e.data.kind === 'live-silent' && e.data.message.includes("of a tool's answer")), 10_000);
-        await wait(SETTLE_MS);
-        assert.equal(got(k, 'toolResponse').length, 1, 'once');
-      } else assert.deepEqual(k.server.received().filter((/** @type {any} */ m) => m.type === 'conversation.item.create' && m.item?.type === 'function_call_output'), [], 'its answer is never sent');
+      assert.deepEqual(k.server.received().filter((/** @type {any} */ m) => m.toolResponse || (m.type === 'conversation.item.create' && m.item?.type === 'function_call_output')), []);
       assert.deepEqual(cards(k), CARD, 'and none later');
     } finally {
       c.release();
