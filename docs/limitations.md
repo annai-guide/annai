@@ -1082,12 +1082,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** on main too. In that gap the session counts as open with no connection, so the urgent path (`#now`, src/core/koe/live.js) queues its text for the next connection and marks the note as gone in; the try to connect again puts such a note back to wait (`#again`), and it goes in a second time once she has said the first. Putting the notes back at the drop instead is no fix: tried, and a note she was saying at a drop, the commoner case, was said again.
 - **Revisit when:** the next version. The shape to try: in `#now`, an owed note that finds no connection goes to the front of what waits, and the reconnect sends it.
 
-### With Koe · Live, voice turned off while a reminder is said as her session opens loses a finished lookup's answer
-- **Kind:** deferred.
-- **What the traveller sees:** her lookup finished while they were away. As they come back a reminder of annai's own is said while her session opens, and they turn voice off during it. The lookup's answer is then not told, and no later session gets it: they have to ask again.
-- **Why:** on main too. Voice going off ends the reminder first, so the open's wait is over and the answer goes into the session; the close that follows ends that session. The design (§10.8) says voice going off keeps the answer.
-- **Revisit when:** the next version. The shape to try: in `#connect`, held answers stay held while voice is off at that moment (`voice.on` is false; a tap's session counts as on, with the voice setting off too, and still gets them).
-
 ### After a tap, the next note waits 4 to 8 seconds, not about 2
 - **Kind:** known limitation.
 - **What the user sees:** in live voice, the user taps her while she speaks (which cuts her voice), and Kokoro's next note comes 0.5 seconds later. It is said 4 to 8 seconds after the tap, not at the 2 seconds the hold is meant to give (23 of 23 such runs, real Gemini, 2026-11-12). If the user speaks first, it comes 1.5 to 3.4 seconds after they finish, after her answer to them. Nothing is lost: all 23 were said once.

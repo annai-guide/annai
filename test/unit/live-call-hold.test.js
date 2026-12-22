@@ -1563,6 +1563,40 @@ for (const [how, go, keeps] of /** @type {[string, (k: any) => Promise<void> | v
   });
 }
 
+// Voice off ends the reminder first, so the open goes on a moment before voice's own close: the answer stays held through it, as voice off keeps it (spec §10.8, Going on).
+test("her held answer's session waits for a reminder of annai's own, and voice goes off in the wait: her answer stays held, and the next tap's session takes it, once, with the voice setting still off", async () => {
+  const k = await liveKit([LOOKUP, NEXT], { koe: { type: { rules: [{ match: '.', reply: sleep }] } } });
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
+    const r = reminderAsItConnects(k);
+    hidden(k, false);
+    await until(() => r.made === 1 && setups(k).length === 2, 5000);
+    await wait(200);
+    assert.equal(k.agent.live.state, 'opening', 'it waits for the reminder');
+    await voiceOff(k);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.notEqual((await r.said).cut, null, 'voice off ended the reminder');
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), [], 'nothing went into the session that closed');
+    assert.equal(k.agent.live.owing, true, 'her answer is still held');
+    k.agent.tap();
+    await soon(async () => answers(k).length > 0, 10_000);
+    assert.deepEqual(setups(k), ['fresh', 'resume', 'resume']);
+    inRightAfterSetup(k);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), ['list'], 'once');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
 // The model is really gone by the time annai connects again (the provider's own "not found", for the resume and for the fresh session behind it), or the link stays dead: the session ends there, and nothing goes
 // on trying, for her held answer either.
 for (const [what, link, made] of /** @type {[string, 'gone' | 'dead', number][]} */ ([

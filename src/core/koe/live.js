@@ -665,9 +665,9 @@ export class LiveKoe {
       if (s !== this.#s) return s;
     }
     // Her calls' held answers, first (#held). What she says after one is due in a resumed session, as at a drop's resume; a fresh one is not waited on, as for an answer from a
-    // drop's move (the line above), and what waits goes in after it.
+    // drop's move (the line above), and what waits goes in after it. With voice gone off meanwhile (its close comes next) they stay held.
     this.#heldYet();
-    for (const { answer, silent } of this.#held.splice(0)) {
+    for (const { answer, silent } of this.c.voice?.on === false ? [] : this.#held.splice(0)) {
       answer(s);
       if (silent || !resume) continue;
       if (!this.#due) this.#answer('');
