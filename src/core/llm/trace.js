@@ -11,8 +11,9 @@ import { blankAll, traceUrl, CREDENTIAL } from '../agent/net.js';
  * error are blanked out. Writing to the trace never breaks a call, not even on a full device.
  * @typedef {import('../types.js').Store} Store
  * @typedef {{ kind?: string, endpoint: string, model: string, providerModel: string, url: string, status: number, ms: number, firstMs: number | null,
- *   outcome: string, error?: string, usage: any, cost?: number, wake?: string, seconds?: number, chars?: number }} RequestInfo
- *   kind: "model" unless given ("speech-in", "speech-out"); seconds or chars: how much speech was sent
+ *   outcome: string, error?: string, usage: any, cost?: number, wake?: string, seconds?: number, chars?: number, bytes?: number } & import('./call.js').Went} RequestInfo
+ *   kind: "model" unless given ("speech-in", "speech-out"); seconds or chars: how much speech was sent; bytes: a model request's size as JSON, a
+ *   clip's own; packed, packedRefused: a model request's alone (call.js Went)
  * @typedef {{ model: string, name: string, outcome: string, ms: number, cost?: number, error?: string, said?: import('./contract.js').Said, restsUntil?: number }} Attempt
  * @typedef {{ role: string, level: string, answeredBy: string | null, first?: string | null, attempts: Attempt[], usage: any, cost: number | undefined, stop?: string,
  *   tag?: string, wake?: string, prefix?: string, context?: { from: number, to: number }, citations?: { url: string, title?: string }[] }} TurnInfo

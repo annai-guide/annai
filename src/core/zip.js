@@ -16,11 +16,15 @@ export class ZipError extends Error {
   }
 }
 
-/** Raw DEFLATE using the platform's CompressionStream. @param {Uint8Array} bytes */
-export async function deflateRaw(bytes) {
-  const stream = new Blob([/** @type {BlobPart} */ (bytes)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+/** Compressed by the platform's CompressionStream. @param {Uint8Array | string} data @param {CompressionFormat} format */
+async function compress(data, format) {
+  const stream = new Blob([/** @type {BlobPart} */ (data)]).stream().pipeThrough(new CompressionStream(format));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
+/** Raw DEFLATE, as a zip's entries are. @param {Uint8Array} bytes */
+export const deflateRaw = (bytes) => compress(bytes, 'deflate-raw');
+/** A text gzipped, as a request's body goes (llm/call.js post); it fails where there is no CompressionStream. @param {string} text */
+export const gzip = (text) => compress(text, 'gzip');
 
 /**
  * Inflates raw DEFLATE data, stopping as soon as the output passes limit.

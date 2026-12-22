@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { readConfig, saveProvider, diffLayer } from '../../src/core/llm/config.js';
 import { createLlm } from '../../src/core/llm/service.js';
 import { hostKit } from './package-kit.js';
+import { bodyText } from '../fakes/body.js';
 
 // Anthropic's files API refuses a browser: its CORS preflight answers 400, "Disallowed CORS origin", with no
 // Access-Control-Allow-Origin (checked 2026-11-13; /v1/messages answers 200 with *). So a photo sent with an Anthropic
@@ -33,7 +34,7 @@ async function kit() {
   const fetch = async (/** @type {any} */ url, /** @type {any} */ init = {}) => {
     const u = new URL(String(url), 'http://annai.test');
     if (u.origin !== 'https://api.anthropic.com') return new Response(await readFile(new URL(`.${u.pathname}`, root)).catch(() => 'not found'));
-    seen.push({ url: String(url), body: init.body });
+    seen.push({ url: String(url), body: bodyText(init) });
     if (u.pathname === '/v1/files') return Response.json({ id: 'file_stand_in', expires_at: new Date(Date.now() + 172_800_000).toISOString() });
     if (u.pathname === '/v1/messages') return new Response(REPLY, { headers: { 'content-type': 'text/event-stream' } });
     return new Response('not found', { status: 404 });

@@ -4,6 +4,7 @@ import { levelPatch } from './reasoning.js';
 import { NO_USAGE, mergeUsage, costOf } from './cost.js';
 import { fromBase64 } from '../bytes.js';
 import { sha256Hex } from '../hash.js';
+import { gzip } from '../zip.js';
 import { UPLOAD_TTL_S, UPLOAD_MS, MARGIN_MS, sendMs, uploadName, deleteUpload } from './uploads.js';
 import { deleteTurn, lookTurn, keyPrint, hash } from './kept.js';
 import { ttlFor } from '../agent/warmth.js';
@@ -336,6 +337,8 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
   let t = setTimeout(late, firstOutputMs);
   const wait = (/** @type {number} */ ms) => { clearTimeout(t); t = setTimeout(late, ms); };
   let sending = 0; // the time the request has, until the answer's headers
+  /** @type {Went} */
+  let went = {};
   /** The dock's Sending… is on: from just before the POST of a request that sends a photo's, a PDF's or a recording's bytes (BYTES) until the send ends (`sendOver`); a cut before then is the send's. */
   let up = false;
   /** The send is over, by its answer's headers or by its failing: the dock's Sending… ends (spec §16.3). Said once, at its own end, every way it ends. */
@@ -412,7 +415,7 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
   const audio = request.messages.flatMap((m) => m.parts.flatMap((p) => (p.type === 'audio' ? [{ format: formatOf(p.mediaType) ?? p.mediaType, bytes: Math.floor((p.data.length * 3) / 4) - (p.data.match(/=*$/)?.[0].length ?? 0) }] : [])));
   const info = () => ({
     endpoint: endpoint.name, model: model.name, providerModel: model.providerId, url, status, ms: now() - started, firstMs, usage, ...(audio.length ? { audio } : {}),
-    ...(spec.kept ? { kept: { from: spec.kept.from } } : {}), ...(bytes ? { bytes } : {}), ...(natives ? { natives } : {}),
+    ...(spec.kept ? { kept: { from: spec.kept.from } } : {}), ...(bytes ? { bytes, ...went } : {}), ...(natives ? { natives } : {}),
   });
   try {
     if (type.run) {
@@ -421,23 +424,19 @@ export async function callOnce({ type, endpoint, model, key, request, level = 'o
       const built = /** @type {NonNullable<EndpointType['build']>} */ (type.build)(spec);
       url = built.url;
       sameOrigin(endpoint, built.url, ability); // the key goes only to the ability's address
-      /** @type {Response} */
-      let res;
       const body = JSON.stringify(applyPatches(built.body, endpoint, model, level, patches));
       bytes = utf8Length(body); // in the trace: how much a kept turn saves
-      // The model's wait starts once the provider has the request (the answer's headers); before, plus the body's time at SLOW_UPLINK, twice
-      // that when `shared` (the other half may send on the same link).
-      sending = firstOutputMs + sendMs(bytes, shared);
-      wait(sending);
       // The dock's Sending… (spec §16.3): from here, with the request built and its address checked, until the send ends. A run type makes its own
       // requests, whose send annai doesn't see.
       up = sendsBytes(spec, BYTES);
       if (up) onEvent({ type: 'sending', on: true });
-      try {
-        res = await get(built.url, { method: 'POST', headers: built.headers, body, signal: linked, redirect: 'manual' });
-      } catch (e) {
-        throw cannotConnect(e, linked);
-      }
+      const res = await post(get, { ...built, body }, linked, (as) => {
+        went = as;
+        // The model's wait starts once the provider has the request (the answer's headers); before, plus the time at SLOW_UPLINK of the bytes that
+        // go up, twice that when `shared` (the other half may send on the same link).
+        sending = firstOutputMs + sendMs(as.packed ?? bytes, shared);
+        wait(sending);
+      });
       sending = 0;
       sendOver(); // the provider has the whole request: the model's wait from here
       wait(firstOutputMs);
@@ -585,8 +584,50 @@ async function* untilAborted(iterable, signal) {
   }
 }
 
+/**
+ * The addresses seen reading a gzipped request body, on real requests on 2026-12-22; no provider's page was found to promise it. Whole
+ * addresses: a provider can be pointed at another, and another path at one of these was not tried. The value: whether it has answered a
+ * gzipped request well since annai started. One that may read none is taken out until annai starts again, or until it answers one well
+ * (post). The one place the core holds providers' addresses (spec §9.1).
+ */
+export const READS_GZIP = new Map([['https://generativelanguage.googleapis.com/v1beta/interactions', false], ['https://api.anthropic.com/v1/messages', false], ['https://openrouter.ai/api/v1/chat/completions', false]]);
+
+/**
+ * How a request's body went up, for its time limit and a model request's line in the Trace. packed: its size, when it went gzipped;
+ * packedRefused: the status a gzipped one got before this one went as it is.
+ * @typedef {{ packed?: number, packedRefused?: number }} Went
+ */
+
+/**
+ * POSTs a request, its JSON body gzipped where the provider reads that (READS_GZIP); elsewhere, without a CompressionStream, and a FormData
+ * body, as it is. A 400 or a 415 to a gzipped body, before that address answered one well, may be about the gzip: the request goes once more
+ * as it is, and when that is answered well, or gets the same refusal, which says nothing of the gzip, so does every later one there until
+ * annai starts again: no answer is lost to the gzip, and one that keeps answering 400 (an account out of credit) isn't sent everything twice.
+ * @param {Fetch} get @param {{ url: string, headers: Record<string, string>, body: BodyInit }} request its address one that parses (sameOrigin)
+ * @param {AbortSignal} signal @param {(as: Went) => void} going told just before each send @returns {Promise<Response>}
+ */
+export async function post(get, { url, headers, body }, signal, going) {
+  const send = async (/** @type {Went} */ as, /** @type {Record<string, string>} */ head, /** @type {BodyInit} */ data) => {
+    going(as);
+    try {
+      return await get(url, { method: 'POST', headers: head, body: data, signal, redirect: 'manual' });
+    } catch (e) {
+      throw cannotConnect(e, signal);
+    }
+  };
+  const packed = typeof body === 'string' && READS_GZIP.has(url) ? await gzip(body).catch(() => null) : null;
+  if (!packed) return send({}, headers, body);
+  const res = await send({ packed: packed.byteLength }, { ...headers, 'content-encoding': 'gzip' }, packed);
+  if (res.ok) READS_GZIP.set(url, true);
+  if ((res.status !== 400 && res.status !== 415) || READS_GZIP.get(url)) return res;
+  const plain = await send({ packedRefused: res.status }, headers, body);
+  // Asked again: a send beside this one may have been answered well meanwhile.
+  if (!READS_GZIP.get(url) && (plain.ok || plain.status === res.status)) READS_GZIP.delete(url);
+  return plain;
+}
+
 /** A failed fetch: an abort stays an abort; anything else means annai couldn't reach the endpoint. @param {unknown} e @param {AbortSignal} signal */
-export function cannotConnect(e, signal) {
+function cannotConnect(e, signal) {
   const name = /** @type {any} */ (e)?.name;
   if (signal.aborted || name === 'AbortError' || name === 'TimeoutError') return e;
   return new ProviderError('unreachable', thrownWords(e), { cause: e });

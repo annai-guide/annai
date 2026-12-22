@@ -1,5 +1,5 @@
 import { typeError, sameOrigin, noRedirect, ProviderError } from './contract.js';
-import { cannotConnect, asProviderError, sendCut, watched, typeWorked } from './call.js';
+import { post, asProviderError, sendCut, watched, typeWorked } from './call.js';
 import { sendMs } from './uploads.js';
 import { speechCost } from './cost.js';
 import { pickOut, formatOf } from '../voice/formats.js';
@@ -101,19 +101,14 @@ export async function speechCall(c) {
       : /** @type {NonNullable<EndpointType['speechRequest']>} */ (type.speechRequest)({ ...spec, text });
     url = built.url;
     cost = endpoint.free ? 0 : hearing ? speechCost(model.prices, { seconds: c.audio?.seconds, at: started }) : speechCost(model.prices, { chars: text.length + (type.extraChars?.(spec) ?? 0), at: started });
-    // The request's bytes: at least the recording's, more as base64 in JSON (a string body). `sending` is that time until the headers come.
-    sending = timeoutMs + sendMs(Math.max(c.audio?.data.byteLength ?? 0, typeof built.body === 'string' ? built.body.length : 0), c.shared);
-    limit(/* en */ 'No answer in time.', sending);
-    /** @type {Response} */
-    let res;
     sameOrigin(endpoint, built.url, c.ability); // the key goes only to the ability's address
     up = hearing;
     if (up) c.onEvent?.({ type: 'sending', on: true });
-    try {
-      res = await (c.fetch ?? ((url, init) => fetch(url, init)))(built.url, { method: 'POST', headers: built.headers, body: built.body, signal, redirect: 'manual' });
-    } catch (e) {
-      throw cannotConnect(e, signal);
-    }
+    let res = await post(c.fetch ?? ((url, init) => fetch(url, init)), built, signal, (as) => {
+      // The bytes that go up: at least the recording's, more as base64 in JSON (a string body), fewer when it goes gzipped. `sending` is that time until the headers come.
+      sending = timeoutMs + sendMs(as.packed ?? Math.max(c.audio?.data.byteLength ?? 0, typeof built.body === 'string' ? built.body.length : 0), c.shared);
+      limit(/* en */ 'No answer in time.', sending);
+    });
     sending = 0;
     sendOver(); // the provider has the recording
     limit(/* en */ 'No answer in time.'); // the provider has the request

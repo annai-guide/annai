@@ -1,3 +1,5 @@
+import { bodyText } from './body.js';
+
 /**
  * A stand-in for OpenRouter's Files API and its chat endpoint's answer to a dead file id, as a fetch, ids made up. Its shapes are what the
  * real API answered on 2026-11-14 (.superpowers/evidence/openrouter-files-r1 and openrouter-uploads-r1):
@@ -65,7 +67,7 @@ export function openRouterFiles({ files = [], page = 1000, status = () => null, 
       return json(200, { _shape: 'openrouter', id: fid, type: 'file_deleted' });
     }
     if (path === '/chat/completions' && method === 'POST') {
-      const body = JSON.parse(String(init.body));
+      const body = JSON.parse(bodyText(init));
       chats.push(body);
       const named = body.messages.flatMap((/** @type {any} */ m) => (Array.isArray(m.content) ? m.content : [])).filter((/** @type {any} */ b) => b.type === 'file' && b.file?.file_id).map((/** @type {any} */ b) => b.file.file_id);
       const dead = named.find((/** @type {string} */ x) => !held.some((f) => f.id === x));

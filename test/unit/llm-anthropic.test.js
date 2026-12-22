@@ -217,9 +217,12 @@ function fed() {
 }
 /** Lets what was pushed run through the read before the clock moves on. */
 const settle = async () => { for (let i = 0; i < 3; i++) await new Promise((r) => setImmediate(r)); };
-/** callOnce on the Anthropic type, at a 15 s wait, its stream fed by the test; on Claude unless given another model. @param {ReturnType<typeof fed>} s */
+/**
+ * callOnce on the Anthropic type, at a 15 s wait, its stream fed by the test; on Claude unless given another model. Not at Anthropic's own
+ * address, where the request is gzipped first, which a clock moved by hand doesn't wait for. @param {ReturnType<typeof fed>} s
+ */
 const waitingCall = (s, keepNative = false, { endpoint, model } = claude()) =>
-  callOnce({ type, endpoint: /** @type {any} */ ({ ...endpoint, provider: 'anthropic', ability: 'chat' }), model: /** @type {any} */ ({ ...model, provider: 'anthropic', ability: 'chat', providerTools: [], images: {} }),
+  callOnce({ type, endpoint: /** @type {any} */ ({ ...endpoint, baseUrl: 'https://claude.test', provider: 'anthropic', ability: 'chat' }), model: /** @type {any} */ ({ ...model, provider: 'anthropic', ability: 'chat', providerTools: [], images: {} }),
     key: 'sk-ant-test', request: { messages: [{ role: 'user', parts: [{ type: 'text', text: 'Plan Saturday.' }] }] }, fetch: /** @type {any} */ (s.fetch), firstOutputMs: 15_000, keepNative });
 /** A piece of thinking, its words or none. @param {string} thinking */
 const think = (thinking) => ({ type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking } });
