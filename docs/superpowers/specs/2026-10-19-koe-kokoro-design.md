@@ -2,6 +2,8 @@
 
 > **Names since changed (2026-11-17):** Koe's two lists, "Koe · Realtime" and "Koe · Classic", are **Koe · Live** and **Koe · Chat** on the screens, and the mode is the **Live** chip beside the voice chip ("Live" or "Live off"), not a choice on the voice chip. The text below keeps the names it was written with.
 
+> **Changed for text (the user, 2026-12-22):** with voice off, Kokoro tells the user her answers herself, as she wrote them, and Koe gives the first word and doesn't say them again. Their pick, "Yes, with voice off (Recommended)", on their words of 2026-11-29: "for text, the koe-kokoro split sometimes produce rather redundant results. maybe we want to rethink this part." Where this text says that Kokoro talks only to Koe, or never to the user while Koe works, it holds with voice on, in a live session, and for reminders and arrivals. The spec's §6.8 has the rule.
+
 Date: 2026-10-19. Status: agreed with the user in chat ("looks right"), with the builder check's questions answered on 2026-10-19. This document is the description to plan from.
 
 ## Why
@@ -55,7 +57,7 @@ In code and the spec they're Koe and Kokoro.
   - It answers at once from what it knows; for anything it doesn't concretely know, it says it's checking and leaves it to Kokoro.
   - It values honesty over staying in character.
   - Its tools: speak (when not realtime), show, ask, wait, timers, self, and quick reads on the device (plan, bookings, notes, files, places and the map from the offline pack). It also makes **light changes** (the user: "koe can make light changes").
-- **Kokoro** never speaks to the user while Koe works. It has the rest of Shiori's tools, and sleep.
+- **Kokoro** never speaks to the user while Koe works (since 2026-12-22, with voice off, she does: the note at the top). It has the rest of Shiori's tools, and sleep.
 - **One tool each, "tell the other half",** non-blocking: it returns as soon as the message is recorded or sent. Two modes:
   - **append** (the default): added after the other half's current step or turn, interrupting nothing;
   - **immediate:** interrupts the other half's current turn and delivers now. Both halves are told to use it only when something really should be cut off.
@@ -143,7 +145,7 @@ In code and the spec they're Koe and Kokoro.
 - **Koe's `wait`** means "Kokoro is working": the user sees a small sign and can keep talking. When Kokoro goes to sleep without telling Koe anything, Koe stops waiting too.
 
 ### Failures
-- **Kokoro's speak, show and ask while Koe works:** annai doesn't run them. It turns them into a `tell_koe` append, so nothing is lost, and the tool result says "Koe has this as a note and passes it on; don't send it again." (until 2026-12-01 "Koe is speaking for you; use tell_koe."). A real check saw the same words reach the traveller twice with Live in 5 of 6 runs; the old reply may read as a cue to send them again (a stand-in run with a scripted Kokoro that followed `speak` with a `tell_koe` reproduced that shape: it shows the shape, not that the reply causes it; not shown on a real model, and the new reply has not been run on one yet). This is enforced in code, because instructions alone leak.
+- **Kokoro's speak, show and ask while Koe works (with voice on, since 2026-12-22):** annai doesn't run them. It turns them into a `tell_koe` append, so nothing is lost, and the tool result says "Koe has this as a note and passes it on; don't send it again." (until 2026-12-01 "Koe is speaking for you; use tell_koe."). A real check saw the same words reach the traveller twice with Live in 5 of 6 runs; the old reply may read as a cue to send them again (a stand-in run with a scripted Kokoro that followed `speak` with a `tell_koe` reproduced that shape: it shows the shape, not that the reply causes it; not shown on a real model, and the new reply has not been run on one yet). This is enforced in code, because instructions alone leak.
 - **When every model in the Koe list in use has failed** (Realtime's fall to Classic first), annai adds a message block, "Koe can't speak right now; talk to the user directly", and lets Kokoro's output tools run. The user still gets an answer, as Shiori answers today. When Koe works again, a block says so.
 - **When Kokoro's models all fail,** Koe tells the user it couldn't check, in plain words, and offers to try again.
 - **A realtime session that drops** (a connection limit, a network change) resumes with its handle. If it can't because the provider refused, Koe goes on with the next model in Realtime, or else Classic (a text model through the speech pipeline), for that turn, and says so only if the user would notice; a link that can't come back rests nothing, and Koe stays live (spec §10.8, "Going on").
