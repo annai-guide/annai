@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, agentKit, idleAtOnce } from './agent-kit.js';
-import { liveKit, texts, soon, tone, say } from './koe-live-kit.js';
+import { liveKit, texts, soon, tone, say, ARRIVING } from './koe-live-kit.js';
 import { hum, quiet, cat, clip } from './voice-kit.js';
 import { KOE_CORE, KOE_LIVE } from '../../src/core/koe/instructions.js';
 import { channelTool } from '../../src/core/agent/halves.js';
@@ -185,7 +185,7 @@ for (const [what, answer] of /** @type {const} */ ([['says the note again', { sa
 }
 
 test('a drop as she says a note is no sound: the resumed session gets the note again, and nothing is shown', async () => {
-  const k = await noteSaid({ turns: [{ said: SAID, audio: tone(0.3) }] });
+  const k = await noteSaid({ note: { said: SAID, audio: tone(3), ...ARRIVING }, turns: [{ said: SAID, audio: tone(0.3) }] });
   try {
     await wait(500);
     k.server.close(1011, 'Internal error encountered.');
@@ -224,7 +224,7 @@ async function shownSilently(k) {
 }
 
 test('a drop as she says a note, and the resumed session says it was already told: the note is shown on a silent card, nothing is asked, and annai says nothing of it', async () => {
-  const k = await noteSaid({ turns: [TOLD, TOLD] });
+  const k = await noteSaid({ note: { said: SAID, audio: tone(3), ...ARRIVING }, turns: [TOLD, TOLD] });
   try {
     await wait(500);
     drop(k);

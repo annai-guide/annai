@@ -11,7 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
-import { liveKit, soon, tone, texts, say, got, lives } from './koe-live-kit.js';
+import { liveKit, soon, tone, texts, say, got, lives, ARRIVING } from './koe-live-kit.js';
 import { wait, join, zeros, textsIn, silences } from './live-flight-kit.js';
 import { clip, quiet as hush, cat } from './voice-kit.js';
 
@@ -83,7 +83,7 @@ for (const [what, wake, words, said, again] of /** @type {[string, any, string, 
   ['a watch with no reminder', MUSEUM, 'museum opens', OPENS, OPENS_AGAIN],
 ])) {
   test(`Koe live: the session drops while she says ${what} and comes back: it is asked again from its start, said whole, and nothing more`, async () => {
-    const k = await liveKit([{ said, audio: tone(5) }, { said: again, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+    const k = await liveKit([{ said, audio: tone(5), ...ARRIVING }, { said: again, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
     try {
       const seen = handedOn(k);
       await saying(k, (x) => x.agent.wake(wake), words);
@@ -110,7 +110,7 @@ for (const [what, wake, words, said, again] of /** @type {[string, any, string, 
 
 // Two drops in a row, each in her answer: each resume asks it again from its start, and the last answer, said whole, lets it go.
 test('Koe live: the session drops twice while she says the recap asked aloud, coming back each time: it is asked again each time, said whole the last, and nothing more', async () => {
-  const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: SAID, audio: tone(5) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+  const k = await liveKit([{ said: SAID, audio: tone(5), ...ARRIVING }, { said: SAID, audio: tone(5), ...ARRIVING }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {
     const seen = handedOn(k);
     await saying(k, (x) => x.agent.wake(RECAP), 'Tell the recap');
@@ -137,7 +137,7 @@ test('Koe live: the session drops twice while she says the recap asked aloud, co
 // A resume the provider refuses (its handle is gone: 1008) opens a fresh session, which never saw her line: the session is at rest there too, so what she was given goes in again and she
 // tells it from its start (real Gemini 3.8 Live, 2026-11-30: 17 of 17).
 test('Koe live: the session drops while she says the recap asked aloud and the provider refuses the resume: a fresh session is asked it again from its start, said whole, and nothing more', async () => {
-  const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, server: { expired: true }, koe: { type: [asleep, asleep, asleep] } });
+  const k = await liveKit([{ said: SAID, audio: tone(5), ...ARRIVING }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, server: { expired: true }, koe: { type: [asleep, asleep, asleep] } });
   try {
     const seen = handedOn(k);
     await saying(k, (x) => x.agent.wake(RECAP), 'Tell the recap');
@@ -213,7 +213,7 @@ test('Koe live: a watch she owes a reminder for and the recap asked aloud went i
 
 // A watch whose reminder she owes: #again had it go in again at a resume already, and the resume adds nothing: it goes in once more, never twice.
 test('Koe live: the session drops while she says a watch she owes a reminder for, and comes back: it goes in again once', async () => {
-  const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+  const k = await liveKit([{ said: SAID, audio: tone(5), ...ARRIVING }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {
     const seen = handedOn(k);
     await saying(k, (x) => x.agent.wake(BRIDGE), 'old bridge');
@@ -316,7 +316,7 @@ test('Koe live: the session said the recap asked aloud whole, a line is typed in
 // The Stop during the reconnect stops her (the user's pick of 2026-11-12, "a tap means stop, and the card stands", whose stop is the Stop since 2026-11-30): the close lets go of what she was given, and the reconnect,
 // let go by it, puts nothing back. Had the drop itself put it back to wait, the tap would keep it for the next session.
 test('Koe live: the session drops while she says the recap asked aloud, and the Stop ends it as it connects again: nothing more of it, in this session or the next', async () => {
-  const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+  const k = await liveKit([{ said: SAID, audio: tone(5), ...ARRIVING }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {
     const seen = handedOn(k);
     await saying(k, (x) => x.agent.wake(RECAP), 'Tell the recap');
@@ -346,8 +346,9 @@ test('Koe live: the session drops while she says the recap asked aloud, and the 
 // The kind of the known limitation "With Koe · Realtime, a recap Koe has just said can be told a second time when the live session closes before it has come to rest" (C332), at a resume: OpenAI
 // Realtime answers one response at a time, so a line typed while she says the recap is answered after it, whole; the drop in that answer takes it with it, the resume finds
 // the session at rest, and the recap goes in again: told once more, as a close there hands it on. Never more than once more.
+// Her answer to the line is 90 s long, so that the stand-in (0.05 of real time: 4.5 s) is still making it as the link drops, about 3 s after it began.
 test('OpenAI Realtime: the session says the recap asked aloud whole, a line typed meanwhile is answered next, and the session drops in that answer and comes back: the recap is told once more, never twice', async () => {
-  const k = await liveKit([{ said: SAID, audio: tone(3) }, { said: 'Yes, until ten tonight, and the line is short.', audio: tone(5) }, { said: AGAIN, audio: tone(0.3) }, { said: 'Fine.', audio: tone(0.2) }], { pace: 0.05, live: { type: 'openai-realtime' }, koe: { type: [asleep, asleep, asleep] } });
+  const k = await liveKit([{ said: SAID, audio: tone(3) }, { said: 'Yes, until ten tonight, and the line is short.', audio: tone(90) }, { said: AGAIN, audio: tone(0.3) }, { said: 'Fine.', audio: tone(0.2) }], { pace: 0.05, live: { type: 'openai-realtime' }, koe: { type: [asleep, asleep, asleep] } });
   try {
     const seen = handedOn(k);
     k.platform.streamSpeed = 1;
@@ -377,7 +378,7 @@ test('OpenAI Realtime: the session says the recap asked aloud whole, a line type
 // she says next, and the rest after it lets the recap go (#idle): its line stays cut (✂), as on main (a known limitation: chief's decision C364, 2026-12-01, in C335's entry). The pins here are that it is not asked again, and that
 // nothing is left for a close to hand on.
 test('Koe live: the session drops while she says the recap asked aloud and a line is typed while it connects again: the line is answered, the recap is not asked again, and it was let go', async () => {
-  const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: 'Ten, every day.', audio: tone(0.3) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+  const k = await liveKit([{ said: SAID, audio: tone(5), ...ARRIVING }, { said: 'Ten, every day.', audio: tone(0.3) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {
     const seen = handedOn(k);
     await saying(k, (x) => x.agent.wake(RECAP), 'Tell the recap');
@@ -406,7 +407,7 @@ test('Koe live: the session drops while she says the recap asked aloud and a lin
 
 // The same line, which the resumed session never answers: after 8 seconds a fresh session gets the line again (#silent), and the recap, let go at the rest after that answer, is not.
 test('Koe live: a line typed while the session connects again after a drop in the recap is never answered: a fresh session gets the line again, and the recap is not asked again', async () => {
-  const k = await liveKit([{ said: SAID, audio: tone(5) }, { silent: true }, { said: 'Ten, every day.', audio: tone(0.3) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+  const k = await liveKit([{ said: SAID, audio: tone(5), ...ARRIVING }, { silent: true }, { said: 'Ten, every day.', audio: tone(0.3) }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
   try {
     const seen = handedOn(k);
     await saying(k, (x) => x.agent.wake(RECAP), 'Tell the recap');
@@ -439,7 +440,7 @@ for (const [how, act] of /** @type {[string, (k: any) => Promise<unknown>][]} */
   ['Start fresh runs', async (k) => { assert.equal(await k.agent.startFresh(), 'done'); }],
 ])) {
   test(`Koe live: the session drops while she says the recap asked aloud, a line is typed while it connects again, and ${how} before her answer to it: nothing of the recap comes back or is left for a later session`, async () => {
-    const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: 'Ten, every day.', audio: tone(0.3), delayMs: 3000 }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
+    const k = await liveKit([{ said: SAID, audio: tone(5), ...ARRIVING }, { said: 'Ten, every day.', audio: tone(0.3), delayMs: 3000 }, { said: AGAIN, audio: tone(0.3) }], { pace: 1, koe: { type: [asleep, asleep, asleep] } });
     try {
       const seen = handedOn(k);
       await saying(k, (x) => x.agent.wake(RECAP), 'Tell the recap');
@@ -471,7 +472,7 @@ for (const [how, speaking] of /** @type {[string, boolean][]} */ ([['is still sp
   test(`Koe live: the session drops while she says the recap asked aloud, and the traveller ${how} when it connects again: she answers them, and the recap is not asked again`, async () => {
     const k = await liveKit([
       { heard: 'Where should we eat?', said: 'There is a taco stand ahead.', audio: tone(0.5) },
-      { said: SAID, audio: tone(5) },
+      { said: SAID, audio: tone(5), ...ARRIVING },
       { heard: 'Where should we eat?', said: 'The taco stand, still.', audio: tone(0.5) },
       { said: AGAIN, audio: tone(0.3) },
     ], { pace: 1, koe: { type: [asleep, asleep, asleep] } });

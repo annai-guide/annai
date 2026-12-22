@@ -20,7 +20,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
-import { liveKit, tone, texts, got, soon, say, sleep } from './koe-live-kit.js';
+import { liveKit, tone, texts, got, soon, say, sleep, ARRIVING } from './koe-live-kit.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
 import { createLlm } from '../../src/core/llm/service.js';
 import { setKey } from '../../src/core/llm/config.js';
@@ -927,7 +927,7 @@ for (const [name, code, reason] of /** @type {[string, number, string][]} */ ([[
 }
 
 test('the microphone listening, her answer to a line cut by a server error whose try fails, Koe · Chat next: Koe · Chat finishes it, and no "Tap to try again." beside that (a tap would stop it)', async () => {
-  const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5) }], { pace: 1, koe: { talk: FINISH } });
+  const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5), ...ARRIVING }], { pace: 1, koe: { talk: FINISH } });
   try {
     k.platform.streamSpeed = 1;
     await k.voice.unlock();

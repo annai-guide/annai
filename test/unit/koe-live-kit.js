@@ -8,6 +8,8 @@ export const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 /** Voice-like 24 kHz 16-bit PCM, seconds long. @param {number} [seconds] */
 export const tone = (seconds = 0.6) => new Uint8Array(Int16Array.from({ length: Math.round(24_000 * seconds) }, (_, i) => Math.round(6000 * Math.sin(i / 9))).buffer);
 
+/** A reply still arriving, for one spread into a turn: its first 2 s of sound come at once, the rest 4 s later, so a drop meanwhile cuts it (one all made is said to its end: live.js #closed). */
+export const ARRIVING = { gap: { at: 96_000, ms: 4000 } };
 /**
  * Shiori as two halves with a realtime model (m-live) first in Koe's list, at a stand-in Gemini Live server
  * that answers with turns; a voice (on unless voice says otherwise), and Kokoro's scripts. The quiet spell that closes a session is the

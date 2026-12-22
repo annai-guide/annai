@@ -143,6 +143,8 @@ export async function startRealtimeServer(o) {
   const connections = [];
   /** @type {Set<ReturnType<typeof link>>} */
   const open = new Set();
+  /** Each Gemini session by its link (goOn). @type {Map<object, any>} */
+  const sessions = new Map();
   const counter = { next: 0, calls: 0, ids: 0, ended: 0 };
   /** Each resumption handle, and the connection it was last given on (Gemini's). @type {Map<string, ReturnType<typeof link>>} */
   const handles = new Map();
@@ -176,6 +178,7 @@ export async function startRealtimeServer(o) {
     socket.on('error', () => {});
     const c = { conn, received, turns, turnAt, counter, early, key, given, models, closeWith, pace, chunkBytes, url, version: version ?? '', expired: Boolean(o.expired), noLanguageCodes: Boolean(o.noLanguageCodes), noProactivity: Boolean(o.noProactivity), noLanguages: o.noLanguages ?? false, onText: o.onText, hold: o.holdSetup?.(connections.length - 1), handles, open };
     const session = isOpenai ? openaiSession(c) : geminiSession(c);
+    sessions.set(conn, session);
     /** @type {Buffer} */
     let buf = Buffer.alloc(0);
     /** @type {Buffer[]} */
@@ -233,6 +236,10 @@ export async function startRealtimeServer(o) {
     close(code, reason) {
       for (const x of [...open]) x.close(code, reason);
     },
+    /** Every open Gemini session says this turn by itself. @param {any} turn */
+    goOn(turn) {
+      for (const x of [...open]) if (!x.closing) sessions.get(x)?.goOn?.(turn);
+    },
     /** Tells every open session to move, this many seconds left, at a moment the test picks, as Gemini's GoAway comes at any time, not only after a turn (seen 0.6 to 16 s after a session came up, 2026-11-30). @param {number} seconds */
     goAway(seconds) {
       for (const x of [...open]) x.send({ goAway: { timeLeft: `${seconds}s` } });
@@ -251,7 +258,7 @@ export async function startRealtimeServer(o) {
  *   handles: Map<string, ReturnType<typeof link>>, open: Set<unknown> }} Ctx
  */
 
-/** Gemini Live, as measured. @param {Ctx} c @returns {{ handle(m: any): void, stop(): void }} */
+/** Gemini Live, as measured. @param {Ctx} c @returns {{ handle(m: any): void, stop(): void, goOn(turn: Turn): void }} */
 function geminiSession(c) {
   const { conn, turns, turnAt, counter, early, key, models, closeWith, pace, chunkBytes, url, version, expired, noLanguageCodes, noProactivity, onText, hold, handles, open: links } = c;
   const send = conn.send;
@@ -377,6 +384,11 @@ function geminiSession(c) {
     stop: () => {
       waiting = [];
       stopTurn();
+    },
+    /** A turn she begins by herself, with no input: what a resumed Gemini does where a call was waiting (real, 2026-11-30: 35 of 36). @param {Turn} turn */
+    goOn(turn) {
+      waiting.push(turn);
+      pump();
     },
     handle(m) {
       if (!ready) {

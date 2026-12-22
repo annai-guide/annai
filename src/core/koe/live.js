@@ -358,6 +358,8 @@ export class LiveKoe {
   #held = [];
   /** This session's drops since Koe's last turn ended. */
   #tries = 0;
+  /** The connection dropped and cut nothing of hers: what she says of what had all arrived goes to its end first (#closed), and its rest is one, as with the connection up (#hers). */
+  #lost = false;
   /** Kokoro was told it opened. */
   #toldOpen = false;
   /** Each close that lets something go: an opening or a reconnect begun before it is let go. */
@@ -375,7 +377,7 @@ export class LiveKoe {
   #listening = null;
   /** What it writes, in order. @type {Promise<unknown>} */
   #chain = Promise.resolve();
-  /** @type {(() => void)[]} */
+  /** Who waits for something here to end (idle, #closed): told at each change. @type {(() => void)[]} */
   #idlers = [];
 
   /** @param {LiveHost} c */
@@ -409,7 +411,7 @@ export class LiveKoe {
    * @param {boolean} [cut] @param {Turn | null} [leave]
    */
   #hers(cut = true, leave = null) {
-    return Boolean(this.#opening || (this.#t && this.#t !== leave && (cut || !this.#t.cut)) || (this.#sounding && this.#sounding !== leave) || this.#pending || this.#queue.length || this.#tools || (this.state === 'open' && !this.#s));
+    return Boolean(this.#opening || (this.#t && this.#t !== leave && (cut || !this.#t.cut)) || (this.#sounding && this.#sounding !== leave) || this.#pending || this.#queue.length || this.#tools || (this.state === 'open' && !this.#s && !this.#lost));
   }
 
   /**
@@ -445,7 +447,7 @@ export class LiveKoe {
       this.#closing = null;
       return this.close(why);
     }
-    if (!this.busy) for (const fn of this.#idlers.splice(0)) fn();
+    for (const fn of this.#idlers.splice(0)) fn(); // each looks again
     this.c.changed();
   }
 
@@ -1658,6 +1660,8 @@ export class LiveKoe {
       if (!this.#t) return; // the turn it ends is over, an interrupted too (Gemini ends the turn a note meets so): never an answer to what came since
     }
     if (e.type === 'turn' && e.end === 'interrupted' && !this.#t) return; // nothing of hers is open: it cuts nothing and answers nothing
+    // Nothing more comes of a turn all made: sound or a call after one cut off is her next turn's, though its end never came (after a resume, 14 of 20: real Gemini 3.8 Live, 2026-11-30).
+    if ((e.type === 'audio' || e.type === 'tool') && this.#t?.cut && this.#t.made && !this.#t.calls) this.#t = null;
     // Her sound, words or tool calls are an exchange; what was heard, and turn edges, are not.
     if (e.type === 'audio' || e.type === 'tool' || (e.type === 'said' && realWord(e.text))) this.#poke();
     // While Kokoro works on her question, its note waits to go in or a call of hers runs, a turn of hers that opens as a note of Kokoro's (in one piece or split), with no note's
@@ -2246,7 +2250,7 @@ export class LiveKoe {
    * t: her line a close or a drop finds heard whole, which doesn't count. @param {Turn | null} [t]
    */
   #rest(t = null) {
-    return Boolean(this.#s && !this.#hers(true, t) && !this.#input?.active && !this.#due);
+    return this.state === 'open' && !this.#hers(true, t) && !this.#input?.active && !this.#due;
   }
 
   /**
@@ -2334,7 +2338,7 @@ export class LiveKoe {
     // due (spec §10.8, what no rule on the page can reach). One cut off was stopped at its cut already; one still being made is cut where it was heard.
     if (this.#t) this.#stop(this.#t, true);
     this.#t = null;
-    if (this.#input?.active) this.#waiting.unshift((x) => x.activity('start'));
+    if (old) this.#speechAgain();
     old?.close(why); // no kind: never read as a drop (#closed)
     const s = await this.#resume(/** @type {string} */ (this.modelId), this.#handle, why, gen).catch(() => null);
     if (gen !== this.#gen) {
@@ -2352,25 +2356,39 @@ export class LiveKoe {
     return Boolean(s);
   }
 
+  /** The connection goes in the user's turn: what they say from here on waits, and goes into the next one as a turn begun again. */
+  #speechAgain() {
+    if (this.#input?.active) this.#waiting.unshift((x) => x.activity('start'));
+  }
+
   /**
-   * A close annai didn't ask for: what it cut is kept, marked ✂, and it connects again once per drop, with its handle where it has one (else fresh), after a
-   * wait that doubles with each drop, for up to three drops in a row with no turn between; a try that fails, or a fourth drop, ends it: Halves goes on without it.
+   * A close annai didn't ask for. It cuts only what has not arrived: a turn of hers still being made is cut where it was heard, kept, marked ✂; one all made ends as any does, and
+   * what she is saying, or has waiting to be said, she says to its end, as with no drop. Only then is the drop taken up: it connects again once per drop, with its handle where it has one
+   * (else fresh, the line she has just said in the conversation it is given), after a wait that doubles with each drop, for up to three drops in a row with no turn between; a try that
+   * fails, or a fourth drop, ends it: Halves goes on without it.
    * @param {LiveSession} s @param {{ kind: string | null }} c @param {string} why
    */
   async #closed(s, { kind }, why) {
     if (s !== this.#s || !kind) return;
     this.#hold();
-    this.#tail(); // as at a close
-    const cut = Boolean(this.#sounding || this.#t?.spoken || this.#pending);
-    this.#cut(true);
-    this.#t = null;
-    this.#unmark(); // the connection that was to answer it is gone
-    this.#cutHearing();
     if (s.handle) this.#handle = s.handle;
     this.#s = null; // what is said meanwhile waits
-    const n = ++this.#tries;
+    this.#speechAgain();
+    this.#cutHearing();
     const gen = this.#gen;
+    const mark = this.#urgent;
     const first = this.#owed.sent[0];
+    const t = this.#t;
+    this.#lost = !t || (!t.cut && Boolean(t.made || this.#whole(t))); // with a provider that never says all made, all played is (#whole)
+    const cut = !this.#lost && Boolean(t?.spoken);
+    if (t && this.#lost) this.#endNow(t);
+    else if (t) this.#stop(t, true);
+    this.#t = null;
+    while (this.#sounding || this.#pending || this.#queue.length) await new Promise((r) => { this.#idlers.push(() => r(undefined)); });
+    this.#lost = false;
+    if (gen !== this.#gen) return; // a close meanwhile did it all
+    this.#unmark(mark); // the connection that was to answer it is gone; one that came since waits for the next
+    const n = ++this.#tries;
     const link = kind !== 'auth' && kind !== 'not-found'; // else the provider's own close
     if (link && n <= 3) {
       await new Promise((r) => setTimeout(r, (250 * 2 ** (n - 1) * (this.c.secondMs ?? 1000)) / 1000));
@@ -2458,7 +2476,7 @@ export class LiveKoe {
   #quietEnd() {
     clearTimeout(this.#quiet);
     const t = this.#t;
-    if (t?.soundAt && !t.cut && !this.#tools && !this.#queue.includes(t) && Date.now() >= Math.max(t.soundAt, t.playAt ?? 0) + t.bytes / (this.#rate / 500) + TURN_END_S * 1000) this.#stop(t, true);
+    if (t?.soundAt && !t.cut && !this.#tools && !this.#queue.includes(t) && Date.now() >= Math.max(t.soundAt, t.playAt ?? 0) + t.bytes / (this.#rate / 500) + TURN_END_S * 1000) t.made ? this.#endNow(t) : this.#stop(t, true);
     if (this.#hers(false) || this.c.asked() || (this.#due && this.#due.text !== null)) return this.#poke();
     if (this.#input?.active || this.#due) {
       this.#lapsed = true;

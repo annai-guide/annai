@@ -6,7 +6,7 @@ import { until, rescript, slowEntry, settlesOnlyAfter, raw, watchShared, idleAtO
 import { tripTools } from '../../src/core/agent/trip-tools.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { readConfig, saveRoles } from '../../src/core/llm/config.js';
-import { liveKit, lives, blocks, got, texts, soon, tone, say, sleep } from './koe-live-kit.js';
+import { liveKit, lives, blocks, got, texts, soon, tone, say, sleep, ARRIVING } from './koe-live-kit.js';
 import { quiet, cat } from './voice-kit.js';
 import { createTrip, ME } from '../../src/core/scopes.js';
 import { tapShiori } from '../../src/ui/plus.js';
@@ -1023,7 +1023,7 @@ test('L1: the connection drops right after the cue: the resumed session hears th
   const k = await liveKit([
     { said: 'Let me check.', audio: tone(0.2) },
     {}, // silent on the note
-    { audio: tone(3), saidAfter: "It's open until ten." }, // the cue's answer, cut by the drop before a word of it
+    { audio: tone(3), saidAfter: "It's open until ten.", ...ARRIVING }, // the cue's answer, cut by the drop before a word of it
     {}, {}, // the resumed session: silent on the note, then on the cue
   ], { pace: 1 });
   try {

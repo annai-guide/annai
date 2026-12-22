@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
-import { liveKit, got, texts, soon, tone, say, sleep, lives } from './koe-live-kit.js';
+import { liveKit, got, texts, soon, tone, say, sleep, lives, ARRIVING } from './koe-live-kit.js';
 import { quiet, cat, clip, room, hum } from './voice-kit.js';
 import { cleanSaid, realWord, HOLD_MS } from '../../src/core/koe/live.js';
 
@@ -641,15 +641,15 @@ for (const [why, end] of /** @type {const} */ ([
   ['voice off', (/** @type {any} */ k) => k.agent.live.close('voice off')],
   ['a tap', (/** @type {any} */ k) => k.agent.tap()],
   ['another conversation', (/** @type {any} */ k) => k.agent.live.close('switch', { forget: true })],
-  ['a drop', (/** @type {any} */ k) => k.server.close(1011, 'Internal error.')],
+  ['a drop with the answer still arriving', (/** @type {any} */ k) => k.server.close(1011, 'Internal error.')], // one all made is said: live-made-waiting.test.js
 ])) {
   test(`${why} while her answer waits: its words are written as her answer, shown, not spoken`, async () => {
-    const k = await held();
+    const k = await held(why.startsWith('a drop') ? [{ heard: 'Where should we eat?', said: "There's a taco stand ahead.", audio: tone(5), ...ARRIVING }] : undefined);
     try {
       end(k);
       await soon(async () => (await k.events(['out.speak'])).length === 1, 3000);
       const [line] = await k.events(['out.speak']);
-      assert.ok(String(line.data.text).startsWith("There's a taco stand"), line.data.text);
+      assert.ok(String(line.data.text).startsWith("There's a"), line.data.text);
       assert.equal(line.data.voice, undefined, 'never played');
       assert.equal(k.platform.streams.length, 0);
     } finally {
@@ -872,7 +872,7 @@ test("a photo sent to a live Koe whose model takes only JPEG and PNG goes to the
 // Task 7: when the session drops (Review Focus 4).
 test('a drop mid-sentence: the half-said line is kept, cut where it was heard; the handle resumes at once, and the conversation carries on there', async () => {
   const k = await liveKit([
-    { said: 'Big Sur stretches ninety miles along the coast, from Carmel down to San Simeon, with redwoods and cliffs all the way.', audio: tone(5) },
+    { said: 'Big Sur stretches ninety miles along the coast, from Carmel down to San Simeon, with redwoods and cliffs all the way.', audio: tone(5), ...ARRIVING },
     { heard: 'And the weather?', said: "I'm checking.", audio: tone(0.2) },
   ], { pace: 1 });
   try {
@@ -934,7 +934,7 @@ test('a drop while the user speaks: their half-line is kept, marked ✂, and the
 });
 
 test("a drop that can't resume after the provider's server error: its model rests, Kokoro is told, and the next model down Koe's list finishes the answer through the speech pipeline (the design, \"Failures\")", async () => {
-  const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5) }], {
+  const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5), ...ARRIVING }], {
     pace: 1,
     koe: { talk: { rules: [{ match: 'the live session dropped', reply: { toolCalls: [{ name: 'speak', input: { text: 'Sorry, we got cut off: it has a view south along the coast.' } }, { name: 'sleep', input: {} }] } }] } },
   });
@@ -963,7 +963,7 @@ test("a drop that can't resume after the provider's server error: its model rest
 });
 
 test("a drop that can't resume after the provider's server error, with no model after it: Koe is down, and Kokoro finishes the answer", async () => {
-  const k = await liveKit([{ said: 'The drive to Carmel takes about an hour along the coast road, with views all the way.', audio: tone(5) }], {
+  const k = await liveKit([{ said: 'The drive to Carmel takes about an hour along the coast road, with views all the way.', audio: tone(5), ...ARRIVING }], {
     pace: 1,
     kokoro: [{ rules: [{ match: "Koe can't speak", reply: { toolCalls: [{ name: 'speak', input: { text: 'We lost the line: about an hour.' } }, { name: 'sleep', input: {} }] } }, { match: '.', reply: sleep }] }],
   });
@@ -987,7 +987,7 @@ test("a drop that can't resume after the provider's server error, with no model 
 
 // U161 (the user's pick, 2026-11-30: "Only provider refusals"): a link that can't come back rests nothing, so live voice isn't off for 3 minutes after a dead spot.
 test("a drop the link can't come back from rests nothing: Kokoro is told, Koe stays live, her cut words are written, and no other model finishes them", async () => {
-  const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5) }], {
+  const k = await liveKit([{ said: 'Nepenthe is a restaurant high on the cliffs, and it has been there since 1949, with a view south along the coast.', audio: tone(5), ...ARRIVING }], {
     pace: 1,
     koe: { talk: { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Sorry, we got cut off.' } }, { name: 'sleep', input: {} }] } }] } },
   });

@@ -9,7 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, raw, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
-import { liveKit, soon, tone, texts, lives } from './koe-live-kit.js';
+import { liveKit, soon, tone, texts, lives, ARRIVING } from './koe-live-kit.js';
 import { wait, join, zeros } from './live-flight-kit.js';
 import { clip, quiet as hush, cat } from './voice-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
@@ -122,7 +122,7 @@ for (const [mode, koe, who] of MODES) {
   // A drop the session doesn't come back from, with voice still on: Koe stays live (a dropped link rests nothing, U161), so the recap handed on is Kokoro's, spoken,
   // never Koe · Chat's, and no cue asks for a second turn.
   test(`Koe live: the session is saying the recap asked aloud when it drops for good: Kokoro has it, once, spoken, and no second turn is asked to finish it${mode}`, async () => {
-    const k = await liveKit([{ said: SAID, audio: tone(5) }], { pace: 1, kokoro: KOKORO, ...koe });
+    const k = await liveKit([{ said: SAID, audio: tone(5), ...ARRIVING }], { pace: 1, kokoro: KOKORO, ...koe });
     try {
       // What Kokoro is handed is read at its queue: a Kokoro that speaks the recap leaves no wake record for a note it was handed after it.
       const noted = /** @type {any[]} */ ([]);
@@ -147,7 +147,7 @@ for (const [mode, koe, who] of MODES) {
 // running, and what it owed is handed on by the drop's own path, once (plugin-life-fix1, item 5).
 test("Koe live: the session is saying the recap asked aloud when its protocol's plugin is turned off: the drop hands it on, once, nothing connects again, and no model rests", async () => {
   const registry = new Registry();
-  const k = await liveKit([{ said: SAID, audio: tone(5) }], { pace: 1, kokoro: KOKORO, live: { registry } });
+  const k = await liveKit([{ said: SAID, audio: tone(5), ...ARRIVING }], { pace: 1, kokoro: KOKORO, live: { registry } });
   try {
     const off = registry.add('gemini-live', 'endpoint-type', k.llm.types().get('gemini-live'));
     const seen = handedOn(k);
@@ -622,7 +622,7 @@ for (const [flavour, live] of /** @type {[string, any][]} */ ([['Gemini Live', {
 // The traveller cuts the recap with a line of their own, and the session drops for good while she answers it: the recap is handed on (it was cut, and is told again from
 // its start), Kokoro's as Koe stays live; her answer to their line stays cut, as any answer a dropped link cut (U161).
 test("Koe live: the traveller cuts the recap asked aloud with a typed line, and the session drops for good in her answer to it: Kokoro has the recap, and no cue comes", async () => {
-  const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: 'The museum opens at ten tonight, and the line is short.', audio: tone(5) }], { pace: 1, koe: { type: [speaks, asleep, asleep] } });
+  const k = await liveKit([{ said: SAID, audio: tone(5) }, { said: 'The museum opens at ten tonight, and the line is short.', audio: tone(5), ...ARRIVING }], { pace: 1, koe: { type: [speaks, asleep, asleep] } });
   try {
     await saying(k, (x) => x.agent.wake(RECAP), 'Tell the recap');
     k.agent.send('When does the museum open?');

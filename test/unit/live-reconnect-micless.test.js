@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
-import { liveKit, tone, texts, got, soon, say, sleep, blocks } from './koe-live-kit.js';
+import { liveKit, tone, texts, got, soon, say, sleep, blocks, ARRIVING } from './koe-live-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { clip, quiet, cat } from './voice-kit.js';
 
@@ -470,7 +470,7 @@ test('a session the provider moves (GoAway) connecting again, and a tap: it resu
 
 test('Keep my music playing on, a reminder she was saying when the link dropped, and a tap while it connects again: she says it once it is back, once, no card, and listens', async () => {
   const h = heldAt(1);
-  const k = await liveKit([{ said: 'The sun sets in thirty minutes.', audio: tone(3) }, { said: 'The sun sets in thirty minutes.', audio: tone(0.3) }], { pace: 1, agent: { secondMs: 1000 }, server: { holdSetup: h.holdSetup } });
+  const k = await liveKit([{ said: 'The sun sets in thirty minutes.', audio: tone(3), ...ARRIVING }, { said: 'The sun sets in thirty minutes.', audio: tone(0.3) }], { pace: 1, agent: { secondMs: 1000 }, server: { holdSetup: h.holdSetup } });
   try {
     await keep(k, true);
     await k.voice.unlock();
@@ -502,7 +502,7 @@ test('Keep my music playing on, a reminder she was saying when the link dropped,
 for (const after of [0, 300, 1200]) {
   test(`Keep my music playing on, a reminder in flight at the drop, a tap in the gap, and the traveller speaks ${after} ms after it is back: their turn goes in first, the reminder after and said once, no silent card`, async () => {
     const h = heldAt(1);
-    const k = await liveKit([{ said: 'The sun sets in thirty minutes.', audio: tone(3) }, { heard: 'Where can we eat?', said: 'There is a diner ahead.', audio: tone(0.3) }, { said: 'The sun sets in thirty minutes.', audio: tone(0.3) }], { pace: 1, agent: { secondMs: 1000 }, server: { holdSetup: h.holdSetup } });
+    const k = await liveKit([{ said: 'The sun sets in thirty minutes.', audio: tone(3), ...ARRIVING }, { heard: 'Where can we eat?', said: 'There is a diner ahead.', audio: tone(0.3) }, { said: 'The sun sets in thirty minutes.', audio: tone(0.3) }], { pace: 1, agent: { secondMs: 1000 }, server: { holdSetup: h.holdSetup } });
     try {
       await keep(k, true);
       await k.voice.unlock();
@@ -538,7 +538,7 @@ for (const after of [0, 300, 1200]) {
 for (const after of [300, 1200]) {
   test(`Keep my music playing on, a wake with no reminder being said at the drop, a tap in the gap, and the traveller speaks ${after} ms after it is back: their turn goes in first, the wake after`, async () => {
     const h = heldAt(1);
-    const k = await liveKit([{ said: 'The sun sets in thirty minutes.', audio: tone(3) }, { heard: 'Where can we eat?', said: 'There is a diner ahead.', audio: tone(0.3) }, { said: 'The sun sets in thirty minutes.', audio: tone(0.3) }], { pace: 1, agent: { secondMs: 1000 }, server: { holdSetup: h.holdSetup } });
+    const k = await liveKit([{ said: 'The sun sets in thirty minutes.', audio: tone(3), ...ARRIVING }, { heard: 'Where can we eat?', said: 'There is a diner ahead.', audio: tone(0.3) }, { said: 'The sun sets in thirty minutes.', audio: tone(0.3) }], { pace: 1, agent: { secondMs: 1000 }, server: { holdSetup: h.holdSetup } });
     try {
       await keep(k, true);
       await k.voice.unlock();
