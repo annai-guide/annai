@@ -1,0 +1,18 @@
+# What stays home when a release goes up to Cloudflare (the .gitignore form): everything but what annai fetches. A test holds this
+# to the list of those files (shipped, scripts/build-release.mjs).
+/*
+!/index.html
+!/manifest.webmanifest
+!/sw.js
+!/shell.json
+!/LICENSE
+!/assets
+!/catalog
+!/l10n
+!/plugins-official
+!/skills
+!/src
+# Home's brotli forms (Cloudflare compresses by itself), and the translators' files.
+*.br
+/l10n/*.md
+/l10n/*.tsv
