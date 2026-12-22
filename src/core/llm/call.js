@@ -585,12 +585,13 @@ async function* untilAborted(iterable, signal) {
 }
 
 /**
- * The origins whose provider reads a gzipped request body, each seen on real requests on 2026-12-22 (Gemini's /v1beta/interactions, Anthropic's
- * /v1/messages, its prompt cache hit across plain and packed ones, OpenRouter's /api/v1/chat/completions); no provider's page was found to
- * promise it. By origin, as a provider can be pointed at another address, a router that reads none. Its value: whether it answered a packed
- * request well since annai started. One found to read none is taken out until annai starts again (post).
+ * The addresses whose provider reads a gzipped request body, each seen on real requests on 2026-12-22 (Gemini's, which its voices and
+ * transcription use too; Anthropic's, its prompt cache hit across plain and packed ones; OpenRouter's chat); no provider's page was found to
+ * promise it. Whole addresses, as a provider can be pointed at another, a router's, and another path at one of these (OpenRouter's voices) was
+ * not seen reading one. Its value: whether it answered a packed request well since annai started. One found to read none is taken out until
+ * annai starts again (post).
  */
-export const READS_GZIP = new Map([['https://generativelanguage.googleapis.com', false], ['https://api.anthropic.com', false], ['https://openrouter.ai', false]]);
+export const READS_GZIP = new Map([['https://generativelanguage.googleapis.com/v1beta/interactions', false], ['https://api.anthropic.com/v1/messages', false], ['https://openrouter.ai/api/v1/chat/completions', false]]);
 
 /**
  * How a request's body went up, for its time limit and the trace. packed: its size, when it went gzipped; packedRefused: the status a gzipped one
@@ -600,8 +601,8 @@ export const READS_GZIP = new Map([['https://generativelanguage.googleapis.com',
 
 /**
  * POSTs a request, its JSON body gzipped where the provider reads that (READS_GZIP); elsewhere, without a CompressionStream, and a FormData
- * body, as it is. A 400 or a 415 to a gzipped body, before that origin answered one well, may be about the gzip: the request goes once more as it is, and
- * when that is answered well, so does every later one there until annai starts again.
+ * body, as it is. A 400 or a 415 to a gzipped body, before that address answered one well, may be about the gzip: the request goes once more as
+ * it is, and when that is answered well, so does every later one there until annai starts again.
  * @param {Fetch} get @param {{ url: string, headers: Record<string, string>, body: BodyInit }} request its address one that parses (sameOrigin)
  * @param {AbortSignal} signal @param {(as: Went) => void} going told just before each send @returns {Promise<Response>}
  */
@@ -614,14 +615,13 @@ export async function post(get, { url, headers, body }, signal, going) {
       throw cannotConnect(e, signal);
     }
   };
-  const { origin } = new URL(url);
-  const packed = typeof body === 'string' && READS_GZIP.has(origin) ? await gzip(body).catch(() => null) : null;
+  const packed = typeof body === 'string' && READS_GZIP.has(url) ? await gzip(body).catch(() => null) : null;
   if (!packed) return send({}, headers, body);
   const res = await send({ packed: packed.byteLength }, { ...headers, 'content-encoding': 'gzip' }, packed);
-  if (res.ok) READS_GZIP.set(origin, true);
-  if ((res.status !== 400 && res.status !== 415) || READS_GZIP.get(origin)) return res;
+  if (res.ok) READS_GZIP.set(url, true);
+  if ((res.status !== 400 && res.status !== 415) || READS_GZIP.get(url)) return res;
   const plain = await send({ packedRefused: res.status }, headers, body);
-  if (plain.ok) READS_GZIP.delete(origin);
+  if (plain.ok) READS_GZIP.delete(url);
   return plain;
 }
 

@@ -178,7 +178,7 @@ export async function buildAndSave(page) {
  * offers, is refused with 400 on a route it has, as a real server refuses it, and is neither served a reply nor kept
  * among the bodies. A request to an Anthropic Messages route that the real API refuses (a server tool left beside a client tool, with anything but
  * tool results after it) is kept among the bodies and answered 400, as the real API answers it.
- * A gzipped request (annai's at the origins it knows read one: src/core/llm/call.js READS_GZIP) is read unpacked; requests has each request's headers,
+ * A gzipped request (annai's at the addresses it knows read one: src/core/llm/call.js READS_GZIP) is read unpacked; requests has each request's headers,
  * preflights too.
  * A reply may be a function of the request's body, for a reply that names what annai chose (a stored file's path, a trip's id).
  * @param {Record<string, Reply | Reply[]>} routes

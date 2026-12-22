@@ -1,34 +1,45 @@
 // Requests go up gzipped to the providers seen reading them so (call.js post, READS_GZIP), on the real clock: a fake one doesn't wait for a gzip.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { bodyText } from '../fakes/body.js';
 import { SYS } from '../../src/core/scopes.js';
+import { mergePatch } from '../../src/core/patch.js';
+import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js';
+import { sse } from '../../src/core/llm/sse.js';
+import { parsePartialJSON } from '../../src/core/llm/partial-json.js';
+import { retry } from '../../src/core/llm/retry.js';
 import { callOnce, READS_GZIP } from '../../src/core/llm/call.js';
 import { callRole, Bench } from '../../src/core/llm/fallback.js';
 import { speechCall } from '../../src/core/llm/speech.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
 import { sendMs } from '../../src/core/llm/uploads.js';
 import { traceSummary } from '../../src/ui/screens/trace.js';
+import * as anthropic from '../../plugins-official/anthropic-messages/index.js';
+import * as chat from '../../plugins-official/chat-completions/index.js';
+import * as speech from '../../plugins-official/speech-openai/index.js';
+import { loadTypes } from './gemini-kit.js';
+import { pluginWords } from './l10n-kit.js';
 
-const ORIGINS = ['https://generativelanguage.googleapis.com', 'https://api.anthropic.com', 'https://openrouter.ai'];
-const [GOOGLE, CLAUDE] = ORIGINS;
+const ADDRESSES = ['https://generativelanguage.googleapis.com/v1beta/interactions', 'https://api.anthropic.com/v1/messages', 'https://openrouter.ai/api/v1/chat/completions'];
+const [GOOGLE, CLAUDE] = ADDRESSES;
 const listed = [...READS_GZIP.keys()];
-/** annai just started: no origin has answered a gzipped request yet. */
+/** annai just started: no address has answered a gzipped request yet. */
 beforeEach(() => {
   READS_GZIP.clear();
   for (const o of listed) READS_GZIP.set(o, false);
 });
 
-/** @param {string} baseUrl @returns {any} */
+/** Its address is where the types here send their requests. @param {string} baseUrl @returns {any} */
 const endpoint = (baseUrl) => ({ id: 'pv-1/chat', provider: 'pv-1', ability: 'chat', type: 'test', name: 'Test provider', baseUrl, headers: {}, tunables: {}, extraBody: {} });
 /** @type {any} */
 const model = { id: 'm-1', provider: 'pv-1', ability: 'chat', name: 'Test model', providerId: 'test-1', input: ['text', 'image'], tools: true, contextWindow: 100_000, maxOutput: 1000, prices: {}, cacheTtls: [], reasoning: {}, tunables: {}, extraBody: {} };
 /** @type {any} */
 const type = {
   type: 'test', name: 'Test', pluginId: 'test-plugin',
-  build: (/** @type {any} */ c) => ({ url: `${c.endpoint.baseUrl}/v1/chat`, headers: { 'x-key': c.key, 'content-type': 'application/json' }, body: { model: c.model.providerId, messages: c.request.messages } }),
+  build: (/** @type {any} */ c) => ({ url: c.endpoint.baseUrl, headers: { 'x-key': c.key, 'content-type': 'application/json' }, body: { model: c.model.providerId, messages: c.request.messages } }),
   read: async function* () { yield { type: 'text', text: 'Hello.' }; yield { type: 'stop', reason: 'end' }; },
 };
 /** Words past ASCII, which take more bytes than letters, said over and over, as a request's instructions are much the same each time. */
@@ -63,7 +74,7 @@ const store = () => {
   const s = createMemoryStore();
   return { trace: modelTrace(s, SYS), lines: async () => s.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(SYS, { types: ['net.request'] })) };
 };
-/** One call, at an origin, with whatever else. @param {any} p @param {string} baseUrl @param {any} [more] */
+/** One call, at an address, with whatever else. @param {any} p @param {string} baseUrl @param {any} [more] */
 const call = (p, baseUrl, more = {}) => callOnce({ type, endpoint: endpoint(baseUrl), model, key: 'sk-1', request, fetch: p.fetch, ...more });
 const GZIPS = globalThis.CompressionStream;
 /** Without gzip on the device, or with one that fails, for one test. @param {import('node:test').TestContext} t @param {any} value */
@@ -72,18 +83,35 @@ const compression = (t, value) => {
   globalThis.CompressionStream = value;
 };
 
-test('the origins seen reading a gzipped request, and no other', () => {
-  assert.deepEqual(listed, ORIGINS);
+test('the addresses seen reading a gzipped request, and no other: where Gemini’s chat and speech, Anthropic’s chat and OpenRouter’s chat go; OpenRouter’s voices, not seen reading one, go as they are', async () => {
+  assert.deepEqual(listed, ADDRESSES);
+  const types = loadTypes();
+  const register = (/** @type {any} */ x) => { types.set(x.type, x); return () => {}; };
+  for (const { activate } of [anthropic, chat, speech]) {
+    activate(/** @type {any} */ ({ l10n: pluginWords(), providers: { register }, speech: { register }, helpers: { sse, parsePartialJSON, ProviderError, errorFromResponse, retry, mergePatch } }));
+  }
+  /** @type {[string, string, any][]} */
+  const goes = [];
+  for (const provider of ['gemini', 'anthropic', 'openrouter']) {
+    const { provider: d } = JSON.parse(await readFile(new URL(`../../plugins-official/provider-${provider}/annai-plugin.json`, import.meta.url), 'utf8'));
+    for (const a of /** @type {any[]} */ (Object.values(d.abilities)).filter((x) => types.has(x.type))) {
+      const t = types.get(a.type);
+      const c = { endpoint: { ...endpoint(a.baseUrl ?? d.baseUrl), tunables: a.tunables ?? {} }, model, key: 'k', tunables: { ...t.tunables, ...a.tunables }, request, text: 'Hi.', audio: { data: new Uint8Array(4), mediaType: 'audio/wav' } };
+      const built = (t.build ?? t.speechRequest ?? t.transcribeRequest)(c);
+      if (!(built.body instanceof FormData)) goes.push([provider, a.kind, READS_GZIP.has(built.url)]);
+    }
+  }
+  assert.deepEqual(goes, [['gemini', 'chat', true], ['gemini', 'transcription', true], ['gemini', 'voice', true], ['anthropic', 'chat', true], ['openrouter', 'chat', true], ['openrouter', 'voice', false]]);
 });
 
 test('at each of them the request goes gzipped, reads back as the very JSON another address gets, and keeps its other headers', async (t) => {
   const p = provider(t, [200]);
   await call(p, 'https://router.test');
-  for (const origin of ORIGINS) {
-    const reply = await call(p, origin);
+  for (const address of ADDRESSES) {
+    const reply = await call(p, address);
     assert.equal(reply.text, 'Hello.');
     const { headers, body, url } = /** @type {any} */ (p.sent.at(-1));
-    assert.equal(url, `${origin}/v1/chat`);
+    assert.equal(url, address);
     assert.deepEqual(headers, { 'x-key': 'sk-1', 'content-type': 'application/json', 'content-encoding': 'gzip' });
     assert.equal(gunzipSync(body).toString(), p.sent[0].text);
     assert.ok(body.byteLength < p.sent[0].text.length / 5, `${body.byteLength} bytes for ${p.sent[0].text.length}`);
@@ -95,7 +123,7 @@ test('at each of them the request goes gzipped, reads back as the very JSON anot
 
 test('at another address of the same provider, or one that only looks like it, the request goes as it is', async (t) => {
   const p = provider(t, [200]);
-  for (const base of ['https://router.test', 'http://api.anthropic.com', 'https://api.anthropic.com:8443', 'https://api.anthropic.com.router.test', 'https://api.openai.com', 'http://127.0.0.1:8080']) {
+  for (const base of ['https://router.test', 'http://api.anthropic.com/v1/messages', 'https://api.anthropic.com:8443/v1/messages', 'https://api.anthropic.com.router.test/v1/messages', 'https://router.test/v1/messages', 'https://openrouter.ai/api/v1/audio/speech', 'https://api.openai.com/v1/responses']) {
     await call(p, base);
     const last = /** @type {any} */ (p.sent.at(-1));
     assert.equal(typeof last.body, 'string', base);
@@ -131,7 +159,7 @@ test('the time limit counts the bytes that go up, gzipped or not, twice them whe
 });
 
 for (const status of [400, 415]) {
-  test(`a gzipped request answered ${status}, then well as it is: one attempt that worked, and that origin gets plain ones until annai starts again; the others are still gzipped`, async (t) => {
+  test(`a gzipped request answered ${status}, then well as it is: one attempt that worked, and that address gets plain ones until annai starts again; the others are still gzipped`, async (t) => {
     const p = provider(t, [status, 200]);
     const s = store();
     /** @type {any[]} */
@@ -161,7 +189,7 @@ test('answered 400 both ways, the request was the trouble: that error stands, af
   assert.equal(p.sent[2].packed, true);
 });
 
-test('once an origin has answered a gzipped request well, a 400 there is about the request: not sent twice', async (t) => {
+test('once an address has answered a gzipped request well, a 400 there is about the request: not sent twice', async (t) => {
   const p = provider(t, [200, 400]);
   await call(p, CLAUDE);
   await assert.rejects(call(p, CLAUDE), (/** @type {any} */ e) => e.kind === 'bad-request');
@@ -223,14 +251,14 @@ const hears = {
   transcribeRequest: (/** @type {any} */ c) => {
     const form = new FormData();
     form.set('file', new Blob([c.audio.data]));
-    return { url: `${c.endpoint.baseUrl}/hear`, headers: {}, body: c.model.providerId === 'form' ? form : JSON.stringify({ audio: Buffer.from(c.audio.data).toString('base64') }) };
+    return { url: c.endpoint.baseUrl, headers: {}, body: c.model.providerId === 'form' ? form : JSON.stringify({ audio: Buffer.from(c.audio.data).toString('base64') }) };
   },
   readTranscript: async (/** @type {Response} */ res) => ({ text: (await res.json()).text }),
 };
 /** @type {any} */
 const says = {
   type: 'says', name: 'Says', speech: 'out', pluginId: 'test-plugin', tunables: {},
-  speechRequest: (/** @type {any} */ c) => ({ url: `${c.endpoint.baseUrl}/say`, headers: {}, body: JSON.stringify({ text: c.text }) }),
+  speechRequest: (/** @type {any} */ c) => ({ url: c.endpoint.baseUrl, headers: {}, body: JSON.stringify({ text: c.text }) }),
   readSpeech: async (/** @type {Response} */ res) => ({ data: new Uint8Array(await res.arrayBuffer()), mediaType: 'audio/mpeg' }),
 };
 const audio = { data: new Uint8Array(30_000).fill(7), mediaType: 'audio/wav', seconds: 1 };
