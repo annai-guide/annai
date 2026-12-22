@@ -586,9 +586,9 @@ async function* untilAborted(iterable, signal) {
 
 /**
  * The addresses seen reading a gzipped request body, on real requests on 2026-12-22; no provider's page was found to promise it. Whole
- * addresses: a provider can be pointed at another, and another path at one of these was not tried. The value: whether it answered a gzipped
- * request well since annai started. One found to read none is taken out until annai starts again (post). The one place the core holds
- * providers' addresses (spec §9.1).
+ * addresses: a provider can be pointed at another, and another path at one of these was not tried. The value: whether it has shown since
+ * annai started that it reads one, by answering a gzipped request well, or by refusing one as it refused the same request as it is. One
+ * found to read none is taken out until annai starts again (post). The one place the core holds providers' addresses (spec §9.1).
  */
 export const READS_GZIP = new Map([['https://generativelanguage.googleapis.com/v1beta/interactions', false], ['https://api.anthropic.com/v1/messages', false], ['https://openrouter.ai/api/v1/chat/completions', false]]);
 
@@ -600,8 +600,9 @@ export const READS_GZIP = new Map([['https://generativelanguage.googleapis.com/v
 
 /**
  * POSTs a request, its JSON body gzipped where the provider reads that (READS_GZIP); elsewhere, without a CompressionStream, and a FormData
- * body, as it is. A 400 or a 415 to a gzipped body, before that address answered one well, may be about the gzip: the request goes once more as
- * it is, and when that is answered well, so does every later one there until annai starts again.
+ * body, as it is. A 400 or a 415 to a gzipped body, before that address showed it reads one, may be about the gzip: the request goes once more
+ * as it is, and when that is answered well, so does every later one there until annai starts again. When it gets the same refusal, the request
+ * was the trouble, so the address reads gzip: one that keeps answering 400 (an account out of credit) isn't sent everything twice.
  * @param {Fetch} get @param {{ url: string, headers: Record<string, string>, body: BodyInit }} request its address one that parses (sameOrigin)
  * @param {AbortSignal} signal @param {(as: Went) => void} going told just before each send @returns {Promise<Response>}
  */
@@ -621,6 +622,8 @@ export async function post(get, { url, headers, body }, signal, going) {
   if ((res.status !== 400 && res.status !== 415) || READS_GZIP.get(url)) return res;
   const plain = await send({ packedRefused: res.status }, headers, body);
   if (plain.ok) READS_GZIP.delete(url);
+  // `has`: a send beside this one may have found meanwhile that the address reads none, which a refusal doesn't take back.
+  else if (plain.status === res.status && READS_GZIP.has(url)) READS_GZIP.set(url, true);
   return plain;
 }
 

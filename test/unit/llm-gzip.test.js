@@ -179,14 +179,12 @@ for (const status of [400, 415]) {
   });
 }
 
-test('answered 400 both ways, the request was the trouble: that error stands, after one more send, and the next request is gzipped again', async (t) => {
-  const p = provider(t, [400, 400, 200]);
+test('answered 400 both ways, the request was the trouble: that error stands after one more send, the address reads gzip, and no request goes twice there again', async (t) => {
+  const p = provider(t, [400]); // as an account out of credit answers, every time
   const s = store();
-  await assert.rejects(call(p, CLAUDE, { trace: s.trace }), (/** @type {any} */ e) => e.kind === 'bad-request' && e.status === 400);
-  assert.deepEqual(p.sent.map((x) => x.packed), [true, false]);
-  assert.deepEqual((await s.lines()).map((e) => [e.data.outcome, e.data.packedRefused]), [['bad-request', 400]]);
-  await call(p, CLAUDE);
-  assert.equal(p.sent[2].packed, true);
+  for (let n = 0; n < 2; n++) await assert.rejects(call(p, CLAUDE, { trace: s.trace }), (/** @type {any} */ e) => e.kind === 'bad-request' && e.status === 400);
+  assert.deepEqual(p.sent.map((x) => x.packed), [true, false, true]);
+  assert.deepEqual((await s.lines()).map((e) => [e.data.outcome, e.data.packedRefused]), [['bad-request', 400], ['bad-request', undefined]]);
 });
 
 test('once an address has answered a gzipped request well, a 400 there is about the request: not sent twice', async (t) => {
