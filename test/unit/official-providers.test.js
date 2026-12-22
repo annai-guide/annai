@@ -183,7 +183,7 @@ test("Anthropic's Claude 5.5 models send the effort of each level's name: the re
 test("Anthropic's Claude 5.5 models ask for their thinking summarized at every level but off, so a long think streams a sign of life to annai's wait (think-alive)", async () => {
   // Omitted, the default, sends nothing while Claude thinks (8.8 to 20.7 s on Opus 5.5 at medium, 17.0 s on Sonnet 5.5, measured
   // 2026-12-21), and annai's 30 s wait cut one write step in five (a real check the same day); summarized streams from under 3 s, never
-  // silent more than about 5.4 s, at the same price and cache.
+  // silent more than about 5.4 s at medium, at the same price and cache.
   // "off" stays as it is: Sonnet's between_tools takes no other field, and Haiku's disabled has no thinking to show.
   for (const m of (await official('provider-anthropic')).provider.abilities.chat.models ?? []) {
     for (const [level, patch] of Object.entries(m.reasoning)) {
