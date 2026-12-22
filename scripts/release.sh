@@ -4,6 +4,8 @@
 # commit older than that script is served as it is), switches the "current" link to it, restarts the site,
 # the relay (whose waiting reminders are in /var/lib/annai-relay and survive) and a running trace sink, and
 # keeps the last 5 releases. It stops before switching when an official plugin changed under a version already released.
+# Before switching, the release goes up to Cloudflare too, from the same folder, once this machine names the file its token
+# is in (README, "Deploying"); until then one line says it didn't.
 # /usr/local/sbin/annai-release is a link to this file.
 set -eu
 REPO=/mnt/optane/work/annai
@@ -28,6 +30,24 @@ fi
 if [ -f "$R/releases/$c/scripts/catalog-versions.mjs" ] && [ -f "$R/current/catalog/plugins.json" ]; then
   node "$R/releases/$c/scripts/catalog-versions.mjs" "$R/current/catalog/plugins.json" "$R/releases/$c/catalog/plugins.json" \
     || { echo "annai.guide still serves $(basename "$(readlink "$R/current")"): give those plugins new versions, then release again" >&2; exit 1; }
+fi
+# Cloudflare gets the release before home does, so an upload that fails stops here with both as they were. Wrangler is Cloudflare's own
+# tool, in the version scripts/wrangler/package-lock.json names, installed there when it isn't yet or that file is newer. Its token
+# goes from its file into wrangler's environment alone; stdin is empty and its log file off, so it asks nothing and keeps nothing.
+token=$(git -C "$REPO" config --type=path annai.cloudflareTokenFile || :)
+if [ -z "$token" ]; then
+  echo "Not uploaded to Cloudflare: this machine names no token for it (README, Deploying)"
+else
+  # An older release, from before these files (an undo), goes up with this checkout's.
+  for f in wrangler.toml _redirects .assetsignore; do
+    [ -f "$R/releases/$c/$f" ] || cp "$REPO/$f" "$R/releases/$c/$f"
+  done
+  [ -s "$token" ] || { echo "Nothing was switched: the file git config annai.cloudflareTokenFile names is missing or empty" >&2; exit 1; }
+  (
+    cd "$REPO/scripts/wrangler" \
+      && { [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci --ignore-scripts --no-audit --no-fund; } \
+      && CLOUDFLARE_API_TOKEN=$(cat "$token") WRANGLER_WRITE_LOGS=false node_modules/.bin/wrangler deploy --config "$R/releases/$c/wrangler.toml" < /dev/null
+  ) || { echo "The upload to Cloudflare failed: annai.guide still serves $(basename "$(readlink "$R/current")")" >&2; exit 1; }
 fi
 ln -sfn "releases/$c" "$R/current.new"
 mv -f -T "$R/current.new" "$R/current"

@@ -1,0 +1,8 @@
+{
+  "name": "annai-wrangler",
+  "private": true,
+  "description": "Cloudflare's own upload tool, for scripts/release.sh alone: not part of annai, its tests or CI. Its lockfile pins it and all it brings.",
+  "dependencies": {
+    "wrangler": "4.176.0"
+  }
+}

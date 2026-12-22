@@ -13,29 +13,29 @@ import { fileURLToPath } from 'node:url';
 
 /** What counts as text: the kinds of file annai ships that aren't compressed already (fonts and pictures are). */
 export const TEXT = /\.(?:html|js|mjs|css|json|webmanifest|svg|txt|md)$|(?:^|\/)LICENSE$/;
-/** The folders annai fetches from on demand, outside sw.js's SHELL: languages, the catalog, the official plugins. */
-const ON_DEMAND = ['l10n', 'catalog', 'plugins-official'];
+/** The folders annai fetches from on demand, outside shell.json: the catalog and the official plugins. */
+const ON_DEMAND = ['catalog', 'plugins-official'];
 
 /**
- * The text files annai fetches, relative to dir: sw.js, its manifest shell.json (in a release from after it came), the files in its
- * SHELL, and the on-demand folders.
+ * Every file annai fetches, relative to dir: sw.js, its manifest shell.json, the files that one names (the shell and each language's
+ * words), and the on-demand folders. What a release's brotli forms are made from, what goes up to Cloudflare (.assetsignore is held to
+ * it by a test) and what scripts/check-site.mjs asks an address for.
  * @param {string} dir @returns {Promise<string[]>}
  */
-export async function shippedText(dir) {
-  const sw = await readFile(join(dir, 'sw.js'), 'utf8');
-  const list = /const SHELL = \[([\s\S]*?)\];/.exec(sw)?.[1];
-  if (list === undefined) throw new Error(`${dir}/sw.js has no SHELL list`);
-  const names = new Set(['sw.js']);
-  if (await stat(join(dir, 'shell.json')).then((s) => s.isFile(), () => false)) names.add('shell.json');
-  for (const [, path] of list.matchAll(/'(\/[^']*)'/g)) names.add(path.endsWith('/') ? `${path.slice(1)}index.html` : path.slice(1));
+export async function shipped(dir) {
+  const names = new Set(['sw.js', 'shell.json']);
+  for (const path of Object.keys(JSON.parse(await readFile(join(dir, 'shell.json'), 'utf8')).files)) names.add(path.endsWith('/') ? `${path.slice(1)}index.html` : path.slice(1));
   for (const folder of ON_DEMAND) {
-    for (const name of await readdir(join(dir, folder), { recursive: true }).catch(() => /** @type {string[]} */ ([]))) {
+    for (const name of await readdir(join(dir, folder), { recursive: true })) {
       const path = `${folder}/${name.split('\\').join('/')}`;
-      if ((await stat(join(dir, path))).isFile()) names.add(path);
+      if (!path.endsWith('.br') && (await stat(join(dir, path))).isFile()) names.add(path);
     }
   }
-  return [...names].filter((n) => TEXT.test(n));
+  return [...names];
 }
+
+/** The text files among them. @param {string} dir */
+export const shippedText = async (dir) => (await shipped(dir)).filter((n) => TEXT.test(n));
 
 /** @param {Buffer} buf */
 export const brotli = (buf) => brotliCompressSync(buf, { params: {

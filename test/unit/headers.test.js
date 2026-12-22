@@ -25,7 +25,7 @@ test('the security policy allows wss: and ws: to localhost and 127.0.0.1, nothin
   assert.ok(!/(^|\s)ws:(\s|;|$)/.test(csp), 'no plain ws: to any host');
 });
 
-test('as Cloudflare Pages does: a header two rules set is joined with ", ", and "! Name" detaches one an earlier rule set', () => {
+test('as Cloudflare does: a header two rules set is joined with ", ", and "! Name" detaches one an earlier rule set', () => {
   const rules = parseHeaders('/*\n  A: 1\n  B: 2\n/x\n  A: 3\n  ! B\n  B: 4\n/y\n  ! A\n');
   assert.deepEqual([...headersFor(rules, '/x').entries()], [['A', '1, 3'], ['B', '4']]);
   assert.deepEqual([...headersFor(rules, '/y').entries()], [['B', '2']]);

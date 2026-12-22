@@ -212,16 +212,34 @@ ImageMagick 7 with HEIC and WebP support. They're committed; rebuild them only t
 changes. Beside it, `shell.json` holds each of those files' hash, so an update downloads only the
 files that changed and copies the rest from the version before. annai looks for a new `sw.js` when it starts, when it comes back to the screen (at most
 every 15 minutes) and on Settings → Updates → Check now; the new version runs from the next start,
-or at once with Restart now. CI fails when the stamp is stale; the Cloudflare Pages build command should be
-`node scripts/stamp.mjs`, so the deployed `sw.js` and `shell.json` are always current.
+or at once with Restart now. CI fails when the stamp is stale.
 
-While annai is being tested, annai.guide is served from a machine of the author's: a release
+annai.guide is served from a machine of the author's: a release
 (`scripts/release.sh [commit]`) is `git archive <commit>` unpacked into a folder of its own, with a brotli
 form of each text file annai fetches written beside it (`node scripts/build-release.mjs <dir>`),
 served by `node scripts/serve.mjs --port <port>` (which sends `x.br` when the browser takes brotli, and
-applies the `_headers` rules as Cloudflare Pages does: a header two rules set is joined, and `! Name`
+applies the `_headers` rules as Cloudflare does: a header two rules set is joined, and `! Name`
 detaches one) behind an HTTPS reverse proxy, and a `current` link is switched
 to it. The push relay runs there too, as [relay/README.md](relay/README.md) describes.
+
+The site is moving to Cloudflare, as a Worker of static files alone (`wrangler.toml`). The same release
+command uploads the release there first, from the same folder, once the machine it runs on names the file
+that holds its API token (permission: Workers Scripts, Edit):
+
+```bash
+git config annai.cloudflareTokenFile <path>
+```
+
+Until then it says that nothing was uploaded, and goes on. An upload that fails stops the release with
+nothing switched. What goes up is what annai fetches (`.assetsignore`), and Cloudflare answers by the same
+`_headers`, and by `_redirects` for `/` and `/share-target`. The upload tool, Cloudflare's wrangler, is
+pinned in `scripts/wrangler/` and installed there by the first upload; annai, its tests and CI don't use it.
+To go back to an earlier release, release it again, however old it is: it goes to both places.
+
+`node <release>/scripts/check-site.mjs <address>` says whether an address serves exactly that release: every file
+annai fetches, its headers, and the two redirect rules. To try a release on Cloudflare's own runtime, with
+no account, run `npm ci --ignore-scripts` in `scripts/wrangler`, then
+`scripts/wrangler/node_modules/.bin/wrangler dev` here.
 
 `docs/testing/device-checklist-*.md`, one for each milestone, list what to verify by hand on real phones.
 
