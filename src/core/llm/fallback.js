@@ -516,7 +516,7 @@ const heardIds = (was, now) => (was === now ? now : {
 
 /**
  * How long a role waits for a model's first words, in ms: its own setting, else 8 seconds for Koe and 30 for the rest. Output restarts
- * it: 30 s of nothing is a dead link (annai's Claude models at medium: silent 5.4 s at most, 2026-12-21). @param {ModelConfig} config @param {string} role
+ * it: 30 s of nothing is a dead link (a listed Claude at Anthropic, medium: 5.4 s at most, 2026-12-21). @param {ModelConfig} config @param {string} role
  */
 export const firstWordsMs = (config, role) => (config.roles?.[role]?.firstOutputSeconds ?? (role === KOE_CLASSIC ? 8 : 30)) * 1000;
 

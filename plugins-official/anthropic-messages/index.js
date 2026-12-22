@@ -2,10 +2,10 @@
  * The Anthropic Messages endpoint type (spec §9.1). Browsers may call Anthropic only with the
  * "anthropic-dangerous-direct-browser-access" header. Thinking comes back as blocks, which Anthropic signs; their words are kept for the trace (no
  * signature, no redacted block, no empty block). Each piece of them, an empty one too, streams as reasoning_delta, a sign of life to annai's
- * wait. Where annai asked the model for its thinking summarized (summarized: Claude's), the words are that sign of life alone and are kept
+ * wait. Where annai asked the model for its thinking summarized (summarized: Claude 5.5's), the words are that sign of life alone and are kept
  * nowhere: the block is kept empty with its signature, which holds the reasoning and which the API takes back with the same cache and prompt
  * size (the real API, 2026-12-21). A reply that finished, with thinking in it, is also given whole as it came, but for a summary's words
- * (a native: its content array), which annai sends back within the turn in place of the reply's parts: Claude 5.5 binds each block to the
+ * (a native: its content array), which annai sends back within the turn in place of the reply's parts: Claude 5.5 and 5.6 bind each block to the
  * system prompt, the tools and everything before it, its own reply's earlier blocks included, so only the reply as returned can go back
  * (the keep-reasoning design §4). annai keeps the rest of the turn's requests as they were sent; a refusal anyway is a bad request like
  * another, and annai (callOnce) asks again without them, whatever the error's words (§8). A server tool (web search or fetch) called beside

@@ -12,7 +12,7 @@
       "free": false,
       "local": false,
       "code": true,
-      "size": 24315,
+      "size": 24326,
       "requires": [],
       "provides": {
         "endpoint-type": [
@@ -21,7 +21,7 @@
       },
       "files": {
         "annai-plugin.json": "5bb04745cf76c7239b467cf14a053d7e2043b0f45e35bbd828bca8e32febd18d",
-        "index.js": "1b73363751a2a39a8a4064aa7c5eb514c25f7563ddf738ead4e15ccb6c79522a"
+        "index.js": "c072750987ea89db1984377cc48ad5ba165e4de854fd4985bd60254d3c88d8e8"
       }
     },
     {
