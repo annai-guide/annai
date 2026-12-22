@@ -54,7 +54,7 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
   const hooks = {
     filter: (/** @type {string} */ path, /** @type {string} */ body) => body,
     full: (/** @type {string} */ name, /** @type {string} */ path) => false,
-    onRead: (/** @type {string} */ name, /** @type {string} */ path) => {},
+    onRead: /** @type {(name: string, path: string, opts?: { ignoreSearch?: boolean }) => void} */ (() => {}),
     onOpen: (/** @type {string} */ name) => {},
     onDelete: /** @type {(name: string) => unknown} */ (() => {}),
     puts: /** @type {string[]} */ ([]),
@@ -81,7 +81,7 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
     return {
       // As a browser's: a query in what is asked for misses a file kept without one, unless the reader says to ignore it.
       match: async (/** @type {string | Request} */ r, /** @type {{ ignoreSearch?: boolean } | undefined} */ opts) => {
-        hooks.onRead(name, pathOf(r));
+        hooks.onRead(name, pathOf(r), opts);
         const { pathname, search } = new URL(typeof r === 'string' ? r : r.url, ORIGIN);
         const body = store.get(opts?.ignoreSearch ? pathname : pathname + search);
         return body === undefined ? undefined : saved(new Response(body, { headers: { 'Content-Security-Policy': "default-src 'self'", 'Content-Type': 'text/x-saved' } }), pathname);
@@ -763,11 +763,17 @@ test('what the cache holds goes to the page as a copy, headers and all, never as
   }
 });
 
-test('a file asked for with a query is found in the cache', async () => {
+// With ignoreSearch Chromium goes through every entry of the cache for each file, and a start was about 0.9 s longer (2026-12-22).
+test('a start reads the cache by the path alone: a file asked for with a query is found, and no read ignores it', async () => {
   const p = phone();
   p.ship('aaaaaaaaaaaa');
   await p.install('aaaaaaaaaaaa');
   p.offline();
+  /** @type {({ ignoreSearch?: boolean } | undefined)[]} */
+  const reads = [];
+  p.hooks.onRead = (_, __, opts) => { reads.push(opts); };
   assert.equal((await p.start('aaaaaaaaaaaa', '/src/core/sun.js?v=2', 'cors')).page, 'the /src/core/sun.js of version A');
   assert.equal((await p.start('aaaaaaaaaaaa', '/?from=share', 'navigate')).page, p.site.get('/index.html'));
+  assert.ok(reads.length >= 2);
+  assert.deepEqual(reads.filter((o) => o?.ignoreSearch), []);
 });
