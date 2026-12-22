@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, micOpens } from './agent-kit.js';
 import { liveKit, tone, got, soon, sleep, say } from './koe-live-kit.js';
-import { textsIn, notesIn, tell, silences, quietSession, shown, NOTE, FOR_USER, SAID } from './live-flight-kit.js';
+import { textsIn, notesIn, tell, tell2, silences, quietSession, shown, NOTE, FOR_USER, SAID } from './live-flight-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
@@ -1464,7 +1464,8 @@ for (const [what, urgent, line] of /** @type {[string, (k: any) => void, string]
 ])) {
   for (const waits of [false, true]) {
     test(`${what} ${waits ? "opens a session that waits for a reminder of annai's own, the link drops, and the reminder ends in the drop's gap" : "comes in the gap of an open session's link drop"}: it goes into the session that comes back, and is said, once`, async () => {
-      const k = await liveKit([{ said: line, audio: tone(0.2) }], { agent: { secondMs: 1000 } });
+      // Where the reminder ends in the gap, the gap is 1 s here (250 ms × 4): annai's try must not have come before it, however slow the host.
+      const k = await liveKit([{ said: line, audio: tone(0.2) }], { agent: { secondMs: waits ? 4000 : 1000 } });
       try {
         await k.voice.unlock();
         if (waits) {
@@ -1489,6 +1490,26 @@ for (const [what, urgent, line] of /** @type {[string, (k: any) => void, string]
     });
   }
 }
+
+// The reconnect puts back only what was in flight as the link dropped: an earlier note here, which the urgent one replaces, so the urgent one is not put back.
+test("Kokoro's immediate note comes in the gap of a link drop that left an earlier note of hers unanswered: it goes in once, and is said once", async () => {
+  const k = await liveKit([{ silent: true }, TOLD], { agent: { secondMs: 1000 } });
+  try {
+    await k.voice.unlock();
+    tell2(k);
+    await soon(async () => notesIn(k).length === 1, 5000);
+    const seen = k.sessions.at(-1).closed.then(() => immediate(k)); // after LiveKoe's own, asked for first
+    k.server.close(1001, 'Connection lost.');
+    await seen;
+    assert.equal(setups(k).length, 1, 'in the gap: no try yet');
+    await soon(() => spoke(k, SAID), 10_000);
+    await wait(2000);
+    assert.equal(notesIn(k).length, 2, 'the earlier one and the urgent one, once each');
+    assert.equal((await k.events(['out.speak'])).length, 1, 'said once');
+  } finally {
+    await end(k);
+  }
+});
 
 // It is urgent there too: first, whatever waits, the microphone deaf until she has said it, and on a silent card at a Stop before she has (the user's pick, "A silent card at the tap").
 test("Kokoro's immediate note comes in the gap of a link drop with a line of theirs unanswered: it goes in as the session is back, before that line's wait is over (a pin)", async () => {
