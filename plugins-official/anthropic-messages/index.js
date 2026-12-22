@@ -1,13 +1,15 @@
 /**
  * The Anthropic Messages endpoint type (spec §9.1). Browsers may call Anthropic only with the
- * "anthropic-dangerous-direct-browser-access" header. Thinking comes back as signed blocks, the reasoning in the signature; their words
- * (a summary) stream as reasoning_delta, a sign of life to annai's wait, and are kept nowhere: a block is kept empty, which the API takes
- * back with the same cache and prompt size (the real API, 2026-12-21). A reply that finished, with thinking in it, is also given whole as it
- * came, but for those words (a native: its content array), which annai sends back within the turn in place of the reply's parts: Claude 5.5
- * binds each block to the system prompt, the tools and everything before it, its own reply's earlier blocks included, so only the reply
- * as returned can go back (the keep-reasoning design §4). annai keeps the rest of the turn's requests as they were sent; a refusal
- * anyway is a bad request like another, and annai (callOnce) asks again without them, whatever the error's words (§8). A server tool (web search
- * or fetch) called beside one of annai's tools is left to the next request, which the API lets hold nothing but tool results there: settle.
+ * "anthropic-dangerous-direct-browser-access" header. Thinking comes back as blocks, which Anthropic signs; their words are kept for the trace (no
+ * signature, no redacted block, no empty block). Each piece of them, an empty one too, streams as reasoning_delta, a sign of life to annai's
+ * wait. Where annai asked the model for its thinking summarized (summarized: Claude's), the words are that sign of life alone and are kept
+ * nowhere: the block is kept empty with its signature, which holds the reasoning and which the API takes back with the same cache and prompt
+ * size (the real API, 2026-12-21). A reply that finished, with thinking in it, is also given whole as it came, but for a summary's words
+ * (a native: its content array), which annai sends back within the turn in place of the reply's parts: Claude 5.5 binds each block to the
+ * system prompt, the tools and everything before it, its own reply's earlier blocks included, so only the reply as returned can go back
+ * (the keep-reasoning design §4). annai keeps the rest of the turn's requests as they were sent; a refusal anyway is a bad request like
+ * another, and annai (callOnce) asks again without them, whatever the error's words (§8). A server tool (web search or fetch) called beside
+ * one of annai's tools is left to the next request, which the API lets hold nothing but tool results there: settle.
  */
 // uploads is off: Anthropic's files API refuses a browser (its CORS preflight answers 400 with no Access-Control-Allow-Origin, checked
 // 2026-11-13, where /v1/messages answers 200), so photos go in the request; a server that speaks this and takes uploads turns it on (spec §4.8).
@@ -34,8 +36,8 @@ export function activate(annai) {
     tail: true,
     /** @param {any} c */
     build: (c) => build(c),
-    /** @param {Response} res */
-    read: (res) => read(res, sse, ProviderError),
+    /** @param {Response} res @param {any} [spec] */
+    read: (res, spec) => read(res, sse, ProviderError, spec),
     classify,
     /** A photo to the files API, expiring as asked, where the ability's uploads are switched on (spec §4.8). @param {any} c */
     uploadRequest: ({ endpoint, key, tunables, bytes, mediaType, name, expiresInSeconds }) => {
@@ -208,11 +210,19 @@ function settle(out, defined) {
 }
 
 /**
- * The events of a streamed Messages API reply; at its end, when it finished with thinking in it, the reply as it came but for thinking's
- * words (native).
- * @param {Response} res @param {any} sse @param {any} ProviderError
+ * Whether annai asked this model for its thinking summarized: a level of its map says so (provider-anthropic's Claude 5.5 entries). The
+ * words that come back are then a summary, not its reasoning. No spec, or no such level: a server's words are its reasoning, kept.
+ * @param {any} [spec]
  */
-async function* read(res, sse, ProviderError) {
+const summarized = (spec) => Object.values(spec?.model?.reasoning ?? {}).some((p) => /** @type {any} */ (p)?.thinking?.display === 'summarized');
+
+/**
+ * The events of a streamed Messages API reply; at its end, when it finished with thinking in it, the reply as it came, but for a summary's
+ * words (native).
+ * @param {Response} res @param {any} sse @param {any} ProviderError @param {any} [spec]
+ */
+async function* read(res, sse, ProviderError, spec) {
+  const summary = summarized(spec);
   /** @type {Map<number, any>} what each block holds so far, as the API sent it */
   const blocks = new Map();
   /** @type {Map<number, { json: string }>} a tool block's arguments so far */
@@ -250,7 +260,7 @@ async function* read(res, sse, ProviderError) {
       if (u) yield { type: 'usage', usage: usageOf(u, hour) };
     } else if (type === 'content_block_start') {
       const b = structuredClone(e.content_block ?? {});
-      if (b.type === 'thinking') b.thinking = ''; // never its words (the top)
+      if (summary && b.type === 'thinking') b.thinking = ''; // a summary's words are never kept (the top)
       blocks.set(e.index, b);
       if (b.type === 'tool_use' || b.type === 'server_tool_use') args.set(e.index, { json: '' });
       if (b.type === 'text' && b.text) yield { type: 'text', text: b.text };
@@ -268,7 +278,8 @@ async function* read(res, sse, ProviderError) {
         b.text = (b.text ?? '') + d.text;
         yield { type: 'text', text: d.text };
       } else if (d.type === 'thinking_delta') {
-        if (d.thinking) yield { type: 'reasoning_delta', text: d.thinking }; // a sign of life (the top)
+        if (!summary) b.thinking = (b.thinking ?? '') + d.thinking;
+        yield { type: 'reasoning_delta', text: d.thinking ?? '' }; // a sign of life, an empty one too (the top)
       } else if (d.type === 'signature_delta') {
         b.signature = (b.signature ?? '') + d.signature;
       } else if (d.type === 'input_json_delta') {
@@ -283,7 +294,9 @@ async function* read(res, sse, ProviderError) {
     } else if (type === 'content_block_stop') {
       const b = blocks.get(e.index);
       if (b?.type === 'tool_use' || b?.type === 'server_tool_use') b.input = parseArgs(args.get(e.index)?.json ?? '');
-      if (b?.type === 'tool_use') yield { type: 'tool_call', id: b.id, name: b.name, input: b.input };
+      if (b?.type === 'thinking') {
+        if (b.thinking) yield { type: 'reasoning', text: b.thinking };
+      } else if (b?.type === 'tool_use') yield { type: 'tool_call', id: b.id, name: b.name, input: b.input };
       else if (b?.type === 'server_tool_use') yield { type: 'provider', block: { type: 'server_tool_use', id: b.id, name: b.name, input: b.input } };
     } else if (type === 'message_delta') {
       if (e.delta?.stop_reason) stop = e.delta.stop_reason;
