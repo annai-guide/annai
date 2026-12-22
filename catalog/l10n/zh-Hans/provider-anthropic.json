@@ -8,7 +8,11 @@
     "provider.abilities.chat.models.1.providerTools.0.name": "Anthropic 网页搜索",
     "provider.abilities.chat.models.1.providerTools.1.name": "Anthropic 网页抓取",
     "provider.abilities.chat.models.2.providerTools.0.name": "Anthropic 网页搜索",
-    "provider.abilities.chat.models.2.providerTools.1.name": "Anthropic 网页抓取"
+    "provider.abilities.chat.models.2.providerTools.1.name": "Anthropic 网页抓取",
+    "provider.abilities.chat.models.3.providerTools.0.name": "Anthropic 网页搜索",
+    "provider.abilities.chat.models.3.providerTools.1.name": "Anthropic 网页抓取",
+    "provider.abilities.chat.models.4.providerTools.0.name": "Anthropic 网页搜索",
+    "provider.abilities.chat.models.4.providerTools.1.name": "Anthropic 网页抓取"
   },
   "messages": {}
 }

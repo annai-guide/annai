@@ -16,8 +16,11 @@ const use = (name, input = {}) => ({ type: 'tool_use', id: `toolu_${++n}`, name,
 const results = (body) => body.messages.at(-1).content.filter((/** @type {any} */ b) => b.type === 'tool_result');
 const DONE = () => [use('speak', { text: 'Saved.' }), use('sleep')];
 
-/** An answer whose link drops halfway through the last call's arguments, as a browser's read fails then. @param {Response} res */
-async function dropped(res) {
+/**
+ * An answer cut halfway through the last call's arguments: its read fails, as a browser's does when the link drops, or (closed) it just ends, as when
+ * something between closes it. @param {Response} res @param {boolean} closed
+ */
+async function dropped(res, closed) {
   const events = (await res.text()).split('\n\n');
   const at = events.flatMap((e, i) => (e.includes('input_json_delta') ? [i] : []));
   assert.ok(at.length > 20, 'its arguments came in pieces');
@@ -25,7 +28,7 @@ async function dropped(res) {
   let sent = false;
   const body = new ReadableStream({
     pull(c) {
-      if (sent) return c.error(new TypeError('network error'));
+      if (sent) return closed ? c.close() : c.error(new TypeError('network error'));
       sent = true;
       c.enqueue(bytes);
     },
@@ -35,31 +38,33 @@ async function dropped(res) {
 /** What was written, by path: each file's versions. @param {any} k @param {string[]} paths */
 const versions = async (k, paths) => Promise.all(paths.map(async (p) => (await k.ws.history(k.trip, p)).length));
 
-test('a link that drops in the middle of a long note writes nothing, nor runs the whole call before it: the reply is asked for again, and each file is written once', async (t) => {
-  useClock(t);
-  const claude = anthropicStandIn((body) => (results(body).length ? DONE()
-    : [use('write', { path: '/trip/notes/first.md', content: 'First.' }), use('write', { path: '/trip/notes/day.md', content: NOTE })]));
-  /** @type {(number)[]} what stood in the files when each request went */
-  const stood = [];
-  /** @type {any} */
-  let k = null;
-  const fetch = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
-    stood.push(...(await versions(k, ['/notes/first.md', '/notes/day.md'])));
-    const res = await claude.fetch(url, init);
-    return claude.bodies.length === 1 ? dropped(res) : res;
-  };
-  k = await agentKit([{ ability: AT }], { models: [CLAUDE], fetch });
-  k.agent.send('Save my Saturday.');
-  await idleAtOnce(k);
-  assert.equal(claude.bodies.length, 3, 'the cut one, the same again, and the step after the writes');
-  assert.deepEqual(stood, [0, 0, 0, 0, 1, 1], 'nothing was written before the reply came whole');
-  assert.equal(await k.ws.readText(k.trip, '/notes/day.md'), NOTE);
-  assert.deepEqual(await versions(k, ['/notes/first.md', '/notes/day.md']), [1, 1]);
-  assert.deepEqual((await k.events(['tool.call'])).map((/** @type {any} */ e) => e.data.name), ['write', 'write', 'speak', 'sleep']);
-  assert.ok(claude.bodies.every((b) => b.tools.every((/** @type {any} */ x) => x.eager_input_streaming === true)));
-  for (const b of claude.bodies) assert.deepEqual(b.tools, claude.bodies[0].tools, 'the tools never change inside the turn');
-  assert.deepEqual([claude.refused, k.notices], [[], []]);
-});
+for (const closed of [false, true]) {
+  test(`a reply cut in the middle of a long note (its stream ${closed ? 'just ends' : 'fails'}) writes nothing, nor runs the whole call before it: it is asked for again, and each file is written once`, async (t) => {
+    useClock(t);
+    const claude = anthropicStandIn((body) => (results(body).length ? DONE()
+      : [use('write', { path: '/trip/notes/first.md', content: 'First.' }), use('write', { path: '/trip/notes/day.md', content: NOTE })]));
+    /** @type {(number)[]} what stood in the files when each request went */
+    const stood = [];
+    /** @type {any} */
+    let k = null;
+    const fetch = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
+      stood.push(...(await versions(k, ['/notes/first.md', '/notes/day.md'])));
+      const res = await claude.fetch(url, init);
+      return claude.bodies.length === 1 ? dropped(res, closed) : res;
+    };
+    k = await agentKit([{ ability: AT }], { models: [CLAUDE], fetch });
+    k.agent.send('Save my Saturday.');
+    await idleAtOnce(k);
+    assert.equal(claude.bodies.length, 3, 'the cut one, the same again, and the step after the writes');
+    assert.deepEqual(stood, [0, 0, 0, 0, 1, 1], 'nothing was written before the reply came whole');
+    assert.equal(await k.ws.readText(k.trip, '/notes/day.md'), NOTE);
+    assert.deepEqual(await versions(k, ['/notes/first.md', '/notes/day.md']), [1, 1]);
+    assert.deepEqual((await k.events(['tool.call'])).map((/** @type {any} */ e) => e.data.name), ['write', 'write', 'speak', 'sleep']);
+    assert.ok(claude.bodies.every((b) => b.tools.every((/** @type {any} */ x) => x.eager_input_streaming === true)));
+    for (const b of claude.bodies) assert.deepEqual(b.tools, claude.bodies[0].tools, 'the tools never change inside the turn');
+    assert.deepEqual([claude.refused, k.notices], [[], []]);
+  });
+}
 
 for (const [stop, why] of [['max_tokens', "at the reply's limit"], ['tool_use', 'broken by the model itself']]) {
   test(`a call whose arguments end part-way, ${why}, isn't run: she reads why, and writes the note whole`, async (t) => {
