@@ -96,10 +96,7 @@ function cut(s) {
   /* en */ return `${kept}\n… ${s.length - kept.length} more characters were cut.`;
 }
 
-/**
- * The result of a call whose arguments are no object (cut short, broken, or a list), else null: it is never run, passed on or judged.
- * @param {string} name @param {unknown} input @returns {ToolOutput | null}
- */
+/** The refusal of a call whose arguments are no object (cut short, broken, a list), else null. */
 export const unreadable = (name, input) => (typeof input === 'object' && input !== null && !Array.isArray(input) ? null : { content: /* en */ `Error: the input for ${name} wasn't valid JSON.`, isError: true });
 
 /**

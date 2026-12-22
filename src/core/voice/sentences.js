@@ -1,9 +1,8 @@
 /**
  * Sentences as they stream in (spec §10.1). The text of speak arrives a piece at a time, read from
- * the tool call's half-finished arguments; Intl.Segmenter finds where sentences end. The segments
- * before the last one that holds a letter are complete (text so far ending "Hwy. 1" looks like two),
- * the rest once the text is. A rest longer than LONG with no end in sight is cut after its last
- * comma, so speaking can start sooner.
+ * the tool call's half-finished arguments; Intl.Segmenter finds where sentences end. Those before
+ * the last with a letter are complete (a text ending "Hwy. 1" looks like two), the rest once the text
+ * is. A rest longer than LONG is cut after its last comma, so speaking can start sooner.
  */
 export const LONG = 220;
 

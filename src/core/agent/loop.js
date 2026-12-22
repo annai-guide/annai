@@ -3437,7 +3437,7 @@ export class Agent {
     /** @type {import('./tools.js').ToolOutput} */
     let output;
     let ms = 0;
-    // Kokoro's output tools while Koe talks (plan decision 15); a broken call is no delivery.
+    // Kokoro's output tools while Koe talks (plan decision 15).
     const gated = tool && !off && !bad && !o.signal.aborted && this.#half.gate ? await this.#half.gate({ id: c.id, name: c.name, input, wake: o.wakeId }) : null;
     const toldBefore = this.#facts.told;
     if (c.name === 'tell_koe' || c.name === 'tell_kokoro' || gated?.told) this.#facts.told = true;
@@ -3448,7 +3448,7 @@ export class Agent {
     else if (gated) output = { content: gated.content, ...(gated.isError ? { isError: true } : {}) };
     else if (!tool) output = { content: /* en */ `Error: there is no tool called ${c.name}, or it is switched off.`, isError: true };
     else if (bad) {
-      // A line of it that had begun to play (it streams as written) stops here, written as cut above her retry, and she is told what they heard.
+      // Its line, if playing, is written cut above her retry, and she learns what was heard.
       const said = this.#utterances.has(c.id) ? await this.#cutSpeech(o.wakeId, this.#by) : '';
       output = said ? { ...bad, content: `${bad.content} They heard "${said}", so go on from there.` } : bad;
     }
