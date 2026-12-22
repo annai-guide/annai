@@ -327,10 +327,9 @@ sw.addEventListener('install', (event) => {
     // In development files change unstamped: any is taken.
     if (build !== BUILD && !DEV) throw new Error("shell.json isn't this version's yet");
     const words = (await wordsToCache()).map(wordsPath);
-    // This build's cache with no list of files (its install cut off) is made anew, a private tab in WebKit can't replace what it
-    // holds, and marked as a failed try from here, so that one cut off, or with no room for its record, is still known as one.
-    // Opened before any file is read from it: if Restart now's activate deletes it from here on, what goes in is lost with it, and
-    // the check at the end fails the install.
+    // This build's cache with no list of files (its install cut off) is made anew (a private tab in WebKit can't replace what it
+    // holds) and marked a failed try from the start, to stay known if cut off or out of room. Opened before any file is read from
+    // it: if Restart now's activate deletes it from here on, what goes in is lost with it, and the check at the end fails.
     const own = await recordOf(CACHE);
     if (!own?.files) await caches.delete(CACHE);
     const cache = await caches.open(CACHE);
@@ -366,8 +365,7 @@ sw.addEventListener('install', (event) => {
 const RECORD = '/shell-record.json';
 /** The pages of the shell: '/' and the .html files. */
 const PAGE = /(?:\/|\.html)$/;
-/** A shell cache's record, or none where it has none that reads as JSON. A failed read throws: only an answer says there is none, and
- * none makes this build's cache anew. @param {string} name */
+/** A shell cache's record, or none where it holds none in JSON. A failed read throws: only an answer says none. @param {string} name */
 async function recordOf(name) {
   return (await caches.match(RECORD, { cacheName: name }))?.json().catch(() => null);
 }
