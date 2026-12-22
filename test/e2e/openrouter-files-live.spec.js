@@ -83,7 +83,9 @@ test('OpenRouter for real: uploads on with their switch, Test deletes its photo,
     const model = { id: 'nano', provider: 'live', ability: 'chat', name: 'nano', providerId: 'openai/gpt-4.1-nano', input: ['text', 'image'], tools: true, contextWindow: null, maxOutput: null, prices: null, cacheTtls: [], reasoning: {}, tunables: {}, extraBody: {} };
     /** @type {string[]} */
     const bodies = [];
-    const watch = (/** @type {string} */ u, /** @type {any} */ i) => { if (u.endsWith('/chat/completions')) bodies.push(String(i.body)); return fetch(u, i); };
+    // annai sends OpenRouter's requests gzipped (call.js READS_GZIP).
+    const read = (/** @type {any} */ i) => (i.headers['content-encoding'] === 'gzip' ? new Response(new Blob([i.body]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : String(i.body));
+    const watch = async (/** @type {string} */ u, /** @type {any} */ i) => { if (u.endsWith('/chat/completions')) bodies.push(await read(i)); return fetch(u, i); };
     const request = { messages: [{ role: 'user', parts: [{ type: 'image', mediaType: 'image/webp', data, hash: 'live-sign' }, { type: 'text', text: 'What text does the picture say? Quote it exactly, and nothing else.' }] }], maxOutput: 100 };
     const first = await callOnce({ type, endpoint, model, key, request, uploads, fetch: watch });
     const second = await callOnce({ type, endpoint, model, key, request, uploads, fetch: watch });

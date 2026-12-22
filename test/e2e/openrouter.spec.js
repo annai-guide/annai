@@ -81,7 +81,7 @@ test("Sign in with OpenRouter makes one provider with one key: free chat models,
       if (req.method() !== 'OPTIONS') sent.push(req.headers());
       const body = req.method() === 'POST' ? req.postDataBuffer() : null;
       const res = await fetch(server.origin + new URL(req.url()).pathname, {
-        method: req.method(), headers: { 'content-type': req.headers()['content-type'] ?? 'text/plain' }, body: body ? new Uint8Array(body) : undefined,
+        method: req.method(), headers: { 'content-type': req.headers()['content-type'] ?? 'text/plain', ...(req.headers()['content-encoding'] ? { 'content-encoding': req.headers()['content-encoding'] } : {}) }, body: body ? new Uint8Array(body) : undefined,
       });
       return route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
     });

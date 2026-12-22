@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import http from 'node:http';
+import { gunzipSync } from 'node:zlib';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { ZipWriter } from '../../src/core/zip.js';
 import { deferred, resultFor } from '../fakes/anthropic-rules.js';
@@ -177,6 +178,8 @@ export async function buildAndSave(page) {
  * offers, is refused with 400 on a route it has, as a real server refuses it, and is neither served a reply nor kept
  * among the bodies. A request to an Anthropic Messages route that the real API refuses (a server tool left beside a client tool, with anything but
  * tool results after it) is kept among the bodies and answered 400, as the real API answers it.
+ * A gzipped request (annai's at the origins it knows read one: src/core/llm/call.js READS_GZIP) is read unpacked; requests has each request's headers,
+ * preflights too.
  * A reply may be a function of the request's body, for a reply that names what annai chose (a stored file's path, a trip's id).
  * @param {Record<string, Reply | Reply[]>} routes
  * @typedef {{ status: number, type: string, body: string | Buffer, delayMs?: number, until?: Promise<unknown> } | ((body: any) => { status: number, type: string, body: string | Buffer, delayMs?: number, until?: Promise<unknown> })} Reply
@@ -186,6 +189,8 @@ export async function startModelServer(routes) {
   const served = new Map();
   /** @type {Map<string, any[]>} */
   const received = new Map();
+  /** @type {{ method: string, path: string, headers: http.IncomingHttpHeaders }[]} */
+  const requests = [];
   const server = http.createServer((req, res) => {
     const cors = {
       'access-control-allow-origin': '*',
@@ -196,14 +201,16 @@ export async function startModelServer(routes) {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
     req.on('end', () => {
+      const path = new URL(req.url ?? '/', 'http://localhost').pathname;
+      requests.push({ method: String(req.method), path, headers: req.headers });
       if (req.method === 'OPTIONS') {
         res.writeHead(204, cors).end();
         return;
       }
-      const path = new URL(req.url ?? '/', 'http://localhost').pathname;
       const route = routes[path];
       if (req.method === 'POST') {
-        const raw = Buffer.concat(chunks);
+        const sent = Buffer.concat(chunks);
+        const raw = req.headers['content-encoding'] === 'gzip' ? gunzipSync(sent) : sent;
         /** @type {any} */
         let body = raw;
         try {
@@ -244,6 +251,7 @@ export async function startModelServer(routes) {
     origin: `http://127.0.0.1:${port}`,
     /** @param {string} path */
     bodies: (path) => received.get(path) ?? [],
+    requests,
     stop: () => new Promise((resolve) => { server.closeAllConnections?.(); server.close(() => resolve(undefined)); }),
   };
 }

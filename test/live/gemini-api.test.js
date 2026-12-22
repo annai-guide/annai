@@ -21,6 +21,7 @@ import { ensureBaseScopes } from '../../src/core/scopes.js';
 import { loadGemini, loadTypes, endpointOf, modelOf, tripFiles } from '../unit/gemini-kit.js';
 import { speechCall } from '../../src/core/llm/speech.js';
 import { pcm16, encodeWav } from '../../src/core/voice/pcm.js';
+import { bodyText } from '../fakes/body.js';
 
 const KEY = process.env.GEMINI_KEY ?? '';
 const skip = KEY ? false : 'GEMINI_KEY is not set';
@@ -37,7 +38,7 @@ const NOW = 'Now: Saturday 19 October 2026, 11:40, in Kyoto, near the station.';
 const sent = [];
 /** @type {import('../../src/core/llm/call.js').Fetch} */
 const fetching = (url, init) => {
-  sent.push(JSON.parse(String(init.body)));
+  sent.push(JSON.parse(bodyText(init)));
   return fetch(url, init);
 };
 

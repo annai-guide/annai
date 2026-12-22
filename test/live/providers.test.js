@@ -16,6 +16,7 @@ import { Workspace } from '../../src/core/workspace.js';
 import { ensureBaseScopes } from '../../src/core/scopes.js';
 import { toBase64 } from '../../src/core/bytes.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
+import { bodyText } from '../fakes/body.js';
 
 /** @param {(annai: any) => unknown} activate @returns {any} */
 function load(activate) {
@@ -116,7 +117,7 @@ for (const c of cases) {
       const uploads = await uploadsHere();
       /** @type {string[]} */
       const sent = [];
-      const watch = /** @type {any} */ ((/** @type {string} */ u, /** @type {any} */ i) => { if (u.endsWith('/chat/completions')) sent.push(String(i.body)); return fetch(u, i); });
+      const watch = /** @type {any} */ ((/** @type {string} */ u, /** @type {any} */ i) => { if (u.endsWith('/chat/completions')) sent.push(bodyText(i)); return fetch(u, i); });
       try {
         const byId = await callOnce({ type: orType, endpoint: ep, model: m, key: key ?? null, request: ask(data, 'image/webp', 'live-sign'), uploads, fetch: watch, firstOutputMs });
         t.diagnostic(`${providerId}: inline ${tokens(inline.usage)} prompt tokens ($${inline.usage.cost ?? '?'}), by id ${tokens(byId.usage)} ($${byId.usage.cost ?? '?'}); said inline ${JSON.stringify(inline.text.slice(0, 40))}, by id ${JSON.stringify(byId.text.slice(0, 40))}`);
