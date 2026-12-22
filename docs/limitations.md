@@ -1925,7 +1925,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A message with several photos carries them all for its turn and the next
 - **Kind:** known limitation.
-- **What the traveller sees:** photos sent together in one message all go in each request of Shiori's turn about them and of the next one, both halves: four at the default (256 KiB each, about 1.4 MB as sent) make requests the size that broke off on a car's mobile data (2026-11-21), so on a weak connection such a message can fail where one or two photos go through. Older photos are not sent again after that (photo-budget-next).
+- **What the traveller sees:** photos sent together in one message all go in each request of Shiori's turn about them and of the next one, both halves: four at the default (256 KiB each, about 1.4 MB as base64, about a quarter less where annai sends the request gzipped: Gemini, Anthropic, OpenRouter's chat) make requests near the size that broke off on a car's mobile data (2026-11-21), so on a weak connection such a message can fail where one or two photos go through. Older photos are not sent again after that (photo-budget-next).
 - **Why:** what the traveller just sent is what they ask about; stubbing some of it would hide part of the question, and a cap per message would refuse what they chose to send. Each photo is already small.
 - **Revisit when:** the trace shows messages of several photos failing on slow links; or the user says "cap the photos per message" or "send only the newest".
 - **Approved:** 2026-11-21, chief's decision C177 (not the user's words), with a README line saying what the traveller can do.
@@ -2219,7 +2219,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A large PDF goes whole in each request of its two turns
 - **Kind:** known limitation.
-- **What the traveller sees:** a PDF Shiori reads goes in each request of her turn about it and the next, then a stub naming its file (her read brings it back). A photo's copy is capped at 256 KiB; a PDF has no cap, so a 1 MB PDF read in a turn of four steps goes up four times at about 1.4 MB each, then in each request of the next turn, the size that broke off on a car's mobile data (2026-11-21). The trace's PDFs (sizes only): 6 written, 80 KB to 2.0 MB, median 139 KB.
+- **What the traveller sees:** a PDF Shiori reads goes in each request of her turn about it and the next, then a stub naming its file (her read brings it back). A photo's copy is capped at 256 KiB; a PDF has no cap, so a 1 MB PDF read in a turn of four steps goes up four times at about 1.4 MB each (about a quarter less where annai sends the request gzipped: Gemini, Anthropic, OpenRouter's chat), then in each request of the next turn, near the size that broke off on a car's mobile data (2026-11-21). The trace's PDFs (sizes only): 6 written, 80 KB to 2.0 MB, median 139 KB.
 - **Why:** most PDFs are small, and the window already took a PDF from every request down to two turns; a smaller form needs a design (a large PDF sent as its reading's words, which a model that reads PDFs then reads less well).
 - **Revisit when:** a trace shows a large PDF's turn failing on a weak link.
 - **Approved:** 2026-11-26, the user picked "Accept, with a README line" (U116, through chief's dialog). It narrows their words of 2026-10-19, "we are an agent on the go possibly with spotty internet. thus we shall make these optimizations when possible", for large PDFs. Its words changed to what is built on 2026-11-26: the request size went (U141).
