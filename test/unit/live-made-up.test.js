@@ -1,0 +1,224 @@
+// With Koe · Live, Koe can make up a lookup's answer while the lookup still runs: her turn opens as a note of Kokoro's, `<from_kokoro id="…">`, though none went in (real Gemini 3.8 Live, 2026-12-21: 5 of 473
+// runs, all in that form, 4 with the conversation's real id). It is no answer (live.js #on): not said, not shown, not kept, and the line waits for one. The same form on a note that did come, or on the
+// answer of a call of hers, is told as before (6 seen). The goal: the user, 2026-11-21, "live voice does not work consistently". Each test fails without the rule but those marked (a pin). Lines are synthetic.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { until, idleAtOnce } from './agent-kit.js';
+import { liveKit, tone, got, soon, sleep, say } from './koe-live-kit.js';
+import { asks, notesIn, silences, tell, words, wait, NOTE, FOR_USER, SAID } from './live-flight-kit.js';
+
+const ASK = 'Is the fuel station open?';
+const LINE = 'What did you find?';
+const FALSE = 'It is closed until Wednesday.';
+const inForm = (/** @type {string} */ text, id = 'x') => `<from_kokoro id="${id}">${text}</from_kokoro>`;
+/** Her made-up note, a word a piece with its sound, as real ones came: `<from_kokoro ` first, or with its id; one said the words again after the pair. */
+const MADE_UP = { said: `${inForm(FALSE)}${FALSE}`, audio: tone(2.4) };
+/** She asks Kokoro, who works until release(). */
+const ASKS = { said: 'Let me check.', audio: tone(0.2), tool: { name: 'tell_kokoro', args: { text: ASK } } };
+/** Her own lookup, whose answer she speaks after. */
+const LOOKS = { said: 'Let me look.', audio: tone(0.2), tool: { name: 'list', args: { path: '/trip/' } } };
+const TOLD = { said: SAID, audio: tone(0.2) };
+const setups = (/** @type {any} */ k) => got(k, 'setup').length;
+
+/** @param {any[]} turns @param {any} [o] */
+async function kit(turns, o = {}) {
+  /** @type {() => void} */
+  let release = () => {};
+  const go = new Promise((r) => { release = () => r(undefined); });
+  const note = { toolCalls: [{ name: 'tell_koe', input: { text: NOTE, for_user: FOR_USER } }, { name: 'sleep', input: {} }] };
+  const k = await liveKit(turns, {
+    kokoro: [{ rules: [{ match: 'Koe (asks|notes)', times: 1, reply: o.nothing ? sleep : note }, { match: '.', reply: sleep }] }],
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') await go; }, ...o,
+  });
+  await k.voice.unlock();
+  /** @type {string[]} her words as the bubble shows them */
+  const bubble = [];
+  const { c } = /** @type {any} */ (k.agent.live);
+  const { saying } = c;
+  c.saying = (/** @type {string} */ x) => {
+    bubble.push(x);
+    return saying?.(x);
+  };
+  return { k, release, bubble };
+}
+/** Her made-up turn has come and ended, and nothing of it was said, shown or kept. @param {any} k @param {string[]} bubble @param {number} ended turns ended before it */
+async function madeUpPassed(k, bubble, ended) {
+  await until(() => k.server.ended() > ended, 10_000);
+  await wait(200);
+  assert.ok(!(await words(k)).some((x) => x.includes('closed')), 'not kept');
+  assert.ok(!bubble.some((x) => x.includes('closed')), 'not shown');
+}
+
+for (const spoken of [false, true]) {
+  test(`Kokoro still looks and she answers ${spoken ? 'a question asked aloud' : 'a typed line'} with a made-up note: nothing of it is said, shown or kept, and Kokoro's real note goes in as it comes and is told`, async () => {
+    const heard = spoken ? { heard: 'Where can I eat?' } : {};
+    const { k, release, bubble } = await kit([ASKS, { ...MADE_UP, ...heard }, TOLD]);
+    try {
+      k.agent.send(ASK);
+      await until(() => k.agent.kokoroWorking && k.server.ended() === 1, 10_000);
+      await idleAtOnce({ agent: k.agent.live }, 5000);
+      const played = k.platform.streams.length;
+      if (spoken) {
+        k.agent.tap();
+        await until(() => k.agent.live.listening, 5000);
+        await say(k, 'where-eat');
+      } else k.agent.send(LINE);
+      await madeUpPassed(k, bubble, 1);
+      assert.equal(k.platform.streams.length, played, 'no sound of it played');
+      if (spoken) {
+        await soon(async () => (await k.events(['heard'])).length === 1, 5000);
+        assert.equal((await k.events(['heard']))[0].data.dismissed, undefined, 'the question is kept as asked, not set aside as talk that was not for her');
+      }
+      // Past the 8-second rule (1 s on this clock): Kokoro still works, so the wait goes on.
+      await wait(1500);
+      assert.deepEqual(asks(k), [], 'nothing asked while Kokoro works');
+      assert.equal(notesIn(k).length, 0);
+      release();
+      const t0 = Date.now();
+      await soon(async () => notesIn(k).length === 1, 10_000);
+      assert.ok(Date.now() - t0 < 900, `the note went in ${Date.now() - t0} ms after Kokoro ended, not behind the line's wait`);
+      await soon(async () => (await words(k)).includes(SAID), 10_000);
+      await wait(1500);
+      assert.deepEqual(await words(k), ['Let me check.', SAID]);
+      assert.deepEqual([asks(k), await silences(k), setups(k)], [[], [], 1], 'the same session, nothing asked again');
+    } finally {
+      release();
+      await k.done();
+    }
+  });
+}
+
+test('she answers a typed line with a made-up note and nothing else comes: she is asked again in the same session after the 8-second rule, and her answer is told', async () => {
+  const { k, release, bubble } = await kit([MADE_UP, { said: 'I have not looked yet.', audio: tone(0.2) }]);
+  try {
+    k.agent.send(LINE);
+    await madeUpPassed(k, bubble, 0);
+    await soon(async () => (await words(k)).length > 0, 10_000);
+    assert.deepEqual(await words(k), ['I have not looked yet.']);
+    assert.equal(asks(k).length, 1);
+    assert.match(asks(k)[0], /answer them aloud/);
+    assert.equal(setups(k), 1, 'no fresh session');
+  } finally {
+    release();
+    await k.done();
+  }
+});
+
+test('she makes up a note, is asked again and makes up another: as a session silent twice, it is let go once, and nothing of either is said', async () => {
+  const { k, release, bubble } = await kit([MADE_UP]);
+  try {
+    k.agent.send(LINE);
+    await madeUpPassed(k, bubble, 1);
+    await until(() => k.agent.live.state === 'closed', 10_000);
+    assert.equal((await silences(k)).length, 2);
+    assert.equal(setups(k), 1);
+    assert.ok(!(await words(k)).some((x) => x.includes('closed')));
+  } finally {
+    release();
+    await k.done();
+  }
+});
+
+test("she answers a typed line with a made-up note and the page goes out of view: the line's card, as nothing has answered it", async () => {
+  const { k, release, bubble } = await kit([ASKS, MADE_UP]);
+  try {
+    k.agent.send(ASK);
+    await until(() => k.agent.kokoroWorking && k.server.ended() === 1, 10_000);
+    await idleAtOnce({ agent: k.agent.live }, 5000);
+    k.agent.send(LINE);
+    await madeUpPassed(k, bubble, 1);
+    /** @type {any} */ (globalThis).document = { visibilityState: 'hidden' };
+    k.agent.hush('away');
+    assert.deepEqual(k.notices.map((/** @type {any} */ n) => n.body), ['If no answer comes, send your message again.']);
+  } finally {
+    delete /** @type {any} */ (globalThis).document;
+    release();
+    await k.done();
+  }
+});
+
+test("her own lookup still runs and she answers a typed line with a made-up note: only the lookup's answer is told, in the form of a note too", async () => {
+  // What she says after the lookup's answer comes by itself, as real Gemini's does: here 1.5 s after the made-up turn, inside the 8-second rule (4 s on this clock).
+  const { k, release, bubble } = await kit([LOOKS, { ...MADE_UP, andThen: true }, { said: inForm('Two files.'), audio: tone(0.2), delayMs: 1500 }, { said: 'Again.', audio: tone(0.2) }], { agent: { secondMs: 500 } });
+  const { c } = /** @type {any} */ (k.agent.live);
+  const call = c.koe.liveCall.bind(c.koe);
+  /** @type {() => void} */
+  let open = () => {};
+  const gate = new Promise((r) => { open = () => r(undefined); });
+  c.koe.liveCall = async (/** @type {any[]} */ ...a) => {
+    await gate;
+    return call(...a);
+  };
+  try {
+    k.agent.send(ASK);
+    await soon(async () => (await words(k)).includes('Let me look.'), 10_000);
+    k.agent.send(LINE);
+    await madeUpPassed(k, bubble, 1);
+    open();
+    await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+    await soon(async () => (await words(k)).includes('Two files.'), 10_000);
+    await wait(1500);
+    assert.deepEqual(await words(k), ['Let me look.', 'Two files.']);
+    assert.deepEqual([asks(k), setups(k)], [[], 1]);
+  } finally {
+    open();
+    release();
+    await k.done();
+  }
+});
+
+// What is true stays hers. The form she echoes it in changes nothing: a note that went in (for the traveller, or for her alone), the ask once more for one, and what she says after a call.
+for (const [what, turns, drive, asked] of /** @type {[string, any[], (k: any) => unknown, number][]} */ ([
+  ["Kokoro's note for the traveller", [{ said: inForm(SAID), audio: tone(0.6) }], tell, 0],
+  ["Kokoro's note for her", [{ said: inForm(SAID), audio: tone(0.6) }], (k) => k.agent.live.note('The fuel station ahead is open until ten tonight.', 'append'), 0],
+  ["Kokoro's immediate note", [{ said: inForm(SAID), audio: tone(0.6) }], (k) => k.agent.channel.send('kokoro', NOTE, 'immediate', 'tool', undefined, undefined, FOR_USER), 0],
+  ['the ask once more for a note', [{ said: 'silent', audio: tone(0.2) }, { said: inForm(SAID), audio: tone(0.6) }], tell, 1],
+])) {
+  test(`her reply to ${what}, in the form of a note, is told, once (a pin)`, async () => {
+    const { k, release } = await kit([...turns, { said: 'Again.', audio: tone(0.2) }]);
+    try {
+      drive(k);
+      await soon(async () => (await words(k)).includes(SAID), 10_000);
+      await wait(1500);
+      assert.deepEqual((await words(k)).filter((x) => x !== 'silent'), [SAID]);
+      assert.equal(asks(k).length, asked);
+      assert.equal(notesIn(k).length, 1);
+    } finally {
+      release();
+      await k.done();
+    }
+  });
+}
+
+test('what she says after her lookup, in the form of a note, is told, once (a pin)', async () => {
+  const { k, release } = await kit([{ ...LOOKS, andThen: true }, { said: inForm('Two files.'), audio: tone(0.6), delayMs: 300 }, { said: 'Again.', audio: tone(0.2) }]);
+  try {
+    k.agent.send(ASK);
+    await soon(async () => (await words(k)).includes('Two files.'), 10_000);
+    await wait(1500);
+    assert.deepEqual(await words(k), ['Let me look.', 'Two files.']);
+    assert.deepEqual(asks(k), []);
+  } finally {
+    release();
+    await k.done();
+  }
+});
+
+// Her sound waits for her first word, so it alone ends no wait until her turn does: the wait must be there to keep when the words turn out made up. A turn of sound alone (real: "Mm-hm.", 3 of 48 turns had no
+// transcript) still answers as it ends, as before: the ask again is not taken as failed.
+test('asked again after calls alone, she answers with sound and no words: the wait ends with her turn, and the session stays (a pin)', async () => {
+  const { k, release } = await kit([{ heard: 'Thanks!', tool: { name: 'already_told', args: {} } }, { audio: tone(0.4) }]);
+  try {
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await say(k, 'where-eat');
+    await soon(async () => asks(k).length === 1, 10_000);
+    await wait(2500);
+    assert.equal(k.agent.live.state, 'open');
+    assert.equal((await silences(k)).length, 1, 'silent once');
+    assert.equal(setups(k), 1);
+  } finally {
+    release();
+    await k.done();
+  }
+});

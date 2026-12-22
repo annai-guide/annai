@@ -62,6 +62,8 @@ const ASKED = ['tap', 'typed'];
 const ASLEEP = ['tap', 'sleep'];
 /** The ask once more, as a text Koe's (§6.8), in annai's words. */
 const CUE = `[annai] ${escapeTags(JSON.stringify(NOTE_UNSAID))}`;
+/** How a note of Kokoro's opens (wrapNote). */
+const NOTE = '<from_kokoro';
 /** The ask again when the user's turn got no sound and no word, only calls (the watchdog). */
 /* en */ const UNANSWERED = `[annai] ${escapeTags(JSON.stringify('Nothing you did reached the user after what they said last: answer them aloud.'))}`;
 /** Tools that pass a note on to the user, as words do, or settle it as passed on. */
@@ -225,7 +227,7 @@ export class LiveKoe {
   #pauseMs = 700;
   /**
    * Waiting for an answer: to a text turn's words, or the user's turn (null); '': what she says after a call she speaks after, which no input put in. Only a
-   * turn of hers begun after the input went in answers it (#answers). strict: only sound, a word, or a card or question shown
+   * turn of hers begun after the input went in answers it (#answers). strict: only a word, sound at its turn's end, or a card or question shown
    * answers (the user's turn, and annai's ask again); tools: tool calls came, and nothing else yet (the user's turn is then asked again at SILENT_S);
    * told: annai's own lines in that text, sent again where a fresh session gets it again; more: what she says after a call she speaks after,
    * answered aloud (#tool): nothing new goes in until it comes (#idle); cue: the text is annai's ask once more, so silence on it ends in annai saying them;
@@ -1456,7 +1458,7 @@ export class LiveKoe {
   }
 
   /**
-   * A text turn, which Koe answers; cut: it cuts Koe off, heard this far; strict: only sound, a word, a card or a question answers it;
+   * A text turn, which Koe answers; cut: it cuts Koe off, heard this far; strict: only a word, sound at its turn's end, a card or a question answers it;
    * told: the lines in it that are annai's own (a reminder, a cue), which the log holds none of: What each half sees shows them.
    * @param {string} text @param {{ playedMs?: number }} [cut] @param {boolean} [strict] @param {string[]} [told]
    */
@@ -1657,6 +1659,14 @@ export class LiveKoe {
     if (e.type === 'turn' && e.end === 'interrupted' && !this.#t) return; // nothing of hers is open: it cuts nothing and answers nothing
     // Her sound, words or tool calls are an exchange; what was heard, and turn edges, are not.
     if (e.type === 'audio' || e.type === 'tool' || (e.type === 'said' && realWord(e.text))) this.#poke();
+    // She opens as a note of Kokoro's (the tag comes whole, with her first sound), but what is due is no note's answer (cue: the ask for one) nor a call's (more): made up, whatever its id (spec §10.8).
+    // Her turn has no word then, so none of it is heard or kept, and it answers nothing: what waits goes in, else she is asked again (#silent).
+    const due = this.#due;
+    const t = this.#t;
+    if (e.type === 'said' && e.text.includes(NOTE) && t && due && !due.more && !due.cue && !due.text?.includes(NOTE)) {
+      t.before = t.tools = due.tools = true;
+      t.said = '<!--'; // cleanSaid drops all after it
+    }
     if (this.#answers(e)) {
       this.#answer(undefined); // it answers
       this.#asked = this.#rescued = false;
@@ -1731,7 +1741,7 @@ export class LiveKoe {
   }
 
   /**
-   * Whether it answers: a text turn, anything; the user's, sound or a word, a card or question shown (#tool), or an empty turn (not
+   * Whether it answers: a text turn, anything but sound before its turn's end; the user's, a word, sound at its turn's end, a card or question shown (#tool), or an empty turn (not
    * meant for Shiori), never other tool calls alone (already_told left a "yes" in silence). Only a turn of hers begun after the input went in answers it.
    * @param {import('../llm/contract.js').LiveEvent} e
    */
@@ -1741,14 +1751,14 @@ export class LiveKoe {
     // calls or end alike, however late a slow link brings them; its wait goes on until a turn begun since answers it, or runs out (#silent). Words go where #on
     // puts them: into the open turn, or the one just ended (#trail).
     if ((this.#t ?? (e.type === 'said' ? this.#trail : null))?.before) return false;
-    if (e.type === 'audio' || (e.type === 'said' && realWord(e.text))) return true;
+    if (e.type === 'said' && realWord(e.text)) return true;
     if (e.type !== 'tool' && e.type !== 'turn') return false;
     // The cut of the turn before (an interrupted is never a reply to what went in), or the end of a turn that goes on (a provider that never says
     // all made): never her answer.
     if (e.type === 'turn' && (e.end === 'interrupted' || this.#t?.goesOn)) return false;
     if (!due?.strict) return true;
     if (e.type === 'tool') due.tools = true;
-    return e.type === 'turn' && !due.tools && due.text === null;
+    return e.type === 'turn' && (Boolean(this.#t?.bytes) || (!due.tools && due.text === null));
   }
 
   /** Koe's first real word: what was heard is written, and its voice starts (decision 11), once the user may have stopped. @param {Turn} t */
