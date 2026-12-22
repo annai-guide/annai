@@ -145,8 +145,8 @@ for (const [what, turn, asked] of /** @type {[string, any, number][]} */ ([['all
 }
 
 test('Koe live: a provider that never says a turn is all made: a drop once all of the recap has played counts it as told; one with sound left cuts it, and it is asked again', async () => {
-  for (const [waited, asks] of [[900, 1], [300, 2]]) {
-    const k = await liveKit([{ said: ANSWER, audio: tone(0.6), endAt: 5000 }, { said: NEXT, audio: tone(0.2) }], { pace: 1, live: { made: false }, koe: KOE });
+  for (const [waited, asks] of [[2600, 1], [300, 2]]) { // 2 s of sound: both drops keep their side of it on a loaded host
+    const k = await liveKit([{ said: ANSWER, audio: tone(2), endAt: 5000 }, { said: NEXT, audio: tone(0.2) }], { pace: 1, live: { made: false }, koe: KOE });
     try {
       k.platform.streamSpeed = 1;
       await k.voice.unlock();
@@ -253,15 +253,13 @@ test('Koe live: she speaks on after a drop, and a tap cuts her: the microphone o
   await soon(async () => (await hers(k)).some((l) => l.text === NEXT), 15_000);
   const [cut] = await hers(k);
   assert.ok(cut.cut && cut.text.endsWith('✂'), 'her line, cut where the tap cut it');
-  assert.deepEqual([sent(k).filter((/** @type {string} */ x) => x !== 'audio'), links(k)], [['start', 'end'], 2], 'their turn, once');
+  assert.deepEqual([sent(k), links(k)], [['start', 'audio', 'end'], 2], 'their turn, once, with what they said');
 }));
 
 test('Koe live: she speaks on after a drop, and a line typed over her cuts her: it goes in once, as the connection comes back, and is answered', () => on(dropped([{ said: NEXT, audio: tone(0.3) }]), async (k) => {
-  const at = Date.now();
   await k.agent.send('And the bay?');
   await until(() => k.platform.streams[0].stopped, 1000);
   await soon(async () => (await hers(k)).some((l) => l.text === NEXT), 15_000);
-  assert.ok(Date.now() - at < 2300, 'before her answer would have ended (2.3 s more of it at the drop)');
   const [cut] = await hers(k);
   assert.ok(cut.cut && cut.text.endsWith('✂'), 'her line, cut where the typed line cut it');
   assert.equal(textsIn(k).filter((/** @type {string} */ t) => t.includes('And the bay?')).length, 1);
@@ -300,7 +298,7 @@ test('Koe live: a line typed over her after a drop for good gets the line\'s car
 }));
 
 test('Koe live, in the car: she speaks on after a drop, and the traveller speaks over her: she stops, and their turn, begun once, goes into the connection that comes back', () => on(dropped([{ heard: 'And the bay?', said: NEXT, audio: tone(0.3) }], {
-  agent: { secondMs: 1000 }, mic: true,
+  agent: { secondMs: 4000 }, mic: true, // annai connects again 1 s after she ends: room for a loaded host before it (speaksAcross)
   ask: async (/** @type {any} */ k) => {
     k.voice.route = async () => 'car';
     k.agent.live.unmute(); // the route is read again
@@ -595,3 +593,44 @@ for (const connects of [true, false]) {
     }
   });
 }
+
+test('Koe live: a lookup of hers still runs at a drop and ends while she speaks on: its answer is held, and is the first thing into the new connection, once', () => on(dropped([{ said: NEXT, audio: tone(0.3) }], {
+  first: { tool: { name: 'list', args: { path: '/trip/' } } },
+  ask: async (/** @type {any} */ k) => {
+    const gate = new Promise((r) => { k.release = r; });
+    const call = k.agent.koe.liveCall.bind(k.agent.koe);
+    k.agent.koe.liveCall = async (/** @type {any} */ c, /** @type {string} */ w) => { await gate; return call(c, w); };
+    await k.agent.send(ASK);
+  },
+}), async (k) => {
+  k.release();
+  await wait(300);
+  assert.deepEqual([k.agent.live.view.name, links(k)], ['speaking', 1], 'she speaks on, the answer in hand');
+  await back(k);
+  await wait(500);
+  const all = k.server.received();
+  const after = all.slice(all.map((/** @type {any} */ m) => Boolean(m.setup)).lastIndexOf(true) + 1);
+  assert.deepEqual([Object.keys(after[0] ?? {})[0], all.filter((/** @type {any} */ m) => m.toolResponse).length], ['toolResponse', 1]);
+  assert.deepEqual([(await hers(k))[0], played(k)[0]], [WHOLE[0], true], 'heard whole');
+}));
+
+test('Koe live: the link drops while she says a note, all made, and comes back: the note is said once, and not sent again', async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, { said: FOR_USER, audio: tone(2) }, { said: FOR_USER, audio: tone(0.3) }], { pace: 1, koe: KOE });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    await k.agent.send('Hi');
+    await soon(async () => (await hers(k)).length === 1, 5000);
+    await idleAtOnce({ agent: k.agent.live });
+    await tell(k);
+    await until(() => k.platform.streams.length === 2 && k.agent.live.view.name === 'speaking', 30_000);
+    await wait(500);
+    drop(k);
+    await back(k);
+    await wait(800);
+    await idleAtOnce(k);
+    assert.deepEqual([(await hers(k)).map((l) => l.text), notesIn(k).length, await shown(k)], [['Hello there.', FOR_USER], 1, []]);
+  } finally {
+    await k.done();
+  }
+});

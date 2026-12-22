@@ -70,9 +70,9 @@ for (const [name, drops] of /** @type {[string, boolean][]} */ ([['the link drop
   });
 }
 
-// The same moment with the recap asked aloud: the drop's cut writes it and finds the session "at rest" (the dead connection is still in place as it is written), so what she was given is
-// let go as told. She never says it, and the resume does not ask it again.
-test('Koe live, the recap waiting behind annai\'s voice at a drop: she says it, or is asked it again', async () => {
+// The same moment with the recap asked aloud. Before live-made-next, the drop's cut wrote it and found the session "at rest" (the dead connection still in place as it was written),
+// so what she was given was let go as told: she never said it, and the resume did not ask it again.
+test('Koe live, the recap waiting behind annai\'s voice at a drop: she says it, once, and is asked it once', async () => {
   const k = await liveKit([{ said: 'Hello.', audio: tone(0.1) }, { said: ANSWER, audio: tone(0.6), delayMs: 300 }, { said: ANSWER, audio: tone(0.3) }], { pace: 0, voice: { playMs: 1500 }, koe: { type: [asleep, asleep, asleep] } });
   try {
     k.platform.streamSpeed = 1;
@@ -91,8 +91,8 @@ test('Koe live, the recap waiting behind annai\'s voice at a drop: she says it, 
     await reminder;
     await wait(1500);
     await idleAtOnce(k);
-    const told = (await hers(k)).slice(1);
-    assert.ok(told.some((l) => l.voice), `the traveller heard the recap (written but not said: ${told.filter((l) => !l.voice).length}, asked: ${textsIn(k).filter((t) => t.includes('Tell the recap')).length})`);
+    assert.deepEqual((await hers(k)).slice(1), HEARD, 'the traveller heard the recap, once');
+    assert.equal(textsIn(k).filter((t) => t.includes('Tell the recap')).length, 1, 'asked once');
   } finally {
     await k.done();
   }

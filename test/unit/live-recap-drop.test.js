@@ -1,8 +1,8 @@
 // A wake the live session was given to say with nothing owed (the recap asked aloud, a watch with no reminder) and a drop the session comes back from (the Deferred entry "A drop the
 // live session comes back from loses the rest of a recap Koe was saying", which this change closes; spec §10.8, Closing and Going on). What she was given is let go when the session
-// is at rest (live.js #given, #rest). The drop took her answer with it, and a resume after a drop in her answer says nothing by itself (real Gemini 3.8 Live, 2026-11-30), so a resume
+// is at rest (live.js #given, #rest). The drop took her answer, still arriving, with it, and a resume after a drop in her answer says nothing by itself (real Gemini 3.8 Live, 2026-11-30), so a resume
 // that finds the session at rest has what she was given go in again from its start, as after the page was out of view; anything else due decides as with no drop (the entry's own
-// rule). What this file tests: what the branch changes: a drop in her answer (the recap, a watch with no reminder, two drops in a row, a watch she owes a reminder
+// rule). What this file tests: what the branch changes: a drop in her answer while it is still arriving (the recap, a watch with no reminder, two drops in a row, a watch she owes a reminder
 // for with the recap in one text, a resume the provider refuses), a drop for good in the quiet tail of a line heard whole (it hands nothing on now: it narrows C332), and a GoAway; what stays as it was (an owed reminder alone, the wake's
 // own text still due, a call of hers running or the wait for what she says after its answer, the recap said whole and the session at rest, the quiet tail of a line heard whole at a
 // drop that comes back, the same with a line due, a tap during the reconnect); a line typed or spoken while the session connects again (answered, the recap not asked again; a tap or Start
@@ -346,9 +346,9 @@ test('Koe live: the session drops while she says the recap asked aloud, and the 
 // The kind of the known limitation "With Koe · Realtime, a recap Koe has just said can be told a second time when the live session closes before it has come to rest" (C332), at a resume: OpenAI
 // Realtime answers one response at a time, so a line typed while she says the recap is answered after it, whole; the drop in that answer takes it with it, the resume finds
 // the session at rest, and the recap goes in again: told once more, as a close there hands it on. Never more than once more.
-// Her answer to the line is 9 s long, so that the stand-in (0.4 of real time: 3.6 s) is still making it as the link drops, about 2.6 s after it began: one all made is said to its end.
+// Her answer to the line is 12 s long, so that the stand-in (0.4 of real time: 4.8 s) is still making it as the link drops, about 2.6 s after it began: one all made is said to its end.
 test('OpenAI Realtime: the session says the recap asked aloud whole, a line typed meanwhile is answered next, and the session drops in that answer and comes back: the recap is told once more, never twice', async () => {
-  const k = await liveKit([{ said: SAID, audio: tone(3) }, { said: 'Yes, until ten tonight, and the line is short.', audio: tone(9) }, { said: AGAIN, audio: tone(0.3) }, { said: 'Fine.', audio: tone(0.2) }], { pace: 0.4, live: { type: 'openai-realtime' }, koe: { type: [asleep, asleep, asleep] } });
+  const k = await liveKit([{ said: SAID, audio: tone(3) }, { said: 'Yes, until ten tonight, and the line is short.', audio: tone(12) }, { said: AGAIN, audio: tone(0.3) }, { said: 'Fine.', audio: tone(0.2) }], { pace: 0.4, live: { type: 'openai-realtime' }, koe: { type: [asleep, asleep, asleep] } });
   try {
     const seen = handedOn(k);
     k.platform.streamSpeed = 1;
