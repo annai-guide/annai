@@ -3448,15 +3448,9 @@ export class Agent {
     else if (gated) output = { content: gated.content, ...(gated.isError ? { isError: true } : {}) };
     else if (!tool) output = { content: /* en */ `Error: there is no tool called ${c.name}, or it is switched off.`, isError: true };
     else if (bad) {
-      // Its line, if playing, is written cut above her retry, and she learns what was heard. Cut by a tap, she listens, as after a whole line.
-      const begun = this.#utterances.has(c.id);
-      const said = begun ? await this.#cutSpeech(o.wakeId, this.#by) : '';
+      // Its line, if playing, is written cut above her retry, and she learns what was heard.
+      const said = this.#utterances.has(c.id) ? await this.#cutSpeech(o.wakeId, this.#by) : '';
       output = said ? { ...bad, content: `${bad.content} They heard "${said}", so go on from there.` } : bad;
-      if (begun && this.#cut) {
-        const call = { id: c.id, wake: o.wakeId, signal: o.signal }, { silenceSeconds: s } = await /** @type {any} */ (this.voice).settings();
-        const got = await this.#answer(`${bad.content} ${spokenText(/** @type {any} */ ({ cut: true, heard: said }))}`, await this.#listenFor(call, 'wait', s), call, /* en */ `Heard nothing (${s} seconds).`);
-        output = { ...(typeof got === 'string' ? { content: got } : got), isError: true };
-      }
     }
     else if (o.awake) output = { content: o.awake };
     else if (o.unsent) output = { content: UNSENT, isError: true };
