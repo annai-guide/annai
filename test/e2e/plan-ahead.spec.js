@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved, modelSetUp, koeSetUp, goToHash, userLines, breakOpen, catchAgent, fakeWakeLock, screenHeld, onMobileData, startServer, allFiles, pressStop } from './helpers.js';
+import { openApp, FIRST_DRAW, waitForServiceWorker, startModelServer, addProvider, anthropicToolReply, writeRecords, writeEvent, happeningTrip, openTalk, pickProvider, savedBy, leaveSaved, modelSetUp, koeSetUp, goToHash, userLines, breakOpen, catchAgent, fakeWakeLock, screenHeld, onMobileData, startServer, allFiles, pressStop } from './helpers.js';
 import { readFileSync } from 'node:fs';
 import { startRealtimeServer } from '../fakes/realtime-server.js';
 import { encodeWav } from '../../src/core/voice/pcm.js';
@@ -285,7 +285,7 @@ test("before any tap after annai starts, a spot's piece shows on its card, silen
     });
     await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
     await page.reload();
-    await expect(page.locator('.live-chip')).toHaveText(/^GPS on/);
+    await expect(page.locator('.live-chip')).toHaveText(/^GPS on/, FIRST_DRAW);
     await expect(page.locator('.next-line')).toHaveText('Next: 12:05 Kestrel Bridge');
     // Inside Kestrel Bridge's circle: its card, silent.
     await goTo(page, context, { ...south(9300) });
@@ -345,7 +345,7 @@ test("the Itinerary open while the car drives draws its marks as pieces are made
     });
     await page.goto(`/#/trip/${encodeURIComponent(trip)}/plan`);
     await page.reload();
-    await expect(page.locator('.live-chip')).toHaveText(/^GPS on/);
+    await expect(page.locator('.live-chip')).toHaveText(/^GPS on/, FIRST_DRAW);
     const day = page.getByRole('tabpanel');
     await expect(day.locator('.piece-line')).toHaveCount(3);
     await expect(day.locator('.not-heard')).toHaveCount(0);
@@ -403,7 +403,7 @@ test("Trips' card for a happening trip goes on from a spot as its piece is made,
     await expect(next).toHaveText('Next: 12:15 Gull Point');
     // A cold start: home is drawn before live mode (not awaited at boot) has read the plan and recalled that Kestrel Bridge's piece was made, and goes on from it once it has.
     await page.reload();
-    await expect(next).toHaveText('Next: 12:15 Gull Point');
+    await expect(next).toHaveText('Next: 12:15 Gull Point', FIRST_DRAW);
   } finally {
     await server.stop();
   }
@@ -452,7 +452,7 @@ test("the Itinerary open while the phone is locked and unlocked inside a spot's 
     });
     await page.goto(`/#/trip/${encodeURIComponent(trip)}/plan`);
     await page.reload();
-    await expect(page.locator('.live-chip')).toHaveText(/^GPS on/);
+    await expect(page.locator('.live-chip')).toHaveText(/^GPS on/, FIRST_DRAW);
     const day = page.getByRole('tabpanel');
     await expect(day.locator('.piece-line')).toHaveCount(2);
     // A tap in annai lets it play sound. The phone locks; the car comes within Kestrel Bridge's circle meanwhile; the phone unlocks.
@@ -1389,7 +1389,7 @@ test("her voice made ahead: a day's pieces kept in the first voice, said from th
     await setPhoneFirst(true);
     await writeRecords(page, trip, { write: { '/plan/gull.json': { ...PLAN['/plan/gull.json'] } } });
     await page.reload();
-    await expect(panel).toBeVisible();
+    await expect(panel).toBeVisible(FIRST_DRAW);
     await page.clock.fastForward(5000);
     await expect(panel).not.toContainText("Shiori's voice");
     expect(await keptClips(page, trip)).toEqual(kept);
