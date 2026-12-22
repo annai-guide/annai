@@ -18,8 +18,8 @@ const RECAP = { kind: 'recap', aloud: true, text: 'Tell the recap of this trip, 
 const drop = (k) => k.server.close(1001, 'Connection lost.');
 /** @param {any} k */
 const links = (k) => k.server.connections().length;
-/** @param {any} k @param {number} [n] */
-const back = (k, n = 2) => soon(async () => links(k) === n && k.server.openCount() === 1 && k.agent.live.state === 'open', 15_000);
+/** The n-th connection is up, its setup in. @param {any} k @param {number} [n] */
+const back = (k, n = 2) => soon(async () => links(k) === n && k.server.openCount() === 1 && got(k, 'setup').length === n && k.agent.live.state === 'open', 15_000);
 /** Her lines, as written. @param {any} k @returns {Promise<{ text: string, cut: boolean }[]>} */
 const hers = async (k) => (await k.events(['out.speak'])).filter((/** @type {any} */ e) => e.data.live).map((/** @type {any} */ e) => ({ text: e.data.text, cut: Boolean(e.data.cut) }));
 const WHOLE = [{ text: ANSWER, cut: false }];
