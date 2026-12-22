@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { agentKit, idleAtOnce } from './agent-kit.js';
 import { useClock } from './clock.js';
 import { anthropicStandIn } from '../fakes/anthropic-binding.js';
+import { ME } from '../../src/core/scopes.js';
 
 const AT = { type: 'anthropic-messages', baseUrl: 'https://api.anthropic.com', tunables: { eagerInput: true } };
 const CLAUDE = { providerId: 'claude-sonnet-5-6', contextWindow: 1000000, input: ['text', 'image', 'pdf'] };
@@ -87,3 +88,63 @@ for (const [stop, why] of [['max_tokens', "at the reply's limit"], ['tool_use', 
     assert.deepEqual(await versions(k, ['/notes/day.md']), [1], 'written once, whole');
   });
 }
+
+/** A scripted reply that calls tools, then sleeps. @param {...[string, any]} list */
+const then = (...list) => ({ toolCalls: [...list.map(([name, input]) => ({ name, input })), { name: 'sleep', input: {} }] });
+/** Koe says it is checking, then says Kokoro's note in its own words. */
+const KOE = { rules: [
+  { match: 'the user wrote', reply: then(['speak', { text: "I'm checking." }]) },
+  { match: 'a note from Kokoro', reply: then(['speak', { text: "It's open till ten." }]) },
+] };
+
+for (const [name, whole, broken, note] of /** @type {[string, any, any, string][]} */ ([
+  ['speak', { text: 'Nepenthe is open till ten.' }, '{"text":"Nepenthe is open till', 'Nepenthe is open till ten.'],
+  ['speak', { text: 'Nepenthe is open till ten.' }, ['Nepenthe is open till ten.'], 'Nepenthe is open till ten.'],
+  ['show', { card: { type: 'text', title: 'Nepenthe', text: 'Open till ten' } }, '{"card":{"type":"text","title":"Nepen', 'Open till ten'],
+  ['ask', { question: 'Shall I book Nepenthe?', options: ['Yes', 'No'] }, '{"question":"Shall I book', 'Shall I book Nepenthe? (Yes, No)'],
+])) {
+  test(`Koe on, Kokoro's ${name} with ${Array.isArray(broken) ? 'a list for its arguments' : 'broken arguments'} is not passed on as said: she reads why, and her resend reaches Koe (claude-rest)`, async (t) => {
+    useClock(t);
+    const claude = anthropicStandIn((body) => (results(body).some((/** @type {any} */ r) => r.is_error) ? [use(name, whole), use('sleep')] : results(body).length ? [use('sleep')] : [use(name, broken), use('sleep')]));
+    const k = await agentKit([{ ability: AT }], { models: [CLAUDE], fetch: claude.fetch, koe: { type: KOE } });
+    k.agent.send('Is Nepenthe open?');
+    await idleAtOnce(k);
+    const said = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.half === 'kokoro' && e.data.name === name);
+    assert.deepEqual(said.map((/** @type {any} */ e) => e.data.ok), [false, true]);
+    assert.equal(said[0].data.content, `Error: the input for ${name} wasn't valid JSON.`);
+    const notes = (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.why === `gated:${name}`);
+    assert.equal(notes.length, 1, 'only the whole call reached Koe');
+    assert.ok(notes[0].data.text.includes(note), notes[0].data.text);
+    assert.ok((await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === "It's open till ten."), 'the traveller hears the answer');
+  });
+}
+
+test("the helper's broken calls get the same words and are not run: cut arguments, a list, null (claude-rest)", async (t) => {
+  useClock(t);
+  const main = anthropicStandIn((body) => (results(body).length ? [use('sleep')] : [use('task', { prompt: 'Save a note.' })]));
+  const cut = '{"path":"/trip/notes/a.md","content":"Lunch';
+  const helper = anthropicStandIn((body) => (results(body).length ? [{ type: 'text', text: 'done' }] : [use('write', cut), use('write', ['/trip/notes/a.md', 'Lunch']), use('list', 'null')]));
+  const fetch = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => (JSON.parse(String(init.body)).model === 'claude-haiku-5-5' ? helper : main).fetch(url, init);
+  const k = await agentKit([{ ability: AT }], { models: [CLAUDE], fetch, utility: { ability: AT }, utilityModel: { providerId: 'claude-haiku-5-5', contextWindow: 200000, input: ['text'] } });
+  k.agent.send('Have a helper save it.');
+  await idleAtOnce(k);
+  const ran = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.task);
+  assert.deepEqual(ran.map((/** @type {any} */ e) => e.data.content), ['write', 'write', 'list'].map((x) => `Error: the input for ${x} wasn't valid JSON.`));
+  assert.deepEqual([main.refused, helper.refused], [[], []]);
+  assert.equal(await k.ws.read(k.trip, '/notes/a.md'), undefined);
+});
+
+test('a broken memory move while tidying up gets the same words, not "only memory moves", and she moves it then (claude-rest)', async (t) => {
+  useClock(t);
+  const move = { path: '/me/memory.md', old: '# Memory', new: '# Memory\n- Vegetarian' };
+  const hi = then(['speak', { text: 'Hi.' }]);
+  const k = await agentKit([[hi, hi, hi, hi, { toolCalls: [{ name: 'edit', input: JSON.stringify(move).slice(0, -5) }] }, { toolCalls: [{ name: 'edit', input: move }] }, { text: 'They are vegetarian.' }]]);
+  for (let i = 0; i < 4; i++) {
+    k.agent.send(`Hi ${i}`);
+    await idleAtOnce(k);
+  }
+  assert.equal(await k.agent.compact('warm'), true);
+  const moves = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'edit');
+  assert.equal(moves[0].data.content, "Error: the input for edit wasn't valid JSON.");
+  assert.match(await k.ws.readText(ME, '/memory.md'), /Vegetarian/);
+});
