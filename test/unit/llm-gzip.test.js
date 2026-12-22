@@ -25,7 +25,9 @@ import { pluginWords } from './l10n-kit.js';
 
 const ADDRESSES = ['https://generativelanguage.googleapis.com/v1beta/interactions', 'https://api.anthropic.com/v1/messages', 'https://openrouter.ai/api/v1/chat/completions'];
 const [GOOGLE, CLAUDE] = ADDRESSES;
-const listed = [...READS_GZIP.keys()];
+/** The list as the module loads it, before any test. */
+const initial = [...READS_GZIP];
+const listed = initial.map(([address]) => address);
 /** annai just started: no address has answered a gzipped request yet. */
 beforeEach(() => {
   READS_GZIP.clear();
@@ -50,8 +52,9 @@ const request = { messages: [{ role: 'user', parts: [{ type: 'text', text: WORDS
 const photo = { messages: [{ role: 'user', parts: [{ type: 'image', mediaType: 'image/png', data: 'iVBORw0KGgo='.repeat(100) }, { type: 'text', text: WORDS }] }] };
 
 /**
- * A provider's answers in order (a status, or what throws), the last one again and again; a send whose signal is aborted fails as fetch's does.
- * sent: what went, each with the time limit it went under (the last timer set before it). @param {import('node:test').TestContext} t @param {(number | Error)[]} answers @param {(n: number) => void} [asked]
+ * A provider's answers in order (a status, or what throws), the last one again and again, or worked out from how the send went; a send whose
+ * signal is aborted fails as fetch's does. sent: what went, each with the time limit it went under (the last timer set before it).
+ * @param {import('node:test').TestContext} t @param {(number | Error)[] | ((packed: boolean) => Promise<number>)} answers @param {(n: number) => void} [asked]
  */
 function provider(t, answers, asked = () => {}) {
   let limit = 0;
@@ -63,7 +66,7 @@ function provider(t, answers, asked = () => {}) {
   const fetch = /** @type {any} */ (async (/** @type {string} */ url, /** @type {any} */ init) => {
     if (init.signal.aborted) throw init.signal.reason;
     sent.push({ url, headers: init.headers, body: init.body, packed: init.headers['content-encoding'] === 'gzip', text: init.body instanceof FormData ? '' : bodyText(init), limit });
-    const answer = answers[Math.min(sent.length, answers.length) - 1];
+    const answer = typeof answers === 'function' ? await answers(init.headers['content-encoding'] === 'gzip') : answers[Math.min(sent.length, answers.length) - 1];
     asked(sent.length);
     if (answer instanceof Error) throw answer;
     return new Response(answer === 200 ? '{"text":"Hello."}' : '{"error":{"message":"No."}}', { status: answer, headers: { 'content-type': 'application/json' } });
@@ -84,7 +87,7 @@ const compression = (t, value) => {
 };
 
 test('the addresses seen reading a gzipped request, and no other: where Gemini’s chat and speech, Anthropic’s chat and OpenRouter’s chat go; OpenRouter’s voices, not seen reading one, go as they are', async () => {
-  assert.deepEqual(listed, ADDRESSES);
+  assert.deepEqual(initial, ADDRESSES.map((a) => [a, false]), 'the list, none of them seen reading one as annai starts');
   const types = loadTypes();
   const register = (/** @type {any} */ x) => { types.set(x.type, x); return () => {}; };
   for (const { activate } of [anthropic, chat, speech]) {
@@ -187,12 +190,54 @@ test('answered 400 both ways, the request was the trouble: that error stands aft
   assert.deepEqual((await s.lines()).map((e) => [e.data.outcome, e.data.packedRefused]), [['bad-request', 400], ['bad-request', undefined]]);
 });
 
-test('once an address has answered a gzipped request well, a 400 there is about the request: not sent twice', async (t) => {
-  const p = provider(t, [200, 400]);
-  await call(p, CLAUDE);
-  await assert.rejects(call(p, CLAUDE), (/** @type {any} */ e) => e.kind === 'bad-request');
-  assert.deepEqual(p.sent.map((x) => x.packed), [true, true]);
-});
+/**
+ * What an address remembers of its answers, in turn: the calls made (where each goes, and what it ends as: a status, or an error's kind), then
+ * how each send went (true: gzipped).
+ * @type {[string, (number | Error)[], [string, number | string][], boolean[]][]}
+ */
+const MEMORY = [
+  ['once it has answered a gzipped request well, a 400 there is about the request: not sent twice', [200, 400], [[CLAUDE, 200], [CLAUDE, 400]], [true, true]],
+  ['an answer neither good nor a refusal says nothing of the gzip: the next 400 still goes once more', [429, 400, 200], [[CLAUDE, 429], [CLAUDE, 200]], [true, true, false]],
+  ['a second send answered another way says nothing of it either: the call ends as that one did, and the next 400 still goes once more', [400, 429, 400, 200], [[CLAUDE, 429], [CLAUDE, 200]], [true, false, true, false]],
+  ['nor does a second send the link fails, which is the link’s failure', [400, new TypeError('Failed to fetch'), 400, 200], [[CLAUDE, 'unreachable'], [CLAUDE, 200]], [true, false, true, false]],
+  ['one address’s good answer says nothing of another', [200, 400, 200], [[GOOGLE, 200], [CLAUDE, 200]], [true, true, false]],
+];
+for (const [what, answers, calls, packed] of MEMORY) {
+  test(`what an address remembers: ${what}`, async (t) => {
+    const p = provider(t, answers);
+    /** @type {(number | string)[]} */
+    const ends = [];
+    for (const [address] of calls) ends.push(await call(p, address).then(() => 200, (e) => e.status || e.kind));
+    assert.deepEqual([ends, p.sent.map((x) => x.packed)], [calls.map(([, end]) => end), packed]);
+  });
+}
+
+// Koe and Kokoro send at once (`shared`). The first 400 comes once both are up, the second only after the first was answered as it is, which
+// took the address out.
+for (const [status, then] of [[200, 'and is answered'], [400, 'and, refused as it is too, leaves the address out']]) {
+  test(`two gzipped requests in flight at an address that reads none: the second goes once more too, ${then}`, async (t) => {
+    /** @type {any} */
+    let bothUp;
+    /** @type {any} */
+    let firstEnded;
+    const up = new Promise((r) => { bothUp = r; });
+    const ended = new Promise((r) => { firstEnded = r; });
+    let gzipped = 0;
+    let plain = 0;
+    const p = provider(t, async (packed) => {
+      if (!packed) return ++plain === 2 ? Number(status) : 200;
+      if (++gzipped === 2) bothUp();
+      await (gzipped === 1 ? up : ended);
+      return 400;
+    });
+    const ends = [0, 1].map(() => call(p, CLAUDE, { shared: true }).then(() => 200, (e) => e.status));
+    await Promise.race(ends);
+    firstEnded();
+    const both = await Promise.all(ends);
+    await call(p, CLAUDE);
+    assert.deepEqual([both.sort(), p.sent.map((x) => x.packed)], [[200, status], [true, true, false, false, false]]);
+  });
+}
 
 test('any other failure of a gzipped request, and a 400 to a plain one, is not sent again', async (t) => {
   for (const status of [401, 404, 413, 429, 500]) {
@@ -203,13 +248,6 @@ test('any other failure of a gzipped request, and a 400 to a plain one, is not s
   const p = provider(t, [400]);
   await assert.rejects(call(p, 'https://router.test'));
   assert.equal(p.sent.length, 1);
-});
-
-test('a second send the link fails is the link’s failure, and says nothing about the gzip', async (t) => {
-  const p = provider(t, [400, new TypeError('Failed to fetch'), 200]);
-  await assert.rejects(call(p, CLAUDE), (/** @type {any} */ e) => e.kind === 'unreachable');
-  await call(p, CLAUDE);
-  assert.equal(p.sent[2].packed, true);
 });
 
 test('a role’s call counts both sends as one attempt: its model answers, and no other is asked', async (t) => {
