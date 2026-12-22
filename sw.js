@@ -340,7 +340,8 @@ sw.addEventListener('install', (event) => {
     await Promise.allSettled(all.map(async (path) => {
       const copy = copies.get(path);
       const res = copy ? copy.res : await fetch(new Request(path, { cache: 'reload' }));
-      const hash = copy?.hash ?? await nameOf(path, res, want);
+      // A redirected page wouldn't open. A page is known by the mark stamp.mjs wrote in it, which a filter on the way leaves in place.
+      const hash = copy?.hash ?? (res?.ok && !res.redirected && (PAGE.test(path) && !DEV ? (await res.clone().text()).includes(want[path]) && want[path] : await hashOf(res.clone())));
       if (!hash || (!DEV && hash !== want[path])) return;
       if (res) await cache.put(path, res);
       files[path] = hash;
@@ -366,17 +367,6 @@ async function recordOf(name) {
 async function hashOf(res) {
   const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await res.arrayBuffer()));
   return [...sum].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
-}
-
-/** As in shell.json, or falsy. @param {string} path @param {?Response} res @param {Record<string, string>} want */
-async function nameOf(path, res, want) {
-  return res?.ok && !res.redirected && (PAGE.test(path) && !DEV ? (await res.clone().text()).includes(want[path]) && want[path] : await hashOf(res.clone()));
-}
-
-/** @param {string} path @param {Response} res */
-async function keep(path, res) {
-  const want = (await recordOf(CACHE))?.files;
-  if (want?.[path] && await nameOf(path, res, want) === want[path]) await (await caches.open(CACHE)).put(path, res);
 }
 
 /**
@@ -551,10 +541,10 @@ sw.addEventListener('fetch', (event) => {
  * @param {Request} req @param {string | null} fallback @param {(p: Promise<unknown>) => unknown} [later] work that goes on after the answer
  */
 async function respond(req, fallback, later = (p) => p) {
-  // ignoreSearch scans them all.
-  const { pathname } = new URL(req.url), path = fallback ?? pathname;
+  const { pathname } = new URL(req.url);
   // WebKit can fail to read the cache as annai starts, and read it when it is opened again; where it can't, the network opens annai.
-  const read = async () => (await caches.open(CACHE)).match(path);
+  // By the path: with ignoreSearch Chromium goes through every entry.
+  const read = async () => (await caches.open(CACHE)).match(fallback ?? pathname);
   const cached = () => read().catch(read).catch(() => undefined);
   const tag = LANGS.find((l) => pathname === wordsPath(l));
   const fetched = async () => {
@@ -575,11 +565,7 @@ async function respond(req, fallback, later = (p) => p) {
   const hit = await cached();
   // Words marked as an older version's: served at once, and this version's own fetched in the background, once.
   if (tag && hit?.headers.get(FROM_DEVICE)) later(fetched().catch(() => {}));
-  if (hit) return hit;
-  const res = await fetched();
-  // Chromium can lose one.
-  if (SHELL.includes(path)) later(keep(path, res.clone()).catch(() => {}));
-  return res;
+  return hit ?? fetched();
 }
 
 /** Opens the app's database without ever creating it from here. @returns {Promise<IDBDatabase>} */

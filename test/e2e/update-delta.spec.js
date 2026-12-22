@@ -472,36 +472,6 @@ test("after an update that wasn't installed, annai opens as it was, offline too"
   }
 });
 
-// Chromium, stopped just after an update, can lose one saved file (2026-12-22); here the test takes two out itself.
-test('a saved file the browser lost comes back at the next start online: annai then opens with the site unreachable', async ({ page }) => {
-  const site = await startSite();
-  const trips = page.getByRole('heading', { level: 1, name: 'Trips' });
-  const lost = ['/index.html', '/src/core/languages.js'];
-  /** Which of them the version's cache holds. */
-  const held = () => page.evaluate(async (paths) => {
-    const cache = await caches.open(String((await caches.keys()).find((n) => n.startsWith('annai-shell-'))));
-    return Promise.all(paths.map(async (p) => Boolean(await cache.match(p))));
-  }, lost);
-  try {
-    await page.goto(`${site.origin}/#/trips`);
-    await expect(trips).toBeVisible();
-    await waitForServiceWorker(page);
-    await page.evaluate(async (paths) => {
-      for (const name of await caches.keys()) for (const p of paths) await (await caches.open(name)).delete(p);
-    }, lost);
-    expect(await held()).toEqual([false, false]);
-    // The next start, online: they come from the site, and are kept.
-    await page.reload();
-    await expect(trips).toBeVisible();
-    await expect.poll(held).toEqual([true, true]);
-    site.state.up = false;
-    await page.reload();
-    await expect(trips).toBeVisible();
-  } finally {
-    await site.stop();
-  }
-});
-
 test('a first visit as a release spreads opens annai, and the next one installs it whole, so it opens offline: in a private tab too', async ({ page }) => {
   // Playwright's own profile is in memory, as a private tab's: there WebKit can't read or replace what a failed install left in a cache.
   const site = await startSite();

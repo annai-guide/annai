@@ -57,11 +57,8 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
     onRead: (/** @type {string} */ name, /** @type {string} */ path) => {},
     onOpen: (/** @type {string} */ name) => {},
     onDelete: /** @type {(name: string) => unknown} */ (() => {}),
-    onPut: /** @type {(name: string, path: string) => unknown} */ (() => {}),
     puts: /** @type {string[]} */ ([]),
   };
-  /** A browser's clone of a redirected answer says so too. @param {Response} res @returns {Response} */
-  const redirected = (res) => Object.defineProperties(res, { redirected: { value: true }, clone: { value: () => redirected(Response.prototype.clone.call(res)) } });
   const serve = (/** @type {Request} */ req) => {
     if (down) throw new TypeError('Failed to fetch');
     const path = pathOf(req);
@@ -72,14 +69,15 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
     if (body === 'drop') throw new TypeError('Failed to fetch');
     if (body === undefined || body === null) return new Response('not found', { status: 404 });
     const res = new Response(hooks.filter(path, body));
-    return redirect.has(path) ? redirected(res) : res;
+    if (redirect.has(path)) Object.defineProperty(res, 'redirected', { value: true });
+    return res;
   };
   const open = (/** @type {string} */ name) => {
     if (!stores.has(name)) stores.set(name, new Map());
     const store = /** @type {Map<string, string>} */ (stores.get(name));
     return {
       // As a browser's: a query in what is asked for misses a file kept without one, unless the reader says to ignore it.
-      match: async (/** @type {string | Request} */ r, /** @type {{ ignoreSearch?: boolean }} [opts] */ opts) => {
+      match: async (/** @type {string | Request} */ r, /** @type {{ ignoreSearch?: boolean } | undefined} */ opts) => {
         hooks.onRead(name, pathOf(r));
         const { pathname, search } = new URL(typeof r === 'string' ? r : r.url, ORIGIN);
         const body = store.get(opts?.ignoreSearch ? pathname : pathname + search);
@@ -87,7 +85,6 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
       },
       put: async (/** @type {string | Request} */ r, /** @type {Response} */ res) => {
         if (hooks.full(name, pathOf(r))) throw new DOMException('the phone is full', 'QuotaExceededError');
-        await hooks.onPut(name, pathOf(r));
         hooks.puts.push(`${name} ${pathOf(r)}`);
         store.set(pathOf(r), await res.text());
       },
@@ -745,101 +742,11 @@ test("this version's cache deleted while it still reads what to copy fails the i
   whole(p, 'cccccccccccc');
 });
 
-// Chromium, stopped just after an update, can lose one saved file (2026-12-22). annai then opens only with a connection, so the next
-// start online keeps the file again, when it is this version's own.
-
-/** A phone on version A whose cache has lost these files. '/' is the page '/index.html' is, as stamp.mjs names both.
- * @param {string[]} lost @param {Parameters<typeof phone>[0]} [how] */
-async function lostFrom(lost, how) {
-  const p = phone(how);
-  p.site.set('/', /** @type {string} */ (p.site.get('/index.html')));
+test('a file asked for with a query is found in the cache', async () => {
+  const p = phone();
   p.ship('aaaaaaaaaaaa');
   await p.install('aaaaaaaaaaaa');
-  const store = /** @type {Map<string, string>} */ (p.cacheOf('aaaaaaaaaaaa').store);
-  const had = new Map(store);
-  for (const path of lost) store.delete(path);
-  return { p, store, had, open: (/** @type {string} */ path, mode = 'cors') => p.start('aaaaaaaaaaaa', path, mode) };
-}
-
-test('a shell file this version\'s cache lost is served from the site and kept again: the next start needs no connection', async () => {
-  const { p, store, had, open } = await lostFrom(['/src/core/sun.js']);
-  const got = await open('/src/core/sun.js');
-  await got.after;
-  assert.equal(got.page, had.get('/src/core/sun.js'));
-  assert.equal(store.get('/src/core/sun.js'), had.get('/src/core/sun.js'));
   p.offline();
-  assert.equal((await open('/src/core/sun.js')).page, had.get('/src/core/sun.js'));
-});
-
-test('a page the cache lost is kept by its mark, what a filter on the way adds and all', async () => {
-  const { p, store, open } = await lostFrom(['/index.html']);
-  p.hooks.filter = (_, body) => `${body}<script>a filter's</script>`;
-  const got = await open('/', 'navigate');
-  await got.after;
-  assert.equal(store.get('/index.html'), got.page);
-  p.offline();
-  assert.equal((await open('/', 'navigate')).page, got.page);
-});
-
-test("what isn't this version's own is served as before and not kept: another version's file or page, a host's error page, a redirected answer", async () => {
-  const { p, store, open } = await lostFrom(['/src/core/sun.js', '/index.html']);
-  /** @param {string} path @param {string} mode */
-  const served = async (path, mode) => {
-    const got = await open(path, mode);
-    await got.after;
-    assert.equal(store.has(mode === 'navigate' ? '/index.html' : path), false, `${path}: ${got.page} is not kept`);
-    return got.page;
-  };
-  p.site.set('/src/core/sun.js', 'the sun, version B');
-  p.site.set('/', pageOf('the page of version B'));
-  assert.equal(await served('/src/core/sun.js', 'cors'), 'the sun, version B');
-  assert.equal(await served('/', 'navigate'), pageOf('the page of version B'));
-  p.still.set('/src/core/sun.js', null);
-  assert.equal(await served('/src/core/sun.js', 'cors'), 'not found');
-  p.still.delete('/src/core/sun.js');
-  p.site.set('/src/core/sun.js', 'the /src/core/sun.js of version A');
-  p.redirect.add('/src/core/sun.js');
-  assert.equal(await served('/src/core/sun.js', 'cors'), 'the /src/core/sun.js of version A');
-});
-
-test('keeping a lost file never holds up its answer, nor fails it', async () => {
-  const { p, open } = await lostFrom(['/src/core/sun.js']);
-  p.hooks.full = () => true;
-  const full = await open('/src/core/sun.js');
-  await full.after;
-  assert.equal(full.page, 'the /src/core/sun.js of version A');
-  p.hooks.full = () => false;
-  p.hooks.onPut = () => new Promise(() => {});
-  let timer;
-  const slow = await Promise.race([open('/src/core/sun.js'), new Promise((resolve) => { timer = setTimeout(resolve, 5000, { page: 'held up' }); })]);
-  clearTimeout(timer);
-  assert.equal(/** @type {{ page: string }} */ (slow).page, 'the /src/core/sun.js of version A');
-});
-
-test('a file asked for with a query is found in the cache', async () => {
-  const { p, open } = await lostFrom([]);
-  p.offline();
-  assert.equal((await open('/src/core/sun.js?v=2')).page, 'the /src/core/sun.js of version A');
-  assert.equal((await open('/?from=share', 'navigate')).page, p.site.get('/index.html'));
-});
-
-test("what isn't a shell file is only passed on, and in development nothing is kept", async () => {
-  const { p, store, open } = await lostFrom([]);
-  const size = store.size;
-  const puts = p.hooks.puts.length;
-  p.site.set('/elsewhere', 'not annai\'s file');
-  let records = 0;
-  p.hooks.onRead = (_, path) => { if (path === RECORD) records += 1; };
-  const got = await open('/elsewhere');
-  await got.after;
-  assert.equal(got.page, 'not annai\'s file');
-  assert.equal(store.size, size);
-  assert.equal(p.hooks.puts.length, puts);
-  // Nor held against the record: an answer that is only passed on, a long stream maybe, is never cloned.
-  assert.equal(records, 0);
-  const dev = await lostFrom(['/src/core/sun.js'], { origin: 'http://localhost' });
-  const here = await dev.open('/src/core/sun.js');
-  await here.after;
-  assert.equal(here.page, 'the /src/core/sun.js of version A');
-  assert.equal(dev.store.has('/src/core/sun.js'), false);
+  assert.equal((await p.start('aaaaaaaaaaaa', '/src/core/sun.js?v=2', 'cors')).page, 'the /src/core/sun.js of version A');
+  assert.equal((await p.start('aaaaaaaaaaaa', '/?from=share', 'navigate')).page, p.site.get('/index.html'));
 });
