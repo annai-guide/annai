@@ -870,9 +870,10 @@ test("a photo sent to a live Koe whose model takes only JPEG and PNG goes to the
 });
 
 // Task 7: when the session drops (Review Focus 4).
-test('a drop mid-sentence: the half-said line is kept, cut where it was heard; the handle resumes at once, and the conversation carries on there', async () => {
+test('a drop mid-sentence: the half-said line is kept, cut where it was heard; a fresh session starts at once, is asked for the answer again, and the conversation carries on there', async () => {
   const k = await liveKit([
     { said: 'Big Sur stretches ninety miles along the coast, from Carmel down to San Simeon, with redwoods and cliffs all the way.', audio: tone(5), ...ARRIVING },
+    { said: 'Big Sur is ninety miles of coast.', audio: tone(0.2) },
     { heard: 'And the weather?', said: "I'm checking.", audio: tone(0.2) },
   ], { pace: 1 });
   try {
@@ -883,19 +884,20 @@ test('a drop mid-sentence: the half-said line is kept, cut where it was heard; t
     await new Promise((r) => setTimeout(r, 700));
     k.server.close(1011, 'Internal error encountered.'); // a tunnel, a server's hiccup
     await until(() => k.server.connections().length === 2);
-    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await soon(async () => (await k.events(['out.speak'])).length === 2);
     await soon(async () => k.agent.live.state === 'open' && !k.agent.live.busy);
     const [cut] = await k.events(['out.speak']);
     assert.equal(cut.data.cut, true);
     assert.match(cut.data.text, /^Big Sur.*✂$/);
     assert.ok(cut.data.text.length < 60);
     assert.ok(k.platform.streams[0].stopped, 'her voice stopped with it');
-    assert.equal(got(k, 'setup')[1].setup.sessionResumption.handle, 'stand-in-1');
+    assert.equal(got(k, 'setup')[1].setup.sessionResumption?.handle, undefined, 'fresh');
+    assert.match(texts(k).at(-1), /answer them aloud/);
     assert.ok(read(k.agent.kokoro).some((/** @type {string} */ l) => /^\[Koe said aloud\] "Big Sur.*✂"$/.test(l)), 'Kokoro sees the cut');
     assert.deepEqual((await k.events(['halves'])).map((/** @type {any} */ e) => e.data.state), ['live-open'], 'one session, as Kokoro sees it');
-    // Resumed, its model doesn't rest for the close: Koe stays live, and the next question goes to the new connection.
+    // Back, its model doesn't rest for the close: Koe stays live, and the next question goes to the new connection.
     k.agent.send('And the weather?');
-    await soon(async () => (await k.events(['out.speak'])).length === 2);
+    await soon(async () => (await k.events(['out.speak'])).length === 3);
     assert.equal(k.agent.koeState, 'live');
     assert.equal(k.server.connections().length, 2);
     assert.equal(texts(k).at(-1), '[typed] And the weather?');

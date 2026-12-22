@@ -86,18 +86,18 @@ async function on(made, fn) {
   }
 }
 
-test('Koe live: she speaks on after a drop, and annai connects again only once she has finished, with the handle', () => on(dropped([{ said: NEXT, audio: tone(0.3) }]), async (k) => {
+test('Koe live: she speaks on after a drop, and annai connects again only once she has finished, fresh', () => on(dropped([{ said: NEXT, audio: tone(0.3) }]), async (k) => {
   await wait(1200);
   assert.deepEqual([k.agent.live.view.name, links(k)], ['speaking', 1], 'nothing connects under her voice');
   await back(k);
   assert.deepEqual([await hers(k), played(k)], [WHOLE, [true]], 'heard whole');
-  assert.ok(got(k, 'setup')[1].setup.sessionResumption.handle, 'resumed');
+  assert.equal(got(k, 'setup')[1].setup.sessionResumption?.handle, undefined, 'fresh');
   await k.agent.send('And the bay?');
   await soon(async () => (await hers(k)).some((l) => l.text === NEXT), 10_000);
   assert.equal(links(k), 2);
 }));
 
-for (const [what, o] of /** @type {[string, any][]} */ ([['the resume refused', { server: { expired: true } }], ['OpenAI Realtime, which has no handle', { live: { type: 'openai-realtime' }, pace: 0.05 }]])) {
+for (const [what, o] of /** @type {[string, any][]} */ ([['Gemini Live', {}], ['OpenAI Realtime', { live: { type: 'openai-realtime' }, pace: 0.05 }]])) {
   test(`Koe live: she speaks on after a drop, ${what}: the fresh session is told her answer, whole, once`, () => on(dropped([{ said: NEXT, audio: tone(0.3) }], o), async (k) => {
     await soon(async () => k.agent.live.state === 'open' && !k.agent.live.busy && k.server.openCount() === 1, 15_000);
     assert.deepEqual([await hers(k), played(k)], [WHOLE, [true]], 'heard whole');
@@ -406,7 +406,7 @@ test('Koe live: a session told to go (GoAway) drops while she speaks: she finish
   assert.deepEqual([await hers(k), played(k), links(k)], [WHOLE, [true], 2]);
 }));
 
-test('OpenAI Realtime: the link drops while she says one answer whole and the next is still arriving behind it: the first plays to its end, the second is written as far as it came', async () => {
+test('OpenAI Realtime: the link drops while she says one answer whole and the next is still arriving behind it: the first plays to its end, the second is written as far as it came, and she is asked for it again: said whole', async () => {
   const k = await liveKit([{ said: ANSWER, audio: tone(3) }, { said: NEXT, audio: tone(9) }], { pace: 0.4, live: { type: 'openai-realtime' }, koe: KOE });
   try {
     k.platform.streamSpeed = 1;
@@ -418,8 +418,9 @@ test('OpenAI Realtime: the link drops while she says one answer whole and the ne
     await wait(400);
     drop(k);
     await soon(async () => k.agent.live.state === 'open' && !k.agent.live.busy && k.server.openCount() === 1, 20_000);
-    assert.deepEqual(await hers(k), [{ text: `${NEXT}✂`, cut: true }, ...WHOLE], 'written at the drop, and the first as she ends');
-    assert.deepEqual(played(k), [true]);
+    await soon(async () => (await hers(k)).length === 3, 10_000);
+    assert.deepEqual(await hers(k), [{ text: `${NEXT}✂`, cut: true }, ...WHOLE, { text: NEXT, cut: false }], 'written at the drop, the first as she ends, then the second again');
+    assert.equal(played(k)[0], true);
   } finally {
     await k.done();
   }
@@ -594,7 +595,7 @@ for (const connects of [true, false]) {
   });
 }
 
-test('Koe live: a lookup of hers still runs at a drop and ends while she speaks on: its answer is held, and is the first thing into the new connection, once', () => on(dropped([{ said: NEXT, audio: tone(0.3) }], {
+test('Koe live: a lookup of hers still runs at a drop and ends while she speaks on: its answer goes nowhere, and the fresh connection is asked to answer them, once', () => on(dropped([{ said: NEXT, audio: tone(0.3) }], {
   first: { tool: { name: 'list', args: { path: '/trip/' } } },
   ask: async (/** @type {any} */ k) => {
     const gate = new Promise((r) => { k.release = r; });
@@ -605,12 +606,12 @@ test('Koe live: a lookup of hers still runs at a drop and ends while she speaks 
 }), async (k) => {
   k.release();
   await wait(300);
-  assert.deepEqual([k.agent.live.view.name, links(k)], ['speaking', 1], 'she speaks on, the answer in hand');
+  assert.deepEqual([k.agent.live.view.name, links(k)], ['speaking', 1], 'she speaks on');
   await back(k);
   await wait(500);
   const all = k.server.received();
   const after = all.slice(all.map((/** @type {any} */ m) => Boolean(m.setup)).lastIndexOf(true) + 1);
-  assert.deepEqual([Object.keys(after[0] ?? {})[0], all.filter((/** @type {any} */ m) => m.toolResponse).length], ['toolResponse', 1]);
+  assert.deepEqual([after.filter((/** @type {any} */ m) => /answer them aloud/.test(JSON.stringify(m))).length, all.filter((/** @type {any} */ m) => m.toolResponse).length], [1, 0]);
   assert.deepEqual([(await hers(k))[0], played(k)[0]], [WHOLE[0], true], 'heard whole');
 }));
 

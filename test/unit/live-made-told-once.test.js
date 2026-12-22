@@ -1,5 +1,5 @@
-// Koe live: the session comes back from a drop, she tells the recap whole, and Gemini sends no turnComplete for it (14 of 20 resumed turns, real Gemini 3.8 Live, 2026-11-30). Her turn is all made, so the quiet
-// spell ends it (live.js #quietEnd) and the recap counts as told: the close hands nothing on. The "control" tests have the turnComplete. The stand-in's goOn begins a turn by itself, as a resumed Gemini does where a call was waiting.
+// Koe live: the session comes back from a drop, she tells the recap whole, and Gemini sends no turnComplete for it. Her turn is all made, so the quiet spell ends it (live.js #quietEnd) and the recap counts as
+// told: the close hands nothing on. The "control" test has the turnComplete.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
@@ -28,33 +28,6 @@ const closedByItself = async (k) => {
   await soon(async () => k.agent.live.state === 'closed', 15_000);
   await idleAtOnce(k);
 };
-
-/** The lookup shape, the one real Gemini was measured in (2026-11-30: she goes on by herself in 35 of 36; no turnComplete in 14 of 20). */
-for (const [name, end] of /** @type {[string, any][]} */ ([['no turnComplete', { noEnd: true }], ['control: turnComplete as usual', {}]])) {
-  test(`Koe live, lookup shape, ${name}: a drop in the wait after her lookup, she goes on by herself and tells it whole: the recap is not handed on`, async () => {
-    const LOOKUP = [
-      { said: 'Let me pull up your recap.', audio: tone(0.4), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 500, andThen: true },
-      { said: SAID, audio: tone(2), delayMs: 3000 },
-    ];
-    const k = await liveKit(LOOKUP, { pace: 1, koe: { type: [asleep, asleep, asleep] } });
-    try {
-      const seen = handedOn(k);
-      k.platform.streamSpeed = 1;
-      await k.voice.unlock();
-      k.agent.wake(RECAP);
-      await soon(async () => (await hers(k)).length === 1, 10_000); // her lookup line, its call answered: the wait for what she says after it
-      drop(k);
-      await back(k);
-      await wait(200); // the resumed connection is set up (annai takes events from it only then); her wait for what follows her call runs 1 s here
-      k.server.goOn({ said: SAID, audio: tone(0.6), ...end });
-      await closedByItself(k);
-      assert.deepEqual((await hers(k)).map((l) => l.cut), [false, false], 'the traveller heard the lookup line and then the recap, whole');
-      assert.deepEqual(seen, [], 'and nothing told it again');
-    } finally {
-      await k.done();
-    }
-  });
-}
 
 /** The put-back shape: a drop while she tells it, annai asks again (the merged recap-drop rule). Real Gemini's turnComplete for this turn was not counted. */
 for (const [name, end] of /** @type {[string, any][]} */ ([['no turnComplete', { noEnd: true }], ['control: turnComplete as usual', {}]])) {

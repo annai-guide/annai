@@ -2264,7 +2264,7 @@ export class LiveKoe {
     const gen = this.#gen;
     // At a rest it moves first; with an answer due nothing waits for the move. Under sound that never stops (music, talk radio) an answer is due at every turn's end, so no
     // rest comes and it stays where it is: Kokoro's sleep closes it there (#sleepy), and Gemini's own close comes back as a drop does (#closed).
-    if (this.#rotate && !this.#due) return void this.#reconnect('goaway').then((ok) => { if (!ok) this.#gone(false, gen); });
+    if (this.#rotate && !this.#due) return void this.#reconnect('goaway').then((ok) => (ok ? this.#idle() : this.#gone(false, gen)));
     if (this.#placing.size) return; // a part of Halves waits for the session to listen: what goes in goes in after it (#go), once
     const o = this.#owed;
     const free = !o.sent.length && !(this.#due && !this.#due.tools);
@@ -2319,12 +2319,12 @@ export class LiveKoe {
     this.#now(n.text, 'note').catch(() => {});
   }
 
-  /** A new connection with the handle (fresh: without), the conversation going on; the old one's close sent first, not awaited (a margin that held in 34 of 34 moves, 2026-12-06), as Gemini refuses a resume beside it (3 of 3, 2026-11-30). @param {string} why @param {{ fresh?: boolean, spell?: boolean, again?: boolean }} [o] spell: false: the quiet spell isn't begun again; again: the notes in flight go back to wait (#again) @returns {Promise<boolean>} */
+  /** A new connection with the handle, where there is one (fresh: without), the conversation going on, what goes in next its caller's; the old one's close sent first, not awaited (a margin that held in 34 of 34 moves, 2026-12-06), as Gemini refuses a resume beside it (3 of 3, 2026-11-30). @param {string} why @param {{ fresh?: boolean, spell?: boolean, again?: boolean }} [o] spell: false: the quiet spell isn't begun again; again: the notes in flight go back to wait (#again) @returns {Promise<boolean>} */
   async #reconnect(why, { fresh = false, spell = true, again = !fresh } = {}) {
     if (again) this.#again(); // a fresh one gets the text in flight again from #silent, alone: its notes stay in flight
     this.#hold();
     const old = this.#s;
-    // Its latest handle is the session's now, as at a drop (#closed), for a close during the move too (close()); a fresh move keeps none.
+    // Its latest handle is the session's now, for a close during the move too (close()); a fresh move keeps none.
     if (fresh) this.#handle = undefined;
     else if (old?.handle) this.#handle = old.handle;
     const gen = this.#gen;
@@ -2344,7 +2344,6 @@ export class LiveKoe {
     if (spell) this.#poke();
     this.#changed();
     this.#arm();
-    if (!fresh) this.#idle();
     return Boolean(s);
   }
 
@@ -2372,9 +2371,9 @@ export class LiveKoe {
 
   /**
    * A close annai didn't ask for. It cuts only what has not arrived: a turn of hers still being made is cut where it was heard, kept, marked ✂; one all made ends as any does, and
-   * what she is saying, or has waiting to be said, she says to its end, as with no drop. Only then is the drop taken up: it connects again once per drop, with its handle where it has one
-   * (else fresh, the line she has just said in the conversation it is given), after a wait that doubles with each drop, for up to three drops in a row with no turn between; a try that
-   * fails, or a fourth drop, ends it: Halves goes on without it.
+   * what she is saying, or has waiting to be said, she says to its end, as with no drop. Only then is the drop taken up: it connects again once per drop, fresh (the line she has just said in
+   * the conversation it is given), after a wait that doubles with each drop, for up to three drops in a row with no turn between, and what she still owed goes in once (#askAgain); a try
+   * that fails, or a fourth drop, ends it: Halves goes on without it.
    * @param {LiveSession} s @param {{ kind: string | null }} c @param {string} why
    */
   async #closed(s, { kind }, why) {
@@ -2407,7 +2406,7 @@ export class LiveKoe {
       // An open still waiting for annai's voice (#connect) ends first: it sets the model to ask for.
       await this.#opening;
       // An urgent note that came since the drop (#now) stays in flight: its text waits for the new connection (#waiting), and put back it would go in twice.
-      if (gen === this.#gen && (await this.#reconnect(why, { fresh: true, again: first === this.#owed.sent[0] }))) return this.#askAgain(due, owes);
+      if (gen === this.#gen && (await this.#reconnect(why, { again: first === this.#owed.sent[0] }))) return this.#askAgain(due, owes);
     }
     // A card (#gone) comes whatever the close once its try, where one is made, has failed (a connected try returned above), except "not found": a refused key ends a session that was up, and the line went into it.
     // Gemini closes an idle session with a 1008 whose words name no key and no limit, read as not found, 120 s after her last turn ended with nothing from annai since (live-idle-close.test.js), and a card then would come for a line answered minutes before.

@@ -411,7 +411,7 @@ test('the silent session\'s rescue: a typed line got no answer, a fresh session 
   }
 });
 
-test('a tool call running at the drop, and a tap while it connects again: its answer goes to the connection that resumed it, and she listens', async () => {
+test('a tool call running at the drop, and a tap while it connects again: its answer goes nowhere, the fresh connection never having had the call, and she listens', async () => {
   const h = heldAt(1);
   const k = await liveKit([{ said: 'Let me look.', audio: tone(0.2), tool: { name: 'list', args: { path: '/trip/' } }, andThen: true }, { said: 'Two files.', audio: tone(0.2) }], { server: { holdSetup: h.holdSetup } });
   try {
@@ -433,10 +433,9 @@ test('a tool call running at the drop, and a tap while it connects again: its an
     await until(() => k.server.openCount() === 1, 5000);
     await wait(50);
     release();
-    await until(() => got(k, 'toolResponse').length === 1, 5000);
-    const order = k.server.received().map((/** @type {any} */ m) => Object.keys(m)[0]);
-    assert.ok(order.lastIndexOf('setup') < order.indexOf('toolResponse'), 'on the connection that came back');
-    assert.notEqual(setups(k)[1], 'fresh', 'resumed with its handle');
+    await wait(200);
+    assert.equal(got(k, 'toolResponse').length, 0);
+    assert.equal(setups(k)[1], 'fresh');
     await until(() => k.agent.live.state === 'open' && k.agent.live.listening, 5000);
     assert.equal(opens(k), 1);
   } finally {

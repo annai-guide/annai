@@ -19,9 +19,9 @@ const back = (k) => soon(async () => k.server.connections().length === 2 && k.se
 /** @param {any} k */
 const askedAloud = (k) => textsIn(k).filter((/** @type {string} */ t) => ASKED.test(t)).length;
 
-/** @param {any[]} turns @param {(k: any) => Promise<void>} fn */
-async function live(turns, fn) {
-  const k = await liveKit(turns, { pace: 1, koe: KOE });
+/** @param {any[]} turns @param {(k: any) => Promise<void>} fn @param {any} [agent] secondMs: 1000: the wait before it connects again is a real quarter of a second */
+async function live(turns, fn, agent = {}) {
+  const k = await liveKit(turns, { pace: 1, koe: KOE, agent });
   try {
     k.platform.streamSpeed = 1;
     await k.voice.unlock();
@@ -124,13 +124,14 @@ test('the link drops with a question unanswered, and they type another while ann
   await soon(async () => got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityEnd), 10_000);
   await wait(50);
   drop(k);
-  await wait(20); // the page has noticed the drop: sent before that, the line goes in once more, as any typed line lost on its way
+  await until(() => k.agent.live.busy, 5000); // in the gap: sent before the page notices the drop, the line goes in once more, as any typed line lost on its way
+  assert.equal(k.server.connections().length, 1);
   await k.agent.send('And the bay?');
   await back(k);
   await soon(async () => (await words(k)).length === 1, 10_000);
   await wait(300);
   assert.deepEqual([askedAloud(k), textsIn(k).filter((/** @type {string} */ t) => t.includes('And the bay?')).length], [0, 1]);
-}));
+}, { secondMs: 1000 }));
 
 for (const [name, turns, second] of /** @type {[string, any[], string][]} */ ([
   ['in the wait for what she says after a lookup', [{ said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400, andThen: true }, { said: 'Never sent.', audio: tone(0.3), delayMs: 5000 }], 'fresh'],
@@ -186,6 +187,21 @@ test('her answer cut by a tap, and the link drops after: nothing asks for it aga
   await until(() => k.agent.live.view.name === 'speaking', 10_000);
   await wait(300);
   assert.equal(k.agent.tap(), 'cut');
+  await wait(50);
+  drop(k);
+  await back(k);
+  await wait(400);
+  assert.deepEqual([setups(k), askedAloud(k), textsIn(k).length], [['fresh', 'fresh'], 0, 1]);
+}));
+
+test("her answer cut by a piece annai says itself (it gives way), and the link drops after: nothing asks for it again, as with the link up", () => live([
+  { said: ANSWER, audio: tone(5), ...ARRIVING },
+  { said: 'Never asked.', audio: tone(0.3) },
+], async (k) => {
+  await k.agent.send('Is the museum open?');
+  await until(() => k.agent.live.view.name === 'speaking', 10_000);
+  await wait(300);
+  assert.equal(k.agent.live.giveWay(), true);
   await wait(50);
   drop(k);
   await back(k);

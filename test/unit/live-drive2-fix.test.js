@@ -214,7 +214,7 @@ test('the dock says she is working, not Listening, while the microphone is deaf 
   }
 });
 
-test('a dead session: the first turn with nothing back is let go, no line, no card, still listening; the second straight one reconnects with the handle, and no words', async () => {
+test('a dead session: the first turn with nothing back is let go, no line, no card, still listening; the second straight one starts a fresh one, and no words go again', async () => {
   const k = await liveKit([{ silent: true }, { silent: true }, { heard: 'there', said: 'Back.', audio: tone(0.1) }]);
   try {
     await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
@@ -229,7 +229,7 @@ test('a dead session: the first turn with nothing back is let go, no line, no ca
     await say(k, 'gas-station');
     const setups = () => k.server.received().filter((/** @type {any} */ m) => m.setup);
     await soon(async () => setups().length === 2, 4000);
-    assert.equal(typeof setups()[1].setup.sessionResumption.handle, 'string', 'with the handle');
+    assert.equal(setups()[1].setup.sessionResumption?.handle, undefined, 'fresh: a session that hears nothing is not resumed');
     assert.deepEqual(texts(k), [], 'no words sent again');
     assert.equal(k.agent.live.listening, true);
   } finally {
