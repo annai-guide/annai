@@ -1,5 +1,5 @@
 {
-  "build": "4d60048a344b",
+  "build": "aaacd11d6455",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -207,7 +207,7 @@
     "/src/plugins/voice-browser/index.js": "890dbec93f43",
     "/src/plugins/web/free.js": "c7f9d95958be",
     "/src/plugins/web/index.js": "89a94fa5259d",
-    "/src/ui/base.css": "156dcda8090a",
+    "/src/ui/base.css": "a3565582f0d6",
     "/src/ui/cards.js": "cc78cef84d11",
     "/src/ui/composer.js": "b05c0677dd23",
     "/src/ui/credits.js": "41a7b364b5ae",
@@ -235,7 +235,7 @@
     "/src/ui/media-keys.js": "ccbcaec9e9c4",
     "/src/ui/mic-help.js": "845ccacb506a",
     "/src/ui/model-check.js": "389e5f3b2c08",
-    "/src/ui/notices.js": "39c9b01701bf",
+    "/src/ui/notices.js": "b6166ffcf69c",
     "/src/ui/offline-pack.js": "cb14f9377cda",
     "/src/ui/open-file.js": "0d6655f94391",
     "/src/ui/open-trip.js": "3ea153777b02",

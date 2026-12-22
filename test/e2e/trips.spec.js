@@ -771,7 +771,8 @@ const tripJson = (page, trip) => page.evaluate(async (trip) => {
 
 /**
  * Empties a date field as a person at a keyboard does, part by part. Not fill(''): the Linux WebKit these tests run (27.2) edits a date in parts, as a
- * Mac does and an iPhone's picker doesn't, and a field a script emptied stays "bad input" there, so its form silently doesn't submit.
+ * Mac does and an iPhone's picker doesn't, and a field a script emptied fails checkValidity() there (its validity reads valid), so its form silently
+ * doesn't submit.
  * @param {import('@playwright/test').Locator} field
  */
 async function emptyDate(field) {
