@@ -99,7 +99,7 @@ test("a page opens as the app, except the frame Google's search suggestions are 
   const open = async (path, mode) => {
     /** @type {Promise<Response> | undefined} */
     let answer;
-    handlers.fetch({ request: { url: `https://annai.guide${path}`, method: 'GET', mode }, respondWith: (/** @type {Promise<Response>} */ p) => { answer = p; } });
+    handlers.fetch({ request: { url: `https://annai.guide${path}`, method: 'GET', mode }, respondWith: (/** @type {Promise<Response>} */ p) => { answer = p; }, waitUntil: () => {} });
     return (await /** @type {Promise<Response>} */ (answer)).text();
   };
   assert.equal(await open('/trips', 'navigate'), '/index.html');
@@ -132,7 +132,7 @@ test("a cache that can't be read as annai starts is opened once more, and where 
     vm.runInNewContext(source, { self, caches, Request, Response, URL, console, fetch: async () => { if (!online) throw new TypeError('Load failed'); return new Response('{"the":"network"}'); } });
     /** @type {Promise<Response> | undefined} */
     let answered;
-    handlers.fetch({ request: { url: `https://annai.guide${path}`, method: 'GET', mode: path === '/' ? 'navigate' : 'cors' }, respondWith: (/** @type {Promise<Response>} */ p) => { answered = p; } });
+    handlers.fetch({ request: { url: `https://annai.guide${path}`, method: 'GET', mode: path === '/' ? 'navigate' : 'cors' }, respondWith: (/** @type {Promise<Response>} */ p) => { answered = p; }, waitUntil: () => {} });
     return (await /** @type {Promise<Response>} */ (answered)).text();
   };
   assert.equal(await answer([]), 'the cache');

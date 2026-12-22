@@ -311,7 +311,7 @@ test('an IndexedDB that never answers does not hold up an install: the phone\'s 
   assert.deepEqual(await (await swKit({ hang: true, phone: ['en-GB'] })).install(), []);
 });
 
-test('an install whose settings read times out keeps every language an older version holds, fetched fresh, so a chosen one survives activate', async () => {
+test('an install whose settings read times out keeps every language an older version holds, fetched fresh, so a chosen one survives that version', async () => {
   const k = await swKit({ hang: true, phone: ['en-US'] });
   k.stores.get('annai-shell-0.1.0-old')?.set('/l10n/ja.json', 'old words');
   assert.deepEqual(await k.install(), ['/l10n/ja.json'], 'the user chose 日本語 once: the new version has it too');
@@ -319,6 +319,11 @@ test('an install whose settings read times out keeps every language an older ver
   both.stores.get('annai-shell-0.1.0-old')?.set('/l10n/ja.json', 'old words');
   both.stores.get('annai-shell-0.1.0-old')?.set('/l10n/ko.json', 'not a language annai lists');
   assert.deepEqual(await both.install(), ['/l10n/zh-Hans.json', '/l10n/ja.json'], "the phone's, then the older version's; only what annai lists");
+  // A cache that can't be read is passed over, and the update comes.
+  const unread = await swKit({ hang: true, phone: ['zh-CN'], cacheNames: ['annai-shell-0.1.0-unread', 'annai-shell-0.1.0-old'] });
+  unread.stores.set('annai-shell-0.1.0-unread', /** @type {any} */ ({ get: () => { throw new TypeError('Internal error'); } }));
+  unread.stores.get('annai-shell-0.1.0-old')?.set('/l10n/ja.json', 'old words');
+  assert.deepEqual(await unread.install(), ['/l10n/zh-Hans.json', '/l10n/ja.json']);
   const read = await swKit({ settings: app({ ui: 'en' }), phone: ['en-US'] });
   read.stores.get('annai-shell-0.1.0-old')?.set('/l10n/ja.json', 'old words');
   assert.deepEqual(await read.install(), [], 'a read that answers decides alone: English now');

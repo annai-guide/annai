@@ -327,13 +327,11 @@ sw.addEventListener('install', (event) => {
     // In development files change unstamped: any is taken.
     if (build !== BUILD && !DEV) throw new Error("shell.json isn't this version's yet");
     const words = (await wordsToCache()).map(wordsPath);
-    // This build's cache with no list of files (its install cut off) is made anew (a private tab in WebKit can't replace what it
-    // holds) and marked a failed try from the start, to stay known if cut off or out of room. Opened before any file is read from
-    // it: if Restart now's activate deletes it from here on, what goes in is lost with it, and the check at the end fails.
-    const own = await recordOf(CACHE);
-    if (!own?.files) await caches.delete(CACHE);
+    // This build's cache with no list of files (its install cut off) is made anew: a private tab in WebKit can't replace what it
+    // holds. Opened before any file is read from it: if a start deletes it from here on (tidy), what goes in is lost with it, and
+    // the check at the end fails.
+    if (!(await recordOf(CACHE))?.files) await caches.delete(CACHE);
     const cache = await caches.open(CACHE);
-    if (!own?.files) await cache.put(RECORD, new Response('{"partial":true}'));
     const copies = build === BUILD ? await unchanged(want, words) : new Map();
     /** @type {Record<string, string>} */
     const files = {};
@@ -348,24 +346,20 @@ sw.addEventListener('install', (event) => {
       if (res) await cache.put(path, res);
       files[path] = hash;
     }));
-    // Other builds' failed tries, copied from above, only hold room.
-    for (const name of await caches.keys()) if (name !== CACHE && name.startsWith('annai-shell-') && (await recordOf(name))?.partial) await caches.delete(name);
-    const missing = all.filter((path) => !files[path]);
-    // Whole or not, the next try has these from here. `partial` marks a failed try, never a cache that was whole: it can be the running one.
-    const partial = missing.length > 0 && (!own || own.partial) || undefined;
-    await cache.put(RECORD, new Response(JSON.stringify({ files, partial })));
-    // A waiting version brought in meanwhile (Restart now) deletes this cache as it activates: this version would start on none.
+    // Whole or not, the next try has these from here (tidy keeps the cache made last).
+    await cache.put(RECORD, new Response(JSON.stringify({ files })));
+    // Deleted meanwhile, this version would start on none.
     if (!(await caches.match(RECORD, { cacheName: CACHE }))) throw new Error("this version's cache was deleted while it installed");
+    const missing = all.filter((path) => !files[path]);
     if (missing.length) throw new Error(`not this version's yet: ${missing}`);
   })());
 });
 
-/** Where a shell cache records each file its last install put in, by the name shell.json has for it: { files: { path: hash }, partial? };
- * { partial: true } alone in a cache no install has ended in. */
+/** Where a shell cache records each file its last install put in, by the name shell.json has for it: { files: { path: hash } }. */
 const RECORD = '/shell-record.json';
 /** The pages of the shell: '/' and the .html files. */
 const PAGE = /(?:\/|\.html)$/;
-/** A shell cache's record, or none where it holds none in JSON. A failed read throws: only an answer says none. @param {string} name */
+/** A shell cache's record, or none where it holds none in JSON. A failed look-up throws: annai may be running from that cache. @param {string} name */
 async function recordOf(name) {
   return (await caches.match(RECORD, { cacheName: name }))?.json().catch(() => null);
 }
@@ -378,7 +372,8 @@ async function hashOf(res) {
 /**
  * The shell files the shell caches hold under this build's hash, as their records say, and the catalogs (words) they hold unchanged
  * (res: null when the cache is this build's own). The newest cache first; older ones fill what it lacks, as after an install a full
- * phone cut short. Never a page: its headers carry the site's policy (CSP, Permissions-Policy), and a release may change that alone.
+ * phone cut short. One that can't be read is passed over: its files are fetched. Never a page: its headers carry the site's policy
+ * (CSP, Permissions-Policy), and a release may change that alone.
  * @param {Record<string, string>} want this build's hashes @param {string[]} words
  * @returns {Promise<Map<string, { res: Response | null, hash: string }>>}
  */
@@ -386,20 +381,22 @@ async function unchanged(want, words) {
   const copies = new Map();
   for (const name of (await caches.keys()).reverse()) {
     if (!name.startsWith('annai-shell-')) continue;
-    const had = (await recordOf(name))?.files;
-    if (!had) continue;
-    const old = await caches.open(name);
-    for (const path of SHELL.filter((p) => !PAGE.test(p) && !copies.has(p))) {
-      const hash = want[path];
-      const kept = hash && had[path] === hash ? await old.match(path) : null;
-      if (kept) copies.set(path, { res: name === CACHE ? null : kept, hash });
-    }
-    // A catalog by its own bytes' hash: cache-words may have put other words there since.
-    for (const path of words.filter((p) => !copies.has(p))) {
-      const hash = want[path];
-      const kept = await old.match(path);
-      if (kept && (await hashOf(kept.clone())) === hash) copies.set(path, { res: name === CACHE ? null : new Response(await kept.arrayBuffer(), { headers: { 'Content-Type': 'application/json' } }), hash });
-    }
+    try {
+      const had = (await recordOf(name))?.files;
+      if (!had) continue;
+      const old = await caches.open(name);
+      for (const path of SHELL.filter((p) => !PAGE.test(p) && !copies.has(p))) {
+        const hash = want[path];
+        const kept = hash && had[path] === hash ? await old.match(path) : null;
+        if (kept) copies.set(path, { res: name === CACHE ? null : kept, hash });
+      }
+      // A catalog by its own bytes' hash: cache-words may have put other words there since.
+      for (const path of words.filter((p) => !copies.has(p))) {
+        const hash = want[path];
+        const kept = await old.match(path);
+        if (kept && (await hashOf(kept.clone())) === hash) copies.set(path, { res: name === CACHE ? null : new Response(await kept.arrayBuffer(), { headers: { 'Content-Type': 'application/json' } }), hash });
+      }
+    } catch { /* fetched */ }
   }
   return copies;
 }
@@ -428,8 +425,8 @@ function screensTag(tag) {
 
 /**
  * The languages whose catalogs a version caches: languages.ui in the app settings, else the worker's own languages against the shipped
- * ones; none: English. When the settings can't be read in time, also each one an older version holds, so a chosen one isn't lost
- * when activate drops the old cache. @returns {Promise<string[]>}
+ * ones; none: English. When the settings can't be read in time, also each one another version's cache holds, so a chosen one isn't
+ * lost when that cache goes (tidy). @returns {Promise<string[]>}
  */
 async function wordsToCache() {
   // An open queued behind a blocked upgrade or delete never answers, and no update may wait for it: after 3 s the phone decides.
@@ -440,8 +437,7 @@ async function wordsToCache() {
   if (app !== late) return tags;
   for (const name of await caches.keys()) {
     if (!name.startsWith('annai-shell-') || name === CACHE) continue;
-    const old = await caches.open(name);
-    for (const tag of LANGS) if (!tags.includes(tag) && await old.match(wordsPath(tag))) tags.push(tag);
+    for (const tag of LANGS) if (!tags.includes(tag) && await caches.match(wordsPath(tag), { cacheName: name }).catch(() => null)) tags.push(tag);
   }
   return tags;
 }
@@ -497,11 +493,20 @@ async function isCatalog(res) {
 }
 
 sw.addEventListener('activate', (event) => {
-  event.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key.startsWith('annai-shell-') && key !== CACHE) await caches.delete(key);
-    await sw.clients.claim();
-  })());
+  event.waitUntil(sw.clients.claim());
 });
+
+/**
+ * Deletes older shell caches as annai opens, never the one made last: where that isn't this version's own, it is a failed try's (around
+ * a rollback, another version's), and the next try copies from it. Never in activate: that can run as annai closes, and WebKit, stopped
+ * as it rewrites its list of caches, loses them all for good (2026-12-22). Not while a version installs or waits: one is its own.
+ */
+async function tidy() {
+  for (const name of (await caches.keys()).filter((n) => n.startsWith('annai-shell-')).slice(0, -1)) {
+    if (sw.registration.installing || sw.registration.waiting) return;
+    if (name !== CACHE) await caches.delete(name);
+  }
+}
 
 // A new version waits until annai restarts; it only takes over early when the user taps "Restart now" (spec §17 rule 5).
 // Settings → About asks which build is running, on a port of its own. A page loaded past this worker asks to be taken.
@@ -526,7 +531,10 @@ sw.addEventListener('fetch', (event) => {
   }
   if (req.method !== 'GET' || url.pathname.startsWith('/test/')) return;
   // Every page is the app, but the frame Google's search suggestions are drawn in: a page of its own, with its own policy (G4).
-  event.respondWith(respond(req, req.mode === 'navigate' && url.pathname !== '/src/ui/grounding.html' ? '/index.html' : null, (p) => event.waitUntil(p)));
+  const start = req.mode === 'navigate' && url.pathname !== '/src/ui/grounding.html';
+  const answer = respond(req, start ? '/index.html' : null, (p) => event.waitUntil(p));
+  event.respondWith(answer);
+  if (start) event.waitUntil(answer.then(tidy).catch(() => {}));
 });
 
 /** Production: cache first. Development (localhost): network first, so edits show up. A catalog that comes from the network is kept for the next start offline.

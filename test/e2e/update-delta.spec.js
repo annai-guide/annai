@@ -48,12 +48,12 @@ test.beforeAll(async () => {
  */
 async function startSite() {
   /**
-   * slow: paths answered 5 s late; asked: each path as its request arrives; still: what the host's location these requests reach
+   * slow: paths answered 5 s late; held: a path answered only once the test lets it go; asked: each path as its request arrives; still: what the host's location these requests reach
    * answers for a path while a release spreads (the version before's file); redirect: paths answered through a redirect to another;
    * filter: a filter on the way adds its script to every page.
    */
   const state = {
-    up: true, rules: parseHeaders(HEADERS), slow: new Set(), asked: /** @type {string[]} */ ([]), still: /** @type {Map<string, string>} */ (new Map()),
+    up: true, rules: parseHeaders(HEADERS), slow: new Set(), held: /** @type {{ path: string, until: Promise<unknown> } | null} */ (null), asked: /** @type {string[]} */ ([]), still: /** @type {Map<string, string>} */ (new Map()),
     redirect: /** @type {Map<string, string>} */ (new Map()), filter: false,
   };
   /** @type {Map<string, string | Buffer>} */
@@ -69,6 +69,7 @@ async function startSite() {
     const file = path.endsWith('/') ? `${path}index.html` : path;
     state.asked.push(path);
     if (state.slow.has(path)) await new Promise((resolve) => setTimeout(resolve, 5000));
+    if (state.held?.path === path) await state.held.until;
     const to = state.redirect.get(path);
     if (to) {
       res.writeHead(307, { Location: to }).end();
@@ -179,17 +180,19 @@ test('an update with one changed file downloads that file, the pages and the man
       console.log(`${testInfo.project.name}, bytes sent: a one-file update ${sum(got.shell)} (${got.shell.length} requests), and sw.js ${sum(got.sw)}`);
     }
 
-    // C takes over, and runs from its cache: the changed file is C's, and with the site gone every other file is there.
+    // C takes over, and the older versions' files go beside its first start.
     await takeOver(page);
+    await page.reload();
+    await expect.poll(() => shellNames(page)).toEqual(['c0c0c0c0c0c0']);
+    // C runs from its cache: the changed file is C's, and with the site gone every other file is there.
     site.state.up = false;
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
     const running = await page.evaluate(async () => ({
-      build: await /** @type {any} */ (window).buildOf(navigator.serviceWorker.controller), sun: await (await fetch('/src/core/sun.js')).text(), names: await caches.keys(),
+      build: await /** @type {any} */ (window).buildOf(navigator.serviceWorker.controller), sun: await (await fetch('/src/core/sun.js')).text(),
     }));
     expect(running.build).toBe('c0c0c0c0c0c0');
     expect(running.sun).toContain('// e2e: version C');
-    expect(running.names.filter((n) => n.startsWith('annai-shell-'))).toEqual(['annai-shell-0.1.0-c0c0c0c0c0c0']);
   } finally {
     await site.stop();
   }
@@ -209,7 +212,7 @@ test("a release that changes the site's policy with one file runs under the new 
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
     const policy = await page.evaluate(async () => {
-      const pages = await Promise.all(['/', '/index.html'].map(async (p) => (await caches.match(p))?.headers.get('content-security-policy') ?? ''));
+      const pages = await Promise.all(['/', '/index.html'].map(async (p) => (await caches.match(p, { cacheName: 'annai-shell-0.1.0-b0b0b0b0b0b0' }))?.headers.get('content-security-policy') ?? ''));
       // What the running page's policy does to a wss: connection.
       const wss = await new Promise((resolve) => {
         document.addEventListener('securitypolicyviolation', (e) => resolve(`blocked (${e.violatedDirective})`), { once: true });
@@ -229,32 +232,89 @@ test("a release that changes the site's policy with one file runs under the new 
   }
 });
 
-test('Restart now into a waiting version while a newer one installs: the newer install fails, and annai still opens offline', async ({ page }) => {
-  // The waiting version's activate deletes every other shell cache, the installing one's too: that install must not go on to run.
+/** The version each shell cache on the device is of, in the order they were made. @param {import('@playwright/test').Page} page */
+const shellNames = (page) => page.evaluate(async () => (await caches.keys()).filter((n) => n.startsWith('annai-shell-')).map((n) => n.replace('annai-shell-0.1.0-', '')));
+
+/** The version each shell cache on the device is of, and how many files it holds: only while nothing deletes. @param {import('@playwright/test').Page} page */
+const shells = (page) => page.evaluate(async () => {
+  /** @type {Record<string, number>} */
+  const sizes = {};
+  for (const n of await caches.keys()) if (n.startsWith('annai-shell-')) sizes[n.replace('annai-shell-0.1.0-', '')] = (await (await caches.open(n)).keys()).length;
+  return sizes;
+});
+
+test('Restart now into a waiting version while a newer one installs: annai opens on the first, the newer one goes in whole and runs next, offline too', async ({ playwright, browserName }) => {
+  // annai opening on B deletes older shell caches, the newest aside, but not while C installs. C's can be among them: C's first try and
+  // then D's failed with no start between, and C comes back into its own cache, which is no longer the newest.
   const site = await startSite();
+  // A profile on disk, as a phone has: Playwright's WebKit, kept in memory, keeps nothing of a failed try.
+  const dir = await mkdtemp(join(tmpdir(), 'annai-profile-'));
+  const context = await playwright[/** @type {'chromium' | 'webkit'} */ (browserName)].launchPersistentContext(dir, { locale: 'en-US' });
+  const page = context.pages()[0] ?? await context.newPage();
   await askable(page);
   try {
     await page.goto(`${site.origin}/#/trips`);
     await waitForServiceWorker(page);
     await update(page, site, 'b0b0b0b0b0b0', '// e2e: version B');
+    await spreading(site);
+    for (const [build, line] of [['c0c0c0c0c0c0', '// e2e: version C'], ['d0d0d0d0d0d0', '// e2e: version D']]) {
+      await ship(site, build, line);
+      await tried(page, site, '/src/core/sun.js');
+    }
     await ship(site, 'c0c0c0c0c0c0', '// e2e: version C');
-    site.state.slow.add('/src/core/sun.js');
+    site.state.still.clear();
+    let release = () => {};
+    site.state.held = { path: '/src/core/sun.js', until: new Promise((r) => { release = () => r(undefined); }) };
     site.state.asked.length = 0;
     page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); }).catch(() => {});
     await expect.poll(() => site.state.asked.includes('/src/core/sun.js'), { timeout: 30_000 }).toBe(true);
     await takeOver(page); // B
-    await expect.poll(() => page.evaluate(async () => !(await navigator.serviceWorker.getRegistration())?.installing), { timeout: 30_000 }).toBe(true);
-    const after = await page.evaluate(async () => {
-      const reg = await navigator.serviceWorker.getRegistration();
-      /** @type {Record<string, number>} */
-      const sizes = {};
-      for (const n of await caches.keys()) if (n.startsWith('annai-shell-')) sizes[n] = (await (await caches.open(n)).keys()).length;
-      return { waiting: Boolean(reg?.waiting), active: await /** @type {any} */ (window).buildOf(reg?.active), sizes };
-    });
-    expect(after.waiting).toBe(false);
-    expect(after.active).toBe('b0b0b0b0b0b0');
-    expect(Object.keys(after.sizes)).toEqual(['annai-shell-0.1.0-b0b0b0b0b0b0']);
-    expect(after.sizes['annai-shell-0.1.0-b0b0b0b0b0b0']).toBeGreaterThan(SHELL.size);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+    // Time for that start's deleting, were it to run while C installs.
+    await page.waitForTimeout(1000);
+    release();
+    await expect.poll(() => waitingBuild(page), { timeout: 30_000 }).toBe('c0c0c0c0c0c0');
+    // Once: a deleted cache would fail that install, and the next one would ask again.
+    expect(site.state.asked.filter((p) => p === '/src/core/sun.js')).toHaveLength(1);
+    expect(await page.evaluate(() => /** @type {any} */ (window).buildOf(navigator.serviceWorker.controller))).toBe('b0b0b0b0b0b0');
+    const { b0b0b0b0b0b0: b, c0c0c0c0c0c0: c } = await shells(page);
+    expect([b > SHELL.size, c > SHELL.size]).toEqual([true, true]);
+    await takeOver(page); // C
+    await page.reload();
+    // D's failed try is the newest, and stays beside C.
+    await expect.poll(() => shellNames(page)).toEqual(['c0c0c0c0c0c0', 'd0d0d0d0d0d0']);
+    site.state.up = false;
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
+  } finally {
+    await context.close();
+    await rm(dir, { recursive: true, force: true });
+    await site.stop();
+  }
+});
+
+test("a second window opened while a version waits leaves that version's files; they are all it needs, and the old ones go as annai opens on it", async ({ page, context }) => {
+  const site = await startSite();
+  await askable(page);
+  try {
+    await page.goto(`${site.origin}/#/trips`);
+    await waitForServiceWorker(page);
+    const old = await shellNames(page);
+    await update(page, site, 'b0b0b0b0b0b0', '// e2e: version B');
+    const second = await context.newPage();
+    await askable(second);
+    await second.goto(`${site.origin}/#/trips`);
+    await expect(second.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
+    await second.reload();
+    await expect(second.getByRole('heading', { name: 'annai is open in another tab' })).toBeVisible();
+    expect(await shellNames(second)).toEqual([...old, 'b0b0b0b0b0b0']);
+    // B takes over with both windows open: nothing goes until annai opens.
+    await takeOver(second);
+    expect(await shellNames(second)).toEqual([...old, 'b0b0b0b0b0b0']);
+    await second.close();
+    await page.reload();
+    await expect.poll(() => shellNames(page)).toEqual(['b0b0b0b0b0b0']);
     site.state.up = false;
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
@@ -337,7 +397,7 @@ test("a page from a location still on the version before isn't installed: its ma
     await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
     await expect.poll(() => waitingBuild(page), { timeout: 30_000 }).toBe('b0b0b0b0b0b0');
     await takeOver(page);
-    expect(await page.evaluate(async () => (await (await caches.match('/index.html'))?.text())?.includes('0badc0de0bad'))).toBe(true);
+    expect(await page.evaluate(async () => (await (await caches.match('/index.html', { cacheName: 'annai-shell-0.1.0-b0b0b0b0b0b0' }))?.text())?.includes('0badc0de0bad'))).toBe(true);
   } finally {
     await site.stop();
   }
