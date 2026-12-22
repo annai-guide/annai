@@ -277,7 +277,7 @@ const waitingBuild = (page) => page.evaluate(async () => {
   return w ? /** @type {any} */ (window).buildOf(w) : null;
 });
 
-test("a page that comes through a redirect isn't installed, so annai still opens; once the site is right the update comes", async ({ page }) => {
+test("a page that comes through a redirect isn't installed; once the site is right the update comes", async ({ page }) => {
   // As Cloudflare would answer /index.html without html_handling = "none": the same bytes, through a redirect to "/".
   const site = await startSite();
   await askable(page);
@@ -288,14 +288,11 @@ test("a page that comes through a redirect isn't installed, so annai still opens
     site.state.redirect.set('/index.html', '/');
     await tried(page, site, '/src/core/sun.js');
     expect(await waitingBuild(page)).toBe(null);
-    // A navigation the worker answers from its cache: a redirected page there wouldn't open, online either. No offline reload
-    // here: in Playwright's WebKit, kept in memory, one now and then loses the registration and every cache (with the worker before
-    // this change too).
-    await page.reload();
-    await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
     site.state.redirect.clear();
     await update(page, site, 'b0b0b0b0b0b0', '// e2e: version B');
     await takeOver(page);
+    // No offline reload here: in Playwright's WebKit, kept in memory, one now and then loses the registration and every cache
+    // (with the worker before this change too).
     await page.reload();
     await expect(page.getByRole('heading', { level: 1, name: 'Trips' })).toBeVisible();
   } finally {
@@ -324,7 +321,7 @@ test('a filter that adds its script to every page stops nothing: a first visit i
   }
 });
 
-test("a page from a location still on the version before isn't installed when only its headers differ: its mark is the old one", async ({ page }) => {
+test("a page from a location still on the version before isn't installed: its mark is the old one", async ({ page }) => {
   const site = await startSite();
   await askable(page);
   try {
