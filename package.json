@@ -19,7 +19,7 @@
     "check": "npm run typecheck && npm test && npm run size && node scripts/stamp.mjs --check && node scripts/catalog.mjs --check && node scripts/strings.mjs --check"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.66.1",
     "@types/node": "24.19.0",
     "typescript": "6.0.3"
   }

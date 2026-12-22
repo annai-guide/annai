@@ -203,7 +203,7 @@ On Linux without WebKit's system libraries, run the browser tests in Playwright'
 (its tag must match `@playwright/test` in package.json):
 
 ```bash
-docker run --rm --ulimit core=0 --ipc=host -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.63.0-noble npx playwright test
+docker run --rm --ulimit core=0 --ipc=host -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-noble npx playwright test
 ```
 
 The photos in `test/fixtures/photos/` are built by `node scripts/make-photo-fixtures.mjs`, which needs
