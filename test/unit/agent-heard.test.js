@@ -82,7 +82,7 @@ test('recall with a range that ends before a live line\'s later words still give
   const heardSeq = /** @type {any} */ (heard).seq;
   const out = await recall.run({ from: heardSeq, to: heardSeq }, {});
   assert.match(out, new RegExp(`^#${heardSeq} user said: Is it far\\?$`));
-  assert.equal(await recall.run({ from: heardSeq, to: heardSeq + 1 }, {}), `#${heardSeq} user said: Is it far?\n#${heardSeq + 1} user: Is the museum open?`, 'the line after it is in the range, and only it');
+  assert.equal(await recall.run({ from: heardSeq, to: heardSeq + 1 }, {}), `#${heardSeq} user said: Is it far?\n\n#${heardSeq + 1} user: Is the museum open?`, 'the line after it is in the range, and only it');
 });
 
 test('the trace says what was heard, and what it turned out to say', () => {

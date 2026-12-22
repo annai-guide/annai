@@ -1,4 +1,4 @@
-// recall finds what was said by its words (spec §7.2): any order, near forms, Japanese and Chinese; the best five; true words when nothing is found.
+// recall finds what was said by its words (spec §7.2): any order, other forms, codes, Japanese and Chinese; the best places first; true words when nothing is found.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStore } from '../fakes/store-memory.js';
@@ -8,8 +8,8 @@ import { record } from '../../src/core/agent/log.js';
 import { selfTools } from '../../src/core/agent/self-tools.js';
 
 /**
- * A made-up talk: each row is an exchange, its lines "user: …" (typed), "said: …" (heard), "her: …" or "tool: …" (a file she read), and the
- * question recall is called for at its end (null: none).
+ * A made-up talk: each row is a wake and its lines, "user: …" (typed), "said: …" (heard), "aside: …" (heard, unanswered), "her: …" or "tool: …" (a file she
+ * read); "annai: …" first makes the wake annai's own. The question recall is called for comes at the end (null: none).
  * @param {string[][]} rows @param {string | null} [question]
  */
 async function talk(rows, question = 'What did I say about that?') {
@@ -23,8 +23,9 @@ async function talk(rows, question = 'What did I say about that?') {
   const seqs = [];
   for (const lines of question === null ? rows : [...rows, [`said: ${question}`]]) {
     const wake = `w-${++n}`;
-    await add('wake', { id: wake, reasons: [{ kind: 'user', text: 'typed' }] });
-    for (const l of lines) {
+    const own = lines[0].startsWith('annai: ') ? lines[0].slice(7) : '';
+    await add('wake', { id: wake, reasons: [own ? { kind: 'trigger', text: own } : { kind: 'user', text: 'typed' }] });
+    for (const l of own ? lines.slice(1) : lines) {
       const [, who, text] = /** @type {RegExpExecArray} */ (/^(\w+): ([^]*)$/.exec(l));
       if (who === 'user') seqs.push(await add('msg.user', { wake }, [['text', text]]));
       else if (who === 'said') seqs.push(await add('heard', { id: `s-${n}`, wake, ms: 900, source: 'live', text }));
@@ -41,8 +42,10 @@ async function talk(rows, question = 'What did I say about that?') {
   const recall = (input, half) => tool.run(typeof input === 'string' ? { query: input } : input, { wake: 'w-now', half });
   return { recall, seqs, add };
 }
-/** The exchanges of an answer, without the line above them. @param {string} out */
+/** The places of an answer, without the line above them. @param {string} out */
 const places = (out) => out.split('\n\n').filter((p) => p.startsWith('#'));
+/** The first words of each place's first line. @param {string} out */
+const heads = (out) => places(out).map((p) => p.split('\n')[0].replace(/^#\d+ (user said|user|Shiori said): /, ''));
 /** The rows, padded with talk that holds none of the words asked for. @param {number} n */
 const chatter = (n) => Array.from({ length: n }, (_, i) => [`user: Is stop ${i} on today's plan?`, `her: Yes, at ${i} past noon.`]);
 
@@ -58,53 +61,91 @@ const LODGE = [
   ['user: What time should we be at the lodge?', 'her: By half past five.'],
 ];
 
-test('the ferry: words in any order, near forms of them too', async () => {
+test('the ferry: words in any order, other forms of them too', async () => {
   const { recall } = await talk([['user: What time is the ferry this morning?', 'her: The ferry leaves at seven.'], FERRY, ...chatter(8)], 'Which of the two ferries home did I say was cheaper?');
   for (const q of ['cheaper ferry', 'ferry cheaper', 'cheap ferries', 'Cheapest ferry?']) assert.match(await recall(q), /#\d+ user said: Of the two ferries home, the seven o'clock one is cheaper/, q);
 });
 
-test('the lodge: with more places than five, what the user told comes before the rest, and the answer says there are more', async () => {
+test('the lodge: what the user told comes first, whatever was said about it later', async () => {
   const { recall } = await talk([...LODGE, ...chatter(3)], 'What name did I say the lodge is booked under?');
   const out = await recall('lodge');
-  assert.match(out, /maiden name, which is Marlowe/);
-  assert.equal(places(out).length, 5);
-  assert.match(out, /^The best 5 of 7 places: add a word to find others\.\n\n#/);
-  assert.deepEqual(places(out).map((p) => /user(?: said)?: (.*)/.exec(p)?.[1].slice(0, 20)), ['I booked the lodge un', "What's first tomorrow", 'Where is breakfast?', 'Where do we park ton', 'What time should we '].map((s) => s.slice(0, 20)), 'in the order they were said; between equals, the later ones');
+  assert.match(places(out)[0], /maiden name, which is Marlowe/);
+  assert.equal(places(out).length, 7);
 });
 
-test('five places are all there are: no line above them', async () => {
-  const { recall } = await talk([...LODGE.slice(0, 2), ...LODGE.slice(3, 6)]);
-  const out = await recall('lodge');
-  assert.equal(places(out).length, 5);
-  assert.ok(out.startsWith('#'), out);
+test('the best come first: more of the words, then what the user told, and between equals the later', async () => {
+  const { recall } = await talk([
+    ['said: The lodge is booked under Marlowe.'],
+    ['user: Is the lodge booked?', 'her: Yes.'],
+    ['said: We drive to the lodge at five.'],
+    ['user: Where is the lodge?', 'her: By the river.'],
+  ]);
+  assert.deepEqual(heads(await recall('lodge booked')), ['The lodge is booked under Marlowe.', 'We drive to the lodge at five.', 'Is the lodge booked?', 'Where is the lodge?']);
+});
+
+test('the best are in the first 20,000 characters, however long a later place is', async () => {
+  const { recall } = await talk([['said: The ferry at seven is the cheaper one.'], ['said: Look up the ferry pages.', ...Array.from({ length: 16 }, () => `tool: ${'ferry timetable '.repeat(100)}`)]]);
+  assert.match(await recall('cheaper ferry'), /^#\d+ user said: The ferry at seven is the cheaper one\./);
+});
+
+test('twelve places: a fact told once is still there under eleven later questions typed without a question mark', async () => {
+  const asks = Array.from({ length: 11 }, (_, i) => [`user: is the lodge near stop ${i}`, 'her: Not far.']);
+  const { recall } = await talk([['said: I booked the lodge under the name Marlowe.'], ...asks]);
+  assert.match(await recall('lodge'), /Marlowe/);
+  const more = await talk([['said: The lodge one.'], ['said: The lodge two.'], ...asks, ['said: The lodge last.']]);
+  const out = await more.recall('lodge');
+  assert.equal(places(out).length, 12);
+  assert.ok(out.includes('lodge last') && !out.includes('lodge two') && out.startsWith('#'), out);
 });
 
 test('what the user asked counts no more than what she said: a dozen later questions with the word leave the one line that told it', async () => {
   const asks = Array.from({ length: 12 }, (_, i) => [`user: Is the lodge near stop ${i}?`, 'her: Not far.']);
   const { recall } = await talk([LODGE[0], ...asks]);
-  assert.match(await recall('lodge'), /which is Marlowe/);
+  assert.match(places(await recall('lodge'))[0], /which is Marlowe/);
   const ja = await talk([['said: ロッジは叔母の旧姓のマーロウで予約したよ。'], ...Array.from({ length: 12 }, (_, i) => [`said: ロッジは${i}番の駅から近い？`, 'her: はい。'])]);
-  assert.match(await ja.recall('ロッジ'), /旧姓のマーロウ/);
+  assert.match(places(await ja.recall('ロッジ'))[0], /旧姓のマーロウ/);
   const ar = await talk([['said: حجزت النزل باسم مارلو.'], ...Array.from({ length: 12 }, (_, i) => [`said: هل النزل قريب من ${i}؟`, 'her: نعم.'])]);
-  assert.match(await ar.recall('نزل'), /باسم مارلو/);
+  assert.match(places(await ar.recall('نزل'))[0], /باسم مارلو/);
 });
 
-test('the rarer word of the talk decides, not how many places hold the other', async () => {
-  const boats = Array.from({ length: 12 }, (_, i) => [`user: Is boat ${i} big?`, 'her: It is a boat for ten.']);
-  const { recall } = await talk([...boats.slice(0, 2), ['her: The harbour office is by the kiosk.'], ...boats.slice(2)]);
-  const out = await recall('boat kiosk');
-  assert.match(out, /harbour office is by the kiosk/);
+test('a typed line that told counts too, and a line nobody answered does not', async () => {
+  const asks = Array.from({ length: 12 }, (_, i) => [`user: Is the lodge near stop ${i}?`, 'her: Not far.']);
+  const typed = await talk([['user: I booked the lodge under the name Marlowe.', 'her: Noted.'], ...asks]);
+  assert.match(places(await typed.recall('lodge'))[0], /Marlowe/);
+  const aside = await talk([['said: The lodge is booked as Marlowe.'], ['user: And the lodge?', 'aside: the lodge again']]);
+  assert.match(places(await aside.recall('lodge'))[0], /Marlowe/);
 });
 
-test('another form of a word is found from either side, and a longer word that only begins the same is not', async () => {
-  const { recall } = await talk([['her: The key is with the car.'], ['her: We booked two hikes; the restaurants open late.'], ...Array.from({ length: 9 }, (_, i) => [`her: Carmel has ${i} beaches.`])]);
-  for (const q of ['car', 'cars', 'keys']) assert.match(await recall(q), /^#\d+ Shiori said: The key is with the car\.$/, q);
-  for (const q of ['booking', 'hike', 'restaurant']) assert.match(await recall(q), /^#\d+ Shiori said: We booked two hikes/, q);
+test('a question with photos tells nothing either', async () => {
+  const { recall, add } = await talk([['said: I booked the lodge under the name Marlowe.']], null);
+  for (let i = 0; i < 12; i++) await add('msg.user', { images: [{ path: `/trip/files/${i}.jpg`, hash: 'x' }] }, [['text', 'Is this the lodge?']]);
+  await add('msg.user', {}, [['text', 'What name is it under?']]);
+  assert.match(places(await recall('lodge'))[0], /Marlowe/);
 });
 
-test('a word is a word: one inside another is no match, and nothing is found in a line\'s number', async () => {
-  const { recall, seqs } = await talk([['her: Take the scenic route.'], ['her: A carpet shop.']]);
-  assert.match(await recall('cenic'), /^Nothing found for "cenic"/);
+test('every word finds itself, a long one and a code too', async () => {
+  const said = 'At sunset on Tuesday we fly UA1234, booking 73918264; my glasses and a message are in the blue bag.';
+  const { recall } = await talk([[`said: ${said}`]]);
+  for (const q of ['sunset', 'Tuesday', 'UA1234', '73918264', 'glasses', 'message', 'blue']) assert.match(await recall(q), /^#\d+ user said: At sunset/, q);
+});
+
+test('a word finds its other forms, from where a word begins', async () => {
+  const { recall } = await talk([['said: The key is with the car.'], ['said: We booked two hikes; the restaurants open late.'], ['said: Carmel has a place for dinner.'], ['said: Start at the scenic route.'], ['said: Both stations are checking bags.']]);
+  for (const q of ['car', 'cars', 'key', 'keys']) assert.deepEqual(heads(await recall(q)), ['The key is with the car.'], q);
+  for (const q of ['booking', 'hike', 'restaurant']) assert.deepEqual(heads(await recall(q)), ['We booked two hikes; the restaurants open late.'], q);
+  for (const q of ['station', 'check']) assert.deepEqual(heads(await recall(q)), ['Both stations are checking bags.'], q);
+  // A word of three letters is whole or with an s; a longer one needs four of its letters; neither is found inside another.
+  for (const q of ['art', 'inn', 'plane', 'cenic']) assert.match(await recall(q), /^Nothing found/, q);
+});
+
+test('a single Latin letter is no word: an apostrophe leaves no s to match', async () => {
+  const { recall } = await talk([['said: We borrow our neighbor\'s kayak.'], ...chatter(3)]);
+  assert.match(await recall("neighbor's kayak"), /^#\d+ user said: We borrow our neighbor's kayak\.$/);
+  assert.match(await recall("sister's allergy"), /^Nothing found/);
+});
+
+test('a word is found by its words, not in a line\'s number', async () => {
+  const { recall, seqs } = await talk([['said: Take the scenic route.']]);
   assert.match(await recall(String(seqs[0])), /^Nothing found/);
 });
 
@@ -125,7 +166,7 @@ test('Japanese: words found inside a line with no spaces, in any order, a word\'
     ['said: 部屋は302号室で、かぎは箱の中。', 'her: はい。'],
     ...Array.from({ length: 6 }, (_, i) => [`user: 明日の予定${i}は？`, 'her: 朝食、それから散歩です。']),
   ], '帰りのフェリーはどっちが安いって言った？');
-  for (const q of ['フェリー 安い', '安いフェリー', 'ﾌｪﾘｰ 安い']) assert.match(places(await recall(q)).join('\n'), /9時より安かったよ/, q);
+  for (const q of ['フェリー 安い', '安いフェリー', 'ﾌｪﾘｰ 安い']) assert.match(places(await recall(q))[0], /9時より安かったよ/, q);
   assert.match(await recall('ロッジの名前'), /旧姓のマーロウ/);
   assert.match(await recall('妹 食べ物'), /ごまが食べられない/);
   assert.match(await recall('ﾎﾞｰﾄ'), /黄色いやつ/);
@@ -145,7 +186,8 @@ test('Chinese: words found inside a line with no spaces, in any order', async ()
     ['said: 小木屋是用我姑姑的姓马洛订的。', 'her: 记住了。'],
     ...Array.from({ length: 6 }, (_, i) => [`user: 明天第${i}站是哪里？`, 'her: 是海边。']),
   ], '我说过哪班渡轮更便宜？');
-  for (const q of ['便宜 渡轮', '便宜的渡轮', '渡轮便宜']) assert.match(await recall(q), /七点那班比九点那班便宜/, q);
+  for (const q of ['便宜 渡轮', '便宜的渡轮', '渡轮便宜']) assert.match(places(await recall(q))[0], /七点那班比九点那班便宜/, q);
+  assert.match(await recall('便宜'), /^#\d+ user said: 回程的两班渡轮，七点那班比九点那班便宜。\n#\d+ Shiori said: 好的。$/);
   assert.match(await recall('小木屋 名字'), /姓马洛订的/);
 });
 
@@ -156,48 +198,72 @@ test('other scripts: a word with something joined to its front or its end is fou
   assert.match(await recall('паромы'), /Паром в семь/);
 });
 
+test('a place is a line of the user\'s and what follows it: Kokoro\'s answer is found by the question\'s words', async () => {
+  const { recall, add } = await talk([['said: What about parking near the aquarium', 'her: Let me check.']], null);
+  await add('wake', { id: 'w-k', reasons: [{ kind: 'cue', text: 'Koe answered the user' }] });
+  await add('out.speak', { id: 'o-k', wake: 'w-k', text: 'The Cannery Row Garage, $15 flat.' });
+  await add('msg.user', {}, [['text', 'What was that again?']]);
+  assert.match(await recall('aquarium parking'), /Cannery Row Garage, \$15 flat/);
+});
+
+test('woken by annai: what the user last said, and all since, is still found', async () => {
+  const { recall } = await talk([['said: Remind me to call; the late check-in code is 4471.', 'her: Sure.'], ['annai: Time to call the lodge.', 'her: Here is your reminder.']], null);
+  assert.match(await recall('check-in code'), /code is 4471/);
+  assert.match(await recall('lodge'), /^Nothing found/, 'the wake\'s own turn is the one she is in');
+});
+
 test('the question she answers is not looked through, nor what came after it: with nothing earlier, the answer says so', async () => {
   const { recall, add } = await talk([...chatter(3)], 'Which of the two ferries home did I say was cheaper?');
   await add('out.speak', { id: 'o-now', wake: 'w-now', text: 'Let me look for the ferry.' });
   assert.match(await recall('cheaper ferry'), /^Nothing found for "cheaper ferry"/);
+  // A reminder that fires while she works, and a line nobody answered, start no turn of their own.
+  await add('wake', { id: 'w-m', meanwhile: true, reasons: [{ kind: 'trigger', text: 'Time to leave.' }] });
+  assert.match(await recall('cheaper ferry'), /^Nothing found/);
+  await add('heard', { id: 's-a', ms: 900, source: 'live', dismissed: true, text: 'pass the water' });
+  assert.match(await recall('cheaper ferry'), /^Nothing found/);
 });
 
-test('a line nobody answered is not the question: what was said before it is still found', async () => {
-  const { recall } = await talk([['her: The ferry leaves at seven.'], ['aside: pass the water']], null);
+test('a line nobody answered is found like any other', async () => {
+  const { recall } = await talk([['her: The ferry leaves at seven.'], ['aside: pass the water']]);
   assert.match(await recall('water'), /heard, Koe didn't answer: pass the water/);
 });
 
 test('nothing found: it may have been said in other words, and what to do next, in the words of the half that asked', async () => {
   const { recall } = await talk(chatter(3));
   assert.equal(await recall('sauna towels', 'koe'), 'Nothing found for "sauna towels": it may have been said in other words. Try another word, or ask Kokoro, before you say it was never said.');
-  assert.equal(await recall('sauna towels', 'kokoro'), 'Nothing found for "sauna towels": it may have been said in other words. Try another word, or a range of events (from, to), before you say it was never said.');
+  assert.equal(await recall('sauna towels', 'kokoro'), 'Nothing found for "sauna towels": it may have been said in other words. Try another word, or from and to with no words, before you say it was never said.');
   assert.equal(await recall('sauna towels', 'one'), await recall('sauna towels'));
   assert.match(await recall('?!'), /^Nothing found for "\?!"/);
 });
 
-test('some words found and others not: the answer names those no line has', async () => {
+test('some words found and others not: the answer names those no line has, one or more', async () => {
   const { recall } = await talk([['her: The ferry leaves at seven.'], ...chatter(3)]);
   assert.match(await recall('cheaper ferry price'), /^No line has "cheaper", "price"; it may have been said in other words\.\n\n#\d+ Shiori said: The ferry leaves at seven\.$/);
+  assert.match(await recall('ferry price'), /^No line has "price"; it may have been said in other words\.\n\n#/);
 });
 
-test('a range beside a query changes nothing: small models make one up', async () => {
+test('a range beside a query changes nothing, however late it starts: small models make one up', async () => {
   const { recall } = await talk([...chatter(12), FERRY, ...chatter(2)]);
-  assert.match(await recall({ query: 'cheaper ferry', from: 1, to: 10 }), /one is cheaper than/);
-  assert.equal(await recall({ query: 'cheaper ferry', from: 1, to: 10 }), await recall('cheaper ferry'));
+  const out = await recall('cheaper ferry');
+  assert.match(out, /one is cheaper than/);
+  assert.equal(await recall({ query: 'cheaper ferry', from: 1, to: 10 }), out);
+  assert.equal(await recall({ query: 'cheaper ferry', from: 1000 }), out);
 });
 
-test('a range alone gives every line in it, and start reads on in a long answer', async () => {
-  const { recall, seqs } = await talk([...LODGE, ['her: '.concat('A long word about the lodge. '.repeat(900))]]);
+test('a range alone gives every line in it, the turn she is in too, and start reads on in a long answer', async () => {
+  const { recall, seqs } = await talk([...LODGE, ['user: Tell me about it.', 'her: '.concat('A long word about the lodge. '.repeat(900))]]);
   assert.equal(await recall({ from: seqs[1], to: seqs[2] }), `#${seqs[1]} Shiori said: Noted.\n\n#${seqs[2]} user: When do we check in today?`);
+  assert.match(await recall({ from: seqs[seqs.length - 1] }), /user said: What did I say about that\?$/);
+  assert.equal(await recall({ from: 100_000 }), 'Nothing there.');
   const first = await recall('lodge');
   const at = Number(/recall again with start: (\d+)$/.exec(first)?.[1]);
   assert.equal(at, 20_000);
-  const next = await recall({ query: 'lodge', start: at });
-  assert.match(next, /about the lodge\. ?$/);
-  assert.ok(first.length + next.length > 24_000 && !next.includes('Marlowe'), 'the rest, not the start again');
+  const whole = first.slice(0, at) + (await recall({ query: 'lodge', start: at }));
+  assert.equal(whole.match(/Marlowe/g)?.length, 1, 'the rest, not the start again');
+  assert.equal(places(whole).length, 8);
 });
 
-test('an exchange is found by what a tool was asked and by what it gave', async () => {
+test('a place is found by what a tool was asked and by what it gave', async () => {
   const { recall } = await talk([['tool: Quiet hours start at ten; the sauna is free.'], ...chatter(6)]);
   assert.match(await recall('sauna'), /#\d+ read \{"path":"\/trip\/notes\/1\.md"\}\n#\d+ → Quiet hours start at ten; the sauna is free\./);
   assert.match(await recall('notes 1'), /Quiet hours/);

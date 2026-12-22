@@ -144,19 +144,19 @@ const plain = (s) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normali
 const SPACED = String.raw`[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{N}]`;
 
 /**
- * What finds a word or another form of it in a plain text: from where a word begins, the same beginning (all but its last three letters, at least four;
- * "keys" without its s) and no longer an ending than that: "ferry" and "ferries", "cheaper" and "cheap", never "car" and "Carmel". Any other language's
- * is found anywhere (Japanese, Chinese and Thai have no spaces; Korean, Hebrew and Arabic join small words on), 安い by what is before its last kana: 安かった.
+ * What finds a word in a plain text. A word of a language with spaces: by its beginning, from where a word begins (all but its last three letters, at least
+ * four) and with any ending, so a word or a code always finds itself; one of three letters or fewer ("keys" is "key") only whole, or with an s. Any other
+ * language's: anywhere (Japanese, Chinese and Thai have no spaces; Korean, Hebrew and Arabic join small words on), 安い by what is before its last kana: 安かった.
  * @param {string} word
  */
 function formsOf(word) {
-  const start = word.slice(0, Math.max(4, word.length - 3)).replace(/^(...)s$/, '$1');
-  return new RegExp(new RegExp(`^${SPACED}`, 'u').test(word) ? `(?<!${SPACED})${start}\\p{L}{0,${start.length - 1}}(?!${SPACED})` : word.replace(/\p{Script=Hiragana}+$/u, '') || word, 'u');
+  const start = word.replace(/^(...)s$/, '$1').slice(0, Math.max(4, word.length - 3));
+  return new RegExp(new RegExp(`^${SPACED}`, 'u').test(word) ? `(?<!${SPACED})${start}${start.length < 4 ? `s?(?!${SPACED})` : ''}` : word.replace(/\p{Script=Hiragana}+$/u, '') || word, 'u');
 }
 
 /**
- * Earlier conversation word for word (spec §7.2), with photos as stubs: an event range, or the five exchanges that best
- * match the words. Lines like "#12 user: …", "#15 Shiori said: …", "#16 read {…}".
+ * Earlier conversation word for word (spec §7.2), with photos as stubs: an event range, or the places that best match
+ * the words, the best first. Lines like "#12 user: …", "#15 Shiori said: …", "#16 read {…}".
  * @param {import('./loop.js').Agent} agent @param {{ query?: string, from?: number, to?: number, start?: number }} i
  * @param {string} [half] the half that called it (Koe calls Kokoro's tool too): the labels are in its words; Kokoro's when none is named
  */
@@ -170,16 +170,16 @@ async function recall(agent, i, half = 'kokoro') {
     await t.listEvents(agent.scope, { types: shown, ...from, ...(i.to ? { before: i.to + 1 } : {}) }),
     await t.listEvents(agent.scope, { types: ['heard.text'], ...from }),
   ]);
-  const kept = listed.filter((e) => !e.data?.task);
-  // A search ends before the user's last line: she is answering it, and it holds the words she looks for.
-  const asked = i.query ? kept.findLastIndex((e) => e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed)) : -1;
-  const events = asked < 0 ? kept : kept.slice(0, asked);
-  /** @type {any[][]} exchanges: from a wake that isn't "meanwhile" to the next */
-  const exchanges = [];
-  for (const e of events) {
-    if ((e.type === 'wake' && !e.data?.meanwhile) || !exchanges.length) exchanges.push([]);
-    exchanges[exchanges.length - 1].push(e);
+  /** @type {any[][]} places: a line of the user's and what follows it, or a wake of annai's own and what follows */
+  const places = [];
+  for (const e of listed.filter((e) => !e.data?.task)) {
+    const opens = e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed)
+      || (e.type === 'wake' && !e.data?.meanwhile && e.data?.reasons?.some((/** @type {any} */ w) => !['user', 'heard', 'choice', 'cue', 'note', 'halves'].includes(w.kind)));
+    if (opens || !places.length) places.push([]);
+    places[places.length - 1].push(e);
   }
+  // A search leaves out the last place, this turn's own: it holds the words she looks for.
+  if (i.query) places.pop();
   // A heard line's words as last written down (a live line's first ones come with it), as conversationLines reads them, wherever they landed.
   const words = new Map(written.map((e) => [e.data?.of, String(e.data?.text ?? '')]));
   const lines = async (/** @type {any[]} */ ex) => {
@@ -201,29 +201,27 @@ async function recall(agent, i, half = 'kokoro') {
     }
     return out;
   };
-  let picked = await Promise.all(exchanges.map(lines));
+  let picked = await Promise.all(places.map(lines));
   let note = '';
   if (i.query) {
     const parts = [...new Intl.Segmenter(undefined, { granularity: 'word' }).segment(plain(i.query).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' '))].map((s) => s.segment).join(' ');
-    // A word in kana that it doesn't know comes in single letters (ごま as ご, ま): one word again; a single one left is a particle (の).
-    const sought = parts.replace(/(?<=(?:^| )\p{Script=Hiragana}) (?=\p{Script=Hiragana}(?: |$))/gu, '').split(' ').filter((w) => !/^\p{Script=Hiragana}?$/u.test(w));
+    // A word in kana that it doesn't know comes in single letters (ごま as ご, ま): one word again. A single one left is a particle (の), and a single Latin
+    // letter is no word either (the s of "neighbor's" is in every "today's").
+    const sought = parts.replace(/(?<=(?:^| )\p{Script=Hiragana}) (?=\p{Script=Hiragana}(?: |$))/gu, '').split(' ').filter((w) => !/^[\p{Script=Hiragana}\p{Script=Latin}]?$/u.test(w));
     const forms = sought.map(formsOf);
     const hits = (/** @type {string[]} */ ls) => {
       const has = plain(ls.map((l) => l.replace(/^#\d+/, '')).join(' '));
-      return forms.map((f) => Number(f.test(has)));
+      return forms.map((f) => f.test(has));
     };
-    // A word counts once where it is, and once more in what the user told, not asked: that may stand nowhere else.
-    const all = picked.map((ls) => {
-      const told = hits(ls.filter((l) => /^#\d+ user/.test(l) && !/[?？؟]\s*$/.test(l)));
-      return hits(ls).map((h, n) => h + told[n]);
-    });
-    // The fewer places a word is in, the more it tells; between equals, the later place.
-    const places = sought.map((_, n) => all.filter((h) => h[n]).length);
-    const best = all.map((h, at) => ({ at, score: h.reduce((sum, x, n) => sum + (x && x / places[n]), 0) })).filter((x) => x.score).sort((a, b) => b.score - a.score || b.at - a.at);
-    /* en */ if (!best.length) return `Nothing found for "${i.query}": it may have been said in other words. Try another word, or ${half === 'koe' ? 'ask Kokoro' : 'a range of events (from, to)'}, before you say it was never said.`;
-    const missing = sought.filter((_, n) => !places[n]).map((w) => `"${w}"`);
-    /* en */ note = [missing.length ? `No line has ${missing.join(', ')}; it may have been said in other words.` : '', best.length > 5 ? `The best 5 of ${best.length} places: add a word to find others.` : ''].filter(Boolean).join(' ');
-    picked = best.slice(0, 5).sort((a, b) => a.at - b.at).map((x) => picked[x.at]);
+    // A word counts where it is, and once more in what the user told, not asked: that may stand nowhere else. A photo's stub after the question mark tells nothing.
+    const all = picked.map((ls) => [...hits(ls), ...hits(ls.filter((l) => /^#\d+ user/.test(l) && !/[?？؟]\s*(\[photo[^]*)?$/.test(l)))]);
+    // The best first, so that the first characters of a long answer hold it; between equals, the later one.
+    const best = all.map((h, at) => ({ at, score: h.filter(Boolean).length })).filter((x) => x.score).sort((a, b) => b.score - a.score || b.at - a.at);
+    /* en */ if (!best.length) return `Nothing found for "${i.query}": it may have been said in other words. Try another word, or ${half === 'koe' ? 'ask Kokoro' : 'from and to with no words'}, before you say it was never said.`;
+    const missing = sought.filter((_, n) => !all.some((h) => h[n])).map((w) => `"${w}"`);
+    /* en */ if (missing.length) note = `No line has ${missing.join(', ')}; it may have been said in other words.`;
+    // 12: the smallest of 5, 8 and 12 that keeps a fact told once among later questions typed without "?", which count as told (5 and 8 found 23 of 36, 12 all).
+    picked = best.slice(0, 12).map((x) => picked[x.at]);
   }
   const text = [note, ...picked.map((ls) => ls.join('\n'))].filter(Boolean).join('\n\n');
   const start = Math.max(0, i.start ?? 0);

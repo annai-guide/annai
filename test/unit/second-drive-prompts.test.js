@@ -74,6 +74,7 @@ test('recall says the same of a line nobody answered', async () => {
   const k = await agentKit([[sleep]]);
   await record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: 's-1', ms: 900, source: 'live', half: 'koe', dismissed: true, text: 'okay cool' } });
   await record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: 's-2', ms: 900, source: 'mic', dismissed: true, text: 'pass the water' } });
+  await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'What did I say?']] }); // the line she answers
   const recall = /** @type {any} */ (k.agent.loopTools().find((/** @type {any} */ t) => t.name === 'recall'));
   const out = await recall.run({ query: 'okay' }, {});
   assert.match(out, /heard, Koe didn't answer: okay cool/);
@@ -539,6 +540,7 @@ test("recall labels a line nobody answered in the words of the half that calls i
   useClock(t);
   const k = await agentKit([[sleep]], { koe: { type: { rules: [{ match: '.', reply: calls(['recall', { query: 'okay cool' }], ['sleep', {}]) }] } } });
   await record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: 's-1', ms: 900, source: 'live', half: 'koe', dismissed: true, text: 'okay cool' } });
+  await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'What did I say?']] }); // the line she answers
   const recall = /** @type {any} */ (k.agent.loopTools().find((/** @type {any} */ x) => x.name === 'recall'));
   assert.match(await recall.run({ query: 'okay' }, { half: 'kokoro' }), /heard, Koe didn't answer: okay cool/);
   assert.match(await recall.run({ query: 'okay' }, { half: 'koe' }), /heard, you didn't answer: okay cool/);
