@@ -356,7 +356,7 @@ test('a booking the user typed is saved at the first try (typed-booking-next): n
 test('a booking read from a file is written as before (typed-booking-next): it names its file, with nothing more in the result; without unsure it is refused, as only she knows what she could not read', async () => {
   const { ws, trip, run } = await setup();
   const content = { ...TABLE_TYPED, source: '/trip/files/table.txt' };
-  await assert.rejects(run('write', { path: TABLE, content }), (e) => e instanceof Error && e.message === 'A booking lists the fields you are unsure of in unsure (an empty list when you are sure of all of them), so the user sees what to check.');
+  await assert.rejects(run('write', { path: TABLE, content }), (e) => e instanceof Error && e.message === 'A new booking lists the fields you are unsure of in unsure (an empty list when you are sure of all of them), so the user sees what to check.');
   assert.equal(await ws.read(trip, '/bookings/table.json'), undefined);
   assert.match(await run('write', { path: TABLE, content: { ...content, unsure: [] } }), /^Wrote \S+ \(\d+ bytes\)\.$/);
   assert.deepEqual(await ws.readJSON(trip, '/bookings/table.json'), { ...content, unsure: [] });
@@ -379,7 +379,10 @@ test('a typed booking she writes again or patches (typed-booking-next): a mark n
   assert.deepEqual(await stored(), { ...TABLE_TYPED, confirmation: '4473', unsure: [] });
   assert.equal(await run('patch', { path: TABLE, changes: { source: '/trip/files/table.txt' } }), `Patched ${TABLE}.`);
   assert.equal((await stored()).source, '/trip/files/table.txt');
-  await assert.rejects(run('patch', { path: TABLE, changes: { unsure: null } }), /lists the fields you are unsure of in unsure/, 'a patch that takes the list away is refused, as before');
+  // Told the one marked detail is right, a model patched unsure to null (Haiku 5.5, 2026-12-22): no list is none marked, as [].
+  await run('patch', { path: TABLE, changes: { unsure: ['start'] } });
+  assert.equal(await run('patch', { path: TABLE, changes: { unsure: null } }), `Patched ${TABLE}.`);
+  assert.deepEqual((await stored()).unsure, []);
 });
 
 test('a booking from a file keeps its file and its marks when a write of hers gives neither (typed-booking-next); a patch that takes the file off does', async () => {
