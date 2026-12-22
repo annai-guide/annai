@@ -8,7 +8,7 @@ import { sse } from '../../src/core/llm/sse.js';
 import { parsePartialJSON } from '../../src/core/llm/partial-json.js';
 import { retry } from '../../src/core/llm/retry.js';
 import { ProviderError, errorFromResponse } from '../../src/core/llm/contract.js';
-import { callOnce } from '../../src/core/llm/call.js';
+import { callOnce, READS_GZIP } from '../../src/core/llm/call.js';
 import { testModel } from '../../src/core/llm/check.js';
 import { readFile } from 'node:fs/promises';
 import { Uploads, sweepUploads, OURS } from '../../src/core/llm/uploads.js';
@@ -28,14 +28,19 @@ function load(activate) {
 const model = (/** @type {any} */ over) => ({ id: 'live', provider: 'live', ability: 'chat', name: 'live', input: ['text', 'image'], tools: true, contextWindow: null, maxOutput: null, prices: null, cacheTtls: [], reasoning: {}, tunables: {}, extraBody: {}, ...over });
 const orType = load(chat);
 const anType = load(anthropic);
+/**
+ * The provider read annai's requests gzipped: had it refused one, annai would have sent it again as it is, the call answered all the same, and
+ * taken the address out (call.js post). @param {string} address
+ */
+const readGzipped = (address) => assert.equal(READS_GZIP.get(address), true, `${address} refused a gzipped request, or none went up gzipped`);
 const cases = [
   {
-    env: 'ANNAI_LIVE_OPENROUTER_KEY', type: orType,
+    env: 'ANNAI_LIVE_OPENROUTER_KEY', type: orType, chat: 'https://openrouter.ai/api/v1/chat/completions',
     endpoint: { id: 'live-or/chat', provider: 'live-or', ability: 'chat', type: 'chat-completions', name: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', headers: { 'X-Title': 'annai tests' }, tunables: { ...orType.tunables, reasoningField: 'reasoning' }, extraBody: {} },
     model: model({ providerId: 'anthropic/claude-haiku-5.5', reasoning: { low: { reasoning: { effort: 'low' } } } }),
   },
   {
-    env: 'ANNAI_LIVE_ANTHROPIC_KEY', type: anType,
+    env: 'ANNAI_LIVE_ANTHROPIC_KEY', type: anType, chat: 'https://api.anthropic.com/v1/messages',
     endpoint: { id: 'live-an/chat', provider: 'live-an', ability: 'chat', type: 'anthropic-messages', name: 'Anthropic', baseUrl: 'https://api.anthropic.com', headers: {}, tunables: { ...anType.tunables }, extraBody: {} },
     model: model({ providerId: 'claude-haiku-5-5', reasoning: { off: { thinking: { type: 'disabled' } } } }),
   },
@@ -56,6 +61,7 @@ for (const c of cases) {
       request: { messages: [{ role: 'user', parts: [{ type: 'text', text: 'Count from 1 to 20, separated by spaces.' }] }], maxOutput: 300 },
       onEvent: (e) => { if (e.type === 'text') pieces.push(e.text); },
     });
+    readGzipped(c.chat);
     assert.ok(pieces.length > 1, 'the text arrived in pieces');
     assert.match(reply.text, /20/);
     assert.ok(reply.usage.output > 0);
@@ -120,6 +126,7 @@ for (const c of cases) {
       const watch = /** @type {any} */ ((/** @type {string} */ u, /** @type {any} */ i) => { if (u.endsWith('/chat/completions')) sent.push(bodyText(i)); return fetch(u, i); });
       try {
         const byId = await callOnce({ type: orType, endpoint: ep, model: m, key: key ?? null, request: ask(data, 'image/webp', 'live-sign'), uploads, fetch: watch, firstOutputMs });
+        readGzipped(or.chat);
         t.diagnostic(`${providerId}: inline ${tokens(inline.usage)} prompt tokens ($${inline.usage.cost ?? '?'}), by id ${tokens(byId.usage)} ($${byId.usage.cost ?? '?'}); said inline ${JSON.stringify(inline.text.slice(0, 40))}, by id ${JSON.stringify(byId.text.slice(0, 40))}`);
         assert.match(sent[0], /"type":"file","file":\{"file_id":"or_file_/);
         assert.ok(!sent[0].includes(data.slice(0, 40)), 'the photo itself is not in the request');

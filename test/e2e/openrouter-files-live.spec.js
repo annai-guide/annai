@@ -67,7 +67,7 @@ test('OpenRouter for real: uploads on with their switch, Test deletes its photo,
     const { parsePartialJSON } = await import(at('/src/core/llm/partial-json.js'));
     const { retry } = await import(at('/src/core/llm/retry.js'));
     const { ProviderError, errorFromResponse } = await import(at('/src/core/llm/contract.js'));
-    const { callOnce } = await import(at('/src/core/llm/call.js'));
+    const { callOnce, READS_GZIP } = await import(at('/src/core/llm/call.js'));
     /** @type {any} */
     let type;
     activate({ providers: { register: (/** @type {any} */ x) => { type = x; return () => {}; } }, helpers: { sse, parsePartialJSON, ProviderError, errorFromResponse, retry } });
@@ -89,8 +89,11 @@ test('OpenRouter for real: uploads on with their switch, Test deletes its photo,
     const request = { messages: [{ role: 'user', parts: [{ type: 'image', mediaType: 'image/webp', data, hash: 'live-sign' }, { type: 'text', text: 'What text does the picture say? Quote it exactly, and nothing else.' }] }], maxOutput: 100 };
     const first = await callOnce({ type, endpoint, model, key, request, uploads, fetch: watch });
     const second = await callOnce({ type, endpoint, model, key, request, uploads, fetch: watch });
-    return { texts: [first.text, second.text], ids: bodies.map((b) => /"file_id":"(or_file_[^"]+)"/.exec(b)?.[1] ?? null), inline: bodies.some((b) => b.includes(data.slice(0, 40))) };
+    const gzip = READS_GZIP.get('https://openrouter.ai/api/v1/chat/completions');
+    return { gzip, texts: [first.text, second.text], ids: bodies.map((b) => /"file_id":"(or_file_[^"]+)"/.exec(b)?.[1] ?? null), inline: bodies.some((b) => b.includes(data.slice(0, 40))) };
   }, { key, data });
+  // Had OpenRouter refused a gzipped request, annai would have sent it again as it is, answered all the same, and taken the address out.
+  expect(r.gzip, 'OpenRouter refused a gzipped request, or none went up gzipped').toBe(true);
   expect(r.texts[0]).toMatch(/LYCHEE\s*9T27/i);
   expect(r.texts[1]).toMatch(/LYCHEE\s*9T27/i);
   expect(r.ids[0]).toBeTruthy();
