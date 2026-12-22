@@ -1,12 +1,13 @@
-// With Koe · Live, Koe can make up a lookup's answer while the lookup still runs: her turn opens as a note of Kokoro's, `<from_kokoro id="…">`, though none went in (real Gemini 3.8 Live, 2026-12-21: 5 of 473
+// With Koe · Live, Koe can make up a lookup's answer while the lookup still runs, or its note still waits to go in: her turn opens as a note of Kokoro's, `<from_kokoro id="…">`, though none went in (real Gemini 3.8 Live, 2026-12-21: 5 of 473
 // runs, all in that form, 4 with the conversation's real id; 2 more on the built page). It is no answer (live.js #on): not said, not shown, not kept, and the line waits for one. The same form is told as
-// before with nothing running, on the answer to a note that did come or to the ask for one, after a call of hers (6 seen), and after words of hers. The goal: the user, 2026-11-21, "live voice does not
+// before with nothing running or waiting, on the answer to a note that did come or to the ask for one, after a call of hers (6 seen), and after words of hers. The goal: the user, 2026-11-21, "live voice does not
 // work consistently". Each test fails without the rule, or without her sound alone waiting for its turn's end, but those marked (a pin). Lines are synthetic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
 import { liveKit, tone, got, soon, sleep, say } from './koe-live-kit.js';
 import { asks, notesIn, textsIn, silences, tell, words, wait, NOTE, FOR_USER, SAID } from './live-flight-kit.js';
+import { clip, quiet, cat } from './voice-kit.js';
 
 const ASK = 'Is the fuel station open?';
 const LINE = 'What did you find?';
@@ -103,6 +104,35 @@ for (const spoken of [false, true]) {
       assert.deepEqual(await words(k), ['Let me check.', SAID]);
       assert.equal(notesIn(k).length, 1);
       assert.deepEqual([asks(k), await silences(k), setups(k)], [[], [], 1], 'the note went in at once, not behind the end of the line\'s wait: the same session, nothing asked again');
+    } finally {
+      release();
+      await k.done();
+    }
+  });
+}
+
+// Kokoro has ended, so nothing of it runs, but its note can't go in yet: the traveller speaks. One list holds the notes owed to the traveller (its final text too), the other those nobody is owed
+// (live.note() with no wake, as annai's own lines wait).
+for (const [what, alone] of /** @type {[string, boolean][]} */ ([['owed to the traveller', false], ['for her alone', true]])) {
+  test(`Kokoro ends while the traveller still speaks and its note, ${what}, waits: a made-up note answering them is not said, and the real one is told`, async () => {
+    const { k, release, bubble } = await kit([ASKS, { ...MADE_UP, heard: 'Where can I eat?' }, TOLD], alone ? NOTHING : {});
+    try {
+      await working(k);
+      k.agent.tap();
+      await until(() => k.agent.live.listening, 5000);
+      k.platform.mic.feed(cat(quiet(0.3), await clip('where-eat')), 16_000);
+      await wait(300);
+      release();
+      await until(() => !k.agent.kokoroWorking, 5000);
+      if (alone) k.agent.live.note(NOTE, 'append');
+      await wait(300);
+      assert.deepEqual([/** @type {any} */ (k.agent.live).c.asked(), notesIn(k).length, k.server.ended()], [false, 0, 1], 'Kokoro is done, its note waits, and they still speak');
+      k.platform.mic.feed(quiet(1), 16_000);
+      await soon(async () => (await words(k)).includes(SAID), 10_000);
+      await wait(1500);
+      assert.deepEqual(await words(k), ['Let me check.', SAID]);
+      assert.ok(!bubble.some((x) => x.includes('closed')), 'not shown');
+      assert.deepEqual([(await madeUps(k)).length, asks(k), notesIn(k).length, setups(k)], [1, [], 1, 1]);
     } finally {
       release();
       await k.done();
