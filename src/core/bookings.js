@@ -1,4 +1,5 @@
 import { kindOf } from './scopes.js';
+import { typeForPath } from './paths.js';
 // plan.js imports this module too: its names are read only inside functions here, never while the modules load.
 import { BOOKING_FILE, record, CARRIERS } from './plan.js';
 import { validZone, instantAt, isoInZone, offsetMinutes } from './time.js';
@@ -464,31 +465,23 @@ export function shioriBooking(before, next, { schema, changes, notes = [] } = {}
   if (next.status === 'confirmed' && old?.status !== 'confirmed') {
     /* en */ throw new Error('Only the user confirms a booking. Write it with status "unverified", and list in unsure the fields you are not sure of.');
   }
-  // What the user typed or said has no file: nothing, or a word where its path goes ("user"), is none. What isn't text (a list of files) or
-  // looks like a file (a "/", or an extension at its end) is left for the format check, which takes only a path from "/". A stored booking
-  // keeps the source and the unsure a write leaves out, so no file and no mark is lost that way.
+  // What the user typed or said has no file: nothing, or a word where its path goes ("user", "N/A", "Booking.com"), is none: text that is no
+  // path from "/" and has no file's ending (paths.js). A list, or a name with a file's ending, is left for the format check, which takes only
+  // a path from "/".
   const { source, ...rest } = next;
   const path = (/** @type {unknown} */ x) => typeof x === 'string' && x.startsWith('/');
-  const noFile = source == null || (typeof source === 'string' && !/\/|\.[a-z]\w*$/i.test(source));
-  /** @type {string[]} */
-  const kept = [];
-  let none = '';
-  if (noFile && changes?.source !== null) {
-    next = path(old?.source) ? { ...rest, source: old?.source } : rest;
-    if (next !== rest) kept.push('source');
-    /* en */ else if (!old || source !== undefined) none = 'It names no file';
-  }
-  // A new booking, and one written with unsure, always carry it: without it, it would read as one from before. With no file there is no
-  // reading to doubt: none given marks nothing, and the result says so. Of a file, only she knows what she couldn't read, so a new one from a
-  // file, or a whole write that names another file, gives it. A patch's null is [], on one from before unsure too.
-  if (!('unsure' in next) && (!old || 'unsure' in old || changes?.unsure === null)) {
-    /* en */ if (next.source && (!old || (!changes && next.source !== old.source))) throw new Error('A booking read from a file lists the fields you are unsure of in unsure (an empty list when you are sure of all of them), so the user sees what to check.');
-    const keep = old && !changes;
-    next = { ...next, unsure: keep ? old.unsure : [] };
-    if (keep) kept.push('unsure');
-    /* en */ else if (!old) none += ", and nothing is marked for the user to check: if you aren't sure of a field, patch unsure to name it";
-  }
-  if (none) notes.push(`${none}.`);
+  if (source == null || (typeof source === 'string' && !path(source) && typeForPath(source) === 'application/octet-stream')) next = rest;
+  // Of a file, only she knows what she couldn't read: a new booking from one, or a whole write that names another file, gives unsure. Over a
+  // booking from before unsure too: a confirmed one would show no mark at all for the new reading.
+  /* en */ if (path(next.source) && !changes && next.source !== old?.source && !('unsure' in next)) throw new Error('A booking read from a file lists the fields you are unsure of in unsure (an empty list when you are sure of all of them), so the user sees what to check.');
+  // A stored booking keeps the source and the unsure a write leaves out, so no file and no mark is lost that way; a patch's null takes them off.
+  const kept = ['source', 'unsure'].filter((k) => old && k in old && !(k in next) && changes?.[k] !== null);
+  for (const k of kept) next = { ...next, [k]: old?.[k] };
+  // A new booking always carries unsure (without it, it would read as one from before): with no file there is no reading to doubt, so none
+  // given marks nothing, and the result says so. A patch's null is [], on one from before unsure too.
+  const bare = !('unsure' in next) && (!old || changes?.unsure === null);
+  if (bare) next = { ...next, unsure: [] };
+  /* en */ if (!next.source && (!old || source !== undefined)) notes.push(`It names no file${bare && !old ? ", and nothing is marked for the user to check: if you aren't sure of a field, patch unsure to name it" : ''}.`);
   /* en */ if (kept.length) notes.push(`Kept as stored, as this write gave none: ${kept.join(' and ')}.`);
   // A whole write may be another booking, typed over one from a file: deleting that file would take it, so she is told how to take it off.
   /* en */ if (!changes && kept.includes('source')) notes.push('If the booking is no longer from that file, patch source to null.');
