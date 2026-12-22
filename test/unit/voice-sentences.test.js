@@ -64,3 +64,13 @@ test('the cut of a long run counts from where the text not yet said begins, numb
     assert.equal([...first, ...s.take(text, true)].join(' ').replaceAll(' ', ''), text.replaceAll(' ', ''));
   }
 });
+
+test('a long run after a sentence already handed out is cut where the run begins: nothing is said twice and no word is lost (claude-rest)', () => {
+  const text = `Sure thing. The road follows the cliffs past the lighthouse, ${'the cannery and the pier, '.repeat(8)}and on`;
+  const s = new Sentences('en');
+  const [first, second, ...more] = s.take(text);
+  assert.deepEqual(more, []);
+  assert.equal(first, 'Sure thing.');
+  assert.ok(second.startsWith('The road') && second.endsWith(','), second);
+  assert.equal([first, second, ...s.take(text, true)].join(' ').replaceAll(' ', ''), text.replaceAll(' ', ''));
+});

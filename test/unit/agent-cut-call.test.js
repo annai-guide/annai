@@ -2,7 +2,7 @@
 // written (eager_input_streaming, claude-rest): never half a write, and she writes it whole.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, idleAtOnce } from './agent-kit.js';
+import { agentKit, until, hear, idleAtOnce } from './agent-kit.js';
 import { useClock } from './clock.js';
 import { anthropicStandIn } from '../fakes/anthropic-binding.js';
 import { ME } from '../../src/core/scopes.js';
@@ -149,15 +149,15 @@ test('a broken memory move while tidying up gets the same words, not "only memor
   assert.match(await k.ws.readText(ME, '/memory.md'), /Vegetarian/);
 });
 
-/** A reply whose end comes a second after the rest of it (the test's clock), so what has arrived is said by then. @param {Response} res */
-async function endsLate(res) {
+/** A reply whose end comes ms after the rest of it (the test's clock), a second unless said, so what has arrived is said by then. @param {Response} res @param {number} [ms] */
+async function endsLate(res, ms = 1000) {
   const all = await res.text();
   const at = all.indexOf('event: message_delta');
   let pulls = 0;
   const body = new ReadableStream({
     async pull(c) {
       if (!pulls++) return c.enqueue(new TextEncoder().encode(all.slice(0, at)));
-      await new Promise((r) => setTimeout(r, 1000));
+      await new Promise((r) => setTimeout(r, ms));
       c.enqueue(new TextEncoder().encode(all.slice(at)));
       c.close();
     },
@@ -167,8 +167,9 @@ async function endsLate(res) {
 
 const OPEN = 'Nepenthe is open till ten.';
 const BOTH = `${OPEN} The beach gate closes at eight.`;
-for (const [what, name, broken, after, heard, lines] of /** @type {[string, string, string, [string, any][], string, [string, boolean][]][]} */ ([
+for (const [what, name, broken, after, heard, lines, playMs, held] of /** @type {[string, string, string, [string, any][], string, [string, boolean][], number?, number?][]} */ ([
   ['a speak that breaks after its first sentence: written as far as it was said, above her retry, and she is told', 'speak', `{"text":"${OPEN} The beach gate cl`, [], OPEN, [[OPEN, true], [BOTH, false]]],
+  ['a speak that breaks while its line is still playing: stopped at the refusal, and only what was heard is written and told', 'speak', `{"text":"${OPEN} The beach gate cl`, [], 'Nepenthe is…', [['Nepenthe is…', true], [BOTH, false]], 300, 100],
   ['a speak that breaks before a sentence is whole: nothing was heard, so she is told of none', 'speak', '{"text":"Nepenthe is op', [], '', [[BOTH, false]]],
   ['a write that breaks before her line: the line is not cut for it', 'write', '{"path":"/trip/notes/a.md","content":"Lu', [['speak', { text: OPEN }]], '', [[OPEN, false]]],
 ])) {
@@ -180,13 +181,44 @@ for (const [what, name, broken, after, heard, lines] of /** @type {[string, stri
     });
     const fetch = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
       const res = await claude.fetch(url, init);
-      return claude.bodies.length === 1 ? endsLate(res) : res;
+      return claude.bodies.length === 1 ? endsLate(res, held) : res;
     };
-    const k = await agentKit([{ ability: AT }], { models: [CLAUDE], fetch, voice: {} });
+    const k = await agentKit([{ ability: AT }], { models: [CLAUDE], fetch, voice: { playMs } });
     k.agent.send('Is Nepenthe open?');
     await idleAtOnce(k);
     const [refused] = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === name);
     assert.equal(refused.data.content, `Error: the input for ${name} wasn't valid JSON.${heard ? ` They heard "${heard}", so go on from there.` : ''}`);
     assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.cut)]), lines);
+  });
+}
+
+for (const [what, makes, told] of /** @type {[string, number, string][]} */ ([
+  ['in the middle of her first sentence', 0, 'The user stopped you after: "Nepenthe is…".'],
+  ['before her first sound', 500, 'The user stopped you before you said anything.'],
+])) {
+  test(`voice on, a speak that ends broken, stopped by a tap ${what}: she listens, as after a whole line, before she goes on (claude-rest)`, async (t) => {
+    useClock(t);
+    const claude = anthropicStandIn((body) => {
+      if (!results(body).length) return [use('speak', `{"text":"${OPEN} The beach gate cl`), use('sleep')];
+      return results(body).some((/** @type {any} */ r) => r.is_error) ? [use('speak', { text: 'Sure.' }), use('sleep')] : [use('sleep')];
+    });
+    const fetch = async (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
+      const res = await claude.fetch(url, init);
+      return claude.bodies.length === 1 ? endsLate(res) : res;
+    };
+    // A second of hers is a second here: a tap's window and the one she listens in keep their lengths beside the reply's held end.
+    const k = await agentKit([{ ability: AT }], { models: [CLAUDE], fetch, voice: { playMs: 300, speechIn: ['m-hear'], hears: ['where should we eat'] }, agent: { secondMs: 1000 } });
+    const make = k.llm.synthesize;
+    k.llm.synthesize = async (/** @type {any} */ c) => { await new Promise((r) => setTimeout(r, makes)); return make(c); };
+    k.agent.send('Is Nepenthe open?');
+    await until(() => k.agent.state.name === 'speaking');
+    assert.equal(k.agent.tap(), 'cut');
+    await new Promise((r) => setTimeout(r, 2000)); // past the reply's end
+    assert.equal(claude.bodies.length, 1, 'no request goes until they have said it');
+    await hear(k, 'where-eat');
+    await idleAtOnce(k, 100_000);
+    const [refused] = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'speak');
+    assert.equal(refused.data.content, `Error: the input for speak wasn't valid JSON. ${told} The user said:`);
+    assert.equal(refused.data.heard?.length, 1, 'their words follow the result');
   });
 }
