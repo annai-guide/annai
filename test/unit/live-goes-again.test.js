@@ -180,6 +180,63 @@ test("Kokoro's urgent note, and the link drops before she says anything: it goes
   assert.deepEqual(perConnection(k)[1].map((t) => /until five, not four/.test(String(t))), [true]);
 }));
 
+const URGENT = { kind: 'trigger', text: 'Your watch fired: the train leaves in 20 minutes.', urgent: true, fallbacks: [{ watch: 'train', text: 'Train in 20 minutes.' }] };
+/** What went into the second connection: 'train' for the urgent watch, else the words. @param {any} k */
+const trainFirst = (k) => perConnection(k)[1].map((t) => (/the train leaves/.test(String(t)) ? 'train' : t));
+
+test('a line unanswered, an urgent watch goes in after it, and the link drops before she says anything: the watch goes in again first, then the line', () => live([
+  { ...NEVER, interruptOn: 'activity' },
+  NEVER,
+  { said: 'The train leaves in 20 minutes.', audio: tone(0.3) },
+  { said: ANSWER, audio: tone(0.3) },
+], async (k) => {
+  await k.agent.send(ASK);
+  await soon(async () => textsIn(k).length === 1, 5000);
+  await k.agent.wake(URGENT);
+  await soon(async () => textsIn(k).length === 2, 5000);
+  await wait(50);
+  drop(k);
+  await soon(async () => (await words(k)).includes(ANSWER), 15_000);
+  assert.deepEqual(trainFirst(k), ['train', `[typed] ${ASK}`]);
+}));
+
+for (const [what, begin] of /** @type {[string, (k: any) => unknown][]} */ ([['the recap', (k) => k.agent.wake(RECAP)], ['her answer to a line', (k) => k.agent.send(ASK)]])) {
+  test(`an urgent watch cuts ${what}, and the link drops as she says it: the watch goes in again, and what it cut stays cut, as with the link up`, () => live([
+    { said: ANSWER, audio: tone(5), ...ARRIVING },
+    { said: 'The train leaves in 20 minutes, from platform two.', audio: tone(5), ...ARRIVING },
+    { said: 'The train leaves in 20 minutes.', audio: tone(0.3) },
+  ], async (k) => {
+    begin(k);
+    await until(() => k.agent.live.view.name === 'speaking', 10_000);
+    await wait(300);
+    await k.agent.wake(URGENT);
+    await soon(async () => (await words(k)).length === 1 && k.agent.live.view.name === 'speaking', 10_000);
+    await wait(300);
+    drop(k);
+    await soon(async () => (await words(k)).includes('The train leaves in 20 minutes.'), 10_000);
+    await idleAtOnce(k);
+    await wait(300);
+    assert.deepEqual(trainFirst(k), ['train']);
+  }));
+}
+
+test('a piece annai says cuts the end of her answer with their next line unanswered, and the link drops: that line goes in again', () => live([
+  { said: ANSWER, audio: tone(4), interruptOn: 'activity' },
+  NEVER,
+  { said: 'Ten minutes on.', audio: tone(0.3) },
+], async (k) => {
+  await k.agent.send(ASK);
+  await until(() => k.agent.live.view.name === 'speaking', 10_000);
+  await wait(300);
+  await k.agent.send('And the bay?');
+  await soon(async () => textsIn(k).length === 2, 5000);
+  assert.equal(k.agent.live.giveWay(), true);
+  await wait(50);
+  drop(k);
+  await soon(async () => (await words(k)).includes('Ten minutes on.'), 10_000);
+  assert.deepEqual(perConnection(k)[1], ['[typed] And the bay?']);
+}));
+
 test('a line unanswered, the link drops, and they type another while annai connects again, which she passes on to Kokoro: the first goes in again after it', () => live([
   NEVER,
   { tool: { name: 'tell_kokoro', args: { text: 'And the cafe?' } } },

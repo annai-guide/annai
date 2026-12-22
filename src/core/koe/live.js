@@ -31,7 +31,7 @@ import { thrownWords } from '../errors.js';
  *   before: an input went in while it was open (#answer), so it began before that input: nothing of it answers a wait (#answers)
  * @typedef {{ sent: number, spoke: boolean, timer: any, idle?: boolean }} Mark  an urgent note's (LiveKoe's #urgent); idle: what waited, going in with nothing before it, so its turn is the next to end
  * @typedef {{ text: string, told?: boolean, kokoro?: boolean, wake?: Wake, theirs?: boolean, images?: { mediaType: string, data: string }[], hear?: Hearing, done?: boolean, again?: boolean }} Waiting  what waits to go in (LiveKoe's #notes), or went in (#given);
- *   told: annai's own line, which the log holds none of; kokoro: Kokoro's own note, which its immediate note replaces; wake: a wake with nothing owed (#say), which a close hands on; theirs: their line (send), with its photos, or their spoken turn (hear), which goes in as its sound; done: a call of hers did what it asked (DID), so it never goes in again;
+ *   told: annai's own line, which the log holds none of; kokoro: Kokoro's own note, which its immediate note replaces; wake: a wake with nothing owed (#say), which a close hands on; theirs: their line (send), with its photos, or their spoken turn (hear), which goes in as its sound; done: a call of hers did what it asked (DID), or annai's own words cut her answer (#cutForGood), so it never goes in again;
  *   again: it went in, and a drop has it wait to go in again (#goAgain)
  * @typedef {{ text: string, of: object, by: number, more: boolean, timer: any }} Late  the stretch's note waiting (LiveKoe's #late)
  * @typedef {{ id: string, text: string, at: number, ms: number, pcm: Int16Array[], logged: string | null, answered?: boolean, dismissed?: boolean, late?: boolean, own?: boolean, peak?: number, tapped?: boolean,
@@ -269,7 +269,7 @@ export class LiveKoe {
   #notes = [];
   /**
    * What went in and she hasn't answered whole, as it went in: their line with its photos or their spoken turn, the wakes with nothing owed (#say's; one whose cues a model has now, #went), Kokoro's notes for her alone
-   * (one for the user, and a reminder owed, are #owed's). After a drop it goes back to wait, and into the next session (#goAgain). Let go when the session is at rest (#rest: the session's verdict, not a sure answer to it), by a tap or a piece of annai's
+   * (one for the user, and a reminder owed, are #owed's). After a drop it goes back to wait, and into the next session (#goAgain). Let go when the session is at rest (#rest: the session's verdict, not a sure answer to it), by a tap
    * that cuts her, theirs also by their next input (#theirs). A close before that hands the wakes on, except where a tap, her sleep, Start fresh or Erase let go of them (the page out of view has them
    * go in again). @type {Waiting[]}
    */
@@ -1085,8 +1085,8 @@ export class LiveKoe {
    */
   giveWay() {
     if (!this.#sounding && !this.#pending && !this.#queue.length) return false;
+    this.#cutForGood();
     const cut = this.#cutIn(false, false, true);
-    this.#given = [];
     if ('playedMs' in cut) this.#send((s) => s.cut?.(cut.playedMs));
     this.#changed();
     return true;
@@ -1178,7 +1178,12 @@ export class LiveKoe {
     this.#given = [...this.#given.filter(stays), n];
   }
 
-  /** What a session that goes leaves unanswered: of what went in, from the first of theirs on (a wake before it is one they talked over), but for what her call did (done); the wait; the note in flight. */
+  /** annai's own words cut in on her (an urgent note or watch, a piece it says itself): with nothing due and no call running, what they cut is her answer, which stays cut, as with the link up: no drop asks for it again. */
+  #cutForGood() {
+    if (!this.#due && !this.#tools) for (const n of this.#given) n.done = true;
+  }
+
+  /** What a session that goes leaves unanswered: of what went in, from the first of theirs on (a wake before it is one they talked over), but for what is done; the wait; the note in flight. */
   #left() {
     return { had: this.#given.slice(Math.max(0, this.#given.findIndex((n) => n.theirs))).filter((n) => !n.done), due: this.#due, note: this.#owed.sent[0] };
   }
@@ -1255,6 +1260,7 @@ export class LiveKoe {
     this.#input?.cut('voice'); // the user's turn going on ends here
     // It cuts in on what is in flight as the user does, before it goes in itself (#went): a silent card where she hadn't said it whole. Kokoro's own
     // immediate note replaces Kokoro's note in flight instead (the user's pick, 2026-11-12), only now that it goes in: a close meanwhile hands that one on.
+    this.#cutForGood();
     const cut = this.#cutIn(false, replaces);
     if (older) {
       // Kokoro's older notes that still wait go with them: said after the correction, one would put the old claim back (a real run, 2026-11-12). annai's reminders wait on.
@@ -2217,14 +2223,15 @@ export class LiveKoe {
     const o = this.#owed;
     const free = !o.sent.length && !(this.#due && !this.#due.tools);
     const first = free && !this.#hearFirst; // after a tap the user has the floor first: nothing waiting goes in until #heardFirst
-    const line = first && this.#notes.find((n) => n.theirs);
+    const pressing = o.waiting[0]?.urgent || o.waiting[0]?.mode === 'immediate'; // an urgent one goes alone, before their line, as it did before a drop put both back
+    const line = first && !pressing && this.#notes.find((n) => n.theirs);
     if (line) { // what they said or sent, alone, as it went in; the rest after her answer
       takeOut(this.#notes, line);
       this.#given.push(line);
       return line.hear ? this.#sayAgain(line.hear) : this.#line(line);
     }
     const kept = first ? o.waiting.slice(0, 1) : [];
-    const notes = first ? this.#notes.splice(0) : [];
+    const notes = first && !pressing ? this.#notes.splice(0) : [];
     const cue = o.cue ? [CUE] : [];
     const text = [...notes.map((n) => n.text), ...kept.map((w) => w.line ?? wrapNote(String(w.note ?? ''), this.c.nonce, { forUser: w.forUser })), ...cue];
     if (!text.length) return;
