@@ -327,12 +327,14 @@ sw.addEventListener('install', (event) => {
     // In development files change unstamped: any is taken.
     if (build !== BUILD && !DEV) throw new Error("shell.json isn't this version's yet");
     const words = (await wordsToCache()).map(wordsPath);
-    // This build's cache with no record (its install cut off) is made anew: a private tab in WebKit can't replace what it holds.
-    // Opened before anything is read from it: if Restart now's activate deletes it from here on, what goes in is lost with it, and
+    // This build's cache with no list of files (its install cut off) is made anew, a private tab in WebKit can't replace what it
+    // holds, and marked as a failed try from here, so that one cut off, or with no room for its record, is still known as one.
+    // Opened before any file is read from it: if Restart now's activate deletes it from here on, what goes in is lost with it, and
     // the check at the end fails the install.
     const own = await recordOf(CACHE);
-    if (!own) await caches.delete(CACHE);
+    if (!own?.files) await caches.delete(CACHE);
     const cache = await caches.open(CACHE);
+    if (!own?.files) await cache.put(RECORD, new Response('{"partial":true}'));
     const copies = build === BUILD ? await unchanged(want, words) : new Map();
     /** @type {Record<string, string>} */
     const files = {};
@@ -359,14 +361,15 @@ sw.addEventListener('install', (event) => {
   })());
 });
 
-/** Where a shell cache records each file its last install put in, by the name shell.json has for it: { files: { path: hash }, partial? }. */
+/** Where a shell cache records each file its last install put in, by the name shell.json has for it: { files: { path: hash }, partial? };
+ * { partial: true } alone in a cache no install has ended in. */
 const RECORD = '/shell-record.json';
 /** The pages of the shell: '/' and the .html files. */
 const PAGE = /(?:\/|\.html)$/;
-/** A shell cache's record, or null where none can be read. @param {string} name */
+/** A shell cache's record, or none where it has none that reads as JSON. A failed read throws: only an answer says there is none, and
+ * none makes this build's cache anew. @param {string} name */
 async function recordOf(name) {
-  const record = await caches.match(RECORD, { cacheName: name }).then((res) => res?.json()).catch(() => null);
-  return record?.files ? record : null;
+  return (await caches.match(RECORD, { cacheName: name }))?.json().catch(() => null);
 }
 /** A file's hash, as stamp.mjs writes them in shell.json ({ build, files: { path: hash } }): 12 hex digits of its SHA-256. @param {Response} res */
 async function hashOf(res) {
