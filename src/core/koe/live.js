@@ -354,7 +354,7 @@ export class LiveKoe {
    * @type {{ answer: (s: LiveSession) => void, silent: boolean, at: number }[]}
    */
   #held = [];
-  /** Connections tried again since Koe's last turn ended. */
+  /** This session's drops since Koe's last turn ended. */
   #tries = 0;
   /** Kokoro was told it opened. */
   #toldOpen = false;
@@ -556,6 +556,7 @@ export class LiveKoe {
     if (asked !== this.#gen || !id || !this.c.visible()) return false;
     if (this.#otherModel()) this.#letGoOfHandle(); // a session of another model never saw her call: nothing of it is sent there
     this.state = 'opening'; // a close from now on wins
+    this.#tries = 0;
     this.#changed();
     await this.c.koe.opening.catch(() => {}); // its lines go into Koe's conversation
     // The settings are read before the connection, so nothing is awaited between the close check after it and 'open' (a close in that moment left it open with no socket).
@@ -2360,8 +2361,8 @@ export class LiveKoe {
     const link = kind !== 'auth' && kind !== 'not-found'; // else the provider's own close
     if (link && n <= 3) {
       await new Promise((r) => setTimeout(r, (250 * 2 ** (n - 1) * (this.c.secondMs ?? 1000)) / 1000));
-      // An open still waiting for annai's own voice (#connect) ends first: it sets the model to ask for. Awaited after the wait above, so #again runs before what waited for the open
-      // goes on: an immediate note (#now) goes in once.
+      // An open still waiting for annai's voice (#connect) ends first: it sets the model to ask for. Awaited after the backoff: where the voice outlasts that, #again runs before what
+      // waited for the open goes on, so an immediate note (#now) goes in once.
       await this.#opening;
       if (gen === this.#gen && (await this.#reconnect(why))) {
         this.c.llm.bench?.clear(/** @type {string} */ (this.modelId));

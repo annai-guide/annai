@@ -1293,6 +1293,26 @@ async function heardWhole(r) {
   r.ends();
   assert.equal((await r.said).cut, null, 'the reminder is heard to its end');
 }
+/** The link drops the session that is up, and annai's try brings one back. @param {any} k */
+async function dropAndBack(k) {
+  const n = setups(k).length;
+  k.server.close(1001, 'Connection lost.');
+  await until(() => setups(k).length === n + 1, 5000);
+  await soon(async () => k.agent.live.state === 'open' && !k.agent.live.busy, 5000);
+}
+/** From here on the link drops every connection as soon as it is up; made counts them. @param {any} k */
+function dropsEveryOne(k) {
+  const llm = /** @type {any} */ (k.agent.live.c.llm);
+  const live = llm.live;
+  const st = { made: 0 };
+  llm.live = async (/** @type {any[]} */ ...a) => {
+    st.made += 1;
+    const s = await live.apply(llm, a);
+    s.ready.then(() => setTimeout(() => k.server.close(1001, 'Connection lost.'), 20), () => {});
+    return s;
+  };
+  return st;
+}
 
 // The voice ends as the link drops, before annai's try to connect again is due: that try has no open to wait for.
 test("the link drops while her session waits for annai's own voice, and the voice ends before the reconnect begins: her held answer goes into the session that comes back, once (a pin)", async () => {
@@ -1543,33 +1563,101 @@ for (const [how, go, keeps] of /** @type {[string, (k: any) => Promise<void> | v
   });
 }
 
-// The model is really gone by the time annai connects again (the provider's own "not found", for the resume and for the fresh session behind it): the session ends there, and nothing goes on trying.
-test("her held answer's session waits for a reminder of annai's own, the link drops, and her model is gone when annai connects again: the resume and one fresh try, by the model's id, then it ends", async () => {
-  const k = await liveKit([LOOKUP, NEXT]);
-  const c = calls(k);
-  try {
-    await lookupRunning(k, c);
-    hidden(k, true);
-    await until(() => k.agent.live.state === 'closed', 5000);
-    c.release();
-    await until(() => c.done === 1, 5000);
-    await wait(SETTLE_MS);
-    const r = reminderAsItConnects(k);
-    hidden(k, false);
-    await dropsInTheWait(k, r, 2);
-    r.link = 'gone';
-    await heardWhole(r);
-    await until(() => k.agent.live.state === 'closed', 5000);
-    await wait(SETTLE_MS * 2);
-    assert.deepEqual(r.ids, ['m-live', 'm-live', 'm-live'], 'the first, then the resume and the fresh one');
-    assert.equal(k.agent.live.state, 'closed');
-    assert.equal(k.agent.live.view.name, 'sleeping');
-    assert.equal(k.agent.live.owing, true, 'her answer waits for the next session, as after any drop it does not come back from');
-  } finally {
-    c.release();
-    await end(k);
-  }
-});
+// The model is really gone by the time annai connects again (the provider's own "not found", for the resume and for the fresh session behind it), or the link stays dead: the session ends there, and nothing goes
+// on trying, for her held answer either.
+for (const [what, link, made] of /** @type {[string, 'gone' | 'dead', number][]} */ ([
+  ["her model is gone when annai connects again: the resume and one fresh try, by the model's id", 'gone', 3],
+  ['the link stays dead: the one try', 'dead', 2],
+])) {
+  test(`her held answer's session waits for a reminder of annai's own, the link drops, and ${what}, then it ends and stays ended`, async () => {
+    const k = await liveKit([LOOKUP, NEXT]);
+    const c = calls(k);
+    try {
+      await lookupRunning(k, c);
+      hidden(k, true);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      c.release();
+      await until(() => c.done === 1, 5000);
+      await wait(SETTLE_MS);
+      const r = reminderAsItConnects(k);
+      hidden(k, false);
+      await dropsInTheWait(k, r, 2);
+      r.link = link;
+      await heardWhole(r);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      await wait(SETTLE_MS * 2);
+      assert.deepEqual(r.ids, Array(made).fill('m-live'));
+      assert.equal(k.agent.live.state, 'closed');
+      assert.equal(k.agent.live.view.name, 'sleeping');
+      assert.equal(k.agent.live.owing, true, 'her answer waits for the next session, as after any drop it does not come back from');
+    } finally {
+      c.release();
+      await end(k);
+    }
+  });
+}
+
+// Each session counts its own drops: three in a row that annai came back from, with no turn of hers between, then the Stop, leave the next session its own three tries.
+for (const waits of [false, true]) {
+  test(`three drops in a row with no turn of hers, then the Stop: the next session comes back from its first drop${waits ? ", which comes as it waits for a reminder of annai's own" : ''}, with no card`, async () => {
+    const k = await liveKit([{ silent: true }]);
+    const own = cardsOf(k);
+    try {
+      await k.voice.unlock();
+      k.agent.tap();
+      await until(() => k.agent.live.listening, 5000);
+      for (let n = 1; n <= 3; n++) await dropAndBack(k);
+      k.agent.stop();
+      const r = waits ? reminderAsItConnects(k) : null;
+      k.agent.tap();
+      if (r) {
+        await dropsInTheWait(k, r, 5);
+        await heardWhole(r);
+      } else {
+        await until(() => k.agent.live.listening && setups(k).length === 5, 5000);
+        await dropAndBack(k);
+      }
+      await until(() => k.agent.live.listening && setups(k).length === 6, 5000);
+      assert.deepEqual(own, []);
+    } finally {
+      await end(k);
+    }
+  });
+}
+
+// A link that comes up and drops every time, for good: the session has its three tries and ends, and nothing that waited for it opens another, or the tries would never end.
+for (const held of [false, true]) {
+  test(`every connection drops as soon as it is up, and ${held ? 'her held answer' : "Kokoro's note"} waits for a session: three tries, then it ends and stays ended (a pin)`, async () => {
+    // The session's clock is the real one (secondMs 1000): SILENT_S is 8 s on it, so no unanswered input moves the session before the last drop.
+    const k = await liveKit(held ? [LOOKUP, { silent: true }] : [{ silent: true }], { agent: { secondMs: 1000 } });
+    const c = calls(k);
+    const seen = handedOn(k);
+    try {
+      if (held) {
+        await lookupRunning(k, c);
+        hidden(k, true);
+        await until(() => k.agent.live.state === 'closed', 5000);
+        c.release();
+        await until(() => c.done === 1, 5000);
+        await wait(SETTLE_MS);
+        assert.equal(k.agent.live.owing, true, 'held while away');
+      }
+      const st = dropsEveryOne(k);
+      if (held) hidden(k, false);
+      else tell(k);
+      await until(() => st.made >= 4 && k.agent.live.state === 'closed', 20_000);
+      await wait(2500); // past a fourth try's backoff (250 ms * 2^3 = 2 s on the real second), were there one
+      assert.equal(st.made, 4, 'the first and three tries');
+      assert.equal(k.agent.live.state, 'closed');
+      assert.equal(k.agent.live.opening, null);
+      assert.equal(k.agent.live.owing, false, 'nothing is left for a session');
+      assert.deepEqual(seen, held ? [] : ['note'], 'a note is handed on, once');
+    } finally {
+      c.release();
+      await end(k);
+    }
+  });
+}
 
 // Her lookup from before the close still runs once a session is open again (any open for another reason, say the page back with a note waiting: shown()): no turn of hers is going on in it,
 // but the lookup is her work, so the dock still says Thinking… with its Stop (the Stop stops it); a tap that opens the microphone says Listening.
