@@ -63,7 +63,7 @@ test('build: annai’s request as a Messages API request, with browser access an
   assert.equal(body.max_tokens, 8192);
   assert.equal(body.stream, true);
   assert.deepEqual(body.system, [{ type: 'text', text: 'Be brief.', cache_control: { type: 'ephemeral', ttl: '1h' } }]);
-  assert.deepEqual(body.tools, [{ name: 'report_color', description: 'Report a color.', input_schema: { type: 'object' } }]);
+  assert.deepEqual(body.tools, [{ name: 'report_color', description: 'Report a color.', input_schema: { type: 'object' }, eager_input_streaming: true }]);
   assert.deepEqual(body.messages, [
     { role: 'user', content: [{ type: 'text', text: 'What color?' }, { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } }] },
     // Thinking parts are never sent back, even to the model that signed it: Claude 5.5 binds it to the conversation (phone-fixes-1 item 1);
@@ -111,15 +111,20 @@ test('build: the tail goes last, after the cache marker; documents and a forced 
   assert.equal(type.tail, true);
 });
 
-test("build: with eagerInput on, annai's Anthropic provider's, each of annai's own tools asks for its values as they are written; off, the default, no server is sent the field (claude-rest)", () => {
+test("build: at Anthropic's own address each of annai's own tools asks for its values as they are written; no other address is sent the field (claude-rest)", () => {
   const tools = [{ name: 'write', description: 'Save a file.', input: { type: 'object' } }, { name: 'speak', description: 'Say.', input: { type: 'object' } }];
   const request = { system: 'S', cacheTtl: '1h', tools, tail: '<now>16:12</now>', messages: [{ role: 'user', parts: [{ type: 'text', text: 'Note this' }] }] };
-  const off = type.build(spec({ request })).body;
-  assert.equal(JSON.stringify(off).includes('eager'), false, 'a server that speaks this may refuse a field it does not know');
-  const on = type.build(spec({ request, tunables: { ...type.tunables, eagerInput: true } })).body;
-  assert.deepEqual(on.tools, off.tools.map((/** @type {any} */ x) => ({ ...x, eager_input_streaming: true })));
-  assert.deepEqual({ ...on, tools: 0 }, { ...off, tools: 0 }, 'nothing else changes');
-  assert.equal(type.build(spec({ request: { messages: [] }, tunables: { ...type.tunables, eagerInput: true } })).body.tools, undefined);
+  const at = (/** @type {string} */ baseUrl) => type.build(spec({ request, endpoint: { ...spec().endpoint, baseUrl } })).body;
+  const plain = at('https://claude.example');
+  for (const other of ['https://claude.example', 'https://api.anthropic.com.gateway.example', 'https://gateway.example/https://api.anthropic.com', 'http://localhost:8080']) {
+    assert.equal(JSON.stringify(at(other)).includes('eager'), false, `${other}: a server that speaks this may refuse a field it does not know`);
+  }
+  for (const own of ['https://api.anthropic.com', 'https://api.anthropic.com/', 'https://API.Anthropic.com:443']) {
+    const on = at(own);
+    assert.deepEqual(on.tools, plain.tools.map((/** @type {any} */ x) => ({ ...x, eager_input_streaming: true })), own);
+    assert.deepEqual({ ...on, tools: 0 }, { ...plain, tools: 0 }, 'nothing else changes');
+  }
+  assert.equal(type.build(spec()).body.tools, undefined);
 });
 
 test("Anthropic Messages never forces a tool for Shiori's turns: Claude 5.5 and 5.1 models refuse forced tool use, and the others think by default, which refuses it too (review A1)", () => {

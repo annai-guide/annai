@@ -7,7 +7,7 @@ import { useClock } from './clock.js';
 import { anthropicStandIn } from '../fakes/anthropic-binding.js';
 import { ME } from '../../src/core/scopes.js';
 
-const AT = { type: 'anthropic-messages', baseUrl: 'https://api.anthropic.com', tunables: { eagerInput: true } };
+const AT = { type: 'anthropic-messages', baseUrl: 'https://api.anthropic.com' };
 const CLAUDE = { providerId: 'claude-sonnet-5-6', contextWindow: 1000000, input: ['text', 'image', 'pdf'] };
 const NOTE = '土曜日はビクスビー橋から。"霧"の前に着く。\n昼は川辺で、日没はビーチで。\n'.repeat(40);
 let n = 0;

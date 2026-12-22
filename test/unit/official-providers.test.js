@@ -219,15 +219,15 @@ test("Claude Opus 5.6 and Sonnet 5.6 send each level's effort and no thinking fi
   assert.deepEqual(roles, { recommended: { main: ['claude-sonnet-5-5'], utility: ['claude-haiku-5-5'], decide: ['claude-haiku-5-5'] } });
 });
 
-test("annai's Anthropic provider asks for tool values as they are written; no other provider that speaks Anthropic Messages does, and its web tools never carry the field (claude-rest)", async () => {
-  /** What a request to a provider's Anthropic Messages ability sends as its tools, made and called as an install's. @param {string} id @param {string} ability @param {Record<string, any>} model */
-  const toolsOf = async (id, ability, model) => {
+test("annai's Anthropic provider asks for tool values as they are written at its own address; not at another one the user set, nor does the Custom provider, and web tools never carry the field (claude-rest)", async () => {
+  /** What a request to a provider's Anthropic Messages ability sends as its tools, made and called as an install's. @param {string} id @param {string} ability @param {Record<string, any>} model @param {string} [address] the one the user set */
+  const toolsOf = async (id, ability, model, address) => {
     /** @type {any} */
     let type = null;
     const { activate } = await import('../../plugins-official/anthropic-messages/index.js');
     activate({ providers: { register: (/** @type {any} */ x) => { type = x; return () => {}; } }, helpers: { sse, ProviderError } });
     const src = await official(id);
-    const rec = newProvider(id, { template: { version: src.version, values: providerValues(src) }, user: { baseUrl: src.provider.baseUrl || 'https://messages.example' } });
+    const rec = newProvider(id, { template: { version: src.version, values: providerValues(src) }, user: { baseUrl: address || src.provider.baseUrl || 'https://messages.example' } });
     /** @type {any} */
     let body = null;
     await callOnce({
@@ -245,6 +245,7 @@ test("annai's Anthropic provider asks for tool values as they are written; no ot
   const speak = (await officialManifests()).flatMap((m) => Object.entries(m.provider?.abilities ?? {}).filter(([, a]) => /** @type {any} */ (a).type === 'anthropic-messages').map(([ability]) => [m.id, ability]));
   assert.deepEqual(speak.filter(([id]) => id !== 'provider-anthropic'), [['provider-another-address', 'messages']]);
   assert.equal(JSON.stringify(await toolsOf('provider-another-address', 'messages', { providerId: 'claude-sonnet-5-6' })).includes('eager'), false);
+  assert.equal(JSON.stringify(await toolsOf('provider-anthropic', 'chat', /** @type {any} */ (own.provider.abilities.chat.models)[0], 'https://claude.example')).includes('eager'), false);
 });
 
 /** OpenRouter's lists by what the models put out, as its /models answers with output_modalities. */
