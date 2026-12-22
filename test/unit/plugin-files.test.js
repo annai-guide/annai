@@ -447,6 +447,10 @@ test('a source that names a file and is no path is refused by the format, as bef
   const sources = ['inn.pdf', 'IMG_4021.HEIC', 'trip/files/inn.pdf', './files/scan', ' /trip/files/inn.pdf', ['/trip/files/a.png', '/trip/files/b.png'], { path: '/trip/files/a.png' }, 5];
   for (const source of sources) await refused(source);
   assert.equal(await ws.read(trip, '/bookings/table.json'), undefined);
+  // A null written by an edit is none given, as in a write (which drops it before the guard).
+  await run('write', { path: TABLE, content: { ...TABLE_TYPED, unsure: [] } });
+  assert.match(await run('edit', { path: TABLE, old: '"unsure": []', new: '"unsure": [],\n  "source": null' }), /It names no file\.$/);
+  assert.equal('source' in (await ws.readJSON(trip, '/bookings/table.json')), false);
   // Over a booking with a file too: it is not taken as none given, which would keep the old file.
   await run('write', { path: TABLE, content: { ...TABLE_TYPED, source: '/trip/files/a.png', unsure: [] } });
   for (const source of sources) await refused(source);

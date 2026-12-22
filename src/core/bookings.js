@@ -469,7 +469,7 @@ export function shioriBooking(before, next, { schema, changes, notes = [] } = {}
   // keeps the source and the unsure a write leaves out, so no file and no mark is lost that way.
   const { source, ...rest } = next;
   const path = (/** @type {unknown} */ x) => typeof x === 'string' && x.startsWith('/');
-  const noFile = source === undefined || source === null || (typeof source === 'string' && !/\/|\.[a-z]\w*$/i.test(source));
+  const noFile = source == null || (typeof source === 'string' && !/\/|\.[a-z]\w*$/i.test(source));
   /** @type {string[]} */
   const kept = [];
   let none = '';
