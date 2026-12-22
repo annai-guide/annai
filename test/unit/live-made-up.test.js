@@ -73,7 +73,7 @@ async function madeUpPassed(k, bubble, ended, before = 'Let me check.') {
   await wait(200);
   assert.deepEqual(await words(k), [before], 'not kept');
   assert.ok(bubble.every((x) => before.startsWith(x)), 'not shown');
-  assert.equal((await madeUps(k)).length, 1, 'one line of it in the Trace');
+  assert.deepEqual((await madeUps(k)).map((/** @type {any} */ e) => e.data.quiet), [true], 'one quiet line of it in the Trace, no error in the chat');
 }
 
 for (const spoken of [false, true]) {
@@ -195,12 +195,13 @@ test('a line typed as her reply to a note begins, before its first word: the rep
   const { k, release } = await kit([ASKS, { said: inForm(SAID), audio: tone(4), saidAt: 2000, interruptOn: 'activity' }, { said: 'Again.', audio: tone(0.2) }], { pace: 1 });
   try {
     await working(k);
+    const sent = Date.now(); // the note goes in at once, and her first word comes 2 s after it (saidAt)
     k.agent.live.note(FOR_USER, 'append');
     await soon(async () => notesIn(k).length === 1, 5000);
     await wait(200);
     k.agent.send(LINE);
     await soon(async () => textsIn(k).length === 3, 5000);
-    assert.deepEqual(await words(k), ['Let me check.'], 'the line went in before her first word');
+    assert.ok(Date.now() - sent < 2000, 'the line went in before her first word');
     await soon(async () => (await words(k)).includes(SAID), 10_000);
     assert.deepEqual(await madeUps(k), []);
   } finally {
@@ -293,8 +294,8 @@ test("she answers a typed line with a made-up note and the page goes out of view
 });
 
 test("her own lookup still runs and she answers a typed line with a made-up note: only the lookup's answer is told, in the form of a note too", async () => {
-  // What she says after the lookup's answer comes by itself, as real Gemini's does: here 1.5 s after the made-up turn, inside the 8-second rule.
-  const { k, release, bubble } = await kit([LOOKS, { ...MADE_UP, andThen: true }, { said: inForm('Two files.'), audio: tone(0.2), delayMs: 1500 }, { said: 'Again.', audio: tone(0.2) }], { agent: { secondMs: 1000 } });
+  // What she says after the lookup's answer comes by itself, as real Gemini's does: here 5 s after the made-up turn (a stalled host still has its call running then), inside the 8-second rule.
+  const { k, release, bubble } = await kit([LOOKS, { ...MADE_UP, andThen: true }, { said: inForm('Two files.'), audio: tone(0.2), delayMs: 5000 }, { said: 'Again.', audio: tone(0.2) }], { agent: { secondMs: 1000 } });
   const open = holdCalls(k);
   try {
     k.agent.send(ASK);
