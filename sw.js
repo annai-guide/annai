@@ -368,19 +368,15 @@ async function hashOf(res) {
   return [...sum].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
 }
 
-/**
- * The name a fetched file goes by, to be held against the one shell.json has for it (names): its hash, or for a page the mark
- * stamp.mjs wrote in it, which a filter on the way leaves in place. Falsy for one that is never kept: an error, or a redirected
- * page, which wouldn't open. @param {string} path @param {Response | null | undefined} res @param {Record<string, string>} names
- */
-async function nameOf(path, res, names) {
-  return res?.ok && !res.redirected && (PAGE.test(path) && !DEV ? (await res.clone().text()).includes(names[path]) && names[path] : await hashOf(res.clone()));
+/** As in shell.json, or falsy. @param {string} path @param {?Response} res @param {Record<string, string>} want */
+async function nameOf(path, res, want) {
+  return res?.ok && !res.redirected && (PAGE.test(path) && !DEV ? (await res.clone().text()).includes(want[path]) && want[path] : await hashOf(res.clone()));
 }
 
-/** Puts a shell file this version's cache lost back, only the one its record names. @param {string} path @param {Response} res */
+/** @param {string} path @param {Response} res */
 async function keep(path, res) {
-  const names = (await recordOf(CACHE))?.files;
-  if (names?.[path] && (await nameOf(path, res, names)) === names[path]) await (await caches.open(CACHE)).put(path, res);
+  const want = (await recordOf(CACHE))?.files;
+  if (want?.[path] && await nameOf(path, res, want) === want[path]) await (await caches.open(CACHE)).put(path, res);
 }
 
 /**
@@ -551,13 +547,12 @@ sw.addEventListener('fetch', (event) => {
   if (start) event.waitUntil(answer.then(tidy).catch(() => {}));
 });
 
-/** Production: cache first. Development (localhost): network first, so edits show up. A catalog that comes from the network is kept for the next start offline, and so is a shell file the cache lost.
+/** Production: cache first. Development (localhost): network first, so edits show up. A catalog that comes from the network is kept for the next start offline.
  * @param {Request} req @param {string | null} fallback @param {(p: Promise<unknown>) => unknown} [later] work that goes on after the answer
  */
 async function respond(req, fallback, later = (p) => p) {
-  // By the exact path, so a query still finds its file: ignoreSearch makes Chromium go through every entry, for each file.
-  const { pathname } = new URL(req.url);
-  const path = fallback ?? pathname;
+  // ignoreSearch scans them all.
+  const { pathname } = new URL(req.url), path = fallback ?? pathname;
   // WebKit can fail to read the cache as annai starts, and read it when it is opened again; where it can't, the network opens annai.
   const read = async () => (await caches.open(CACHE)).match(path);
   const cached = () => read().catch(read).catch(() => undefined);
@@ -582,7 +577,7 @@ async function respond(req, fallback, later = (p) => p) {
   if (tag && hit?.headers.get(FROM_DEVICE)) later(fetched().catch(() => {}));
   if (hit) return hit;
   const res = await fetched();
-  // Chromium, stopped just after an update, can lose a saved file: kept again, or annai would fail offline until the next release.
+  // Chromium can lose one.
   if (SHELL.includes(path)) later(keep(path, res.clone()).catch(() => {}));
   return res;
 }
