@@ -532,6 +532,8 @@ sw.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' || url.pathname.startsWith('/test/')) return;
   // Every page is the app, but the frame Google's search suggestions are drawn in: a page of its own, with its own policy (G4).
   const start = req.mode === 'navigate' && url.pathname !== '/src/ui/grounding.html';
+  // The rest goes past the worker: Restart now waits for whatever it waits on.
+  if (!start && !url.pathname.startsWith('/l10n/') && !SHELL.includes(url.pathname)) return;
   const answer = respond(req, start ? '/index.html' : null, (p) => event.waitUntil(p));
   event.respondWith(answer);
   if (start) event.waitUntil(answer.then(tidy).catch(() => {}));
