@@ -213,6 +213,24 @@ test('a question asked aloud waits to go in again behind an urgent note, and the
   assert.deepEqual(perConnection(k).at(-1), ['[typed] And the bay?']);
 }));
 
+test('a question asked aloud waits to go in again behind an urgent note, and they type another over the note: only the new one goes in', () => live([
+  { ...NEVER, heard: ASK },
+  { said: FOR_USER, audio: tone(3) },
+  { said: 'Ten minutes on.', audio: tone(0.3) },
+], async (k) => {
+  await asked(k);
+  await wait(50);
+  drop(k);
+  await gone(k);
+  await k.agent.channel.send('kokoro', NOTE, 'immediate', 'tool', undefined, undefined, FOR_USER);
+  await until(() => k.agent.live.view.name === 'speaking', 10_000);
+  await k.agent.send('And the bay?');
+  await soon(async () => (await words(k)).includes('Ten minutes on.'), 10_000);
+  await idleAtOnce(k);
+  await wait(300);
+  assert.deepEqual(perConnection(k)[1].map((t) => (/from_kokoro/.test(String(t)) ? 'note' : t)), ['note', '[typed] And the bay?']);
+}));
+
 test('a line unanswered, the link drops, and they speak while annai connects again: what they said is answered, then the line goes in again', () => live([
   { said: 'Hello.', audio: tone(0.2) },
   NEVER,
@@ -400,6 +418,24 @@ test('her call for what they asked before ends after they ask something else, an
   await k.agent.send(ASK);
   await soon(async () => textsIn(k).length === 2, 5000);
   calls.release();
+  await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+  await wait(50);
+  drop(k);
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  assert.deepEqual(perConnection(k)[1], [`[typed] ${ASK}`]);
+}));
+
+test('her call comes in a turn she had begun before they asked something else, and the link drops: what they ask now goes in again', () => live([
+  { said: 'Let me note that for you.', audio: tone(2.4), gap: { at: 48_000, ms: 1200 }, tool: LIGHTHOUSE, interruptOn: 'activity' },
+  NEVER,
+  { said: ANSWER, audio: tone(0.3) },
+], async (k) => {
+  await k.agent.send('Note that we want to see the lighthouse.');
+  await until(() => k.agent.live.view.name === 'speaking', 10_000);
+  await wait(200);
+  await k.agent.send(ASK);
+  await soon(async () => textsIn(k).length === 2, 5000);
+  assert.equal(got(k, 'toolResponse').length, 0, 'the call comes after the question');
   await soon(async () => got(k, 'toolResponse').length === 1, 5000);
   await wait(50);
   drop(k);
