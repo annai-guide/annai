@@ -44,21 +44,21 @@ async function compare(address, dir) {
   return { files: names.length, wrong };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const typed = process.argv[2];
-  if (!typed) {
-    console.error('Which address? node scripts/check-site.mjs <address>');
-    process.exit(2);
-  }
-  const address = /^https?:\/\//i.test(typed) ? typed : `https://${typed}`;
-  try {
-    const { files, wrong } = await compare(address, fileURLToPath(new URL('..', import.meta.url)));
-    for (const line of wrong) console.error(line);
-    console.log(wrong.length ? `${address} differs from this release in ${wrong.length} place(s)` : `${address} serves this release: ${files} files, their bytes and headers, and both redirect rules`);
-    process.exit(wrong.length ? 1 : 0);
-  } catch (e) {
-    const cause = e instanceof Error && e.cause instanceof Error ? `: ${e.cause.message}` : '';
-    console.error(`${address} could not be checked: ${e instanceof Error ? e.message : e}${cause}`);
-    process.exit(2);
-  }
+// A program only: no test for "run as one", which is false through a linked folder such as "current" and would check nothing.
+const typed = process.argv[2];
+if (!typed) {
+  console.error('Which address? node scripts/check-site.mjs <address>');
+  process.exit(2);
+}
+const address = /^https?:\/\//i.test(typed) ? typed : `https://${typed}`;
+try {
+  const { files, wrong } = await compare(address, fileURLToPath(new URL('..', import.meta.url)));
+  for (const line of wrong) console.error(line);
+  console.log(wrong.length ? `${address} differs from this release in ${wrong.length} place(s)` : `${address} serves this release: ${files} files, their bytes and headers, and both redirect rules`);
+  // Not process.exit, which cuts off a long report that is still on its way into a pipe.
+  process.exitCode = wrong.length ? 1 : 0;
+} catch (e) {
+  const cause = e instanceof Error && e.cause instanceof Error ? `: ${e.cause.message}` : '';
+  console.error(`${address} could not be checked: ${e instanceof Error ? e.message : e}${cause}`);
+  process.exitCode = 2;
 }

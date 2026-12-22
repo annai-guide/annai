@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -67,7 +67,7 @@ test('each difference is named: other bytes, a file not there, a page answered b
     else if (path === '/index.html') res.writeHead(307, { Location: '/' }).end();
     else if (path === '/src/ui/grounding.html') res.removeHeader('Content-Security-Policy');
     else if (path === '/') res.setHeader('Cache-Control', 'public, max-age=0');
-    else if (path === '/share-target') res.writeHead(405).end();
+    else if (path === '/share-target') res.writeHead(303, { Location: '/' }).end();
     return res.writableEnded;
   });
   const { code, out, err } = await check(r.dir, origin);
@@ -76,11 +76,25 @@ test('each difference is named: other bytes, a file not there, a page answered b
     '/: Cache-Control: public, max-age=0, not public, no-cache, no-transform',
     '/index.html: 307 to /, not 200',
     "/plugins-official/a plugin/index.js: 404, not 200",
-    '/share-target: 405, not 303 to /#/import',
+    '/share-target: 303 to /, not 303 to /#/import',
     "/src/app.js: other bytes than this release's (32, not 10)",
     "/src/ui/grounding.html: no Content-Security-Policy, not default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'self'; frame-ancestors 'self'",
   ]);
   assert.equal(out, `${origin} differs from this release in 6 place(s)\n`);
+});
+
+test('run through a linked folder, as by way of "current", it still asks, and names a share answered with another status', async (t) => {
+  const r = await release(t);
+  const at = await mkdtemp(join(tmpdir(), 'annai-check-link-'));
+  t.after(() => rm(at, { recursive: true, force: true }));
+  await symlink(r.dir, join(at, 'current'));
+  const origin = await serve(t, r, (path, res) => {
+    if (path === '/share-target') res.writeHead(307, { Location: '/#/import' }).end();
+    return res.writableEnded;
+  });
+  assert.deepEqual(await check(join(at, 'current'), origin), {
+    code: 1, out: `${origin} differs from this release in 1 place(s)\n`, err: '/share-target: 307 to /#/import, not 303 to /#/import\n',
+  });
 });
 
 test('an address that does not answer is no difference: the check says it could not look', async (t) => {
