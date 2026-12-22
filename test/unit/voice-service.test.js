@@ -326,7 +326,8 @@ test("a prepared piece said by the very tap that unlocks sound waits for the unl
   n.voice.unlock();
   const t0 = Date.now();
   assert.equal((await n.voice.say(PIECE, { trip: there })).said, 1);
-  assert.ok(Date.now() - t0 < 10_000);
+  const waited = Date.now() - t0;
+  assert.ok(waited >= 2900 && waited < 10_000, `${waited} ms`);
   assert.ok(n.platform.log.includes('play kept clip'));
 });
 

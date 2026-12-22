@@ -81,7 +81,7 @@ Where the sections below differ from this note, this note holds. The code is at 
 - **The builder's deviations** that stand: the making takes the voice it makes the clip in, `makeAhead(text, { voice, signal })` (fix round 2
   dropped its `scope`); the screen is held from the run's first clip, not for a run with nothing to make; the run waits for `voice.llm.ready`
   before its gate (before then a provider's first voice can't speak yet, and the run would end with nothing made and no look to come once it
-  can); the lookup returns the text too (one sentence); `wantedAhead` takes the device's zone (`planOf`'s, as Live's); Remove waits only for a
+  can), and since 2026-12-22 the lookup waits for it too, and for the silent clip of a tap that unlocks sound, 3 s at most (`#ahead`); the lookup returns the text too (one sentence); `wantedAhead` takes the device's zone (`planOf`'s, as Live's); Remove waits only for a
   run of that trip; ahead.js was added to sw.js's list by hand; and deviation 7, an import cycle (ahead.js → pack/keeper.js → pack/download.js
   → ahead.js; nothing runs at load). Deviations 8 to 10 are the tests' (the `extraMs` test in llm-speech.test.js; the e2e on named mobile data,
   and annai's own server stopped for the cut; pack.spec.js fast-forwarding the keeper's hour). Deviation 5, the kept clips staying while the
@@ -349,7 +349,7 @@ over in it, deletes the old ones. Nothing is migrated.
 first entry that can speak). `Voice.firstVoice()` gives it as `{ id, name, providerId, baseUrl, sound, extra }` when
 it is a provider's voice that can speak now (its ability on and its type running, config.js:577-580), else null; the run and the lookup
 alike. Null whatever the reason: the phone's own voice first (`browser-voice`), none, or a provider's voice whose ability is off or whose
-type isn't running (a start, before its plugin runs; a plugin held on a page no worker took, failed or switched off): the lookup finds
+type isn't running (a plugin held on a page no worker took, failed or switched off): the lookup finds
 nothing and the piece goes today's way, and the run makes none and deletes none (as rebuilt: the build had a second reading, `phoneFirst`,
 which deleted every clip with the phone's own first; chief's C566).
 
@@ -471,7 +471,7 @@ need a size count and a hold; under (c) nothing here changes, and a tap on Downl
 ## 3. Playback
 
 **The one place:** an utterance (`Utterance`, src/core/voice/speaker.js:242) begun with a kept clip plays that clip for its whole text before
-its sentence loop. `Voice.say(text, { test, trip })` (voice.js:439-443, today `say(text, o)` with `o.test` only) starts the lookup at once
+its sentence loop. `Voice.say(text, { test, trip })` (voice.js:439-443, today `say(text, o)` with `o.test` only) starts the lookup
 (`#ahead(text, trip)`: `firstVoice()`, `aheadKey`, `ws.read(trip, AHEAD_DIR + key)`) and passes the promise to `Speaker.begin({ reply,
 test, ahead })` (speaker.js:206), which hands it to the `Utterance`; so the clip waits its turn in the speaker's queue like any line (`#last`,
 :215). `ws.read` gives undefined for no file and throws when the file's content is missing from storage (workspace.js:80-89): both, a first
