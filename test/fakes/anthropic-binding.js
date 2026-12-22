@@ -61,7 +61,7 @@ export function anthropicStandIn(reply, { empty = false } = {}) {
     for (const [i, m] of body.messages.entries()) {
       for (const [j, b] of m.content.entries()) {
         if (b.type !== 'thinking') continue;
-        if (typeof b.thinking !== 'string') return `messages.${i}.content.${j}.thinking.thinking: Field required`; // the API's schema: emptied, never left out
+        if (typeof b.thinking !== 'string') return `messages.${i}.content.${j}.thinking.thinking: Field required`; // emptied, never left out: the real API's words (count_tokens, 2026-12-21)
         const [model, prefix, prev, words] = String(b.signature).split(SEP);
         if (model !== body.model) continue; // another model's: dropped, unbilled
         if (prefix !== prefixOf(body, i, j)) return `messages.${i}.content.${j}: Invalid \`signature\` in \`thinking\` block. The block is bound to a different conversation. Remove the block, or set \`thinking.block_binding.prefix_mismatch_behavior\` to "drop_block".`;
