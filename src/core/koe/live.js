@@ -120,6 +120,8 @@ export const SILENT_S = 8;
  * her call (real Gemini 3.8 Live, 2026-12-20: resumed at 295 s, refused at 300 s); a fresh session took one 285 s old (older was not run), so the bound is also a rule against old news.
  */
 export const HELD_MS = 300_000;
+/** The longest a session waits for annai's own voice, in case that never ends: one that opens (Halves #voiceOut), and one that connects again, for a line of hers behind it (#later). */
+export const SAID_WAIT_S = 60;
 /** An urgent note's mark ends this long after it went in if no sound of hers has begun, and this long after it however long she talks. */
 const URGENT_S = SILENT_S;
 const URGENT_MAX_S = 20;
@@ -1184,8 +1186,9 @@ export class LiveKoe {
       // Closed meanwhile (the page, a tap, another conversation opened: all close it), a session perhaps open again by now: the line is never queued for it, and Halves places it in its own conversation.
       if (gen !== this.#gen) return false;
       for (const im of takes ? images : []) if (im.type === 'image' && im.data) this.#send((s) => s.image({ mediaType: im.mediaType, data: im.data }));
-      // A line the user sends (typed, a tapped choice, a hand-over) cuts in on the note in flight as their spoken start does (#cutIn).
-      const cut = this.#owed.sent.length ? this.#cutIn() : {};
+      // A line the user sends (typed, a tapped choice, a hand-over) cuts in on the note in flight as their spoken start does (#cutIn); and, with the connection gone, on what she still says
+      // of what had arrived (#closed), as Gemini cuts her for it with one up: what waited is written.
+      const cut = this.#owed.sent.length || !this.#s ? this.#cutIn(false, false, !this.#s) : {};
       this.#text(koeLine(e.data, String(text ?? '').trim(), { unseen: !takes }), 'playedMs' in cut ? cut : undefined);
       this.#typed = this.#asked = true;
       return true;
@@ -1791,6 +1794,8 @@ export class LiveKoe {
     clearTimeout(this.#holdTimer);
     this.#holdTimer = setTimeout(() => {
       if (!this.#pending) return;
+      // With the connection gone the next one waits for this line (#closed): one that can't begin (annai's own voice never ends, the microphone stopped mid-word) is written, as at a close.
+      if (!this.#s && Date.now() - this.#pending.wordAt >= SAID_WAIT_S * this.#unit()) return void this.#cut(true);
       if (this.#sounding || !this.#mayPlay(this.#pending)) return this.#later();
       this.#release();
     }, Math.max(50, this.#endedAt + HOLD_MS - Date.now()));

@@ -7,7 +7,7 @@ import { systemText, nowBlock, takeSnapshot } from './context.js';
 import { ME, SYS_SETTINGS, newId } from '../scopes.js';
 import { storedTexts, inputText } from './log.js';
 import { chatCandidates, koeWay, AllFailedError, whyWords } from '../llm/fallback.js';
-import { LiveKoe, SILENT_S } from '../koe/live.js';
+import { LiveKoe, SAID_WAIT_S, SILENT_S } from '../koe/live.js';
 import { ProviderError, explainPlain } from '../llm/contract.js';
 import { t } from '../l10n.js';
 import { StorageFullError, thrownWords } from '../errors.js';
@@ -57,8 +57,6 @@ const KOE_SAYING = (list) => /* en */ `Koe is saying these reminders to the user
 const TOLD_ALREADY = /* en */ "Koe's note wasn't put to Kokoro: she had told Koe already, since the user's last words.";
 /** How long Koe rests after its whole list failed, at least. */
 export const KOE_REST_MS = 60_000;
-/** The longest a session that wants to open waits for a reminder being said. */
-const SAID_WAIT_MS = 60_000;
 const KOKORO_ONLY = ['personality', 'restart'];
 /** The user's own wakes, past the budgets. */
 const THEIRS = ['user', 'choice', 'file', 'live'];
@@ -710,14 +708,14 @@ export class Halves {
 
   /**
    * A reminder being said finishes first (a session opening would cut it off, as a session lets go of the speech pipeline): one that
-   * opens waits, at most SAID_WAIT_MS in case the voice never ends. A tap stops it first. @returns {Promise<void> | null}
+   * opens waits, at most SAID_WAIT_S in case the voice never ends. A tap stops it first. @returns {Promise<void> | null}
    */
   #voiceOut() {
     const speaker = this.voice?.speaker;
     if (!speaker?.speaking) return null;
     /** @type {any} */
     let timer;
-    return Promise.race([speaker.quiet(), new Promise((/** @type {(v: void) => void} */ r) => { timer = setTimeout(r, SAID_WAIT_MS); })]).finally(() => clearTimeout(timer));
+    return Promise.race([speaker.quiet(), new Promise((/** @type {(v: void) => void} */ r) => { timer = setTimeout(r, SAID_WAIT_S * 1000); })]).finally(() => clearTimeout(timer));
   }
 
   /** One of Kokoro's instruction blocks: a live session opened, closed or dropped (messages, never its system text or tools). @param {Block} state */
