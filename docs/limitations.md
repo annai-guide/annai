@@ -580,9 +580,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a drive shows a piece said twice.
 - **Approved:** chief's decision C510 (Q-BY option (a), 2026-12-06; undo: "fix the piece said twice").
 
-### On a prepared day, Shiori's own "next in the plan" can be all spots, keeps a spot already passed, and leaves out an item already begun
+### On a prepared day, Shiori's own "next in the plan" keeps a spot already passed, and leaves out an item already begun
 - **Kind:** deferred.
-- **What the traveller sees:** nothing on screen; Shiori's context lists the next five plan items by time, so with five spots before the next stop she isn't shown that stop (its heading says how many are coming and where the rest are, since 2026-12-22), and a spot already passed stays listed until its time. An item already begun isn't in it either (it lists items whose start is still to come), so right after the traveller switches its place by tap (plan ahead part 3), asked where they are eating she may name the old place, until she reads the plan or the new place's arrival tells her.
+- **What the traveller sees:** nothing on screen; Shiori's context lists the next five plan items by time and whatever else is on the days they reach (since 2026-12-22, so a day she is shown is whole; its heading says how many of how many when later days are left), and a spot already passed stays listed until its time. A day of many spots makes that list long until it has passed (measured on a made-up day of 15 spots: 19 rows, about 1.2 KB more a request, 0.4 KB compressed), and when all that is left of a day is five spots or more, the next day's first stop isn't listed. An item already begun isn't in it either (it lists items whose start is still to come), so right after the traveller switches its place by tap (plan ahead part 3), asked where they are eating she may name the old place, until she reads the plan or the new place's arrival tells her.
 - **Why:** her context's list predates spots; the user asked to measure request sizes and change her context after plan ahead ("measure after the plan ahead is done. and I expect the context for llm also probably need some change", 2026-11-30).
 - **Revisit when:** that measurement (its row in docs/progress.md, "Smaller requests").
 

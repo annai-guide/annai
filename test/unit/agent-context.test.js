@@ -164,20 +164,56 @@ test('the now block: local time to the second and zone, voice, connection, why s
   assert.match(block, /\nnext in the plan:\nstart\ttitle\tconstraint\tplace\tpiece\n2026-11-26T16:53:00-08:00\tsunset\t\tsunset place\t\n2026-11-26T18:30:00-08:00\tdinner\tcan't be moved\tdinner place\t\n<\/now>$/);
 });
 
-test("the now block's plan, cut at five, says of how many and where the rest are; whole, it says nothing of it (unsaid, Opus 5.5 left out the sixth item, a booked train)", async () => {
+/**
+ * The now block's plan for a trip with an item at each start (item n is "Item n"), at Thursday noon in Los Angeles: which are shown, and the heading.
+ * @param {{ at: string, tz?: string }[]} starts
+ */
+async function planOf(starts) {
   const { ws, trip } = await setup();
   const LA = 'America/Los_Angeles';
-  const heading = async () => nowBlock({ now, timeZone: LA, voice: 'off', online: true, reasons: [], plan: await nextPlanItems(ws, trip, now, { fallbackTz: LA }) }).split('\n').find((l) => l.startsWith('next in the plan'));
   const now = Date.parse('2026-11-26T12:00:00-08:00');
-  const item = (/** @type {number} */ n, /** @type {string} */ at) => ws.write(trip, `/plan/i${n}.json`, { id: `i${n}`, title: `Item ${n}`, fixed: false, start: { at, tz: LA } }, { author: 'user' });
-  // One already past isn't counted: she is told of what is still to come.
-  await item(0, '2026-11-26T09:00:00-08:00');
-  for (const n of [1, 2, 3, 4, 5]) await item(n, `2026-11-26T1${n + 2}:00:00-08:00`);
-  assert.equal(await heading(), 'next in the plan:');
-  await item(6, '2026-11-27T09:00:00-08:00');
-  assert.equal(await heading(), 'next in the plan (5 of 6; the rest in /trip/plan/):');
-  await item(7, '2026-11-27T11:00:00-08:00');
-  assert.equal(await heading(), 'next in the plan (5 of 7; the rest in /trip/plan/):');
+  for (const [n, start] of starts.entries()) await ws.write(trip, `/plan/i${n}.json`, { id: `i${n}`, title: `Item ${n}`, fixed: false, start }, { author: 'user' });
+  const plan = await nextPlanItems(ws, trip, now, { fallbackTz: LA });
+  const heading = nowBlock({ now, timeZone: LA, voice: 'off', online: true, reasons: [], plan }).split('\n').find((l) => l.startsWith('next in the plan'));
+  return { shown: plan.rows.map((r) => Number(r[1].slice(5))), heading };
+}
+/** A start on a day of November 2026, at an hour, in Los Angeles. */
+const nov = (/** @type {number} */ day, /** @type {number} */ hour) => ({ at: `2026-11-${day}T${String(hour).padStart(2, '0')}:00:00-08:00`, tz: 'America/Los_Angeles' });
+
+test("the now block's plan: the next five and whatever else is on their days, so no day she is shown is cut; it says of how many when later days are left", async () => {
+  // Cut at five, tomorrow would lose its last two (Opus 5.5 then told tomorrow without the booked train): tomorrow comes whole, the day after doesn't.
+  assert.deepEqual(await planOf([nov(26, 13), nov(26, 14), nov(26, 15), nov(27, 8), nov(27, 9), nov(27, 10), nov(27, 11), nov(28, 9)]),
+    { shown: [0, 1, 2, 3, 4, 5, 6], heading: 'next in the plan (7 of 8; the rest in /trip/plan/):' });
+  // Five on one day with more that day: all of it, and with nothing later the heading says nothing.
+  const today = [13, 14, 15, 16, 17, 18, 19].map((h) => nov(26, h));
+  assert.deepEqual(await planOf(today), { shown: [0, 1, 2, 3, 4, 5, 6], heading: 'next in the plan:' });
+  assert.deepEqual(await planOf([...today, nov(27, 8)]), { shown: [0, 1, 2, 3, 4, 5, 6], heading: 'next in the plan (7 of 8; the rest in /trip/plan/):' });
+  // A day that ends exactly at five stays five.
+  assert.deepEqual(await planOf([nov(26, 13), nov(26, 14), nov(27, 8), nov(27, 9), nov(27, 10), nov(28, 9)]),
+    { shown: [0, 1, 2, 3, 4], heading: 'next in the plan (5 of 6; the rest in /trip/plan/):' });
+});
+
+test("the now block's plan doesn't count what has started: five of what is still to come", async () => {
+  assert.deepEqual(await planOf([nov(25, 9), nov(26, 9), nov(26, 13), nov(26, 14), nov(27, 8), nov(27, 9), nov(27, 10), nov(28, 9)]),
+    { shown: [2, 3, 4, 5, 6], heading: 'next in the plan (5 of 6; the rest in /trip/plan/):' });
+});
+
+test("the now block's plan: an item's day is where it is, as the Plan has it: its own zone, and with none the phone's", async () => {
+  const five = [nov(26, 13), nov(26, 14), nov(27, 8), nov(27, 9), nov(27, 10)];
+  // In this order by the clock, all after the fifth: 13:00 on the 28th in Tokyo (still the 27th in Los Angeles); 05:00Z on the 28th with no
+  // zone (the phone's: the 27th); 23:00 on the 27th in Honolulu (the 28th in Los Angeles).
+  const tokyo = { at: '2026-11-28T13:00:00+09:00', tz: 'Asia/Tokyo' };
+  const noZone = { at: '2026-11-28T05:00:00+00:00' };
+  const honolulu = { at: '2026-11-27T23:00:00-10:00', tz: 'Pacific/Honolulu' };
+  assert.deepEqual(await planOf([...five, tokyo, noZone, honolulu]), { shown: [0, 1, 2, 3, 4, 6, 7], heading: 'next in the plan (7 of 8; the rest in /trip/plan/):' });
+});
+
+test("the now block's plan: over the date line, where the dates run backwards, a day among the five that comes again is whole too", async () => {
+  const honolulu = (/** @type {string} */ at) => ({ at: `${at}:00-10:00`, tz: 'Pacific/Honolulu' });
+  // Leaving Auckland on the 28th lands in Honolulu on the 27th; the next morning there is the 28th again, a day she is shown.
+  const flight = { at: '2026-11-28T10:00:00+13:00', tz: 'Pacific/Auckland' };
+  const then = [13, 14, 15, 16].map((h) => honolulu(`2026-11-27T${h}:00`));
+  assert.deepEqual(await planOf([flight, ...then, honolulu('2026-11-28T09:00')]), { shown: [0, 1, 2, 3, 4, 5], heading: 'next in the plan:' });
 });
 
 test("the now block's plan: an item at its booking's time Shiori isn't sure of says so beside \"can't be moved\"; one at a sure time doesn't (the 固定 re-review's L2)", async () => {

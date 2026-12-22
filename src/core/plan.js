@@ -51,6 +51,9 @@ export const fixedWords = (fixed, { unsure, kind }) => /* en */ [isSpot({ kind }
 /** A stored time as an instant: in its own zone when annai knows it, else the fallback's. @param {any} t @param {string} fallbackTz */
 const momentOf = (t, fallbackTz) => instantAt(t?.at, validZone(t?.tz) ? t.tz : fallbackTz);
 
+/** The day a stored time is on, where it is: in the zone momentOf reads it in, so as the Plan places it. @param {any} t @param {string} fallbackTz */
+export const dayOfTime = (t, fallbackTz) => dayIn(momentOf(t, fallbackTz), validZone(t?.tz) ? t.tz : fallbackTz);
+
 /**
  * Whether a time a plan row shows is one Shiori isn't sure of, as the screens mark it (checkOf): one of those times is the same moment as
  * its booking's start or end, and the booking marks that time (an old booking not confirmed marks every part it has). Only the times the row shows count: a sure check-in beside

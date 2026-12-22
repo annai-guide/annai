@@ -11,7 +11,7 @@ import { readAppSettings } from '../settings.js';
 import { languageSettings, languagesText, screensText, distancesText } from '../languages.js';
 import { lang, glossary } from '../l10n.js';
 import { blobJSON } from '../reach.js';
-import { fixedWords, timeUnsure, bookingRef, pieceOf } from '../plan.js';
+import { fixedWords, timeUnsure, bookingRef, pieceOf, dayOfTime } from '../plan.js';
 
 /**
  * The context, in the order that keeps provider caches warm (spec §6.3):
@@ -172,15 +172,19 @@ export async function planItems(ws, trip) {
 /**
  * The next plan items, as TSV rows: start, title, constraint (fixedWords, with timeUnsure of the start it shows, from the booking the item stands for,
  * and a spot named as one), place, and piece: "yes" for an item that carries a piece annai says there by itself (plan ahead, §9), so she knows
- * where those words are (read the item). coming: how many are still to come, which the heading says when it shows fewer (unsaid, she left a sixth item out).
+ * where those words are (read the item). The next `limit` still to come, and whatever else is on a day they reach (dayOfTime), so no day she is
+ * shown is cut: shown half of tomorrow, Opus 5.5 told it without the booked train. coming: how many are still to come, which the heading says
+ * when it shows fewer (unsaid, she left a sixth item out).
  * @param {import('../workspace.js').Workspace} ws @param {string | null} trip @param {number} now
  * @param {{ fallbackTz: string, limit?: number }} o fallbackTz: the zone for a time whose own zone annai doesn't know
  */
 export async function nextPlanItems(ws, trip, now, { fallbackTz, limit = 5 }) {
   if (!trip) return { rows: [], coming: 0 };
   const coming = (await planItems(ws, trip)).filter((x) => x.at >= now);
+  const day = (/** @type {{ it: any }} */ x) => dayOfTime(x.it.start, fallbackTz);
+  const days = new Set(coming.slice(0, limit).map(day));
   const rows = [];
-  for (const { it } of coming.slice(0, limit)) {
+  for (const { it } of coming.filter((x, i) => i < limit || days.has(day(x)))) {
     const ref = bookingRef(it.booking);
     const booking = ref ? await ws.readJSON(trip, ref).catch(() => null) : null;
     rows.push([it.start.at, it.title, fixedWords(it.fixed, { unsure: timeUnsure([it.start], booking, { fallbackTz }), kind: it.kind }), it.place?.name ?? '', pieceOf(it) ? 'yes' : '']);
