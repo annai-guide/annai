@@ -1467,3 +1467,10 @@ entries go last, in the same commit as the change:
 - Why we had to change: `release.sh` read who answered from the last line of the check inside each release. Older releases' checks don't say it, or aren't there, so every way back, the moment a check matters most, would have waited a minute and ended "not checked", with advice (run that release's check again) that could never settle it. Found in review, before any release.
 - Original design was wrong because: a release carries its own scripts so that it can be judged by its own rules, which is right where only pass or fail is read (its stamp check), and wrong where another script reads the words.
 - Lesson: where one program reads another's words, both come from one version, and the old data is handed over as an argument; a script carried inside each release says only what it said then.
+
+## 2026-12-22 The worker answers only for what it holds
+- Changed (sw-own-next): `sw.js` answered every request to annai's own site, passing on to the network what it didn't hold (the catalogs, `shell.json`). Now such a request goes past it; it answers annai's pages, its own files and its languages' words.
+- Why we had to change: each start asks for two catalogs with no time limit. On a slow link the old worker waited on them, so the version Restart now asked for couldn't take its place; the page's own reload after 5 s then loaded from the old worker: the old version again (93 of 108 tries), now and then a blank page. In Chromium and WebKit alike. The page giving up its request didn't free the worker.
+- Original design was wrong because: passing a request on looked like doing nothing, but the browser counts the worker as busy until the answer is there.
+- Lesson: a service worker answers only for what it holds, and lets the browser fetch the rest: whatever it waits on keeps it running, and no new version can take its place meanwhile. The same goes for any part that must be replaced in place: it takes on no wait that isn't its own.
+- What stays: the update that brings this is still run by the old worker; a language's words being fetched still hold it (docs/limitations.md).

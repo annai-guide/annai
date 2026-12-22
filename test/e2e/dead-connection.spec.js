@@ -4,8 +4,8 @@ import { FIRST_DRAW, waitForServiceWorker, startSettled, openApp, goToHash, fixt
 import { QUIET_MS } from '../../src/core/answer.js';
 
 // A connection that goes dead under a plugin's download (dl-limit-next): annai's site as the tests serve it, reached through a stand-in
-// on this machine that never answers for one plugin's files, or stops after the headers and 1 KB. A stand-in, not a route: annai's
-// downloads go through its service worker, and Playwright's WebKit doesn't route a service worker's requests (probed 2026-11-17).
+// on this machine that never answers for one plugin's files, or stops after the headers and 1 KB. A stand-in, not a route: its
+// files may come through annai's service worker, and Playwright's WebKit doesn't route a service worker's requests (probed 2026-11-17).
 // And an address's site that goes dead under Get it, an Update and Check now (addr-limit-next): a site of its own on this machine.
 
 /** How long after the limit the screen may take to say so: the failed install's tidy-up, on a loaded host. */
