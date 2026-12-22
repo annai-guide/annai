@@ -52,24 +52,22 @@ test('installing fetches the shell past the HTTP cache, so an update never store
   /** @type {Record<string, (e: any) => void>} */
   const handlers = {};
   /** @type {any[]} */
-  let added = [];
-  const self = { location: new URL('https://annai.guide/sw.js'), addEventListener: (/** @type {string} */ type, /** @type {any} */ fn) => { handlers[type] = fn; } };
-  const caches = {
-    keys: async () => [],
-    match: async () => new Response('{}'),
-    open: async () => ({ addAll: async (/** @type {any[]} */ reqs) => { added = reqs; }, match: async () => new Response('a file'), put: async () => {}, delete: async () => false }),
-  };
+  const asked = [];
+  // Development's address, where any file is taken: sw-delta.test.js has what is checked.
+  const self = { location: new URL('http://localhost/sw.js'), addEventListener: (/** @type {string} */ type, /** @type {any} */ fn) => { handlers[type] = fn; } };
+  const caches = { keys: async () => [], match: async () => new Response('{}'), delete: async () => false, open: async () => ({ put: async () => {} }) };
+  const fetch = async (/** @type {any} */ req) => { asked.push(req); return new Response('{}'); };
   // In a service worker, relative URLs resolve against its own location.
   class SwRequest extends Request {
     constructor(/** @type {string} */ u, /** @type {RequestInit} */ init) { super(new URL(u, self.location.href), init); }
   }
-  vm.runInNewContext(source, { self, caches, Request: SwRequest, Response, URL, console, crypto, setTimeout: () => 0 });
+  vm.runInNewContext(source, { self, caches, Request: SwRequest, Response, URL, console, crypto, fetch, setTimeout: () => 0 });
   /** @type {Promise<unknown> | undefined} */
   let done;
   handlers.install({ waitUntil: (/** @type {Promise<unknown>} */ p) => { done = p; } });
   await done;
-  assert.ok(added.length > 10);
-  for (const r of added) assert.equal(r instanceof Request ? r.cache : 'default', 'reload', `${r instanceof Request ? r.url : r} is fetched through the HTTP cache`);
+  assert.ok(asked.length > 10);
+  for (const r of asked) assert.equal(r instanceof Request ? r.cache : 'default', 'reload', `${r instanceof Request ? r.url : r} is fetched through the HTTP cache`);
 });
 
 test('the service worker tells a page its build, on the port the page sends, for Settings → About', async () => {
@@ -107,4 +105,41 @@ test("a page opens as the app, except the frame Google's search suggestions are 
   assert.equal(await open('/trips', 'navigate'), '/index.html');
   assert.equal(await open('/src/ui/grounding.html', 'navigate'), '/src/ui/grounding.html');
   assert.equal(await open('/src/ui/grounding.js', 'no-cors'), '/src/ui/grounding.js');
+});
+
+test("a cache that can't be read as annai starts is opened once more, and where that fails too the network answers: annai opens", async () => {
+  const source = await readFile(new URL('sw.js', root), 'utf8');
+  /**
+   * What answers one request, whose reads of the cache fail at these calls, in order; after them they work. As in WebKit (2026-12-22),
+   * a cache object whose match failed never works again: only one opened anew does.
+   * @param {('open' | 'match')[]} fails @param {{ path?: string, online?: boolean }} [how]
+   */
+  const answer = async (fails, { path = '/', online = true } = {}) => {
+    const left = [...fails];
+    const fail = (/** @type {string} */ call) => {
+      if (left[0] !== call) return false;
+      left.shift();
+      return true;
+    };
+    const caches = { open: async () => {
+      if (fail('open')) throw new TypeError('Failed reading data from the file system');
+      const dead = fail('match');
+      return { match: async () => { if (dead) throw new TypeError('Internal error'); return new Response('the cache'); }, put: async () => { if (dead) throw new TypeError('Internal error'); } };
+    } };
+    /** @type {Record<string, (e: any) => void>} */
+    const handlers = {};
+    const self = { location: new URL('https://annai.guide/sw.js'), addEventListener: (/** @type {string} */ type, /** @type {any} */ fn) => { handlers[type] = fn; } };
+    vm.runInNewContext(source, { self, caches, Request, Response, URL, console, fetch: async () => { if (!online) throw new TypeError('Load failed'); return new Response('{"the":"network"}'); } });
+    /** @type {Promise<Response> | undefined} */
+    let answered;
+    handlers.fetch({ request: { url: `https://annai.guide${path}`, method: 'GET', mode: path === '/' ? 'navigate' : 'cors' }, respondWith: (/** @type {Promise<Response>} */ p) => { answered = p; } });
+    return (await /** @type {Promise<Response>} */ (answered)).text();
+  };
+  assert.equal(await answer([]), 'the cache');
+  // Offline, so the second try alone opens it.
+  assert.equal(await answer(['open'], { online: false }), 'the cache');
+  assert.equal(await answer(['match'], { online: false }), 'the cache');
+  for (const twice of /** @type {('open' | 'match')[][]} */ ([['open', 'open'], ['match', 'match'], ['open', 'match']])) assert.equal(await answer(twice), '{"the":"network"}', `${twice}`);
+  // A catalog, which the network's answer is also kept as: with nowhere to keep it, the screens still have their words.
+  assert.equal(await answer(['open', 'open', 'open'], { path: '/l10n/ja.json' }), '{"the":"network"}');
 });

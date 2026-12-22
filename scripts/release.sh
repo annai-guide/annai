@@ -3,7 +3,8 @@
 # brotli forms of its shipped files beside them (scripts/build-release.mjs, the release's own copy; a
 # commit older than that script is served as it is), switches the "current" link to it, restarts the site,
 # the relay (whose waiting reminders are in /var/lib/annai-relay and survive) and a running trace sink, and
-# keeps the last 5 releases. It stops before switching when an official plugin changed under a version already released.
+# keeps the last 5 releases. It stops before switching when the release's stamps don't match its files (phones would not
+# install it), and when an official plugin changed under a version already released.
 # Before switching, the release goes up to Cloudflare too, from the same folder, once this machine names the file its token
 # is in (README, "Deploying"); until then one line says it didn't.
 # /usr/local/sbin/annai-release is a link to this file.
@@ -24,6 +25,12 @@ if [ ! -d "$R/releases/$c" ]; then
   sync
   mv -f -T "$R/releases/$c.tmp" "$R/releases/$c"
   sync
+fi
+# sw.js takes only the files and pages shell.json names, so a release with a file edited after its stamp would install on no
+# phone. The release's own scripts/stamp.mjs says so; a release from before that script is served as it is.
+if [ -f "$R/releases/$c/scripts/stamp.mjs" ]; then
+  node "$R/releases/$c/scripts/stamp.mjs" --check > /dev/null \
+    || { echo "Nothing was switched: $c is not stamped. Run npm run stamp, commit, and release that commit." >&2; exit 1; }
 fi
 # An official plugin whose files changed under a version already released would read as a changed copy on a phone that has
 # it: such a release stops here, naming the plugins to give new versions (the release's own scripts/catalog-versions.mjs).

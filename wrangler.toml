@@ -9,6 +9,6 @@ send_metrics = false
 
 [assets]
 directory = "."
-# Every file under its own name. By default /index.html and /src/ui/grounding.html would be redirects, which the service worker can't
-# keep as pages: an installed copy would no longer open after its next update.
+# Every file under its own name. By default /index.html and /src/ui/grounding.html would be redirects, which the service worker never
+# takes: no version would install, so a first visit would get no worker and an installed copy would never update.
 html_handling = "none"
