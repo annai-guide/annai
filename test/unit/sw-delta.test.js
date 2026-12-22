@@ -828,11 +828,15 @@ test("what isn't a shell file is only passed on, and in development nothing is k
   const size = store.size;
   const puts = p.hooks.puts.length;
   p.site.set('/elsewhere', 'not annai\'s file');
+  let records = 0;
+  p.hooks.onRead = (_, path) => { if (path === RECORD) records += 1; };
   const got = await open('/elsewhere');
   await got.after;
   assert.equal(got.page, 'not annai\'s file');
   assert.equal(store.size, size);
   assert.equal(p.hooks.puts.length, puts);
+  // Nor held against the record: an answer that is only passed on, a long stream maybe, is never cloned.
+  assert.equal(records, 0);
   const dev = await lostFrom(['/src/core/sun.js'], { origin: 'http://localhost' });
   const here = await dev.open('/src/core/sun.js');
   await here.after;
