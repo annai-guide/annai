@@ -23,7 +23,7 @@ release that touches the providers' plugins or the loop, with the user's OK each
   4. **Claude to Claude:** a fourth turn in which the check answers Sonnet's first request that carries thinking with a stubbed 529, again and again until annai's fallback asks the next Claude model (Opus 5.5, added to Kokoro's list for this run only), which then receives Sonnet's thinking on the same endpoint (the user, 2026-10-29: "Send it across Claude").
 - **On Anthropic, in this run only** (never production code): every request carries the `thinking-binding-controls-2026-08-01` beta, and a request whose thinking is adaptive (or unset, which Claude 5.5 reads as adaptive) carries `thinking.block_binding.prefix_mismatch_behavior: "error"`, so a broken binding fails on an account of any age (before 2026-08-31 a failing block is otherwise let through). The replies' `input_transformations` are recorded.
 - **Sent as annai sends it:** annai gzips its requests to these two providers, and the check, which reads each one and on Anthropic
-  adds to it (below), sends it on gzipped.
+  adds to it (above), sends it on gzipped.
 - **What it records:** for each request, never its body: the half, the step, the model, its size as JSON, how much thinking went back
   in it, the natives sent or changed (as the Trace has them), the outcome, the cache reads and writes, the cost, and, through OpenRouter,
   the upstream provider its stream names.

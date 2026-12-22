@@ -182,11 +182,11 @@ for (const status of [400, 415]) {
   });
 }
 
-test('answered 400 both ways, the request was the trouble: that error stands after one more send, the address reads gzip, and no request goes twice there again', async (t) => {
+test('answered 400 both ways, that error stands after one more send, and the address gets every request as it is, once: none goes twice there again, and none is lost to a gzip it may not read', async (t) => {
   const p = provider(t, [400]); // as an account out of credit answers, every time
   const s = store();
   for (let n = 0; n < 2; n++) await assert.rejects(call(p, CLAUDE, { trace: s.trace }), (/** @type {any} */ e) => e.kind === 'bad-request' && e.status === 400);
-  assert.deepEqual(p.sent.map((x) => x.packed), [true, false, true]);
+  assert.deepEqual(p.sent.map((x) => x.packed), [true, false, false]);
   assert.deepEqual((await s.lines()).map((e) => [e.data.outcome, e.data.packedRefused]), [['bad-request', 400], ['bad-request', undefined]]);
 });
 
@@ -201,6 +201,9 @@ const MEMORY = [
   ['a second send answered another way says nothing of it either: the call ends as that one did, and the next 400 still goes once more', [400, 429, 400, 200], [[CLAUDE, 429], [CLAUDE, 200]], [true, false, true, false]],
   ['nor does a second send the link fails, which is the link’s failure', [400, new TypeError('Failed to fetch'), 400, 200], [[CLAUDE, 'unreachable'], [CLAUDE, 200]], [true, false, true, false]],
   ['one address’s good answer says nothing of another', [200, 400, 200], [[GOOGLE, 200], [CLAUDE, 200]], [true, true, false]],
+  ['nor does its refusal both ways', [400, 400, 400, 200], [[GOOGLE, 400], [CLAUDE, 200]], [true, false, true, false]],
+  ['refused both ways, it reads none for all annai knows: the next good request is answered', [400, 400, 200], [[CLAUDE, 400], [CLAUDE, 200]], [true, false, false]],
+  ['a 415 to the gzip and a 400 as it is are two refusals: the next 415 still goes once more', [415, 400, 415, 200], [[CLAUDE, 400], [CLAUDE, 200]], [true, false, true, false]],
 ];
 for (const [what, answers, calls, packed] of MEMORY) {
   test(`what an address remembers: ${what}`, async (t) => {
