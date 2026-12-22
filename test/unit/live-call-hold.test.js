@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, micOpens } from './agent-kit.js';
 import { liveKit, tone, got, soon, sleep, say } from './koe-live-kit.js';
-import { textsIn, notesIn, tell, silences, quietSession, shown, NOTE, FOR_USER } from './live-flight-kit.js';
+import { textsIn, notesIn, tell, silences, quietSession, shown, NOTE, FOR_USER, SAID } from './live-flight-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
@@ -1239,15 +1239,292 @@ test('two lookups of hers; the second ends as the page is back and her session w
   }
 });
 
-// The link drops while the session waits for annai's own voice: the drop ends that session (#closed), so its answers go nowhere once the wait is over, and what is held stays held for the session that
-// comes back. Two orders of the drop's reconnect and the voice's end: the voice ends before the reconnect begins (that reconnect resumes and takes the answer right after its setup), or as it begins
-// (annai's open has not set the model's id yet, so that reconnect has none to ask for and fails as a model gone, which lets go of the handle: the next tap's session is fresh and takes the answer).
-for (const when of /** @type {const} */ (['before the reconnect begins', 'as the reconnect begins'])) {
-  test(`the link drops while her session waits for annai's own voice, and the voice ends ${when}: her held answer is not lost, and goes in once`, async () => {
+// The link drops while a session that opens waits for annai's own voice: that connection is gone, and annai connects again once the voice is over and the open with it (live.js #closed), so the
+// reminder is heard whole, one connection takes what waited (the held answer first), and a drop costs what it costs at any other time. Before, it asked for no model under the reminder ("not found") and closed.
+// The reminder here is annai's real voice (Speaker), on the stand-in player, its clip played until ends() (or a stop).
+const ASK = 'When does the ferry leave?';
+const ANSWERED = { said: 'The ferry leaves at four.', audio: tone(0.2) };
+const TOLD = { said: SAID, audio: tone(0.2) };
+/**
+ * annai's own voice begins a reminder as the next connection is made, so that session waits for it. link: what every connection after it meets ('up': the stand-in). made: connections asked for;
+ * ids: by which model; dropped: those ended; ends: the reminder's clip has played out. @param {any} k
+ */
+function reminderAsItConnects(k) {
+  const llm = /** @type {any} */ (k.agent.live.c.llm);
+  const live = llm.live;
+  const player = k.platform.player;
+  const play = player.play;
+  const st = { made: 0, dropped: 0, link: /** @type {'up' | 'dead' | 'gone'} */ ('up'), /** @type {any} */ said: null, over: false, ends: () => {}, /** @type {string[]} */ ids: [] };
+  llm.live = async (/** @type {any[]} */ ...a) => {
+    st.made += 1;
+    st.ids.push(a[0]);
+    if (st.made === 1) {
+      let playing = false;
+      player.play = (/** @type {any} */ _clip, /** @type {{ signal: AbortSignal }} */ { signal }) => new Promise((resolve) => {
+        player.play = play;
+        playing = true;
+        st.ends = () => resolve({ ended: true, fraction: 1 });
+        signal.addEventListener('abort', () => resolve({ ended: false, fraction: 0.5 }), { once: true });
+      });
+      st.said = k.voice.say('Your reminder, whole.').then((/** @type {any} */ r) => { st.over = true; return r; });
+      await until(() => playing, 5000);
+    } else if (st.link === 'dead') throw new ProviderError('unreachable', 'No link.');
+    else if (st.link === 'gone') throw new ProviderError('not-found', 'That model is gone.');
+    const s = await live.apply(llm, a);
+    s.closed.then(() => { st.dropped += 1; });
+    return s;
+  };
+  return st;
+}
+/** The session just made is up and waits for the reminder; the link drops, and annai's try to connect again would have been due by now (2.5 ms on this kit's clock). @param {any} k @param {ReturnType<typeof reminderAsItConnects>} r @param {number} n connections so far */
+async function dropsInTheWait(k, r, n) {
+  await until(() => r.made === 1 && setups(k).length === n, 5000);
+  await wait(200);
+  assert.equal(k.agent.live.state, 'opening', 'it waits for the reminder');
+  k.server.close(1001, 'Connection lost.');
+  await until(() => r.dropped === 1, 5000);
+  await wait(200);
+  assert.equal(r.over, false, 'the reminder is still said');
+  assert.equal(k.agent.live.state, 'opening', 'the drop ends no open');
+  assert.equal(r.made, 1, 'nothing connects under the reminder');
+}
+/** The reminder plays out: it was heard to its end. @param {ReturnType<typeof reminderAsItConnects>} r */
+async function heardWhole(r) {
+  r.ends();
+  assert.equal((await r.said).cut, null, 'the reminder is heard to its end');
+}
+/** The link drops the session that is up, and annai's try brings one back. @param {any} k */
+async function dropAndBack(k) {
+  const n = setups(k).length;
+  k.server.close(1001, 'Connection lost.');
+  await until(() => setups(k).length === n + 1, 5000);
+  await soon(async () => k.agent.live.state === 'open' && !k.agent.live.busy, 5000);
+}
+/** From here on the link drops every connection as soon as it is up; made counts them. @param {any} k */
+function dropsEveryOne(k) {
+  const llm = /** @type {any} */ (k.agent.live.c.llm);
+  const live = llm.live;
+  const st = { made: 0 };
+  llm.live = async (/** @type {any[]} */ ...a) => {
+    st.made += 1;
+    const s = await live.apply(llm, a);
+    s.ready.then(() => setTimeout(() => k.server.close(1001, 'Connection lost.'), 20), () => {});
+    return s;
+  };
+  return st;
+}
+
+// The voice ends as the link drops, before annai's try to connect again is due: that try has no open to wait for.
+test("the link drops while her session waits for annai's own voice, and the voice ends before the reconnect begins: her held answer goes into the session that comes back, once (a pin)", async () => {
+  const k = await liveKit([LOOKUP, NEXT]);
+  const c = calls(k);
+  /** @type {() => void} */
+  let open = () => {};
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(SETTLE_MS);
+    const speaks = reminderSpeaks(k);
+    open = speaks.open;
+    const llm = /** @type {any} */ (k.agent.live.c.llm);
+    const live = llm.live;
+    let made = 0;
+    llm.live = async (/** @type {any[]} */ ...a) => {
+      const s = await live.apply(llm, a);
+      if (++made === 1) s.closed.then(() => speaks.open());
+      return s;
+    };
+    hidden(k, false);
+    await until(() => speaks.waiting() && setups(k).length === 2, 5000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), [], 'nothing goes into the session while annai\'s voice is said');
+    k.server.close(1001, 'Connection lost.');
+    await soon(async () => answers(k).length > 0, 10_000);
+    assert.deepEqual(setups(k), ['fresh', 'resume', 'resume']);
+    inRightAfterSetup(k);
+    await wait(SETTLE_MS);
+    assert.deepEqual(answers(k), ['list'], 'once');
+  } finally {
+    open();
+    c.release();
+    await end(k);
+  }
+});
+
+for (const drops of [1, 2, 3]) {
+  test(`her held answer's session waits for a reminder of annai's own, and the link drops ${drops === 1 ? 'there' : `there and ${drops - 1} more in a row after it`}: the reminder is heard whole, the session is back and open, her answer went in first, and the line typed and Kokoro's note of the wait are each told once`, async () => {
+    const k = await liveKit([LOOKUP, TOLD], { server: { onText: { match: /ferry/, turn: ANSWERED } } });
+    const c = calls(k);
+    const cards = cardsOf(k);
+    try {
+      await lookupRunning(k, c);
+      hidden(k, true);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      cards.splice(0); // the page's card for the first line
+      c.release();
+      await until(() => c.done === 1, 5000);
+      await wait(SETTLE_MS);
+      const r = reminderAsItConnects(k);
+      hidden(k, false);
+      await dropsInTheWait(k, r, 2);
+      k.agent.send(ASK);
+      tell(k);
+      await heardWhole(r);
+      for (let n = 1; n < drops; n++) {
+        await soon(async () => setups(k).length === 2 + n && afterSetup(k).length > 0, 10_000);
+        k.server.close(1001, 'Connection lost.');
+      }
+      await soon(async () => notesIn(k).length > 0 && (await spoke(k, SAID)), 20_000);
+      await wait(SETTLE_MS);
+      assert.equal(k.agent.live.state, 'open');
+      assert.equal(setups(k).length, 2 + drops);
+      assert.deepEqual(answers(k), ['list'], 'her call answered once');
+      const o = order(k);
+      const back = o.indexOf('setup', o.indexOf('setup', 1) + 1); // the first that came back after the wait
+      assert.equal(o[back + 1], 'toolResponse', `her answer first: ${o.join(' ')}`);
+      const said = (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text);
+      assert.deepEqual(said, ['Let me look.', ANSWERED.said, SAID], 'the line answered once, then the note told once');
+      assert.equal(notesIn(k).length, 1);
+      assert.deepEqual(cards, [], 'no card');
+    } finally {
+      c.release();
+      await end(k);
+    }
+  });
+}
+
+// Her lookup still runs as a session opens for another reason (Kokoro's note), and ends in the wait, once the link has dropped: its answer waits with the rest and goes in first.
+test("her lookup ends while the session opened for Kokoro's note waits for a reminder of annai's own and the link has dropped: her answer goes into the session that comes back, first and once, then the note", async () => {
+  const k = await liveKit([LOOKUP, TOLD]);
+  const c = calls(k);
+  try {
+    await lookupRunning(k, c);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    tell(k); // out of view it waits for the page
+    await wait(200);
+    const r = reminderAsItConnects(k);
+    hidden(k, false);
+    await dropsInTheWait(k, r, 2);
+    c.release();
+    await until(() => c.done === 1, 5000);
+    await wait(200);
+    assert.equal(r.over, false, 'the answer comes under the reminder');
+    assert.deepEqual(answers(k), []);
+    await heardWhole(r);
+    await soon(() => spoke(k, SAID), 10_000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(setups(k), ['fresh', 'resume', 'resume']);
+    inRightAfterSetup(k);
+    assert.equal(notesIn(k).length, 1, 'the note once');
+  } finally {
+    c.release();
+    await end(k);
+  }
+});
+
+// An immediate note of Kokoro's that opened the session goes in by itself as the open ends (#now), not from what waits (#idle): the reconnect begins first, so the note is not put back and sent twice.
+test("Kokoro's immediate note opens a session that waits for a reminder of annai's own, and the link drops: the note goes into the session that comes back, once", async () => {
+  const k = await liveKit([TOLD]);
+  try {
+    await k.voice.unlock();
+    const r = reminderAsItConnects(k);
+    k.agent.channel.send('kokoro', NOTE, 'immediate', 'tool', undefined, undefined, FOR_USER);
+    await dropsInTheWait(k, r, 1);
+    await heardWhole(r);
+    await soon(() => spoke(k, SAID), 10_000);
+    await wait(SETTLE_MS);
+    assert.deepEqual(setups(k), ['fresh', 'resume']);
+    assert.equal(notesIn(k).length, 1, 'once');
+    assert.equal((await k.events(['out.speak'])).length, 1, 'told once');
+    assert.deepEqual(await shown(k), [], 'and not shown too');
+  } finally {
+    await end(k);
+  }
+});
+
+// The traveller taps in that wait: the tap stops the reminder, as it always does, so the open is over, its microphone opens, and annai connects again.
+test("the link drops while a session opened for Kokoro's note waits for a reminder of annai's own, and the traveller taps: the reminder stops, the microphone opens, and the session is back with the note told once", async () => {
+  const k = await liveKit([TOLD]);
+  try {
+    await k.voice.unlock();
+    const r = reminderAsItConnects(k);
+    tell(k);
+    await dropsInTheWait(k, r, 1);
+    assert.equal(k.agent.tap(), 'listening');
+    await until(() => k.agent.live.listening && setups(k).length === 2, 5000);
+    assert.notEqual((await r.said).cut, null, 'the tap stopped the reminder');
+    await soon(() => spoke(k, SAID), 10_000);
+    await wait(SETTLE_MS);
+    assert.equal(notesIn(k).length, 1);
+    assert.equal(k.agent.live.state, 'open');
+  } finally {
+    await end(k);
+  }
+});
+
+// The link never comes back: once the reminder is over the one try fails, and the traveller sees what a drop at any other time shows them: "Tap to try again." where the microphone is open, the line's card
+// where a line went in, and Kokoro's note handed on (annai shows it). A session a note opened asks for its microphone only with a connection up (spec §10.8, Going on), so after a drop in the wait it has none, and no card.
+const TAP_AGAIN = ["Koe's live voice was interrupted|Tap to try again."];
+for (const [what, drive, handed] of /** @type {[string, (k: any) => void, string[]][]} */ ([
+  ['a tap', (k) => k.agent.tap(), []],
+  ['a typed line', (k) => k.agent.send(ASK), []],
+  ["Kokoro's note", (k) => tell(k), ['note']],
+])) {
+  for (const waits of [true, false]) {
+    const cards = what === 'a typed line' ? CARD : what === 'a tap' || !waits ? TAP_AGAIN : [];
+    test(`the link drops ${waits ? "while the session waits for a reminder of annai's own" : 'in an open session'} and never comes back, ${what} having opened it: ${[...cards.map(() => 'its card'), ...handed.map(() => 'the note handed on')].join(', ')}, once, and nothing left opening${waits ? '' : ' (a pin)'}`, async () => {
+      const k = await liveKit([{ silent: true }]);
+      const own = cardsOf(k);
+      const seen = handedOn(k);
+      try {
+        await k.voice.unlock();
+        const r = reminderAsItConnects(k);
+        if (!waits) {
+          r.made = 1; // no reminder
+          drive(k);
+          await until(() => k.agent.live.state === 'open', 5000);
+          if (what === 'a tap') await until(() => k.agent.live.listening, 5000);
+          else await soon(async () => textsIn(k).length > 0, 5000);
+          r.link = 'dead';
+          k.server.close(1001, 'Connection lost.');
+        } else {
+          drive(k);
+          await dropsInTheWait(k, r, 1);
+          r.link = 'dead';
+          assert.deepEqual(own, [], 'nothing yet');
+          await heardWhole(r);
+        }
+        await until(() => k.agent.live.state === 'closed', 5000);
+        await wait(SETTLE_MS);
+        assert.equal(k.agent.live.view.name, 'sleeping', 'nothing hangs opening');
+        assert.equal(k.agent.live.opening, null);
+        assert.deepEqual(own, cards);
+        assert.deepEqual(seen, handed);
+        assert.equal(k.platform.mic.isOpen(), false);
+        assert.equal(r.made, waits ? 2 : 3, 'one try');
+      } finally {
+        await end(k);
+      }
+    });
+  }
+}
+
+// A close in the wait, after the drop: it is the close it is with no drop. The page going away and voice off keep her answer and the handle, for the session a return or a tap opens; the Stop, Koe leaving
+// Live (its model rested or gone from the list) and the spend let go of both. Nothing connects again behind the close, once the reminder is over or before.
+for (const [how, go, keeps] of /** @type {[string, (k: any) => Promise<void> | void, boolean][]} */ ([
+  ['the page goes away', (k) => hidden(k, true), true],
+  ['voice goes off', (k) => voiceOff(k), true],
+  ["the traveller's Stop comes", (k) => k.agent.stop(), false],
+  ['Koe leaves Live', (k) => k.agent.live.close('pathway'), false],
+  ['the spend is reached', (k) => k.agent.live.close('budget'), false],
+])) {
+  test(`her held answer's session waits for a reminder of annai's own, the link drops, and ${how} in the wait: nothing connects again behind that close, and her answer is ${keeps ? 'held for the next session, which resumes and takes it once' : 'let go, with the handle'}`, async () => {
     const k = await liveKit([LOOKUP, NEXT]);
     const c = calls(k);
-    /** @type {() => void} */
-    let open = () => {};
     try {
       await lookupRunning(k, c);
       hidden(k, true);
@@ -1255,42 +1532,127 @@ for (const when of /** @type {const} */ (['before the reconnect begins', 'as the
       c.release();
       await until(() => c.done === 1, 5000);
       await wait(SETTLE_MS);
-      const speaks = reminderSpeaks(k);
-      open = speaks.open;
-      const llm = /** @type {any} */ (k.agent.live.c.llm);
-      const live = llm.live;
-      let made = 0;
-      llm.live = async (/** @type {any[]} */ ...a) => {
-        made += 1;
-        if (made === 2 && when === 'as the reconnect begins') {
-          speaks.open();
-          await wait(0);
-        }
-        const s = await live.apply(llm, a);
-        if (made === 1 && when === 'before the reconnect begins') s.closed.then(() => speaks.open());
-        return s;
-      };
+      const r = reminderAsItConnects(k);
       hidden(k, false);
-      await until(() => speaks.waiting() && setups(k).length === 2, 5000);
+      await dropsInTheWait(k, r, 2);
+      await go(k);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      r.ends(); // where the close did not stop it
+      await r.said;
+      await until(() => !k.agent.live.opening, 5000);
       await wait(SETTLE_MS);
-      assert.deepEqual(answers(k), [], 'nothing goes into the session while annai\'s voice is said');
-      k.server.close(1001, 'Connection lost.');
-      await wait(SETTLE_MS);
-      if (when === 'before the reconnect begins') {
-        assert.deepEqual(setups(k), ['fresh', 'resume', 'resume']);
-      } else {
-        assert.deepEqual(answers(k), [], 'the session that was going has nothing sent into it');
-        assert.equal(k.agent.live.owing, true, 'the answer is still held');
-        k.agent.tap();
-        await until(() => setups(k).length === 3, 10_000);
-        assert.deepEqual(setups(k), ['fresh', 'resume', 'fresh'], 'the failed reconnect let go of the handle (a model gone, as the app\'s resolve() refuses it)');
+      assert.equal(r.made, 1, 'nothing connects again');
+      assert.equal(k.agent.live.state, 'closed');
+      assert.equal(k.agent.live.owing, keeps, keeps ? 'her answer is still held' : 'nothing is held');
+      if (how === 'voice goes off') {
+        await updateAppSettings(k.ws, { voice: { mode: 'on' } });
+        await k.voice.refresh();
+        await soon(async () => k.agent.koeState === 'live', 3000);
       }
-      await soon(async () => answers(k).length > 0, 10_000);
-      inRightAfterSetup(k);
+      if (how === 'the page goes away') hidden(k, false);
+      else k.agent.tap();
+      await until(() => r.made === 2 && k.agent.live.state === 'open', 10_000);
       await wait(SETTLE_MS);
-      assert.deepEqual(answers(k), ['list'], 'once');
+      assert.deepEqual(setups(k), ['fresh', 'resume', keeps ? 'resume' : 'fresh']);
+      if (keeps) inRightAfterSetup(k);
+      else assert.deepEqual(answers(k), []);
     } finally {
-      open();
+      c.release();
+      await end(k);
+    }
+  });
+}
+
+// The model is really gone by the time annai connects again (the provider's own "not found", for the resume and for the fresh session behind it), or the link stays dead: the session ends there, and nothing goes
+// on trying, for her held answer either.
+for (const [what, link, made] of /** @type {[string, 'gone' | 'dead', number][]} */ ([
+  ["her model is gone when annai connects again: the resume and one fresh try, by the model's id", 'gone', 3],
+  ['the link stays dead: the one try', 'dead', 2],
+])) {
+  test(`her held answer's session waits for a reminder of annai's own, the link drops, and ${what}, then it ends and stays ended`, async () => {
+    const k = await liveKit([LOOKUP, NEXT]);
+    const c = calls(k);
+    try {
+      await lookupRunning(k, c);
+      hidden(k, true);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      c.release();
+      await until(() => c.done === 1, 5000);
+      await wait(SETTLE_MS);
+      const r = reminderAsItConnects(k);
+      hidden(k, false);
+      await dropsInTheWait(k, r, 2);
+      r.link = link;
+      await heardWhole(r);
+      await until(() => k.agent.live.state === 'closed', 5000);
+      await wait(SETTLE_MS * 2);
+      assert.deepEqual(r.ids, Array(made).fill('m-live'));
+      assert.equal(k.agent.live.state, 'closed');
+      assert.equal(k.agent.live.view.name, 'sleeping');
+      assert.equal(k.agent.live.owing, true, 'her answer waits for the next session, as after any drop it does not come back from');
+    } finally {
+      c.release();
+      await end(k);
+    }
+  });
+}
+
+// Each session counts its own drops: three in a row that annai came back from, with no turn of hers between, then the Stop, leave the next session its own three tries.
+for (const waits of [false, true]) {
+  test(`three drops in a row with no turn of hers, then the Stop: the next session comes back from its first drop${waits ? ", which comes as it waits for a reminder of annai's own" : ''}, with no card`, async () => {
+    const k = await liveKit([{ silent: true }]);
+    const own = cardsOf(k);
+    try {
+      await k.voice.unlock();
+      k.agent.tap();
+      await until(() => k.agent.live.listening, 5000);
+      for (let n = 1; n <= 3; n++) await dropAndBack(k);
+      k.agent.stop();
+      const r = waits ? reminderAsItConnects(k) : null;
+      k.agent.tap();
+      if (r) {
+        await dropsInTheWait(k, r, 5);
+        await heardWhole(r);
+      } else {
+        await until(() => k.agent.live.listening && setups(k).length === 5, 5000);
+        await dropAndBack(k);
+      }
+      await until(() => k.agent.live.listening && setups(k).length === 6, 5000);
+      assert.deepEqual(own, []);
+    } finally {
+      await end(k);
+    }
+  });
+}
+
+// A link that comes up and drops every time, for good: the session has its three tries and ends, and nothing that waited for it opens another, or the tries would never end.
+for (const held of [false, true]) {
+  test(`every connection drops as soon as it is up, and ${held ? 'her held answer' : "Kokoro's note"} waits for a session: three tries, then it ends and stays ended (a pin)`, async () => {
+    // The session's clock is the real one (secondMs 1000): SILENT_S is 8 s on it, so no unanswered input moves the session before the last drop.
+    const k = await liveKit(held ? [LOOKUP, { silent: true }] : [{ silent: true }], { agent: { secondMs: 1000 } });
+    const c = calls(k);
+    const seen = handedOn(k);
+    try {
+      if (held) {
+        await lookupRunning(k, c);
+        hidden(k, true);
+        await until(() => k.agent.live.state === 'closed', 5000);
+        c.release();
+        await until(() => c.done === 1, 5000);
+        await wait(SETTLE_MS);
+        assert.equal(k.agent.live.owing, true, 'held while away');
+      }
+      const st = dropsEveryOne(k);
+      if (held) hidden(k, false);
+      else tell(k);
+      await until(() => st.made >= 4 && k.agent.live.state === 'closed', 20_000);
+      await wait(2500); // past a fourth try's backoff (250 ms * 2^3 = 2 s on the real second), were there one
+      assert.equal(st.made, 4, 'the first and three tries');
+      assert.equal(k.agent.live.state, 'closed');
+      assert.equal(k.agent.live.opening, null);
+      assert.equal(k.agent.live.owing, false, 'nothing is left for a session');
+      assert.deepEqual(seen, held ? [] : ['note'], 'a note is handed on, once');
+    } finally {
       c.release();
       await end(k);
     }

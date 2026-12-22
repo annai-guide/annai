@@ -354,7 +354,7 @@ export class LiveKoe {
    * @type {{ answer: (s: LiveSession) => void, silent: boolean, at: number }[]}
    */
   #held = [];
-  /** Connections tried again since Koe's last turn ended. */
+  /** This session's drops since Koe's last turn ended. */
   #tries = 0;
   /** Kokoro was told it opened. */
   #toldOpen = false;
@@ -556,6 +556,7 @@ export class LiveKoe {
     if (asked !== this.#gen || !id || !this.c.visible()) return false;
     if (this.#otherModel()) this.#letGoOfHandle(); // a session of another model never saw her call: nothing of it is sent there
     this.state = 'opening'; // a close from now on wins
+    this.#tries = 0;
     this.#changed();
     await this.c.koe.opening.catch(() => {}); // its lines go into Koe's conversation
     // The settings are read before the connection, so nothing is awaited between the close check after it and 'open' (a close in that moment left it open with no socket).
@@ -657,8 +658,8 @@ export class LiveKoe {
         s.close('closed');
         return null;
       }
-      // A drop ended it meanwhile (#closed): its reconnect (250 ms after a first drop, longer for drops in a row) takes what waits if annai's voice has ended by then. Else the reconnect has no model to ask for (#start sets modelId
-      // once this returns), fails, and #gone closes the session; her held answers stay held for the next. Returns s, not null (that says no connection was made): the open is then 'open' with no session up, as a reconnect has it.
+      // A drop ended it meanwhile (#closed): its reconnect waits for this open to end, then takes what waits, her held answers first. Returns s, not null (that says no connection was made): the open is then
+      // 'open' with no session up, as a reconnect has it.
       if (s !== this.#s) return s;
     }
     // Her calls' held answers, first (#held). What she says after one is due in a resumed session, as at a drop's resume; a fresh one is not waited on, as for an answer from a
@@ -2360,6 +2361,9 @@ export class LiveKoe {
     const link = kind !== 'auth' && kind !== 'not-found'; // else the provider's own close
     if (link && n <= 3) {
       await new Promise((r) => setTimeout(r, (250 * 2 ** (n - 1) * (this.c.secondMs ?? 1000)) / 1000));
+      // An open still waiting for annai's voice (#connect) ends first: it sets the model to ask for. Awaited after the backoff: where the voice outlasts that, #again runs before what
+      // waited for the open goes on, so an immediate note (#now) goes in once.
+      await this.#opening;
       if (gen === this.#gen && (await this.#reconnect(why))) {
         this.c.llm.bench?.clear(/** @type {string} */ (this.modelId));
         return;
