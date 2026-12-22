@@ -5,7 +5,13 @@
   Permissions-Policy: camera=(self), microphone=(self), geolocation=(self)
 /sw.js
   Cache-Control: no-cache
+# The pages, as they are: no-transform keeps Cloudflare from adding its scripts to them or rewriting addresses in them.
+/
+  Cache-Control: public, no-cache, no-transform
+/index.html
+  Cache-Control: public, no-cache, no-transform
 # The frame Google's search suggestions are drawn in (G4): Google's HTML, with its inline styles, and the one script that sets it.
 /src/ui/grounding.html
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'self'; frame-ancestors 'self'
+  Cache-Control: public, no-cache, no-transform
