@@ -553,7 +553,8 @@ test("releases that fail leave no pile: each one's install copies from the faile
   p.ship('aaaaaaaaaaaa');
   await p.install('aaaaaaaaaaaa');
   p.still.set('/index.html', 'a page with no mark'); // every release from here fails
-  for (const [build, path] of [['bbbbbbbbbbbb', '/src/core/sun.js'], ['cccccccccccc', '/src/core/time.js'], ['dddddddddddd', '/src/core/tsv.js']]) {
+  // Not in the order of their names, which are hashes: the newest is the one made last.
+  for (const [build, path] of [['bbbbbbbbbbbb', '/src/core/sun.js'], ['dddddddddddd', '/src/core/time.js'], ['cccccccccccc', '/src/core/tsv.js']]) {
     p.site.set(path, `${path} of ${build}`);
     p.ship(build);
     const from = p.fetched.length;
@@ -561,16 +562,16 @@ test("releases that fail leave no pile: each one's install copies from the faile
     assert.deepEqual(p.fetched.slice(from), only([path]), `${build}: what the one before got right is copied`);
   }
   const before = new Map(p.cacheOf('aaaaaaaaaaaa').store);
-  const newest = new Map(p.cacheOf('dddddddddddd').store);
+  const newest = new Map(p.cacheOf('cccccccccccc').store);
   p.offline();
   const { page, after } = await p.start('aaaaaaaaaaaa');
   assert.equal(page, before.get('/index.html'), 'annai opens, with no connection too');
   await after;
-  assert.deepEqual([...p.stores], [[C('aaaaaaaaaaaa'), before], [C('dddddddddddd'), newest]], "the running version's, as it was, and the newest failed try's");
+  assert.deepEqual([...p.stores], [[C('aaaaaaaaaaaa'), before], [C('cccccccccccc'), newest]], "the running version's, as it was, and the newest failed try's");
   p.online();
   p.still.clear();
-  assert.deepEqual(await p.install('dddddddddddd'), only([]), 'which has all but what failed');
-  whole(p, 'dddddddddddd');
+  assert.deepEqual(await p.install('cccccccccccc'), only([]), 'which has all but what failed');
+  whole(p, 'cccccccccccc');
 });
 
 test('the next try after a start asks only for what is missing', async () => {
