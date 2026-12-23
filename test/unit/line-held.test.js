@@ -1052,6 +1052,25 @@ test('the time of a line is when they sent it, whatever it waited for before a t
   }
 });
 
+test('a line whose files were kept only after the phone had annai frozen, another conversation open by then, says when it was sent', async (t) => {
+  useClock(t);
+  const k = await kit(ONE);
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+  let thaw = () => {};
+  const door = new Promise((r) => { thaw = () => r(undefined); });
+  const sending = handOver(boxOf(k, { ws: slowKept(k, door) }), 'Q2 Remind me in 20 minutes?', [NOTE()]);
+  await pause();
+  await pause();
+  const [held] = await eventsIn(k, ['msg.held']);
+  for (const half of [k.agent.kokoro, k.agent.koe]) half.now = () => Date.now() + HOURS;
+  await k.agent.open(kyoto);
+  thaw();
+  await sending;
+  await idleAtOnce(k, 1e6);
+  const [line] = await eventsIn(k, ['msg.user']);
+  assert.deepEqual([line.data.text, line.data.sent], ['Q2 Remind me in 20 minutes?', isoInZone(held.ts, 'UTC')]);
+});
+
 test('a line that waited hours and is then written into the conversation that was left says when it was sent', async (t) => {
   useClock(t);
   const k = await working(ONE);

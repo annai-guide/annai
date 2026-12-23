@@ -130,7 +130,7 @@ export function blockFor(e, texts) {
   const d = e.data ?? {};
   const text = String(texts.text ?? '');
   if (e.type === 'msg.user' && d.split) {
-    if (d.claim) return claimLine(text, d.claim === d.line);
+    if (d.claim) return claimLine(text);
     if (d.chose) /* en */ return `[the user chose] ${quote(text)}`;
     if (d.images?.length) /* en */ return text && text !== '(a photo)' ? `[the user sent a photo] ${quote(text)}` : '[the user sent a photo]';
     /* en */ return `[the user typed] ${quote(text)}`;

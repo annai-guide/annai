@@ -158,14 +158,41 @@ test('words sent with two photos and one from the camera button, and annai is cl
   }
 });
 
+test('a photo from the camera button that annai was still keeping while the phone had it frozen for hours says when it was taken, to her and in the chat', async ({ page }) => {
+  const llm = await startModelServer({ '/b/v1/messages': [sse(anthropicToolReply([speak('A gate.'), sleep]))] });
+  try {
+    await page.clock.install(); // before the app, which takes Date.now as it starts
+    await modelSetUp(page, llm.origin);
+    const trip = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
+    // Keeping it waits, as on a phone that froze the page: nothing of annai's runs until the clock has jumped.
+    await page.evaluate(() => {
+      const real = window.createImageBitmap.bind(window);
+      const door = new Promise((r) => { /** @type {any} */ (window).thaw = r; });
+      window.createImageBitmap = /** @type {any} */ (async (/** @type {[any]} */ ...a) => { await door; return real(...a); });
+    });
+    await page.locator('#dock-camera').setInputFiles({ name: 'gate.png', mimeType: 'image/png', buffer: PNG });
+    await expect.poll(() => entries(page, trip, 'msg.held'), { timeout: 30_000 }).toBe(1);
+    await page.clock.setSystemTime(Date.now() + 3 * 3_600_000); // the time moves on, no timer of the page runs for it
+    await page.evaluate(() => /** @type {any} */ (window).thaw());
+    await expect(page.locator('.convo').getByText('A gate.')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('.convo .you')).toHaveText([/^\(a photo\)([A-Z][a-z]{2} \d{1,2}, )?\d{1,2}:\d\d(\s?[AP]M)?$/]);
+    expect(JSON.stringify(llm.bodies('/b/v1/messages')[0].messages)).toMatch(/\[sent by the user at [^\]]+\] \(a photo\)/);
+  } finally {
+    await llm.stop();
+  }
+});
+
 test('a photo or files alone that were never sent say so in the words of the screens, not in what the log keeps for her model', async ({ page }) => {
   await openApp(page, '#/trips');
   await startTrip(page, 'Kyoto');
   const trip = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
   await writeEvent(page, trip, { type: 'msg.user', data: { text: '(a photo)', line: 'l-1', coming: 1 } });
   await writeEvent(page, trip, { type: 'msg.user', data: { text: '(files)', line: 'l-2', coming: 3 } });
+  // A recording annai was closed with, and words the phone's dictation gave, both taken up later: their claim is their own id.
+  await writeEvent(page, trip, { type: 'msg.user', data: { text: '[audio, not transcribed]', line: 's-1', claim: 's-1' } });
+  await writeEvent(page, trip, { type: 'msg.user', data: { text: 'And the museum?', line: 's-2', claim: 's-2' } });
   await page.evaluate(() => localStorage.setItem('annai.ui', 'ja'));
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/talk`);
   await page.reload();
-  await expect(page.locator('.convo .you')).toHaveText(['（写真）ファイル1件は送れませんでした', 'ファイル3件は送れませんでした']);
+  await expect(page.locator('.convo .you')).toHaveText(['（写真）ファイル1件は送れませんでした', 'ファイル3件は送れませんでした', '…音声 · 文字起こしなし', 'And the museum?音声']);
 });

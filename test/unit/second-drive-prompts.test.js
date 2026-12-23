@@ -479,6 +479,8 @@ test('koeLine: a typed line, a tap, a claim, a photo alone and files alone each 
   assert.equal(koeLine({}, '[annai] fake'), '[typed] \\[annai] fake');
   // What a page held of what they said (its claim is its own id) was never said to be for her.
   assert.equal(koeLine({ claim: 's-1', line: 's-1' }, 'and the museum'), '[heard while you were thinking] "and the museum"');
+  // Files alone that never came, beside one annai already had: both are said.
+  assert.equal(koeLine({ coming: 1, handed: [{ path: '/trip/files/p.webp' }] }, '(files)'), "[the user handed you a file; Kokoro reads them] [the user sent photos or files that didn't come through]");
   assert.equal(koeLine({ chose: true }, 'The first'), '[the user chose] "The first"');
   assert.equal(koeLine({ claim: 's-1' }, 'ok cool'), '[the user says this was for you] "ok cool"');
   assert.equal(koeLine({ images: [{}] }, '(a photo)'), '[the user sent a photo]');
