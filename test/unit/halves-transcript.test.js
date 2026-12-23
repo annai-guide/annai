@@ -456,6 +456,33 @@ test('an error settles of the typed lines only what its failed request held (`to
   }
 });
 
+test("Koe's note is owed from the place of the newest line heard before it: a reply, or an error, that had not read that line leaves it owed; one that had, though not the note, settles it", async () => {
+  // What Kokoro's request held ends before the entry marked here.
+  for (const [what, log, owed] of /** @type {[string, string[], boolean][]} */ ([
+    ['a second line heard and passed on since', ['typed', '|', 'heard', 'note'], true],
+    ["Koe's question about the line she is answering, come late", ['typed', '|', 'note'], false],
+    ['the same of a spoken line', ['heard', '|', 'note'], false],
+    ['a note after both', ['heard', 'heard', '|', 'note'], false],
+    ['something heard and set aside since', ['typed', '|', 'aside', 'note'], false],
+    ['heard since, and Koe has not passed it on', ['typed', '|', 'heard'], false],
+  ])) {
+    for (const end of ['reply', 'error']) {
+      const store = createMemoryStore();
+      let to = 0;
+      for (const [i, x] of log.entries()) {
+        if (x === '|') continue;
+        const e = await record(store, SCOPE, x === 'typed' ? { type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', 'Is it open?']] }
+          : x === 'note' ? { type: 'note', actor: 'shiori', data: { id: `n-${i}`, from: 'koe', mode: 'append', why: 'tool' }, texts: [['text', 'they ask']] }
+            : { type: 'heard', actor: 'user', data: { id: `s-${i}`, half: 'koe', text: 'And the museum?', ...(x === 'aside' ? { dismissed: true } : {}) } });
+        if (i < log.indexOf('|')) to = e.seq;
+      }
+      if (end === 'reply') await modelTrace(store, SCOPE).turn(/** @type {any} */ ({ ...turnInfo(TALK_TAG, 'w1'), endLogged: true, context: { from: 1, to } }), '', '', [{ type: 'text', text: 'Noted.' }]);
+      await record(store, SCOPE, end === 'reply' ? { type: 'turn.end', actor: 'system', data: { wake: 'w1', half: 'kokoro', handover: null } } : { type: 'error', actor: 'system', data: { kind: 'silent', wake: 'w1', half: 'kokoro', message: 'x', to } });
+      assert.equal((await Transcript.load(store, SCOPE, { half: 'kokoro' })).unanswered, owed, `${what}, ${end}`);
+    }
+  }
+});
+
 test("the loop's record of a turn's end ends only its own half's turn: Koe's turn.end leaves Kokoro's reply under way, and Kokoro's leaves Koe's", async () => {
   const store = createMemoryStore();
   const log = (/** @type {any} */ ev) => record(store, SCOPE, ev);

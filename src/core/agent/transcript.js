@@ -105,8 +105,13 @@ export class Transcript {
   }
 
   #owes = false;
-  /** The log's place of the user's newest typed line or tap that she owes an answer: a reply, or a failed request's error, whose request held less than that leaves it owed. */
+  /**
+   * The log's place of the user's newest line that she owes an answer: a reply, or an error that ended her turn, that had read less than that leaves it owed. A
+   * typed line's or a tap's own; a spoken one's is hers to answer from Koe's note about it, and counts as the newest line heard before the note (#heardAt), not as
+   * the note: one about the line she is answering, come after her request, would have that line answered twice.
+   */
   #typedAt = 0;
+  #heardAt = 0;
   /** What is owed is her add-on's turn alone, which no open takes up (part 2, §3.2): its newest wake record, nothing owed before it, no user's line or wake since. */
   #fleeting = false;
   get fleeting() { return this.#fleeting; }
@@ -206,6 +211,8 @@ export class Transcript {
     this.#at = e.seq;
     this.#owing(e, d);
     if (e.type === 'msg.user') this.newestPhoto = r.images.length > 0;
+    if (e.type === 'heard' && !d.dismissed) this.#heardAt = e.seq;
+    if (e.type === 'note' && d.from === 'koe' && !koe) this.#typedAt = Math.max(this.#typedAt, this.#heardAt);
     // A line of the user's, an answer too, makes it theirs (loop.js #userIn).
     if (e.type === 'msg.user' || (e.type === 'heard' && !d.dismissed)) this.#fleeting = false;
     if (e.type === 'msg.user' && typeof d.handover === 'string') this.#handover = this.#carried = d.handover;

@@ -1103,6 +1103,48 @@ for (const [setup, name] of SETUPS) {
   });
 }
 
+// The same, the second line spoken: Koe hears it and passes it on while Kokoro's reply to the first is made, so her request held neither the line nor Koe's note.
+test('a line said while her reply to the one before is made, and passed on by Koe, is taken up after a reload, once (voice on)', async (t) => {
+  useClock(t);
+  const { Halves } = await import('../../src/core/agent/halves.js');
+  const { selfTools } = await import('../../src/core/agent/self-tools.js');
+  let go = false;
+  let dead = false;
+  /** @type {any} */
+  let k = null;
+  k = await agentKit([{ rules: [{ match: 'restarted', reply: calls(['speak', { text: 'The museum opens at 10.' }]) }, { match: '.', times: 1, reply: calls(['speak', { text: 'Nepenthe is open till 10.' }]) }] }], {
+    koe: { type: [TWO, TWO, sleep] },
+    voice: { mode: 'on', dictation: true, speechIn: ['dictation'] },
+    hold: async (/** @type {any} */ c) => {
+      if (dead || c.model.providerId !== 'model-0') return;
+      const n = k.sent['model-0'].length;
+      if (n === 1) await until(() => go, 5000);
+      else if (n === 2) await new Promise(() => {});
+    },
+  });
+  k.agent.send('Is Nepenthe open?');
+  await until(() => k.sent['model-0']?.length === 1 && k.agent.koe.waiting, 5000);
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 5000);
+  k.platform.dictation.say('And the museum?');
+  while ((await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'koe').length < 2) await new Promise((r) => { setTimeout(r, 5); });
+  go = true;
+  await until(() => k.sent['model-0'].length === 2, 5000);
+  k.agent.leaving(true);
+  dead = true;
+  const llm = { ...k.llm };
+  k.llm.call = () => new Promise(() => {});
+  for (let page = 1; page <= 2; page++) {
+    const fresh = new Halves({ store: k.store, ws: k.ws, llm, registry: k.registry, codec: k.codec, voice: k.voice, timeZone: () => 'UTC', secondMs: 10 });
+    fresh.addLoopTools(selfTools(fresh.kokoro));
+    await fresh.open(k.trip);
+    await idleAtOnce({ agent: fresh }, 1e6);
+    const restarts = (await k.events(['wake'])).flatMap((/** @type {any} */ e) => e.data.reasons).filter((/** @type {any} */ r) => r.kind === 'restart');
+    assert.equal(restarts.length, 1, `taken up once, page ${page}`);
+    assert.equal((await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'kokoro' && e.data.text === 'The museum opens at 10.').length, 1);
+  }
+});
+
 test('a line a later step of the same turn read is not taken up again after a reload', async (t) => {
   const { restarts, answers } = await reloadedAt(t, 'off', { match: '.', times: 1, reply: { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, then: calls(['speak', { text: 'Open till 10, and the museum at 10.' }]) }, 0);
   assert.deepEqual([restarts, answers], [[], ['Open till 10, and the museum at 10.']]);
