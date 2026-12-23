@@ -271,39 +271,6 @@ test('item 12: a reminder being said finishes first: a session that opens meanwh
   }
 });
 
-// The Stop (the traveller's close, 'tap') drops the handle an earlier close kept, also when it lands while a session's start still waits for the reminder being said (the start's
-// first await, state still closed): the next tap opens a fresh session, as the spec says of a session the Stop closes.
-test('the Stop while a session waits for a reminder being said drops the handle an earlier close kept: the next tap opens a fresh session, not a resume', async () => {
-  const k = await liveKit([{ heard: 'Where should we eat?', said: 'Tacos.', audio: tone(0.1) }, { said: 'Yes?', audio: tone(0.1) }], { voice: { playMs: 5000 }, pace: 0 });
-  const setups = () => got(k, 'setup').map((/** @type {any} */ m) => (m.setup.sessionResumption?.handle ? 'resume' : 'fresh'));
-  try {
-    await k.voice.unlock();
-    k.agent.tap();
-    await until(() => k.agent.live.listening, 3000);
-    await say(k, 'where-eat');
-    await soon(async () => (await k.events(['out.speak'])).length === 1, 5000);
-    // The page goes out of view and back: a close that keeps the handle.
-    /** @type {any} */ (globalThis).document = { visibilityState: 'hidden' };
-    k.agent.hush('away');
-    delete (/** @type {any} */ (globalThis).document);
-    k.agent.shown();
-    await until(() => k.agent.live.state === 'closed' && !k.agent.live.opening, 3000);
-    k.voice.say('Your reminder, whole.').catch(() => {});
-    await until(() => k.voice.speaker.speaking, 2000);
-    tell(k); // a session opens for the note, and waits for the reminder being said
-    await until(() => k.agent.live.opening !== null, 2000);
-    assert.equal(k.agent.live.state, 'closed', 'still waiting for the reminder');
-    k.agent.stop();
-    await until(() => !k.agent.live.opening, 5000);
-    assert.equal(k.server.connections().length, 1, 'the stopped start made no connection');
-    assert.equal(k.agent.tap(), 'listening');
-    await until(() => k.agent.live.listening, 5000);
-    assert.deepEqual(setups(), ['fresh', 'fresh'], 'the tap after the Stop started a fresh session');
-  } finally {
-    await k.done();
-  }
-});
-
 test('item 12: a tap while a reminder is said stops it and opens at once', async () => {
   const k = await liveKit([{ said: 'Yes?', audio: tone(0.1) }], { voice: { playMs: 5000 } });
   try {

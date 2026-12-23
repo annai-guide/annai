@@ -475,7 +475,7 @@ test('the conversation so far (the live setup) writes what the user sent the way
   }
 });
 
-test("What each half sees: after editing a live session's instructions, the next session starts fresh with the new text (a handle isn't resumed with changed rules)", async () => {
+test("What each half sees: after editing a live session's instructions, the next session has the new text", async () => {
   const k = await liveKit([{ said: 'Sure.', audio: tone(0.1) }]);
   try {
     k.agent.send('Hi');
@@ -487,11 +487,10 @@ test("What each half sees: after editing a live session's instructions, the next
     const first = await k.agent.sees('koe');
     assert.ok(first.how === 'live' && first.system.startsWith(KOE_LIVE));
     await k.ws.write(ME, '/instructions/koe-live.md', 'MY LIVE WORDS', { author: 'user' });
-    k.agent.live.close('quiet'); // the handle is kept, but the words changed
+    k.agent.live.close('quiet');
     k.agent.send('Again');
     await soon(async () => (await k.events(['out.speak'])).length === 3);
     const setups = k.server.received().filter((/** @type {any} */ m) => m.setup);
-    assert.equal(setups[1].setup.sessionResumption.handle, undefined, 'a fresh session, not a resume');
     assert.match(JSON.stringify(setups[1].setup.systemInstruction), /MY LIVE WORDS/);
     const second = await k.agent.sees('koe');
     assert.ok(second.how === 'live');
@@ -504,29 +503,21 @@ test("What each half sees: after editing a live session's instructions, the next
   }
 });
 
-test('What each half sees: a resumed live session keeps its setup text and its place as one pair, so nothing is counted twice (Step)', async () => {
+test('What each half sees: the next live session is told of the talk so far, and its lines begin after it, so nothing is counted twice (Step)', async () => {
   const k = await liveKit([{ said: 'Sure.', audio: tone(0.1) }]);
   try {
     k.agent.send('Hi');
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     await idleAtOnce(k);
-    const first = await k.agent.sees('koe');
-    assert.ok(first.how === 'live');
-    k.agent.send('Mid');
+    k.agent.live.close('quiet');
+    k.agent.send('Again');
     await soon(async () => (await k.events(['out.speak'])).length === 2);
     await idleAtOnce(k);
-    k.agent.live.close('quiet'); // the handle is kept: the next session resumes it, with the same words
-    k.agent.send('Again');
-    await soon(async () => (await k.events(['out.speak'])).length === 3);
-    const setups = k.server.received().filter((/** @type {any} */ m) => m.setup);
-    assert.ok(setups[1].setup.sessionResumption.handle, 'resumed');
-    assert.equal(setups[1].setup.systemInstruction.parts[0].text, setups[0].setup.systemInstruction.parts[0].text, 'a resume sends the context it began with');
-    const second = await k.agent.sees('koe');
-    assert.ok(second.how === 'live');
-    if (second.how !== 'live') return;
-    assert.ok(second.lines.includes('[typed] Mid') && second.lines.includes('[typed] Again'), JSON.stringify(second.lines));
-    assert.equal(second.context, first.context, 'the context that goes with the place it counts from');
-    assert.doesNotMatch(second.context, /Mid/, 'so a line is not in both');
+    const seen = await k.agent.sees('koe');
+    assert.ok(seen.how === 'live');
+    if (seen.how !== 'live') return;
+    assert.match(seen.context, /The conversation so far:\n\[typed\] "Hi"\n\[you said\] "Sure\."\n/);
+    assert.deepEqual(seen.lines, ['[typed] Again', '[you said] "Sure."']);
   } finally {
     await k.done();
   }

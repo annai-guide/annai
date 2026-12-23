@@ -1322,7 +1322,7 @@ async function speaking(k) {
   await until(() => got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityStart));
 }
 
-test("a tap that closes the session while the user speaks ends their turn first (activityEnd), and the next session starts fresh, not from the handle", async () => {
+test("a tap that closes the session while the user speaks ends their turn first (activityEnd), and the next session starts", async () => {
   const k = await liveKit([{ heard: 'Tell me a story', said: 'Once, in Big Sur.', audio: tone(0.2) }]);
   try {
     k.agent.tap();
@@ -1341,7 +1341,7 @@ test("a tap that closes the session while the user speaks ends their turn first 
   }
 });
 
-test('a quiet spell keeps the handle: the next session resumes it', async () => {
+test('a quiet spell closes the session: the next is a fresh one, told of the talk so far', async () => {
   const k = await liveKit([{ said: 'Sure.', audio: tone(0.1) }]);
   try {
     k.agent.send('Hi');
@@ -1350,26 +1350,8 @@ test('a quiet spell keeps the handle: the next session resumes it', async () => 
     k.agent.live.close('quiet');
     k.agent.send('Again');
     await soon(async () => (await k.events(['out.speak'])).length === 2);
-    assert.deepEqual(setups(k), ['fresh', 'resume']);
-  } finally {
-    await k.done();
-  }
-});
-
-test('a handle Gemini no longer keeps (1008 "session not found or expired") is let go: a fresh session with the last lines answers at once, and the model never rests', async () => {
-  const k = await liveKit([{ said: 'Sure.', audio: tone(0.1) }, { said: 'Still here.', audio: tone(0.1) }], { server: { expired: true } });
-  try {
-    k.agent.send('Hi');
-    await soon(async () => (await k.events(['out.speak'])).length === 1);
-    await idleAtOnce(k);
-    k.agent.live.close('quiet');
-    k.agent.send('Are you there?');
-    await soon(async () => (await k.events(['out.speak'])).length === 2, 5000);
-    assert.deepEqual(setups(k), ['fresh', 'resume', 'fresh']);
-    assert.equal(k.llm.bench.until('m-live'), 0, 'not rested');
-    assert.equal(k.agent.koeState, 'live');
-    const last = got(k, 'setup').at(-1).setup.systemInstruction.parts[0].text;
-    assert.match(last, /The conversation so far:[\s\S]*Hi/, 'with the last lines');
+    assert.equal(got(k, 'setup').length, 2);
+    assert.match(got(k, 'setup')[1].setup.systemInstruction.parts[0].text, /The conversation so far:\n\[typed\] "Hi"\n\[you said\] "Sure\."/);
   } finally {
     await k.done();
   }
@@ -1404,7 +1386,7 @@ test("a spoken turn answered only by tool calls, no sound and no word (already_t
     const silent = (await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent');
     assert.equal(silent.length, 1, 'the tool call alone answered nobody');
     assert.match(silent[0].data.message, /asked again/);
-    // Review M2: the session is alive (it called a tool), so it is asked again there, in annai's words; its handle and context kept.
+    // Review M2: the session is alive (it called a tool), so it is asked again there, in annai's words; its context kept.
     assert.equal(k.server.connections().length, 1, 'no fresh session');
     assert.ok(texts(k).some((t) => t.startsWith('[annai]') && /answer them/.test(t)), JSON.stringify(texts(k)));
   } finally {

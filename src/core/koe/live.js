@@ -59,8 +59,6 @@ import { thrownWords } from '../errors.js';
 const SILENT = ['tell_kokoro', 'show', 'ask', 'already_told', 'sleep'];
 /** Opens the user asked for: they listen with the quiet spell; any other (a trigger, a note, back in view) listens only briefly. */
 const ASKED = ['tap', 'typed'];
-/** Closes the user (or Kokoro, through Koe's sleep) asked for: Kokoro's waiting notes go in with the next session, which starts fresh. */
-const ASLEEP = ['tap', 'sleep'];
 /** The ask once more, as a text Koe's (§6.8), in annai's words. */
 const CUE = `[annai] ${escapeTags(JSON.stringify(NOTE_UNSAID))}`;
 /** How a note of Kokoro's opens (wrapNote). */
@@ -197,13 +195,7 @@ export class LiveKoe {
   modelId = null;
   /** @type {LiveSession | null} */
   #s = null;
-  /** The resume handle, in memory only (decision 28). @type {string | undefined} */
-  #handle;
-  /** The model of the session last opened: a handle is for it alone (#otherModel). @type {string | null} */
-  #lastModel = null;
-  /** Her work in the conversation the handle carries: replaced when the handle goes (a drop, a close that lets it go, or another model next); aborted when the user dropped it. Her tool calls run on its signal and answer only while it is still this one (#tool). */
-  #work = new AbortController();
-  /** The setup of the session in use, or of the one a kept handle resumes; goesIn: their lines left out of its context, as they went in as themselves. @type {{ instructions: string, context: string, tools: string[], after: number, goesIn: Set<string | number> } | null} */
+  /** The setup of the session in use; goesIn: their lines left out of its context, as they went in as themselves. @type {{ instructions: string, context: string, tools: string[], after: number, goesIn: Set<string | number> } | null} */
   #setUp = null;
   /** The turns annai wrote to the session since that setup which the log holds none of (a reminder's), for What each half sees. @type {{ ts: number, text: string }[]} */
   #told = [];
@@ -342,10 +334,10 @@ export class LiveKoe {
   #inRate = 16_000;
   #rotate = false;
   /**
-   * Her tool calls running: the work each runs for (#work: one her sleep left running is for a work that is no longer this one). @type {AbortController[]}
+   * Her tool calls running, whichever session made them (one her sleep left running is for a session that is gone): each stops when the traveller ends them (close). @type {AbortController[]}
    */
   #calls = [];
-  /** How many of her tool calls run, whatever work they are for. */
+  /** How many of her tool calls run. */
   get #tools() { return this.#calls.length; }
   /** This session's drops since Koe's last turn ended. */
   #tries = 0;
@@ -550,7 +542,6 @@ export class LiveKoe {
     const id = this.c.model();
     // Never from a page out of view: what comes meanwhile waits for it (shown()).
     if (asked !== this.#gen || !id || !this.c.visible()) return false;
-    if (this.#otherModel()) this.#letGoOfHandle(); // a session of another model never saw her call: nothing of it is sent there
     this.state = 'opening'; // a close from now on wins
     this.#tries = 0;
     this.#changed();
@@ -562,7 +553,7 @@ export class LiveKoe {
     const over = await this.#over();
     // One still wanted that can't open rests its model (Koe's next model answers meanwhile), but never for the link's failure, annai's own refused read or
     // its protocol not running (type-missing), which aren't the model's (the user's pick, 2026-11-30): a dead spot no longer puts live voice off. One a close let go of rests nothing.
-    const s = over ? null : await this.#resume(id, this.#handle, why, asked, () => this.c.voiceOut?.()).catch((e) => { if (asked === this.#gen && e instanceof ProviderError && !LINK.has(e.kind)) this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
+    const s = over ? null : await this.#connect(id, why, asked, () => this.c.voiceOut?.()).catch((e) => { if (asked === this.#gen && e instanceof ProviderError && !LINK.has(e.kind)) this.c.llm.bench?.bench(id, COOLDOWN_MS); return null; });
     if (asked !== this.#gen || !s) {
       this.failed = !s && !over && asked === this.#gen;
       s?.close('closed');
@@ -571,7 +562,7 @@ export class LiveKoe {
     }
     this.#quietMs = (settings?.closeAfterSeconds ?? 30) * (this.c.secondMs ?? 1000);
     this.#answerMs = this.answerSeconds * (this.c.secondMs ?? 1000);
-    this.modelId = this.#lastModel = id;
+    this.modelId = id;
     this.state = 'open';
     this.#rescued = false;
     this.#overs = 0;
@@ -583,39 +574,20 @@ export class LiveKoe {
     return true;
   }
 
-  /** A connection with the handle, or a fresh one where the provider no longer keeps it (1008): never a rest. @param {string} id @param {string | undefined} handle @param {string} why @param {number} gen @param {() => Promise<void> | null | undefined} [settle] see #connect */
-  async #resume(id, handle, why, gen, settle) {
-    try {
-      return await this.#connect(id, handle, why, gen, settle);
-    } catch (e) {
-      if (!handle || /** @type {any} */ (e)?.kind !== 'not-found') throw e;
-      this.#handle = undefined;
-      return this.#connect(id, undefined, why, gen, settle);
-    }
-  }
-
   /**
    * One connection, ready, its events handled while it is the session's; none once a close let go of its generation. settle: what an open waits for once the socket is up (annai's own voice, begun meanwhile,
    * finishes first: the session hasn't let go of the speech pipeline yet); nothing goes in before it ends. A close in it lets the connection go.
-   * @param {string} id @param {string | undefined} resume @param {string} why @param {number} gen @param {() => Promise<void> | null | undefined} [settle] @returns {Promise<LiveSession | null>}
+   * @param {string} id @param {string} why @param {number} gen @param {() => Promise<void> | null | undefined} [settle] @returns {Promise<LiveSession | null>}
    */
-  async #connect(id, resume, why, gen, settle) {
+  async #connect(id, why, gen, settle) {
     const goesIn = new Set([...[...this.#coming].map((e) => e.seq), ...this.#notes.flatMap((n) => n.id ?? [])]);
     const { instructions, context, languages, known } = await this.c.setup(goesIn);
     this.#languages = known ?? null;
     const tools = definitions(await this.c.koe.liveTools());
-    // Changed instructions start a fresh session: whether the provider applies new text sent with a handle isn't known, and Koe could keep the old rules.
-    if (resume && this.#setUp && this.#setUp.instructions !== instructions) {
-      resume = undefined;
-      this.#handle = undefined;
-    }
-    // What a session was set up with, for What each half sees: the text it was given every time, and where its conversation began. A resumed
-    // one goes on from there: the provider holds the rest, so its context stays with the place it counts from.
-    const kept = resume ? this.#setUp : null;
-    const [last] = kept ? [] : await this.c.store.tx(['events'], 'readonly', (t) => t.listEvents(this.c.koe.scope, { reverse: true, limit: 1 }));
-    if (!kept) this.#told = [];
-    const sent = kept ? kept.context : context; // a resume sends what it began with: a provider that reads it again repeats nothing
-    this.#setUp = { instructions, context: sent, tools: tools.map((x) => x.name), after: kept ? kept.after : last?.seq ?? 0, goesIn: kept ? kept.goesIn : goesIn };
+    // What a session was set up with, for What each half sees: the text it was given every time, and where its conversation began.
+    const [last] = await this.c.store.tx(['events'], 'readonly', (t) => t.listEvents(this.c.koe.scope, { reverse: true, limit: 1 }));
+    this.#told = [];
+    this.#setUp = { instructions, context, tools: tools.map((x) => x.name), after: last?.seq ?? 0, goesIn };
     this.#wake = newId('w');
     this.#scope = this.c.koe.scope;
     this.#noBack = 0;
@@ -623,7 +595,7 @@ export class LiveKoe {
     // The phone's sound, for the Trace's ready line: its rate and the output's own latency.
     const output = this.c.voice?.platform?.player.output?.() ?? undefined;
     if (gen !== this.#gen) return null; // a close while the setup was read: no connection is made
-    const s = await this.c.llm.live(id, { instructions, context: sent, tools, ...(languages ? { languages } : {}), ...(resume ? { resume } : {}) }, { scope: this.#scope, wake: this.#wake, output });
+    const s = await this.c.llm.live(id, { instructions, context, tools, ...(languages ? { languages } : {}) }, { scope: this.#scope, wake: this.#wake, output });
     s.on((e) => this.#on(s, e));
     s.closed.then((c) => this.#closed(s, c, why));
     // One a close lets go of ends then (close()), so the next open waits for no handshake.
@@ -659,7 +631,7 @@ export class LiveKoe {
    * @returns {Promise<{ instructions: string, context: string, tools: string[], after: number | null, goesIn?: Set<string | number>, told: { ts: number, text: string }[] }>}
    */
   async sees() {
-    if (this.#setUp && (this.state === 'open' || this.#handle)) return { ...this.#setUp, told: [...this.#told] };
+    if (this.#setUp && this.state === 'open') return { ...this.#setUp, told: [...this.#told] };
     const { instructions, context } = await this.c.setup();
     return { instructions, context, tools: definitions(await this.c.koe.liveTools()).map((x) => x.name), after: null, told: [] };
   }
@@ -800,7 +772,7 @@ export class LiveKoe {
 
   /**
    * Closes it: the microphone, her voice (its words kept up to there), and playback back at full quality (§10.1). forget:
-   * another conversation, or Erase: the handle and what waited go too. @param {string} why @param {{ forget?: boolean }} [o]
+   * another conversation, or Erase: what waited goes too. @param {string} why @param {{ forget?: boolean }} [o]
    */
   close(why, { forget = false } = {}) {
     // A turn of hers that passes its notes on (#passes) did so, as at a tap (interrupt): they aren't kept, shown or sent again. One still being
@@ -825,7 +797,7 @@ export class LiveKoe {
     if (why === 'away') this.#away(); // before what they sent is let go: it reads that
     // Their words never cross a close: where one lost them a card says to send them again, and annai sends nothing by itself later. The Stop, her sleep and Start fresh let go of all that ever went in; at any other close a wake
     // goes on, begun or not, and a note of Kokoro's she hasn't begun on. The page out of view has them go in once back (shown()), and so do the Stop and her sleep what never went in; any other close hands the wakes on with the reminders (#go's is let go above).
-    const stops = ASLEEP.includes(why) || why === 'fresh';
+    const stops = ['tap', 'sleep', 'fresh'].includes(why);
     this.#notes = this.#notes.filter((n) => !n.theirs && !(stops && n.s) && (n.wake || !n.answered));
     const handed = ['tap', 'sleep', 'away', 'erase'].includes(why) ? [] : this.#notes.filter((n) => n.wake);
     this.#notes = this.#notes.filter((n) => !handed.includes(n));
@@ -834,16 +806,10 @@ export class LiveKoe {
     this.#stopped = false;
     clearTimeout(this.#hearFirst);
     this.#hearFirst = null;
-    // The next one starts fresh, with the last lines: Start fresh, Erase or another conversation (forget), the Stop or her sleep (ASLEEP), and any session left not at rest: resumed, it is deaf (real Gemini 3.8 Live, 2026-12-22: 0 of 6 spoken questions answered after a page away in the wait for her words after a lookup).
-    const drops = forget || ASLEEP.includes(why) || Boolean(this.#s && this.state === 'open' && !this.#rest());
-    if (drops) {
-      // Aborted at every close the traveller makes, which says so with `stopped` (#runCall's STOPPED) but for another conversation opening; at any other her call runs out, answering nobody.
-      if (forget || why === 'tap') {
-        const reason = why === 'switch' ? undefined : Object.assign(new DOMException(STOPPED, 'AbortError'), { stopped: true });
-        this.#work.abort(reason);
-        for (const work of this.#calls) work.abort(reason);
-      }
-      this.#letGoOfHandle();
+    // Aborted at every close the traveller makes, which says so with `stopped` (#runCall's STOPPED) but for another conversation opening; at any other her call runs out, answering nobody.
+    if (forget || why === 'tap') {
+      const reason = why === 'switch' ? undefined : Object.assign(new DOMException(STOPPED, 'AbortError'), { stopped: true });
+      for (const work of this.#calls) work.abort(reason);
     }
     if (forget) {
       this.#notes = [];
@@ -889,7 +855,6 @@ export class LiveKoe {
     }
     this.#gen++;
     const s = this.#ends();
-    if (!drops && s?.handle) this.#handle = s.handle;
     this.voiced = this.#rotate = false;
     const fading = Boolean(this.#sounding?.stream);
     this.#cut(true);
@@ -914,18 +879,6 @@ export class LiveKoe {
     if (this.#toldOpen) this.c.told('live-closed');
     this.#toldOpen = false;
     this.#changed();
-  }
-
-  /** The handle goes, with the work her calls still running are for. */
-  #letGoOfHandle() {
-    this.#work = new AbortController();
-    this.#handle = undefined;
-  }
-
-  /** Closed, the next would be of another model than the handle's (the last opened; Koe's way as Halves last worked it out). None next (voice off) is no other. */
-  #otherModel() {
-    const id = this.c.model();
-    return Boolean(this.state === 'closed' && this.#handle && id && id !== this.#lastModel);
   }
 
   /**
@@ -995,7 +948,7 @@ export class LiveKoe {
    * the next session. The close is the traveller's ('tap').
    */
   stop() {
-    // Closed with nothing opening or running: nothing of hers to stop, and an idle close keeps its handle.
+    // Closed with nothing opening or running: nothing of hers to stop.
     if (this.state === 'closed' && !this.#opening && !this.#tools) return;
     if (this.#otherVoice()) this.c.release();
     const urgent = Boolean(this.#urgent);
@@ -1500,7 +1453,7 @@ export class LiveKoe {
       // A GoAway's move begun at this rest (#idle) is that new one.
       if (this.#noBack < 2 || this.#rescued || this.state !== 'open' || !this.#s) return undefined;
       this.#rescued = true;
-      return this.#move('silent', { fresh: true, spell: false });
+      return this.#move('silent', { spell: false });
     }
     // annai told her of what it said itself (told): that asks for nothing, so silence is an answer; no fresh session gets the words, and what waits goes in (#idle).
     if (due.fyi) {
@@ -1523,7 +1476,7 @@ export class LiveKoe {
     }
     this.#rescued = true;
     if (due.tools) return this.#text(UNANSWERED, undefined, true, [UNANSWERED]);
-    return this.#move('silent', { fresh: true });
+    return this.#move('silent');
   }
 
   /** @param {'start' | 'end'} edge */
@@ -1627,7 +1580,7 @@ export class LiveKoe {
       if (h.answered) this.#flushHeard(Boolean(h.dismissed)); // the last words can come after Koe's turn: added
     } else if (e.type === 'usage') this.#over().then((over) => { if (over) this.close('budget'); }, () => {});
     else if (e.type === 'goaway') {
-      // At the next rest the old one closes, then the next resumes (#idle, #reconnect).
+      // At the next rest the old one closes, then the next opens (#idle, #reconnect).
       this.#rotate = true;
       this.#idle();
     } else if (e.type === 'turn' && e.end === 'interrupted') {
@@ -2075,7 +2028,7 @@ export class LiveKoe {
     // on its way before them (they go in only between her turns, #idle, or after a cut of each one, #now): a turn begun before the notes went in passes none.
     const flight = t.cut ? [] : [...this.#owed.sent];
     const asked = t.before ? [] : this.#notes.filter((n) => n.theirs && this.#has(n)); // what it is for: not what they ask while it runs, nor what went in after its turn began
-    const work = this.#work; // replaced meanwhile (#work): this call answers nothing and calls nothing
+    const work = new AbortController();
     t.tools = true;
     if (!REACH.includes(e.name) && !SILENT.includes(e.name)) {
       t.goesOn = true;
@@ -2085,11 +2038,11 @@ export class LiveKoe {
     this.#calls.push(work);
     try {
       await this.#answered(false, false);
-      if (work !== this.#work) return; // closed while what was heard was written: no tool runs for a session whose close dropped its handle (Kokoro's lookup would show its sign again)
+      if (s !== this.#s) return; // gone while what was heard was written: no tool runs for a session that is over (Kokoro's lookup would show its sign again)
       // Always answered: the model waits for it.
       /* en */ const out = await this.c.koe.liveCall(e, this.#wake, work.signal).catch((err) => ({ content: `Error: ${thrownWords(err)}`, isError: true }));
       if (DID.includes(e.name) && !out.isError) this.#notes = this.#notes.filter((n) => !asked.includes(n)); // done, wherever it is by now
-      if (work !== this.#work) return; // closed while it ran: its answer is for no session, and what it does to this one's state is not for the next
+      if (s !== this.#s) return; // gone while it ran: its answer is for no session, and what it does to this one's state is not for the next
       // A card or question annai showed passes Kokoro's notes on, and answers the user; one it refused does neither. Her already_told is her word that
       // the user has the note, which she may have said of another (real Gemini, 2026-11-12: she said note 1, and called it for note 2, lost): the
       // note is shown on a silent card, at worst something the user heard (the user's pick).
@@ -2171,7 +2124,7 @@ export class LiveKoe {
   }
 
   /**
-   * Between turns: what waits goes in, the ask once more among it; a session told to go (GoAway) reconnects with its handle first, once no answer is due
+   * Between turns: what waits goes in, the ask once more among it; a session told to go (GoAway) reconnects first, once no answer is due
    * (it comes where it was asked), as what goes into it now would be answered there and lost; until then everything goes in as with no GoAway. One input at a time (spec §7.1): while a note for the user that went in is not passed on, or an
    * answer is due (to a text annai or the user put in, or to the user's spoken turn until she answers it, a tool call included), only the ask once
    * more goes in; and one note for the user at a time. So the first whole line of hers begun after it went in is its answer (#said). Nothing goes in while a part
@@ -2247,26 +2200,23 @@ export class LiveKoe {
     this.#now(n.text, 'note').catch(() => {});
   }
 
-  /** A new connection in place of the one in use, at once; none, and it ends. @param {string} why @param {{ fresh?: boolean, spell?: boolean }} [o] see #reconnect */
+  /** A new connection in place of the one in use, at once; none, and it ends. @param {string} why @param {{ spell?: boolean }} [o] see #reconnect */
   async #move(why, o) {
     const gen = this.#gen;
     if (!(await this.#reconnect(why, o))) this.#gone(false, gen);
   }
 
-  /** A new connection with the handle, where there is one (fresh: without), the conversation going on, and what waits goes in (#idle); the old one's close sent first, not awaited (a margin that held in 34 of 34 moves, 2026-12-06), as Gemini refuses a resume beside it (3 of 3, 2026-11-30). @param {string} why @param {{ fresh?: boolean, spell?: boolean }} [o] spell: false: the quiet spell isn't begun again @returns {Promise<boolean>} */
-  async #reconnect(why, { fresh = false, spell = true } = {}) {
+  /** A new session, the conversation going on, and what waits goes in (#idle); the old one is closed first. @param {string} why @param {{ spell?: boolean }} [o] spell: false: the quiet spell isn't begun again @returns {Promise<boolean>} */
+  async #reconnect(why, { spell = true } = {}) {
     const gen = this.#gen;
     this.#rotate = false;
     const old = this.#ends();
-    // Its latest handle is the session's now, for a close during the move too (close()); a fresh move keeps none.
-    if (fresh) this.#handle = undefined;
-    else if (old?.handle) this.#handle = old.handle;
     // The left connection's turn goes with it, as at a close (#closed), and its mark (before) with it: what the next one says is a turn of its own, which answers an input still
     // due (spec §10.8, what no rule on the page can reach). One cut off was stopped at its cut already; one still being made is cut where it was heard.
     if (this.#t) this.#stop(this.#t, true);
     this.#t = null;
     old?.close(why); // no kind: never read as a drop (#closed)
-    const s = await this.#resume(/** @type {string} */ (this.modelId), this.#handle, why, gen).catch(() => null);
+    const s = await this.#connect(/** @type {string} */ (this.modelId), why, gen).catch(() => null);
     if (gen !== this.#gen) {
       s?.close('closed');
       return false;
@@ -2315,15 +2265,13 @@ export class LiveKoe {
 
   /**
    * A close annai didn't ask for. It cuts only what has not arrived: a turn of hers still being made is cut where it was heard, kept, marked ✂; one all made ends as any does, and
-   * what she is saying, or has waiting to be said, she says to its end, as with no drop. Only then is the drop taken up: it connects again once per drop, fresh (the line she has just said in
+   * what she is saying, or has waiting to be said, she says to its end, as with no drop. Only then is the drop taken up: it connects again once per drop (the line she has just said in
    * the conversation it is given), after a wait that doubles with each drop, for up to three drops in a row with no turn between, and what waits goes in (#notes: what she hasn't answered whole, as it went in, and what came meanwhile); a try
    * that fails, or a fourth drop, ends it: Halves goes on without it.
    * @param {LiveSession} s @param {{ kind: string | null }} c @param {string} why
    */
   async #closed(s, { kind }, why) {
     if (s !== this.#s || !kind) return;
-    if (kind !== 'not-found' || !this.#rest()) this.#letGoOfHandle(); // resumed after a drop she is deaf, or forgets the end of her answer (real Gemini 3.8 Live, 2026-12-22)
-    else if (s.handle) this.#handle = s.handle; // Gemini's idle close, at a rest
     const gen = this.#gen;
     const mark = this.#urgent;
     const t = this.#t;

@@ -47,7 +47,7 @@ async function until(pred, ms = 5000) {
   }
 }
 
-test('setup: instructions, tools as parametersJsonSchema, manual activity, both transcripts, resumption, compression, proactive audio on v1alpha', async () => {
+test('setup: instructions, tools as parametersJsonSchema, manual activity, both transcripts, compression, proactive audio on v1alpha, and no handle asked for', async () => {
   const s = await startRealtimeServer({ flavour: 'gemini', key: KEY, turns: [] });
   try {
     const { session, store } = open(s, { tunables: { voice: 'Kore' } });
@@ -62,29 +62,26 @@ test('setup: instructions, tools as parametersJsonSchema, manual activity, both 
     assert.deepEqual(got.tools, [{ functionDeclarations: [{ name: 'tell_kokoro', description: 'Ask Kokoro to check something.', parametersJsonSchema: TOOLS[0].input }] }]);
     assert.deepEqual(got.realtimeInputConfig, { automaticActivityDetection: { disabled: true } });
     assert.deepEqual([got.inputAudioTranscription, got.outputAudioTranscription], [{}, {}]);
-    assert.deepEqual(got.sessionResumption, {});
+    assert.equal('sessionResumption' in got, false, 'no session is picked up again, so none is asked for');
     assert.deepEqual(got.contextWindowCompression, { slidingWindow: {} });
     assert.deepEqual(got.proactivity, { proactiveAudio: true });
     session.close();
     await session.closed;
-    // A handle resumes; with no tools and no voice, neither is sent; compression can be turned off.
-    const again = open(s, { setup: { resume: 'h-7', tools: [] }, tunables: { compression: false, proactive: false, voice: '' } });
+    // With no tools and no voice, neither is sent; compression can be turned off.
+    const again = open(s, { setup: { tools: [] }, tunables: { compression: false, proactive: false, voice: '' } });
     await again.session.ready;
     const second = s.received().at(-1).setup;
-    assert.deepEqual(second.sessionResumption, { handle: 'h-7' });
     assert.deepEqual([second.tools, second.contextWindowCompression, second.proactivity, second.generationConfig.speechConfig], [undefined, undefined, undefined, undefined]);
     again.session.close();
     await again.session.closed;
     const lives = (await store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['live.session'] }))).map((e) => e.data.state);
     assert.deepEqual(lives, ['open', 'ready', 'closed']);
-    const resumed = (await again.store.tx(['events'], 'readonly', (t) => t.listEvents(SYS, { types: ['live.session'] }))).map((e) => e.data.state);
-    assert.deepEqual(resumed, ['open', 'resumed', 'closed']);
   } finally {
     await s.stop();
   }
 });
 
-test('what the server says becomes events: audio, both transcripts, the turn, a tool call, the handle, goAway, interrupted', async () => {
+test('what the server says becomes events: audio, both transcripts, the turn, a tool call, goAway, interrupted; its resumption handle is none', async () => {
   const audio = Uint8Array.from({ length: 24_000 }, (_, i) => (i * 7) % 256);
   const s = await startRealtimeServer({
     // Her turns stay open as long as their sound plays (pace 1, as Gemini's), so the activityStart below cuts the second (3 s of sound). At pace 0.02
@@ -108,7 +105,7 @@ test('what the server says becomes events: audio, both transcripts, the turn, a 
     assert.deepEqual(heard, audio);
     assert.deepEqual(events.find((e) => e.type === 'tool'), { type: 'tool', id: 'call_1', name: 'tell_kokoro', input: { text: 'Is Nepenthe open now?' } });
     assert.ok(events.some((e) => e.type === 'turn' && e.end === 'complete'));
-    assert.equal(session.handle, 'h-2');
+    assert.deepEqual([...new Set(events.map((e) => e.type))].sort(), ['audio', 'goaway', 'heard', 'made', 'said', 'tool', 'turn'], 'the handle the server gives is passed on to nobody');
     assert.equal(events.find((e) => e.type === 'goaway').ms, 30_000);
     // What it sent: the activity, the audio as Gemini's PCM, at 16 kHz.
     const sent = s.received().slice(1, 4);

@@ -1,5 +1,5 @@
-// Koe live: a session is resumed only where it was left at rest. After a drop, and after a close with something of hers still owed, the next session starts fresh (a resumed Gemini is deaf then: real Gemini 3.8 Live,
-// 2026-12-22), and after a drop what she hasn't answered whole goes in again (live.js #goAgain, #closed, close; as it went in: live-goes-again.test.js).
+// Koe live: every session is a fresh one (the user's pick, 2026-12-22, "Yes, always fresh"; one resumed with something of hers still going on was deaf: real Gemini 3.8 Live, 2026-12-22), and after a drop what she hasn't
+// answered whole goes in again (live.js #notes, #closed, close; as it went in: live-goes-again.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
@@ -10,7 +10,7 @@ const asleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 const KOE = { type: [asleep, asleep, asleep] };
 const ANSWER = 'The museum is open until five today.';
 const ASKED = /answer them aloud/;
-/** Each connection's setup, fresh or resumed. @param {any} k */
+/** Each connection's setup. @param {any} k */
 const setups = (k) => got(k, 'setup').map((/** @type {any} */ m) => (m.setup.sessionResumption?.handle ? 'resume' : 'fresh'));
 /** @param {any} k */
 const drop = (k) => k.server.close(1001, 'Connection lost.');
@@ -102,22 +102,6 @@ test('the link drops with a question unanswered, and they type another while ann
   await wait(300);
   assert.deepEqual([askedAloud(k), textsIn(k).filter((/** @type {string} */ t) => t.includes('And the bay?')).length], [0, 1]);
 }, { secondMs: 1000 }));
-
-for (const [name, turns, second] of /** @type {[string, any[], string][]} */ ([
-  ['in the wait for what she says after a lookup', [{ said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400, andThen: true }, { said: 'Never sent.', audio: tone(0.3), delayMs: 5000 }], 'fresh'],
-  ['at rest', [{ said: 'Let me check.', audio: tone(0.3) }], 'resume'],
-])) {
-  test(`the page goes out of view ${name}: the next session is ${second === 'fresh' ? 'fresh' : 'resumed with its handle'}`, () => live([...turns, { said: ANSWER, audio: tone(0.3) }], async (k) => {
-    await k.agent.send('Is the museum open?');
-    await soon(async () => (await words(k)).length === 1 && (second === 'resume' || got(k, 'toolResponse').length === 1), 10_000);
-    if (second === 'resume') await idleAtOnce(k);
-    k.agent.hush('away');
-    assert.equal(k.agent.live.state, 'closed');
-    await k.agent.send('And now?');
-    await soon(async () => got(k, 'setup').length === 2, 10_000);
-    assert.deepEqual(setups(k), ['fresh', second]);
-  }));
-}
 
 test('a tap in the gap, in the wait for what she says after a lookup: they have the floor, and the question she has not answered goes in again once it is over', () => live([
   { said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400, andThen: true },

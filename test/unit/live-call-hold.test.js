@@ -152,7 +152,7 @@ for (const [how, go, stopped] of /** @type {[string, (k: any) => Promise<void> |
   });
 }
 
-// Her sleep drops the handle but stops nothing of hers (live.js close): a lookup it leaves running answers no session, so the dock doesn't show it as her work (a pin).
+// Her sleep stops nothing of hers (live.js close): a lookup it leaves running answers no session, so the dock doesn't show it as her work (a pin).
 test('her sleep while her lookup runs: the lookup is no work of the dock\'s (a pin)', async () => {
   const k = await liveKit([{ ...LOOKUP, andThen: true }, { tool: { name: 'sleep', args: {} } }, NEXT]);
   const c = calls(k);
@@ -365,8 +365,7 @@ test('her lookup for a typed line runs as annai goes away; Koe leaves Live meanw
   }
 });
 
-// Koe leaving Live with any call of hers running (one she speaks after, or a silent one alone) lets go of the handle too: a session that resumed would carry a call nobody answers, and be
-// silent. In view no card comes, as on main.
+// Koe leaving Live with any call of hers running (one she speaks after, or a silent one alone). In view no card comes, as on main.
 for (const [what, first] of /** @type {[string, any][]} */ ([['her lookup', LOOKUP], ['a silent call of hers alone (already_told)', SILENT_LOOK]])) {
   test(`${what} runs as Koe leaves Live (in view), and ends after: the next session starts fresh, with nothing sent into it, and no card`, async () => {
     const k = await liveKit([first, NEXT]);
@@ -384,7 +383,7 @@ for (const [what, first] of /** @type {[string, any][]} */ ([['her lookup', LOOK
       k.agent.tap();
       await until(() => k.agent.live.listening, 5000);
       await wait(SETTLE_MS);
-      assert.deepEqual(setups(k), ['fresh', 'fresh'], 'no handle: a resumed session would hold her call open and say nothing');
+      assert.deepEqual(setups(k), ['fresh', 'fresh']);
       assert.deepEqual(answers(k), []);
       assert.deepEqual(cards, []);
     } finally {
@@ -515,22 +514,6 @@ test('her lookup runs while annai is away and its model rests: the traveller\'s 
     assert.equal(c.signals[0].aborted, true, 'the Stop stops her lookup');
   } finally {
     c.release();
-    await end(k);
-  }
-});
-
-test('Koe leaves Live with nothing of hers open: the handle stays (a tap resumes) (a pin)', async () => {
-  const k = await liveKit([LOOKUP, NEXT]);
-  try {
-    await k.voice.unlock();
-    k.agent.tap();
-    await until(() => k.agent.live.listening, 5000);
-    k.agent.live.close('pathway');
-    await until(() => k.agent.live.state === 'closed', 5000);
-    k.agent.tap();
-    await until(() => k.agent.live.listening, 5000);
-    assert.deepEqual(setups(k), ['fresh', 'resume']);
-  } finally {
     await end(k);
   }
 });
@@ -1048,8 +1031,7 @@ for (const [why, call] of /** @type {[string, any][]} */ ([['pathway', { name: '
   });
 }
 
-// A model that rests with nothing of hers running leaves a handle the next model's session does not take (#start).
-test('a model rests while its session is up with nothing of hers running (Halves closes it, the handle kept); a tap opens the next model: a fresh session, not the first one\'s handle', async () => {
+test('a model rests while its session is up with nothing of hers running (Halves closes it); a tap opens the next model', async () => {
   const k = await liveKit([LOOKUP, NEXT], { live: { second: true } });
   try {
     await k.voice.unlock();

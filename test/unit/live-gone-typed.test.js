@@ -14,7 +14,7 @@
 // whose one try fails); the one try of a link drop is refused in the key's words; or the model gives nothing back twice. Each is pinned here with no microphone
 // and with the microphone listening (the microphone still starting: for the link's loss, "Tap to try again.", and for a refused key, none). A close read as "not found" gives none (live.js #closed), because Gemini closes an idle session that way (a 1008 whose words name no key and no limit),
 // 120 s after her last turn ended, and a line answered minutes before would get a card: pinned with Gemini's idle words under a listening microphone, and with "not found" words and no microphone
-// (live-idle-close.test.js has the close's other effects: no rest, and the next input resumes).
+// (live-idle-close.test.js has the close's other effects: no rest, and the next input answered live).
 // No card shows either where something else answers the line (Koe · Chat after a refused open, Shiori when Koe's live voice is off) or where the close ends the mark (another conversation opened):
 // those tests pin it. Lines are synthetic.
 import { test } from 'node:test';

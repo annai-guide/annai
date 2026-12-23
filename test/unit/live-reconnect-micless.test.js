@@ -444,9 +444,9 @@ test('a tool call running at the drop, and a tap while it connects again: its an
   }
 });
 
-test('a session the provider moves (GoAway) connecting again, and a tap: it resumes with its handle, she listens, and a line typed after is answered there', async () => {
+test('a session the provider moves (GoAway) connecting again, and a tap: she listens there, and a line typed after is answered there', async () => {
   const h = heldAt(1);
-  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2), handle: 'h-2', goAway: 10 }, { said: 'It opens at nine.', audio: tone(0.2) }], { server: { holdSetup: h.holdSetup } });
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2), goAway: 10 }, { said: 'It opens at nine.', audio: tone(0.2) }], { server: { holdSetup: h.holdSetup } });
   try {
     await k.voice.unlock();
     k.agent.send('Hi');
@@ -457,7 +457,7 @@ test('a session the provider moves (GoAway) connecting again, and a tap: it resu
     h.release(1);
     await until(() => listens(k), 5000);
     assert.equal(opens(k), 1);
-    assert.deepEqual(setups(k), ['fresh', 'h-2']);
+    assert.deepEqual(setups(k), ['fresh', 'fresh']);
     k.agent.send('Is the museum open?');
     await soon(async () => (await spoken(k)).some((t) => t.includes('It opens at nine.')), 5000);
     assert.equal(setups(k).length, 2);

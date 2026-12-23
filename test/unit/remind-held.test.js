@@ -1970,7 +1970,7 @@ test('Koe live: a read of the pause refused as a tap starts the microphone: the 
   }
 });
 
-test("Koe live: a read of the settings refused as the session opens leaves it open, not opening with its socket open; the next opens on the first's handle", async () => {
+test("Koe live: a read of the settings refused as the session opens leaves it open, not opening with its socket open; the next opens after it", async () => {
   const k = await liveKit([{ said, audio: tone(1) }], { pace: 1 });
   try {
     await k.voice.unlock();
@@ -1985,7 +1985,7 @@ test("Koe live: a read of the settings refused as the session opens leaves it op
     await soon(async () => texts(k).some((/** @type {string} */ x) => x.includes('[typed]')));
     await settled();
     await idleAtOnce(k);
-    assert.deepEqual((await lives(k)).map((/** @type {any} */ e) => e.data.state), ['open', 'ready', 'closed', 'open', 'resumed'], 'the first closed, and the next went on from it');
+    assert.deepEqual((await lives(k)).map((/** @type {any} */ e) => e.data.state), ['open', 'ready', 'closed', 'open', 'ready'], 'the first closed, and the next came up');
   } finally {
     await k.done();
   }

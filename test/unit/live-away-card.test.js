@@ -1,8 +1,7 @@
 // A line the traveller sent into Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, a hand-over), then the page goes out of view (the
 // phone locked, another app in front) before anything of hers answered it: the session closes there (its microphone never runs unseen), and the line gets the card every other end
 // of a session gives it, "Koe's live voice was interrupted" with "If no answer comes, send your message again.", at that close and once. The page's close lets go of every line of theirs: nothing says
-// one again once the page is back, and no later session is sent one as an input (the next session's setup lists it with the conversation so far, as it lists every line, unless it resumes one that was at rest
-// before the line)
+// one again once the page is back, and no later session is sent one as an input (the next session's setup lists it with the conversation so far, as it lists every line)
 // (the user, 2026-11-21: "live voice does not work consistently"; chief's decisions C747, C765, C766 and C767, 2026-12-14, not the user's words: the known limitation "A line sent to Koe's
 // live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it"). What says so is the line's own entry (live.js #notes): she has begun on it where a reply
 // of hers answers a wait (#answers: her real words, her turn ending, a card or a question shown), so a line she has begun to answer gets no card; "Let me check" and its lookup are no beginning, so the card comes while

@@ -681,7 +681,7 @@ export function createLlm({
         if (Object.keys(taught).length) liveTunables.set(modelId, { ...liveTunables.get(modelId), ...taught });
       };
       session.ready.then(learned, learned);
-      restOnRefusal(session, Boolean(setup.resume), () => bench.bench(modelId, COOLDOWN_MS));
+      restOnRefusal(session, () => bench.bench(modelId, COOLDOWN_MS));
       return session;
     },
     /**
