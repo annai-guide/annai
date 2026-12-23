@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bookingRef, planRows, planDays, legKm, PLAN_FILE, BOOKING_FILE, beforeShiori, shioriUndos, NIGHTS_MAX, fixedWords, timeUnsure, KINDS, kindOf, isSpot, pieceOf, pieceWords, pieceMoment, pieceSaid, stopNumbers, gapsShown, heardPieces, prepares, lacks } from '../../src/core/plan.js';
+import { bookingRef, planRows, planDays, legKm, PLAN_FILE, BOOKING_FILE, beforeShiori, shioriUndos, NIGHTS_MAX, fixedWords, timeUnsure, timeBooked, KINDS, kindOf, isSpot, pieceOf, pieceWords, pieceMoment, pieceSaid, stopNumbers, gapsShown, heardPieces, prepares, lacks } from '../../src/core/plan.js';
 import { upcoming } from '../../src/core/now.js';
 import { detailsHref } from '../../src/ui/format.js';
 import { tripPlan } from '../../src/core/trip-files.js';
@@ -38,6 +38,24 @@ test("fixedWords: what a plan item's fixed means, as a model is shown it; a flex
   // A time Shiori isn't sure of is never shown as settled: beside "can't be moved" (a plan item stored as fixed), or alone.
   assert.equal(fixedWords(true, { unsure: true }), "can't be moved; not sure the time was read right");
   assert.equal(fixedWords(false, { unsure: true }), 'not sure the time was read right');
+  // In a list, a fixed row at its booking's own time says that: "can't be moved" was told beside it as 「（時間固定）」. A time in doubt is never "booked for".
+  assert.equal(fixedWords(true, { unsure: false, booked: true }), 'booked for this time');
+  assert.equal(fixedWords(true, { unsure: false, booked: false }), "can't be moved");
+  assert.equal(fixedWords(true, { unsure: true, booked: true }), "can't be moved; not sure the time was read right");
+  assert.equal(fixedWords(false, { unsure: false, booked: true }), '');
+  assert.equal(fixedWords(null, { unsure: false, booked: true }), 'booked');
+});
+
+test("timeBooked: a row is booked for its time at its booking's start or end; not at another time, all day, with other places (a switch leaves them), or with no booking or no time", () => {
+  const inn = { kind: 'lodging', start: { at: '2026-11-26T15:00:00-08:00', tz: LA }, end: { at: '2026-11-27T11:00:00', tz: 'Atlantis/Nowhere' } };
+  const on = (/** @type {string | null} */ at, /** @type {any} */ o = {}) => timeBooked({ item: {}, booking: inn, time: '15:00', at: at && Date.parse(at), ...o }, LA);
+  assert.equal(on('2026-11-26T18:00:00-05:00'), true); // the same moment, written in another zone
+  assert.equal(on('2026-11-27T11:00:00-08:00'), true); // its end, whose own zone annai doesn't know: the caller's
+  assert.equal(on('2026-11-26T18:30:00-08:00'), false); // dinner at the inn
+  assert.equal(on('2026-11-26T15:00:00-08:00', { time: '' }), false); // a day ticket: midnight is no time
+  assert.equal(on('2026-11-26T15:00:00-08:00', { item: { alternatives: [{ title: 'Sushi Ichi' }] } }), false); // switched: the booking is at the first place
+  assert.equal(on('2026-11-26T15:00:00-08:00', { booking: null }), false);
+  assert.equal(on(null, { booking: { kind: 'lodging' } }), false); // neither has a time
 });
 
 test("timeUnsure: a time a row shows is the same moment as its booking's start or end, and the screens mark that one (an old booking, with no unsure, has every part it has marked)", () => {
