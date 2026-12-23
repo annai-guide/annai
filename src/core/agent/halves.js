@@ -968,8 +968,9 @@ export class Halves {
 
   /**
    * To Koe while it talks (Kokoro reads it and wakes), else to Kokoro; a half waiting for an answer gets it.
-   * @param {string} text @param {{ photos?: import('./loop.js').SentPhoto[], chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string }} [o]
-   *   chose: a tap on a live ask's buttons; claim: "This was for Shiori", the heard line's id; typed: in the type box, so a failed write gives the words back;
+   * @param {string} text @param {{ photos?: import('./loop.js').SentPhoto[], chose?: boolean, unwaited?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string }} [o]
+   *   chose: a tap that comes as words; unwaited: on a question nobody waits for (answer), so no answer to what Kokoro's wait asks (annai's card);
+   *   claim: "This was for Shiori", the heard line's id; typed: in the type box, so a failed write gives the words back;
    *   handed, handover: a hand-over (handover.js); scope: the conversation it was sent in (the open one), where it stays if another opens meanwhile.
    */
   send(text, o = {}) {
@@ -978,7 +979,7 @@ export class Halves {
     const own = { ...o, scope: o.scope ?? this.kokoro.target ?? ME };
     this.#route(async () => {
       await this.#refresh();
-      if (!this.#works() || this.kokoro.pendingId || own.scope !== (this.kokoro.target ?? ME)) return this.kokoro.send(text, own);
+      if (!this.#works() || (this.kokoro.pendingId && !own.unwaited) || own.scope !== (this.kokoro.target ?? ME)) return this.kokoro.send(text, own);
       this.#koeOpen();
       if (this.koeState === 'live') {
         // Written here, in order; only the session may wait (for a reminder being said).
@@ -1002,7 +1003,7 @@ export class Halves {
   answer(callId, option) {
     if (this.koe.pendingId === callId) return this.koe.answer(callId, option);
     if (this.kokoro.pendingId === callId) return this.kokoro.answer(callId, option);
-    this.send(option, { chose: true });
+    this.send(option, { chose: true, unwaited: true });
   }
 
   /** Both halves get it while Koe talks, budgets checked once, its reminders with Koe (plan decision 16); asked to hear her, Koe alone; her add-on, Kokoro alone (part 2, §3.2). @param {Wake} w @returns {Promise<void>} */

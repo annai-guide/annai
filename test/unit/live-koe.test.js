@@ -1,9 +1,11 @@
 // K5: what a live Koe hears and says, its tools, typing to it, and its drops (plan K5, Tasks 3, 4, 6 and 7).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { until, idleAtOnce } from './agent-kit.js';
+import { until, idleAtOnce, rescript } from './agent-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
+import { tripTools } from '../../src/core/agent/trip-tools.js';
+import { createTrip } from '../../src/core/scopes.js';
 import { liveKit, got, texts, soon, tone, say, sleep, lives } from './koe-live-kit.js';
 import { quiet, cat, clip, room, hum } from './voice-kit.js';
 import { cleanSaid, realWord, HOLD_MS } from '../../src/core/koe/live.js';
@@ -793,6 +795,41 @@ test('ask shows its buttons and is answered at once; the tap comes as the next t
     const chosen = (await k.events(['msg.user'])).at(-1);
     assert.deepEqual([chosen.data.chose, chosen.data.split], [true, true]);
     assert.ok(read(k.agent.kokoro).includes('[the user chose] "Ramen"'));
+  } finally {
+    await k.done();
+  }
+});
+
+test("a tap on Koe's question goes to Koe while annai's own card waits: the card stays for its own tap", async () => {
+  const k = await liveKit([
+    { said: 'One moment.', audio: tone(0.2) },
+    { said: 'Ramen or sushi there?', audio: tone(0.2), tool: { name: 'ask', args: { question: 'Ramen or sushi?', options: ['Ramen', 'Sushi'] } } },
+    { said: 'Ramen it is.', audio: tone(0.2) },
+  ]);
+  try {
+    k.agent.addLoopTools(tripTools(k.agent));
+    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
+    await k.voice.refresh();
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto', start: '2027-04-01', end: '2027-04-08' });
+    await rescript(k, { rules: [
+      { match: 'Not opened', reply: sleep },
+      { match: 'the user wrote', reply: { delayMs: 100, toolCalls: [{ name: 'open_trip', input: { trip: kyoto, recap: 'Ramen place.' } }] } },
+      { match: '.', reply: sleep },
+    ] });
+    await idleAtOnce(k);
+    k.agent.send("Let's carry on in Kyoto");
+    await soon(async () => (await k.events(['out.ask'])).length === 1, 8000);
+    await k.agent.channel.send('kokoro', 'Ask them: ramen or sushi?', 'append', 'tool', undefined, undefined, '');
+    await soon(async () => (await k.events(['out.ask'])).length === 2, 8000);
+    const [card, live] = await k.events(['out.ask']);
+    const carried = async () => (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'open_trip');
+    k.agent.answer(live.data.id, 'Ramen');
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Ramen it is.'), 8000);
+    assert.ok(texts(k).includes('[the user chose] "Ramen"'), 'Koe hears the tap');
+    assert.deepEqual(await carried(), [], "annai's card still waits");
+    k.agent.answer(card.data.tap, 'Not now');
+    await soon(async () => (await carried()).length === 1, 8000);
+    assert.match((await carried())[0].data.content, /^The user tapped Not now/);
   } finally {
     await k.done();
   }
