@@ -33,7 +33,7 @@ const entries = (page, trip, kind) => page.evaluate(async ({ trip, kind }) => {
 const lines = (page) => page.locator('.convo').getByText(/^(Is Nepenthe open\?|And the museum\?)$/).allTextContents();
 
 for (const halves of [false, true]) {
-  test(`a line typed and a photo taken while her request hangs, then annai is closed and started again: both are in the chat, and answered, once (${halves ? 'two halves' : 'one Shiori'})`, async ({ playwright, browserName }, testInfo) => {
+  test(`a line typed and a photo taken while her request hangs, then annai is closed and started again, hours later: both are in the chat with the time they were sent, and answered, once (${halves ? 'two halves' : 'one Shiori'})`, async ({ playwright, browserName }, testInfo) => {
     test.setTimeout(180_000);
     const answer = sse(anthropicToolReply([speak('Nepenthe till ten; the museum from nine; a lovely photo.'), sleep]));
     const quiet = sse(anthropicToolReply([sleep]));
@@ -59,15 +59,19 @@ for (const halves of [false, true]) {
       await context.close();
 
       context = await start();
+      await context.clock.install({ time: Date.now() + 3 * 3_600_000 }); // three hours later, so what waited is late
       page = context.pages()[0] ?? await context.newPage();
       await openApp(page, `#/trip/${encodeURIComponent(trip)}/talk`);
       const convo = page.locator('.convo');
       await expect(convo.getByText('Nepenthe till ten; the museum from nine; a lovely photo.')).toBeVisible({ timeout: 60_000 });
       expect(await lines(page)).toEqual(['Is Nepenthe open?', 'And the museum?']);
+      await expect(convo.getByText(/^typed · \d{1,2}:\d\d(\s?[AP]M)?$/)).toHaveCount(1); // the line that waited; the first says only how it came
+      await expect(convo.getByText(/^typed$/)).toHaveCount(1);
       const asked = llm.bodies(main);
       expect(asked.length).toBe(2);
       const sent = JSON.stringify(asked[1].messages);
       for (const words of ['Is Nepenthe open?', 'And the museum?']) expect(sent.split(words).length, words).toBe(2);
+      expect(sent).toMatch(/\[sent by the user at [^\]]+, before annai restarted\] And the museum\?/);
       expect(sent).toMatch(/The photo .{2,4}\/trip\/files\/gate\.webp/); // this stand-in's model takes no pictures: its line is what she reads
       expect([await entries(page, trip, 'msg.user'), await entries(page, trip, 'msg.held')]).toEqual([3, 3]);
 
