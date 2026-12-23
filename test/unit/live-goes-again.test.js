@@ -139,6 +139,7 @@ test('the link drops while they are still asking, some of its words come, and th
   const open = holdSetup(k);
   drop(k);
   await gone(k);
+  await wait(400); // the next connection has begun, its setup held
   k.platform.mic.feed(all.subarray(16 * 1000), 16_000);
   await soon(async () => (await turnsEnded(k)) === 1, 5000);
   assert.equal(k.server.connections().length, 1, 'no next session yet');
@@ -146,6 +147,8 @@ test('the link drops while they are still asking, some of its words come, and th
   await soon(async () => (await heard(k)).at(-1) === 'Where should we eat tonight', 10_000);
   // The line with the cut words, then the next session's own first words and its last on that line: one line in the talk.
   assert.deepEqual([await heard(k), await lines(k), named(k, 1)], [['Where should we✂', 'Where should we', 'Where should we eat tonight'], ['Where should we eat tonight'], ['start', 'sound', 'end']]);
+  // No wait was set for what ended into no session: it would have held it until that wait ran out.
+  assert.deepEqual((await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent'), []);
 }));
 
 // The cut words are written as the next session takes the turn: it may drop before it writes a word, and no other may come.
@@ -452,6 +455,8 @@ test('a line unanswered, the link drops, and they correct it aloud while annai c
   await say(k, 'where-eat');
   await soon(async () => (await words(k)).includes('Ten minutes on.'), 15_000);
   assert.deepEqual(perConnection(k)[1].filter((x) => typeof x === 'string'), [`[typed] ${ASK}`, 'start', 'end']);
+  // No wait was set for what was said into no session: it would have held everything until it ran out.
+  assert.deepEqual((await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent'), []);
 }));
 
 test('her answer cut by the drop, and they tap while annai connects again: they have the floor, and what they say goes in first, then the question she had not answered whole', () => live([
@@ -982,9 +987,9 @@ test("the lost session's look-up still runs, and she answers what it was for in 
   await wait(500);
   drop(k);
   await back(k, 3);
+  calls.release(); // what waits goes in once the lost session's call has ended
   await wait(500);
   assert.deepEqual(perConnection(k)[2], []);
-  calls.release();
 }));
 
 // No provider promises her words come before the call they stand beside (Gemini's reference), and written after it they answered the question: the drop lost it.
