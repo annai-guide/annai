@@ -950,6 +950,24 @@ test('"Let me check.", the lookup back, then a tap, then the page out of view be
   }
 });
 
+// No provider promises her words come before the call they stand beside: written after it, "Let me check." answered the line, and the lock gave no card.
+test('"Let me check." written after her look-up is done, the page out of view before her answer: the card', async () => {
+  const k = await kit([{ ...SAID_FIRST, andThen: false, audio: tone(1), saidAt: 300 }, LATE], { pace: 1 });
+  const c = calls(k);
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send(LINE);
+    await soon(async () => c.done === 1 && got(k, 'toolResponse').length === 1, 8000);
+    await wait(SETTLE_MS); // her words have come, the call long done
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.deepEqual(cards(k), CARD);
+  } finally {
+    await end(k);
+  }
+});
+
 test('a lookup answered and then nothing of hers for the silent limit, the page out of view after it: no card (the wait for her words after a call has run out, as in view) (a pin)', async () => {
   const k = await kit([LOOKUP, NEXT]);
   const c = calls(k);

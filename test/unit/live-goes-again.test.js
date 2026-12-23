@@ -879,6 +879,51 @@ test('"Let me check." and a lookup, they say thanks, and the link drops: the que
   assert.deepEqual(perConnection(k)[1], [`[typed] ${ASK}`, '[typed] Thanks.']);
 }));
 
+// Real Gemini, 2026-12-22 (4 of 6): she answered the "Thanks." with no words while the look-up still ran, that counted for the question as well, and the drop lost it with no card.
+for (const [how, reply] of /** @type {[string, any][]} */ ([
+  ['with a sound and no words', { audio: tone(0.3) }],
+  ['with "You are welcome."', { said: 'You are welcome.', audio: tone(0.3) }],
+  ['with "<no speech>{pause}"', { pieces: ['<no ', 'speech>{pause}'], audio: tone(0.05) }],
+])) {
+  for (const [what, begin, again] of /** @type {[string, (k: any) => unknown, string][]} */ ([
+    ['their question', (k) => k.agent.send(ASK), `[typed] ${ASK}`],
+    ['the recap', (k) => k.agent.wake(RECAP), 'recap'],
+  ])) {
+    test(`her look-up for ${what} still runs, they say "Thanks.", she answers it ${how}, and the link drops: ${what} goes in again, the thanks does not`, () => live([
+      { said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400 },
+      reply,
+      { said: ANSWER, audio: tone(0.3) },
+    ], async (k) => {
+      const calls = heldCalls(k);
+      begin(k);
+      await soon(async () => calls.came() === 1 && (await words(k)).length === 1, 5000);
+      await k.agent.send('Thanks.');
+      await soon(async () => textsIn(k).length === 2, 5000);
+      await wait(1500); // her reply to it has come
+      drop(k);
+      await gone(k);
+      calls.release();
+      await soon(async () => (perConnection(k)[1] ?? []).length >= 1, 10_000);
+      await wait(500);
+      assert.deepEqual(named(k, 1), [again]);
+    }));
+  }
+}
+
+// No provider promises her words come before the call they stand beside (Gemini's reference), and written after it they answered the question: the drop lost it.
+test('her "Let me check." is written after her look-up is done, and the link drops before she says what she found: the question goes in again', () => live([
+  { said: 'Let me check.', audio: tone(1), saidAt: 300, tool: { name: 'list', args: { path: '/trip/' } } },
+  NEVER,
+  { said: ANSWER, audio: tone(0.3) },
+], async (k) => {
+  await k.agent.send(ASK);
+  await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+  await wait(600); // her words have come, the call long done
+  drop(k);
+  await soon(async () => (perConnection(k)[1] ?? []).length >= 1, 10_000);
+  assert.deepEqual(perConnection(k)[1], [`[typed] ${ASK}`]);
+}));
+
 test('they type a line while they speak, and the link drops after both: what they said goes in again, then the line', () => live([
   NEVER,
   NEVER,

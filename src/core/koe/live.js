@@ -335,7 +335,8 @@ export class LiveKoe {
   #inRate = 16_000;
   #rotate = false;
   /**
-   * Her tool calls running, whichever session made them (one her sleep left running is for a session that is gone): each stops when the traveller ends them (close). @type {AbortController[]}
+   * Her tool calls running, whichever session made them (one her sleep left running is for a session that is gone): each stops when the traveller ends them (close). A look-up's holds the session
+   * it was made in (s) and what it is for (about). @type {(AbortController & { s?: LiveSession, about?: Waiting[] })[]}
    */
   #calls = [];
   /** How many of her tool calls run. */
@@ -1572,7 +1573,8 @@ export class LiveKoe {
     if (this.#answers(e)) {
       this.#answer(undefined); // it answers
       this.#rescued = false;
-      for (const n of this.#notes) if (this.#has(n)) n.answered = true; // all it has: no provider says which
+      // All it has, as no provider says which input a reply answers, but what a look-up of hers still works on: what she says to a "Thanks." meanwhile is not its answer.
+      for (const n of this.#notes) if (this.#has(n) && !this.#calls.some((c) => c.s === this.#s && c.about?.includes(n))) n.answered = true;
       this.#noBack = 0;
     }
     if (e.type === 'heard') {
@@ -1654,7 +1656,7 @@ export class LiveKoe {
     // calls or end alike, however late a slow link brings them; its wait goes on until a turn begun since answers it, or runs out (#silent). Words go where #on
     // puts them: into the open turn, or the one just ended (#trail).
     if ((this.#t ?? (e.type === 'said' ? this.#trail : null))?.before) return false;
-    if (e.type === 'said' && realWord(e.text)) return true;
+    if (e.type === 'said' && realWord(e.text)) return !(this.#t ?? this.#trail)?.goesOn; // a turn that goes on after a call: its words answer nothing, however late they are written
     if (e.type !== 'tool' && e.type !== 'turn') return false;
     // The cut of the turn before (an interrupted is never a reply to what went in), or the end of a turn that goes on (a provider that never says
     // all made): never her answer.
@@ -2030,12 +2032,14 @@ export class LiveKoe {
     // What a card answers: the notes in flight as the call came, not one that goes in while it runs (an urgent reminder); none in a cut turn's call, which was
     // on its way before them (they go in only between her turns, #idle, or after a cut of each one, #now): a turn begun before the notes went in passes none.
     const flight = t.cut ? [] : [...this.#owed.sent];
-    const asked = t.before ? [] : this.#notes.filter((n) => n.theirs && this.#has(n)); // what it is for: not what they ask while it runs, nor what went in after its turn began
+    const about = this.#notes.filter((n) => this.#has(n)); // what it is made for: all she has as she makes it, not what they ask while it runs
+    const asked = t.before ? [] : about.filter((n) => n.theirs); // what it does when done: theirs, and nothing that went in after its turn began
     const work = new AbortController();
     t.tools = true;
     if (!REACH.includes(e.name) && !SILENT.includes(e.name)) {
       t.goesOn = true;
       for (const n of this.#notes) n.answered = false; // "Let me check.": her answer is what she says after it
+      Object.assign(work, { s, about }); // a look-up: while it runs, nothing she says answers what it is for (#on)
     }
     t.calls++;
     this.#calls.push(work);
