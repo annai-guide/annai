@@ -590,11 +590,11 @@ export class Halves {
   }
 
   /**
-   * Koe's way is asked again once the half that kept the voice from it (#koeLater, #later) neither turns nor voices: at a turn's end, and where a tap's
+   * Koe's way is asked again once the half that kept the voice from it (#koeLater, #later) neither turns, voices nor listens on: at a turn's end, and where a
    * microphone closes with nothing said, which ends no turn. Each comes with a state (#stateOf).
    */
   #voiceFreed() {
-    const free = (/** @type {Agent} */ a) => !a.turning && !a.voicing;
+    const free = (/** @type {Agent} */ a) => !a.turning && !a.voicing && !a.listensOn;
     if (!(this.#koeLater && free(this.koe)) && !(this.#later && free(this.kokoro))) return;
     this.#koeLater = this.#later = false; // at most one ask queued, however many states come before it runs
     this.#reask();
@@ -681,7 +681,7 @@ export class Halves {
     this.#way = way;
     this.#split = way.split;
     // One voice at a time: a Classic turn going (speaking, listening, waiting) ends whole before Realtime takes over.
-    this.#koeLater = way.path?.kind === 'live' && this.koeState === 'text' && (this.koe.turning || this.koe.voicing);
+    this.#koeLater = way.path?.kind === 'live' && this.koeState === 'text' && (this.koe.turning || this.koe.voicing || this.koe.listensOn);
     const path = this.#koeLater ? { kind: /** @type {const} */ ('text') } : way.path;
     // The chosen Realtime resting: it is used again once a model of its list can answer. So is Koe once her own rest after a failed list (#downUntil) or a
     // Koe · Chat model's ends: nothing else may ask again meanwhile (a spoken line doesn't refresh).
@@ -1128,6 +1128,11 @@ export class Halves {
     // Read before anything is queued (the hold below queues a settings read ahead of this tap's step): a Stop at any point after this is a Stop since the tap.
     const mark = this.#stopMark;
     if (this.#tapWorking === mark) return 'listening'; // a tap since the last Stop (or what else ends one, #stopMark); one after is its own
+    // Live waits only for a microphone of Classic's that nobody speaks into: the tap closes that, and is Live's.
+    if (this.#koeLater && !this.koe.busy && !this.koe.speakingNow) {
+      this.koe.release();
+      this.#voiceFreed();
+    }
     if (this.#reasks && this.voice?.platform) {
       this.voice.unlock(); // inside the tap: an iPhone plays sound only from one (spec §10.1)
       this.#tapStarting++; // a hold on voice stays for it, as for a tap below (#endTapHold)

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { idleAtOnce, micOpens, refusing } from './agent-kit.js';
 import { liveKit, soon, sleep } from './koe-live-kit.js';
+import { clip, quiet, cat } from './voice-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
 import { readConfig, saveRoles } from '../../src/core/llm/config.js';
 import { ProviderError } from '../../src/core/llm/contract.js';
@@ -238,6 +239,81 @@ test('the Live chip turned on while Classic listens and nothing is said: Live on
     await k.done();
   }
 });
+
+for (const wait of [0, 40]) {
+  test(`the Live chip turned on while Classic listens and nobody speaks, and Shiori tapped ${wait ? 'a moment later' : 'at once'}: that microphone closes, and the tap is Live's`, async () => {
+    const k = await liveKit([], { koe, live: { first: false }, agent: { secondMs: 1000 } });
+    try {
+      k.agent.tap();
+      await soon(async () => k.agent.koe.state.name === 'listening', 5000);
+      const chose = k.agent.chooseKoe('realtime');
+      if (wait) {
+        await chose;
+        await idleAtOnce(k);
+        assert.equal(k.agent.koeState, 'text', 'Classic keeps the voice while its microphone is open');
+        await new Promise((r) => setTimeout(r, wait));
+      }
+      k.agent.tap();
+      await chose;
+      await soon(async () => k.agent.live.listening, 5000);
+      assert.deepEqual([k.agent.koeState, k.agent.koe.state.name, k.server.connections().length], ['live', 'sleeping', 1]);
+    } finally {
+      await k.done();
+    }
+  });
+}
+
+test('the Live chip turned on while they speak to Classic, and Shiori tapped in the middle of the line: Classic hears it to its end', async () => {
+  const k = await liveKit([], { koe, live: { first: false }, agent: { secondMs: 1000 } });
+  try {
+    k.agent.tap();
+    await soon(async () => k.agent.koe.state.name === 'listening', 5000);
+    k.platform.mic.feed(cat(quiet(0.3), await clip('gas-station')), 16_000); // no pause after it yet: they are still speaking
+    await soon(async () => k.agent.koe.speakingNow, 5000);
+    await k.agent.chooseKoe('realtime');
+    k.agent.tap();
+    await idleAtOnce(k);
+    assert.deepEqual([k.agent.koeState, k.agent.live.listening], ['text', false], 'their line is Classic\'s');
+    k.platform.mic.feed(quiet(1), 16_000);
+    await soon(async () => (await k.events(['heard'])).length === 1, 5000);
+  } finally {
+    await k.done();
+  }
+});
+
+for (const when of ['in her turn', 'in the window after she spoke']) {
+  test(`Live is back ${when}, and they talk on: Classic hears it and answers aloud, and Live has the voice once that window closes`, async () => {
+    const says = { type: { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'On it.' } }, { name: 'tell_kokoro', input: { text: 'Find gas.' } }] } }] } };
+    /** @type {() => void} */
+    let go = () => {};
+    const held = new Promise((r) => { go = () => r(undefined); });
+    const k = await liveKit([], { koe: says, kokoro: [{ rules: [{ match: '.', reply: sleep }] }], agent: { secondMs: 200 }, voice: { playMs: 100 }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') await held; } }); // Kokoro looks on
+    const back = async () => {
+      k.llm.bench.clear('m-live');
+      await k.agent.split();
+    };
+    try {
+      k.llm.bench.bench('m-live', 60_000);
+      await k.agent.split();
+      k.agent.tap();
+      await soon(async () => k.agent.koe.state.name === 'listening', 5000);
+      k.platform.mic.feed(cat(quiet(0.3), await clip('gas-station'), quiet(1)), 16_000);
+      await soon(async () => k.agent.koe.state.name === 'speaking', 5000);
+      if (when === 'in her turn') await back();
+      await soon(async () => !k.agent.koe.turning && k.agent.koe.listensOn && k.platform.mic.isOpen(), 5000);
+      if (when !== 'in her turn') await back();
+      await k.agent.split();
+      assert.deepEqual([k.agent.koeState, k.agent.state.name], ['text', 'listening'], 'the microphone is open, and the dock says so');
+      k.platform.mic.feed(cat(quiet(0.3), await clip('thanks'), quiet(1)), 16_000);
+      await soon(async () => (await k.events(['out.speak'])).length === 2, 5000);
+      assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => Boolean(e.data.voice)), [true, true]);
+      await soon(async () => k.agent.koeState === 'live' && !k.platform.mic.isOpen(), 10_000);
+    } finally {
+      go();
+      await k.done();
+    }
+  });
+}
 
 for (const [title, rests, state, half] of /** @type {const} */ ([
   ["the live model's rest ends while Classic listens", [['m-live', 1000]], 'text', 'koe'],

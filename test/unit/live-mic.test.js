@@ -1270,6 +1270,7 @@ test('talk radio whose pauses are just over the pause setting, every verdict lan
     // that bound, is given its own wait (fix 7): one piece later.
     assert.ok(sent && inAt - sent < 10_000, `went in ${inAt - sent} ms after Kokoro sent it`);
     assert.equal((await kokoroWakes(k, /non-stop sound/)).length, 1, 'Kokoro was woken once');
+    await soon(async () => (await lives(k, 'closed')).length === 1); // written just after it closes
     assert.deepEqual((await lives(k, 'closed')).map((e) => e.data.why), ['sleep'], 'she slept');
   } finally {
     await k.done();
