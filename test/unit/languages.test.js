@@ -252,6 +252,7 @@ test('CJK text is counted by character, not as one word: a sentence is not a sho
   assert.equal(strayLanguage('안녕', en), 'Korean');
   assert.equal(strayLanguage('안녕하세요!', en), 'Korean', 'Korean writes its words apart: a run of Hangul is one word');
   assert.equal(strayLanguage('좋은 아침이에요', en), 'Korean');
+  assert.equal(strayLanguage('지금 어디 있어요', en), '', 'three words');
   assert.equal(strayLanguage('오늘 저녁 어디서 먹을까요', en), '', 'a sentence');
   assert.equal(strayLanguage('ありがとうございます', en), '');
   assert.equal(strayLanguage('はい', en), 'Japanese');

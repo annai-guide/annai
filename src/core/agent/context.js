@@ -11,7 +11,8 @@ import { readAppSettings } from '../settings.js';
 import { languageSettings, languagesText, screensText, distancesText } from '../languages.js';
 import { lang, glossary } from '../l10n.js';
 import { blobJSON } from '../reach.js';
-import { fixedWords, timeUnsure, bookingRef, pieceOf, dayOfTime } from '../plan.js';
+import { planRows, rowWords, fixedWords, timeUnsure, pieceOf, PLAN_FILE, BOOKING_FILE } from '../plan.js';
+import { tripZoneOf } from '../trip-files.js';
 
 /**
  * The context, in the order that keeps provider caches warm (spec §6.3):
@@ -170,26 +171,29 @@ export async function planItems(ws, trip) {
 }
 
 /**
- * The next plan items, as TSV rows: start, title, constraint (fixedWords, with timeUnsure of the start it shows, from the booking the item stands for,
- * and a spot named as one), place, and piece: "yes" for an item that carries a piece annai says there by itself (plan ahead, §9), so she knows
- * where those words are (read the item). The next `limit` still to come, and whatever else is on a day they reach (dayOfTime), so no day she is
- * shown is cut: shown half of tomorrow, Opus 5.5 told it without the booked train. coming: how many are still to come, which the heading says
- * when it shows fewer (unsaid, she left a sixth item out).
+ * The now block's plan: the Itinerary's own rows still to come (planRows, in its zone), so it has what the traveller sees there: a stay's
+ * check-out, a ride's arrival and a booking no plan item stands for beside the items. As TSV rows: start, title (rowWords), constraint
+ * (fixedWords, with timeUnsure of the time it shows), place, and piece: "yes" for an item's own row when it carries a piece annai says there by
+ * itself (plan ahead, §9), so she knows where those words are (read the item). The next `limit`, and whatever else is on a day they reach, so no
+ * day she is shown is cut: shown half of tomorrow, Opus 5.5 told it without the booked train. coming: how many are still to come, which the
+ * heading says when it shows fewer (unsaid, she left a sixth row out); booked: one left out is a booking's own, which /trip/plan/ doesn't hold.
  * @param {import('../workspace.js').Workspace} ws @param {string | null} trip @param {number} now
- * @param {{ fallbackTz: string, limit?: number }} o fallbackTz: the zone for a time whose own zone annai doesn't know
+ * @param {{ fallbackTz: string, limit?: number }} o fallbackTz: the phone's zone, for a time whose own zone annai doesn't know in a trip with none
  */
 export async function nextPlanItems(ws, trip, now, { fallbackTz, limit = 5 }) {
-  if (!trip) return { rows: [], coming: 0 };
-  const coming = (await planItems(ws, trip)).filter((x) => x.at >= now);
-  const day = (/** @type {{ it: any }} */ x) => dayOfTime(x.it.start, fallbackTz);
-  const days = new Set(coming.slice(0, limit).map(day));
-  const rows = [];
-  for (const { it } of coming.filter((x, i) => i < limit || days.has(day(x)))) {
-    const ref = bookingRef(it.booking);
-    const booking = ref ? await ws.readJSON(trip, ref).catch(() => null) : null;
-    rows.push([it.start.at, it.title, fixedWords(it.fixed, { unsure: timeUnsure([it.start], booking, { fallbackTz }), kind: it.kind }), it.place?.name ?? '', pieceOf(it) ? 'yes' : '']);
-  }
-  return { rows, coming: coming.length };
+  if (!trip) return { rows: [], coming: 0, booked: false };
+  const zone = await tripZoneOf(ws, trip, fallbackTz);
+  const files = async (/** @type {string} */ dir, /** @type {RegExp} */ shape) => Promise.all((await ws.list(trip, dir)).filter((f) => shape.test(f.path))
+    .map(async (f) => ({ path: f.path, value: await ws.readJSON(trip, f.path).catch(() => null) })));
+  const items = (await files('/plan/', PLAN_FILE)).map((x) => ({ path: x.path, item: x.value }));
+  const bookings = (await files('/bookings/', BOOKING_FILE)).map((x) => ({ path: x.path, booking: x.value }));
+  const coming = planRows(items, bookings, { fallbackTz: zone }).filter((r) => r.at !== null && r.at >= now)
+    .sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at));
+  const days = new Set(coming.slice(0, limit).map((r) => r.day));
+  const shown = coming.filter((r, i) => i < limit || days.has(r.day));
+  const rows = shown.map((r) => [r.item.start.at, rowWords(r), fixedWords(r.item.fixed, { unsure: timeUnsure([r.item.start], r.booking, { fallbackTz: zone }), kind: r.item.kind }),
+    r.item.place?.name ?? '', r.from === 'item' && pieceOf(r.item) ? 'yes' : '']);
+  return { rows, coming: coming.length, booked: coming.some((r) => !shown.includes(r) && BOOKING_FILE.test(r.path)) };
 }
 
 /**
@@ -216,7 +220,7 @@ function localTime(now, timeZone) {
 
 /**
  * The now block (spec §6.3, item 4): sent last, never cached.
- * @param {{ now: number, timeZone: string, voice: string, online: boolean, reasons: string[], plan: { rows: string[][], coming: number } | null, place?: string, activity?: string, voiceWhy?: string, koe?: string, todo?: string | null }} c
+ * @param {{ now: number, timeZone: string, voice: string, online: boolean, reasons: string[], plan: { rows: string[][], coming: number, booked?: boolean } | null, place?: string, activity?: string, voiceWhy?: string, koe?: string, todo?: string | null }} c
  *   voiceWhy: why voice is on with its setting off (spec §10.5); plan null: no plan line (Koe's view has the plan); koe: Koe's state, for Kokoro;
  *   reasons: what woke her, or joined her turn, since her last request: none, no line (each is said once);
  *   todo: the trip's to-do list as written ('' for no file yet; null: it couldn't be read now), its "<" as <lt> so it can't end the block; not
@@ -232,7 +236,7 @@ export function nowBlock({ now, timeZone, voice, online, reasons, plan, place = 
     ...(koe ? [`koe: ${KOE[koe] ?? koe}`] : []),
     `connection: ${online ? 'online' : 'offline'}`,
     ...(reasons.length ? [`woke for: ${reasons.join('; ')}`] : []),
-    ...(plan === null ? [] : [plan.rows.length ? `next in the plan${plan.coming > plan.rows.length ? ` (${plan.rows.length} of ${plan.coming}; the rest in /trip/plan/)` : ''}:\n${tsv(['start', 'title', 'constraint', 'place', 'piece'], plan.rows)}` : 'next in the plan: nothing']),
+    ...(plan === null ? [] : [plan.rows.length ? `next in the plan${plan.coming > plan.rows.length ? ` (${plan.rows.length} of ${plan.coming}; the rest in /trip/plan/${plan.booked ? ' and /trip/bookings/' : ''})` : ''}:\n${tsv(['start', 'title', 'constraint', 'place', 'piece'], plan.rows)}` : 'next in the plan: nothing']),
     ...(list === undefined ? [] : [list === null ? `${TODO}: couldn't be read just now; read it before you change it` : list ? `${TODO}:\n${list}` : `${TODO}: nothing yet`]),
   ];
   /* en */ return `<now>\n${lines.join('\n')}\n</now>`;

@@ -1,6 +1,6 @@
 import { tsv } from '../tsv.js';
 import { escapeTags } from '../agent/blocks.js';
-import { planRows, fixedWords, timeUnsure, CARRIERS } from '../plan.js';
+import { planRows, rowWords, fixedWords, timeUnsure } from '../plan.js';
 import { checkWords } from '../bookings.js';
 
 /** Koe's compact view of the trip, in its tail; its words escaped. */
@@ -20,9 +20,6 @@ async function items(ws, trip, dir) {
   return out.filter((x) => x.value && typeof x.value === 'object');
 }
 
-/** What the end of something over several days is, as the Plan says it. */
-/* en */ const ENDS = /** @type {Record<string, string>} */ ({ lodging: 'Check out', car: 'Return', ...Object.fromEntries([...CARRIERS].map((k) => [k, 'Arrive'])) });
-
 /**
  * @param {{ ws: import('../workspace.js').Workspace, trip: string | null, now: number, timeZone: string, next: { when: string, text: string } | null }} c
  *   next: the next reminder of this conversation, if any: its time in the words Kokoro reads for it (dueWords), and what it says
@@ -41,7 +38,7 @@ export async function compactView({ ws, trip, now, timeZone, next }) {
     .sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at))
     .map((r) => {
       const end = r.from === 'item' ? at(r.item.end) : NaN;
-      const name = r.from === 'end' ? `${ENDS[r.set?.kind ?? ''] ?? 'Ends'} · ${r.item.title}` : r.item.title;
+      const name = r.from === 'end' ? rowWords(r) : r.item.title;
       const unsure = timeUnsure([r.item.start, r.item.end], r.booking, { fallbackTz: timeZone });
       return [local(/** @type {number} */ (r.at), timeZone), Number.isFinite(end) ? local(end, timeZone) : '', e(name), fixedWords(r.item.fixed, { unsure, kind: r.item.kind }), e(r.item.place?.name)];
     });

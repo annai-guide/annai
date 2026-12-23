@@ -51,9 +51,6 @@ export const fixedWords = (fixed, { unsure, kind }) => /* en */ [isSpot({ kind }
 /** A stored time as an instant: in its own zone when annai knows it, else the fallback's. @param {any} t @param {string} fallbackTz */
 const momentOf = (t, fallbackTz) => instantAt(t?.at, validZone(t?.tz) ? t.tz : fallbackTz);
 
-/** The day a stored time is on, where it is: in the zone momentOf reads it in, so as the Plan places it. @param {any} t @param {string} fallbackTz */
-export const dayOfTime = (t, fallbackTz) => dayIn(momentOf(t, fallbackTz), validZone(t?.tz) ? t.tz : fallbackTz);
-
 /**
  * Whether a time a plan row shows is one Shiori isn't sure of, as the screens mark it (checkOf): one of those times is the same moment as
  * its booking's start or end, and the booking marks that time (an old booking not confirmed marks every part it has). Only the times the row shows count: a sure check-in beside
@@ -382,6 +379,14 @@ export async function swapPlace(ws, scope, path, pick, opts) {
 export const CARRIERS = new Set(['flight', 'rail', 'ferry', 'bus', 'coach']);
 /** Whether a Plan row is of what carries the traveller: one with a place is its departure. A set's kind is planRows'. @param {PlanRow} r */
 export const carries = (r) => CARRIERS.has(r.set?.kind ?? kindOf(r.item, r.booking));
+/** A Plan row's name for a model: the Plan's own (ui/format.js rowName), in English ("Check out · Harbor Inn"). @param {PlanRow} r */
+export function rowWords(r) {
+  const { kind = '', part } = r.set ?? {};
+  /* en */ const word = part === 'end' ? (kind === 'lodging' ? 'Check out' : kind === 'car' ? 'Return' : CARRIERS.has(kind) ? 'Arrive' : 'Ends')
+    : part === 'start' ? (kind === 'lodging' ? 'Check in' : kind === 'car' ? 'Pick up' : '') : '';
+  const title = String(r.item.title ?? '');
+  return word ? `${word} · ${title}` : title;
+}
 /**
  * The rides a booking had no kind for before booking-next, so a booking of "other" takes one from a ride item linked to it. Kept for the
  * bookings already stored that way: Shiori writes a ride's own kind now, and nothing rewrites an old record (lessons.md, 2026-11-14:

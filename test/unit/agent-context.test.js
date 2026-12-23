@@ -232,7 +232,7 @@ test("the now block's plan: an item at its booking's time Shiori isn't sure of s
   assert.deepEqual(plan.rows.map((r) => [r[1], r[2]]), [['Check in', "can't be moved"], ['Check out', "can't be moved; not sure the time was read right"], ['Dinner', "can't be moved"]]);
 });
 
-test("the now block's plan shows an item's start alone: it is unsure only when the booking's start is, never for an unsure end it doesn't show (the review of booking-check, F1)", async () => {
+test("the now block's plan marks the time a row shows: a stay item's start is unsure only when the booking's start is, its check-out's row only when the end is (the review of booking-check, F1)", async () => {
   const { ws, trip } = await setup();
   const LA = 'America/Los_Angeles';
   const t = (/** @type {string} */ local) => ({ at: `${local}-08:00`, tz: LA });
@@ -243,7 +243,78 @@ test("the now block's plan shows an item's start alone: it is unsure only when t
   await ws.write(trip, '/plan/a.json', { id: 'a', title: 'Stay A', fixed: true, booking: '/trip/bookings/endmarked.json', start: t('2026-11-26T15:00:00'), end: t('2026-11-29T11:00:00') }, { author: 'user' });
   await ws.write(trip, '/plan/b.json', { id: 'b', title: 'Stay B', fixed: true, booking: '/trip/bookings/startmarked.json', start: t('2026-11-26T15:00:00'), end: t('2026-11-29T11:00:00') }, { author: 'user' });
   const plan = await nextPlanItems(ws, trip, Date.parse('2026-11-26T12:00:00-08:00'), { fallbackTz: LA });
-  assert.deepEqual(plan.rows.map((r) => [r[1], r[2]]), [['Stay A', "can't be moved"], ['Stay B', "can't be moved; not sure the time was read right"]]);
+  assert.deepEqual(plan.rows.map((r) => [r[1], r[2]]), [['Stay A', "can't be moved"], ['Stay B', "can't be moved; not sure the time was read right"],
+    ['Check out · endmarked Test Inn', "can't be moved; not sure the time was read right"], ['Check out · startmarked Test Inn', "can't be moved"]]);
+});
+
+/**
+ * A trip with these files (path → record) at this moment, as the now block's plan reads it: its rows and its part of the block.
+ * @param {Record<string, any>} files @param {{ now?: string, phone?: string, zones?: string[] }} [o]
+ */
+async function planWith(files, { now = '2026-11-26T12:00:00-08:00', phone = 'America/Los_Angeles', zones } = {}) {
+  const { ws, trip } = await setup();
+  if (zones) await ws.patch(trip, '/trip.json', { timezones: zones }, { author: 'user' });
+  for (const [path, value] of Object.entries(files)) await ws.write(trip, path, value, { author: 'user', ...(typeof value === 'string' ? { type: 'text/plain' } : {}) });
+  const plan = await nextPlanItems(ws, trip, Date.parse(now), { fallbackTz: phone });
+  const block = nowBlock({ now: Date.parse(now), timeZone: phone, voice: 'off', online: true, reasons: [], plan });
+  return { rows: plan.rows, words: block.slice(block.indexOf('next in the plan'), block.indexOf('\n</now>')) };
+}
+/** A booking of a made-up trip, confirmed: nothing of it to check. */
+const booked = (/** @type {string} */ id, /** @type {any} */ b) => ({ id, status: 'confirmed', source: `/files/${id}.pdf`, ...b });
+
+test("the now block's plan is the Itinerary's rows: a stay's check-in and check-out, an arrival, a car and a booking no item stands for, each named as the Itinerary names it, marked at its own time", async () => {
+  const { words } = await planWith({
+    '/bookings/inn.json': booked('inn', { kind: 'lodging', title: 'Harbor Inn', start: nov(26, 15), end: nov(27, 11), place: { name: 'Inn Road' } }),
+    '/bookings/train.json': booked('train', { kind: 'rail', title: 'Coast train', status: 'unverified', unsure: ['end'], start: nov(27, 12), end: nov(27, 15), place: { name: 'Test Station' } }),
+    '/bookings/car.json': booked('car', { kind: 'car', title: 'Test Car', start: nov(27, 16), end: nov(29, 10) }),
+    '/plan/fest.json': { id: 'fest', title: 'Fest', kind: 'event', fixed: true, start: nov(26, 18), end: nov(27, 17), place: { name: 'Field' }, piece: 'Look for the blue tent.' },
+    // Not the Itinerary's: a file below the plan's folder, and one that can't be read.
+    '/plan/old/walk.json': { id: 'walk', title: 'Old walk', fixed: false, start: nov(26, 13) },
+    '/plan/broken.json': '{',
+  });
+  // The check-out and the booked train are what she told tomorrow without (2026-12-22); an arrival has no place; the piece is the item's own row's.
+  // The car's return is two days on, a booking's row, so the rest is in both folders.
+  assert.equal(words, [
+    'next in the plan (7 of 8; the rest in /trip/plan/ and /trip/bookings/):',
+    'start\ttitle\tconstraint\tplace\tpiece',
+    '2026-11-26T15:00:00-08:00\tCheck in · Harbor Inn\t\tInn Road\t',
+    "2026-11-26T18:00:00-08:00\tFest\tcan't be moved\tField\tyes",
+    '2026-11-27T11:00:00-08:00\tCheck out · Harbor Inn\t\tInn Road\t',
+    '2026-11-27T12:00:00-08:00\tCoast train\t\tTest Station\t',
+    '2026-11-27T15:00:00-08:00\tArrive · Coast train\tnot sure the time was read right\t\t',
+    '2026-11-27T16:00:00-08:00\tPick up · Test Car\t\t\t',
+    "2026-11-27T17:00:00-08:00\tEnds · Fest\tcan't be moved\tField\t",
+  ].join('\n'));
+  const { rows } = await planWith({ '/bookings/car.json': booked('car', { kind: 'car', title: 'Test Car', start: nov(27, 16), end: nov(29, 10) }) });
+  assert.deepEqual(rows.map((r) => r[1]), ['Pick up · Test Car', 'Return · Test Car']);
+});
+
+test("the now block's plan: when what is left out is plan items alone, the heading says where they are and not the bookings", async () => {
+  const items = Object.fromEntries([nov(26, 14), nov(26, 15), nov(27, 8), nov(27, 9), nov(28, 9)].map((start, n) => [`/plan/i${n}.json`, { id: `i${n}`, title: `Item ${n}`, fixed: false, start }]));
+  const { words } = await planWith({ ...items, '/bookings/t.json': booked('t', { kind: 'event', title: 'Show', start: nov(26, 13) }) });
+  assert.equal(words.split('\n')[0], 'next in the plan (5 of 6; the rest in /trip/plan/):');
+});
+
+test("the now block's plan: a time whose own zone annai doesn't know is read in the trip's first zone, then the phone's, as the Itinerary reads it", async () => {
+  // Thursday 17:00 in Los Angeles, Friday 10:00 in Tokyo; five items on Friday there, 11:00 to 15:00.
+  const tokyo = (/** @type {number} */ hour) => ({ at: `2026-11-27T${hour}:00:00+09:00`, tz: 'Asia/Tokyo' });
+  const files = /** @type {Record<string, any>} */ (Object.fromEntries([11, 12, 13, 14, 15].map((h, n) => [`/plan/i${n}.json`, { id: `i${n}`, title: `Item ${n}`, fixed: false, start: tokyo(h) }])));
+  // A zone annai doesn't know: 16:00Z on the 27th is the 28th in Tokyo (in Los Angeles the 27th, a day shown). No offset and no zone: 09:00 has
+  // passed in Tokyo (in Los Angeles it is Saturday 02:00 there, still to come). The last file's type skips the format check, as a restore does.
+  files['/plan/i5.json'] = { id: 'i5', title: 'Item 5', fixed: false, start: { at: '2026-11-27T16:00:00+00:00', tz: 'Mars/Olympus' } };
+  files['/plan/i6.json'] = JSON.stringify({ id: 'i6', title: 'Item 6', fixed: false, start: { at: '2026-11-27T09:00:00' } });
+  const of = { words: 'next in the plan (5 of 6; the rest in /trip/plan/):', shown: [0, 1, 2, 3, 4] };
+  for (const o of [{ zones: ['Asia/Tokyo'], phone: 'America/Los_Angeles' }, { phone: 'Asia/Tokyo' }]) {
+    const { rows, words } = await planWith(files, { now: '2026-11-27T10:00:00+09:00', ...o });
+    assert.deepEqual({ words: words.split('\n')[0], shown: rows.map((r) => Number(String(r[1]).slice(5))) }, of, JSON.stringify(o));
+  }
+});
+
+test("the now block's plan: with no trip open, or nothing still to come, it says nothing", async () => {
+  const { ws } = await setup();
+  const plan = await nextPlanItems(ws, null, 0, { fallbackTz: 'UTC' });
+  assert.match(nowBlock({ now: 0, timeZone: 'UTC', voice: 'off', online: true, reasons: [], plan }), /\nnext in the plan: nothing\n/);
+  assert.equal((await planWith({ '/plan/past.json': { id: 'past', title: 'Past', fixed: false, start: nov(25, 9) } })).words, 'next in the plan: nothing');
 });
 
 test('warmth: warm within the lifetime of the same prefix; cold after it, or for another prefix', async () => {

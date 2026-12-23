@@ -134,12 +134,13 @@ test("\"can't be moved\" in Koe's view only for a plan item stored as fixed: a h
   assert.match(view, /\n2026-11-26 13:00\t\tMuseum ticket\tcan't be moved\t\n2026-11-26 16:00\t\tEnds · Hut trek\t\tTest Hut\n2026-11-27 11:00\t\tCheck out · Test Harbor Hotel\t\t\n2026-11-27 18:00\t\tEnds · Festival pass\tcan't be moved\t\n/);
 });
 
-test("Kokoro's next in the plan and the wakes say \"can't be moved\" of a fixed ticket only: a hotel with no plan item and a flexible trek's three watches (off plan, arrived, its end) say nothing of it", async () => {
+test("Kokoro's next in the plan and the wakes say \"can't be moved\" only of what was said fixed: a hotel with no plan item and a flexible trek's end and three watches (off plan, arrived, its end) say nothing of it", async () => {
   const k = await agentKit([[{ text: '' }]], { open: true });
   const hotel = { id: 'hotel', kind: 'lodging', status: 'unverified', source: '/files/h.pdf', title: 'Test Harbor Hotel', unsure: [], start: at('2026-11-26T15:00:00'), end: at('2026-11-27T11:00:00') };
   await k.ws.write(k.trip, '/bookings/hotel.json', hotel, { author: 'user' });
   for (const [id, item] of Object.entries(PLAN_ITEMS)) await k.ws.write(k.trip, `/plan/${id}.json`, item, { author: 'user' });
-  assert.deepEqual((await nextPlanItems(k.ws, k.trip, now, { fallbackTz: LA })).rows.map((r) => [r[1], r[2]]), [['Museum ticket', "can't be moved"]]);
+  assert.deepEqual((await nextPlanItems(k.ws, k.trip, now, { fallbackTz: LA })).rows.map((r) => [r[1], r[2]]),
+    [['Museum ticket', "can't be moved"], ['Check in · Test Harbor Hotel', ''], ['Ends · Hut trek', ''], ['Check out · Test Harbor Hotel', ''], ['Ends · Festival pass', "can't be moved"]]);
   const watches = planWatches(Object.entries(PLAN_ITEMS).map(([id, item]) => ({ path: `/plan/${id}.json`, item })), new Map([['/bookings/hotel.json', hotel]]), { fallbackTz: LA });
   // The trek's three: off plan, arrived, and its end (plan ahead, part 2: an item with a place and an end); each carries its own fixed, false.
   assert.deepEqual(watches.map((w) => [w.id, w.when.fixed]), [['plan:trek:off-plan', false], ['plan:trek:arrived', false], ['plan:trek:ended', false], ['plan:festival:coming-up', true], ['plan:ticket:coming-up', true], ['plan:linger', undefined]]);
