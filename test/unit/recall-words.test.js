@@ -414,9 +414,10 @@ test("a card's place in Japanese or Chinese is found by its name and its address
   for (const q of ['断桥', '北山路']) assert.match(await recall(q), /Shiori showed: 午后 — 西湖断桥 — 杭州市西湖区北山路$/m, q);
 });
 
-test('a card with only a booking is not an empty line: it is written as its path, and found by it', async () => {
-  const { recall } = await talk([['user: Add it.', 'card: {"booking":"/trip/bookings/whale-tour.json"}'], ...chatter(3)]);
-  assert.match(await recall('whale'), /Shiori showed: \/trip\/bookings\/whale-tour\.json$/m);
+test('a card with only a booking or a photo is not an empty line: it is written as its path, and found by it', async () => {
+  const { recall } = await talk([['user: Add it.', 'card: {"booking":"/trip/bookings/whale-tour.json"}'], ...chatter(3), ['user: That one.', 'card: {"image":"/trip/photos/otter.webp"}']]);
+  assert.match(await recall('whale'), /Shiori showed: \/trip\/bookings\/whale-tour\.json\n/);
+  assert.match(await recall('otter'), /Shiori showed: \/trip\/photos\/otter\.webp$/m);
 });
 
 test("a card's buttons are found by their words, which stand in no title or text, and are shown with them: a link with its address, the choices", async () => {
