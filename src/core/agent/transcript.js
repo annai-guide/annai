@@ -236,8 +236,9 @@ export class Transcript {
       this.#joined();
     } else if (e.type === 'msg.user') {
       // A message that answered an ask or a wait is already in that tool's result. One Shiori reads none of Koe's results, so a line typed to Koe is a line of
-      // its own there: a page just opened reads by her rules until Koe's are known (the plugins start), and would not take it up.
-      if (texts.text && !(d.answer && ((this.half === 'one' && !d.split) || this.#calls.has(d.answer)))) {
+      // its own there: a page just opened reads by her rules until Koe's are known (the plugins start), and would not take it up. She tells Koe's by their mark
+      // (`split`), not by the call's id, which a provider that sends none gives to a call of hers too.
+      if (texts.text && !(d.answer && (this.half === 'one' ? !d.split : this.#calls.has(d.answer)))) {
         // Koe reads typed words marked; one half's plain lines are the typed ones, as its instructions say.
         /* en */ const said = koe ? koeLine(d, texts.text, { files: false }) : d.claim ? claimLine(texts.text) : d.meanwhile ? `[meanwhile, the user wrote] ${texts.text}` : texts.text;
         this.#line([...(said ? /** @type {Part[]} */ ([{ type: 'text', text: said }]) : []), ...this.#pictures(d, r), ...this.#handed(d)]);

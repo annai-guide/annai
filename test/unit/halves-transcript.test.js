@@ -433,6 +433,17 @@ test("one Shiori: an error ending a turn of Kokoro's (no model, a budget) settle
   assert.equal((await Transcript.load(store, SCOPE, { half: 'one' })).unanswered, true);
 });
 
+test("one Shiori reads a line that answered Koe's wait as a line of its own, also where a call of hers has that id, as with a provider that sends none", async () => {
+  const store = createMemoryStore();
+  await modelTrace(store, SCOPE).turn(turnInfo(TALK_TAG, 'w1'), '', '', [{ type: 'tool_call', id: 'call_0', name: 'list', input: {} }]);
+  await record(store, SCOPE, { type: 'tool.result', actor: 'system', data: { id: 'call_0', name: 'list', ok: true, half: 'kokoro' }, texts: [['content', 'Nothing there.']] });
+  await record(store, SCOPE, { type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true, answer: 'call_0' }, texts: [['text', 'And the museum?']] });
+  const one = await Transcript.load(store, SCOPE, { half: 'one' });
+  assert.equal(one.messages.at(-1)?.parts.at(-1)?.type, 'text');
+  assert.match(JSON.stringify(one.messages.at(-1)), /And the museum\?/);
+  assert.equal(one.unanswered, true);
+});
+
 test('an error settles of the typed lines only what its failed request held (`to`): a later one stays owed, for each reader; a record without it, as older ones are, settles them all', async () => {
   for (const [what, owed] of /** @type {const} */ ([['written since', true], ['held', false], ['no `to`', false]])) {
     for (const [half, readers] of /** @type {const} */ ([['kokoro', ['kokoro', 'one']], ['koe', ['koe']]])) {
