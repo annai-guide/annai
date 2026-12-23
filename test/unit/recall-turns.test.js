@@ -152,7 +152,7 @@ test('live: a card, something else between, and a late tap: the tap and what she
   }
 });
 
-test('live: two cards in a row are whole from either end', async (t) => {
+test('live: two cards in a row: searched from the question or from the booking, both taps and the booking are there', async (t) => {
   const k = await liveKit([live('Which one?', DINNER), live('And when?', { question: 'What time?', options: ['Six', 'Eight'] }), live(BOOKED), live('ok')]);
   t.after(() => k.done());
   k.agent.send('Where should we have dinner?');
@@ -166,7 +166,7 @@ test('live: two cards in a row are whole from either end', async (t) => {
 });
 
 test('her card in a live session, where the tap comes as a turn of its own: it stays with the question', async (t) => {
-  const k = await liveKit([{ said: 'Which one?', audio: tone(0.2), tool: { name: 'ask', args: DINNER } }, { said: BOOKED, audio: tone(0.2) }, { said: 'ok', audio: tone(0.1) }]);
+  const k = await liveKit([{ said: 'Which one?', audio: tone(0.2), tool: { name: 'ask', args: DINNER } }, { said: BOOKED, audio: tone(0.2) }, { said: 'ok', audio: tone(0.1) }, { said: 'By the door.', audio: tone(0.1) }]);
   t.after(() => k.done());
   k.agent.send('Where should we have dinner?');
   await soon(async () => (await k.events(['out.ask'])).length === 1);
@@ -175,6 +175,9 @@ test('her card in a live session, where the tap comes as a turn of its own: it s
   await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === BOOKED));
   k.agent.send('And where do we park?');
   await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'ok'));
+  await idleAtOnce(k);
+  k.agent.send('And the toilets?');
+  await said(k, 'By the door');
   const out = await after(k, 'dinner');
   assert.match(out, /Pizza in Forks\)\n#\d+ Shiori said: Which one\?\n#\d+ user: Pizza in Forks\n#\d+ Shiori said: Done, a table for four/);
   assert.match(out, /a table for four at eight, under your name\.\n#\d+ user: And where do we park\?\n#\d+ Shiori said: ok$/, 'two of their turns behind it, no more');
@@ -248,4 +251,36 @@ test('a restart: her answer in the restart turn stays with the question, and unt
   assert.match(await after(k, 'parking garage'), /parking garage\?\n#\d+ \[annai\] annai restarted[^\n]*\n#\d+ Shiori said: It is open until midnight\./);
   const never = await reopened('What did I say about my sunglasses?', [calls(['recall', { query: 'sunglasses' }]), say('ok')]);
   assert.match(await inTurn(never), /^Nothing found/);
+});
+
+const SEAT = { kind: /** @type {const} */ ('trigger'), text: 'Seat watch: a seat is free at five', fallbacks: [{ watch: 'seat', text: 'Seat free at five' }] };
+test('what she did in a turn of her own right after the found line is there when they ask', async (t) => {
+  useClock(t);
+  const k = await agentKit([[say('I will watch it.'), say('One came free; I took the five o\'clock one.'), say('ok'), say('ok')]]);
+  k.agent.send('Get us on the ferry if a seat opens.');
+  await idleAtOnce(k);
+  await k.agent.wake(SEAT);
+  await idleAtOnce(k);
+  assert.match(await after(k, 'ferry'), /I will watch it\.\n#\d+ Shiori said: One came free; I took the five o'clock one\.$/);
+});
+
+test('a yes typed while she works on a reminder is theirs: it is behind the offer though another reminder follows', async (t) => {
+  useClock(t);
+  /** @type {any} */
+  let k;
+  let n = 0;
+  k = await agentKit([[say('Shall I book the ferry at three?'), calls(['speak', { text: 'Your train leaves in twenty minutes.' }], ['list', { path: '/trip/' }]), say(FULL), say('The lighthouse is on your left.'), say('Any time.'), say('ok')]], {
+    // The second call is the reminder's: they type while it is under way.
+    hold: async () => { if (++n === 2) k.agent.send('yes'); },
+  });
+  k.agent.send('We want to cross tomorrow afternoon.');
+  await idleAtOnce(k);
+  await k.agent.wake({ kind: 'trigger', text: 'Train in 20 minutes', fallbacks: [] });
+  await idleAtOnce(k);
+  await k.agent.wake({ kind: 'trigger', text: 'You are near the lighthouse', fallbacks: [] });
+  await idleAtOnce(k);
+  k.agent.send('Thanks!');
+  await idleAtOnce(k);
+  assert.ok((await k.events(['msg.user'])).some((/** @type {any} */ e) => e.data.meanwhile), 'typed while she works');
+  assert.match(await after(k, 'ferry'), /ferry at three\?\n(?:#\d+ .*\n)*?#\d+ user: yes\n#\d+ Shiori said: That boat is full; I booked the five o'clock one instead\./);
 });

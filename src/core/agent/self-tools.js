@@ -219,11 +219,14 @@ async function recall(agent, i, half = 'kokoro') {
     /* en */ if (!best.length) return `Nothing found for "${i.query}": it may have been said in other words. Try another word, or ${half === 'koe' ? 'ask Kokoro' : 'from and to with no words'}, before you say it was never said.`;
     const missing = sought.filter((_, n) => !all.some((h) => h[n])).map((w) => `"${w}"`);
     /* en */ if (missing.length) note = `No line has ${missing.join(', ')}; it may have been said in other words.`;
-    // Each with what was said right before it (their turn, and one of annai's own since) and in their next two, no line twice: a "yes" needs its offer, an offer
-    // what came of it. Two: in kept real logs they answered in the next (8 of 8); a tap after other words is one later.
-    const turn = (/** @type {number} */ n, /** @type {number} */ step) => { do n += step; while (places[n] && !talks(places[n][0])); return n; };
+    // Each of the best twenty comes with their turn before and their next two, and with the turn right before each of theirs, whoever's: a "yes" tells nothing
+    // without the offer it answers (annai may have made it unasked), nor the offer without what came of it. Their turn holds a line of theirs, one said while
+    // a turn of annai's own runs too. One before: searched by what came of it, the offer is there. Two after: in kept real logs they answered in the next
+    // (8 of 8); a tap after other words is one later. Twenty: with every place, the turns pushed lines that hold the words off the first page. Of a turn beside,
+    // only what was said, and no line twice.
+    const turn = (/** @type {number} */ n, /** @type {number} */ step) => { do n += step; while (places[n] && !places[n].some(talks)); return n; };
     const given = new Set();
-    picked = best.map(({ at }) => [turn(at, -1), at - 1, at, turn(at, 1), turn(turn(at, 1), 1)]
+    picked = best.map(({ at }, k) => (k < 20 ? [turn(at, -1), ...[at, turn(at, 1), turn(turn(at, 1), 1)].flatMap((n) => [n - 1, n])] : [at])
       .flatMap((n) => (picked[n] ?? []).filter((l) => (n === at || /^#\d+ (user|Shiori)/.test(l)) && !given.has(l) && given.add(l))));
   }
   const text = [note, ...picked.map((ls) => ls.join('\n'))].filter(Boolean).join('\n\n');
