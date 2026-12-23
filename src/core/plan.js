@@ -41,12 +41,13 @@ export const BOOKING_FILE = /^\/bookings\/[^/]+\.json$/;
  * A plan row's constraint, as every view shows a model it beside the row: what `fixed` means, not the field's name, which she translated
  * and said (「(固定)」, Sonnet and Koe, 2026-11-14). A flexible item gets no words: given "can be moved", she said so unasked (the user's
  * pick, 2026-11-14: only say what can't move). A time Shiori isn't sure of says so, beside "can't be moved" or alone. Only a plan item
- * Shiori stored as fixed can't be moved (planRows): a booking's own rows say nothing of it (asked a hotel's check-out with nothing marked,
- * Koe said it couldn't be moved and Kokoro corrected her; the user's answer, 2026-11-15: only what was said fixed). The stored field keeps
- * its name. A spot (isSpot) says it is one, so neither half reads a place passed on the road as a stop (plan ahead, §9).
+ * Shiori stored as fixed can't be moved (planRows): a booking's own rows don't say it (asked a hotel's check-out with nothing marked,
+ * Koe said it couldn't be moved and Kokoro corrected her; the user's answer, 2026-11-15: only what was said fixed). Nobody said (null) is
+ * "booked", not the empty words of a flexible item: given those, Opus 5.5 told the traveller a hotel's check-out could be moved (2026-12-22).
+ * The stored field keeps its name. A spot (isSpot) says it is one, so neither half reads a place passed on the road as a stop (plan ahead, §9).
  * @param {unknown} fixed @param {{ unsure: boolean, kind?: unknown }} o unsure: timeUnsure's, for the row's item; kind: the item's own
  */
-export const fixedWords = (fixed, { unsure, kind }) => /* en */ [isSpot({ kind }) ? 'spot, passed on the road' : '', fixed ? "can't be moved" : '', unsure ? 'not sure the time was read right' : ''].filter(Boolean).join('; ');
+export const fixedWords = (fixed, { unsure, kind }) => /* en */ [isSpot({ kind }) ? 'spot, passed on the road' : '', fixed ? "can't be moved" : fixed === null ? 'booked' : '', unsure ? 'not sure the time was read right' : ''].filter(Boolean).join('; ');
 
 /** A stored time as an instant: in its own zone when annai knows it, else the fallback's. @param {any} t @param {string} fallbackTz */
 const momentOf = (t, fallbackTz) => instantAt(t?.at, validZone(t?.tz) ? t.tz : fallbackTz);
@@ -379,6 +380,13 @@ export async function swapPlace(ws, scope, path, pick, opts) {
 export const CARRIERS = new Set(['flight', 'rail', 'ferry', 'bus', 'coach']);
 /** Whether a Plan row is of what carries the traveller: one with a place is its departure. A set's kind is planRows'. @param {PlanRow} r */
 export const carries = (r) => CARRIERS.has(r.set?.kind ?? kindOf(r.item, r.booking));
+/** A row's name for a model: ui/format.js rowName's, in English. @param {PlanRow} r */
+export function rowWords(r) {
+  const { kind = '', part } = r.set ?? {};
+  /* en */ const word = part === 'end' ? (kind === 'lodging' ? 'Check out' : kind === 'car' ? 'Return' : CARRIERS.has(kind) ? 'Arrive' : 'Ends')
+    : part === 'start' ? (kind === 'lodging' ? 'Check in' : kind === 'car' ? 'Pick up' : '') : '';
+  return `${word && `${word} · `}${r.item.title ?? ''}`;
+}
 /**
  * The rides a booking had no kind for before booking-next, so a booking of "other" takes one from a ride item linked to it. Kept for the
  * bookings already stored that way: Shiori writes a ride's own kind now, and nothing rewrites an old record (lessons.md, 2026-11-14:

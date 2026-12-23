@@ -502,14 +502,14 @@ d4j0a5	ok	Photo {0}	照片 {0}	src/core/after/replay.js:134	{0} = e.path.split('
 bo3wjk	ok	Shiori stopped: today's budget is spent	Shiori 已停止：今天的花费已达上限	src/core/agent/budgets.js:135	
 1o4yqf3	ok	She took the {0} steps a wake may take (Settings → Shiori → How often she acts on her own). Ask her to go on if you want more.	这次唤醒最多可以做 {0} 步（设置 → Shiori → 她主动行动的频率），她已经做完了。想让她继续，告诉她就行。	src/core/agent/budgets.js:139	{0} = num(over.steps); Note: "Ask her to go on" is the verb (告诉她), not the glossary's Ask, Safari's 询问 choice; the setting's path as the screens name it.
 67wvld	ok	Shiori stopped: step limit	Shiori 已停止：步数已达上限	src/core/agent/budgets.js:139	
-8ex9ib	draft	Thinking…	思考中…	src/core/agent/halves.js:463	
-1vskjkw	ok	Live is resting; Koe · Chat is answering	实时语音暂停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:677	
-yvabm6	ok	Koe's live voice couldn't start	Koe 的实时语音无法启动	src/core/agent/halves.js:781	Note: "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
-13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暂时由 Shiori 直接回答。原因见“记录”中的“模型”；Koe 几分钟后会自动重试。	src/core/agent/halves.js:787	Note: Models is the Trace's Kind filter, as it is named there.
-bzrasi	ok	Shiori answers as one half for now	Shiori 暂时独自回答	src/core/agent/halves.js:1003	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
-o0lfar	ok	annai couldn't pass your message to Koe: {0}	无法把消息转给 Koe：{0}	src/core/agent/halves.js:1003	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-9vjc08	ok	Tap to try again.	请轻点重试。	src/core/agent/halves.js:1146	
-13548dd	ok	That conversation didn't open	没能打开那段对话	src/core/agent/halves.js:1386	Note: 对话 as the glossary's Conversation.
+8ex9ib	draft	Thinking…	思考中…	src/core/agent/halves.js:468	
+1vskjkw	ok	Live is resting; Koe · Chat is answering	实时语音暂停中，改由 Koe · 聊天 回答	src/core/agent/halves.js:682	
+yvabm6	ok	Koe's live voice couldn't start	Koe 的实时语音无法启动	src/core/agent/halves.js:786	Note: "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
+13gz10	ok	Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.	暂时由 Shiori 直接回答。原因见“记录”中的“模型”；Koe 几分钟后会自动重试。	src/core/agent/halves.js:792	Note: Models is the Trace's Kind filter, as it is named there.
+bzrasi	ok	Shiori answers as one half for now	Shiori 暂时独自回答	src/core/agent/halves.js:1008	Note: "as one half": Shiori answers alone, not as Koe and Kokoro.
+o0lfar	ok	annai couldn't pass your message to Koe: {0}	无法把消息转给 Koe：{0}	src/core/agent/halves.js:1008	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+9vjc08	ok	Tap to try again.	请轻点重试。	src/core/agent/halves.js:1151	
+13548dd	ok	That conversation didn't open	没能打开那段对话	src/core/agent/halves.js:1391	Note: 对话 as the glossary's Conversation.
 15junxn	ok	One moment…	请稍候…	src/core/agent/loop.js:164	Note: the dock's words between the user's tap and Listening (Shiori getting ready to hear them).
 1dhsqvv	ok	Tap to talk	轻点说话	src/core/agent/loop.js:164	
 1ldobgc	ok	Tap to interrupt	轻点打断	src/core/agent/loop.js:164	
@@ -532,41 +532,41 @@ x10s30	ok	Shiori couldn't summarize the conversation	Shiori 无法总结对话	s
 1ds0zov	ok	Reminder	提醒	src/core/agent/loop.js:2347	
 1szzjml	ok	Shiori's answer	Shiori 的回答	src/core/agent/loop.js:2347	
 h9wcnp	ok	Prepared by Shiori	Shiori 预先准备的讲解	src/core/agent/loop.js:2347	Note: the title of the card of a piece Shiori wrote ahead, which annai says by itself at a stop or a spot (plan ahead); one title for every piece, so a drive's cards stack.
-e7liir	ok	Something for Shiori wasn't saved	给 Shiori 的内容没能保存	src/core/agent/loop.js:2514	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Topic first, as the Chinese reads it: what was meant for Shiori, then 没能保存 (as 没能打开那段对话).
-nxpady	ok	The message went without it.	消息已发出，但不含这张照片。	src/core/agent/loop.js:2541	
-sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2541	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
-ssozn1	ok	A photo wasn't sent to Shiori	有一张照片没有发给 Shiori	src/core/agent/loop.js:2541	
-311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 刚才的事还没做完，你回来后她会接着做。	src/core/agent/loop.js:2641	
-1b4988h	ok	She called the same tool three times with the same result, so this turn ended. Ask again in other words.	她三次调用同一个工具，结果都一样，所以这一轮结束了。请换个说法再问。	src/core/agent/loop.js:3073	Note: "Ask again" is the verb (再问), not the glossary's Ask, Safari's 询问 choice.
-pydksy	ok	Shiori stopped repeating herself	Shiori 停止了重复操作	src/core/agent/loop.js:3073	
-1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什么也没对你说就结束了。	src/core/agent/loop.js:3118	
-2bgbpn	ok	Shiori didn't answer	Shiori 没有回答	src/core/agent/loop.js:3122	
-1mjdfzn	ok	Shiori can't reach her model	Shiori 无法连接到模型	src/core/agent/loop.js:3212	
-12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	这个模型只接受 {0} 格式的照片，但这个浏览器无法生成。可以在设置 → 模型中换一个模型。	src/core/agent/loop.js:3273	{0} = names
-plw9ns	draft	a PDF without a name	一份没有名称的 PDF	src/core/agent/loop.js:3342	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
-pw7lmw#other	draft	She goes on without them until the conversation is next summarized or started fresh.	在下次总结对话或重新开始之前，Shiori 会略过该 PDF，继续对话。	src/core/agent/loop.js:3343	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 该 PDF names the PDFs of the sentence before.
-z09dhs	draft	The models refused a request that held {0}.	模型拒绝了包含 {0} 的请求。	src/core/agent/loop.js:3343	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
-ib7y1w	draft	To show her a page, send it as a photo.	如果想让她看其中某一页，请把那一页作为照片发送。	src/core/agent/loop.js:3344	
-qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	Shiori 的模型拒绝了含 PDF 的请求	src/core/agent/loop.js:3345	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
-1uhz9dg	ok	Shiori couldn't send the photo	Shiori 无法发送照片	src/core/agent/loop.js:3352	
-19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	这个浏览器要轻点一下才能播放声音。她说的话在对话里。	src/core/agent/loop.js:4075	
-1h2ina6	ok	Shiori couldn't speak aloud	Shiori 无法朗读	src/core/agent/loop.js:4076	
-1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	设置 → 模型 → 朗读中的声音都无法使用，原因见“记录”。她说的话在对话里。	src/core/agent/loop.js:4076	
-1r1dhd7	ok	Shiori can't hear you yet	Shiori 还听不到你	src/core/agent/loop.js:4282	
-8wd0xv	ok	Listening stopped	聆听已停止	src/core/agent/loop.js:4543	
-43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4807	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-1kuidu6#other	ok	at most # pixels on a side	每边最多 # 像素	src/core/agent/loop.js:4808	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
-1u7e776#other	ok	at most # photos at a time	一次最多 # 张照片	src/core/agent/loop.js:4809	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
-5a8qix	ok	only {0}	仅限 {0}	src/core/agent/loop.js:4810	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
-1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片（它的要求：{0}），也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4811	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
-8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片，也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4812	
-vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	对话太长，整理之前她的模型处理不了。请在设置 → 模型中检查模型，或稍后再试。	src/core/agent/loop.js:4822	
-16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:4830	
-1sxm1ou	ok	Something went wrong: {0}	出了点问题：{0}	src/core/agent/loop.js:4830	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
-1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	插件 {0} 唤醒她的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:4840	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
-1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:4841	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
-1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你添加的文件唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:4842	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
-pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被唤醒的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:4843	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
+e7liir	ok	Something for Shiori wasn't saved	给 Shiori 的内容没能保存	src/core/agent/loop.js:2515	Note: a card's title: something annai keeps for Shiori (a line or files for a conversation that isn't open, a tap a Stop stopped, a reminder's record) couldn't be saved; on a full phone it is the storage card's first sentence. Topic first, as the Chinese reads it: what was meant for Shiori, then 没能保存 (as 没能打开那段对话).
+nxpady	ok	The message went without it.	消息已发出，但不含这张照片。	src/core/agent/loop.js:2542	
+sp1muy	ok	{0}: {1}	{0}：{1}	src/core/agent/loop.js:2542	{0} = p.path; {1} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e)); Note: A label, then what it is: a reminder's title and words, or the stamps' count and their places.
+ssozn1	ok	A photo wasn't sent to Shiori	有一张照片没有发给 Shiori	src/core/agent/loop.js:2542	
+311xl2	ok	Shiori was in the middle of something. She picks it up when you come back.	Shiori 刚才的事还没做完，你回来后她会接着做。	src/core/agent/loop.js:2642	
+1b4988h	ok	She called the same tool three times with the same result, so this turn ended. Ask again in other words.	她三次调用同一个工具，结果都一样，所以这一轮结束了。请换个说法再问。	src/core/agent/loop.js:3074	Note: "Ask again" is the verb (再问), not the glossary's Ask, Safari's 询问 choice.
+pydksy	ok	Shiori stopped repeating herself	Shiori 停止了重复操作	src/core/agent/loop.js:3074	
+1nvuxc8	ok	Her model finished without saying anything to you.	她的模型什么也没对你说就结束了。	src/core/agent/loop.js:3119	
+2bgbpn	ok	Shiori didn't answer	Shiori 没有回答	src/core/agent/loop.js:3123	
+1mjdfzn	ok	Shiori can't reach her model	Shiori 无法连接到模型	src/core/agent/loop.js:3213	
+12qfj9m	ok	This model takes photos only as {0}, which this browser can't make. Try another model in Settings → Models.	这个模型只接受 {0} 格式的照片，但这个浏览器无法生成。可以在设置 → 模型中换一个模型。	src/core/agent/loop.js:3274	{0} = names
+plw9ns	draft	a PDF without a name	一份没有名称的 PDF	src/core/agent/loop.js:3343	Note: a PDF with neither a name nor a path, named on the card in its list (a trip's files have names, so rare).
+pw7lmw#other	draft	She goes on without them until the conversation is next summarized or started fresh.	在下次总结对话或重新开始之前，Shiori 会略过该 PDF，继续对话。	src/core/agent/loop.js:3344	plural; # = n; English: "She goes on without it until the conversation is next summarized or started fresh." (one), "She goes on without them until the conversation is next summarized or started fresh." (other); Note: one text for one PDF and for several (zh has one form): 该 PDF names the PDFs of the sentence before.
+z09dhs	draft	The models refused a request that held {0}.	模型拒绝了包含 {0} 的请求。	src/core/agent/loop.js:3344	{0} = list(files); Note: on that card; {0} is the PDFs' file names as a list (manual.pdf, ticket.pdf). The models refused the request, not each file: it is said of the request.
+ib7y1w	draft	To show her a page, send it as a photo.	如果想让她看其中某一页，请把那一页作为照片发送。	src/core/agent/loop.js:3345	
+qz6v7v#other	draft	Shiori's models refused a request with PDFs in it	Shiori 的模型拒绝了含 PDF 的请求	src/core/agent/loop.js:3346	plural; # = n; English: "Shiori's models refused a request with a PDF in it" (one), "Shiori's models refused a request with PDFs in it" (other); Note: a card's title: the models refused a request that held PDFs, so Shiori goes without them until the next summary or Start fresh. One text for one PDF and for several.
+1uhz9dg	ok	Shiori couldn't send the photo	Shiori 无法发送照片	src/core/agent/loop.js:3353	
+19tfckg	ok	This browser plays sound only after a tap. Her words are in the conversation.	这个浏览器要轻点一下才能播放声音。她说的话在对话里。	src/core/agent/loop.js:4076	
+1h2ina6	ok	Shiori couldn't speak aloud	Shiori 无法朗读	src/core/agent/loop.js:4077	
+1mfe42u	ok	No voice in Settings → Models → Speech out worked; the Trace says why. Her words are in the conversation.	设置 → 模型 → 朗读中的声音都无法使用，原因见“记录”。她说的话在对话里。	src/core/agent/loop.js:4077	
+1r1dhd7	ok	Shiori can't hear you yet	Shiori 还听不到你	src/core/agent/loop.js:4283	
+8wd0xv	ok	Listening stopped	聆听已停止	src/core/agent/loop.js:4544	
+43klog	ok	at most {0} MB	最多 {0} MB	src/core/agent/loop.js:4808	{0} = num(learned.maxBytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+1kuidu6#other	ok	at most # pixels on a side	每边最多 # 像素	src/core/agent/loop.js:4809	plural; # = learned.maxEdge; English: "at most # pixel on a side" (one), "at most # pixels on a side" (other)
+1u7e776#other	ok	at most # photos at a time	一次最多 # 张照片	src/core/agent/loop.js:4810	plural; # = learned.maxCount; English: "at most # photo at a time" (one), "at most # photos at a time" (other)
+5a8qix	ok	only {0}	仅限 {0}	src/core/agent/loop.js:4811	{0} = list(learned.formats.map((x) => x.replace('image/', '').toUpperCase()), 'or')
+1ekvk87	ok	The model refused a photo (it takes {0}), and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片（它的要求：{0}），也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4812	{0} = list(takes, 'plain'); Note: {0} is a list of limits ("at most 5.0 MB, at most 8,000 pixels on a side").
+8cw9ut	ok	The model refused a photo, and annai couldn't make a copy it takes. Try smaller photos in Settings → Photos → Photos for Shiori, or another model in Settings → Models.	模型不接受这张照片，也无法转换成它能接受的照片。可以在设置 → 照片 → 发给 Shiori 的照片中把照片调小，或在设置 → 模型中换一个模型。	src/core/agent/loop.js:4813	
+vbsaso	ok	Until it is tidied up, the conversation is too long for her model. Check the models in Settings → Models, or try again later.	对话太长，整理之前她的模型处理不了。请在设置 → 模型中检查模型，或稍后再试。	src/core/agent/loop.js:4823	
+16ny0z2	ok	Shiori stopped	Shiori 已停止	src/core/agent/loop.js:4831	
+1sxm1ou	ok	Something went wrong: {0}	出了点问题：{0}	src/core/agent/loop.js:4831	{0} = String(/** @type {any} */ (e)?.shown ?? thrownWords(e))
+1bwbvkk#other	ok	The plugin {0} woke her more than the # times an hour you allow.	插件 {0} 唤醒她的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:4841	plural; # = n; {0} = w.plugin; English: "The plugin {0} woke her more than the # time an hour you allow." (one), "The plugin {0} woke her more than the # times an hour you allow." (other)
+1pk3esu#other	ok	A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}.	提醒或她在留意的事情唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:4842	plural; # = n; {0} = list(titles); English: "A reminder, or something she watches for, woke her more than the # time an hour you allow: {0}." (one), "A reminder, or something she watches for, woke her more than the # times an hour you allow: {0}." (other)
+1vvddnu#other	ok	Files you added woke her more than the # times an hour you allow: {0}.	你添加的文件唤醒她的次数超过了你设定的上限（每小时 # 次）：{0}。	src/core/agent/loop.js:4843	plural; # = n; {0} = list(files); English: "Files you added woke her more than the # time an hour you allow: {0}." (one), "Files you added woke her more than the # times an hour you allow: {0}." (other)
+pwlrjy#other	ok	Something woke her more than the # times an hour you allow.	她被唤醒的次数超过了你设定的上限（每小时 # 次）。	src/core/agent/loop.js:4844	plural; # = n; English: "Something woke her more than the # time an hour you allow." (one), "Something woke her more than the # times an hour you allow." (other); Note: the card's title says the wake was skipped, so ja says she was about to be woken (起動しようとしました).
 1ptx7ob	ok	The message held a key, so it is not shown.	这条消息含有密钥，所以不显示。	src/core/agent/net.js:160	
 1jmdvnh	ok	annai couldn't check this message for keys, so it is not shown.	无法检查这条消息是否含有密钥，所以不显示。	src/core/agent/net.js:161	Note: shown in place of a card's or status line's text when annai can't read the keys it keeps to blank them; worded as the "held a key" note beside it (1ptx7ob).
 157dl17	ok	Shiori wants to adjust her personality	Shiori 想调整自己的性格	src/core/agent/personalities.js:131	
@@ -648,30 +648,30 @@ gnrtev	ok	Shiori can't reach her model.	Shiori 无法连接到模型。	src/core
 1ml2kgi	ok	Tap Shiori to talk over her	轻点 Shiori 即可打断她	src/core/koe/live.js:799	Note: The dock's Shiori button: tap it to talk over her.
 10gw29f	draft	Koe's live voice was interrupted	Koe 的实时语音已中断	src/core/koe/live.js:2414	Note: a card's title: Koe's live voice ended for good (the link lost it, the provider ended it, or the live model rests) in a session with a line of theirs in it, or with the microphone listening or starting and the live model not resting, or the page went out of view (the phone locked, another app in front) before anything of hers answered a line of theirs (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (no session then, for a line sent with the page already out of view). Its body is "Tap to try again." only where the session dropped (the link, the provider or the model ended it, whatever the cause) with the microphone listening or starting and the live model not resting (a tap then asks for the live voice again); it never comes at the page's close, which always says "If no answer comes, send your message again." (1b8cdfs), for a line they sent, and a tap of their own that stops a session gives no card. No card when the provider says "not found" (Gemini's close of an idle session). When it shows, and what it leaves: docs/limitations.md, the entries "A line sent to Koe's live voice, or what was said into it, isn't sent again when the link, the provider or the model ends the session" and "A line sent to Koe's live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it". Not read in place yet (micless3, 2026-12-12; live-gone-next, 2026-12-13). 中断 as in a call or a download cut off; "live voice" is the glossary's Live voice (实时语音), not a voice she speaks with (声音).
 1b8cdfs	draft	If no answer comes, send your message again.	如果一直没收到回复，请重新发送消息。	src/core/koe/live.js:2424	Note: a card's body for a line the traveller sent to Koe's live voice (typed, a photo, a tapped choice, a heard line they claimed for Shiori, or a hand-over) that may have no answer: its session ended (the link or the provider lost it, except a "not found" close, or the live model rests), or the page went out of view before anything of hers answered it (a lookup of hers running, or her words after one still due, counts as no answer yet), or while it was still on its way in (a line sent with the page already out of view gets it at once, no session then); under "Koe's live voice was interrupted" (where the session dropped with the microphone listening or starting and the live model not resting, that card says "Tap to try again." instead, never at the page's close; 10gw29f), or under "Koe's live voice couldn't start" where no session can come up for it while Koe stays live. It says nothing of whether Koe answered, which annai can't know, so it can show after she did: they send the line again if no answer comes. When it shows: docs/limitations.md, the two entries named at 10gw29f. Not read in place yet (live-gone-next, 2026-12-13). 消息 as in annai's own "your message" (o0lfar); 回复 as the word for an answer that was cut off (9rf9qv), where annai's word for Shiori's own answer is 回答 (13gz10, 1szzjml); 没收到回复 is the translator's wording; 重新发送 as the app's own "sent again" (the Trace's 1t1zawl); 发送 as the type box's Send.
-3fqfy0	ok	Languages	语言	src/core/languages.js:553	
-1an5v4b	ok	The languages you speak, and the language Shiori answers in, are told to every model that hears or speaks, so a short reply is not taken for another language.	你说的语言和 Shiori 的回答语言会告知每个负责听和说的模型，以免简短的回复被误认成别的语言。	src/core/languages.js:554	
-1giusr1	ok	Languages you speak	你说的语言	src/core/languages.js:555	
-17g11p4	draft	The first is the language phone dictation listens in. The order tells Shiori which you prefer, and annai reads Wikipedia, place names and addresses in these languages first, in this order, then in English.	手机语音输入使用排在第一的语言；排列顺序告诉 Shiori 你更喜欢哪种。annai 也按这个顺序，优先用这些语言读取 Wikipedia、地名和地址，最后才用英语。	src/core/languages.js:556	Note: under "Languages you speak" (你说的语言); Phone dictation as Settings → Voice's row (手机语音输入). Replaces "In order of use…" (the user, 2026-10-28: what does the order mean?). Since 2026-11-19 the order also picks Wikipedia's editions and the languages of place names and addresses; Wikipedia stays Latin (glossary).
-5h4ntn	ok	Add a language	添加语言	src/core/languages.js:557	
-17rv3f8	ok	Add	添加	src/core/languages.js:558	
-9c35st	ok	Remove	移除	src/core/languages.js:559	Note: 移除 (take off the list) over 删除 (delete a thing).
-oogs2r	ok	Remove {0}	移除{0}	src/core/languages.js:560	{0} = name; Note: {0} is the language's name in Chinese (英语), so no spaces around it.
-h355qb	ok	{0} · {1}	{0} · {1}	src/core/languages.js:562	{0} = name; {1} = own
-18uuegb	ok	Added {0}	已添加{0}	src/core/languages.js:563	{0} = name
-zu7130	ok	Added {0}. Saved	已添加{0}，已保存	src/core/languages.js:563	{0} = name
-14va31	ok	{0} moved to {1}. Saved	{0}已移到第 {1} 位，已保存	src/core/languages.js:564	{0} = name; {1} = place
-ehoetc	ok	{0} moved to {1}	{0}已移到第 {1} 位	src/core/languages.js:564	{0} = name; {1} = place; Note: {1} is a place in the list (2, 3…).
-cefzcq	ok	{0} removed. Saved	已移除{0}，已保存	src/core/languages.js:565	{0} = name
-p2yont	ok	{0} removed	已移除{0}	src/core/languages.js:565	{0} = name
-1i1xhz6	ok	{0} removed; Shiori answers in the language you speak to her again	已移除{0}，Shiori 改回用你对她说的语言回答	src/core/languages.js:567	{0} = name
-wbdbo7	ok	{0} removed; Shiori answers in the language you speak to her again. Saved	已移除{0}，Shiori 改回用你对她说的语言回答。已保存	src/core/languages.js:568	{0} = name
-53lnxp	ok	Shiori answers in {0}	Shiori 会用{0}回答	src/core/languages.js:570	{0} = name
-fhhm2e	ok	Shiori answers in {0}. Saved	Shiori 会用{0}回答。已保存	src/core/languages.js:570	{0} = name
-1c7ft9k	ok	Shiori answers in the language you speak to her. Saved	Shiori 会用你对她说的语言回答。已保存	src/core/languages.js:571	
-bgn4sv	ok	Shiori answers in the language you speak to her	Shiori 会用你对她说的语言回答	src/core/languages.js:571	
-1qt7a9v	ok	Shiori answers in	Shiori 的回答语言	src/core/languages.js:572	Note: A label, so a noun: "the language Shiori answers in".
-k4u05v	ok	The language you speak to her	你对她说的语言	src/core/languages.js:573	
-cc69cl	ok	None picked: annai uses the browser’s language.	未选择时，annai 使用浏览器的语言。	src/core/languages.js:574	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
+3fqfy0	ok	Languages	语言	src/core/languages.js:554	
+1an5v4b	ok	The languages you speak, and the language Shiori answers in, are told to every model that hears or speaks, so a short reply is not taken for another language.	你说的语言和 Shiori 的回答语言会告知每个负责听和说的模型，以免简短的回复被误认成别的语言。	src/core/languages.js:555	
+1giusr1	ok	Languages you speak	你说的语言	src/core/languages.js:556	
+17g11p4	draft	The first is the language phone dictation listens in. The order tells Shiori which you prefer, and annai reads Wikipedia, place names and addresses in these languages first, in this order, then in English.	手机语音输入使用排在第一的语言；排列顺序告诉 Shiori 你更喜欢哪种。annai 也按这个顺序，优先用这些语言读取 Wikipedia、地名和地址，最后才用英语。	src/core/languages.js:557	Note: under "Languages you speak" (你说的语言); Phone dictation as Settings → Voice's row (手机语音输入). Replaces "In order of use…" (the user, 2026-10-28: what does the order mean?). Since 2026-11-19 the order also picks Wikipedia's editions and the languages of place names and addresses; Wikipedia stays Latin (glossary).
+5h4ntn	ok	Add a language	添加语言	src/core/languages.js:558	
+17rv3f8	ok	Add	添加	src/core/languages.js:559	
+9c35st	ok	Remove	移除	src/core/languages.js:560	Note: 移除 (take off the list) over 删除 (delete a thing).
+oogs2r	ok	Remove {0}	移除{0}	src/core/languages.js:561	{0} = name; Note: {0} is the language's name in Chinese (英语), so no spaces around it.
+h355qb	ok	{0} · {1}	{0} · {1}	src/core/languages.js:563	{0} = name; {1} = own
+18uuegb	ok	Added {0}	已添加{0}	src/core/languages.js:564	{0} = name
+zu7130	ok	Added {0}. Saved	已添加{0}，已保存	src/core/languages.js:564	{0} = name
+14va31	ok	{0} moved to {1}. Saved	{0}已移到第 {1} 位，已保存	src/core/languages.js:565	{0} = name; {1} = place
+ehoetc	ok	{0} moved to {1}	{0}已移到第 {1} 位	src/core/languages.js:565	{0} = name; {1} = place; Note: {1} is a place in the list (2, 3…).
+cefzcq	ok	{0} removed. Saved	已移除{0}，已保存	src/core/languages.js:566	{0} = name
+p2yont	ok	{0} removed	已移除{0}	src/core/languages.js:566	{0} = name
+1i1xhz6	ok	{0} removed; Shiori answers in the language you speak to her again	已移除{0}，Shiori 改回用你对她说的语言回答	src/core/languages.js:568	{0} = name
+wbdbo7	ok	{0} removed; Shiori answers in the language you speak to her again. Saved	已移除{0}，Shiori 改回用你对她说的语言回答。已保存	src/core/languages.js:569	{0} = name
+53lnxp	ok	Shiori answers in {0}	Shiori 会用{0}回答	src/core/languages.js:571	{0} = name
+fhhm2e	ok	Shiori answers in {0}. Saved	Shiori 会用{0}回答。已保存	src/core/languages.js:571	{0} = name
+1c7ft9k	ok	Shiori answers in the language you speak to her. Saved	Shiori 会用你对她说的语言回答。已保存	src/core/languages.js:572	
+bgn4sv	ok	Shiori answers in the language you speak to her	Shiori 会用你对她说的语言回答	src/core/languages.js:572	
+1qt7a9v	ok	Shiori answers in	Shiori 的回答语言	src/core/languages.js:573	Note: A label, so a noun: "the language Shiori answers in".
+k4u05v	ok	The language you speak to her	你对她说的语言	src/core/languages.js:574	
+cc69cl	ok	None picked: annai uses the browser’s language.	未选择时，annai 使用浏览器的语言。	src/core/languages.js:575	Note: the first sentence of the earlier hint; the order's meaning is its own line now.
 1dyfzsg	ok	A simulation is already running.	已有模拟正在运行。	src/core/live/live.js:341	
 157qf8n	ok	Flight {0} departs {1}, {2}	航班 {0} 于 {1} 起飞（{2}）	src/core/live/plan-watches.js:305	{0} = w.flight; {1} = time; {2} = w.place; Note: an item in a few words, inside a reminder ("Leave soon: …"): {2} is the airport and terminal.
 1tvx4k9	ok	Flight {0} departs {1}	航班 {0} 于 {1} 起飞	src/core/live/plan-watches.js:305	{0} = w.flight; {1} = time
@@ -855,17 +855,17 @@ apv0y3	ok	annai couldn't read {0} from {1}, a file its {2} names. Check that it 
 14wn58m	ok	a provider that sends keys to {0}	会把密钥发送到 {0} 的提供商	src/core/packages.js:669	{0} = o; Note: one of a list of what an update adds.
 tqmba2	ok	an address your searches are sent to: {0}	会接收搜索内容的地址 {0}	src/core/packages.js:669	{0} = o; Note: one of a list of what an update adds.
 18tp402	ok	This browser can't convert {0}, so annai kept it as it is. It may show only in Safari.	此浏览器无法转换 {0}，因此保留了原文件，可能只有 Safari 浏览器能显示。	src/core/photos.js:140	{0} = name
-1009iza	ok	Restaurant	餐厅	src/core/plan.js:73	
-1cyh7n5	draft	Coach	长途大巴	src/core/plan.js:73	Note: a plan item's kind, or a booking's, shown under its title: a long-distance coach, not a train carriage.
-1imb8nt	draft	Bus	巴士	src/core/plan.js:73	Note: a plan item's kind, or a booking's, shown under its title: a bus or shuttle ride.
-1lq4x97	draft	Ferry	渡轮	src/core/plan.js:73	Note: a plan item's kind, or a booking's, shown under its title: a ferry ride.
-1lrcegv	ok	Event	活动	src/core/plan.js:73	
-56ee40	ok	Booking	预订	src/core/plan.js:73	
-8cdq15	ok	Train	火车	src/core/plan.js:73	
-d57q3n	ok	Flight	航班	src/core/plan.js:73	
-jj8u9s	ok	Stay	住宿	src/core/plan.js:73	Note: A kind of booking: a hotel or other lodging.
-sksosh	ok	Car	租车	src/core/plan.js:73	Note: A kind of booking: a car, nearly always a rental.
-1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	无法识别时区“{0}”，按 {1} 显示。	src/core/plan.js:423	{0} = String(own ?? ''); {1} = fallbackTz
+1009iza	ok	Restaurant	餐厅	src/core/plan.js:74	
+1cyh7n5	draft	Coach	长途大巴	src/core/plan.js:74	Note: a plan item's kind, or a booking's, shown under its title: a long-distance coach, not a train carriage.
+1imb8nt	draft	Bus	巴士	src/core/plan.js:74	Note: a plan item's kind, or a booking's, shown under its title: a bus or shuttle ride.
+1lq4x97	draft	Ferry	渡轮	src/core/plan.js:74	Note: a plan item's kind, or a booking's, shown under its title: a ferry ride.
+1lrcegv	ok	Event	活动	src/core/plan.js:74	
+56ee40	ok	Booking	预订	src/core/plan.js:74	
+8cdq15	ok	Train	火车	src/core/plan.js:74	
+d57q3n	ok	Flight	航班	src/core/plan.js:74	
+jj8u9s	ok	Stay	住宿	src/core/plan.js:74	Note: A kind of booking: a hotel or other lodging.
+sksosh	ok	Car	租车	src/core/plan.js:74	Note: A kind of booking: a car, nearly always a rental.
+1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	无法识别时区“{0}”，按 {1} 显示。	src/core/plan.js:431	{0} = String(own ?? ''); {1} = fallbackTz
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	“{0}”已被 annai 自身的某个部分使用，不能用作技能名称。	src/core/plugins.js:211	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	与 annai 内置插件的 ID 相同。	src/core/plugins.js:212	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名称“{0}”与 annai 或其某个部分的名称相同。请联系作者改名。	src/core/plugins.js:216	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -1488,23 +1488,24 @@ vq7cdg#other	ok	# pages	# 页	src/ui/preview.js:133	plural; # = pages; English: 
 tct7be	ok	Your trips, files, settings and keys are stored in this browser, on this device. annai has no accounts, and no server of annai's keeps your trips or your keys.	旅行、文件、设置和密钥都保存在这台设备上的这个浏览器里。annai 没有账户系统，annai 的任何服务器也都不会保存你的旅行或密钥。	src/ui/privacy.js:21	
 14xwlem	ok	Sent only where it's needed.	只发送到需要的地方。	src/ui/privacy.js:22	
 5ycw8s	ok	What you ask Shiori goes to the model provider you connect, with what she needs from your trip, and what you say goes where Settings → Voice shows. Places she looks up go to the sources credited in Settings → About. The Trace shows every request annai sends for Shiori: her model calls, her tools and the offline pack.	你问 Shiori 的内容，连同她需要的旅行信息，会发送给你连接的模型提供商；你说的话发送到哪里，可在设置 → 语音中查看。她查询的地点会发送给设置 → 关于中注明的数据来源。“记录”中会列出 annai 为 Shiori 发出的每个请求：模型调用、工具和离线包。	src/ui/privacy.js:22	Note: "her" kept where it reads natural; the Trace is 記録/记录 per the glossary.
-1g2tvlf	ok	Your keys stay yours.	密钥始终归你所有。	src/ui/privacy.js:23	
-1jo7026	ok	Each model key is kept in this device's storage and sent only to the provider it is for. Keys are never put in what Shiori's model reads, are blanked out of the Trace, and are left out of exports, unless you choose to put them in an encrypted backup.	每个模型密钥都保存在本机存储空间中，只会发送给对应的提供商。Shiori 的模型读取的内容里从不包含密钥；“记录”中的密钥会被遮盖；导出时也不含密钥，除非你选择把它们放进加密备份。	src/ui/privacy.js:23	
-12t6czb	ok	No tracking.	不追踪。	src/ui/privacy.js:24	
-5d5p39	ok	annai has no analytics and no ads. It loads no scripts from other sites: its content security policy lets only scripts from annai's own address run, except code plugins you install, which annai stores and serves itself.	annai 不做统计分析，也没有广告。它不加载其他网站的脚本，内容安全策略只允许运行来自 annai 自身地址的脚本；你安装的代码插件除外，这些插件也由 annai 自己存储和提供。	src/ui/privacy.js:24	
-1e9jheb	ok	Reminders stay sealed.	提醒始终保持加密。	src/ui/privacy.js:25	
-1yjwapp	ok	With notifications on, the push relay holds each time reminder encrypted on this device, and keeps only the phone's push address, when each is due, how many are waiting, and little else: a cancel code for each, and a note that this phone's push service accepted a notification. Reminders about places (arriving, leaving, nearby) never leave the phone. The itinerary's "leave soon" reminder goes to the relay, with its time.	开启通知后，推送中继保存的每条定时提醒都已在本机加密。中继只保留手机的推送地址、每条提醒的发送时间、待发送的数量，以及极少的其他信息：每条提醒的取消码，以及这部手机的推送服务已接收过通知的标记。地点提醒（到达、离开、附近）始终不会离开手机。行程中的“该出发了”提醒会连同时间一起发送到中继。	src/ui/privacy.js:25	
-13wlc44	ok	Open code.	代码开源。	src/ui/privacy.js:26	
-1qhqdx	ok	annai's code is open under the AGPL-3.0 for anyone to read, at {0}.	annai 的代码以 AGPL-3.0 协议开源，任何人都可以在 {0} 查看。	src/ui/privacy.js:26	{0} = REPO.replace('https://', '')
-1q2zxy5	ok	Where this stops	注意事项	src/ui/privacy.js:27	Note: "Where this stops" as one noun heading.
-1bk8ve3	ok	A code plugin you install runs with full trust: it can read your trips and keys, and its requests can bypass the Trace. Install only plugins you trust.	你安装的代码插件拥有完全权限：可以读取你的旅行和密钥，它发出的请求也能绕过“记录”。请只安装你信任的插件。	src/ui/privacy.js:29	Note: "runs with full trust": full access to trips and keys, as the Add screen says it (完全访问).
-19jox8f	ok	With your model's own search or fetch (Settings → Tools), the searches and pages run on the provider's servers, and the Trace shows only the model's turn.	如果使用模型自带的搜索或抓取（设置 → 工具），搜索和网页读取都在提供商的服务器上进行，“记录”中只会显示模型的那一轮。	src/ui/privacy.js:30	
-426n3h	ok	Your keys are as safe as this device: anyone who can use this browser on it can reach them. Keep it locked.	密钥的安全取决于这台设备：任何能在这台设备上使用这个浏览器的人，都能拿到密钥。不用时请锁定设备。	src/ui/privacy.js:31	
-ldqm5c	ok	On iPhone, Safari and the Home Screen app keep separate data: keys and trips you add in one aren't in the other.	在 iPhone 上，Safari 浏览器和主屏幕上的 App 各自存储数据：在其中一边添加的密钥和旅行，另一边看不到。	src/ui/privacy.js:32	
-mj3oi4	ok	annai is free software, provided as is, without any warranty, as far as the law allows, under the {0} (AGPL-3.0).	annai 是自由软件，依据 {0}（AGPL-3.0）授权，在法律允许的范围内按“原样”提供，不提供任何担保。	src/ui/privacy.js:39	{0} = LICENCE; Note: {0} is the licence's own English name, kept as it is.
-19ow2h0	ok	Shiori is an AI, and she can be wrong. Check bookings, prices, opening hours, routes and safety information yourself.	Shiori 是 AI，可能会出错。预订、价格、营业时间、路线和安全信息，请自行核实。	src/ui/privacy.js:40	
-5aqdvy	ok	When you drive, use her hands-free, and follow the road and the local rules.	开车时请用免提方式和她交流，注意路况，遵守当地交通规则。	src/ui/privacy.js:41	
-hirfin	ok	What the model provider you connect charges is yours to pay. What you import, fetch or connect is your responsibility.	你连接的模型提供商收取的费用由你支付。你导入、抓取或连接的内容由你负责。	src/ui/privacy.js:42	
+mgd6mx	ok	annai itself comes from annai.guide through Cloudflare, which, like any web host, sees your IP address, your browser, the time and which of annai's files are asked for; loading them sends none of your trips, conversations or keys.	annai 本身托管在 Cloudflare 上，从 annai.guide 加载。和任何网站的托管方一样，Cloudflare 会看到你的 IP 地址、所用的浏览器、访问时间，以及加载了 annai 的哪些文件，但加载时不会发送你的旅行、对话或密钥。	src/ui/privacy.js:23	
+1g2tvlf	ok	Your keys stay yours.	密钥始终归你所有。	src/ui/privacy.js:24	
+1jo7026	ok	Each model key is kept in this device's storage and sent only to the provider it is for. Keys are never put in what Shiori's model reads, are blanked out of the Trace, and are left out of exports, unless you choose to put them in an encrypted backup.	每个模型密钥都保存在本机存储空间中，只会发送给对应的提供商。Shiori 的模型读取的内容里从不包含密钥；“记录”中的密钥会被遮盖；导出时也不含密钥，除非你选择把它们放进加密备份。	src/ui/privacy.js:24	
+12t6czb	ok	No tracking.	不追踪。	src/ui/privacy.js:25	
+5d5p39	ok	annai has no analytics and no ads. It loads no scripts from other sites: its content security policy lets only scripts from annai's own address run, except code plugins you install, which annai stores and serves itself.	annai 不做统计分析，也没有广告。它不加载其他网站的脚本，内容安全策略只允许运行来自 annai 自身地址的脚本；你安装的代码插件除外，这些插件也由 annai 自己存储和提供。	src/ui/privacy.js:25	
+1e9jheb	ok	Reminders stay sealed.	提醒始终保持加密。	src/ui/privacy.js:26	
+1yjwapp	ok	With notifications on, the push relay holds each time reminder encrypted on this device, and keeps only the phone's push address, when each is due, how many are waiting, and little else: a cancel code for each, and a note that this phone's push service accepted a notification. Reminders about places (arriving, leaving, nearby) never leave the phone. The itinerary's "leave soon" reminder goes to the relay, with its time.	开启通知后，推送中继保存的每条定时提醒都已在本机加密。中继只保留手机的推送地址、每条提醒的发送时间、待发送的数量，以及极少的其他信息：每条提醒的取消码，以及这部手机的推送服务已接收过通知的标记。地点提醒（到达、离开、附近）始终不会离开手机。行程中的“该出发了”提醒会连同时间一起发送到中继。	src/ui/privacy.js:26	
+13wlc44	ok	Open code.	代码开源。	src/ui/privacy.js:27	
+1qhqdx	ok	annai's code is open under the AGPL-3.0 for anyone to read, at {0}.	annai 的代码以 AGPL-3.0 协议开源，任何人都可以在 {0} 查看。	src/ui/privacy.js:27	{0} = REPO.replace('https://', '')
+1q2zxy5	ok	Where this stops	注意事项	src/ui/privacy.js:28	Note: "Where this stops" as one noun heading.
+1bk8ve3	ok	A code plugin you install runs with full trust: it can read your trips and keys, and its requests can bypass the Trace. Install only plugins you trust.	你安装的代码插件拥有完全权限：可以读取你的旅行和密钥，它发出的请求也能绕过“记录”。请只安装你信任的插件。	src/ui/privacy.js:30	Note: "runs with full trust": full access to trips and keys, as the Add screen says it (完全访问).
+19jox8f	ok	With your model's own search or fetch (Settings → Tools), the searches and pages run on the provider's servers, and the Trace shows only the model's turn.	如果使用模型自带的搜索或抓取（设置 → 工具），搜索和网页读取都在提供商的服务器上进行，“记录”中只会显示模型的那一轮。	src/ui/privacy.js:31	
+426n3h	ok	Your keys are as safe as this device: anyone who can use this browser on it can reach them. Keep it locked.	密钥的安全取决于这台设备：任何能在这台设备上使用这个浏览器的人，都能拿到密钥。不用时请锁定设备。	src/ui/privacy.js:32	
+ldqm5c	ok	On iPhone, Safari and the Home Screen app keep separate data: keys and trips you add in one aren't in the other.	在 iPhone 上，Safari 浏览器和主屏幕上的 App 各自存储数据：在其中一边添加的密钥和旅行，另一边看不到。	src/ui/privacy.js:33	
+mj3oi4	ok	annai is free software, provided as is, without any warranty, as far as the law allows, under the {0} (AGPL-3.0).	annai 是自由软件，依据 {0}（AGPL-3.0）授权，在法律允许的范围内按“原样”提供，不提供任何担保。	src/ui/privacy.js:40	{0} = LICENCE; Note: {0} is the licence's own English name, kept as it is.
+19ow2h0	ok	Shiori is an AI, and she can be wrong. Check bookings, prices, opening hours, routes and safety information yourself.	Shiori 是 AI，可能会出错。预订、价格、营业时间、路线和安全信息，请自行核实。	src/ui/privacy.js:41	
+5aqdvy	ok	When you drive, use her hands-free, and follow the road and the local rules.	开车时请用免提方式和她交流，注意路况，遵守当地交通规则。	src/ui/privacy.js:42	
+hirfin	ok	What the model provider you connect charges is yours to pay. What you import, fetch or connect is your responsibility.	你连接的模型提供商收取的费用由你支付。你导入、抓取或连接的内容由你负责。	src/ui/privacy.js:43	
 1pejr	ok	{0} can't add a provider at {1}: it sends keys to no address.	{0} 无法在 {1} 添加提供商，因为它不会把密钥发送到任何地址。	src/ui/provider-setup.js:79	{0} = who; {1} = at; Note: the English "sends keys only to none" read as "sends keys nowhere".
 rq1jha	ok	{0} can't add a provider at {1}: it sends keys only to {2}.	{0} 无法在 {1} 添加提供商，因为它只会把密钥发送到 {2}。	src/ui/provider-setup.js:79	{0} = who; {1} = at; {2} = list(where, 'plain')
 1st0ijv	ok	That provider no longer exists. Add it again in Settings → Models.	该提供商已不存在。请在设置 → 模型中重新添加。	src/ui/provider-setup.js:90	
@@ -2728,15 +2729,15 @@ knyqwh	ok	Add photos or files	添加照片或文件	src/ui/screens/trip.js:326
 ecy82r	ok	Add a file	添加文件	src/ui/screens/trip.js:357	
 1bmm5eq	ok	File path	文件路径	src/ui/screens/trip.js:358	
 16gte2l	ok	Create	创建	src/ui/screens/trip.js:360	
-aoc0k0#other	ok	{0}: # chats	{0}：# 个对话	src/ui/screens/trips.js:71	plural; # = e.fold.rows.length; {0} = monthName(e.fold.month); English: "{0}: # chat" (one), "{0}: # chats" (other)
-33pqd9	ok	Last backup {0}, to {1}.	上次备份：{0}，备份到 {1}。	src/ui/screens/trips.js:78	{0} = relTime(latest.last.at, now); {1} = latest.name; Note: {1} is the backup place's name.
-12mubvb	ok	Now	现在	src/ui/screens/trips.js:84	
-cvvz5z	ok	Tap + to talk to Shiori.	轻点 + 和 Shiori 聊聊。	src/ui/screens/trips.js:86	
-wfhszm	ok	Archived ({0})	已归档（{0}）	src/ui/screens/trips.js:88	{0} = archived.length
-in89ko	ok	No backup yet. Export everything from Settings, or set up automatic backups there.	还没有备份。可以在设置中点“导出全部”，或在那里设置自动备份。	src/ui/screens/trips.js:91	
-1rrn1xn	ok	Day {0} of {1}	第 {0} 天，共 {1} 天	src/ui/screens/trips.js:231	{0} = d.day; {1} = d.of
-1q78pfk#other	ok	# files waiting to be read	# 个文件待读取	src/ui/screens/trips.js:250	plural; # = unread; English: "# file waiting to be read" (one), "# files waiting to be read" (other); Note: on a trip's card: files Shiori moved there that she hasn't read there yet.
-152lnj5	ok	Use real dates for the start and end.	请填写有效的开始和结束日期。	src/ui/screens/trips.js:312	
+aoc0k0#other	ok	{0}: # chats	{0}：# 个对话	src/ui/screens/trips.js:70	plural; # = e.fold.rows.length; {0} = monthName(e.fold.month); English: "{0}: # chat" (one), "{0}: # chats" (other)
+33pqd9	ok	Last backup {0}, to {1}.	上次备份：{0}，备份到 {1}。	src/ui/screens/trips.js:77	{0} = relTime(latest.last.at, now); {1} = latest.name; Note: {1} is the backup place's name.
+12mubvb	ok	Now	现在	src/ui/screens/trips.js:83	
+cvvz5z	ok	Tap + to talk to Shiori.	轻点 + 和 Shiori 聊聊。	src/ui/screens/trips.js:85	
+wfhszm	ok	Archived ({0})	已归档（{0}）	src/ui/screens/trips.js:87	{0} = archived.length
+in89ko	ok	No backup yet. Export everything from Settings, or set up automatic backups there.	还没有备份。可以在设置中点“导出全部”，或在那里设置自动备份。	src/ui/screens/trips.js:90	
+1rrn1xn	ok	Day {0} of {1}	第 {0} 天，共 {1} 天	src/ui/screens/trips.js:230	{0} = d.day; {1} = d.of
+1q78pfk#other	ok	# files waiting to be read	# 个文件待读取	src/ui/screens/trips.js:249	plural; # = unread; English: "# file waiting to be read" (one), "# files waiting to be read" (other); Note: on a trip's card: files Shiori moved there that she hasn't read there yet.
+152lnj5	ok	Use real dates for the start and end.	请填写有效的开始和结束日期。	src/ui/screens/trips.js:311	
 ric74d	ok	Checking annai and its plugins…	正在检查 annai 及其插件…	src/ui/screens/updates.js:18	
 1mk4lgq	ok	annai hasn't checked since it started.	annai 启动后还没有检查过。	src/ui/screens/updates.js:19	
 cmuwtk	ok	Last checked {0}.	上次检查：{0}。	src/ui/screens/updates.js:19	{0} = relTime(checkedAt, now)
