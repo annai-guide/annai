@@ -1027,6 +1027,14 @@ export class Halves {
     });
   }
 
+  /**
+   * Words held before the files they go with are kept (composer.js handOver), under the id their message then takes (send, wake), whose own held copy has the
+   * files too; with no words, the copy is let go. @param {string} text @param {{ scope: string, typed?: boolean, line?: string }} o @returns {string} its id
+   */
+  holdLine(text, o) {
+    return this.kokoro.holdLine({ text: text.trim(), ...(o.typed ? { typed: true } : {}), ...(o.line ? { line: o.line } : {}) }, o.scope);
+  }
+
   /** annai's own question for one of Kokoro's tools (Agent.confirm). @param {Parameters<Agent['confirm']>} a */
   confirm(...a) { return this.kokoro.confirm(...a); }
 

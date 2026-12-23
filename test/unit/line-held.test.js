@@ -14,6 +14,7 @@ import { ME, createTrip } from '../../src/core/scopes.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { isoInZone } from '../../src/core/time.js';
 import { lineKind } from '../../src/ui/line-kind.js';
+import { handOver } from '../../src/ui/composer.js';
 import { useClock } from './clock.js';
 
 const KOE = { koe: { type: [{ text: '' }] } };
@@ -718,4 +719,43 @@ test('a late line held over a Start fresh keeps the time they sent it', async (t
   assert.equal(await k.agent.startFresh(), 'done');
   await nextPage(k);
   assert.equal((await eventsIn(k, ['msg.user'])).at(-1).data.sent, isoInZone(held.ts, 'UTC'));
+});
+
+/** The box's hand-over as the app makes it (composer.js), on this kit's phone. @param {any} k @param {{ ws?: any, store?: any }} [o] */
+const boxOf = (k, o = {}) => {
+  globalThis.location ??= /** @type {any} */ ({ hash: '#/talk', replace: () => {} });
+  return { agent: k.agent, ws: o.ws ?? k.ws, store: o.store ?? k.store, notices: { card: () => {}, toast: () => {} }, go: () => {}, replace: () => {} };
+};
+const NOTE = () => ({ file: Object.assign(new Blob(['Gate B 12'], { type: 'text/plain' }), { name: 'gate.txt' }) });
+
+test('words sent with new files are kept before the files are: closed while they are kept, the words come back; closed after, the files too (typed-now review, Z11)', async (t) => {
+  useClock(t);
+  for (const setup of [ONE, TWO]) {
+    for (const at of ['while the files are kept', 'once they are']) {
+      const k = await kit(setup, { kit: { ready: new Promise(() => {}) } });
+      // While the files are kept: the write of the file never ends.
+      const ws = at === 'once they are' ? k.ws : new Proxy(k.ws, { get: (/** @type {any} */ w, p) => (p === 'write' ? () => new Promise(() => {}) : typeof w[p] === 'function' ? w[p].bind(w) : w[p]) });
+      let passed = false;
+      void handOver(boxOf(k, { ws }), 'What does this say?', [NOTE()]).then(() => { passed = true; });
+      await pause();
+      await pause();
+      assert.equal(passed, at === 'once they are', `${setup}, ${at}`);
+      await nextPage(k);
+      const lines = await eventsIn(k, ['msg.user']);
+      assert.deepEqual(lines.map((e) => [e.data.text, e.data.handed?.map((/** @type {any} */ f) => f.name) ?? [], Boolean(e.data.handover)]),
+        [['What does this say?', at === 'once they are' ? ['gate.txt'] : [], at === 'once they are']], `${setup}, ${at}`);
+      assert.deepEqual(await heldIn(k), []);
+    }
+  }
+});
+
+test('a hand-over that fails before its words are passed on lets go of the copy: they are back in the box', async (t) => {
+  useClock(t);
+  const k = await kit(ONE);
+  const store = { ...k.store, tx: (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => (stores[0] === 'files' ? Promise.reject(new Error('The store failed.')) : k.store.tx(stores, mode, fn)) };
+  await assert.rejects(handOver(boxOf(k, { store }), 'And this?', [{ scope: k.trip, path: '/files/p.webp' }]), /The store failed/);
+  await pause();
+  assert.deepEqual(await heldIn(k), []);
+  await nextPage(k);
+  assert.equal((await eventsIn(k, ['msg.user'])).length, 0);
 });

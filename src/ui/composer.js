@@ -50,13 +50,16 @@ const nameOf = (a) => ('file' in a ? String(a.file.name ?? '') : a.name || (a.pa
  * Hands Shiori what is in the box: the new files are kept first, in the open conversation's Files (the dock opens one first: never none here), one
  * at a time, saying how far it is, then the message goes with them all, and the Conversation shows it. A file that can't be kept (no
  * room) stops the rest: what was kept goes, and a card says what wasn't. A file kept already goes only to its own conversation's Shiori. It rejects only
- * before it passed the words on (a read of a file kept already failed): the caller gives them back.
+ * before it passed the words on (a read of a file kept already failed): the caller gives them back. The words are held before anything is kept (Halves.holdLine).
  * @param {any} ctx @param {string} text @param {Attachment[]} items
  * @param {{ progress?: (done: number, total: number) => void }} [o] progress: kept so far, of how many
  */
 export async function handOver(ctx, text, items, o = {}) {
   const scope = /** @type {string} */ (ctx.agent.target);
   const here = location.hash; // a screen they go to meanwhile stands
+  // Their words first: keeping photos takes seconds (a 12 MP one 1.3 to 2.2 s in Chromium, four 5 to 8 s), and annai may be closed meanwhile.
+  const line = text.trim() ? ctx.agent.holdLine?.(text, { typed: true, scope }) : undefined;
+  const own = line ? { line } : {};
   /** @type {HandedFile[]} */
   const handed = [];
   const files = items.flatMap((a) => ('file' in a ? [a.file] : []));
@@ -81,7 +84,10 @@ export async function handOver(ctx, text, items, o = {}) {
   for (const k of kept) handed.push({ path: shownPath(k.path), type: k.type, name: k.name, new: true, ...(k.planned ? { planned: k.planned } : {}) });
   for (const a of items) {
     if ('file' in a || a.scope !== scope) continue;
-    const entry = await ctx.store.tx(['files'], 'readonly', (/** @type {any} */ x) => x.getFile(a.scope, a.path));
+    const entry = await ctx.store.tx(['files'], 'readonly', (/** @type {any} */ x) => x.getFile(a.scope, a.path)).catch((/** @type {unknown} */ e) => {
+      if (line) ctx.agent.holdLine('', { line, scope }); // the words go back to the box: held no more
+      throw e;
+    });
     handed.push(handedOf(a, { type: entry?.type ?? 'application/octet-stream', name: nameOf(a) }));
   }
   if (!text.trim() && !handed.length) return;
@@ -89,10 +95,10 @@ export async function handOver(ctx, text, items, o = {}) {
   // Another conversation was opened while the files were kept: the message goes to the one they were kept for, written into it, and
   // answered when it opens.
   if (ctx.agent.target !== scope) {
-    await ctx.agent.wake({ kind: 'user', text: text.trim() || FILES_ONLY, ...(text.trim() ? { typed: true } : {}), ...handover, scope });
+    await ctx.agent.wake({ kind: 'user', text: text.trim() || FILES_ONLY, ...(text.trim() ? { typed: true } : {}), ...handover, ...own, scope });
     return;
   }
-  ctx.agent.send(text, { ...handover, typed: true });
+  ctx.agent.send(text, { ...handover, ...own, typed: true });
   if (location.hash === here) toTalk(ctx);
 }
 

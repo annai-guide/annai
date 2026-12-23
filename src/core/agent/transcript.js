@@ -163,9 +163,10 @@ export class Transcript {
   owedReminders = [];
   /**
    * What the user sent that no turn has taken, by its id (`line`), oldest first, as its `msg.held` has it; null once its own `msg.user`, or a `msg.held` with no
-   * words, has settled it, for good: a line kept for another conversation is written outside the writes' turn, so its held copy can land after it.
-   * page: the page that holds it, whose own open leaves it to it (Agent.open); at: when they sent it, ms (a record written again says it, else it is its first
-   * record's time). @type {Map<string, { page: string, at: number, wake: import('./loop.js').Wake } | null>}
+   * words, has settled it, for good: a line kept for another conversation is written outside the writes' turn, so its held copy can land after it. A later
+   * copy of an unsettled line takes its place (with the files its words were held before). page: the page that holds it, whose own open leaves it to it
+   * (Agent.open); at: when they sent it, ms (a record written again says it, else it is its first record's time).
+   * @type {Map<string, { page: string, at: number, wake: import('./loop.js').Wake } | null>}
    */
   heldLines = new Map();
   #koe = new WeakSet(); // Koe's
@@ -206,7 +207,7 @@ export class Transcript {
     if (e.type === HELD) {
       const { page, stored: _stored, sent, ...line } = texts;
       if (!texts.text) this.heldLines.set(d.line, null);
-      else if (!this.heldLines.has(d.line)) this.heldLines.set(d.line, { page, at: sent ? Date.parse(sent) : e.ts, wake: /** @type {any} */ ({ kind: 'user', ...line }) });
+      else if (this.heldLines.get(d.line) !== null) this.heldLines.set(d.line, { page, at: this.heldLines.get(d.line)?.at ?? (sent ? Date.parse(sent) : e.ts), wake: /** @type {any} */ ({ kind: 'user', ...line }) });
       return;
     }
     if (e.type === 'msg.user' && d.line) this.heldLines.set(d.line, null);
