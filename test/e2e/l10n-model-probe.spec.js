@@ -76,13 +76,14 @@ test("under en-XA, Shiori as two halves and a wake from a file brought in: every
   const llm = await startModelServer({
     '/koe/v1/messages': [
       reply([{ name: 'speak', input: { text: "I'm checking." } }, { name: 'tell_kokoro', input: { text: 'Is Nepenthe open now?' } }, sleep]),
-      reply([{ name: 'speak', input: { text: 'It is open till ten.' } }, sleep]),
       reply([sleep]),
     ],
     '/kokoro/v1/messages': [
-      // A read that fails holds back the note beside it (annai's words for why reach Kokoro too); it tells Koe again in its next step.
-      reply([{ name: 'read', input: { path: '/trip/missing.md' } }, { name: 'tell_koe', input: { text: 'Nepenthe is open till 10 tonight.' } }, sleep]),
+      // Voice is off, so Kokoro tells the user herself: a note to Koe is refused, and a read that fails holds back the words beside it (annai's words for why
+      // reach her both times); she says them in her next step.
       reply([{ name: 'tell_koe', input: { text: 'Nepenthe is open till 10 tonight.' } }, sleep]),
+      reply([{ name: 'read', input: { path: '/trip/missing.md' } }, { name: 'speak', input: { text: 'It is open till ten.' } }, sleep]),
+      reply([{ name: 'speak', input: { text: 'It is open till ten.' } }, sleep]),
       reply([sleep]),
     ],
   });
@@ -102,7 +103,8 @@ test("under en-XA, Shiori as two halves and a wake from a file brought in: every
     const all = [...llm.bodies('/koe/v1/messages'), ...llm.bodies('/kokoro/v1/messages')].map((b) => JSON.stringify(b)).join('\n');
     expect(all).toContain('# Working behind Koe');
     expect(all).toContain('tea.ics');
-    expect(all).toContain('Not sent to Koe');
+    expect(all).toContain('Not sent: tell the user yourself');
+    expect(all).toContain('Not shown: a call before it in this reply failed');
     expect([...leaksIn(llm.bodies('/koe/v1/messages'), 'Koe'), ...leaksIn(llm.bodies('/kokoro/v1/messages'), 'Kokoro')]).toEqual([]);
   } finally {
     await llm.stop();
