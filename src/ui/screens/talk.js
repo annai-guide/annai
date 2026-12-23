@@ -74,7 +74,7 @@ export function announced(type, kind, words, choices = [], card = {}) {
  * Whether an event ends a question: one waited for, at its result; a live one (liveAt) or one annai passed on (no wake), at their next words (heard:
  * begun after it was put), a newer question or Start fresh. Put at liveAt; annai's passed-on one has none, and its entry's own time stands: it is stamped
  * as the entry is written, after the words that had annai show it began (halves.js #leftUnsaid).
- * @param {{ ts: number, data: any }} ask the out.ask entry @param {{ type: string, data?: any }} e
+ * @param {{ ts: number, data?: any }} ask the out.ask entry @param {{ type: string, data?: any }} e
  */
 export function endsQuestion({ ts, data: q }, e) {
   const d = e.data ?? {};
