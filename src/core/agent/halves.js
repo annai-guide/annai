@@ -862,16 +862,21 @@ export class Halves {
   }
 
   /**
-   * The conversation's last 12 lines, for a live session that starts without a handle: annai's labels, every word quoted and escaped.
+   * The conversation's last 40 lines, for a live session, each one fresh: annai's labels, every word quoted and escaped. Asked about a line 25 back, she knew it at once 6 of 6 times with 40, 1 of 6 with 12 (real Gemini 3.8 Live, 2026-12-22);
+   * older ones she asks `recall` or Kokoro for. Of what she heard between them and let pass, the last 5: a talk of 62 lines had one at most (21 made-up talks, 2026-12-22), and music's must not take the talk's place.
    * Only those since the last Start fresh: the session starts fresh too. None of those that go in once it is up (goesIn: a line's seq, a spoken turn's id): with their line here too, she answered it from here and passed over
    * the urgent note that went in before it, 7 of 7 times, or answered it twice (real Gemini 3.8 Live, 2026-12-22). @param {Set<string | number>} [goesIn]
    */
   async #recent(goesIn = new Set()) {
     const scope = this.koe.scope;
     const fresh = (await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['compaction'], reverse: true }))).find((e) => e.data?.mode === 'fresh');
-    const events = await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...LINES, 'heard.text'], reverse: true, limit: 40, ...(fresh ? { after: fresh.seq } : {}) }));
-    const lines = (await conversationLines(this.store, events)).filter(({ e, d, text }) => text && !goesIn.has(e.seq) && !goesIn.has(d.id)).slice(-12).map(({ e, d, text }) => (e.type === 'msg.user' ? koeLine(d, text, { quoted: true })
-      : `[${e.type === 'heard' ? 'heard' : d.half === 'koe' ? /* en */ 'you said' : /* en */ 'said to the user'}] ${escapeTags(quote(text))}`));
+    const events = await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...LINES, 'heard.text'], reverse: true, limit: 120, ...(fresh ? { after: fresh.seq } : {}) })); // three to a line: one said aloud has its words apart
+    const all = (await conversationLines(this.store, events, { passed: true })).filter(({ e, d, text }) => text && !goesIn.has(e.seq) && !goesIn.has(d.id));
+    const said = all.filter(({ d }) => !d.dismissed).slice(-40);
+    const passed = all.filter(({ e, d }) => d.dismissed && e.seq > (said[0]?.e.seq ?? 0)).slice(-5);
+    // A photo is not in a fresh session: the line says one came, and that Kokoro sees it.
+    const lines = all.filter((l) => said.includes(l) || passed.includes(l)).map(({ e, d, text }) => (e.type === 'msg.user' ? koeLine(d, text, { quoted: true, unseen: true })
+      : `${e.type === 'heard' ? (d.dismissed ? asideLabel(d, 'koe') : '[heard]') : d.half === 'koe' ? /* en */ '[you said]' : /* en */ '[said to the user]'} ${escapeTags(quote(text))}`));
     return lines.length ? /* en */ `The conversation so far:\n${lines.join('\n')}` : '';
   }
 

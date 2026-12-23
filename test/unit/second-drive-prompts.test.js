@@ -381,6 +381,30 @@ test('a live Koe: the setup it was given, then the lines since, labelled; with n
   }
 });
 
+test('the conversation so far is the last 40 lines, and between them the last 5 a live Koe heard and let pass, under her label; what Classic judged not for her stays out', async () => {
+  const k = await liveKit([{ said: 'Hello.', audio: tone() }]);
+  try {
+    const heard = (/** @type {number} */ n, /** @type {any} */ data) => record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: `h-${n}`, ms: 900, ...data } });
+    await heard(0, { source: 'live', dismissed: true, text: 'older than the forty' });
+    for (let i = 1; i <= 42; i++) {
+      await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { text: `line ${i}`, split: true } });
+      if (i % 5 === 0) await heard(i, { source: 'live', dismissed: true, text: `song ${i}` });
+      if (i === 41) await heard(99, { source: 'mic', dismissed: true, text: 'judged by the gate' });
+    }
+    await heard(100, { source: 'live', text: 'My knee is bad.' });
+    const seen = await k.agent.sees('koe');
+    assert.ok(seen.how === 'live');
+    if (seen.how !== 'live') return;
+    const lines = (/The conversation so far:\n((?:\[.*\n?)*)/.exec(seen.context)?.[1] ?? '').trim().split('\n');
+    assert.deepEqual(lines.filter((l) => l.startsWith('[typed]')).map((l) => Number(/line (\d+)/.exec(l)?.[1])), Array.from({ length: 39 }, (_, i) => i + 4));
+    assert.equal(lines.at(-1), '[heard] "My knee is bad."', 'forty with it');
+    assert.deepEqual(lines.filter((l) => l.startsWith("[heard, you didn't answer]")), [20, 25, 30, 35, 40].map((n) => `[heard, you didn't answer] "song ${n}"`));
+    assert.equal(lines.length, 45);
+  } finally {
+    await k.done();
+  }
+});
+
 test('What each half sees: the line that opened the live session is among its lines, once, as it went in as itself and is not in the setup', async () => {
   const k = await liveKit([{ said: 'Hello.', audio: tone(0.1) }]);
   try {
@@ -421,6 +445,10 @@ test('koeLine: a typed line, a tap, a claim, a photo alone and files alone each 
   assert.equal(koeLine({ claim: 's-1' }, 'ok cool'), '[the user says this was for you] "ok cool"');
   assert.equal(koeLine({ images: [{}] }, '(a photo)'), '[the user sent a photo]');
   assert.equal(koeLine({ images: [{}] }, '', { unseen: true }), '[the user sent a photo; Kokoro sees it]');
+  // A photo sent with words: as it goes in, the picture goes before them; in the conversation so far, which holds none, the line says it came.
+  assert.equal(koeLine({ images: [{}] }, 'what is this?'), '[typed] what is this?');
+  assert.equal(koeLine({ images: [{}] }, 'what is this?', { quoted: true, unseen: true }), '[typed] "what is this?" [the user sent a photo; Kokoro sees it]');
+  assert.equal(koeLine({ images: [{}], handed: [{}] }, 'these', { quoted: true, unseen: true }), '[typed] "these" [the user sent a photo; Kokoro sees it] [the user handed you a file; Kokoro reads them]');
   assert.equal(koeLine({ handed: [{}] }, '(files)'), '[the user handed you a file; Kokoro reads them]');
   assert.equal(koeLine({ handed: [{}, {}] }, ''), '[the user handed you 2 files; Kokoro reads them]');
   assert.equal(koeLine({ handed: [{}] }, 'this one'), '[typed] this one [the user handed you a file; Kokoro reads them]');
@@ -466,7 +494,7 @@ test('the conversation so far (the live setup) writes what the user sent the way
     const seen = await k.agent.sees('koe');
     assert.ok(seen.how === 'live');
     if (seen.how !== 'live') return;
-    assert.match(seen.context, /\[the user sent a photo\]\n/);
+    assert.match(seen.context, /\[the user sent a photo; Kokoro sees it\]\n/, 'a fresh session holds no picture');
     assert.match(seen.context, /\[the user handed you a file; Kokoro reads them\]\n/);
     assert.match(seen.context, /\[the user says this was for you\] "ok cool"/);
     assert.doesNotMatch(seen.context, /\(a photo\)|\(files\)|\[typed\]/);

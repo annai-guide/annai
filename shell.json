@@ -1,5 +1,5 @@
 {
-  "build": "98e1a5c0e067",
+  "build": "9f24af53a171",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -37,11 +37,11 @@
     "/src/core/after/route.js": "537357825ed0",
     "/src/core/after/stamps.js": "1bdd22a5c694",
     "/src/core/archive-crypto.js": "9b6e09565a09",
-    "/src/core/agent/blocks.js": "5c67f670c6e2",
+    "/src/core/agent/blocks.js": "45840d5be098",
     "/src/core/agent/budgets.js": "6c76764ba3d6",
     "/src/core/agent/compaction.js": "a27dec310ee4",
     "/src/core/agent/context.js": "b062b6fbd2cd",
-    "/src/core/agent/halves.js": "d3adbdf24f49",
+    "/src/core/agent/halves.js": "33b7f275f576",
     "/src/core/agent/instructions.js": "90180e5c2478",
     "/src/core/agent/listen.js": "25b59f7d1df0",
     "/src/core/agent/log.js": "58b0e11f6639",
