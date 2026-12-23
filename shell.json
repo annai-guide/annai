@@ -1,5 +1,5 @@
 {
-  "build": "907dc7339e3e",
+  "build": "a61d36ef9ab0",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -212,7 +212,7 @@
     "/src/ui/composer.js": "da9380eb514d",
     "/src/ui/credits.js": "41a7b364b5ae",
     "/src/ui/dock.js": "a71091ac9e5c",
-    "/src/ui/plus.js": "ab779f33a8c9",
+    "/src/ui/plus.js": "9872d454f7e3",
     "/src/ui/dom.js": "7c2ec2ded176",
     "/src/ui/add-files.js": "deb2aba31148",
     "/src/ui/auto-backup.js": "94bd1244a50a",
