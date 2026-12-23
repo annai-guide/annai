@@ -55,9 +55,10 @@ const KOE_SAYING = (list) => /* en */ `Koe is saying these reminders to the user
 /* en */ const lineTold = (r, said) => `annai has just ${said ? 'said this to the user itself' : 'shown this to the user itself, on a card'}, ${r.prepared ? `word for word, written ahead for ${JSON.stringify(String(r.prepared.title ?? ''))}` : `as its own line at the end of ${JSON.stringify(String(r.plan?.title ?? ''))}`}: ${JSON.stringify(r.text)}. It is ${said ? 'said' : 'shown'}: call already_told and say nothing more; if they ask about it, answer.`;
 /**
  * What a note of Kokoro's that comes with a card of hers ends with (#cards): without it Koe put up the card, or its question, a second time (Gemini 3.8 Live 6 of 8, 2026-12-23). A question
- * of Kokoro's (gated) is still Koe's: a chat Koe's ask is said aloud, a live one's is silent, and the card may have its buttons already or not. @param {string} why
+ * of Kokoro's (gated) is still Koe's: a chat Koe's ask is said aloud, a live one's is silent, and the card may have its buttons already or not. Another note's line speaks of the card
+ * alone, as her question may follow it: told "no ask", a chat Koe said the question with no buttons (Sonnet 5.6 3 of 4). @param {string} why
  */
-/* en */ const cardUp = (why) => `The user sees the card above on their screen already, its buttons too.${why === 'gated:ask' ? ' No show. If the card has no buttons for the question, put it with ask. Say aloud what matters on the card, and the question.' : ' Only speak: no show, no ask.'}`;
+/* en */ const cardUp = (why) => `The user sees the card above on their screen already, its buttons too.${why === 'gated:ask' ? ' No show. If the card has no buttons for the question, put it with ask. Say aloud what matters on the card, and the question.' : ' Only speak of it: no show or ask of the card again.'}`;
 /**
  * What Koe is asked when Kokoro's turn ends with a card that no note of hers came with: a card alone is silent, and in a car nobody sees it. It names no way out: with "if you have
  * just told them, call already_told", Koe (Gemini 3.5 Flash Lite) took it after a line about something else, and the card had no word.

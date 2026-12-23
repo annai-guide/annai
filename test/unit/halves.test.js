@@ -310,7 +310,7 @@ test("Koe sets a reminder itself: Kokoro's next request says so, so she sets no 
 });
 
 /** How a note that comes with a card of Kokoro's ends (halves.js cardUp), and annai's own ask where none came with it. */
-const UP = 'The user sees the card above on their screen already, its buttons too. Only speak: no show, no ask.';
+const UP = 'The user sees the card above on their screen already, its buttons too. Only speak of it: no show or ask of the card again.';
 const ASKS = "Tell the user aloud, in one short sentence of your own, what matters on the card above, with its question if it asks one they haven't answered.";
 
 test("the code gate: Kokoro's speak and ask while Koe works aren't run; each becomes an appended note to Koe; the result says Koe has it as a note and not to send it again; her show runs, first of the reply, and is all of hers the user gets", async (t) => {

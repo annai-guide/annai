@@ -312,6 +312,37 @@ for (const full of [false, true]) {
 /** Kokoro's own question while Koe talks, as the gate gives it to Koe. */
 const TABLE = { name: 'ask', input: { question: 'Book a table?', options: ['Yes', 'No'] } };
 
+// halves.js #leftUnsaid's catch, a note at a time: a tap cuts Koe on Kokoro's question, which annai then shows itself, and the phone refuses that entry. A reminder's
+// write tells of its own refusal (Agent.remind), so only the question's goes through that catch.
+for (const full of [false, true]) {
+  test(`a tap cuts Koe on Kokoro's question: annai shows it, ${full ? 'refused: one card says so' : 'with room: no card'}`, async () => {
+    const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1) }, { said: 'Book a table?', audio: tone(3) }, { delayMs: 400 }], { pace: 1, agent: { secondMs: 1000 } });
+    try {
+      await k.voice.unlock();
+      k.voice.route = async () => 'car';
+      k.platform.streamSpeed = 1;
+      k.agent.tap();
+      await until(() => k.agent.live.listening, 3000);
+      await sayClip(k, 'where-eat');
+      await soon(async () => (await k.events(['out.speak'])).length === 1, 4000);
+      await idleAtOnce({ agent: k.agent.live });
+      k.platform.mic.feed(quiet(0.5), 16_000);
+      const cards = raw(k);
+      const store = refusing(k);
+      if (full) store.full((ev) => ev.type === 'out.ask');
+      await k.agent.channel.send('kokoro', 'Kokoro wants to ask: Book a table?', 'append', 'gated:ask', undefined, TABLE, '');
+      await soon(async () => k.agent.live.view.name === 'speaking', 3000);
+      assert.equal(k.agent.live.tap(), 'cut');
+      await new Promise((r) => setTimeout(r, 1500));
+      await idleAtOnce(k, 5000);
+      await toldOnce(cards, full ? 1 : 0, "the question's entry");
+      assert.equal((await k.events(['out.ask'])).length, full ? 0 : 1);
+    } finally {
+      await k.done();
+    }
+  });
+}
+
 // halves.js #leftUnsaid: Kokoro's words for the user that Koe · Classic still owed, shown in the conversation left as another opens.
 for (const full of [false, true]) {
   test(`opening another conversation while Koe owes two of Kokoro's notes: ${full ? 'the first one\'s entry refused: one card says so, the note after it still shown in the one left' : 'both shown in the one left, no card'}`, async (t) => {

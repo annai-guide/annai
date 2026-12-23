@@ -132,7 +132,7 @@ test("with voice on, Kokoro's card is in the conversation once, as she made it, 
     // Koe read the card once, and what annai asked of her; the conversation's quiet line holds the ask alone.
     const read = JSON.stringify(server.bodies('/koe/v1/messages')[1].messages);
     expect(read.split('Two places on foot').length).toBe(2);
-    expect(read).toContain('Only speak: no show, no ask.');
+    expect(read).toContain('Only speak of it: no show or ask of the card again.');
     await expect(page.locator('.convo .halves-note').last()).toHaveText(/^Kokoro to Koe: The user is looking at the card above\./);
     // Driving: the card, with her words under it.
     await goToHash(page, '#/drive');

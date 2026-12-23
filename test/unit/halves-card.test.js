@@ -19,7 +19,7 @@ const SPOT = { title: 'Pier 9', place: { name: 'Pier 9' } };
 const MENU_LINE = '[shown to the user] "Lunch: Which one? (choices: [\\"Soba\\",\\"Tempura\\"]) (links: [{\\"label\\":\\"Reserve\\",\\"url\\":\\"https://example.org/reserve?party=2\\"}])"';
 const SPOT_LINE = '[shown to the user] "Pier 9 (place: {\\"name\\":\\"Pier 9\\"})"';
 const SEEN = 'The user sees the card above on their screen already, its buttons too.';
-const UP = `${SEEN} Only speak: no show, no ask.`;
+const UP = `${SEEN} Only speak of it: no show or ask of the card again.`;
 const ASKS = "Tell the user aloud, in one short sentence of your own, what matters on the card above, with its question if it asks one they haven't answered.";
 /** What the conversation shows: each line with who made it. @param {any} k */
 const shown = async (k) => (await k.events(['out.speak', 'out.show', 'out.ask', 'reminder'])).map((/** @type {any} */ e) => `${e.type.replace('out.', '')} ${e.data.half ?? 'annai'}: ${e.data.text ?? e.data.question ?? e.data.card.title}`);
