@@ -25,6 +25,7 @@ import { updateAppSettings } from '../../src/core/settings.js';
 import { fakePlatform } from './voice-fakes.js';
 import { clip, quiet, cat } from './voice-kit.js';
 import { openLive, restOnRefusal } from '../../src/core/realtime/open.js';
+import { browserSocket } from '../fakes/realtime-server.js';
 import { endpointOf, providerOf, modelOf } from '../../src/core/llm/config.js';
 import { COOLDOWN_MS } from '../../src/core/llm/fallback.js';
 import { toBase64, fromBase64 } from '../../src/core/bytes.js';
@@ -215,7 +216,7 @@ export async function agentKit(scripts, { models = [], open = true, agent: agent
       const s = openLive({
         type, endpoint, model: modelOf(rec), key: live?.key ?? 'k-live', tunables: { ...type.tunables, proactive: false, ...live?.tunables },
         setup: { audioIn: type.audio.in[0], audioOut: type.audio.out[0], ...setup }, trace: modelTrace(store, o.scope ?? SYS), wake: o.wake, output: o.output, registry: live?.registry, secondMs: live?.secondMs,
-        socket: (/** @type {string} */ url, /** @type {string[]} */ protocols) => { const w = new WebSocket(url, protocols); sockets.push(w); return w; },
+        socket: (/** @type {string} */ url, /** @type {string[]} */ protocols) => { const w = browserSocket(url, protocols); sockets.push(w); return w; },
       });
       restOnRefusal(s, () => bench.bench(modelId, COOLDOWN_MS));
       sessions.push(s);

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
  * dependencies (the handshake, masked client frames, fragments, pings and close frames), on 127.0.0.1 port 0.
  * The `gemini` flavour answers as Gemini Live was measured to on 2026-10-19 (gemini-3.8-live): its JSON in
  * binary frames; setupComplete after a valid setup; a wrong key closed with 1007 "API key not valid", an
- * unknown model with 1008, and `proactivity` on v1beta with 1007 "Unknown name"; each turn's audio in a burst, its transcripts beside it, and turnComplete, with the
+ * unknown model with 1008, and `proactivity` on v1beta with 1007 "Unknown name"; a sessionResumptionUpdate right behind setupComplete, asked for or not (1,016 of 1,016 real sessions); each turn's audio in a burst, its transcripts beside it, and turnComplete, with the
  * turn's usage, only when playing it in real time would end; a `voiceActivity` for each activityStart and activityEnd, at once; empty messages before a turn's sound, after each piece of it and after a call's answer, and the
  * end of a turn that spoke and called after that answer (2026-12-23); `interrupted` when an activityStart or a
  * clientContent comes before that, and then the cut turn's turnComplete. Every input that makes a turn gets a whole
@@ -52,6 +52,31 @@ import { createHash } from 'node:crypto';
  *   noProactivity: a setup with proactivity is refused the same way on any version; noLanguages (openai): a session.update with transcription.language or
  *   languages is refused with an unknown_parameter error naming the field ('close': and the socket closed 3000 after it)
  */
+
+/**
+ * A client socket of Node's that hands its events on as a browser does, each in a task of its own. Node's calls the listeners for every message of one read in one go, so what a
+ * page does once setupComplete resolves (the waiting turn goes out) ran only after the message behind it was handled; a browser never does that. The unit tests' kit uses it,
+ * so their messages meet annai in the order a phone's do. An event that comes alone is handed on at once. @param {string} url @param {string[]} protocols
+ */
+export function browserSocket(url, protocols) {
+  const w = new WebSocket(url, protocols);
+  /** Those that came behind another in one go, in order. @type {(() => void)[] | null} */
+  let behind = null;
+  const next = () => {
+    const give = behind?.shift();
+    if (!give) return void (behind = null);
+    setImmediate(next);
+    give();
+  };
+  const add = w.addEventListener.bind(w);
+  w.addEventListener = /** @type {any} */ ((/** @type {string} */ type, /** @type {(e: any) => void} */ fn) => add(type, (e) => {
+    if (behind) return void behind.push(() => fn(e));
+    behind = [];
+    setImmediate(next);
+    fn(e);
+  }));
+  return w;
+}
 
 /** Gemini Live's path, by API version. @param {string} version */
 export const GEMINI_PATH = (version) => `/ws/google.ai.generativelanguage.${version}.GenerativeService.BidiGenerateContent`;
@@ -412,6 +437,7 @@ function geminiSession(c) {
         const complete = () => {
           ready = true;
           send({ setupComplete: {} });
+          send({ sessionResumptionUpdate: {} }); // real Gemini's, unasked: it says nothing of anything sent since
           if (dies) conn.dead = true;
         };
         if (!hold) return complete();
