@@ -114,6 +114,16 @@ test("in text a card says itself: in a turn annai started with voice off, Koe is
   await idleAtOnce(k);
   assert.deepEqual((await shown(k)).sort(), ['show kokoro: Pier 9', 'speak koe: Time to leave.']);
   assert.deepEqual(await notes(k), []);
+  // A Koe that waits for her in such a turn is told all the same: it would wait on for a note that never comes.
+  /** @type {any} */
+  let w = null;
+  const asks = goesOn(['speak', { text: 'Time to leave.' }], ['tell_kokoro', { text: 'Anything to add?' }], ['wait', { seconds: 60 }]);
+  w = await agentKit([[calls(['show', { card: SPOT }]), sleep]], { koe: { type: [asks, calls(['speak', { text: 'Pier 9 it is.' }]), sleep] },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && w.sent['model-0'].length === 1) await until(() => w.agent.koe.waiting, 5000); } });
+  w.agent.wake({ kind: 'trigger', text: 'Time to leave for the pier.', fallbacks: [{ watch: 'w-1', text: 'Leave for the pier.' }] });
+  await idleAtOnce(w);
+  assert.deepEqual(await shown(w), ['speak koe: Time to leave.', 'show kokoro: Pier 9', 'speak koe: Pier 9 it is.']);
+  assert.deepEqual((await notes(w)).map(([why]) => why), ['card']);
 });
 
 test("the sign's Stop after Kokoro's card is up and before her turn has ended: the card stands, no word is asked for, and her next note doesn't bring it along", async () => {
