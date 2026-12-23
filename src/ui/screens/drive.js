@@ -6,7 +6,7 @@ import { shownCard, cardWho } from '../cards.js';
 import { explainStorageFull } from '../storage-full.js';
 import { routeStrip, nextStop, dayStrip } from '../../core/now.js';
 import { loadLinks, mapsLinks } from '../../core/links.js';
-import { tripRows } from '../trip-rows.js';
+import { tripPlan } from '../../core/trip-files.js';
 import { readAppSettings } from '../../core/settings.js';
 import { distance, duration, sentenceGap, sentences, speaksScreens, wording, replyBefore, num, brief } from '../format.js';
 import { knownFix } from '../live-chip.js';
@@ -73,7 +73,7 @@ export async function renderDrive(ctx) {
     return h('div', { class: 'screen' }, h('h1', { class: 'title', text: t`Driving` }),
       h('p', { class: 'empty' }, t`Open a trip to see the road ahead.`, sentenceGap(), h('a', { href: '#/trips' }, t`Go to Trips`)));
   }
-  const { rows } = await tripRows(ctx, id);
+  const { rows } = await tripPlan(ctx.ws, id);
   const live = ctx.live;
   const links = await loadLinks({ ws: ctx.ws }).catch(() => null);
   const speaks = speaksScreens(await readAppSettings(ctx.ws));

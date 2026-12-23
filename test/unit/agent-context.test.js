@@ -183,22 +183,22 @@ const nov = (/** @type {number} */ day, /** @type {number} */ hour) => ({ at: `2
 test("the now block's plan: the next five and whatever else is on their days, so no day she is shown is cut; it says of how many when later days are left", async () => {
   // Cut at five, tomorrow would lose its last two (Opus 5.5 then told tomorrow without the booked train): tomorrow comes whole, the day after doesn't.
   assert.deepEqual(await planOf([nov(26, 13), nov(26, 14), nov(26, 15), nov(27, 8), nov(27, 9), nov(27, 10), nov(27, 11), nov(28, 9)]),
-    { shown: [0, 1, 2, 3, 4, 5, 6], heading: 'next in the plan (7 of 8; the rest in /trip/plan/):' });
+    { shown: [0, 1, 2, 3, 4, 5, 6], heading: 'next in the plan (7 of 8; the rest in /trip/plan/ and /trip/bookings/):' });
   // The fifth is its day's first: that day still comes whole.
   assert.deepEqual(await planOf([nov(26, 13), nov(26, 14), nov(26, 15), nov(26, 16), nov(27, 8), nov(27, 9), nov(27, 10), nov(28, 9)]),
-    { shown: [0, 1, 2, 3, 4, 5, 6], heading: 'next in the plan (7 of 8; the rest in /trip/plan/):' });
+    { shown: [0, 1, 2, 3, 4, 5, 6], heading: 'next in the plan (7 of 8; the rest in /trip/plan/ and /trip/bookings/):' });
   // Five on one day with more that day: all of it, and with nothing later the heading says nothing.
   const today = [13, 14, 15, 16, 17, 18, 19].map((h) => nov(26, h));
   assert.deepEqual(await planOf(today), { shown: [0, 1, 2, 3, 4, 5, 6], heading: 'next in the plan:' });
-  assert.deepEqual(await planOf([...today, nov(27, 8)]), { shown: [0, 1, 2, 3, 4, 5, 6], heading: 'next in the plan (7 of 8; the rest in /trip/plan/):' });
+  assert.deepEqual(await planOf([...today, nov(27, 8)]), { shown: [0, 1, 2, 3, 4, 5, 6], heading: 'next in the plan (7 of 8; the rest in /trip/plan/ and /trip/bookings/):' });
   // A day that ends exactly at five stays five.
   assert.deepEqual(await planOf([nov(26, 13), nov(26, 14), nov(27, 8), nov(27, 9), nov(27, 10), nov(28, 9)]),
-    { shown: [0, 1, 2, 3, 4], heading: 'next in the plan (5 of 6; the rest in /trip/plan/):' });
+    { shown: [0, 1, 2, 3, 4], heading: 'next in the plan (5 of 6; the rest in /trip/plan/ and /trip/bookings/):' });
 });
 
 test("the now block's plan doesn't count what has started: five of what is still to come", async () => {
   assert.deepEqual(await planOf([nov(25, 9), nov(26, 9), nov(26, 13), nov(26, 14), nov(27, 8), nov(27, 9), nov(27, 10), nov(28, 9)]),
-    { shown: [2, 3, 4, 5, 6], heading: 'next in the plan (5 of 6; the rest in /trip/plan/):' });
+    { shown: [2, 3, 4, 5, 6], heading: 'next in the plan (5 of 6; the rest in /trip/plan/ and /trip/bookings/):' });
 });
 
 test("the now block's plan: an item's day is where it is, as the Plan has it: its own zone, and with none the phone's", async () => {
@@ -208,7 +208,7 @@ test("the now block's plan: an item's day is where it is, as the Plan has it: it
   const tokyo = { at: '2026-11-28T13:00:00+09:00', tz: 'Asia/Tokyo' };
   const noZone = { at: '2026-11-28T05:00:00+00:00' };
   const honolulu = { at: '2026-11-27T23:00:00-10:00', tz: 'Pacific/Honolulu' };
-  assert.deepEqual(await planOf([...five, tokyo, noZone, honolulu]), { shown: [0, 1, 2, 3, 4, 6, 7], heading: 'next in the plan (7 of 8; the rest in /trip/plan/):' });
+  assert.deepEqual(await planOf([...five, tokyo, noZone, honolulu]), { shown: [0, 1, 2, 3, 4, 6, 7], heading: 'next in the plan (7 of 8; the rest in /trip/plan/ and /trip/bookings/):' });
 });
 
 test("the now block's plan: over the date line, where the dates run backwards, a day among the five that comes again is whole too", async () => {
@@ -268,31 +268,55 @@ test("the now block's plan is the Itinerary's rows: a stay's check-in and check-
     '/bookings/train.json': booked('train', { kind: 'rail', title: 'Coast train', status: 'unverified', unsure: ['end'], start: nov(27, 12), end: nov(27, 15), place: { name: 'Test Station' } }),
     '/bookings/car.json': booked('car', { kind: 'car', title: 'Test Car', start: nov(27, 16), end: nov(29, 10) }),
     '/plan/fest.json': { id: 'fest', title: 'Fest', kind: 'event', fixed: true, start: nov(26, 18), end: nov(27, 17), place: { name: 'Field' }, piece: 'Look for the blue tent.' },
+    '/plan/supper.json': { id: 'supper', title: 'Supper', fixed: false, start: nov(27, 19) },
     // Not the Itinerary's: a file below the plan's folder, and one that can't be read.
     '/plan/old/walk.json': { id: 'walk', title: 'Old walk', fixed: false, start: nov(26, 13) },
     '/plan/broken.json': '{',
   });
   // The check-out and the booked train are what she told tomorrow without (2026-12-22); an arrival has no place; the piece is the item's own row's.
-  // The car's return is two days on, a booking's row, so the rest is in both folders.
+  // A booking's own times are "booked", beside "can't be moved" and a flexible item's empty words; the car's return is two days on.
   assert.equal(words, [
-    'next in the plan (7 of 8; the rest in /trip/plan/ and /trip/bookings/):',
+    'next in the plan (8 of 9; the rest in /trip/plan/ and /trip/bookings/):',
     'start\ttitle\tconstraint\tplace\tpiece',
-    '2026-11-26T15:00:00-08:00\tCheck in · Harbor Inn\t\tInn Road\t',
+    '2026-11-26T15:00:00-08:00\tCheck in · Harbor Inn\tbooked\tInn Road\t',
     "2026-11-26T18:00:00-08:00\tFest\tcan't be moved\tField\tyes",
-    '2026-11-27T11:00:00-08:00\tCheck out · Harbor Inn\t\tInn Road\t',
-    '2026-11-27T12:00:00-08:00\tCoast train\t\tTest Station\t',
-    '2026-11-27T15:00:00-08:00\tArrive · Coast train\tnot sure the time was read right\t\t',
-    '2026-11-27T16:00:00-08:00\tPick up · Test Car\t\t\t',
+    '2026-11-27T11:00:00-08:00\tCheck out · Harbor Inn\tbooked\tInn Road\t',
+    '2026-11-27T12:00:00-08:00\tCoast train\tbooked\tTest Station\t',
+    '2026-11-27T15:00:00-08:00\tArrive · Coast train\tbooked; not sure the time was read right\t\t',
+    '2026-11-27T16:00:00-08:00\tPick up · Test Car\tbooked\t\t',
     "2026-11-27T17:00:00-08:00\tEnds · Fest\tcan't be moved\tField\t",
+    '2026-11-27T19:00:00-08:00\tSupper\t\t\t',
   ].join('\n'));
   const { rows } = await planWith({ '/bookings/car.json': booked('car', { kind: 'car', title: 'Test Car', start: nov(27, 16), end: nov(29, 10) }) });
   assert.deepEqual(rows.map((r) => r[1]), ['Pick up · Test Car', 'Return · Test Car']);
 });
 
-test("the now block's plan: when what is left out is plan items alone, the heading says where they are and not the bookings", async () => {
-  const items = Object.fromEntries([nov(26, 14), nov(26, 15), nov(27, 8), nov(27, 9), nov(28, 9)].map((start, n) => [`/plan/i${n}.json`, { id: `i${n}`, title: `Item ${n}`, fixed: false, start }]));
-  const { words } = await planWith({ ...items, '/bookings/t.json': booked('t', { kind: 'event', title: 'Show', start: nov(26, 13) }) });
-  assert.equal(words.split('\n')[0], 'next in the plan (5 of 6; the rest in /trip/plan/):');
+test("the now block's plan: ends (a check-out, an arrival) don't count toward the five, so a day with a hotel change keeps tomorrow", async () => {
+  // The review's trip: the check-out, the train with its arrival, the next check-in and dinner were five, and nothing of tomorrow was listed,
+  // not the booked 06:45 bus.
+  const { words, rows } = await planWith({
+    '/bookings/inn.json': booked('inn', { kind: 'lodging', title: 'Harbor Inn', start: nov(25, 15), end: nov(26, 11) }),
+    '/bookings/train.json': booked('train', { kind: 'rail', title: 'Coast train', start: nov(26, 13), end: nov(26, 15) }),
+    '/plan/train.json': { id: 'train', title: 'Coast train', fixed: true, booking: '/trip/bookings/train.json', start: nov(26, 13), end: nov(26, 15) },
+    '/bookings/lodge.json': booked('lodge', { kind: 'lodging', title: 'Hill Lodge', start: nov(26, 16), end: nov(28, 10) }),
+    '/plan/dinner.json': { id: 'dinner', title: 'Dinner', fixed: false, start: nov(26, 19) },
+    '/bookings/bus.json': booked('bus', { kind: 'bus', title: 'Early bus', start: nov(27, 6), end: nov(27, 9) }),
+    '/plan/walk.json': { id: 'walk', title: 'Lake walk', fixed: false, start: nov(27, 10) },
+  }, { now: '2026-11-26T08:00:00-08:00' });
+  assert.deepEqual(rows.map((r) => r[1]), ['Check out · Harbor Inn', 'Coast train', 'Arrive · Coast train', 'Check in · Hill Lodge', 'Dinner', 'Early bus', 'Arrive · Early bus', 'Lake walk']);
+  assert.equal(words.split('\n')[0], 'next in the plan (8 of 9; the rest in /trip/plan/ and /trip/bookings/):');
+});
+
+test("the now block's plan: a day with a check-out alone, between days of the five, is listed; and with fewer than five that start something, everything is", async () => {
+  const items = (/** @type {{ at: string, tz: string }[]} */ starts) => Object.fromEntries(starts.map((start, n) => [`/plan/i${n}.json`, { id: `i${n}`, title: `Item ${n}`, fixed: false, start }]));
+  const inn = { '/bookings/inn.json': booked('inn', { kind: 'lodging', title: 'Harbor Inn', start: nov(25, 15), end: nov(27, 11) }) };
+  // Three on the 26th, the check-out alone on the 27th, the fifth on the 28th: all of the 28th, and not the 29th.
+  const between = await planWith({ ...inn, ...items([nov(26, 13), nov(26, 14), nov(26, 15), nov(28, 9), nov(28, 10), nov(28, 11), nov(29, 9)]) });
+  assert.deepEqual(between.rows.map((r) => r[1]), ['Item 0', 'Item 1', 'Item 2', 'Check out · Harbor Inn', 'Item 3', 'Item 4', 'Item 5']);
+  // Four that start something, and two ends on later days: all of it, and the heading says nothing is left.
+  const few = await planWith({ ...inn, '/bookings/car.json': booked('car', { kind: 'car', title: 'Test Car', start: nov(28, 9), end: nov(29, 10) }), ...items([nov(26, 13), nov(28, 10), nov(28, 11)]) });
+  assert.deepEqual(few.rows.map((r) => r[1]), ['Item 0', 'Check out · Harbor Inn', 'Pick up · Test Car', 'Item 1', 'Item 2', 'Return · Test Car']);
+  assert.equal(few.words.split('\n')[0], 'next in the plan:');
 });
 
 test("the now block's plan: a time whose own zone annai doesn't know is read in the trip's first zone, then the phone's, as the Itinerary reads it", async () => {
@@ -303,7 +327,7 @@ test("the now block's plan: a time whose own zone annai doesn't know is read in 
   // passed in Tokyo (in Los Angeles it is Saturday 02:00 there, still to come). The last file's type skips the format check, as a restore does.
   files['/plan/i5.json'] = { id: 'i5', title: 'Item 5', fixed: false, start: { at: '2026-11-27T16:00:00+00:00', tz: 'Mars/Olympus' } };
   files['/plan/i6.json'] = JSON.stringify({ id: 'i6', title: 'Item 6', fixed: false, start: { at: '2026-11-27T09:00:00' } });
-  const of = { words: 'next in the plan (5 of 6; the rest in /trip/plan/):', shown: [0, 1, 2, 3, 4] };
+  const of = { words: 'next in the plan (5 of 6; the rest in /trip/plan/ and /trip/bookings/):', shown: [0, 1, 2, 3, 4] };
   for (const o of [{ zones: ['Asia/Tokyo'], phone: 'America/Los_Angeles' }, { phone: 'Asia/Tokyo' }]) {
     const { rows, words } = await planWith(files, { now: '2026-11-27T10:00:00+09:00', ...o });
     assert.deepEqual({ words: words.split('\n')[0], shown: rows.map((r) => Number(String(r[1]).slice(5))) }, of, JSON.stringify(o));
@@ -315,6 +339,19 @@ test("the now block's plan: with no trip open, or nothing still to come, it says
   const plan = await nextPlanItems(ws, null, 0, { fallbackTz: 'UTC' });
   assert.match(nowBlock({ now: 0, timeZone: 'UTC', voice: 'off', online: true, reasons: [], plan }), /\nnext in the plan: nothing\n/);
   assert.equal((await planWith({ '/plan/past.json': { id: 'past', title: 'Past', fixed: false, start: nov(25, 9) } })).words, 'next in the plan: nothing');
+});
+
+test("the now block's plan marks a row by the time it shows, read in the trip's zone: a one-row booking with only its end unsure says nothing, and a time with no zone is the trip's, not the phone's", async () => {
+  const la = (/** @type {number} */ hour) => nov(27, hour);
+  const show = await planWith({ '/bookings/show.json': booked('show', { kind: 'event', title: 'Show', status: 'unverified', unsure: ['end'], start: la(19), end: la(21) }) });
+  assert.deepEqual(show.rows.map((r) => [r[1], r[2]]), [['Show', 'booked']]);
+  // The check-out as a restored version has it, with no offset and no zone: 11:00 in Tokyo, the booking's unsure end.
+  const tokyo = (/** @type {number} */ day, /** @type {number} */ hour) => ({ at: `2026-11-${day}T${hour}:00:00+09:00`, tz: 'Asia/Tokyo' });
+  const { rows } = await planWith({
+    '/bookings/inn.json': booked('inn', { kind: 'lodging', title: 'Inn', status: 'unverified', unsure: ['end'], start: tokyo(26, 15), end: tokyo(27, 11) }),
+    '/plan/out.json': JSON.stringify({ id: 'out', title: 'Check out', fixed: true, booking: '/trip/bookings/inn.json', start: { at: '2026-11-27T11:00:00' } }),
+  }, { now: '2026-11-26T12:00:00+09:00', zones: ['Asia/Tokyo'] });
+  assert.deepEqual(rows.map((r) => [r[1], r[2]]), [['Check in · Inn', 'booked'], ['Check out', "can't be moved; not sure the time was read right"]]);
 });
 
 test('warmth: warm within the lifetime of the same prefix; cold after it, or for another prefix', async () => {

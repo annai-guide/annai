@@ -77,8 +77,8 @@ test("the compact view lists today's ends of things over several days at their t
   await write('/plan/car.json', { id: 'car', title: 'Rental car', fixed: true, booking: '/trip/bookings/car.json', start: at('2026-11-20T09:00:00'), end: at('2026-11-27T18:00:00'), place: { name: 'Airport lot' } });
   await write('/plan/lunch.json', { id: 'lunch', title: 'Lunch', fixed: false, start: at('2026-11-26T12:30:00') });
   const view = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null });
-  // The inn's check-out is its booking's own row: it says nothing of what can move; the car's return is its fixed plan item's.
-  assert.match(view, /2026-11-26 11:00\t\tCheck out · Cliffside Test Inn\t\t\n2026-11-26 12:30\t\tLunch\t\t\n2026-11-27 18:00\t\tReturn · Rental car\tcan't be moved\tAirport lot/);
+  // The inn's check-out is its booking's own row: "booked", nothing said of what can move; the car's return is its fixed plan item's.
+  assert.match(view, /2026-11-26 11:00\t\tCheck out · Cliffside Test Inn\tbooked\t\n2026-11-26 12:30\t\tLunch\t\t\n2026-11-27 18:00\t\tReturn · Rental car\tcan't be moved\tAirport lot/);
   assert.doesNotMatch(view, /Pick up|day \d of/);
 });
 
@@ -100,7 +100,7 @@ test("a car rental of kind car on the booking of a flight with a start and an en
   const back = await compactView({ ws: k.ws, trip: k.trip, now: Date.parse('2026-11-23T08:00:00-08:00'), timeZone: LA, next: null });
   assert.match(back, /\n2026-11-23 10:00\t\tReturn · Car rental\tcan't be moved\tAirport lot\n/);
   const out = await compactView({ ws: k.ws, trip: k.trip, now: Date.parse('2026-11-20T06:00:00-08:00'), timeZone: LA, next: null });
-  assert.match(out, /\n2026-11-20 10:00\t\tCar rental\tcan't be moved\tAirport lot\n/); // its start row, whose end is the Return row's
+  assert.match(out, /\n2026-11-20 10:00\t\tPick up · Car rental\tcan't be moved\tAirport lot\n/); // its start row, named as the Itinerary names it, whose end is the Return row's
   assert.match(out, /\nbookings in the next 48 hours:\nstart\tkind\ttitle[^\n]*\n2026-11-20 07:00\tflight\tANNAI AIR AN 123\t/); // and the flight is the booking's, as it was
 });
 
@@ -118,29 +118,29 @@ test("a ferry's, a bus's or a coach's booking with no ride item linked ends in t
     await k.ws.write(k.trip, '/bookings/ride.json', { id: 'ride', kind, status: 'unverified', source: '/files/ride.pdf', unsure: ['end'], title: 'Ferry ticket',
       place: { name: 'Port A' }, start: at('2026-11-20T19:00:00'), end: at('2026-11-21T07:00:00') }, { author: 'user' });
     const view = await compactView({ ws: k.ws, trip: k.trip, now: Date.parse('2026-11-21T05:00:00-08:00'), timeZone: LA, next: null });
-    assert.match(view, /\n2026-11-21 07:00\t\tArrive · Ferry ticket\tnot sure the time was read right\t\n/, kind);
+    assert.match(view, /\n2026-11-21 07:00\t\tArrive · Ferry ticket\tbooked; not sure the time was read right\t\n/, kind);
     assert.doesNotMatch(view, /Ends|Port A/, kind);
     const back = await compactView({ ws: k.ws, trip: k.trip, now: Date.parse('2026-11-20T10:00:00-08:00'), timeZone: LA, next: null });
     assert.match(back, new RegExp(`\\n2026-11-20 19:00\\t${kind}\\tFerry ticket\\tnot sure the arrival time was read right\\t\\n`), kind);
   }
 });
 
-test("\"can't be moved\" in Koe's view only for a plan item stored as fixed: a hotel with nothing marked and a flexible trek's end say nothing (the user's answer, 2026-11-15: only what was said fixed)", async () => {
+test("\"can't be moved\" in Koe's view only for a plan item stored as fixed: a hotel with nothing marked says \"booked\", a flexible trek's end nothing (the user's answer, 2026-11-15: only what was said fixed)", async () => {
   const k = await agentKit([[{ text: '' }]], { open: true });
   const hotel = { id: 'hotel', kind: 'lodging', status: 'unverified', source: '/files/h.pdf', title: 'Test Harbor Hotel', unsure: [], start: at('2026-11-26T15:00:00'), end: at('2026-11-27T11:00:00') };
   await k.ws.write(k.trip, '/bookings/hotel.json', hotel, { author: 'user' });
   for (const [id, item] of Object.entries(PLAN_ITEMS)) await k.ws.write(k.trip, `/plan/${id}.json`, item, { author: 'user' });
   const view = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null });
-  assert.match(view, /\n2026-11-26 13:00\t\tMuseum ticket\tcan't be moved\t\n2026-11-26 16:00\t\tEnds · Hut trek\t\tTest Hut\n2026-11-27 11:00\t\tCheck out · Test Harbor Hotel\t\t\n2026-11-27 18:00\t\tEnds · Festival pass\tcan't be moved\t\n/);
+  assert.match(view, /\n2026-11-26 13:00\t\tMuseum ticket\tcan't be moved\t\n2026-11-26 16:00\t\tEnds · Hut trek\t\tTest Hut\n2026-11-27 11:00\t\tCheck out · Test Harbor Hotel\tbooked\t\n2026-11-27 18:00\t\tEnds · Festival pass\tcan't be moved\t\n/);
 });
 
-test("Kokoro's next in the plan and the wakes say \"can't be moved\" only of what was said fixed: a hotel with no plan item and a flexible trek's end and three watches (off plan, arrived, its end) say nothing of it", async () => {
+test("Kokoro's next in the plan and the wakes say \"can't be moved\" only of what was said fixed: a hotel with no plan item is \"booked\" in the list, a flexible trek's end and three watches (off plan, arrived, its end) say nothing", async () => {
   const k = await agentKit([[{ text: '' }]], { open: true });
   const hotel = { id: 'hotel', kind: 'lodging', status: 'unverified', source: '/files/h.pdf', title: 'Test Harbor Hotel', unsure: [], start: at('2026-11-26T15:00:00'), end: at('2026-11-27T11:00:00') };
   await k.ws.write(k.trip, '/bookings/hotel.json', hotel, { author: 'user' });
   for (const [id, item] of Object.entries(PLAN_ITEMS)) await k.ws.write(k.trip, `/plan/${id}.json`, item, { author: 'user' });
   assert.deepEqual((await nextPlanItems(k.ws, k.trip, now, { fallbackTz: LA })).rows.map((r) => [r[1], r[2]]),
-    [['Museum ticket', "can't be moved"], ['Check in · Test Harbor Hotel', ''], ['Ends · Hut trek', ''], ['Check out · Test Harbor Hotel', ''], ['Ends · Festival pass', "can't be moved"]]);
+    [['Museum ticket', "can't be moved"], ['Check in · Test Harbor Hotel', 'booked'], ['Ends · Hut trek', ''], ['Check out · Test Harbor Hotel', 'booked'], ['Ends · Festival pass', "can't be moved"]]);
   const watches = planWatches(Object.entries(PLAN_ITEMS).map(([id, item]) => ({ path: `/plan/${id}.json`, item })), new Map([['/bookings/hotel.json', hotel]]), { fallbackTz: LA });
   // The trek's three: off plan, arrived, and its end (plan ahead, part 2: an item with a place and an end); each carries its own fixed, false.
   assert.deepEqual(watches.map((w) => [w.id, w.when.fixed]), [['plan:trek:off-plan', false], ['plan:trek:arrived', false], ['plan:trek:ended', false], ['plan:festival:coming-up', true], ['plan:ticket:coming-up', true], ['plan:linger', undefined]]);
@@ -149,7 +149,7 @@ test("Kokoro's next in the plan and the wakes say \"can't be moved\" only of wha
   assert.equal(PLAN.check(ticket, /** @type {any} */ (moment), {})?.text, 'Plan: "Museum ticket" (can\'t be moved) starts at 13:00, in 10 min');
 });
 
-test("a fixed plan item linked to a booking that has times says \"can't be moved\" on the booking's end: a stay's check-out, a red-eye's arrival; a check-in item with no end, a flexible one and none leave it saying nothing", async () => {
+test("a fixed plan item linked to a booking that has times says \"can't be moved\" on the booking's end: a stay's check-out, a red-eye's arrival; a flexible one leaves it saying nothing, and with a check-in item of no end, or none, it is \"booked\"", async () => {
   const k = await agentKit([[{ text: '' }]], { open: true });
   const write = (/** @type {string} */ path, /** @type {any} */ v) => k.ws.write(k.trip, path, v, { author: 'user' });
   const stay = (/** @type {string} */ id, /** @type {string} */ title) => write(`/bookings/${id}.json`, { id, kind: 'lodging', status: 'confirmed', source: '/files/x.pdf', title, start: at('2026-11-26T15:00:00'), end: at('2026-11-27T11:00:00') });
@@ -168,7 +168,7 @@ test("a fixed plan item linked to a booking that has times says \"can't be moved
   await write('/plan/red.json', { id: 'red', title: 'Fly home', fixed: true, booking: '/trip/bookings/red.json', start: at('2026-11-26T22:00:00'), end: arrive });
   const view = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null });
   const words = (/** @type {string} */ name) => view.split('\n').find((l) => l.includes(`Check out · ${name}`) || l.includes(`Arrive · ${name}`))?.split('\t')[3];
-  assert.deepEqual(['Fixed Test Inn', 'Check-in Test Inn', 'Loose Test Inn', 'Unmarked Test Inn', 'ANNAI AIR AN 9'].map(words), ["can't be moved", '', '', '', "can't be moved"]);
+  assert.deepEqual(['Fixed Test Inn', 'Check-in Test Inn', 'Loose Test Inn', 'Unmarked Test Inn', 'ANNAI AIR AN 9'].map(words), ["can't be moved", 'booked', '', 'booked', "can't be moved"]);
 });
 
 test("a booking with parts Shiori is unsure of: its row names them by what they are, and a plan row at an unsure time says so beside \"can't be moved\" (the 固定 re-review's L2)", async () => {
@@ -184,8 +184,8 @@ test("a booking with parts Shiori is unsure of: its row names them by what they 
   assert.match(view, /\n2026-11-26 15:00\t\tCheck in at Harbor Test Inn\tcan't be moved\t\n/);
   // The train item is the row main showed, with its end, unsure; the booking's Arrive follows it, sure, as fixed as the item that ends there (carrier-rows-next).
   assert.match(view, /\n2026-11-27 09:00\t2026-11-27 10:30\tCoast Test Train\tcan't be moved; not sure the time was read right\t\n2026-11-27 10:30\t\tArrive · Coast Test Train\tcan't be moved\t\n/);
-  // The check-out no plan item stands for is the booking's own row: unsure, and nothing said of what can move.
-  assert.match(view, /\n2026-11-27 11:00\t\tCheck out · Harbor Test Inn\tnot sure the time was read right\t\n/);
+  // The check-out no plan item stands for is the booking's own row: "booked", unsure, and nothing said of what can move.
+  assert.match(view, /\n2026-11-27 11:00\t\tCheck out · Harbor Test Inn\tbooked; not sure the time was read right\t\n/);
   assert.match(view, /\tlodging\tHarbor Test Inn\tnot sure the check-out time was read right\tHT7\n/);
   assert.match(view, /\trail\tCoast Test Train\tnot sure the departure time or the seat was read right\t\n/);
   // No field's name: a model says it, translated (「未確認」).
@@ -207,7 +207,7 @@ test("an old booking (no unsure key, not confirmed) is read as one with every pa
   const view = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null });
   assert.match(view, /\tlodging\tOld Test Inn\tnot sure the name, the check-in time, the check-out time, the confirmation number or the room was read right\tOT1\n/);
   assert.match(view, /\n2026-11-26 15:00\t\tCheck in at Old Test Inn\tcan't be moved; not sure the time was read right\t\n/, "a time the booking has is marked, as it was when the whole booking was");
-  assert.match(view, /\n2026-11-27 11:00\t\tCheck out · Old Test Inn\tnot sure the time was read right\t\n/);
+  assert.match(view, /\n2026-11-27 11:00\t\tCheck out · Old Test Inn\tbooked; not sure the time was read right\t\n/);
   assert.match(view, /\tlodging\tConfirmed Test Inn\t\t\n/, 'an old confirmed one: nothing');
   assert.doesNotMatch(view, /not sure it was read right|unsure|unverified|status/);
 });
@@ -258,7 +258,7 @@ test("Kokoro's view of a day with a same-day flight, train or ferry: a booking i
     const item = { id: 'ride', title: 'Morning ride', kind, fixed: true, place: { name: 'Port A' }, start: ak('08:00'), end: ak('10:00') };
     // Booked, with no plan item: the departure is the booking's row (in the next 48 hours), and the plan says when it arrives.
     assert.equal(await day({ '/bookings/ride.json': booking }),
-      'start\tend\ttitle\tconstraint\tplace\n2026-11-20 10:00\t\tArrive · Ride ticket\t\t\n2026-11-20 19:00\t\tDinner\tcan\'t be moved\tHarbor cafe', kind);
+      'start\tend\ttitle\tconstraint\tplace\n2026-11-20 10:00\t\tArrive · Ride ticket\tbooked\t\n2026-11-20 19:00\t\tDinner\tcan\'t be moved\tHarbor cafe', kind);
     // The departure itself is in the bookings table, which the plan table leaves out, so the traveller's day has both times.
     assert.match(await viewOf({ '/bookings/ride.json': booking }), new RegExp(`bookings in the next 48 hours:\\nstart\\tkind\\ttitle\\tcheck\\tconfirmation\\n2026-11-20 08:00\\t${kind}\\tRide ticket\\t`), kind);
     // Planned, with no booking: main's row, both times on one (the Deferred entry "A flight, train or ride the Plan can't split").

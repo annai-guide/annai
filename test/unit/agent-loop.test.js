@@ -41,7 +41,7 @@ test('a typed message wakes Shiori; she speaks and sleeps; the whole turn is in 
   assert.deepEqual(k.requests[0].tools.map((/** @type {any} */ t) => t.name).slice(0, 5), ['speak', 'show', 'ask', 'wait', 'sleep']);
 });
 
-test("the now block's plan reads a restored time with no offset on the phone's zone, the one the block itself names (the review of booking-check, F2)", async (t) => {
+test("the now block's plan reads a restored time with no offset on the phone's zone in a trip with none, the one the block itself names (the review of booking-check, F2)", async (t) => {
   useClock(t);
   const LA = 'America/Los_Angeles';
   const k = await agentKit([[say('Noted.')]], { agent: { now: () => Date.parse('2026-11-26T12:00:00-08:00'), timeZone: () => LA } });

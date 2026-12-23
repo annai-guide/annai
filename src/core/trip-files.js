@@ -1,7 +1,7 @@
 import { shortName, readNames } from './names.js';
 import { isPhotoType } from './photos.js';
 import { sortWords } from './intl.js';
-import { bookingRef, record, BOOKING_FILE, PLAN_FILE } from './plan.js';
+import { bookingRef, record, planRows, BOOKING_FILE, PLAN_FILE } from './plan.js';
 import { filesToRead } from './handover.js';
 import { validZone, deviceZone, dayIn, instantAt } from './time.js';
 import { inTrip, isGivenFile } from './paths.js';
@@ -22,13 +22,30 @@ import { NotFoundError } from './workspace.js';
  * @typedef {{ file: FileRow | null, blocks: Block[], made: Planned[], focus: string | null }} Details
  */
 
+/** The zone for a time whose own zone annai doesn't know: the trip's first, else this phone's. @param {any} trip trip.json @param {string} phone */
+const zoneOf = (trip, phone) => [trip?.timezones?.[0], phone].find(validZone) ?? 'UTC';
+
 /**
- * The zone for a time whose own zone annai doesn't know: the trip's first, else this phone's.
- * @param {import('./workspace.js').Workspace} ws @param {string} id @param {string} [phone] a simulation's
+ * zoneOf the stored trip.
+ * @param {import('./workspace.js').Workspace} ws @param {string} id @param {string} [phone] the phone's, as the caller has it
  */
 export async function tripZoneOf(ws, id, phone = deviceZone()) {
+  return zoneOf(await ws.readJSON(id, '/trip.json').catch(() => null), phone);
+}
+
+/**
+ * A trip's plan as the Itinerary's rows, one reading for Driving, the conversation's Next line, home's card, Kokoro's list and Koe's view:
+ * trip.json, the zone for a time whose own zone annai doesn't know, the bookings and the rows. A file that can't be read is left out.
+ * @param {import('./workspace.js').Workspace} ws @param {string} id @param {string} [phone] the phone's zone, as the caller has it
+ */
+export async function tripPlan(ws, id, phone = deviceZone()) {
+  const read = async (/** @type {string} */ dir, /** @type {RegExp} */ shape) => (await Promise.all((await ws.list(id, dir)).filter((f) => shape.test(f.path))
+    .map(async (f) => ({ path: f.path, value: await ws.readJSON(id, f.path).catch(() => null) })))).filter((x) => record(x.value));
   const trip = (await ws.readJSON(id, '/trip.json').catch(() => null)) ?? {};
-  return [trip.timezones?.[0], phone].find(validZone) ?? 'UTC';
+  const tz = zoneOf(trip, phone);
+  const items = (await read('/plan/', PLAN_FILE)).map((x) => ({ path: x.path, item: x.value }));
+  const bookings = (await read('/bookings/', BOOKING_FILE)).map((x) => ({ path: x.path, booking: x.value }));
+  return { trip, tz, bookings, rows: planRows(items, bookings, { fallbackTz: tz }) };
 }
 
 /**

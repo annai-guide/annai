@@ -1,6 +1,7 @@
 import { tsv } from '../tsv.js';
 import { escapeTags } from '../agent/blocks.js';
-import { planRows, rowWords, fixedWords, timeUnsure } from '../plan.js';
+import { rowWords, fixedWords, timeUnsure } from '../plan.js';
+import { tripPlan } from '../trip-files.js';
 import { checkWords } from '../bookings.js';
 
 /** Koe's compact view of the trip, in its tail; its words escaped. */
@@ -13,13 +14,6 @@ function local(ms, timeZone) {
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
 }
 
-/** The JSON files of a folder of the trip, with their paths. @param {import('../workspace.js').Workspace} ws @param {string} trip @param {string} dir */
-async function items(ws, trip, dir) {
-  const out = [];
-  for (const f of await ws.list(trip, dir)) if (f.path.endsWith('.json')) out.push({ path: f.path, value: await ws.readJSON(trip, f.path).catch(() => null) });
-  return out.filter((x) => x.value && typeof x.value === 'object');
-}
-
 /**
  * @param {{ ws: import('../workspace.js').Workspace, trip: string | null, now: number, timeZone: string, next: { when: string, text: string } | null }} c
  *   next: the next reminder of this conversation, if any: its time in the words Kokoro reads for it (dueWords), and what it says
@@ -30,27 +24,24 @@ export async function compactView({ ws, trip, now, timeZone, next }) {
   const days = [local(now, timeZone).slice(0, 10), local(now + DAY, timeZone).slice(0, 10)];
   const at = (/** @type {any} */ t) => Date.parse(t?.at ?? '');
   const e = (/** @type {unknown} */ v) => escapeTags(String(v ?? ''));
-  const planFiles = await items(ws, trip, '/plan/');
-  const bookingFiles = await items(ws, trip, '/bookings/');
   // The plan's items, and the ends of what runs over several days (a check-out, a return, an arrival) at their times, as the Plan shows.
-  const rows = planRows(planFiles.map((f) => ({ path: f.path, item: f.value })), bookingFiles.map((f) => ({ path: f.path, booking: f.value })), { fallbackTz: timeZone });
-  const plan = rows.filter((r) => r.at !== null && (r.from === 'item' || r.from === 'end') && days.includes(local(r.at, timeZone).slice(0, 10)))
+  const planned = await tripPlan(ws, trip, timeZone);
+  const plan = planned.rows.filter((r) => r.at !== null && (r.from === 'item' || r.from === 'end') && days.includes(local(r.at, timeZone).slice(0, 10)))
     .sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at))
     .map((r) => {
       const end = r.from === 'item' ? at(r.item.end) : NaN;
-      const name = r.from === 'end' ? rowWords(r) : r.item.title;
-      const unsure = timeUnsure([r.item.start, r.item.end], r.booking, { fallbackTz: timeZone });
-      return [local(/** @type {number} */ (r.at), timeZone), Number.isFinite(end) ? local(end, timeZone) : '', e(name), fixedWords(r.item.fixed, { unsure, kind: r.item.kind }), e(r.item.place?.name)];
+      const unsure = timeUnsure([r.item.start, r.item.end], r.booking, { fallbackTz: planned.tz });
+      return [local(/** @type {number} */ (r.at), timeZone), Number.isFinite(end) ? local(end, timeZone) : '', e(rowWords(r)), fixedWords(r.item.fixed, { unsure, kind: r.item.kind }), e(r.item.place?.name)];
     });
-  const bookings = bookingFiles.map((f) => f.value)
+  const bookings = planned.bookings.map((f) => f.booking)
     .filter((b) => at(b.start) >= now - 6 * 3_600_000 && at(b.start) <= now + 2 * DAY)
     .sort((a, b) => at(a.start) - at(b.start))
     .map((b) => [local(at(b.start), timeZone), e(b.kind), e(b.title), checkWords(b), e(b.confirmation)]);
-  const tj = await ws.readJSON(trip, '/trip.json').catch(() => null);
-  /* en */ const title = e(tj?.title ?? 'this trip');
+  const tj = planned.trip;
+  /* en */ const title = e(tj.title ?? 'this trip');
   // A conversation with no dates has no plan of its own: an empty one there says nothing of the user's trips, which Kokoro reads (Koe
   // answered "nothing planned for tomorrow" from it, first and wrong, in stage 5's real-model pass).
-  const dated = Boolean(tj?.start);
+  const dated = Boolean(tj.start);
   /** @param {number} n how many plan rows */
   const render = (n) => [
     '<today>',
