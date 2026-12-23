@@ -228,10 +228,15 @@ test('of the turns beside a found place, only what was said; and no line twice',
   for (const l of ['Look up the sauna', 'And the ferry', 'At three']) assert.equal(both.split(l).length, 2, l);
 });
 
-test("annai's own turns don't count among those beside a found one, nor are they given with it: a yes said two reminders later is there", async () => {
+test("annai's own turns don't count among the two after: a yes said two reminders later is there", async () => {
   const { recall } = await talk([['user: Two.', 'her: Shall I book the ferry at three?'], ['annai: Time to leave.', 'her: Time.'], ['annai: The lighthouse.', 'her: On your left.'], ['said: yes', 'her: Booked.'], ...chatter(3)]);
   assert.match(await recall('ferry'), /^#\d+ user: Two\.\n#\d+ Shiori said: Shall I book the ferry at three\?\n#\d+ user said: yes\n#\d+ Shiori said: Booked\.\n#\d+ user: Is stop 0 on today's plan\?\n#\d+ Shiori said: Yes, at 0 past noon\.$/);
-  assert.match(await recall('lighthouse'), /^#\d+ user: Two\.\n#\d+ Shiori said: Shall I book the ferry at three\?\n#\d+ \[annai\] The lighthouse\.\n#\d+ Shiori said: On your left\.\n#\d+ user said: yes\n/, 'found by its own words, it is');
+  assert.match(await recall('lighthouse'), /^#\d+ user: Two\.\n#\d+ Shiori said: Shall I book the ferry at three\?\n#\d+ Shiori said: Time\.\n#\d+ \[annai\] The lighthouse\.\n#\d+ Shiori said: On your left\.\n#\d+ user said: yes\n/, 'one found by itself: what stood right before it, and their turn before that');
+});
+
+test("a yes to an offer in a turn of annai's own: searched by what came of it, the offer is there", async () => {
+  const { recall } = await talk([['user: One.', 'her: First.'], ['annai: Train in 20 minutes.', 'her: Your train goes soon; shall I call a taxi?'], ['said: yes', 'her: It comes to the north door.'], ...chatter(3)]);
+  assert.match(await recall('north door'), /^#\d+ user: One\.\n#\d+ Shiori said: First\.\n#\d+ Shiori said: Your train goes soon; shall I call a taxi\?\n#\d+ user said: yes\n#\d+ Shiori said: It comes to the north door\.\n/);
 });
 
 test('a place is a line of the user\'s and what follows it: Kokoro\'s answer is found by the question\'s words', async () => {

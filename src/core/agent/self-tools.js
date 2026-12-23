@@ -219,11 +219,11 @@ async function recall(agent, i, half = 'kokoro') {
     /* en */ if (!best.length) return `Nothing found for "${i.query}": it may have been said in other words. Try another word, or ${half === 'koe' ? 'ask Kokoro' : 'from and to with no words'}, before you say it was never said.`;
     const missing = sought.filter((_, n) => !all.some((h) => h[n])).map((w) => `"${w}"`);
     /* en */ if (missing.length) note = `No line has ${missing.join(', ')}; it may have been said in other words.`;
-    // Each between what was said in the user's turn before it and their next two (annai's own turns aside), no line twice: a "yes" needs its offer, and an offer
-    // what came of it: that was in their next turn 15 times of 16 in kept real logs, else in the second.
+    // Each with what was said right before it (their turn, and one of annai's own since) and in their next two, no line twice: a "yes" needs its offer, an offer
+    // what came of it. Two: in kept real logs they answered in the next (8 of 8); a tap after other words is one later.
     const turn = (/** @type {number} */ n, /** @type {number} */ step) => { do n += step; while (places[n] && !talks(places[n][0])); return n; };
     const given = new Set();
-    picked = best.map(({ at }) => [turn(at, -1), at, turn(at, 1), turn(turn(at, 1), 1)]
+    picked = best.map(({ at }) => [turn(at, -1), at - 1, at, turn(at, 1), turn(turn(at, 1), 1)]
       .flatMap((n) => (picked[n] ?? []).filter((l) => (n === at || /^#\d+ (user|Shiori)/.test(l)) && !given.has(l) && given.add(l))));
   }
   const text = [note, ...picked.map((ls) => ls.join('\n'))].filter(Boolean).join('\n\n');
