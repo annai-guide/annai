@@ -172,14 +172,13 @@ async function recall(agent, i, half = 'kokoro') {
   /** @type {any[][]} places: a line of the user's and what follows it, or a wake of annai's own and what follows */
   const places = [];
   for (const e of listed.filter((e) => !e.data?.task)) {
-    // Her turn goes on through a line said while she works, the first after her card (their answer), and the wakes that only carry it on.
+    // A line said while she works starts none, nor a wake that only carries her turn on.
     const opens = !e.data?.meanwhile && (talks(e)
-      ? places.at(-1)?.findLast((p) => talks(p) || p.type === 'out.ask')?.type !== 'out.ask'
-      : e.type === 'wake' && e.data?.reasons?.some((/** @type {any} */ w) => !['user', 'heard', 'choice', 'cue', 'note', 'halves', 'restart'].includes(w.kind)));
+      || (e.type === 'wake' && e.data?.reasons?.some((/** @type {any} */ w) => !['user', 'heard', 'choice', 'cue', 'note', 'halves', 'restart'].includes(w.kind))));
     if (opens || !places.length) places.push([]);
     places[places.length - 1].push(e);
   }
-  // A search leaves out the last place, this turn's own: it holds the words she looks for.
+  // A search leaves out the last place: it starts at the line she answers, which holds the words she looks for.
   if (i.query) places.pop();
   // A heard line's words as last written down (a live line's first ones come with it), as conversationLines reads them, wherever they landed.
   const words = new Map(written.map((e) => [e.data?.of, String(e.data?.text ?? '')]));
@@ -212,19 +211,20 @@ async function recall(agent, i, half = 'kokoro') {
     const long = asked.filter((w) => !/^[\p{Script=Hiragana}\p{Script=Latin}]$/u.test(w));
     const sought = long.length ? long : asked;
     const forms = sought.map(formsOf);
-    const hits = (/** @type {string[]} */ ls) => {
-      const has = plain(ls.map((l) => l.replace(/^#\d+/, '')).join(' '));
-      return forms.map((f) => f.test(has));
-    };
+    const hits = (/** @type {string[]} */ ls) => forms.map((f) => ls.some((l) => f.test(l)));
     // A word counts where it is, and again in what the user told, not asked (a photo's stub may follow the "?").
-    const all = picked.map((ls) => [...hits(ls), ...hits(ls.filter((l) => /^#\d+ user/.test(l) && !/[?？؟]\s*(\[photo[^]*)?$/.test(l)))]);
+    const all = picked.map((ls) => ls.map((l) => plain(l.replace(/^#\d+ /, '')))).map((ls) => [...hits(ls), ...hits(ls.filter((l) => /^user/.test(l) && !/[?؟]\s*(\[photo[^]*)?$/.test(l)))]);
     // Best first, so a long answer's first piece holds it; between equals, the later.
     const best = all.map((h, at) => ({ at, score: h.filter(Boolean).length })).filter((x) => x.score).sort((a, b) => b.score - a.score || b.at - a.at);
     /* en */ if (!best.length) return `Nothing found for "${i.query}": it may have been said in other words. Try another word, or ${half === 'koe' ? 'ask Kokoro' : 'from and to with no words'}, before you say it was never said.`;
     const missing = sought.filter((_, n) => !all.some((h) => h[n])).map((w) => `"${w}"`);
     /* en */ if (missing.length) note = `No line has ${missing.join(', ')}; it may have been said in other words.`;
-    // Behind each, their next line: a bare "yes" to her offer holds no word to find it by. Uncounted, and not again where its place is found by itself.
-    picked = best.map(({ at }) => [...picked[at], ...(picked[at + 1]?.slice(0, 1) ?? []).filter((l) => !all[at + 1].some(Boolean) && /^#\d+ user/.test(l))]);
+    // Each between what was said in the user's turn before it and their next two (annai's own turns aside), no line twice: a "yes" needs its offer, and an offer
+    // what came of it: that was in their next turn 15 times of 16 in kept real logs, else in the second.
+    const turn = (/** @type {number} */ n, /** @type {number} */ step) => { do n += step; while (places[n] && !talks(places[n][0])); return n; };
+    const given = new Set();
+    picked = best.map(({ at }) => [turn(at, -1), at, turn(at, 1), turn(turn(at, 1), 1)]
+      .flatMap((n) => (picked[n] ?? []).filter((l) => (n === at || /^#\d+ (user|Shiori)/.test(l)) && !given.has(l) && given.add(l))));
   }
   const text = [note, ...picked.map((ls) => ls.join('\n'))].filter(Boolean).join('\n\n');
   const start = Math.max(0, i.start ?? 0);
