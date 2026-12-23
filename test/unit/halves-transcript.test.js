@@ -5,7 +5,7 @@ import { createMemoryStore } from '../fakes/store-memory.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
 import { record, TALK_TAG, KOE_TAG } from '../../src/core/agent/log.js';
 import { Transcript, resolveEvent, repair } from '../../src/core/agent/transcript.js';
-import { blockFor, asksOrNotes, escapeTags, wrapNote, MAX_TEXT } from '../../src/core/agent/blocks.js';
+import { blockFor, asksOrNotes, escapeTags, wrapNote, conversationLines, MAX_TEXT } from '../../src/core/agent/blocks.js';
 import { cpuMs } from './cpu.js';
 
 const SCOPE = 'trip-1';
@@ -71,6 +71,19 @@ test("Kokoro's transcript: the user typed, heard, Koe said aloud, Koe showed, Ko
   assert.equal(blockFor({ type: 'msg.user', data: { split: true, images: [{}] } }, { text: '(a photo)' }), '[the user sent a photo]');
   const loaded = await Transcript.load(store, SCOPE, { half: 'kokoro' });
   assert.deepEqual(loaded.messages, kokoro.messages);
+});
+
+test("a card's choices and links are in the line the other half reads: Koe's card to Kokoro, Kokoro's to Koe, and the conversation's lines (which a fresh live session and read_trip read)", async () => {
+  const store = createMemoryStore();
+  const { kokoro, koe, log } = both(store);
+  const card = { title: 'Lunch', text: 'Which one?', choice: ['Soba Midori', 'Tempura Aoi'], links: [{ label: 'Menu', url: 'https://example.org/menu' }] };
+  const line = 'Lunch: Which one? (choices: Soba Midori, Tempura Aoi) (links: [{"label":"Menu","url":"https://example.org/menu"}])';
+  await log({ type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', 'Where should we eat?']] });
+  const koes = await log({ type: 'out.show', actor: 'shiori', data: { id: 'c1', wake: 'k1', half: 'koe', card } });
+  const kokoros = await log({ type: 'out.show', actor: 'shiori', data: { id: 'c2', wake: 'w1', half: 'kokoro', card } });
+  assert.ok(texts(kokoro)[0].includes(`[Koe showed] ${JSON.stringify(line)}`), JSON.stringify(texts(kokoro)));
+  assert.ok(texts(koe)[0].includes(`[shown to the user] ${JSON.stringify(line)}`), JSON.stringify(texts(koe)));
+  assert.deepEqual((await conversationLines(store, [koes, kokoros])).map((l) => l.text), [line, line]);
 });
 
 test("Koe's model turns and tool results never enter Kokoro's transcript; Kokoro's never enter Koe's", async () => {

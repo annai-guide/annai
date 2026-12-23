@@ -44,17 +44,23 @@ export function asksOrNotes(text) {
 }
 
 /**
- * A card in a line: its title and text, else what it holds, cut; and its place as show takes it (a name, an address, lat and lng) after the cut, so the card the
- * user sees keeps its place (Open in Maps) where the other half reads the card to pass it on. @param {any} card @param {number} [max]
+ * A card in a line: its title and text, else what it holds, cut; then, after the cut, what the user can tap (its choices, and its links as show takes them) and
+ * its place as show takes it (a name, an address, lat and lng), so the card the user sees keeps its buttons and its place (Open in Maps) where the other half reads
+ * the card to pass it on. A half that reads a card without its choices makes up its own, and one given a link's label alone makes up its address. @param {any} card
+ * @param {number} [max]
  */
 export function cardText(card, max = 300) {
   const c = card && typeof card === 'object' ? card : {};
   const words = [c.title, c.text].filter((x) => typeof x === 'string' && x.trim()).join(': ');
+  // A card with no words is written as what it holds, its buttons among it.
+  const choices = words && Array.isArray(c.choice) ? c.choice.filter((x) => typeof x === 'string' && x.trim()) : [];
+  const links = words && Array.isArray(c.links) ? c.links.filter((l) => typeof l?.url === 'string' && l.url.trim()).map(({ label, url }) => ({ label, url })) : [];
+  const buttons = `${choices.length ? ` (choices: ${choices.join(', ')})` : ''}${links.length ? ` (links: ${JSON.stringify(links)})` : ''}`;
   const p = c.place;
   const place = p && typeof p === 'object' && typeof p.name === 'string' && p.name.trim()
     ? { name: p.name, ...(typeof p.address === 'string' && p.address.trim() ? { address: p.address } : {}), ...(Number.isFinite(p.lat) && Number.isFinite(p.lng) ? { lat: p.lat, lng: p.lng } : {}) } : null;
   const out = words || JSON.stringify(place ? { ...c, place: undefined } : c);
-  const text = out.length > max ? `${out.slice(0, max)}…` : out;
+  const text = `${out.length > max ? `${out.slice(0, max)}…` : out}${buttons}`;
   /* en */ return place ? `${text === '{}' ? '' : `${text} `}(place: ${JSON.stringify(place)})` : text;
 }
 

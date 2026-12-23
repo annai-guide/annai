@@ -131,6 +131,7 @@ In code and the spec they're Koe and Kokoro.
 ### What each half sees
 - **Kokoro's context:** today's context (§6.3) plus the conversation as it happens, in special blocks: "heard: …", "Koe said aloud: …", "Koe showed: …", "the user typed: …", "photo: …". Notes from Koe arrive as "Koe asks: …" or "Koe notes: …". A realtime session opening or closing is an instruction block, never a tool or system change.
 - **Koe's context:** as above. Kokoro's notes arrive as notes, never in the conversation.
+- **A card the other half showed, or wants to show,** is a line: its title and text (cut at 300 characters; all of them where Koe reads what Shiori showed), then what can be tapped, its choices and its links with their addresses, then its place, none of these cut (a card with no title or text is written as what it holds). With the words alone, Koe asked a card's question with no buttons or made up choices of her own, and given a link's label alone she made up its address (real models, 2026-12-23).
 
 ### Tools: who has what
 - **Koe:**
