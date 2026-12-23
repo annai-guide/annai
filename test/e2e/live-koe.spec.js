@@ -514,7 +514,7 @@ test('a question annai shows for Kokoro keeps its buttons through words begun be
   await expect(page.locator('.convo .you.heard p')).toHaveText(['Wait, what?']);
   await expect(buttons(page)).toHaveText(['Yes', 'No']);
   await expect(buttons(page).first()).toBeEnabled();
-  await writeEvent(page, trip, { type: 'heard', data: { id: 'h2', source: 'live', text: 'Yes, please.', at: Date.now() + 60_000 } });
+  await writeEvent(page, trip, { type: 'heard', data: { id: 'h2', source: 'live', text: 'Yes, please.', at: Date.now() } });
   await page.reload();
   await atConversation(page);
   await expect(page.locator('.convo .you.heard p')).toHaveText(['Wait, what?', 'Yes, please.']);
