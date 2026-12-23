@@ -2432,12 +2432,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller is told that something settled is still open, or a trace shows it.
 - **Approved:** chief's decision C1079 (2026-12-22, not the user's words), Q-GK option (a); undo: "Shiori's search must show three turns beside a found place". In these wider words: chief's decision C1087 (2026-12-22, not the user's words), Q-GM option (a); undo: "Shiori's search must show two more of annai's own turns beside a found place".
 
-### Shiori's search of older talk doesn't see what stands only in a card's place or booking
-- **Kind:** deferred.
-- **What the traveller sees:** Shiori showed a card with a place on it (its name, its address) and wrote none of that in the card's title or text. Asked about it once that talk has been summarized, she may say she finds nothing, though the card is there in the conversation. A name in the card's title or text is found.
-- **Why:** `recall` (src/core/agent/self-tools.js) writes a shown card as its title and text alone. `cardText` in src/core/agent/blocks.js already writes a card for a model with its place, and a card with no words as its data; using it there makes found places longer, so it is measured with the search's own sets. Found by a review (2026-12-22): 34 of 60 cards in kept test talks have a place.
-- **Revisit when:** the next version: the change above, with its pin.
-
 ### While a language for annai's screens is still being fetched, Restart now can bring the old version back
 - **Kind:** known limitation.
 - **What the traveller sees:** an update waits, they pick another language for annai's screens, the connection goes quiet, and they tap Restart now: after 5 seconds the old version comes back, with the card still there (8 of 8 tried, in both test browsers, 2026-12-22). A tap once the connection answers gives the new version; nothing is lost.
