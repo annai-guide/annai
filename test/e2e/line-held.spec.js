@@ -1,0 +1,89 @@
+// What the traveller sends while Shiori works is in the log the moment it is sent (loop.js holdLine), so a phone that closes annai loses none of it. The browser is closed
+// whole here (its context, on a profile kept on disk), not the page reloaded, and opened again on the same profile: a closed app started again. The app's own
+// boot, store and service worker, with the model stand-in.
+import { test, expect } from '@playwright/test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { startModelServer, anthropicToolReply, modelSetUp, koeSetUp, openApp } from './helpers.js';
+
+const sse = (/** @type {string} */ body) => ({ status: 200, type: 'text/event-stream', body });
+const speak = (/** @type {string} */ text) => ({ name: 'speak', input: { text } });
+const sleep = { name: 'sleep', input: {} };
+/** A request that never gets its answer. */
+const held = () => ({ ...sse(anthropicToolReply([speak('Never said.'), sleep])), until: new Promise(() => {}) });
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+/** Types a line to Shiori. @param {import('@playwright/test').Page} page @param {string} words */
+async function type(page, words) {
+  await page.getByRole('button', { name: 'Type', exact: true }).click();
+  await page.getByLabel('Message to Shiori').fill(words);
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.locator('.type-sheet')).toBeHidden();
+}
+/** How many entries of a type the conversation's log holds. @param {import('@playwright/test').Page} page @param {string} trip @param {string} kind @returns {Promise<number>} */
+const entries = (page, trip, kind) => page.evaluate(async ({ trip, kind }) => {
+  const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
+  const store = await createIdbStore();
+  const events = await store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(trip, { types: [kind] }));
+  store.close();
+  return events.length;
+}, { trip, kind });
+/** The user's lines in the chat, in order. @param {import('@playwright/test').Page} page */
+const lines = (page) => page.locator('.convo').getByText(/^(Is Nepenthe open\?|And the museum\?)$/).allTextContents();
+
+for (const halves of [false, true]) {
+  test(`a line typed and a photo taken while her request hangs, then annai is closed and started again: both are in the chat, and answered, once (${halves ? 'two halves' : 'one Shiori'})`, async ({ playwright, browserName }, testInfo) => {
+    test.setTimeout(180_000);
+    const answer = sse(anthropicToolReply([speak('Nepenthe till ten; the museum from nine; a lovely photo.'), sleep]));
+    const quiet = sse(anthropicToolReply([sleep]));
+    const llm = await startModelServer(halves ? { '/kokoro/v1/messages': [held(), answer, quiet], '/koe/v1/messages': [held(), quiet] } : { '/b/v1/messages': [held(), answer, quiet] });
+    const dir = await mkdtemp(join(tmpdir(), 'annai-profile-'));
+    const { baseURL, proxy, locale, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = testInfo.project.use;
+    const start = () => playwright[/** @type {'chromium' | 'webkit'} */ (browserName)].launchPersistentContext(dir, { baseURL, proxy, locale, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
+    let context = await start();
+    try {
+      let page = context.pages()[0] ?? await context.newPage();
+      if (halves) await koeSetUp(page, llm.origin);
+      else await modelSetUp(page, llm.origin);
+      const trip = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
+      const main = halves ? '/kokoro/v1/messages' : '/b/v1/messages';
+      await type(page, 'Is Nepenthe open?');
+      await expect.poll(() => llm.bodies(main).length, { timeout: 30_000 }).toBe(1);
+      await type(page, 'And the museum?');
+      await page.locator('#dock-camera').setInputFiles({ name: 'gate.png', mimeType: 'image/png', buffer: PNG });
+      // The chat shows them once a turn takes them, as ever; the log has them now.
+      await expect.poll(() => entries(page, trip, 'msg.held'), { timeout: 30_000 }).toBe(3);
+      expect(await entries(page, trip, 'msg.user')).toBe(1);
+      expect(await lines(page)).toEqual(['Is Nepenthe open?']);
+      await context.close();
+
+      context = await start();
+      page = context.pages()[0] ?? await context.newPage();
+      await openApp(page, `#/trip/${encodeURIComponent(trip)}/talk`);
+      const convo = page.locator('.convo');
+      await expect(convo.getByText('Nepenthe till ten; the museum from nine; a lovely photo.')).toBeVisible({ timeout: 60_000 });
+      expect(await lines(page)).toEqual(['Is Nepenthe open?', 'And the museum?']);
+      const asked = llm.bodies(main);
+      expect(asked.length).toBe(2);
+      const sent = JSON.stringify(asked[1].messages);
+      for (const words of ['Is Nepenthe open?', 'And the museum?']) expect(sent.split(words).length, words).toBe(2);
+      expect(sent).toMatch(/The photo .{2,4}\/trip\/files\/gate\.webp/); // this stand-in's model takes no pictures: its line is what she reads
+      expect([await entries(page, trip, 'msg.user'), await entries(page, trip, 'msg.held')]).toEqual([3, 3]);
+
+      // Started once more, nothing is left to do.
+      await context.close();
+      context = await start();
+      page = context.pages()[0] ?? await context.newPage();
+      await openApp(page, `#/trip/${encodeURIComponent(trip)}/talk`);
+      await expect(page.locator('.convo').getByText('Nepenthe till ten; the museum from nine; a lovely photo.')).toBeVisible({ timeout: 60_000 });
+      await page.waitForTimeout(3000); // longer than the open and the plugins' start take here: a take-up would have asked by now
+      expect(llm.bodies(main).length).toBe(2);
+      expect(await lines(page)).toEqual(['Is Nepenthe open?', 'And the museum?']);
+    } finally {
+      await context.close();
+      await rm(dir, { recursive: true, force: true });
+      await llm.stop();
+    }
+  });
+}
