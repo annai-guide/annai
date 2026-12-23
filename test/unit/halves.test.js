@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, until, rescript, watchShared, hear, idleAtOnce, slowLink, assertDockNotListening } from './agent-kit.js';
+import { soon } from './koe-live-kit.js';
 import { tripTools } from '../../src/core/agent/trip-tools.js';
 import { channelTool } from '../../src/core/agent/halves.js';
 import { STOP_LINE } from '../../src/core/agent/transcript.js';
@@ -2152,4 +2153,54 @@ test("a stop while Kokoro's call sends the photo behind a Koe asleep, and a call
     assert.deepEqual([k.agent.state.name, k.agent.state.label], ['sleeping', 'Tap to talk'], how);
     assert.equal(told.at(-1), 'sleeping Tap to talk', how);
   }
+});
+
+// Koe on a chat model (voice off here; Classic takes the same path), annai's card "Carry on in Kyoto?" waiting: Kokoro's turn stands on it. Their tap on a
+// question Koe waits on, or a card's choice, is Koe's; the card ends once Koe has written it, so that Kokoro's next call, its first, has the tap.
+for (const [what, asks, tap, said] of /** @type {const} */ ([
+  ["Koe's own question", true, (/** @type {any} */ k, /** @type {any} */ q) => k.agent.answer(q.data.id, 'Ramen'), 'Ramen'],
+  ["a card's choice", false, (/** @type {any} */ k) => k.agent.send('Sushi', { chose: true }), 'Sushi'],
+])) {
+  test(`with a chat Koe and annai's card waiting, a tap on ${what} ends the card, and Kokoro's next call has it`, async () => {
+    const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: { rules: [
+      { match: 'a note from Kokoro', times: 1, reply: { toolCalls: [{ name: 'ask', input: { question: 'Ramen or sushi?', options: ['Ramen', 'Sushi'] } }] } },
+      { match: 'the user wrote', times: 1, reply: calls(['speak', { text: 'Checking.' }], ['tell_kokoro', { text: 'Open Kyoto' }]) },
+      { match: '.', reply: calls(['speak', { text: 'Fine.' }]) },
+    ] } }, voice: { mode: 'off', speechIn: ['m-hear'] } });
+    k.agent.addLoopTools(tripTools(k.agent));
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto', start: '2027-04-01', end: '2027-04-08' });
+    await rescript(k, { rules: [
+      { match: 'Koe notes: .Open Kyoto', times: 1, reply: { toolCalls: [{ name: 'open_trip', input: { trip: kyoto, recap: 'Ramen place.' } }] } },
+      { match: '.', reply: sleep },
+    ] });
+    await idleAtOnce(k);
+    k.agent.send("Let's carry on in Kyoto");
+    await soon(async () => (await k.events(['out.ask'])).length === 1, 8000);
+    let q = null;
+    if (asks) {
+      await k.agent.channel.send('kokoro', 'Ask them: ramen or sushi?', 'append', 'tool', undefined, undefined, '');
+      await soon(async () => (await k.events(['out.ask'])).length === 2, 8000);
+      q = (await k.events(['out.ask']))[1];
+      await until(() => k.agent.koe.pendingId === q.data.id);
+    }
+    const had = k.sent['model-0'].length;
+    tap(k, q);
+    await soon(async () => k.sent['model-0'].length > had, 8000);
+    const next = JSON.stringify(k.sent['model-0'][had].messages);
+    assert.ok(next.includes(`[the user chose] \\"${said}\\"`), next);
+    assert.match((await results(k, 'open_trip'))[0].data.content, /^Not opened: only a tap on annai's card .* What the user said follows\.$/);
+    await idleAtOnce(k);
+  });
+}
+
+test("endCard ends annai's card only: a question of her own that waits stays", async () => {
+  const k = await agentKit([[calls(['ask', { question: 'Tea?', options: ['Yes', 'No'] }]), sleep]]);
+  k.agent.send('Hi');
+  await soon(async () => (await k.events(['out.ask'])).length === 1, 8000);
+  await until(() => Boolean(k.agent.pendingId));
+  const waits = k.agent.pendingId;
+  k.agent.endCard();
+  assert.equal(k.agent.pendingId, waits);
+  k.agent.answer(/** @type {string} */ (waits), 'Yes');
+  await idleAtOnce(k);
 });

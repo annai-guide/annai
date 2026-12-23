@@ -800,36 +800,56 @@ test('ask shows its buttons and is answered at once; the tap comes as the next t
   }
 });
 
-test("a tap on Koe's question goes to Koe while annai's own card waits: the card stays for its own tap", async () => {
-  const k = await liveKit([
-    { said: 'One moment.', audio: tone(0.2) },
+/** Koe live, and annai's card "Carry on in Kyoto?" waiting, Kokoro's turn standing on it. @param {any[]} turns what Koe says */
+async function liveCard(turns) {
+  const k = await liveKit([{ said: 'One moment.', audio: tone(0.2) }, ...turns]);
+  k.agent.addLoopTools(tripTools(k.agent));
+  await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
+  await k.voice.refresh();
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto', start: '2027-04-01', end: '2027-04-08' });
+  await rescript(k, { rules: [
+    { match: 'the user wrote', times: 1, reply: { delayMs: 100, toolCalls: [{ name: 'open_trip', input: { trip: kyoto, recap: 'Ramen place.' } }] } },
+    { match: '.', reply: sleep },
+  ] });
+  await idleAtOnce(k);
+  k.agent.send("Let's carry on in Kyoto");
+  await soon(async () => (await k.events(['out.ask'])).length === 1, 8000);
+  const [card] = await k.events(['out.ask']);
+  /** What annai's card gave Kokoro's tool: none while it waits. */
+  const carried = async () => (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'open_trip');
+  return { k, card, carried };
+}
+
+test("a tap on Koe's question goes to Koe while annai's own card waits: the card ends unanswered, and Kokoro's next call has the tap", async () => {
+  const { k, carried } = await liveCard([
     { said: 'Ramen or sushi there?', audio: tone(0.2), tool: { name: 'ask', args: { question: 'Ramen or sushi?', options: ['Ramen', 'Sushi'] } } },
     { said: 'Ramen it is.', audio: tone(0.2) },
   ]);
   try {
-    k.agent.addLoopTools(tripTools(k.agent));
-    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
-    await k.voice.refresh();
-    const kyoto = await createTrip(k.ws, { title: 'Kyoto', start: '2027-04-01', end: '2027-04-08' });
-    await rescript(k, { rules: [
-      { match: 'Not opened', reply: sleep },
-      { match: 'the user wrote', reply: { delayMs: 100, toolCalls: [{ name: 'open_trip', input: { trip: kyoto, recap: 'Ramen place.' } }] } },
-      { match: '.', reply: sleep },
-    ] });
-    await idleAtOnce(k);
-    k.agent.send("Let's carry on in Kyoto");
-    await soon(async () => (await k.events(['out.ask'])).length === 1, 8000);
     await k.agent.channel.send('kokoro', 'Ask them: ramen or sushi?', 'append', 'tool', undefined, undefined, '');
     await soon(async () => (await k.events(['out.ask'])).length === 2, 8000);
-    const [card, live] = await k.events(['out.ask']);
-    const carried = async () => (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'open_trip');
+    const [, live] = await k.events(['out.ask']);
+    const had = k.sent['model-0'].length;
     k.agent.answer(live.data.id, 'Ramen');
+    // Kokoro's turn stood on the card: it goes on at once, with nothing else of theirs.
+    await soon(async () => k.sent['model-0'].length > had, 8000);
+    const next = JSON.stringify(k.sent['model-0'][had].messages);
+    assert.ok(next.includes('[the user chose] \\"Ramen\\"'), next);
+    assert.match((await carried())[0].data.content, /^Not opened: only a tap on annai's card .* What the user said follows\.$/);
     await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Ramen it is.'), 8000);
     assert.ok(texts(k).includes('[the user chose] "Ramen"'), 'Koe hears the tap');
-    assert.deepEqual(await carried(), [], "annai's card still waits");
-    k.agent.answer(card.data.tap, 'Not now');
+  } finally {
+    await k.done();
+  }
+});
+
+test("typed words still answer annai's card while Koe is live: they are Kokoro's, not Koe's", async () => {
+  const { k, carried } = await liveCard([{ said: 'Fine.', audio: tone(0.2) }]);
+  try {
+    k.agent.send('no thanks', { typed: true });
     await soon(async () => (await carried()).length === 1, 8000);
-    assert.match((await carried())[0].data.content, /^The user tapped Not now/);
+    assert.match((await carried())[0].data.content, /The user wrote: no thanks$/);
+    assert.ok(!texts(k).includes('[typed] no thanks'), 'not sent to the session as a line of theirs');
   } finally {
     await k.done();
   }
