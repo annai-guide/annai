@@ -16,7 +16,7 @@ import { undoTuning } from '../../core/agent/personalities.js';
 import { formatCost, brief, wording, replies, spokenSentences, mark, sentences, sentenceGap, asSentence, list as listed, recordHref, rowName, talkHref } from '../format.js';
 import { day } from '../../core/intl.js';
 import { upcoming, over } from '../../core/now.js';
-import { tripRows } from '../trip-rows.js';
+import { tripPlan } from '../../core/trip-files.js';
 import { nowOf, todayOf } from '../today.js';
 import { ask } from '../ask.js';
 import { ME, scopeTitle, talks, tripMirror, kindOf } from '../../core/scopes.js';
@@ -728,7 +728,7 @@ export async function nextLine(ctx, id) {
   /** The timer of the row drawn: a draw for a reminder replaces it. @type {any} */
   let timer = null;
   const fill = async () => {
-    const { rows } = await tripRows(ctx, id);
+    const { rows } = await tripPlan(ctx.ws, id);
     await ctx.live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
     const now = nowOf(ctx.live);
     const [r] = upcoming(rows, now, 1, { passed: ctx.live?.passed?.(id) });

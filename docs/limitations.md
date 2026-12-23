@@ -580,10 +580,10 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a drive shows a piece said twice.
 - **Approved:** chief's decision C510 (Q-BY option (a), 2026-12-06; undo: "fix the piece said twice").
 
-### On a prepared day, Shiori's own "next in the plan" can be all spots, keeps a spot already passed, and leaves out an item already begun
+### On a prepared day, Shiori's own "next in the plan" keeps a spot already passed, and leaves out an item already begun
 - **Kind:** deferred.
-- **What the traveller sees:** nothing on screen; Shiori's context lists the next five plan items by time, so with five spots before the next stop she isn't shown that stop, and a spot already passed stays listed until its time. An item already begun isn't in it either (it lists items whose start is still to come), so right after the traveller switches its place by tap (plan ahead part 3), asked where they are eating she may name the old place, until she reads the plan or the new place's arrival tells her.
-- **Why:** her context's list predates spots; the user asked to measure request sizes and change her context after plan ahead ("measure after the plan ahead is done. and I expect the context for llm also probably need some change", 2026-11-30).
+- **What the traveller sees:** nothing on screen; Shiori's context lists the Itinerary's rows by time up to the end of the day of the fifth that counts (since 2026-12-22: a day she is shown is whole, and an end annai draws itself (a check-out or arrival with no plan item of its own) takes none of the five; its heading says how many of how many when later days are left), and a spot already passed stays listed until its time. A day of many spots makes that list long until it has passed (measured on a made-up day of 15 spots: 19 rows, about 1.2 to 1.3 KB more than five items in a request, on Claude in each step of a turn, 0.4 KB compressed), and when five or more rows that count (plan items, and bookings with no plan item) are left of a day, nothing of the next day is listed. An item already begun isn't in it either (it lists rows whose time is still to come), so right after the traveller switches its place by tap (plan ahead part 3), asked where they are eating she may name the old place, until she reads the plan or the new place's arrival tells her.
+- **Why:** her context's list predates spots; the user asked to measure request sizes and change her context after plan ahead ("measure after the plan ahead is done. and I expect the context for llm also probably need some change", 2026-11-30). The direction to weigh there, not built: a list by days, today and the next day that has something, with no count of rows and no rule for ends.
 - **Revisit when:** that measurement (its row in docs/progress.md, "Smaller requests").
 
 ### At an item's end annai's line and Shiori's add-on come only while annai is in front and the traveller is there
@@ -1188,12 +1188,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** annai has small words for 7 languages and nothing else to read a Latin line by (no letter statistics, no library: annai has no third-party code in `src/`). The ways to close it are three: 17 more word lists that must share no word with each other and with English; an elimination rule (a Latin line with no small word of the listed language that has a list is the other one; about 10 lines, which the check measured to fix 10 of 18 cells and break Danish, whose "for" and "to" are English's); or a library that reads the letters (franc: 252 KB, 7.5% of what annai ships, a `docs/deps.md` entry and a budget rise). What fixes it for the traveller today: "Shiori answers in" set to that language.
 - **Revisit when:** a traveller who lists such a pair reports it; what fixes it for a traveller today: Settings → Languages, "Shiori answers in" set to that language.
 - **Approved:** chief's decision, 2026-11-17 (C100; not the user's words), on the proposal "Accept it as a known limitation (Recommended)".
-
-### Her reply to the "you haven't answered" cue can still be private text
-- **Kind:** deferred.
-- **What the user sees:** after answering her question card, if her reply showed nothing and the cue followed, in about 1 of 9 forced runs she answered again in plain text the user never sees, and "Shiori didn't answer" showed.
-- **Why:** the cue says only speak, show and ask reach the user; a model can still write plain text.
-- **Revisit when:** the next version: firmer cue words, measured on the ask-owed run's forced set.
 
 ### Photo encoder plugins
 - **Kind:** deferred.
