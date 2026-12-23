@@ -5,7 +5,7 @@ import { blobBytes } from '../reach.js';
 import { photoStub } from './compaction.js';
 import { asideLabel } from './blocks.js';
 import { tracedFetch } from './net.js';
-import { newId } from '../scopes.js';
+import { newId, talks } from '../scopes.js';
 import { isTextType } from '../paths.js';
 import { text, toBase64 } from '../bytes.js';
 import { modelOf } from '../llm/config.js';
@@ -172,8 +172,10 @@ async function recall(agent, i, half = 'kokoro') {
   /** @type {any[][]} places: a line of the user's and what follows it, or a wake of annai's own and what follows */
   const places = [];
   for (const e of listed.filter((e) => !e.data?.task)) {
-    const opens = e.type === 'msg.user' || (e.type === 'heard' && !e.data?.dismissed)
-      || (e.type === 'wake' && !e.data?.meanwhile && e.data?.reasons?.some((/** @type {any} */ w) => !['user', 'heard', 'choice', 'cue', 'note', 'halves'].includes(w.kind)));
+    // A line said while she works, or in answer to her card, stays in the turn going on; so do the wakes that only carry one on, a restart's too.
+    const opens = !e.data?.meanwhile && (talks(e)
+      ? places.at(-1)?.findLast((p) => talks(p) || p.type === 'out.ask')?.type !== 'out.ask'
+      : e.type === 'wake' && e.data?.reasons?.some((/** @type {any} */ w) => !['user', 'heard', 'choice', 'cue', 'note', 'halves', 'restart'].includes(w.kind)));
     if (opens || !places.length) places.push([]);
     places[places.length - 1].push(e);
   }
