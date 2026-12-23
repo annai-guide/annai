@@ -348,7 +348,7 @@ test("annai's own card waits for a tap, someone talks past her and the link drop
     await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityStart).length === 2, 10_000);
     assert.deepEqual(await heard(k), [], 'not while they still speak');
     k.platform.mic.feed(all.subarray(16 * 1000), 16_000);
-    await soon(async () => (await heard(k)).length === 1, 10_000);
+    await soon(async () => (await heard(k)).length === 1, 20_000); // she lets it pass: 8 s of none
     const [line] = await k.events(['heard']);
     assert.equal(line.data.dismissed, true, 'she let it pass');
     assert.equal(k.agent.kokoro.cardWaits, true);
