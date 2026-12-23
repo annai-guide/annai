@@ -145,7 +145,7 @@ const SPACED = String.raw`[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p
 
 /**
  * What finds a word in a plain text. A SPACED one: its beginning (all but the last three letters, at least four) where a word begins, any ending;
- * three letters or fewer ("keys" is "key"): whole, or with an s. Any other: anywhere, a Japanese one without its last kana (安い finds 安かった).
+ * three letters or fewer ("keys" is "key"): whole, or with an s. Any other: anywhere, a Japanese one without the kana it ends in (安い finds 安かった).
  * @param {string} word
  */
 function formsOf(word) {
@@ -223,7 +223,7 @@ async function recall(agent, i, half = 'kokoro') {
     /* en */ if (!best.length) return `Nothing found for "${i.query}": it may have been said in other words. Try another word, or ${half === 'koe' ? 'ask Kokoro' : 'from and to with no words'}, before you say it was never said.`;
     const missing = sought.filter((_, n) => !all.some((h) => h[n])).map((w) => `"${w}"`);
     /* en */ if (missing.length) note = `No line has ${missing.join(', ')}; it may have been said in other words.`;
-    // Behind each, their next line: a bare "yes" to her offer holds no word. Uncounted, and not again where its place is found by itself.
+    // Behind each, their next line: a bare "yes" to her offer holds no word to find it by. Uncounted, and not again where its place is found by itself.
     picked = best.map(({ at }) => [...picked[at], ...(picked[at + 1]?.slice(0, 1) ?? []).filter((l) => !all[at + 1].some(Boolean) && /^#\d+ user/.test(l))]);
   }
   const text = [note, ...picked.map((ls) => ls.join('\n'))].filter(Boolean).join('\n\n');
