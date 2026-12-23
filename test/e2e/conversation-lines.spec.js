@@ -316,7 +316,7 @@ test("an address in a line of hers is a link that shows what it opens, as a card
   await context.route('https://menu.test/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Menu</p>' }));
   await openApp(page, '#/trips');
   const trip = await startTrip(page, 'Sample trip');
-  const long = `https://menu.test/${'very-long-path-'.repeat(8)}end`;
+  const long = `https://menu.test/${'a'.repeat(120)}`; // nothing to break at, wider than the phone
   for (const ev of [
     { type: 'msg.user', data: { text: 'I saw https://menu.test/mine today' } },
     { type: 'out.speak', data: { id: 's1', text: 'The menu is at https://menu.test/today. **Open** daily.' } },
@@ -332,7 +332,8 @@ test("an address in a line of hers is a link that shows what it opens, as a card
   await expect(links).toHaveText(found);
   expect(await links.evaluateAll((a) => a.map((x) => [x.getAttribute('href'), x.getAttribute('target'), x.getAttribute('rel')]))).toEqual(found.map((f) => [f, '_blank', 'noopener noreferrer']));
   await expect(page.locator('.convo .you a')).toHaveCount(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // No line holds more than its width: the page itself clips, so only a line can tell.
+  expect(await page.evaluate(() => [...document.querySelectorAll('.convo > li')].filter((li) => li.scrollWidth > li.clientWidth + 1).map((li) => li.textContent))).toEqual([]);
   // A tap opens it apart, as a card's link does; the conversation stays.
   const [popup] = await Promise.all([context.waitForEvent('page'), links.first().click()]);
   await popup.waitForLoadState();
@@ -340,6 +341,14 @@ test("an address in a line of hers is a link that shows what it opens, as a card
   await popup.close();
   await atConversation(page);
   await expect(links).toHaveText(found);
+  // With "Show what she says" off her spoken words fold away until asked; unfolded, the addresses are links too.
+  await page.goto('/#/voice');
+  await page.getByLabel('Show what she says').uncheck();
+  await expect(savedBy(page.getByLabel('Show what she says'))).toHaveText('Saved');
+  await page.goto('/#/talk');
+  const spoken = page.locator('.convo .line-koe-aloud');
+  await spoken.getByRole('button', { name: 'Show what she said' }).click();
+  await expect(spoken.getByRole('link')).toHaveText(found.slice(1, 4));
 });
 
 test('"This was for Shiori" on an old line: a tap sends the words as a spoken line, the quiet line loses its button, and the model reads what happened', async ({ page }) => {
