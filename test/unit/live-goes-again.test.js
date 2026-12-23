@@ -1327,6 +1327,21 @@ test("a line sent while the next session's setup is being read is left out of th
   assert.deepEqual([toldOf(k)[1].includes(ASK), named(k, 1)], [false, [`[typed] ${ASK}`]]);
 }));
 
+// A spoken question carried into the next session went in as itself, so it is not in that setup: What each half sees shows it, with the words written for it last.
+test('What each half sees: a spoken question that goes into the next session is there, with the words written for it last', () => live([
+  { heard: 'Where should', heardAfter: ' we eat', said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400 },
+  NEVER,
+  { said: ANSWER, audio: tone(0.3) },
+], async (k) => {
+  await asked(k);
+  await soon(async () => (await heard(k)).length === 2, 10_000);
+  drop(k);
+  await soon(async () => perConnection(k)[1]?.at(-1) === 'end', 10_000);
+  const seen = await k.agent.sees('koe');
+  assert.ok(seen.how === 'live');
+  assert.deepEqual(seen.how === 'live' && seen.lines.filter((l) => l.startsWith('[heard]')), ['[heard] Where should we eat']);
+}));
+
 test('they ask aloud and speak again with nothing of hers, so the first is written, and the link drops: neither stands in the fresh session\'s conversation so far', () => live([
   { ...NEVER, heard: 'Where should we eat?', heardFirst: true },
   { ...NEVER, heard: 'Hello?' },

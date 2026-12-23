@@ -914,7 +914,7 @@ export class Halves {
   async #linesSince(after, told, goesIn = new Set()) {
     const scope = this.koe.scope;
     const events = (await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...LINES, 'heard.text', 'note', 'tool.call', 'tool.result'], after: goesIn.size ? 0 : after })))
-      .filter((e) => e.seq > after || goesIn.has(e.seq) || goesIn.has(e.data?.id));
+      .filter((e) => e.seq > after || goesIn.has(e.seq) || goesIn.has(e.data?.id) || goesIn.has(e.data?.of));
     const later = new Map(events.filter((e) => e.type === 'heard.text').map((e) => [e.data?.of, e.data?.text]));
     /** @type {{ ts: number, line: string }[]} */
     const lines = told.map((x) => ({ ts: x.ts, line: x.text }));
