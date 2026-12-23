@@ -180,7 +180,7 @@ async function planOf(starts) {
 /** A start on a day of November 2026, at an hour, in Los Angeles. */
 const nov = (/** @type {number} */ day, /** @type {number} */ hour) => ({ at: `2026-11-${day}T${String(hour).padStart(2, '0')}:00:00-08:00`, tz: 'America/Los_Angeles' });
 
-test("the now block's plan: the next five and whatever else is on their days, so no day she is shown is cut; it says of how many when later days are left", async () => {
+test("the now block's plan: all up to the end of the day of the fifth, so no day she is shown is cut; it says of how many when later days are left", async () => {
   // Cut at five, tomorrow would lose its last two (Opus 5.5 then told tomorrow without the booked train): tomorrow comes whole, the day after doesn't.
   assert.deepEqual(await planOf([nov(26, 13), nov(26, 14), nov(26, 15), nov(27, 8), nov(27, 9), nov(27, 10), nov(27, 11), nov(28, 9)]),
     { shown: [0, 1, 2, 3, 4, 5, 6], heading: 'next in the plan (7 of 8; the rest in /trip/plan/ and /trip/bookings/):' });
@@ -291,9 +291,9 @@ test("the now block's plan is the Itinerary's rows: a stay's check-in and check-
   assert.deepEqual(rows.map((r) => r[1]), ['Pick up · Test Car', 'Return · Test Car']);
 });
 
-test("the now block's plan: ends (a check-out, an arrival) don't count toward the five, so a day with a hotel change keeps tomorrow", async () => {
+test("the now block's plan: ends annai draws itself (a check-out, an arrival) don't count toward the five, so a day with a hotel change keeps tomorrow", async () => {
   // The review's trip: the check-out, the train with its arrival, the next check-in and dinner were five, and nothing of tomorrow was listed,
-  // not the booked 06:45 bus.
+  // not the booked 06:00 bus.
   const { words, rows } = await planWith({
     '/bookings/inn.json': booked('inn', { kind: 'lodging', title: 'Harbor Inn', start: nov(25, 15), end: nov(26, 11) }),
     '/bookings/train.json': booked('train', { kind: 'rail', title: 'Coast train', start: nov(26, 13), end: nov(26, 15) }),

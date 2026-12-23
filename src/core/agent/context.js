@@ -171,10 +171,10 @@ export async function planItems(ws, trip) {
 }
 
 /**
- * The now block's plan: the Itinerary's rows still to come, as TSV rows: all up to the end of the day of the `limit`th that starts something,
- * an end (a check-out, an arrival) taking none of the five: cut off mid-tomorrow, Opus 5.5 told tomorrow without the booked train, and ends
- * that counted left a hotel-change day no tomorrow. piece "yes": the item's own row, whose item holds words annai says there (plan ahead,
- * §9). coming: all still to come (unsaid, she left a sixth out).
+ * The now block's plan: the Itinerary's rows still to come, as TSV rows: all up to the end of the day of the `limit`th that counts, an end
+ * annai draws itself (a check-out, an arrival) taking none of the five: cut off mid-tomorrow, Opus 5.5 told tomorrow without the booked
+ * train, and ends that counted left a hotel-change day no tomorrow. piece "yes": the item's own row, whose item holds words annai says
+ * there (plan ahead, §9). coming: all still to come (unsaid, she left a sixth out).
  * @param {import('../workspace.js').Workspace} ws @param {string | null} trip @param {number} now
  * @param {{ fallbackTz: string, limit?: number }} o fallbackTz: the phone's zone
  */

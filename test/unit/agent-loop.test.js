@@ -43,9 +43,9 @@ test('a typed message wakes Shiori; she speaks and sleeps; the whole turn is in 
 
 test("the now block's plan reads a restored time with no offset on the phone's zone in a trip with none, the one the block itself names (the review of booking-check, F2)", async (t) => {
   useClock(t);
-  const LA = 'America/Los_Angeles';
-  const k = await agentKit([[say('Noted.')]], { agent: { now: () => Date.parse('2026-11-26T12:00:00-08:00'), timeZone: () => LA } });
-  await k.ws.write(k.trip, '/bookings/inn.json', { id: 'inn', kind: 'lodging', status: 'unverified', source: '/files/inn.pdf', title: 'Harbor Test Inn', unsure: ['end'], start: { at: '2026-11-26T15:00:00-08:00', tz: LA }, end: { at: '2026-11-27T11:00:00-08:00', tz: LA } }, { author: 'user' });
+  const PHONE = 'Pacific/Chatham'; // no test machine's own zone, so a plan read in the machine's goes red
+  const k = await agentKit([[say('Noted.')]], { agent: { now: () => Date.parse('2026-11-26T12:00:00+13:45'), timeZone: () => PHONE } });
+  await k.ws.write(k.trip, '/bookings/inn.json', { id: 'inn', kind: 'lodging', status: 'unverified', source: '/files/inn.pdf', title: 'Harbor Test Inn', unsure: ['end'], start: { at: '2026-11-26T15:00:00+13:45', tz: PHONE }, end: { at: '2026-11-27T11:00:00+13:45', tz: PHONE } }, { author: 'user' });
   // The check-out as a restored version has it: a wall clock with no offset and no zone of its own (the format check, which asks for an
   // offset, is skipped by the type). 11:00 on the phone's clock is the booking's end.
   await k.ws.write(k.trip, '/plan/out.json', { id: 'out', title: 'Check out', fixed: true, booking: '/trip/bookings/inn.json', start: { at: '2026-11-27T11:00:00' } }, { author: 'user', type: 'text/plain' });
