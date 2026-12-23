@@ -270,7 +270,7 @@ test('Settings → About: the build, the licence, the source, and every credit; 
   // The same words as the welcome's.
   await expect(page.getByRole('heading', { name: 'Your keys and your data' })).toBeVisible();
   // Who serves annai (Cloudflare since 2026-12-22), and that no trip, conversation or key goes there.
-  await expect(page.getByRole('region', { name: 'Your keys and your data' })).toContainText("annai itself comes from annai.guide through Cloudflare, which, like any web host, sees your IP address, your browser, the time and which of annai's files are asked for; your trips, conversations and keys aren't sent to it.");
+  await expect(page.getByRole('region', { name: 'Your keys and your data' })).toContainText("annai itself comes from annai.guide through Cloudflare, which, like any web host, sees your IP address, your browser, the time and which of annai's files are asked for; annai doesn't send it your trips, conversations or keys.");
   await expect(page.getByRole('heading', { name: 'The fine print' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Read the licence' }).click();
