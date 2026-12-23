@@ -164,10 +164,12 @@ test('the link drops while they speak, they end in the gap, the next session dro
   await soon(async () => got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityStart), 10_000);
   await wait(100);
   Object.assign(CUT_OFF, { heard: undefined, heardFirst: false }); // the next session writes none of it
+  const open = holdSetup(k);
   drop(k);
   await gone(k);
   k.platform.mic.feed(all.subarray(16 * 1000), 16_000);
   await soon(async () => (await turnsEnded(k)) === 1, 5000);
+  open();
   await back(k);
   await soon(async () => perConnection(k)[1]?.at(-1) === 'end', 10_000);
   await wait(100);

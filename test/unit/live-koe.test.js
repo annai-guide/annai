@@ -1019,9 +1019,9 @@ test('a drop while the user speaks: what they had said goes into the fresh sessi
     assert.ok(before.length > 0);
     assert.deepEqual(chunks(second).slice(0, before.length), before, 'all of it, from its start');
     assert.ok(chunks(second).length > 1.5 * before.length, 'and the rest follows');
-    // One line: the cut words as the drop left them, then the new session's, written on it.
+    // One line, its words later written on it (cut first where they ended before the next session was up).
     const heard = await k.events(['heard']);
-    assert.deepEqual([heard.map((/** @type {any} */ e) => e.data.text), (await k.events(['heard.text'])).every((/** @type {any} */ e) => e.data.of === heard[0].data.id)], [['Where should we✂'], true]);
+    assert.deepEqual([heard.length, (await k.events(['heard.text'])).every((/** @type {any} */ e) => e.data.of === heard[0].data.id)], [1, true]);
   } finally {
     await k.done();
   }
