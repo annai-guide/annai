@@ -751,14 +751,12 @@ test('turns she never rules on, as music gives, are kept to 15 s before the last
   await until(() => k.agent.live.listening, 3000);
   const some = cat(await clip('where-eat'), await clip('where-lunch'));
   const long = cat(quiet(0.3), some, some, some, some, quiet(1));
-  const ms = [];
-  for (let i = 0; i < 3; i++) {
-    const [n, was] = [await turnsEnded(k), perConnection(k)[0].filter((x) => typeof x === 'number').length];
+  for (let i = 1; i <= 3; i++) {
     k.platform.mic.feed(long, 16_000);
-    await soon(async () => (await turnsEnded(k)) === n + 1, 10_000);
-    ms.push(Number(perConnection(k)[0].filter((x) => typeof x === 'number')[was]));
+    await soon(async () => (await turnsEnded(k)) === i && perConnection(k)[0].filter((x) => x === 'end').length === i, 10_000);
   }
-  assert.ok(ms[0] + ms[1] > 15_000 && ms[1] < 15_000, `the turns before the last are ${ms} ms`);
+  const ms = perConnection(k)[0].filter((x) => typeof x === 'number').map(Number);
+  assert.ok(ms.length === 3 && ms[0] + ms[1] > 15_000 && ms[1] < 15_000, `the turns before the last are ${ms} ms`);
   drop(k);
   await soon(async () => perConnection(k)[1]?.at(-1) === 'end', 10_000);
   assert.deepEqual(named(k, 1), ['start', 'sound', 'end']);
