@@ -100,7 +100,7 @@ test("Koe's prompts: a relay that states nothing it wasn't told", () => {
   }
   assert.doesNotMatch(STOP_HELD, /what you know yourself/);
   assert.match(STOP_HELD, /say you can't check that now/);
-  assert.match(KOKORO_PART, /Koe knows only what you tell it: what the user should hear must be in a note/);
+  assert.match(KOKORO_PART, /Through Koe, what the user should hear must be in a note\. Koe answers no question from its own knowledge/);
   assert.match(KOKORO_PART, /never write "stay silent until…" into the note/);
   assert.match(KOKORO_PART, /When it was clearly for Koe, tell Koe what to say/);
 });
@@ -147,7 +147,7 @@ test("Koe's prompts, fix pass 2: a language the user speaks, speech recognition 
   const lines = KOE_LIVE.split('\n');
   assert.ok(lines.findIndex((l) => l.startsWith('- <now> and <today>')) > lines.findIndex((l) => l.startsWith('- Anything else')), 'the clock line does not sit between the told list and the question rule');
   assert.match(KOKORO_PART, /Through Koe: with tell_koe, and Koe says it/);
-  assert.match(KOKORO_PART, /Directly, with voice off or Koe unable to speak: with speak, show and ask, never tell_koe; [^\n]*, each thing once: no line repeats what a card shows\./);
+  assert.match(KOKORO_PART, /Directly: with speak, show and ask, never tell_koe; [^\n]*, each thing once: no line repeats what a card shows, and a web address goes on a card\./);
   assert.doesNotMatch(KOKORO_PART, /own words/);
   const { NOTE_UNSAID } = await import('../../src/core/agent/loop.js');
   assert.match(NOTE_UNSAID, /without changing what it claims/);

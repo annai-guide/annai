@@ -387,7 +387,7 @@ test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak r
   await idleAtOnce(k);
   assert.equal(k.agent.koeState, 'text');
   assert.deepEqual((await k.events(['halves'])).map((e) => e.data.state), ['koe-down', 'koe-up']);
-  assert.equal((await k.events(['halves'])).at(-1).data.text, 'Koe is speaking again; use tell_koe.');
+  assert.equal((await k.events(['halves'])).at(-1).data.text, 'Koe is speaking again.');
   assert.ok((await shown(k)).some(([type, half, text]) => type === 'out.speak' && half === 'koe' && text === 'Hello again.'));
 });
 
@@ -492,7 +492,7 @@ test("Koe is down when Kokoro answers [tell_koe, sleep]: tell_koe is refused and
   await idleAtOnce(k);
   assert.equal(k.agent.koeState, 'down');
   const refused = (await results(k, 'tell_koe')).map((/** @type {any} */ e) => e.data.content);
-  assert.deepEqual(refused, ['Not sent: you talk to the user yourself now, with speak, show and ask. What you said there, they have.']);
+  assert.deepEqual(refused, ['Not sent: tell the user yourself, with speak, show or ask; what you said with those, they have.']);
   assert.deepEqual((await shown(k)).filter(([type]) => type === 'out.speak'), [['out.speak', 'kokoro', 'Nepenthe is open till 10 tonight.']], 'the user is answered');
   assert.equal(k.notices.filter((/** @type {any} */ n) => /can't reach her model/.test(n.title)).length, 0);
 });

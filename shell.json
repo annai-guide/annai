@@ -1,5 +1,5 @@
 {
-  "build": "0a0b57d6416f",
+  "build": "d7bba0ebeb6f",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -41,11 +41,11 @@
     "/src/core/agent/budgets.js": "6c76764ba3d6",
     "/src/core/agent/compaction.js": "a27dec310ee4",
     "/src/core/agent/context.js": "18cb75e03bf0",
-    "/src/core/agent/halves.js": "eff4ef56d6b7",
+    "/src/core/agent/halves.js": "d3d22cd0534a",
     "/src/core/agent/instructions.js": "90180e5c2478",
     "/src/core/agent/listen.js": "25b59f7d1df0",
     "/src/core/agent/log.js": "58b0e11f6639",
-    "/src/core/agent/loop.js": "7a6d171126ae",
+    "/src/core/agent/loop.js": "9e726f93448f",
     "/src/core/agent/reading.js": "cd78d0e42b41",
     "/src/core/agent/personalities.js": "0d57c41afe82",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
@@ -112,7 +112,7 @@
     "/src/core/inflate.js": "0cc2e9f8de38",
     "/src/core/intl.js": "02d97f7ff33b",
     "/src/core/koe/context.js": "c3e28d772715",
-    "/src/core/koe/instructions.js": "dfef854d91a0",
+    "/src/core/koe/instructions.js": "536afbd7a06a",
     "/src/core/koe/live.js": "9cb817184f2a",
     "/src/core/koe/loud.js": "5ef2922e048e",
     "/src/core/koe/tools.js": "64f0a2e29e3d",
@@ -285,7 +285,7 @@
     "/src/ui/screens/trips.js": "d7fc5e1cb4e4",
     "/src/ui/screens/updates.js": "663857e51861",
     "/src/ui/screens/voice.js": "3219125d41a5",
-    "/src/ui/screens/welcome.js": "f1b00d351dd3",
+    "/src/ui/screens/welcome.js": "fc3765728c9a",
     "/src/ui/search-panel.js": "a611625f9ce8",
     "/src/ui/shell.js": "de5409bb9276",
     "/src/ui/slots.js": "e31a463cce4d",
@@ -305,8 +305,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "1f338bb6ba28",
-    "/l10n/zh-Hans.json": "720a672328c7",
-    "/l10n/zh-Hant.json": "1c68e2b09cd1"
+    "/l10n/ja.json": "890a19d20f16",
+    "/l10n/zh-Hans.json": "f20f47c7ba7a",
+    "/l10n/zh-Hant.json": "68f26f944f2c"
   }
 }

@@ -45,7 +45,7 @@ test("voice off, a typed question: Koe's first word, then Kokoro's answer as she
   assert.deepEqual(await results(k, 'koe', 'wait'), ['Kokoro tells the user itself.']);
   assert.deepEqual((await k.events(['note'])).map((e) => e.data.from), ['koe'], 'no note to Koe');
   assert.match(k.sent['model-0'][0].tail, /^koe: gives the first word, as voice is off: tell the user the rest directly/m);
-  assert.match(k.sent['model-koe'][0].tail, /^Voice is off: Kokoro tells the user its answers itself/m);
+  assert.match(k.sent['model-koe'][0].tail, /^Voice is off: Kokoro tells the user its answers itself, .*; a note it sends you, you still say\. .*thanks, an “ok” or a “never mind” \(never silence\)/m);
   k.agent.send('Thanks!');
   await idleAtOnce(k);
   assert.ok(userTexts(k.sent['model-koe'][1]).includes(`[said to the user] "${ANSWER}"`), JSON.stringify(userTexts(k.sent['model-koe'][1])));
@@ -143,7 +143,7 @@ test("voice off: Kokoro's tell_koe is refused, so a card and a note with the sam
   both.agent.send('How long is the drive?');
   await idleAtOnce(both);
   assert.deepEqual((await shown(both)).slice(1), [['out.speak', 'koe', 'One moment.'], ['out.show', 'kokoro', 'Cannery Row to Carmel']]);
-  assert.match((await results(both, 'kokoro', 'tell_koe'))[0], /^Not sent: you talk to the user yourself now/);
+  assert.match((await results(both, 'kokoro', 'tell_koe'))[0], /^Not sent: tell the user yourself/);
   assert.equal(both.sent['model-0'].length, 1, 'the card reached them: nothing more is asked');
   const alone = await slowKit([{ rules: [{ match: "hasn't been answered", reply: REPLY }, { match: 'the user wrote', reply: calls(['tell_koe', { text: 'Say for_user.', for_user: ANSWER }]) }] }], { koe: { type: KOE } });
   alone.agent.send('Is Nepenthe open?');

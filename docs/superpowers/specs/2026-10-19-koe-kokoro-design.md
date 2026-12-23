@@ -142,7 +142,7 @@ In code and the spec they're Koe and Kokoro.
   - light changes, meaning a note, a reminder, a small plan tweak. The builder draws the exact line and says why; anything that removes, imports, books, spends money or changes many things belongs to Kokoro;
   - `tell_kokoro`.
 - **Kokoro:** every tool it has today, which keeps the cache intact, plus `tell_koe`.
-- **Koe's `wait`** means "Kokoro is working": the user sees a small sign and can keep talking. When Kokoro goes to sleep without telling Koe anything, Koe stops waiting too.
+- **Koe's `wait`** means "Kokoro is working": the user sees a small sign and can keep talking. When Kokoro goes to sleep without telling Koe anything, Koe stops waiting too. (With voice off, a Koe that has passed the line on doesn't wait: the note at the top.)
 
 ### Failures
 - **Kokoro's speak, show and ask while Koe works (with voice on, since 2026-12-22):** annai doesn't run them. It turns them into a `tell_koe` append, so nothing is lost, and the tool result says "Koe has this as a note and passes it on; don't send it again." (until 2026-12-01 "Koe is speaking for you; use tell_koe."). A real check saw the same words reach the traveller twice with Live in 5 of 6 runs; the old reply may read as a cue to send them again (a stand-in run with a scripted Kokoro that followed `speak` with a `tell_koe` reproduced that shape: it shows the shape, not that the reply causes it; not shown on a real model, and the new reply has not been run on one yet). This is enforced in code, because instructions alone leak.

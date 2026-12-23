@@ -35,7 +35,7 @@ import { modelOf, saveKoeMode, KOE_CLASSIC, KOE_REALTIME } from '../llm/config.j
 const MARKED = new Set(['wake', 'tool.call', 'tool.result', 'error', 'out.speak', 'out.show', 'out.ask', 'note', 'model.turn', 'heard', 'turn.end']);
 const BLOCKS = Object.freeze({
   'koe-down': /* en */ "Koe can't speak right now; talk to the user directly.",
-  'koe-up': /* en */ 'Koe is speaking again; use tell_koe.',
+  'koe-up': /* en */ 'Koe is speaking again.',
   'live-open': /* en */ 'A live voice session opened: Koe speaks natively, and its words reach you as [Koe said aloud].',
   'live-closed': /* en */ 'The live voice session closed.',
   'live-dropped': /* en */ 'The live voice session dropped: Koe goes on, through its next model if its live model rests.',
@@ -364,7 +364,7 @@ export class Halves {
         left: (notes, here) => this.#leftUnsaid(notes, here),
       },
     });
-    this.kokoro.addLoopTools([channelTool('kokoro', this.channel, () => (this.#works() && !this.#direct() ? null : /* en */ 'Not sent: you talk to the user yourself now, with speak, show and ask. What you said there, they have.'))]);
+    this.kokoro.addLoopTools([channelTool('kokoro', this.channel, () => (this.#works() && !this.#direct() ? null : /* en */ 'Not sent: tell the user yourself, with speak, show or ask; what you said with those, they have.'))]);
     // Koe's quick tools are Shiori's own, by name: Kokoro's (timers, recall), else the plugins'.
     const find = (/** @type {string} */ name) => this.kokoro.loopTools().find((t) => t.name === name) ?? c.registry.entries('tool').find((e) => e.item?.name === name)?.item;
     this.koe.addLoopTools([...koeTools({ find, ws: c.ws }), channelTool('koe', this.channel, () => (this.#stopHeld ? STOP_HELD : null)), ALREADY_TOLD]);
@@ -1470,7 +1470,7 @@ export class Halves {
     // Live mode's reminders wait for its own work: Koe never waits long on them.
     const next = this.next ? await Promise.race([this.next().catch(() => null), new Promise((r) => { setTimeout(() => r(null), 150); })]) : null;
     const view = await compactView({ ws: this.ws, trip: this.koe.trip, now: now.now, timeZone: now.timeZone, next: /** @type {any} */ (next) });
-    const own = this.#types() && !annais(this.koe.kinds) ? /* en */ 'Voice is off: Kokoro tells the user its answers itself, as [said to the user] and [shown to the user]: they have those, so never repeat one. Answer yourself, with speak, only a greeting, what they ask again, and what <today> says of the days it shows; everything else, a card or another day too, gets your word or two to hold on, and goes to Kokoro.\n' : '';
+    const own = this.#types() && !annais(this.koe.kinds) ? /* en */ 'Voice is off: Kokoro tells the user its answers itself, as [said to the user] and [shown to the user]: they have those, so never repeat one; a note it sends you, you still say. Answer yourself, always with speak, only a greeting, thanks, an “ok” or a “never mind” (never silence), what they ask again, and what <today> says of the days it shows; everything else, a card or another day too, gets your word or two to hold on, and you pass it on.\n' : '';
     return /* en */ `${block}\n${view}\n${own}Kokoro's notes carry id="${this.nonce}".`;
   }
 
