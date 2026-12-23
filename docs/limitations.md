@@ -2478,7 +2478,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A line sent just before annai closed can read as just sent
 - **Kind:** deferred.
-- **What the traveller sees:** they send "Remind me in 20 minutes" and the phone closes annai while Shiori is answering. Opened hours later, annai takes the line up and tells her that it restarted, not when the line was sent, so the 20 minutes count from then. The same where the phone only froze the page for hours. A line that was still waiting for its turn does say when it was sent.
+- **What the traveller sees:** they send "Remind me in 20 minutes" and the phone closes annai while Shiori is answering. Opened hours later, annai takes the line up and tells her that it restarted, not when the line was sent, so the 20 minutes count from then. The same where the phone only froze the page for hours. A line still waiting for its turn when annai was closed does say when it was sent.
 - **Why:** only a line that another page held gets its time (`sent`); one already in the conversation is taken up by the restart's words, which name no time, and a frozen page writes its waiting line when it wakes. The fix: the restart's words say when the line was sent, and what is late is decided where a line is written.
 - **Revisit when:** the next version.
 
