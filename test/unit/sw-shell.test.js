@@ -125,29 +125,35 @@ test("the worker leaves annai's own site's catalogs to the browser: one slow to 
   assert.equal(takes('/nowhere', 'navigate'), true);
 });
 
-test("a cache that can't be read as annai starts is opened once more, and where that fails too the network answers: annai opens", async () => {
+test("a cache that can't be read, or that misses what it holds, is opened once more, and where that fails too the network answers: annai opens", async () => {
   const source = await readFile(new URL('sw.js', root), 'utf8');
+  /** How often the last request opened the cache, and asked the network. */
+  let opened = 0, asked = 0;
   /**
-   * What answers one request, whose reads of the cache fail at these calls, in order; after them they work. As in WebKit (2026-12-22),
-   * a cache object whose match failed never works again: only one opened anew does.
-   * @param {('open' | 'match')[]} fails @param {{ path?: string, online?: boolean }} [how]
+   * What answers one request, whose reads of the cache go wrong at these calls, in order; after them they work. As in WebKit
+   * (2026-12-22), a cache object whose match failed, or missed what is there, goes on doing so: only one opened anew doesn't.
+   * @param {('open' | 'match' | 'miss')[]} fails @param {{ path?: string, online?: boolean, holds?: boolean }} [how] holds: the file is there
    */
-  const answer = async (fails, { path = '/', online = true } = {}) => {
+  const answer = async (fails, { path = '/', online = true, holds = true } = {}) => {
     const left = [...fails];
+    opened = 0;
+    asked = 0;
     const fail = (/** @type {string} */ call) => {
       if (left[0] !== call) return false;
       left.shift();
       return true;
     };
     const caches = { open: async () => {
+      opened += 1;
       if (fail('open')) throw new TypeError('Failed reading data from the file system');
       const dead = fail('match');
-      return { match: async () => { if (dead) throw new TypeError('Internal error'); return new Response('the cache'); }, put: async () => { if (dead) throw new TypeError('Internal error'); } };
+      const empty = !dead && fail('miss') || !holds;
+      return { match: async () => { if (dead) throw new TypeError('Internal error'); return empty ? undefined : new Response('the cache'); }, put: async () => { if (dead) throw new TypeError('Internal error'); } };
     } };
     /** @type {Record<string, (e: any) => void>} */
     const handlers = {};
     const self = { location: new URL('https://annai.guide/sw.js'), addEventListener: (/** @type {string} */ type, /** @type {any} */ fn) => { handlers[type] = fn; } };
-    vm.runInNewContext(source, { self, caches, Request, Response, URL, console, fetch: async () => { if (!online) throw new TypeError('Load failed'); return new Response('{"the":"network"}'); } });
+    vm.runInNewContext(source, { self, caches, Request, Response, URL, console, fetch: async () => { asked += 1; if (!online) throw new TypeError('Load failed'); return new Response('{"the":"network"}'); } });
     /** @type {Promise<Response> | undefined} */
     let answered;
     handlers.fetch({ request: { url: `https://annai.guide${path}`, method: 'GET', mode: path === '/' ? 'navigate' : 'cors' }, respondWith: (/** @type {Promise<Response>} */ p) => { answered = p; }, waitUntil: () => {} });
@@ -157,7 +163,15 @@ test("a cache that can't be read as annai starts is opened once more, and where 
   // Offline, so the second try alone opens it.
   assert.equal(await answer(['open'], { online: false }), 'the cache');
   assert.equal(await answer(['match'], { online: false }), 'the cache');
-  for (const twice of /** @type {('open' | 'match')[][]} */ ([['open', 'open'], ['match', 'match'], ['open', 'match']])) assert.equal(await answer(twice), '{"the":"network"}', `${twice}`);
+  assert.equal(await answer(['miss'], { online: false }), 'the cache');
+  for (const twice of /** @type {('open' | 'match' | 'miss')[][]} */ ([['open', 'open'], ['match', 'match'], ['open', 'match'], ['miss', 'miss'], ['miss', 'match'], ['match', 'miss']])) assert.equal(await answer(twice), '{"the":"network"}', `${twice}`);
+  // A file that isn't there: looked for twice, asked of the network once. A page, and the words of a language not kept (opened a third time to keep them).
+  for (const path of ['/', '/l10n/ja.json']) {
+    assert.equal(await answer([], { path, holds: false }), '{"the":"network"}', path);
+    assert.deepEqual([asked, opened], [1, path === '/' ? 2 : 3], path);
+  }
+  assert.equal(await answer([], { holds: false }), '{"the":"network"}');
+  assert.equal(opened, 2, 'no third look');
   // A catalog, which the network's answer is also kept as: with nowhere to keep it, the screens still have their words.
   assert.equal(await answer(['open', 'open', 'open'], { path: '/l10n/ja.json' }), '{"the":"network"}');
 });

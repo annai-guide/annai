@@ -54,7 +54,7 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
   const hooks = {
     filter: (/** @type {string} */ path, /** @type {string} */ body) => body,
     full: (/** @type {string} */ name, /** @type {string} */ path) => false,
-    onRead: /** @type {(name: string, path: string, opts?: { ignoreSearch?: boolean }) => void} */ (() => {}),
+    onRead: /** @type {(name: string, path: string, opts?: { ignoreSearch?: boolean }) => unknown} */ (() => {}), // 'miss': not found, though it is there
     onOpen: (/** @type {string} */ name) => {},
     onDelete: /** @type {(name: string) => unknown} */ (() => {}),
     puts: /** @type {string[]} */ ([]),
@@ -78,10 +78,13 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
   const open = (/** @type {string} */ name) => {
     if (!stores.has(name)) stores.set(name, new Map());
     const store = /** @type {Map<string, string>} */ (stores.get(name));
+    // As WebKit's: an object that missed what it holds goes on missing.
+    let missing = false;
     return {
       // As a browser's: a query in what is asked for misses a file kept without one, unless the reader says to ignore it.
       match: async (/** @type {string | Request} */ r, /** @type {{ ignoreSearch?: boolean } | undefined} */ opts) => {
-        hooks.onRead(name, pathOf(r), opts);
+        if (hooks.onRead(name, pathOf(r), opts) === 'miss') missing = true;
+        if (missing) return undefined;
         const { pathname, search } = new URL(typeof r === 'string' ? r : r.url, ORIGIN);
         const body = store.get(opts?.ignoreSearch ? pathname : pathname + search);
         return body === undefined ? undefined : saved(new Response(body, { headers: { 'Content-Security-Policy': "default-src 'self'", 'Content-Type': 'text/x-saved' } }), pathname);
@@ -98,7 +101,7 @@ function phone({ languages = /** @type {string[]} */ ([]), origin = ORIGIN } = {
     open: async (/** @type {string} */ n) => { hooks.onOpen(n); return open(n); }, keys: async () => [...stores.keys()],
     delete: async (/** @type {string} */ n) => { await hooks.onDelete(n); return stores.delete(n); },
     match: async (/** @type {string | Request} */ r, /** @type {{ cacheName: string }} */ { cacheName }) => {
-      hooks.onRead(cacheName, pathOf(r));
+      if (hooks.onRead(cacheName, pathOf(r)) === 'miss') return undefined;
       const body = stores.get(cacheName)?.get(pathOf(r));
       return body === undefined ? undefined : new Response(body);
     },
@@ -717,6 +720,22 @@ test("a storage error as an install reads its own record fails it: the running v
   p.ship('bbbbbbbbbbbb');
   p.hooks.onRead = (name, path) => { if (name === C('bbbbbbbbbbbb') && path === RECORD && p.cacheOf('bbbbbbbbbbbb').record) throw new TypeError('Internal error'); };
   await assert.rejects(p.install('bbbbbbbbbbbb'), /Internal error/);
+});
+
+test("a record WebKit misses once is looked for again: the running version's cache isn't made anew from the network", async () => {
+  const p = phone();
+  p.ship('aaaaaaaaaaaa');
+  await p.install('aaaaaaaaaaaa');
+  const running = p.cacheOf('aaaaaaaaaaaa').store;
+  let missed = false;
+  p.hooks.onRead = (_, path) => { if (path === RECORD && !missed) { missed = true; return 'miss'; } };
+  // A release of sw.js alone (the same build, so the same cache), on a link that drops: a cache made anew would lack what it can't fetch.
+  p.still.set('/src/core/sun.js', 'drop');
+  assert.deepEqual(await p.install('aaaaaaaaaaaa'), only([]));
+  assert.equal(missed, true);
+  assert.equal(p.cacheOf('aaaaaaaaaaaa').store, running, 'not made anew');
+  p.offline();
+  assert.equal((await p.start('aaaaaaaaaaaa', '/src/core/sun.js', 'cors')).page, 'the /src/core/sun.js of version A');
 });
 
 test("this version's cache deleted while it still reads what to copy fails the install: it never runs on an empty cache", async () => {
