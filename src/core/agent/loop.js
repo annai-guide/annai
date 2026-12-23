@@ -2670,7 +2670,7 @@ export class Agent {
     let owed = wakes.flatMap((w) => w.fallbacks ?? []);
     /** The user's own message (or tap) is in this turn, and nothing has reached them since. */
     let theirs = wakes.some(owesAnswer);
-    /** Kokoro telling the user herself (direct) owes them what Koe passed on (it may have answered the rest), a line Koe never had, and what she sent by tell_koe, refused. */
+    /** Kokoro telling the user herself (direct) owes them what Koe passed on (it may have answered the rest), a line Koe never had, and a tell_koe refused before anything of hers reached them. */
     let passed = false;
     const direct = () => this.#half.koe?.() === 'direct';
     this.#annais = wakes.every(byAnnai);
