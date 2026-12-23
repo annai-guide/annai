@@ -171,14 +171,11 @@ export async function planItems(ws, trip) {
 }
 
 /**
- * The now block's plan: the Itinerary's own rows still to come (planRows, in its zone), so it has what the traveller sees there: a stay's
- * check-out, a ride's arrival and a booking no plan item stands for beside the items. As TSV rows: start, title (rowWords), constraint
- * (fixedWords, with timeUnsure of the time it shows), place, and piece: "yes" for an item's own row when it carries a piece annai says there by
- * itself (plan ahead, §9), so she knows where those words are (read the item). The next `limit`, and whatever else is on a day they reach, so no
- * day she is shown is cut: shown half of tomorrow, Opus 5.5 told it without the booked train. coming: how many are still to come, which the
- * heading says when it shows fewer (unsaid, she left a sixth row out); booked: one left out is a booking's own, which /trip/plan/ doesn't hold.
+ * The now block's plan: the Itinerary's rows still to come (planRows), as TSV rows: the next `limit` and all else on a day they reach (shown half
+ * of tomorrow, Opus 5.5 told it without the booked train). piece "yes": the item holds words annai says there (plan ahead, §9). coming: all
+ * still to come (unsaid, she left a sixth out); booked: one left out is a booking's row, not in /trip/plan/.
  * @param {import('../workspace.js').Workspace} ws @param {string | null} trip @param {number} now
- * @param {{ fallbackTz: string, limit?: number }} o fallbackTz: the phone's zone, for a time whose own zone annai doesn't know in a trip with none
+ * @param {{ fallbackTz: string, limit?: number }} o fallbackTz: the phone's zone
  */
 export async function nextPlanItems(ws, trip, now, { fallbackTz, limit = 5 }) {
   if (!trip) return { rows: [], coming: 0, booked: false };

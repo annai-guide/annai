@@ -1,5 +1,5 @@
 {
-  "build": "b3e1d8f78733",
+  "build": "450682e38b95",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -40,7 +40,7 @@
     "/src/core/agent/blocks.js": "5c67f670c6e2",
     "/src/core/agent/budgets.js": "6c76764ba3d6",
     "/src/core/agent/compaction.js": "3e6ebcc5d837",
-    "/src/core/agent/context.js": "ff05d3b9ca4a",
+    "/src/core/agent/context.js": "bc7b13184007",
     "/src/core/agent/halves.js": "02f63bd225bd",
     "/src/core/agent/instructions.js": "90180e5c2478",
     "/src/core/agent/listen.js": "25b59f7d1df0",
@@ -141,7 +141,7 @@
     "/src/core/nominatim.js": "d51fa61a8129",
     "/src/core/wiki.js": "4b89139cc63e",
     "/src/core/paths.js": "5e352c868ea6",
-    "/src/core/plan.js": "f42161e841e5",
+    "/src/core/plan.js": "86e55e833918",
     "/src/core/plugins.js": "e4812643edcb",
     "/src/core/push/mirror.js": "c8edc08f53c7",
     "/src/core/push/relay-client.js": "a2f4fe58a177",
@@ -165,7 +165,7 @@
     "/src/core/time.js": "fa5bc95db577",
     "/src/core/timeline.js": "4f2ce3eaa992",
     "/src/core/xml.js": "8b39081ef29a",
-    "/src/core/trip-files.js": "d31d47815817",
+    "/src/core/trip-files.js": "ba67514ac8d9",
     "/src/core/tsv.js": "f2206ca7c32f",
     "/src/core/waiting.js": "f26c5d679035",
     "/src/core/voice/ahead.js": "c3cdbe1ef96e",

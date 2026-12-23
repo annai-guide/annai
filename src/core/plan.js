@@ -379,13 +379,12 @@ export async function swapPlace(ws, scope, path, pick, opts) {
 export const CARRIERS = new Set(['flight', 'rail', 'ferry', 'bus', 'coach']);
 /** Whether a Plan row is of what carries the traveller: one with a place is its departure. A set's kind is planRows'. @param {PlanRow} r */
 export const carries = (r) => CARRIERS.has(r.set?.kind ?? kindOf(r.item, r.booking));
-/** A Plan row's name for a model: the Plan's own (ui/format.js rowName), in English ("Check out · Harbor Inn"). @param {PlanRow} r */
+/** A row's name for a model: ui/format.js rowName's, in English. @param {PlanRow} r */
 export function rowWords(r) {
   const { kind = '', part } = r.set ?? {};
   /* en */ const word = part === 'end' ? (kind === 'lodging' ? 'Check out' : kind === 'car' ? 'Return' : CARRIERS.has(kind) ? 'Arrive' : 'Ends')
     : part === 'start' ? (kind === 'lodging' ? 'Check in' : kind === 'car' ? 'Pick up' : '') : '';
-  const title = String(r.item.title ?? '');
-  return word ? `${word} · ${title}` : title;
+  return `${word && `${word} · `}${r.item.title ?? ''}`;
 }
 /**
  * The rides a booking had no kind for before booking-next, so a booking of "other" takes one from a ride item linked to it. Kept for the
