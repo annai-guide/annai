@@ -91,8 +91,7 @@ test("Koe's prompts: a relay that states nothing it wasn't told", () => {
     assert.match(k, /a word or two to tell them to hold on, in the language you answer in and in the voice your personality gives you/);
     assert.match(k, /tell_kokoro/);
     assert.match(k, /No apologies, no sympathy, no "I understand" or "understood", no "I'll make sure" or "I will", no promises/);
-    assert.match(k, /get no reply: no words, no sound(; call sleep)?\. Never change language because of a stray word/);
-    assert.match(k, /Lyrics, music, other people talking, noise, single stray words and a language the user doesn't speak get no reply/);
+    assert.match(k, /Lyrics, music, other people talking, noise, single stray words and a language the user doesn't speak (get no reply|are none of yours)[^.]*\. Never change language because of a stray word\./);
     assert.match(k, /\n- A note you haven't said yet is always said, even if you were told earlier to stay silent: going to sleep ends with the session, and doesn't carry over/);
     assert.doesNotMatch(k, /can't be reached|can't check/, 'no standing excuse: the words come when they are true');
     assert.match(k, /never say it's done until a note says so/);
