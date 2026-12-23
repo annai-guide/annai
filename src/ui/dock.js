@@ -211,16 +211,16 @@ export function createDock(ctx) {
     ctx.agent.photoComing?.(true); // words said while the photo is made wait for it (spec §6.8)
     const scope = ctx.agent.target;
     // Held before it is kept, as the box's files are (composer.js handOver): annai may be closed meanwhile.
-    const line = ctx.agent.holdLine?.(PHOTO_ONLY, { scope, coming: files.length });
+    const own = ctx.agent.holdLine?.(PHOTO_ONLY, { scope, coming: files.length }) ?? {};
     try {
       const { paths, failed } = await addFiles(ctx, scope, files);
       if (failed) throw failed;
       // Snap and ask: the photo goes to Shiori, who guesses why it was taken (spec §16.2), in the conversation it was kept in.
       ctx.agent.typing?.(false); // text left in the box isn't being typed now
-      ctx.agent.send('', { photos: paths.map((/** @type {string} */ p) => ({ path: `/trip${p}` })), scope, line });
+      ctx.agent.send('', { photos: paths.map((/** @type {string} */ p) => ({ path: `/trip${p}` })), scope, ...own });
       toTalk(ctx);
     } catch (e) {
-      if (line) ctx.agent.holdLine('', { line, scope });
+      if (own.line) ctx.agent.holdLine('', { line: own.line, scope });
       explainStorageFull(ctx, e, { said: t`The photo wasn't added` }) || ctx.notices.card({ tone: 'warn', title: t`The photo wasn't added`, body: messageOf(e) });
     } finally {
       ctx.agent.photoComing?.(false);

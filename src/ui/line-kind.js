@@ -1,6 +1,7 @@
 import { t, plural } from '../core/l10n.js';
 import { when } from '../core/intl.js';
 import { FILES_ONLY, PHOTO_ONLY } from '../core/handover.js';
+import { NOT_TRANSCRIBED } from '../core/voice/resolve.js';
 
 /**
  * @typedef {{ name?: string, first?: string | null, tried?: boolean } | null | undefined} By
@@ -41,7 +42,8 @@ export function lineKind(e, { names } = {}) {
   const joined = (...parts) => parts.filter(Boolean).join(' · ');
   if (e.type === 'msg.user') {
     // Only a photo, or only files handed over: nothing was typed, so nothing says it was.
-    const said = d.claim ? line('spoken', 'blue', 'mic', t`spoken`)
+    // A recording that waited as annai was closed (loop.js #push) has no words, and never will: the label says so.
+    const said = d.claim ? line('spoken', 'blue', 'mic', d.text === NOT_TRANSCRIBED ? t`spoken · not written down` : t`spoken`)
       : d.chose ? line('tapped', '', '', t`tapped`)
         : d.text === PHOTO_ONLY || d.text === FILES_ONLY ? line('sent', '', '', '') : line('typed', '', 'keyboard', t`typed`);
     // And that its files weren't sent, when annai was closed while it still kept them (`coming`).

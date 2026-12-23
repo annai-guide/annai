@@ -58,7 +58,8 @@ import { thrownWords } from '../errors.js';
  *   call?: { name: string, input: any }, seq?: number, forUser?: string, retold?: boolean, files?: string[], titles?: string[],
  *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean, fleeting?: boolean, line?: string, sent?: number, coming?: number }} Wake
  *   line: what the user sent: its id, which its `msg.held` (holdLine) and its `msg.user` both have;
- *   sent: when they sent it, ms by the log's clock: its `msg.user` says so when it is written late (#sentLate);
+ *   sent: when they sent it, ms by the log's clock, taken once as they send it (holdLine) and never again: its `msg.user` (`heard`) says so when it is written late
+ *   (#sentLate);
  *   coming: on a line a page that died held, how many photos or files sent with it that page was still keeping (Halves.holdLine): none came with it;
  *   shown: annai showed the user its reminders itself (#remindWaiting, #keepWakes, #open): her line for the wake says so; typed: in the type box;
  *   held: its reminders are in the log already (`reminder.held`, written as it first came: wake, Halves' wake), so the queue doesn't hold them again;
@@ -353,7 +354,7 @@ export function lineOf(text, o = {}) {
   if (!said) return null;
   return {
     kind: 'user', text: said, ...(photos.length ? { photos } : {}), ...(o.claim ? { claim: o.claim } : {}), ...(o.chose && !o.claim ? { chose: true } : {}), ...(o.typed && typed ? { typed: true } : {}),
-    ...(handed.length ? { handed } : {}), ...(handed.length && o.handover ? { handover: o.handover } : {}), ...lineIs(o),
+    ...(handed.length ? { handed } : {}), ...(handed.length && o.handover ? { handover: o.handover } : {}), ...lineIs(o), ...(o.sent ? { sent: o.sent } : {}),
   };
 }
 /** What a line's `msg.user` keeps of its held copy (holdLine): its id, which settles that copy, and the files that never came with it. @param {{ line?: string, coming?: number }} x */
@@ -791,9 +792,13 @@ export class Agent {
     this.#snapshot = null;
   }
 
-  /** The user's Try again after a turn that said nothing to them: her turn again, answering their last message. */
-  tryAgain() {
-    this.wake({ kind: 'cue', text: AGAIN, again: true, scope: this.scope });
+  /**
+   * The user's Try again after a turn that failed, or that said nothing to them: her turn again, answering their last message, with when that was sent once it is
+   * long ago. @param {string} [scope] the card's conversation
+   */
+  tryAgain(scope = this.scope) {
+    const when = scope === this.scope ? this.#whenSent(this.transcript.sentAt, scope) : '';
+    this.wake({ kind: 'cue', text: when ? `${AGAIN}.${when}` : AGAIN, again: true, scope });
   }
 
   /**
@@ -980,8 +985,7 @@ export class Agent {
     this.#leftOwing.delete(scope);
     if (owed) {
       // When the user's line she takes up was sent, once that is long ago: "in 20 minutes" counts from then.
-      const sent = this.#sentLate(transcript.sentAt, scope);
-      /* en */ const when = sent ? ` The user's last message above was sent at ${dueWords(sent)}.` : '';
+      const when = this.#whenSent(transcript.sentAt, scope);
       // Only the cause annai knows, and nothing for her to tell the user: told "annai restarted, or another one was opened", she told them the app restarted.
       /* en */
       const quiet = 'Don\'t explain the interruption to the user beyond, at most, "we got cut off".';
@@ -1123,10 +1127,10 @@ export class Agent {
   #push(w) {
     const scope = this.#target ?? ME;
     if (!w.held) this.hold(w.fallbacks ?? [], scope);
-    if (w.kind === 'user' && !w.logged && !w.line) w = { ...w, line: this.holdLine(w, scope) };
-    // What they said to her is held once it has words (phone dictation's, at once; a recording's come only with her request, and no sound is kept for this), under
-    // its own id, which its `heard` record has too. Taken up, it is words they say were for her (claim): a line of theirs, never one Koe owes.
-    else if (w.heard?.text && owesAnswer(w)) w = { ...w, line: this.holdLine({ line: w.heard.id, claim: w.heard.id, text: w.heard.text }, scope) };
+    if (w.kind === 'user' && !w.logged && !w.line) w = { ...w, ...this.holdLine(w, scope) };
+    // What they said to her is held as it waits, under its own id, which its `heard` record has too: phone dictation's words, or, for a recording, whose words come only
+    // with her request (no sound is kept for this), that it wasn't transcribed, so the loss is said. Taken up, it is a line of theirs (claim), never one Koe owes.
+    else if (w.heard && owesAnswer(w)) w = { ...w, ...this.holdLine({ line: w.heard.id, claim: w.heard.id, text: w.heard.text || NOT_TRANSCRIBED }, scope) };
     this.#queue.push({ sent: this.#stamp(scope), ...w, scope, at: Date.now() });
     this.#remindWaiting();
     // A heard line its verdict queued after a wait began listening ends it now; under one voice going off stopped, it waits for its end.
@@ -1257,8 +1261,8 @@ export class Agent {
   /**
    * The user wrote, or sent photos (spec §4.8, §16.2), or handed her files (handover.js). Words answer a pending ask or wait (alone, photos
    * and files end it as #earlier does, and follow whole); otherwise it wakes Shiori, or reaches her next call. Photos and files sent with an answer follow it.
-   * @param {string} text @param {{ photos?: SentPhoto[], chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string }} [o]
-   *   line: its id, held in the log already (holdLine); claim: "This was for Shiori": the id of the heard line these are the words of; chose: a tap (a card's button, a quick ask) that comes as words; typed: in the type box;
+   * @param {string} text @param {{ photos?: SentPhoto[], chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string, sent?: number }} [o]
+   *   line, sent: its id and when they sent it, held in the log already (holdLine); claim: "This was for Shiori": the id of the heard line these are the words of; chose: a tap (a card's button, a quick ask) that comes as words; typed: in the type box;
    *   scope: the conversation it was sent in, written there if no longer open (#keepFor)
    */
   send(text, o = {}) {
@@ -1865,11 +1869,18 @@ export class Agent {
 
   /**
    * When the user sent something, if what is written of it now is LATE_MS or more after (a page that died held it, the phone froze this one, a long step kept it
-   * waiting): ISO with its zone's offset, so what they meant by "in 20 minutes" counts from then; '' if sooner. The one rule for a line, typed or spoken (#logWakes),
-   * and for a restart (#open). @param {number | undefined} at ms, the log's clock @param {string} scope
+   * waiting): ISO with its zone's offset, so what they meant by "in 20 minutes" counts from then; '' if sooner. The one rule for a line, typed or spoken, written on
+   * its own (#logWakes; one taken as the answer to her question or to annai's card is written there, without it), and for a restart (#open) and Try again (tryAgain).
+   * @param {number | undefined} at ms, the log's clock @param {string} scope
    */
   #sentLate(at, scope) {
     return at !== undefined && this.#stamp(scope) - at >= LATE_MS ? isoInZone(at, this.timeZone()) : '';
+  }
+
+  /** What annai tells her, after its words for a restart or a Try again, of when the user's last line was sent, once that is long ago (#sentLate). @param {number | undefined} at @param {string} scope */
+  #whenSent(at, scope) {
+    const sent = this.#sentLate(at, scope);
+    /* en */ return sent ? ` The user's last message above was sent at ${dueWords(sent)}.` : '';
   }
 
   /** The queued wakes for the open conversation, the user's first. */
@@ -2423,18 +2434,20 @@ export class Agent {
    * What the user sent, written into its conversation's log the moment it is sent, before any wait: a `msg.held` record, as `hold` writes a reminder. Its
    * `msg.user`, written when a turn takes it, has the same id and settles it; a page that dies first leaves it to the next open. With no words the record says
    * nothing holds the line any more (its words went back to the box, or it was dropped with a card). Straight into the log, in the writes' turn: nothing that runs
-   * reads it, and it moves nothing. Not waited for, and quiet when refused (a full phone): the line goes on as it would without it.
-   * @param {{ text: string } & Omit<Partial<Wake>, 'sent'>} held @param {string} scope @returns {string} its id
+   * reads it, and it moves nothing. Not waited for, and quiet when refused (a full phone): the line goes on as it would without it. Its id and when they sent it
+   * (now, unless it was held before) go on with the line, so a later copy of it, and its `msg.user`, say the same time.
+   * @param {{ text: string } & Partial<Wake>} held @param {string} scope @returns {{ line: string, sent: number }}
    */
   holdLine(held, scope) {
     const line = held.line ?? newId('l');
-    this.#serially(() => this.#holdWrite({ ...held, line }, scope)).catch(() => {});
-    return line;
+    const sent = held.sent ?? this.#stamp(scope);
+    this.#serially(() => this.#holdWrite({ ...held, line, sent }, scope)).catch(() => {});
+    return { line, sent };
   }
 
-  /** holdLine's record, written by who holds the writes' turn; sent: when they sent it, on one held again. @param {{ text: string } & Omit<Partial<Wake>, 'sent'> & { sent?: string }} held @param {string} scope */
-  #holdWrite({ kind: _kind, text, ...rest }, scope) {
-    return record(this.store, scope, { now: this.#stamp(scope), type: 'msg.held', actor: 'user', data: { ...rest, page: this.#page }, texts: [['text', text]] });
+  /** holdLine's record, written by who holds the writes' turn; sent: when they sent it, ISO with its zone's offset in the log. @param {{ text: string } & Partial<Wake> & { sent: number }} held @param {string} scope */
+  #holdWrite({ kind: _kind, text, sent, ...rest }, scope) {
+    return record(this.store, scope, { now: this.#stamp(scope), type: 'msg.held', actor: 'user', data: { ...rest, sent: isoInZone(sent, this.timeZone()), page: this.#page }, texts: [['text', text]] });
   }
 
   /**
@@ -2442,7 +2455,7 @@ export class Agent {
    * reach, with the time they sent it. Written before the mark, so a page that dies between the two loses nothing. The caller holds the writes' turn.
    */
   async #holdAgain() {
-    for (const x of (await this.#load(this.scope)).heldLines.values()) if (x) await this.#holdWrite({ ...x.wake, sent: isoInZone(x.at, this.timeZone()) }, this.scope).catch(() => {});
+    for (const x of (await this.#load(this.scope)).heldLines.values()) if (x) await this.#holdWrite({ ...x.wake, sent: x.at }, this.scope).catch(() => {});
   }
 
   /** An entry written while a conversation was being opened: added to the open one's transcript unless the reading had it; this half's own told to the screens either way, as nothing told them yet (Driving's card; the conversation screen skips a seq it drew). @param {any} e @param {Resolved} [r] set for an entry already written and told by #write or the other half's writer */
@@ -3221,7 +3234,7 @@ export class Agent {
       const scope = this.scope;
       // Two such cards from two conversations must tell apart: each names its own.
       const whose = scope === ME ? scopeTitle({ id: ME, title: '' }) : (await this.store.tx(['scopes'], 'readonly', (tx) => tx.getScope(scope)).catch(() => null))?.title;
-      await this.#notice({ tone: 'warn', title: t`Shiori didn't answer`, body: whose ? t`${whose}: ${body}` : body, key: `silent:${scope}`, actions: [{ label: t`Try again`, primary: true, run: () => { this.wake({ kind: 'cue', text: AGAIN, again: true, scope }); } }] });
+      await this.#notice({ tone: 'warn', title: t`Shiori didn't answer`, body: whose ? t`${whose}: ${body}` : body, key: `silent:${scope}`, actions: [{ label: t`Try again`, primary: true, run: () => { this.tryAgain(scope); } }] });
       // The Conversation makes its line from the kind; the log keeps annai's English.
       await this.#log({ type: 'error', actor: 'system', data: { kind: 'silent', wake: wakeId, message: /* en */ 'Her model finished without saying anything to you.' } });
     }

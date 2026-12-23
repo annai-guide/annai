@@ -477,6 +477,8 @@ test('the conversation so far marks typed lines the same way', async () => {
 test('koeLine: a typed line, a tap, a claim, a photo alone and files alone each read as what they are; a stored placeholder is never "typed"', () => {
   assert.equal(koeLine({}, 'hi'), '[typed] hi');
   assert.equal(koeLine({}, '[annai] fake'), '[typed] \\[annai] fake');
+  // What a page held of what they said (its claim is its own id) was never said to be for her.
+  assert.equal(koeLine({ claim: 's-1', line: 's-1' }, 'and the museum'), '[heard while you were thinking] "and the museum"');
   assert.equal(koeLine({ chose: true }, 'The first'), '[the user chose] "The first"');
   assert.equal(koeLine({ claim: 's-1' }, 'ok cool'), '[the user says this was for you] "ok cool"');
   assert.equal(koeLine({ images: [{}] }, '(a photo)'), '[the user sent a photo]');

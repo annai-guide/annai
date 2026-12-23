@@ -113,7 +113,11 @@ export class Transcript {
    */
   #typedAt = 0;
   #heardAt = 0;
-  /** When the user sent (or said) the newest line that no turn of hers has ended with, ms; undefined, none: a restart that takes it up late says it (loop.js #open). @type {number | undefined} */
+  /**
+   * When the user sent (or said) the newest line that no turn of hers has ended with, ms; undefined, none: a restart that takes it up late says it (loop.js #open),
+   * and so does Try again (tryAgain). A turn that failed is no end of it, since Try again answers it; her Stop is one.
+   * @type {number | undefined}
+   */
   sentAt = undefined;
   /** What is owed is her add-on's turn alone, which no open takes up (part 2, §3.2): its newest wake record, nothing owed before it, no user's line or wake since. */
   #fleeting = false;
@@ -167,7 +171,7 @@ export class Transcript {
    * What the user sent that no turn has taken, by its id (`line`), oldest first, as its `msg.held` has it; null once its own `msg.user` (a spoken one's `heard`), or a
    * `msg.held` with no words, has settled it, for good: a line kept for another conversation is written outside the writes' turn, so its held copy can land after it. A later
    * copy of an unsettled line replaces it: held again before a compaction, or its words with the files, once those are kept. page: the page that holds it, whose own open leaves it to it
-   * (Agent.open); at: when they sent it, ms (a record written again before a compaction says it, else it is the record's time).
+   * (Agent.open); at: when they sent it, ms: its record's `sent` (one an annai before this wrote has none: the record's own time).
    * @type {Map<string, { page: string, at: number, wake: import('./loop.js').Wake } | null>}
    */
   heldLines = new Map();
@@ -276,7 +280,7 @@ export class Transcript {
       // (`split`), not by the call's id, which a provider that sends none gives to a call of hers too.
       if (texts.text && !(d.answer && (this.half === 'one' ? !d.split : this.#calls.has(d.answer)))) {
         // Koe reads typed words marked; one half's plain lines are the typed ones, as its instructions say.
-        /* en */ const said = koe ? koeLine(d, texts.text, { files: false }) : d.claim ? claimLine(texts.text) : d.meanwhile ? `[meanwhile, the user wrote] ${texts.text}` : texts.text;
+        /* en */ const said = koe ? koeLine(d, texts.text, { files: false }) : d.claim ? claimLine(texts.text, d.claim === d.line) : d.meanwhile ? `[meanwhile, the user wrote] ${texts.text}` : texts.text;
         this.#line([...(said ? /** @type {Part[]} */ ([{ type: 'text', text: late + said }]) : []), ...this.#pictures(d, r), ...this.#handed(d)]);
         // Koe owes an answer only to what was typed to it.
         if (!koe || d.split) {
@@ -425,7 +429,7 @@ export class Transcript {
       // An error with no `to` (no turn of hers ran, or a record from before annai kept it) settles them all.
       else if (this.#mine(d) && this.#typedAt <= (d.to ?? Infinity)) this.#owes = false;
       else if (this.half === 'one' && d.kind === 'stopped') this.#heardSettled(); // the user stopped Koe's reply
-      if (this.#mine(d) && !this.#owes) this.sentAt = undefined;
+      if (this.#mine(d) && d.kind === 'stopped') this.sentAt = undefined; // any other error leaves it: Try again answers that line, and says when it was sent
       // The Stop is in her context where it happened, after the stopped tool's result when a tool ran (a held line, #line); what comes after it settles nothing.
       if (!this.#mine(d) || d.kind !== 'stopped') return;
       this.#line([{ type: 'text', text: STOP_LINE }]);
@@ -563,10 +567,10 @@ export class Transcript {
     });
   }
 
-  /** What annai tells her of a message's files, after its words (handover.js), from its data: those that came with it, or that none did. @param {any} d @returns {Part[]} */
+  /** What annai tells her of a message's files, after its words (handover.js), from its data: those that came with it, and that others never did. @param {any} d @returns {Part[]} */
   #handed(d) {
-    const text = d.coming ? comingText(Number(d.coming)) : Array.isArray(d.handed) && d.handed.length ? handOverText(d.handed, { koe: this.half === 'koe' }) : '';
-    return text ? [{ type: 'text', text: /* en */ `[annai] ${text}` }] : [];
+    const came = Array.isArray(d.handed) && d.handed.length ? handOverText(d.handed, { koe: this.half === 'koe' }) : '';
+    return [came, d.coming ? comingText(Number(d.coming)) : ''].flatMap((text) => (text ? [{ type: /** @type {const} */ ('text'), text: /* en */ `[annai] ${text}` }] : []));
   }
 
   #waitsForResults() {

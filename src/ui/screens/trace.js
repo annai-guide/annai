@@ -207,7 +207,8 @@ export function traceSummary(e, { costs: perWake, names = (n) => n } = {}) {
   if (e.type === 'note') return line(d.from === 'koe' ? t`Koe to Kokoro` : t`Kokoro to Koe`, d.mode, d.why && d.why !== 'tool' ? d.why : null, cut(d.text));
   if (e.type === 'halves') return line(t`annai to Kokoro`, d.state, cut(d.text));
   // msg.held: the same line, held as it was sent (Agent.holdLine); with no words, held no more.
-  if (e.type === 'msg.user' || e.type === 'msg.held') return line(d.claim ? t`this was for Shiori` : null, cut(d.text));
+  // A claim that is its own line's is what a page held of what they said (loop.js #push): no one said it was for her.
+  if (e.type === 'msg.user' || e.type === 'msg.held') return line(d.claim && d.claim !== d.line ? t`this was for Shiori` : null, cut(d.text));
   if (e.type === 'out.speak') return cut(d.text);
   if (e.type === 'heard') {
     return line(d.source === 'dictation' ? t`phone dictation` : t`${duration(d.ms ?? 0)} from the microphone`, d.text ? quoted(d.text) : null,

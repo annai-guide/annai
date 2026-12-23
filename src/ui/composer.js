@@ -50,20 +50,26 @@ const nameOf = (a) => ('file' in a ? String(a.file.name ?? '') : a.name || (a.pa
  * Hands Shiori what is in the box: the new files are kept first, in the open conversation's Files (the dock opens one first: never none here), one
  * at a time, saying how far it is, then the message goes with them all, and the Conversation shows it. A file that can't be kept (no
  * room) stops the rest: what was kept goes, and a card says what wasn't. A file kept already goes only to its own conversation's Shiori. It rejects only
- * before it passed the words on (a read of a file kept already failed): the caller gives them back. The words are held before anything is kept (Halves.holdLine).
+ * before it passed the words on (a read of a file kept already failed): the caller gives them back. The words are held before anything is kept (Halves.holdLine), with
+ * the files kept already, which need no keeping.
  * @param {any} ctx @param {string} text @param {Attachment[]} items
  * @param {{ progress?: (done: number, total: number) => void }} [o] progress: kept so far, of how many
  */
 export async function handOver(ctx, text, items, o = {}) {
   const scope = /** @type {string} */ (ctx.agent.target);
   const here = location.hash; // a screen they go to meanwhile stands
-  /** @type {HandedFile[]} */
-  const handed = [];
+  /** The files kept already, of this conversation. @type {HandedFile[]} */
+  const old = [];
+  for (const a of items) {
+    if ('file' in a || a.scope !== scope) continue;
+    const entry = await ctx.store.tx(['files'], 'readonly', (/** @type {any} */ x) => x.getFile(a.scope, a.path));
+    old.push(handedOf(a, { type: entry?.type ?? 'application/octet-stream', name: nameOf(a) }));
+  }
+  const id = newId('h'); // the hand-over's
   const files = items.flatMap((a) => ('file' in a ? [a.file] : []));
   // Their words first, and that files are coming: keeping photos takes seconds (a 12 MP one 1.3 to 2.2 s in Chromium, four 5 to 8 s), and annai may be closed meanwhile.
-  const line = text.trim() || files.length ? ctx.agent.holdLine?.(text.trim() || FILES_ONLY, { typed: Boolean(text.trim()), scope, coming: files.length }) : undefined;
-  const own = line ? { line } : {};
-  const letGo = () => void (line && ctx.agent.holdLine('', { line, scope })); // held no more
+  const own = (text.trim() || files.length ? ctx.agent.holdLine?.(text.trim() || FILES_ONLY, { typed: Boolean(text.trim()), scope, coming: files.length, handed: old, handover: id }) : undefined) ?? {};
+  const letGo = () => void (own.line && ctx.agent.holdLine('', { line: own.line, scope })); // held no more
   /** @type {{ path: string, type: string, name: string, planned: number }[]} */
   const kept = [];
   for (const [i, file] of files.entries()) {
@@ -82,17 +88,10 @@ export async function handOver(ctx, text, items, o = {}) {
     }
   }
   o.progress?.(files.length, files.length);
-  for (const k of kept) handed.push({ path: shownPath(k.path), type: k.type, name: k.name, new: true, ...(k.planned ? { planned: k.planned } : {}) });
-  for (const a of items) {
-    if ('file' in a || a.scope !== scope) continue;
-    const entry = await ctx.store.tx(['files'], 'readonly', (/** @type {any} */ x) => x.getFile(a.scope, a.path)).catch((/** @type {unknown} */ e) => {
-      letGo(); // the words go back to the box
-      throw e;
-    });
-    handed.push(handedOf(a, { type: entry?.type ?? 'application/octet-stream', name: nameOf(a) }));
-  }
+  /** @type {HandedFile[]} */
+  const handed = [...kept.map((k) => ({ path: shownPath(k.path), type: k.type, name: k.name, new: true, ...(k.planned ? { planned: k.planned } : {}) })), ...old];
   if (!text.trim() && !handed.length) return letGo(); // the card above said why
-  const handover = handed.length ? { handed, handover: newId('h') } : {};
+  const handover = handed.length ? { handed, handover: id } : {};
   // Another conversation was opened while the files were kept: the message goes to the one they were kept for, written into it, and
   // answered when it opens.
   if (ctx.agent.target !== scope) {

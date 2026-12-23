@@ -861,16 +861,44 @@ test('what is sent with files on a page that lives is as before: once they are k
   }
 });
 
-test('words held before their files are typed still: a phone that refuses the line at the next start gives them back to the box', async (t) => {
+test('words held before their files are typed still: a phone that refuses the line at the next start gives them back to the box; files sent alone give it nothing', async (t) => {
   useClock(t);
-  const k = await kit(ONE, WAITING);
-  void handOver(boxOf(k, { ws: neverKept(k) }), 'Q2 What does this say?', [NOTE()]);
-  await pause();
-  await pause();
-  /** @type {any} */
-  let store;
-  await nextPage(k, { open: (a) => { store = refusing(k); store.full('lines'); return a.open(k.trip); } });
-  assert.deepEqual(store.back.map((/** @type {any} */ x) => x.words), ['Q2 What does this say?']);
+  for (const [words, back] of /** @type {[string, string[]][]} */ ([['Q2 What does this say?', ['Q2 What does this say?']], ['', []]])) {
+    const k = await kit(ONE, WAITING);
+    void handOver(boxOf(k, { ws: neverKept(k) }), words, [NOTE()]);
+    await pause();
+    await pause();
+    /** @type {any} */
+    let store;
+    await nextPage(k, { open: (a) => { store = refusing(k); store.full('lines'); return a.open(k.trip); } });
+    assert.ok(store.tried.length > 0, `${words}: refused`);
+    assert.deepEqual(store.back.map((/** @type {any} */ x) => x.words), back, words || 'files alone');
+  }
+});
+
+test('a file annai has already, sent beside a new one that never came, goes with the words: she is told of both, and the chat counts only the new one', async (t) => {
+  useClock(t);
+  for (const setup of [ONE, TWO]) {
+    for (const [words, label] of [['Q2 Does this match the booking?', "typed · 1 file wasn't sent"], ['', "1 file wasn't sent"]]) {
+      const k = await kit(setup, WAITING);
+      void handOver(boxOf(k, { ws: neverKept(k) }), words, [{ scope: k.trip, path: '/files/p.webp' }, NOTE()]);
+      await pause();
+      await pause();
+      await nextPage(k);
+      const [line, ...more] = await eventsIn(k, ['msg.user']);
+      assert.deepEqual([more.length, line.data.text, line.data.coming, line.data.handed.map((/** @type {any} */ f) => [f.path, f.new]), /^h-/.test(line.data.handover)],
+        [0, words || '(files)', 1, [['/trip/files/p.webp', false]], true], `${setup}, ${words}`);
+      const read = k.asked[0].heard;
+      assert.ok(read.includes('[annai] The user is asking about "/trip/files/p.webp": read it before you answer.'), `${setup}, ${words}: ${read}`);
+      assert.ok(read.includes("[annai] A photo or file the user sent here didn't reach you"), `${setup}, ${words}: ${read}`);
+      assert.equal(lineKind({ type: 'msg.user', data: line.data })?.label, label);
+    }
+    // On a page that lives the order is as before: what was kept now, then what she had.
+    const k = await kit(setup);
+    await handOver(boxOf(k), 'Q2 And these?', [{ scope: k.trip, path: '/files/p.webp' }, NOTE()]);
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual((await eventsIn(k, ['msg.user']))[0].data.handed.map((/** @type {any} */ f) => f.new), [true, false], setup);
+  }
 });
 
 const HOURS = 3 * 3_600_000;
@@ -981,6 +1009,142 @@ test('a line that waited in a page the phone froze for hours says when it was se
   }
 });
 
+/** This kit's files, but a write of one waits for `door`: annai is still keeping them. @param {any} k @param {Promise<unknown>} door */
+const slowKept = (k, door) => new Proxy(k.ws, { get: (/** @type {any} */ w, p) => (p === 'write' ? async (/** @type {any[]} */ ...a) => { await door; return w.write(...a); } : typeof w[p] === 'function' ? w[p].bind(w) : w[p]) });
+
+test('the time of a line is when they sent it, whatever it waited for before a turn had it: a page the phone froze while it kept their files or their camera photo, or while annai was starting; closed after that thaw, the next start says the same time', async (t) => {
+  useClock(t);
+  /** Each road a line goes by; starting: annai's plugins are still starting until the door opens. @type {[string, boolean, (k: any, door: Promise<unknown>) => unknown][]} */
+  const roads = [
+    ['words with a file', false, (k, door) => handOver(boxOf(k, { ws: slowKept(k, door) }), 'Q2 Remind me in 20 minutes?', [NOTE()])],
+    ['files alone', false, (k, door) => handOver(boxOf(k, { ws: slowKept(k, door) }), '', [NOTE()])],
+    // As the camera button (dock.js) holds it, then sends it once it is kept.
+    ['the camera button', false, async (k, door) => { const own = k.agent.holdLine('(a photo)', { scope: k.trip, coming: 1 }); await door; k.agent.send('', { photos: [{ path: PHOTO }], scope: k.trip, ...own }); }],
+    ['a line that waits as annai starts', true, (k) => k.agent.send('Q2 Remind me in 20 minutes?', { typed: true })],
+  ];
+  for (const setup of [ONE, TWO]) {
+    for (const [what, starting, send] of roads) {
+      for (const dies of [false, true]) {
+        let thaw = () => {};
+        const door = new Promise((r) => { thaw = () => r(undefined); });
+        const k = await kit(setup, { kit: dies ? { ready: new Promise(() => {}) } : starting ? { ready: door } : {} });
+        const sending = send(k, door);
+        await pause();
+        await pause();
+        const [held] = await eventsIn(k, ['msg.held']);
+        // Nothing of the page ran meanwhile: its clock jumps, and no timer of its came due before it woke.
+        for (const half of [k.agent.kokoro, k.agent.koe]) half.now = () => Date.now() + HOURS;
+        thaw();
+        await sending;
+        await pause();
+        await pause();
+        if (dies) {
+          await pause(HOURS);
+          await nextPage(k);
+        } else await idleAtOnce(k, 1e6);
+        const at = isoInZone(held.ts, 'UTC');
+        const [line] = await eventsIn(k, ['msg.user']);
+        const where = `${setup}, ${what}${dies ? ', closed after the thaw' : ''}`;
+        assert.equal(line.data.sent, at, where);
+        assert.ok(k.asked.at(-1).heard.includes(`[sent by the user at ${dueWords(at)}] `), `${where}: ${k.asked.at(-1).heard}`);
+      }
+    }
+  }
+});
+
+test('a line that waited hours and is then written into the conversation that was left says when it was sent', async (t) => {
+  useClock(t);
+  const k = await working(ONE);
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+  k.agent.send('Q2 Remind me in 20 minutes?', { typed: true });
+  await pause();
+  const held = (await eventsIn(k, ['msg.held'])).at(-1);
+  for (const half of [k.agent.kokoro, k.agent.koe]) half.now = () => Date.now() + HOURS;
+  await k.agent.open(kyoto);
+  await idleAtOnce(k, 1e6);
+  const line = (await eventsIn(k, ['msg.user'])).at(-1);
+  assert.deepEqual([line.data.text, line.data.sent], ['Q2 Remind me in 20 minutes?', isoInZone(held.ts, 'UTC')]);
+});
+
+test('a line is late from two minutes on: two minutes and a second says so, a second short of two does not', async (t) => {
+  useClock(t);
+  for (const [wait, late] of /** @type {[number, boolean][]} */ ([[121_000, true], [118_000, false]])) {
+    const k = await kit(ONE, WAITING);
+    k.agent.send('Q2 a?', { typed: true });
+    await pause();
+    await pause(wait);
+    await nextPage(k);
+    assert.equal(Boolean((await eventsIn(k, ['msg.user']))[0].data.sent), late, String(wait));
+  }
+});
+
+test('words whose files were coming, held again before Start fresh, keep how many', async (t) => {
+  useClock(t);
+  const k = await kit(ONE);
+  k.agent.send('Q1 a?');
+  await idleAtOnce(k);
+  k.agent.holdLine('Q2 this one?', { scope: k.trip, typed: true, coming: 2 });
+  await pause();
+  assert.equal(await k.agent.startFresh(), 'done');
+  await nextPage(k);
+  assert.equal((await eventsIn(k, ['msg.user'])).at(-1).data.coming, 2);
+});
+
+test('Koe is told of files that never came', async (t) => {
+  useClock(t);
+  const k = await kit(TWO, WAITING);
+  k.agent.holdLine('Q2 this one?', { scope: k.trip, typed: true, coming: 2 });
+  await pause();
+  await nextPage(k);
+  await k.agent.koe.open(k.trip);
+  const read = (await Transcript.load(k.store, k.trip, { half: 'koe' })).messages.flatMap((m) => m.parts).map(textOf).join('\n');
+  assert.match(read, /2 photos or files the user sent here didn't reach you/);
+});
+
+/** A turn her model can't be reached for. */
+const offline = () => ({ error: 'network' });
+/** Annai's newest words of a Try again, in any request of either half. @param {any[]} requests */
+const tried = (requests) => requests.flatMap((x) => x.heard.match(/the user tapped Try again[^\n"]*/g) ?? []).at(-1) ?? '';
+
+test('Try again hours after a turn that failed says when the line was sent, as a restart does, and a minute after it says nothing more', async (t) => {
+  useClock(t);
+  for (const setup of [ONE, TWO, ALOUD]) {
+    for (const [wait, late] of /** @type {[number, boolean][]} */ ([[HOURS, true], [60_000, false]])) {
+      const k = await kit(setup, { reply: offline });
+      /** Every request, of both halves. @type {any[]} */
+      const all = [];
+      k.at.hang = (/** @type {string} */ _half, /** @type {any} */ has) => (all.push(has), false);
+      k.agent.send('Q2 Remind me in 20 minutes?', { typed: true });
+      await idleAtOnce(k, 1e6);
+      const [line] = await eventsIn(k, ['msg.user']);
+      await pause(wait);
+      k.at.reply = () => null;
+      all.length = 0;
+      k.agent.tryAgain();
+      await idleAtOnce(k, 1e6);
+      const said = tried(all);
+      const want = late ? `the user tapped Try again: answer their last message. The user's last message above was sent at ${dueWords(isoInZone(line.ts, 'UTC'))}.` : 'the user tapped Try again: answer their last message';
+      assert.equal(said, want, `${setup}, ${wait}`);
+    }
+  }
+});
+
+test('the Try again on the card of a turn that said nothing says when the line was sent too', async (t) => {
+  useClock(t);
+  const k = await kit(ONE, { reply: () => ({ calls: [S] }) });
+  k.agent.send('Q2 Remind me in 20 minutes?', { typed: true });
+  await idleAtOnce(k, 1e6);
+  const card = k.notices.find((/** @type {any} */ n) => n.title === "Shiori didn't answer");
+  assert.ok(card, k.notices.map((/** @type {any} */ n) => n.title).join());
+  const [line] = await eventsIn(k, ['msg.user']);
+  await pause(HOURS);
+  k.at.reply = () => null;
+  k.asked.length = 0;
+  card.actions[0].run();
+  await idleAtOnce(k, 1e6);
+  assert.ok(tried(k.asked).endsWith(`sent at ${dueWords(isoInZone(line.ts, 'UTC'))}.`), tried(k.asked));
+});
+
 /** The set-ups for what is said aloud: phone dictation gives its words at once. */
 const DICTATES = { voice: { mode: 'on', speechIn: ['dictation'], dictation: true } };
 /** They tap her and say it, while she works. @param {any} k @param {string} words */
@@ -1003,7 +1167,10 @@ test('what they say while she works is in the log once it has words, and the nex
     await nextPage(k);
     const own = (await eventsIn(k, ['msg.user', 'heard'])).filter((e) => /Q2/.test(e.data.text));
     assert.deepEqual(own.map((e) => [e.type, typeof e.data.claim, lineKind(e)?.label]), [['msg.user', 'string', 'spoken']], setup);
-    assert.ok(k.asked.some((/** @type {any} */ x) => x.heard.includes('[the user says this was for you] "Q2 and the museum"')), setup);
+    // No one said it was for her: it reads as what the microphone heard while she worked, to each half that reads it.
+    assert.ok(k.asked.some((/** @type {any} */ x) => x.heard.includes('[heard while you were thinking] "Q2 and the museum"')), setup);
+    assert.ok(!JSON.stringify(k.asked).includes('says this was for you'), setup);
+    if (setup === ALOUD) assert.ok(k.agent.koe.transcript.messages.flatMap((/** @type {any} */ m) => m.parts).map(textOf).includes('[heard while you were thinking] "Q2 and the museum"'), setup);
     assert.deepEqual([await counts(k, 2), await heldIn(k)], [ONCE, []], setup);
     await nextPage(k);
     assert.deepEqual([k.asked.length, await counts(k, 2)], [0, ONCE], `${setup}: nothing left`);
@@ -1052,14 +1219,36 @@ test('what they said that waited in a page the phone froze for hours says when t
   }
 });
 
-test('a recording that waits has no words, so it is not held; nor is a line heard in the window after she spoke, which may be no one\'s', async (t) => {
+test('a recording that waits is held at once as not transcribed, and the next page says so, once: to her as what the microphone heard, in the chat in the screens\' words', async (t) => {
+  useClock(t);
+  const recorded = () => ({ kind: 'heard', text: '', heard: { id: 's-9', source: 'mic', ms: 900, at: Date.now(), audio: { data: new Uint8Array(8), mediaType: 'audio/wav', seconds: 1 } } });
+  for (const setup of [ONE, ALOUD]) {
+    const k = await kit(setup, { hang: () => true });
+    k.agent.send('Q1 Is Nepenthe open?');
+    await until(() => k.asked.length > 0 || k.agent.koe?.busy, 5000);
+    await pause(200);
+    (setup === ONE ? k.agent.kokoro : k.agent.koe).enqueue(recorded());
+    await pause();
+    assert.deepEqual(await heldIn(k), ['[audio, not transcribed]'], setup);
+    await nextPage(k);
+    const lines = (await eventsIn(k, ['msg.user', 'heard'])).filter((e) => e.data.claim);
+    assert.deepEqual(lines.map((e) => [e.type, e.data.text, lineKind(e)?.label]), [['msg.user', '[audio, not transcribed]', 'spoken · not written down']], setup);
+    assert.ok(k.asked.some((/** @type {any} */ x) => x.heard.includes('[heard while you were thinking] "[audio, not transcribed]"')), setup);
+    // Kokoro knows what to do with one, as one Shiori does: her instructions are part of its.
+    assert.ok((await k.agent.sees('kokoro')).system.includes('"[audio, not transcribed]" is something the user said'), setup);
+    await nextPage(k);
+    assert.equal(k.asked.length, 0, `${setup}: nothing left`);
+  }
+});
+
+test('a line heard in the window after she spoke is not held, which may be no one\'s', async (t) => {
   useClock(t);
   const k = await kit('the one Agent', { hang: () => true });
   k.agent.send('Q1 a?');
   await until(() => k.asked.length === 1);
   const heard = (/** @type {any} */ h) => ({ kind: 'heard', text: '', heard: { id: 's-1', source: 'mic', ms: 0, at: Date.now(), ...h } });
-  k.agent.enqueue(heard({ audio: { data: new Uint8Array(8), mediaType: 'audio/wav', seconds: 1 } }));
   k.agent.enqueue({ ...heard({ source: 'dictation', text: 'Q3 no, the other one' }), window: Date.now() });
+  k.agent.enqueue({ ...heard({ audio: { data: new Uint8Array(8), mediaType: 'audio/wav', seconds: 1 } }), window: Date.now() });
   await pause();
   assert.deepEqual((await eventsIn(k, ['msg.held'])).map((e) => e.data.text), ['Q1 a?']);
 });

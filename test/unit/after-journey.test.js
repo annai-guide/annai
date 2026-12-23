@@ -107,6 +107,8 @@ test('the journey: words claimed with "This was for Shiori" were spoken; typed w
   const k = await liveKit({ live: false, plan: PLAN });
   await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'Typed words']], now: at('09:36') });
   await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { claim: 'h1' }, texts: [['text', 'Claimed words']], now: at('09:37') });
+  // A recording no one wrote down (loop.js #push) holds no words to show: annai's placeholder for it is the model's.
+  await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { claim: 's-1', line: 's-1' }, texts: [['text', '[audio, not transcribed]']], now: at('09:38') });
   const j = await readJourney({ store: k.store, ws: k.ws, trip: k.trip, namer: () => null });
   assert.deepEqual(j.entries.filter((x) => x.kind === 'said').map((x) => [x.text, x.spoken]), [['Typed words', false], ['Claimed words', true]]);
 });
