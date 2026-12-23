@@ -240,11 +240,11 @@ test('the Live chip turned on while Classic listens and nothing is said: Live on
 });
 
 for (const [title, rests, state, half] of /** @type {const} */ ([
-  ["the live model's rest ends while Classic listens", [['m-live', 300]], 'text', 'koe'],
-  ['Koe is back while Kokoro listens, Koe having been down', [['m-live', 300], ['m-koe', 60_000]], 'down', 'kokoro'],
+  ["the live model's rest ends while Classic listens", [['m-live', 1000]], 'text', 'koe'],
+  ['Koe is back while Kokoro listens, Koe having been down', [['m-live', 1000], ['m-koe', 60_000]], 'down', 'kokoro'],
 ])) {
   test(`${title}, and nothing is said: Live once that microphone closes`, async () => {
-    const k = await liveKit([], { koe, agent: { secondMs: 200 } });
+    const k = await liveKit([], { koe, agent: { secondMs: 300 } });
     try {
       for (const [id, ms] of rests) k.llm.bench.bench(id, ms);
       assert.equal(await k.agent.split(), true);
