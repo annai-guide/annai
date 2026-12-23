@@ -177,11 +177,13 @@ test("a booking with parts Shiori is unsure of: its row names them by what they 
   // A night's stay, its check-out read unsure; a check-in item at its sure check-in.
   await write('/bookings/inn.json', { id: 'inn', kind: 'lodging', status: 'unverified', source: '/files/inn.pdf', title: 'Harbor Test Inn', unsure: ['end'], start: at('2026-11-26T15:00:00'), end: at('2026-11-27T11:00:00'), confirmation: 'HT7' });
   await write('/plan/checkin.json', { id: 'checkin', title: 'Check in at Harbor Test Inn', fixed: true, booking: '/trip/bookings/inn.json', start: at('2026-11-26T15:00:00') });
+  // Dinner there: on the inn's booking, at none of its times.
+  await write('/plan/supper.json', { id: 'supper', title: 'Supper at the inn', fixed: true, booking: '/trip/bookings/inn.json', start: at('2026-11-26T18:30:00') });
   // A train whose departure and seat are unsure, its plan item at that departure.
   await write('/bookings/train.json', { id: 'train', kind: 'rail', status: 'unverified', source: '/files/t.pdf', title: 'Coast Test Train', unsure: ['start', 'seat'], start: at('2026-11-27T09:00:00'), end: at('2026-11-27T10:30:00'), fields: { seat: '4C' } });
   await write('/plan/train.json', { id: 'train', title: 'Coast Test Train', fixed: true, booking: '/trip/bookings/train.json', start: at('2026-11-27T09:00:00'), end: at('2026-11-27T10:30:00') });
   const view = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null });
-  assert.match(view, /\n2026-11-26 15:00\t\tCheck in at Harbor Test Inn\tbooked for this time\t\n/);
+  assert.match(view, /\n2026-11-26 15:00\t\tCheck in at Harbor Test Inn\tbooked for this time\t\n2026-11-26 18:30\t\tSupper at the inn\tcan't be moved\t\n/);
   // The train item is the row main showed, with its end, unsure; the booking's Arrive follows it, sure, as fixed as the item that ends there (carrier-rows-next).
   assert.match(view, /\n2026-11-27 09:00\t2026-11-27 10:30\tCoast Test Train\tcan't be moved; not sure the time was read right\t\n2026-11-27 10:30\t\tArrive · Coast Test Train\tbooked for this time\t\n/);
   // The check-out no plan item stands for is the booking's own row: "booked", unsure, and nothing said of what can move.
