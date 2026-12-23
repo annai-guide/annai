@@ -146,7 +146,7 @@ test('a single Latin letter is no word: an apostrophe leaves no s to match', asy
 
 test('a query of single letters and nothing else is looked for: B&B, U.S., a.m.', async () => {
   const { recall } = await talk([['said: We are staying at a B&B on Oak Street.'], ['said: The U.S. holiday is Monday; we leave at 7 a.m. sharp.'], ...chatter(3)]);
-  for (const [q, line] of [['B&B', /B&B on Oak Street/], ['U.S.', /holiday is Monday/], ['a.m.', /leave at 7 a\.m\./]]) assert.match(places(await recall(q))[0] ?? '', line, q);
+  for (const [q, line] of /** @type {const} */ ([['B&B', /B&B on Oak Street/], ['U.S.', /holiday is Monday/], ['a.m.', /leave at 7 a\.m\./]])) assert.match(places(await recall(q))[0] ?? '', line, q);
 });
 
 test('a word is found by its words, not in a line\'s number', async () => {
