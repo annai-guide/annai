@@ -26,8 +26,8 @@ export async function compactView({ ws, trip, now, timeZone, next }) {
   const e = (/** @type {unknown} */ v) => escapeTags(String(v ?? ''));
   // The plan's items, and the ends of what runs over several days (a check-out, a return, an arrival) at their times, as the Plan shows.
   const planned = await tripPlan(ws, trip, timeZone);
-  // A stored time: in its own zone, an end with none in its start's, else in the trip's, as the Itinerary reads it.
-  const at = (/** @type {any} */ t, /** @type {any} */ start) => instantAt(t?.at, [t?.tz, start?.tz, planned.tz].find(validZone));
+  /** A stored time: in its own zone, an end with none in its start's, else in the trip's, as the Itinerary reads it. @param {any} t @param {any} [start] */
+  const at = (t, start) => instantAt(t?.at, [t?.tz, start?.tz, planned.tz].find(validZone));
   const plan = planned.rows.filter((r) => r.at !== null && (r.from === 'item' || r.from === 'end') && days.includes(local(r.at, timeZone).slice(0, 10)))
     .sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at))
     .map((r) => {
