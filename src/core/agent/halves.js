@@ -65,10 +65,14 @@ const onCard = (cards, options) => Array.isArray(options) && options.length > 0 
 /**
  * What Koe is asked when Kokoro's turn ends with a card that no note of hers came with: a card alone is silent, and in a car nobody sees it. It names no way out: with "if you have
  * just told them, call already_told", Koe (Gemini 3.5 Flash Lite) took it after a line about something else, and the card had no word.
- * since: the user has said something since a card of these came up, and the ask leaves its question out. annai says so, as a live Koe reads their tap before she has the
- * card's lines: left to judge whether they had answered, she asked the question again or offered its choices again (real Live and Gemini, 2026-12-23). @param {boolean} since
  */
-/* en */ const cardAlone = (since) => `Tell the user aloud, in one short sentence of your own, what matters on the card above${since ? '' : ", with its question if it asks one they haven't answered"}.`;
+/* en */ const CARD_ALONE = "Tell the user aloud, in one short sentence of your own, what matters on the card above, with its question if it asks one they haven't answered.";
+/**
+ * The same ask once the user has said something since a card of these came up, which annai says, as a live Koe reads their tap before she has the card's lines: left to judge
+ * whether they had answered, she asked the card's question again or offered its choices again, and so did Live asked only for what matters on it, without its question (the
+ * card's text asks "Which one?"; real Live and Gemini, 2026-12-23). Silence is right where she has answered them: its buttons are on the screen.
+ */
+/* en */ const CARD_SINCE = 'The user has said something since the card above came up. Go on from that: in one short sentence, tell them what matters on the card, asking nothing it asks and offering none of its choices again. If you have already answered them about the card, say nothing.';
 /** The Trace's line for Koe's notes Kokoro doesn't take up, as she had answered already (#setAside). */
 const TOLD_ALREADY = /* en */ "Koe's note wasn't put to Kokoro: she had answered already, since the user's last words.";
 /** How long Koe rests after its whole list failed, at least. */
@@ -221,7 +225,7 @@ export class Halves {
   /**
    * Kokoro's cards of her turn now, on the screen while Koe talks, that no note has told Koe of yet: each's line, as a chat Koe reads it in its transcript, and its choices (onCard).
    * Her next note takes them along to a live Koe, which reads no transcript; with none by her turn's end, failed or not, annai asks Koe for a word about them, with voice on
-   * (cardAlone). since: the user has said something since it came up. A turn that is cut (a Stop, another conversation, Start fresh) asks nothing.
+   * (CARD_ALONE; CARD_SINCE once they have said something since). since: the user has said something since it came up. A turn that is cut (a Stop, another conversation, Start fresh) asks nothing.
    * @type {{ line: string, choice: string[], since?: boolean }[]}
    */
   #cards = [];
@@ -1822,7 +1826,7 @@ export class Halves {
     if (!asks) this.#cards = [];
     if (!this.#works()) return;
     let told = t.told || card;
-    if (asks) this.#note(cardAlone(this.#cards.some((c) => c.since)), 'card', t.wakeId, undefined, () => { this.#cards = []; }); // refused (a full phone): no later note tells of a card long up
+    if (asks) this.#note(this.#cards.some((c) => c.since) ? CARD_SINCE : CARD_ALONE, 'card', t.wakeId, undefined, () => { this.#cards = []; }); // refused (a full phone): no later note tells of a card long up
     // Not where she has told the user herself (voice off): her plain words are her own notes then.
     else if (t.ok && t.finalText && !told && !t.slept && !(t.spoke && this.#types())) {
       told = true;

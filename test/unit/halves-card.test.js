@@ -22,7 +22,7 @@ const SEEN = 'The user sees the card above on their screen already, its buttons 
 const UP = `${SEEN} Only speak of it: no show or ask of the card again.`;
 const ASKS = "Tell the user aloud, in one short sentence of your own, what matters on the card above, with its question if it asks one they haven't answered.";
 /** The ask once they have said something since the card came up. */
-const SINCE = 'Tell the user aloud, in one short sentence of your own, what matters on the card above.';
+const SINCE = 'The user has said something since the card above came up. Go on from that: in one short sentence, tell them what matters on the card, asking nothing it asks and offering none of its choices again. If you have already answered them about the card, say nothing.';
 /** What the conversation shows: each line with who made it. @param {any} k */
 const shown = async (k) => (await k.events(['out.speak', 'out.show', 'out.ask', 'reminder'])).map((/** @type {any} */ e) => `${e.type.replace('out.', '')} ${e.data.half ?? 'annai'}: ${e.data.text ?? e.data.question ?? e.data.card.title}`);
 /** The notes Kokoro's side wrote for Koe. @param {any} k */
@@ -553,7 +553,7 @@ test('behind Koe a card written after a call that failed is not put up, and she 
 });
 
 // Whether they may have answered the card is annai's to say: a live Koe reads their tap before she has the card's lines, and left to judge it she asked the question again.
-test("a tap or a typed line of theirs since Kokoro's card came up: annai's ask leaves the card's question out; a line before the card, or none, keeps it", async (t) => {
+test("a tap or a typed line of theirs since Kokoro's card came up: annai's ask says so, and to ask nothing the card asks; a line before the card, or none, has the card's question", async (t) => {
   useClock(t);
   const answer = calls(['speak', { text: 'Tempura it is.' }]);
   const koe = { rules: [{ match: 'And hurry', reply: calls(['speak', { text: 'Sure.' }]) }, { match: 'The second one', reply: answer }, { match: 'the user wrote', reply: HOLD }, { match: '.', reply: answer }] };
@@ -581,7 +581,7 @@ test("a tap or a typed line of theirs since Kokoro's card came up: annai's ask l
   }
 });
 
-test("on Koe · Live, a tap on the card before her turn ends: the card's ask that goes into the session asks no question", async () => {
+test("on Koe · Live, a tap on the card before her turn ends: the card's ask that goes into the session says they have spoken since", async () => {
   /** @type {() => void} */
   let release = () => {};
   const gate = new Promise((r) => { release = () => r(undefined); });
