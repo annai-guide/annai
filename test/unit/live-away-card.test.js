@@ -803,6 +803,7 @@ test('a line sent from a page out of view: its card at the send, once, and, anot
     hidden(k, true);
     k.agent.send(LINE);
     await until(() => k.own.length === 1, 5000);
+    await idleAtOnce(k); // the turn for the line has ended: opened while it runs, annai's own card on what she was in the middle of comes too
     assert.deepEqual(cards(k), CARD);
     await k.agent.open(await createTrip(k.ws, { title: 'Other' }));
     hidden(k, false);
