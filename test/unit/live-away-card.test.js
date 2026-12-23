@@ -911,6 +911,45 @@ for (const [name, first, flavour] of /** @type {[string, any, any][]} */ ([
   });
 }
 
+// A tap hushes her; it takes what she has begun on, and a line of theirs she has not stays: it was her talk they stopped, not their question (main gave the card).
+test('a line typed while she talks, then a tap to hush her, then the page out of view before she answers it: the card', async () => {
+  const k = await kit([{ said: ANSWER, audio: tone(5), endAt: 200 }, LATE], { pace: 1 });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send(LINE);
+    await until(() => k.agent.live.view.name === 'speaking', 8000);
+    await wait(SETTLE_MS);
+    k.agent.send(LINE2);
+    await soon(async () => sent(k, LINE2) === 1, 8000);
+    k.agent.tap();
+    await wait(SLACK_MS);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.deepEqual(cards(k), CARD);
+  } finally {
+    await end(k);
+  }
+});
+
+test('"Let me check.", the lookup back, then a tap, then the page out of view before her answer: the card', async () => {
+  const k = await kit([SAID_FIRST, LATE], { pace: 1 });
+  const c = calls(k);
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send(LINE);
+    await soon(async () => c.done === 1 && (await spoken(k)).includes('Let me check.'), 8000);
+    k.agent.tap();
+    await wait(SLACK_MS);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.deepEqual(cards(k), CARD);
+  } finally {
+    await end(k);
+  }
+});
+
 test('a lookup answered and then nothing of hers for the silent limit, the page out of view after it: no card (the wait for her words after a call has run out, as in view) (a pin)', async () => {
   const k = await kit([LOOKUP, NEXT]);
   const c = calls(k);

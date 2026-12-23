@@ -259,7 +259,7 @@ export class LiveKoe {
    * What goes into the session, in the order it came: their lines with their photos, their spoken turns, the wakes with nothing owed (#say's; one whose cues a model has now, #went), Kokoro's notes for her alone
    * (one for the user, and a reminder owed, are #owed's). Each waits until a session has it (#has): for her turn and voice to end, the page to be in view, the next session once one is lost (#idle). Nothing goes into a session
    * that isn't there, so a lost one leaves nothing to compare: all it had waits again, and goes in as it went in, with nothing asked in annai's words. One leaves when it is over: the session at rest (#rest: the session's verdict, not
-   * a sure answer to it) or a tap that cuts her (#settled); they go on, or annai's own words cut her, once she has begun on it (#moveOn); a call of hers did what it asked (DID). At a close theirs leaves too, and a wake is handed on or waits (close).
+   * a sure answer to it); a tap that cuts her takes what she has begun on, and every other entry the session has but a line of theirs; they go on, or annai's own words cut her, once she has begun on it (#moveOn); a call of hers did what it asked (DID). At a close theirs leaves too, and a wake is handed on or waits (close).
    * @type {Waiting[]}
    */
   #notes = [];
@@ -1012,7 +1012,7 @@ export class LiveKoe {
     else write();
     if (!this.#passes(t, Boolean(t?.whole)) && this.#owed.sent.length) this.c.left?.(this.#owed.sent.splice(0), true);
     this.#passed();
-    this.#settled(); // what she was saying it for is let go with her: the user cut her off, and nothing hands it on or asks it again
+    this.#notes = this.#notes.filter((n) => !n.answered && (n.theirs || !this.#has(n))); // what she was saying it for is let go with her; a line of theirs she has not begun on stays
     this.#stopped = true;
     this.#holdForUser();
     this.#input?.tapped();
@@ -1124,7 +1124,7 @@ export class LiveKoe {
   /** They go on (a line, their next words), or annai's own words cut in on her (an urgent note or watch, a piece it says itself): what she had begun on is let go, and stays cut. What she hasn't begun on stays, to be answered. */
   #moveOn() { this.#notes = this.#notes.filter((n) => !n.answered); }
 
-  /** All the session has is over (at rest, or a tap that cut her), with the connection gone all she still says of what had arrived (#closed). */
+  /** All the session has is over (at rest). */
   #settled() { this.#notes = this.#notes.filter((n) => !this.#has(n) && !n.answered); }
 
   /** A wake Koe answers (a trigger, the recap asked aloud), as annai's text turn; not said, its reminders are annai's (Halves). @param {import('../agent/loop.js').Wake} w */

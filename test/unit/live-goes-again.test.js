@@ -423,6 +423,24 @@ test('she passed their question on without a word, Kokoro still works on it, and
   assert.deepEqual(perConnection(k)[1], []);
 }, { hold: async () => { await wait(4000); }, kokoro: [{ rules: [{ match: '.', reply: asleep }] }] }));
 
+test('a line typed while she talks, then a tap to hush her, and the link drops before she answers it: it goes in again', () => live([
+  { said: ANSWER, audio: tone(5), endAt: 200 },
+  NEVER,
+  { said: 'Ten minutes on.', audio: tone(0.3) },
+], async (k) => {
+  await k.agent.send(ASK);
+  await until(() => k.agent.live.view.name === 'speaking', 10_000);
+  await wait(1200);
+  await k.agent.send('And the bay?');
+  await soon(async () => textsIn(k).length === 2, 5000);
+  k.agent.tap();
+  await wait(100);
+  drop(k);
+  await soon(async () => (await words(k)).includes('Ten minutes on.'), 10_000);
+  await idleAtOnce(k);
+  assert.deepEqual(perConnection(k)[1], ['[typed] And the bay?']);
+}));
+
 test('voice goes off as she is about to speak, and the link drops: nothing of it is left for the next session', () => live([
   { said: ANSWER, audio: tone(5), saidAt: 4000 },
   { said: 'Ten minutes on.', audio: tone(0.3) },

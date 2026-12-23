@@ -325,6 +325,53 @@ test('Koe live: the session is saying the recap asked aloud and the traveller ty
   }
 });
 
+// The recap went in and she has not begun on it: her sleep stops it as a tap does, and no later session says it.
+test('Koe live: the recap asked aloud went in, unanswered, and the traveller types "go to sleep": the next session is not given it', async () => {
+  const k = await liveKit([{ said: SAID, audio: tone(5), delayMs: 6000 }, { said: 'Noted.', audio: tone(0.2) }], { pace: 1, koe: { type: [asleep, asleep, asleep] }, server: { onText: { match: /go to sleep/, turn: { tool: { name: 'sleep', args: {} } } } } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.wake(RECAP);
+    await soon(async () => given(k, 'Tell the recap') === 1);
+    k.agent.send('Stop, go to sleep.');
+    await until(() => k.agent.live.state === 'closed', 30_000);
+    await quiet(k);
+    await k.agent.send('And now?');
+    await soon(async () => given(k, 'And now?') === 1, 8000);
+    await wait(1500);
+    assert.equal(given(k, 'Tell the recap'), 1, 'the recap was not given to the next session');
+  } finally {
+    await k.done();
+  }
+});
+
+// A tap stops what she was looking things up for: a line of theirs stays, to be answered, a wake of annai's does not.
+test('Koe live: the recap asked aloud, "Let me look.", a tap, then voice off: nobody is handed the recap', async () => {
+  const k = await liveKit([{ said: 'Let me look.', audio: tone(1), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400 }, { said: 'x', audio: tone(0.3), delayMs: 5000 }], { pace: 1, agent: { secondMs: 1000 }, koe: { type: [asleep, asleep, asleep] } });
+  let release = () => {};
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    const seen = handedOn(k);
+    const koe = k.agent.live.c.koe;
+    const call = koe.liveCall.bind(koe);
+    const gate = new Promise((r) => { release = () => r(undefined); });
+    let came = 0;
+    koe.liveCall = async (/** @type {any[]} */ ...a) => { came++; await gate; return call(...a); };
+    k.agent.wake(RECAP);
+    await soon(async () => came === 1 && k.agent.live.view.name === 'speaking', 8000);
+    await wait(200);
+    k.agent.tap();
+    await wait(200);
+    k.agent.live.close('voice off');
+    await wait(300);
+    assert.deepEqual(of(seen, 'Tell the recap'), [], 'the close handed nothing on');
+  } finally {
+    release();
+    await k.done();
+  }
+});
+
 // Her sleep keeps what still waits for the next session, as a tap does: a recap that hadn't gone in (it waits behind her answer to a typed line) is neither handed on at her
 // sleep nor said by a session that opens right after "go to sleep".
 test('Koe live: the recap asked aloud waits behind her answer to a typed line and the traveller types "go to sleep": she sleeps, and the recap waits for the next session, unsaid', async () => {
