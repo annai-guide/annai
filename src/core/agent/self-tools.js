@@ -206,8 +206,11 @@ async function recall(agent, i, half = 'kokoro') {
   let note = '';
   if (i.query) {
     const parts = [...new Intl.Segmenter(undefined, { granularity: 'word' }).segment(plain(i.query).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' '))].map((s) => s.segment).join(' ');
-    // An unknown kana word comes in single letters (ごま as ご, ま): join them. A lone one is a particle (の); a lone Latin letter is the s of "neighbor's".
-    const sought = parts.replace(/(?<=(?:^| )\p{Script=Hiragana}) (?=\p{Script=Hiragana}(?: |$))/gu, '').split(' ').filter((w) => !/^[\p{Script=Hiragana}\p{Script=Latin}]?$/u.test(w));
+    // An unknown kana word comes in single letters (ごま as ご, ま): join them. A lone one is a particle (の), a lone Latin letter the s of "neighbor's":
+    // no word, unless the query is nothing else (B&B, U.S.).
+    const asked = parts.replace(/(?<=(?:^| )\p{Script=Hiragana}) (?=\p{Script=Hiragana}(?: |$))/gu, '').split(' ').filter(Boolean);
+    const long = asked.filter((w) => !/^[\p{Script=Hiragana}\p{Script=Latin}]$/u.test(w));
+    const sought = long.length ? long : asked;
     const forms = sought.map(formsOf);
     const hits = (/** @type {string[]} */ ls) => {
       const has = plain(ls.map((l) => l.replace(/^#\d+/, '')).join(' '));
