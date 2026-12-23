@@ -435,7 +435,7 @@ const kokoroOf = (/** @type {any} */ k) => k.sent['model-0'] ?? [];
 
 test("Kokoro's turn woken by Koe's note runs past 50", async (t) => {
   useClock(t);
-  const k = await agentKit([calls(60, { toolCalls: [{ name: 'sleep', input: {} }] })], { koe: { type: KOE } });
+  const k = await agentKit([calls(60, { toolCalls: [{ name: 'sleep', input: {} }] })], { voice: {}, koe: { type: KOE } });
   await k.agent.channel.send('koe', 'Is Nepenthe open tonight?', 'append', 'tool');
   await idleAtOnce(k);
   assert.equal(kokoroOf(k).length, 61);
@@ -466,7 +466,7 @@ const sleeps = { toolCalls: [{ name: 'sleep', input: {} }] };
 
 test("a trigger wakes Koe, Koe tells Kokoro: Kokoro's turn runs past 50, with no step card (U282)", async (t) => {
   useClock(t);
-  const k = await agentKit([calls(60, sleeps)], { koe: { type: ASKS } });
+  const k = await agentKit([calls(60, sleeps)], { voice: {}, koe: { type: ASKS } });
   await k.agent.koe.open(k.trip);
   k.agent.koe.enqueue(TRIGGER); // Koe alone: Kokoro is woken only by its note
   await until(() => (k.sent['model-koe'] ?? []).length > 0);
@@ -478,7 +478,7 @@ test("a trigger wakes Koe, Koe tells Kokoro: Kokoro's turn runs past 50, with no
 
 test("a message of the user's wakes Koe, Koe tells Kokoro: Kokoro's turn runs past 50", async (t) => {
   useClock(t);
-  const k = await agentKit([calls(60, sleeps)], { koe: { type: ASKS } });
+  const k = await agentKit([calls(60, sleeps)], { voice: {}, koe: { type: ASKS } });
   await k.agent.koe.open(k.trip);
   k.agent.koe.enqueue({ kind: 'user', text: 'Is Nepenthe open tonight?' });
   await until(() => (k.sent['model-koe'] ?? []).length > 0);
@@ -490,7 +490,7 @@ test("a message of the user's wakes Koe, Koe tells Kokoro: Kokoro's turn runs pa
 
 test("a tap that comes as words, with two halves: Koe passes it on, and Kokoro's turn runs past 50 (plan ahead, part 4)", async (t) => {
   useClock(t);
-  const k = await agentKit([calls(60, sleeps)], { koe: { type: ASKS } });
+  const k = await agentKit([calls(60, sleeps)], { voice: {}, koe: { type: ASKS } });
   k.agent.send(PREPARE, { chose: true });
   await until(() => (k.sent['model-koe'] ?? []).length > 0);
   await idleAtOnce(k);

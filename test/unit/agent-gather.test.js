@@ -12,7 +12,7 @@ const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 const say = (/** @type {string} */ text) => ({ toolCalls: [{ name: 'speak', input: { text } }, { name: 'sleep', input: {} }] });
 const pause = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 /** Shiori as two halves: Kokoro sleeps, Koe says it is listening. @param {Record<string, any>} [agent] */
-const halves = (agent = {}) => agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: { rules: [{ match: '.', reply: say('Mm-hm.') }] } }, agent: { secondMs: 100, ...agent } });
+const halves = (agent = {}) => agentKit([{ rules: [{ match: '.', reply: sleep }] }], { voice: {}, koe: { type: { rules: [{ match: '.', reply: say('Mm-hm.') }] } }, agent: { secondMs: 100, ...agent } });
 /** When Kokoro's first request went out, by polling. @param {any} k */
 async function kokoroAt(k, ms = 5000) {
   await until(() => (k.sent['model-0'] ?? []).length > 0, ms);

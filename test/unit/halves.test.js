@@ -73,7 +73,7 @@ test("while Koe is down, Kokoro's turns are not shared: its send has the link to
   const k = await agentKit([{ rules: [
     { match: 'the user wrote', reply: calls(['tell_koe', { text: 'Open till 10.' }]) },
     { match: "Koe can't speak", reply: calls(['speak', { text: 'Nepenthe is open till 10.' }]) },
-  ] }], { koe: { type: [{ delayMs: 60, error: 'auth', message: 'bad key' }] } });
+  ] }], { voice: {}, koe: { type: [{ delayMs: 60, error: 'auth', message: 'bad key' }] } });
   const seen = watchShared(k);
   k.agent.send('Is Nepenthe open?'); // Koe is up when Kokoro's turn starts, and fails meanwhile
   await idleAtOnce(k);
@@ -201,9 +201,9 @@ test("an import that replaced \"me\" while a conversation is open: both halves' 
   for (const system of lastSystems()) assert.ok(system.includes('Call me Mia'));
 });
 
-test('a typed question: Koe answers at once and asks Kokoro; Kokoro\'s context has "[the user typed]" and "[Koe said]"; its tell_koe reaches Koe, who says it', async (t) => {
+test('a typed question: Koe answers at once and asks Kokoro; Kokoro\'s context has "[the user typed]" and "[Koe said aloud]"; its tell_koe reaches Koe, who says it', async (t) => {
   useClock(t);
-  const k = await agentKit([KOKORO], { koe: { type: KOE } });
+  const k = await agentKit([KOKORO], { voice: {}, koe: { type: KOE } });
   k.agent.send('Is Nepenthe open?');
   await idleAtOnce(k);
   assert.deepEqual(await shown(k), [
@@ -214,7 +214,7 @@ test('a typed question: Koe answers at once and asks Kokoro; Kokoro\'s context h
   const kokoro = k.sent['model-0'];
   assert.ok(kokoro.length >= 1);
   assert.ok(userTexts(kokoro[0]).includes('[the user typed] "Is Nepenthe open?"'));
-  assert.ok(texts(k.agent.kokoro).includes('[Koe said] "I\'m checking."'), 'Kokoro reads what Koe said (in its next call)');
+  assert.ok(texts(k.agent.kokoro).includes('[Koe said aloud] "I\'m checking."'), 'Kokoro reads what Koe said (in its next call)');
   assert.ok(kokoro[0].system.includes(`\n\n${KOKORO_PART}\n\n`), 'after the personality');
   assert.ok(kokoro[0].tools.some((/** @type {any} */ t) => t.name === 'tell_koe'));
   assert.match(kokoro[0].tail, /koe: talking with the user \(use tell_koe\)/);
@@ -232,7 +232,7 @@ test("Kokoro's note that points at its words for the user (\"Say the for_user te
   const k = await agentKit([{ rules: [
     { match: 'the user wrote', times: 1, reply: calls(['tell_koe', { text: 'Say the for_user text.', for_user: answer }]) },
     { match: 'the user wrote', reply: calls(['tell_koe', { text: 'Tell the user: "The pier market runs until 2."', for_user: 'The pier market runs until 2.' }]) },
-  ] }], { koe: { type: { rules: [{ match: 'the user wrote', reply: calls(['speak', { text: 'Checking.' }]) }, { match: 'a note from Kokoro', reply: calls(['speak', { text: answer }]) }] } } });
+  ] }], { voice: {}, koe: { type: { rules: [{ match: 'the user wrote', reply: calls(['speak', { text: 'Checking.' }]) }, { match: 'a note from Kokoro', reply: calls(['speak', { text: answer }]) }] } } });
   const notes = () => k.sent['model-koe'].flatMap(userTexts).filter((/** @type {string} */ x) => x.startsWith('<from_kokoro'));
   k.agent.send('What do my notes say?');
   await idleAtOnce(k);
@@ -313,7 +313,7 @@ test("the code gate: Kokoro's speak, show and ask while Koe works aren't run; ea
   useClock(t);
   const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(
     ['speak', { text: 'It is open till 10.' }], ['show', { card: { title: 'Nepenthe', text: 'Open till 10' } }], ['ask', { question: 'Book a table?', options: ['Yes', 'No'] }], ['wait', { seconds: 30 }],
-  ) }] }], { koe: { type: { rules: [
+  ) }] }], { voice: {}, koe: { type: { rules: [
     { match: 'the user wrote', reply: calls(['speak', { text: "I'm checking." }]) },
     { match: 'a note from Kokoro', reply: calls(['speak', { text: 'It is open till 10. Shall I book a table?' }]) },
   ] } } });
@@ -338,7 +338,7 @@ test("the code gate: Kokoro's speak, show and ask while Koe works aren't run; ea
 test("a card's place goes into the note Koe reads, as show takes it and after the card's words or what it holds, so the 300-character cut never takes it (plan ahead, part 2, §3.3)", async (t) => {
   useClock(t);
   const card = { title: 'Seagull Cafe', text: 'Chowder in a bread bowl.', place: { name: 'Seagull Cafe', address: '1 Pier Rd', lat: 36.62, lng: -121.9, rating: 5 }, links: [{ label: 'Menu', url: 'https://example.org/menu' }] };
-  const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(['show', { card }], ['wait', { seconds: 30 }]) }] }], { koe: { type: { rules: [
+  const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(['show', { card }], ['wait', { seconds: 30 }]) }] }], { voice: {}, koe: { type: { rules: [
     { match: 'the user wrote', reply: calls(['speak', { text: "I'm looking." }]) },
     { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Try the Seagull Cafe.' }]) },
   ] } } });
@@ -368,7 +368,7 @@ test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak r
   const k = await agentKit([{ rules: [
     { match: 'the user wrote', reply: calls(['tell_koe', { text: 'Open till 10.' }]) },
     { match: "Koe can't speak", reply: calls(['speak', { text: 'Nepenthe is open till 10.' }]) },
-  ] }], { koe: { type: [{ delayMs: 60, error: 'auth', message: 'bad key' }, calls(['speak', { text: 'Hello again.' }])] }, agent: { now: () => clock } });
+  ] }], { voice: {}, koe: { type: [{ delayMs: 60, error: 'auth', message: 'bad key' }, calls(['speak', { text: 'Hello again.' }])] }, agent: { now: () => clock } });
   k.agent.send('Is Nepenthe open?');
   await idleAtOnce(k);
   assert.equal(k.agent.koeState, 'down');
@@ -389,7 +389,7 @@ test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak r
   await idleAtOnce(k);
   assert.equal(k.agent.koeState, 'text');
   assert.deepEqual((await k.events(['halves'])).map((e) => e.data.state), ['koe-down', 'koe-up']);
-  assert.equal((await k.events(['halves'])).at(-1).data.text, 'Koe is speaking again; use tell_koe.');
+  assert.equal((await k.events(['halves'])).at(-1).data.text, 'Koe is speaking again.');
   assert.ok((await shown(k)).some(([type, half, text]) => type === 'out.speak' && half === 'koe' && text === 'Hello again.'));
 });
 
@@ -494,7 +494,7 @@ test("Koe is down when Kokoro answers [tell_koe, sleep]: tell_koe is refused and
   await idleAtOnce(k);
   assert.equal(k.agent.koeState, 'down');
   const refused = (await results(k, 'tell_koe')).map((/** @type {any} */ e) => e.data.content);
-  assert.deepEqual(refused, ["Koe can't speak right now: talk to the user yourself, with speak, show and ask."]);
+  assert.deepEqual(refused, ['Not sent: tell the user yourself, with speak, show or ask; what you said with those, they have.']);
   assert.deepEqual((await shown(k)).filter(([type]) => type === 'out.speak'), [['out.speak', 'kokoro', 'Nepenthe is open till 10 tonight.']], 'the user is answered');
   assert.equal(k.notices.filter((/** @type {any} */ n) => /can't reach her model/.test(n.title)).length, 0);
 });
@@ -506,7 +506,7 @@ test("a tell_koe after a call of its reply that failed isn't sent: it was writte
     { toolCalls: [{ name: 'nope', input: {} }, { name: 'tell_koe', input: { text: 'Filed the booking.' } }, { name: 'sleep', input: {} }] },
     calls(['tell_koe', { text: "The booking isn't filed yet: the write failed." }]),
     sleep,
-  ]], { koe: { type: { rules: [
+  ]], { voice: {}, koe: { type: { rules: [
     { match: 'the user wrote', reply: calls(['speak', { text: "I'm checking." }]) },
     { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Noted.' }]) },
   ] } } });
@@ -530,12 +530,12 @@ test("a note held beside a failed call always gets the step it was promised: two
     { match: '.', reply: sleep },
   ] } };
   const notesOf = (/** @type {any} */ k) => k.sent['model-koe'].flatMap(userTexts).filter((/** @type {string} */ x) => x.startsWith('<from_kokoro')).map((/** @type {string} */ x) => x.replace(/<[^>]+>/g, ''));
-  const twice = await agentKit([[bad, bad, calls(['tell_koe', { text: "The booking isn't filed: the write failed twice." }]), sleep]], { koe });
+  const twice = await agentKit([[bad, bad, calls(['tell_koe', { text: "The booking isn't filed: the write failed twice." }]), sleep]], { voice: {}, koe });
   twice.agent.send('File my booking.');
   await idleAtOnce(twice);
   assert.deepEqual((await results(twice, 'tell_koe')).map((/** @type {any} */ e) => e.data.ok), [false, false, true]);
   assert.deepEqual(notesOf(twice), ["The booking isn't filed: the write failed twice."]);
-  const thrice = await agentKit([[bad, bad, bad, sleep]], { koe });
+  const thrice = await agentKit([[bad, bad, bad, sleep]], { voice: {}, koe });
   thrice.agent.send('File my booking.');
   await idleAtOnce(thrice);
   assert.deepEqual((await results(thrice, 'tell_koe')).map((/** @type {any} */ e) => e.data.ok), [false, false, true], 'past the bound her sleep ends the turn, so the note beside it is sent');
@@ -559,6 +559,21 @@ test("Koe failing twice while Kokoro works asks Kokoro to talk directly once, no
   const woke = k.sent['model-0'].map((/** @type {any} */ r) => String(r.tail).split('\n').find((l) => l.startsWith('woke for')) ?? '');
   assert.equal(woke.join('\n').split("Koe can't speak right now").length - 1, 1, woke.join('\n'));
   assert.deepEqual((await shown(k)).filter(([type]) => type === 'out.speak').map(([, , text]) => text), ['Here I am.']);
+});
+
+test("voice on, Kokoro told Koe its answer, and a later turn of its own fails: nobody waits for that one, so Koe says nothing of it", async (t) => {
+  useClock(t);
+  const k = await agentKit([[calls(['tell_koe', { text: 'Open till 10.' }]), { error: 'auth', message: 'bad key' }]], { koe: { type: { rules: [
+    { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Open till ten.' }]) },
+    { match: 'the user wrote', reply: calls(['speak', { text: 'One moment.' }], ['tell_kokoro', { text: 'Is Nepenthe open?' }]) },
+    { match: '.', reply: calls(['speak', { text: 'Time to leave.' }]) },
+  ] } }, voice: { mode: 'on', speechIn: ['m-hear'] } });
+  k.agent.send('Is Nepenthe open?');
+  await idleAtOnce(k);
+  k.agent.wake({ kind: 'trigger', text: 'Time to leave for the walk.', fallbacks: [{ watch: 'w-1', text: 'Leave for the walk.' }] });
+  await idleAtOnce(k);
+  assert.deepEqual(k.said, ['One moment.', 'Open till ten.', 'Time to leave.']);
+  assert.deepEqual((await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'kokoro').map((/** @type {any} */ e) => e.data.why), ['tool']);
 });
 
 test("Kokoro's list fails: Koe gets a note and tells the user it couldn't check; no card", async (t) => {
@@ -594,7 +609,7 @@ test('final text: passed to Koe when the turn told no one and never slept; text 
   useClock(t);
   const k = await agentKit([{ rules: [
     { match: 'the user wrote', reply: { text: 'Beside a call.', toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, then: { text: 'Open till 10, per its site.' } },
-  ] }], { koe: { type: { rules: [{ match: 'the user wrote', reply: calls(['speak', { text: "I'm checking." }]) }, { match: 'a note from Kokoro', reply: sleep }] } } });
+  ] }], { voice: {}, koe: { type: { rules: [{ match: 'the user wrote', reply: calls(['speak', { text: "I'm checking." }]) }, { match: 'a note from Kokoro', reply: sleep }] } } });
   k.agent.send('Is Nepenthe open?');
   await idleAtOnce(k);
   // idle() waits for the note annai sends Koe as Kokoro's turn ends (the fix pass, S7: it raced it before).
@@ -756,7 +771,7 @@ test("Koe's question and sleep in one reply: a tap answers Koe, who reads it and
   const k = await agentKit([{ rules: [
     { match: 'the user wrote', reply: calls(['ask', { question: 'Is Nepenthe on the list?', options: ['Yes', 'No'] }]) },
     { match: '.', reply: sleep },
-  ] }], { koe: { type: [calls(['ask', { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] }]), calls(['speak', { text: 'Dinner it is.' }]), sleep] } });
+  ] }], { voice: {}, koe: { type: [calls(['ask', { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] }]), calls(['speak', { text: 'Dinner it is.' }]), sleep] } });
   k.agent.send('Book Nepenthe');
   await until(() => k.agent.koe.pendingId !== null);
   k.agent.answer(/** @type {string} */ (k.agent.koe.pendingId), 'Dinner');
@@ -790,7 +805,7 @@ test("a tap on Koe's question, and Koe's reply to it shows the user nothing (a b
 
 test("a tap on Koe's question, and Koe passes the answer on to Kokoro (tell_kokoro) and sleeps: the answer is told, so it is not owed, and Koe is not asked again (the final review's slice 2: F1)", async (t) => {
   useClock(t);
-  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: { rules: [
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { voice: {}, koe: { type: { rules: [
     { match: "hasn't been answered", reply: calls(['speak', { text: 'Dinner it is.' }]) },
     { match: 'the user wrote', reply: { toolCalls: [{ name: 'ask', input: { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] } }] }, then: calls(['tell_kokoro', { text: 'Dinner it is; book it.' }]) },
   ] } } });
@@ -803,14 +818,14 @@ test("a tap on Koe's question, and Koe passes the answer on to Kokoro (tell_koko
   assert.deepEqual(k.notices, []);
 });
 
-test("a note from Kokoro ends Koe's own question's wait, as it ends a wait: Koe says it now, and is told its question is closed (the screen takes its buttons, as for any ask that ended); a tap from elsewhere is the user's next line (real models, stage 5: u8-r3's correction was never said)", async (t) => {
+test("a note from Kokoro ends Koe's own question's wait, as it ends a wait: Koe says it now (the screen takes its question's buttons, as for any ask that ended); a tap from elsewhere is the user's next line (real models, stage 5: u8-r3's correction was never said)", async (t) => {
   useClock(t);
   /** @type {any} */
   let k;
   k = await agentKit([{ rules: [
     { match: 'the user wrote', reply: calls(['tell_koe', { text: 'Correction: tomorrow has the museum at 10 (Testville plan).', mode: 'immediate' }]) },
     { match: '.', reply: sleep },
-  ] }], { koe: { type: { rules: [
+  ] }], { voice: {}, koe: { type: { rules: [
     { match: 'the user wrote', times: 1, reply: { toolCalls: [{ name: 'ask', input: { question: 'Want ideas for tomorrow?', options: ['Yes', 'No'] } }] } },
     { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Correction: tomorrow, the museum at 10.' }]) },
     { match: 'the user', reply: calls(['speak', { text: 'Okay.' }]) },
@@ -820,7 +835,7 @@ test("a note from Kokoro ends Koe's own question's wait, as it ends a wait: Koe 
   await until(() => (k.agent.koe.state.name === 'sleeping' || !k.agent.koe.busy) && !k.agent.kokoro.busy, 3000).catch(() => {});
   await idleAtOnce(k);
   const ask = (await results(k, 'ask'))[0];
-  assert.match(ask.data.content, /^Kokoro: see the note below\. Your question is closed, its buttons too: ask it again if it still matters\.$/);
+  assert.equal(ask.data.content, 'Kokoro: see the note below.');
   assert.deepEqual((await shown(k)).filter(([type]) => type === 'out.speak').map(([, , text]) => text), ['Correction: tomorrow, the museum at 10.']);
   const [asked] = await k.events(['out.ask']);
   k.agent.answer(asked.data.id, 'No');
@@ -881,7 +896,7 @@ test("Koe's notes Kokoro doesn't take up on purpose are written as settled: she 
       { match: 'the user wrote', times: 1, reply: calls(['tell_koe', { text: 'Check-in is at 3.' }], ...(where === 'last step' ? [/** @type {[string, any]} */ (['linger', {}])] : [])) },
       { match: '.', reply: calls(['tell_koe', { text: 'Again: check-in is at 3.' }]) },
     ] }], {
-      koe: { type: { rules: [
+      voice: {}, koe: { type: { rules: [
         { match: 'the user wrote', reply: calls(['speak', { text: 'On it.' }], ...(where === 'stopped' ? [/** @type {[string, any]} */ (['tell_kokoro', { text: 'When is check-in?' }])] : [])) },
         { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Check-in is at 3.' }], ['tell_kokoro', { text: 'Anything more about check-in?' }]) },
         { match: '.', reply: sleep },
@@ -938,7 +953,7 @@ test("typed: Kokoro's turn cut by opening another conversation while a tool of h
   const k = await agentKit([{ rules: [
     { match: 'the user wrote', times: 1, reply: calls(['linger', {}], ['tell_koe', { text: 'Check-in is at 3.' }]) },
     { match: '.', reply: calls(['tell_koe', { text: 'Check-in is at 3.' }]) },
-  ] }], { koe: { type: { rules: [
+  ] }], { voice: {}, koe: { type: { rules: [
     { match: 'the user wrote', reply: calls(['speak', { text: 'On it.' }]) },
     { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Check-in is at 3.' }]) },
   ] } } });
@@ -974,7 +989,7 @@ test('after a reload mid-turn, Kokoro reads by its two-half rules from its first
     { match: 'the user wrote', reply: { delayMs: 60_000, toolCalls: [{ name: 'tell_koe', input: { text: 'Open till 10.' } }, { name: 'sleep', input: {} }] } },
     { match: '.', reply: calls(['tell_koe', { text: 'After the restart: open till 10.' }]) },
   ] };
-  const k = await agentKit([KOKORO2], { koe: { type: KOE2 } });
+  const k = await agentKit([KOKORO2], { voice: {}, koe: { type: KOE2 } });
   const llm2 = { ...k.llm };
   k.agent.send('Is Nepenthe open?');
   await until(() => k.agent.koe.waiting, 3000);
@@ -984,7 +999,7 @@ test('after a reload mid-turn, Kokoro reads by its two-half rules from its first
   k.agent.leaving(true);
   k.llm.call = () => new Promise(() => {});
   const before = (await k.events()).length;
-  const fresh = new Halves({ store: k.store, ws: k.ws, llm: llm2, registry: k.registry, codec: k.codec, voice: null, timeZone: () => 'UTC', secondMs: 10 });
+  const fresh = new Halves({ store: k.store, ws: k.ws, llm: llm2, registry: k.registry, codec: k.codec, voice: k.voice, timeZone: () => 'UTC', secondMs: 10 });
   fresh.addLoopTools(selfTools(fresh.kokoro));
   await fresh.open(k.trip);
   await idleAtOnce({ agent: fresh });
@@ -1008,7 +1023,7 @@ test('after a reload mid-turn, Kokoro reads by its two-half rules from its first
 // Fix pass 4 (the review's kokoro-calls probe): one typed question, one Kokoro call.
 test('a live question and a stable question each cost one Kokoro call', async (t) => {
   useClock(t);
-  const k = await agentKit([KOKORO], { koe: { type: KOE } });
+  const k = await agentKit([KOKORO], { voice: {}, koe: { type: KOE } });
   k.agent.send('Is Nepenthe open?');
   await idleAtOnce(k);
   await new Promise((r) => setTimeout(r, 50));
@@ -1016,7 +1031,7 @@ test('a live question and a stable question each cost one Kokoro call', async (t
   assert.equal(k.sent['model-0'].length, 1, 'Koe asked what Kokoro had just answered: no second turn for it');
   assert.ok((await k.events(['out.speak'])).some((e) => e.data.text === "Good news: it's open till 10 tonight."));
   assert.ok(texts(k.agent.kokoro).includes('[Koe asks] "Is Nepenthe open now?"'), 'the note is still in what Kokoro reads next');
-  const k2 = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: { rules: [{ match: 'the user wrote', reply: calls(['speak', { text: 'Bixby Bridge is a 1932 concrete arch.' }]) }] } } });
+  const k2 = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { voice: {}, koe: { type: { rules: [{ match: 'the user wrote', reply: calls(['speak', { text: 'Bixby Bridge is a 1932 concrete arch.' }]) }] } } });
   k2.agent.send('What is Bixby Bridge?');
   await idleAtOnce(k2);
   await new Promise((r) => setTimeout(r, 50));
@@ -1044,7 +1059,7 @@ test('Fix pass 9: Stop on Kokoro while Koe waits tells Koe that Kokoro was stopp
 
 test("Stop sticks: a note Koe wrote before it heard of the Stop starts no Kokoro turn; once the user asks again, Koe's note does (emulator pass K1 #8; review A7)", async (t) => {
   useClock(t);
-  const k = await agentKit([{ rules: [{ match: '.', reply: { delayMs: 2000, toolCalls: [{ name: 'sleep', input: {} }] } }] }], { koe: { type: { rules: [
+  const k = await agentKit([{ rules: [{ match: '.', reply: { delayMs: 2000, toolCalls: [{ name: 'sleep', input: {} }] } }] }], { voice: {}, koe: { type: { rules: [
     { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Stopped.' }]) },
     { match: 'the user wrote', reply: { toolCalls: [{ name: 'speak', input: { text: 'Let me plan that.' } }, { name: 'tell_kokoro', input: { text: 'Plan the afternoon around the sunset.' } }, { name: 'wait', input: { seconds: 60 } }] }, then: sleep },
   ] } } });
@@ -1256,7 +1271,7 @@ test("Fix pass 6: Settings → Tools lists the tell tools only while Shiori is t
 
 test('Fix pass 7: a message that fails to be routed goes to Kokoro, with a card, never dropped', async (t) => {
   useClock(t);
-  const k = await agentKit([[calls(['tell_koe', { text: 'Got it.' }])]], { koe: { type: { rules: [{ match: 'a note from Kokoro', reply: calls(['speak', { text: 'Got it.' }]) }] } } });
+  const k = await agentKit([[calls(['tell_koe', { text: 'Got it.' }])]], { voice: {}, koe: { type: { rules: [{ match: 'a note from Kokoro', reply: calls(['speak', { text: 'Got it.' }]) }] } } });
   await idleAtOnce(k);
   const config = k.llm.config;
   k.llm.config = async () => { k.llm.config = config; throw new Error('the settings could not be read'); };
@@ -1295,8 +1310,9 @@ test("Fix pass 10, in another language: Koe still hears that Kokoro's model has 
 
 test("Fix pass 12: Kokoro's errors are set aside from the conversation only while Koe talks; while Koe is down, they are Shiori's", async (t) => {
   useClock(t);
-  // Koe fails after Kokoro's turn has started: past KOE_FIRST_S (35 ms here), which Kokoro waits at most for Koe's first words.
-  const k = await agentKit([[{ error: 'auth', message: 'bad key' }]], { koe: { type: [{ delayMs: 60, error: 'auth', message: 'bad key' }] } });
+  // Koe fails after Kokoro's turn has started: past KOE_FIRST_S (35 ms here), which Kokoro waits at most for Koe's first words. Voice on: with voice off her
+  // line stays (halves-text.test.js).
+  const k = await agentKit([[{ error: 'auth', message: 'bad key' }]], { voice: {}, koe: { type: [{ delayMs: 60, error: 'auth', message: 'bad key' }] } });
   k.agent.send('Hi');
   await idleAtOnce(k);
   // Koe is down now: what the user types is Kokoro's, and so is its error, shown.
@@ -1397,7 +1413,7 @@ for (const [kind, when, again] of /** @type {['words' | 'card', string, number][
       { match: '.', reply: kind === 'card' ? calls(['show', { card: FUEL_CARD }]) : calls(['speak', { text: FUEL }]) },
     ] };
     // Koe's call that holds the note is held while the other conversation opens (in its call); or Koe's turn hasn't read it yet (queued).
-    const k = await agentKit([[sleep, sleep, sleep]], { koe: { type: KOE }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await go; } });
+    const k = await agentKit([[sleep, sleep, sleep]], { voice: {}, koe: { type: KOE }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await go; } });
     k.agent.send('Where is fuel?');
     await until(() => k.agent.koe.waiting);
     const [why, text, call, forUser] = HELD[kind];
@@ -1437,7 +1453,7 @@ test("opening another conversation while Koe owes Kokoro's words, then Koe goes 
     { match: 'the user wrote', reply: { error: 'auth', message: 'bad key' } },
     { match: '.', reply: calls(['speak', { text: FUEL }]) },
   ] };
-  const k = await agentKit([[sleep, sleep, sleep]], { koe: { type: KOE_DOWN }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await go; } });
+  const k = await agentKit([[sleep, sleep, sleep]], { voice: {}, koe: { type: KOE_DOWN }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await go; } });
   k.agent.send('Where is fuel?');
   await until(() => k.agent.koe.waiting);
   const [why, text, call, forUser] = HELD.words;
@@ -1566,7 +1582,7 @@ test("Claude's thinking goes back within a turn and never across turns: Koe and 
   });
   const at = { type: 'anthropic-messages', baseUrl: 'https://api.anthropic.com', tunables: { cacheTtl: '5m' } };
   const k = await agentKit([{ ability: at }], {
-    koe: { type: { ability: at }, model: { providerId: 'claude-sonnet-5-5' } },
+    voice: {}, koe: { type: { ability: at }, model: { providerId: 'claude-sonnet-5-5' } },
     models: [{ providerId: 'claude-opus-5-5', contextWindow: 1000000 }], fetch: claude.fetch,
   });
   k.agent.send('Is Nepenthe open?');
@@ -1599,7 +1615,7 @@ test("a second note from Kokoro that comes while Koe is still answering the firs
     { toolCalls: [{ name: 'tell_koe', input: { text: 'Tell the user to create a trip from the Trips screen.' } }] },
     { delayMs: 20, toolCalls: [{ name: 'tell_koe', input: { text: 'Tell the user to tap Trips to create the trip, then add bookings.' } }] },
     sleep,
-  ]], { koe: { type: KOE } });
+  ]], { voice: {}, koe: { type: KOE } });
   k.agent.send('Where can I upload my bookings?');
   await idleAtOnce(k);
   assert.deepEqual((await shown(k)).filter(([type]) => type === 'out.speak').map(([, , text]) => text), ["I'm checking.", 'Tap Trips and start a trip; add your bookings there.']);
@@ -1642,7 +1658,7 @@ test("Koe's call cut for a second note counts as a step of its wake: steps per w
   const k = await agentKit([[
     { toolCalls: [{ name: 'tell_koe', input: { text: 'Tell the user to create a trip from the Trips screen.' } }] },
     { delayMs: 20, toolCalls: [{ name: 'tell_koe', input: { text: 'Tell the user to tap Trips to create the trip, then add bookings.' } }, { name: 'sleep', input: {} }] },
-  ]], { koe: { type: KOE } });
+  ]], { voice: {}, koe: { type: KOE } });
   await updateAppSettings(k.ws, { shiori: { budgets: { stepsPerWake: 2 } } });
   k.agent.send('Where can I upload my bookings?');
   await idleAtOnce(k);
@@ -1697,7 +1713,7 @@ test("Koe working again takes the card for both halves down; Kokoro, still faili
 
 test("Kokoro's card, gated while Koe talks and never passed on, is shown by annai named by the model that wrote it (the third review of phone-fixes-1)", async (t) => {
   useClock(t);
-  const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(['show', { card: { title: 'Nepenthe', text: 'Open till 10' } }]) }] }], { koe: { type: { rules: [
+  const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(['show', { card: { title: 'Nepenthe', text: 'Open till 10' } }]) }] }], { voice: {}, koe: { type: { rules: [
     { match: 'the user wrote', reply: calls(['speak', { text: "I'm checking." }]) },
     { match: '.', reply: sleep },
   ] } } });
@@ -1735,7 +1751,7 @@ test("a move with Koe talking on a chat model: annai's card asks, nothing of a m
     { match: 'the user wrote', reply: calls(['speak', { text: 'One moment.' }]) },
     { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Here in Kyoto: the ramen place is by the station.' }]) },
   ] };
-  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: KOE_MOVING } });
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { voice: {}, koe: { type: KOE_MOVING } });
   k.agent.addLoopTools(tripTools(k.agent));
   const kyoto = await createTrip(k.ws, { title: 'Kyoto', start: '2027-04-01', end: '2027-04-08' });
   await rescript(k, { rules: [
@@ -1783,7 +1799,7 @@ test("open_trip refused in a dated trip beside tell_koe and sleep: the note isn'
   await idleAtOnce(k);
   assert.equal(k.agent.trip, k.trip, 'nothing opened');
   const done = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.half === 'kokoro').map((/** @type {any} */ e) => [e.data.name, e.data.ok, String(e.data.content).slice(0, 24)]);
-  assert.deepEqual(done.slice(0, 3), [['open_trip', false, 'Error: A dated trip is o'], ['tell_koe', false, 'Not sent to Koe: a call '], ['sleep', true, 'Not asleep: a call in th']]);
+  assert.deepEqual(done.slice(0, 3), [['open_trip', false, 'Error: A dated trip is o'], ['tell_koe', false, 'Not sent: tell the user '], ['sleep', true, 'Not asleep: a call in th']]);
   assert.ok(done.length > 3, 'her turn went on past the refusal');
   assert.deepEqual((await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'kokoro'), [], 'Koe was told nothing of a move');
   assert.deepEqual((await shown(k)).filter(([type]) => type === 'out.speak').map(([, , text]) => text), ['One moment.']);
@@ -1801,11 +1817,11 @@ test("tell_koe says what a note may say of a booking: no field's name and nothin
 // is confusing? maybe put thinking maybe?"): "Your turn" only when neither half works; Koe's own states that show something else stay.
 const WAIT = { name: 'wait', input: { seconds: 60 } };
 /**
- * Koe for a typed line: it says it looks, asks Kokoro, and then makes its last call (a wait, a sleep, a question); Kokoro's note it says, then sleeps,
- * or with `waits`, waits for the user's turn (again when "nothing to add" ends that wait). @param {any} last @param {{ waits?: boolean }} [o]
+ * Koe for a typed line: it says it looks, asks Kokoro (unless not `asks`: with voice off its wait then goes on, for Kokoro's note), and then makes its last call (a wait, a
+ * sleep, a question); Kokoro's note it says, then sleeps, or with `waits`, asks to wait for the user's turn. @param {any} last @param {{ waits?: boolean, asks?: boolean }} [o]
  */
-const koeAsks = (last, { waits = false } = {}) => ({ rules: [
-  { match: 'the user wrote', reply: { toolCalls: [{ name: 'speak', input: { text: 'Let me look.' } }, { name: 'tell_kokoro', input: { text: 'Where did we eat?' } }, last] } },
+const koeAsks = (last, { waits = false, asks = true } = {}) => ({ rules: [
+  { match: 'the user wrote', reply: { toolCalls: [{ name: 'speak', input: { text: 'Let me look.' } }, ...(asks ? [{ name: 'tell_kokoro', input: { text: 'Where did we eat?' } }] : []), last] } },
   { match: 'a note from Kokoro', reply: waits ? { toolCalls: [{ name: 'speak', input: { text: 'Ramen at the corner.' } }, WAIT] } : calls(['speak', { text: 'Ramen at the corner.' }]), ...(waits ? { then: { toolCalls: [WAIT] } } : {}) },
 ] });
 /** Kokoro answers through Koe, its model call held until the test lets it go. */
@@ -1817,10 +1833,10 @@ const heldKokoro = () => {
 };
 const KOKORO_TELLS = { rules: [{ match: 'the user wrote|Koe asks', reply: calls(['tell_koe', { text: 'They ate ramen at the corner.' }]) }] };
 
-test("the dock says Tap to talk under her, Thinking… in the sign, while Kokoro thinks behind a Koe that waits for the user's turn, told as it comes, and Your turn once Kokoro is done", async (t) => {
+test("the dock says Tap to talk under her, Thinking… in the sign, while Kokoro thinks behind a Koe that waits, told as it comes, and nothing in the sign once Kokoro is done", async (t) => {
   useClock(t);
   const { release, hold } = heldKokoro();
-  const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks(WAIT, { waits: true }) }, hold });
+  const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks(WAIT, { waits: true, asks: false }) }, hold });
   /** @type {string[]} */
   const told = [];
   k.agent.on('state', (/** @type {any} */ s) => told.push(`${s.name} ${s.label}`));
@@ -1832,11 +1848,9 @@ test("the dock says Tap to talk under her, Thinking… in the sign, while Kokoro
   assert.equal(told.at(-1), 'thinking Tap to talk', 'the dock was told');
   assert.equal(k.agent.kokoroWorking, true, 'the sign shows too');
   release();
-  await until(() => !k.agent.kokoro.busy && k.agent.koe.waiting, 20_000);
-  assert.deepEqual([k.agent.state.name, k.agent.state.label], ['waiting', 'Your turn']);
-  assert.equal(told.at(-1), 'waiting Your turn', 'the dock was told');
-  k.agent.interrupt();
   await idleAtOnce(k);
+  assert.deepEqual([k.agent.state.name, k.agent.state.label, k.agent.state.work], ['sleeping', 'Tap to talk', undefined], 'its next wait, for nobody, ends its turn');
+  assert.equal(told.at(-1), 'sleeping Tap to talk', 'the dock was told');
 });
 
 test('the dock says Thinking… in the sign while Kokoro thinks behind a Koe that has gone to sleep, and Tap to talk with no sign once both are done', async (t) => {
@@ -1869,7 +1883,7 @@ test("while Kokoro thinks, Koe's own question waiting for an answer still says s
 test("the sign's Stop while Kokoro works behind Koe's question card ends Kokoro's turn and the card (Stopped by the user), with no microphone opened (s02-1)", async (t) => {
   useClock(t);
   const { release, hold } = heldKokoro();
-  const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks({ name: 'ask', input: { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] } }) }, hold });
+  const k = await agentKit([KOKORO_TELLS], { voice: {}, koe: { type: koeAsks({ name: 'ask', input: { question: 'Lunch or dinner?', options: ['Lunch', 'Dinner'] } }) }, hold });
   /** @type {string[]} */
   const told = [];
   k.agent.on('state', (/** @type {any} */ s) => told.push(`${s.name} ${s.label}${s.work ? ` [${s.work}]` : ''}`));
@@ -1900,7 +1914,7 @@ test("the sign's Stop while Kokoro works behind Koe's question card ends Kokoro'
 test("the sign's Stop while Kokoro works behind Koe: Kokoro's and Koe's next requests read the Stop as annai's one line, before the traveller's next line (tap-talks-next, real-model check)", async (t) => {
   useClock(t);
   const { release, hold } = heldKokoro();
-  const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks(WAIT, { waits: true }) }, hold });
+  const k = await agentKit([KOKORO_TELLS], { voice: {}, koe: { type: koeAsks(WAIT, { waits: true }) }, hold });
   k.agent.send('Where did we eat?');
   await until(() => k.agent.kokoroWorking, 20_000);
   k.agent.stop();
@@ -2016,7 +2030,7 @@ test('a second Stop while the first "Kokoro was stopped." write is still on its 
 test("the dock never says Your turn beside the sign's Kokoro is working, not in the moment before Kokoro's turn begins either (it gathers the user's lines for 1.5 s, busy but not yet thinking): every state the dock is told is read with the sign (the final review's F1)", async (t) => {
   useClock(t);
   const { release, hold } = heldKokoro();
-  const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks(WAIT, { waits: true }) }, hold });
+  const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks(WAIT, { waits: true, asks: false }) }, hold });
   /** @type {[string, boolean][]} each state the dock was told, and whether the sign showed then */
   const told = [];
   k.agent.on('state', (/** @type {any} */ s) => told.push([s.label, k.agent.kokoroWorking]));
@@ -2024,18 +2038,16 @@ test("the dock never says Your turn beside the sign's Kokoro is working, not in 
   await until(() => k.agent.koe.waiting && k.agent.kokoroWorking, 20_000);
   assert.deepEqual([k.agent.state.name, k.agent.state.label, k.agent.state.work], ['thinking', 'Tap to talk', 'Thinking…'], 'as soon as Koe waits, whatever Kokoro\'s own state is');
   release();
-  await until(() => !k.agent.kokoro.busy && k.agent.koe.waiting, 20_000);
-  assert.deepEqual([k.agent.state.name, k.agent.state.label], ['waiting', 'Your turn']);
-  assert.ok(told.some(([label, sign]) => label === 'Your turn' && !sign), 'Your turn is told once the sign is gone');
-  assert.deepEqual(told.filter(([label, sign]) => label === 'Your turn' && sign), [], 'never beside the sign');
-  k.agent.interrupt();
   await idleAtOnce(k);
+  assert.deepEqual([k.agent.state.name, k.agent.state.label], ['sleeping', 'Tap to talk']);
+  assert.ok(told.some(([, sign]) => sign), 'the sign was up');
+  assert.deepEqual(told.filter(([label, sign]) => label === 'Your turn' && sign), [], 'never beside the sign');
 });
 
 test("Kokoro steps away to work on a task (its own state away, \"Working on …\") behind a Koe that waits for the user's turn: the dock's sign says Kokoro's Working on …, and Thinking… when Kokoro is back at its seat", async (t) => {
   useClock(t);
   const { release, hold } = heldKokoro();
-  const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks(WAIT, { waits: true }) }, hold });
+  const k = await agentKit([KOKORO_TELLS], { koe: { type: koeAsks(WAIT, { waits: true, asks: false }) }, hold });
   k.agent.send('Where did we eat?');
   await until(() => k.agent.koe.waiting && k.agent.kokoro.state.name === 'thinking', 20_000);
   k.agent.kokoro.working('Looking up the restaurant');
@@ -2044,10 +2056,8 @@ test("Kokoro steps away to work on a task (its own state away, \"Working on …\
   k.agent.kokoro.working(null);
   assert.deepEqual([k.agent.state.name, k.agent.state.label, k.agent.state.work], ['thinking', 'Tap to talk', 'Thinking…']);
   release();
-  await until(() => !k.agent.kokoro.busy && k.agent.koe.waiting, 20_000);
-  assert.deepEqual([k.agent.state.name, k.agent.state.label], ['waiting', 'Your turn']);
-  k.agent.interrupt();
   await idleAtOnce(k);
+  assert.deepEqual([k.agent.state.name, k.agent.state.label], ['sleeping', 'Tap to talk']);
 });
 
 // sending-next (the user's pick U113, 2026-11-26: "The dock says "Sending…""): either half's call that sends the photo says Sending… on the
@@ -2083,7 +2093,7 @@ const dockTold = (k) => {
 test("Kokoro's call sending the photo behind a Koe that has gone to sleep: the dock says Sending… over Koe's state, then Thinking once the provider has it, then Tap to talk (sending-next)", async (t) => {
   useClock(t);
   const link = claudeBehind(false);
-  const k = await agentKit([CLAUDE], { koe: { type: koeAsks({ name: 'sleep', input: {} }) }, fetch: link.fetch });
+  const k = await agentKit([CLAUDE], { voice: {}, koe: { type: koeAsks({ name: 'sleep', input: {} }) }, fetch: link.fetch });
   await storedPhoto(k);
   const told = dockTold(k);
   k.agent.send("What's this?", { photos: [{ path: '/trip/files/p.webp' }] });

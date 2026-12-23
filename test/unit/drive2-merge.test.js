@@ -385,7 +385,7 @@ test("a dismissed live turn at the user's own level: Kokoro, woken for it, reads
 test('Kokoro talking directly follows the same listening rule as one half: "When you\'re done, call sleep" is not for a speak that expects a reply', () => {
   assert.match(CORE, /A speak listens by itself: call sleep only when no reply is expected, in the same reply as the speak\. wait keeps listening for longer\./);
   assert.match(KOE_CORE, /A speak listens by itself: call sleep only when no reply is expected\. wait means Kokoro is working/);
-  assert.match(KOKORO_PART, /"\[annai\] Koe can't speak right now" means: talk to the user directly, with speak, show and ask\. A speak then listens by itself, too: call sleep only when no reply is expected\./);
+  assert.match(KOKORO_PART, /When you're done, call sleep; talking directly with voice on, not after a speak that expects a reply: it listens by itself\./);
   for (const k of [CORE, KOE_CORE, KOE_LIVE, KOKORO_PART]) assert.doesNotMatch(k, /When you have said what's needed/);
 });
 

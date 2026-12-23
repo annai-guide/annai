@@ -74,8 +74,9 @@ test('recall says the same of a line nobody answered', async () => {
   const k = await agentKit([[sleep]]);
   await record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: 's-1', ms: 900, source: 'live', half: 'koe', dismissed: true, text: 'okay cool' } });
   await record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: 's-2', ms: 900, source: 'mic', dismissed: true, text: 'pass the water' } });
+  await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'What did I say?']] }); // the line she answers
   const recall = /** @type {any} */ (k.agent.loopTools().find((/** @type {any} */ t) => t.name === 'recall'));
-  const out = await recall.run({ query: 'o' }, {});
+  const out = await recall.run({ query: 'okay' }, {});
   assert.match(out, /heard, Koe didn't answer: okay cool/);
   assert.match(out, /someone said, not to Shiori: pass the water/);
 });
@@ -100,7 +101,7 @@ test("Koe's prompts: a relay that states nothing it wasn't told", () => {
   }
   assert.doesNotMatch(STOP_HELD, /what you know yourself/);
   assert.match(STOP_HELD, /say you can't check that now/);
-  assert.match(KOKORO_PART, /Koe knows only what you tell it: what the user should hear must be in a note/);
+  assert.match(KOKORO_PART, /Through Koe, what the user should hear must be in a note\. Koe answers no question from its own knowledge/);
   assert.match(KOKORO_PART, /never write "stay silent until…" into the note/);
   assert.match(KOKORO_PART, /When it was clearly for Koe, tell Koe what to say/);
 });
@@ -146,7 +147,8 @@ test("Koe's prompts, fix pass 2: a language the user speaks, speech recognition 
   assert.equal(KOE_LIVE.split('\n').filter((l) => /a (couple of|word or two)/.test(l)).length, 2, 'two lines, not three');
   const lines = KOE_LIVE.split('\n');
   assert.ok(lines.findIndex((l) => l.startsWith('- <now> and <today>')) > lines.findIndex((l) => l.startsWith('- Anything else')), 'the clock line does not sit between the told list and the question rule');
-  assert.match(KOKORO_PART, /Koe says it\./);
+  assert.match(KOKORO_PART, /Through Koe: with tell_koe, and Koe says it/);
+  assert.match(KOKORO_PART, /Directly: with speak, show and ask, never tell_koe; [^\n]*, each thing once: no line repeats what a card shows, and a web address goes on a card\./);
   assert.doesNotMatch(KOKORO_PART, /own words/);
   const { NOTE_UNSAID } = await import('../../src/core/agent/loop.js');
   assert.match(NOTE_UNSAID, /without changing what it claims/);
@@ -604,11 +606,12 @@ test("recall labels a line nobody answered in the words of the half that calls i
   useClock(t);
   const k = await agentKit([[sleep]], { koe: { type: { rules: [{ match: '.', reply: calls(['recall', { query: 'okay cool' }], ['sleep', {}]) }] } } });
   await record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: 's-1', ms: 900, source: 'live', half: 'koe', dismissed: true, text: 'okay cool' } });
+  await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'What did I say?']] }); // the line she answers
   const recall = /** @type {any} */ (k.agent.loopTools().find((/** @type {any} */ x) => x.name === 'recall'));
-  assert.match(await recall.run({ query: 'o' }, { half: 'kokoro' }), /heard, Koe didn't answer: okay cool/);
-  assert.match(await recall.run({ query: 'o' }, { half: 'koe' }), /heard, you didn't answer: okay cool/);
-  assert.match(await recall.run({ query: 'o' }, { half: 'one' }), /heard, you didn't answer: okay cool/);
-  assert.match(await recall.run({ query: 'o' }, {}), /heard, Koe didn't answer: okay cool/, "Kokoro's tool, so Kokoro's words when no half is named");
+  assert.match(await recall.run({ query: 'okay' }, { half: 'kokoro' }), /heard, Koe didn't answer: okay cool/);
+  assert.match(await recall.run({ query: 'okay' }, { half: 'koe' }), /heard, you didn't answer: okay cool/);
+  assert.match(await recall.run({ query: 'okay' }, { half: 'one' }), /heard, you didn't answer: okay cool/);
+  assert.match(await recall.run({ query: 'okay' }, {}), /heard, Koe didn't answer: okay cool/, "Kokoro's tool, so Kokoro's words when no half is named");
   // The loop names the half in the call, so Koe's own call gets its own words.
   k.agent.send('anything');
   await idleAtOnce(k);

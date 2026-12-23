@@ -407,7 +407,7 @@ for (const tag of /** @type {const} */ (['ja', 'zh-Hans', 'zh-Hant'])) {
   });
 }
 
-test('Google Search with Koe on and the halves\' notes hidden: Kokoro\'s grounded answer still shows as "From Google Search", and Koe says it in her own words', async ({ page }) => {
+test('Google Search with Koe on and the halves\' notes hidden, voice off: Kokoro\'s grounded answer shows as she wrote it, as "From Google Search", and Koe doesn\'t say it again', async ({ page }) => {
   let koe = 0;
   let searched = 0;
   const s = await startGeminiServer({ key: KEY, replies: [(b) => {
@@ -415,10 +415,9 @@ test('Google Search with Koe on and the halves\' notes hidden: Kokoro\'s grounde
     if (tools.includes('tell_kokoro')) {
       koe++;
       if (koe === 1) return { calls: [{ name: 'speak', input: { text: 'Let me check.' } }, { name: 'tell_kokoro', input: { text: 'Is Nepenthe open tonight?' } }, { name: 'sleep', input: {} }] };
-      if (koe === 2) return { calls: [{ name: 'speak', input: { text: "Good news: it's open until ten." } }, { name: 'sleep', input: {} }] };
-      return { calls: [{ name: 'sleep', input: {} }] };
+      return { calls: [{ name: 'speak', input: { text: "Good news: it's open until ten." } }, { name: 'sleep', input: {} }] };
     }
-    // Kokoro searches once, and answers in words alone: they reach Koe as a note.
+    // Kokoro searches once, and answers in words alone: the card is her answer.
     return tools.includes('google_search') && !searched++ ? { text: GROUNDED, search: SEARCH } : { calls: [{ name: 'sleep', input: {} }] };
   }] });
   try {
@@ -433,8 +432,9 @@ test('Google Search with Koe on and the halves\' notes hidden: Kokoro\'s grounde
     await page.goto('/#/trips');
     await startTrip(page, 'Big Sur');
     await type(page, 'Is Nepenthe open tonight?');
-    await expect(page.locator('.convo .shiori p').last()).toHaveText("Good news: it's open until ten.", { timeout: 30_000 });
     await cardShown(page);
+    await expect(page.locator('.convo .shiori p').last()).toHaveText(GROUNDED);
+    await expect(page.locator('.convo .shiori p', { hasText: 'Good news' })).toHaveCount(0);
     await expect(page.locator('.convo .system-line')).toHaveCount(0);
     expect(s.bodies().filter((b) => offered(b).includes('tell_kokoro')).every((b) => !offered(b).includes('google_search')), "Koe's quick turns never search").toBe(true);
     expect(s.bodies().find((b) => offered(b).includes('google_search')).system_instruction, 'Kokoro writes for Koe, as before').not.toContain('is shown to the user as you write it');
