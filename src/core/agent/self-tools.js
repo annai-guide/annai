@@ -178,7 +178,7 @@ async function recall(agent, i, half = 'kokoro') {
     if (opens || !places.length) places.push([]);
     places[places.length - 1].push(e);
   }
-  // A search leaves out the last place: it starts at the line she answers, which holds the words she looks for.
+  // A search leaves out the last place, the turn she is in: the line she answers is there, and holds the words she looks for.
   if (i.query) places.pop();
   // A heard line's words as last written down (a live line's first ones come with it), as conversationLines reads them, wherever they landed.
   const words = new Map(written.map((e) => [e.data?.of, String(e.data?.text ?? '')]));
@@ -219,11 +219,12 @@ async function recall(agent, i, half = 'kokoro') {
     /* en */ if (!best.length) return `Nothing found for "${i.query}": it may have been said in other words. Try another word, or ${half === 'koe' ? 'ask Kokoro' : 'from and to with no words'}, before you say it was never said.`;
     const missing = sought.filter((_, n) => !all.some((h) => h[n])).map((w) => `"${w}"`);
     /* en */ if (missing.length) note = `No line has ${missing.join(', ')}; it may have been said in other words.`;
-    // Each of the best twenty comes with their turn before and their next two, and with the turn right before each of theirs, whoever's: a "yes" tells nothing
-    // without the offer it answers (annai may have made it unasked), nor the offer without what came of it. Their turn holds a line of theirs, one said while
-    // a turn of annai's own runs too. One before: searched by what came of it, the offer is there. Two after: in kept real logs they answered in the next
-    // (8 of 8); a tap after other words is one later. Twenty: with every place, the turns pushed lines that hold the words off the first page. Of a turn beside,
-    // only what was said, and no line twice.
+    // The best twenty places come with their turn before and their next two, and with the turn right before the found one and before each of those two, whoever's
+    // it was: a "yes" may answer an offer annai made unasked, and what she did on her own after a line is what came of it. A turn of theirs holds a line of
+    // theirs, one typed while a turn of annai's own runs too. One before: searched by what came of it, the offer is there though a reminder stands between.
+    // Two after: in kept real logs they answered in the next (8 of 8); a tap after other words is one later. Twenty: searching each word of 872 lines of kept
+    // talk, her lines holding it were on the first page 1,566 times of 1,825 with turns beside every place, 1,779 with twenty. Of a turn beside, only what was
+    // said; no line twice.
     const turn = (/** @type {number} */ n, /** @type {number} */ step) => { do n += step; while (places[n] && !places[n].some(talks)); return n; };
     const given = new Set();
     picked = best.map(({ at }, k) => (k < 20 ? [turn(at, -1), ...[at, turn(at, 1), turn(turn(at, 1), 1)].flatMap((n) => [n - 1, n])] : [at])
