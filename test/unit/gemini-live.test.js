@@ -294,6 +294,18 @@ test("by default a session asks for Sulafat, Shiori's voice in Classic too, so K
   }
 });
 
+test("Gemini's voiceActivity is its answer to an edge of the user's, emitted as `echo`: its field is `type` (real gemini-3.8-live, v1alpha and v1beta, 2026-12-23)", () => {
+  /** @type {any[]} */
+  const got = [];
+  /** @type {(d: string) => void} */
+  let say = () => {};
+  TYPE.attach({ send() {}, on: (/** @type {(d: string) => void} */ fn) => { say = fn; } }, { model: model(), tunables: TYPE.tunables, setup: setup(), emit: (/** @type {any} */ e) => got.push(e) });
+  say(JSON.stringify({ voiceActivity: { type: 'ACTIVITY_START', audioOffset: '0s' } }));
+  say(JSON.stringify({ voiceActivity: { type: 'ACTIVITY_END', audioOffset: '1.780s' } }));
+  assert.deepEqual(got, [{ type: 'echo', edge: 'start' }, { type: 'echo', edge: 'end' }]);
+  assert.equal(TYPE.echoes, true);
+});
+
 test("generationComplete is the turn's made: after its audio, words and tool call, before its turnComplete; the type and its sessions say they send it", async () => {
   assert.equal(TYPE.made, true);
   const audio = new Uint8Array(24_000);

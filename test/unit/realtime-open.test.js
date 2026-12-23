@@ -803,6 +803,31 @@ test('a tap stops what is owed of hers, not the wait for an edge of theirs', asy
   assert.equal(s.ended()?.ms, 3000);
 });
 
+test('her sound that trails in as they speak pays nothing of theirs: their start is still waited on', async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  s.session.activity('start');
+  s.echo('start');
+  s.session.activity('end');
+  s.echo('end');
+  await sleep(2000);
+  s.session.activity('start');
+  s.ws().receive({ type: 'audio', data: { length: 4 } });
+  s.ws().receive({ type: 'made' });
+  await sleep(10_000);
+  assert.equal(s.ended()?.ms, 5000);
+});
+
+test('a protocol that emits `echo` a task after the message came leaves no wait ticking', async (t) => {
+  const type = { ...ANSWERS_STARTS, attach: (/** @type {any} */ sock, /** @type {any} */ c) => SPEAKS.attach(sock, { ...c, emit: (/** @type {any} */ e) => { if (e.type === 'echo') setTimeout(() => c.emit(e), 10); else c.emit(e); } }) };
+  const s = await speaks(t, 100, { type });
+  s.session.activity('start');
+  s.session.activity('end');
+  s.echo('start');
+  s.echo('end');
+  await sleep(10_000);
+  assert.equal(s.ended(), null);
+});
+
 // A question with a pause in it (the turn ends on 0.7 s of quiet): on a slow link nothing comes for the second start until both parts are up.
 test('a question with a pause in it is one question: they go on soon after an end nothing has answered, and the wait runs from the second end, with the time all of it needs', async (t) => {
   const s = await speaks(t, 100, { type: ANSWERS_STARTS });
