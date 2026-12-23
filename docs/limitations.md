@@ -2471,11 +2471,11 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller reports a think or a note cut on such a Claude, or annai lists one of these models (with levels that ask for a summary, as the 5.5 models' do, after a short real check that the summary streams while they think).
 - **Approved:** 2026-12-22, chief's decision C997 (not the user's words), Q-FO option (a); undo: "list Claude Opus 5, Sonnet 5 and Fable 5.2 with thinking levels".
 
-### With Koe · Live, a line written late doesn't say when it was sent
+### Two kinds of late line don't say when they were sent
 - **Kind:** deferred.
-- **What the traveller sees:** with Koe · Live, they type "Remind me in 20 minutes", the phone freezes annai at once, and hours later the line goes in as if just sent: the 20 minutes count from then, and the chat's label has no time. The last lines a fresh live session is told of have no times either. With Koe · Classic and one Shiori a late line says when it was sent.
-- **Why:** `LiveKoe.write` and `Agent.logUser` pass no time on; src/core/koe/live.js is being changed by other work. The fix: they take the line's `sent` as every other road does (`#sentLate`).
-- **Revisit when:** the next version, once that work is in.
+- **What the traveller sees:** they type "Remind me in 20 minutes", the phone freezes annai at once, and hours later the line goes in as if just sent, so the 20 minutes count from then, and the chat's label has no time: (1) with Koe · Live, always; the last lines a fresh live session is told of have no times either; (2) elsewhere only where the line answers something of hers that stands open at that moment (her question, a wait of hers, annai's card), which takes a freeze in the seconds the line's files are being kept. Every other late line says when it was sent.
+- **Why:** (1) `LiveKoe.write` and `Agent.logUser` pass no time on; src/core/koe/live.js is being changed by other work. (2) a line taken as an answer is written where it answers (`typedAs`, src/core/agent/loop.js), which keeps its id and not its time. The fix: both take the line's `sent` as every other road does (`#sentLate`).
+- **Revisit when:** the next version, once the live voice's work is in.
 
 ### The words of a recording are lost when the phone closes annai before her step ends
 - **Kind:** deferred.
