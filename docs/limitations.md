@@ -981,7 +981,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 ### Shiori on her own can't see what the user answered Koe
 - **Kind:** known limitation.
 - **What the user sees:** with her two halves, Koe asks something ("What can I do?") and the user answers aloud ("When is check-in?"); Koe passes it to Kokoro, and another conversation is opened while she works. Then the user empties Koe in Models, so Shiori is one again, and comes back: she takes the turn up, but their question isn't among what she reads, so she may not answer it, and they ask again. (A line typed while Koe waits, or a tap on Koe's card, she does read.)
-- **Why:** answers to Koe's own questions are kept with Koe's calls, which Shiori on her own doesn't read. It takes three rare steps in a row (an open while she works on their answer, emptying Koe in Models, coming back), and the fix changes what Shiori on her own reads.
+- **Why:** an answer spoken to Koe's own question is kept with Koe's calls, which Shiori on her own doesn't read (a typed line or a tap she reads as a line of its own). It takes three rare steps in a row (an open while she works on their answer, emptying Koe in Models, coming back), and the fix changes what Shiori on her own reads.
 - **Revisit when:** it happens to the user; the fix then: Shiori on her own reads Koe's notes and the user's answers to Koe, as Kokoro does.
 - **Approved:** 2026-11-13, the user picked "Approve all (Recommended)" for the backlog triage of the Deferred entries.
 
@@ -2498,3 +2498,21 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** an added model has no thinking levels, so annai sends no `thinking` field, and Claude then keeps its thinking's words to itself (`display` "omitted"). annai asks for a summary, whose words show that a model is thinking, only through its level patches, which the listed 5.5 models carry (the listed 5.6 ones show that they are thinking by themselves, with empty pieces). One patch for every added Claude would break some: Haiku 4.5 takes no adaptive thinking (Anthropic's docs).
 - **Revisit when:** a traveller reports a think or a note cut on such a Claude, or annai lists one of these models (with levels that ask for a summary, as the 5.5 models' do, after a short real check that the summary streams while they think).
 - **Approved:** 2026-12-22, chief's decision C997 (not the user's words), Q-FO option (a); undo: "list Claude Opus 5, Sonnet 5 and Fable 5.2 with thinking levels".
+
+### Something said aloud while she works on an earlier line can go unanswered after a reload
+- **Kind:** deferred.
+- **What the traveller sees:** with voice on, they say something while Shiori is still working on what they typed or said before, and Koe passes it on. If annai is closed or reloaded before Shiori gets to it, nobody takes it up when annai opens again: what they said is in the conversation and stays unanswered until they ask again.
+- **Why:** a reply of hers leaves owed only a typed line newer than what its request held. A spoken line is Koe's to answer, and Koe's note about it, which reached her after that request was made, is cleared by the reply. The fix: Koe's note takes the place of the newest line heard before it, not its own, so by reading the line she is answering isn't answered twice. Tried in a copy (one more number, two lines): the probe of this case goes from never taken up to taken up once; random spoken talks weren't run, nor Koe · Live.
+- **Revisit when:** the next version.
+
+### With voice on, an answer she has ready can be lost when annai is reloaded before Koe says it
+- **Kind:** deferred.
+- **What the traveller sees:** with voice on, annai is closed or reloaded just before Koe says Shiori's answer. After it opens again the answer is neither said nor shown, and nobody takes the question up: they ask again.
+- **Why:** two causes, both in what a reload reads as still owed. A reply of Koe's whose request was made before her note came clears the note with the rest. Or her own turn had not ended: she is taken up again, knows her note went to Koe and doesn't send it again, and Koe isn't taken up while she is (halves.js, Koe's restart).
+- **Revisit when:** the next version.
+
+### An item's details still promise its piece on arriving after the time for it has passed
+- **Kind:** deferred.
+- **What the traveller sees:** under what Shiori says at an item, "When you arrive · annai says it by itself while it is on screen, with GPS on." (at a spot, "When you come within …") stays after the time for arriving has passed (the item's end, or 3 hours after its start when it has none), though annai no longer says it by itself. Say it still says it.
+- **Why:** the screen says that the time has passed only for a piece said at its start. The fix: the screen reads the item's own watch (plan-watches.js: `planOf`, then `windowCloses`), so it and live mode give one answer.
+- **Revisit when:** the next version.
