@@ -312,12 +312,14 @@ test('a place is found by what a tool was asked and by what it gave', async () =
 });
 
 test('a wake that only carries her turn on opens no place: Koe asking Kokoro, Kokoro alone, a tap, a restart', async () => {
-  for (const kinds of [['user', 'note'], ['note'], ['halves'], ['choice'], ['user'], ['heard'], ['restart']]) {
+  for (const kinds of [['user', 'note'], ['note'], ['halves'], ['choice'], ['user'], ['heard'], ['restart'], ['cue']]) {
     const { recall, add } = await talk([['said: What about parking near the aquarium', 'her: Let me check.']], null);
     await add('wake', { id: 'w-k', reasons: kinds.map((kind) => ({ kind, text: '' })) });
-    await add('out.speak', { id: 'o-k', wake: 'w-k', text: 'The Cannery Row Garage, $15 flat.' });
+    // Only a found place is given with what her tools gave: an answer in a place of its own would lose this line.
+    await add('tool.result', { id: 'c-k', name: 'read', wake: 'w-k', ok: true }, [['content', 'Cannery Row Garage, $15 flat']]);
+    await add('out.speak', { id: 'o-k', wake: 'w-k', text: 'Found one.' });
     await add('msg.user', {}, [['text', 'What was that again?']]);
-    assert.match(await recall('aquarium parking'), /Cannery Row Garage/, kinds.join());
+    assert.match(await recall('aquarium parking'), /→ Cannery Row Garage, \$15 flat/, kinds.join());
   }
 });
 
@@ -366,7 +368,8 @@ test('searched by what came of it, the offer is there though a reminder stands b
 });
 
 test("a turn of annai's own between their next two counts as neither", async () => {
-  const { recall } = await talk([['user: Two.', 'her: Shall I book the ferry at three?'], ['said: yes', 'her: One moment.'], ['annai: Time to leave.', 'her: Time.'], ['said: Look, a seal.', 'her: It was full; I took five.'], ...chatter(3)]);
+  // What was said beside her and not answered makes it no turn of theirs.
+  const { recall } = await talk([['user: Two.', 'her: Shall I book the ferry at three?'], ['said: yes', 'her: One moment.'], ['annai: Time to leave.', 'aside: pass the water', 'her: Time.'], ['said: Look, a seal.', 'her: It was full; I took five.'], ...chatter(3)]);
   assert.match(await recall('ferry'), /It was full; I took five\./);
 });
 
