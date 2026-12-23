@@ -229,18 +229,32 @@ test("Koe's plan rows show a flight's arrival, so an unsure end marks it: a flig
   assert.match(view, /\n2026-11-27 11:30\t\tArrive · sure Test Air\tcan't be moved\t\n/);
 });
 
-test("Koe's view reads the plan as the Itinerary does: a time with no zone in the trip's first zone, else in the caller's phone's; a booking file that can't be read left out", async () => {
+test("Koe's view reads the plan as the Itinerary does: a time with no zone in the trip's first zone, else in the caller's phone's, an end's with none in its start's; a booking file that can't be read left out, and an unreadable trip.json still leaves the plan", async () => {
   const k = await agentKit([[{ text: '' }]], { open: true });
   const zones = (/** @type {string[]} */ timezones) => k.ws.patch(k.trip, '/trip.json', { timezones }, { author: 'user' });
   const asText = (/** @type {string} */ path, /** @type {string} */ v) => k.ws.write(k.trip, path, v, { author: 'user', type: 'text/plain' });
   await k.ws.write(k.trip, '/bookings/inn.json', { id: 'inn', kind: 'lodging', status: 'unverified', source: '/files/i.pdf', title: 'Inn', unsure: ['end'], start: at('2026-11-20T15:00:00'), end: { at: '2026-11-27T04:00:00+09:00', tz: 'Asia/Tokyo' } }, { author: 'user' });
-  // The check-out as a restored version has it, no offset and no zone: 04:00 on the 27th in Tokyo, the booking's unsure end, 11:00 on the 26th here.
-  await asText('/plan/out.json', JSON.stringify({ id: 'out', title: 'Check out', fixed: true, booking: '/trip/bookings/inn.json', start: { at: '2026-11-27T04:00:00' } }));
+  // The check-out as a restored version has it, no offset and no zone: 04:00 on the 27th in Tokyo, the booking's unsure end, 11:00 on the 26th here; a bus booking
+  // likewise, and an end with no zone after a start in New York.
+  await asText('/plan/out.json', JSON.stringify({ id: 'out', title: 'Check out', fixed: true, booking: '/trip/bookings/inn.json', start: { at: '2026-11-27T04:00:00' }, end: { at: '2026-11-27T05:00:00' } }));
+  await asText('/plan/call.json', JSON.stringify({ id: 'call', title: 'Call', fixed: false, start: { at: '2026-11-26T09:00:00', tz: 'America/New_York' }, end: { at: '2026-11-26T10:00:00' } }));
+  // The bus is inside the 48 hours read in Tokyo, and past them read in Los Angeles.
+  await asText('/bookings/bus.json', JSON.stringify({ id: 'bus', kind: 'bus', status: 'confirmed', source: '/files/b.pdf', title: 'Bus', start: { at: '2026-11-29T01:00:00' } }));
   await asText('/bookings/broken.json', '{');
   await zones(['Asia/Tokyo']);
-  assert.match(await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null }), /\n2026-11-26 11:00\t\tCheck out\tcan't be moved; not sure the time was read right\t\n/);
+  const tokyo = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null });
+  assert.match(tokyo, /\n2026-11-26 11:00\t2026-11-26 12:00\tCheck out\tcan't be moved; not sure the time was read right\t\n/);
+  assert.match(tokyo, /\n2026-11-26 06:00\t2026-11-26 07:00\tCall\t/);
+  assert.match(tokyo, /\n2026-11-28 08:00\tbus\tBus\t/);
   await zones([]);
-  assert.match(await compactView({ ws: k.ws, trip: k.trip, now, timeZone: 'Asia/Tokyo', next: null }), /\n2026-11-27 04:00\t\tCheck out\tcan't be moved; not sure the time was read right\t\n/);
+  const caller = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: 'Asia/Tokyo', next: null });
+  assert.match(caller, /\n2026-11-27 04:00\t2026-11-27 05:00\tCheck out\tcan't be moved; not sure the time was read right\t\n/);
+  assert.match(caller, /\n2026-11-29 01:00\tbus\tBus\t/);
+  // Her list and Koe's view alike: without its zones, the caller's.
+  await asText('/trip.json', '{');
+  assert.match(await compactView({ ws: k.ws, trip: k.trip, now, timeZone: 'Asia/Tokyo', next: null }), /\n2026-11-27 04:00\t2026-11-27 05:00\tCheck out\t/);
+  const { rows } = await nextPlanItems(k.ws, k.trip, now, { fallbackTz: 'Asia/Tokyo' });
+  assert.deepEqual(rows.map((r) => r[1]), ['Check out', 'Bus']);
 });
 
 test("a conversation with no dates: the view says it has none and that the user's trips hold what is on, never \"nothing planned\" or \"none\", which read as the user's whole plan (real models, stage 5 finding 1)", async () => {

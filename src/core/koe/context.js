@@ -3,6 +3,7 @@ import { escapeTags } from '../agent/blocks.js';
 import { rowWords, fixedWords, timeUnsure } from '../plan.js';
 import { tripPlan } from '../trip-files.js';
 import { checkWords } from '../bookings.js';
+import { instantAt, validZone } from '../time.js';
 
 /** Koe's compact view of the trip, in its tail; its words escaped. */
 export const VIEW_MAX = 2000;
@@ -22,14 +23,15 @@ function local(ms, timeZone) {
 export async function compactView({ ws, trip, now, timeZone, next }) {
   if (!trip) return '<today>\n</today>'; // nothing open (no draft could be made): no turn runs then, and nothing is told
   const days = [local(now, timeZone).slice(0, 10), local(now + DAY, timeZone).slice(0, 10)];
-  const at = (/** @type {any} */ t) => Date.parse(t?.at ?? '');
   const e = (/** @type {unknown} */ v) => escapeTags(String(v ?? ''));
   // The plan's items, and the ends of what runs over several days (a check-out, a return, an arrival) at their times, as the Plan shows.
   const planned = await tripPlan(ws, trip, timeZone);
+  // A stored time: in its own zone, an end with none in its start's, else in the trip's, as the Itinerary reads it.
+  const at = (/** @type {any} */ t, /** @type {any} */ start) => instantAt(t?.at, [t?.tz, start?.tz, planned.tz].find(validZone));
   const plan = planned.rows.filter((r) => r.at !== null && (r.from === 'item' || r.from === 'end') && days.includes(local(r.at, timeZone).slice(0, 10)))
     .sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at))
     .map((r) => {
-      const end = r.from === 'item' ? at(r.item.end) : NaN;
+      const end = r.from === 'item' ? at(r.item.end, r.item.start) : NaN;
       const unsure = timeUnsure([r.item.start, r.item.end], r.booking, { fallbackTz: planned.tz });
       return [local(/** @type {number} */ (r.at), timeZone), Number.isFinite(end) ? local(end, timeZone) : '', e(rowWords(r)), fixedWords(r.item.fixed, { unsure, kind: r.item.kind }), e(r.item.place?.name)];
     });
