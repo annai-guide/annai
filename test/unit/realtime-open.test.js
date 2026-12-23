@@ -973,7 +973,7 @@ test('her answer to a call\'s result, and the rest of what she is saying, are wa
     ['a look-up answered', looked, 5000],
     ['a call answered silently', (s) => s.session.answer('1', 'tell_kokoro', 'x', { silent: true }), null],
     ['her sound stops in the middle', (s) => s.ws().receive(sound), 5000],
-    ['her sound, then a message of nothing, as Gemini sends after each piece of it', async (s) => { s.ws().receive(sound); await sleep(1000); s.echo(); }, 6000],
+    ['her sound, then a message of nothing, as Gemini sends after each piece of it', async (s) => { s.ws().receive(sound); await sleep(1000); s.ws().receive({}); }, 6000],
     ['her words as they come, one message after another', async (s) => { s.ws().receive(sound); await sleep(4000); s.ws().receive({ type: 'said', text: 'and', final: false }); await sleep(4000); s.echo(); }, 13_000],
     ['her sound, and all of it is made', (s) => { s.ws().receive(sound); s.ws().receive({ type: 'made' }); }, null],
     ['her sound, and her turn over', (s) => { s.ws().receive(sound); s.ws().receive({ type: 'turn', end: 'interrupted' }); }, null],

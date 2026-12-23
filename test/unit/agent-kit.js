@@ -80,8 +80,8 @@ export function fakeCodec(formats) {
  *   halves: Shiori as Halves (the Koe and Kokoro design), the scripts' models as Kokoro's (main); koe: scripts for two chat models in
  *   Koe · Classic, talk's (m-koet, model-koet) before type's (m-koe, model-koe), and the inputs Koe's models take;
  *   live: a realtime model (m-live, Gemini Live's protocol) at the stand-in realtime server's origin, in Koe · Realtime, the mode chosen;
- *   secondMs: a second of the session's own waits for anything to come back (openLive), a real one if not given; first false chooses Koe · Classic; key and tunables, for the real service (test/live); type: OpenAI's protocol; oneGo: Node's own delivery, the messages of one read handed on in one go, which no browser does, for a test whose premise is that
- *   (gpt-realtime-2.1, at <origin>/v1) in place of Gemini's; registry: the one its sessions watch for their protocol (openLive), so a test can stop it
+ *   secondMs: a second of the session's own waits for anything to come back (openLive), a real one if not given; first false chooses Koe · Classic; key and tunables, for the real service (test/live); type: OpenAI's protocol
+ *   (gpt-realtime-2.1, at <origin>/v1) in place of Gemini's; oneGo: Node's own delivery, the messages of one read handed on in one go, which no browser does, for a test whose premise is that order; registry: the one its sessions watch for their protocol (openLive), so a test can stop it
  */
 export async function agentKit(scripts, { models = [], open = true, agent: agentOpts = {}, utility, utilityModel = {}, codecFormats, voice: v, halves = false, koe, live, fetch, hold, ready, waits = false } = {}) {
   const registry = new Registry();
