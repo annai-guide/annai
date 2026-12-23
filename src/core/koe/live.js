@@ -2251,7 +2251,7 @@ export class LiveKoe {
 
   /**
    * What they said and she hasn't begun on goes in as one turn, from its first word: she hears a question a pause cut in two whole, with a "hello?" after it. The sound of each ends with the pause that ended it (0.7 s) and begins with what
-   * the microphone kept before it (0.4 s), so the two stay apart. One still being spoken goes on from there; else it ends there, and its answer is due. Their words come again with it: those it had are written first, one a drop cut short too (✂, #ends), and the new ones correct it on that line.
+   * the microphone kept before it (0.4 s), so the two stay apart. One still being spoken goes on from there; else it ends there, and its answer is due. What of their words isn't written is written first (✂ too, #ends), so a drop loses none; the new ones correct that line.
    */
   #sayAgain() {
     const s = /** @type {LiveSession} */ (this.#s);
@@ -2260,7 +2260,9 @@ export class LiveKoe {
     const going = this.#speaking;
     const said = [...waits.flatMap((n) => n.hear ?? []), ...(going ? [going] : [])];
     const h = (this.#hear = going ?? said.find((x) => x.logged !== null) ?? said[said.length - 1]); // on the line of the first already written, so the talk shows their words once
-    if (!going) this.#flushHeard(false);
+    h.text = said.filter((x) => x === h || x.logged === null).map((x) => x.text || (x === h && h.logged) || '').filter(Boolean).join(' '); // what isn't written, on h's line beside what it holds
+    for (const x of said) if (x !== h) x.text = ''; // moved, not copied: the next drop would write them alone over the line
+    this.#flushHeard(false);
     Object.assign(h, { text: '', answered: false, dismissed: false });
     s.activity('start', {});
     for (const x of said.flatMap((n) => n.pcm)) s.audio(new Uint8Array(x.buffer));

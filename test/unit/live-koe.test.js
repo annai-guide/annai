@@ -1004,8 +1004,9 @@ test('a drop while the user speaks: what they had said goes into the fresh sessi
     await until(() => texts(k).length === 0 && got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityStart));
     await new Promise((r) => setTimeout(r, 50)); // the words heard so far
     k.server.close(1001, 'Connection reset');
-    await until(() => k.server.connections().length === 2);
-    assert.deepEqual(await k.events(['heard']), [], 'the words heard so far are written once the next session takes the turn');
+    await soon(async () => (await lives(k, 'ready')).length === 2); // the new session is up, and they are still speaking
+    await soon(async () => (await k.events(['heard'])).length === 1);
+    assert.equal((await k.events(['heard']))[0].data.text, 'Where should we✂', 'the words heard so far are written as the next session takes the turn');
     // The whole turn goes into the new connection, from its first word, and the rest of what they say follows it.
     k.platform.mic.feed(cat(words.subarray(Math.floor(words.length / 2)), quiet(1)), 16_000);
     await soon(async () => (await k.events(['heard.text'])).at(-1)?.data.text === 'Where should we eat tonight' && (await k.events(['out.speak'])).length === 1);
