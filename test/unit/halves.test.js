@@ -2165,15 +2165,12 @@ for (const [what, asks, tap, said] of /** @type {const} */ ([
   test(`with a chat Koe and annai's card waiting, a tap on ${what} ends the card, and Kokoro's next call has it`, async () => {
     const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: { rules: [
       { match: 'a note from Kokoro', times: 1, reply: { toolCalls: [{ name: 'ask', input: { question: 'Ramen or sushi?', options: ['Ramen', 'Sushi'] } }] } },
-      { match: 'the user wrote', times: 1, reply: calls(['speak', { text: 'Checking.' }], ['tell_kokoro', { text: 'Open Kyoto' }]) },
       { match: '.', reply: calls(['speak', { text: 'Fine.' }]) },
     ] } }, voice: { mode: 'off', speechIn: ['m-hear'] } });
     k.agent.addLoopTools(tripTools(k.agent));
     const kyoto = await createTrip(k.ws, { title: 'Kyoto', start: '2027-04-01', end: '2027-04-08' });
-    await rescript(k, { rules: [
-      { match: 'Koe notes: .Open Kyoto', times: 1, reply: { toolCalls: [{ name: 'open_trip', input: { trip: kyoto, recap: 'Ramen place.' } }] } },
-      { match: '.', reply: sleep },
-    ] });
+    // Kokoro's first call raises the card: the typed line's wake, whether or not anything of Koe's has reached it by then.
+    await rescript(k, [{ toolCalls: [{ name: 'open_trip', input: { trip: kyoto, recap: 'Ramen place.' } }] }, sleep]);
     await idleAtOnce(k);
     k.agent.send("Let's carry on in Kyoto");
     await soon(async () => (await k.events(['out.ask'])).length === 1, 8000);
