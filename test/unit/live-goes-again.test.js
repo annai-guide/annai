@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
 import { liveKit, soon, tone, say, got, ARRIVING } from './koe-live-kit.js';
-import { wait, textsIn, words, FOR_USER, NOTE, join, zeros } from './live-flight-kit.js';
+import { wait, textsIn, words, lines as talk, FOR_USER, NOTE, join, zeros } from './live-flight-kit.js';
 import { clip, quiet, cat } from './voice-kit.js';
 
 const asleep = { toolCalls: [{ name: 'sleep', input: {} }] };
@@ -400,6 +400,25 @@ test('a line unanswered, the link drops, and they type another while annai conne
   await k.agent.send('And the cafe?');
   await soon(async () => (await words(k)).includes('Until six.'), 15_000);
   assert.deepEqual([perConnection(k)[1], await words(k)], [[`[typed] ${ASK}`, '[typed] And the cafe?'], [ANSWER, 'Until six.']]);
+}));
+
+// Her urgent line is said whole: the microphone is deaf while it plays, link or none (the cut came back when "deaf" asked for a session).
+test('in the car, her urgent line has all come and still plays as the link drops: what they say over it does not cut it', () => live([
+  { said: FOR_USER, audio: tone(2) },
+  { heard: 'And the bay?', said: ANSWER, audio: tone(0.3) },
+], async (k) => {
+  k.voice.route = async () => 'car'; // where speaking cuts her
+  k.agent.tap();
+  await until(() => k.agent.live.listening, 3000);
+  await wait(50); // the route read
+  await k.agent.channel.send('kokoro', NOTE, 'immediate', 'tool', undefined, undefined, FOR_USER);
+  await until(() => k.agent.live.view.name === 'speaking', 10_000);
+  await wait(100);
+  drop(k);
+  await gone(k);
+  await say(k, 'where-eat');
+  await soon(async () => (await words(k)).length > 0, 10_000);
+  assert.deepEqual((await talk(k)).map((l) => [l.text, l.cut]), [[FOR_USER, false]]);
 }));
 
 test('a question asked aloud waits to go in again behind an urgent note, and the session closes: the next one does not hear it', () => live([

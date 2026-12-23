@@ -303,8 +303,8 @@ export class LiveKoe {
   /**
    * The urgent note (immediate) last come, until her voice begun after it went in has played out, or a cap passes (URGENT_S with no sound
    * of hers, URGENT_MAX_S however long she talks), or a tap or a close: a bound, never matching her turns to the note, so no turn end can
-   * leave it stuck. Meanwhile, with a session there, the microphone is deaf, so music can't cut her, and what waits holds behind it; while it connects
-   * again they are heard, their turn ending before the note goes in (#now).
+   * leave it stuck. Meanwhile, with a session there or her voice still playing, the microphone is deaf, so music can't cut her, and what waits holds behind it;
+   * else, while it connects again, they are heard, their turn ending before the note goes in (#now).
    * sent: when it went in (0: not yet); spoke: her voice begun since has started, and the provider hasn't cut it off for a later input (#on); timer: the cap now running.
    * @type {Mark | null}
    */
@@ -704,7 +704,7 @@ export class LiveKoe {
     }
     const input = (this.#input = new LiveInput({
       // Deaf while her sound plays, not while her turn's end is still to come after it (a quick reply then is heard whole).
-      mic: p.mic, rate: this.#inRate, pauseMs, speaking: () => Boolean(this.#sounding?.stream?.queued()), duplex: () => this.#duplex, deaf: () => (this.#urgent !== null && this.#s !== null) || this.#otherVoice(), minDb: (floorDb) => this.#minimum(floorDb), floorDb: this.#floorDb, onKept: () => this.#kept(), onOver: () => void this.#talkedOver().catch(() => {}),
+      mic: p.mic, rate: this.#inRate, pauseMs, speaking: () => Boolean(this.#sounding?.stream?.queued()), duplex: () => this.#duplex, deaf: () => (this.#urgent !== null && (this.#s !== null || this.#sounding !== null)) || this.#otherVoice(), minDb: (floorDb) => this.#minimum(floorDb), floorDb: this.#floorDb, onKept: () => this.#kept(), onOver: () => void this.#talkedOver().catch(() => {}),
       send: { activity: (edge) => this.#activity(edge), audio: (b) => this.#audio(b) }, onLevel: (x) => v.level(x, 'you'), onError: (e) => this.#deaf(e),
       // Each turn's end, why and in numbers only, for the Trace.
       onTurn: (t) => {
@@ -1202,7 +1202,7 @@ export class LiveKoe {
         // The connection gone: it goes in first once the next session is up, as into one it opens (the mark holds what waits: #idle).
         for (; !this.#s && mine(); cut = {}) await this.#change();
         ok = mine();
-        if (ok) this.#input?.cut('voice'); // what they say over the wait is theirs (deaf only with a session there), and ends before the note goes in
+        if (ok) this.#input?.cut('voice'); // what they say over the wait is theirs (deaf only with a session there or her voice playing), and ends before the note goes in
       }
     } finally {
       if (!ok) this.#unmark(mark);
