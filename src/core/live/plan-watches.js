@@ -1,6 +1,6 @@
 import { meters, travelMinutes, modeFor, kmText, TRAVEL } from './geo.js';
 import { timeIn, validZone, instantAt, dayIn, dueWords, isoInZone } from '../time.js';
-import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, kindOf, kindWord, anotherThing, comesForThem, isRide, CARRIERS, isSpot, pieceSaid, pieceMoment, PLAN_FILE, BOOKING_FILE } from '../plan.js';
+import { bookingRef, fixedWords, timeUnsure, LEG_MAX_KM, kindOf, kindWord, anotherThing, comesForThem, isRide, bookingTitle, CARRIERS, isSpot, pieceSaid, pieceMoment, PLAN_FILE, BOOKING_FILE } from '../plan.js';
 import { t } from '../l10n.js';
 import { sentences, num, when as clockAt, dayClock } from '../intl.js';
 import { plainWords } from '../markdown.js';
@@ -103,39 +103,44 @@ const slug = (path) => path.replace(/^\/plan\//, '').replace(/\.json$/, '');
 export function planWatches(items, bookings, { fallbackTz }) {
   const zone = (/** @type {any} */ it) => (validZone(it.start?.tz) ? it.start.tz : fallbackTz);
   // Read as every screen reads a stored time (instantAt): a time with no offset is on its zone's clock.
-  const read = (/** @type {typeof items} */ list) => list
+  const read = (/** @type {{ path: string, item: any, booked?: true }[]} */ list) => list
     .filter((x) => x.item && typeof x.item === 'object' && !Array.isArray(x.item) && x.item.kind !== 'all-day')
     .map((x) => ({ ...x, at: instantAt(x.item.start?.at, zone(x.item)) }))
     .filter((x) => Number.isFinite(x.at));
   const written = read(items);
-  // A booked flight, train or ride she wrote no item for (she does leave one out) has its reminders from its booking; of several legs, the first's.
-  // Never twice: an item is its own by two of three, linking it, being that ride (isRide), leaving at its very moment.
-  const booked = read([...bookings].filter(([path, b]) => {
+  // A booked flight, train or ride, or a taxi, she wrote no item for (she does leave one out) has its reminders from its booking: of several legs
+  // the first's, and one for a kind and a moment (two confirmations of one flight). Only a fixed item that is that ride at that moment (isRide)
+  // stands for it, as only a fixed one reminds.
+  const taken = new Set();
+  const booked = read([...bookings].filter(([, b]) => {
     const kind = kindOf(null, b);
     const at = instantAt(b.start?.at, zone(b));
-    return CARRIERS.has(kind) && !written.some((x) => [bookingRef(x.item.booking) === path, isRide(x.item, b, kind), x.at === at].filter(Boolean).length > 1);
-  }).map(([path, b]) => ({ path, item: /** @type {any} */ ({ title: b.title || b.id, fixed: true, start: b.start, end: b.end, place: b.place, booking: path }) })));
+    const once = `${kind} ${at}`;
+    if (!(CARRIERS.has(kind) || comesForThem(b, b)) || taken.has(once) || written.some((x) => x.item.fixed === true && isRide(x.item, b, kind, x.at, at))) return false;
+    taken.add(once);
+    return true;
+  }).map(([path, b]) => ({ path, booked: /** @type {const} */ (true), item: /** @type {any} */ ({ title: bookingTitle(b), fixed: true, start: b.start, end: b.end, place: b.place, booking: path }) })));
   const timed = [...written, ...booked].sort((a, b) => a.at - b.at);
-  // An end past something fixed is the way back's, and holds nothing back (a stay's check-in is often timed before the landing).
-  for (const { item, at } of booked) {
-    const end = instantAt(item.end?.at, validZone(item.end?.tz) ? item.end.tz : zone(item));
-    if (timed.some((x) => x.at > at && x.at < end && x.item.fixed === true && kindOf(x.item, bookings.get(bookingRef(x.item.booking) ?? '')) !== 'lodging')) delete item.end;
-  }
   /** @type {Watch[]} */
   const out = [];
   /** @type {Place | null} */
   let prev = null;
-  /** When the fixed carriers (CARRIERS) so far have all arrived. @type {number | null} */
+  /** When the fixed carriers (CARRIERS) on the plan so far have all arrived. @type {number | null} */
   let landed = null;
-  // The legs on each booking, its carrier items: one that several of them link (a trip out and back, with connections, on one confirmation)
-  // names none of them. An item's own known kind decides (kindOf), so a car or a hotel on a flight's booking is no leg; one with no kind, or a
-  // word the table doesn't know, takes the booking's.
+  // A booking with no item only adds: what an item waits for and counts from is what the items alone say (an old booking left beside its
+  // rebooking silenced the new flight). A booked one waits for the booked rides too, those that arrive before it departs: one that departs while
+  // another is on its way is no connection of it.
+  /** @type {number[]} when the booked carriers so far arrive */
+  const flown = [];
+  // The flight legs on each booking, its flight items: one that several of them link (a trip out and back, with connections, on one confirmation)
+  // names none of them. An item's own known kind decides (kindOf), so a shuttle, a car or a hotel on a flight's booking is no leg; one with no
+  // kind, or a word the table doesn't know, takes the booking's.
   /** @type {Map<string, number>} */
   const onBooking = new Map();
-  for (const x of timed) {
+  for (const x of written) {
     const ref = bookingRef(x.item.booking);
     const booking = ref ? bookings.get(ref) : null;
-    if (ref && CARRIERS.has(kindOf(x.item, booking))) onBooking.set(ref, (onBooking.get(ref) ?? 0) + 1);
+    if (ref && kindOf(x.item, booking) === 'flight') onBooking.set(ref, (onBooking.get(ref) ?? 0) + 1);
   }
   /** @type {Place[]} */
   const places = [];
@@ -188,7 +193,8 @@ export function planWatches(items, bookings, { fallbackTz }) {
     // it arrives) is carried there: it gets neither leave nor running late.
     const by = flight ? x.at - AIRPORT_EARLY_MIN * MIN : x.at;
     const late = flight ? x.at - AIRPORT_LATE_MIN * MIN : x.at;
-    const carried = carrier && landed !== null && by < landed;
+    const waits = x.booked ? flown.reduce((w, t) => (t <= x.at && t > (w ?? -Infinity) ? t : w), landed) : landed;
+    const carried = carrier && waits !== null && by < waits;
     upcoming.push({ title, at: x.at, tz, by, fixed: base.fixed, stay: kind === 'lodging', ride, unsure: base.unsure, place, radius: flight ? AIRPORT_M : ARRIVE_M });
     // fallback: annai's English, for Shiori; say: the data the user's words are made from.
     /* en */
@@ -196,14 +202,14 @@ export function planWatches(items, bookings, { fallbackTz }) {
       const there = { place, radius: flight ? AIRPORT_M : ARRIVE_M };
       if (ride) {
         // Its time, and how far its place is, when leave would come: never to leave, late or off the plan (in time at the airport: "Running late: Taxi …").
-        if (base.fixed) add('coming-up', `Coming up: ${base.what}.`, { event: 'coming-up', what: short }, { ...there, by, after: landed, from: prev });
+        if (base.fixed) add('coming-up', `Coming up: ${base.what}.`, { event: 'coming-up', what: short }, { ...there, by, after: waits, from: prev });
       } else if (!base.fixed) {
         add('off-plan', `Planned now: ${title}, at ${place.name}.`, { event: 'off-plan', title, place: place.name }, { ...there, unsure: timeUnsure(base.end === null ? [it.start] : [it.start, it.end], marked, { fallbackTz }) });
       } else if (kind !== 'lodging') {
         // Leave and running late time a trip by car or on foot (spec §11.3). Not for a stay: its check-in is the earliest time to arrive,
         // its check-out the latest to stay (the user's report, 2026-11-16: "Leave in about 15 min" for a check-in 3300 km away).
         if (!carried) {
-          const go = { ...there, by, late, after: landed };
+          const go = { ...there, by, late, after: waits };
           add('leave', `Leave soon: ${base.what}.`, { event: 'leave', what: short }, { ...go, from: prev });
           // until: running late is checked for an hour after its line, and a carrier's only until it departs: by then the
           // traveller is on it or has missed it (on a train at 07:10 it said "Running late ... About 49 min away": the design check's A2).
@@ -219,19 +225,19 @@ export function planWatches(items, bookings, { fallbackTz }) {
       // before, and a piece takes none of it away), in place of "place: title. notes"; and it wakes nobody.
       if (moment) addPiece(moment, arriving);
       else add('arrived', `${place.name}: ${title}.${notes ? ` ${notes}` : ''}`, { event: 'arrived', title, place: place.name, ...(notes ? { notes } : {}) }, arriving);
-      // Its end (part 2), not a carrier's (it ends elsewhere). Its words, and whether she may add to them, come as it fires (CHECK.ended).
-      if (base.end !== null && !carrier) add('ended', `${title}: its planned time is over.`, { event: 'ended', title }, { ...there, upcoming, unsure: timeUnsure([it.start, it.end], marked, { fallbackTz }), ...(moment ? { piece: true } : {}) });
+      // Its end (part 2), not a carrier's (it ends elsewhere), nor a booked taxi's. Its words, and whether she may add to them, come as it fires (CHECK.ended).
+      if (base.end !== null && !carrier && !x.booked) add('ended', `${title}: its planned time is over.`, { event: 'ended', title }, { ...there, upcoming, unsure: timeUnsure([it.start, it.end], marked, { fallbackTz }), ...(moment ? { piece: true } : {}) });
       // Every place is the stop before the next item, a stay's too: with no position, it is the best guess of where the traveller is (the
       // flight home after a stay 100 km from the airport counts from the stay; with the stay left out it said "Leave soon" 1 h 44 min late).
       // That holds whether the check-in sorts after the flight that takes the traveller there or before it, as one timed before the landing
       // does (the carrier rule below keeps it). One a flight away from that item is none (leaving()): a check-in sorts between two flights,
       // 2475 km from the second.
-      prev = place;
+      if (!x.booked) prev = place;
       places.push(place);
     } else {
       // A flight with no place still has a time to be at the airport: its leave reminder comes as for a flight with no position, half an
       // hour before it (it got only "In 15 min" as it departed). There is no airport to count a drive to, or to be late for or arrive at.
-      if (base.fixed && flight && !carried) add('leave', `Leave soon: ${base.what}.`, { event: 'leave', what: short }, { by, after: landed, from: null });
+      if (base.fixed && flight && !carried) add('leave', `Leave soon: ${base.what}.`, { event: 'leave', what: short }, { by, after: waits, from: null });
       // An item with no place and a piece: the piece at its start, beside a fixed one's "In 15 min", which stays: it is the line that reaches the
       // traveller with the phone locked (the push relay copies it; a piece is said on screen only), and it comes 15 minutes before the piece.
       if (moment) addPiece(moment);
@@ -242,7 +248,8 @@ export function planWatches(items, bookings, { fallbackTz }) {
     // A stop before it a flight away from where it leaves is ahead of it, not behind, and stays the stop before: a check-in at 16:00
     // where the flight lands at 22:58, or between a flight in and the flight on (the design check's A1: the morning after counted from
     // nothing, 41 min late, and the flight home 1 h 44 min). With no place to leave from, there is nothing to measure: none.
-    if (carrier) {
+    if (carrier && x.booked) flown.push(base.end ?? base.at);
+    else if (carrier) {
       prev = place && before && far(before, { place }) ? before : null;
       if (base.fixed) landed = Math.max(landed ?? -Infinity, base.end ?? base.at);
     }
@@ -299,7 +306,7 @@ export async function planOf(ws, trip, tz) {
 function whatOf(title, booking, flight, at, tz, placeName) {
   const terminal = typeof booking?.fields?.terminal === 'string' && booking.fields.terminal.trim() ? ` ${booking.fields.terminal.trim()}` : '';
   if (flight) {
-    const name = String(booking?.title ?? title);
+    const name = String(booking?.title?.trim?.() ? booking.title : title);
     const place = placeName ? { place: `${placeName}${terminal}` } : {};
     return /^\s*(?:flights?\b|フライト|航班|班機)/i.test(name) ? { title: name, at, tz, ...place } : { title, at, tz, flight: name, ...place };
   }

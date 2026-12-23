@@ -106,6 +106,8 @@ test("the Next line moves on as a flight, a train or a ride arrives: its Arrive 
     const rows = planRows([{ path: '/plan/taxi.json', item: { id: 'taxi', title: 'Taxi', kind: 'car', fixed: true, start: { at: iso('12:20'), tz: LA } } }],
       [{ path: '/bookings/f.json', booking: { id: 'f', kind, status: 'confirmed', source: '/files/f.pdf', title: 'F', start: { at: iso('09:05'), tz: LA }, end: { at: iso('11:50'), tz: LA } } }], { fallbackTz: LA });
     const next = (/** @type {string} */ hhmm) => upcoming(rows, at(hhmm), 1).map((r) => [r.from, r.item.title]);
+    assert.deepEqual(next('09:35'), [['booking', 'F']], kind);
+    assert.deepEqual(next('09:36'), [['end', 'F']], kind);
     assert.deepEqual(next('11:50'), [['end', 'F']], kind);
     assert.deepEqual(next('11:51'), [['item', 'Taxi']], kind);
   }
