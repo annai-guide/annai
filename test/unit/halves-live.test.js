@@ -1362,14 +1362,15 @@ test('after Start fresh, the next live session opens with none of the earlier li
     k.agent.send('Tell me about otters please');
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     await idleAtOnce(k);
-    assert.match(setups(k).at(-1), /The conversation so far/);
+    assert.doesNotMatch(setups(k).at(-1), /The conversation so far/, 'the line that opened it goes in as itself, and nothing came before');
+    assert.match((await k.agent.live.c.setup()).context, /The conversation so far:\n\[typed\] "Tell me about otters please"/, 'the next would be told of it');
     assert.equal(await k.agent.startFresh(), 'done');
     assert.equal(/otters/i.test((await k.agent.live.c.setup()).context), false, 'a session without a handle starts from the fresh start');
     k.agent.send('Something new');
     await soon(async () => (await k.events(['out.speak'])).length === 2, 5000);
     assert.equal(setups(k).length, 2);
     assert.equal(/otters/i.test(setups(k).at(-1)), false, 'the fresh session holds none of the old lines');
-    assert.match(setups(k).at(-1), /Something new/);
+    assert.ok(texts(k).some((/** @type {string} */ t) => t.includes('Something new')), 'the new one goes in as itself');
   } finally {
     await k.done();
   }

@@ -381,7 +381,7 @@ export class Halves {
     this.live = new LiveKoe({
       koe: this.koe, llm: c.llm, voice: c.voice ?? null, store: c.store, nonce: this.nonce,
       model: () => this.#liveId,
-      setup: () => this.#liveSetup(),
+      setup: (goesIn) => this.#liveSetup(goesIn),
       held: () => this.#fresh?.held ?? null,
       voiceOut: () => this.#voiceOut(),
       saying: (words) => this.#emit('saying', words),
@@ -848,8 +848,8 @@ export class Halves {
     }, cut ? this.#gone : undefined);
   }
 
-  /** A live session's setup: Koe's live instructions and Shiori's personality; the conversation's last lines, the now block and the trip's view. */
-  async #liveSetup() {
+  /** A live session's setup: Koe's live instructions and Shiori's personality; the conversation's last lines, the now block and the trip's view. @param {Set<string | number>} [goesIn] see #recent */
+  async #liveSetup(goesIn) {
     const s = await takeSnapshot({ ws: this.ws, registry: this.registry, trip: this.koe.trip, personalityName: (await this.kokoro.settings()).personality, locale: this.voice?.locale });
     const { place, activity } = this.sense?.() ?? {};
     const voice = this.voice?.on ? /* en */ 'on: you speak aloud in this live session' : /* en */ 'off: what you say shows as text';
@@ -858,18 +858,19 @@ export class Halves {
     const languages = languageSettings(await readAppSettings(this.ws), this.voice?.locale);
     // How she sounds, as in Classic: one stable line while the voice's style is set (the description's, or the user's own).
     const style = (await this.voice?.speakingStyle().catch(() => '')) ?? '';
-    return { instructions: koeSystem(s, true) + (style ? /* en */ `\n\n# Voice\nYour speaking style: ${style}.` : ''), context: [await this.#recent(), tail].filter(Boolean).join('\n'), languages: modelLanguages(languages), known: languages };
+    return { instructions: koeSystem(s, true) + (style ? /* en */ `\n\n# Voice\nYour speaking style: ${style}.` : ''), context: [await this.#recent(goesIn), tail].filter(Boolean).join('\n'), languages: modelLanguages(languages), known: languages };
   }
 
   /**
    * The conversation's last 12 lines, for a live session that starts without a handle: annai's labels, every word quoted and escaped.
-   * Only those since the last Start fresh: the session starts fresh too.
+   * Only those since the last Start fresh: the session starts fresh too. None of those that go in once it is up (goesIn: a line's seq, a spoken turn's id): with their line here too, she answered it from here and passed over
+   * the urgent note that went in before it, 7 of 7 times, or answered it twice (real Gemini 3.8 Live, 2026-12-22). @param {Set<string | number>} [goesIn]
    */
-  async #recent() {
+  async #recent(goesIn = new Set()) {
     const scope = this.koe.scope;
     const fresh = (await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['compaction'], reverse: true }))).find((e) => e.data?.mode === 'fresh');
     const events = await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...LINES, 'heard.text'], reverse: true, limit: 40, ...(fresh ? { after: fresh.seq } : {}) }));
-    const lines = (await conversationLines(this.store, events)).filter((l) => l.text).slice(-12).map(({ e, d, text }) => (e.type === 'msg.user' ? koeLine(d, text, { quoted: true })
+    const lines = (await conversationLines(this.store, events)).filter(({ e, d, text }) => text && !goesIn.has(e.seq) && !goesIn.has(d.id)).slice(-12).map(({ e, d, text }) => (e.type === 'msg.user' ? koeLine(d, text, { quoted: true })
       : `[${e.type === 'heard' ? 'heard' : d.half === 'koe' ? /* en */ 'you said' : /* en */ 'said to the user'}] ${escapeTags(quote(text))}`));
     return lines.length ? /* en */ `The conversation so far:\n${lines.join('\n')}` : '';
   }

@@ -995,6 +995,33 @@ test("a session told to go (GoAway) in the middle of an answer that says nothing
   assert.deepEqual([named(k, 1), k.server.connections().length], [['note'], 2]);
 }));
 
+// What goes in is not in the fresh session's "conversation so far" as well: she answered it from there, and passed over the urgent note before it (real Gemini 3.8 Live, 2026-12-22).
+/** The conversation each session was told of at its start. @param {any} k @returns {string[]} */
+const toldOf = (k) => got(k, 'setup').map((/** @type {any} */ m) => /The conversation so far:\n((?:\[.*(?:\n|$))*)/.exec(m.setup.systemInstruction.parts[0].text)?.[1] ?? '');
+
+test("the first line of a session, and what waits as the link drops, typed or said, go in and are not in the session's conversation so far; what was said before is", () => live([
+  { said: 'Hello.', audio: tone(0.2) },
+  NEVER,
+  { ...NEVER, heard: 'Where should we eat?', heardFirst: true },
+  { heard: 'Where should we eat?', said: 'At the pier.', audio: tone(0.3) },
+  { said: ANSWER, audio: tone(0.3) },
+], async (k) => {
+  await k.agent.send('Hi.');
+  await soon(async () => (await words(k)).length === 1, 10_000);
+  await idleAtOnce(k);
+  k.agent.tap();
+  await until(() => k.agent.live.listening, 3000);
+  await k.agent.send(ASK);
+  await soon(async () => textsIn(k).length === 2, 5000);
+  await says(k);
+  await wait(100);
+  drop(k);
+  await soon(async () => (await words(k)).includes(ANSWER), 15_000);
+  const [first, second] = toldOf(k);
+  assert.equal(first, '');
+  assert.deepEqual(second.trim().split('\n'), ['[typed] "Hi."', '[you said] "Hello."']);
+}));
+
 // A close lets go of their words: annai sends no old line by itself later, so a card that says "send your message again" stays true.
 /** @param {any} k */
 const cards = (k) => k.notices.filter((/** @type {any} */ n) => n.title === "Koe's live voice was interrupted").map((/** @type {any} */ n) => n.body);
