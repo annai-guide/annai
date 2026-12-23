@@ -130,10 +130,10 @@ test('every word finds itself, a long one and a code too', async () => {
 });
 
 test('a word finds its other forms, from where a word begins', async () => {
-  const { recall } = await talk([['said: The key is with the car.'], ['said: We booked two hikes; the restaurants open late.'], ['said: Carmel has a place for dinner.'], ['said: Start at the scenic route.'], ['said: Both stations are checking bags.']]);
+  const { recall } = await talk([['said: The key is with the car.'], ['said: We booked two hikes; the restaurants open late.'], ['said: Carmel has a place for dinner.'], ['said: Start at the scenic route.'], ['said: Both stations are checking bags and cabs.']]);
   for (const q of ['car', 'cars', 'key', 'keys']) assert.deepEqual(heads(await recall(q)), ['The key is with the car.'], q);
   for (const q of ['booking', 'hike', 'restaurant']) assert.deepEqual(heads(await recall(q)), ['We booked two hikes; the restaurants open late.'], q);
-  for (const q of ['station', 'check']) assert.deepEqual(heads(await recall(q)), ['Both stations are checking bags.'], q);
+  for (const q of ['station', 'check', 'cab']) assert.deepEqual(heads(await recall(q)), ['Both stations are checking bags and cabs.'], q);
   // A word of three letters is whole or with an s; a longer one needs four of its letters; neither is found inside another.
   for (const q of ['art', 'inn', 'plane', 'cenic']) assert.match(await recall(q), /^Nothing found/, q);
 });
