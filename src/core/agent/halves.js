@@ -53,8 +53,8 @@ const KOE_SAYING = (list) => /* en */ `Koe is saying these reminders to the user
  * @param {boolean} said whether annai said it aloud, else only showed it (sound not unlocked)
  */
 /* en */ const lineTold = (r, said) => `annai has just ${said ? 'said this to the user itself' : 'shown this to the user itself, on a card'}, ${r.prepared ? `word for word, written ahead for ${JSON.stringify(String(r.prepared.title ?? ''))}` : `as its own line at the end of ${JSON.stringify(String(r.plan?.title ?? ''))}`}: ${JSON.stringify(r.text)}. It is ${said ? 'said' : 'shown'}: call already_told and say nothing more; if they ask about it, answer.`;
-/** The Trace's line for Koe's notes Kokoro doesn't take up, as she had told Koe already (#setAside). */
-const TOLD_ALREADY = /* en */ "Koe's note wasn't put to Kokoro: she had told Koe already, since the user's last words.";
+/** The Trace's line for Koe's notes Kokoro doesn't take up, as she had answered already (#setAside). */
+const TOLD_ALREADY = /* en */ "Koe's note wasn't put to Kokoro: she had answered already, since the user's last words.";
 /** How long Koe rests after its whole list failed, at least. */
 export const KOE_REST_MS = 60_000;
 /** The longest a session that wants to open waits for a reminder being said. */
@@ -177,7 +177,7 @@ export class Halves {
   #koeTrip = undefined;
   /** Opening another conversation cut a turn of Kokoro's: its paused line is hers, not Koe's. */
   #kokoroCut = false;
-  /** Kokoro told Koe since the user last typed or spoke: Koe asking about it again wakes nobody. */
+  /** Kokoro told Koe, or the user (#lineTold), since the user last typed or spoke: Koe asking about it again wakes nobody. */
   #answered = false;
   /** The user typed or spoke since Kokoro's last model call: her turn's end doesn't make Koe's questions about it answered. */
   #newWords = false;
@@ -1717,7 +1717,7 @@ export class Halves {
   }
 
   /**
-   * Koe's notes Kokoro doesn't take up on purpose (she told Koe since the user's last words, or their Stop holds): a quiet error with a wake
+   * Koe's notes Kokoro doesn't take up on purpose (she answered since the user's last words, or their Stop holds): a quiet error with a wake
    * after them, which her transcript reads as answered, so reopening or a reload says no old answer again. Written once she is idle there,
    * as it settles everything before it. @param {boolean} stopped
    */

@@ -225,6 +225,15 @@ test("voice off, a line typed instead of a tap on Kokoro's question, a yes too, 
     assert.ok(userTexts(k.sent['model-0'][1]).includes(`[the user typed] "${typed}"`), JSON.stringify(userTexts(k.sent['model-0'][1])));
     assert.deepEqual([k.sent['model-koe'].length, k.sent['model-0'].length], [2, 2]);
   }
+  // Should Koe keep such a line to itself, it has ended her question all the same: nothing is left waiting for a tap.
+  /** @type {any} */
+  let a = null;
+  a = await slowKit([[ask, calls(['speak', { text: 'Done.' }])]], { koe: { type: [PASSED, calls(['speak', { text: 'Okay.' }]), sleep] }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && a.sent['model-0'].length === 2) await until(() => a.sent['model-koe']?.length === 2 && !a.agent.koe.busy, 5000); } });
+  a.agent.send('The mission looks nice.');
+  await until(() => a.agent.kokoro.pendingId !== null && !a.agent.koe.busy);
+  a.agent.send('yes');
+  await idleAtOnce(a);
+  assert.deepEqual((await shown(a)).slice(-2), [['out.speak', 'koe', 'Okay.'], ['out.speak', 'kokoro', 'Done.']]);
   // Files handed over end it too, as for one Shiori: nothing waits for a tap to be filed.
   const f = await after(calls(['speak', { text: 'Filed.' }]));
   f.agent.send('', { handed: [{ path: '/files/flight.pdf', name: 'flight.pdf', type: 'application/pdf', size: 8 }], handover: 'h-1' });
@@ -540,6 +549,20 @@ test("voice off, a line typed while Kokoro works on the one before: Koe's word t
   await idleAtOnce(k);
   assert.deepEqual((await shown(k)).filter(([type]) => type === 'out.speak'), [['out.speak', 'koe', 'One moment.'], ['out.speak', 'koe', 'One moment.'], ['out.speak', 'kokoro', ANSWER], ['out.speak', 'kokoro', 'And the museum opens at 10.']]);
   assert.equal(k.sent['model-koe'].length, 2);
+});
+
+test("voice off, a second line typed while her first call runs: her answer to the first, out before she has read the second, answers the first alone, and the second is still owed", async (t) => {
+  useClock(t);
+  let go = false;
+  const k = await slowKit([{ rules: [{ match: "hasn't been answered", reply: calls(['speak', { text: 'The museum opens at 10.' }]) }, { match: 'the user wrote', times: 1, reply: goesOn(['speak', { text: ANSWER }]) }, { match: '.', reply: sleep }] }],
+    { koe: { type: KOE }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0') await until(() => go, 60_000); } });
+  k.agent.send('Is Nepenthe open?');
+  await until(() => k.sent['model-0']?.length === 1 && !k.agent.koe.busy);
+  k.agent.send('And the museum?');
+  await until(() => k.sent['model-koe'].length === 2 && !k.agent.koe.busy);
+  go = true;
+  await idleAtOnce(k);
+  assert.deepEqual((await shown(k)).filter(([type, half]) => type === 'out.speak' && half === 'kokoro').map(([, , text]) => text), [ANSWER, 'The museum opens at 10.']);
 });
 
 test("voice off, Kokoro leaves a line unanswered: the conversation keeps its own line of it, with Try again, not set aside", async (t) => {
