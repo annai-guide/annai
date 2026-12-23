@@ -75,13 +75,13 @@ export const PLAN_ITEM_SCHEMA = {
 };
 
 export const BOOKING_SCHEMA = {
-  type: 'object', required: ['id', 'kind', 'status', 'source'],
+  type: 'object', required: ['id', 'kind', 'status'],
   properties: {
     id: { type: 'string', minLength: 1 },
     // A ferry, a bus and a coach are kinds of their own (booking-next), so a booked ride ends where it arrives, as a train's does.
     kind: { enum: ['flight', 'lodging', 'car', 'rail', 'ferry', 'bus', 'coach', 'event', 'restaurant', 'other'] },
     status: { enum: ['unverified', 'confirmed'] },
-    source: { type: 'string', pattern: '^/' },
+    source: { type: 'string', pattern: '^/' }, // the file it was read from, if any
     title: { type: 'string' },
     start: TIME,
     end: TIME,

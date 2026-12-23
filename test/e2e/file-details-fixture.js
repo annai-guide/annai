@@ -22,7 +22,7 @@ export const FILE_TRIP = {
       start: BACK_START, end: { at: '2026-11-27T20:30:00-08:00', tz: LA }, fields: { from: 'Anchorage (ANC)', to: 'Seattle (SEA)', seat: '14C' } },
     '/bookings/stay.json': { id: 'stay', kind: 'lodging', status: 'unverified', source: '/files/hotel.png', title: 'Hotel Aurora Test', unsure: [],
       place: { name: 'Hotel Aurora Test', address: '1 Test Way, Testville' }, start: { at: '2026-11-20T15:00:00-09:00', tz: AK }, end: { at: '2026-11-27T11:00:00-09:00', tz: AK } },
-    '/bookings/said.json': { id: 'said', kind: 'restaurant', status: 'unverified', source: '/talk', title: 'Testville Grill', unsure: [], start: SAID_START },
+    '/bookings/said.json': { id: 'said', kind: 'restaurant', status: 'unverified', title: 'Testville Grill', unsure: [], start: SAID_START },
     '/plan/fly-home.json': { id: 'fly-home', title: 'Fly home', fixed: true, start: BACK_START, booking: '/trip/bookings/back.json', notes: 'Terminal S.' },
     '/plan/grill.json': { id: 'grill', title: 'Dinner at the grill', fixed: true, start: SAID_START, booking: '/bookings/said.json' },
     '/names.json': { '/files/itinerary.pdf': 'ANNAI AIR itinerary' },
