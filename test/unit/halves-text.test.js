@@ -7,6 +7,7 @@ import { createTrip } from '../../src/core/scopes.js';
 import { Halves } from '../../src/core/agent/halves.js';
 import { selfTools } from '../../src/core/agent/self-tools.js';
 import { useClock } from './clock.js';
+import { utf8 } from '../../src/core/bytes.js';
 
 const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 /** A reply that calls tools, then sleeps. @param {...[string, any]} calls */
@@ -105,6 +106,15 @@ test("voice off, a line typed instead of a tap on Kokoro's question, a yes too, 
     assert.match((await results(k, 'kokoro', 'ask'))[0], new RegExp(typed));
     assert.equal(k.sent['model-koe'].length, 1);
   }
+  // Files handed over end it too, as for one Shiori: nothing waits for a tap to be filed.
+  const f = await slowKit([[goesOn(['ask', { question: 'Add it?', options: ['Yes', 'No'] }]), calls(['speak', { text: 'Filed.' }])]], { koe: { type: KOE } });
+  await f.ws.write(f.trip, '/files/flight.pdf', utf8('%PDF-1.4'), { author: 'user', type: 'application/pdf' });
+  f.agent.send('The mission looks nice.');
+  await until(() => f.agent.kokoro.pendingId !== null);
+  f.agent.send('', { handed: [{ path: '/files/flight.pdf', name: 'flight.pdf', type: 'application/pdf', size: 8 }], handover: 'h-1' });
+  await idleAtOnce(f);
+  assert.deepEqual((await shown(f)).slice(-1), [['out.speak', 'kokoro', 'Filed.']]);
+  assert.equal(f.sent['model-koe'].length, 1);
   const c = await slowKit([[sleep]], { koe: { type: KOE } });
   const got = c.agent.confirm({ id: 'x-1', wake: 'w-1' }, { question: 'May I?', options: ['Yes', 'No'] });
   await until(() => c.agent.kokoro.pendingId !== null);
