@@ -97,14 +97,15 @@ export function parseInline(s, inLink = false) {
 
 /**
  * A line of hers as said, bare addresses alone links: a model's words, so a link shows what it opens. Her marks stay words, so they end an address here:
- * a `**` or a backtick with all that follows it, and at its end a sentence's stop, a star or annai's ✂ (a cut line's mark, live.js).
+ * a backtick, or a star that no letter, digit or / follows, with all that follows it (read again for the next address), and at its end a sentence's stop
+ * or annai's ✂ (a cut line's mark, live.js).
  * @param {string} s @returns {Inline[]}
  */
 export function addressLinks(s) {
   const text = (/** @type {string} */ v) => /** @type {Inline} */ ({ t: 'text', v });
   return s.split(ADDRESSES).flatMap((part, i) => {
-    const href = i % 2 ? part.split(/\*\*|`/)[0].replace(/[*✂.,;:!?'"]+$/, '') : '';
-    return safeHref(href) ? [{ t: /** @type {const} */ ('a'), href, c: [text(href)] }, text(part.slice(href.length))] : [text(part)];
+    const href = i % 2 ? part.split(/\*(?![\w/])|`/)[0].replace(/[✂.,;:!?'"]+$/, '') : '';
+    return safeHref(href) ? [{ t: /** @type {const} */ ('a'), href, c: [text(href)] }, ...addressLinks(part.slice(href.length))] : [text(part)];
   }).filter((x) => x.t !== 'text' || x.v);
 }
 
