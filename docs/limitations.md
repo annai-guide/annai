@@ -2504,3 +2504,9 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** under what Shiori says at an item, "When you arrive · annai says it by itself while it is on screen, with GPS on." (at a spot, "When you come within …") stays after the time for arriving has passed (the item's end, or 3 hours after its start when it has none), though annai no longer says it by itself. Say it still says it.
 - **Why:** the screen says that the time has passed only for a piece said at its start. The fix: the screen reads the item's own watch (plan-watches.js: `planOf`, then `windowCloses`), so it and live mode give one answer.
 - **Revisit when:** the next version.
+
+### Koe's live voice still waits 8 seconds for silence after a tool's answer, which real traffic no longer reaches
+- **Kind:** deferred.
+- **What the traveller sees:** nothing.
+- **Why:** a live session now ends on its own limit when nothing at all comes for 5 seconds after annai's answer to a call she speaks after (src/core/realtime/open.js), so LiveKoe's "said nothing within 8 seconds of a tool's answer" branch (`#silent`, src/core/koe/live.js) is reached only where something comes at least every 5 seconds with none of it her words, which no traffic seen does; four tests in live-flight-wait set the session's limit aside to reach it. It can't go yet: live-thanks-next's answer to "no new note" uses that branch.
+- **Revisit when:** live-thanks-next is merged.

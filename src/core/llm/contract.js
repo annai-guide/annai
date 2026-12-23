@@ -534,7 +534,7 @@ export function safeId(id) {
  * @property {true} [realtime]  a realtime voice type (K4), with audio, open and attach: annai opens the socket, the type drives it;
  *   its tunable heardLive says its transcript of the user streams in while they speak, not after their turn (a live session's heardLive)
  * @property {true} [made]  a realtime type that emits `made` for each of her turns once the provider has made all of it (a live session's made)
- * @property {true} [echoes]  a realtime type whose server answers each `activity('start')` and `activity('end')` with a message of its own, at once, ahead of the sound, and which emits `echo` for each: annai then notices a dead link while the user still speaks
+ * @property {true} [echoes]  a realtime type whose server answers each `activity('start')` and `activity('end')` with a message of its own at once (the start's ahead of the sound), and whose protocol emits `echo` for each, which alone pays for the edge: annai then notices a dead link while the user still speaks
  * @property {{ in: AudioFormat[], out: AudioFormat[] }} [audio]  what it sends and takes, preferred first (tunables input, output pick, K6)
  * @property {(c: SpeechSpec) => { url: string, protocols?: string[] }} [open]  a session's address and subprotocols
  * @property {(socket: LiveSocket, c: { endpoint: import('./config.js').Endpoint, model: import('./config.js').Model, tunables: Record<string, any>,

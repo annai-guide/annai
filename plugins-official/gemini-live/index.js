@@ -59,7 +59,7 @@ export function activate(annai) {
     name: 'Gemini Live',
     realtime: true,
     made: true,
-    // It answers the start and the end of each turn of the user's with a voiceActivity (measured 2026-12-23: the start in 0.03 to 1.01 s), which this emits as `echo`.
+    // It answers the start and the end of each turn of the user's with a voiceActivity (measured 2026-12-23: the start in 0.03 to 1.01 s), which this emits as `echo`; a start behind a turn still going up is taken with it, and answered by the end's once all is up.
     echoes: true,
     // apiVersion: v1alpha has proactive audio; voice: a prebuilt voice's name (Sulafat, the voice of Classic too, so Koe sounds the same in both; '' for Gemini's own); compression: a sliding
     // window, as Gemini bills the whole context every turn.
