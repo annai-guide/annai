@@ -81,12 +81,37 @@ test("a live Koe silent on Kokoro's card, asked once more too, or who says she h
   }
 });
 
-test("Kokoro's own question beside her card: Koe is told the card is up, and still puts the question", async (t) => {
+/** A card line beside Kokoro's own question: with her answers on the card as buttons, and without. */
+const HAS = `${SEEN} No show, no ask: its buttons put the question. Say aloud what matters on the card, and the question.`;
+const LACKS = `${SEEN} No show. Put the question with ask. Say aloud what matters on the card, and the question.`;
+
+test("Kokoro's own question beside her card: Koe is told the card is up, and puts the question unless its answers are the card's buttons already", async (t) => {
   useClock(t);
-  const k = await agentKit([[calls(['ask', { question: 'Put it in the plan?', options: ['Yes', 'No'] }], ['show', { card: SPOT }]), sleep]], { voice: {}, koe: { type: KOE } });
-  k.agent.send('Where can we eat?');
-  await idleAtOnce(k);
-  assert.deepEqual(await notes(k), [['gated:ask', 'Kokoro wants to ask: Put it in the plan? (options: ["Yes","No"])', `${SEEN} No show. If the card has no buttons for the question, put it with ask. Say aloud what matters on the card, and the question.`]]);
+  for (const [card, options, line] of /** @type {[any, string[], string][]} */ ([
+    [SPOT, ['Yes', 'No'], LACKS],
+    [MENU, ['Soba', 'Tempura'], HAS],
+    [MENU, ['Tempura '], HAS], // one of the card's choices, as it shows it
+    [MENU, ['Soba', 'Neither'], LACKS], // an answer with no button
+  ])) {
+    const k = await agentKit([[calls(['ask', { question: 'Put it in the plan?', options }], ['show', { card }]), sleep]], { voice: {}, koe: { type: KOE } });
+    k.agent.send('Where can we eat?');
+    await idleAtOnce(k);
+    assert.deepEqual(await notes(k), [['gated:ask', `Kokoro wants to ask: Put it in the plan? (options: ${JSON.stringify(options)})`, line]], `${card.title} ${options}`);
+  }
+});
+
+test("on Koe · Live, the question's note says whether the card has its buttons", async () => {
+  for (const [options, line] of /** @type {[string[], string][]} */ ([[['Soba', 'Tempura'], HAS], [['Yes', 'No'], LACKS]])) {
+    const k = await liveWith([{ said: 'Which one?', audio: tone(0.2) }], [[calls(['show', { card: MENU }], ['ask', { question: 'Which one?', options }]), sleep]]);
+    try {
+      k.agent.send('Where can we eat?');
+      await soon(async () => texts(k).some((/** @type {string} */ x) => x.includes('Kokoro wants to ask')));
+      await idleAtOnce(k);
+      assert.deepEqual(texts(k).filter((/** @type {string} */ x) => x.includes('<from_kokoro')), [`<from_kokoro id="${k.agent.nonce}">${MENU_LINE}\nKokoro wants to ask: Which one? (options: ${JSON.stringify(options)})\n${line}</from_kokoro>`]);
+    } finally {
+      await k.done();
+    }
+  }
 });
 
 test("a card after Kokoro's last words to Koe asks for its own word; what she tells Koe later carries no card that is told of already", async (t) => {
