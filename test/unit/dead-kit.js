@@ -39,6 +39,24 @@ export async function turns(done, ms = 5000) {
 }
 
 /**
+ * A fake setTimeout for this test, whose clearTimeout clears its own timers only: Node's fetch can clear a finished test's timer once the next test's fake
+ * clock runs, and Node's own (v26.13.1 to v26.15.1 at least) then drops whatever timer holds that place in the new one, so a limit never came (on a loaded
+ * host, 3 of about 100 runs). Reported as https://github.com/nodejs/node/issues/67593: with a Node that has the fix, enable() alone will do.
+ * @param {import('node:test').TestContext} t
+ */
+export function fakeTimeouts(t) {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); // its reset, as the test ends, puts Node's own two back
+  const own = new WeakSet();
+  const { setTimeout: set, clearTimeout: clear } = globalThis;
+  globalThis.setTimeout = /** @type {any} */ ((/** @type {[any, any]} */ ...a) => {
+    const timer = set(...a);
+    own.add(timer);
+    return timer;
+  });
+  globalThis.clearTimeout = /** @type {any} */ ((/** @type {any} */ timer) => { if (own.has(timer)) clear(timer); });
+}
+
+/**
  * A site on this machine, each request answered by answer(path, res): one that writes nothing leaves the request waiting, as a
  * connection gone dead does. asked: the paths requested. fetch: Node's own, counting in answered the answers it has had and in seen
  * the body bytes it has passed on.
@@ -64,14 +82,9 @@ export async function siteOn(answer) {
       const body = res.body?.pipeThrough(new TransformStream({ transform: (part, out) => { out.enqueue(part); s.seen += part.length; } }));
       return new Response(body, res);
     },
-    // The 100 ms wait: Node's fetch can clear a finished test's timer after the next test's fake clock starts, and Node's mock clock
-    // (v26.13.1) then drops whatever timer holds that place in the new clock's queue; 100 ms let 24 runs side by side end their
-    // connections first (the re-read of dl-limit-next's round 2, 2026-11-17). Reported upstream as
-    // https://github.com/nodejs/node/issues/67593: take this wait out once a Node with the fix is the one the tests run on.
     close: async () => {
       server.closeAllConnections();
       server.close();
-      await turns(() => false, 100);
     },
   };
   return s;
