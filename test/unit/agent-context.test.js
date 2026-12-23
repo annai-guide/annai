@@ -826,9 +826,11 @@ test("her instructions' plan item and booking are records of their formats, whic
 test("her instructions' line on a plan item's kind is pinned, and each kind it names is a word of the reminders' table (a word the table lacks reads as no kind, so a flight loses its 2-hour margin)", async () => {
   const { KINDS } = await import('../../src/core/plan.js');
   const line = CORE.split('\n').find((l) => l.startsWith("- A plan item's kind is"));
-  assert.equal(line, `- A plan item's kind is "flight" for a flight, "rail" for a train, "ferry", "bus" or "coach" for those rides, and "lodging" for a stay's check-in or check-out: annai times its reminders by it.`);
+  // The second sentence is for what a booking also holds and isn't: with the example alone, one bag drop in four put on a flight's confirmation was
+  // written "flight", the booking's kind (Gemini 3.5 Flash-Lite, 2026-12-23).
+  assert.equal(line, `- A plan item's kind is "flight" for a flight, "rail" for a train, "ferry", "bus" or "coach" for those rides, and "lodging" for a stay's check-in or check-out: annai times its reminders by it. An item that is another thing than its booking has its own: a shuttle "bus", a taxi or car "car", a meal "meal", a bag drop "other".`);
   const words = [...String(line).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(words, ['flight', 'rail', 'ferry', 'bus', 'coach', 'lodging']);
+  assert.deepEqual(words, ['flight', 'rail', 'ferry', 'bus', 'coach', 'lodging', 'bus', 'car', 'meal', 'other']);
   for (const w of words) assert.equal(KINDS.get(w), w, w); // the table's own word for each, not an alias of another
 });
 
