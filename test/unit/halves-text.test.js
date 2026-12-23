@@ -302,6 +302,15 @@ test("voice off, a line typed while Kokoro works on the one before: Koe's word t
   assert.equal(k.sent['model-koe'].length, 2);
 });
 
+test("voice off, Kokoro leaves a line unanswered: the conversation keeps its own line of it, with Try again, not set aside", async (t) => {
+  useClock(t);
+  const k = await slowKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { type: KOE } });
+  k.agent.send('Is Nepenthe open?');
+  await idleAtOnce(k);
+  const [e] = await k.events(['error']);
+  assert.deepEqual([e.data.half, e.data.kind, Boolean(e.data.aside || e.data.quiet)], ['kokoro', 'silent', false]);
+});
+
 test("voice off, annai reloaded while Kokoro works on a typed line: the turn she takes up reaches them, her speak as she wrote it, her plain words through Koe", async (t) => {
   useClock(t);
   for (const end of [REPLY, { text: ANSWER }]) {

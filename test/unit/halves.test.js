@@ -1293,8 +1293,9 @@ test("Fix pass 10, in another language: Koe still hears that Kokoro's model has 
 
 test("Fix pass 12: Kokoro's errors are set aside from the conversation only while Koe talks; while Koe is down, they are Shiori's", async (t) => {
   useClock(t);
-  // Koe fails after Kokoro's turn has started: past KOE_FIRST_S (35 ms here), which Kokoro waits at most for Koe's first words.
-  const k = await agentKit([[{ error: 'auth', message: 'bad key' }]], { koe: { type: [{ delayMs: 60, error: 'auth', message: 'bad key' }] } });
+  // Koe fails after Kokoro's turn has started: past KOE_FIRST_S (35 ms here), which Kokoro waits at most for Koe's first words. Voice on: with voice off her
+  // line stays (halves-text.test.js).
+  const k = await agentKit([[{ error: 'auth', message: 'bad key' }]], { voice: {}, koe: { type: [{ delayMs: 60, error: 'auth', message: 'bad key' }] } });
   k.agent.send('Hi');
   await idleAtOnce(k);
   // Koe is down now: what the user types is Kokoro's, and so is its error, shown.

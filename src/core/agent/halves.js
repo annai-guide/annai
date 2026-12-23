@@ -294,8 +294,8 @@ export class Halves {
         system: (s) => systemText(s, this.#split ? s.edited?.kokoro ?? KOKORO_PART : ''),
         koe: () => (this.#split ? (this.#direct() ? 'direct' : this.#works() ? this.koeState : 'down') : null),
         hidden: async () => (this.#split ? [] : ['tell_koe']),
-        // Its errors while Koe talks are set aside: Koe tells the user, and a card says what needs saying.
-        mark: (type) => (this.#split && MARKED.has(type) ? { half: 'kokoro', ...(type === 'error' && this.#works() ? { aside: true } : {}) } : {}),
+        // Its errors while Koe talks are set aside: Koe tells the user, and a card says what needs saying. Not where she tells the user herself: the line, with its Try again, stays.
+        mark: (type) => (this.#split && MARKED.has(type) ? { half: 'kokoro', ...(type === 'error' && this.#works() && !this.#direct() ? { aside: true } : {}) } : {}),
         logged: async (e, r) => {
           if (e.type === 'note' && e.data?.why === 'stopped') this.#stopped.seq = e.seq;
           // A line of the user's, whichever half wrote it (annai's card writes its answers through this one): a Stop no longer holds.
