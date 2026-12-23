@@ -200,7 +200,7 @@ test("voice off, Kokoro's search card (From Google Search) is her answer: Koe do
   assert.deepEqual([on.said, on.notices], [['One moment.', "I couldn't check that."], []]);
 });
 
-test("a card a tool of hers writes (tune_personality) says nothing for her: with voice on Koe still says her plain words, or hears at once that there is nothing to add; with voice off it is on screen, and her plain words are her own notes", async (t) => {
+test("a card a tool of hers writes (tune_personality): with voice on it says nothing for her, so Koe still says her plain words, or hears at once that there is nothing to add; with voice off it is her answer on screen, and her plain words are her own notes", async (t) => {
   useClock(t);
   const tune = goesOn(['tune_personality', { text: '# Shiori\nShorter.\n', reason: 'shorter answers' }]);
   const NOTED = calls(['speak', { text: 'I moved your 9:00 note too.' }]);
@@ -408,6 +408,39 @@ test("voice off, her answer out and then a tell_koe of the same words: she reads
   assert.deepEqual((await shown(k)).slice(1), [['out.speak', 'koe', 'One moment.'], ['out.speak', 'kokoro', ANSWER]]);
   assert.match((await results(k, 'kokoro', 'tell_koe'))[0], /^Not sent: tell the user yourself/);
   assert.deepEqual([k.sent['model-0'].length, k.notices.length], [3, 0]);
+});
+
+test("voice off, a line typed into a reminder's turn that has told Koe its part: her answer, refused as a note, is still owed, and she is asked for it", async (t) => {
+  useClock(t);
+  /** @type {() => void} */ let go = () => {};
+  const first = new Promise((r) => { go = () => r(undefined); });
+  const tick = () => new Promise((r) => { setTimeout(r, 2); });
+  let n = 0;
+  const k = await slowKit([[goesOn(['tell_koe', { text: 'Traffic is light.' }]), calls(['tell_koe', { text: 'Park at the Foam Street garage.' }]), sleep, calls(['speak', { text: 'Park at the Foam Street garage.' }])]], {
+    koe: { type: { rules: [{ match: 'a note from Kokoro', reply: calls(['speak', { text: 'Traffic is light.' }]) }, { match: 'the user wrote', reply: PASSED }, { match: '.', reply: calls(['speak', { text: 'Time to leave.' }]) }] } },
+    hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && n++ === 0) await first; },
+  });
+  k.agent.wake({ kind: 'trigger', text: 'Leave for the aquarium now.', fallbacks: [{ watch: 'w1', text: 'Leave for the aquarium now.' }] });
+  while (!(await shown(k)).some(([, half]) => half === 'koe')) await tick();
+  k.agent.send('where can we park');
+  while (!(await results(k, 'koe', 'tell_kokoro')).length) await tick();
+  go();
+  await idleAtOnce(k);
+  assert.deepEqual(await results(k, 'kokoro', 'tell_koe').then((r) => r.map((x) => x.startsWith('Not sent'))), [false, true]);
+  assert.deepEqual((await shown(k)).filter(([, half]) => half === 'kokoro'), [['out.speak', 'kokoro', 'Park at the Foam Street garage.']]);
+  assert.deepEqual(k.notices.map((/** @type {any} */ x) => x.title), []);
+});
+
+test("voice off, a tap on another card's choice while Kokoro's question waits: it closes the question, and she doesn't read it as its answer", async (t) => {
+  useClock(t);
+  const k = await slowKit([[goesOn(['ask', { question: 'Move dinner to 7?', options: ['Yes', 'No'] }]), calls(['speak', { text: 'Sushi it is; dinner stays at 6.' }])]], { koe: { type: KOE } });
+  k.agent.send('Move dinner?');
+  await until(() => k.agent.kokoro.pendingId !== null && !k.agent.koe.busy);
+  k.agent.send('Sushi', { chose: true });
+  await idleAtOnce(k);
+  const [ask] = await results(k, 'kokoro', 'ask');
+  assert.doesNotMatch(ask, /chose|Sushi/);
+  assert.deepEqual((await shown(k)).filter(([, half]) => half === 'kokoro'), [['out.ask', 'kokoro', 'Move dinner to 7?'], ['out.speak', 'kokoro', 'Sushi it is; dinner stays at 6.']]);
 });
 
 test("where Kokoro doesn't talk to the user herself (Koe down), a tell_koe refused after one that went through leaves her turn having told Koe, as with voice on", async (t) => {

@@ -240,7 +240,8 @@ const AWAKE_MAX = 2;
 const ANSWERED = /* en */ 'Not asleep: your question came back answered or closed (its result is above), so your turn goes on.';
 /**
  * Whether a call's result keeps her turn going past its reply's sleep: it failed, and it isn't a sleep or a note to the other half, whose
- * failures have their own rules (an unsent tell_koe tells no one and is nudged; a tell_kokoro the user's Stop holds back stays held).
+ * failures have their own rules (an unsent tell_koe tells no one and is nudged, or, where she tells the user herself, keeps her awake; a tell_kokoro the user's
+ * Stop holds back stays held).
  * @param {string} name @param {boolean} failed
  */
 const breaks = (name, failed) => failed && !['sleep', 'tell_koe', 'tell_kokoro'].includes(name);
@@ -3054,8 +3055,13 @@ export class Agent {
         this.#running = { last: !ordered.slice(i + 1).some((/** @type {any} */ x) => x.name !== 'sleep'), talks: TALKS.includes(c.name) };
         const output = await this.#runCall(c, tools, { wakeId, signal: abort.signal, model, sleeping, providerOff: via.off, more, last: i === ordered.length - 1, reads, awake, unsent });
         this.#running = null;
-        // A refused tell_koe too, where she tells the user herself: she reads that it told no one, and only she knows whether they have those words.
-        if (breaks(c.name, Boolean(output.isError)) || (c.name === 'tell_koe' && output.isError && direct())) broke = true;
+        if (breaks(c.name, Boolean(output.isError))) broke = true;
+        // A refused tell_koe too, where she tells the user herself: she reads that it told no one, and only she knows whether they have those words. What she
+        // told Koe earlier in the turn answers nothing they have written since.
+        if (c.name === 'tell_koe' && output.isError && direct()) {
+          broke = true;
+          this.#facts.told = false;
+        }
         if (abort.signal.aborted && output.isError && c.name !== 'sleep') cutCall = true;
         if (output.endTurn) endTurn = this.#wentToSleep = true;
         if (stuck.see(c.name, c.input, output.content)) stop = true;
