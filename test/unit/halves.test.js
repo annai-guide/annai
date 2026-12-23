@@ -1335,10 +1335,14 @@ test('with no Koe model, Halves and the one Agent send the same requests and wri
     /** @param {any} x */
     const norm = (x) => JSON.parse(JSON.stringify(x, (key, v) => {
       // What differs run to run by nature: ids, hashes, times.
-      if (['id', 'wake', 'ms', 'firstMs', 'ts', 'seq', 'prefix', 'now', 'answer', 'of', 'hash', 'refs', 'new', 'old'].includes(key)) return undefined;
+      if (['id', 'line', 'wake', 'ms', 'firstMs', 'ts', 'seq', 'prefix', 'now', 'answer', 'of', 'hash', 'refs', 'new', 'old'].includes(key)) return undefined;
       return typeof v === 'string' ? v.replace(/scripted_\d+_\d+|\b[wctp]-[a-z0-9]+/g, 'ID').replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, 'TIME') : v;
     }));
-    return { requests: norm(k.requests), events: (await k.events()).map((e) => ({ type: e.type, actor: e.actor, data: norm(e.data) })), notices: k.notices.map((/** @type {any} */ n) => n.title) };
+    // Halves holds every line as it is sent; the one Agent, a line that waits. What a turn wrote is the same, by its place among those records.
+    const own = (await k.events()).filter((e) => e.type !== 'msg.held');
+    /** @param {any} x */
+    const placed = (x) => (typeof x === 'number' ? own.findIndex((e) => e.seq === x) : x && { ...x, to: own.findIndex((e) => e.seq === x.to) });
+    return { requests: norm(k.requests), events: own.map((e) => ({ type: e.type, actor: e.actor, data: norm({ ...e.data, to: placed(e.data.to), context: placed(e.data.context) }) })), notices: k.notices.map((/** @type {any} */ n) => n.title) };
   };
   const one = await run(false);
   const two = await run(true);

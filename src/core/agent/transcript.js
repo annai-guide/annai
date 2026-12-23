@@ -66,6 +66,9 @@ export const OWN_LINES = Object.freeze(['user', 'heard', 'note', 'halves']);
 /** Wake reasons of the user's, which take up a hand-over still owed (loop.js owesAnswer); Try again is a cue. */
 const TAKES_OWED = ['user', 'choice', 'heard', 'cue'];
 
+/** A line of the user's that a page holds in memory before any turn has it (loop.js holdLine). No part of the conversation, so not in SAID: only an open reads it. */
+const HELD = 'msg.held';
+
 export class Transcript {
   /** @type {Message[]} */
   messages = [];
@@ -152,6 +155,12 @@ export class Transcript {
    * memory (no turn has it yet, or Koe's live session holds it to say), which its own open leaves to it. @type {(import('./loop.js').Reminder & { held?: string })[]}
    */
   owedReminders = [];
+  /**
+   * What the user sent that no turn has taken, by its id (`line`), oldest first: the newest `msg.held` with that id says it, one with no words that nothing holds
+   * it any more, and its own `msg.user` settles it. page: the page that holds it, whose own open leaves it to it (Agent.open).
+   * @type {Map<string, { page: string, wake: import('./loop.js').Wake }>}
+   */
+  heldLines = new Map();
   #koe = new WeakSet(); // Koe's
   /** @type {Map<string, string>} Shiori's tool calls by id, to their tool names */
   #calls = new Map();
@@ -187,6 +196,13 @@ export class Transcript {
     const d = e.data ?? {};
     const texts = { ...d, ...r.texts };
     const koe = this.half === 'koe';
+    if (e.type === HELD) {
+      const { page, stored: _stored, ...sent } = texts;
+      if (texts.text) this.heldLines.set(d.line, { page, wake: /** @type {any} */ ({ kind: 'user', ...sent }) });
+      else this.heldLines.delete(d.line);
+      return;
+    }
+    if (e.type === 'msg.user') this.heldLines.delete(d.line);
     this.#at = e.seq;
     this.#owing(e, d);
     if (e.type === 'msg.user') this.newestPhoto = r.images.length > 0;
@@ -639,7 +655,7 @@ export class Transcript {
     const summaries = await store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['compaction'], reverse: true, ...(o.before ? {} : { limit: 1 }) }));
     const latest = o.before ? summaries.find((c) => c.data?.to < /** @type {number} */ (o.before)) : summaries[0];
     const events = await store.tx(['events'], 'readonly', (t) => t.listEvents(scope, {
-      types: [...SAID], ...(latest ? { after: latest.data.to } : {}), ...(o.before ? { before: o.before } : {}),
+      types: [...SAID, HELD], ...(latest ? { after: latest.data.to } : {}), ...(o.before ? { before: o.before } : {}),
     }));
     const t = new Transcript({ half: o.half ?? 'one', nonce: o.nonce ?? '' });
     if (latest) t.apply(latest, await resolveEvent(store, latest));

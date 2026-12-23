@@ -1,0 +1,349 @@
+// What the user sends is in the log the moment it is sent (spec §6.1): a `msg.held` record, before any wait. Its own `msg.user`, written when a turn takes it, settles
+// it, and the next page's open queues again what a page that died held and never wrote. A test is a kill: from it on the old page's store answers nothing, so
+// what the next page finds is only what was written by then.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { agentKit, until, idleAtOnce, refusing } from './agent-kit.js';
+import { Agent } from '../../src/core/agent/loop.js';
+import { Halves } from '../../src/core/agent/halves.js';
+import { selfTools } from '../../src/core/agent/self-tools.js';
+import { Transcript } from '../../src/core/agent/transcript.js';
+import { ProviderError } from '../../src/core/llm/contract.js';
+import { ME, createTrip } from '../../src/core/scopes.js';
+import { useClock } from './clock.js';
+
+const KOE = { koe: { type: [{ text: '' }] } };
+/** The set-ups: the one Agent, Halves with no Koe model (one Shiori, the default), and two halves. @type {Record<string, any>} */
+const SETUPS = {
+  'the one Agent': {}, 'one Shiori': { halves: true }, 'two halves, voice off': KOE, 'two halves, voice on': { ...KOE, voice: { mode: 'on', speechIn: ['m-hear'] } },
+};
+const [ONE, TWO, ALOUD] = ['one Shiori', 'two halves, voice off', 'two halves, voice on'];
+const PHOTO = '/trip/files/p.webp';
+const LONG = `Q2 ${'a long line, '.repeat(200)}?`;
+
+/** The words of a request's parts. @param {any} p */
+const textOf = (p) => (p.type === 'text' ? p.text : p.type === 'tool_result' ? String(p.content) : '');
+/** What a request holds: its lines ("Q2"), and what she has said ("A2") or passed on. @param {any} request */
+const holds = (request) => {
+  const all = (/** @type {string} */ role) => request.messages.filter((/** @type {any} */ m) => m.role === role).flatMap((/** @type {any} */ m) => m.parts);
+  const heard = all('user').map(textOf).join('\n');
+  const calls = all('assistant').filter((/** @type {any} */ p) => p.type === 'tool_call').map((/** @type {any} */ p) => `${p.name} ${JSON.stringify(p.input)}`).join('\n');
+  return { lines: [...new Set(heard.match(/Q\d/g) ?? [])], notes: [...heard.matchAll(/<from_kokoro[^>]*>([\s\S]*?)<\/from_kokoro>/g)].flatMap((x) => x[1].match(/A\d/g) ?? []), calls, woke: /^woke for: (.*)$/m.exec(String(request.tail ?? ''))?.[1] ?? '' };
+};
+const S = { name: 'sleep', input: {} };
+const speak = (/** @type {string} */ text) => ({ name: 'speak', input: { text } });
+
+/**
+ * A kit whose models are functions of what their request holds. Shiori (or Kokoro) says "A2" to each line "Q2" she has not answered; Koe passes each line on and says
+ * Kokoro's notes. at.hang: which requests never answer; at.reply: another reply (calls, or an error) in place of those.
+ * @param {string} setup @param {{ hang?: (half: string, holds: any) => boolean | Promise<unknown>, reply?: (half: string, holds: any) => any, kit?: any }} [o]
+ */
+async function kit(setup, { hang = () => false, reply = () => null, kit: more = {} } = {}) {
+  const k = /** @type {any} */ (await agentKit([[{ text: '' }]], { ...SETUPS[setup], ...more }));
+  k.setup = setup;
+  k.at = { hang, reply };
+  /** What each request of hers held, in order. @type {any[]} */
+  k.asked = [];
+  k.llm.types().get('scripted').run = async function* (/** @type {any} */ { model, request, signal }) {
+    const half = model.providerId === 'model-koe' ? 'koe' : 'kokoro';
+    const has = holds(request);
+    if (half === 'kokoro') k.asked.push(has);
+    if (await k.at.hang(half, has)) await new Promise((_, no) => { signal?.addEventListener('abort', () => no(signal.reason), { once: true }); });
+    const own = k.at.reply(half, has);
+    if (own?.error) throw new ProviderError(own.error, 'Scripted failure.', own.status ? { status: own.status } : {});
+    const news = has.lines.filter((q) => !has.calls.includes(half === 'koe' ? `ask ${q}` : `A${q[1]}`));
+    const notes = has.notes.filter((a) => !has.calls.includes(a));
+    const calls = own?.calls ?? (own ? [] : half === 'koe'
+      ? [...(notes.length ? [speak(notes.join(' '))] : []), ...(news.length ? [speak('One moment.'), { name: 'tell_kokoro', input: { text: `ask ${news.join(' ask ')}` } }] : []), S]
+      : [...(news.length ? [speak(news.map((q) => `A${q[1]}`).join(' '))] : []), S]);
+    if (own?.text) yield { type: 'text', text: own.text };
+    for (const c of calls) yield { type: 'tool_call', id: `c${k.asked.length}_${Math.random().toString(36).slice(2)}`, ...c };
+    yield { type: 'usage', usage: { input: 1, output: 1 } };
+    yield { type: 'stop', reason: calls.length ? 'tool' : 'end' };
+  };
+  await k.ws.write(k.trip, '/files/p.webp', new TextEncoder().encode('4032x3024'), { author: 'user', type: 'image/webp', meta: { width: 4032, height: 3024 } });
+  return k;
+}
+/** A store that answers nothing any more: what a page that died can still do. */
+const GONE = { tx: () => new Promise(() => {}) };
+/**
+ * The page dies and annai is opened again, in the same conversation: its plugins start only after the open, as in the app.
+ * @param {any} k @param {{ setup?: string, open?: (agent: any) => Promise<unknown>, idle?: boolean }} [o]
+ */
+async function nextPage(k, { setup = k.setup, open = (agent) => agent.open(k.trip), idle = true } = {}) {
+  const old = k.agent;
+  old.leaving(true);
+  for (const half of old.kokoro ? [old.kokoro, old.koe] : [old]) half.store = GONE;
+  const llm = { ...k.llm };
+  k.llm.call = () => new Promise(() => {});
+  k.llm = llm;
+  k.at.hang = () => false;
+  k.at.reply = () => null;
+  let started = () => {};
+  llm.ready = new Promise((r) => { started = () => r(undefined); });
+  const c = { store: k.store, ws: k.ws, llm, registry: k.registry, codec: k.codec, voice: k.voice, timeZone: () => 'UTC', secondMs: 10 };
+  k.agent = setup === 'the one Agent' ? new Agent(c) : new Halves(c);
+  k.agent.addLoopTools(selfTools(k.agent.kokoro ?? k.agent));
+  k.notices = [];
+  k.agent.on('notice', (/** @type {any} */ n) => k.notices.push(n));
+  k.asked.length = 0;
+  await open(k.agent);
+  started();
+  if (idle) await idleAtOnce(k, 1e6);
+}
+/** @param {any} k @param {string[]} types @param {string} [scope] @returns {Promise<any[]>} */
+const eventsIn = (k, types, scope = k.trip) => k.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(scope, { types }));
+/** How often a line is in the chat, and how often it was answered there. @param {any} k @param {number} n @param {string} [scope] */
+const counts = async (k, n, scope) => {
+  const all = await eventsIn(k, ['msg.user', 'out.speak'], scope);
+  const has = (/** @type {string} */ type, /** @type {string} */ word) => all.filter((e) => e.type === type && new RegExp(`${word}\\b`).test(e.data.text ?? (e.data.stored ? 'Q2' : ''))).length;
+  return { written: has('msg.user', `Q${n}`), answered: has('out.speak', `A${n}`) };
+};
+const ONCE = { written: 1, answered: 1 };
+/** The lines a conversation's log still holds for no turn, by their words. @param {any} k @param {string} [scope] */
+const heldIn = async (k, scope = k.trip) => [...(await Transcript.load(k.store, scope)).heldLines.values()].map((x) => x.wake.text);
+/** Q1 sent and her request for it never answering, with two halves Koe's too, so what is sent next waits in memory. @param {string} setup @param {any} [o] */
+const working = async (setup, o = {}) => {
+  const k = await kit(setup, { hang: () => true, ...o });
+  k.agent.send('Q1 Is Nepenthe open?');
+  await until(() => k.requests.length > 0 || k.asked.length > 0 || k.agent.koe?.busy, 5000);
+  await new Promise((r) => setTimeout(r, 200));
+  return k;
+};
+const pause = (ms = 50) => new Promise((r) => { setTimeout(r, ms); });
+
+for (const setup of Object.keys(SETUPS)) {
+  test(`a line typed while she works is in the log at once, and the next page takes it up, once (${setup})`, async (t) => {
+    useClock(t);
+    const k = await working(setup);
+    k.agent.send('Q2 And the museum?', { typed: true });
+    await pause();
+    assert.deepEqual(await counts(k, 2), { written: 0, answered: 0 }, 'no turn has it: not in the chat yet, as before');
+    assert.deepEqual(await heldIn(k), ['Q2 And the museum?']);
+    await nextPage(k);
+    assert.deepEqual([await counts(k, 1), await counts(k, 2)], [ONCE, ONCE]);
+    assert.deepEqual(await heldIn(k), []);
+    // Every later page has nothing to do.
+    await nextPage(k);
+    assert.deepEqual([k.asked.length, await counts(k, 2)], [0, ONCE]);
+  });
+}
+
+test('a line sent before the plugins have started, which waits in Halves\' route, is in the log at once', async (t) => {
+  useClock(t);
+  for (const setup of [ONE, TWO]) {
+    const k = await kit(setup, { kit: { ready: new Promise(() => {}) } });
+    k.agent.send('Q2 And the museum?', { typed: true });
+    await pause();
+    assert.equal(k.asked.length, 0);
+    assert.deepEqual(await heldIn(k), ['Q2 And the museum?'], setup);
+    await nextPage(k);
+    assert.deepEqual(await counts(k, 2), ONCE, setup);
+  }
+});
+
+test('whatever they sent comes back whole: the next page writes what this one would have', async (t) => {
+  useClock(t);
+  const flight = { path: '/trip/files/flight.pdf', type: 'application/pdf', name: 'flight.pdf', new: true };
+  /** @type {[string, string, any][]} */
+  const roads = [
+    ['typed', 'Q2 And the museum?', { typed: true }], ['long words, a blob of their own', LONG, { typed: true }], ['a tap that comes as words', 'Q2 Yes?', { chose: true }],
+    ['"This was for Shiori"', 'Q2 And the museum?', { claim: 'h-1' }], ['a photo alone', '', { photos: [{ path: PHOTO }] }], ['words and a photo\'s part', 'Q2 This one?', { typed: true, photos: [{ path: PHOTO, region: [0, 0, 0.5, 0.5] }] }],
+    ['a hand-over', 'Q2 And this?', { typed: true, handed: [flight], handover: 'h-2' }], ['files alone', '', { handed: [flight], handover: 'h-2' }],
+  ];
+  for (const setup of [ONE, TWO]) {
+    for (const [what, words, o] of roads) {
+      const line = async (/** @type {any} */ k) => {
+        const e = (await eventsIn(k, ['msg.user'])).at(-1);
+        const { wake: _w, line: id, split: _s, meanwhile: _m, ...rest } = e.data;
+        assert.match(id, /^l-/);
+        return { ...rest, refs: e.refs };
+      };
+      const free = await kit(setup);
+      free.agent.send(words, o);
+      await idleAtOnce(free);
+      const k = await working(setup);
+      k.agent.send(words, o);
+      await pause();
+      await nextPage(k);
+      assert.equal((await eventsIn(k, ['msg.user'])).length, 2, `${setup}, ${what}: written once`);
+      assert.deepEqual(await line(k), await line(free), `${setup}, ${what}`);
+      if (o.handover) assert.ok((await eventsIn(k, ['wake'])).some((e) => e.data.half !== 'koe' && e.data.handover === 'h-2'), `${setup}, ${what}: her turn carries the hand-over, so its Undo covers what she does with it`);
+      assert.deepEqual(await heldIn(k), []);
+    }
+  }
+});
+
+test('with nothing else owed no restart is told: the line is the turn; and what an open cut or the page left owed is told as before, beside it', async (t) => {
+  useClock(t);
+  const k = await kit(ONE, { kit: { ready: new Promise(() => {}) } });
+  k.agent.send('Q2 And the museum?');
+  await pause();
+  await nextPage(k);
+  assert.deepEqual((await eventsIn(k, ['wake'])).map((e) => e.data.reasons.map((/** @type {any} */ r) => r.kind)), [['user']]);
+  assert.equal(k.asked[0].woke, 'the user wrote');
+  const w = await working(ONE);
+  w.agent.send('Q2 And the museum?');
+  await pause();
+  await nextPage(w);
+  assert.deepEqual((await eventsIn(w, ['wake'])).map((e) => e.data.reasons.map((/** @type {any} */ r) => r.kind)), [['user'], ['user', 'restart']], 'one turn takes both');
+  assert.deepEqual(w.asked.map((/** @type {any} */ x) => x.lines), [['Q1', 'Q2']], 'in one request');
+});
+
+test('each way a line is taken settles it: nothing is left for the next page', async (t) => {
+  useClock(t);
+  /** @type {[string, string, (k: any) => Promise<unknown>][]} */
+  const ways = [
+    ['it joins her turn', ONE, async (k) => { k.agent.send('Q1 a?'); await until(() => k.asked.length === 1); k.agent.send('Q2 b?'); }],
+    ['typed into her question', ONE, async (k) => { asks(k); k.agent.send('Q1 a?'); await until(() => k.agent.kokoro.pendingId); k.agent.send('Q2 b?', { typed: true }); }],
+    ['words and a photo into her question', ONE, async (k) => { asks(k); k.agent.send('Q1 a?'); await until(() => k.agent.kokoro.pendingId); k.agent.send('Q2 b?', { photos: [{ path: PHOTO }] }); }],
+    ['a photo alone into her question', ONE, async (k) => { asks(k); k.agent.send('Q1 a?'); await until(() => k.agent.kokoro.pendingId); k.agent.send('', { photos: [{ path: PHOTO }] }); }],
+    ['a tap that came before her question is its answer', ONE, async (k) => { asks(k); k.at.hang = () => pause(300).then(() => false); k.agent.send('Q1 a?'); await until(() => k.asked.length === 1); k.agent.send('Yes', { chose: true }); }],
+    ["typed into Koe's wait", ALOUD, async (k) => { waits(k); k.agent.send('Q1 a?'); await until(() => k.agent.koe.waiting); k.agent.send('Q2 b?'); }],
+    ["typed into annai's card", ONE, async (k) => {
+      const said = k.agent.kokoro.confirm({ id: 'c1', wake: 'w-1' }, { question: 'Open Kyoto?', options: ['Open', 'Not now'] });
+      await until(() => k.agent.kokoro.cardWaits);
+      k.agent.send('Q2 b?');
+      await said;
+    }],
+    ['stopped while she gathers', ONE, async (k) => { k.agent.typing(true); k.agent.send('Q2 b?'); await pause(); k.agent.stop(); k.agent.typing(false); }],
+    ['Start fresh drops what waits', ONE, async (k) => { k.at.hang = () => true; k.agent.send('Q1 a?'); await until(() => k.asked.length === 1); k.agent.send('Q2 b?'); await pause(); k.at.hang = () => false; await k.agent.startFresh(); }],
+    ['another conversation opens', ONE, async (k) => { k.at.hang = () => true; k.agent.send('Q1 a?'); await until(() => k.asked.length === 1); k.agent.send('Q2 b?'); await pause(); await k.agent.open(k.other); }],
+    ['Koe busy, then free', TWO, async (k) => { k.at.hang = () => pause(300).then(() => false); k.agent.send('Q1 a?'); await pause(100); k.agent.send('Q2 b?'); }],
+  ];
+  for (const [what, setup, way] of ways) {
+    const k = await kit(setup);
+    k.other = await createTrip(k.ws, { title: 'Kyoto' });
+    await way(k);
+    await idleAtOnce(k, 1e6);
+    const own = await eventsIn(k, ['msg.held', 'msg.user']);
+    assert.ok(own.some((e) => e.type === 'msg.held'), `${what}: held`);
+    assert.deepEqual(await heldIn(k), [], what);
+    // One msg.user for each line held, but words with a photo typed into her question, whose photo follows as a line of its own.
+    assert.equal(own.filter((e) => e.type === 'msg.user').length, new Set(own.filter((e) => e.type === 'msg.held').map((e) => e.data.line)).size, what);
+  }
+});
+/** Her first reply asks a question. @param {any} k */
+function asks(k) {
+  k.at.reply = (/** @type {string} */ half, /** @type {any} */ has) => (half === 'kokoro' && !has.calls.includes('ask ') ? { calls: [{ name: 'ask', input: { question: 'Which?', options: ['Yes', 'No'] } }] } : null);
+}
+/** Koe passes the first line on and waits for Kokoro, who never answers it. @param {any} k */
+function waits(k) {
+  k.at.reply = (/** @type {string} */ half, /** @type {any} */ has) => (half === 'koe' && !has.calls.includes('wait ') ? { calls: [speak('One moment.'), { name: 'tell_kokoro', input: { text: 'ask Q1' } }, { name: 'wait', input: { seconds: 30 } }] } : null);
+  k.at.hang = (/** @type {string} */ half, /** @type {any} */ has) => half === 'kokoro' && !has.lines.includes('Q2');
+}
+
+test('a line for a conversation no longer open is held and written there, and a page that died before it was written leaves it to that one\'s next open', async (t) => {
+  useClock(t);
+  const k = await kit(ONE);
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+  k.agent.send('Q2 And there?', { scope: kyoto });
+  await idleAtOnce(k);
+  assert.deepEqual([await counts(k, 2, kyoto), await heldIn(k, kyoto)], [{ written: 1, answered: 0 }, []]);
+  const w = await kit(ONE, { kit: { ready: new Promise(() => {}) } });
+  const there = await createTrip(w.ws, { title: 'Kyoto' });
+  w.agent.send('Q2 And there?', { scope: there });
+  await pause();
+  await nextPage(w);
+  assert.deepEqual([await counts(w, 2), await heldIn(w, there)], [{ written: 0, answered: 0 }, ['Q2 And there?']], 'not in the one that opened');
+  await w.agent.open(there);
+  await idleAtOnce(w, 1e6);
+  assert.deepEqual([await counts(w, 2, there), await heldIn(w, there)], [ONCE, []]);
+});
+
+test('the page that holds a line keeps it to itself: opening its conversation again, twice in a row or by way of another, sends it once', async (t) => {
+  useClock(t);
+  const k = await working(ONE);
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+  k.agent.send('Q2 And the museum?');
+  await pause();
+  k.at.hang = () => false;
+  await k.agent.open(k.trip);
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual([await counts(k, 1), await counts(k, 2)], [ONCE, ONCE], 'the page that holds it');
+  for (const again of [(/** @type {any} */ a) => [a.open(k.trip)], (/** @type {any} */ a) => [a.open(kyoto), a.open(k.trip)]]) {
+    const w = await working(ONE);
+    w.agent.send('Q2 And the museum?');
+    await pause();
+    await nextPage(w, { idle: false, open: (a) => a.open(w.trip) });
+    await Promise.all(again(w.agent).map((x) => x.catch(() => {})));
+    await w.agent.open(w.trip);
+    await idleAtOnce(w, 1e6);
+    assert.deepEqual([await counts(w, 1), await counts(w, 2)], [ONCE, ONCE], 'the next page');
+  }
+});
+
+test('a phone that refuses the held copy: the line goes on as it did, with no card; one that refuses the line itself gives the words back, and no later page sends them', async (t) => {
+  useClock(t);
+  for (const setup of [ONE, TWO]) {
+    const k = await kit(setup);
+    const store = refusing(k);
+    store.full((/** @type {any} */ ev) => ev.type === 'msg.held');
+    k.agent.send('Q2 And the museum?', { typed: true });
+    await idleAtOnce(k);
+    assert.deepEqual([await counts(k, 2), store.back, k.notices, store.tried.length], [ONCE, [], [], 1], setup);
+    const w = await kit(setup);
+    const full = refusing(w);
+    full.full('lines');
+    w.agent.send('Q2 And the museum?', { typed: true });
+    await idleAtOnce(w);
+    assert.deepEqual(full.back.map((x) => x.words), ['Q2 And the museum?'], `${setup}: back in the box, once`);
+    assert.deepEqual(await heldIn(w), [], `${setup}: theirs to send again`);
+    full.full(null);
+    w.agent.send('Q2 And the museum?', { typed: true });
+    await idleAtOnce(w);
+    await nextPage(w);
+    assert.deepEqual([await counts(w, 2), w.asked.length], [ONCE, 0], setup);
+  }
+});
+
+test('a tap or a photo whose line the phone refused has no box to go back to: the next page brings it', async (t) => {
+  useClock(t);
+  const k = await kit(ONE);
+  const store = refusing(k);
+  store.full('lines');
+  k.agent.send('Q2 Yes?', { chose: true });
+  await idleAtOnce(k);
+  assert.deepEqual([await counts(k, 2), store.back, k.notices.length], [{ written: 0, answered: 0 }, [], 1], 'told, as before');
+  store.full(null);
+  await nextPage(k);
+  assert.deepEqual(await counts(k, 2), ONCE);
+});
+
+test('a line sent in the instant between her reply\'s record and its taking moves nothing: her transcript is what the log reads as', async (t) => {
+  useClock(t);
+  for (const setup of [ONE, TWO]) {
+    const k = await kit(setup);
+    const real = k.store.tx.bind(k.store);
+    let sent = false;
+    k.store.tx = (/** @type {any} */ stores, /** @type {any} */ mode, /** @type {any} */ fn) => {
+      let hers = false;
+      return real(stores, mode, (/** @type {any} */ x) => fn({ ...x, appendEvent: (/** @type {string} */ scope, /** @type {any} */ ev) => { hers ||= ev.type === 'model.turn' && ev.data.tag === 'conversation'; return x.appendEvent(scope, ev); } })).then((/** @type {any} */ r) => {
+        if (hers && !sent) {
+          sent = true;
+          (k.agent.kokoro).send('Q2 And the museum?');
+        }
+        return r;
+      });
+    };
+    k.agent.send('Q1 Is Nepenthe open?');
+    await idleAtOnce(k, 1e6);
+    assert.ok(sent);
+    assert.deepEqual([await counts(k, 1), await counts(k, 2)], [ONCE, ONCE], setup);
+    const half = k.agent.kokoro;
+    assert.deepEqual(half.transcript.messages, (await Transcript.load(k.store, k.trip, { half: half.transcript.half })).messages, setup);
+  }
+});
+
+test('a line her requests never change for: with no page dying they are what they were, and the conversation shows the same lines in the same order', async (t) => {
+  useClock(t);
+  // Joined mid-turn: after her reply's result, and labelled as before.
+  const k = await kit(ONE, { hang: () => pause(300).then(() => false), reply: (_half, has) => (has.calls ? null : { calls: [{ name: 'list', input: { path: '/trip/' } }] }) });
+  k.agent.send('Q1 a?');
+  await until(() => k.asked.length === 1);
+  k.agent.send('Q2 b?');
+  await idleAtOnce(k, 1e6);
+  const user = k.agent.kokoro.transcript.messages.filter((/** @type {any} */ m) => m.role === 'user').map((/** @type {any} */ m) => m.parts.map((/** @type {any} */ p) => (p.type === 'text' ? p.text : p.type)));
+  assert.deepEqual(user, [['Q1 a?'], ['tool_result', '[meanwhile, the user wrote] Q2 b?'], ['tool_result', 'tool_result']]);
+  assert.deepEqual((await eventsIn(k, ['msg.user', 'tool.call', 'out.speak'])).map((e) => e.data.text ?? e.data.name), ['Q1 a?', 'list', 'Q2 b?', 'speak', 'A1 A2', 'sleep']);
+});
