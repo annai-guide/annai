@@ -67,6 +67,8 @@ const NOTE = '<from_kokoro';
 /* en */ const UNANSWERED = `[annai] ${escapeTags(JSON.stringify('Nothing you did reached the user after what they said last: answer them aloud.'))}`;
 /** Tools that pass a note on to the user, as words do, or settle it as passed on. */
 const REACH = ['show', 'ask', 'already_told'];
+/** annai's answer to an already_told called for the user's own words, with no note of Kokoro's in flight: it settles nothing and answers nobody (#tool). */
+/* en */ const NO_NOTE = 'There is no new note. If the user just asked you something, say the answer now, even if you have just said it.';
 /** Tools that did what they asked for: it is not asked of the session after a drop, which would do it twice. The others only look. */
 const DID = ['tell_kokoro', 'show', 'ask', 'write', 'edit', 'patch', 'watch_cancel'];
 /**
@@ -2037,7 +2039,11 @@ export class LiveKoe {
     const asked = t.before ? [] : this.#notes.filter((n) => this.#has(n) && n.theirs); // what it does when done: theirs, all she has as she makes it, and nothing that went in after its turn began
     const work = new AbortController();
     t.tools = true;
-    if (!REACH.includes(e.name) && !SILENT.includes(e.name)) {
+    // Her already_told for the user's own words (real Gemini, 2026-12-22: a question asked again, an okay after a note): she is told so at once and judges once more. What she then says, or doesn't, is her
+    // answer: nothing is asked after SILENT_S, where a second silence would close the session and rest the model.
+    const noNote = e.name === 'already_told' && !flight.length && !t.before && this.#due?.text === null; // before: her call is for what came before their words
+    const silent = SILENT.includes(e.name) && !noNote;
+    if (!silent) {
       t.goesOn = true;
       for (const n of this.#notes) n.answered = false; // "Let me check.": her answer is what she says after it
       Object.assign(work, { s }); // a look-up: while it runs, nothing she says answers what the session has (#on)
@@ -2066,8 +2072,8 @@ export class LiveKoe {
         this.#answered(false); // a card or question answers what was heard
         if (this.#due?.strict && !t.before) this.#answer(undefined); // in a turn begun before the input, it answers nothing (#answers)
       } else if (e.name === 'tell_kokoro' && !out.isError) this.#answered(false); // asking Kokoro about it answers the user too: they are in it
-      const silent = SILENT.includes(e.name);
-      s.answer(e.id, e.name, theirs(out.content), { silent });
+      s.answer(e.id, e.name, noNote ? NO_NOTE : theirs(out.content), { silent });
+      if (noNote) this.#answer(undefined);
       if (this.#t === t) { // a turn whose call is answered is over once all made (#endNow); its turnComplete may never come
         // A call alone, answered silently, is all of her turn: it ends here, and what she says next is a turn of its own. The finally settles it with its own `first`;
         // the provider's end, when it comes, is swallowed (#endedEarly), and if it never does the 8-second rule still covers a note.

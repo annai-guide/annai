@@ -368,7 +368,8 @@ test('a typed line is answered by sound with no word, and her end never comes: t
 // Her sound waits for her first word, so it alone ends no wait until her turn does: the wait must be there to keep when the words turn out made up. A turn of sound alone (real: "Mm-hm.", 3 of 48 turns had no
 // transcript) still answers as it ends, as before: the ask again is not taken as failed.
 test('asked again after calls alone, she answers with sound and no words: the wait ends with her turn, and the session stays (a pin)', async () => {
-  const { k, release } = await kit([{ heard: 'Thanks!', tool: { name: 'already_told', args: {} } }, { audio: tone(0.4) }]);
+  const { k, release } = await kit([{ heard: 'Thanks!', tool: { name: 'tell_kokoro', args: { text: 'Thanks!' } } }, { audio: tone(0.4) }], NOTHING);
+  release(); // Kokoro has nothing for her
   try {
     k.agent.tap();
     await until(() => k.agent.live.listening, 5000);
