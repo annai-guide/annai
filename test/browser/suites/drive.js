@@ -145,6 +145,62 @@ export default function (test, assert) {
     screen.remove();
   });
 
+  /** Kokoro's card, Koe's words, and what the user says, as the log keeps them. */
+  const LUNCH = { type: 'out.show', actor: 'shiori', data: { id: 'c1', half: 'kokoro', card: { title: 'Lunch near the pier', choice: ['Soba', 'Tempura'] } } };
+  /** @param {string} text @returns {any} */
+  const words = (text) => ({ type: 'out.speak', actor: 'shiori', data: { id: `s-${text}`, half: 'koe', voice: true }, texts: [['text', text]] });
+  const theirs = (/** @type {string} */ text, more = {}) => ({ type: 'heard', actor: 'user', data: { id: `h-${text}`, source: 'live', text, ...more } });
+
+  test("with voice on, Kokoro's card stays on Driving with its buttons, and what Koe says about it goes under it; what she says after the user's next line, or a reminder, takes their place", async () => {
+    const { ctx, agent, store, trip, release } = await kit();
+    release();
+    const screen = await renderDrive(ctx);
+    document.body.append(screen);
+    const latest = /** @type {HTMLElement} */ (screen.querySelector('.drive-latest'));
+    const has = (/** @type {string} */ x) => (latest.textContent ?? '').includes(x);
+    const tell = async (/** @type {any} */ e) => agent.emit(await record(store, trip, e));
+    await until(() => has('Lunch at Nepenthe'), 'the read card shown');
+    await tell(LUNCH);
+    await until(() => has('Lunch near the pier'), 'the card shown');
+    assert.ok(!has('Nepenthe'), 'in place of the reminder');
+    await tell(words('Soba or tempura?'));
+    await until(() => has('Soba or tempura?'), 'her words shown');
+    assert.ok([...latest.querySelectorAll('button')].some((b) => b.textContent === 'Tempura'), `the card's buttons stay: ${latest.textContent}`);
+    await tell(theirs('la la la', { dismissed: true })); // the radio is no line of theirs
+    await tell(words('Both are open.'));
+    await until(() => has('Both are open.'), 'her next words shown');
+    assert.ok(has('Lunch near the pier') && !has('Soba or tempura?'), `the card, and only her latest words: ${latest.textContent}`);
+    await tell(theirs('The second one.'));
+    await new Promise((done) => setTimeout(done, 100));
+    assert.ok(has('Lunch near the pier'), 'it stands while she has said nothing since');
+    await tell(words('Tempura it is.'));
+    await until(() => has('Tempura it is.'), 'her answer shown');
+    assert.ok(!has('Lunch near the pier'), String(latest.textContent));
+    await tell(LUNCH);
+    await until(() => has('Lunch near the pier'), 'the card shown again');
+    await tell({ type: 'reminder', actor: 'system', data: { watch: 'plan:dinner:leave', text: 'Leave now: Dinner at Big Sur Bakery.' } });
+    await until(() => has('Dinner'), 'the reminder shown');
+    assert.ok(!has('Lunch near the pier'), 'a reminder takes its place');
+    screen.remove();
+  });
+
+  test('Driving opened after Koe said a word about a card shows the card with the words; after a line of the user\'s between them, the words alone', async () => {
+    for (const between of [false, true]) {
+      const { ctx, store, trip, release } = await kit();
+      release();
+      await record(store, trip, LUNCH);
+      if (between) await record(store, trip, theirs('The second one.'));
+      await record(store, trip, theirs('la la la', { dismissed: true }));
+      await record(store, trip, words('Tempura it is.'));
+      const screen = await renderDrive(ctx);
+      document.body.append(screen);
+      const latest = /** @type {HTMLElement} */ (screen.querySelector('.drive-latest'));
+      await until(() => (latest.textContent ?? '').includes('Tempura it is.'), 'her words shown');
+      assert.equal((latest.textContent ?? '').includes('Lunch near the pier'), !between, String(latest.textContent));
+      screen.remove();
+    }
+  });
+
   test('Driving left, it stops listening at the next card, and draws nothing more', async () => {
     const { ctx, agent, store, trip, release } = await kit();
     release();

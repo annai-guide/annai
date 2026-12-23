@@ -74,7 +74,7 @@ import { thrownWords } from '../errors.js';
  *   urgent: a trigger with an urgent watch, said at once in a live voice session (drive-test design §7);
  *   fleeting: her add-on at an item's end (part 2, §3.2), now or never: Kokoro's alone, in view, nothing in its way, else let go (Halves.wake, enqueue,
  *   admit, #keepIn, away); no open takes it up (its record says so);
- *   call: the call of Kokoro's a gated note stands for (its show or ask); seq: a note's entry in the conversation;
+ *   call: the call of Kokoro's a gated note stands for (its speak or ask); seq: a note's entry in the conversation;
  *   forUser: Kokoro's exact words for the user with its note (tell_koe's for_user), all annai ever shows of it (§7.1); retold: the note, never passed on, went to Koe's next turn again
  * @typedef {'sleeping' | 'opening' | 'thinking' | 'speaking' | 'listening' | 'ignoring' | 'hearing' | 'waiting' | 'away' | 'offline'} StateName
  *   opening: a live session the user's tap opens, or its microphone, is getting ready: awake, no glow, until she can hear
@@ -383,11 +383,11 @@ export const capped = (x, n) => (x.length > n ? `${x.slice(0, n - 1)}…` : x);
 const PARTS = ['title', 'text', 'place', 'links', 'booking', 'image', 'choice'];
 
 /**
- * A card as show takes it (spec §7.1, §16.4), Shiori's own or Kokoro's that annai shows itself: refused if a plugin's kind of card isn't
+ * A card as show takes it (spec §7.1, §16.4): refused if a plugin's kind of card isn't
  * running, its data isn't valid, or it shows nothing. Parts that don't qualify are left out; longer texts are cut.
  * @param {any} card @param {import('../registry.js').Registry} registry @returns {{ card: any } | { error: string }}
  */
-export function checkCard(card, registry) {
+function checkCard(card, registry) {
   /* en */
   if (!card || typeof card !== 'object' || Array.isArray(card)) return { error: 'Error: show needs a card.' };
   if (card.type !== undefined) {
@@ -2445,6 +2445,9 @@ export class Agent {
     return this.#serially(() => this.#write(ev));
   }
 
+  /** Kokoro while Koe talks for her. */
+  get #behindKoe() { return ['text', 'live'].includes(String(this.#half.koe?.())); }
+
   /** #log's write, in the lock. @param {Parameters<typeof record>[2]} ev */
   async #write(ev) {
     const stored = await record(this.store, this.scope, { now: this.#stamp(this.scope), ...this.#marked(ev) });
@@ -2457,8 +2460,8 @@ export class Agent {
     // annai's own card (confirm) is annai's, not her words: it neither answers the user nor settles what she owes them (reaches).
     if (reaches(ev)) {
       this.#reached++;
-      // A grounded card is her words where she talks directly (voice off), as a speak is; else Koe still says them beside it.
-      if (ev.type !== 'grounded' || this.#half.koe?.() === 'direct') this.#facts.spoke = true;
+      // A grounded card is her words where she talks directly (voice off), as a speak is; else Koe still says them beside it, as it does a word about a card of hers.
+      if (ev.type === 'grounded' ? this.#half.koe?.() === 'direct' : ev.type !== 'out.show' || !this.#behindKoe) this.#facts.spoke = true;
     }
     this.#emit('event', stored);
     await this.#half.logged?.(stored, r);
@@ -3103,7 +3106,9 @@ export class Agent {
         break;
       }
       const sleeping = calls.some((/** @type {any} */ c) => c.name === 'sleep');
-      const ordered = [...calls.filter((/** @type {any} */ c) => c.name !== 'sleep'), ...calls.filter((/** @type {any} */ c) => c.name === 'sleep')];
+      // Sleep last; behind a Koe who talks, her cards first: a note beside one finds it on the screen (Halves' #cards), else Koe put its question up again herself (real Gemini 3.8 Live).
+      const place = (/** @type {any} */ c) => (c.name === 'sleep' ? 2 : c.name === 'show' && this.#behindKoe ? 0 : 1);
+      const ordered = [...calls].sort((a, b) => place(a) - place(b));
       let stop = false;
       let endTurn = false;
       /** A call of this reply failed: its sleep doesn't end the turn (AWAKE_MAX a turn), so she reads the error and has another step. */

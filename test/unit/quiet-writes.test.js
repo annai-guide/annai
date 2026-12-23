@@ -309,18 +309,21 @@ for (const full of [false, true]) {
   });
 }
 
-// halves.js #leftUnsaid: Kokoro's card that Koe · Classic still owed, shown in the conversation left as another opens.
+/** Kokoro's own question while Koe talks, as the gate gives it to Koe. */
+const TABLE = { name: 'ask', input: { question: 'Book a table?', options: ['Yes', 'No'] } };
+
+// halves.js #leftUnsaid: Kokoro's words for the user that Koe · Classic still owed, shown in the conversation left as another opens.
 for (const full of [false, true]) {
-  test(`opening another conversation while Koe owes Kokoro's card and a note after it: ${full ? 'the card refused: one card says so, the note after it still shown in the one left' : 'both shown in the one left, no card'}`, async (t) => {
+  test(`opening another conversation while Koe owes two of Kokoro's notes: ${full ? 'the first one\'s entry refused: one card says so, the note after it still shown in the one left' : 'both shown in the one left, no card'}`, async (t) => {
     useClock(t);
     /** @type {() => void} */
     let release = () => {};
     const go = new Promise((r) => { release = () => r(undefined); });
     let koeCalls = 0;
-    const card = { title: 'Fuel', text: 'Open until ten tonight.' };
+    const FUEL = 'Fuel is open until ten tonight.';
     const KOE = { rules: [
       { match: 'the user wrote', reply: { toolCalls: [{ name: 'speak', input: { text: 'Let me look.' } }, { name: 'tell_kokoro', input: { text: 'Where is fuel?' } }, { name: 'wait', input: { seconds: 60 } }] } },
-      { match: '.', reply: calls(['show', { card }]) },
+      { match: '.', reply: calls(['speak', { text: FUEL }]) },
     ] };
     // Koe's call that holds the note is held while the other conversation opens.
     const k = await agentKit([[sleep, sleep, sleep]], { voice: {}, koe: { type: KOE }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await go; } });
@@ -328,22 +331,20 @@ for (const full of [false, true]) {
     const store = refusing(k);
     k.agent.send('Where is fuel?');
     await until(() => k.agent.koe.waiting);
-    await k.agent.channel.send('kokoro', 'Kokoro wants to show: Fuel: Open until ten tonight.', 'append', 'gated:show', undefined, { name: 'show', input: { card } }, '');
+    await k.agent.channel.send('kokoro', `Say: ${FUEL}`, 'append', 'tool', undefined, undefined, FUEL);
     await k.agent.channel.send('kokoro', 'Say: The pump takes cards.', 'append', 'tool', undefined, undefined, 'The pump takes cards.'); // a note after it, with words for the user
     await until(() => koeCalls === 2 && !k.agent.kokoro.busy);
     const left = k.trip;
     const other = await createTrip(k.ws, { title: 'Carmel' });
-    if (full) store.full((ev) => ev.type === 'out.show');
+    if (full) store.full((ev) => ev.type === 'reminder' && ev.data?.text === FUEL);
     await k.agent.open(other);
     release();
     await idleAtOnce(k);
-    await toldOnce(cards, full ? 1 : 0, 'the card shown in the conversation left');
-    const shows = await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(left, { types: ['out.show'] }));
-    assert.equal(shows.length, full ? 0 : 1);
-    // The refused card is gone, said; the note after it is still shown, and its reminder written, in the conversation left and not in the one opened.
-    assert.deepEqual(cards.filter((n) => n.title === "Shiori's answer").map((n) => n.body), ['The pump takes cards.']);
+    await toldOnce(cards, full ? 1 : 0, "the first one's entry in the conversation left");
+    // Both are shown, and the note after the refused entry has its own, in the conversation left and not in the one opened.
+    assert.deepEqual(cards.filter((n) => n.title === "Shiori's answer").map((n) => n.body), [FUEL, 'The pump takes cards.']);
     const reminders = (/** @type {string} */ scope) => k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(scope, { types: ['reminder'] }));
-    assert.deepEqual((await reminders(left)).map((/** @type {any} */ e) => e.data.text), ['The pump takes cards.'], 'in the conversation left');
+    assert.deepEqual((await reminders(left)).map((/** @type {any} */ e) => e.data.text), [...(full ? [] : [FUEL]), 'The pump takes cards.'], 'in the conversation left');
     assert.equal((await reminders(other)).length, 0, 'and not in the one opened');
   });
 }
@@ -495,10 +496,9 @@ test("a live session's Trace records refused (a turn taken as let go, her reply'
   }
 });
 
-// halves.js #route for #backstop (the session's unsaid): Kokoro's gated card a live Koe never showed, shown by annai.
+// halves.js #route for #backstop (the session's unsaid): Kokoro's gated question a live Koe never asked, shown by annai.
 for (const full of [false, true]) {
-  test(`a live Koe silent on Kokoro's gated card: annai shows the card, ${full ? 'refused: one card says so' : 'with room: no card'}`, async () => {
-    const card = { title: 'Nepenthe', text: 'Open 11:30–22:00 today.' };
+  test(`a live Koe silent on Kokoro's gated question: annai shows it, ${full ? 'refused: one card says so' : 'with room: no card'}`, async () => {
     const k = await liveKit([{ said: 'Let me check.', audio: tone(0.2) }, {}]);
     try {
       const cards = raw(k);
@@ -506,23 +506,23 @@ for (const full of [false, true]) {
       k.agent.send('Is Nepenthe open tonight?');
       await soon(async () => (await k.events(['out.speak'])).length === 1);
       await idleAtOnce(k);
-      if (full) store.full((ev) => ev.type === 'out.show');
-      await k.agent.channel.send('kokoro', 'Kokoro wants to show: Nepenthe: Open 11:30–22:00 today.', 'append', 'gated:show', undefined, { name: 'show', input: { card } }, '');
+      if (full) store.full((ev) => ev.type === 'out.ask');
+      await k.agent.channel.send('kokoro', 'Kokoro wants to ask: Book a table?', 'append', 'gated:ask', undefined, TABLE, '');
       if (full) await soon(async () => told(cards).length > 0, 10_000);
-      else await soon(async () => (await k.events(['out.show'])).length === 1);
+      else await soon(async () => (await k.events(['out.ask'])).length === 1);
       await idleAtOnce(k);
-      await toldOnce(cards, full ? 1 : 0, 'the card annai shows');
-      assert.equal((await k.events(['out.show'])).length, full ? 0 : 1);
+      await toldOnce(cards, full ? 1 : 0, 'the question annai shows');
+      assert.equal((await k.events(['out.ask'])).length, full ? 0 : 1);
     } finally {
       await k.done();
     }
   });
 }
 
-// halves.js #live, a note no live session takes while Koe's way stays live (today's spend reached): annai shows Kokoro's card itself (#backstop), and a card refused
+// halves.js #live, a note no live session takes while Koe's way stays live (today's spend reached): annai shows Kokoro's question itself (#backstop), and one refused
 // is told there.
 for (const full of [false, true]) {
-  test(`Kokoro's gated card to a live Koe when today's spend is reached and Koe stays live: annai shows it, ${full ? 'refused: one card says so' : 'with room: no card'}`, async () => {
+  test(`Kokoro's gated question to a live Koe when today's spend is reached and Koe stays live: annai shows it, ${full ? 'refused: one card says so' : 'with room: no card'}`, async () => {
     const usage = { promptTokenCount: 1_000_000, responseTokenCount: 0, promptTokensDetails: [{ modality: 'TEXT', tokenCount: 1_000_000 }] };
     const k = await liveKit([{ said: 'Sure.', audio: tone(0.1), usage }]);
     try {
@@ -530,17 +530,16 @@ for (const full of [false, true]) {
       k.agent.send('Hi');
       await soon(async () => (await k.events(['live.session'])).some((/** @type {any} */ e) => e.data.state === 'closed'));
       await idleAtOnce(k);
-      const card = { title: 'Nepenthe', text: 'Open 11:30–22:00 today.' };
       const cards = raw(k);
       const store = refusing(k);
-      if (full) store.full((ev) => ev.type === 'out.show');
-      await k.agent.channel.send('kokoro', 'Kokoro wants to show: Nepenthe: Open 11:30–22:00 today.', 'append', 'gated:show', undefined, { name: 'show', input: { card } }, '');
+      if (full) store.full((ev) => ev.type === 'out.ask');
+      await k.agent.channel.send('kokoro', 'Kokoro wants to ask: Book a table?', 'append', 'gated:ask', undefined, TABLE, '');
       if (full) await soon(async () => told(cards).length > 0, 10_000);
-      else await soon(async () => (await k.events(['out.show'])).length === 1, 10_000);
+      else await soon(async () => (await k.events(['out.ask'])).length === 1, 10_000);
       await idleAtOnce(k);
       assert.equal(k.agent.koeState, 'live', 'Koe stays live: no session could open, none failed');
-      await toldOnce(cards, full ? 1 : 0, 'the card annai shows');
-      assert.equal((await k.events(['out.show'])).length, full ? 0 : 1);
+      await toldOnce(cards, full ? 1 : 0, 'the question annai shows');
+      assert.equal((await k.events(['out.ask'])).length, full ? 0 : 1);
     } finally {
       await k.done();
     }
@@ -671,22 +670,21 @@ test("Kokoro's block that a live session opened, refused: nothing of its own", a
 
 // halves.js #handOn's route: Kokoro's note for the user a closing session never passed on, with Koe still live and no session: annai shows it (#backstop).
 for (const full of [false, true]) {
-  test(`Kokoro's gated card and a note after it, a closing session hands on, shown by annai: ${full ? 'the card refused, one card says so, the note still shown' : 'with room, shown, no card'}`, async () => {
-    const card = { title: 'Nepenthe', text: 'Open 11:30–22:00 today.' };
+  test(`Kokoro's gated question and a note after it, a closing session hands on, shown by annai: ${full ? 'the question refused, one card says so, the note still shown' : 'with room, shown, no card'}`, async () => {
     const k = await liveKit([]);
     try {
       const cards = raw(k);
       const store = refusing(k);
-      if (full) store.full((ev) => ev.type === 'out.show');
-      const note = { kind: 'note', logged: true, from: 'kokoro', note: 'Kokoro wants to show: Nepenthe: Open 11:30–22:00 today.', mode: 'append', why: 'gated:show', call: { name: 'show', input: { card } }, text: 'a note from Kokoro' };
+      if (full) store.full((ev) => ev.type === 'out.ask');
+      const note = { kind: 'note', logged: true, from: 'kokoro', note: 'Kokoro wants to ask: Book a table?', mode: 'append', why: 'gated:ask', call: TABLE, text: 'a note from Kokoro' };
       const words = { kind: 'note', logged: true, from: 'kokoro', note: 'Say: Nepenthe takes cards.', mode: 'append', why: 'tool', forUser: 'Nepenthe takes cards.', text: 'a note from Kokoro' };
       k.agent.live.c.owed([note, words]); // a session that held them, closing
       if (full) await soon(async () => told(cards).length > 0, 10_000);
-      else await soon(async () => (await k.events(['out.show'])).length === 1, 10_000);
+      else await soon(async () => (await k.events(['out.ask'])).length === 1, 10_000);
       await idleAtOnce(k);
-      await toldOnce(cards, full ? 1 : 0, 'the card handed on');
-      assert.equal((await k.events(['out.show'])).length, full ? 0 : 1);
-      // The refused card is gone, said; the note after it is still shown.
+      await toldOnce(cards, full ? 1 : 0, 'the question handed on');
+      assert.equal((await k.events(['out.ask'])).length, full ? 0 : 1);
+      // The refused question is gone, said; the note after it is still shown.
       assert.deepEqual(cards.filter((n) => n.title === "Shiori's answer").map((n) => n.body), ['Nepenthe takes cards.']);
     } finally {
       await k.done();
@@ -696,11 +694,10 @@ for (const full of [false, true]) {
 
 // halves.js's "unshown" records (#unshown): a line for the Trace alone when annai had nothing to show of Kokoro's, so refused it shows no card, as a live session's
 // Trace records show none. Here what a closing session hands on (#backstop, #present): a note with no words for the user, already retold once; a gated speak with no
-// words; a gated card or question too broken to show, with no words to give instead.
+// words; a gated question too broken to show, with no words to give instead.
 for (const [what, note, said] of /** @type {[string, any, RegExp][]} */ ([
   ["a note of Kokoro's with no words for the user, retold once,", { note: 'Say: it is nothing.', why: 'tool', retold: true, forUser: '' }, /note wasn't passed on/],
   ["Kokoro's gated speak with no words", { note: '', why: 'gated:speak', call: { name: 'speak', input: { text: '' } } }, /speak wasn't shown/],
-  ["Kokoro's gated card too broken to show, with no words,", { note: '', why: 'gated:show', call: { name: 'show', input: { card: {} } } }, /card wasn't shown: annai couldn't show it/],
   ["Kokoro's gated question too broken to show, with no words,", { note: '', why: 'gated:ask', call: { name: 'ask', input: { options: [] } } }, /question wasn't shown: annai couldn't show it/],
 ])) {
   for (const full of [false, true]) {
@@ -768,19 +765,19 @@ for (const full of [false, true]) {
 }
 
 // The same hand-on when the store refuses reads (Chromium at no byte free): Koe's way can't be read again, so none of the notes is shown, and a card says so.
-test("Kokoro's gated card a closing session hands on, the store refusing reads: a card says so (the note isn't shown)", async () => {
+test("Kokoro's gated question a closing session hands on, the store refusing reads: a card says so (the note isn't shown)", async () => {
   const k = await liveKit([]);
   try {
     const cards = raw(k);
     const store = refusing(k);
     store.full('reads');
-    const note = { kind: 'note', logged: true, from: 'kokoro', note: 'Kokoro wants to show: Nepenthe: Open 11:30–22:00 today.', mode: 'append', why: 'gated:show', call: { name: 'show', input: { card: { title: 'Nepenthe', text: 'Open 11:30–22:00 today.' } } }, text: 'a note from Kokoro' };
+    const note = { kind: 'note', logged: true, from: 'kokoro', note: 'Kokoro wants to ask: Book a table?', mode: 'append', why: 'gated:ask', call: TABLE, text: 'a note from Kokoro' };
     k.agent.live.c.owed([note]);
     await soon(async () => told(cards).length > 0, 10_000);
     await idleAtOnce(k);
     store.full(null);
     await toldOnce(cards, 1, 'the hand-on', { read: true });
-    assert.equal((await k.events(['out.show'])).length, 0, 'nothing was shown');
+    assert.equal((await k.events(['out.ask'])).length, 0, 'nothing was shown');
   } finally {
     await k.done();
   }

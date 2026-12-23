@@ -15,6 +15,8 @@ import { nowOf, todayOf, driveBack, drivingTrip, askIn } from '../today.js';
 
 /** What Driving shows as Shiori's latest card: her card or words, or a reminder annai showed. */
 const CARDS = ['out.show', 'out.speak', 'reminder'];
+/** The user's next line: what she says after it is no longer about the card before it. @param {any} e */
+const isTheirs = (e) => (e.type === 'msg.user' || e.type === 'heard') && !e.data?.dismissed;
 
 /** Big quick-ask buttons (spec §16.2): what each says to Shiori, as the user's own words. @param {boolean} speaks @param {{ name: string } | undefined} next */
 const quickAsks = (speaks, next) => [
@@ -178,21 +180,32 @@ export async function renderDrive(ctx) {
   // is shown, whichever drawing ends first. While the screen is being drawn it is not on the page yet: only after that does "not on it" mean left.
   let drawing = true;
   let at = -1; // the log's seq of the card shown, or being drawn
+  /** Her card, until the user's next line: with voice on she says a word about it once it is up, which goes under it, not in its place. undefined: not read yet. @type {any} */
+  let card;
   const show = async (/** @type {any} */ e) => {
     if (e.seq <= at) return;
     at = e.seq;
-    const card = await eventCard(ctx, e);
-    if (at === e.seq) latest.replaceChildren(card);
+    const about = e.type === 'out.speak' ? card : null;
+    card = e.type === 'out.show' ? e : about;
+    const drawn = await Promise.all((about ? [about, e] : [e]).map((x) => eventCard(ctx, x)));
+    if (at === e.seq) latest.replaceChildren(...drawn);
   };
   const offEvents = ctx.agent.on('event', (/** @type {any} */ e) => {
     if (!drawing && !strip.isConnected) {
       offEvents();
       return;
     }
-    if (e.scope === id && CARDS.includes(e.type)) show(e);
+    if (e.scope !== id) return;
+    if (isTheirs(e)) card = null;
+    else if (CARDS.includes(e.type)) show(e);
   });
   try {
-    const [last] = await ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { types: CARDS, reverse: true, limit: 1 }));
+    const newest = (/** @type {any} */ o) => ctx.store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { reverse: true, ...o }));
+    const [last] = await newest({ types: CARDS, limit: 1 });
+    if (last?.type === 'out.speak') { // the card her words are about, past her other lines and what was heard and let pass (over 20 of those, her words show alone)
+      const before = (await newest({ types: [...CARDS, 'msg.user', 'heard'], before: last.seq, limit: 20 })).find((/** @type {any} */ e) => isTheirs(e) || e.type === 'out.show' || e.type === 'reminder');
+      if (card === undefined && before?.type === 'out.show') card = before;
+    }
     if (last) await show(last);
   } catch (e) {
     offEvents(); // no screen: the shell draws the error

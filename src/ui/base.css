@@ -278,7 +278,7 @@ button.chip.filter[aria-pressed='true'] { background: var(--ai); color: var(--ai
 .route-strip .behind { color: var(--ink-2); }
 .route-strip .behind .name { font-size: 15px; }
 .route-strip .piece { font-size: 14px; color: var(--ink-2); }
-.maps-card { display: flex; flex-direction: column; gap: 8px; }
+.maps-card, .drive-latest { display: flex; flex-direction: column; gap: 8px; }
 .maps-card:empty, .drive-latest:empty { display: none; }
 .quick-ask { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .btn.big { min-height: 64px; font-size: 18px; border-radius: 18px; }

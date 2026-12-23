@@ -963,14 +963,15 @@ test('a live Koe silent on "Kokoro couldn\'t check": asked once more, and nothin
   }
 });
 
-test("a live Koe silent on Kokoro's gated card: annai shows the card itself", async () => {
-  const card = { title: 'Nepenthe', text: 'Open 11:30–22:00 today.' };
+test("a live Koe silent on Kokoro's gated question: annai shows the question itself", async () => {
+  const ask = { question: 'Book a table?', options: ['Yes', 'No'] };
   const k = await liveKit([{ said: 'Let me check.', audio: tone(0.2) }, {}]);
   try {
-    await noted(k, 'Kokoro wants to show: Nepenthe: Open 11:30–22:00 today.', 'gated:show', { name: 'show', input: { card } });
-    await soon(async () => (await k.events(['out.show'])).length === 1);
+    await noted(k, 'Kokoro wants to ask: Book a table?', 'gated:ask', { name: 'ask', input: ask });
+    await soon(async () => (await k.events(['out.ask'])).length === 1);
     await settled(k);
-    assert.deepEqual((await k.events(['out.show']))[0].data.card, card);
+    const [{ data }] = await k.events(['out.ask']);
+    assert.deepEqual([data.question, data.options], [ask.question, ask.options]);
     assert.deepEqual(await k.events(['reminder']), []);
   } finally {
     await k.done();
