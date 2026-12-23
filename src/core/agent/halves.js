@@ -225,6 +225,8 @@ export class Halves {
   #voiceWas = false;
   /** Koe's way now (the Live chip's switch): the mode chosen (else Classic's default), the list in use, and why Classic stands in. @type {import('../llm/fallback.js').KoeWay | null} */
   #way = null;
+  /** How many re-asks of Koe's way (#reask) are queued or running: until they are done, it is still the one before. */
+  #reasks = 0;
   /** A tap with voice off holds voice on for its exchange (tap), and is still being carried out. */
   #tapHeld = false;
   #tapStarting = 0;
@@ -358,7 +360,7 @@ export class Halves {
           return this.#koeFailed() && (both ?? true);
         },
         ended: (t) => {
-          if (this.#koeLater) this.#route(() => this.#refresh());
+          if (this.#koeLater) this.#reask();
           this.#koeSaid(); // a turn that failed or was stopped says nothing more: Kokoro waits no longer
           if (!t.ok) return;
           this.#up('koe');
@@ -413,7 +415,7 @@ export class Halves {
         if (line) this.kokoro.confirmHeard(line);
       },
     });
-    this.voice?.onChange((_, first) => { if (!first) this.#route(() => this.#refresh()); });
+    this.voice?.onChange((_, first) => { if (!first) this.#reask(); });
     this.voice?.onSound((stuck) => {
       if (stuck) return this.#notice(soundStuck());
       this.#lastCard = { key: '', at: 0 }; // sound getting stuck again soon is a new card
@@ -424,10 +426,9 @@ export class Halves {
     this.ws.onChange((/** @type {{ scope: string, path: string }} */ x) => {
       if (x.scope !== SYS_SETTINGS || !/^\/llm\/(roles\.json$|models\/|providers\/)/.test(x.path) || this.#llmChanged) return;
       this.#llmChanged = true;
-      this.#route(async () => {
+      this.#reask(async () => {
         await new Promise((r) => setTimeout(r, 0)); // the rest of the writes' changes come in meanwhile
         this.#llmChanged = false;
-        await this.#refresh();
       });
     });
     this.#lastState = shownKey(this.state);
@@ -529,8 +530,9 @@ export class Halves {
 
   /** The Live chip's switch: Koe's live list or its chat list, kept with the lists; it applies at once. @param {import('../llm/config.js').KoeMode} mode */
   async chooseKoe(mode) {
-    await saveKoeMode(this.ws, mode);
-    await this.#route(() => this.#refresh());
+    const saved = saveKoeMode(this.ws, mode);
+    await this.#reask(() => saved.catch(() => {})); // from this tap on: a tap on Shiori while it is being kept waits for it
+    await saved;
   }
 
   /** Whether Shiori is two halves: Koe's list in use holds a model (koeWay). */
@@ -638,6 +640,18 @@ export class Halves {
     return this.#routing;
   }
 
+  /**
+   * Works Koe's way out again, in order, after what it comes from changed: the voice, the models and lists, a rest over. A tap meanwhile waits behind
+   * it (tap). @param {() => unknown} [first] done before the reading
+   */
+  #reask(first = () => {}) {
+    this.#reasks++;
+    return this.#route(async () => {
+      await first();
+      await this.#refresh();
+    }).finally(() => { this.#reasks--; });
+  }
+
   /** Koe's state from the settings, the voice and Koe's rest; Kokoro is told when it changed. @param {{ tell?: boolean }} [o] */
   async #refresh({ tell = true } = {}) {
     await this.voice?.refresh().catch(() => {}); // read now
@@ -658,7 +672,7 @@ export class Halves {
     const back = Math.min(...[...ends, Date.now() + this.#downUntil - this.clock()].filter((t) => t > Date.now()));
     if (Number.isFinite(back)) {
       // At most setTimeout's 32-bit delay (a provider's Retry-After can say more): a longer rest arms again at each refresh.
-      this.#back = setTimeout(() => { this.#back = undefined; this.#route(() => this.#refresh()); }, Math.min(back - Date.now() + 50, 2 ** 31 - 1));
+      this.#back = setTimeout(() => { this.#back = undefined; this.#reask(); }, Math.min(back - Date.now() + 50, 2 ** 31 - 1));
       /** @type {any} */ (this.#back).unref?.();
     }
     // A text Koe whose list failed whole rests a while.
@@ -967,7 +981,7 @@ export class Halves {
       // Realtime coming back is worked out again in the conversation opened.
       if (this.#back !== undefined) {
         this.#stopBack();
-        this.#route(() => this.#refresh());
+        this.#reask();
       }
     }
     const other = trip !== this.kokoro.target;
@@ -1078,11 +1092,17 @@ export class Halves {
    * A tap on the avatar always talks: with voice off it holds voice on until that exchange ends, and Koe's way is worked out again first, as
    * Live needs voice on. A second tap before that's done is the same wish: Koe's way isn't known yet, and it would open Classic's microphone rather than live.
    * As annai starts the way isn't known either (plugins come after the dock), so that tap takes the same road, or Kokoro's microphone opens under a live Koe.
+   * Just after a change it comes from (a chip, Settings, a drive) the way is still the one before: the tap waits for the re-ask, then taps.
    */
   tap() {
     // Read before anything is queued (the hold below queues a settings read ahead of this tap's step): a Stop at any point after this is a Stop since the tap.
     const mark = this.#stopMark;
     if (this.#tapWorking === mark) return 'listening'; // a tap since the last Stop; one after a Stop is its own
+    if (this.#reasks && this.voice?.platform) {
+      this.voice.unlock(); // inside the tap: an iPhone plays sound only from one (spec §10.1)
+      this.#route(() => { if (mark === this.#stopMark) this.tap(); }, this.#gone); // a Stop meanwhile ended this tap: it opens nothing
+      return 'listening';
+    }
     const did = this.#way || !this.voice?.platform ? this.#tapNow() : 'typing';
     if (did !== 'typing' || !this.voice?.platform) return did;
     this.#tapHeld = true;
@@ -1260,7 +1280,7 @@ export class Halves {
     // The page went while the chosen Realtime rested: ask again now.
     if (this.#backAway) {
       this.#backAway = false;
-      this.#route(() => this.#refresh());
+      this.#reask();
     }
   }
 
@@ -1710,7 +1730,7 @@ export class Halves {
    * @param {TurnEnd} t
    */
   #kokoroEnded(t) {
-    if (this.#later) this.#route(() => this.#refresh());
+    if (this.#later) this.#reask();
     if (t.ok) {
       this.#why = '';
       this.#up('kokoro');
