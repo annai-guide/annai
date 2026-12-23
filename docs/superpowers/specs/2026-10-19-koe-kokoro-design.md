@@ -134,7 +134,7 @@ In code and the spec they're Koe and Kokoro.
 - **Koe:**
   - talking: `speak` (not on a realtime model, which speaks natively), `show`, `ask`, `wait`;
   - its own `sleep`;
-  - `watch.*` (timers). A live Koe has `watch_list` and `watch_cancel` only: it is told the time once, as its session opens, and a resume keeps that time (up to 2 hours on Gemini Live), so a reminder asked live goes to Kokoro, who sets it from its own now (the user's pick, 2026-11-13: "Live Koe hands off");
+  - `watch.*` (timers). A live Koe has `watch_list` and `watch_cancel` only: it is told the time once, as its session opens, so a reminder asked live goes to Kokoro, who sets it from its own now (the user's pick, 2026-11-13: "Live Koe hands off");
   - the self tools that are light (`recall`; `tune_personality` stays with Kokoro);
   - reads: `list` and `read` on the trip's files, plan and bookings; places and map reads from the offline pack (no network);
   - light changes, meaning a note, a reminder, a small plan tweak. The builder draws the exact line and says why; anything that removes, imports, books, spends money or changes many things belongs to Kokoro;
@@ -171,7 +171,7 @@ In code and the spec they're Koe and Kokoro.
   - a trigger or a note from Kokoro that Koe should say, which opens a session, speaks, then listens.
 
   annai doesn't keep the microphone open between sessions. That way the car's Bluetooth returns to full-quality playback (§10.1).
-- **Long sessions:** they use the provider's resumption (Gemini's resume handles; context-window compression on), only for a session left at rest. A new connection after GoAway carries on the same conversation.
+- **Long sessions:** Gemini's context-window compression is on. A new connection, after GoAway, a drop or a pause, is a fresh session told of the conversation's last lines, and carries on the same conversation (until 2026-12-22 one left at rest was resumed with the provider's handle).
 - **Privacy:** while a session is open, audio streams continuously to the provider. The voice chip shows it plainly (e.g. "listening live"), and the Trace records the session's opening, closing and tool calls.
 - **Cost:** realtime usage is recorded per session where the provider reports it, and counts toward Spend per day.
 
@@ -209,7 +209,7 @@ docs/superpowers/specs/2026-10-15-annai-design.md:
 - §15: realtime connections and their keys, and the "listening live" disclosure;
 - §16: the "Kokoro is working" sign, and the conversation view without the halves' exchanges.
 
-docs/plugins.md: the realtime-voice ability, and the protocol contract for a live session (connect, send audio, text and images, receive audio, transcripts and tool calls, resume).
+docs/plugins.md: the realtime-voice ability, and the protocol contract for a live session (connect, send audio, text and images, receive audio, transcripts and tool calls).
 
 ## A spike first, as the first build step
 The user wants this built right after the design is approved, without waiting on them ("let's have it done tonight after design is approved"). So the spike is the builders' first step, not a stop for the user. It runs on desktop browsers and stand-in servers, and against the real Gemini Live API only if a test key is provided (in a root-only file, never in context). Its findings go into the plan's first milestone. The iPhone-only checks become device checks the user runs.
