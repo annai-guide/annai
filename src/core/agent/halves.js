@@ -1028,7 +1028,7 @@ export class Halves {
 
   /**
    * To Koe while it talks (Kokoro reads it and wakes), else to Kokoro; a half waiting for an answer gets it.
-   * @param {string} text @param {{ photos?: import('./loop.js').SentPhoto[], chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string }} [o]
+   * @param {string} text @param {{ photos?: import('./loop.js').SentPhoto[], chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string, sent?: number }} [o]
    *   chose: a tap that comes as words (a card's button, a quick ask, a question nobody waits for). While Koe talks it is Koe's even with annai's card waiting,
    *   which ends once Koe has written it (#koeLogged); with Koe not talking it goes to Kokoro, as any line;
    *   claim: "This was for Shiori", the heard line's id; typed: in the type box, so a failed write gives the words back;
@@ -1040,7 +1040,7 @@ export class Halves {
     const own = { ...o, scope: o.scope ?? this.kokoro.target ?? ME };
     // Kept now (Agent.holdLine): the route below may wait, for the conversation being opened, the plugins as annai starts, or a line before it.
     const sent = lineOf(text, own);
-    if (sent) own.line = this.kokoro.holdLine(sent, own.scope);
+    if (sent) Object.assign(own, this.kokoro.holdLine(sent, own.scope));
     this.#route(async () => {
       await this.#refresh();
       if (!this.#works() || (this.kokoro.cardWaits && !own.chose) || own.scope !== (this.kokoro.target ?? ME)) return this.kokoro.send(text, own);
@@ -1062,10 +1062,13 @@ export class Halves {
 
   /**
    * Words held before the files they go with are kept (composer.js handOver), under the id their message then takes (send, wake); send's own held copy has the
-   * files too; with no words, the copy is let go. @param {string} text @param {{ scope: string, typed?: boolean, line?: string }} o @returns {string} its id
+   * files too. coming: how many files, for a page that dies before they are kept: the next one says so; with them alone, `text` is what a message with no words says
+   * (PHOTO_ONLY, FILES_ONLY). handed, handover: the files kept already, which go with the words should the new ones never come. With no text, the copy is let go.
+   * @param {string} text @param {{ scope: string, typed?: boolean, coming?: number, line?: string, handed?: import('../handover.js').HandedFile[], handover?: string }} o
+   * @returns {{ line: string, sent: number }} its id and when they sent it, for send
    */
   holdLine(text, o) {
-    return this.kokoro.holdLine({ text: text.trim(), ...(o.typed ? { typed: true } : {}), ...(o.line ? { line: o.line } : {}) }, o.scope);
+    return this.kokoro.holdLine({ text: text.trim(), ...(o.typed ? { typed: true } : {}), ...(o.coming ? { coming: o.coming } : {}), ...(o.line ? { line: o.line } : {}), ...(o.handed?.length ? { handed: o.handed, handover: o.handover } : {}) }, o.scope);
   }
 
   /** annai's own question for one of Kokoro's tools (Agent.confirm). @param {Parameters<Agent['confirm']>} a */

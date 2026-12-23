@@ -397,6 +397,14 @@ test('a quiet line offers "This was for Shiori" only once it has real words: not
   await expect(quiet.nth(2).getByRole('button')).toHaveCount(1);
   await expect(quiet.nth(0).getByRole('button')).toHaveCount(0);
   await expect(quiet.nth(1).getByRole('button')).toHaveCount(0);
+  // One said to her whose words annai gave up on: said in the screens' words, never the model's English placeholder.
+  await writeEvent(page, trip, { type: 'heard', data: { id: 'q4', source: 'mic' } });
+  await writeEvent(page, trip, { type: 'heard.text', data: { of: 'q4', text: '[audio, not transcribed]' } });
+  await page.reload();
+  const lost = page.locator('.convo .you.heard').last();
+  await expect(lost).toContainText('spoken · not written down');
+  await expect(lost).toContainText('…');
+  await expect(lost).not.toContainText('not transcribed');
 });
 
 test('a tap on a card\'s choice and on a Driving quick ask say "tapped", not "typed"', async ({ page }) => {

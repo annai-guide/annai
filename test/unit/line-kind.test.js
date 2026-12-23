@@ -19,6 +19,8 @@ for (const [name, type, data, want] of /** @type {[string, string, any, any[]][]
   ['a tapped choice', 'msg.user', { text: 'Yes', chose: true }, ['tapped', '', '', 'tapped']],
   ['only a photo: nothing was typed', 'msg.user', { text: '(a photo)', images: [{}] }, ['sent', '', '', '']],
   ['only files handed over: nothing was typed', 'msg.user', { text: '(files)', handed: [{}] }, ['sent', '', '', '']],
+  ['its files never came: annai was closed while it kept them', 'msg.user', { text: 'this one?', coming: 1 }, ['typed', '', 'keyboard', "typed · 1 file wasn't sent"]],
+  ['photos alone that never came', 'msg.user', { text: '(a photo)', coming: 2 }, ['sent', '', '', "2 files weren't sent"]],
   ['a claim draws as spoken', 'msg.user', { text: 'that was me', claim: 'h1' }, ['spoken', 'blue', 'mic', 'spoken']],
   ['spoken, dictation', 'heard', { id: 'h', source: 'dictation', text: 'hi' }, ['spoken', 'blue', 'mic', 'spoken · phone dictation']],
   ['spoken, live', 'heard', { id: 'h', source: 'live', text: 'hi' }, ['spoken', 'blue', 'mic', 'spoken · live voice']],

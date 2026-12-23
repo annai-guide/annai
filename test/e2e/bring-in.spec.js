@@ -476,6 +476,21 @@ test("the camera's photo that can't be kept shows its card, and nothing goes to 
   expect(await userLines(page, trip)).toEqual([]);
   await expect(page).not.toHaveURL(/\/talk/);
   expect(await filesEverywhere(page)).toEqual([]);
+  // Told, so what was held as it was taken is let go: annai started again takes nothing up.
+  await openApp(page, `#/trip/${encodeURIComponent(trip)}/talk`);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Type', exact: true })).toBeVisible();
+  await page.waitForTimeout(3000); // longer than the open and the plugins' start take here
+  expect(await userLines(page, trip)).toEqual([]);
+  // Its held copy says so itself, however slow the machine: the last one has no words.
+  const held = await page.evaluate(async (id) => {
+    const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
+    const store = await createIdbStore();
+    const events = await store.tx(['events'], 'readonly', (/** @type {any} */ t) => t.listEvents(id, { types: ['msg.held'] }));
+    store.close();
+    return events.map((/** @type {any} */ e) => e.data.text ?? ''); // an empty text is not kept in the entry itself
+  }, trip);
+  expect(held).toEqual(['(a photo)', '']);
 });
 
 /** A share of one PDF and one photo, on the share screen: the photo is the one that fails in the tests below, so what is left to add is a photo. @param {import('@playwright/test').Page} page */
