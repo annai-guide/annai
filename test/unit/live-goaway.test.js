@@ -174,7 +174,7 @@ test('Koe live: a reminder and a typed line come while a GoAway moves the sessio
   }
 });
 
-// A note of Kokoro's alone in the move's gap: nothing else comes that would send it in later, so the move's own end does (live.js #goAgain).
+// A note of Kokoro's alone in the move's gap: nothing else comes that would send it in later, so the move's own end does (live.js #reconnect).
 test("Koe live: Kokoro's note comes while a GoAway moves the session: it goes in as the next connection comes up, once, and is said", async () => {
   const k = await liveKit([
     { said: 'Hello there.', audio: tone(0.2), goAway: 300 },
