@@ -13,10 +13,10 @@ function holdSetups(k) {
   const gate = new Promise((r) => { release = () => r(undefined); });
   let asked = 0;
   const setup = k.agent.live.c.setup;
-  k.agent.live.c.setup = async () => {
+  k.agent.live.c.setup = async (/** @type {any[]} */ ...a) => {
     asked += 1;
     await gate;
-    return setup();
+    return setup(...a);
   };
   return { release, asked: () => asked };
 }

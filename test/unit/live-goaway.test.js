@@ -41,10 +41,10 @@ function holdSetups(k) {
   const gate = new Promise((r) => { release = () => r(undefined); });
   let asked = 0;
   const setup = k.agent.live.c.setup;
-  k.agent.live.c.setup = async () => {
+  k.agent.live.c.setup = async (/** @type {any[]} */ ...a) => {
     asked += 1;
     await gate;
-    return setup();
+    return setup(...a);
   };
   return { release, asked: () => asked };
 }
@@ -166,6 +166,7 @@ test('Koe live: a reminder and a typed line come while a GoAway moves the sessio
     assert.deepEqual(setups(k), ['fresh', 'fresh']);
     assert.equal(textsIn(k).filter((x) => x.includes('old bridge')).length, 1, 'the reminder went in once');
     assert.equal(textsIn(k).filter((x) => x.includes('museum open')).length, 1, 'the line went in once');
+    assert.equal(JSON.stringify(got(k, 'setup')[1]).includes('museum open'), false, 'and not in what the next session is told of the talk as well');
     assert.deepEqual(after(k, 2), ['text', 'text'], 'both into the next connection');
     assert.deepEqual(await k.events(['reminder']), [], 'no reminder shown');
     assert.deepEqual(seen, [], 'nothing handed on');

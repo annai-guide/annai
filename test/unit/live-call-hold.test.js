@@ -920,7 +920,7 @@ test('a drop, a line typed while the session connects again and her lookup ended
     const gate = new Promise((r) => { go = () => r(undefined); });
     let asks = 0;
     const setup = k.agent.live.c.setup;
-    k.agent.live.c.setup = async () => { asks += 1; await gate; return setup(); };
+    k.agent.live.c.setup = async (/** @type {any[]} */ ...a) => { asks += 1; await gate; return setup(...a); };
     k.server.close(1001, 'Connection lost.');
     await until(() => asks === 1, 8000);
     k.agent.send('And is it open?');

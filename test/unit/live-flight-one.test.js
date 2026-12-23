@@ -300,7 +300,7 @@ test('a note gets nothing back, and the user types a line while the fresh sessio
     await tell(k);
     await wait(7000);
     const setup = k.agent.live.c.setup;
-    k.agent.live.c.setup = async () => { await wait(1200); return setup(); }; // the fresh connection, at 8 s, takes 1.2 s
+    k.agent.live.c.setup = async (/** @type {any[]} */ ...a) => { await wait(1200); return setup(...a); }; // the fresh connection, at 8 s, takes 1.2 s
     await wait(1500);
     k.agent.send('What about lunch?');
     await soon(async () => (await words(k)).includes(LUNCH.said), 15_000);
@@ -324,7 +324,7 @@ test('a typed line gets nothing back, and the user types another while the fresh
     k.agent.send('What time is the ferry?');
     await wait(7000);
     const setup = k.agent.live.c.setup;
-    k.agent.live.c.setup = async () => { await wait(1200); return setup(); }; // the fresh connection, at 8 s, takes 1.2 s
+    k.agent.live.c.setup = async (/** @type {any[]} */ ...a) => { await wait(1200); return setup(...a); }; // the fresh connection, at 8 s, takes 1.2 s
     await wait(1500);
     k.agent.send('What about lunch?');
     await soon(async () => textsIn(k).some((t) => t.includes('What about lunch?')), 15_000);

@@ -200,10 +200,10 @@ test("the page out of view and back within a moment, while the line's own open s
     let release = () => {};
     const gate = new Promise((r) => { release = () => r(undefined); });
     let calls = 0;
-    live.c.setup = async () => {
+    live.c.setup = async (/** @type {any[]} */ ...a) => {
       calls += 1;
       if (calls === 1) await gate;
-      return real();
+      return real(...a);
     };
     k.agent.send(LINE);
     await until(() => calls === 1, 5000);
@@ -383,10 +383,10 @@ test("a line sent on an open the Stop let go, a conversation switch, then a seco
     const live = /** @type {any} */ (k.agent.live);
     const real = live.c.setup;
     let calls = 0;
-    live.c.setup = async () => {
+    live.c.setup = async (/** @type {any[]} */ ...a) => {
       calls += 1;
       if (calls === 1) await gate; // the tap's open reads its setup until the test lets it
-      return real();
+      return real(...a);
     };
     const sends = watchSends(k);
     k.agent.tap();
@@ -427,10 +427,10 @@ test("a line's open let go by the Stop, a conversation switch, the page out of v
     const live = /** @type {any} */ (k.agent.live);
     const real = live.c.setup;
     let calls = 0;
-    live.c.setup = async () => {
+    live.c.setup = async (/** @type {any[]} */ ...a) => {
       calls += 1;
       if (calls === 1) await gate; // the tap's open reads its setup until the test lets it
-      return real();
+      return real(...a);
     };
     const sends = watchSends(k);
     k.agent.tap();

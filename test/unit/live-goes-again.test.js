@@ -1236,6 +1236,24 @@ test("the first line of a session, and what waits as the link drops, typed or sa
   assert.deepEqual(second.trim().split('\n'), ['[typed] "Hi."', '[you said] "Hello."']);
 }));
 
+test("a line sent while the next session's setup is being read is left out of the conversation it is told, and goes in once", () => live([
+  { said: 'Hello.', audio: tone(0.2) },
+  { said: ANSWER, audio: tone(0.3) },
+], async (k) => {
+  await k.agent.send('Hi.');
+  await soon(async () => (await words(k)).length === 1, 10_000);
+  await idleAtOnce(k);
+  const c = k.agent.live.c;
+  const setup = c.setup;
+  c.setup = async (/** @type {any[]} */ ...a) => { await wait(400); return setup(...a); };
+  drop(k);
+  await gone(k);
+  await wait(250); // the next connection has begun to read its setup
+  await k.agent.send(ASK);
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  assert.deepEqual([toldOf(k)[1].includes(ASK), named(k, 1)], [false, [`[typed] ${ASK}`]]);
+}));
+
 test('they ask aloud and speak again with nothing of hers, so the first is written, and the link drops: neither stands in the fresh session\'s conversation so far', () => live([
   { ...NEVER, heard: 'Where should we eat?', heardFirst: true },
   { ...NEVER, heard: 'Hello?' },
