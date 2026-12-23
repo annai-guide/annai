@@ -433,6 +433,18 @@ test("one Shiori: an error ending a turn of Kokoro's (no model, a budget) settle
   assert.equal((await Transcript.load(store, SCOPE, { half: 'one' })).unanswered, true);
 });
 
+test('an error settles of the typed lines only what its failed request held (`to`): a later one stays owed, for each reader; a record without it, as older ones are, settles them all', async () => {
+  for (const [what, owed] of /** @type {const} */ ([['written since', true], ['held', false], ['no `to`', false]])) {
+    for (const [half, readers] of /** @type {const} */ ([['kokoro', ['kokoro', 'one']], ['koe', ['koe']]])) {
+      const store = createMemoryStore();
+      const line = await record(store, SCOPE, { type: 'msg.user', actor: 'user', data: { wake: 'k1', split: true }, texts: [['text', 'And the museum?']] });
+      const to = what === 'held' ? line.seq : line.seq - 1;
+      await record(store, SCOPE, { type: 'error', actor: 'system', data: { kind: 'model', wake: 'w1', half, message: 'x', ...(what === 'no `to`' ? {} : { to }) } });
+      for (const reader of readers) assert.equal((await Transcript.load(store, SCOPE, { half: reader, nonce: NONCE })).unanswered, owed, `${what}, ${half}'s error, read by ${reader}`);
+    }
+  }
+});
+
 test("the loop's record of a turn's end ends only its own half's turn: Koe's turn.end leaves Kokoro's reply under way, and Kokoro's leaves Koe's", async () => {
   const store = createMemoryStore();
   const log = (/** @type {any} */ ev) => record(store, SCOPE, ev);

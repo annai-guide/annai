@@ -1020,15 +1020,17 @@ test('after a reload mid-turn, Kokoro reads by its two-half rules from its first
   assert.equal(JSON.stringify(fresh.kokoro.transcript.messages), JSON.stringify((await Transcript.load(k.store, k.trip, { half: 'kokoro' })).messages));
 });
 
-// A line typed while her reply to the one before is made, that turn over, and annai reloaded before she reads the new one. The reply's request didn't hold it,
-// so it stays owed. With voice on it answered Koe's wait, and a page just opened reads by one Shiori's rules until Koe's are known (the plugins start after).
+// A line typed while her reply to the one before is made, that turn over (by a reply, or by her request failing), and annai reloaded before she reads the new one.
+// The request didn't hold it, so it stays owed. With voice on it answered Koe's wait, and a page just opened reads by one Shiori's rules until Koe's are known (the
+// plugins start after).
 const TWO = { toolCalls: [{ name: 'speak', input: { text: 'One moment.' } }, { name: 'tell_kokoro', input: { text: 'x' } }, { name: 'wait', input: { seconds: 30 } }] };
 /**
  * Two lines typed; Kokoro's first reply held until the second is in the log; annai reloaded as main.js opens it (its plugins not started).
  * @param {any} t @param {'off' | 'on' | 'one'} setup one: Koe taken out before the reload @param {any} rule Kokoro's rule before the reload
  * @param {number} hung the call of hers that never comes back before the reload (2: the second line's turn), 0 for none
+ * @param {boolean} [fails] `rule` fails her request for the first line, at each try: that turn ends in an error
  */
-const reloadedAt = async (t, setup, rule, hung = 2) => {
+const reloadedAt = async (t, setup, rule, hung = 2, fails = false) => {
   useClock(t);
   const { Halves } = await import('../../src/core/agent/halves.js');
   const { selfTools } = await import('../../src/core/agent/self-tools.js');
@@ -1045,7 +1047,8 @@ const reloadedAt = async (t, setup, rule, hung = 2) => {
       if (dead) return;
       const n = k.sent['model-0'].length;
       if (n === 1) await until(() => go, 5000);
-      else if (n === hung) await new Promise(() => {});
+      // A failing request is sent three times, so the second line's turn is told by what its request holds.
+      else if (fails ? holdsMuseum(c.request) : n === hung) await new Promise(() => {});
     },
   });
   k.agent.send('Is Nepenthe open?');
@@ -1053,11 +1056,12 @@ const reloadedAt = async (t, setup, rule, hung = 2) => {
   k.agent.send('And the museum?');
   await until(() => k.sent['model-koe'].length === 2 && (on || !k.agent.koe.busy), 5000);
   go = true;
-  await until(() => k.sent['model-0'].length === 2, 5000);
+  await until(() => (fails ? k.sent['model-0'].some(holdsMuseum) : k.sent['model-0'].length === 2), 5000);
   if (!hung) await idleAtOnce(k, 1e6);
-  const before = await k.events(['msg.user', 'turn.end']);
+  const end = fails ? 'error' : 'turn.end';
+  const before = await k.events(['msg.user', end]);
   const second = before.find((/** @type {any} */ e) => e.data.text === 'And the museum?');
-  assert.ok(second && before.some((/** @type {any} */ e) => e.type === 'turn.end' && e.data.half === 'kokoro' && e.seq > second.seq), 'the second line is written, and her first turn is over');
+  assert.ok(second && before.some((/** @type {any} */ e) => e.type === end && e.data.half === 'kokoro' && e.seq > second.seq), 'the second line is written, and her first turn is over');
   assert.equal(Boolean(second.data.answer), on, "with voice on it is Koe's wait's answer");
   k.agent.leaving(true);
   dead = true;
@@ -1079,13 +1083,23 @@ const reloadedAt = async (t, setup, rule, hung = 2) => {
   const answers = (await k.events(['out.speak', 'note'])).filter((/** @type {any} */ e) => e.type === 'note' ? e.data.from === 'kokoro' : e.data.half !== 'koe').map((/** @type {any} */ e) => e.data.text);
   return { restarts, answers };
 };
-for (const [setup, name] of /** @type {const} */ ([['off', 'voice off'], ['on', 'voice on'], ['one', 'Koe taken out before the reload: one Shiori']])) {
+/** @param {any} request */
+const holdsMuseum = (request) => JSON.stringify(request.messages).includes('And the museum?');
+const SETUPS = /** @type {const} */ ([['off', 'voice off'], ['on', 'voice on'], ['one', "two halves' log read by one Shiori, Koe taken out before the reload"]]);
+for (const [setup, name] of SETUPS) {
   test(`a line typed while her reply to the one before is made is taken up after a reload, once (${name})`, async (t) => {
     const { restarts, answers } = await reloadedAt(t, setup, { match: '.', times: 1, reply: calls(['speak', { text: 'Nepenthe is open till 10.' }]) });
     assert.equal(restarts.length, 1, 'taken up once');
     assert.match(restarts[0], /^annai restarted before you answered\./, 'told she had not answered, not that her turn was cut at its work');
     assert.deepEqual(answers.filter((/** @type {string} */ x) => x.endsWith('10.') && x.startsWith('The museum')), ['The museum opens at 10.']);
-    assert.equal(answers.filter((/** @type {string} */ x) => x.startsWith('Nepenthe')).length, 1, 'the first line is not answered again');
+    assert.equal(answers.filter((/** @type {string} */ x) => x.startsWith('Nepenthe')).length, 1, 'her answer to the first line is in the log once');
+  });
+  // The failed request held the first line alone: the user saw it fail, and the second one, which no request held, is still hers to answer.
+  test(`a line typed while a request of hers that then fails is out is taken up after a reload, once (${name})`, async (t) => {
+    const { restarts, answers } = await reloadedAt(t, setup, { match: '.', reply: { error: 'network', message: 'The connection dropped.' } }, 2, true);
+    assert.equal(restarts.length, 1, 'taken up once');
+    assert.match(restarts[0], /^annai restarted before you answered\./);
+    assert.deepEqual(answers.filter((/** @type {string} */ x) => x.startsWith('The museum')), ['The museum opens at 10.']);
   });
 }
 

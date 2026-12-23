@@ -2995,7 +2995,7 @@ export class Agent {
           trial = { why, words: whyWords(why, true), files: pdfs, models: refusers };
           continue;
         }
-        await this.#failed(e, wakeId);
+        await this.#failed(e, wakeId, context.to);
         failed = true;
         break;
       }
@@ -3211,8 +3211,8 @@ export class Agent {
     return why;
   }
 
-  /** @param {unknown} e @param {string} wakeId */
-  async #failed(e, wakeId) {
+  /** @param {unknown} e @param {string} wakeId @param {number} to the log's place of the last entry the failed request held */
+  async #failed(e, wakeId, to) {
     if (this.#leaving || (e instanceof ProviderError && e.kind === 'cancelled')) return;
     const own = await this.#whyOf(e);
     const last = own.attempts?.at(-1);
@@ -3225,8 +3225,8 @@ export class Agent {
     } else if (last?.outcome === 'image') await this.#cantSend(refusedText(readRefusal(last.error ?? '')), wakeId); // repairs ran out
     // The card for both halves has a key of its own (Halves takes it down at either half's good turn).
     else await this.#notice({ tone: 'warn', title: t`Shiori can't reach her model`, body: whyWords(why, false, { names: await this.#names() }), key: why.halves ? 'model:both' : 'model' });
-    // The log keeps why as data, for the Conversation's words, and annai's English for the Trace.
-    await this.#log({ type: 'error', actor: 'system', data: { kind: 'model', wake: wakeId, why, message: whyWords(why, true), ...(quiet ? { quiet: true } : {}) } });
+    // The log keeps why as data, for the Conversation's words, and annai's English for the Trace; and what the request held, so a line written since stays owed (transcript.js).
+    await this.#log({ type: 'error', actor: 'system', data: { kind: 'model', wake: wakeId, to, why, message: whyWords(why, true), ...(quiet ? { quiet: true } : {}) } });
   }
 
   /**

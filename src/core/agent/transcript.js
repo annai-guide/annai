@@ -102,7 +102,7 @@ export class Transcript {
   }
 
   #owes = false;
-  /** The log's place of the user's newest typed line or tap that she owes an answer: a reply whose request held less than that leaves it owed. */
+  /** The log's place of the user's newest typed line or tap that she owes an answer: a reply, or a failed request's error, whose request held less than that leaves it owed. */
   #typedAt = 0;
   /** What is owed is her add-on's turn alone, which no open takes up (part 2, §3.2): its newest wake record, nothing owed before it, no user's line or wake since. */
   #fleeting = false;
@@ -382,7 +382,9 @@ export class Transcript {
         this.#carried = undefined;
       }
       if (this.#mine(d) && d.kind === 'stopped') this.unanswered = false; // her Stop settles all before it, a line Koe heard too
-      else if (this.#mine(d)) this.#owes = false; // another error read nothing: it settles only what she owed
+      // Another error read nothing: it settles only what she owed, and of the typed lines only what its failed request held (`to`), so one written since stays owed.
+      // An error with no `to` (no request failed, or a record from before annai kept it) settles them all.
+      else if (this.#mine(d) && this.#typedAt <= (d.to ?? Infinity)) this.#owes = false;
       else if (this.half === 'one' && d.kind === 'stopped') this.#heardSettled(); // the user stopped Koe's reply
       // The Stop is in her context where it happened, after the stopped tool's result when a tool ran (a held line, #line); what comes after it settles nothing.
       if (!this.#mine(d) || d.kind !== 'stopped') return;
