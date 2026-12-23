@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { parseInline, parseMarkdown } from '../core/markdown.js';
+import { parseInline, parseMarkdown, addressLinks } from '../core/markdown.js';
 
 /**
  * annai's own small Markdown renderer (spec §15): model output, read by src/core/markdown.js, becomes DOM nodes, never HTML.
@@ -8,6 +8,9 @@ import { parseInline, parseMarkdown } from '../core/markdown.js';
 
 /** A line's words, their links, bold, italic and code drawn, never blocks: a model's words in a line annai draws (a reminder). @param {string} src */
 export const inlineMarkdown = (src) => inlineNodes(parseInline(src));
+
+/** Her words as said, addresses alone tappable, as a card's links. @param {string} src */
+export const linkedAddresses = (src) => inlineNodes(addressLinks(src));
 
 /** @param {Inline[]} c @returns {(Node | string)[]} */
 function inlineNodes(c) {

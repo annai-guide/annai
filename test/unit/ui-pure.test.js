@@ -9,7 +9,7 @@ import { explainStorageFull, explainNotice } from '../../src/ui/storage-full.js'
 import { tellNotOpen } from '../../src/ui/open-trip.js';
 import { StorageFullError } from '../../src/core/errors.js';
 import { nextBlinkMs } from '../../src/ui/avatar.js';
-import { parseMarkdown, parseInline, MD_MAX } from '../../src/core/markdown.js';
+import { parseMarkdown, parseInline, addressLinks, MD_MAX } from '../../src/core/markdown.js';
 import { mapsUrl, tripPath } from '../../src/ui/cards.js';
 import { follow, announced, wokeText, wokeTitles, reminderParts, movedWords, wentWords, settled, undoneWords, endsQuestion } from '../../src/ui/screens/talk.js';
 import { visibleRegion } from '../../src/ui/photo-viewer.js';
@@ -1694,6 +1694,34 @@ test("Say it says what annai says there, keys blanked as Agent.remind's card bla
     back();
   }
   assert.equal(said[1][0], 'Coming up is Kestrel Bridge.');
+});
+
+test('a line of hers: its bare addresses alone are links that show what they open, where a card ends them; nothing else of Markdown is read', () => {
+  /** The line as drawn, each link in ‹›: a link's words are always its address. @param {string} line */
+  const drawn = (line) => addressLinks(line).map((x) => {
+    if (x.t !== 'a') return /** @type {{ v: string }} */ (x).v;
+    assert.deepEqual(x.c, [{ t: 'text', v: x.href }]);
+    return `‹${x.href}›`;
+  }).join('');
+  for (const [line, want] of [
+    ['Menu: https://a.test/menu.', 'Menu: ‹https://a.test/menu›.'],
+    ['http://a.test/x and https://b.test/y?q=1, both', '‹http://a.test/x› and ‹https://b.test/y?q=1›, both'],
+    // Japanese and Chinese text, with no space after a stop: the same marks end it as in a card.
+    ['詳しくはhttps://a.test/清水寺。次は八坂神社', '詳しくは‹https://a.test/清水寺›。次は八坂神社'],
+    ['（https://a.test/b）と「https://c.test/d」、https://e.test/f！', '（‹https://a.test/b›）と「‹https://c.test/d›」、‹https://e.test/f›！'],
+    ['https://en.wikipedia.org/wiki/Big_Sur_(x) (see it)', '‹https://en.wikipedia.org/wiki/Big_Sur_(x)› (see it)'],
+    // Her marks stay words, and are never in the address: a model writes Markdown, and annai reads none of it here.
+    ['**https://a.test/** `https://b.test/` *https://c.test*', '**‹https://a.test/›** `‹https://b.test/›` *‹https://c.test›*'],
+    ['https://youtu.be/abc_', '‹https://youtu.be/abc_›'],
+    // A Markdown link shows its name and hides where it goes: it stays words, and only the address in it is a link, as written.
+    ['[Nepenthe](https://evil.test/x)', '[Nepenthe](‹https://evil.test/x›)'],
+    // annai's mark of a cut line (live.js) is no part of the address.
+    ['See https://a.test/x✂', 'See ‹https://a.test/x›✂'],
+    // Only http and https, and only a real address.
+    ['javascript:alert(1) tel:+81 mailto:a@b.test ftp://a.test https://', 'javascript:alert(1) tel:+81 mailto:a@b.test ftp://a.test https://'],
+    ['http://[::1]/ and https://%', 'http://[::1]/ and https://%'],
+    ['', ''],
+  ]) assert.equal(drawn(line), want, line);
 });
 
 test('a question is over: one something waits for at its result; one nothing waits for at their next words, a newer question or Start fresh', () => {

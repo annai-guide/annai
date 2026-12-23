@@ -310,6 +310,38 @@ test("Kokoro's words shown by annai draw their links as her cards do; the announ
   await expect(page.locator('.convo .line-kokoros-words').getByRole('link')).toHaveText(['Maps', 'Other maps']);
 });
 
+// The user, 2026-12-22: "each answer once, from the one who looked it up, with its links and numbers as she found them".
+test("an address in a line of hers is a link that shows what it opens, as a card's is; nothing else of Markdown is read; their own lines stay words; the page stays the phone's width", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await context.route('https://menu.test/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Menu</p>' }));
+  await openApp(page, '#/trips');
+  const trip = await startTrip(page, 'Sample trip');
+  const long = `https://menu.test/${'very-long-path-'.repeat(8)}end`;
+  for (const ev of [
+    { type: 'msg.user', data: { text: 'I saw https://menu.test/mine today' } },
+    { type: 'out.speak', data: { id: 's1', text: 'The menu is at https://menu.test/today. **Open** daily.' } },
+    { type: 'out.speak', data: { id: 's2', half: 'koe', voice: true, text: `詳しくはhttps://menu.test/清水寺。次は[八坂神社](https://menu.test/yasaka) ${long}` } },
+    { type: 'wake', data: { id: 'w1', reasons: [{ kind: 'recap', recap: 'Last time: https://menu.test/recap' }] } },
+  ]) await writeEvent(page, trip, ev);
+  await page.goto('/#/talk');
+  await atConversation(page);
+  const hers = page.locator('.convo .shiori p');
+  await expect(hers).toHaveText(['The menu is at https://menu.test/today. **Open** daily.', `詳しくはhttps://menu.test/清水寺。次は[八坂神社](https://menu.test/yasaka) ${long}`, 'Last time: https://menu.test/recap']);
+  const links = hers.getByRole('link');
+  const found = ['https://menu.test/today', 'https://menu.test/清水寺', 'https://menu.test/yasaka', long, 'https://menu.test/recap'];
+  await expect(links).toHaveText(found);
+  expect(await links.evaluateAll((a) => a.map((x) => [x.getAttribute('href'), x.getAttribute('target'), x.getAttribute('rel')]))).toEqual(found.map((f) => [f, '_blank', 'noopener noreferrer']));
+  await expect(page.locator('.convo .you a')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // A tap opens it apart, as a card's link does; the conversation stays.
+  const [popup] = await Promise.all([context.waitForEvent('page'), links.first().click()]);
+  await popup.waitForLoadState();
+  expect(popup.url()).toBe('https://menu.test/today');
+  await popup.close();
+  await atConversation(page);
+  await expect(links).toHaveText(found);
+});
+
 test('"This was for Shiori" on an old line: a tap sends the words as a spoken line, the quiet line loses its button, and the model reads what happened', async ({ page }) => {
   const llm = await startModelServer({ '/b/v1/messages': [{ status: 200, type: 'text/event-stream', body: anthropicToolReply([{ name: 'speak', input: { text: 'Got it.' } }, { name: 'sleep', input: {} }]) }] });
   try {
