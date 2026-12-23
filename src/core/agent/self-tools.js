@@ -144,9 +144,8 @@ const plain = (s) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normali
 const SPACED = String.raw`[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{N}]`;
 
 /**
- * What finds a word in a plain text. A word of a language with spaces: by its beginning, from where a word begins (all but its last three letters, at least
- * four) and with any ending, so a word or a code always finds itself; one of three letters or fewer ("keys" is "key") only whole, or with an s. Any other
- * language's: anywhere (Japanese, Chinese and Thai have no spaces; Korean, Hebrew and Arabic join small words on), 安い by what is before its last kana: 安かった.
+ * What finds a word in a plain text. With spaces between words: its beginning (all but the last three letters, at least four) where a word begins, any
+ * ending, so it finds itself; three letters or fewer ("keys" is "key"): whole, or with an s. Else anywhere, 安い without its last kana (安かった).
  * @param {string} word
  */
 function formsOf(word) {
@@ -205,22 +204,21 @@ async function recall(agent, i, half = 'kokoro') {
   let note = '';
   if (i.query) {
     const parts = [...new Intl.Segmenter(undefined, { granularity: 'word' }).segment(plain(i.query).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' '))].map((s) => s.segment).join(' ');
-    // A word in kana that it doesn't know comes in single letters (ごま as ご, ま): one word again. A single one left is a particle (の), and a single Latin
-    // letter is no word either (the s of "neighbor's" is in every "today's").
+    // An unknown kana word comes in single letters (ごま as ご, ま): join them. A lone one is a particle (の); a lone Latin letter is the s of "neighbor's".
     const sought = parts.replace(/(?<=(?:^| )\p{Script=Hiragana}) (?=\p{Script=Hiragana}(?: |$))/gu, '').split(' ').filter((w) => !/^[\p{Script=Hiragana}\p{Script=Latin}]?$/u.test(w));
     const forms = sought.map(formsOf);
     const hits = (/** @type {string[]} */ ls) => {
       const has = plain(ls.map((l) => l.replace(/^#\d+/, '')).join(' '));
       return forms.map((f) => f.test(has));
     };
-    // A word counts where it is, and once more in what the user told, not asked: that may stand nowhere else. A photo's stub after the question mark tells nothing.
+    // A word counts where it is, and again in what the user told, not asked (a photo's stub may follow the "?").
     const all = picked.map((ls) => [...hits(ls), ...hits(ls.filter((l) => /^#\d+ user/.test(l) && !/[?？؟]\s*(\[photo[^]*)?$/.test(l)))]);
-    // The best first, so that the first characters of a long answer hold it; between equals, the later one.
+    // Best first, so a long answer's first piece holds it; between equals, the later.
     const best = all.map((h, at) => ({ at, score: h.filter(Boolean).length })).filter((x) => x.score).sort((a, b) => b.score - a.score || b.at - a.at);
     /* en */ if (!best.length) return `Nothing found for "${i.query}": it may have been said in other words. Try another word, or ${half === 'koe' ? 'ask Kokoro' : 'from and to with no words'}, before you say it was never said.`;
     const missing = sought.filter((_, n) => !all.some((h) => h[n])).map((w) => `"${w}"`);
     /* en */ if (missing.length) note = `No line has ${missing.join(', ')}; it may have been said in other words.`;
-    // 12: the smallest of 5, 8 and 12 that keeps a fact told once among later questions typed without "?", which count as told (5 and 8 found 23 of 36, 12 all).
+    // 12: later questions typed without "?" count as told; of 36 facts, 5 and 8 places kept 23, 12 all.
     picked = best.slice(0, 12).map((x) => picked[x.at]);
   }
   const text = [note, ...picked.map((ls) => ls.join('\n'))].filter(Boolean).join('\n\n');
