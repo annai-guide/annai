@@ -202,7 +202,8 @@ test('each new session dies as soon as it has answered the start of the turn sen
   assert.deepEqual([k.server.connections().length, cards(k)], [4, ['Tap to try again.']]);
 }));
 
-// Real Gemini sends the calling turn's own last messages after annai's answer to its call, and her words only later: the link dies in between.
+// Real Gemini sends the calling turn's own last messages after annai's answer to its call, and her words only later: the link dies in between. The stand-in says no words after a call's answer, so this passes with the link up too:
+// what it pins is that the calling turn's own end does not end the wait for her words.
 test('the link dies after the calling turn\'s own end has come, before her words for what she looked up: the next session gets the question again', () => live([LOOKS, ANSWERED], async (k) => {
   await say(k, 'where-eat');
   await soon(async () => got(k, 'toolResponse').length === 1 && k.server.ended() === 1, 10_000);
@@ -215,6 +216,7 @@ test('the link dies after the calling turn\'s own end has come, before her words
   assert.deepEqual([k.server.connections().length, await silences(k)], [2, []]);
 }));
 
+// This too passes with the link up, the stand-in saying nothing after the call's answer: what it pins is that the line goes to the next session.
 test('a typed line, her first answer to it a look-up with no words, and the link dies once that turn has ended: the next session gets the line again', () => live([{ tool: { name: 'watch_list', args: {} } }, ANSWERED], async (k) => {
   k.agent.send('Is the museum open?');
   await soon(async () => got(k, 'toolResponse').length === 1, 10_000);

@@ -446,8 +446,8 @@ function geminiSession(c) {
         return void hold.then(complete);
       }
       const input = m?.realtimeInput;
-      // Its echo of the turn's edges: 30 to 70 ms after activityStart on real Gemini, ahead of the sound that follows it (2026-12-23).
-      if (input?.activityStart || input?.activityEnd) send({ voiceActivity: { voiceActivityType: input.activityStart ? 'ACTIVITY_START' : 'ACTIVITY_END' } });
+      // Its echo of the turn's edges: 30 to 70 ms after activityStart on real Gemini, ahead of the sound that follows it, its field `type` as Gemini's (2026-12-23).
+      if (input?.activityStart || input?.activityEnd) send({ voiceActivity: { type: input.activityStart ? 'ACTIVITY_START' : 'ACTIVITY_END' } });
       if (input?.activityStart && diesAtStart) conn.dead = true;
       if (m?.toolResponse) send({ serverContent: {} });
       const coming = turnAt();

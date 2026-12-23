@@ -41,8 +41,14 @@ const BACK_S = 3;
  */
 const MORE_S = 5;
 /**
+ * In seconds: a start this soon after their last end, that end still unanswered, is the same question going on after a pause, and nothing is waited for until this turn ends too. A slow link sends nothing for such a start until both are up (real
+ * Gemini takes them as one: 3 of 3 runs at 150 kbit/s, 2026-12-23), so a wait set at the first end ran out. annai ends a turn after 0.7 s of quiet (pauseMs), so this holds a pause of up to 2.2 s; the pauses its checks speak inside a sentence are 1 to 2 s
+ * (docs/testing). Later than this it is asking again, which puts nothing off.
+ */
+const SOON_S = 1.5;
+/**
  * bit/s: the pace every link is given time for, however fast the session opened, as a link can turn slow in the middle of one: what many travel plans are held to once the day's fast data is used up. Speech is about 366 kbit/s
- * on the wire. A link the session opened slower on is given time at that pace, down to SLOW_UPLINK.
+ * on the wire. A link the session opened slower on is given time at that pace, down to SLOWEST.
  */
 const POOR_UPLINK = 128_000;
 /**
@@ -50,6 +56,11 @@ const POOR_UPLINK = 128_000;
  * dropped a second or less before they were up (real Gemini 3.8 Live, 2026-12-23).
  */
 const WIRE = 8400;
+/**
+ * bit/s: the slowest pace a session is taken to have opened at, half of what a model call has time for. After a drop on a slow link, what the closed session had queued still shares it: on a 70 kbit/s link the next setup went at 31 kbit/s at the slowest and 38
+ * in the middle (19 sessions, real Gemini 3.8 Live, 2026-12-23).
+ */
+const SLOWEST = SLOW_UPLINK / 2;
 
 /** A session's format, unless its setup says: the one its tunable names, else its protocol's first. @param {any[] | undefined} list @param {unknown} name */
 const pick = (list, name) => list?.find((f) => f.format === name) ?? list?.[0];
@@ -158,11 +169,13 @@ export function openLive(c) {
   let done = false;
   /** The wait for anything at all to come back (expect). @type {any} */
   let back = null;
-  let pace = 0; // ms a byte is given to go up: as this session's setup went (its socket open, so no handshake is counted), between POOR_UPLINK and SLOW_UPLINK
+  let pace = 0; // ms a byte is given to go up: as this session's setup went (its socket open, so no handshake is counted), between POOR_UPLINK and SLOWEST
   let upBy = 0; // when all that has gone out is up, at that pace
   // What the session still owes: an answer to each edge of theirs, and more of hers.
   let turn = ''; // theirs: 'start' as it goes on, 'end' once over
   let edges = 0; // edges gone out and not answered: an end, and a start where the provider answers one (its type's echoes)
+  let ended = 0; // when their last turn ended
+  let goingOn = false; // they went on soon after it, unanswered: nothing is waited for until this turn ends too
   let mark = 0; // upBy as their turn ended
   let more = ''; // hers still to come: 'first', after annai's answer to a call she speaks after; 'rest', once her sound has begun
   let hushed = false; // a tap stopped her: nothing of hers is owed until the next input
@@ -188,6 +201,13 @@ export function openLive(c) {
   /** Usage priced and traced, then every listener told. @param {LiveEvent} e */
   const emit = (e) => {
     if (done) return; // a late timer's
+    // The provider's answer to an edge of theirs, for annai alone. Its answer to their end once their turn is over answers every edge (two turns close behind each other are taken as one). Her sound, words or a call answer an end too, once the start before it is
+    // answered: what she was still saying as they spoke over her comes before that (real Gemini 3.8 Live, 2026-12-23: 8 of 8), and answers nothing of theirs.
+    if (e?.type === 'echo') {
+      if (type.echoes === true) answered(e.edge === 'end' && turn === 'end' ? edges : 1);
+      return;
+    }
+    if (type.echoes === true && turn === 'end' && edges === 1 && (e?.type === 'audio' || e?.type === 'said' || e?.type === 'tool')) answered(1);
     if (e?.type === 'usage') {
       const usage = { ...NO_USAGE, ...e.usage };
       const turnCost = endpoint.free ? 0 : costOf(usage, model.prices, [], now());
@@ -215,10 +235,10 @@ export function openLive(c) {
   /**
    * While something is owed, something must come back, whatever it is, within BACK_S or MORE_S past what is still going up (a turn's sound, for seconds past its end on a slow link). A link that dies (a tunnel, a lift,
    * Wi-Fi left behind) tells the page nothing: its socket stays open, and no close comes. So the session ends here as at a drop, and its holder connects again. Each message that comes starts the wait again, for what is
-   * still owed; what goes out starts it only where none runs, so asking again never puts it off.
+   * still owed; what goes out starts it only where none runs, so asking again never puts it off. While they go on with a question after a pause (SOON_S), none runs: it starts at that turn's end.
    */
   const expect = () => {
-    if (edges || more) {
+    if (!goingOn && (edges || more)) {
       back ??= setTimeout(() => {
         if (asked) return;
         letGo();
@@ -230,6 +250,14 @@ export function openLive(c) {
   const unexpect = () => {
     clearTimeout(back);
     back = null;
+  };
+  /** `n` edges of theirs are answered. Once none is owed and their turn is over, their sound is up; what went after it (a photo, a line) is still given its time. @param {number} n */
+  const answered = (n) => {
+    if (!edges) return;
+    edges = Math.max(0, edges - n);
+    if (edges) return;
+    if (turn === 'end') upBy = Math.min(upBy, now() + upBy - mark);
+    if (!more) unexpect();
   };
   /** Nothing of hers is owed now: a wait for it alone ends. */
   const spare = () => {
@@ -259,6 +287,7 @@ export function openLive(c) {
       }
       const s = ws;
       let openedAt = started;
+      let before = 0; // the bytes of the attempts before this one
       s.binaryType = 'arraybuffer';
       const timer = setTimeout(() => { st.late = true; s.close(1000); }, readyMs);
       const broke = (/** @type {string} */ what, /** @type {unknown} */ e) => {
@@ -272,6 +301,7 @@ export function openLive(c) {
       s.addEventListener('open', () => {
         st.opened = true;
         openedAt = now();
+        before = bytes.out;
         if (asked) return s.close(1000);
         const io = {
           send: (/** @type {string | Uint8Array} */ d) => {
@@ -291,7 +321,7 @@ export function openLive(c) {
           st.up = true;
           worked('ready', undefined);
           clearTimeout(timer);
-          pace = Math.min(WIRE / SLOW_UPLINK, Math.max(WIRE / POOR_UPLINK, (now() - openedAt) / (bytes.out || 1))) * secondMs / 1000;
+          pace = Math.min(WIRE / SLOWEST, Math.max(WIRE / POOR_UPLINK, (now() - openedAt) / (bytes.out - before || 1))) * secondMs / 1000;
           // The phone's sound by name: output() grows (its context's state), and must never take this line's own fields.
           const o = c.output;
           log('ready', { ms: now() - started, ...(o ? { sampleRate: o.sampleRate, baseLatency: o.baseLatency, outputLatency: o.outputLatency } : {}) });
@@ -303,8 +333,8 @@ export function openLive(c) {
         const d = typeof e.data === 'string' ? e.data : new Uint8Array(e.data);
         bytes.in += size(d);
         unexpect();
-        // One message answers one edge, the oldest first: a turn sent in one go has its start answered behind its end. Once the end is answered their sound is up; what went after it (a photo, a line) is still given its time.
-        if (edges && !--edges && turn === 'end') upBy = Math.min(upBy, now() + upBy - mark);
+        // A protocol that doesn't name its provider's answers to their edges (no echoes): each message answers one, the oldest first.
+        if (type.echoes !== true) answered(1);
         try {
           if (handler) worked('message', handler(d));
         } catch (err) {
@@ -381,8 +411,13 @@ export function openLive(c) {
         hushed = false;
         spare();
       }
+      goingOn = edge === 'start' && edges > 0 && now() - ended < SOON_S * secondMs;
+      if (goingOn) unexpect();
       call('activity', [edge, o]);
-      if (edge === 'end') mark = upBy;
+      if (edge === 'end') {
+        mark = upBy;
+        ended = now();
+      }
       if (edge === 'end' || type.echoes === true) edges++;
       expect();
     },

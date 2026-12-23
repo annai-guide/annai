@@ -584,7 +584,7 @@ test('a live session of a provider marked free tier costs nothing, turn by turn 
   assert.equal(all.filter((/** @type {any} */ e) => e.type === 'live.session').at(-1).data.cost, 0);
 });
 
-/** A protocol that sends what it is given, a byte a character: a setup of 10,000, `n` for a sound, one for the rest. An echo is a message it passes over, as Gemini's `voiceActivity` and empty messages are. */
+/** A protocol that sends what it is given, a byte a character: a setup of 10,000, `n` for a sound, one for the rest. Its `echo` is a `voiceActivity` message, emitted as Gemini's plugin emits it; a message of no kind it passes over, as Gemini's empty ones are. */
 const SPEAKS = {
   ...ECHO,
   made: true,
@@ -596,6 +596,7 @@ const SPEAKS = {
       const m = JSON.parse(new TextDecoder().decode(d));
       if (m.ready) ready();
       else if (m.type) emit(m);
+      else if (m.voiceActivity) emit({ type: 'echo', edge: m.voiceActivity.type === 'ACTIVITY_END' ? 'end' : 'start' });
     });
     return { ready: p, audio: (/** @type {Uint8Array} */ b) => sock.send(b), activity: () => sock.send('a'), text: () => sock.send('t'), image: () => sock.send('i'), answer: () => sock.send('r'), close: () => sock.send('c') };
   },
@@ -620,7 +621,7 @@ async function speaks(t, openMs = 100, { type = SPEAKS, handshakeMs = 0 } = {}) 
   /** @type {any} */
   let ended = null;
   o.session.closed.then((c) => { ended = { ...c, ms: Math.round(Date.now() - at) }; });
-  return { ...o, ended: () => ended, echo: () => o.ws().receive({ voiceActivity: {} }) };
+  return { ...o, ended: () => ended, echo: (/** @type {'start' | 'end'} */ edge = 'end') => o.ws().receive({ voiceActivity: { type: edge === 'end' ? 'ACTIVITY_END' : 'ACTIVITY_START' } }) };
 }
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -678,7 +679,7 @@ test('a turn sent in one go (again, on a new session): the answer to its start c
   s.session.activity('start');
   s.session.audio(new Uint8Array(80_000)); // 5.25 s at 128 kbit/s on the wire
   s.session.activity('end');
-  s.echo(); // of the start
+  s.echo('start');
   assert.equal(s.session.behind, true);
   const from = Date.now();
   await s.session.closed;
@@ -699,8 +700,8 @@ test('a turn sent in one go and answered twice, start and end, waits for nothing
   s.session.activity('start');
   s.session.audio(new Uint8Array(80_000));
   s.session.activity('end');
-  s.echo();
-  s.echo();
+  s.echo('start');
+  s.echo('end');
   assert.equal(s.session.behind, false);
   await sleep(60_000);
   assert.equal(s.ended(), null);
@@ -716,6 +717,154 @@ test('what goes out meanwhile starts no new wait: they say it again after 2 s, a
   s.session.activity('end');
   await s.session.closed;
   assert.equal(s.ended().ms, 3000);
+});
+
+// A provider that names its answers (echoes, `echo`): which message pays for an edge of theirs is not guessed from the count of messages.
+test('only its named answer pays for their edge: another message that comes meanwhile, as the update a session opens with, pays nothing', async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  s.session.activity('start');
+  s.session.activity('end');
+  s.ws().receive({}); // the session's opening update, say
+  s.echo('start');
+  assert.equal(s.session.behind, true);
+  await sleep(2990);
+  assert.equal(s.ended(), null);
+  await sleep(30);
+  assert.equal(s.ended().kind, 'network');
+});
+
+test('its answer to their end, once their turn is over, answers every edge: two turns close behind each other are taken as one', async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  for (let i = 0; i < 2; i++) {
+    s.session.activity('start');
+    s.session.activity('end');
+  }
+  s.echo('end');
+  assert.equal(s.session.behind, false);
+  await sleep(60_000);
+  assert.equal(s.ended(), null);
+});
+
+test('an answer to an end that comes while they speak again pays for that end alone: their new words are still waited on', async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  s.session.activity('start');
+  s.echo('start');
+  s.session.activity('end');
+  await sleep(2000); // asked again, later than a pause
+  s.session.activity('start');
+  s.echo('end'); // of the first turn
+  await sleep(10_000);
+  assert.equal(s.ended()?.ms, 5000);
+});
+
+test('once the start before an end is answered, her sound, her words or a call answer that end too', async (t) => {
+  for (const [what, events] of /** @type {[string, any[]][]} */ ([
+    ['her sound', [{ type: 'audio', data: { length: 4 } }, { type: 'made' }]],
+    ['her words', [{ type: 'said', text: 'Two.', final: true }]],
+    ['a call', [{ type: 'tool', id: '1', name: 'read', input: {} }]],
+  ])) await t.test(what, async (tt) => {
+    const s = await speaks(tt, 100, { type: ANSWERS_STARTS });
+    s.session.activity('start');
+    s.echo('start');
+    s.session.activity('end');
+    for (const e of events) s.ws().receive(e);
+    assert.equal(s.session.behind, false);
+    await sleep(60_000);
+    assert.equal(s.ended(), null);
+  });
+});
+
+test('a start that has been answered is paid off while they still speak, however long they go on', async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  s.session.activity('start');
+  await sleep(50);
+  s.echo('start');
+  await sleep(30_000);
+  assert.equal(s.ended(), null);
+});
+
+test("what she was still saying as they spoke over her comes before the answer to their start, and answers nothing of theirs: their end stays owed", async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  s.session.activity('start');
+  s.session.activity('end');
+  for (const e of [{ type: 'audio', data: { length: 4 } }, { type: 'said', text: 'and', final: false }, { type: 'tool', id: '1', name: 'read', input: {} }, { type: 'made' }]) s.ws().receive(e);
+  s.echo('start'); // and nothing after it: the link is dead
+  await sleep(10_000);
+  assert.equal(s.ended()?.ms, 3000);
+});
+
+test('a tap stops what is owed of hers, not the wait for an edge of theirs', async (t) => {
+  const s = await speaks(t);
+  s.session.activity('start');
+  s.session.activity('end');
+  await sleep(100);
+  s.session.hush();
+  await sleep(10_000);
+  assert.equal(s.ended()?.ms, 3000);
+});
+
+// A question with a pause in it (the turn ends on 0.7 s of quiet): on a slow link nothing comes for the second start until both parts are up.
+test('a question with a pause in it is one question: they go on soon after an end nothing has answered, and the wait runs from the second end, with the time all of it needs', async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  s.session.activity('start');
+  s.session.audio(new Uint8Array(80_000)); // 5.25 s at 128 kbit/s on the wire
+  s.session.activity('end');
+  await sleep(300);
+  s.session.activity('start');
+  s.session.audio(new Uint8Array(40_000)); // 2.6 s more
+  s.ws().receive({}); // a message meanwhile starts no wait either
+  await sleep(8000); // they talk on, past the first part's wait
+  s.session.audio(new Uint8Array(40_000));
+  s.session.activity('end');
+  assert.equal(s.ended(), null);
+  await sleep(10_000);
+  assert.equal(Math.round(s.ended()?.ms / 100), 139, `${s.ended()?.ms} ms`); // the last part, sent at 8.3 s, is up at 10.9; and 3 s
+});
+
+for (const [what, gap, ms] of /** @type {[string, number, number][]} */ ([['1.4 s after their end is the same question', 1400, 4400], ['1.6 s after it is asking again, which puts nothing off', 1600, 3000]])) test(`they go on ${what}`, async (t) => {
+  const s = await speaks(t);
+  s.session.activity('start');
+  s.session.activity('end');
+  await sleep(gap);
+  s.session.activity('start');
+  s.session.activity('end');
+  await sleep(10_000);
+  assert.equal(s.ended()?.ms, ms);
+});
+
+test('a start soon after an end that has been answered is waited on as any start', async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  s.session.activity('start');
+  s.echo('start');
+  s.session.activity('end');
+  s.echo('end');
+  await sleep(300);
+  s.session.activity('start');
+  await sleep(10_000);
+  assert.equal(s.ended()?.ms, 3300);
+});
+
+test("a session that opens again is paced by the last attempt's own setup: what an attempt before it sent is not counted", async (t) => {
+  useClock(t);
+  FakeSocket.made = [];
+  const o = open({
+    type: { ...SPEAKS, reopen: (/** @type {number} */ code) => (code === 1007 ? {} : null) },
+    socket: (/** @type {string} */ url, /** @type {string[]} */ protocols) => {
+      const w = new FakeSocket(url, protocols, { opens: false });
+      setTimeout(() => w.emit('open', {}), 0);
+      return w;
+    },
+  });
+  await sleep(5);
+  o.ws().drop(1007, 'Unknown name');
+  await sleep(1000); // the second attempt opens, and its setup takes this long
+  o.ws().receive({ ready: true });
+  await o.session.ready;
+  o.session.audio(new Uint8Array(10_000)); // as the setup's 10,000 went: 1 s; counted with the first attempt's too it would be 656 ms
+  await sleep(900);
+  assert.equal(o.session.behind, true);
+  await sleep(200);
+  assert.equal(o.session.behind, false);
 });
 
 // The setup's 10,000 bytes took 1 s: 10 bytes a ms. A 3 s turn of 120,000 is up 12 s after its first byte. At 128 kbit/s, 16 bytes a ms, 7.5 s after it.
@@ -743,10 +892,10 @@ test("a distant provider is no slow link: what the socket's handshakes took is n
   assert.equal(s.session.behind, false);
 });
 
-test("a link is never taken for slower than the slowest annai allows for (70 kbit/s on the wire, the headers' 5% among them): a setup that took 10 s holds no wait for minutes", async (t) => {
+test("a link is never taken for slower than half the slowest annai allows a model call (35 kbit/s on the wire, the headers' 5% among them): a setup that took 10 s holds no wait for minutes", async (t) => {
   const s = await speaks(t, 10_000);
-  s.session.audio(new Uint8Array(70_000)); // 8 s at 70 kbit/s, and the headers: 8.4 s
-  await sleep(8390);
+  s.session.audio(new Uint8Array(70_000)); // 16 s at 35 kbit/s, and the headers: 16.8 s
+  await sleep(16_790);
   assert.equal(s.session.behind, true);
   await sleep(20);
   assert.equal(s.session.behind, false);
@@ -822,13 +971,20 @@ test('a photo sent after their words is given its time to go up, when the answer
 });
 
 test('the answer to the start of their words says nothing of the sound that goes up behind it: that is still given its time', async (t) => {
-  const s = await speaks(t);
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
   s.session.activity('start');
-  s.session.audio(new Uint8Array(80_000)); // 5.25 s at 128 kbit/s on the wire
-  s.echo();
+  s.session.audio(new Uint8Array(160_000)); // 10.5 s at 128 kbit/s on the wire
   s.session.activity('end');
+  s.echo('start');
+  s.echo('end'); // that turn is up
+  await sleep(1000);
+  s.session.activity('start');
+  s.session.audio(new Uint8Array(32_000)); // 2.1 s more
+  s.echo('start');
+  s.session.activity('end');
+  const from = Date.now();
   await s.session.closed;
-  assert.equal(Math.round(s.ended().ms / 10), 825);
+  assert.equal(Math.round((Date.now() - from) / 100), 51, `${Date.now() - from} ms`); // 3 s past the 2.1 s still going up
 });
 
 test('what comes back once they have stopped says that their sound is up: a call answered just after is waited for 5 s, no longer', async (t) => {
