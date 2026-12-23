@@ -685,6 +685,15 @@ test('a turn sent in one go (again, on a new session): the answer to its start c
   assert.equal(Math.round((Date.now() - from) / 100), 80, `${Date.now() - from} ms`);
 });
 
+test("an edge with no answer holds `behind` though what went out is reckoned up: its holder gives nothing up before the session's own limit has run", async (t) => {
+  const s = await speaks(t);
+  s.session.activity('start');
+  s.session.audio(new Uint8Array(16_000)); // 1 s at 128 kbit/s
+  s.session.activity('end');
+  await sleep(2000);
+  assert.deepEqual([s.session.behind, s.ended()], [true, null]);
+});
+
 test('a turn sent in one go and answered twice, start and end, waits for nothing', async (t) => {
   const s = await speaks(t, 100, { type: ANSWERS_STARTS });
   s.session.activity('start');
