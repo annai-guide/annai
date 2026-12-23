@@ -1020,6 +1020,80 @@ test('after a reload mid-turn, Kokoro reads by its two-half rules from its first
   assert.equal(JSON.stringify(fresh.kokoro.transcript.messages), JSON.stringify((await Transcript.load(k.store, k.trip, { half: 'kokoro' })).messages));
 });
 
+// A line typed while her reply to the one before is made, that turn over, and annai reloaded before she reads the new one. The reply's request didn't hold it,
+// so it stays owed. With voice on it answered Koe's wait, and a page just opened reads by one Shiori's rules until Koe's are known (the plugins start after).
+const TWO = { toolCalls: [{ name: 'speak', input: { text: 'One moment.' } }, { name: 'tell_kokoro', input: { text: 'x' } }, { name: 'wait', input: { seconds: 30 } }] };
+/**
+ * Two lines typed; Kokoro's first reply held until the second is in the log; annai reloaded as main.js opens it (its plugins not started).
+ * @param {any} t @param {'off' | 'on' | 'one'} setup one: Koe taken out before the reload @param {any} rule Kokoro's rule before the reload
+ * @param {number} hung the call of hers that never comes back before the reload (2: the second line's turn), 0 for none
+ */
+const reloadedAt = async (t, setup, rule, hung = 2) => {
+  useClock(t);
+  const { Halves } = await import('../../src/core/agent/halves.js');
+  const { selfTools } = await import('../../src/core/agent/self-tools.js');
+  const on = setup === 'on';
+  let go = false;
+  let dead = false;
+  /** @type {any} */
+  let k = null;
+  k = await agentKit([{ rules: [{ match: 'restarted', reply: calls(['speak', { text: 'The museum opens at 10.' }]) }, rule] }], {
+    koe: { type: [TWO, TWO, sleep] },
+    ...(on ? { voice: { mode: 'on', speechIn: ['m-hear'] } } : {}),
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId === 'model-koe') return void await new Promise((r) => { setTimeout(r, 20); });
+      if (dead) return;
+      const n = k.sent['model-0'].length;
+      if (n === 1) await until(() => go, 5000);
+      else if (n === hung) await new Promise(() => {});
+    },
+  });
+  k.agent.send('Is Nepenthe open?');
+  await until(() => k.sent['model-0']?.length === 1 && (on ? k.agent.koe.waiting : !k.agent.koe.busy), 5000);
+  k.agent.send('And the museum?');
+  await until(() => k.sent['model-koe'].length === 2 && (on || !k.agent.koe.busy), 5000);
+  go = true;
+  await until(() => k.sent['model-0'].length === 2, 5000);
+  if (!hung) await idleAtOnce(k, 1e6);
+  const before = await k.events(['msg.user', 'turn.end']);
+  const second = before.find((/** @type {any} */ e) => e.data.text === 'And the museum?');
+  assert.ok(second && before.some((/** @type {any} */ e) => e.type === 'turn.end' && e.data.half === 'kokoro' && e.seq > second.seq), 'the second line is written, and her first turn is over');
+  assert.equal(Boolean(second.data.answer), on, "with voice on it is Koe's wait's answer");
+  k.agent.leaving(true);
+  dead = true;
+  const llm = { ...k.llm };
+  k.llm.call = () => new Promise(() => {});
+  let started = () => {};
+  llm.ready = new Promise((r) => { started = () => r(undefined); });
+  if (setup === 'one') {
+    const cfg = await readConfig(k.ws);
+    await saveRoles(k.ws, { ...cfg.roles, 'koe-classic': { models: [], level: 'off' } });
+  }
+  const fresh = new Halves({ store: k.store, ws: k.ws, llm, registry: k.registry, codec: k.codec, voice: k.voice, timeZone: () => 'UTC', secondMs: 10 });
+  fresh.addLoopTools(selfTools(fresh.kokoro));
+  await fresh.open(k.trip);
+  started();
+  await idleAtOnce({ agent: fresh }, 1e6);
+  const restarts = (await k.events(['wake'])).flatMap((/** @type {any} */ e) => e.data.reasons).filter((/** @type {any} */ r) => r.kind === 'restart').map((/** @type {any} */ r) => r.text);
+  // Hers: by two halves' Kokoro or one Shiori's own, said or passed to Koe.
+  const answers = (await k.events(['out.speak', 'note'])).filter((/** @type {any} */ e) => e.type === 'note' ? e.data.from === 'kokoro' : e.data.half !== 'koe').map((/** @type {any} */ e) => e.data.text);
+  return { restarts, answers };
+};
+for (const [setup, name] of /** @type {const} */ ([['off', 'voice off'], ['on', 'voice on'], ['one', 'Koe taken out before the reload: one Shiori']])) {
+  test(`a line typed while her reply to the one before is made is taken up after a reload, once (${name})`, async (t) => {
+    const { restarts, answers } = await reloadedAt(t, setup, { match: '.', times: 1, reply: calls(['speak', { text: 'Nepenthe is open till 10.' }]) });
+    assert.equal(restarts.length, 1, 'taken up once');
+    assert.match(restarts[0], /^annai restarted before you answered\./, 'told she had not answered, not that her turn was cut at its work');
+    assert.deepEqual(answers.filter((/** @type {string} */ x) => x.endsWith('10.') && x.startsWith('The museum')), ['The museum opens at 10.']);
+    assert.equal(answers.filter((/** @type {string} */ x) => x.startsWith('Nepenthe')).length, 1, 'the first line is not answered again');
+  });
+}
+
+test('a line a later step of the same turn read is not taken up again after a reload', async (t) => {
+  const { restarts, answers } = await reloadedAt(t, 'off', { match: '.', times: 1, reply: { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, then: calls(['speak', { text: 'Open till 10, and the museum at 10.' }]) }, 0);
+  assert.deepEqual([restarts, answers], [[], ['Open till 10, and the museum at 10.']]);
+});
+
 // Fix pass 4 (the review's kokoro-calls probe): one typed question, one Kokoro call.
 test('a live question and a stable question each cost one Kokoro call', async (t) => {
   useClock(t);
