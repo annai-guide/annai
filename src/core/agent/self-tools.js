@@ -223,7 +223,8 @@ async function recall(agent, i, half = 'kokoro') {
     /* en */ if (!best.length) return `Nothing found for "${i.query}": it may have been said in other words. Try another word, or ${half === 'koe' ? 'ask Kokoro' : 'from and to with no words'}, before you say it was never said.`;
     const missing = sought.filter((_, n) => !all.some((h) => h[n])).map((w) => `"${w}"`);
     /* en */ if (missing.length) note = `No line has ${missing.join(', ')}; it may have been said in other words.`;
-    picked = best.map((x) => picked[x.at]);
+    // Each with their next line behind it (a bare "yes" to her offer holds no word to find it by), uncounted, unless that line is found by itself.
+    picked = best.map(({ at }) => [...picked[at], ...(picked[at + 1]?.slice(0, 1) ?? []).filter((l) => !all[at + 1].some(Boolean) && /^#\d+ user/.test(l))]);
   }
   const text = [note, ...picked.map((ls) => ls.join('\n'))].filter(Boolean).join('\n\n');
   const start = Math.max(0, i.start ?? 0);

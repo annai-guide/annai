@@ -140,7 +140,7 @@ test('a word finds its other forms, from where a word begins', async () => {
 
 test('a single Latin letter is no word: an apostrophe leaves no s to match', async () => {
   const { recall } = await talk([['said: We borrow our neighbor\'s kayak.'], ...chatter(3)]);
-  assert.match(await recall("neighbor's kayak"), /^#\d+ user said: We borrow our neighbor's kayak\.$/);
+  assert.match(await recall("neighbor's kayak"), /^#\d+ user said: We borrow our neighbor's kayak\.\n#\d+ user: Is stop 0 on today's plan\?$/);
   assert.match(await recall("sister's allergy"), /^Nothing found/);
 });
 
@@ -192,7 +192,7 @@ test('Chinese: words found inside a line with no spaces, in any order', async ()
     ...Array.from({ length: 6 }, (_, i) => [`user: 明天第${i}站是哪里？`, 'her: 是海边。']),
   ], '我说过哪班渡轮更便宜？');
   for (const q of ['便宜 渡轮', '便宜的渡轮', '渡轮便宜']) assert.match(places(await recall(q))[0], /七点那班比九点那班便宜/, q);
-  assert.match(await recall('便宜'), /^#\d+ user said: 回程的两班渡轮，七点那班比九点那班便宜。\n#\d+ Shiori said: 好的。$/);
+  assert.match(await recall('便宜'), /^#\d+ user said: 回程的两班渡轮，七点那班比九点那班便宜。\n#\d+ Shiori said: 好的。\n#\d+ user said: 小木屋是用我姑姑的姓马洛订的。$/);
   assert.match(await recall('小木屋 名字'), /姓马洛订的/);
 });
 
@@ -201,6 +201,18 @@ test('other scripts: a word with something joined to its front or its end is fou
   assert.match(await recall('מלון'), /המלון שלנו/);
   assert.match(await recall('페리'), /페리는 일곱/);
   assert.match(await recall('паромы'), /Паром в семь/);
+});
+
+test('a found place is shown with their next line behind it: a bare yes stays with the offer it answers, uncounted and never twice', async () => {
+  const { recall } = await talk([['said: We cross tomorrow.', 'her: Shall I book the ferry at three?'], ['said: yes', 'her: Booked, two seats.'], ...chatter(3)]);
+  assert.match(await recall('ferry'), /^#\d+ user said: We cross tomorrow\.\n#\d+ Shiori said: Shall I book the ferry at three\?\n#\d+ user said: yes$/);
+  // The line behind earns the place before it nothing, and one that is found by itself is not shown again.
+  const next = await talk([['her: Shall I book the ferry?'], ['said: and a banana'], ['said: thanks']]);
+  assert.match(await next.recall('banana'), /^#\d+ user said: and a banana\n#\d+ user said: thanks$/);
+  assert.equal((await next.recall('ferry banana')).match(/and a banana/g)?.length, 1);
+  // A turn of annai's own is no reply of theirs.
+  const own = await talk([['her: Shall I book the ferry?'], ['annai: Time to leave.', 'her: Time.']]);
+  assert.doesNotMatch(await own.recall('ferry'), /Time to leave/);
 });
 
 test('a place is a line of the user\'s and what follows it: Kokoro\'s answer is found by the question\'s words', async () => {
@@ -243,7 +255,7 @@ test('nothing found: it may have been said in other words, and what to do next, 
 
 test('some words found and others not: the answer names those no line has, one or more', async () => {
   const { recall } = await talk([['her: The ferry leaves at seven.'], ...chatter(3)]);
-  assert.match(await recall('cheaper ferry price'), /^No line has "cheaper", "price"; it may have been said in other words\.\n\n#\d+ Shiori said: The ferry leaves at seven\.$/);
+  assert.match(await recall('cheaper ferry price'), /^No line has "cheaper", "price"; it may have been said in other words\.\n\n#\d+ Shiori said: The ferry leaves at seven\.\n#\d+ user: Is stop 0 on today's plan\?$/);
   assert.match(await recall('ferry price'), /^No line has "price"; it may have been said in other words\.\n\n#/);
 });
 

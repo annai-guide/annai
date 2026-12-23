@@ -56,6 +56,16 @@ test('her card, answered aloud: the answer stays with the question', async (t) =
   assert.match(await after(k, 'dinner'), whole('user said: the pizza one'));
 });
 
+test('a yes said to an offer she spoke: it is shown behind the offer, though it holds no word to find it by', async (t) => {
+  useClock(t);
+  const k = await agentKit([[calls(['speak', { text: 'Shall I book the ferry at three?' }]), say('Booked, two seats.'), say('ok')]], { voice: { speechIn: ['m-hear'], hears: ['yes'] } });
+  k.agent.send('We want to cross tomorrow afternoon.');
+  await until(() => k.agent.state.name === 'listening');
+  await hear(k, 'first-one');
+  await idleAtOnce(k);
+  assert.match(await after(k, 'ferry'), /Shiori said: Shall I book the ferry at three\?\n#\d+ user said: yes$/);
+});
+
 test('her card in a live session, where the tap comes as a turn of its own: it stays with the question; the line after it starts afresh', async (t) => {
   const k = await liveKit([{ said: 'Which one?', audio: tone(0.2), tool: { name: 'ask', args: DINNER } }, { said: BOOKED, audio: tone(0.2) }, { said: 'ok', audio: tone(0.1) }]);
   t.after(() => k.done());
@@ -68,7 +78,7 @@ test('her card in a live session, where the tap comes as a turn of its own: it s
   await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'ok'));
   const out = await after(k, 'dinner');
   assert.match(out, /Pizza in Forks\)\n#\d+ Shiori said: Which one\?\n#\d+ user: Pizza in Forks\n#\d+ Shiori said: Done, a table for four/);
-  assert.doesNotMatch(out, /park/);
+  assert.match(out, /a table for four at eight, under your name\.\n#\d+ user: And where do we park\?$/, 'their next line behind it, not her answer to that');
 });
 
 test("annai's own card: the tap and what she read after it stay with the question", async (t) => {
