@@ -1,4 +1,4 @@
-import { Agent, GATHER, annais, isTheirs, isForUser, checkCard, checkAsk, CAPS, capped, soundStuck, asWritten, LABELS } from './loop.js';
+import { Agent, GATHER, annais, isTheirs, isForUser, lineOf, checkCard, checkAsk, CAPS, capped, soundStuck, asWritten, LABELS } from './loop.js';
 import { TALK_TAG, KOE_TAG } from './log.js';
 import { asksOrNotes, quote, cardText, escapeTags, newNonce, koeLine, asideLabel, saidWithout, wrapNote, theirs, conversationLines } from './blocks.js';
 import { linesOf, STOPPED, reaches } from './transcript.js';
@@ -1009,7 +1009,7 @@ export class Halves {
 
   /**
    * To Koe while it talks (Kokoro reads it and wakes), else to Kokoro; a half waiting for an answer gets it.
-   * @param {string} text @param {{ photos?: import('./loop.js').SentPhoto[], chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string }} [o]
+   * @param {string} text @param {{ photos?: import('./loop.js').SentPhoto[], chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string, line?: string }} [o]
    *   chose: a tap that comes as words (a card's button, a quick ask, a question nobody waits for). While Koe talks it is Koe's even with annai's card waiting,
    *   which ends once Koe has written it (#koeLogged); with Koe not talking it goes to Kokoro, as any line;
    *   claim: "This was for Shiori", the heard line's id; typed: in the type box, so a failed write gives the words back;
@@ -1019,6 +1019,9 @@ export class Halves {
     this.#bothTold = false;
     this.#heardNow(Boolean(o.photos?.length) && !String(text ?? '').trim());
     const own = { ...o, scope: o.scope ?? this.kokoro.target ?? ME };
+    // Kept now (Agent.holdLine): the route below may wait, for the conversation being opened, the plugins as annai starts, or a line before it.
+    const sent = lineOf(text, own);
+    if (sent) own.line = this.kokoro.holdLine(sent, own.scope);
     this.#route(async () => {
       await this.#refresh();
       if (!this.#works() || (this.kokoro.cardWaits && !own.chose) || own.scope !== (this.kokoro.target ?? ME)) return this.kokoro.send(text, own);
@@ -1036,6 +1039,14 @@ export class Halves {
       if (e instanceof StorageFullError) return; // the same full phone fails her turn on this line too, and the storage card says so
       this.#notice({ tone: 'warn', title: t`Shiori answers as one half for now`, body: t`annai couldn't pass your message to Koe: ${String(/** @type {any} */ (e)?.shown ?? thrownWords(e))}` });
     });
+  }
+
+  /**
+   * Words held before the files they go with are kept (composer.js handOver), under the id their message then takes (send, wake); send's own held copy has the
+   * files too; with no words, the copy is let go. @param {string} text @param {{ scope: string, typed?: boolean, line?: string }} o @returns {string} its id
+   */
+  holdLine(text, o) {
+    return this.kokoro.holdLine({ text: text.trim(), ...(o.typed ? { typed: true } : {}), ...(o.line ? { line: o.line } : {}) }, o.scope);
   }
 
   /** annai's own question for one of Kokoro's tools (Agent.confirm). @param {Parameters<Agent['confirm']>} a */
@@ -1765,8 +1776,8 @@ export class Halves {
 
   /**
    * Koe's notes Kokoro doesn't take up on purpose (she answered since the user's last words, or their Stop holds): a quiet error with a wake
-   * after them, which her transcript reads as answered, so reopening or a reload says no old answer again. Written once she is idle there,
-   * as it settles everything before it. @param {boolean} stopped
+   * after them, which her transcript reads as answered, so reopening or a reload says no old answer again. Written once she is idle there:
+   * it settles what her last request read (a Stop's, everything before it), a turn the open cut among it. @param {boolean} stopped
    */
   #setAside(stopped) {
     this.#aside = { scope: this.kokoro.scope, stopped };
