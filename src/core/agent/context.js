@@ -11,7 +11,8 @@ import { readAppSettings } from '../settings.js';
 import { languageSettings, languagesText, screensText, distancesText } from '../languages.js';
 import { lang, glossary } from '../l10n.js';
 import { blobJSON } from '../reach.js';
-import { fixedWords, timeUnsure, bookingRef, pieceOf } from '../plan.js';
+import { rowWords, fixedWords, timeUnsure, pieceOf } from '../plan.js';
+import { tripPlan } from '../trip-files.js';
 
 /**
  * The context, in the order that keeps provider caches warm (spec §6.3):
@@ -170,21 +171,24 @@ export async function planItems(ws, trip) {
 }
 
 /**
- * The next plan items, as TSV rows: start, title, constraint (fixedWords, with timeUnsure of the start it shows, from the booking the item stands for,
- * and a spot named as one), place, and piece: "yes" for an item that carries a piece annai says there by itself (plan ahead, §9), so she knows
- * where those words are (read the item).
+ * The now block's plan: the Itinerary's rows still to come, as TSV rows: all up to the end of the day of the `limit`th that counts, an end
+ * annai draws itself (a check-out, an arrival) taking none of the five: cut off mid-tomorrow, Opus 5.5 told tomorrow without the booked
+ * train, and ends that counted left a hotel-change day no tomorrow. piece "yes": the item's own row, whose item holds words annai says
+ * there (plan ahead, §9). coming: all still to come (unsaid, she left a sixth out).
  * @param {import('../workspace.js').Workspace} ws @param {string | null} trip @param {number} now
- * @param {{ fallbackTz: string, limit?: number }} o fallbackTz: the zone for a time whose own zone annai doesn't know
+ * @param {{ fallbackTz: string, limit?: number }} o fallbackTz: the phone's zone
  */
 export async function nextPlanItems(ws, trip, now, { fallbackTz, limit = 5 }) {
-  if (!trip) return [];
-  const rows = [];
-  for (const { it } of (await planItems(ws, trip)).filter((x) => x.at >= now).slice(0, limit)) {
-    const ref = bookingRef(it.booking);
-    const booking = ref ? await ws.readJSON(trip, ref).catch(() => null) : null;
-    rows.push([it.start.at, it.title, fixedWords(it.fixed, { unsure: timeUnsure([it.start], booking, { fallbackTz }), kind: it.kind }), it.place?.name ?? '', pieceOf(it) ? 'yes' : '']);
-  }
-  return rows;
+  if (!trip) return { rows: [], coming: 0 };
+  const plan = await tripPlan(ws, trip, fallbackTz);
+  const coming = plan.rows.filter((r) => r.at !== null && r.at >= now).sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at));
+  const last = coming.filter((r) => r.from !== 'end')[limit - 1];
+  // By days, not by comparing them: over the date line a later row can have an earlier day.
+  const days = new Set((last ? coming.slice(0, coming.indexOf(last) + 1) : coming).map((r) => r.day));
+  const rows = coming.filter((r) => days.has(r.day)).map((r) => [r.item.start.at, rowWords(r),
+    fixedWords(r.item.fixed, { unsure: timeUnsure([r.item.start], r.booking, { fallbackTz: plan.tz }), kind: r.item.kind }),
+    r.item.place?.name ?? '', r.from === 'item' && pieceOf(r.item) ? 'yes' : '']);
+  return { rows, coming: coming.length };
 }
 
 /**
@@ -211,7 +215,7 @@ function localTime(now, timeZone) {
 
 /**
  * The now block (spec §6.3, item 4): sent last, never cached.
- * @param {{ now: number, timeZone: string, voice: string, online: boolean, reasons: string[], plan: string[][] | null, place?: string, activity?: string, voiceWhy?: string, koe?: string, todo?: string | null }} c
+ * @param {{ now: number, timeZone: string, voice: string, online: boolean, reasons: string[], plan: { rows: string[][], coming: number } | null, place?: string, activity?: string, voiceWhy?: string, koe?: string, todo?: string | null }} c
  *   voiceWhy: why voice is on with its setting off (spec §10.5); plan null: no plan line (Koe's view has the plan); koe: Koe's state, for Kokoro;
  *   reasons: what woke her, or joined her turn, since her last request: none, no line (each is said once);
  *   todo: the trip's to-do list as written ('' for no file yet; null: it couldn't be read now), its "<" as <lt> so it can't end the block; not
@@ -227,7 +231,7 @@ export function nowBlock({ now, timeZone, voice, online, reasons, plan, place = 
     ...(koe ? [`koe: ${KOE[koe] ?? koe}`] : []),
     `connection: ${online ? 'online' : 'offline'}`,
     ...(reasons.length ? [`woke for: ${reasons.join('; ')}`] : []),
-    ...(plan === null ? [] : [plan.length ? `next in the plan:\n${tsv(['start', 'title', 'constraint', 'place', 'piece'], plan)}` : 'next in the plan: nothing']),
+    ...(plan === null ? [] : [plan.rows.length ? `next in the plan${plan.coming > plan.rows.length ? ` (${plan.rows.length} of ${plan.coming}; the rest in /trip/plan/ and /trip/bookings/)` : ''}:\n${tsv(['start', 'title', 'constraint', 'place', 'piece'], plan.rows)}` : 'next in the plan: nothing']),
     ...(list === undefined ? [] : [list === null ? `${TODO}: couldn't be read just now; read it before you change it` : list ? `${TODO}:\n${list}` : `${TODO}: nothing yet`]),
   ];
   /* en */ return `<now>\n${lines.join('\n')}\n</now>`;

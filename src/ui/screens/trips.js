@@ -1,6 +1,6 @@
 import { h, t, plural, messageOf, whenGone, otherLang } from '../dom.js';
 import { listTrips, backupState, scopeTitle, changesTrip, lastTalked, linesSaid, ME } from '../../core/scopes.js';
-import { waitingCount } from '../../core/trip-files.js';
+import { waitingCount, tripPlan } from '../../core/trip-files.js';
 import { readAppSettings } from '../../core/settings.js';
 import { ValidationError } from '../../core/workspace.js';
 import { relTime, relChange, dateRange, backupText, wording, replyBefore, talkHref, day, when, rowName, madeByLine } from '../format.js';
@@ -11,7 +11,6 @@ import { timelineRows, dayOfTrip, recentFrom } from '../../core/timeline.js';
 import { upcoming, over } from '../../core/now.js';
 import { dayIn, deviceZone, nextDay } from '../../core/time.js';
 import { storedTexts } from '../../core/agent/log.js';
-import { tripRows } from '../trip-rows.js';
 import { nowOf } from '../today.js';
 import { realClock } from '../../core/live/clock.js';
 import { keepRows } from '../keep-rows.js';
@@ -229,7 +228,7 @@ async function tripCard(ctx, s, r, o) {
   if (r?.phase === 'happening') {
     const d = dayOfTrip(s, now, zone);
     if (d) more.push(h('span', { class: 'sub day-of', text: t`Day ${d.day} of ${d.of}` }));
-    const { rows } = await tripRows(ctx, s.id).catch(() => ({ rows: [] }));
+    const { rows } = await tripPlan(ctx.ws, s.id).catch(() => ({ rows: [] }));
     await ctx.live?.tripsRead; // passed() is so once live mode's start has read the plan (it is not awaited at boot)
     const [next] = upcoming(rows, now, 1, { passed: ctx.live?.passed?.(s.id) });
     if (next) due.push(over(next));
