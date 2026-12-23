@@ -203,7 +203,7 @@ export class LiveKoe {
   #lastModel = null;
   /** Her work in the conversation the handle carries: replaced when the handle goes (a drop, a close that lets it go, or another model next); aborted when the user dropped it. Her tool calls run on its signal and answer only while it is still this one (#tool). */
   #work = new AbortController();
-  /** The setup of the session in use, or of the one a kept handle resumes. @type {{ instructions: string, context: string, tools: string[], after: number } | null} */
+  /** The setup of the session in use, or of the one a kept handle resumes; goesIn: their lines left out of its context, as they went in as themselves. @type {{ instructions: string, context: string, tools: string[], after: number, goesIn: Set<string | number> } | null} */
   #setUp = null;
   /** The turns annai wrote to the session since that setup which the log holds none of (a reminder's), for What each half sees. @type {{ ts: number, text: string }[]} */
   #told = [];
@@ -600,7 +600,8 @@ export class LiveKoe {
    * @param {string} id @param {string | undefined} resume @param {string} why @param {number} gen @param {() => Promise<void> | null | undefined} [settle] @returns {Promise<LiveSession | null>}
    */
   async #connect(id, resume, why, gen, settle) {
-    const { instructions, context, languages, known } = await this.c.setup(new Set([...[...this.#coming].map((e) => e.seq), ...this.#notes.flatMap((n) => n.id ?? [])]));
+    const goesIn = new Set([...[...this.#coming].map((e) => e.seq), ...this.#notes.flatMap((n) => n.id ?? [])]);
+    const { instructions, context, languages, known } = await this.c.setup(goesIn);
     this.#languages = known ?? null;
     const tools = definitions(await this.c.koe.liveTools());
     // Changed instructions start a fresh session: whether the provider applies new text sent with a handle isn't known, and Koe could keep the old rules.
@@ -614,7 +615,7 @@ export class LiveKoe {
     const [last] = kept ? [] : await this.c.store.tx(['events'], 'readonly', (t) => t.listEvents(this.c.koe.scope, { reverse: true, limit: 1 }));
     if (!kept) this.#told = [];
     const sent = kept ? kept.context : context; // a resume sends what it began with: a provider that reads it again repeats nothing
-    this.#setUp = { instructions, context: sent, tools: tools.map((x) => x.name), after: kept ? kept.after : last?.seq ?? 0 };
+    this.#setUp = { instructions, context: sent, tools: tools.map((x) => x.name), after: kept ? kept.after : last?.seq ?? 0, goesIn: kept ? kept.goesIn : goesIn };
     this.#wake = newId('w');
     this.#scope = this.c.koe.scope;
     this.#noBack = 0;
@@ -654,8 +655,8 @@ export class LiveKoe {
   }
 
   /**
-   * What a live session got: its setup as kept, with the last entry before it (after); with none going, the setup the next would get (after: null).
-   * @returns {Promise<{ instructions: string, context: string, tools: string[], after: number | null, told: { ts: number, text: string }[] }>}
+   * What a live session got: its setup as kept, with the last entry before it (after) and the lines it left out (goesIn); with none going, the setup the next would get (after: null).
+   * @returns {Promise<{ instructions: string, context: string, tools: string[], after: number | null, goesIn?: Set<string | number>, told: { ts: number, text: string }[] }>}
    */
   async sees() {
     if (this.#setUp && (this.state === 'open' || this.#handle)) return { ...this.#setUp, told: [...this.#told] };

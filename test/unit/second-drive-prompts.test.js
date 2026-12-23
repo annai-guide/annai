@@ -381,6 +381,22 @@ test('a live Koe: the setup it was given, then the lines since, labelled; with n
   }
 });
 
+test('What each half sees: the line that opened the live session is among its lines, once, as it went in as itself and is not in the setup', async () => {
+  const k = await liveKit([{ said: 'Hello.', audio: tone(0.1) }]);
+  try {
+    k.agent.send('Good morning');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    const seen = await k.agent.sees('koe');
+    assert.ok(seen.how === 'live');
+    if (seen.how !== 'live') return;
+    assert.deepEqual(seen.lines, ['[typed] Good morning', '[you said] "Hello."']);
+    assert.doesNotMatch(seen.context, /Good morning/);
+  } finally {
+    await k.done();
+  }
+});
+
 test('the conversation so far marks typed lines the same way', async () => {
   const k = await liveKit([{ said: 'Hello.', audio: tone() }]);
   try {

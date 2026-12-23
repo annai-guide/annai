@@ -886,7 +886,7 @@ export class Halves {
     if (half === 'koe' && !this.#split) return { how: 'off' };
     if (half === 'koe' && this.koeState === 'live') {
       const set = await this.live.sees();
-      return { how: 'live', open: set.after !== null, system: set.instructions, context: set.context, tools: set.tools, lines: set.after === null ? [] : await this.#linesSince(set.after, set.told) };
+      return { how: 'live', open: set.after !== null, system: set.instructions, context: set.context, tools: set.tools, lines: set.after === null ? [] : await this.#linesSince(set.after, set.told, set.goesIn) };
     }
     if (half === 'koe') this.#koeOpen();
     const { messages, ...seen } = await (half === 'koe' ? this.koe : this.kokoro).sees();
@@ -895,11 +895,12 @@ export class Halves {
 
   /**
    * What a live Koe has had since its setup, in Koe's labels: the log's lines, and the turns annai wrote to it that the log holds none of
-   * (a reminder's), in the order they came. @param {number} after @param {{ ts: number, text: string }[]} told @returns {Promise<string[]>}
+   * (a reminder's), in the order they came; goesIn: lines from before it that went in as themselves (#recent). @param {number} after @param {{ ts: number, text: string }[]} told @param {Set<string | number>} [goesIn] @returns {Promise<string[]>}
    */
-  async #linesSince(after, told) {
+  async #linesSince(after, told, goesIn = new Set()) {
     const scope = this.koe.scope;
-    const events = await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...LINES, 'heard.text', 'note', 'tool.call', 'tool.result'], after }));
+    const events = (await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...LINES, 'heard.text', 'note', 'tool.call', 'tool.result'], after: goesIn.size ? 0 : after })))
+      .filter((e) => e.seq > after || goesIn.has(e.seq) || goesIn.has(e.data?.id));
     const later = new Map(events.filter((e) => e.type === 'heard.text').map((e) => [e.data?.of, e.data?.text]));
     /** @type {{ ts: number, line: string }[]} */
     const lines = told.map((x) => ({ ts: x.ts, line: x.text }));
