@@ -947,6 +947,58 @@ test("Koe's notes Kokoro doesn't take up on purpose are written as settled: she 
   }
 });
 
+test("a spoken second line her request had read, asked about again after her turn: the set-aside record settles it, and coming back or a reload says no old answer again (typed-now review, Z4)", async (t) => {
+  useClock(t);
+  const { Transcript } = await import('../../src/core/agent/transcript.js');
+  let koe = 0;
+  /** @type {any} */
+  let k = null;
+  const notes = async (/** @type {string} */ from) => (await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === from);
+  k = await agentKit([{ rules: [
+    { match: '.', times: 1, reply: { toolCalls: [{ name: 'linger', input: {} }] }, then: calls(['tell_koe', { text: 'Check-in is at 3, and parking is free.' }]) },
+    { match: '.', reply: calls(['tell_koe', { text: 'Again: check-in is at 3, and parking is free.' }]) },
+  ] }], {
+    koe: { talk: { rules: [
+      { match: 'the user spoke', times: 1, reply: calls(['speak', { text: 'Let me check.' }], ['tell_kokoro', { text: 'When is check-in?' }]) },
+      { match: 'the user spoke', times: 1, reply: calls(['speak', { text: 'Checking that too.' }], ['tell_kokoro', { text: 'Is there parking?' }]) },
+      { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Check-in is at 3, and parking is free.' }], ['tell_kokoro', { text: 'Anything more about parking?' }]) },
+      { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Again: check-in is at 3, and parking is free.' }]) },
+      { match: '.', reply: calls() },
+    ] } },
+    voice: { speechIn: ['dictation'], dictation: true },
+    // Koe's reply to the second question is slow: its question to her comes once she has answered both.
+    hold: async (/** @type {any} */ c) => {
+      if (c.model.providerId === 'model-koet' && ++koe === 2) for (let i = 0; i < 2000 && !(await notes('kokoro')).length; i++) await new Promise((r) => setTimeout(r, 5));
+    },
+  });
+  k.agent.kokoro.addLoopTools([{ name: 'linger', pluginId: 'core', group: 'Time', description: 'Look something up.', input: { type: 'object' }, run: async () => {
+    for (let i = 0; i < 2000 && (await k.events(['heard'])).length < 2; i++) await new Promise((r) => setTimeout(r, 5));
+    return 'Check-in is at 3; parking is free.';
+  } }]);
+  await k.agent.voice?.unlock?.();
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening');
+  k.platform.dictation.say('when is check-in');
+  await until(() => (k.sent['model-0']?.length ?? 0) === 1, 5000);
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 5000);
+  k.platform.dictation.say('is there parking');
+  for (let i = 0; i < 2000 && (await notes('koe')).length < 2; i++) await new Promise((r) => setTimeout(r, 5));
+  await idleAtOnce(k, 1e6);
+  assert.equal((await k.events(['error'])).at(-1)?.data.kind, 'answered', 'set aside');
+  assert.equal((await Transcript.load(k.store, k.trip, { half: 'kokoro' })).unanswered, false, 'nothing owed after a reload');
+  const requests = k.sent['model-0'].length;
+  const said = (await shown(k)).length;
+  const other = await createTrip(k.ws, { title: 'Elsewhere' });
+  for (const _ of [1, 2]) {
+    await k.agent.open(other);
+    await idleAtOnce(k, 1e6);
+    await k.agent.open(k.trip);
+    await idleAtOnce(k, 1e6);
+  }
+  assert.deepEqual([k.sent['model-0'].length, (await shown(k)).slice(said)], [requests, []], 'no restart turn, nothing said again');
+});
+
 test("typed: Kokoro's turn cut by opening another conversation while a tool of hers runs is taken up when the user comes back, with the paused line (the re-review: R3, its B2)", async (t) => {
   useClock(t);
   let lingering = false;
@@ -1102,6 +1154,48 @@ for (const [setup, name] of SETUPS) {
     assert.deepEqual(answers.filter((/** @type {string} */ x) => x.startsWith('The museum')), ['The museum opens at 10.']);
   });
 }
+
+// The same, the second line spoken: Koe hears it and passes it on while Kokoro's reply to the first is made, so her request held neither the line nor Koe's note.
+test('a line said while her reply to the one before is made, and passed on by Koe, is taken up after a reload, once (voice on)', async (t) => {
+  useClock(t);
+  const { Halves } = await import('../../src/core/agent/halves.js');
+  const { selfTools } = await import('../../src/core/agent/self-tools.js');
+  let go = false;
+  let dead = false;
+  /** @type {any} */
+  let k = null;
+  k = await agentKit([{ rules: [{ match: 'restarted', reply: calls(['speak', { text: 'The museum opens at 10.' }]) }, { match: '.', times: 1, reply: calls(['speak', { text: 'Nepenthe is open till 10.' }]) }] }], {
+    koe: { type: [TWO, TWO, sleep] },
+    voice: { mode: 'on', dictation: true, speechIn: ['dictation'] },
+    hold: async (/** @type {any} */ c) => {
+      if (dead || c.model.providerId !== 'model-0') return;
+      const n = k.sent['model-0'].length;
+      if (n === 1) await until(() => go, 5000);
+      else if (n === 2) await new Promise(() => {});
+    },
+  });
+  k.agent.send('Is Nepenthe open?');
+  await until(() => k.sent['model-0']?.length === 1 && k.agent.koe.waiting, 5000);
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 5000);
+  k.platform.dictation.say('And the museum?');
+  while ((await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'koe').length < 2) await new Promise((r) => { setTimeout(r, 5); });
+  go = true;
+  await until(() => k.sent['model-0'].length === 2, 5000);
+  k.agent.leaving(true);
+  dead = true;
+  const llm = { ...k.llm };
+  k.llm.call = () => new Promise(() => {});
+  for (let page = 1; page <= 2; page++) {
+    const fresh = new Halves({ store: k.store, ws: k.ws, llm, registry: k.registry, codec: k.codec, voice: k.voice, timeZone: () => 'UTC', secondMs: 10 });
+    fresh.addLoopTools(selfTools(fresh.kokoro));
+    await fresh.open(k.trip);
+    await idleAtOnce({ agent: fresh }, 1e6);
+    const restarts = (await k.events(['wake'])).flatMap((/** @type {any} */ e) => e.data.reasons).filter((/** @type {any} */ r) => r.kind === 'restart');
+    assert.equal(restarts.length, 1, `taken up once, page ${page}`);
+    assert.equal((await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'kokoro' && e.data.text === 'The museum opens at 10.').length, 1);
+  }
+});
 
 test('a line a later step of the same turn read is not taken up again after a reload', async (t) => {
   const { restarts, answers } = await reloadedAt(t, 'off', { match: '.', times: 1, reply: { toolCalls: [{ name: 'list', input: { path: '/trip/' } }] }, then: calls(['speak', { text: 'Open till 10, and the museum at 10.' }]) }, 0);
@@ -1335,10 +1429,14 @@ test('with no Koe model, Halves and the one Agent send the same requests and wri
     /** @param {any} x */
     const norm = (x) => JSON.parse(JSON.stringify(x, (key, v) => {
       // What differs run to run by nature: ids, hashes, times.
-      if (['id', 'wake', 'ms', 'firstMs', 'ts', 'seq', 'prefix', 'now', 'answer', 'of', 'hash', 'refs', 'new', 'old'].includes(key)) return undefined;
+      if (['id', 'line', 'wake', 'ms', 'firstMs', 'ts', 'seq', 'prefix', 'now', 'answer', 'of', 'hash', 'refs', 'new', 'old'].includes(key)) return undefined;
       return typeof v === 'string' ? v.replace(/scripted_\d+_\d+|\b[wctp]-[a-z0-9]+/g, 'ID').replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, 'TIME') : v;
     }));
-    return { requests: norm(k.requests), events: (await k.events()).map((e) => ({ type: e.type, actor: e.actor, data: norm(e.data) })), notices: k.notices.map((/** @type {any} */ n) => n.title) };
+    // Halves holds every line as it is sent; the one Agent, a line that waits. What a turn wrote is the same, by its place among those records.
+    const own = (await k.events()).filter((e) => e.type !== 'msg.held');
+    /** @param {any} x */
+    const placed = (x) => (typeof x === 'number' ? own.findIndex((e) => e.seq === x) : x && { ...x, to: own.findIndex((e) => e.seq === x.to) });
+    return { requests: norm(k.requests), events: own.map((e) => ({ type: e.type, actor: e.actor, data: norm({ ...e.data, to: placed(e.data.to), context: placed(e.data.context) }) })), notices: k.notices.map((/** @type {any} */ n) => n.title) };
   };
   const one = await run(false);
   const two = await run(true);

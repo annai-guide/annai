@@ -1,4 +1,5 @@
 import { t } from '../core/l10n.js';
+import { when } from '../core/intl.js';
 import { FILES_ONLY, PHOTO_ONLY } from '../core/handover.js';
 
 /**
@@ -17,6 +18,9 @@ export function modelWords(b, { names = (n) => n } = {}) {
   return b.tried ? t`${names(b.name)} · ${names(b.first)} didn't answer` : t`${names(b.name)} · instead of ${names(b.first)}`;
 }
 
+/** When a line was sent, on this device's clock: the time, and its day before it when that isn't today. @param {number} at */
+const sentAt = (at) => when(at, undefined, { ...(new Date(at).toDateString() === new Date(Date.now()).toDateString() ? {} : { month: 'short', day: 'numeric' }), hour: 'numeric', minute: '2-digit' });
+
 /** A reminder annai showed that is really Kokoro's words: answer, or the title an older entry stored. @param {any} d the event's data */
 export const kokorosWords = (d) => d.answer === true || d.title === /* en */ "Shiori's answer";
 
@@ -32,10 +36,12 @@ export function lineKind(e, { names } = {}) {
   /** @type {(kind: string, tint: Line['tint'], icon: Line['icon'], label: string) => Line} */
   const line = (kind, tint, icon, label) => ({ kind, tint, icon, label });
   if (e.type === 'msg.user') {
-    if (d.claim) return line('spoken', 'blue', 'mic', t`spoken`);
-    if (d.chose) return line('tapped', '', '', t`tapped`);
     // Only a photo, or only files handed over: nothing was typed, so nothing says it was.
-    return d.text === PHOTO_ONLY || d.text === FILES_ONLY ? line('sent', '', '', '') : line('typed', '', 'keyboard', t`typed`);
+    const said = d.claim ? line('spoken', 'blue', 'mic', t`spoken`)
+      : d.chose ? line('tapped', '', '', t`tapped`)
+        : d.text === PHOTO_ONLY || d.text === FILES_ONLY ? line('sent', '', '', '') : line('typed', '', 'keyboard', t`typed`);
+    // One taken up late (loop.js #open) stands where it was taken: its label says when they sent it.
+    return d.sent ? { ...said, label: [said.label, sentAt(Date.parse(d.sent))].filter(Boolean).join(' · ') } : said;
   }
   if (e.type === 'heard') {
     // Dismissed first: it is a quiet line with or without words. In a live session it means only that the model said nothing: no one judged the words.

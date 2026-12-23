@@ -7,6 +7,7 @@ import { handOverText } from '../handover.js';
 import { nativeExtra } from '../llm/contract.js';
 import { NOT_TRANSCRIBED } from '../voice/resolve.js';
 import { replyPrompt } from './compaction.js';
+import { dueWords } from '../time.js';
 
 /**
  * The conversation as messages (spec §6.3, item 3): the latest compaction summary, then every
@@ -66,6 +67,9 @@ export const OWN_LINES = Object.freeze(['user', 'heard', 'note', 'halves']);
 /** Wake reasons of the user's, which take up a hand-over still owed (loop.js owesAnswer); Try again is a cue. */
 const TAKES_OWED = ['user', 'choice', 'heard', 'cue'];
 
+/** A line of the user's that a page holds in memory before any turn has it (loop.js holdLine). No part of the conversation, so not in SAID: an open reads it, and what holds it again before a compaction. */
+const HELD = 'msg.held';
+
 export class Transcript {
   /** @type {Message[]} */
   messages = [];
@@ -102,8 +106,13 @@ export class Transcript {
   }
 
   #owes = false;
-  /** The log's place of the user's newest typed line or tap that she owes an answer: a reply, or a failed request's error, whose request held less than that leaves it owed. */
+  /**
+   * The log's place of the user's newest line that she owes an answer: a reply, or an error that ended her turn, that had read less than that leaves it owed. A
+   * typed line's or a tap's own; a spoken one's is hers to answer from Koe's note about it, and counts as the newest line heard before the note (#heardAt), not as
+   * the note: one about the line she is answering, come after her request, would have that line answered twice.
+   */
   #typedAt = 0;
+  #heardAt = 0;
   /** What is owed is her add-on's turn alone, which no open takes up (part 2, §3.2): its newest wake record, nothing owed before it, no user's line or wake since. */
   #fleeting = false;
   get fleeting() { return this.#fleeting; }
@@ -152,6 +161,14 @@ export class Transcript {
    * memory (no turn has it yet, or Koe's live session holds it to say), which its own open leaves to it. @type {(import('./loop.js').Reminder & { held?: string })[]}
    */
   owedReminders = [];
+  /**
+   * What the user sent that no turn has taken, by its id (`line`), oldest first, as its `msg.held` has it; null once its own `msg.user`, or a `msg.held` with no
+   * words, has settled it, for good: a line kept for another conversation is written outside the writes' turn, so its held copy can land after it. A later
+   * copy of an unsettled line replaces it: held again before a compaction, or its words with the files, once those are kept. page: the page that holds it, whose own open leaves it to it
+   * (Agent.open); at: when they sent it, ms (a record written again before a compaction says it, else it is the record's time).
+   * @type {Map<string, { page: string, at: number, wake: import('./loop.js').Wake } | null>}
+   */
+  heldLines = new Map();
   #koe = new WeakSet(); // Koe's
   /** @type {Map<string, string>} Shiori's tool calls by id, to their tool names */
   #calls = new Map();
@@ -187,9 +204,21 @@ export class Transcript {
     const d = e.data ?? {};
     const texts = { ...d, ...r.texts };
     const koe = this.half === 'koe';
+    if (e.type === HELD) {
+      const { page, stored: _stored, sent, ...line } = texts;
+      if (!texts.text) this.heldLines.set(d.line, null);
+      else if (this.heldLines.get(d.line) !== null) {
+        this.heldLines.delete(d.line); // to the end: lines held again are in the order they were sent, one held once came after them
+        this.heldLines.set(d.line, { page, at: sent ? Date.parse(sent) : e.ts, wake: /** @type {any} */ ({ kind: 'user', ...line }) });
+      }
+      return;
+    }
+    if (e.type === 'msg.user' && d.line) this.heldLines.set(d.line, null);
     this.#at = e.seq;
     this.#owing(e, d);
     if (e.type === 'msg.user') this.newestPhoto = r.images.length > 0;
+    if (e.type === 'heard' && !d.dismissed) this.#heardAt = e.seq;
+    if (e.type === 'note' && d.from === 'koe') this.#typedAt = Math.max(this.#typedAt, this.#heardAt);
     // A line of the user's, an answer too, makes it theirs (loop.js #userIn).
     if (e.type === 'msg.user' || (e.type === 'heard' && !d.dismissed)) this.#fleeting = false;
     if (e.type === 'msg.user' && typeof d.handover === 'string') this.#handover = this.#carried = d.handover;
@@ -241,7 +270,9 @@ export class Transcript {
       if (texts.text && !(d.answer && (this.half === 'one' ? !d.split : this.#calls.has(d.answer)))) {
         // Koe reads typed words marked; one half's plain lines are the typed ones, as its instructions say.
         /* en */ const said = koe ? koeLine(d, texts.text, { files: false }) : d.claim ? claimLine(texts.text) : d.meanwhile ? `[meanwhile, the user wrote] ${texts.text}` : texts.text;
-        this.#line([...(said ? /** @type {Part[]} */ ([{ type: 'text', text: said }]) : []), ...this.#pictures(d, r), ...this.#handed(d)]);
+        // One a page that died held, taken up late (loop.js #open): when they sent it, so "in 20 minutes" counts from then.
+        /* en */ const late = d.sent ? `[sent by the user at ${dueWords(d.sent)}] ` : '';
+        this.#line([...(said ? /** @type {Part[]} */ ([{ type: 'text', text: late + said }]) : []), ...this.#pictures(d, r), ...this.#handed(d)]);
         // Koe owes an answer only to what was typed to it.
         if (!koe || d.split) {
           this.unanswered = true;
@@ -383,8 +414,9 @@ export class Transcript {
         this.#carried = undefined;
       }
       if (this.#mine(d) && d.kind === 'stopped') this.unanswered = false; // her Stop settles all before it, a line Koe heard too
-      // Another error read nothing: it settles only what she owed, and of the typed lines only what its failed request held (`to`), so one written since stays owed.
-      // An error with no `to` (no request failed, or a record from before annai kept it) settles them all.
+      // Another error read nothing: it settles only what she owed, and of the typed lines only those its `to` reaches (what her turn had taken; on the record that
+      // she had answered Koe, what her last request held), so one written since stays owed.
+      // An error with no `to` (no turn of hers ran, or a record from before annai kept it) settles them all.
       else if (this.#mine(d) && this.#typedAt <= (d.to ?? Infinity)) this.#owes = false;
       else if (this.half === 'one' && d.kind === 'stopped') this.#heardSettled(); // the user stopped Koe's reply
       // The Stop is in her context where it happened, after the stopped tool's result when a tool ran (a held line, #line); what comes after it settles nothing.
@@ -639,7 +671,7 @@ export class Transcript {
     const summaries = await store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['compaction'], reverse: true, ...(o.before ? {} : { limit: 1 }) }));
     const latest = o.before ? summaries.find((c) => c.data?.to < /** @type {number} */ (o.before)) : summaries[0];
     const events = await store.tx(['events'], 'readonly', (t) => t.listEvents(scope, {
-      types: [...SAID], ...(latest ? { after: latest.data.to } : {}), ...(o.before ? { before: o.before } : {}),
+      types: [...SAID, HELD], ...(latest ? { after: latest.data.to } : {}), ...(o.before ? { before: o.before } : {}),
     }));
     const t = new Transcript({ half: o.half ?? 'one', nonce: o.nonce ?? '' });
     if (latest) t.apply(latest, await resolveEvent(store, latest));

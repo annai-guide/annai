@@ -15,7 +15,7 @@ const STAMP = /** @type {Intl.DateTimeFormatOptions} */ ({ year: 'numeric', mont
 /** What each kind of entry is, for the Kind filter, by its name in a link (#/trace?kind=Plugins). */
 const KINDS = /** @type {Record<string, string[] | null>} */ ({
   Everything: null,
-  Conversation: ['wake', 'msg.user', 'heard', 'heard.text', 'out.speak', 'out.show', 'out.ask', 'grounded', 'paused', 'trip.grant', 'conversation.moved'],
+  Conversation: ['wake', 'msg.user', 'msg.held', 'heard', 'heard.text', 'out.speak', 'out.show', 'out.ask', 'grounded', 'paused', 'trip.grant', 'conversation.moved'],
   // What Shiori's two halves tell each other, and the blocks annai gives Kokoro (the Koe and Kokoro design).
   Halves: ['note', 'halves'],
   Tools: ['tool.call', 'tool.result', 'trip.read'],
@@ -206,7 +206,8 @@ export function traceSummary(e, { costs: perWake, names = (n) => n } = {}) {
   }
   if (e.type === 'note') return line(d.from === 'koe' ? t`Koe to Kokoro` : t`Kokoro to Koe`, d.mode, d.why && d.why !== 'tool' ? d.why : null, cut(d.text));
   if (e.type === 'halves') return line(t`annai to Kokoro`, d.state, cut(d.text));
-  if (e.type === 'msg.user') return line(d.claim ? t`this was for Shiori` : null, cut(d.text));
+  // msg.held: the same line, held as it was sent (Agent.holdLine); with no words, held no more.
+  if (e.type === 'msg.user' || e.type === 'msg.held') return line(d.claim ? t`this was for Shiori` : null, cut(d.text));
   if (e.type === 'out.speak') return cut(d.text);
   if (e.type === 'heard') {
     return line(d.source === 'dictation' ? t`phone dictation` : t`${duration(d.ms ?? 0)} from the microphone`, d.text ? quoted(d.text) : null,
