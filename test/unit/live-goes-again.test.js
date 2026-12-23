@@ -1770,6 +1770,7 @@ for (const [how, close, card] of /** @type {[string, (k: any) => unknown, string
     await close(k);
     await until(() => k.agent.live.state === 'closed', 10_000);
     assert.deepEqual(cards(k), card);
+    calls.release(); // else her held call keeps every later session busy, and nothing would go in there whatever the close kept
     await wait(300);
     k.agent.tap();
     await until(() => k.agent.live.listening, 5000);
