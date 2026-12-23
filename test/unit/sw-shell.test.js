@@ -107,6 +107,24 @@ test("a page opens as the app, except the frame Google's search suggestions are 
   assert.equal(await open('/src/ui/grounding.js', 'no-cors'), '/src/ui/grounding.js');
 });
 
+test("the worker leaves annai's own site's catalogs to the browser: one slow to answer would keep it running, and Restart now would bring the old version back", async () => {
+  const source = await readFile(new URL('sw.js', root), 'utf8');
+  /** @type {Record<string, (e: any) => void>} */
+  const handlers = {};
+  const self = { location: new URL('https://annai.guide/sw.js'), addEventListener: (/** @type {string} */ type, /** @type {any} */ fn) => { handlers[type] = fn; } };
+  vm.runInNewContext(source, { self, caches: { open: async () => ({ match: async () => new Response('held') }) }, Request, Response, URL, console });
+  /** @param {string} path @param {string} [mode] */
+  const takes = (path, mode = 'cors') => {
+    let took = false;
+    handlers.fetch({ request: { url: `https://annai.guide${path}`, method: 'GET', mode }, respondWith: () => { took = true; }, waitUntil: () => {} });
+    return took;
+  };
+  for (const path of ['/catalog/links.json', '/catalog/plugins.json', '/catalog/l10n/ja.json', '/plugins-official/voice-kokoro/manifest.json', '/shell.json']) assert.equal(takes(path), false, path);
+  const { files } = JSON.parse(await readFile(new URL('shell.json', root), 'utf8'));
+  for (const path of Object.keys(files)) assert.equal(takes(path), true, path); // all it holds, or annai isn't whole offline
+  assert.equal(takes('/nowhere', 'navigate'), true);
+});
+
 test("a cache that can't be read as annai starts is opened once more, and where that fails too the network answers: annai opens", async () => {
   const source = await readFile(new URL('sw.js', root), 'utf8');
   /**
