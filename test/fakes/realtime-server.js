@@ -31,7 +31,7 @@ import { createHash } from 'node:crypto';
  *   Gemini's (K5): heardAfter: the last words heard, sent after turnComplete, as Gemini's input transcript sometimes comes; heardFirst:
  *   heard is sent as the user starts speaking, not with the answer; saidAfter: the last words said, sent after turnComplete; silent: it never
  *   answers at all, not even turnComplete (Gemini on the user's iPhone, 2026-10-22, after a close with no activityEnd);
- *   heardAt: heard is sent this many ms after the user starts speaking, as Gemini's streams in (once, whatever connection); saidAt: its
+ *   heardAt: heard is sent this many ms after the user starts speaking, as Gemini's streams in (once a session); saidAt: its
  *   words come this many ms after its sound, before its end (a late first word); pieces: her words in these transcript pieces, as a real run's came, in place of said split at its spaces; saidFirst: its first words come before its first sound (not seen in a real run: a guard); andThen: the next turn follows this one's end at once, as
  *   Gemini goes on by itself after a tool call; delayMs (Gemini's): the answer begins this many ms after the turn that asks for it, as a slow
  *   model or network gives it (an activityStart meanwhile drops it; a text turn meanwhile is answered first, then it); noEnd (Gemini's): no turnComplete ever comes, as after a
@@ -142,7 +142,7 @@ export async function startRealtimeServer(o) {
   /** Each Gemini session by its link (goOn). @type {Map<object, any>} */
   const sessions = new Map();
   const counter = { next: 0, calls: 0, ids: 0, ended: 0 };
-  /** Turns whose words heard first were sent: once, whatever connection. @type {Set<Turn>} */
+  /** Turns whose words heard first were sent in this session: once a session. @type {Set<Turn>} */
   const early = new Set();
   const turnAt = () => turns[Math.min(counter.next, turns.length - 1)];
   const server = http.createServer((_req, res) => {

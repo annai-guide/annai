@@ -259,7 +259,7 @@ export class LiveKoe {
    * What goes into the session, in the order it came: their lines with their photos, their spoken turns, the wakes with nothing owed (#say's; one whose cues a model has now, #went), Kokoro's notes for her alone
    * (one for the user, and a reminder owed, are #owed's). Each waits until a session has it (#has): for her turn and voice to end, the page to be in view, the next session once one is lost (#idle). Nothing goes into a session
    * that isn't there, so a lost one leaves nothing to compare: all it had waits again, and goes in as it went in, with nothing asked in annai's words. One leaves when it is over: the session at rest (#rest: the session's verdict, not
-   * a sure answer to it); a tap that cuts her takes what she has begun on, and every other entry the session has but a line of theirs; they go on, or annai's own words cut her, once she has begun on it (#moveOn); a call of hers did what it asked (DID). At a close theirs leaves too, and a wake is handed on or waits (close).
+   * a sure answer to it; a line of theirs a tap left stays: #settled); a tap that cuts her takes what she has begun on, and every other entry the session has but a line of theirs; they go on, or annai's own words cut her, once she has begun on it (#moveOn); a call of hers did what it asked (DID). At a close theirs leaves too, and a wake is handed on or waits (close).
    * @type {Waiting[]}
    */
   #notes = [];
@@ -797,7 +797,7 @@ export class LiveKoe {
     const owed = [...this.#owed.sent, ...this.#owed.waiting];
     if (forget && (why === 'switch' || why === 'fresh') && owed.length) this.c.left?.(owed);
     if (why === 'away') this.#away(); // before what they sent is let go: it reads that
-    // Their words never cross a close: annai sends nothing by itself later (where the link, the provider, the model or the page going out of view lost them, a card says to send them again: #gone, #away). The Stop, her sleep and Start fresh let go of all that ever went in; at any other close a wake
+    // Their words never cross a close: annai sends nothing by itself later (where the link, the provider or the model lost them, a card says so (#gone); where the page going out of view did, a typed line gets the card, a spoken one none (#away)). The Stop, her sleep and Start fresh let go of all that ever went in; at any other close a wake
     // goes on, begun or not, and a note of Kokoro's she hasn't begun on. The page out of view has them go in once back (shown()), and so do the Stop and her sleep what never went in; any other close hands the wakes on with the reminders (#go's is let go above).
     const stops = ['tap', 'sleep', 'fresh'].includes(why);
     this.#notes = this.#notes.filter((n) => !n.theirs && !(stops && n.s) && (n.wake || !n.answered));
