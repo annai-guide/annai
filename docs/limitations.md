@@ -2477,11 +2477,19 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** (1) `LiveKoe.write` and `Agent.logUser` pass no time on; src/core/koe/live.js is being changed by other work. (2) a line taken as an answer is written where it answers (`typedAs`, src/core/agent/loop.js), which keeps its id and not its time. The fix: both take the line's `sent` as every other road does (`#sentLate`).
 - **Revisit when:** the next version, once the live voice's work is in.
 
+### A photo annai was still keeping when the phone closed it has to be sent again
+- **Kind:** known limitation.
+- **What the traveller sees:** they send a photo or file and the phone closes annai in the moment it still keeps it (a 12-megapixel photo took 1.3 to 2.2 seconds in a test browser; not measured on a phone). When annai opens again their words are there and are answered, the chat says "1 file wasn't sent" under them, and Shiori asks for it once. Chosen from the phone's album, it is still there to choose again. Taken with annai's own camera button, it may not be in the album (not checked on a phone): then it is gone and has to be taken again. For a photo that matters: take it with the phone's camera app, then choose it.
+- **Why:** annai writes a photo anew as it keeps it (at its full size, as a smaller file: WebP, or JPEG), and that takes this time. Storing it first as the phone gave it would be one more part, and where writing it anew is what closed annai, it would close it again at every start.
+- **Revisit when:** a traveller reports photos lost this way often, or a phone shows that keeping one takes much longer.
+- **Approved:** 2026-12-23, chief's decision C1120 (not the user's words), Q-GU option (a); the user is told; undo: "keep a photo first as the phone gave it".
+
 ### The words of a recording are lost when the phone closes annai before her step ends
-- **Kind:** deferred.
+- **Kind:** known limitation.
 - **What the traveller sees:** with Shiori's classic voice, they tap her while she works and say something, and the phone closes annai before her step ends. When annai opens again the chat has their line with no words ("…", "spoken · not written down"), and Shiori says she couldn't make it out and that typing works: they are told, but what they said is gone, and they say it again. Only where annai records them for a model to hear ("Send audio to the model", or a transcription model, first in Settings → Models → Speech in). With phone dictation the words are kept at once and answered at the next start.
-- **Why:** a recording waits in memory as sound, with no words until a model has heard it, which is as her next request is made; annai keeps sound only with Keep voice clips, so what it holds says only that there was one. The fix: ask for the words as soon as a recording has to wait (`voice.writeDown`, as annai's own card does) and hold them as dictation's are (`Agent.#push`). It sends the recording while her own request is out, on the same link, and the words may come from another model than now. How many are lost depends on how long her steps are.
-- **Revisit when:** the next version.
+- **Why:** a recording waits in memory as sound, with no words until a model has heard it, which is as her next request is made; annai keeps sound only with Keep voice clips, so what it holds says only that there was one. What would keep them: asking for the words as soon as a recording has to wait (`voice.writeDown`, as annai's own card does) and holding them as dictation's are (`Agent.#push`). It sends the recording while her own request is out, on the same link, and the words may come from another model than now. How many are lost depends on how long her steps are.
+- **Revisit when:** a traveller reports it, or a trace shows recordings lost this way.
+- **Approved:** 2026-12-23, chief's decision C1121 (not the user's words), Q-GV option (a); undo: "write down a recording while Shiori still works".
 
 ### Something said just before her last request, passed on while it is out, can go unanswered after a reload
 - **Kind:** deferred.
