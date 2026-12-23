@@ -870,8 +870,16 @@ export class Halves {
   async #recent(goes = () => new Set()) {
     const scope = this.koe.scope;
     const fresh = (await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: ['compaction'], reverse: true }))).find((e) => e.data?.mode === 'fresh');
-    const events = await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...LINES, 'heard.text'], reverse: true, limit: 120, ...(fresh ? { after: fresh.seq } : {}) })); // three to a line: one said aloud has its words apart
-    const goesIn = goes();
+    /** @type {any[]} */
+    const events = [];
+    let goesIn;
+    let page;
+    // Back a page at a time until there are 40 said lines: let-pass ones, a drive's radio among them, can fill page after page (read_trip reads so too, trip-tools.js).
+    do {
+      page = await this.store.tx(['events'], 'readonly', (t) => t.listEvents(scope, { types: [...LINES, 'heard.text'], reverse: true, limit: 120, before: events.at(-1)?.seq, after: fresh?.seq }));
+      events.push(...page);
+      goesIn = goes(); // the last read's answer is the one that counts
+    } while (page.length === 120 && events.filter((e) => e.type !== 'heard.text' && !e.data?.dismissed && !goesIn.has(e.seq) && !goesIn.has(e.data?.id)).length < 40);
     const all = (await conversationLines(this.store, events, { passed: true })).filter(({ e, d, text }) => text && !goesIn.has(e.seq) && !goesIn.has(d.id));
     const said = all.filter(({ d }) => !d.dismissed).slice(-40);
     const passed = all.filter(({ e, d }) => d.dismissed && e.seq > (said[0]?.e.seq ?? 0)).slice(-5);

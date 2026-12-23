@@ -415,6 +415,26 @@ test('the conversation so far is the last 40 lines, and between them the last 5 
   }
 });
 
+test('the conversation so far is read back past the lines she let pass, however many came after the talk, until it has 40 said', async () => {
+  const k = await liveKit([{ said: 'Hello.', audio: tone() }]);
+  try {
+    for (let i = 1; i <= 45; i++) await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: { text: `line ${i}`, split: true } });
+    // A drive's radio after them: more than a page of what she let pass, each with words written later.
+    for (let i = 1; i <= 130; i++) {
+      await record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: `h-${i}`, ms: 900, source: 'live', dismissed: true, text: `song ${i}` } });
+      await record(k.store, k.trip, { type: 'heard.text', actor: 'system', data: { of: `h-${i}`, text: `song ${i}, again` } });
+    }
+    const seen = await k.agent.sees('koe');
+    assert.ok(seen.how === 'live');
+    if (seen.how !== 'live') return;
+    const lines = (/The conversation so far:\n((?:\[.*\n?)*)/.exec(seen.context)?.[1] ?? '').trim().split('\n');
+    assert.deepEqual(lines.filter((l) => l.startsWith('[typed]')).map((l) => Number(/line (\d+)/.exec(l)?.[1])), Array.from({ length: 40 }, (_, i) => i + 6));
+    assert.equal(lines.filter((l) => l.startsWith("[heard, you didn't answer]")).length, 5);
+  } finally {
+    await k.done();
+  }
+});
+
 test('What each half sees: the line that opened the live session is among its lines, once, as it went in as itself and is not in the setup', async () => {
   const k = await liveKit([{ said: 'Hello.', audio: tone(0.1) }]);
   try {
