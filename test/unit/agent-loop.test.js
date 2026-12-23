@@ -31,7 +31,7 @@ test('a typed message wakes Shiori; she speaks and sleeps; the whole turn is in 
   k.agent.send('Where should we eat?');
   await idleAtOnce(k);
   const types = (await k.events()).map((e) => e.type).filter((t) => !['scope.create', 'file.write', 'net.request'].includes(t));
-  assert.deepEqual(types, ['wake', 'msg.user', 'model.turn', 'tool.call', 'out.speak', 'tool.result', 'tool.call', 'tool.result', 'turn.end']);
+  assert.deepEqual(types, ['msg.held', 'wake', 'msg.user', 'model.turn', 'tool.call', 'out.speak', 'tool.result', 'tool.call', 'tool.result', 'turn.end']);
   const speak = (await k.events(['out.speak']))[0];
   assert.equal(speak.data.text, 'Nepenthe is 25 minutes south.');
   assert.deepEqual(states.at(0), 'thinking');

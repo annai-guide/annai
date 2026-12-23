@@ -946,7 +946,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 ### An answer Shiori already gave can be said once more
 - **Kind:** known limitation.
 - **What the user sees:** Shiori says again something she has already told them, in two rare ways. With her two halves, Koe (who talks) asks Kokoro (who thinks) again something she has already answered, and the user opens another conversation in the moment before Kokoro is idle (usually a few milliseconds as her turn ends): on coming back, Kokoro takes Koe's question up and may give the old answer again, which Koe says. And when annai is reloaded or killed while she is speaking, or in the few milliseconds between her last tool result or reply in words and the record the loop then writes that her turn ended (measured 0 to 37 ms in Chromium and 1 to 25 ms in WebKit), the turn is taken up the next time that conversation opens, as before this release, and she may say that line again. With her two halves, when Kokoro took that restart up (or Koe was live then), Koe's own turn stays unfinished until Koe next has a turn: a later open, with Kokoro owing nothing and Koe on a chat model, can have Koe take it up and say its answer once more, possibly much later.
-- **Why:** that Kokoro has already answered is written down only once she is idle, because that record settles everything before it; written sooner, it would also settle what she still owes (a line typed meanwhile, a turn the open cut). A record that names only the questions it settles would close the gap, as a new stored shape. The record of a turn's end is written after her last result, not with it, so a turn killed in between reads as under way. After a kill annai can't tell what ran (a line cut in its playback, a call after it that never ran), and not taking the turn up would lose a second sentence, or a reminder she had just announced. Koe's log has no end for a turn cut in its reply, and writing one where the restart is declined would settle the turn but not what Koe still owes.
+- **Why:** that Kokoro has already answered is written down only once she is idle, because that record settles everything before it; written sooner, it would also settle what she still owes (a turn the open cut; a line typed meanwhile no longer, since 2026-12-23). A record that names only the questions it settles would close the gap, as a new stored shape. The record of a turn's end is written after her last result, not with it, so a turn killed in between reads as under way. After a kill annai can't tell what ran (a line cut in its playback, a call after it that never ran), and not taking the turn up would lose a second sentence, or a reminder she had just announced. Koe's log has no end for a turn cut in its reply, and writing one where the restart is declined would settle the turn but not what Koe still owes.
 - **Revisit when:** the user hears an answer repeated after coming back to a conversation or after a reload, or what a conversation still owes comes to be recorded line by line for another reason; or a repeat shows up in the Trace.
 - **Approved:** 2026-11-10, the user picked "Accept as known limitation". The later open after a restart Kokoro or live Koe took: 2026-11-14, the user picked "Accept, widen the entry (Recommended)". The moment between her last tool result and the record of her turn's end: 2026-11-14, the user picked "Widen the entry (Recommended)".
 
@@ -1524,8 +1524,8 @@ Each known limitation here was approved by the user, or by a chief's decision th
 ### Two typed lines refused in the same instant come back in the wrong order
 - **Kind:** known limitation.
 - **What the traveller sees:** on a phone too full to write, two lines sent within the fraction of a second it takes the phone to refuse the first both come back to the type box, the later above the earlier; so do two conversations' lines given back as one conversation is left for another. Nothing is lost, and the box can be edited.
-- **Why:** the first comes back from the write that failed and the second from the turn that stopped on it; the box puts what comes back before what it holds. One hand-back per turn would rewrite the part two fix rounds settled.
-- **Revisit when:** a traveller reports lines swapped in the box, or typed lines come to be written at send.
+- **Why:** the first comes back from the write that failed and the second from the turn that stopped on it; the box puts what comes back before what it holds. One hand-back per turn would rewrite the part two fix rounds settled. Typed lines are written as they are sent since 2026-12-23, as a held copy that is let go when the words go back, so the order they come back in is as it was.
+- **Revisit when:** a traveller reports lines swapped in the box.
 - **Approved:** 2026-11-20, chief's decision C166 (not the user's words), accepted as recommended (option a).
 
 ### A file sent with a message the phone refuses stays in Files, and the card doesn't say so
@@ -2463,10 +2463,34 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller reports a think or a note cut on such a Claude, or annai lists one of these models (with levels that ask for a summary, as the 5.5 models' do, after a short real check that the summary streams while they think).
 - **Approved:** 2026-12-22, chief's decision C997 (not the user's words), Q-FO option (a); undo: "list Claude Opus 5, Sonnet 5 and Fable 5.2 with thinking levels".
 
-### Something said aloud while she works on an earlier line can go unanswered after a reload
+### A photo or file still being kept when annai closes doesn't go with the words
 - **Kind:** deferred.
-- **What the traveller sees:** with voice on, they say something while Shiori is still working on what they typed or said before, and Koe passes it on. If annai is closed or reloaded before Shiori gets to it, nobody takes it up when annai opens again: what they said is in the conversation and stays unanswered until they ask again.
-- **Why:** a reply of hers leaves owed only a typed line newer than what its request held. A spoken line is Koe's to answer, and Koe's note about it, which reached her after that request was made, is cleared by the reply, or by the request's error. The fix: Koe's note takes the place of the newest line heard before it, not its own, so by reading the line she is answering isn't answered twice. Tried in a copy (one more number, two lines): the probe of this case goes from never taken up to taken up once; random spoken talks weren't run, nor Koe · Live.
+- **What the traveller sees:** they send words with photos or files, and the phone closes annai while it still keeps them (a phone's photo takes seconds). At the next start the words are sent and answered without them; the files kept by then are in Files, but Shiori isn't told of them, nor that any was coming ("Is this dish vegetarian?" about a dish she never saw). A photo sent alone in that moment leaves nothing in the chat.
+- **Why:** what they send is held before the files are kept, as words alone: the message that names the files is written once all are kept. The fix: the held record says how many files were coming, for a photo alone too, and the next start tells her so in one sentence.
+- **Revisit when:** the next version.
+
+### A line sent just before annai closed can read as just sent
+- **Kind:** deferred.
+- **What the traveller sees:** they send "Remind me in 20 minutes" and the phone closes annai while Shiori is answering. Opened hours later, annai takes the line up and tells her that it restarted, not when the line was sent, so the 20 minutes count from then. The same where the phone only froze the page for hours. A line still waiting for its turn when annai was closed does say when it was sent.
+- **Why:** only a line that another page held gets its time (`sent`); one already in the conversation is taken up by the restart's words, which name no time, and a frozen page writes its waiting line when it wakes. The fix: the restart's words say when the line was sent, and what is late is decided where a line is written.
+- **Revisit when:** the next version.
+
+### Something said while she works is lost when the phone closes annai before her step ends
+- **Kind:** deferred.
+- **What the traveller sees:** with Shiori's classic voice, they tap her while she works and say something, and the phone closes annai before her step ends: what they said isn't in the conversation when annai opens again, and nobody answers it. What they type, tap or send is kept the moment it is sent.
+- **Why:** a spoken line waits in memory as sound, and often has no words until a model has heard it; annai keeps sound only with Keep voice clips. The fix: the copy a typed line has (`msg.held`, holdLine in src/core/agent/loop.js) for a spoken line once it has words (phone dictation's at once, a recording's as they are written down). In the random spoken talks of 2026-12-23, about 26 of 6,900 lines said were lost this way.
+- **Revisit when:** the next version.
+
+### Something said just before her last request, passed on while it is out, can go unanswered after a reload
+- **Kind:** deferred.
+- **What the traveller sees:** with voice on, they say a second thing while Shiori works, just before her last request of that turn goes out, and Koe passes it on while that request is out. If annai is closed or reloaded after her answer and before she takes Koe's note (at least 1.5 s after their last word, up to 20 s while they go on talking or typing), nobody takes it up: it is in the conversation and stays unanswered until they ask again. With Koe · Live, what they said can also be written down only after Koe has passed it on, and a reply of Kokoro's already on its way then settles it the same way.
+- **Why:** a spoken line is Koe's to answer, so Kokoro owes it from Koe's note, counted from the place of the newest line heard before the note: a reply whose request held that line settles the note with it, though she never read the note. Counted from the note's own place instead (tried 2026-12-23), a line she had already answered is taken up and answered again when Koe asks about it late. A fix needs her records to say which lines they settle, not only how far they had read.
+- **Revisit when:** the next version.
+
+### A reminder that comes due in the instant her reply is written leaves that reply out of her next request
+- **Kind:** deferred.
+- **What the traveller sees:** rarely, Shiori goes on as if she hadn't said her last reply (she may say it again), after a reminder or a watch came due in the few milliseconds between her reply being written and her taking it. The conversation on screen has both, and after the conversation is opened again she has both too.
+- **Why:** the reminder's held copy (`reminder.held`, Agent.hold) is written through the path that moves the log's place she has read to, past her reply, which is then not added to what her next request holds. Older than this release (shown on the code before it). The fix: Agent.hold writes straight into the log, as holdLine does.
 - **Revisit when:** the next version.
 
 ### With voice on, an answer she has ready can be lost when annai is reloaded before Koe says it
