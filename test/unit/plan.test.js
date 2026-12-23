@@ -622,6 +622,18 @@ test("a car rental of kind car on the booking of a flight with a start and an en
   assert.deepEqual(shown(planRows([out, home, rental()], [ua()], { fallbackTz: 'UTC' })), ['item@2026-11-20 07:00–09:00 Flight out', 'item@2026-11-23 12:00 Flight home', ...CAR_SET, 'end@2026-11-20 09:00 Arrive · ANNAI AIR AN 123']);
 });
 
+test("a taxi with an end after midnight is one row with its end, on its own booking, the flight's or none; a rental of one night keeps its Pick up and Return (the taxi read \"Pick up\" and \"Return\")", () => {
+  const over = { start: { at: '2026-11-20T23:45:00-09:00', tz: AK }, end: { at: '2026-11-21T00:15:00-09:00', tz: AK } };
+  const night = { start: { at: '2026-11-20T18:00:00-09:00', tz: AK }, end: { at: '2026-11-21T09:00:00-09:00', tz: AK } };
+  const taxi = (/** @type {any} */ o = {}) => rental({ title: 'Taxi to hotel', ...over, ...o });
+  const own = { path: '/bookings/ua.json', booking: { id: 'ua', kind: 'car', status: 'unverified', source: '/files/t.pdf', unsure: [], title: 'City Taxi', ...over } };
+  assert.deepEqual(shown(planRows([taxi({ booking: undefined })], [], { fallbackTz: 'UTC' })), ['item@2026-11-20 23:45–00:15 Taxi to hotel']);
+  assert.deepEqual(shown(planRows([taxi()], [ua()], { fallbackTz: 'UTC' })), ['item@2026-11-20 23:45–00:15 Taxi to hotel', ...UA_ROWS]);
+  assert.deepEqual(shown(planRows([taxi()], [own], { fallbackTz: 'UTC' })), ['item@2026-11-20 23:45–00:15 Taxi to hotel']);
+  assert.deepEqual(shown(planRows([], [own], { fallbackTz: 'UTC' })), ['booking@2026-11-20 23:45–00:15 City Taxi']);
+  assert.deepEqual(shown(planRows([rental({ ...night, booking: undefined })], [], { fallbackTz: 'UTC' })), ['item@2026-11-20 18:00 Pick up · Car rental', 'end@2026-11-21 09:00 Return · Car rental']);
+});
+
 test("a car pick-up with no end on a timed flight's booking is a row of its own, and the flight's row stays (the review of kind-next, F1)", () => {
   const pick = rental({ title: 'Car pick-up', end: undefined });
   assert.deepEqual(shown(planRows([pick], [ua()], { fallbackTz: 'UTC' })), ['item@2026-11-20 10:00 Car pick-up', ...UA_ROWS]);
@@ -972,6 +984,9 @@ test("a booked flight, train or ride shows when it leaves and when it arrives wh
       assert.deepEqual(onBooking([...extras, own], booking), ['item@2026-11-20 08:05 bag', 'item@2026-11-20 09:05 own', 'end@2026-11-20 11:50 Arrive · Ride ticket', 'item@2026-11-20 12:20 taxi'], `${kind} on ${booked}, with its own item`);
     }
   }
+  // A shuttle from the very moment it lands is not the flight, so the flight's Arrive stays beside it.
+  assert.deepEqual(onBooking([linked('shuttle', { start: ak('11:50'), end: undefined }, 'bus')], rideBooking('flight', { start: ak('09:05'), end: ak('11:50') })).sort(),
+    ['booking@2026-11-20 09:05 Ride ticket', 'end@2026-11-20 11:50 Arrive · Ride ticket', 'item@2026-11-20 11:50 shuttle']);
   // An item of the ride timed for something else ("be at the terminal at 8:25") leaves the sailing's own time on the Plan.
   assert.deepEqual(onBooking([linked('ferry', { start: ak('08:25'), end: ak('09:20') }, 'ferry')], rideBooking('ferry', { start: ak('08:45'), end: ak('09:20') })),
     ['item@2026-11-20 08:25–09:20 ferry', 'booking@2026-11-20 08:45 Ride ticket', 'end@2026-11-20 09:20 Arrive · Ride ticket']);
@@ -987,7 +1002,7 @@ test("an item that starts as the ride arrives, at the place it arrives at, stand
 test("a shuttle at 06:00 to 07:30 before the flight's 09:00 to 12:00 keeps its end beside the flight's departure and Arrive; one item on its booking keeps its end beside the booking's Arrive (the end said twice, no leg between)", () => {
   assert.deepEqual(onBooking([linked('shuttle', { start: ak('06:00'), end: ak('07:30') }, 'bus')], rideBooking('flight', { start: ak('09:00'), end: ak('12:00') })),
     ['item@2026-11-20 06:00–07:30 shuttle', 'booking@2026-11-20 09:00 Ride ticket', 'end@2026-11-20 12:00 Arrive · Ride ticket']);
-  const rows = planRows([linked('ride'), supper], [rideBooking('ferry')], { fallbackTz: 'UTC' });
+  const rows = planRows([linked('ride', {}, 'ferry'), supper], [rideBooking('ferry')], { fallbackTz: 'UTC' });
   assert.deepEqual(shown(dayOf(rows)), ['item@2026-11-20 08:00–10:00 ride', 'end@2026-11-20 10:00 Arrive · Ride ticket', 'item@2026-11-20 19:00 Dinner']);
   assert.deepEqual(legsOn(rows), []);
 });
