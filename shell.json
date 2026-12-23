@@ -1,5 +1,5 @@
 {
-  "build": "4312f52fda63",
+  "build": "3b12d133373c",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -141,7 +141,7 @@
     "/src/core/nominatim.js": "d51fa61a8129",
     "/src/core/wiki.js": "4b89139cc63e",
     "/src/core/paths.js": "5e352c868ea6",
-    "/src/core/plan.js": "6ee4128199f4",
+    "/src/core/plan.js": "6b4c0174588e",
     "/src/core/plugins.js": "e4812643edcb",
     "/src/core/push/mirror.js": "c8edc08f53c7",
     "/src/core/push/relay-client.js": "a2f4fe58a177",
