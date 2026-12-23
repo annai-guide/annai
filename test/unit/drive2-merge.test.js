@@ -312,7 +312,9 @@ test('an urgent reminder, owed as a note is, shows in What each half sees: annai
     await k.agent.wake({ kind: 'trigger', urgent: true, text: 'Train in 20 minutes', fallbacks: [{ watch: 'train', text: 'Train at 10:40' }] });
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     await idleAtOnce(k);
-    assert.equal((await linesSince(k)).filter((l) => l === TRAIN).length, 1);
+    const told = async () => (await linesSince(k)).filter((l) => l === TRAIN).length;
+    await soon(async () => (await told()) > 0); // on a loaded host the line can come a moment after her words
+    assert.equal(await told(), 1);
     assert.deepEqual((await k.events(['reminder'])).map((/** @type {any} */ e) => e.data.text), [], 'she said it: annai says nothing more');
   } finally {
     await k.done();

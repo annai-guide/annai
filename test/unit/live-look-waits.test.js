@@ -708,7 +708,7 @@ test('a line of theirs waits, they tap and talk on past the silent limit: what t
   assert.deepEqual([(await words(k)).slice(-2), wire(k)], [[DAY1, 'Okay.'], ['start', 'end', 'start', 'end', '[typed] Thanks.']]); // her looked-up answer was cut by the tap
 }, { agent: { secondMs: 500 } }));
 
-test('a line and a turn of theirs wait, and the line gets nothing back: a fresh session gets the line again, then what they said', () => looking([LOOKS, { ...FOUND, delayMs: 5000 }, { silent: true }, { said: 'Okay.', audio: tone(0.2) }, AGAIN], async (k) => {
+test('a line and a turn of theirs wait, and the line gets nothing back: a fresh session gets the line again, then what they said', () => looking([LOOKS, { ...FOUND, delayMs: 4000 }, { silent: true }, { said: 'Okay.', audio: tone(0.2) }, AGAIN], async (k) => {
   await k.agent.send('Thanks.');
   await wait(500); // the line is in the list before they speak
   await says(k, hum(0.6));

@@ -35,13 +35,13 @@ export const MAX_REOPENS = 2;
  */
 const BACK_S = 3;
 /**
- * The same while more of hers is owed: after annai's answer to a call she speaks after (4.5 s at the longest, of 1,834 look-ups that went on), and in the middle of what she says. Longest silences inside a reply, 2026-12-23,
+ * The same while more of hers is owed: after annai's answer to a call she speaks after (5.0 s at the longest, once in 2,242 look-ups that went on; else 4.5), and in the middle of what she says. Longest silences inside a reply, 2026-12-23,
  * over every record: over 5 s in 9 of 7,544 replies (on links of 70 to 300 kbit/s 1 of 338, an 8.3 s pause after "Let me check..."); the longest 28 s, a turn of empty lines. A pause past it ends the session, and what she
  * was answering is asked again.
  */
 const MORE_S = 5;
 /**
- * In seconds: a start this soon after their last end, that end still unanswered, is the same question going on after a pause, and nothing is waited for until this turn ends too. On a slow link nothing comes for such a start until both are up (real
+ * In seconds: a start this soon after their last end, that end alone still unanswered (the start before it was heard, so the link lived), is the same question going on after a pause, and nothing is waited for until this turn ends too. On a slow link nothing comes for such a start until both are up (real
  * Gemini takes them as one, with one answer to an end for the two and none to the second start: 8 of 8 at 150 kbit/s, 3 of 8 at 70, 2026-12-23), so a wait set at the first end ran out. annai ends a turn after 0.7 s of quiet (pauseMs), so this holds a pause of up to 2.2 s; the pauses its checks speak inside a sentence are 1 to 2 s
  * (docs/testing). Later than this it is asking again, which puts nothing off.
  */
@@ -201,7 +201,7 @@ export function openLive(c) {
   /** Usage priced and traced, then every listener told. @param {LiveEvent} e */
   const emit = (e) => {
     if (done) return; // a late timer's
-    // The provider's answer to an edge of theirs, for annai alone. Its answer to their end once their turn is over answers every edge (two turns close behind each other are taken as one). Her sound, words or a call answer an end too, once the start before it is
+    // The provider's answer to an edge of theirs, for annai alone. Its answer to their end once their turn is over answers every edge: two turns close behind each other can get one answer for both. (At about 70 kbit/s each can get its own, the first with the second still on its way up, 5 of 8 real runs: the wait is then over early, docs/limitations.md.) Her sound, words or a call answer an end too, once the start before it is
     // answered: what she was still saying as they spoke over her comes before that (real Gemini 3.8 Live, 2026-12-23: 8 of 8), and answers nothing of theirs.
     if (e?.type === 'echo') {
       if (type.echoes === true) answered(e.edge === 'end' && turn === 'end' ? edges : 1);
@@ -411,7 +411,7 @@ export function openLive(c) {
         hushed = false;
         spare();
       }
-      goingOn = edge === 'start' && edges > 0 && now() - ended < SOON_S * secondMs;
+      goingOn = edge === 'start' && edges === 1 && now() - ended < SOON_S * secondMs;
       if (goingOn) unexpect();
       call('activity', [edge, o]);
       if (edge === 'end') {

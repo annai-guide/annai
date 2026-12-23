@@ -678,7 +678,8 @@ test('no card where something of hers came before the page went: her answer whol
     ['a word of hers to Kokoro alone', { name: 'tell_kokoro', args: { text: 'They ask whether the museum is open.' } }],
     ['an already_told of hers alone', { name: 'already_told', args: {} }],
   ])) {
-    const k = await kit([{ tool }]);
+    // Told that there is no new note she owes an answer still; real Gemini gives its mark for quiet, which is one.
+    const k = await kit(tool.name === 'already_told' ? [{ tool, andThen: true }, { said: '<no speech>{pause}' }] : [{ tool }]);
     try {
       k.agent.tap();
       await until(() => k.agent.live.listening && k.platform.mic.isOpen(), 5000);

@@ -2097,7 +2097,10 @@ export class LiveKoe {
         if (this.#due?.more && !t.goesOn) this.#answer(undefined); // she passed on what her look-up was for and says nothing after it; in a turn with a look-up of its own she does
       }
       s.answer(e.id, e.name, theirs(out.content), { silent: silent && !noNote });
-      if (noNote) this.#answer('');
+      if (noNote) {
+        s.hush(); // her silence is an answer here, so it is no dead link
+        this.#answer('');
+      }
       if (this.#t === t) { // a turn whose call is answered is over once all made (#endNow); its turnComplete may never come
         // A call alone, answered silently, is all of her turn: it ends here, and what she says next is a turn of its own. The finally settles it with its own `first`;
         // the provider's end, when it comes, is swallowed (#endedEarly), and if it never does the 8-second rule still covers a note.

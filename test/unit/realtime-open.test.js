@@ -745,6 +745,17 @@ test('its answer to their end, once their turn is over, answers every edge: two 
   assert.equal(s.ended(), null);
 });
 
+test('without `echoes` her words pay for one end, as the message that brings them: the second of two turns is still waited on', async (t) => {
+  const s = await speaks(t);
+  for (let i = 0; i < 2; i++) {
+    s.session.activity('start');
+    s.session.activity('end');
+  }
+  s.ws().receive({ type: 'said', text: 'Two.', final: true });
+  await sleep(10_000);
+  assert.equal(s.ended()?.ms, 3000);
+});
+
 test('an answer to an end that comes while they speak again pays for that end alone: their new words are still waited on', async (t) => {
   const s = await speaks(t, 100, { type: ANSWERS_STARTS });
   s.session.activity('start');
@@ -832,6 +843,7 @@ test('a protocol that emits `echo` a task after the message came leaves no wait 
 test('a question with a pause in it is one question: they go on soon after an end nothing has answered, and the wait runs from the second end, with the time all of it needs', async (t) => {
   const s = await speaks(t, 100, { type: ANSWERS_STARTS });
   s.session.activity('start');
+  s.echo('start');
   s.session.audio(new Uint8Array(80_000)); // 5.25 s at 128 kbit/s on the wire
   s.session.activity('end');
   await sleep(300);
@@ -855,6 +867,33 @@ for (const [what, gap, ms] of /** @type {[string, number, number][]} */ ([['1.4 
   s.session.activity('end');
   await sleep(10_000);
   assert.equal(s.ended()?.ms, ms);
+});
+
+// Only an end whose start was heard is a pause: on a link dead before "Hey Koe." the question after it puts nothing off.
+test('their first start has no answer, and they go on soon after its end: the session ends 3 s after that first start', async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  s.session.activity('start');
+  await sleep(1200);
+  s.session.activity('end');
+  await sleep(800);
+  s.session.activity('start');
+  await sleep(2500);
+  s.session.activity('end');
+  await sleep(20_000);
+  assert.equal(s.ended()?.ms, 3000);
+});
+
+test('sound that never stops, one turn of 15 s after another, and the link dies in the second: the pause puts the wait off once, not at every turn', async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  for (let i = 0; i < 8 && !s.ended(); i++) {
+    s.session.activity('start');
+    if (i < 2) s.echo('start');
+    await sleep(15_000);
+    s.session.activity('end');
+    if (i < 1) s.echo('end');
+    await sleep(300);
+  }
+  assert.equal(s.ended()?.ms, 3 * 15_000 + 2 * 300 + 3000); // 3 s past the third turn's end (no sound is counted here)
 });
 
 test('a start soon after an end that has been answered is waited on as any start', async (t) => {
