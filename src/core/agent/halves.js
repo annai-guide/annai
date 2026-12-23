@@ -1100,7 +1100,12 @@ export class Halves {
     if (this.#tapWorking === mark) return 'listening'; // a tap since the last Stop; one after a Stop is its own
     if (this.#reasks && this.voice?.platform) {
       this.voice.unlock(); // inside the tap: an iPhone plays sound only from one (spec §10.1)
-      this.#route(() => { if (mark === this.#stopMark) this.tap(); }, this.#gone); // a Stop meanwhile ended this tap: it opens nothing
+      this.#tapStarting++; // a hold on voice stays for it, as for a tap below (#endTapHold)
+      this.#route(() => { if (mark === this.#stopMark) this.tap(); }, this.#gone) // a Stop meanwhile ended this tap: it opens nothing
+        .finally(() => {
+          this.#tapStarting--;
+          this.#endTapHold();
+        });
       return 'listening';
     }
     const did = this.#way || !this.voice?.platform ? this.#tapNow() : 'typing';
