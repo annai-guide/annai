@@ -53,6 +53,7 @@ for (const [name, type, data, want] of /** @type {[string, string, any, any[]][]
   ['one half\'s card', 'out.show', { card: {}, by }, ['one', '', '', 'Model One']],
   ['an ask takes its half\'s tint and label', 'out.ask', { half: 'kokoro', question: 'q', by }, ['kokoro', 'violet', 'text', 'Kokoro directly · Model One']],
   ['Koe\'s ask', 'out.ask', { half: 'koe', question: 'q', by: null }, ['koe-text', '', 'text', 'Koe · text']],
+  ['Koe\'s ask in a live session', 'out.ask', { half: 'koe', question: 'q', liveAt: 1, by: null }, ['koe-live', 'teal', 'wave', 'Koe · live']],
 ])) {
   test(`a line: ${name}`, () => assert.deepEqual(of(type, data), want));
 }

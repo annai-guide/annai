@@ -87,6 +87,7 @@ test('ask waits for a tap; a later step continues with the answer', async (t) =>
   const result = (await k.events(['tool.result']))[0];
   assert.equal(result.data.content, 'The user chose: Keep it');
   assert.equal(k.requests.length, 2);
+  assert.equal((await k.events(['out.ask']))[0].data.liveAt, undefined, 'a question something waits for is not a live one: its result ends it');
 });
 
 /** Her reply holds an ask and a sleep together (3 of Sonnet's 9 replies with an ask, in real runs); the user answers over the card, by typing or a tap. */
