@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { bookingRef, planRows, planDays, legKm, PLAN_FILE, BOOKING_FILE, beforeShiori, shioriUndos, NIGHTS_MAX, fixedWords, timeUnsure, KINDS, kindOf, isSpot, pieceOf, pieceWords, pieceMoment, pieceSaid, stopNumbers, gapsShown, heardPieces, prepares, lacks } from '../../src/core/plan.js';
 import { upcoming } from '../../src/core/now.js';
 import { detailsHref } from '../../src/ui/format.js';
-import { tripRows } from '../../src/ui/trip-rows.js';
+import { tripPlan } from '../../src/core/trip-files.js';
 import { setWords } from '../../src/core/l10n.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { Workspace } from '../../src/core/workspace.js';
@@ -349,7 +349,7 @@ test("Now's next items include a flight booking no plan item stands for, and nev
   await ensureBaseScopes(ws);
   const trip = await createTrip(ws, { title: 'Anchorage' });
   for (const b of [flight, stay]) await ws.write(trip, b.path, b.booking, { author: 'user' });
-  const { rows } = await tripRows({ store, ws }, trip);
+  const { rows } = await tripPlan(ws, trip);
   const next = upcoming(rows, Date.parse('2026-11-20T08:00:00-08:00'), 10);
   assert.deepEqual(next.map((r) => [r.from, r.path]), [['booking', '/bookings/flight.json'], ['end', '/bookings/flight.json'], ['booking', '/bookings/stay.json'], ['end', '/bookings/stay.json']]);
   assert.equal(rows.filter((r) => r.from === 'line').length, 6);
@@ -750,7 +750,7 @@ test("a ferry ticket Shiori writes as a booking of kind ferry (bus, coach), with
     await write({ path: '/trip/bookings/ride.json', content: { id: 'ride', kind, status: 'unverified', source: '/trip/files/ride.pdf', unsure: [], title: 'Ferry ticket',
       place: { name: 'Port A', lat: 35.65, lng: 139.8 }, depart: '2026-11-20T19:00', arrive: { at: '2026-11-21T07:00', tz: AK }, tz: AK } });
     assert.equal((await ws.readJSON(trip, '/bookings/ride.json')).kind, kind);
-    const { rows } = await tripRows({ store, ws }, trip);
+    const { rows } = await tripPlan(ws, trip);
     const timed = rows.filter((r) => r.at !== null).sort((a, b) => /** @type {number} */ (a.at) - /** @type {number} */ (b.at));
     assert.deepEqual(shown(timed), ['booking@2026-11-20 19:00 Ferry ticket', 'end@2026-11-21 07:00 Arrive · Ferry ticket', 'item@2026-11-21 08:00 Breakfast in Osaka'], kind);
     const [, end, breakfast] = timed;

@@ -982,7 +982,9 @@ export class Halves {
   /**
    * To Koe while it talks (Kokoro reads it and wakes), else to Kokoro; a half waiting for an answer gets it.
    * @param {string} text @param {{ photos?: import('./loop.js').SentPhoto[], chose?: boolean, claim?: string, typed?: boolean, handed?: import('../handover.js').HandedFile[], handover?: string, scope?: string }} [o]
-   *   chose: a tap on a live ask's buttons; claim: "This was for Shiori", the heard line's id; typed: in the type box, so a failed write gives the words back;
+   *   chose: a tap that comes as words (a card's button, a quick ask, a question nobody waits for). While Koe talks it is Koe's even with annai's card waiting,
+   *   which ends once Koe has written it (#koeLogged); with Koe not talking it goes to Kokoro, as any line;
+   *   claim: "This was for Shiori", the heard line's id; typed: in the type box, so a failed write gives the words back;
    *   handed, handover: a hand-over (handover.js); scope: the conversation it was sent in (the open one), where it stays if another opens meanwhile.
    */
   send(text, o = {}) {
@@ -991,7 +993,7 @@ export class Halves {
     const own = { ...o, scope: o.scope ?? this.kokoro.target ?? ME };
     this.#route(async () => {
       await this.#refresh();
-      if (!this.#works() || this.kokoro.pendingId || own.scope !== (this.kokoro.target ?? ME)) return this.kokoro.send(text, own);
+      if (!this.#works() || (this.kokoro.pendingId && !own.chose) || own.scope !== (this.kokoro.target ?? ME)) return this.kokoro.send(text, own);
       this.#koeOpen();
       if (this.koeState === 'live') {
         // Written here, in order; only the session may wait (for a reminder being said).
@@ -1509,6 +1511,9 @@ export class Halves {
     if (e.type === 'heard') this.kokoro.confirmHeard({ id: e.data.id, ...words, kept: !e.data.dismissed });
     else if (e.type === 'heard.text') this.kokoro.confirmHeard({ id: e.data.of, ...words });
     const typed = e.type === 'msg.user' && e.data?.split;
+    // A tap of theirs that Koe has written (Koe's question, a card's choice, a quick ask): annai's card ends, and Kokoro, whose turn stood on it, goes on.
+    // Only now: its next call has the line.
+    if (typed && e.data.chose) this.kokoro.endCard();
     if (reaches(e)) this.#unsaid = []; // Koe reached the user (never by a cut line): what it was told is passed on
     if (e.type.startsWith('out.')) this.#koeSaid();
     if (e.type === 'heard' && !e.data?.dismissed) this.#heardNow(false);

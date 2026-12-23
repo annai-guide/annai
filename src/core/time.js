@@ -11,7 +11,7 @@ const pad = (/** @type {number} */ n) => String(n).padStart(2, '0');
 export function validZone(tz) {
   if (typeof tz !== 'string' || !tz) return false;
   try {
-    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    format(tz); // the kept formatter: a plan's rows ask several times a row, in each step of a turn
     return true;
   } catch {
     return false;

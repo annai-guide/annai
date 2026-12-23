@@ -1,12 +1,15 @@
 // K5: what a live Koe hears and says, its tools, typing to it, and its drops (plan K5, Tasks 3, 4, 6 and 7).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { until, idleAtOnce } from './agent-kit.js';
+import { until, idleAtOnce, rescript } from './agent-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { modelTrace } from '../../src/core/llm/trace.js';
+import { tripTools } from '../../src/core/agent/trip-tools.js';
+import { createTrip } from '../../src/core/scopes.js';
 import { liveKit, got, texts, soon, tone, say, sleep, lives, ARRIVING } from './koe-live-kit.js';
 import { quiet, cat, clip, room, hum } from './voice-kit.js';
 import { cleanSaid, realWord, HOLD_MS } from '../../src/core/koe/live.js';
+import { endsQuestion } from '../../src/ui/screens/talk.js';
 
 /** A half's transcript as text. @param {any} half */
 const read = (half) => half.transcript.messages.flatMap((/** @type {any} */ m) => m.parts.map((/** @type {any} */ p) => (p.type === 'text' ? p.text : p.type === 'speech' ? `speech:${p.text ?? p.id}` : '')));
@@ -792,6 +795,91 @@ test('ask shows its buttons and is answered at once; the tap comes as the next t
     const chosen = (await k.events(['msg.user'])).at(-1);
     assert.deepEqual([chosen.data.chose, chosen.data.split], [true, true]);
     assert.ok(read(k.agent.kokoro).includes('[the user chose] "Ramen"'));
+  } finally {
+    await k.done();
+  }
+});
+
+/** Koe live, and annai's card "Carry on in Kyoto?" waiting, Kokoro's turn standing on it. @param {any[]} turns what Koe says */
+async function liveCard(turns) {
+  const k = await liveKit([{ said: 'One moment.', audio: tone(0.2) }, ...turns]);
+  k.agent.addLoopTools(tripTools(k.agent));
+  await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
+  await k.voice.refresh();
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto', start: '2027-04-01', end: '2027-04-08' });
+  await rescript(k, { rules: [
+    { match: 'the user wrote', times: 1, reply: { delayMs: 100, toolCalls: [{ name: 'open_trip', input: { trip: kyoto, recap: 'Ramen place.' } }] } },
+    { match: '.', reply: sleep },
+  ] });
+  await idleAtOnce(k);
+  k.agent.send("Let's carry on in Kyoto");
+  await soon(async () => (await k.events(['out.ask'])).length === 1, 8000);
+  const [card] = await k.events(['out.ask']);
+  /** What annai's card gave Kokoro's tool: none while it waits. */
+  const carried = async () => (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'open_trip');
+  return { k, card, carried };
+}
+
+test("a tap on Koe's question goes to Koe while annai's own card waits: the card ends unanswered, and Kokoro's next call has the tap", async () => {
+  const { k, carried } = await liveCard([
+    { said: 'Ramen or sushi there?', audio: tone(0.2), tool: { name: 'ask', args: { question: 'Ramen or sushi?', options: ['Ramen', 'Sushi'] } } },
+    { said: 'Ramen it is.', audio: tone(0.2) },
+  ]);
+  try {
+    await k.agent.channel.send('kokoro', 'Ask them: ramen or sushi?', 'append', 'tool', undefined, undefined, '');
+    await soon(async () => (await k.events(['out.ask'])).length === 2, 8000);
+    const [, live] = await k.events(['out.ask']);
+    const had = k.sent['model-0'].length;
+    k.agent.answer(live.data.id, 'Ramen');
+    // Kokoro's turn stood on the card: it goes on at once, with nothing else of theirs.
+    await soon(async () => k.sent['model-0'].length > had, 8000);
+    const next = JSON.stringify(k.sent['model-0'][had].messages);
+    assert.ok(next.includes('[the user chose] \\"Ramen\\"'), next);
+    assert.match((await carried())[0].data.content, /^Not opened: only a tap on annai's card .* What the user said follows\.$/);
+    await soon(async () => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === 'Ramen it is.'), 8000);
+    assert.ok(texts(k).includes('[the user chose] "Ramen"'), 'Koe hears the tap');
+  } finally {
+    await k.done();
+  }
+});
+
+test("typed words still answer annai's card while Koe is live: they are Kokoro's, not Koe's", async () => {
+  const { k, carried } = await liveCard([{ said: 'Fine.', audio: tone(0.2) }]);
+  try {
+    k.agent.send('no thanks', { typed: true });
+    await soon(async () => (await carried()).length === 1, 8000);
+    assert.match((await carried())[0].data.content, /The user wrote: no thanks$/);
+    assert.ok(!texts(k).includes('[typed] no thanks'), 'not sent to the session as a line of theirs');
+  } finally {
+    await k.done();
+  }
+});
+
+test('a live question is marked as put then, and each heard line as begun then: their spoken answer ends it, what they said to get it does not (talk.js endsQuestion)', async () => {
+  // The first transcript comes after the call, as it can: the question is in the log before the words that asked for it.
+  const k = await liveKit([
+    { heardAfter: 'Where should we eat?', said: 'Tacos or ramen?', audio: tone(0.2), tool: { name: 'ask', args: { question: 'Tacos or ramen?', options: ['Tacos', 'Ramen'] } } },
+    { heard: 'Ramen, please.', said: 'Ramen it is.', audio: tone(0.2) },
+  ]);
+  try {
+    k.agent.tap();
+    await until(() => k.agent.live.listening);
+    const before = Date.now();
+    await say(k, 'where-eat');
+    await soon(async () => (await k.events(['out.ask'])).length === 1);
+    await idleAtOnce(k);
+    const [ask] = await k.events(['out.ask']);
+    assert.ok(ask.data.liveAt >= before && ask.data.liveAt <= Date.now(), 'put by this device\'s clock');
+    await soon(async () => (await k.events(['heard'])).length === 1);
+    await until(() => k.agent.live.listening);
+    await say(k, 'thanks');
+    await soon(async () => (await k.events(['heard'])).length === 2);
+    const [asking, answering] = await k.events(['heard']);
+    assert.ok(asking.seq > ask.seq, 'written after the question');
+    assert.ok(asking.data.at >= before && asking.data.at < ask.data.liveAt, 'begun before the question was put');
+    assert.ok(answering.data.at > ask.data.liveAt, 'begun after it');
+    assert.equal(endsQuestion(ask, asking), false);
+    assert.equal(endsQuestion(ask, answering), true);
   } finally {
     await k.done();
   }

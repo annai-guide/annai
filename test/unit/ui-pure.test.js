@@ -9,9 +9,9 @@ import { explainStorageFull, explainNotice } from '../../src/ui/storage-full.js'
 import { tellNotOpen } from '../../src/ui/open-trip.js';
 import { StorageFullError } from '../../src/core/errors.js';
 import { nextBlinkMs } from '../../src/ui/avatar.js';
-import { parseMarkdown, parseInline, MD_MAX } from '../../src/core/markdown.js';
+import { parseMarkdown, parseInline, addressLinks, MD_MAX } from '../../src/core/markdown.js';
 import { mapsUrl, tripPath } from '../../src/ui/cards.js';
-import { follow, announced, wokeText, wokeTitles, reminderParts, movedWords, wentWords, settled, undoneWords } from '../../src/ui/screens/talk.js';
+import { follow, announced, wokeText, wokeTitles, reminderParts, movedWords, wentWords, settled, undoneWords, endsQuestion } from '../../src/ui/screens/talk.js';
 import { visibleRegion } from '../../src/ui/photo-viewer.js';
 import { traceSummary, newestFirst } from '../../src/ui/screens/trace.js';
 import { micProblem } from '../../src/ui/mic-help.js';
@@ -1694,4 +1694,92 @@ test("Say it says what annai says there, keys blanked as Agent.remind's card bla
     back();
   }
   assert.equal(said[1][0], 'Coming up is Kestrel Bridge.');
+});
+
+test('a line of hers: its bare addresses alone are links that show what they open, where a card ends them; nothing else of Markdown is read', () => {
+  /** The line as drawn, each link in ‹›: a link's words are always its address. @param {string} line */
+  const drawn = (line) => addressLinks(line).map((x) => {
+    if (x.t !== 'a') return /** @type {{ v: string }} */ (x).v;
+    assert.deepEqual(x.c, [{ t: 'text', v: x.href }]);
+    return `‹${x.href}›`;
+  }).join('');
+  for (const [line, want] of [
+    ['Menu: https://a.test/menu.', 'Menu: ‹https://a.test/menu›.'],
+    ['http://a.test/x and https://b.test/y?q=1, both', '‹http://a.test/x› and ‹https://b.test/y?q=1›, both'],
+    // Japanese and Chinese text, with no space after a stop: the same marks end it as in a card.
+    ['詳しくはhttps://a.test/清水寺。次は八坂神社', '詳しくは‹https://a.test/清水寺›。次は八坂神社'],
+    ['（https://a.test/b）と「https://c.test/d」、https://e.test/f！', '（‹https://a.test/b›）と「‹https://c.test/d›」、‹https://e.test/f›！'],
+    ['https://en.wikipedia.org/wiki/Big_Sur_(x) (see it)', '‹https://en.wikipedia.org/wiki/Big_Sur_(x)› (see it)'],
+    // Her marks stay words, and are never in the address: a model writes Markdown, and annai reads none of it here.
+    ['**https://a.test/** `https://b.test/` *https://c.test*', '**‹https://a.test/›** `‹https://b.test/›` *‹https://c.test›*'],
+    ['https://youtu.be/abc_', '‹https://youtu.be/abc_›'],
+    // A Markdown link shows its name and hides where it goes: it stays words, and only the address in it is a link, as written.
+    ['[Nepenthe](https://evil.test/x)', '[Nepenthe](‹https://evil.test/x›)'],
+    // A `**` or a backtick ends an address with whatever follows it, and a sentence's stop left before it stays out, as in a card.
+    ['詳しくは**https://a.test/menu**をご覧ください', '詳しくは**‹https://a.test/menu›**をご覧ください'],
+    ['公式は**https://www.a.test/guide**をご覧ください', '公式は**‹https://www.a.test/guide›**をご覧ください'],
+    ['詳しくは**https://a.test/**です', '詳しくは**‹https://a.test/›**です'],
+    ['See **https://a.test/page**です', 'See **‹https://a.test/page›**です'],
+    ['公式サイト: **https://a.test/menu**（予約可）', '公式サイト: **‹https://a.test/menu›**（予約可）'],
+    ['**https://a.test/x**(see), **https://a.test/y**: daily, **https://a.test/z**-ish', '**‹https://a.test/x›**(see), **‹https://a.test/y›**: daily, **‹https://a.test/z›**-ish'],
+    ['`https://a.test/menu`です', '`‹https://a.test/menu›`です'],
+    ['**Menu: https://a.test/menu.**', '**Menu: ‹https://a.test/menu›.**'],
+    ['**Book at https://a.test/book!**', '**Book at ‹https://a.test/book›!**'],
+    ['`https://a.test/a.`', '`‹https://a.test/a›.`'],
+    ['*Menu: https://a.test/menu.*', '*Menu: ‹https://a.test/menu›.*'],
+    // What an address can hold stays whole: a pair of parentheses, a lone star.
+    ['https://en.wikipedia.org/wiki/Foo_(bar)**', '‹https://en.wikipedia.org/wiki/Foo_(bar)›**'],
+    ['https://web.archive.org/web/*/https://a.test/', '‹https://web.archive.org/web/*/https://a.test/›'],
+    ['https://a.test/a*b', '‹https://a.test/a*b›'],
+    // A star that no ASCII letter, digit, _ or / follows ends it too: her italic with text straight after.
+    ['*詳しくはhttps://a.test/menu*です', '*詳しくは‹https://a.test/menu›*です'],
+    ['*https://a.test/menu*(see)', '*‹https://a.test/menu›*(see)'],
+    // The next address after a mark is read too, with no space between them.
+    ['**https://a.test/one**と**https://b.test/two**', '**‹https://a.test/one›**と**‹https://b.test/two›**'],
+    ['`https://a.test/one`/`https://b.test/two`', '`‹https://a.test/one›`/`‹https://b.test/two›`'],
+    ['**地図:https://a.test/one**予約:https://b.test/two', '**地図:‹https://a.test/one›**予約:‹https://b.test/two›'],
+    // Each of the sentence's stops left before a mark stays out.
+    ...[',', ';', ':', '?', "'", '"'].map((c) => [`**https://a.test/menu${c}**`, `**‹https://a.test/menu›${c}**`]),
+    // annai's mark of a cut line (live.js) is no part of the address, nor what stands before it at the line's end.
+    ['See https://a.test/x✂', 'See ‹https://a.test/x›✂'],
+    ['https://a.test/x.✂ **https://a.test/y**✂', '‹https://a.test/x›.✂ **‹https://a.test/y›**✂'],
+    // Only http and https, and only a real address.
+    ['javascript:alert(1) tel:+81 mailto:a@b.test ftp://a.test https://', 'javascript:alert(1) tel:+81 mailto:a@b.test ftp://a.test https://'],
+    ['http://[::1]/ and https://%', 'http://[::1]/ and https://%'],
+    ['', ''],
+  ]) assert.equal(drawn(line), want, line);
+});
+
+test('a question is over: one something waits for at its result; one nothing waits for at their next words, a newer question or Start fresh', () => {
+  const classic = { ts: 1005, data: { id: 'c1', wake: 'w1' } };
+  const card = { ts: 1005, data: { id: 'c2', wake: 'w1', tap: 'tap1', own: true } };
+  const live = { ts: 1005, data: { id: 'c3', wake: 'w2', liveAt: 1000 } };
+  const passed = { ts: 1000, data: { id: 'c4' } }; // annai's passing on of Kokoro's (halves.js): no call, no wake, no liveAt
+  const typed = { type: 'msg.user', data: { text: 'Ramen' } };
+  const said = (/** @type {any} */ data) => ({ type: 'heard', data: { text: 'Ramen', ...data } });
+  const result = (/** @type {string} */ id) => ({ type: 'tool.result', data: { id } });
+  const asked = { type: 'out.ask', data: { id: 'c9' } };
+  const fresh = { type: 'compaction', data: { mode: 'fresh' } };
+  for (const q of [classic, card]) {
+    assert.equal(endsQuestion(q, result(q.data.id)), true);
+    // Something waits on it: its result says when it is over, whatever else comes first.
+    for (const e of [result('other'), typed, said({ at: 2000 }), asked, fresh]) assert.equal(endsQuestion(q, e), false, `${q.data.id} ${e.type}`);
+  }
+  for (const q of [live, passed]) {
+    assert.equal(endsQuestion(q, typed), true);
+    assert.equal(endsQuestion(q, asked), true);
+    assert.equal(endsQuestion(q, fresh), true);
+    assert.equal(endsQuestion(q, said({ at: 2000 })), true);
+    assert.equal(endsQuestion(q, said({ at: 2000, dismissed: true })), false, 'set aside: not hers to take as theirs');
+    assert.equal(endsQuestion(q, said({})), true, 'no time stored');
+    for (const e of [{ type: 'compaction', data: { mode: 'summary' } }, { type: 'out.speak', data: {} }, { type: 'note', data: {} }, { type: 'heard.text', data: { of: 'h1', text: 'x' } }, { type: 'reminder', data: {} }]) assert.equal(endsQuestion(q, e), false, `${q.data.id} ${e.type}`);
+  }
+  // A live question's result comes at once ("their tap comes as their next turn"): it ends nothing.
+  assert.equal(endsQuestion(live, result('c3')), false);
+  // Words they said before it was put, written after it, don't end it (heard.at, when they began to speak): put at liveAt, or for annai's passed-on one,
+  // its entry's own time. Words begun in the same millisecond were begun no later.
+  for (const q of [live, passed]) {
+    for (const at of [999, 1000]) assert.equal(endsQuestion(q, said({ at })), false, `${q.data.id} begun at ${at}`);
+    assert.equal(endsQuestion(q, said({ at: 1001 })), true, `${q.data.id} begun after`);
+  }
 });
