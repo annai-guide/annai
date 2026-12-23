@@ -553,6 +553,8 @@ export class Agent {
   #rereadDue = false;
   /** The seq of its last model turn taken. */
   #lastTurn = 0;
+  /** The log's last entry its turn had when it last took lines from the queue, or its last request held, the later of the two: an error that ends the turn says it (#marked). 0: no turn since the open. */
+  #read = 0;
   /** @type {AbortController | null} cuts the model call running now, not the turn */
   #callCut = null;
   /** Her turn's call, or a reader's or transcription's for it, is sending a photo's, a PDF's or a recording's bytes, as their sending events say: the sign says Sending… meanwhile. Each send ends with its own off, so nothing here clears it. */
@@ -960,7 +962,7 @@ export class Agent {
     this.transcript = transcript;
     this.#seen = transcript.through;
     this.#inbox = [];
-    this.#lastTurn = 0; // seqs are each conversation's own
+    this.#lastTurn = this.#read = 0; // seqs are each conversation's own
     for (const l of this.#late.splice(0)) this.#joinLate(l.e, l.r);
     this.#snapshot = null;
     // The last conversation's housekeeping stays with it: it is checked again at its next turn, from this one's own log.
@@ -2439,10 +2441,15 @@ export class Agent {
     return stored;
   }
 
-  /** An event as this half stores it: its mark, and the model of each of Shiori's lines (null: none), never left out. @param {Parameters<typeof record>[2]} ev */
+  /**
+   * An event as this half stores it: its mark; the model of each of Shiori's lines (null: none), never left out; and on an error that ends a turn of hers, whatever
+   * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js). Not on a Stop's, which settles all before it.
+   * @param {Parameters<typeof record>[2]} ev
+   */
   #marked(ev) {
     const by = LINES.has(ev.type) && !('by' in (ev.data ?? {})) ? { by: this.#by } : {};
-    return { ...ev, data: { ...ev.data, ...by, ...this.#mark(ev.type) } };
+    const to = this.#read && ev.type === 'error' && ev.data?.wake && ev.data.kind !== 'stopped' ? { to: this.#read } : {};
+    return { ...ev, data: { ...ev.data, ...by, ...to, ...this.#mark(ev.type) } };
   }
 
   /**
@@ -2776,6 +2783,7 @@ export class Agent {
      * it began with (the Conversation's Undo line follows it from there). @param {Wake[]} more @param {boolean} [first]
      */
     const join = async (more, first = false) => {
+      this.#read = this.transcript.to;
       if (!first) this.#half.joined?.(wakeId);
       const had = this.#handover;
       this.#handover = handoverOf(more) ?? this.#handover ?? (more.some(owesAnswer) ? this.transcript.owedHandover : null);
@@ -2943,6 +2951,7 @@ export class Agent {
       const readMemo = new Map();
       try {
         this.#half.calling?.(context);
+        this.#read = context.to;
         this.#calling = true;
         this.#callCut = cut;
         result = await this.llm.call({
@@ -3027,7 +3036,7 @@ export class Agent {
           trial = { why, words: whyWords(why, true), files: pdfs, models: refusers };
           continue;
         }
-        await this.#failed(e, wakeId, context.to);
+        await this.#failed(e, wakeId);
         failed = true;
         break;
       }
@@ -3243,8 +3252,8 @@ export class Agent {
     return why;
   }
 
-  /** @param {unknown} e @param {string} wakeId @param {number} to the log's place of the last entry the failed request held */
-  async #failed(e, wakeId, to) {
+  /** @param {unknown} e @param {string} wakeId */
+  async #failed(e, wakeId) {
     if (this.#leaving || (e instanceof ProviderError && e.kind === 'cancelled')) return;
     const own = await this.#whyOf(e);
     const last = own.attempts?.at(-1);
@@ -3257,8 +3266,8 @@ export class Agent {
     } else if (last?.outcome === 'image') await this.#cantSend(refusedText(readRefusal(last.error ?? '')), wakeId); // repairs ran out
     // The card for both halves has a key of its own (Halves takes it down at either half's good turn).
     else await this.#notice({ tone: 'warn', title: t`Shiori can't reach her model`, body: whyWords(why, false, { names: await this.#names() }), key: why.halves ? 'model:both' : 'model' });
-    // The log keeps why as data, for the Conversation's words, and annai's English for the Trace; and what the request held, so a line written since stays owed (transcript.js).
-    await this.#log({ type: 'error', actor: 'system', data: { kind: 'model', wake: wakeId, to, why, message: whyWords(why, true), ...(quiet ? { quiet: true } : {}) } });
+    // The log keeps why as data, for the Conversation's words, and annai's English for the Trace.
+    await this.#log({ type: 'error', actor: 'system', data: { kind: 'model', wake: wakeId, why, message: whyWords(why, true), ...(quiet ? { quiet: true } : {}) } });
   }
 
   /**
