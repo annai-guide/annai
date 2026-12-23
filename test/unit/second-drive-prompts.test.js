@@ -416,7 +416,7 @@ test('the conversation so far is the last 40 lines, and between them the last 5 
   }
 });
 
-test('the conversation so far is read back past the lines she let pass, however many came after the talk, until it has 40 said', async () => {
+test('the conversation so far is read back past the lines she let pass, however many stand in the talk, until it has 40 said', async () => {
   const k = await liveKit([{ said: 'Hello.', audio: tone() }]);
   try {
     const typed = async (/** @type {number} */ from, /** @type {number} */ to) => {

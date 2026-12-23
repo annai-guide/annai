@@ -2002,12 +2002,13 @@ export class LiveKoe {
 
   /**
    * What the user said, written once its words are known: as Koe answers, or its turn ends (dismissed: unanswered); later
-   * words are added (heard.text). @param {boolean} dismissed @returns {Promise<unknown>}
+   * words are added (heard.text). Of a turn that went in again and is not answered yet, fewer words than its line holds are its first ones only, and don't take
+   * the line's place: the session may go before the rest. @param {boolean} dismissed @returns {Promise<unknown>}
    */
   #flushHeard(dismissed) {
     const h = this.#hear;
     const text = h ? cleanSaid(h.text) : '';
-    if (!h || !text || text === h.logged) return this.#chain;
+    if (!h || !text || text === h.logged || (!h.answered && text.length < (h.logged?.length ?? 0))) return this.#chain;
     const first = h.logged === null;
     h.logged = text;
     const modelId = this.modelId; // as it is now: a close clears it before the write below runs
@@ -2274,7 +2275,7 @@ export class LiveKoe {
 
   /**
    * What they said and she hasn't begun on goes in as one turn, from its first word: she hears a question a pause cut in two whole, with a "hello?" after it. The sound of each ends with the pause that ended it (0.7 s) and begins with what
-   * the microphone kept before it (0.4 s), so the two stay apart. One still being spoken goes on from there; else it ends there, and its answer is due. What of their words isn't written is written first (✂ too, #ends), so a drop loses none; the new ones correct that line.
+   * the microphone kept before it (0.4 s), so the two stay apart. One still being spoken goes on from there; else it ends there, and its answer is due. What of their ended turns' words isn't written is written first (✂ too, #ends), so a drop loses none of those; the new ones correct that line.
    */
   #sayAgain() {
     const s = /** @type {LiveSession} */ (this.#s);
@@ -2283,9 +2284,11 @@ export class LiveKoe {
     const going = this.#speaking;
     const said = [...waits.flatMap((n) => n.hear ?? []), ...(going ? [going] : [])];
     const h = (this.#hear = going ?? said.find((x) => x.logged !== null) ?? said[said.length - 1]); // on the line of the first already written, so the talk shows their words once
-    h.text = said.filter((x) => x === h || x.logged === null).map((x) => x.text || (x === h && h.logged) || '').filter(Boolean).join(' '); // what isn't written, on h's line beside what it holds
-    for (const x of said) if (x !== h) x.text = ''; // moved, not copied: the next drop would write them alone over the line
-    this.#flushHeard(false);
+    if (!going) { // one still being spoken is written as any is, once she answers it or lets it pass
+      h.text = said.filter((x) => x === h || x.logged === null).map((x) => x.text || (x === h && h.logged) || '').filter(Boolean).join(' '); // what isn't written, on h's line beside what it holds
+      for (const x of said) if (x !== h) x.text = ''; // moved, not copied: the next drop would write them alone over the line
+      this.#flushHeard(false);
+    }
     Object.assign(h, { text: '', answered: false, dismissed: false, waits: false });
     s.activity('start', {});
     for (const x of said.flatMap((n) => n.pcm)) s.audio(new Uint8Array(x.buffer));

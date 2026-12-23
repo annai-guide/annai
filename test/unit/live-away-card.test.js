@@ -5,7 +5,7 @@
 // (the user, 2026-11-21: "live voice does not work consistently"; chief's decisions C747, C765, C766 and C767, 2026-12-14, not the user's words: the known limitation "A line sent to Koe's
 // live voice gets a card, and no line is put back, when the page goes out of view before anything of hers answers it"). What says so is the line's own entry (live.js #notes): she has begun on it where a reply
 // of hers answers a wait (#answers: her real words, her turn ending, a card or a question shown), so a line she has begun to answer gets no card; "Let me check" and its lookup are no beginning, so the card comes while
-// the lookup runs and until her words after it, or 8 s of none, and a set (#coming) covers a line still on its way in, which any close ends. A line a
+// the lookup runs and until her words after it, or 8 s of none where no tap stopped her, and a set (#coming) covers a line still on its way in, which any close ends. A line a
 // close took first (their own Stop, another conversation, a dead link at the line's own open, which has its own card) gets none of the page's either. Each test fails on main, but the ones
 // marked (a pin). Lines are synthetic.
 import { test } from 'node:test';
@@ -936,7 +936,7 @@ test('a line typed while she talks, then a tap to hush her, then the page out of
 
 // The silent limit ends the wait and the session is at rest: after a tap the line they typed is unanswered still, and is not let go with the rest.
 test('the same, and no answer comes within the silent limit before the page goes out of view: the card', async () => {
-  const k = await kit([{ said: ANSWER, audio: tone(5), endAt: 200 }, LATE], { pace: 1 });
+  const k = await kit([{ said: ANSWER, audio: tone(5), endAt: 200 }, LATE], { pace: 1, agent: { secondMs: 1000 } });
   try {
     k.platform.streamSpeed = 1;
     await k.voice.unlock();
@@ -946,7 +946,7 @@ test('the same, and no answer comes within the silent limit before the page goes
     k.agent.send(LINE2);
     await soon(async () => sent(k, LINE2) === 1, 8000);
     k.agent.tap();
-    await soon(async () => (await silences(k)).length === 1, 8000);
+    await soon(async () => (await silences(k)).length === 1, 15_000);
     hidden(k, true);
     await until(() => k.agent.live.state === 'closed', 5000);
     assert.deepEqual(cards(k), CARD);
@@ -1009,7 +1009,7 @@ test('a lookup answered and then nothing of hers for the silent limit, the page 
 });
 
 // The design table's row "Silent action call (mark_done), page goes at once": a call that only records (a Self tool) adds no speech, but it is not one of the calls that answer silently (SILENT), so it
-// is a call like a lookup: her words after it are due, and the page's close within that wait gives the card (the same card as for a lookup, until her words after it or 8 s of none).
+// is a call like a lookup: her words after it are due, and the page's close within that wait gives the card (the same card as for a lookup, until her words after it, or 8 s of none where no tap stopped her).
 test('a silent action call of hers (mark_done) and no words after it yet, the page out of view at once: the card', async () => {
   const k = await kit([{ tool: { name: 'mark_done', args: { done: 'the museum question' } } }, NEXT]);
   const c = calls(k);

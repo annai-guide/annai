@@ -138,12 +138,13 @@ for (const [when, ready] of /** @type {[string, (k: any) => Promise<unknown>][]}
 test('the link drops while they are still asking, some of its words come, and they end before the next session is up: the cut words are written, then the whole line on them', () => live([
   { heard: 'Where should we', heardFirst: true, heardAfter: ' eat tonight', said: 'At the pier.', audio: tone(0.2) },
 ], async (k) => {
+  const came = hearing(k);
   k.agent.tap();
   await until(() => k.agent.live.listening, 3000);
   const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
   k.platform.mic.feed(all.subarray(0, 16 * 1000), 16_000);
   await soon(async () => got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityStart), 10_000);
-  await wait(50); // the words heard so far
+  await came(1);
   const open = holdSetup(k);
   drop(k);
   await gone(k);
@@ -291,33 +292,69 @@ test('an earlier turn is written, they speak again and the link drops, they end 
   });
 });
 
-for (const [how, written, talked] of /** @type {[string, boolean, string][]} */ ([
-  ['and drops before it writes a word', false, 'Where should we✂'],
-  ['which writes them all', true, 'Where should we eat tonight'],
-])) {
+test('two spoken turns go in again as one, and the next session is lost with only their first word written again: the line keeps all their words', () => live([
+  { ...NEVER, heard: 'Where should we eat?', heardFirst: true },
+  { ...NEVER, heard: 'Hello?', heardFirst: true },
+  { ...NEVER, heard: 'Where', heardFirst: true },
+], async (k) => {
+  const came = hearing(k);
+  await asked(k);
+  await came(1);
+  await says(k);
+  await came(2);
+  drop(k);
+  await back(k);
+  await soon(async () => perConnection(k)[1]?.at(-1) === 'end', 10_000);
+  await came(3);
+  await noOther(k);
+  assert.deepEqual(await lines(k), ['Where should we eat? Hello?']);
+}));
+
+test('the link drops while they speak, and they are still speaking as the next session comes up: nothing is written until she answers, then their line once, whole', () => {
   const first = { heard: 'Where should we', heardFirst: true, said: 'Never.', delayMs: 8000 };
-  test(`the link drops while they speak, and they are still speaking as the next session comes up, ${how}: the talk has their words on one line`, () => live([
-    first,
-    { said: 'Never.', delayMs: 8000 },
-  ], async (k) => {
+  return live([first], async (k) => {
     const came = hearing(k);
     k.agent.tap();
     await until(() => k.agent.live.listening, 3000);
     const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
     k.platform.mic.feed(all.subarray(0, 16 * 1000), 16_000);
     await came(1);
-    Object.assign(first, written ?{ heard: 'Where should we eat tonight', said: 'At the pier.', audio: tone(0.2), delayMs: 0 } : { heard: undefined, heardFirst: false });
+    Object.assign(first, { heard: 'Where should we eat tonight', said: 'At the pier.', audio: tone(0.2), delayMs: 0 });
     drop(k);
     await back(k);
     await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityStart).length === 2, 10_000);
-    k.platform.mic.feed(written ? all.subarray(16 * 1000) : new Float32Array(0), 16_000);
-    if (written) await soon(async () => (await words(k)).includes('At the pier.'), 10_000);
-    await wait(150);
-    if (written) await idleAtOnce(k);
-    else await noOther(k);
-    assert.deepEqual(await lines(k), [talked]);
-  }));
-}
+    k.platform.mic.feed(all.subarray(16 * 1000), 16_000);
+    await soon(async () => (await words(k)).includes('At the pier.'), 10_000);
+    await idleAtOnce(k);
+    assert.deepEqual(await heard(k), ['Where should we eat tonight']);
+  });
+});
+
+test("annai's own card waits for a tap, someone talks past her and the link drops in the middle of it: the talk isn't written as theirs, and the card still waits", () => {
+  const talk = { heard: 'He said the other car park', heardFirst: true, silent: true };
+  return live([talk], async (k) => {
+    const came = hearing(k);
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 3000);
+    void k.agent.confirm({ id: 'c-1', wake: 'w-1' }, { question: 'Remove the booked dinner?', options: ['Remove it', 'Not now'], no: () => null });
+    await soon(async () => k.agent.kokoro.cardWaits, 5000);
+    await wait(1500); // annai has said its question
+    const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
+    k.platform.mic.feed(all.subarray(0, 16 * 1000), 16_000);
+    await came(1);
+    talk.heard = 'He said the other car park, honey.';
+    drop(k);
+    await back(k);
+    await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityStart).length === 2, 10_000);
+    assert.deepEqual(await heard(k), [], 'not while they still speak');
+    k.platform.mic.feed(all.subarray(16 * 1000), 16_000);
+    await soon(async () => (await heard(k)).length === 1, 10_000);
+    const [line] = await k.events(['heard']);
+    assert.equal(line.data.dismissed, true, 'she let it pass');
+    assert.equal(k.agent.kokoro.cardWaits, true);
+    k.agent.kokoro.endCard();
+  });
+});
 
 test('talk that is not for her, and the link drops: it goes in again as it was, and nothing tells her to answer', () => live([
   { heard: 'No, the other car park, honey.', heardFirst: true, silent: true },
@@ -598,7 +635,7 @@ test('a question asked aloud waits to go in again behind an urgent note, and the
   assert.deepEqual(await words(k), [FOR_USER, ANSWER, 'Ten minutes on.']);
 }));
 
-test('a line unanswered, the link drops, and they correct it aloud while annai connects again: the line goes in again first, then what they said', () => live([
+test('a line unanswered, the link drops, and they correct it aloud before annai has connected again: the line goes in again first, then what they said', () => live([
   { said: 'Hello.', audio: tone(0.2) },
   NEVER,
   { said: ANSWER, audio: tone(0.3) },
@@ -707,7 +744,7 @@ test('a line typed while she talks, then a tap to hush her, and the link drops b
 
 test('the same, and no answer comes within the silent limit before the link drops: it goes in again', () => live([
   { said: ANSWER, audio: tone(5), endAt: 200 },
-  NEVER,
+  { ...NEVER, delayMs: 100_000 },
   { said: 'Ten minutes on.', audio: tone(0.3) },
 ], async (k) => {
   await k.agent.send(ASK);
@@ -716,12 +753,12 @@ test('the same, and no answer comes within the silent limit before the link drop
   await k.agent.send('And the bay?');
   await soon(async () => textsIn(k).length === 2, 5000);
   k.agent.tap();
-  await soon(async () => (await silences(k)).length === 1, 10_000); // nothing is asked: she was stopped
+  await soon(async () => (await silences(k)).length === 1, 15_000); // nothing is asked: she was stopped
   drop(k);
   await soon(async () => (await words(k)).includes('Ten minutes on.'), 10_000);
   await idleAtOnce(k);
   assert.deepEqual(perConnection(k)[1], ['[typed] And the bay?']);
-}, { agent: { secondMs: 125 } })); // her answer's limit: 1 s
+}));
 
 test('voice goes off as she is about to speak, and the link drops: nothing of it is left for the next session', () => live([
   { said: ANSWER, audio: tone(5), saidAt: 4000 },
@@ -981,13 +1018,14 @@ for (const [when, finish] of /** @type {[string, boolean][]} */ ([['they are sti
   test(`the link drops while they are still asking, and it does not come back, ${when} by then: the words heard so far are written once, cut (✂)`, () => live([
     { heard: 'Where should we', heardFirst: true },
   ], async (k) => {
+    const came = hearing(k);
     k.agent.tap();
     await until(() => k.agent.live.listening, 3000);
     const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
     const at = 16 * 1300;
     k.platform.mic.feed(all.subarray(0, at), 16_000);
     await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.audio).length >= 3, 10_000);
-    await wait(50); // the words heard so far
+    await came(1);
     drop(k);
     await k.server.stop(); // nothing to connect to
     await gone(k);

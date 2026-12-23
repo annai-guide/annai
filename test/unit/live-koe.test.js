@@ -1000,16 +1000,19 @@ test('a drop while the user speaks: what they had said goes into the fresh sessi
     await until(() => k.agent.live.listening);
     const { clip, quiet, cat } = await import('./voice-kit.js');
     const words = await clip('where-eat');
+    let heard = false;
+    const { c } = k.agent.live;
+    const real = c.heard;
+    c.heard = (/** @type {any} */ line) => { heard = true; real?.(line); };
     k.platform.mic.feed(cat(quiet(0.3), words.subarray(0, Math.floor(words.length / 2))), 16_000);
     await until(() => texts(k).length === 0 && got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityStart));
-    await new Promise((r) => setTimeout(r, 50)); // the words heard so far
+    await until(() => heard); // the words heard so far
     k.server.close(1001, 'Connection reset');
     await soon(async () => (await lives(k, 'ready')).length === 2); // the new session is up, and they are still speaking
-    await soon(async () => (await k.events(['heard'])).length === 1);
-    assert.equal((await k.events(['heard']))[0].data.text, 'Where should we✂', 'the words heard so far are written as the next session takes the turn');
+    assert.deepEqual(await k.events(['heard']), [], 'they are still speaking: written once she answers');
     // The whole turn goes into the new connection, from its first word, and the rest of what they say follows it.
     k.platform.mic.feed(cat(words.subarray(Math.floor(words.length / 2)), quiet(1)), 16_000);
-    await soon(async () => (await k.events(['heard.text'])).at(-1)?.data.text === 'Where should we eat tonight' && (await k.events(['out.speak'])).length === 1);
+    await soon(async () => (await k.events(['heard', 'heard.text'])).at(-1)?.data.text === 'Where should we eat tonight' && (await k.events(['out.speak'])).length === 1);
     assert.equal((await k.events(['out.speak']))[0].data.text, 'Somewhere nice.');
     const second = k.server.received().slice(k.server.received().findLastIndex((/** @type {any} */ m) => m.setup));
     const input = second.filter((/** @type {any} */ m) => m.realtimeInput).map((/** @type {any} */ m) => Object.keys(m.realtimeInput)[0]);
@@ -1021,8 +1024,8 @@ test('a drop while the user speaks: what they had said goes into the fresh sessi
     assert.deepEqual(chunks(second).slice(0, before.length), before, 'all of it, from its start');
     assert.ok(chunks(second).length > 1.5 * before.length, 'and the rest follows');
     // One line, its words later written on it (cut first where they ended before the next session was up).
-    const heard = await k.events(['heard']);
-    assert.deepEqual([heard.length, (await k.events(['heard.text'])).every((/** @type {any} */ e) => e.data.of === heard[0].data.id)], [1, true]);
+    const written = await k.events(['heard']);
+    assert.deepEqual([written.length, (await k.events(['heard.text'])).every((/** @type {any} */ e) => e.data.of === written[0].data.id)], [1, true]);
   } finally {
     await k.done();
   }
