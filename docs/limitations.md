@@ -2428,8 +2428,8 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### Shiori's search of older talk doesn't see what stands only in a card's place or booking
 - **Kind:** deferred.
-- **What the traveller sees:** Shiori showed a card with a place on it (an address, a phone number) and wrote none of it in the card's text. Asked about it once that talk has been summarized, she may say she finds nothing, though the card is there in the conversation. A name in the card's title or text is found.
-- **Why:** `recall` (src/core/agent/self-tools.js) writes a shown card as its title and text alone. `cardText` in src/core/agent/blocks.js already writes all of a card for a model; using it there makes found places longer, so it is measured with the search's own sets. Found by a review (2026-12-22): 34 of 60 cards in kept test talks have a place.
+- **What the traveller sees:** Shiori showed a card with a place on it (its name, its address) and wrote none of that in the card's title or text. Asked about it once that talk has been summarized, she may say she finds nothing, though the card is there in the conversation. A name in the card's title or text is found.
+- **Why:** `recall` (src/core/agent/self-tools.js) writes a shown card as its title and text alone. `cardText` in src/core/agent/blocks.js already writes a card for a model with its place, and a card with no words as its data; using it there makes found places longer, so it is measured with the search's own sets. Found by a review (2026-12-22): 34 of 60 cards in kept test talks have a place.
 - **Revisit when:** the next version: the change above, with its pin.
 
 ### While a language for annai's screens is still being fetched, Restart now can bring the old version back
