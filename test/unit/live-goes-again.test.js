@@ -860,6 +860,26 @@ test('her call for what they asked is refused, and the link drops before she say
   assert.deepEqual(perConnection(k)[1], ['[typed] Note that we want to see the lighthouse.']);
 }));
 
+// A call that did something lets go of what went in before it, never of a line that still waits for the session.
+test('she writes what they asked for while their second line waits to go in after it: the second still goes in', () => live([
+  NEVER,
+  { said: 'Let me note that.', audio: tone(0.3), tool: { name: 'write', args: { path: '/trip/notes/lighthouse.md', content: 'See the lighthouse.' } }, endAt: 400, andThen: true },
+  { said: 'Noted.', audio: tone(0.3) },
+  { said: ANSWER, audio: tone(0.3) },
+], async (k) => {
+  const NOTE_IT = 'Note that we want to see the lighthouse.';
+  await k.agent.send(NOTE_IT);
+  await soon(async () => textsIn(k).length === 1, 5000);
+  await wait(50);
+  const open = holdSetup(k);
+  drop(k);
+  await gone(k);
+  await k.agent.send(ASK);
+  open();
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  assert.deepEqual(named(k, 1), [`[typed] ${NOTE_IT}`, `[typed] ${ASK}`]);
+}));
+
 test('her call comes in a turn she had begun before they asked something else, and the link drops: what they ask now goes in again', () => live([
   { said: 'Let me note that for you.', audio: tone(2.4), gap: { at: 48_000, ms: 1200 }, tool: LIGHTHOUSE, interruptOn: 'activity' },
   NEVER,
