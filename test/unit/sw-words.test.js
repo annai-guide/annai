@@ -82,10 +82,16 @@ async function swKit({ langs = ['ja', 'zh-Hans'], shipped = langs, phone = /** @
     build: /const BUILD = '([^']*)';/.exec(text)?.[1],
     files: Object.fromEntries([...[...shell].map((p) => [p, hashOf('x')]), ...langs.map((tag) => [`/l10n/${tag}.json`, hashOf(network[tag] ?? '{}')])]),
   });
+  /** Whether the next read misses what is there, as WebKit can. */
+  let miss = false;
   const cache = (/** @type {string} */ name) => {
     if (!stores.has(name)) stores.set(name, new Map());
+    // An object that missed what it holds goes on missing.
+    let missing = false;
     return {
       match: async (/** @type {Request | string} */ req) => {
+        if (miss) [miss, missing] = [false, true];
+        if (missing) return undefined;
         const text = /** @type {Map<string, string>} */ (stores.get(name)).get(new URL(typeof req === 'string' ? req : req.url, 'https://annai.guide').pathname);
         return text === undefined ? undefined : new Response(text, { headers: heads.get(`${name} ${new URL(typeof req === 'string' ? req : req.url, 'https://annai.guide').pathname}`) });
       },
@@ -146,7 +152,7 @@ async function swKit({ langs = ['ja', 'zh-Hans'], shipped = langs, phone = /** @
     await Promise.all(after); // what the worker goes on doing once it has answered
     return text;
   };
-  return { fire, ask, get, offline: () => { down = true; }, online: () => { down = false; }, stores, heads, fetched, install: async () => { await fire('install'); return fetched.filter((p) => p.startsWith('/l10n/')); } };
+  return { fire, ask, get, offline: () => { down = true; }, online: () => { down = false; }, missOnce: () => { miss = true; }, stores, heads, fetched, install: async () => { await fire('install'); return fetched.filter((p) => p.startsWith('/l10n/')); } };
 }
 
 const app = (/** @type {Record<string, unknown>} */ languages) => ({ '/app.json': JSON.stringify({ languages }) });
@@ -230,6 +236,15 @@ test('a language already on the device is kept offline: asked again with no conn
   const missing = await swKit({ cacheNames: [now], network: {} });
   missing.stores.get(now)?.set('/l10n/ja.json', '{"a":"b"}');
   assert.deepEqual(await missing.ask('ja'), [{ ok: true }], 'a 404 too');
+});
+
+test("offline, words WebKit misses once are still found, and kept", async () => {
+  const now = await running();
+  const k = await swKit({ cacheNames: [now] });
+  k.stores.get(now)?.set('/l10n/ja.json', '{"a":"b"}');
+  k.offline();
+  k.missOnce();
+  assert.deepEqual(await k.ask('ja'), [{ ok: true }]);
 });
 
 /** The running version's cache name, as sw.js makes it. */

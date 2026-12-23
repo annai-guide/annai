@@ -359,9 +359,11 @@ sw.addEventListener('install', (event) => {
 const RECORD = '/shell-record.json';
 /** The pages of the shell: '/' and the .html files. */
 const PAGE = /(?:\/|\.html)$/;
-/** A shell cache's record, or none where it holds none in JSON. A failed look-up throws: annai may be running from that cache. @param {string} name */
+/** A shell cache's record, or none where it holds none in JSON. A failed look-up throws: annai may be running from that cache. WebKit
+ * can miss one that is there (held): none found is looked for once more. @param {string} name */
 async function recordOf(name) {
-  return (await caches.match(RECORD, { cacheName: name }))?.json().catch(() => null);
+  const look = () => caches.match(RECORD, { cacheName: name });
+  return ((await look()) ?? (await look()))?.json().catch(() => null);
 }
 /** A file's hash, as stamp.mjs writes them in shell.json ({ build, files: { path: hash } }): 12 hex digits of its SHA-256. @param {Response} res */
 async function hashOf(res) {
@@ -464,7 +466,7 @@ async function cacheWords(tag, port) {
     if (typeof tag !== 'string' || !LANGS.includes(tag)) throw new Error('not a language annai has');
     let res = await fetch(new Request(wordsPath(tag), { cache: 'reload' })).catch(() => null);
     const device = !(await isCatalog(res));
-    if (device) res = (await (await caches.open(CACHE)).match(wordsPath(tag))) ?? null;
+    if (device) res = (await held(wordsPath(tag))) ?? null;
     if (!res || !(await isCatalog(res))) throw new Error('not a catalog');
     for (const name of await caches.keys()) {
       if (!name.startsWith('annai-shell-')) continue;
@@ -477,6 +479,15 @@ async function cacheWords(tag, port) {
     ok = true;
   } catch { /* said no below */ }
   port?.postMessage({ ok });
+}
+
+/**
+ * What this version's cache holds under a path, or none. WebKit can fail to read a cache, or miss what it holds, as annai starts or as
+ * another user of the cache goes: once more, opened anew, as that Cache object stays so. @param {string} path
+ */
+async function held(path) {
+  const read = () => caches.open(CACHE).then((cache) => cache.match(path)).catch(() => undefined);
+  return (await read()) ?? read();
 }
 
 /** The header on words a version took from an older one's cache, offline: they are fetched fresh once there is a connection. */
@@ -544,10 +555,8 @@ sw.addEventListener('fetch', (event) => {
  */
 async function respond(req, fallback, later = (p) => p) {
   const { pathname } = new URL(req.url);
-  // WebKit can fail to read the cache as annai starts, and read it when it is opened again; where it can't, the network opens annai.
-  // By the path: with ignoreSearch Chromium goes through every entry.
-  const read = async () => (await caches.open(CACHE)).match(fallback ?? pathname);
-  const cached = () => read().catch(read).catch(() => undefined);
+  // Where the cache has nothing, the network opens annai. By the path: with ignoreSearch Chromium goes through every entry.
+  const cached = () => held(fallback ?? pathname);
   const tag = LANGS.find((l) => pathname === wordsPath(l));
   const fetched = async () => {
     const res = await fetch(req);
