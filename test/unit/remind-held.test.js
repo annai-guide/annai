@@ -3428,9 +3428,10 @@ test('Koe live: a note goes in as her line for the one before it is written, as 
 
 // The ask once more is owed from her first bare answer, and waits behind the urgent mark (#idle); her second bare answer follows at once (andThen: the stand-in's next turn,
 // with no input between), before the ask went in, so annai shows the reminder (#settle's unsaid branch). Shown, nothing is owed: the ask not yet gone in is stale and is never sent
-// (it would have her say the reminder, and the card shows it too).
+// (it would have her say the reminder, and the card shows it too). Her two answers are handled in one go (oneGo, Node's order): a browser takes a task a message, and there the ask
+// can go in between the two, she says the reminder in answer to it, and nothing is shown (main does the same).
 test('Koe live: an urgent reminder, her first bare answer owes the ask once more behind the urgent mark, and her second follows at once: annai shows it, and the ask is never sent', async () => {
-  const k = await liveKit([{ said: 'Silent.', audio: tone(0.3), andThen: true }, { said: 'Silent.', audio: tone(0.3) }, { said, audio: tone(0.3) }], { pace: 1, agent: { secondMs: 1000 } });
+  const k = await liveKit([{ said: 'Silent.', audio: tone(0.3), andThen: true }, { said: 'Silent.', audio: tone(0.3) }, { said, audio: tone(0.3) }], { pace: 1, agent: { secondMs: 1000 }, live: { oneGo: true } });
   try {
     await k.voice.unlock();
     await k.agent.wake({ ...train(), urgent: true });
