@@ -127,7 +127,7 @@ for (const [when, ready] of /** @type {[string, (k: any) => Promise<unknown>][]}
   assert.deepEqual(await heard(k), [ASK]);
 }));
 
-test('the link drops while they are still asking, some of its words come, and they end before the next session is up: its half is not written, the whole line is', () => live([
+test('the link drops while they are still asking, some of its words come, and they end before the next session is up: the cut words are written, then the whole line on them', () => live([
   { heard: 'Where should we', heardFirst: true, heardAfter: ' eat tonight', said: 'At the pier.', audio: tone(0.2) },
 ], async (k) => {
   k.agent.tap();
@@ -136,13 +136,42 @@ test('the link drops while they are still asking, some of its words come, and th
   k.platform.mic.feed(all.subarray(0, 16 * 1000), 16_000);
   await soon(async () => got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityStart), 10_000);
   await wait(50); // the words heard so far
+  const open = holdSetup(k);
   drop(k);
   await gone(k);
   k.platform.mic.feed(all.subarray(16 * 1000), 16_000);
   await soon(async () => (await turnsEnded(k)) === 1, 5000);
   assert.equal(k.server.connections().length, 1, 'no next session yet');
+  open();
   await soon(async () => (await heard(k)).at(-1) === 'Where should we eat tonight', 10_000);
-  assert.deepEqual([await heard(k), named(k, 1)], [['Where should we', 'Where should we eat tonight'], ['start', 'sound', 'end']]);
+  // The line with the cut words, then the next session's own first words and its last on that line: one line in the talk.
+  assert.deepEqual([await heard(k), await lines(k), named(k, 1)], [['Where should we✂', 'Where should we', 'Where should we eat tonight'], ['Where should we eat tonight'], ['start', 'sound', 'end']]);
+}));
+
+// The cut words are written as the next session takes the turn: it may drop before it writes a word, and no other may come.
+const CUT_OFF = { heard: 'Where should we', heardFirst: true, said: 'Never.', delayMs: 8000 };
+test('the link drops while they speak, they end in the gap, the next session drops before it writes their words, and no other comes: the cut words stand in the talk', () => live([
+  CUT_OFF,
+  { said: 'Never.', delayMs: 8000 },
+], async (k) => {
+  k.agent.tap();
+  await until(() => k.agent.live.listening, 3000);
+  const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
+  k.platform.mic.feed(all.subarray(0, 16 * 1000), 16_000);
+  await soon(async () => got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityStart), 10_000);
+  await wait(100);
+  Object.assign(CUT_OFF, { heard: undefined, heardFirst: false }); // the next session writes none of it
+  drop(k);
+  await gone(k);
+  k.platform.mic.feed(all.subarray(16 * 1000), 16_000);
+  await soon(async () => (await turnsEnded(k)) === 1, 5000);
+  await back(k);
+  await soon(async () => perConnection(k)[1]?.at(-1) === 'end', 10_000);
+  await wait(100);
+  await k.server.stop();
+  await until(() => k.agent.live.state === 'closed', 15_000);
+  await idleAtOnce(k);
+  assert.deepEqual(await lines(k), ['Where should we✂']);
 }));
 
 test('talk that is not for her, and the link drops: it goes in again as it was, and nothing tells her to answer', () => live([

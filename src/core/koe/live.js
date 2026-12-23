@@ -2257,7 +2257,7 @@ export class LiveKoe {
 
   /**
    * What they said and she hasn't begun on goes in as one turn, from its first word: she hears a question a pause cut in two whole, with a "hello?" after it. The sound of each ends with the pause that ended it (0.7 s) and begins with what
-   * the microphone kept before it (0.4 s), so the two stay apart. One still being spoken goes on from there; else it ends there, and its answer is due. Their words come again with it: those it had are written first, unless the drop cut them short (#ends).
+   * the microphone kept before it (0.4 s), so the two stay apart. One still being spoken goes on from there; else it ends there, and its answer is due. Their words come again with it: those it had are written first, one a drop cut short too (✂, #ends), and the new ones correct it on that line.
    */
   #sayAgain() {
     const s = /** @type {LiveSession} */ (this.#s);
@@ -2267,7 +2267,7 @@ export class LiveKoe {
     const said = [...waits.flatMap((n) => n.hear ?? []), ...(going ? [going] : [])];
     // Their words come again as one: on the line of the first of these already written (their talk shows it once), else the last's.
     const h = (this.#hear = going ?? said.find((x) => x.logged !== null) ?? said[said.length - 1]);
-    if (!going && !h.text.endsWith('✂')) this.#flushHeard(false);
+    if (!going) this.#flushHeard(false);
     Object.assign(h, { text: '', answered: false, dismissed: false });
     s.activity('start', {});
     for (const x of said.flatMap((n) => n.pcm)) s.audio(new Uint8Array(x.buffer));
