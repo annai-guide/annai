@@ -5,7 +5,7 @@ import { blobBytes } from '../reach.js';
 import { photoStub } from './compaction.js';
 import { asideLabel } from './blocks.js';
 import { tracedFetch } from './net.js';
-import { newId } from '../scopes.js';
+import { newId, talks } from '../scopes.js';
 import { isTextType } from '../paths.js';
 import { text, toBase64 } from '../bytes.js';
 import { modelOf } from '../llm/config.js';
@@ -98,7 +98,7 @@ export function selfTools(agent) {
     },
     {
       name: 'recall', pluginId: 'core', group: 'Self',
-      description: 'Bring back earlier conversation word for word, from before it was summarized: search it for words, or give the event range a summary names (from, to).',
+      description: 'Bring back earlier conversation word for word, from before it was summarized: search it for a few words, the thing\'s name among them, or give the event range a summary names (from, to).',
       input: { type: 'object', properties: { query: { type: 'string' }, from: { type: 'integer', minimum: 1 }, to: { type: 'integer', minimum: 1 }, start: { type: 'integer', minimum: 0, description: 'Character to start from, for a long answer.' } } },
       run: async (/** @type {{ query?: string, from?: number, to?: number, start?: number }} */ i, /** @type {any} */ call) => recall(agent, i, call?.half),
     },
@@ -138,13 +138,30 @@ async function mediaParts(store, scope, output) {
   return { parts, lost };
 }
 
+/** A text as recall compares it: small letters, no accents, full and half width alike. @param {string} s */
+const plain = (s) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase();
+/** A Latin, Cyrillic or Greek letter, or a digit: a word of these is looked for from where it begins. */
+const SPACED = String.raw`[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{N}]`;
+
 /**
- * Earlier conversation word for word (spec §7.2), with photos as stubs: an event range, or up to five
- * exchanges that mention the words. Lines like "#12 user: …", "#15 Shiori said: …", "#16 read {…}".
+ * What finds a word in a plain text. A SPACED one: its beginning (all but the last three letters, at least four) where a word begins, any ending;
+ * three letters or fewer ("keys" is "key"): whole, or with an s. Any other: anywhere, a Japanese one without the kana it ends in (安い finds 安かった).
+ * @param {string} word
+ */
+function formsOf(word) {
+  const start = word.replace(/^(...)s$/, '$1').slice(0, Math.max(4, word.length - 3));
+  return new RegExp(new RegExp(`^${SPACED}`, 'u').test(word) ? `(?<!${SPACED})${start}${start.length < 4 ? `s?(?!${SPACED})` : ''}` : word.replace(/\p{Script=Hiragana}+$/u, '') || word, 'u');
+}
+
+/**
+ * Earlier conversation word for word (spec §7.2), with photos as stubs: an event range, or the places that hold the words,
+ * the best first. Lines like "#12 user: …", "#15 Shiori said: …", "#16 read {…}".
  * @param {import('./loop.js').Agent} agent @param {{ query?: string, from?: number, to?: number, start?: number }} i
  * @param {string} [half] the half that called it (Koe calls Kokoro's tool too): the labels are in its words; Kokoro's when none is named
  */
 async function recall(agent, i, half = 'kokoro') {
+  // A search is of everything: 7 of 18 a small model wrote came with a range it made up, events 1 to 50 or 100 (gemini-3.5-flash-lite, 2026-12-22).
+  if (i.query) i = { query: i.query, start: i.start };
   const shown = ['wake', 'msg.user', 'heard', 'out.speak', 'out.show', 'out.ask', 'tool.call', 'tool.result'];
   // By type: a day of location points isn't walked. A range bounds the lines shown, not the words written down for one later.
   const from = i.from ? { after: i.from - 1 } : {};
@@ -152,13 +169,17 @@ async function recall(agent, i, half = 'kokoro') {
     await t.listEvents(agent.scope, { types: shown, ...from, ...(i.to ? { before: i.to + 1 } : {}) }),
     await t.listEvents(agent.scope, { types: ['heard.text'], ...from }),
   ]);
-  const events = listed.filter((e) => !e.data?.task);
-  /** @type {any[][]} exchanges: from a wake that isn't "meanwhile" to the next */
-  const exchanges = [];
-  for (const e of events) {
-    if ((e.type === 'wake' && !e.data?.meanwhile) || !exchanges.length) exchanges.push([]);
-    exchanges[exchanges.length - 1].push(e);
+  /** @type {any[][]} places: a line of the user's and what follows it, or a wake of annai's own and what follows */
+  const places = [];
+  for (const e of listed.filter((e) => !e.data?.task)) {
+    // A line said while she works starts none, nor a wake that only carries her turn on.
+    const opens = !e.data?.meanwhile && (talks(e)
+      || (e.type === 'wake' && e.data?.reasons?.some((/** @type {any} */ w) => !['user', 'heard', 'choice', 'cue', 'note', 'halves', 'restart'].includes(w.kind))));
+    if (opens || !places.length) places.push([]);
+    places[places.length - 1].push(e);
   }
+  // A search leaves out the last place, the turn she is in: the line she answers is there, and holds the words she looks for.
+  if (i.query) places.pop();
   // A heard line's words as last written down (a live line's first ones come with it), as conversationLines reads them, wherever they landed.
   const words = new Map(written.map((e) => [e.data?.of, String(e.data?.text ?? '')]));
   const lines = async (/** @type {any[]} */ ex) => {
@@ -178,17 +199,38 @@ async function recall(agent, i, half = 'kokoro') {
         if (others.length) out.push(`#${e.seq} [annai] ${others.map((/** @type {any} */ w) => w.text).join('; ')}`);
       }
     }
-    return out.join('\n');
+    return out;
   };
-  let picked = exchanges;
+  let picked = await Promise.all(places.map(lines));
+  let note = '';
   if (i.query) {
-    const q = i.query.toLowerCase();
-    picked = [];
-    for (const ex of exchanges) if ((await lines(ex)).toLowerCase().includes(q)) picked.push(ex);
-    picked = picked.slice(-5);
-    if (!picked.length) /* en */ return `Nothing in the conversation mentions "${i.query}".`;
+    const parts = [...new Intl.Segmenter(undefined, { granularity: 'word' }).segment(plain(i.query).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' '))].map((s) => s.segment).join(' ');
+    // An unknown kana word comes in single letters (ごま as ご, ま): join them. A lone one is a particle (の), a lone Latin letter the s of "neighbor's":
+    // no word, unless there is nothing else (B&B, U.S.).
+    const asked = parts.replace(/(?<=(?:^| )\p{Script=Hiragana}) (?=\p{Script=Hiragana}(?: |$))/gu, '').split(' ').filter(Boolean);
+    const long = asked.filter((w) => !/^[\p{Script=Hiragana}\p{Script=Latin}]$/u.test(w));
+    const sought = long.length ? long : asked;
+    const forms = sought.map(formsOf);
+    const hits = (/** @type {string[]} */ ls) => forms.map((f) => ls.some((l) => f.test(l)));
+    // A word counts where it is, and again in what the user told, not asked (a photo's stub may follow the "?").
+    const all = picked.map((ls) => ls.map((l) => plain(l.replace(/^#\d+ /, '')))).map((ls) => [...hits(ls), ...hits(ls.filter((l) => /^user/.test(l) && !/[?؟]\s*(\[photo[^]*)?$/.test(l)))]);
+    // Best first, so a long answer's first piece holds it; between equals, the later.
+    const best = all.map((h, at) => ({ at, score: h.filter(Boolean).length })).filter((x) => x.score).sort((a, b) => b.score - a.score || b.at - a.at);
+    /* en */ if (!best.length) return `Nothing found for "${i.query}": it may have been said in other words. Try another word, or ${half === 'koe' ? 'ask Kokoro' : 'from and to with no words'}, before you say it was never said.`;
+    const missing = sought.filter((_, n) => !all.some((h) => h[n])).map((w) => `"${w}"`);
+    /* en */ if (missing.length) note = `No line has ${missing.join(', ')}; it may have been said in other words.`;
+    // The best twenty places come with their turn before and their next two, and with the turn right before the found one and before each of those two, whoever's
+    // it was: a "yes" may answer an offer annai made unasked, and what she did on her own after a line is what came of it. A turn of theirs holds a line of
+    // theirs, one typed while a turn of annai's own runs too. One before: searched by what came of it, the offer is there though a reminder stands between.
+    // Two after: in our test talks (made-up trips, real models) they answered in the next (8 of 8); a tap after other words is one later. Twenty: searching each
+    // long word of 872 lines of test talk, her lines holding it were on the first page 1,566 times of 1,825 with turns beside every place, 1,779 with twenty. Of
+    // a turn beside, only what was said; no line twice.
+    const turn = (/** @type {number} */ n, /** @type {number} */ step) => { do n += step; while (places[n] && !places[n].some(talks)); return n; };
+    const given = new Set();
+    picked = best.map(({ at }, k) => (k < 20 ? [turn(at, -1), ...[at, turn(at, 1), turn(turn(at, 1), 1)].flatMap((n) => [n - 1, n])] : [at])
+      .flatMap((n) => (picked[n] ?? []).filter((l) => (n === at || /^#\d+ (user|Shiori)/.test(l)) && !given.has(l) && given.add(l))));
   }
-  const text = (await Promise.all(picked.map(lines))).filter(Boolean).join('\n\n');
+  const text = [note, ...picked.map((ls) => ls.join('\n'))].filter(Boolean).join('\n\n');
   const start = Math.max(0, i.start ?? 0);
   const piece = text.slice(start, start + 20_000);
   const rest = text.length - start - piece.length;

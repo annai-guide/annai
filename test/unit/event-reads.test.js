@@ -33,6 +33,7 @@ test("opening a conversation reads only the entries it shows, by type: a day's l
 test('recall reads its conversation by type too', async () => {
   const { store, trip } = await drivenTrip();
   const recall = selfTools(/** @type {any} */ ({ store, scope: trip })).find((x) => x.name === 'recall');
+  await logEvent(store, trip, { type: 'msg.user', actor: 'user', data: { text: 'What did I ask before the drive?' } });
   const queries = noteQueries(store);
   const out = await recall?.run({ query: 'dinner' }, /** @type {any} */ ({}));
   assert.match(String(out), /Where is dinner tonight\?/);
