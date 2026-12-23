@@ -45,6 +45,11 @@ const MORE_S = 5;
  * on the wire. A link the session opened slower on is given time at that pace, down to SLOW_UPLINK.
  */
 const POOR_UPLINK = 128_000;
+/**
+ * Bits a link carries for each byte annai sends, times 1,000: the 8 of the byte, and 5% for the IP, TCP and TLS headers beside it (about 69 bytes to each 1,400). Without the 5%, questions of 9 and 12 s on a 70 kbit/s link were
+ * dropped a second or less before they were up (real Gemini 3.8 Live, 2026-12-23).
+ */
+const WIRE = 8400;
 
 /** A session's format, unless its setup says: the one its tunable names, else its protocol's first. @param {any[] | undefined} list @param {unknown} name */
 const pick = (list, name) => list?.find((f) => f.format === name) ?? list?.[0];
@@ -286,7 +291,7 @@ export function openLive(c) {
           st.up = true;
           worked('ready', undefined);
           clearTimeout(timer);
-          pace = Math.min(8000 / SLOW_UPLINK, Math.max(8000 / POOR_UPLINK, (now() - openedAt) / (bytes.out || 1))) * secondMs / 1000;
+          pace = Math.min(WIRE / SLOW_UPLINK, Math.max(WIRE / POOR_UPLINK, (now() - openedAt) / (bytes.out || 1))) * secondMs / 1000;
           // The phone's sound by name: output() grows (its context's state), and must never take this line's own fields.
           const o = c.output;
           log('ready', { ms: now() - started, ...(o ? { sampleRate: o.sampleRate, baseLatency: o.baseLatency, outputLatency: o.outputLatency } : {}) });

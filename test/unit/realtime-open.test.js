@@ -676,19 +676,19 @@ test("a provider that answers no start is never cut while they speak, whatever c
 test('a turn sent in one go (again, on a new session): the answer to its start comes behind the end of it, and the wait for the end runs on, with the time its sound needs', async (t) => {
   const s = await speaks(t, 100, { type: ANSWERS_STARTS });
   s.session.activity('start');
-  s.session.audio(new Uint8Array(80_000)); // 5 s at 128 kbit/s
+  s.session.audio(new Uint8Array(80_000)); // 5.25 s at 128 kbit/s on the wire
   s.session.activity('end');
   s.echo(); // of the start
   assert.equal(s.session.behind, true);
   const from = Date.now();
   await s.session.closed;
-  assert.equal(Math.round((Date.now() - from) / 100), 80, `${Date.now() - from} ms`);
+  assert.equal(Math.round((Date.now() - from) / 10), 825, `${Date.now() - from} ms`);
 });
 
 test("an edge with no answer holds `behind` though what went out is reckoned up: its holder gives nothing up before the session's own limit has run", async (t) => {
   const s = await speaks(t);
   s.session.activity('start');
-  s.session.audio(new Uint8Array(16_000)); // 1 s at 128 kbit/s
+  s.session.audio(new Uint8Array(16_000)); // 1.05 s at 128 kbit/s on the wire
   s.session.activity('end');
   await sleep(2000);
   assert.deepEqual([s.session.behind, s.ended()], [true, null]);
@@ -719,7 +719,7 @@ test('what goes out meanwhile starts no new wait: they say it again after 2 s, a
 });
 
 // The setup's 10,000 bytes took 1 s: 10 bytes a ms. A 3 s turn of 120,000 is up 12 s after its first byte. At 128 kbit/s, 16 bytes a ms, 7.5 s after it.
-for (const [what, openMs, over] of /** @type {[string, number, number][]} */ ([['at the pace its setup went at', 1000, 9000], ['at 128 kbit/s where it went faster', 100, 4500]])) test(`a slow link is given the time their sound needs, ${what}`, async (t) => {
+for (const [what, openMs, over] of /** @type {[string, number, number][]} */ ([['at the pace its setup went at', 1000, 9000], ['at 128 kbit/s on the wire where it went faster', 100, 4875]])) test(`a slow link is given the time their sound needs, ${what}`, async (t) => {
   const s = await speaks(t, openMs);
   s.session.activity('start');
   for (let i = 0; i < 30; i++) {
@@ -736,17 +736,17 @@ for (const [what, openMs, over] of /** @type {[string, number, number][]} */ ([[
 
 test("a distant provider is no slow link: what the socket's handshakes took is not counted in the pace, only the setup", async (t) => {
   const s = await speaks(t, 100, { handshakeMs: 2200 });
-  s.session.audio(new Uint8Array(70_000)); // 4.4 s at 128 kbit/s; 8 s at 70 kbit/s
-  await sleep(4300);
+  s.session.audio(new Uint8Array(70_000)); // 4.6 s at 128 kbit/s on the wire; 8.4 s at 70
+  await sleep(4500);
   assert.equal(s.session.behind, true);
   await sleep(200);
   assert.equal(s.session.behind, false);
 });
 
-test('a link is never taken for slower than the slowest annai allows for (70 kbit/s): a setup that took 10 s holds no wait for minutes', async (t) => {
+test("a link is never taken for slower than the slowest annai allows for (70 kbit/s on the wire, the headers' 5% among them): a setup that took 10 s holds no wait for minutes", async (t) => {
   const s = await speaks(t, 10_000);
-  s.session.audio(new Uint8Array(70_000)); // 8 s at 70 kbit/s
-  await sleep(7990);
+  s.session.audio(new Uint8Array(70_000)); // 8 s at 70 kbit/s, and the headers: 8.4 s
+  await sleep(8390);
   assert.equal(s.session.behind, true);
   await sleep(20);
   assert.equal(s.session.behind, false);
@@ -812,10 +812,10 @@ test('a photo sent after their words is given its time to go up, when the answer
   const s = await speaks(t);
   s.session.activity('start');
   s.session.activity('end');
-  s.session.audio(new Uint8Array(160_000)); // 10 s at 128 kbit/s, as a photo's bytes
+  s.session.audio(new Uint8Array(160_000)); // 10.5 s at 128 kbit/s on the wire, as a photo's bytes
   s.session.text('What is this?');
   s.echo(); // of the end
-  await sleep(9900);
+  await sleep(10_400);
   assert.equal(s.session.behind, true);
   await sleep(200);
   assert.equal(s.session.behind, false);
@@ -824,11 +824,11 @@ test('a photo sent after their words is given its time to go up, when the answer
 test('the answer to the start of their words says nothing of the sound that goes up behind it: that is still given its time', async (t) => {
   const s = await speaks(t);
   s.session.activity('start');
-  s.session.audio(new Uint8Array(80_000)); // 5 s at 128 kbit/s
+  s.session.audio(new Uint8Array(80_000)); // 5.25 s at 128 kbit/s on the wire
   s.echo();
   s.session.activity('end');
   await s.session.closed;
-  assert.equal(Math.round(s.ended().ms / 10), 800);
+  assert.equal(Math.round(s.ended().ms / 10), 825);
 });
 
 test('what comes back once they have stopped says that their sound is up: a call answered just after is waited for 5 s, no longer', async (t) => {
@@ -851,10 +851,10 @@ test('a photo is given its time to go up, whatever comes of what was before it',
   s.session.activity('start');
   s.session.activity('end');
   s.echo();
-  s.session.audio(new Uint8Array(160_000)); // 10 s at 128 kbit/s, as a photo's bytes
+  s.session.audio(new Uint8Array(160_000)); // 10.5 s at 128 kbit/s on the wire, as a photo's bytes
   s.session.text('What is this?');
   s.echo(); // the end of her last turn, come late
-  await sleep(9900);
+  await sleep(10_400);
   assert.equal(s.session.behind, true);
   await sleep(200);
   assert.equal(s.session.behind, false);
