@@ -2423,7 +2423,7 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** annai opens only with a connection from then on, no longer offline; trips, settings and keys stay. It can happen when annai is stopped within about the first third of a second of a start that deletes many old versions' files.
 - **Why:** WebKit writes its list of a site's saved files anew after each delete, and one stopped during that write can leave the list empty. The old files have to go at some moment, and a start's first instant is when annai is least likely to be stopped: up to e816ec615 they went as annai closed, right after an update, which is worse.
 - **Measured** (2026-12-22, Playwright's Linux WebKit): the list was lost in 8 of 210 kills in a start's first instant with 20 old versions on the phone, and in 0 of 360 with one, the usual case. Never seen on an iPhone, whose WebKit has the same code.
-- **Revisit when:** a traveller reports an annai that no longer opens offline, or WebKit ends its fault.
+- **Revisit when:** a traveller reports an annai that no longer opens offline, or WebKit ends its fault (bug 337323 on its tracker, reported 2026-12-22).
 - **Approved:** 2026-12-22, chief's decision C1017 (not the user's words), Q-FR option (a); undo: "annai must not lose its saved files however it is stopped".
 
 ### A phone with almost no room left can stop taking updates for a while

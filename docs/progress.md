@@ -213,7 +213,6 @@ The entries are grouped into builds by the code they share; each build's entries
 
 | Part | State | Where it stands |
 |---|---|---|
-| **Two reports to WebKit's maintainers** (the user, 2026-12-22, Q-FQ: "Yes, with a small test page first (Recommended)") | **with the user since 2026-12-22**: two texts and two small pages (an Opus 5.6 agent; checked by chief, WebKit's tracker and its rule on AI use included); both faults still happen on the newest WebKit and its main still holds the code; the bug numbers come through chief once they have posted | chief looks at WebKit's tracker, its rule on reports written by an AI, and the texts; the user posts them from their own account. annai works around both faults already. Machine-only: .superpowers/webkit-report/ |
 | **Deferred work** | open | `docs/limitations.md`, every entry with "Kind: deferred". The ones planned for the next version are grouped in the section above; the rest (photo encoders, `item.says`) have their own rows. |
 
 ## Waiting for the user
