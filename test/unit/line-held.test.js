@@ -449,9 +449,15 @@ test('a line still queued behind a turn the phone stopped keeps its held copy, f
   assert.deepEqual([(await counts(k, 2)).written, await counts(k, 3)], [0, ONCE]);
 });
 
-test('a line sent in the instant between her reply\'s record and its taking moves nothing: her transcript is what the log reads as', async (t) => {
+test('what comes in the instant between her reply\'s record and its taking leaves that reply in her next request, and her transcript is what the log reads as', async (t) => {
   useClock(t);
-  for (const setup of [ONE, TWO]) {
+  /** @type {[string, (half: any) => unknown][]} */
+  const comes = [
+    ['a line of theirs', (half) => half.send('Q2 And the museum?')],
+    ['a reminder, held as it comes due', (half) => half.wake({ kind: 'trigger', text: 'Your watch fired.', fallbacks: [{ watch: 'w1', text: 'Leave by 14:10' }] })],
+    ['a reminder annai shows by itself', (half) => half.remind([{ watch: 'w1', text: 'Leave by 14:10' }])],
+  ];
+  for (const [setup, [what, come]] of [ONE, TWO].flatMap((s) => comes.map((c) => /** @type {const} */ ([s, c])))) {
     const k = await kit(setup);
     const real = k.store.tx.bind(k.store);
     let sent = false;
@@ -460,7 +466,7 @@ test('a line sent in the instant between her reply\'s record and its taking move
       return real(stores, mode, (/** @type {any} */ x) => fn({ ...x, appendEvent: (/** @type {string} */ scope, /** @type {any} */ ev) => { hers ||= ev.type === 'model.turn' && ev.data.tag === 'conversation'; return x.appendEvent(scope, ev); } })).then((/** @type {any} */ r) => {
         if (hers && !sent) {
           sent = true;
-          (k.agent.kokoro).send('Q2 And the museum?');
+          come(k.agent.kokoro);
         }
         return r;
       });
@@ -468,9 +474,14 @@ test('a line sent in the instant between her reply\'s record and its taking move
     k.agent.send('Q1 Is Nepenthe open?');
     await idleAtOnce(k, 1e6);
     assert.ok(sent);
-    assert.deepEqual([await counts(k, 1), await counts(k, 2)], [ONCE, ONCE], setup);
+    assert.deepEqual([await counts(k, 1), (await counts(k, 2)).answered], [ONCE, what === 'a line of theirs' ? 1 : 0], `${setup}, ${what}`);
     const half = k.agent.kokoro;
-    assert.deepEqual(half.transcript.messages, (await Transcript.load(k.store, k.trip, { half: half.transcript.half })).messages, setup);
+    assert.deepEqual(half.transcript.messages, (await Transcript.load(k.store, k.trip, { half: half.transcript.half })).messages, `${setup}, ${what}`);
+    // Her next request says what she said: she doesn't say it again.
+    k.agent.send('Q3 And lunch?');
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual([await counts(k, 1), await counts(k, 3)], [ONCE, ONCE], `${setup}, ${what}`);
+    assert.deepEqual(half.transcript.messages, (await Transcript.load(k.store, k.trip, { half: half.transcript.half })).messages, `${setup}, ${what}: the next one too`);
   }
 });
 

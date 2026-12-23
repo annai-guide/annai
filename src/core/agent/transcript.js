@@ -498,7 +498,7 @@ export class Transcript {
     }
     if (koe) this.#window();
     if (!this.from) this.from = e.seq;
-    this.to = e.seq;
+    this.to = Math.max(this.to, e.seq); // her reply can come after an entry written since its record (loop.js #applyTurn)
   }
 
   /**
