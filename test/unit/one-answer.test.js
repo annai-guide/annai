@@ -981,7 +981,7 @@ test("Koe passes on what the user said as they said it, in its instructions and 
   }
 });
 
-test("a chat Koe's line for what gets no reply says what to do; a live Koe is told what is none of hers, with no "no reply" for it to say aloud, and once that every word it makes is spoken aloud", () => {
+test("a chat Koe's line for what gets no reply says what to do; a live Koe is told what is none of hers, with no 'no reply' for it to say aloud, and once that every word it makes is spoken aloud", () => {
   for (const k of [KOE_CORE, KOE_LIVE]) {
     assert.doesNotMatch(k, /Silence is|Say nothing at all|thinks aloud, say nothing/);
     // Told to stop is no line to pass on: it is what NO_FILLER says (stop, and say nothing).
