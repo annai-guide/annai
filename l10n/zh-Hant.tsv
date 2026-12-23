@@ -855,17 +855,17 @@ apv0y3	ok	annai couldn't read {0} from {1}, a file its {2} names. Check that it 
 14wn58m	ok	a provider that sends keys to {0}	會把金鑰傳送到 {0} 的供應商	src/core/packages.js:669	{0} = o; Note: one of a list of what an update adds.
 tqmba2	ok	an address your searches are sent to: {0}	會接收搜尋內容的網址 {0}	src/core/packages.js:669	{0} = o; Note: one of a list of what an update adds.
 18tp402	ok	This browser can't convert {0}, so annai kept it as it is. It may show only in Safari.	這個瀏覽器無法轉換 {0}，因此保留了原始檔案，可能只有 Safari 能顯示。	src/core/photos.js:140	{0} = name
-1009iza	ok	Restaurant	餐廳	src/core/plan.js:73	
-1cyh7n5	draft	Coach	長途客運	src/core/plan.js:73	Note: a plan item's kind, or a booking's, shown under its title: a long-distance coach, not a train carriage.
-1imb8nt	draft	Bus	巴士	src/core/plan.js:73	Note: a plan item's kind, or a booking's, shown under its title: a bus or shuttle ride.
-1lq4x97	draft	Ferry	渡輪	src/core/plan.js:73	Note: a plan item's kind, or a booking's, shown under its title: a ferry ride.
-1lrcegv	ok	Event	活動	src/core/plan.js:73	
-56ee40	ok	Booking	預訂	src/core/plan.js:73	
-8cdq15	ok	Train	火車	src/core/plan.js:73	
-d57q3n	ok	Flight	航班	src/core/plan.js:73	
-jj8u9s	ok	Stay	住宿	src/core/plan.js:73	Note: A kind of booking: a hotel or other lodging.
-sksosh	ok	Car	租車	src/core/plan.js:73	Note: A kind of booking: a car, nearly always a rental.
-1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	無法辨識時區「{0}」，改以 {1} 顯示。	src/core/plan.js:430	{0} = String(own ?? ''); {1} = fallbackTz
+1009iza	ok	Restaurant	餐廳	src/core/plan.js:74	
+1cyh7n5	draft	Coach	長途客運	src/core/plan.js:74	Note: a plan item's kind, or a booking's, shown under its title: a long-distance coach, not a train carriage.
+1imb8nt	draft	Bus	巴士	src/core/plan.js:74	Note: a plan item's kind, or a booking's, shown under its title: a bus or shuttle ride.
+1lq4x97	draft	Ferry	渡輪	src/core/plan.js:74	Note: a plan item's kind, or a booking's, shown under its title: a ferry ride.
+1lrcegv	ok	Event	活動	src/core/plan.js:74	
+56ee40	ok	Booking	預訂	src/core/plan.js:74	
+8cdq15	ok	Train	火車	src/core/plan.js:74	
+d57q3n	ok	Flight	航班	src/core/plan.js:74	
+jj8u9s	ok	Stay	住宿	src/core/plan.js:74	Note: A kind of booking: a hotel or other lodging.
+sksosh	ok	Car	租車	src/core/plan.js:74	Note: A kind of booking: a car, nearly always a rental.
+1nz795c	ok	Its time zone "{0}" isn't one annai knows; shown in {1}.	無法辨識時區「{0}」，改以 {1} 顯示。	src/core/plan.js:431	{0} = String(own ?? ''); {1} = fallbackTz
 o6vv9a	ok	"{0}" is a name annai uses for one of its own parts, so a skill can't have it.	「{0}」已被 annai 自身的某個部分使用，不能用作技能名稱。	src/core/plugins.js:211	{0} = id; Note: {0} is the skill's name.
 1fdobr5	ok	It has the same id as a plugin built into annai.	與 annai 內建外掛程式的 ID 相同。	src/core/plugins.js:212	
 wq5ezj	ok	Its name, "{0}", is annai's own name, or the name of one of its parts. Ask its author to rename it.	名稱「{0}」與 annai 或其某個部分的名稱相同。請聯絡作者改名。	src/core/plugins.js:216	{0} = pkg.name; Note: Ask here is the plain verb (to ask the author), not Safari's permission choice.
@@ -2729,15 +2729,15 @@ knyqwh	ok	Add photos or files	新增照片或檔案	src/ui/screens/trip.js:326
 ecy82r	ok	Add a file	新增檔案	src/ui/screens/trip.js:357	
 1bmm5eq	ok	File path	檔案路徑	src/ui/screens/trip.js:358	
 16gte2l	ok	Create	建立	src/ui/screens/trip.js:360	
-aoc0k0#other	ok	{0}: # chats	{0}：# 個對話	src/ui/screens/trips.js:71	plural; # = e.fold.rows.length; {0} = monthName(e.fold.month); English: "{0}: # chat" (one), "{0}: # chats" (other)
-33pqd9	ok	Last backup {0}, to {1}.	上次備份：{0}，備份到 {1}。	src/ui/screens/trips.js:78	{0} = relTime(latest.last.at, now); {1} = latest.name; Note: {1} is the backup place's name.
-12mubvb	ok	Now	現在	src/ui/screens/trips.js:84	
-cvvz5z	ok	Tap + to talk to Shiori.	點一下 + 和 Shiori 聊聊。	src/ui/screens/trips.js:86	
-wfhszm	ok	Archived ({0})	已封存（{0}）	src/ui/screens/trips.js:88	{0} = archived.length
-in89ko	ok	No backup yet. Export everything from Settings, or set up automatic backups there.	還沒有備份。可以在設定中點「匯出全部」，或在那裡設定自動備份。	src/ui/screens/trips.js:91	
-1rrn1xn	ok	Day {0} of {1}	第 {0} 天，共 {1} 天	src/ui/screens/trips.js:231	{0} = d.day; {1} = d.of
-1q78pfk#other	ok	# files waiting to be read	# 個檔案待讀取	src/ui/screens/trips.js:250	plural; # = unread; English: "# file waiting to be read" (one), "# files waiting to be read" (other); Note: Taiwan wording: 個檔案; on a trip's card.
-152lnj5	ok	Use real dates for the start and end.	請填寫有效的開始和結束日期。	src/ui/screens/trips.js:312	
+aoc0k0#other	ok	{0}: # chats	{0}：# 個對話	src/ui/screens/trips.js:70	plural; # = e.fold.rows.length; {0} = monthName(e.fold.month); English: "{0}: # chat" (one), "{0}: # chats" (other)
+33pqd9	ok	Last backup {0}, to {1}.	上次備份：{0}，備份到 {1}。	src/ui/screens/trips.js:77	{0} = relTime(latest.last.at, now); {1} = latest.name; Note: {1} is the backup place's name.
+12mubvb	ok	Now	現在	src/ui/screens/trips.js:83	
+cvvz5z	ok	Tap + to talk to Shiori.	點一下 + 和 Shiori 聊聊。	src/ui/screens/trips.js:85	
+wfhszm	ok	Archived ({0})	已封存（{0}）	src/ui/screens/trips.js:87	{0} = archived.length
+in89ko	ok	No backup yet. Export everything from Settings, or set up automatic backups there.	還沒有備份。可以在設定中點「匯出全部」，或在那裡設定自動備份。	src/ui/screens/trips.js:90	
+1rrn1xn	ok	Day {0} of {1}	第 {0} 天，共 {1} 天	src/ui/screens/trips.js:230	{0} = d.day; {1} = d.of
+1q78pfk#other	ok	# files waiting to be read	# 個檔案待讀取	src/ui/screens/trips.js:249	plural; # = unread; English: "# file waiting to be read" (one), "# files waiting to be read" (other); Note: Taiwan wording: 個檔案; on a trip's card.
+152lnj5	ok	Use real dates for the start and end.	請填寫有效的開始和結束日期。	src/ui/screens/trips.js:311	
 ric74d	ok	Checking annai and its plugins…	正在檢查 annai 及其外掛程式…	src/ui/screens/updates.js:18	
 1mk4lgq	ok	annai hasn't checked since it started.	annai 啟動後還沒有檢查過。	src/ui/screens/updates.js:19	
 cmuwtk	ok	Last checked {0}.	上次檢查：{0}。	src/ui/screens/updates.js:19	{0} = relTime(checkedAt, now)
