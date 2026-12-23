@@ -10,8 +10,9 @@ import { mergePatch } from './patch.js';
  * its day (the bookings-and-trips design, goal 5). Anything over several days is a set: its start row on its day, a quiet line on each
  * day between, and its end as a row of its own: a stay's check-in, nights and check-out; a car's pick-up, days and return; a red-eye's
  * departure and arrival. A booked flight, train or ride is one whatever the day (a plan item of one that ends the same day stays one row,
- * with its end). A booking with no time is "Not on a day". A plan item that links a booking
- * stands for it on the item's own day, unless it is another thing than the booking (`anotherThing`: a car rental on a flight's): it draws its own set, the booking its own rows.
+ * with its end). A booking with no time is "Not on a day". A plan item that links a booking stands for it on the item's own day (for a
+ * flight, a train or a ride, only at the very time it leaves or arrives: standsFor), unless it is another thing than the booking
+ * (`anotherThing`: a car rental on a flight's): it draws its own set, the booking its own rows.
  * @typedef {{ path: string, item: Record<string, any> }} PlanFile
  * @typedef {{ path: string, booking: Record<string, any> }} BookingFile
  * @typedef {{ path: string, item: Record<string, any>, from: 'item' | 'booking' | 'end' | 'line', at: number | null, day: string | null,
@@ -498,18 +499,18 @@ export function planRows(items, bookings, { fallbackTz }) {
     if (by) drawer.set(path, by.path);
   }
   /**
-   * Whether a plan item standing for the booking is on this row's day, taken in the row's own zone (an item written in the arrival's
-   * zone, or UTC, is still that flight). Each item stands for one row: the first it is on the day of. A row with no day is stood for by
-   * any item. @param {string} path the booking @param {PlanRow} r @param {string} [not] the item drawing the set, which stands for none
-   * @param {PlanRow} [also] a row the item must be on the day of too: a same-day carrier's Arrive is stood for only by an item on its
-   * departure's day as well (across zones, an item can be on the arrival's day and not on the departure's, both ways: one written the evening before the departure is already the arrival's day there, and one after landing is already the next day at the departure's clock; the arrival showed nowhere)
+   * Whether a plan item standing for the booking stands for this row. What carries the traveller always shows when it leaves and when it
+   * arrives, so an item stands for one of those only when it starts at that very moment (a bag drop, a taxi or a second leg on a flight's
+   * booking hid them on its day). For the rest, one on the row's day, in the row's own zone (a check-in is timed when they get there). Each
+   * item stands for one row, the first that takes it; a row with no day is stood for by any.
+   * @param {string} path the booking @param {PlanRow} r @param {string} [not] the item drawing the set, which stands for none
    */
-  const standsFor = (path, r, not, also) => {
+  const standsFor = (path, r, not) => {
     const on = linked.get(path);
     if (!on) return false;
     if (!r.day) return true;
-    const onDay = (/** @type {{ at: number | null }} */ x, /** @type {PlanRow} */ row) => dayIn(/** @type {number} */ (x.at), validZone(row.item.start?.tz) ? row.item.start.tz : fallbackTz) === row.day;
-    const k = on.findIndex((x) => x.path !== not && x.at !== null && onDay(x, r) && (!also || onDay(x, also)));
+    const tz = validZone(r.item.start?.tz) ? r.item.start.tz : fallbackTz;
+    const k = on.findIndex((x) => x.path !== not && x.at !== null && (carries(r) ? x.at === r.at : dayIn(x.at, tz) === r.day));
     if (k >= 0) on.splice(k, 1);
     return k >= 0;
   };
@@ -582,7 +583,7 @@ export function planRows(items, bookings, { fallbackTz }) {
     // The end is a plan item's when one standing for the booking ends where it does (a same-day one keeps its end on its own row): as fixed
     // as that item, true or false. With none, nobody said.
     const said = own.find((x) => x.ref === path && !x.other && momentOf(x.item.end, fallbackTz) === momentOf(b.end, fallbackTz));
-    rest(base, { ...view, fixed: said ? said.item.fixed : null }, b.end, kind, spanOf(b), (end) => standsFor(path, end, undefined, CARRIERS.has(kind) && end.day === start.day ? start : undefined));
+    rest(base, { ...view, fixed: said ? said.item.fixed : null }, b.end, kind, spanOf(b), (end) => standsFor(path, end));
   }
   return out;
 }
