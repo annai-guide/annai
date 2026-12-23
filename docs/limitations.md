@@ -1076,6 +1076,34 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** annai says nothing to Koe about the running lookup as their line goes in. The plan: a sentence before a typed line while Kokoro's lookup runs or its note still waits to go in (over a lookup of her own a line waits), `[annai] Your lookup is still running; its answer will come by itself. If asked, say so; answer anything else as usual.` Measured on real Gemini 3.8 Live, 2026-12-21: in 161 runs with it she made up no result and never asked Kokoro the same again. A spoken line can't carry it.
 - **Revisit when:** the next version.
 
+### With Koe · Live, what you say or type while she looks something up waits until she tells it
+- **Kind:** known limitation.
+- **What the traveller sees:** from "Let me check." until she begins to tell what she found (about 11 s, longer for a recap) everything waits: a correction, "stop" or an emergency too. **A tap stops her at once,** and what she was looking up isn't said then. Once she is telling, what they say goes in at once (in the car or on earphones; on the phone's speaker, after a tap), and a line they typed goes in after her answer to that. In the car or on earphones, sound that doesn't pause (a radio, people talking) holds that line, and any typed after it, as long as it lasts. If they speak just as she stops, Koe may leave the line out; Kokoro reads every typed line and usually answers it.
+- **Why:** real Gemini answers only the last thing it was given: without the wait, a "thanks" in that moment lost the question in 10 of 13 made-up runs; with it she told the answer in 15 of 16 and passed one on to Kokoro (2026-12-22 and 23).
+- **Revisit when:** something has to be said twice on a drive, or a provider says which input a reply answers.
+- **Approved:** 2026-12-23, chief's decision C1136 (not the user's words; the user is told), Q-GY option (a); undo: "what I say must cut in while Koe looks something up".
+
+### With Koe · Live, what waits unsaid is lost at the Stop
+- **Kind:** known limitation.
+- **What the traveller sees:** words they said while she looked something up, then the Stop (or voice off, sleep, Start fresh, another conversation, the spending limit): they are not in the talk, no card comes, and Kokoro never gets them. A line they typed stays in the talk, but Koe doesn't answer it. If the page goes instead, or the link ends the session, a card says so.
+- **Why:** no session had heard the words yet, so there is nothing written to keep; having them written down at a Stop would be one more request, and words on the screen after they asked for quiet.
+- **Revisit when:** a traveller loses a request this way.
+- **Approved:** 2026-12-23, chief's decision C1137 (not the user's words), Q-GZ option (a); undo: "write down what I said before a Stop".
+
+### With Koe · Live, a dropped link can lose one of two things she had at once, or give it twice
+- **Kind:** known limitation.
+- **What the traveller sees:** two things come close together (a line of theirs and a note of Kokoro's, two questions), then the link drops or the phone locks. One can be gone with no card, and she doesn't say what she did do: a recap was lost 4 of 4 times when the link dropped just as her reply to a typed line had all arrived. Or one comes twice: her voice was still arriving, or she had answered from memory before her lookup came back (6 of 6). A request they called off by typing can go in by itself after a drop, and a correction they are still saying as annai connects again goes in before the typed line it corrects. (Real Gemini 3.8 Live, made-up trips, 2026-12-22.)
+- **Why:** no provider says which input a reply or a call is for, and doing again what may be done would add a lunch twice. Every form tried lost or doubled something else.
+- **Revisit when:** the traveller reports one, or a provider says which input it answers.
+- **Approved:** 2026-12-23, chief's decision C1138 (not the user's words), Q-HA option (a); undo: "a dropped link must never lose one of two things".
+
+### With Koe · Live, your spoken words can show twice after a dropped link
+- **Kind:** known limitation.
+- **What the traveller sees:** the link drops while they are speaking, or after two turns: the words before the drop stand on a line of their own, and again in the joined line after it, or that line is cut short. With voice clips kept, only one turn's sound is. She heard and answers the whole.
+- **Why:** taking a written line back needs a mark of its own in the talk; an emptied one would show as an empty bubble.
+- **Revisit when:** the traveller reports it.
+- **Approved:** 2026-12-23, chief's decision C1139 (not the user's words), Q-HB option (a); undo: "my words must show once after a dropped link".
+
 ### With Koe · Live, an older typed request can win over a newer spoken one
 - **Kind:** deferred.
 - **What the traveller sees:** while Koe looks something up they type "move dinner to eight", then say "no, keep it at seven" as she tells what she found. She passes the typed request on to Kokoro after the correction (11 of 11 made-up runs on real Gemini 3.8 Live, 2026-12-23, with Gemini 3.5 Flash-Lite as Kokoro), and in 1 of the 11 dinner ended at eight. She says so aloud; saying it once more mends it.
@@ -1150,6 +1178,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** Kokoro's turn stands at her question. Ending the question for a reminder would take the buttons away under their finger.
 - **Revisit when:** a traveller misses something in a reminder that mattered.
 - **Approved:** chief's decision C1085 (2026-12-22, not the user's words), Q-GO option (a); undo: "a reminder ends her question, and she asks it again after". It is an exception to the option the user picked on 2026-12-22 ("with voice on, in Live and at reminders nothing changes"); they are told.
+
+### With voice off, a tap on one of Shiori's buttons gets no quick word
+- **Kind:** known limitation.
+- **What the traveller sees:** with two halves and voice off, a line they type gets Koe's quick word after about 2 seconds. A tap on a button of Shiori's question, or on a card's choice, doesn't: their choice stands in the chat at once, the dock says "Thinking…", and her answer comes (after 2.7 s with Claude Sonnet 5.6 and 4.2 s with Opus 5.5 in test talks).
+- **Why:** the answer is there almost as soon as a word would be, and one tap would bring two lines.
+- **Revisit when:** a tap feels unanswered.
+- **Approved:** 2026-12-23, the user's pick "No word after a tap (Recommended)" (Q-GN). It trims words of their pick of 2026-12-22 (Q-FW): "you still get Koe's instant word".
 
 ### With voice off, a line typed while Shiori still looks can let go of the one before it, or bring back one they dropped
 - **Kind:** known limitation.
