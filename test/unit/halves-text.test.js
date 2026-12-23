@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, until, idleAtOnce, hear, rescript } from './agent-kit.js';
 import { createTrip } from '../../src/core/scopes.js';
+import { Halves } from '../../src/core/agent/halves.js';
+import { selfTools } from '../../src/core/agent/self-tools.js';
 import { useClock } from './clock.js';
 
 const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
@@ -288,6 +290,34 @@ test("voice off, a line typed while Kokoro works on the one before: Koe's word t
   await idleAtOnce(k);
   assert.deepEqual((await shown(k)).filter(([type]) => type === 'out.speak'), [['out.speak', 'koe', 'One moment.'], ['out.speak', 'koe', 'One moment.'], ['out.speak', 'kokoro', ANSWER], ['out.speak', 'kokoro', 'And the museum opens at 10.']]);
   assert.equal(k.sent['model-koe'].length, 2);
+});
+
+test("voice off, annai reloaded while Kokoro works on a typed line: the turn she takes up reaches them, her speak as she wrote it, her plain words through Koe", async (t) => {
+  useClock(t);
+  for (const end of [REPLY, { text: ANSWER }]) {
+    const k = await slowKit([{ rules: [{ match: 'the user wrote', reply: { delayMs: 60_000, ...sleep } }, { match: 'restarted', reply: end }, { match: '.', reply: sleep }] }],
+      { koe: { type: { rules: [{ match: 'the user wrote', reply: PASSED }, { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Open till ten.' }]) }, { match: '.', reply: sleep }] } } });
+    const llm = { ...k.llm };
+    k.agent.send('Is Nepenthe open?');
+    await until(() => k.sent['model-0']?.length === 1 && !k.agent.koe.busy);
+    k.agent.leaving(true); // the page dies: nothing of the old halves writes again
+    k.llm.call = () => new Promise(() => {});
+    const fresh = new Halves({ store: k.store, ws: k.ws, llm, registry: k.registry, codec: k.codec, voice: null, timeZone: () => 'UTC', secondMs: 10 });
+    fresh.addLoopTools(selfTools(fresh.kokoro));
+    await fresh.open(k.trip);
+    await idleAtOnce({ agent: fresh });
+    const want = 'text' in end ? ['out.speak', 'koe', 'Open till ten.'] : ['out.speak', 'kokoro', ANSWER];
+    assert.deepEqual((await shown(k)).slice(1), [['out.speak', 'koe', 'One moment.'], want]);
+  }
+});
+
+test("voice off, a file brought in that Kokoro reads and answers in plain words: Koe says it, as before", async (t) => {
+  useClock(t);
+  const k = await slowKit([{ rules: [{ match: '.', reply: { text: 'It is a ferry ticket for Friday.' } }] }],
+    { koe: { type: { rules: [{ match: 'a note from Kokoro', reply: calls(['speak', { text: 'A ferry ticket, Friday.' }]) }, { match: '.', reply: sleep }] } } });
+  await k.agent.wake({ kind: 'file', scope: k.trip, text: 'New files were added: /trip/files/ferry.pdf. Read them.', files: ['/files/ferry.pdf'] });
+  await idleAtOnce(k);
+  assert.deepEqual((await shown(k)).slice(-1), [['out.speak', 'koe', 'A ferry ticket, Friday.']]);
 });
 
 test("voice off, the Stop while Kokoro works: she stops, and nobody says a word more; another conversation opened meanwhile: her answer comes when they come back, there", async (t) => {

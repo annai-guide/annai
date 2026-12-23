@@ -1682,8 +1682,8 @@ export class Halves {
   }
 
   /**
-   * Final text goes to Koe (decision 20; #direct, it is her own notes); a waiting Koe hears there's nothing to add, or that Kokoro
-   * was stopped. Once Kokoro has told Koe, Koe's question about the same message takes no turn.
+   * Final text goes to Koe (decision 20; #direct, it is her own notes, but in a turn taken up after a reload or a switch, or one for files: nobody would
+   * ask her for them again); a waiting Koe hears there's nothing to add, or that Kokoro was stopped. Once Kokoro has told Koe, Koe's question about the same message takes no turn.
    * @param {TurnEnd} t
    */
   #kokoroEnded(t) {
@@ -1696,7 +1696,7 @@ export class Halves {
     if (t.spoke) this.kokoro.drop((w) => w.kind === 'halves' && w.text === BLOCKS['koe-down'] && !w.fallbacks?.length);
     if (!this.#works()) return;
     let told = t.told || t.spoke;
-    if (t.ok && t.finalText && !told && !t.slept && !this.#direct(t.kinds)) {
+    if (t.ok && t.finalText && !told && !t.slept && (!this.#direct(t.kinds) || t.kinds.includes('restart') || t.kinds.includes('file'))) {
       told = true;
       this.#note(t.finalText, 'final-text', t.wakeId, t.by);
     } else if (!told && this.koe.waiting) {
