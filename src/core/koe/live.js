@@ -1100,11 +1100,17 @@ export class LiveKoe {
       const photos = (takes ? images : []).flatMap((im) => (im.type === 'image' && im.data ? [{ mediaType: im.mediaType, data: im.data }] : []));
       const line = { text: koeLine(e.data, String(text ?? '').trim(), { unseen: !takes }), theirs: true, id: e.seq, images: photos };
       this.#moveOn();
-      // It cuts in on the note in flight as their spoken start does (#cutIn), and goes in at once; with the connection gone, on what she still says of what had arrived (#closed), as Gemini cuts her for it with one up, and waits for the next (#idle).
+      // It cuts in on the note in flight as their spoken start does (#cutIn), and goes in at once, but for one of theirs that waits: theirs go in in the order they came. With the connection gone, it cuts what she
+      // still says of what had arrived (#closed), as Gemini cuts her for it with one up, and waits for the next (#idle).
       const cut = this.#owed.sent.length || !this.#s ? this.#cutIn() : {};
+      const behind = this.#notes.some((n) => n.theirs && !this.#has(n));
       this.#notes.push(line);
       this.#typed = true;
-      if (this.#s) this.#line(line, 'playedMs' in cut ? cut : undefined);
+      if (this.#s && !behind) this.#line(line, 'playedMs' in cut ? cut : undefined);
+      else {
+        if ('playedMs' in cut) this.#s?.cut?.(cut.playedMs);
+        this.#idle();
+      }
       return true;
     } finally {
       this.#coming.delete(e);
@@ -2153,10 +2159,9 @@ export class LiveKoe {
     const waits = first ? this.#notes.filter((n) => !this.#has(n)) : [];
     // Once a session was lost, an urgent one goes first, alone, as it had; what waited with none lost goes in as one text.
     const urgent = [o.waiting[0], ...waits].some((n) => n?.s) && [o.waiting[0], ...waits.map((n) => n.wake)].find((w) => w?.urgent || w?.mode === 'immediate');
-    if (!urgent) { // then what they said, then what they sent, a line at a time, each as it went in or would have; the rest after her answers
-      if (waits.some((n) => n.hear)) return this.#sayAgain();
-      const line = waits.find((n) => n.theirs);
-      if (line) return this.#line(line);
+    if (!urgent) { // then theirs, in the order they came: what they said, all that waits as one turn at its first's place, or a line, each as it went in or would have; the rest after her answers
+      const next = waits.find((n) => n.theirs);
+      if (next) return next.hear ? this.#sayAgain() : this.#line(next);
     }
     const kept = first ? o.waiting.slice(0, 1).filter((w) => !urgent || w === urgent) : [];
     const notes = waits.filter((n) => !urgent || n.wake === urgent);
