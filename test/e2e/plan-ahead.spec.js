@@ -135,6 +135,19 @@ test("a prepared day on the screens: the Itinerary numbers it, with each piece's
     await page.goBack();
     await expect(page.locator('.talk-head')).toBeVisible();
     await expect(page.locator('.next-line')).toContainText('Kestrel Bridge');
+    // One said on arriving has no start to be late for: the harbor's (10:30, no end) is past its start at 13:00, its arrival window open till 13:30
+    // (plan-watches.js windowCloses).
+    await page.clock.setSystemTime(new Date(iso('13:00')));
+    await goToHash(page, `#/trip/${encodeURIComponent(trip)}/item?path=${encodeURIComponent('/plan/harbor.json')}`);
+    await expect(page.getByRole('region', { name: 'What Shiori says here' })).toContainText('When you arrive · annai says it by itself while it is on screen, with GPS on.');
+    await goToHash(page, `#/trip/${encodeURIComponent(trip)}/talk`);
+    // A time piece found 2 minutes late isn't said (live.js LATE_MS): from then its details say so.
+    for (const [now, words] of /** @type {const} */ ([['18:11', /At 18:10 · annai says it by itself while it is on screen\./], ['18:12', /At 18:10 · Its time has passed, so annai won't say it by itself\./]])) {
+      await page.clock.setSystemTime(new Date(iso(now)));
+      await goToHash(page, `#/trip/${encodeURIComponent(trip)}/item?path=${encodeURIComponent('/plan/sunset.json')}`);
+      await expect(page.getByRole('region', { name: 'What Shiori says here' })).toContainText(words);
+      await goToHash(page, `#/trip/${encodeURIComponent(trip)}/talk`);
+    }
   } finally {
     await server.stop();
   }

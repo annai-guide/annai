@@ -1476,3 +1476,9 @@ entries go last, in the same commit as the change:
 - Original design was wrong because: passing a request on looked like doing nothing, but the browser counts the worker as busy until the answer is there.
 - Lesson: a service worker answers only for what it holds, and lets the browser fetch the rest: whatever it waits on keeps it running, and no new version can take its place meanwhile. The same goes for any part that must be replaced in place: it takes on no wait that isn't its own.
 - What stays: the update that brings this is still run by the old worker; a language's words being fetched still hold it (docs/limitations.md).
+
+## 2026-12-23 A reply or a failed request settles only what it held
+- Changed: what the log says is still owed when annai opens again (`Transcript`, src/core/agent/transcript.js). A reply of hers cleared every line owed; now it leaves owed a typed line newer than what its request held (`context.to` on its record). The model error's record gained `to`, the same place for the request that failed, and settles only that. A record without it (an older one) settles everything, as before; an older annai reading a newer log ignores it.
+- Why we had to change: a second line typed while the first was being answered, or while its request failed, got no answer once the page had closed: nobody took it up (in 10,400 made-up talks with failing requests and reloads, 232 written lines were never read by any request; none now).
+- Original design was wrong because: a record said "this turn's attempt is over" and was read as "nothing is owed". It knew what its request held (a reply's record had it, unread), or could have known it (the error's had not); the reader took the end of an attempt for the end of the work.
+- Lesson: a record that ends an attempt says how far the attempt had read, and settles only that. A reader that clears "owed" on an ending without asking what the ending covered loses whatever came meanwhile.

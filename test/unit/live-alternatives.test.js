@@ -13,6 +13,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { liveKit, at, iso, off, LA, MONTEREY } from './live-kit.js';
 import { logEvent } from '../../src/core/events.js';
+import { PluginHost } from '../../src/core/plugins.js';
 
 const CLIFF = { name: 'Cliffside Diner', ...off(MONTEREY, 0, -40_000) };
 const HARBOUR = { name: 'Harbour Grill', ...off(CLIFF, 0, -4_000) };
@@ -38,6 +39,13 @@ const PLAN = { lunch: lunch(AT.cliff, AT.harbour, AT.dune), gull: GULL_ITEM };
 /** The traveller's swap, as the file stands after it. @param {any} k @param {Record<string, any>} item */
 const swapTo = async (k, item) => {
   await k.ws.write(k.trip, '/plan/lunch.json', { id: 'lunch', ...item }, { author: 'user' });
+  await k.settle();
+};
+/** Her patch, the files plugin's own tool, with its guard (what was found for an old place goes unless her patch gives it). @param {any} k @param {object} changes */
+const patchHers = async (k, changes) => {
+  await new PluginHost({ registry: k.registry, workspace: k.ws, importModule: (/** @type {string} */ u) => import(u) }).addBuiltin(new URL('../../src/plugins/files/index.js', import.meta.url).href);
+  const patch = k.registry.list('tool').find((/** @type {any} */ x) => x.name === 'patch');
+  await patch.run({ path: '/trip/plan/lunch.json', changes }, { trip: k.trip });
   await k.settle();
 };
 /** The lunch's arrivals logged as fired: when, and where each was made. @param {any} k */
@@ -102,8 +110,8 @@ test("online, a swapped-in place with no piece wakes her at its arrival, naming 
 test("an arrival is spent for the place's lat, lng and name: renamed at the same point it is a new place and comes again; two places at one point arrive each (part 3, §3.3: draft 2's \"moves or is renamed\"; the final review's code-1 F4)", async () => {
   const k = await liveKit({ plan: PLAN });
   await atCliff(k);
-  await k.ws.patch(k.trip, '/plan/lunch.json', { place: { ...CLIFF, name: 'Cliffside Diner & Bar' } }, { author: 'shiori' });
-  await k.settle();
+  // Her patch gives the place whole, and the piece again: a new name makes it another place, and the old place's piece goes unless she gives it.
+  await patchHers(k, { place: { ...CLIFF, name: 'Cliffside Diner & Bar' }, piece: PIECES.cliff });
   await k.stay(CLIFF, at('12:10'), at('12:16'));
   assert.deepEqual(said(k), [PIECES.cliff, PIECES.cliff], 'a rename at the same point is another place: its piece again on arriving there');
   assert.deepEqual(await arrivals(k), ['Cliffside Diner', 'Cliffside Diner & Bar']);
