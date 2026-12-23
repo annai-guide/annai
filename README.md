@@ -172,9 +172,10 @@ memories afterwards.
 - **Local-first.** Trips, files and memory live in your browser. The site
   serves the app and stores as little about you as possible: no accounts, no
   passwords. The site comes through Cloudflare, which, like any web host, sees your IP address, your browser,
-  the time and which of annai's files are asked for; annai doesn't send it your trips, conversations or keys.
+  the time and which of annai's files are asked for; loading them sends none of your trips, conversations or keys.
   On Android, a file shared to annai before its service worker is there (its site data cleared, or its first start
-  not finished) reaches the host, which does nothing with it but open Import ([docs/limitations.md](docs/limitations.md)).
+  not finished) reaches the host; nothing of annai's there reads it, and Import opens without it
+  ([docs/limitations.md](docs/limitations.md)).
 - **Bring your own model.** You add the providers you have keys for, or point annai at your own server.
 - **A trip is a project,** the way a repo is a project to a coding agent.
 - **Your data is portable.** Export a trip or everything to an archive and

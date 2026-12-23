@@ -240,12 +240,15 @@ test("Koe's view reads the plan as the Itinerary does: a time with no zone in th
   await asText('/plan/call.json', JSON.stringify({ id: 'call', title: 'Call', fixed: false, start: { at: '2026-11-26T09:00:00', tz: 'America/New_York' }, end: { at: '2026-11-26T10:00:00' } }));
   // The bus is inside the 48 hours read in Tokyo, and past them read in Los Angeles.
   await asText('/bookings/bus.json', JSON.stringify({ id: 'bus', kind: 'bus', status: 'confirmed', source: '/files/b.pdf', title: 'Bus', start: { at: '2026-11-29T01:00:00' } }));
+  // A zone and no offset: its own zone, 09:00 in New York.
+  await asText('/bookings/ferry.json', JSON.stringify({ id: 'ferry', kind: 'ferry', status: 'confirmed', source: '/files/f.pdf', title: 'Ferry', start: { at: '2026-11-27T09:00:00', tz: 'America/New_York' } }));
   await asText('/bookings/broken.json', '{');
   await zones(['Asia/Tokyo']);
   const tokyo = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null });
   assert.match(tokyo, /\n2026-11-26 11:00\t2026-11-26 12:00\tCheck out\tcan't be moved; not sure the time was read right\t\n/);
   assert.match(tokyo, /\n2026-11-26 06:00\t2026-11-26 07:00\tCall\t/);
   assert.match(tokyo, /\n2026-11-28 08:00\tbus\tBus\t/);
+  assert.match(tokyo, /\n2026-11-27 06:00\tferry\tFerry\t/);
   await zones([]);
   const caller = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: 'Asia/Tokyo', next: null });
   assert.match(caller, /\n2026-11-27 04:00\t2026-11-27 05:00\tCheck out\tcan't be moved; not sure the time was read right\t\n/);
@@ -254,7 +257,7 @@ test("Koe's view reads the plan as the Itinerary does: a time with no zone in th
   await asText('/trip.json', '{');
   assert.match(await compactView({ ws: k.ws, trip: k.trip, now, timeZone: 'Asia/Tokyo', next: null }), /\n2026-11-27 04:00\t2026-11-27 05:00\tCheck out\t/);
   const { rows } = await nextPlanItems(k.ws, k.trip, now, { fallbackTz: 'Asia/Tokyo' });
-  assert.deepEqual(rows.map((r) => r[1]), ['Check out', 'Bus']);
+  assert.deepEqual(rows.map((r) => r[1]), ['Check out', 'Ferry', 'Bus']);
 });
 
 test("a conversation with no dates: the view says it has none and that the user's trips hold what is on, never \"nothing planned\" or \"none\", which read as the user's whole plan (real models, stage 5 finding 1)", async () => {
