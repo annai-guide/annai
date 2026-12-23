@@ -107,6 +107,15 @@ test("Kokoro's plain words that end a turn which showed a card are her own notes
   assert.deepEqual((await notes(k)).map(([why]) => why), ['card']);
 });
 
+test("in text a card says itself: in a turn annai started with voice off, Koe is asked for no word about it, nor given Kokoro's plain words after it", async (t) => {
+  useClock(t);
+  const k = await agentKit([[goesOn(['show', { card: SPOT }]), { text: 'Shown the pier card.' }]], { koe: { type: { rules: [{ match: '.', reply: calls(['speak', { text: 'Time to leave.' }]) }] } } });
+  k.agent.wake({ kind: 'trigger', text: 'Time to leave for the pier.', fallbacks: [{ watch: 'w-1', text: 'Leave for the pier.' }] });
+  await idleAtOnce(k);
+  assert.deepEqual((await shown(k)).sort(), ['show kokoro: Pier 9', 'speak koe: Time to leave.']);
+  assert.deepEqual(await notes(k), []);
+});
+
 test("the sign's Stop after Kokoro's card is up and before her turn has ended: the card stands, no word is asked for, and her next note doesn't bring it along", async () => {
   const k = await liveWith([{ said: 'Saved.', audio: tone(0.2) }], [[goesOn(['show', { card: MENU }]), { delayMs: 60_000, ...sleep }, calls(['tell_koe', { text: 'It is saved.' }]), sleep]]);
   try {
