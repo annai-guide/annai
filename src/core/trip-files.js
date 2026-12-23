@@ -25,12 +25,9 @@ import { NotFoundError } from './workspace.js';
 /** The zone for a time whose own zone annai doesn't know: the trip's first, else this phone's. @param {any} trip trip.json @param {string} phone */
 const zoneOf = (trip, phone) => [trip?.timezones?.[0], phone].find(validZone) ?? 'UTC';
 
-/**
- * zoneOf the stored trip.
- * @param {import('./workspace.js').Workspace} ws @param {string} id @param {string} [phone] the phone's, as the caller has it
- */
-export async function tripZoneOf(ws, id, phone = deviceZone()) {
-  return zoneOf(await ws.readJSON(id, '/trip.json').catch(() => null), phone);
+/** zoneOf the stored trip. @param {import('./workspace.js').Workspace} ws @param {string} id */
+export async function tripZoneOf(ws, id) {
+  return zoneOf(await ws.readJSON(id, '/trip.json').catch(() => null), deviceZone());
 }
 
 /**
