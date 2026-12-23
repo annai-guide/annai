@@ -97,7 +97,7 @@ export function parseInline(s, inLink = false) {
 
 /**
  * A line of hers as said, bare addresses alone links: a model's words, so a link shows what it opens. Her marks stay words, so they end an address here:
- * a backtick, or a star that no letter, digit or / follows, with all that follows it (read again for the next address), and at its end a sentence's stop
+ * a backtick, or a star that no ASCII letter, digit, _ or / follows, with all that follows it (read again for the next address), and at its end a sentence's stop
  * or annai's ✂ (a cut line's mark, live.js).
  * @param {string} s @returns {Inline[]}
  */

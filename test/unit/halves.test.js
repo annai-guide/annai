@@ -2187,6 +2187,7 @@ for (const [what, asks, tap, said] of /** @type {const} */ ([
     const next = JSON.stringify(k.sent['model-0'][had].messages);
     assert.ok(next.includes(`[the user chose] \\"${said}\\"`), next);
     assert.match((await results(k, 'open_trip'))[0].data.content, /^Not opened: only a tap on annai's card .* What the user said follows\.$/);
+    assert.equal(k.agent.kokoro.pendingId, null, 'the wait is over: the next line they type is no answer to it');
     await idleAtOnce(k);
   });
 }
@@ -2206,7 +2207,8 @@ test("endCard ends annai's card only: a question of her own that waits stays", a
 // A chat Koe's heard line is marked as begun when it began, its segment's end less its length, as a live line's is: words begun before a question annai
 // shows for Kokoro leave its buttons, though they are written after it (talk.js endsQuestion).
 test('a chat Koe\'s heard line holds when it began: one begun before annai\'s passed-on question was shown leaves its buttons, the next ends them', async () => {
-  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { talk: { rules: [{ match: '.', reply: sleep }] } }, voice: { speechIn: ['m-hear'], hears: ['Wait, what?', 'Yes, please.'] } });
+  // A tap listens 8 s, 80 ms at the kit's usual pace: too short for a log entry and a clip on a loaded host.
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { agent: { secondMs: 1000 }, koe: { talk: { rules: [{ match: '.', reply: sleep }] } }, voice: { speechIn: ['m-hear'], hears: ['Wait, what?', 'Yes, please.'] } });
   await idleAtOnce(k);
   k.agent.tap();
   await until(() => k.agent.state.name === 'listening', 5000);

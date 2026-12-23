@@ -1731,7 +1731,7 @@ test('a line of hers: its bare addresses alone are links that show what they ope
     ['https://en.wikipedia.org/wiki/Foo_(bar)**', '‹https://en.wikipedia.org/wiki/Foo_(bar)›**'],
     ['https://web.archive.org/web/*/https://a.test/', '‹https://web.archive.org/web/*/https://a.test/›'],
     ['https://a.test/a*b', '‹https://a.test/a*b›'],
-    // A star that no letter, digit or / follows ends it too: her italic with text straight after.
+    // A star that no ASCII letter, digit, _ or / follows ends it too: her italic with text straight after.
     ['*詳しくはhttps://a.test/menu*です', '*詳しくは‹https://a.test/menu›*です'],
     ['*https://a.test/menu*(see)', '*‹https://a.test/menu›*(see)'],
     // The next address after a mark is read too, with no space between them.

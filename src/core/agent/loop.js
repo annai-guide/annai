@@ -4765,7 +4765,7 @@ export class Agent {
   async #logHeard(h, o, log = (ev) => this.#log(ev)) {
     // The sound is kept only with "keep voice clips" (spec §10.2), as a blob the event names (§4.9), in the smallest format this phone makes and plays.
     const clip = this.voice ? await this.voice.keep(h) : { data: {}, blobs: [] };
-    // at: when they began (h.at is when the segment ended), as a live line's: words begun before a question was put leave it open (talk.js endsQuestion).
+    // at: when they began (h.at is when the segment ended; a dictated line's is when its words came), as a live line's: words begun before a question was put leave it open (talk.js endsQuestion).
     // A word or two plainly in a language the user doesn't speak is flagged, as on the live path (spec §10.9): never a change of language.
     const stray = typeof h.text === 'string' && !o.dismissed ? strayLanguage(h.text, await this.#languages()) : '';
     await log({
