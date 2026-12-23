@@ -133,6 +133,23 @@ test("voice off: Kokoro's tell_koe is refused, so a card and a note with the sam
   assert.deepEqual((await shown(fixed)).slice(1), [['out.speak', 'koe', 'It closes at 10.'], ['out.speak', 'kokoro', 'It closes at 9 today.']]);
 });
 
+test("voice off while she works, after a first note: her last words, refused as a note, are still owed, so she is asked for them again", async (t) => {
+  useClock(t);
+  let go = false;
+  /** @type {any} */
+  let k = null;
+  k = await slowKit([[goesOn(['tell_koe', { text: 'Say you are saving it.' }]), calls(['tell_koe', { text: 'Saved: bring coats.' }]), calls(['speak', { text: 'Saved your note.' }])]], {
+    koe: { type: { rules: [{ match: 'the user wrote', reply: PASSED }, { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Saving it now.' }]) }, { match: '.', reply: sleep }] } },
+    voice: { mode: 'on', speechIn: ['m-hear'] }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && k.sent['model-0'].length === 2) await until(() => go, 60_000); },
+  });
+  k.agent.send('Save a note: bring coats');
+  await until(() => k.sent['model-0']?.length === 2 && !k.agent.koe.busy, 20_000);
+  await k.voice.choose('off');
+  go = true;
+  await idleAtOnce(k, 60_000);
+  assert.deepEqual((await shown(k)).slice(1), [['out.speak', 'koe', 'One moment.'], ['out.speak', 'koe', 'Saving it now.'], ['out.speak', 'kokoro', 'Saved your note.']]);
+});
+
 test("voice off, what Koe passed on is Kokoro's to answer: ending with nothing said, or in plain words (hers alone, never Koe's to say), she is asked once more; silent again, the card says so. What Koe answered alone, she may leave", async (t) => {
   useClock(t);
   for (const first of [sleep, { text: 'It is open till 10, I think.' }]) {

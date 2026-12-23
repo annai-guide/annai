@@ -3042,7 +3042,7 @@ export class Agent {
         const output = await this.#runCall(c, tools, { wakeId, signal: abort.signal, model, sleeping, providerOff: via.off, more, last: i === ordered.length - 1, reads, awake, unsent });
         this.#running = null;
         if (breaks(c.name, Boolean(output.isError))) broke = true;
-        if (c.name === 'tell_koe' && output.isError) passed = true;
+        if (c.name === 'tell_koe' && output.isError) { passed = true; if (direct()) this.#facts.told = false; } // refused, she has told no one, whatever Koe had of hers before (voice went off)
         if (abort.signal.aborted && output.isError && c.name !== 'sleep') cutCall = true;
         if (output.endTurn) endTurn = this.#wentToSleep = true;
         if (stuck.see(c.name, c.input, output.content)) stop = true;
