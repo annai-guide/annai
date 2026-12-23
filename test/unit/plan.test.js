@@ -1047,6 +1047,12 @@ test("shape B: a stay with a check-out only (the 21st, 13:47) and a coach item t
   assert.deepEqual(shown(planRows([coach], [booking], { fallbackTz: 'UTC' })), ['item@2026-11-20 06:21–16:21 Coach in', 'end@2026-11-21 13:47 Check out · Harbor Inn']);
 });
 
+test("a stay with a check-out only and her stay item over its nights: the item draws the set, and the check-out shows once", () => {
+  const booking = rideBooking('lodging', { start: undefined, end: nov('11:00', 22), title: 'Harbor Inn' });
+  const stay = linked('stay', { title: 'Stay', start: nov('15:00', 20), end: nov('11:00', 22) }, 'lodging');
+  assert.deepEqual(shown(planRows([stay], [booking], { fallbackTz: 'UTC' })), ['item@2026-11-20 15:00 Check in · Stay', 'end@2026-11-22 11:00 Check out · Stay', 'line@2026-11-21  Staying at Stay · night 2 of 2']);
+});
+
 test("shape E: a booking with no times holding a same-day flight item and an event over three days: the event draws the set (its quiet line, its end on the 22nd) and the flight keeps its end, as on main", () => {
   const booking = rideBooking('other', { start: undefined, end: undefined, title: 'Package' });
   const fly = linked('fly', { title: 'Fly', start: nov('08:00', 20), end: nov('10:00', 20) });
