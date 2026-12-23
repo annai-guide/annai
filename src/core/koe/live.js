@@ -32,7 +32,7 @@ import { thrownWords } from '../errors.js';
  * @typedef {{ sent: number, spoke: boolean, timer: any, idle?: boolean }} Mark  an urgent note's (LiveKoe's #urgent); idle: what waited, going in with nothing before it, so its turn is the next to end
  * @typedef {{ text: string, told?: boolean, kokoro?: boolean, wake?: Wake, theirs?: boolean, id?: string | number, images?: { mediaType: string, data: string }[], hear?: Hearing, s?: LiveSession | null, answered?: boolean }} Waiting  what goes into a session, kept until it is over (LiveKoe's #notes);
  *   told: annai's own line, which the log holds none of; kokoro: Kokoro's own note, which its immediate note replaces; wake: a wake with nothing owed (#say), which a close hands on; theirs: their line (send), with its photos, or their spoken turn once it has ended (hear), which goes in as its sound; id: theirs in the log, a line's seq or a spoken turn's id (#connect);
- *   s: the session it went into last: that one has it while it is the one in use (#has), else it waits, before its first and after a drop alike; answered: she has begun on it there (#on), with no lookup of hers it is for still running, or to say more after (#tool)
+ *   s: the session it went into last: that one has it while it is the one in use (#has), else it waits, before its first and after a drop alike; answered: she has begun on it there (#on), with no lookup of hers running there, or to say more after (#tool)
  * @typedef {{ text: string, of: object, by: number, more: boolean, timer: any }} Late  the stretch's note waiting (LiveKoe's #late)
  * @typedef {{ id: string, text: string, at: number, ms: number, pcm: Int16Array[], logged: string | null, answered?: boolean, dismissed?: boolean, late?: boolean, own?: boolean, peak?: number, tapped?: boolean,
  *   her?: boolean }} Hearing
@@ -336,7 +336,7 @@ export class LiveKoe {
   #rotate = false;
   /**
    * Her tool calls running, whichever session made them (one her sleep left running is for a session that is gone): each stops when the traveller ends them (close). A look-up's holds the session
-   * it was made in (s) and what it is for (about). @type {(AbortController & { s?: LiveSession, about?: Waiting[] })[]}
+   * it was made in (s). @type {(AbortController & { s?: LiveSession })[]}
    */
   #calls = [];
   /** How many of her tool calls run. */
@@ -1575,8 +1575,8 @@ export class LiveKoe {
     if (this.#answers(e)) {
       this.#answer(undefined); // it answers
       this.#rescued = false;
-      // All it has, as no provider says which, but what a look-up of hers still works on: what she says to a "Thanks." meanwhile is not its answer.
-      for (const n of this.#notes) if (this.#has(n) && !this.#calls.some((c) => c.s === this.#s && c.about?.includes(n))) n.answered = true;
+      // All it has, as no provider says which, and none of it while a look-up of hers runs in it: what she says to a "Thanks." or a "never mind" meanwhile is no answer to what she looks up, and both go again, in order.
+      if (!this.#calls.some((c) => c.s === this.#s)) for (const n of this.#notes) if (this.#has(n)) n.answered = true;
       this.#noBack = 0;
     }
     if (e.type === 'heard') {
@@ -2034,14 +2034,13 @@ export class LiveKoe {
     // What a card answers: the notes in flight as the call came, not one that goes in while it runs (an urgent reminder); none in a cut turn's call, which was
     // on its way before them (they go in only between her turns, #idle, or after a cut of each one, #now): a turn begun before the notes went in passes none.
     const flight = t.cut ? [] : [...this.#owed.sent];
-    const about = this.#notes.filter((n) => this.#has(n)); // what it is made for: all she has as she makes it, not what they ask while it runs
-    const asked = t.before ? [] : about.filter((n) => n.theirs); // what it does when done: theirs, and nothing that went in after its turn began
+    const asked = t.before ? [] : this.#notes.filter((n) => this.#has(n) && n.theirs); // what it does when done: theirs, all she has as she makes it, and nothing that went in after its turn began
     const work = new AbortController();
     t.tools = true;
     if (!REACH.includes(e.name) && !SILENT.includes(e.name)) {
       t.goesOn = true;
       for (const n of this.#notes) n.answered = false; // "Let me check.": her answer is what she says after it
-      Object.assign(work, { s, about }); // a look-up: while it runs, nothing she says answers what it is for (#on)
+      Object.assign(work, { s }); // a look-up: while it runs, nothing she says answers what the session has (#on)
     }
     t.calls++;
     this.#calls.push(work);

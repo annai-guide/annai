@@ -977,20 +977,22 @@ test('"Let me check." and a lookup, they say thanks, and the link drops: the que
   assert.deepEqual(perConnection(k)[1], [`[typed] ${ASK}`, '[typed] Thanks.']);
 }));
 
-// Real Gemini, 2026-12-22 (4 of 6): she answered the "Thanks." with no words while the look-up still ran, that counted for the question as well, and the drop lost it with no card.
+// While a look-up of hers runs, nothing she says answers anything: she answers a "Thanks." with no words (real Gemini, 2026-12-22, 4 of 6), and a drop then would lose the question with no card. So both go
+// again, theirs first in the order they came: a "Thanks." is answered twice, which is better than a question lost or a corrected one done as first asked.
 for (const [how, reply] of /** @type {[string, any][]} */ ([
   ['with a sound and no words', { audio: tone(0.3) }],
   ['with "You are welcome."', { said: 'You are welcome.', audio: tone(0.3) }],
   ['with "<no speech>{pause}"', { pieces: ['<no ', 'speech>{pause}'], audio: tone(0.05) }],
 ])) {
-  for (const [what, begin, again] of /** @type {[string, (k: any) => unknown, string][]} */ ([
-    ['their question', (k) => k.agent.send(ASK), `[typed] ${ASK}`],
-    ['the recap', (k) => k.agent.wake(RECAP), 'recap'],
+  for (const [what, begin, again] of /** @type {[string, (k: any) => unknown, string[]][]} */ ([
+    ['their question', (k) => k.agent.send(ASK), [`[typed] ${ASK}`, '[typed] Thanks.']],
+    ['the recap', (k) => k.agent.wake(RECAP), ['[typed] Thanks.', 'recap']],
   ])) {
-    test(`her look-up for ${what} still runs, they say "Thanks.", she answers it ${how}, and the link drops: ${what} goes in again, the thanks does not`, () => live([
+    test(`her look-up for ${what} still runs, they say "Thanks.", she answers it ${how}, and the link drops: ${what} goes in again, and the thanks`, () => live([
       { said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400 },
       reply,
       { said: ANSWER, audio: tone(0.3) },
+      { said: 'You are welcome.', audio: tone(0.3) },
     ], async (k) => {
       const calls = heldCalls(k);
       begin(k);
@@ -1001,12 +1003,33 @@ for (const [how, reply] of /** @type {[string, any][]} */ ([
       drop(k);
       await gone(k);
       calls.release();
-      await soon(async () => (perConnection(k)[1] ?? []).length >= 1, 10_000);
+      await soon(async () => (perConnection(k)[1] ?? []).length >= 2, 10_000);
       await wait(500);
-      assert.deepEqual(named(k, 1), [again]);
+      assert.deepEqual(named(k, 1), again);
     }));
   }
 }
+
+// The case the rule is for: what she is looking up is called off, and only the first request goes in again as something to do.
+test('her look-up for what they asked still runs, they call it off and she answers that, and the link drops: both go in again, in the order they came', () => live([
+  { said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400 },
+  { said: 'Sure, noted.', audio: tone(0.3) },
+  { said: ANSWER, audio: tone(0.3) },
+  { said: 'Fine.', audio: tone(0.3) },
+], async (k) => {
+  const calls = heldCalls(k);
+  await k.agent.send('Add dinner at seven.');
+  await soon(async () => calls.came() === 1 && (await words(k)).length === 1, 5000);
+  await k.agent.send('No wait, make that eight.');
+  await soon(async () => (await words(k)).includes('Sure, noted.'), 5000);
+  await wait(100);
+  drop(k);
+  await gone(k);
+  calls.release();
+  await soon(async () => (perConnection(k)[1] ?? []).length >= 2, 10_000);
+  await wait(500);
+  assert.deepEqual(named(k, 1), ['[typed] Add dinner at seven.', '[typed] No wait, make that eight.']);
+}));
 
 // A look-up of a session that is gone works for nothing any more: what she says in the next counts for what went in there, though the old call still runs.
 test("the lost session's look-up still runs, and she answers what it was for in the next: a second drop sends nothing of it again", () => live([
