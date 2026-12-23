@@ -1,5 +1,5 @@
 {
-  "build": "65bd0e5539b4",
+  "build": "e2853587b4cc",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -41,7 +41,7 @@
     "/src/core/agent/budgets.js": "6c76764ba3d6",
     "/src/core/agent/compaction.js": "3e6ebcc5d837",
     "/src/core/agent/context.js": "8721033e8420",
-    "/src/core/agent/halves.js": "dd0e78a22aeb",
+    "/src/core/agent/halves.js": "1532268d44e3",
     "/src/core/agent/instructions.js": "90180e5c2478",
     "/src/core/agent/listen.js": "c75db20ac296",
     "/src/core/agent/log.js": "58b0e11f6639",
@@ -212,7 +212,7 @@
     "/src/ui/composer.js": "b0d3f2ed76c4",
     "/src/ui/credits.js": "41a7b364b5ae",
     "/src/ui/dock.js": "fcf49fa7e0f3",
-    "/src/ui/plus.js": "ab779f33a8c9",
+    "/src/ui/plus.js": "9872d454f7e3",
     "/src/ui/dom.js": "7c2ec2ded176",
     "/src/ui/add-files.js": "deb2aba31148",
     "/src/ui/auto-backup.js": "94bd1244a50a",
