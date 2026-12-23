@@ -749,6 +749,17 @@ test('words sent with new files are kept before the files are: closed while they
   }
 });
 
+test('another conversation opened while the files are kept: the message is written where they were kept for, and the words held first are settled with it', async (t) => {
+  useClock(t);
+  const k = await kit(ONE);
+  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+  await handOver(boxOf(k), 'What does this say?', [NOTE()], { progress: (done) => { if (!done) void k.agent.open(kyoto); } });
+  await idleAtOnce(k, 1e6);
+  assert.deepEqual([(await eventsIn(k, ['msg.user'])).length, await heldIn(k)], [1, []]);
+  await nextPage(k);
+  assert.equal((await eventsIn(k, ['msg.user'])).length, 1, 'once');
+});
+
 test('a hand-over that fails before its words are passed on lets go of the copy: they are back in the box', async (t) => {
   useClock(t);
   const k = await kit(ONE);

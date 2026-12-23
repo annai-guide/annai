@@ -2573,7 +2573,6 @@ export class Agent {
     for (const w of lines) {
       if (w.logged || !w.line) continue;
       this.holdLine({ line: w.line, text: '' }, w.scope ?? this.scope);
-      delete w.line; // once: the turn's end hands the same lines here again
     }
     const owed = lines.filter((w) => w.typed && w.text && !w.logged);
     if (!owed.length) return;
