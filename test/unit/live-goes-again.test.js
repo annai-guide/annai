@@ -701,6 +701,23 @@ for (const [when, second] of /** @type {[string, boolean][]} */ ([['before the d
   }));
 }
 
+test('they ask aloud, nothing comes, and the link drops as they speak again, on into the next session: it hears both as one turn, from the first word', () => live([
+  { ...NEVER, heard: ASK },
+  { heard: ASK, said: ANSWER, audio: tone(0.3) },
+], async (k) => {
+  await asked(k);
+  const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
+  k.platform.mic.feed(all.subarray(0, 16 * 1300), 16_000);
+  await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityStart).length === 2, 10_000);
+  drop(k);
+  await back(k);
+  k.platform.mic.feed(all.subarray(16 * 1300), 16_000);
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  await idleAtOnce(k);
+  assert.deepEqual([named(k, 1), await words(k)], [['start', 'sound', 'end'], [ANSWER]]);
+  assert.ok(soundIn(k, 1) >= 3700, `both turns: ${soundIn(k, 1)} ms`);
+}));
+
 test('a line unanswered, then they speak twice, and the link drops: what they said goes in as one turn, then the line; each is answered, nothing twice', () => live([
   { said: 'Hello.', audio: tone(0.2) },
   NEVER,
