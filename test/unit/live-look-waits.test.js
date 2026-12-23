@@ -267,7 +267,7 @@ test("her answer says nothing about a turn that waits: how loud their voice is i
   assert.notEqual(level.db, null, 'she answered it: learned');
 }));
 
-test('two turns that waited get nothing back: no sign of a dead session, as neither had gone in before', () => looking([LOOKS, { ...FOUND, delayMs: 2200 }, { silent: true }], async (k) => {
+test('two turns that waited get nothing back: both are let go, and the session stays', () => looking([LOOKS, { ...FOUND, delayMs: 2200 }, { silent: true }], async (k) => {
   k.platform.mic.feed(cat(quiet(0.6), hum(0.6)), RATE);
   await until(() => k.server.ended() === 2, 5000); // her answer has come, and waits for them
   await wait(100); // and its end has reached the page
@@ -708,7 +708,7 @@ test('a line of theirs waits, they tap and talk on past the silent limit: what t
   assert.deepEqual([(await words(k)).slice(-2), wire(k)], [[DAY1, 'Okay.'], ['start', 'end', 'start', 'end', '[typed] Thanks.']]); // her looked-up answer was cut by the tap
 }, { agent: { secondMs: 500 } }));
 
-test('a line and a turn of theirs wait, and the line gets nothing back: a fresh session gets the line again, then what they said', () => looking([LOOKS, { ...FOUND, delayMs: 5000 }, { silent: true }, { said: 'Okay.', audio: tone(0.2) }, AGAIN], async (k) => {
+test('a line and a turn of theirs wait, and the line gets nothing back: a fresh session gets the line again, then what they said', () => looking([LOOKS, { ...FOUND, delayMs: 4000 }, { silent: true }, { said: 'Okay.', audio: tone(0.2) }, AGAIN], async (k) => {
   await k.agent.send('Thanks.');
   await wait(500); // the line is in the list before they speak
   await says(k, hum(0.6));

@@ -59,6 +59,8 @@ export function activate(annai) {
     name: 'Gemini Live',
     realtime: true,
     made: true,
+    // It answers the start and the end of each turn of the user's with a voiceActivity (measured 2026-12-23: the start in 0.03 to 1.01 s), which this emits as `echo`; a start behind a turn still going up may get none of its own, the two taken as one and answered at the second end.
+    echoes: true,
     // apiVersion: v1alpha has proactive audio; voice: a prebuilt voice's name (Sulafat, the voice of Classic too, so Koe sounds the same in both; '' for Gemini's own); compression: a sliding
     // window, as Gemini bills the whole context every turn.
     // languageHints: the languages the user speaks, given to input transcription as hints (off: automatic detection).
@@ -97,6 +99,8 @@ export function activate(annai) {
           return;
         }
         if (m.setupComplete) isReady();
+        // Its answer to the start or the end of the user's words (real gemini-3.8-live, v1alpha and v1beta, 2026-12-23: {"type": "ACTIVITY_START" | "ACTIVITY_END", "audioOffset"}).
+        if (m.voiceActivity) emit({ type: 'echo', edge: m.voiceActivity.type === 'ACTIVITY_END' ? 'end' : 'start' });
         const sc = m.serverContent;
         if (sc?.modelTurn) cut = false; // new audio: a new turn (transcripts can trail the cut one)
         for (const p of sc?.modelTurn?.parts ?? []) {

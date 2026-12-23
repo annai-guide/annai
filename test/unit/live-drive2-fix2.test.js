@@ -146,7 +146,7 @@ test('decision 7: a loud answered lyric leaves the normal voice able to open a t
   }
 });
 
-test('2: a session that stays silent reconnects once until an answer, and the quiet spell closes it: the microphone doesn\'t stay open on music', async () => {
+test('2: a session that lets every sound go keeps its connection, and the quiet spell closes it: the microphone doesn\'t stay open on music', async () => {
   const k = await liveKit([{ silent: true }]);
   try {
     await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } }); // 3 s here
@@ -160,31 +160,8 @@ test('2: a session that stays silent reconnects once until an answer, and the qu
     }
     assert.equal(k.agent.live.state, 'closed', `still open after ${bursts} bursts`);
     assert.equal(k.platform.mic.isOpen(), false);
-    assert.equal(k.server.connections().length, 2, 'one reconnect');
-  } finally {
-    await k.done();
-  }
-});
-
-test('2: an answer after the rescue lets a later dead stretch reconnect once more', async () => {
-  const k = await liveKit([{ silent: true }, { silent: true }, { heard: 'there', said: 'Back.', audio: tone(0.1) }, { silent: true }, { silent: true }]);
-  try {
-    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
-    await opened(k);
-    const burst = async (/** @type {number} */ n) => {
-      k.platform.mic.feed(cat(room(0.2), hum(0.5, 0.5), room(1)), RATE);
-      await soon(async () => n === 0 || (await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent').length === n, 3000);
-    };
-    await burst(1);
-    await burst(2);
-    await soon(async () => k.server.connections().length === 2, 3000);
-    await soon(async () => k.agent.live.busy === false, 3000);
-    await burst(0); // answered
-    await soon(async () => (await lines(k)).length === 1, 3000);
-    await idleAtOnce({ agent: k.agent.live });
-    await burst(3);
-    await burst(4);
-    await soon(async () => k.server.connections().length === 3, 3000);
+    assert.ok(starts(k) >= 2, `${starts(k)} turns went in`);
+    assert.equal(k.server.connections().length, 1, 'the link works: no new session');
   } finally {
     await k.done();
   }
@@ -369,6 +346,21 @@ test('6: a turnComplete that comes after the bound is that turn\'s: never an ans
     await soon(async () => (await lines(k)).length === 2, 3000);
     await idleAtOnce(k);
     assert.deepEqual((await k.events(['heard'])).map((/** @type {any} */ e) => e.data.dismissed), [undefined, undefined]);
+  } finally {
+    await k.done();
+  }
+});
+
+test('2: a typed line with no answer gets a fresh session, and after an answer a later one does again: the model does not rest', async () => {
+  const k = await liveKit([{ silent: true }, { said: 'Back.', audio: tone(0.1) }, { silent: true }, { said: 'Again.', audio: tone(0.1) }], { agent: { secondMs: 125 } });
+  try {
+    await k.agent.send('one');
+    await soon(async () => (await lines(k)).some((l) => l.text === 'Back.'), 8000);
+    await idleAtOnce({ agent: k.agent.live });
+    await k.agent.send('two');
+    await soon(async () => (await lines(k)).some((l) => l.text === 'Again.'), 8000);
+    assert.equal(k.server.connections().length, 3);
+    assert.equal(k.llm.bench.until('m-live') > Date.now(), false);
   } finally {
     await k.done();
   }

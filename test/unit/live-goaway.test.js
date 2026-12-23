@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { until } from './agent-kit.js';
 import { liveKit, tone, got, lives, soon, say, sleep } from './koe-live-kit.js';
 import { textsIn, silences, asks, notesIn } from './live-flight-kit.js';
-import { clip, quiet, cat, hum } from './voice-kit.js';
+import { clip, quiet, cat } from './voice-kit.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 
 /** A GoAway after her first answer, then her answer on the next connection. */
@@ -300,33 +300,6 @@ test('Koe live: the page goes out of view while a GoAway moves the session: the 
     k.agent.send('Do you remember?');
     await soon(async () => (await spoken(k)).length === 2, 10_000);
     assert.deepEqual(await spoken(k), ['Hello there.', 'Yes, I remember.']);
-  } finally {
-    await k.done();
-  }
-});
-
-// The move waits for the answer due, so it can begin where the second turn in a row got nothing back, not even what was heard (#silent): the move is then the
-// new connection that rescue makes, and no second one is opened beside it (one was, left open, before the rescue knew of the move).
-test('Koe live: a GoAway while a second turn in a row gets nothing back: one move, and no second connection beside it', async () => {
-  const k = await liveKit([{ silent: true }]);
-  try {
-    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
-    k.agent.tap();
-    await until(() => k.agent.live.listening, 5000);
-    const h = holdSetups(k);
-    h.release(); // it holds none: it counts the connections asked for
-    const sound = () => k.platform.mic.feed(cat(quiet(0.2, 0.006), hum(0.5, 0.5), quiet(1, 0.006)), 16_000);
-    sound();
-    await soon(async () => (await silences(k)).length === 1, 10_000);
-    sound();
-    await until(() => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityEnd).length === 2, 5000);
-    k.server.goAway(300);
-    await soon(async () => (await lives(k, 'ready')).length === 2, 10_000);
-    await until(() => moved(k), 10_000);
-    // The rescue asks for its connection in the same breath as the move (#silent, #reconnect's first step): by now both would be counted, with no wait.
-    assert.equal(h.asked(), 1, 'one connection asked for');
-    assert.equal(setups(k), 2, 'one new connection');
-    assert.equal(k.server.openCount(), 1);
   } finally {
     await k.done();
   }
