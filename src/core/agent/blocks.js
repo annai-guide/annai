@@ -90,8 +90,12 @@ export async function conversationLines(store, events, { passed = false } = {}) 
 /** An ask in a line: the question and its options, quoted. @param {any} d */
 const askText = (d) => `${quote(d.question)} (options: ${JSON.stringify((Array.isArray(d.options) ? d.options : []).map(String))})`;
 
-/** A line annai only heard, that the user says was for her ("This was for Shiori"), as a model reads it. @param {string} text */
-/* en */ export const claimLine = (text) => `[the user says this was for you] ${quote(text)}`;
+/**
+ * A line annai only heard, now a line of the user's, as a model reads it. Theirs for having said so ("This was for Shiori"); or, `heard`, what they said to her that a
+ * page held and this one takes up (loop.js #push: its claim is its own id), which no one said was for her: it reads as what the microphone heard while she worked.
+ * @param {string} text @param {boolean} [heard]
+ */
+/* en */ export const claimLine = (text, heard = false) => `${heard ? '[heard while you were thinking]' : '[the user says this was for you]'} ${quote(text)}`;
 
 /**
  * What the user sent, as Koe reads it, in every place it reads it (its transcript, a live session's text turn, the conversation so far,
@@ -110,9 +114,10 @@ export function koeLine(d, text, { unseen = false, quoted = false, files: showFi
   /* en */ const files = (/** @type {string} */ lead) => (n ? `${lead} handed you ${n === 1 ? 'a file' : `${n} files`}; Kokoro reads them]` : '');
   const body = (/** @type {string} */ x) => (quoted ? escapeTags(quote(x)) : theirs(x));
   /* en */ if (d.chose) return `[the user chose] ${theirs(quote(text))}`;
-  if (d.claim) return escapeTags(claimLine(text));
+  if (d.claim) return escapeTags(claimLine(text, d.claim === d.line));
   /* en */ const typed = `${d.meanwhile ? '[meanwhile, the user wrote]' : '[typed]'} ${body(words || text)}`;
   /* en */ const photo = d.images?.length ? `sent a photo${unseen ? '; Kokoro sees it' : ''}]` : '';
+  /* en */ if (!words && d.coming) return showFiles ? [files(user), "[the user sent photos or files that didn't come through]"].filter(Boolean).join(' ') : '';
   if (!words) return [photo && `${user} ${photo}`, files(user)].filter(Boolean).join(' ') || (handed ? '' : typed);
   /* en */ return `${typed}${quoted && photo ? ` [the user ${photo}` : ''}${n ? ` ${files('[the user')}` : ''}`;
 }

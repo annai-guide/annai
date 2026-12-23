@@ -1556,6 +1556,9 @@ test('countParts: what else goes, in words', () => {
 test("the trace's lines: a claim says so, a live heard line nobody answered says that, and a plain message is as it was", () => {
   const e = (/** @type {string} */ type, /** @type {any} */ data) => ({ type, data, ts: 0, seq: 1, actor: 'x', scope: 's' });
   assert.equal(traceSummary(e('msg.user', { text: 'Is there parking?', claim: 'h1' })), 'this was for Shiori · Is there parking?');
+  // What a page held of what they said has its own id as its claim: no one said it was for her.
+  assert.equal(traceSummary(e('msg.held', { text: 'Is there parking?', claim: 's-1', line: 's-1' })), 'Is there parking?');
+  assert.equal(traceSummary(e('msg.user', { text: 'Is there parking?', claim: 'h1', line: 'l-1' })), 'this was for Shiori · Is there parking?');
   assert.equal(traceSummary(e('msg.user', { text: 'Is there parking?' })), 'Is there parking?');
   assert.match(traceSummary(e('heard', { id: 'h', source: 'live', text: 'la la', dismissed: true })), /she didn't answer/);
   assert.match(traceSummary(e('heard', { id: 'h', source: 'mic', ms: 900, text: 'la la', dismissed: true })), /not for Shiori/);
