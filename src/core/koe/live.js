@@ -131,10 +131,10 @@ const AFTER_CAP_MS = 500;
 /** How long a session a trigger or a note opened listens after it speaks (not silenceSeconds, as a longer open microphone during music costs more). */
 export const LIVE_ANSWER_S = 8;
 /**
- * Of their turns she hasn't begun on, those before the one they speak now are kept while they hold no more than this, one turn's longest (LiveInput's maxMs): a pause of 0.7 s cuts a question in two, and a "hello?" follows one that
- * got nothing. Without it the turns of music she never rules on would pile up, 480 KB each.
+ * Of their turns she hasn't begun on, those before the one they speak now are kept while they hold no more than this: what one turn can, LiveInput's maxMs (15 s), the 0.4 s it keeps before a turn and a frame (a turn run to the cap held
+ * 15,104 ms, measured). A pause of 0.7 s cuts a question in two, and a "hello?" follows one that got nothing. Without it the turns of music she never rules on would pile up, 480 KB each.
  */
-const HEARD_MS = 15_000;
+const HEARD_MS = 15_500;
 /** "Ignoring" shows this long past the last frame the minimum kept out, so it doesn't flicker. */
 const IGNORING_HOLD_S = 3;
 /** How long a tap lifts the level check: for a time, not a turn, as the next lyric would take a turn's lift and leave the soft word out. */

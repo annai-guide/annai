@@ -841,7 +841,7 @@ test('a line unanswered, then they speak twice, and the link drops: the line goe
   assert.ok(soundIn(k, 1) >= 3700, `both turns: ${soundIn(k, 1)} ms`);
 }));
 
-test('turns she never rules on, as music gives, are kept to 15 s before the last one, however many there were', () => live([
+test('turns she never rules on, as music gives, are kept to what one turn can hold (15.5 s) before the last one, however many there were', () => live([
   { silent: true },
 ], async (k) => {
   k.agent.tap();
@@ -853,11 +853,30 @@ test('turns she never rules on, as music gives, are kept to 15 s before the last
     await soon(async () => (await turnsEnded(k)) === i && perConnection(k)[0].filter((x) => x === 'end').length === i, 10_000);
   }
   const ms = perConnection(k)[0].filter((x) => typeof x === 'number').map(Number);
-  assert.ok(ms.length === 3 && ms[0] + ms[1] > 15_000 && ms[1] < 15_000, `the turns before the last are ${ms} ms`);
+  assert.ok(ms.length === 3 && ms[0] + ms[1] > 15_500 && ms[1] < 15_500, `the turns before the last are ${ms} ms`);
   drop(k);
   await soon(async () => perConnection(k)[1]?.at(-1) === 'end', 10_000);
   assert.deepEqual(named(k, 1), ['start', 'sound', 'end']);
   assert.ok(Math.abs(soundIn(k, 1) - ms[1] - ms[2]) < 200, `the last two: ${soundIn(k, 1)} ms of ${ms}`);
+}));
+
+// A turn run to the 15 s cap holds more than 15 s (15,104 ms, with what the microphone kept before it), and stays with the one said after it.
+test('a turn run to the cap and the words said after it, and the link drops: both go in again, as one turn', () => live([
+  { silent: true },
+], async (k) => {
+  k.agent.tap();
+  await until(() => k.agent.live.listening, 3000);
+  const some = cat(await clip('where-eat'), await clip('where-lunch'));
+  const parts = [quiet(0.3)];
+  for (let n = 0; n < 16 * 18_000; n += some.length) parts.push(some);
+  k.platform.mic.feed(cat(...parts, quiet(1)), 16_000);
+  await soon(async () => (await turnsEnded(k)) === 2 && perConnection(k)[0].filter((x) => x === 'end').length === 2, 10_000);
+  const ms = perConnection(k)[0].filter((x) => typeof x === 'number').map(Number);
+  assert.ok(ms[0] > 15_000, `the first turn ran to the cap: ${ms} ms`);
+  drop(k);
+  await soon(async () => perConnection(k)[1]?.at(-1) === 'end', 10_000);
+  assert.deepEqual(named(k, 1), ['start', 'sound', 'end']);
+  assert.ok(Math.abs(soundIn(k, 1) - ms[0] - ms[1]) < 200, `both: ${soundIn(k, 1)} ms of ${ms}`);
 }));
 
 test('"Let me check." and a lookup, they say thanks, and the link drops: the question goes in again, then what they said', () => live([
