@@ -114,7 +114,7 @@ const FADED_MARGIN_MS = 20;
  * plays it out, which would leave the microphone deaf and Koe busy until a tap).
  */
 const STALL_S = 3;
-/** A session that gives no answer this many seconds after the user's turn or a text turn is silent. (One that gives nothing at all back after their turn is a dead link, found sooner: openLive.) */
+/** A session that gives no answer this many seconds after the user's turn or a text turn is silent. (One that gives nothing at all back after their turn is a dead link, which openLive finds by its own limit.) */
 export const SILENT_S = 8;
 /** The longest a session waits for annai's own voice, in case that never ends: one that opens (Halves #voiceOut), and one that connects again, for a line of hers behind it (#later). */
 export const SAID_WAIT_S = 60;
@@ -1014,6 +1014,7 @@ export class LiveKoe {
     this.#passed();
     this.#notes = this.#notes.filter((n) => !n.answered && (n.theirs || !this.#has(n))); // what she was saying it for is let go with her; a line of theirs she has not begun on stays
     this.#stopped = true;
+    this.#s?.hush(); // nothing of hers is owed now, so a quiet link after a tap is no dead one
     this.#holdForUser();
     this.#input?.tapped();
     if (t) this.#s?.cut?.(playedMs);
@@ -1460,8 +1461,8 @@ export class LiveKoe {
       return this.#idle();
     }
     // The user's turn, with nothing at all back (of a turn begun after it: a late call or end of her turn it cut is none): Gemini's way of letting a turn go
-    // (measured: the design, section 3, item 6). The model chose: nothing is retried, least of all by a fresh session with the words. A session really dead
-    // shows itself at the next note or typed line.
+    // (measured: the design, section 3, item 6). The model chose: nothing is retried, least of all by a fresh session with the words. A dead link is
+    // openLive's to find.
     if (due.text === null && !due.tools) {
       /* en */ this.#write({ type: 'error', actor: 'system', data: { kind: 'live-silent', message: `The live session gave nothing back within ${SILENT_S} seconds of a turn: taken as let go.`, quiet: true } }, true);
       return this.#complete();

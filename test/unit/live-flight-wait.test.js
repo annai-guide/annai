@@ -1,8 +1,10 @@
 // What she says after a call she speaks after (a lookup) is owed like the answer to a text (spec §7.1): annai's answer to the call starts the
-// same wait as any input's (SILENT_S, 8 s), nothing new goes in meanwhile, and with no word back she is asked once more (with nothing at all back, a new session gets it: live-dead-link); asked and silent again,
+// same wait as any input's (SILENT_S, 8 s), nothing new goes in meanwhile, and with nothing back she is asked once more; asked and silent again,
 // annai shows the note and says it. All made (the provider's `made`) ends the calling turn once its calls are answered, in the same tick, so
 // what she says after is a turn of its own. Real Gemini (2026-11-12): her next sound came within 6.4 s of the last input in 123 of 123 such calls;
 // 2 of 124 had no continuation and no turnComplete at all. Lines and places are synthetic.
+// The session's own limit (openLive: 5 s with nothing at all back after annai's answer) comes before these 8 s: a look-up that brings nothing is a new session, as the stall below shows. The tests of what annai does itself
+// at 8 s set that limit out of their way (QUIET): they stand for a link that keeps sending something while no word comes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { liveKit, tone, soon, say } from './koe-live-kit.js';
@@ -23,6 +25,8 @@ async function quietSessionAsks(turns) {
   return k;
 }
 
+/** The session's own limit, out of the way: 50 s. */
+const QUIET = { secondMs: 10_000 };
 /** Her lookup with no continuation at all: the provider ends it after its burst, and says nothing more. */
 const NO_MORE = { ...LOOKS, andThen: false };
 /** The same, with no turnComplete ever (the real stall). */
@@ -56,7 +60,7 @@ test('OpenAI Realtime: her words, a call she speaks after, answered at once, and
 });
 
 test('no continuation after her lookup, and a second note 3 s in: at 8 s she is asked once more and says the first, then the second goes in and is said', async () => {
-  const { k, t0, w } = await start({ turns: [NO_MORE, { said: SAID, audio: tone(1) }, { said: PASS, audio: tone(0.8) }, { said: 'Okay.', audio: tone(0.3) }] });
+  const { k, t0, w } = await start({ live: QUIET, turns: [NO_MORE, { said: SAID, audio: tone(1) }, { said: PASS, audio: tone(0.8) }, { said: 'Okay.', audio: tone(0.3) }] });
   try {
     await wait(3000);
     await tell2(k);
@@ -75,12 +79,12 @@ test('no continuation after her lookup, and a second note 3 s in: at 8 s she is 
   }
 });
 
-test('her lookup never gets its turnComplete and nothing at all follows: 5 s after its answer a new session gets the note again, and she says it', async () => {
+test('her lookup never gets its turnComplete and nothing more follows its answer: 5 s later a new session gets the note again, and she says it, with nothing asked in annai\'s words', async () => {
   const { k, w } = await start({ turns: [STALLS, { said: SAID, audio: tone(1) }, { said: 'Okay.', audio: tone(0.3) }] });
   try {
     await soon(async () => (await words(k)).includes(SAID), 20_000);
     await idleAtOnce(k);
-    assert.deepEqual([cues(k).length, k.server.connections().length, textsIn(k).filter((x) => /fuel station/.test(x)).length], [0, 2, 2], 'nothing asked in annai\'s words: the note goes in again');
+    assert.deepEqual([cues(k).length, k.server.connections().length, textsIn(k).filter((x) => /fuel station/.test(x)).length], [0, 2, 2], 'the note goes in again');
     assert.deepEqual(await shown(k), []);
     assert.equal(k.agent.live.state, 'open');
   } finally {
@@ -90,7 +94,7 @@ test('her lookup never gets its turnComplete and nothing at all follows: 5 s aft
 });
 
 test('no continuation, and the ask once more gets nothing back either: at 16 s annai shows the note and says it, asked once, the session still open', async () => {
-  const { k, w } = await start({ turns: [NO_MORE, { silent: true }] });
+  const { k, w } = await start({ live: QUIET, turns: [NO_MORE, { silent: true }] });
   try {
     await soon(async () => (await shown(k)).length > 0, 25_000);
     await wait(500);
@@ -125,7 +129,7 @@ for (const made of [true, false]) {
 
 test('her continuation is another lookup she speaks after: the wait starts again at its answer, so a line 6.5 s after it, 8 s past the first answer, is not asked for', async () => {
   const AGAIN = { said: 'And the weather.', audio: tone(0.5), tool: { name: 'watch_list', args: {} }, endAt: 700, andThen: true, delayMs: 1000 };
-  const { k, w } = await start({ turns: [LOOKS, AGAIN, { said: SAID, audio: tone(1), delayMs: 6500 }, { said: 'Okay.', audio: tone(0.3) }] });
+  const { k, w } = await start({ live: QUIET, turns: [LOOKS, AGAIN, { said: SAID, audio: tone(1), delayMs: 6500 }, { said: 'Okay.', audio: tone(0.3) }] });
   try {
     await soon(async () => (await words(k)).includes(SAID), 20_000);
     await idleAtOnce(k);
@@ -186,7 +190,7 @@ test('a typed line cuts her turn, the provider sends interrupted for it and says
 // Review F3: an urgent note's mark ends with her answer, though her answer is a lookup and nothing follows it: the microphone hears again and the
 // ask once more goes in at about 9 s (0.8 s of her words and the 8 s), not at the mark's 20 s ceiling.
 test('Kokoro\'s immediate note answered by a lookup and no continuation: she is asked once more at about 9 s, not after the 20 s ceiling', async () => {
-  const { k, t0, w } = await quietSession([NO_MORE, { said: SAID, audio: tone(1) }, { said: 'Okay.', audio: tone(0.3) }]);
+  const { k, t0, w } = await quietSession([NO_MORE, { said: SAID, audio: tone(1) }, { said: 'Okay.', audio: tone(0.3) }], { live: QUIET });
   try {
     const sent = Date.now() - t0;
     await k.agent.channel.send('kokoro', NOTE, 'immediate', 'tool', undefined, undefined, FOR_USER);

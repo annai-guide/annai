@@ -90,7 +90,7 @@ test('the link died before they speak: the new session is there while they still
   assert.ok(Number(second[1]) >= 1900, `all of it: ${second[1]} ms`);
 }));
 
-test('they say it again sooner than the wait ends: that starts no new wait, and the next session gets both as one turn', () => live([HELLO, ANSWERED], async (k) => {
+test('they say it again before the wait ends: the next session gets both as one turn', () => live([HELLO, ANSWERED], async (k) => {
   await exchanged(k);
   k.server.goDead();
   const n = (await k.events(['live.turn'])).length;
@@ -181,3 +181,79 @@ test('a link that works, and she lets what she hears go, turn after turn: no new
   await wait(1000);
   assert.deepEqual([k.server.connections().length, k.agent.live.listening, speech(k)[0].filter((x) => x === 'start').length], [1, true, 2]);
 }));
+
+test('the link dies again on the turn sent again, as soon as it has answered the start of it: found again, and the third session gets the turn and she answers it', () => live([HELLO, ANSWERED], async (k) => {
+  await exchanged(k);
+  k.server.goDead('dies-at-start');
+  await say(k, 'where-eat');
+  await soon(async () => speech(k)[1]?.[0] === 'start', 10_000);
+  k.server.goDead(); // the next one works
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  await idleAtOnce(k);
+  assert.deepEqual([k.server.connections().length, await heard(k), await silences(k), cards(k)], [3, ['Good morning.', ASK], [], []]);
+}));
+
+test('each new session dies as soon as it has answered the start of the turn sent again: three tries, then the card', () => live([HELLO], async (k) => {
+  await exchanged(k);
+  k.server.goDead('dies-at-start');
+  await say(k, 'where-eat');
+  await until(() => k.agent.live.state === 'closed', 20_000);
+  await idleAtOnce(k);
+  assert.deepEqual([k.server.connections().length, cards(k)], [4, ['Tap to try again.']]);
+}));
+
+// Real Gemini sends the calling turn's own last messages after annai's answer to its call, and her words only later: the link dies in between.
+test('the link dies after the calling turn\'s own end has come, before her words for what she looked up: the next session gets the question again', () => live([LOOKS, ANSWERED], async (k) => {
+  await say(k, 'where-eat');
+  await soon(async () => got(k, 'toolResponse').length === 1 && k.server.ended() === 1, 10_000);
+  await wait(20); // its messages are here
+  k.server.goDead();
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  await idleAtOnce(k);
+  const [first, second] = speech(k);
+  assert.deepEqual(second, first, 'the same turn');
+  assert.deepEqual([k.server.connections().length, await silences(k)], [2, []]);
+}));
+
+test('a typed line, her first answer to it a look-up with no words, and the link dies once that turn has ended: the next session gets the line again', () => live([{ tool: { name: 'watch_list', args: {} } }, ANSWERED], async (k) => {
+  k.agent.send('Is the museum open?');
+  await soon(async () => got(k, 'toolResponse').length === 1, 10_000);
+  await wait(20);
+  k.server.goDead();
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  await idleAtOnce(k);
+  assert.deepEqual([k.server.connections().length, textsIn(k).filter((x) => /museum/.test(x)).length, cards(k)], [2, 2, []]);
+}));
+
+for (const when of ['while her call still runs, annai\'s answer to it going after the tap', 'after annai\'s answer to her call went']) {
+  test(`a tap stops her during a look-up, ${when}, and nothing comes: no new session, and nothing is asked again`, () => live([{ heard: ASK, tool: { name: 'watch_list', args: {} } }, ANSWERED], async (k) => {
+    let release = () => {};
+    let running = false;
+    if (/still runs/.test(when)) {
+      const koe = k.agent.live.c.koe;
+      const call = koe.liveCall.bind(koe);
+      const held = new Promise((r) => { release = () => r(undefined); });
+      koe.liveCall = async (/** @type {any[]} */ ...a) => { running = true; await held; return call(...a); };
+    }
+    await say(k, 'where-eat');
+    await soon(async () => (/still runs/.test(when) ? running : got(k, 'toolResponse').length === 1), 10_000);
+    assert.equal(k.agent.tap(), 'cut');
+    release();
+    await soon(async () => got(k, 'toolResponse').length === 1, 10_000);
+    await wait(1500); // twice the session's limit, at 125 ms a second
+    assert.deepEqual([k.server.connections().length, await words(k), speech(k)[0].filter((x) => x === 'start').length, k.agent.live.state], [1, [], 1, 'open']);
+  }));
+}
+
+// A typed line's upload is given its time by the 8 s wait too: a photo, or a long line, on a slow link.
+test('a typed line that takes longer to go up than the 8 s wait, answered late: one session, and nothing is given up on', async () => {
+  const k = await liveKit([{ ...ANSWERED, heard: undefined, delayMs: 1500 }], { agent: { secondMs: 125 }, live: { secondMs: 500 } });
+  try {
+    k.agent.send(`What is this? ${'a'.repeat(100_000)}`); // about 3 s to go up at 128 kbit/s, at 500 ms a session's second; the 8 s are 1 s here
+    await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+    await idleAtOnce(k);
+    assert.deepEqual([k.server.connections().length, await silences(k)], [1, []]);
+  } finally {
+    await k.done();
+  }
+});

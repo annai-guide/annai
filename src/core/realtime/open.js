@@ -17,11 +17,11 @@ import { thrownWords } from '../errors.js';
  * @typedef {import('../llm/contract.js').LiveEvent} LiveEvent @typedef {import('../llm/contract.js').ErrorKind} ErrorKind
  * @typedef {import('../llm/contract.js').LiveSetup} LiveSetup
  * @typedef {Omit<LiveDriver, 'close'> & { closed: Promise<{ code: number, reason: string, kind: ErrorKind | null }>, on(fn: (e: LiveEvent) => void): () => void,
- *   close(why?: string): void, bytes: { in: number, out: number }, tunables: Record<string, any>,
+ *   close(why?: string): void, hush(): void, bytes: { in: number, out: number }, tunables: Record<string, any>,
  *   audioIn: LiveSetup['audioIn'], audioOut: LiveSetup['audioOut'], heardLive: boolean, made: boolean, readonly behind: boolean }} LiveSession
  *   closed: kind null when annai closed it once ready ('cancelled' before), but 'type-missing' when annai closed it because its protocol went out of use (its
  *   plugin stopped, or another plugin took its type name); tunables: what it opened with; audioIn, audioOut: 16-bit PCM at their rates;
- *   behind: nothing has come back yet that must, or what has gone out may still be on its way up;
+ *   behind: an edge of theirs has no answer yet, or what has gone out may still be on its way up, so no answer to it can be expected; hush: a tap stopped her, so nothing of hers is owed until the next input;
  *   heardLive: its tunable heardLive, its transcript of the user streaming in while they speak; made: its type says when each of her turns is all made
  */
 
@@ -30,11 +30,15 @@ export const READY_MS = 15_000;
 /** How many times a protocol may open again before the session is ready, a field refused each time (Gemini's language hints, then its proactive audio). */
 export const MAX_REOPENS = 2;
 /**
- * How long a session may give nothing at all back, in seconds, once the user begins to speak, or stops and their sound is up. Real Gemini 3.8 Live, 2026-12-23: a start is answered in 0.03 to 0.9 s, on a link of 70 kbit/s and
+ * How long a session may give nothing at all back, in seconds, while an edge of theirs (their start, their end) is unanswered. Real Gemini 3.8 Live, 2026-12-23: a start is answered in 0.03 to 1.01 s, on a link of 70 kbit/s and
  * 400 ms too, as no sound goes up before it; an end in 0.2 s (the median) to 3.2 s, of 1,666 turns on a wired link, where the time a turn's sound is given (POOR_UPLINK) comes on top.
  */
 const BACK_S = 3;
-/** The same where the model has more to make: after annai's answer to a call she speaks after (4.1 s at the longest, of 1,129), and in the middle of what she says (her longest pause: 1.2 s, of 234 replies). */
+/**
+ * The same while more of hers is owed: after annai's answer to a call she speaks after (4.1 s at the longest, of 1,207 look-ups that went on), and in the middle of what she says. Longest silences inside a reply, 2026-12-23,
+ * over every record: over 5 s in 9 of 6,549 replies (on links of 70 to 300 kbit/s 1 of 253, an 8.3 s pause after "Let me check..."); the longest 28 s, a turn of empty lines. A pause past it ends the session, and what she
+ * was answering is asked again.
+ */
 const MORE_S = 5;
 /**
  * bit/s: the pace every link is given time for, however fast the session opened, as a link can turn slow in the middle of one: what many travel plans are held to once the day's fast data is used up. Speech is about 366 kbit/s
@@ -149,10 +153,14 @@ export function openLive(c) {
   let done = false;
   /** The wait for anything at all to come back (expect). @type {any} */
   let back = null;
-  let pace = 0; // ms a byte is given to go up: as this session's opening went (its handshakes and its setup), between POOR_UPLINK and SLOW_UPLINK
+  let pace = 0; // ms a byte is given to go up: as this session's setup went (its socket open, so no handshake is counted), between POOR_UPLINK and SLOW_UPLINK
   let upBy = 0; // when all that has gone out is up, at that pace
-  let turn = ''; // the user's: 'start' as it goes on, 'end' until something comes after it
-  let echoes = false; // something has come while they spoke: only then is their start expected to bring anything
+  // What the session still owes: an answer to each edge of theirs, and more of hers.
+  let turn = ''; // theirs: 'start' as it goes on, 'end' once over
+  let edges = 0; // edges gone out and not answered: an end, and a start where the provider answers one (its type's echoes)
+  let mark = 0; // upBy as their turn ended
+  let more = ''; // hers still to come: 'first', after annai's answer to a call she speaks after; 'rest', once her sound has begun
+  let hushed = false; // a tap stopped her: nothing of hers is owed until the next input
   /** @type {LiveDriver | null} */
   let driver = null;
   /** @type {any} */
@@ -168,6 +176,7 @@ export function openLive(c) {
   const finish = (code, reason, kind) => {
     if (done) return;
     done = true;
+    clearTimeout(back);
     log('closed', { ms: now() - started, code, kind, why: asked || reason, bytesIn: bytes.in, bytesOut: bytes.out, turns, cost });
     settle({ code, reason: blank(reason), kind });
   };
@@ -189,19 +198,38 @@ export function openLive(c) {
         console.warn(/* en */ 'a live session listener failed', err);
       }
     }
-    if (e?.type === 'audio') expect(MORE_S); // the rest of her turn, or its end
+    // Her sound owes the rest of it where the type says when it is all made (made): a provider that doesn't may be quiet until it has played. Her words or a call end the wait for what she says after a call; all made, her
+    // turn's end or a call end the wait for the rest. The calling turn's own end, which comes after annai's answer, ends neither.
+    if (e?.type === 'audio') {
+      if (type.made === true && !hushed) {
+        more = 'rest';
+        expect();
+      } else spare();
+    } else if (e?.type === 'tool' || (more === 'first' ? e?.type === 'said' : e?.type === 'made' || e?.type === 'turn')) spare();
   };
   /**
-   * Something must come back from here on, whatever it is, within this long past what is still going up (a turn's sound, for seconds past its end on a slow link). A link that dies (a tunnel, a lift, Wi-Fi left behind) tells the page
-   * nothing: its socket stays open, and no close comes. So the session ends here as at a drop, and its holder connects again. What goes out meanwhile doesn't start the wait again. @param {number} seconds
+   * While something is owed, something must come back, whatever it is, within BACK_S or MORE_S past what is still going up (a turn's sound, for seconds past its end on a slow link). A link that dies (a tunnel, a lift,
+   * Wi-Fi left behind) tells the page nothing: its socket stays open, and no close comes. So the session ends here as at a drop, and its holder connects again. Each message that comes starts the wait again, for what is
+   * still owed; what goes out starts it only where none runs, so asking again never puts it off.
    */
-  const expect = (seconds) => {
-    back ??= setTimeout(() => {
-      if (asked) return;
-      letGo();
-      ws.close(1000);
-      finish(1006, /* en */ 'nothing came back', 'network');
-    }, seconds * secondMs + Math.max(0, upBy - now()));
+  const expect = () => {
+    if (edges || more) {
+      back ??= setTimeout(() => {
+        if (asked) return;
+        letGo();
+        ws.close(1000);
+        finish(1006, /* en */ 'nothing came back', 'network');
+      }, (edges ? BACK_S : MORE_S) * secondMs + Math.max(0, upBy - now()));
+    }
+  };
+  const unexpect = () => {
+    clearTimeout(back);
+    back = null;
+  };
+  /** Nothing of hers is owed now: a wait for it alone ends. */
+  const spare = () => {
+    more = '';
+    if (!edges) unexpect();
   };
   log('open');
   /** @type {(e: ProviderError) => void} */
@@ -225,6 +253,7 @@ export function openLive(c) {
         return down(new ProviderError('unreachable', /* en */ `annai couldn't open a live session with ${host} (${/** @type {any} */ (e)?.name ?? 'error'}).`), 1006, '');
       }
       const s = ws;
+      let openedAt = started;
       s.binaryType = 'arraybuffer';
       const timer = setTimeout(() => { st.late = true; s.close(1000); }, readyMs);
       const broke = (/** @type {string} */ what, /** @type {unknown} */ e) => {
@@ -237,6 +266,7 @@ export function openLive(c) {
       };
       s.addEventListener('open', () => {
         st.opened = true;
+        openedAt = now();
         if (asked) return s.close(1000);
         const io = {
           send: (/** @type {string | Uint8Array} */ d) => {
@@ -256,7 +286,7 @@ export function openLive(c) {
           st.up = true;
           worked('ready', undefined);
           clearTimeout(timer);
-          pace = Math.min(8000 / SLOW_UPLINK, Math.max(8000 / POOR_UPLINK, (now() - started) / (bytes.out || 1))) * secondMs / 1000;
+          pace = Math.min(8000 / SLOW_UPLINK, Math.max(8000 / POOR_UPLINK, (now() - openedAt) / (bytes.out || 1))) * secondMs / 1000;
           // The phone's sound by name: output() grows (its context's state), and must never take this line's own fields.
           const o = c.output;
           log('ready', { ms: now() - started, ...(o ? { sampleRate: o.sampleRate, baseLatency: o.baseLatency, outputLatency: o.outputLatency } : {}) });
@@ -267,18 +297,15 @@ export function openLive(c) {
       s.addEventListener('message', (/** @type {MessageEvent} */ e) => {
         const d = typeof e.data === 'string' ? e.data : new Uint8Array(e.data);
         bytes.in += size(d);
-        clearTimeout(back);
-        back = null;
-        if (turn === 'start') echoes = true;
-        else if (turn) { // what comes after their end says that their sound is up
-          turn = '';
-          upBy = 0;
-        }
+        unexpect();
+        // One message answers one edge, the oldest first: a turn sent in one go has its start answered behind its end. Once the end is answered their sound is up; what went after it (a photo, a line) is still given its time.
+        if (edges && !--edges && turn === 'end') upBy = Math.min(upBy, now() + upBy - mark);
         try {
           if (handler) worked('message', handler(d));
         } catch (err) {
           bug('message', err);
         }
+        expect();
       });
       s.addEventListener('close', (/** @type {CloseEvent} */ e) => {
         clearTimeout(timer);
@@ -337,16 +364,32 @@ export function openLive(c) {
       listeners.add(fn);
       return () => { listeners.delete(fn); };
     },
-    ...Object.fromEntries(['audio', 'text', 'image', 'cancel', 'cut'].map((m) => [m, (/** @type {any[]} */ ...a) => call(m, a)])),
-    get behind() { return back !== null || now() < upBy; },
+    ...Object.fromEntries(['audio', 'image', 'cancel', 'cut'].map((m) => [m, (/** @type {any[]} */ ...a) => call(m, a)])),
+    get behind() { return edges > 0 || now() < upBy; }, // not what is owed of hers: that says nothing of what has arrived
+    text(t, o) {
+      hushed = false;
+      call('text', [t, o]);
+    },
     activity(edge, o) {
       turn = edge;
+      if (edge === 'start') { // their words cut her: nothing of hers is owed past them
+        hushed = false;
+        spare();
+      }
       call('activity', [edge, o]);
-      if (edge === 'end' || echoes) expect(BACK_S);
+      if (edge === 'end') mark = upBy;
+      if (edge === 'end' || type.echoes === true) edges++;
+      expect();
     },
     answer(id, name, result, o) {
       call('answer', [id, name, result, o]);
-      if (!o?.silent) expect(MORE_S);
+      if (o?.silent || hushed) return;
+      more = 'first';
+      expect();
+    },
+    hush() {
+      hushed = true;
+      spare();
     },
     close(why = 'closed') {
       if (done || asked) return;

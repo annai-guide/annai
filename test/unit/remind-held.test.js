@@ -3004,7 +3004,7 @@ test('Koe live: a second line typed while her answer to the first is on its way,
 // The user's spoken turn under the rule (late-call-next's call 5): they speak over her while a call of her reply is on its way, it comes after their turn ended, and
 // the link dies. Their end marked her cut turn, so that call is no answer to their turn: not `already_told` alone ("calls came", which on main asked her again,
 // "answer them aloud", into the dead link, and dropped the session 8 s later for Koe's next model to answer), nor a card shown (#tool, which on main ended the wait
-// at once). At 8 s the turn is taken as let go, as one with nothing back, and no new connection comes for one such turn (the next test: at the second the watchdog resumes on one). On a healthy link her answer to
+// at once). At 8 s the turn is taken as let go, as one with nothing back, and no new connection comes for one such turn (the next test: a second one that gets nothing at all back is a dead link's sign, and a new session hears it). On a healthy link her answer to
 // their words comes on the connection either way.
 for (const [what, tool] of /** @type {[string, any][]} */ ([['a call alone (already_told)', { name: 'already_told', args: {} }], ['a card', CARD]])) {
   test(`Koe live: the user speaks over Koe while ${what} of her reply is on its way, which comes after their turn ended, the link dead from then on: it is no answer to their turn, which is taken as let go at 8 s with no new connection yet, and nothing is asked aloud`, async () => {

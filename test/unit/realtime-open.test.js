@@ -584,9 +584,10 @@ test('a live session of a provider marked free tier costs nothing, turn by turn 
   assert.equal(all.filter((/** @type {any} */ e) => e.type === 'live.session').at(-1).data.cost, 0);
 });
 
-/** A protocol that sends what it is given, a byte a character: a setup of 10,000, `n` for a sound, one for the rest. An echo is a message it passes over, as Gemini's `voiceActivity` is. */
+/** A protocol that sends what it is given, a byte a character: a setup of 10,000, `n` for a sound, one for the rest. An echo is a message it passes over, as Gemini's `voiceActivity` and empty messages are. */
 const SPEAKS = {
   ...ECHO,
+  made: true,
   attach(/** @type {any} */ sock, /** @type {any} */ { emit }) {
     sock.send('s'.repeat(10_000));
     let ready = () => {};
@@ -599,11 +600,19 @@ const SPEAKS = {
     return { ready: p, audio: (/** @type {Uint8Array} */ b) => sock.send(b), activity: () => sock.send('a'), text: () => sock.send('t'), image: () => sock.send('i'), answer: () => sock.send('r'), close: () => sock.send('c') };
   },
 };
-/** A session on the test's clock, its opening having taken openMs. @param {any} t @param {number} [openMs] */
-async function speaks(t, openMs = 100) {
+/** A session on the test's clock: its socket opens after handshakeMs, and its setup then takes openMs. @param {any} t @param {number} [openMs] @param {{ type?: any, handshakeMs?: number }} [how] */
+async function speaks(t, openMs = 100, { type = SPEAKS, handshakeMs = 0 } = {}) {
   useClock(t);
   FakeSocket.made = [];
-  const o = open({ type: SPEAKS });
+  const o = open({
+    type,
+    socket: (/** @type {string} */ url, /** @type {string[]} */ protocols) => {
+      const w = new FakeSocket(url, protocols, { opens: false });
+      setTimeout(() => w.emit('open', {}), handshakeMs);
+      return w;
+    },
+  });
+  await sleep(handshakeMs + 1); // open
   await sleep(openMs);
   o.ws().receive({ ready: true });
   await o.session.ready;
@@ -641,19 +650,51 @@ test('anything at all is a sign the link is alive, a message the protocol passes
   assert.equal(s.ended(), null);
 });
 
-test('the start of their words is waited on only in a session that has answered one: then a link that died before it is found while they speak', async (t) => {
-  const s = await speaks(t);
-  s.session.activity('start');
-  await sleep(10_000); // it has never answered a start: it may be a provider that doesn't
-  assert.equal(s.ended(), null);
-  s.echo();
-  s.session.activity('end');
-  s.echo();
-  await sleep(10_000);
+/** A provider that answers the start of their words, as Gemini does. */
+const ANSWERS_STARTS = { ...SPEAKS, echoes: true };
+
+test("the start of their words is waited on where the protocol says its provider answers it (echoes), from a session's first words: a link that died before them is found while they speak", async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
   const from = Date.now();
   s.session.activity('start');
   await s.session.closed;
   assert.equal(Math.round(Date.now() - from), 3000);
+});
+
+test("a provider that answers no start is never cut while they speak, whatever came from it while they spoke before: the end of her last turn, or her answer only after their words", async (t) => {
+  const s = await speaks(t);
+  s.session.activity('start');
+  s.echo(); // a late message of her last turn, while they speak
+  s.session.activity('end');
+  s.echo();
+  await sleep(10_000);
+  s.session.activity('start');
+  await sleep(30_000);
+  assert.equal(s.ended(), null);
+});
+
+test('a turn sent in one go (again, on a new session): the answer to its start comes behind the end of it, and the wait for the end runs on, with the time its sound needs', async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  s.session.activity('start');
+  s.session.audio(new Uint8Array(80_000)); // 5 s at 128 kbit/s
+  s.session.activity('end');
+  s.echo(); // of the start
+  assert.equal(s.session.behind, true);
+  const from = Date.now();
+  await s.session.closed;
+  assert.equal(Math.round((Date.now() - from) / 100), 80, `${Date.now() - from} ms`);
+});
+
+test('a turn sent in one go and answered twice, start and end, waits for nothing', async (t) => {
+  const s = await speaks(t, 100, { type: ANSWERS_STARTS });
+  s.session.activity('start');
+  s.session.audio(new Uint8Array(80_000));
+  s.session.activity('end');
+  s.echo();
+  s.echo();
+  assert.equal(s.session.behind, false);
+  await sleep(60_000);
+  assert.equal(s.ended(), null);
 });
 
 test('what goes out meanwhile starts no new wait: they say it again after 2 s, and the session ends 3 s after they first stopped', async (t) => {
@@ -669,7 +710,7 @@ test('what goes out meanwhile starts no new wait: they say it again after 2 s, a
 });
 
 // The setup's 10,000 bytes took 1 s: 10 bytes a ms. A 3 s turn of 120,000 is up 12 s after its first byte. At 128 kbit/s, 16 bytes a ms, 7.5 s after it.
-for (const [what, openMs, over] of /** @type {[string, number, number][]} */ ([['at the pace the session opened at', 1000, 9000], ['at 128 kbit/s where it opened faster', 100, 4500]])) test(`a slow link is given the time their sound needs, ${what}`, async (t) => {
+for (const [what, openMs, over] of /** @type {[string, number, number][]} */ ([['at the pace its setup went at', 1000, 9000], ['at 128 kbit/s where it went faster', 100, 4500]])) test(`a slow link is given the time their sound needs, ${what}`, async (t) => {
   const s = await speaks(t, openMs);
   s.session.activity('start');
   for (let i = 0; i < 30; i++) {
@@ -684,7 +725,16 @@ for (const [what, openMs, over] of /** @type {[string, number, number][]} */ ([[
   assert.ok(late >= 0 && late < 5, `${late} ms`); // the few bytes of the edges
 });
 
-test('a link is never taken for slower than the slowest annai allows for (70 kbit/s): an opening that hung for 10 s holds no wait for minutes', async (t) => {
+test("a distant provider is no slow link: what the socket's handshakes took is not counted in the pace, only the setup", async (t) => {
+  const s = await speaks(t, 100, { handshakeMs: 2200 });
+  s.session.audio(new Uint8Array(70_000)); // 4.4 s at 128 kbit/s; 8 s at 70 kbit/s
+  await sleep(4300);
+  assert.equal(s.session.behind, true);
+  await sleep(200);
+  assert.equal(s.session.behind, false);
+});
+
+test('a link is never taken for slower than the slowest annai allows for (70 kbit/s): a setup that took 10 s holds no wait for minutes', async (t) => {
   const s = await speaks(t, 10_000);
   s.session.audio(new Uint8Array(70_000)); // 8 s at 70 kbit/s
   await sleep(7990);
@@ -693,18 +743,73 @@ test('a link is never taken for slower than the slowest annai allows for (70 kbi
   assert.equal(s.session.behind, false);
 });
 
-test('her answer to a call\'s result, and the rest of what she is saying, are waited for 5 s; a call answered silently, and a turn all made, wait for nothing', async (t) => {
-  for (const [what, act, ms] of /** @type {[string, (s: any) => void, number | null][]} */ ([
-    ['a look-up answered', (s) => s.session.answer('1', 'read', 'x', {}), 5000],
+const sound = { type: 'audio', data: { length: 4 } };
+/** @param {any} s */
+const looked = (s) => s.session.answer('1', 'read', 'x', {});
+test('her answer to a call\'s result, and the rest of what she is saying, are waited for 5 s past the last message that came, whatever it was; a call answered silently, and a turn all made, wait for nothing', async (t) => {
+  for (const [what, act, ms] of /** @type {[string, (s: any) => void | Promise<void>, number | null][]} */ ([
+    ['a look-up answered', looked, 5000],
     ['a call answered silently', (s) => s.session.answer('1', 'tell_kokoro', 'x', { silent: true }), null],
-    ['her sound stops in the middle', (s) => s.ws().receive({ type: 'audio', data: { length: 4 } }), 5000],
-    ['her sound, and all of it is made', (s) => { s.ws().receive({ type: 'audio', data: { length: 4 } }); s.ws().receive({ type: 'made' }); }, null],
+    ['her sound stops in the middle', (s) => s.ws().receive(sound), 5000],
+    ['her sound, then a message of nothing, as Gemini sends after each piece of it', async (s) => { s.ws().receive(sound); await sleep(1000); s.echo(); }, 6000],
+    ['her words as they come, one message after another', async (s) => { s.ws().receive(sound); await sleep(4000); s.ws().receive({ type: 'said', text: 'and', final: false }); await sleep(4000); s.echo(); }, 13_000],
+    ['her sound, and all of it is made', (s) => { s.ws().receive(sound); s.ws().receive({ type: 'made' }); }, null],
+    ['her sound, and her turn over', (s) => { s.ws().receive(sound); s.ws().receive({ type: 'turn', end: 'interrupted' }); }, null],
+    ['her sound, and then a call', (s) => { s.ws().receive(sound); s.ws().receive({ type: 'tool', id: '1', name: 'read', input: {} }); }, null],
+    ['a look-up answered, then the calling turn\'s own end: all made and its turn over', async (s) => { looked(s); s.ws().receive({ type: 'made' }); await sleep(1000); s.ws().receive({ type: 'turn', end: 'complete' }); s.echo(); }, 6000],
+    ['a look-up answered, then her words for it', (s) => { looked(s); s.ws().receive({ type: 'said', text: 'Two.', final: true }); }, null],
+    ['a look-up answered, then another call', (s) => { looked(s); s.ws().receive({ type: 'tool', id: '2', name: 'show', input: {} }); }, null],
+    ['a look-up answered, then her sound, all made', (s) => { looked(s); s.ws().receive(sound); s.ws().receive({ type: 'made' }); }, null],
+    ['their next words, which cut her', async (s) => { s.ws().receive(sound); await sleep(1000); s.session.activity('start'); }, null],
+    ['a tap stopped her', async (s) => { s.ws().receive(sound); await sleep(1000); s.session.hush(); }, null],
+    ['a tap, then annai answers the call', (s) => { s.session.hush(); looked(s); }, null],
+    ['a tap, then her sound comes all the same', (s) => { s.session.hush(); s.ws().receive(sound); s.echo(); }, null],
+    ['a tap, then annai\'s text, and her sound', (s) => { s.session.hush(); s.session.text('Hello.'); s.ws().receive(sound); }, 5000],
+    ['a tap, then their words, and her sound', (s) => { s.session.hush(); s.session.activity('start'); s.session.activity('end'); s.echo(); s.ws().receive(sound); }, 5000],
   ])) await t.test(what, async (tt) => {
     const s = await speaks(tt);
-    act(s);
+    await act(s);
     await sleep(20_000);
     assert.equal(s.ended()?.ms ?? null, ms);
   });
+});
+
+test('a provider that never says a turn is all made (no `made`) may send all of her sound and then be quiet while it plays: that is no dead link', async (t) => {
+  const s = await speaks(t, 100, { type: { ...SPEAKS, made: undefined } });
+  s.ws().receive(sound);
+  await sleep(60_000);
+  looked(s);
+  s.ws().receive(sound);
+  await sleep(60_000);
+  assert.equal(s.ended(), null);
+});
+
+/** A protocol whose one message holds her last sound and the end of her turn. */
+const TOGETHER = {
+  ...SPEAKS,
+  attach(/** @type {any} */ sock, /** @type {any} */ c) {
+    const driver = SPEAKS.attach(sock, { ...c, emit: (/** @type {any} */ e) => { c.emit(e); if (e.type === 'audio') c.emit({ type: 'made' }); } });
+    return driver;
+  },
+};
+test('her last sound and the end of it in one message: nothing is waited for after it', async (t) => {
+  const s = await speaks(t, 100, { type: TOGETHER });
+  s.ws().receive(sound);
+  await sleep(60_000);
+  assert.equal(s.ended(), null);
+});
+
+test('a photo sent after their words is given its time to go up, when the answer to their words comes before it is up', async (t) => {
+  const s = await speaks(t);
+  s.session.activity('start');
+  s.session.activity('end');
+  s.session.audio(new Uint8Array(160_000)); // 10 s at 128 kbit/s, as a photo's bytes
+  s.session.text('What is this?');
+  s.echo(); // of the end
+  await sleep(9900);
+  assert.equal(s.session.behind, true);
+  await sleep(200);
+  assert.equal(s.session.behind, false);
 });
 
 test('the answer to the start of their words says nothing of the sound that goes up behind it: that is still given its time', async (t) => {

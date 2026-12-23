@@ -7,7 +7,8 @@ import { createHash } from 'node:crypto';
  * The `gemini` flavour answers as Gemini Live was measured to on 2026-10-19 (gemini-3.8-live): its JSON in
  * binary frames; setupComplete after a valid setup; a wrong key closed with 1007 "API key not valid", an
  * unknown model with 1008, and `proactivity` on v1beta with 1007 "Unknown name"; each turn's audio in a burst, its transcripts beside it, and turnComplete, with the
- * turn's usage, only when playing it in real time would end; a `voiceActivity` for each activityStart and activityEnd, at once; `interrupted` when an activityStart or a
+ * turn's usage, only when playing it in real time would end; a `voiceActivity` for each activityStart and activityEnd, at once; empty messages before a turn's sound, after each piece of it and after a call's answer, and the
+ * end of a turn that spoke and called after that answer (2026-12-23); `interrupted` when an activityStart or a
  * clientContent comes before that, and then the cut turn's turnComplete. Every input that makes a turn gets a whole
  * answer of its own, one after another, as real Gemini Live gave them (2026-11-11): a text turn that comes before the
  * answer to the user's turn has begun is answered first, then that one; an activityStart drops the answers not begun.
@@ -153,7 +154,7 @@ export async function startRealtimeServer(o) {
     res.writeHead(426, { 'content-type': 'text/plain' });
     res.end('This is a WebSocket server.');
   });
-  /** What a new connection meets (goDead). @type {'works' | 'refused' | 'dies'} */
+  /** What a new connection meets (goDead). @type {'works' | 'refused' | 'dies' | 'dies-at-start'} */
   let next = 'works';
   server.on('upgrade', (req, socket) => {
     if (next === 'refused') return void socket.destroy();
@@ -177,7 +178,7 @@ export async function startRealtimeServer(o) {
     open.add(conn);
     socket.on('close', () => open.delete(conn));
     socket.on('error', () => {});
-    const c = { conn, received, turns, turnAt, counter, early, key, given, models, closeWith, pace, chunkBytes, url, version: version ?? '', noLanguageCodes: Boolean(o.noLanguageCodes), noProactivity: Boolean(o.noProactivity), noLanguages: o.noLanguages ?? false, onText: o.onText, dies: next === 'dies', hold: o.holdSetup?.(connections.length - 1) };
+    const c = { conn, received, turns, turnAt, counter, early, key, given, models, closeWith, pace, chunkBytes, url, version: version ?? '', noLanguageCodes: Boolean(o.noLanguageCodes), noProactivity: Boolean(o.noProactivity), noLanguages: o.noLanguages ?? false, onText: o.onText, dies: next === 'dies', diesAtStart: next === 'dies-at-start', hold: o.holdSetup?.(connections.length - 1) };
     const session = isOpenai ? openaiSession(c) : geminiSession(c);
     sessions.set(conn, session);
     /** @type {Buffer} */
@@ -238,7 +239,7 @@ export async function startRealtimeServer(o) {
     close(code, reason) {
       for (const x of [...open]) x.close(code, reason);
     },
-    /** Every link there is dies with its socket up, as in a tunnel or with Wi-Fi left behind: nothing passes either way from now on, and no close comes. A new connection works, is refused (no network at all), or dies as soon as it is set up. @param {'works' | 'refused' | 'dies'} [then] */
+    /** Every link there is dies with its socket up, as in a tunnel or with Wi-Fi left behind: nothing passes either way from now on, and no close comes. A new connection works, is refused (no network at all), dies as soon as it is set up, or once it has answered the start of their words. @param {'works' | 'refused' | 'dies' | 'dies-at-start'} [then] */
     goDead(then = 'works') {
       next = then;
       for (const x of [...open]) x.dead = true;
@@ -261,12 +262,12 @@ export async function startRealtimeServer(o) {
 
 /**
  * @typedef {{ conn: ReturnType<typeof link>, received: any[], turns: Turn[], turnAt: () => Turn | undefined, counter: { next: number, calls: number, ids: number, ended: number }, early: Set<Turn>,
- *   key?: string, given: string | null, models?: string[], closeWith?: { code: number, reason: string }, pace: number, chunkBytes: number, url: URL, version: string, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn }, dies?: boolean, hold?: Promise<unknown> }} Ctx
+ *   key?: string, given: string | null, models?: string[], closeWith?: { code: number, reason: string }, pace: number, chunkBytes: number, url: URL, version: string, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn }, dies?: boolean, diesAtStart?: boolean, hold?: Promise<unknown> }} Ctx
  */
 
 /** Gemini Live, as measured. @param {Ctx} c @returns {{ handle(m: any): void, stop(): void, goOn(turn: Turn): void }} */
 function geminiSession(c) {
-  const { conn, turns, turnAt, counter, early, key, models, closeWith, pace, chunkBytes, url, version, noLanguageCodes, noProactivity, onText, dies, hold } = c;
+  const { conn, turns, turnAt, counter, early, key, models, closeWith, pace, chunkBytes, url, version, noLanguageCodes, noProactivity, onText, dies, diesAtStart, hold } = c;
   const send = conn.send;
   let ready = false;
   let setting = false; // its setup taken, its setupComplete held (holdSetup)
@@ -280,9 +281,12 @@ function geminiSession(c) {
   let waiting = [];
   /** A turn whose turnComplete is still to come (endAt) or never will (noEnd): a text turn meeting it gets interrupted, then turnComplete 20 ms later (done: that one's). @type {{ timer: NodeJS.Timeout | null, done: () => void } | null} */
   let open = null;
+  /** The end of a turn that spoke and called, at pace 0: after the call's answer. @type {(() => void) | null} */
+  let answered = null;
   const stopTurn = () => {
     for (const t of playing?.timers ?? []) clearTimeout(t);
     playing = null;
+    answered = null;
   };
   /** The next answer owed begins, once the one before has ended. */
   const pump = () => {
@@ -321,9 +325,11 @@ function geminiSession(c) {
         if (wordsFirst) wordsOut();
         if (part.length) send({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: Buffer.from(part).toString('base64') } }] } } });
         if (!wordsFirst) wordsOut();
+        if (part.length) send({ serverContent: {} });
       }
     };
     const split = turn.gap ? Math.min(pieces, Math.floor(turn.gap.at / chunkBytes) + 1) : pieces;
+    if (audio.length) send({ serverContent: {} });
     burst(0, split);
     if (turn.gap) {
       const { ms: gapMs } = turn.gap;
@@ -365,8 +371,11 @@ function geminiSession(c) {
     if (turn.endAt !== undefined) {
       playing = null;
       open = { timer: setTimeout(() => done(), Math.max(0, turn.endAt - since)), done: () => done(true) }; // nothing it does cuts this one but a text turn
-    } else if (ms <= 0) done();
-    else playing = { turn, begun: true, timers: [setTimeout(done, ms), ...late] };
+    } else if (ms > 0) playing = { turn, begun: true, timers: [setTimeout(done, ms), ...late] };
+    else if (turn.tool && turn.audio?.length) {
+      playing = { turn, begun: true, timers: late };
+      answered = () => done();
+    } else done();
   };
   /**
    * Something the user did while a turn plays cuts it off; the cut turn still ends, with its usage, as Gemini's do. The user speaking again
@@ -417,6 +426,13 @@ function geminiSession(c) {
       const input = m?.realtimeInput;
       // Its echo of the turn's edges: 30 to 70 ms after activityStart on real Gemini, ahead of the sound that follows it (2026-12-23).
       if (input?.activityStart || input?.activityEnd) send({ voiceActivity: { voiceActivityType: input.activityStart ? 'ACTIVITY_START' : 'ACTIVITY_END' } });
+      if (input?.activityStart && diesAtStart) conn.dead = true;
+      if (m?.toolResponse) {
+        send({ serverContent: {} });
+        const end = answered;
+        answered = null;
+        end?.();
+      }
       const coming = turnAt();
       if (input?.activityStart && coming?.heardFirst && coming.heard && !early.has(coming)) {
         early.add(coming);
