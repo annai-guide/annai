@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { readFile, writeFile } from 'node:fs/promises';
-import { openApp, waitForServiceWorker, addProvider, pickProvider, savedBy, leaveSaved, startModelServer, anthropicToolReply, fakeMicrophone, filterTrace, happeningTrip, userLines, startTrip, atConversation, openTalk } from './helpers.js';
+import { openApp, waitForServiceWorker, addProvider, pickProvider, savedBy, leaveSaved, startModelServer, anthropicToolReply, fakeMicrophone, filterTrace, happeningTrip, userLines, startTrip, atConversation, openTalk, writeEvent } from './helpers.js';
 import { startRealtimeServer } from '../fakes/realtime-server.js';
 
 // Koe live (the Koe and Kokoro plan, K5): Gemini Live as Koe, against the stand-in realtime server, with a
@@ -500,4 +500,23 @@ test("a live question's words heard late (written after it) don't end it; a tap 
     await s.stop();
     await kokoro.stop();
   }
+});
+
+// A question annai shows for Kokoro has no call and no liveAt: the screen takes its entry's own time, so the words that had annai show it, begun before it and
+// written after it, leave its buttons, and the words begun after it end them.
+test('a question annai shows for Kokoro keeps its buttons through words begun before it was shown; words begun after it end them', async ({ page }) => {
+  await openApp(page, '#/trips');
+  const trip = await startTrip(page, 'Sample trip');
+  await writeEvent(page, trip, { type: 'out.ask', data: { id: 'p1', question: 'Fill up here?', options: ['Yes', 'No'] } });
+  await writeEvent(page, trip, { type: 'heard', data: { id: 'h1', source: 'live', text: 'Wait, what?', at: Date.now() - 60_000 } });
+  await page.goto('/#/talk');
+  await atConversation(page);
+  await expect(page.locator('.convo .you.heard p')).toHaveText(['Wait, what?']);
+  await expect(buttons(page)).toHaveText(['Yes', 'No']);
+  await expect(buttons(page).first()).toBeEnabled();
+  await writeEvent(page, trip, { type: 'heard', data: { id: 'h2', source: 'live', text: 'Yes, please.', at: Date.now() + 60_000 } });
+  await page.reload();
+  await atConversation(page);
+  await expect(page.locator('.convo .you.heard p')).toHaveText(['Wait, what?', 'Yes, please.']);
+  await expect(buttons(page).first()).toBeDisabled();
 });
