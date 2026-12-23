@@ -9,7 +9,7 @@ import { selfTools } from '../../src/core/agent/self-tools.js';
 
 /**
  * A made-up talk: each row is a wake and its lines, "user: …" (typed), "said: …" (heard), "aside: …" (heard, unanswered), "her: …", "card: …" (a card she
- * showed) or "tool: …" (a file she read); "annai: …" first makes the wake annai's own. The question recall is called for comes at the end (null: none).
+ * showed: its title, or the whole card as JSON) or "tool: …" (a file she read); "annai: …" first makes the wake annai's own. The question recall is called for comes at the end (null: none).
  * @param {string[][]} rows @param {string | null} [question]
  */
 async function talk(rows, question = 'What did I say about that?') {
@@ -31,7 +31,7 @@ async function talk(rows, question = 'What did I say about that?') {
       else if (who === 'said') seqs.push(await add('heard', { id: `s-${n}`, wake, ms: 900, source: 'live', text }));
       else if (who === 'aside') seqs.push(await add('heard', { id: `s-${n}`, wake, ms: 900, source: 'live', dismissed: true, text }));
       else if (who === 'her') seqs.push(await add('out.speak', { id: `o-${n}`, wake }, [['text', text]]));
-      else if (who === 'card') seqs.push(await add('out.show', { id: `o-${n}`, wake, card: { title: text } }));
+      else if (who === 'card') seqs.push(await add('out.show', { id: `o-${n}`, wake, card: text.startsWith('{') ? JSON.parse(text) : { title: text } }));
       else {
         await add('tool.call', { id: `c-${n}`, name: 'read', wake, input: { path: `/trip/notes/${n}.md` } });
         seqs.push(await add('tool.result', { id: `c-${n}`, name: 'read', wake, ok: true }, [['content', text]]));
@@ -392,4 +392,58 @@ test('only the best twenty places come with the turns beside them: the best by s
   assert.equal(all.length, 30);
   assert.match(all[0], /The lodge is booked\./);
   assert.deepEqual(all.map((p) => /Are we there yet/.test(p)), all.map((_, n) => n < 20));
+});
+
+// A card's place, buttons and booking were on it, though its title and text say none of them (of 165 cards in kept test talks 111 have a place, 41 buttons).
+const PARKING = 'card: {"title":"Tonight","text":"Closest public parking.","place":{"name":"Cannery Row Garage","address":"601 Foam St, Monterey, CA 93940","lat":36.6149,"lng":-121.8995}}';
+
+test("a card's place is found by its name and its address, which stand in no title or text, and is shown with them", async () => {
+  const { recall } = await talk([['user: Where do we park?', PARKING], ...chatter(3), ['user: And the pier?', 'card: {"place":{"name":"Old Fisherman\'s Wharf"}}']]);
+  for (const q of ['cannery row garage', 'foam st', '93940']) assert.match(await recall(q), /Shiori showed: Tonight — Closest public parking\. — Cannery Row Garage — 601 Foam St, Monterey, CA 93940\n/, q);
+  assert.match(await recall('wharf'), /Shiori showed: Old Fisherman's Wharf$/m);
+});
+
+test("the line of a card of annai's own holds no word or number of ours: no field's name is found on it, no number in its coordinates", async () => {
+  const { recall } = await talk([['user: Where do we park?', PARKING], ...chatter(3)]);
+  for (const q of ['name', 'address', 'place', '36', '121', '8995']) assert.match(await recall(q), /^Nothing found/, q);
+});
+
+test("a card's place in Japanese or Chinese is found by its name and its address", async () => {
+  const { recall } = await talk([['user: Where next?', 'card: {"title":"明日の昼","place":{"name":"二条城","address":"京都市中京区二条通堀川西入"}}'], ...chatter(3), ['user: And after?', 'card: {"title":"午后","place":{"name":"西湖断桥","address":"杭州市西湖区北山路"}}']]);
+  for (const q of ['二条城', '中京区']) assert.match(await recall(q), /Shiori showed: 明日の昼 — 二条城 — 京都市中京区二条通堀川西入$/m, q);
+  for (const q of ['断桥', '北山路']) assert.match(await recall(q), /Shiori showed: 午后 — 西湖断桥 — 杭州市西湖区北山路$/m, q);
+});
+
+test('a card with only a booking or a photo is not an empty line: it is written as its path, and found by it', async () => {
+  const { recall } = await talk([['user: Add it.', 'card: {"booking":"/trip/bookings/whale-tour.json"}'], ...chatter(3), ['user: That one.', 'card: {"image":"/trip/photos/otter.webp"}']]);
+  assert.match(await recall('whale'), /Shiori showed: \/trip\/bookings\/whale-tour\.json\n/);
+  assert.match(await recall('otter'), /Shiori showed: \/trip\/photos\/otter\.webp$/m);
+});
+
+test("a card's buttons are found by their words, which stand in no title or text, and are shown with them: a link with its address, the choices", async () => {
+  const { recall } = await talk([['user: How do we get in?', 'card: {"title":"Monterey Bay Aquarium","links":[{"label":"Buy tickets","url":"https://example.org/tickets"}]}'], ...chatter(3),
+    ['user: Lunch?', 'card: {"title":"Near the pier","text":"Which one?","choice":["Sardine Factory","Old House"]}']]);
+  assert.match(await recall('tickets'), /Shiori showed: Monterey Bay Aquarium — Buy tickets — https:\/\/example\.org\/tickets\n/);
+  assert.match(await recall('sardine'), /Shiori showed: Near the pier — Which one\? — Sardine Factory — Old House$/m);
+});
+
+test('a card stored with no list where its buttons go, or an empty one in it, is written with what it has', async () => {
+  const { recall } = await talk([['user: And tonight?', 'card: {"title":"The lighthouse","links":{"label":"Hours"},"choice":null}', 'card: {"title":"The lighthouse at dusk","links":[null]}'], ...chatter(3)]);
+  assert.match(await recall('lighthouse'), /Shiori showed: The lighthouse\n.*Shiori showed: The lighthouse at dusk\n/);
+});
+
+test("a plugin's card with no words of these is written as what it holds, whole", async () => {
+  const { recall } = await talk([['user: The weather?', `card: ${JSON.stringify({ type: 'weather', days: ['sunny '.repeat(80), 'thunder'] })}`], ...chatter(3)]);
+  assert.match(await recall('thunder'), /Shiori showed: \{"type":"weather".*"thunder"\]\}/);
+});
+
+test('a long card is written whole: what stands past the length another reader cuts it at is found', async () => {
+  const { recall } = await talk([['user: Tell me.', `card: {"title":"Notes","text":"${'Bring layers. '.repeat(30)}The gate code is 4471."}`], ...chatter(3)]);
+  assert.match(await recall('gate code'), /The gate code is 4471\./);
+});
+
+test('a card of links alone is written whole too: a second button far along is found', async () => {
+  const links = [{ label: 'Menu', url: `https://example.org/${'a'.repeat(300)}` }, { label: 'Tasting hours', url: 'https://example.org/h' }];
+  const { recall } = await talk([['user: Send me those.', `card: ${JSON.stringify({ links })}`], ...chatter(3)]);
+  assert.match(await recall('tasting hours'), / — Tasting hours — https:\/\/example\.org\/h\n/);
 });

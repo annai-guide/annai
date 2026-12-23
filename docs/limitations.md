@@ -1521,6 +1521,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller loses something that way.
 - **Approved:** 2026-11-19, chief's decision C131 (not the user's words), accepted as recommended.
 
+### On a nearly full phone, something they sent can be sent twice
+- **Kind:** known limitation.
+- **What the traveller sees:** the phone has almost no room left. They send a line, a tap or a photo, annai says that it couldn't be kept and gives the words back in the box; they send them again, and at the next start annai sends the first copy too, so Shiori answers the same thing twice. A tap or a photo they gave up on can arrive that way later. The storage card is up by then.
+- **Why:** what they send is held in the log before anything else is written (`msg.held`, holdLine in src/core/agent/loop.js), and what says that this copy is done is a write too, which a full phone refuses. It takes a phone that fills in that very moment: the held copy takes the last room, the phone has filled up by the next opening, or a photo fills it after its words were held. Room kept aside for that one write (a file of annai's own, freed when the phone is full) would be one more part for a rare case, in which nothing is lost.
+- **Revisit when:** a traveller reports something sent twice on a phone that isn't full.
+- **Approved:** 2026-12-23, chief's decision C1105 (not the user's words), Q-GS option (a); undo: "keep room aside so that annai never sends a line twice on a full phone".
+
 ### Two typed lines refused in the same instant come back in the wrong order
 - **Kind:** known limitation.
 - **What the traveller sees:** on a phone too full to write, two lines sent within the fraction of a second it takes the phone to refuse the first both come back to the type box, the later above the earlier; so do two conversations' lines given back as one conversation is left for another. Nothing is lost, and the box can be edited.
@@ -2417,12 +2424,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** `recall` (src/core/agent/self-tools.js) shows a found place with the turn before it and the traveller's next two, each with the one turn right before it. Each more turn makes every answer longer and pushes other finds off its first page (measured on 45 minutes of test talk), and on a drive annai's own stories stand between without a limit.
 - **Revisit when:** a traveller is told that something settled is still open, or a trace shows it.
 - **Approved:** chief's decision C1079 (2026-12-22, not the user's words), Q-GK option (a); undo: "Shiori's search must show three turns beside a found place". In these wider words: chief's decision C1087 (2026-12-22, not the user's words), Q-GM option (a); undo: "Shiori's search must show two more of annai's own turns beside a found place".
-
-### Shiori's search of older talk doesn't see what stands only in a card's place or booking
-- **Kind:** deferred.
-- **What the traveller sees:** Shiori showed a card with a place on it (its name, its address) and wrote none of that in the card's title or text. Asked about it once that talk has been summarized, she may say she finds nothing, though the card is there in the conversation. A name in the card's title or text is found.
-- **Why:** `recall` (src/core/agent/self-tools.js) writes a shown card as its title and text alone. `cardText` in src/core/agent/blocks.js already writes a card for a model with its place, and a card with no words as its data; using it there makes found places longer, so it is measured with the search's own sets. Found by a review (2026-12-22): 34 of 60 cards in kept test talks have a place.
-- **Revisit when:** the next version: the change above, with its pin.
 
 ### While a language for annai's screens is still being fetched, Restart now can bring the old version back
 - **Kind:** known limitation.

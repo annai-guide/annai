@@ -3,7 +3,7 @@ import { toolList, definitions, runTool, toolSwitches, TALK, Stuck } from './too
 import { record, storedTexts, inputText } from './log.js';
 import { blobBytes } from '../reach.js';
 import { photoStub } from './compaction.js';
-import { asideLabel } from './blocks.js';
+import { asideLabel, cardText, MAX_TEXT } from './blocks.js';
 import { tracedFetch } from './net.js';
 import { newId, talks } from '../scopes.js';
 import { isTextType } from '../paths.js';
@@ -190,7 +190,13 @@ async function recall(agent, i, half = 'kokoro') {
       if (e.type === 'msg.user') out.push(`#${e.seq} user: ${t.text ?? ''}${photos}`);
       else if (e.type === 'heard') /* en */ out.push(`#${e.seq} ${t.dismissed ? (t.source === 'live' ? asideLabel(t, half).slice(1, -1) : 'someone said, not to Shiori') : 'user said'}: ${words.get(t.id) ?? t.text ?? '[audio]'}`);
       else if (e.type === 'out.speak') /* en */ out.push(`#${e.seq} Shiori said: ${t.text ?? ''}`);
-      else if (e.type === 'out.show') /* en */ out.push(`#${e.seq} Shiori showed: ${[t.card?.title, t.card?.text].filter(Boolean).join(' — ')}`);
+      else if (e.type === 'out.show') {
+        // What was on it, its place and its buttons too, in plain words: a field's name would be found on every card ("name"), and coordinates by a number ("36").
+        const { title, text, place, links, choice, booking, image } = t.card ?? {};
+        const each = (/** @type {any} */ x) => (Array.isArray(x) ? x : []); // a card stored before 2026-10-21 was not checked
+        const on = [title, text, place?.name, place?.address, ...each(links).flatMap((l) => [l?.label, l?.url]), ...each(choice), booking, image];
+        /* en */ out.push(`#${e.seq} Shiori showed: ${on.filter(Boolean).join(' — ') || cardText(t.card, MAX_TEXT)}`); // with none of these, a plugin's card: what it holds
+      }
       else if (e.type === 'out.ask') /* en */ out.push(`#${e.seq} Shiori asked: ${t.question} (${(Array.isArray(t.options) ? t.options : []).join(' / ')})`);
       else if (e.type === 'tool.call' && !QUIET.includes(t.name)) out.push(`#${e.seq} ${t.name} ${inputText(t)}`);
       else if (e.type === 'tool.result' && !QUIET.includes(t.name)) out.push(`#${e.seq} → ${String(t.content ?? '').slice(0, 1500)}${photos}`);
