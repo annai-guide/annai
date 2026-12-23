@@ -47,7 +47,8 @@ export function lineKind(e, { names } = {}) {
   }
   if (e.type === 'out.speak' || e.type === 'out.show' || e.type === 'out.ask') {
     const model = modelWords(d.by, { names });
-    if (d.live) return line('koe-live', 'teal', 'wave', model ? t`Koe · live · ${model}` : t`Koe · live`);
+    // A live question says so by liveAt, when it was put; her live lines by live.
+    if (d.live || d.liveAt) return line('koe-live', 'teal', 'wave', model ? t`Koe · live · ${model}` : t`Koe · live`);
     if (d.half === 'koe' && d.voice) return line('koe-aloud', 'blue', 'wave', model ? t`Koe · said aloud · ${model}` : t`Koe · said aloud`);
     if (d.half === 'koe') return line('koe-text', '', 'text', model ? t`Koe · text · ${model}` : t`Koe · text`);
     if (d.half === 'kokoro') return line('kokoro', 'violet', d.voice ? 'wave' : 'text', model ? t`Kokoro directly · ${model}` : t`Kokoro directly`);
