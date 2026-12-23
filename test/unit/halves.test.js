@@ -1985,7 +1985,7 @@ test("Kokoro's card while Koe talks, and Koe silent on it: Koe is asked once mor
   await idleAtOnce(k);
   assert.equal(k.sent['model-koe'].length, 3, 'her line, the note, the ask once more');
   // Asked once more in the card's own words: the card did reach the user.
-  assert.ok(k.sent['model-koe'][2].tail.includes(`woke for: ${ASKS} ${UP}\n`), k.sent['model-koe'][2].tail);
+  assert.ok(k.sent['model-koe'][2].tail.includes(`woke for: ${ASKS}\n`), k.sent['model-koe'][2].tail);
   assert.doesNotMatch(k.sent['model-koe'][2].tail, /hasn't reached/);
   const cards = await k.events(['out.show']);
   assert.deepEqual(cards.map((e) => [e.data.half, e.data.by?.name]), [['kokoro', 'model-0']]);

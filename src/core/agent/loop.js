@@ -55,7 +55,7 @@ import { thrownWords } from '../errors.js';
  * @typedef {{ path: string, region?: number[] }} SentPhoto a photo the user sends: a path, and a part of it
  * @typedef {{ kind: WakeKind, text: string, plugin?: string, scope?: string, photos?: SentPhoto[], heard?: import('../voice/resolve.js').Heard, gate?: string, fallbacks?: Reminder[], aloud?: boolean, window?: number,
  *   logged?: boolean, from?: 'koe' | 'kokoro', note?: string, mode?: 'append' | 'immediate', again?: boolean, at?: number, input?: boolean, why?: string,
- *   call?: { name: string, input: any }, seq?: number, forUser?: string, retold?: boolean, carded?: boolean, bare?: string, reask?: string, files?: string[], titles?: string[],
+ *   call?: { name: string, input: any }, seq?: number, forUser?: string, retold?: boolean, bare?: string, buttons?: boolean, files?: string[], titles?: string[],
  *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean, fleeting?: boolean, line?: string, sent?: number, coming?: number }} Wake
  *   line: what the user sent: its id, which its `msg.held` (holdLine) and its `msg.user` both have;
  *   sent: when they sent it, ms by the log's clock, taken once as they send it (holdLine) and never again: its `msg.user` (`heard`) says so when it is written late
@@ -78,8 +78,8 @@ import { thrownWords } from '../errors.js';
  *   admit, #keepIn, away); no open takes it up (its record says so);
  *   call: the call of Kokoro's a gated note stands for (its speak or ask); seq: a note's entry in the conversation;
  *   forUser: Kokoro's exact words for the user with its note (tell_koe's for_user), all annai ever shows of it (§7.1); retold: the note, never passed on, went to Koe's next turn again;
- *   carded: a note of Kokoro's that went with cards of hers on the screen, and bare: its text without their lines (Halves); reask: what Koe is asked once more for a
- *   note it left unsaid, in place of NOTE_UNSAID
+ *   bare: a note of Kokoro's that went with cards of hers on the screen, its text without their lines (Halves), which a card's own ask is asked once more in;
+ *   buttons: a gated question's, whose answers are buttons on one of those cards
  * @typedef {'sleeping' | 'opening' | 'thinking' | 'speaking' | 'listening' | 'ignoring' | 'hearing' | 'waiting' | 'away' | 'offline'} StateName
  *   opening: a live session the user's tap opens, or its microphone, is getting ready: awake, no glow, until she can hear
  * @typedef {import('../voice/resolve.js').Heard} Heard
@@ -2876,7 +2876,8 @@ export class Agent {
     const cue = async () => {
       nudged = true;
       this.#facts.finalText = '';
-      const cues = [...new Set(notes.map((w) => w.reask ?? NOTE_UNSAID)), ...(unanswered() ? [UNANSWERED] : [])];
+      // A card's own ask is asked again as it was (note: where a Stop took the cards as it was written): NOTE_UNSAID would say the card never reached them.
+      const cues = [...new Set(notes.map((w) => (w.why === 'card' ? String(w.bare ?? w.note) : NOTE_UNSAID))), ...(unanswered() ? [UNANSWERED] : [])];
       await this.#logWakes(cues.map((text) => ({ kind: /** @type {const} */ ('cue'), text })), wakeId, true);
       reasons.push(...cues);
     };
