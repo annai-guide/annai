@@ -300,6 +300,9 @@ test('plan item and booking schemas', () => {
   assert.deepEqual(validate(PLAN_ITEM_SCHEMA, { id: 'p1', title: 'Nepenthe' }), ['$.fixed: is required']);
   assert.deepEqual(validate(BOOKING_SCHEMA, { id: 'b1', kind: 'lodging', status: 'unverified', source: '/files/shot.png', cost: { amount: 612.4, currency: 'USD' } }), []);
   assert.equal(validate(BOOKING_SCHEMA, { id: 'b1', kind: 'boat', status: 'maybe', source: 'x' }).length, 3);
+  // What the user typed has no file (typed-booking-next); a source that is there is a path, whoever writes it.
+  assert.deepEqual(validate(BOOKING_SCHEMA, { id: 'b1', kind: 'restaurant', status: 'unverified', unsure: [] }), []);
+  assert.deepEqual(validate(BOOKING_SCHEMA, { id: 'b1', kind: 'restaurant', status: 'unverified', source: 'user' }), ['$.source: does not match ^/']);
 });
 
 test('the core-schemas plugin registers its schemas and unregisters them', () => {

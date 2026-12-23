@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Static server for annai: serves the folder above this script (the repository, or a release of it)
 // on 127.0.0.1 with the _headers rules applied, so the CSP is enforced during development and tests,
-// and behind an HTTPS reverse proxy when annai.guide is served from a machine of its own. A release holds x.br
+// and behind an HTTPS reverse proxy for the copy of annai.guide at home (README, "Deploying"). A release holds x.br
 // beside its text files (scripts/build-release.mjs); a browser that takes brotli gets it. The source has
 // none, so development serves every file as it is.
 import http from 'node:http';

@@ -140,7 +140,7 @@ test('one booking reads as the booking details did: the stay, its photo as the p
   await expect(page.getByRole('button', { name: 'Open the photo full size' })).toBeVisible();
 });
 
-test('a booking with no file: its block alone, no preview, Open or Download; its plan item listed though it has no notes', async ({ page }) => {
+test('a booking with no file: its block alone, no preview, Open or Download; its plan item listed though it has no notes, and its details name no original', async ({ page }) => {
   await openApp(page);
   const trip = await fileTrip(page);
   await openAt(page, trip, '/bookings/said.json');
@@ -150,6 +150,11 @@ test('a booking with no file: its block alone, no preview, Open or Download; its
   await expect(page.getByRole('button', { name: 'Download' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'On the itinerary' })).toContainText('Dinner at the grill');
   await expect(page.getByRole('link', { name: 'Change it' })).toHaveCount(1);
+  await expect(page.locator('.mark-check')).toHaveCount(0);
+  await page.getByRole('link', { name: /^Dinner at the grill/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dinner at the grill');
+  await expect(page.getByRole('link', { name: 'Booked: Testville Grill' })).toBeVisible();
+  await expect(page.getByText(/The original/)).toHaveCount(0);
 });
 
 test('a calendar file lists its plan items with their days, each opening its item and coming back; no Change it, and Open is its editor', async ({ page }) => {

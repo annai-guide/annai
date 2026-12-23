@@ -1,6 +1,6 @@
-# annai.guide on Cloudflare: a Worker of static files, with no code of its own (spec §19). scripts/release.sh uploads it with
-# each release (README, "Deploying"); its addresses are set at Cloudflare and stay as they are there, since none is named here.
-# The push relay is another Worker, with its own file in relay/. What goes up: .assetsignore. Its answers: _headers, _redirects.
+# annai.guide: a Worker of static files, with no code of its own (spec §19). scripts/release.sh uploads it with each release
+# (README, "Deploying"); its addresses are set at Cloudflare and stay as they are there, since none is named here. The push relay,
+# still at home, is to be another Worker, with its own file in relay/. What goes up: .assetsignore. Its answers: _headers, _redirects.
 name = "annai"
 compatibility_date = "2026-12-01"
 workers_dev = false
