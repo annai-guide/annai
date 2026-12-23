@@ -1097,6 +1097,27 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the traveller reports it.
 - **Approved:** 2026-12-23, chief's decision C1139 (not the user's words), Q-HB option (a); undo: "my words must show once after a dropped link".
 
+### With Koe · Live, a question can go unanswered when the link dies just after Koe has heard it
+- **Kind:** known limitation.
+- **What the traveller sees:** in the moment (usually under a second) between hearing a question and answering it, a dead link looks like talk she lets pass: nothing is said, and the question isn't asked again by itself. At their next words annai notices, within seconds. (7 of 269 dead links in a replay of 831 recorded test sessions, 2026-12-23.)
+- **Why:** talk that wasn't for her looks the same; asking again at every silence would answer it.
+- **Revisit when:** a provider says that it is about to answer.
+- **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HG option (a); undo: "build the upload measuring for poor links first".
+
+### With Koe · Live, on a poor link an answer can come late
+- **Kind:** known limitation.
+- **What the traveller sees:** when the link dies annai notices about 9 s after a 2 s question and about 25 s after an 11 s one, a minute or more after half a minute of talk or music without a stop, and then asks again on a new connection. When a link only turns very slow in the middle (about 70 kbit/s), annai takes it for dead once: the answer comes about half a minute after a short question, two minutes after a long one, a minute and a half after a photo. At that speed a question with a pause in it reads "she didn't answer" until she does, half a minute later; if the link dies in that time, it isn't asked again. (Real Gemini 3.8 Live, 59 runs, 2026-12-23.)
+- **Why:** waiting less cuts links that are only slow; waiting more slows every dead one. annai allows for 128 kbit/s.
+- **Revisit when:** annai can measure a session's upload as it goes.
+- **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HH option (a); undo: "build the upload measuring for poor links first".
+
+### With Koe · Live, asking again on a slow link before the first answer can make annai connect again
+- **Kind:** known limitation.
+- **What the traveller sees:** they say "hello?" a few seconds after a question she is still receiving; annai can take the link for dead, connect again and send both, one of its three tries. Nothing is lost; the answer comes a little later.
+- **Why:** a wait that starts anew at each asking never ends on a dead link, which was the fault.
+- **Revisit when:** a provider always answers a start at once.
+- **Approved:** 2026-12-23, chief's decision C1153 (not the user's words), Q-HI option (a); undo: "build the upload measuring for poor links first".
+
 ### With Koe · Live, a question taken as let go keeps its mark after she answers it
 - **Kind:** deferred.
 - **What the traveller sees:** on a very slow link (about 70 kbit/s) a question with a pause in it is marked "heard · she didn't answer" about 8 seconds after they stop, and the mark stays when she answers it half a minute later (5 of 8 such runs on real Gemini 3.8 Live, 2026-12-23; she answered in all).
