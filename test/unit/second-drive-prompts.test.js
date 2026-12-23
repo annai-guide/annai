@@ -74,8 +74,9 @@ test('recall says the same of a line nobody answered', async () => {
   const k = await agentKit([[sleep]]);
   await record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: 's-1', ms: 900, source: 'live', half: 'koe', dismissed: true, text: 'okay cool' } });
   await record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: 's-2', ms: 900, source: 'mic', dismissed: true, text: 'pass the water' } });
+  await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'What did I say?']] }); // the line she answers
   const recall = /** @type {any} */ (k.agent.loopTools().find((/** @type {any} */ t) => t.name === 'recall'));
-  const out = await recall.run({ query: 'o' }, {});
+  const out = await recall.run({ query: 'okay' }, {});
   assert.match(out, /heard, Koe didn't answer: okay cool/);
   assert.match(out, /someone said, not to Shiori: pass the water/);
 });
@@ -540,11 +541,12 @@ test("recall labels a line nobody answered in the words of the half that calls i
   useClock(t);
   const k = await agentKit([[sleep]], { koe: { type: { rules: [{ match: '.', reply: calls(['recall', { query: 'okay cool' }], ['sleep', {}]) }] } } });
   await record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: 's-1', ms: 900, source: 'live', half: 'koe', dismissed: true, text: 'okay cool' } });
+  await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'What did I say?']] }); // the line she answers
   const recall = /** @type {any} */ (k.agent.loopTools().find((/** @type {any} */ x) => x.name === 'recall'));
-  assert.match(await recall.run({ query: 'o' }, { half: 'kokoro' }), /heard, Koe didn't answer: okay cool/);
-  assert.match(await recall.run({ query: 'o' }, { half: 'koe' }), /heard, you didn't answer: okay cool/);
-  assert.match(await recall.run({ query: 'o' }, { half: 'one' }), /heard, you didn't answer: okay cool/);
-  assert.match(await recall.run({ query: 'o' }, {}), /heard, Koe didn't answer: okay cool/, "Kokoro's tool, so Kokoro's words when no half is named");
+  assert.match(await recall.run({ query: 'okay' }, { half: 'kokoro' }), /heard, Koe didn't answer: okay cool/);
+  assert.match(await recall.run({ query: 'okay' }, { half: 'koe' }), /heard, you didn't answer: okay cool/);
+  assert.match(await recall.run({ query: 'okay' }, { half: 'one' }), /heard, you didn't answer: okay cool/);
+  assert.match(await recall.run({ query: 'okay' }, {}), /heard, Koe didn't answer: okay cool/, "Kokoro's tool, so Kokoro's words when no half is named");
   // The loop names the half in the call, so Koe's own call gets its own words.
   k.agent.send('anything');
   await idleAtOnce(k);

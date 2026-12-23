@@ -51,6 +51,7 @@ test('housekeeping and recall carry what was said aloud, as words', async () => 
   await record(k.store, k.trip, { type: 'wake', actor: 'system', data: { id: 'w-1', reasons: [{ kind: 'heard', text: '' }] } });
   await record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: 's-1', wake: 'w-1', ms: 1200, source: 'mic' } });
   await record(k.store, k.trip, { type: 'heard.text', actor: 'system', data: { of: 's-1', text: 'where should we eat', by: 'GPT Transcribe' } });
+  await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'What did I ask?']] }); // the line she answers
   const recall = /** @type {any} */ (k.agent.loopTools().find((t) => t.name === 'recall'));
   const out = await recall.run({ query: 'eat' }, {});
   assert.match(out, /#\d+ user said: where should we eat/);
@@ -64,6 +65,7 @@ test('recall gives a live line its words written down later, not its first ones'
   await record(k.store, k.trip, { type: 'wake', actor: 'system', data: { id: 'w-1', reasons: [{ kind: 'heard', text: '' }] } });
   await record(k.store, k.trip, { type: 'heard', actor: 'user', data: { id: 's-1', wake: 'w-1', ms: 1200, source: 'live', text: 'Is it' } });
   await record(k.store, k.trip, { type: 'heard.text', actor: 'system', data: { of: 's-1', text: 'Is it far?', by: 'Live' } });
+  await record(k.store, k.trip, { type: 'msg.user', actor: 'user', data: {}, texts: [['text', 'What did I ask?']] }); // the line she answers
   const recall = /** @type {any} */ (k.agent.loopTools().find((t) => t.name === 'recall'));
   assert.match(await recall.run({ query: 'far' }, {}), /#\d+ user said: Is it far\?$/m);
 });
@@ -80,7 +82,7 @@ test('recall with a range that ends before a live line\'s later words still give
   const heardSeq = /** @type {any} */ (heard).seq;
   const out = await recall.run({ from: heardSeq, to: heardSeq }, {});
   assert.match(out, new RegExp(`^#${heardSeq} user said: Is it far\\?$`));
-  assert.equal(await recall.run({ from: heardSeq, to: heardSeq + 1 }, {}), `#${heardSeq} user said: Is it far?\n#${heardSeq + 1} user: Is the museum open?`, 'the line after it is in the range, and only it');
+  assert.equal(await recall.run({ from: heardSeq, to: heardSeq + 1 }, {}), `#${heardSeq} user said: Is it far?\n\n#${heardSeq + 1} user: Is the museum open?`, 'the line after it is in the range, and only it');
 });
 
 test('the trace says what was heard, and what it turned out to say', () => {
