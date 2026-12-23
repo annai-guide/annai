@@ -181,6 +181,12 @@ test("voice off, Kokoro's search card (From Google Search) is her answer: Koe do
     assert.deepEqual([(await shown(k)).slice(1), k.notices.length], [lines, cards], voice);
     assert.deepEqual((await k.events(['note'])).filter((e) => e.data.from === 'kokoro').map((e) => e.data.why), voice === 'on' ? ['final-text'] : []);
   }
+  // In a reminder's turn it is as with voice on, voice off or not: Koe says her words beside the card.
+  const rem = await slowKit([[{ text: 'Open till 10.' }, sleep]], { koe: { type: { rules: [koe.rules[0], { match: '.', reply: calls(['speak', { text: 'Time to leave.' }]) }] } } });
+  searched(rem);
+  rem.agent.wake({ kind: 'trigger', text: 'Time to leave for Nepenthe.', fallbacks: [{ watch: 'w-1', text: 'Leave for Nepenthe.' }] });
+  await idleAtOnce(rem);
+  assert.deepEqual([(await rem.events(['grounded'])).length, await shown(rem)], [1, [['out.speak', 'koe', 'Time to leave.'], ['out.speak', 'koe', 'Open till ten.']]]);
   // With voice on the card settles nothing: Koe passes the line on after it, her next call fails, and Koe says so aloud, with no card.
   /** @type {any} */
   let on = null;
@@ -415,6 +421,7 @@ test("where Kokoro doesn't talk to the user herself (Koe down), a tell_koe refus
   k.agent.send('Save a note: bring coats');
   await idleAtOnce(k, 60_000);
   assert.match((await results(k, 'kokoro', 'tell_koe'))[1], /^Not sent: tell the user yourself/);
+  assert.equal((await results(k, 'kokoro', 'sleep'))[0], 'asleep', "its reply's sleep runs");
   assert.equal(k.sent['model-0'].some((/** @type {any} */ r) => /hasn't been answered/.test(r.tail)), false);
 });
 

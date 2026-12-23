@@ -559,6 +559,21 @@ test("Koe failing twice while Kokoro works asks Kokoro to talk directly once, no
   assert.deepEqual((await shown(k)).filter(([type]) => type === 'out.speak').map(([, , text]) => text), ['Here I am.']);
 });
 
+test("voice on, Kokoro told Koe its answer, and a later turn of its own fails: nobody waits for that one, so Koe says nothing of it", async (t) => {
+  useClock(t);
+  const k = await agentKit([[calls(['tell_koe', { text: 'Open till 10.' }]), { error: 'auth', message: 'bad key' }]], { koe: { type: { rules: [
+    { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Open till ten.' }]) },
+    { match: 'the user wrote', reply: calls(['speak', { text: 'One moment.' }], ['tell_kokoro', { text: 'Is Nepenthe open?' }]) },
+    { match: '.', reply: calls(['speak', { text: 'Time to leave.' }]) },
+  ] } }, voice: { mode: 'on', speechIn: ['m-hear'] } });
+  k.agent.send('Is Nepenthe open?');
+  await idleAtOnce(k);
+  k.agent.wake({ kind: 'trigger', text: 'Time to leave for the walk.', fallbacks: [{ watch: 'w-1', text: 'Leave for the walk.' }] });
+  await idleAtOnce(k);
+  assert.deepEqual(k.said, ['One moment.', 'Open till ten.', 'Time to leave.']);
+  assert.deepEqual((await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'kokoro').map((/** @type {any} */ e) => e.data.why), ['tool']);
+});
+
 test("Kokoro's list fails: Koe gets a note and tells the user it couldn't check; no card", async (t) => {
   useClock(t);
   const k = await agentKit([[{ error: 'auth', message: 'bad key' }]], { koe: { type: { rules: [
