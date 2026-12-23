@@ -1436,8 +1436,9 @@ test("a tap that closes the session while the user speaks ends their turn first 
 });
 
 test("a card's choices are in the talk a live session is told of as it opens, and in the lines since its setup that the What each half sees screen shows", async () => {
-  const card = (/** @type {string} */ title) => ({ title, text: 'Which one?', choice: ['Soba Midori', 'Tempura Aoi'] });
-  const line = (/** @type {string} */ title) => `"${title}: Which one? (choices: Soba Midori, Tempura Aoi)"`;
+  const card = (/** @type {string} */ title) => ({ title, text: 'Which one?', choice: ['Soba Midori', 'Tempura Aoi'], booking: '/trip/bookings/soba.json' });
+  // Quoted, as a said line is: the JSON inside is escaped.
+  const line = (/** @type {string} */ title) => JSON.stringify(`${title}: Which one? (choices: ["Soba Midori","Tempura Aoi"]) (booking: "/trip/bookings/soba.json")`);
   const k = await liveKit([{ said: 'Here.', audio: tone(0.1), tool: { name: 'show', args: { card: card('Supper') } } }, { said: 'Have a look.', audio: tone(0.1) }, { said: 'Sure.', audio: tone(0.1) }]);
   try {
     // Kokoro's card, shown by annai before the session opens.

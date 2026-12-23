@@ -44,24 +44,31 @@ export function asksOrNotes(text) {
 }
 
 /**
- * A card in a line: its title and text, else what it holds, cut; then, after the cut, what the user can tap (its choices, and its links as show takes them) and
- * its place as show takes it (a name, an address, lat and lng), so the card the user sees keeps its buttons and its place (Open in Maps) where the other half reads
- * the card to pass it on. A half that reads a card without its choices makes up its own, and one given a link's label alone makes up its address. @param {any} card
- * @param {number} [max]
+ * A card in a line, for the other half: its title and text, else what it holds, cut; then, after the cut and whole, what can be tapped or seen besides: its
+ * choices, its links as show takes them, a booking's and a photo's path, and its place as show takes it (a name, an address, lat and lng). Each is JSON under
+ * its label, so a comma or a new line inside one stays inside it, and is left out of what a card with no words holds. A half that reads a card without its
+ * buttons passes it on without them: it made up choices of its own, and given a link's label alone it made up the address. @param {any} card @param {number} [max]
  */
 export function cardText(card, max = 300) {
   const c = card && typeof card === 'object' ? card : {};
   const words = [c.title, c.text].filter((x) => typeof x === 'string' && x.trim()).join(': ');
-  // A card with no words is written as what it holds, its buttons among it.
-  const choices = words && Array.isArray(c.choice) ? c.choice.filter((x) => typeof x === 'string' && x.trim()) : [];
-  const links = words && Array.isArray(c.links) ? c.links.filter((l) => typeof l?.url === 'string' && l.url.trim()).map(({ label, url }) => ({ label, url })) : [];
-  const buttons = `${choices.length ? ` (choices: ${choices.join(', ')})` : ''}${links.length ? ` (links: ${JSON.stringify(links)})` : ''}`;
+  const said = (/** @type {unknown} */ x) => typeof x === 'string' && x.trim() !== '';
+  const choices = Array.isArray(c.choice) ? c.choice.filter(said) : [];
+  const links = Array.isArray(c.links) ? c.links.filter((l) => said(l?.url)).map(({ label, url }) => ({ label, url })) : [];
   const p = c.place;
   const place = p && typeof p === 'object' && typeof p.name === 'string' && p.name.trim()
     ? { name: p.name, ...(typeof p.address === 'string' && p.address.trim() ? { address: p.address } : {}), ...(Number.isFinite(p.lat) && Number.isFinite(p.lng) ? { lat: p.lat, lng: p.lng } : {}) } : null;
-  const out = words || JSON.stringify(place ? { ...c, place: undefined } : c);
-  const text = `${out.length > max ? `${out.slice(0, max)}…` : out}${buttons}`;
-  /* en */ return place ? `${text === '{}' ? '' : `${text} `}(place: ${JSON.stringify(place)})` : text;
+  // Named after the cut: the card's field, its label and what it holds.
+  const named = /** @type {[string, string, unknown][]} */ ([
+    ['choice', 'choices', choices.length && choices],
+    ['links', 'links', links.length && links],
+    ['booking', 'booking', said(c.booking) && c.booking],
+    ['image', 'photo', said(c.image) && c.image],
+    ['place', 'place', place],
+  ]).filter(([, , v]) => v);
+  const held = words || JSON.stringify(named.length ? { ...c, ...Object.fromEntries(named.map(([field]) => [field, undefined])) } : c);
+  const cut = held.length > max ? `${held.slice(0, max)}…` : held;
+  /* en */ return [cut === '{}' && named.length ? '' : cut, ...named.map(([, label, v]) => `(${label}: ${JSON.stringify(v)})`)].filter(Boolean).join(' ');
 }
 
 /** Where the user's own lines are in the log, typed or heard, with the words written down for a heard line later: conversationLines makes them lines. */

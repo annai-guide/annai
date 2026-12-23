@@ -1638,8 +1638,8 @@ export class Halves {
     if (!this.#works()) return null;
     if (name === 'wait') return { content: /* en */ "Koe is talking with the user; what they say reaches you. Call sleep when you're done." };
     const text = name === 'speak' ? String(input?.text ?? '')
-      : name === 'show' ? /* en */ `Kokoro wants to show: ${cardText(input?.card)}`
-        : name === 'ask' ? /* en */ `Kokoro wants to ask: ${String(input?.question ?? '')} (${(Array.isArray(input?.options) ? input.options : []).join(', ')})` : null;
+      : name === 'show' ? /* en */ `Kokoro wants to show: ${cardText(/** @type {any} */ (checkCard(input?.card, this.registry)).card ?? input?.card)}`
+        : name === 'ask' ? /* en */ `Kokoro wants to ask: ${String(input?.question ?? '')} (options: ${JSON.stringify((Array.isArray(input?.options) ? input.options : []).map(String))})` : null;
     if (text === null || this.#direct()) return null;
     await this.channel.send('kokoro', text, 'append', /** @type {any} */ (`gated:${name}`), wake, { name, input });
     return { content: /* en */ 'Koe has this as a note and passes it on; don\'t send it again.', told: true };

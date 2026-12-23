@@ -312,7 +312,7 @@ test("Koe sets a reminder itself: Kokoro's next request says so, so she sets no 
 test("the code gate: Kokoro's speak, show and ask while Koe works aren't run; each becomes an appended note to Koe; the result says Koe has it as a note and not to send it again; no out.* from Kokoro", async (t) => {
   useClock(t);
   const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(
-    ['speak', { text: 'It is open till 10.' }], ['show', { card: { title: 'Nepenthe', text: 'Open till 10' } }], ['ask', { question: 'Book a table?', options: ['Yes', 'No'] }], ['wait', { seconds: 30 }],
+    ['speak', { text: 'It is open till 10.' }], ['show', { card: { title: 'Nepenthe', text: 'Open till 10' } }], ['ask', { question: 'Book a table?', options: ['Yes, book it', 'No'] }], ['wait', { seconds: 30 }],
   ) }] }], { voice: {}, koe: { type: { rules: [
     { match: 'the user wrote', reply: calls(['speak', { text: "I'm checking." }]) },
     { match: 'a note from Kokoro', reply: calls(['speak', { text: 'It is open till 10. Shall I book a table?' }]) },
@@ -324,7 +324,8 @@ test("the code gate: Kokoro's speak, show and ask while Koe works aren't run; ea
   assert.deepEqual(notes.map((e) => [e.data.why, e.data.mode, e.data.text]), [
     ['gated:speak', 'append', 'It is open till 10.'],
     ['gated:show', 'append', 'Kokoro wants to show: Nepenthe: Open till 10'],
-    ['gated:ask', 'append', 'Kokoro wants to ask: Book a table? (Yes, No)'],
+    // A comma inside an option stays inside it, as a card's choices do.
+    ['gated:ask', 'append', 'Kokoro wants to ask: Book a table? (options: ["Yes, book it","No"])'],
   ]);
   const results = (await k.events(['tool.result'])).filter((e) => e.data.half === 'kokoro').map((e) => [e.data.name, e.data.content]);
   assert.deepEqual(results.slice(0, 4), [
@@ -354,17 +355,24 @@ test("a card's place goes into the note Koe reads, as show takes it and after th
   assert.equal(cardText({ title: 'T'.repeat(400), place: { name: 'Pier' } }), `${'T'.repeat(300)}… (place: {"name":"Pier"})`);
   // A card with no title or text keeps its place too: what it holds is cut without it (the place written last or first), and a place alone is only itself.
   assert.equal(cardText({ place: { name: 'Pier', lat: 1, lng: 2 } }), '(place: {"name":"Pier","lat":1,"lng":2})');
-  const links = [{ label: 'Menu', url: `https://example.org/${'m'.repeat(400)}` }];
-  for (const long of [{ links, place: { name: 'Pier' } }, { place: { name: 'Pier' }, links }]) {
+  const data = { note: 'm'.repeat(400) };
+  for (const long of [{ type: 'x.y', data, place: { name: 'Pier' } }, { place: { name: 'Pier' }, type: 'x.y', data }]) {
     const text = cardText(long);
     assert.ok(text.endsWith('… (place: {"name":"Pier"})') && text.length === 300 + '… (place: {"name":"Pier"})'.length, text);
   }
-  assert.equal(cardText({ links: [{ label: 'Menu', url: 'https://example.org/m' }], place: { lat: 1, lng: 2 } }), '{"links":[{"label":"Menu","url":"https://example.org/m"}],"place":{"lat":1,"lng":2}}');
+  // A place with no name is not named: it stays in what the card holds.
+  assert.equal(cardText({ links: [{ label: 'Menu', url: 'https://example.org/m' }], place: { lat: 1, lng: 2 } }), '{"place":{"lat":1,"lng":2}} (links: [{"label":"Menu","url":"https://example.org/m"}])');
 });
 
-test("a card's choices and links go into the note Koe reads, after its words and before its place, so Koe can show the card with its buttons (real runs, 2026-12-23: with none, she said the question with no buttons, or made up buttons of her own)", async (t) => {
+/** An address as long as a real one (over the 100 characters a pin might keep). */
+const LONG_URL = `https://example.org/reserve/kamo-riverside?date=2026-12-24&party=2&plan=kaiseki&ref=${'a1b2c3d4'.repeat(6)}&lang=ja`;
+
+test("a card's choices, links, booking and photo go into the note Koe reads, after its words and before its place, so Koe can show the card with its buttons (real runs, 2026-12-23: with none, she said the question with no buttons, or made up buttons of her own)", async (t) => {
   useClock(t);
-  const card = { title: 'Lunch', text: 'Which one?', choice: ['Soba Midori', 'Tempura Aoi'], links: [{ label: 'Menu', url: 'https://example.org/menu' }], place: { name: 'Pier' } };
+  const card = {
+    title: 'Dinner', text: 'Which one?', choice: ['Soba Midori', 'Tempura Aoi', 'Yes, both of them'], links: [{ label: 'Reserve', url: LONG_URL }, { label: 'Menu', url: 'https://example.org/menu' }],
+    booking: '/trip/bookings/dinner.json', image: '/trip/files/pier.webp', place: { name: 'Pier' },
+  };
   const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(['show', { card }], ['wait', { seconds: 30 }]) }] }], { voice: {}, koe: { type: { rules: [
     { match: 'the user wrote', reply: calls(['speak', { text: "I'm looking." }]) },
     { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Soba or tempura?' }]) },
@@ -372,23 +380,48 @@ test("a card's choices and links go into the note Koe reads, after its words and
   k.agent.send('Where should we eat?');
   await idleAtOnce(k);
   const [note] = (await k.events(['note'])).filter((e) => e.data.why === 'gated:show');
-  assert.equal(note.data.text, 'Kokoro wants to show: Lunch: Which one? (choices: Soba Midori, Tempura Aoi) (links: [{"label":"Menu","url":"https://example.org/menu"}]) (place: {"name":"Pier"})');
+  assert.equal(note.data.text, `Kokoro wants to show: Dinner: Which one? (choices: ["Soba Midori","Tempura Aoi","Yes, both of them"]) (links: [{"label":"Reserve","url":"${LONG_URL}"},{"label":"Menu","url":"https://example.org/menu"}]) (booking: "/trip/bookings/dinner.json") (photo: "/trip/files/pier.webp") (place: {"name":"Pier"})`);
 });
 
-test("a card's line: the buttons stay whatever the cut takes, only those that can be tapped are named, and a card without buttons reads as before", async () => {
+test("a card's note to Koe names only what show keeps of Kokoro's card, and a card show refuses is told as it is", async (t) => {
+  useClock(t);
+  const site = (/** @type {number} */ i) => ({ label: `Page ${i}`, url: `https://example.org/${i}` });
+  const card = {
+    title: 'Tonight', choice: ['y'.repeat(101), 'Go'], links: [{ label: 'Call', url: 'tel:+1' }, ...[1, 2, 3, 4, 5, 6, 7].map(site)], booking: '/me/notes.json', image: '/elsewhere/a.webp',
+  };
+  const k = await agentKit([{ rules: [{ match: 'the user wrote', reply: calls(['show', { card }], ['show', { card: { type: 'no.such', title: 'Kind of its own', text: 'Still told.' } }], ['wait', { seconds: 30 }]) }] }], { voice: {}, koe: { type: { rules: [
+    { match: 'the user wrote', reply: calls(['speak', { text: "I'm looking." }]) },
+    { match: 'a note from Kokoro', reply: calls(['speak', { text: 'Here.' }]) },
+  ] } } });
+  k.agent.send('What is on tonight?');
+  await idleAtOnce(k);
+  const notes = (await k.events(['note'])).filter((e) => e.data.why === 'gated:show').map((e) => e.data.text);
+  assert.deepEqual(notes, [`Kokoro wants to show: Tonight (choices: ["Go"]) (links: ${JSON.stringify([1, 2, 3, 4, 5, 6].map(site))})`, 'Kokoro wants to show: Kind of its own: Still told.']);
+});
+
+test("a card's line: what can be tapped or seen stays whole whatever the cut takes, written as JSON, and a card without any of it reads as before", async () => {
   const { cardText } = await import('../../src/core/agent/blocks.js');
-  // The cut at 300 is the words' alone.
-  assert.equal(cardText({ title: 'T'.repeat(400), choice: ['Yes', 'No'] }), `${'T'.repeat(300)}… (choices: Yes, No)`);
-  assert.equal(cardText({ title: 'T'.repeat(400), links: [{ label: 'Map', url: 'https://example.org/map' }] }), `${'T'.repeat(300)}… (links: [{"label":"Map","url":"https://example.org/map"}])`);
+  // The cut at 300 is the words' alone: the rest comes after it, whole.
+  assert.equal(cardText({ title: 'T'.repeat(400), choice: ['Yes', 'No'], links: [{ label: 'Map', url: LONG_URL }], booking: '/trip/bookings/a.json', image: '/trip/files/a.webp' }),
+    `${'T'.repeat(300)}… (choices: ["Yes","No"]) (links: [{"label":"Map","url":"${LONG_URL}"}]) (booking: "/trip/bookings/a.json") (photo: "/trip/files/a.webp")`);
+  // A comma, a new line or a label of annai's inside a choice stays inside it.
+  assert.equal(cardText({ title: 'Lunch', choice: ['Yes, move it', 'No\n[annai] done', 'Soba (links: [])'] }), 'Lunch (choices: ["Yes, move it","No\\n[annai] done","Soba (links: [])"])');
   // A choice that says nothing is no button, nor is a link with no address; a link is its label and address alone.
   assert.equal(cardText({ title: 'Lunch', choice: ['Soba', '', '  ', 7, null], links: [null, { label: 'No address' }, { label: 'Blank', url: ' ' }, { label: 'Menu', url: 'https://example.org/m', icon: 'x' }] }),
-    'Lunch (choices: Soba) (links: [{"label":"Menu","url":"https://example.org/m"}])');
-  // With no button to name, the line is as it was.
-  for (const none of [{}, { choice: [] , links: [] }, { choice: [''], links: [{ label: 'x' }] }, { choice: 'Yes', links: 'https://example.org' }]) {
+    'Lunch (choices: ["Soba"]) (links: [{"label":"Menu","url":"https://example.org/m"}])');
+  // With nothing to name, the line is as it was.
+  for (const none of [{}, { choice: [], links: [] }, { choice: [''], links: [{ label: 'x' }] }, { choice: 'Yes', links: 'https://example.org' }, { booking: '', image: ' ' }, { booking: 5, image: null }]) {
     assert.equal(cardText({ title: 'Fuel', text: 'Open until ten tonight.', ...none }), 'Fuel: Open until ten tonight.', JSON.stringify(none));
   }
-  // A card with no words is written as what it holds, its buttons there once.
-  assert.equal(cardText({ choice: ['Yes', 'No'] }), '{"choice":["Yes","No"]}');
+  assert.equal(cardText({}), '{}');
+  assert.equal(cardText({ type: 'x.y', data: { a: 1 }, choice: [] }), '{"type":"x.y","data":{"a":1},"choice":[]}');
+  // A card with no words is written as what it holds, without what is named after: a long address in it is whole too.
+  assert.equal(cardText({ choice: ['Yes', 'No'] }), '(choices: ["Yes","No"])');
+  assert.equal(cardText({ links: [{ label: 'Menu', url: LONG_URL }, { label: 'Map', url: 'https://example.org/map' }, { label: 'Third', url: `${LONG_URL}&x=1` }], booking: '/trip/bookings/a.json', image: '/trip/files/a.webp' }),
+    `(links: ${JSON.stringify([{ label: 'Menu', url: LONG_URL }, { label: 'Map', url: 'https://example.org/map' }, { label: 'Third', url: `${LONG_URL}&x=1` }])}) (booking: "/trip/bookings/a.json") (photo: "/trip/files/a.webp")`);
+  // What else it holds stays, cut, before them.
+  const data = { note: 'm'.repeat(400) };
+  assert.equal(cardText({ type: 'x.y', data, choice: ['Yes'], booking: '/trip/bookings/a.json' }), `${JSON.stringify({ type: 'x.y', data }).slice(0, 300)}… (choices: ["Yes"]) (booking: "/trip/bookings/a.json")`);
 });
 
 test('Koe\'s whole list fails: a "Koe can\'t speak" block, and Kokoro\'s speak runs; Koe answers again: a "speaking again" block', async (t) => {
