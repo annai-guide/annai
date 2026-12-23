@@ -2159,6 +2159,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a trace shows answers cut by drops often, or the traveller asks for them finished.
 - **Approved:** 2026-11-30, the user: "Accept it (Recommended)" (in the main session's tab, found by the U161 build). Widened 2026-12-06 by chief's decision C527 (not the user's words), Q-CE option (a): "or annai's answer to a call of hers" (the rule as built since U161); undo: "leave that entry's words as approved". Narrowed 2026-12-22 to what is left since a drop leaves an answer all made alone (live-made-next).
 
+### After a pause, Koe's live voice looks up what was said more than 40 lines ago, and a photo sent before
+- **Kind:** known limitation.
+- **What the traveller sees:** with Koe · Realtime, every live session is a fresh one (after a pause, the phone locked, a dropped link), told of the conversation's last 40 lines and that a photo came. Asked about something older, she looks it up or asks Kokoro: the answer comes 3 to 9 s after the question, where a session picked up again gave it after 2 to 3 s. A question about a photo sent before takes 7 to 16 s, as Kokoro has the picture and she does not. (Real Gemini 3.8 Live, 2026-12-22, made-up talks of about 60 lines: nine early facts and three photos asked about, each answered rightly in the end.)
+- **Why:** a session picked up again with anything of hers still going on no longer heard the traveller (0 of 6 spoken questions answered) or forgot the end of what she had said, and which sessions could be picked up was a rule at every close and drop. A fresh one's first turn also costs about half the tokens (11,000 against 20,200). Kokoro has the whole conversation and the photos.
+- **Revisit when:** the traveller says Koe forgot something, or a provider's resumed sessions are found to hear and remember.
+- **Approved:** 2026-12-22, the user's pick "Yes, always fresh (Recommended)", whose words on what the traveller loses were "Koe's own memory of lines older than the last 40 and of photos sent before; Kokoro has both and can be asked".
+
 ### With Gemini Live, a live session closes after about 2 minutes with nothing said
 - **Kind:** known limitation.
 - **What the traveller sees:** with Gemini Live, a live session ends after about 2 minutes with nothing sent from annai (Google closes it 120 s after her last turn ended), whatever Settings → Voice → "Close a live session after" says above 120 s: Koe stops listening and the dock sleeps; the next tap, line or Kokoro's note opens the next, told of the talk so far, and nothing rests. The default (30 s) and any setting up to 120 s are untouched.
