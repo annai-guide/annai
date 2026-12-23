@@ -11,7 +11,7 @@ import { readAppSettings } from '../settings.js';
 import { languageSettings, languagesText, screensText, distancesText } from '../languages.js';
 import { lang, glossary } from '../l10n.js';
 import { blobJSON } from '../reach.js';
-import { rowWords, fixedWords, timeUnsure, pieceOf } from '../plan.js';
+import { rowWords, fixedWords, timeUnsure, timeBooked, pieceOf } from '../plan.js';
 import { tripPlan } from '../trip-files.js';
 
 /**
@@ -186,7 +186,7 @@ export async function nextPlanItems(ws, trip, now, { fallbackTz, limit = 5 }) {
   // By days, not by comparing them: over the date line a later row can have an earlier day.
   const days = new Set((last ? coming.slice(0, coming.indexOf(last) + 1) : coming).map((r) => r.day));
   const rows = coming.filter((r) => days.has(r.day)).map((r) => [r.item.start.at, rowWords(r),
-    fixedWords(r.item.fixed, { unsure: timeUnsure([r.item.start], r.booking, { fallbackTz: plan.tz }), kind: r.item.kind }),
+    fixedWords(r.item.fixed, { unsure: timeUnsure([r.item.start], r.booking, { fallbackTz: plan.tz }), kind: r.item.kind, booked: timeBooked(r, plan.tz) }),
     r.item.place?.name ?? '', r.from === 'item' && pieceOf(r.item) ? 'yes' : '']);
   return { rows, coming: coming.length };
 }

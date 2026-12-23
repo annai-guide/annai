@@ -149,7 +149,7 @@ test("Kokoro's next in the plan and the wakes say \"can't be moved\" only of wha
   assert.equal(PLAN.check(ticket, /** @type {any} */ (moment), {})?.text, 'Plan: "Museum ticket" (can\'t be moved) starts at 13:00, in 10 min');
 });
 
-test("a fixed plan item linked to a booking that has times says \"can't be moved\" on the booking's end: a stay's check-out, a red-eye's arrival; a flexible one leaves it saying nothing, and with a check-in item of no end, or none, it is \"booked\"", async () => {
+test("a fixed plan item linked to a booking that has times says \"booked for this time\" on the booking's end: a stay's check-out, a red-eye's arrival; a flexible one leaves it saying nothing, and with a check-in item of no end, or none, it is \"booked\"", async () => {
   const k = await agentKit([[{ text: '' }]], { open: true });
   const write = (/** @type {string} */ path, /** @type {any} */ v) => k.ws.write(k.trip, path, v, { author: 'user' });
   const stay = (/** @type {string} */ id, /** @type {string} */ title) => write(`/bookings/${id}.json`, { id, kind: 'lodging', status: 'confirmed', source: '/files/x.pdf', title, start: at('2026-11-26T15:00:00'), end: at('2026-11-27T11:00:00') });
@@ -168,7 +168,7 @@ test("a fixed plan item linked to a booking that has times says \"can't be moved
   await write('/plan/red.json', { id: 'red', title: 'Fly home', fixed: true, booking: '/trip/bookings/red.json', start: at('2026-11-26T22:00:00'), end: arrive });
   const view = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null });
   const words = (/** @type {string} */ name) => view.split('\n').find((l) => l.includes(`Check out · ${name}`) || l.includes(`Arrive · ${name}`))?.split('\t')[3];
-  assert.deepEqual(['Fixed Test Inn', 'Check-in Test Inn', 'Loose Test Inn', 'Unmarked Test Inn', 'ANNAI AIR AN 9'].map(words), ["can't be moved", 'booked', '', 'booked', "can't be moved"]);
+  assert.deepEqual(['Fixed Test Inn', 'Check-in Test Inn', 'Loose Test Inn', 'Unmarked Test Inn', 'ANNAI AIR AN 9'].map(words), ['booked for this time', 'booked', '', 'booked', 'booked for this time']);
 });
 
 test("a booking with parts Shiori is unsure of: its row names them by what they are, and a plan row at an unsure time says so beside \"can't be moved\" (the 固定 re-review's L2)", async () => {
@@ -177,13 +177,15 @@ test("a booking with parts Shiori is unsure of: its row names them by what they 
   // A night's stay, its check-out read unsure; a check-in item at its sure check-in.
   await write('/bookings/inn.json', { id: 'inn', kind: 'lodging', status: 'unverified', source: '/files/inn.pdf', title: 'Harbor Test Inn', unsure: ['end'], start: at('2026-11-26T15:00:00'), end: at('2026-11-27T11:00:00'), confirmation: 'HT7' });
   await write('/plan/checkin.json', { id: 'checkin', title: 'Check in at Harbor Test Inn', fixed: true, booking: '/trip/bookings/inn.json', start: at('2026-11-26T15:00:00') });
+  // Dinner there: on the inn's booking, at none of its times.
+  await write('/plan/supper.json', { id: 'supper', title: 'Supper at the inn', fixed: true, booking: '/trip/bookings/inn.json', start: at('2026-11-26T18:30:00') });
   // A train whose departure and seat are unsure, its plan item at that departure.
   await write('/bookings/train.json', { id: 'train', kind: 'rail', status: 'unverified', source: '/files/t.pdf', title: 'Coast Test Train', unsure: ['start', 'seat'], start: at('2026-11-27T09:00:00'), end: at('2026-11-27T10:30:00'), fields: { seat: '4C' } });
   await write('/plan/train.json', { id: 'train', title: 'Coast Test Train', fixed: true, booking: '/trip/bookings/train.json', start: at('2026-11-27T09:00:00'), end: at('2026-11-27T10:30:00') });
   const view = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null });
-  assert.match(view, /\n2026-11-26 15:00\t\tCheck in at Harbor Test Inn\tcan't be moved\t\n/);
+  assert.match(view, /\n2026-11-26 15:00\t\tCheck in at Harbor Test Inn\tbooked for this time\t\n2026-11-26 18:30\t\tSupper at the inn\tcan't be moved\t\n/);
   // The train item is the row main showed, with its end, unsure; the booking's Arrive follows it, sure, as fixed as the item that ends there (carrier-rows-next).
-  assert.match(view, /\n2026-11-27 09:00\t2026-11-27 10:30\tCoast Test Train\tcan't be moved; not sure the time was read right\t\n2026-11-27 10:30\t\tArrive · Coast Test Train\tcan't be moved\t\n/);
+  assert.match(view, /\n2026-11-27 09:00\t2026-11-27 10:30\tCoast Test Train\tcan't be moved; not sure the time was read right\t\n2026-11-27 10:30\t\tArrive · Coast Test Train\tbooked for this time\t\n/);
   // The check-out no plan item stands for is the booking's own row: "booked", unsure, and nothing said of what can move.
   assert.match(view, /\n2026-11-27 11:00\t\tCheck out · Harbor Test Inn\tbooked; not sure the time was read right\t\n/);
   assert.match(view, /\tlodging\tHarbor Test Inn\tnot sure the check-out time was read right\tHT7\n/);
@@ -224,9 +226,9 @@ test("Koe's plan rows show a flight's arrival, so an unsure end marks it: a flig
   const view = await compactView({ ws: k.ws, trip: k.trip, now, timeZone: LA, next: null });
   // The item rows are main's (both times, the end marked on the one whose booking marks it), and the bookings' Arrive rows follow (carrier-rows-next).
   assert.match(view, /\n2026-11-27 09:00\t2026-11-27 11:30\tFlight endmarked\tcan't be moved; not sure the time was read right\t\n/);
-  assert.match(view, /\n2026-11-27 09:00\t2026-11-27 11:30\tFlight sure\tcan't be moved\t\n/);
+  assert.match(view, /\n2026-11-27 09:00\t2026-11-27 11:30\tFlight sure\tbooked for this time\t\n/);
   assert.match(view, /\n2026-11-27 11:30\t\tArrive · endmarked Test Air\tcan't be moved; not sure the time was read right\t\n/);
-  assert.match(view, /\n2026-11-27 11:30\t\tArrive · sure Test Air\tcan't be moved\t\n/);
+  assert.match(view, /\n2026-11-27 11:30\t\tArrive · sure Test Air\tbooked for this time\t\n/);
 });
 
 test("Koe's view reads the plan as the Itinerary does: a time with no zone in the trip's first zone, else in the caller's phone's, an end's with none in its start's; a booking file that can't be read left out, and an unreadable trip.json still leaves the plan", async () => {
@@ -297,7 +299,7 @@ test("Kokoro's view of a day with a same-day flight, train or ferry: a booking i
       'start\tend\ttitle\tconstraint\tplace\n2026-11-20 08:00\t2026-11-20 10:00\tMorning ride\tcan\'t be moved\tPort A\n2026-11-20 19:00\t\tDinner\tcan\'t be moved\tHarbor cafe', kind);
     // Both: the item as main showed it, with its end, and the booking's Arrive as fixed as the item that ends there.
     assert.equal(await day({ '/bookings/ride.json': booking, '/plan/ride.json': { ...item, booking: '/trip/bookings/ride.json' } }),
-      'start\tend\ttitle\tconstraint\tplace\n2026-11-20 08:00\t2026-11-20 10:00\tMorning ride\tcan\'t be moved\tPort A\n2026-11-20 10:00\t\tArrive · Ride ticket\tcan\'t be moved\t\n2026-11-20 19:00\t\tDinner\tcan\'t be moved\tHarbor cafe', kind);
+      'start\tend\ttitle\tconstraint\tplace\n2026-11-20 08:00\t2026-11-20 10:00\tMorning ride\tbooked for this time\tPort A\n2026-11-20 10:00\t\tArrive · Ride ticket\tbooked for this time\t\n2026-11-20 19:00\t\tDinner\tcan\'t be moved\tHarbor cafe', kind);
   }
 });
 
