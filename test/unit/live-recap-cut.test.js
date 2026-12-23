@@ -617,7 +617,7 @@ const typedInLookup = async (k) => {
 // On Gemini what goes in cuts what she has not begun, so only the wait has the recap said first; OpenAI's plugin holds what annai sends while a response is made, whatever annai does (review Y5).
 test('Gemini Live: a line typed while she looks up the recap asked aloud waits for it', async () => {
   const k = await liveKit([
-    { said: 'Let me pull up your recap.', audio: tone(0.4), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400, andThen: true },
+    { said: 'Let me pull up your recap.', audio: tone(1), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400, andThen: true }, // long enough to type over on a loaded host
     { said: SAID, audio: tone(1), delayMs: 1500 },
     { said: ANSWER, audio: tone(0.3) },
   ], { pace: 1, agent: { secondMs: 1000 }, koe: { type: [speaks, asleep, asleep] } });
