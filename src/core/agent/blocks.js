@@ -25,7 +25,8 @@ export const quote = (text) => JSON.stringify(String(text ?? '')).replace(/\u202
  * A note's text with Kokoro's words for the user (tell_koe's for_user) when it only points
  * at them, as Koe sees them nowhere else: it names for_user, or is under half their length. In 2026-11-10's runs a pointer was at most 27% of
  * it and a note holding the answer at least 36%; the cut is half, not between the two, as a pointer missed leaves Koe nothing while one copy
- * too many is one line, and five pointers are too few to trust 27% as their limit. @param {string} text @param {string} [forUser]
+ * too many is one line, and five pointers are too few to trust 27% as their limit. A text that holds them gets no second copy: a live Koe's
+ * note with a card passes here twice (Halves' deliver, then wrapNote). @param {string} text @param {string} [forUser]
  */
 /* en */ export const noteText = (text, forUser = '') => (forUser && !text.includes(forUser) && (/for_user/i.test(text) || text.length * 2 < forUser.length) ? `${text}\nfor_user: ${forUser}` : text);
 

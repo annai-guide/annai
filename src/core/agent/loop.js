@@ -55,7 +55,7 @@ import { thrownWords } from '../errors.js';
  * @typedef {{ path: string, region?: number[] }} SentPhoto a photo the user sends: a path, and a part of it
  * @typedef {{ kind: WakeKind, text: string, plugin?: string, scope?: string, photos?: SentPhoto[], heard?: import('../voice/resolve.js').Heard, gate?: string, fallbacks?: Reminder[], aloud?: boolean, window?: number,
  *   logged?: boolean, from?: 'koe' | 'kokoro', note?: string, mode?: 'append' | 'immediate', again?: boolean, at?: number, input?: boolean, why?: string,
- *   call?: { name: string, input: any }, seq?: number, forUser?: string, retold?: boolean, files?: string[], titles?: string[],
+ *   call?: { name: string, input: any }, seq?: number, forUser?: string, retold?: boolean, carded?: boolean, bare?: string, reask?: string, files?: string[], titles?: string[],
  *   by?: { name: string, first: string | null, tried: boolean } | null, handed?: import('../handover.js').HandedFile[], handover?: string, recap?: string, claim?: string, chose?: boolean, typed?: boolean, fromScope?: string, turn?: string, urgent?: boolean, shown?: boolean, held?: boolean, fleeting?: boolean, line?: string, sent?: number, coming?: number }} Wake
  *   line: what the user sent: its id, which its `msg.held` (holdLine) and its `msg.user` both have;
  *   sent: when they sent it, ms by the log's clock, taken once as they send it (holdLine) and never again: its `msg.user` (`heard`) says so when it is written late
@@ -77,7 +77,9 @@ import { thrownWords } from '../errors.js';
  *   fleeting: her add-on at an item's end (part 2, §3.2), now or never: Kokoro's alone, in view, nothing in its way, else let go (Halves.wake, enqueue,
  *   admit, #keepIn, away); no open takes it up (its record says so);
  *   call: the call of Kokoro's a gated note stands for (its speak or ask); seq: a note's entry in the conversation;
- *   forUser: Kokoro's exact words for the user with its note (tell_koe's for_user), all annai ever shows of it (§7.1); retold: the note, never passed on, went to Koe's next turn again
+ *   forUser: Kokoro's exact words for the user with its note (tell_koe's for_user), all annai ever shows of it (§7.1); retold: the note, never passed on, went to Koe's next turn again;
+ *   carded: a note of Kokoro's that went with cards of hers on the screen, and bare: its text without their lines (Halves); reask: what Koe is asked once more for a
+ *   note it left unsaid, in place of NOTE_UNSAID
  * @typedef {'sleeping' | 'opening' | 'thinking' | 'speaking' | 'listening' | 'ignoring' | 'hearing' | 'waiting' | 'away' | 'offline'} StateName
  *   opening: a live session the user's tap opens, or its microphone, is getting ready: awake, no glow, until she can hear
  * @typedef {import('../voice/resolve.js').Heard} Heard
@@ -150,8 +152,8 @@ import { thrownWords } from '../errors.js';
  * @property {(on: boolean, line?: { id: string, at: number, her?: boolean }) => void} [speech]  its microphone hears someone begin to speak, or stop (line: with the
  *   segment they made, when it began, and whether annai's voice was playing then), for annai's card when the other half holds it
  * @property {(h: Heard) => Promise<boolean>} [card]  annai's card, which the other half holds, hears its microphone's line first (Agent.cardTakes): true, it took it
- * @typedef {{ wakeId: string, ok: boolean, finalText: string, told: boolean, slept: boolean, spoke: boolean, kinds: string[], by: { name: string, first: string | null, tried: boolean } | null }} TurnEnd
- *   by: the model that answered the turn's last call
+ * @typedef {{ wakeId: string, ok: boolean, cut: boolean, finalText: string, told: boolean, slept: boolean, spoke: boolean, kinds: string[], by: { name: string, first: string | null, tried: boolean } | null }} TurnEnd
+ *   cut: the user's Stop, or another conversation or Start fresh, ended it (ok can be true of one cut at a tool); by: the model that answered the turn's last call
  *   finalText: a last reply's text with no tool calls; told: it told the other half (or a gated call did)
  */
 
@@ -328,6 +330,8 @@ export const reminderData = (r) => {
 export const asWritten = (r) => Boolean(r.prepared) || r.plan?.event === 'ended';
 /** Her calls that talk to the user and then listen or wait for them. */
 const TALKS = ['speak', 'ask', 'wait'];
+/** Behind a Koe who talks, Kokoro's calls that become notes to it: a card written after one of them goes before it. */
+const NOTES = ['speak', 'ask', 'tell_koe'];
 
 /** The card types running plugins add (spec §16.4). @param {import('../registry.js').Registry} registry @returns {any[]} */
 const cardTypes = (registry) => registry.list('ui:card-type').filter((t) => typeof t?.type === 'string');
@@ -2703,7 +2707,7 @@ export class Agent {
       }
       this.#turning = this.#addOn = false;
       try {
-        this.#half.ended?.({ wakeId, ok, ...this.#facts, by });
+        this.#half.ended?.({ wakeId, ok, cut: abort.signal.aborted, ...this.#facts, by });
       } catch (e) {
         console.warn(/* en */ 'the end of a turn failed', e);
       }
@@ -2855,7 +2859,7 @@ export class Agent {
       const koes = more.filter((w) => w.from === 'koe').sort((a, b) => Number(a.seq) - Number(b.seq)).at(-1);
       passed = koes ? koes.kind === 'note' : passed || more.some(owesAnswer);
       const read = this.#reachedTo.scope === this.scope ? this.#reachedTo.to : 0;
-      // An immediate note replaces the notes before it, begun or not, and a question or card of Kokoro's still waiting (tell_koe; §7.1, as in Live).
+      // An immediate note replaces the notes before it, begun or not, and a question of Kokoro's still waiting (tell_koe; §7.1, as in Live).
       const from = more.findLastIndex((w) => isForUser(w) && w.mode === 'immediate');
       if (from >= 0) notes = [];
       notes.push(...more.filter((w, i) => i >= from && isForUser(w) && !((w.seq ?? Infinity) <= read)));
@@ -2872,7 +2876,7 @@ export class Agent {
     const cue = async () => {
       nudged = true;
       this.#facts.finalText = '';
-      const cues = [...(notes.length ? [NOTE_UNSAID] : []), ...(unanswered() ? [UNANSWERED] : [])];
+      const cues = [...new Set(notes.map((w) => w.reask ?? NOTE_UNSAID)), ...(unanswered() ? [UNANSWERED] : [])];
       await this.#logWakes(cues.map((text) => ({ kind: /** @type {const} */ ('cue'), text })), wakeId, true);
       reasons.push(...cues);
     };
@@ -3136,9 +3140,15 @@ export class Agent {
         break;
       }
       const sleeping = calls.some((/** @type {any} */ c) => c.name === 'sleep');
-      // Sleep last; behind a Koe who talks, her cards first: a note beside one finds it on the screen (Halves' #cards), else Koe put its question up again herself (real Gemini 3.8 Live).
-      const place = (/** @type {any} */ c) => (c.name === 'sleep' ? 2 : c.name === 'show' && this.#behindKoe ? 0 : 1);
-      const ordered = [...calls].sort((a, b) => place(a) - place(b));
+      // Sleep last. Behind a Koe who talks, a card of hers goes before the speak, ask or tell_koe written just before it: a note beside one finds it on the screen (Halves'
+      // #cards), else Koe put its question up again herself (real Gemini 3.8 Live). Never before a write or a look-up: a card may tell of what that did.
+      /** @type {any[]} */
+      const ordered = [];
+      for (const c of [...calls.filter((/** @type {any} */ x) => x.name !== 'sleep'), ...calls.filter((/** @type {any} */ x) => x.name === 'sleep')]) {
+        let at = ordered.length;
+        if (c.name === 'show' && this.#behindKoe) while (at && NOTES.includes(ordered[at - 1].name)) at--;
+        ordered.splice(at, 0, c);
+      }
       let stop = false;
       let endTurn = false;
       /** A call of this reply failed: its sleep doesn't end the turn (AWAKE_MAX a turn), so she reads the error and has another step. */
@@ -3155,8 +3165,9 @@ export class Agent {
         const goesOn = broke && woke < AWAKE_MAX;
         // A sleep that doesn't run says why: a call failed, or her question came back (the user's answer is in its result, which she reads first).
         const awake = c.name === 'sleep' ? (goesOn ? AWAKE : this.#asked ? ANSWERED : '') : '';
-        // Held only while her turn goes on: a held note, or her own words with the voice off, her sleep then ended reached no one.
-        const unsent = broke && (direct() ? ['speak', 'show', 'ask'].includes(c.name) : c.name === 'tell_koe') && (!sleeping || goesOn);
+        // Held only while her turn goes on: a held note, or her own words with the voice off, her sleep then ended reached no one. Behind Koe her card goes up
+        // itself, so it is held as her words and cards are with the voice off.
+        const unsent = broke && (direct() ? ['speak', 'show', 'ask'].includes(c.name) : c.name === 'tell_koe' || (c.name === 'show' && this.#behindKoe)) && (!sleeping || goesOn);
         this.#running = { last: !ordered.slice(i + 1).some((/** @type {any} */ x) => x.name !== 'sleep'), talks: TALKS.includes(c.name) };
         const output = await this.#runCall(c, tools, { wakeId, signal: abort.signal, model, sleeping, providerOff: via.off, more, last: i === ordered.length - 1, reads, awake, unsent });
         this.#running = null;

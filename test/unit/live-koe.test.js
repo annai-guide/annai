@@ -1441,12 +1441,12 @@ test("a card's choices are in the talk a live session is told of as it opens, an
   const line = (/** @type {string} */ title) => JSON.stringify(`${title}: Which one? (choices: ["Soba Midori","Tempura Aoi"]) (booking: "/trip/bookings/soba.json")`);
   const k = await liveKit([{ said: 'Here.', audio: tone(0.1), tool: { name: 'show', args: { card: card('Supper') } } }, { said: 'Have a look.', audio: tone(0.1) }, { said: 'Sure.', audio: tone(0.1) }]);
   try {
-    // Kokoro's card, shown by annai before the session opens.
+    // Kokoro's card, up before the session opens: shown, not said, as annai may ask for a word about it in this session (a card said already gets none).
     await k.agent.kokoro.log({ type: 'out.show', actor: 'shiori', data: { id: 'c1', card: card('Lunch') } });
     k.agent.send('Hi');
     await soon(async () => (await k.events(['out.show'])).length === 2);
     await idleAtOnce(k);
-    assert.ok(got(k, 'setup')[0].setup.systemInstruction.parts[0].text.includes(`[said to the user] ${line('Lunch')}`), got(k, 'setup')[0].setup.systemInstruction.parts[0].text);
+    assert.ok(got(k, 'setup')[0].setup.systemInstruction.parts[0].text.includes(`[shown to the user] ${line('Lunch')}`), got(k, 'setup')[0].setup.systemInstruction.parts[0].text);
     await k.agent.kokoro.log({ type: 'out.show', actor: 'shiori', data: { id: 'c2', card: card('Dinner') } });
     const seen = await k.agent.sees('koe');
     assert.ok(seen.how === 'live');

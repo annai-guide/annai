@@ -311,7 +311,7 @@ test("Koe sets a reminder itself: Kokoro's next request says so, so she sets no 
 
 /** How a note that comes with a card of Kokoro's ends (halves.js cardUp), and annai's own ask where none came with it. */
 const UP = 'The user sees the card above on their screen already, its buttons too. Only speak: no show, no ask.';
-const ASKS = 'The user is looking at the card above. Tell them aloud, in one short sentence of your own, what matters on it, with its question if it asks one.';
+const ASKS = "Tell the user aloud, in one short sentence of your own, what matters on the card above, with its question if it asks one they haven't answered.";
 
 test("the code gate: Kokoro's speak and ask while Koe works aren't run; each becomes an appended note to Koe; the result says Koe has it as a note and not to send it again; her show runs, first of the reply, and is all of hers the user gets", async (t) => {
   useClock(t);
@@ -1654,16 +1654,17 @@ test("Start fresh in the first moments of Koe's turn for Kokoro's note, before i
 });
 
 // Opening another conversation while Koe · Classic still owes Kokoro's words for the user (in its running call,
-// or queued): they are shown in the conversation left, as Start fresh shows them, never lost (backlog 22). A card of hers is there already: only the word about it is let go. Coming back, Koe may take its cut turn up
-// and say them again: a double over a loss (the backlog triage, 2026-11-13), so at most shown once and said once more.
+// or queued): they are shown in the conversation left, as Start fresh shows them, never lost (backlog 22). Coming back, Koe may take its cut turn up
+// and say them again: a double over a loss (the backlog triage, 2026-11-13), so at most shown once and said once more. A card of hers is there already,
+// and annai's ask for a word about it is owed to nobody then: nothing is said of it on coming back.
 const FUEL = 'The fuel station ahead is open until ten tonight.';
 const FUEL_CARD = { title: 'Fuel', text: 'Open until ten tonight.' };
 /** Kokoro's note as the channel takes it: her words for the user. */
 const HELD = ['tool', 'Tell the user the fuel station ahead is open until ten tonight.', undefined, FUEL];
 // when: the note in Koe's running call (Kokoro done with Koe's question, or still at it), or queued; again: what coming back says once more. With
-// Kokoro done, Koe's cut turn is taken up on coming back and it says the words again (the double the triage accepted), or its word about the card, for the first time; otherwise nothing more.
+// Kokoro done, Koe's cut turn is taken up on coming back and it says the words again (the double the triage accepted); otherwise nothing more.
 for (const [kind, when, again] of /** @type {['words' | 'card', string, number][]} */ ([
-  ['words', 'in its call, Kokoro done', 1], ['words', 'in its call, Kokoro still at work', 0], ['card', 'in its call, Kokoro done', 1], ['words', 'queued', 0],
+  ['words', 'in its call, Kokoro done', 1], ['words', 'in its call, Kokoro still at work', 0], ['card', 'in its call, Kokoro done', 0], ['words', 'queued', 0],
 ])) {
   test(`opening another conversation while Koe owes Kokoro's ${kind} (${when}): shown in the conversation left, nothing in the one opened; coming back, said ${again ? 'once more' : 'no more'} (backlog 22)`, async (t) => {
     useClock(t);
@@ -1692,7 +1693,7 @@ for (const [kind, when, again] of /** @type {['words' | 'card', string, number][
     const shownLeft = kind === 'card' ? 'out.show:Fuel' : `reminder:${FUEL}`;
     assert.deepEqual(await seen(left), ['out.speak:Let me look.', shownLeft], 'shown in the conversation left, once');
     assert.deepEqual(await seen(other), [], 'nothing in the one opened');
-    // annai took Koe's owed note to show it: that ends Koe's turn (its call held, or its turn for the queued note begun), so the card is not shown again.
+    // annai took Koe's owed note to show it (of a card, nothing: it is up already): that ends Koe's turn (its call held, or its turn for the queued note begun).
     const ends = (await k.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(left, { types: ['turn.end'] }))).filter((/** @type {any} */ e) => e.data.half === 'koe');
     assert.deepEqual(ends.map((/** @type {any} */ e) => e.data.handover), [null], 'one end of Koe\'s, in the conversation left');
     await k.agent.open(left);
@@ -1983,7 +1984,9 @@ test("Kokoro's card while Koe talks, and Koe silent on it: Koe is asked once mor
   k.agent.send('Is Nepenthe open?');
   await idleAtOnce(k);
   assert.equal(k.sent['model-koe'].length, 3, 'her line, the note, the ask once more');
-  assert.match(k.sent['model-koe'][2].tail, /Kokoro's note hasn't reached the user/);
+  // Asked once more in the card's own words: the card did reach the user.
+  assert.ok(k.sent['model-koe'][2].tail.includes(`woke for: ${ASKS} ${UP}\n`), k.sent['model-koe'][2].tail);
+  assert.doesNotMatch(k.sent['model-koe'][2].tail, /hasn't reached/);
   const cards = await k.events(['out.show']);
   assert.deepEqual(cards.map((e) => [e.data.half, e.data.by?.name]), [['kokoro', 'model-0']]);
   assert.deepEqual([await k.events(['reminder']), k.notices, (await k.events(['error'])).map((e) => e.data.kind)], [[], [], []]);
