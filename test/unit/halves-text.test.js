@@ -261,6 +261,18 @@ test("voice off, a reminder: Koe says it at once, and what Kokoro adds goes thro
   }
 });
 
+test("voice off, after a reminder's turn, a line Koe passes on before Kokoro's turn has begun: its wait ends on it as for any typed line", async (t) => {
+  useClock(t);
+  // A fast Koe here: its tell_kokoro and wait run before Kokoro's turn starts, so the turn that counts is not the reminder's before it.
+  const passes = goesOn(['tell_kokoro', { text: 'Is Nepenthe open?' }], ['wait', { seconds: 30 }]);
+  const k = await agentKit([[sleep, REPLY]], { koe: { type: [calls(['speak', { text: 'Time to leave.' }]), passes, sleep] } });
+  k.agent.wake({ kind: 'trigger', text: 'Time to leave for the walk.', fallbacks: [{ watch: 'w-1', text: 'Leave for the walk.' }] });
+  await idleAtOnce(k);
+  k.agent.send('Is Nepenthe open?');
+  await idleAtOnce(k);
+  assert.deepEqual(await results(k, 'koe', 'wait'), ['Kokoro tells the user itself.']);
+});
+
 test("voice off, a reminder Koe asks Kokoro about after Kokoro's turn on it ended: Koe's wait runs, no card says Shiori didn't answer, and Koe's block doesn't say whose the answers are", async (t) => {
   useClock(t);
   /** @type {any} */
