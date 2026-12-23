@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { agentKit, until, rescript, watchShared, hear, idleAtOnce, slowLink, assertDockNotListening } from './agent-kit.js';
+import { endsQuestion } from '../../src/ui/screens/talk.js';
 import { soon } from './koe-live-kit.js';
 import { tripTools } from '../../src/core/agent/trip-tools.js';
 import { channelTool } from '../../src/core/agent/halves.js';
@@ -2203,4 +2204,29 @@ test("endCard ends annai's card only: a question of her own that waits stays", a
   assert.equal(k.agent.pendingId, waits);
   k.agent.answer(/** @type {string} */ (waits), 'Yes');
   await idleAtOnce(k);
+});
+
+// A chat Koe's heard line is marked as begun when it began, its segment's end less its length, as a live line's is: words begun before a question annai
+// shows for Kokoro leave its buttons, though they are written after it (talk.js endsQuestion).
+test('a chat Koe\'s heard line holds when it began: one begun before annai\'s passed-on question was shown leaves its buttons, the next ends them', async () => {
+  const k = await agentKit([{ rules: [{ match: '.', reply: sleep }] }], { koe: { talk: { rules: [{ match: '.', reply: sleep }] } }, voice: { speechIn: ['m-hear'], hears: ['Wait, what?', 'Yes, please.'] } });
+  await idleAtOnce(k);
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 5000);
+  await k.agent.kokoro.log({ type: 'out.ask', actor: 'shiori', data: { id: 'c-passed', question: 'Fill up here?', options: ['Yes', 'No'], by: null } });
+  await hear(k, 'where-eat'); // fed at once: its segment began a clip's length ago, before the question
+  await soon(async () => (await k.events(['heard'])).length === 1, 8000);
+  await idleAtOnce(k);
+  const [ask] = await k.events(['out.ask']);
+  const [first] = await k.events(['heard']);
+  assert.ok(first.data.at < ask.ts, `${first.data.at} ${ask.ts}`);
+  assert.equal(endsQuestion(ask, first), false);
+  await new Promise((r) => setTimeout(r, first.data.ms)); // past a segment's own length, so the next one begins after the question
+  if (k.agent.state.name !== 'listening') k.agent.tap();
+  await until(() => k.agent.state.name === 'listening', 5000);
+  await hear(k, 'where-eat');
+  await soon(async () => (await k.events(['heard'])).length === 2, 8000);
+  const [, next] = await k.events(['heard']);
+  assert.ok(next.data.at > ask.ts, `${next.data.at} ${ask.ts}`);
+  assert.equal(endsQuestion(ask, next), true);
 });
