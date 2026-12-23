@@ -705,10 +705,10 @@ test('a line unanswered, the link drops, and they correct it aloud before annai 
   assert.deepEqual((await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent'), []);
 }));
 
-test('her answer cut by the drop, and they tap while annai connects again and speak: the question she had not answered whole goes in ahead of what they say', () => live([
+test('her answer cut by the drop, and they tap while annai connects again: they have the floor, and what they say goes in first, then the question she had not answered whole', () => live([
   { said: ANSWER, audio: tone(5), ...ARRIVING },
-  { said: 'Said first.', audio: tone(0.3), delayMs: 6000 },
-  { heard: 'And the bay?', said: ANSWER, audio: tone(0.3) },
+  { heard: 'And the bay?', said: 'Ten minutes on.', audio: tone(0.3) },
+  { said: ANSWER, audio: tone(0.3) },
 ], async (k) => {
   await k.agent.send(ASK);
   await until(() => k.agent.live.view.name === 'speaking', 10_000);
@@ -719,13 +719,10 @@ test('her answer cut by the drop, and they tap while annai connects again and sp
   await until(() => k.agent.live.listening, 3000);
   await back(k);
   await wait(400);
-  await says(k);
-  await soon(async () => named(k, 1).length >= 1, 5000);
-  await wait(200); // the stand-in has what was sent by now
-  assert.deepEqual(named(k, 1), [`[typed] ${ASK}`], 'what they say waits for her answer to it');
-  await soon(async () => (await words(k)).includes(ANSWER), 15_000);
+  await say(k, 'where-eat');
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
   await idleAtOnce(k);
-  assert.deepEqual(named(k, 1), [`[typed] ${ASK}`, 'start', 'sound', 'end']);
+  assert.deepEqual(named(k, 1), ['start', 'sound', 'end', `[typed] ${ASK}`]);
 }));
 
 test('the same, and they say nothing after the tap: the question goes in again once the floor it gives is over', () => live([

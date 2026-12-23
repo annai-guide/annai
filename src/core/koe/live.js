@@ -625,8 +625,7 @@ export class LiveKoe {
       // 'open' with no session up, as a reconnect has it.
       if (s !== this.#s) return s;
     }
-    // Their turn goes on here, from its first word; one that waits behind a line of theirs stays behind it (#activity), and goes in after it (#idle).
-    if (this.#speaking && !(this.#speaking.waits && this.#notes.some((n) => n.theirs && !n.hear && !this.#has(n)))) this.#sayAgain();
+    if (this.#speaking) this.#sayAgain(); // their turn goes on here, from its first word
     return s;
   }
 
@@ -1543,15 +1542,9 @@ export class LiveKoe {
     this.c.speech?.(edge === 'start', edge === 'start' && this.#hear ? { id: this.#hear.id, at: this.#hear.at, her: Boolean(this.#hear.her) } : undefined);
     // Sound going in is no exchange (music is enough for the detector): only her answer to it re-arms the quiet spell.
     const goesIn = !this.#hear?.waits;
-    // What of theirs no session has heard goes in as their turn begins. Their lines go first, as an input of their own, and what they say now waits behind her answer to them: sent back to back with a second question, a line that asked her
-    // to look something up got no answer in 3 of 4 runs, the speech alone did (real Gemini 3.8 Live, 2026-12-23; with the line as part of the spoken turn, 3 of 3). Else what waited goes in with what they say now, as one turn (#sayAgain).
-    const unheard = goesIn && edge === 'start' && this.#s ? this.#notes.filter((n) => n.theirs && !this.#has(n)) : [];
-    const lines = unheard.filter((n) => !n.hear);
-    if (lines.length) {
-      /** @type {Hearing} */ (this.#hear).waits = true;
-      this.#line(lines, 'playedMs' in cut ? cut : undefined);
-      if (this.#due) this.#due.more = true; // what they say waits until they have heard her answer, as after a look-up (#looksUp)
-    } else if (unheard.length) this.#sayAgain(cut);
+    // What they said that no session has heard goes in as their turn begins, with what they say now, as one turn (#sayAgain). A line they typed that waits goes in after her answer to that (#idle): sent just ahead of their words, a line that asked
+    // her to look something up got no answer in 3 of 6 runs (real Gemini 3.8 Live, 2026-12-23).
+    if (goesIn && edge === 'start' && this.#s && this.#notes.some((n) => n.hear && !this.#has(n))) this.#sayAgain(cut);
     else if (goesIn) this.#s?.activity(edge, cut);
     this.#changed();
     if (edge === 'end') {
@@ -2079,7 +2072,7 @@ export class LiveKoe {
     const work = new AbortController();
     t.tools = true;
     // Her already_told for the user's own words, said or typed (real Gemini, 2026-12-22: a question asked again, an okay after a note), before any word of hers: the tool says there is no new note, she is told at once
-    // and judges once more. What she then says, or doesn't, is her answer: nothing is asked after SILENT_S, where a second silence would close the session and rest the model. Nothing waits for it either.
+    // and judges once more. What she then says, or doesn't, is her answer: nothing is asked after SILENT_S, where a second silence would close the session and rest the model. What waits goes in after that (#idle).
     const noNote = e.name === 'already_told' && !t.before // before: her call is for what came before their words
       && (due?.text === null || asked.some((n) => n.text && due?.text?.includes(n.text))); // the wait it came in was for their turn, or their line: never one for a note, which is a wait of its own
     const silent = SILENT.includes(e.name);
