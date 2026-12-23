@@ -212,7 +212,9 @@ test('Shiori\'s cards, the latest card on Driving (Now\'s until timeline stage 8
   await expect(page.locator('.convo .who').first()).not.toHaveAttribute('lang', /./);
   await expect(page.locator('.convo li.shiori > p').last()).toHaveAttribute('lang', 'ja');
   await page.goto('/#/drive');
-  await expect(page.locator('.shiori-card p')).toHaveAttribute('lang', 'ja');
+  // Her card, then her words under it, each in its own language.
+  await expect(page.locator('.drive-latest .card-title')).toHaveAttribute('lang', 'zh-Hans');
+  await expect(page.locator('.drive-latest .shiori-card > p')).toHaveAttribute('lang', 'ja');
   await page.goto(`/#/trip/${encodeURIComponent(trip)}/recap`);
   await expect(page.getByRole('heading', { level: 1, name: 'Recap' })).toBeVisible();
   await expect(page.locator('.recap-text .md')).toHaveAttribute('lang', 'ja');
