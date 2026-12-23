@@ -108,10 +108,14 @@ test("row 5: Koe after its cue and two more steps, only Kokoro's notes owed: Koe
   assert.deepEqual(koe.map((/** @type {any} */ e) => `${e.type}:${e.data.kind ?? e.data.handover}`), ['turn.end:null']);
   assert.equal((await Transcript.load(k.store, k.trip, { half: 'koe' })).unanswered, false);
   // The user's own words owed too (a line typed into Koe's wait): the silent card instead, and no end of Koe's.
-  const w = await agentKit([[{ delayMs: 300, ...kokoro[0] }, { toolCalls: [sleep] }]], { koe: { type: [CHECK, ...more] } });
+  let note = () => {}; // Kokoro's answer, held until Koe's turn is over: by a delay, on a loaded host it came before that
+  const held = new Promise((r) => { note = () => r(undefined); });
+  const w = await agentKit([[kokoro[0], { toolCalls: [sleep] }]], { koe: { type: [CHECK, ...more] }, hold: async (/** @type {any} */ c) => c.model.providerId === 'model-koe' || held });
   w.agent.send('Is Nepenthe open?');
   await until(() => w.agent.koe.waiting);
   w.agent.send('And tomorrow?');
+  await until(() => w.notices.length > 0, 10_000);
+  note();
   await idleAtOnce(w);
   const koeW = (await w.store.tx(['events'], 'readonly', (/** @type {any} */ x) => x.listEvents(w.trip, { types: ['turn.end', 'error'] }))).filter((/** @type {any} */ e) => e.data.half === 'koe');
   const first = koeW.filter((/** @type {any} */ e) => e.data.wake === koeW[0].data.wake); // Kokoro's note, come later, is a Koe turn of its own
