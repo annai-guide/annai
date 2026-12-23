@@ -1094,6 +1094,35 @@ test("the first line of a session, and what waits as the link drops, typed or sa
   assert.deepEqual(second.trim().split('\n'), ['[typed] "Hi."', '[you said] "Hello."']);
 }));
 
+test('they ask aloud and speak again with nothing of hers, so the first is written, and the link drops: neither stands in the fresh session\'s conversation so far', () => live([
+  { ...NEVER, heard: 'Where should we eat?', heardFirst: true },
+  { ...NEVER, heard: 'Hello?' },
+  { heard: 'Where should we eat? Hello?', said: 'At the pier.', audio: tone(0.3) },
+], async (k) => {
+  await asked(k);
+  await wait(100); // its words have come
+  await says(k);
+  await soon(async () => (await heard(k)).length === 1, 5000);
+  drop(k);
+  await soon(async () => (await words(k)).includes('At the pier.'), 10_000);
+  assert.deepEqual([toldOf(k)[1], named(k, 1)], ['', ['start', 'sound', 'end']]);
+}));
+
+for (const [begun, title] of /** @type {[boolean, string][]} */ ([[true, 'as she speaks on it: once back nothing opens for it'], [false, 'before anything of hers: it goes in once back']])) {
+  test(`a note of Kokoro's for her alone, and the page goes out of view ${title}`, () => live([
+    begun ? { said: 'Right, the gate code changed.', audio: tone(5), ...ARRIVING } : NEVER,
+    { said: 'Right.', audio: tone(0.3) },
+  ], async (k) => {
+    void k.agent.live.note('The gate code changed.', 'append');
+    await soon(async () => textsIn(k).length === 1 && (!begun || k.agent.live.view.name === 'speaking'), 10_000);
+    await wait(200);
+    k.agent.hush('away');
+    k.agent.shown();
+    await wait(1500);
+    assert.deepEqual(perConnection(k).map((c) => c.length), begun ? [1] : [1, 1]);
+  }));
+}
+
 // A close lets go of their words: annai sends no old line by itself later, so a card that says "send your message again" stays true.
 /** @param {any} k */
 const cards = (k) => k.notices.filter((/** @type {any} */ n) => n.title === "Koe's live voice was interrupted").map((/** @type {any} */ n) => n.body);
