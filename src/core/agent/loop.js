@@ -3014,6 +3014,8 @@ export class Agent {
       await this.#grounded(result.reply.attribution, wakeId);
       const calls = result.reply.parts.filter((/** @type {any} */ p) => p.type === 'tool_call');
       this.#half.replied?.(calls.map((/** @type {any} */ c) => c.name));
+      // Koe's note this request held already (it lands a moment after Koe's first word began her turn), she telling the user herself: read, so it neither ends her question nor counts as new.
+      if (direct() && this.drop((w) => w.kind === 'note' && w.from === 'koe' && w.scope === this.scope && (w.seq ?? Infinity) <= context.to).length) passed = true;
       if (!calls.length) {
         if (result.reply.stop === 'pause') continue;
         this.#facts.finalText = String(result.reply.text ?? '').trim();
