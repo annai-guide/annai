@@ -191,10 +191,10 @@ async function recall(agent, i, half = 'kokoro') {
       else if (e.type === 'heard') /* en */ out.push(`#${e.seq} ${t.dismissed ? (t.source === 'live' ? asideLabel(t, half).slice(1, -1) : 'someone said, not to Shiori') : 'user said'}: ${words.get(t.id) ?? t.text ?? '[audio]'}`);
       else if (e.type === 'out.speak') /* en */ out.push(`#${e.seq} Shiori said: ${t.text ?? ''}`);
       else if (e.type === 'out.show') {
-        // As a model is given a card, whole: its place's name and address, and what a card with no words holds (its booking), are what they saw too.
-        // Without the coordinates: a number asked for would be found in them ("36" in 68 of 111 cards' latitudes, in our test talks).
-        const p = t.card?.place;
-        /* en */ out.push(`#${e.seq} Shiori showed: ${cardText({ ...t.card, place: p && { name: p.name, address: p.address } }, MAX_TEXT)}`);
+        // What they saw on it, its place too, in plain words: a field's name would be found on every card ("name"), and coordinates by a number ("36").
+        const { title, text, place } = t.card ?? {};
+        // A card with none of these (a booking or a photo alone) is written as what it holds, whole.
+        /* en */ out.push(`#${e.seq} Shiori showed: ${[title, text, place?.name, place?.address].filter(Boolean).join(' — ') || cardText(t.card, MAX_TEXT)}`);
       }
       else if (e.type === 'out.ask') /* en */ out.push(`#${e.seq} Shiori asked: ${t.question} (${(Array.isArray(t.options) ? t.options : []).join(' / ')})`);
       else if (e.type === 'tool.call' && !QUIET.includes(t.name)) out.push(`#${e.seq} ${t.name} ${inputText(t)}`);

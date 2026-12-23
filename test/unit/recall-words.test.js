@@ -395,22 +395,23 @@ test('only the best twenty places come with the turns beside them: the best by s
 });
 
 // A card's place and booking are what the traveller saw on it, though its title and text say neither (34 of 60 cards in kept test talks have a place).
+const PARKING = 'card: {"title":"Tonight","text":"Closest public parking.","place":{"name":"Cannery Row Garage","address":"601 Foam St, Monterey, CA 93940","lat":36.6149,"lng":-121.8995}}';
+
 test("a card's place is found by its name and its address, which stand in no title or text, and is shown with them", async () => {
-  const { recall } = await talk([['user: Where do we park?', 'card: {"title":"Tonight","text":"Closest public parking.","place":{"name":"Cannery Row Garage","address":"601 Foam St, Monterey, CA 93940","lat":36.6149,"lng":-121.8995}}'], ...chatter(3), ['user: And the pier?', 'card: {"place":{"name":"Old Fisherman\'s Wharf"}}']]);
-  for (const q of ['cannery row garage', 'foam st', '93940']) assert.match(await recall(q), /Shiori showed: Tonight: Closest public parking\. \(place: \{"name":"Cannery Row Garage","address":"601 Foam St, Monterey, CA 93940"/, q);
-  assert.match(await recall('wharf'), /Shiori showed: \(place: \{"name":"Old Fisherman's Wharf"\}\)/);
+  const { recall } = await talk([['user: Where do we park?', PARKING], ...chatter(3), ['user: And the pier?', 'card: {"place":{"name":"Old Fisherman\'s Wharf"}}']]);
+  for (const q of ['cannery row garage', 'foam st', '93940']) assert.match(await recall(q), /Shiori showed: Tonight — Closest public parking\. — Cannery Row Garage — 601 Foam St, Monterey, CA 93940\n/, q);
+  assert.match(await recall('wharf'), /Shiori showed: Old Fisherman's Wharf$/m);
 });
 
-test("a place's coordinates are not written: a number asked for is not found in a latitude or longitude", async () => {
-  const { recall } = await talk([['user: Where do we park?', 'card: {"title":"Tonight","place":{"name":"Cannery Row Garage","lat":36.6149,"lng":-121.8995}}'], ...chatter(3)]);
-  assert.match(await recall('garage'), /Shiori showed: Tonight \(place: \{"name":"Cannery Row Garage"\}\)/);
-  for (const q of ['36', '121', '8995']) assert.match(await recall(q), /^Nothing found/, q);
+test("a card's line holds no word or number of ours: no field's name is found on it, no number in its coordinates", async () => {
+  const { recall } = await talk([['user: Where do we park?', PARKING], ...chatter(3)]);
+  for (const q of ['name', 'address', 'place', '36', '121', '8995']) assert.match(await recall(q), /^Nothing found/, q);
 });
 
 test("a card's place in Japanese or Chinese is found by its name and its address", async () => {
   const { recall } = await talk([['user: Where next?', 'card: {"title":"明日の昼","place":{"name":"二条城","address":"京都市中京区二条通堀川西入"}}'], ...chatter(3), ['user: And after?', 'card: {"title":"午后","place":{"name":"西湖断桥","address":"杭州市西湖区北山路"}}']]);
-  for (const q of ['二条城', '中京区']) assert.match(await recall(q), /Shiori showed: 明日の昼 \(place: /, q);
-  for (const q of ['断桥', '北山路']) assert.match(await recall(q), /Shiori showed: 午后 \(place: /, q);
+  for (const q of ['二条城', '中京区']) assert.match(await recall(q), /Shiori showed: 明日の昼 — 二条城 — 京都市中京区二条通堀川西入$/m, q);
+  for (const q of ['断桥', '北山路']) assert.match(await recall(q), /Shiori showed: 午后 — 西湖断桥 — 杭州市西湖区北山路$/m, q);
 });
 
 test('a card with only a booking is not an empty line: it is written as what it holds, and found by it', async () => {
@@ -421,4 +422,10 @@ test('a card with only a booking is not an empty line: it is written as what it 
 test('a long card is written whole: what stands past the length another reader cuts it at is found', async () => {
   const { recall } = await talk([['user: Tell me.', `card: {"title":"Notes","text":"${'Bring layers. '.repeat(30)}The gate code is 4471."}`], ...chatter(3)]);
   assert.match(await recall('gate code'), /The gate code is 4471\./);
+});
+
+test('a card of links alone is written whole too: a second button past that length is found', async () => {
+  const links = [{ label: 'Menu', url: `https://example.org/${'a'.repeat(300)}` }, { label: 'Tasting hours', url: 'https://example.org/h' }];
+  const { recall } = await talk([['user: Send me those.', `card: ${JSON.stringify({ links })}`], ...chatter(3)]);
+  assert.match(await recall('tasting hours'), /"label":"Tasting hours"/);
 });
