@@ -223,6 +223,9 @@ test('the Live chip turned on while Classic listens and nothing is said: Live on
     await idleAtOnce(k); // the re-ask the written lists make too
     assert.deepEqual([k.agent.koeState, k.agent.koe.state.name], ['text', 'listening'], 'Classic keeps the voice while its microphone is open');
     const ask = holdAsk(k);
+    k.agent.kokoro.stop(); // a state while Classic still listens asks nothing
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(ask.asks, 0);
     await soon(async () => ask.asks > 0, 5000); // the close asks
     k.agent.kokoro.stop(); // more states while that ask waits
     k.agent.koe.stop();
@@ -268,6 +271,12 @@ test('the voice chip turned on and Shiori tapped while she answers a typed line,
     k.agent.send('Where do we stop?');
     await soon(async () => k.agent.koe.turning, 5000);
     await k.voice.choose('on');
+    await soon(async () => k.agent.way?.path?.kind === 'live', 5000); // asked: her turn keeps the voice
+    const ask = holdAsk(k);
+    k.agent.kokoro.stop(); // a state while her turn runs asks nothing
+    await new Promise((r) => setTimeout(r, 30));
+    assert.deepEqual([ask.asks, k.agent.koe.turning], [0, true]);
+    ask.go();
     k.agent.tap();
     await soon(async () => k.agent.koe.state.name === 'listening', 5000);
     answer();

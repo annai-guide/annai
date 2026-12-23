@@ -1159,7 +1159,7 @@ export class Halves {
     return 'listening';
   }
 
-  /** A tap's hold is on, and Koe's way not yet worked out again: the Stop count (#stopMark) it began at. @type {number | null} */
+  /** A tap's hold is on, and Koe's way not yet worked out again: the #stopMark it began at. @type {number | null} */
   #tapWorking = null;
   /**
    * Counts what ends a tap: the Stop (stop()), another conversation opened, voice turned off for good. What a tap starts after an await (Koe's way
