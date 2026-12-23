@@ -12,7 +12,7 @@ const MOVABLE = ['start', 'end', 'notes', 'priority'];
  */
 const TIMING = ['start', 'end'];
 /* en */ export const BIGGER = "That's a bigger change: ask Kokoro with tell_kokoro.";
-/** already_told called for the user's own words, with no note of Kokoro's in flight (a live Koe's, LiveKoe's #tool): it settles nothing and answers nobody. */
+/** already_told called for the user's own words (a live Koe's, LiveKoe's #tool): it settles nothing and answers nobody. */
 /* en */ const NO_NOTE = 'There is no new note. If the user just asked you something, say the answer now, even if you have just said it.';
 /** Koe settles a note of Kokoro's it has told the user already (§6.8), text or live: annai doesn't show it for Koe. */
 /* en */ export const ALREADY_TOLD = Object.freeze({

@@ -133,7 +133,7 @@ export const LIVE_ANSWER_S = 8;
 /**
  * Of their turns she hasn't begun on, those before the one they speak now are kept while they hold no more than this: what one turn can, LiveInput's maxMs (15 s), the 0.4 s it keeps before a turn and a frame (a turn run to the cap held
  * 15,104 ms, measured). A pause of 0.7 s cuts a question in two, and a "hello?" follows one that got nothing. Without it the turns of music she never rules on would pile up, 480 KB each. The first that waits to go in is kept past it:
- * it is what they said first while she looked something up, so what waits is at most that one turn, this much and the turn going on: about 46 s of sound, 1.5 MB.
+ * what they said first while she looked something up is not lost to the talk after it, so what waits is at most that one turn, this much and the turn going on: about 46 s of sound, 1.5 MB.
  */
 const HEARD_MS = 15_500;
 /** "Ignoring" shows this long past the last frame the minimum kept out, so it doesn't flicker. */
@@ -1437,7 +1437,7 @@ export class LiveKoe {
   }
 
   /**
-   * No answer in SILENT_S: while Kokoro works on Koe's question, a tool call runs, or her answer's sound comes with no word yet, the wait goes on. Else traced, and once, the session
+   * No answer in SILENT_S: while Kokoro works on Koe's question (but for the wait after a look-up), a tool call runs, or her answer's sound comes with no word yet, the wait goes on. Else traced, and once, the session
    * is asked again where the user's turn got calls alone, or a fresh session gets the words of a text with no answer; silent again, Koe's next model
    * answers. The wait for annai's told text (fyi, told) is answered by silence: traced, nothing asked, no fresh session.
    */
@@ -2296,7 +2296,7 @@ export class LiveKoe {
    * What they said and she hasn't begun on goes in as one turn, from its first word: she hears a question a pause cut in two whole, with a "hello?" after it. The sound of each ends with the pause that ended it (0.7 s) and begins with what
    * the microphone kept before it (0.4 s), so the two stay apart. One still being spoken goes on from there; else it ends there, and its answer is due. What of their ended turns' words isn't written is written first (✂ too, #ends), so a
    * drop loses none of those; the new ones correct that line.
-   * @param {{ playedMs?: number }} [begins] the turn being spoken begins with this (#activity), how far her voice got where it cut her: their lines that wait are older than it, and go in ahead of it
+   * @param {{ playedMs?: number }} [begins] the turn being spoken begins with this (#activity), how far her voice got where it cut her: their lines that wait go in ahead of it, and so ahead of what they said that waits with it
    */
   #sayAgain(begins) {
     const s = /** @type {LiveSession} */ (this.#s);
