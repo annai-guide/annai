@@ -306,7 +306,7 @@ test("generationComplete is the turn's made: after its audio, words and tool cal
     await until(() => events.filter((e) => e.type === 'turn').length === 1);
     session.text('<from_kokoro>Open until ten.</from_kokoro>');
     await until(() => events.filter((e) => e.type === 'turn').length === 2);
-    const order = events.map((e) => e.type).filter((x) => x !== 'audio' && x !== 'said' && x !== 'heard' && x !== 'usage' && x !== 'resume');
+    const order = events.map((e) => e.type).filter((x) => x !== 'audio' && x !== 'said' && x !== 'heard' && x !== 'usage');
     assert.deepEqual(order, ['tool', 'made', 'turn', 'made', 'turn'], 'one made a turn, after what it holds, before its end');
     session.close();
     // A type that doesn't say it (a plugin from before): its sessions don't either.

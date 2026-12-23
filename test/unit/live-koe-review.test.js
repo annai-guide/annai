@@ -169,10 +169,10 @@ test('item 4 (probe H): a tap that cuts Koe off tells the provider how much of h
   }
 });
 
-test('item 5 (probe L): a server that drops every session it resumes is given up on after three tries with no turn between them, waiting longer each time; Koe goes on without it', async () => {
-  // The session's clock is the real one (secondMs 1000): the kit's quiet spell is 300 s on it, from each resume, so a starved CPU's test, that much
-  // later to drop the session again, doesn't find it closed for quiet (no resume to count); on the kit's 10 ms a second it is 3 s.
-  const k = await liveKit([{ said: 'Hi.', audio: tone(0.1), handle: 'h' }], { agent: { secondMs: 1000 } });
+test('item 5 (probe L): a server that drops every new session is given up on after three tries with no turn between them, waiting longer each time; Koe goes on without it', async () => {
+  // The session's clock is the real one (secondMs 1000): the kit's quiet spell is 300 s on it, from each new session, so a starved CPU's test, that much
+  // later to drop the session again, doesn't find it closed for quiet (no new session to count); on the kit's 10 ms a second it is 3 s.
+  const k = await liveKit([{ said: 'Hi.', audio: tone(0.1) }], { agent: { secondMs: 1000 } });
   try {
     await k.voice.unlock();
     k.agent.send('Hello');
@@ -185,7 +185,7 @@ test('item 5 (probe L): a server that drops every session it resumes is given up
     }
     k.server.close(1011, 'Internal error encountered.');
     await wait(2500); // past a fourth try's backoff (250 ms * 2^3 = 2 s on the real clock), were there one
-    assert.equal(k.server.connections().length, 4, 'no fourth resume');
+    assert.equal(k.server.connections().length, 4, 'no fourth session');
     await soon(async () => (await blocks(k)).includes('live-dropped'));
     assert.notEqual(k.agent.koeState, 'live');
     assert.ok(k.llm.bench.until('m-live') > Date.now(), 'the live model rests');
@@ -194,7 +194,7 @@ test('item 5 (probe L): a server that drops every session it resumes is given up
   }
 });
 
-test('item 14 (K6): a drop with no resume handle (OpenAI has none) still goes on, in a fresh session', async () => {
+test('item 14 (K6): a drop goes on in a fresh session (OpenAI Realtime)', async () => {
   // The session's clock is the real one (secondMs 1000), as item 5's: the kit's quiet spell is 300 s on it, from her line, so the drop comes inside
   // it; on the kit's 10 ms a second it is 3 s.
   const k = await liveKit([{ said: 'Hi.', audio: tone(0.1) }, { said: 'Still here.', audio: tone(0.1) }], { live: { type: 'openai-realtime' }, agent: { secondMs: 1000 } });
@@ -286,7 +286,7 @@ test("item 8 (probe G): a close while the user speaks keeps their half line, mar
 });
 
 test('item 10: a GoAway\'s move closes the old connection as it begins, not when the new one is ready, so a hush during the move waits for no close of it', async () => {
-  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1), handle: 'h-2', goAway: 10 }]);
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.1), goAway: 10 }]);
   try {
     const live = k.llm.live;
     let moving = false;
@@ -307,8 +307,7 @@ test('item 10: a GoAway\'s move closes the old connection as it begins, not when
     await until(() => k.agent.live.busy && k.sessions.length === 1, 3000);
     await soon(async () => (await lives(k, 'goaway')).length === 1);
     await until(() => moving, 3000); // the move has begun
-    // Asked to close before the new one is asked for (real Gemini 3.8 Live refused a resume beside it 11 of 11 and took it once the old one was closed 27 of 27, 2026-12-06),
-    // so a hush meanwhile waits for no close handshake (it timed out under a loaded host, 2026-11-08).
+    // Asked to close before the new one is asked for, so a hush meanwhile waits for no close handshake (it timed out under a loaded host, 2026-11-08).
     const old = k.sessions[0];
     assert.ok(asked, 'the old connection was closed as the move began');
     k.agent.hush('away');
@@ -502,14 +501,14 @@ test('a live tool call that waits for what was heard to be written, closed by th
   }
 });
 
-/** The tool answers the stand-in got, and each session's setup as fresh or resumed. @param {any} k */
+/** The tool answers the stand-in got, and how many sessions were set up. @param {any} k */
 const answers = (k) => got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses);
 /** A line typed into the open session, and waited for at the stand-in: it arrives after anything the session was sent before it (one socket, in order). @param {any} k @param {string} [line] a second marker in one test needs a line of its own */
 async function marker(k, line = 'Thanks, that is all.') {
   k.agent.send(line);
   await soon(async () => texts(k).some((t) => t.includes(line)), 5000);
 }
-const setups = (/** @type {any} */ k) => got(k, 'setup').map((/** @type {any} */ m) => (m.setup.sessionResumption?.handle ? 'resume' : 'fresh'));
+const setups = (/** @type {any} */ k) => got(k, 'setup').length;
 const SLOW_TURNS = [{ heard: 'Is Nepenthe open?', said: "I'm checking.", audio: tone(0.1), tool: { name: 'slow_probe', args: {} } }, { said: 'Noted.', audio: tone(0.1) }];
 /** A tool among Koe's live ones that runs until the test lets it go, and keeps its signal. @param {any} k */
 function slowTool(k) {
@@ -548,11 +547,11 @@ for (const [what, close, words] of /** @type {[string, (k: any) => void, string]
       // The next tap opens a session, and the call, ending after it opened, answers nothing into it.
       k.agent.tap();
       await soon(async () => k.agent.live.state === 'open' && k.server.connections().length === 2, 5000);
-      assert.deepEqual(setups(k), ['fresh', 'fresh']);
+      assert.equal(setups(k), 2);
       tool.release();
       await k.agent.live.idle(); // the tool's own run ends now, into nothing: her call returned at the close and its result is written
       await marker(k);
-      // A consistency check only: her call returned at the close, so nothing could answer. The guard on a call whose own return comes late (live.js #tool, `work !== this.#work`) is pinned by the next test.
+      // A consistency check only: her call returned at the close, so nothing could answer. The guard on a call whose own return comes late (live.js #tool, `s !== this.#s`) is pinned by the next test.
       assert.equal(answers(k).length, 0, 'nothing is answered into the new session by the tool that ended after it opened (the late return itself is pinned by the next test)');
     } finally {
       tool.release();
@@ -562,9 +561,9 @@ for (const [what, close, words] of /** @type {[string, (k: any) => void, string]
 }
 
 // A call whose return comes late, after the Stop's close and a new session's whole life (its own turn, the page out of view, another session): the session it was
-// made for is gone, so it answers nothing into the one that is up now (#tool's guard on #work).
+// made for is gone, so it answers nothing into the one that is up now (#tool's guard on the session).
 test('her live tool call whose return comes after the Stop, a new session and another after the page was away answers nothing into the last one', async () => {
-  const k = await liveKit([...SLOW_TURNS.slice(0, 1), { said: 'Noted.', audio: tone(0.1), handle: 'h' }], { pace: 0 });
+  const k = await liveKit([...SLOW_TURNS.slice(0, 1), { said: 'Noted.', audio: tone(0.1) }], { pace: 0 });
   const tool = slowTool(k);
   try {
     await k.voice.unlock();
@@ -591,7 +590,7 @@ test('her live tool call whose return comes after the Stop, a new session and an
     k.agent.shown();
     k.agent.tap();
     await soon(async () => k.agent.live.state === 'open' && k.server.connections().length === 3, 5000);
-    assert.deepEqual(setups(k), ['fresh', 'fresh', 'fresh']);
+    assert.equal(setups(k), 3);
     release();
     await k.agent.live.idle();
     await wait(200);
@@ -627,9 +626,9 @@ test("the live session closed for another conversation (a switch close, as an op
   }
 });
 
-// A close that keeps her call (the page out of view) leaves the session closed with the call still running: the traveller's Stop then ends it, as it does in an open session, and the handle
-// that close kept goes with it (the next session starts fresh, with no call left open in it).
-test('the Stop while her live tool call runs on a session the page out of view closed: the call is stopped ("Stopped by the user."), the handle goes, and the next tap starts fresh with nothing answered into it', async () => {
+// A close that keeps her call (the page out of view) leaves the session closed with the call still running: the traveller's Stop then ends it, as it does in an open session, and the next
+// session starts with no call left open in it.
+test('the Stop while her live tool call runs on a session the page out of view closed: the call is stopped ("Stopped by the user."), and the next tap starts a new session with nothing answered into it', async () => {
   const k = await liveKit(SLOW_TURNS, { pace: 0 });
   const tool = slowTool(k);
   try {
@@ -650,7 +649,7 @@ test('the Stop while her live tool call runs on a session the page out of view c
     assert.deepEqual((await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.name === 'slow_probe').map((/** @type {any} */ e) => e.data.content), ['Stopped by the user.']);
     k.agent.tap();
     await soon(async () => k.agent.live.state === 'open' && k.server.connections().length === 2, 5000);
-    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'the Stop dropped the handle the page out of view kept');
+    assert.equal(setups(k), 2, 'a new session after the tap');
     tool.release();
     await k.agent.live.idle(); // the tool's own run ends now, into nothing: her call returned at the close and its result is written (a call whose own return comes late is pinned by its own test)
     await marker(k);
@@ -679,7 +678,7 @@ test('the page goes out of view during her live tool call and a tap opens a sess
     k.agent.shown();
     k.agent.tap();
     await soon(async () => k.agent.live.state === 'open' && k.server.connections().length === 2, 5000);
-    assert.deepEqual(setups(k), ['fresh', 'fresh']);
+    assert.equal(setups(k), 2);
     assert.equal(tool.signal?.aborted, false, 'a page out of view ends no call');
     tool.release();
     await k.agent.live.idle();

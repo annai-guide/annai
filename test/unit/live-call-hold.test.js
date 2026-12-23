@@ -96,8 +96,8 @@ function calls(k) {
 const spoke = async (/** @type {any} */ k, /** @type {string} */ text) => (await k.events(['out.speak'])).some((/** @type {any} */ e) => e.data.text === text);
 /** Her call's answers the stand-in got, by name. @param {any} k */
 const answers = (k) => got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses.map((/** @type {any} */ r) => r.name));
-/** Each setup, resumed with a handle or fresh. @param {any} k */
-const setups = (k) => got(k, 'setup').map((/** @type {any} */ m) => (m.setup.sessionResumption?.handle ? 'resume' : 'fresh'));
+/** How many sessions were set up. @param {any} k */
+const setups = (/** @type {any} */ k) => got(k, 'setup').length;
 /** The kinds of message the stand-in got, in order. @param {any} k */
 const order = (k) => k.server.received().map((/** @type {any} */ m) => Object.keys(m)[0]);
 /** The kinds of message after the last setup. @param {any} k */
@@ -144,7 +144,7 @@ for (const [how, go, stopped] of /** @type {[string, (k: any) => Promise<void> |
       k.agent.tap();
       await until(() => k.agent.live.listening, 5000);
       await wait(SETTLE_MS);
-      assert.deepEqual([setups(k), answers(k), cards], [['fresh', 'fresh'], [], CARD]);
+      assert.deepEqual([setups(k), answers(k), cards], [2, [], CARD]);
     } finally {
       c.release();
       await end(k);
@@ -174,9 +174,9 @@ test('her sleep while her lookup runs: the lookup is no work of the dock\'s (a p
   }
 });
 
-// Her call's answer goes nowhere once its session is gone, on any provider. On OpenAI Realtime, which has no handle, the session that comes back never saw the call either (community threads show
+// Her call's answer goes nowhere once its session is gone, on any provider. On OpenAI Realtime the session that comes back never saw the call either (community threads show
 // its "Tool call ID ... not found in conversation" error for an output; read, not run: whether a fresh session refuses one for a call it never saw is not known).
-test('OpenAI Realtime, no resume handle: her lookup ends while annai is away: its answer is not held (no dock Stop for it, no session for it, nothing sent later) (a pin)', async () => {
+test('OpenAI Realtime: her lookup ends while annai is away: its answer is not held (no dock Stop for it, no session for it, nothing sent later) (a pin)', async () => {
   const k = await liveKit([LOOKUP, NEXT], { live: { type: 'openai-realtime' } });
   const c = calls(k);
   /** The outputs of calls the stand-in got. */
@@ -232,7 +232,7 @@ for (const [what, drive, count] of RECAP_OR_NOTE) {
       await soon(async () => count(k) === 2, 10_000);
       await wait(SETTLE_MS);
       await idleAtOnce(k, 5000);
-      assert.deepEqual([setups(k), afterSetup(k), cards], [['fresh', 'fresh'], ['clientContent'], []]);
+      assert.deepEqual([setups(k), afterSetup(k), cards], [2, ['clientContent'], []]);
       assert.equal(k.agent.live.owing, false, 'nothing is left owing');
     } finally {
       c.release();
@@ -383,7 +383,8 @@ for (const [what, first] of /** @type {[string, any][]} */ ([['her lookup', LOOK
       k.agent.tap();
       await until(() => k.agent.live.listening, 5000);
       await wait(SETTLE_MS);
-      assert.deepEqual(setups(k), ['fresh', 'fresh']);
+      assert.equal(setups(k), 2);
+      assert.equal(textsIn(k).length, 1, 'the line went into the first session only');
       assert.deepEqual(answers(k), []);
       assert.deepEqual(cards, []);
     } finally {
@@ -446,7 +447,7 @@ for (const [how, go, noCard] of /** @type {[string, (k: any) => Promise<void> | 
   });
 }
 
-// OpenAI Realtime gives no resume handle, so no call of hers is kept for a session that comes back: Koe leaving Live lets her lookup run out, and the Stop still stops it (a pin).
+// No call of hers is kept for a session that comes back: Koe leaving Live lets her lookup run out, and the Stop still stops it (a pin).
 test('OpenAI Realtime: her lookup runs as Koe leaves Live, and the traveller\'s Stop stops it (a pin)', async () => {
   const k = await liveKit([LOOKUP, NEXT], { live: { type: 'openai-realtime' } });
   const c = calls(k);
@@ -557,7 +558,7 @@ function reminderAsItConnects(k) {
 }
 /** The session just made is up and waits for the reminder; the link drops, and annai's try to connect again would have been due by now (2.5 ms on this kit's clock). @param {any} k @param {ReturnType<typeof reminderAsItConnects>} r @param {number} n connections so far */
 async function dropsInTheWait(k, r, n) {
-  await until(() => r.made === 1 && setups(k).length === n, 5000);
+  await until(() => r.made === 1 && setups(k) === n, 5000);
   await wait(200);
   assert.equal(k.agent.live.state, 'opening', 'it waits for the reminder');
   k.server.close(1001, 'Connection lost.');
@@ -574,9 +575,9 @@ async function heardWhole(r) {
 }
 /** The link drops the session that is up, and annai's try brings one back. @param {any} k */
 async function dropAndBack(k) {
-  const n = setups(k).length;
+  const n = setups(k);
   k.server.close(1001, 'Connection lost.');
-  await until(() => setups(k).length === n + 1, 5000);
+  await until(() => setups(k) === n + 1, 5000);
   await soon(async () => k.agent.live.state === 'open' && !k.agent.live.busy, 5000);
 }
 /** From here on the link drops every connection as soon as it is up; made counts them. @param {any} k */
@@ -605,13 +606,13 @@ for (const drops of [1, 2, 3]) {
       k.agent.send(ASK);
       await heardWhole(r);
       for (let n = 1; n < drops; n++) {
-        await soon(async () => setups(k).length === 1 + n && afterSetup(k).length > 0, 10_000);
+        await soon(async () => setups(k) === 1 + n && afterSetup(k).length > 0, 10_000);
         k.server.close(1001, 'Connection lost.');
       }
       await soon(async () => notesIn(k).length > 0 && (await spoke(k, SAID)), 20_000);
       await wait(SETTLE_MS);
       assert.equal(k.agent.live.state, 'open');
-      assert.deepEqual(setups(k), Array(1 + drops).fill('fresh'));
+      assert.equal(setups(k), 1 + drops);
       const said = (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text);
       assert.deepEqual(said, [ANSWERED.said, SAID], 'the line answered once, then the note told once');
       assert.deepEqual(cards, [], 'no card');
@@ -632,7 +633,7 @@ test("Kokoro's immediate note opens a session that waits for a reminder of annai
     await heardWhole(r);
     await soon(() => spoke(k, SAID), 10_000);
     await wait(SETTLE_MS);
-    assert.deepEqual(setups(k), ['fresh', 'fresh']);
+    assert.equal(setups(k), 2);
     assert.equal(notesIn(k).length, 1, 'once');
     assert.equal((await k.events(['out.speak'])).length, 1, 'told once');
     assert.deepEqual(await shown(k), [], 'and not shown too');
@@ -665,16 +666,16 @@ for (const [what, urgent, line] of /** @type {[string, (k: any) => void, string]
         if (waits) {
           const r = reminderAsItConnects(k);
           urgent(k);
-          await until(() => r.made === 1 && setups(k).length === 1, 5000);
+          await until(() => r.made === 1 && setups(k) === 1, 5000);
           await wait(200);
           k.server.close(1001, 'Connection lost.');
           await until(() => r.dropped === 1, 5000);
           await heardWhole(r);
         } else await dropsListening(k, urgent);
-        assert.equal(setups(k).length, 1, 'in the gap: no try yet');
+        assert.equal(setups(k), 1, 'in the gap: no try yet');
         await soon(() => spoke(k, line), 10_000);
         await wait(2000);
-        assert.deepEqual(setups(k), ['fresh', 'fresh']);
+        assert.equal(setups(k), 2);
         assert.equal(textsIn(k).length, 1, 'in once');
         assert.equal((await k.events(['out.speak'])).length, 1, 'said once');
         assert.deepEqual(await shown(k), [], 'and not shown too');
@@ -695,7 +696,7 @@ test("Kokoro's immediate note comes in the gap of a link drop that left an earli
     const seen = k.sessions.at(-1).closed.then(() => immediate(k)); // after LiveKoe's own, asked for first
     k.server.close(1001, 'Connection lost.');
     await seen;
-    assert.equal(setups(k).length, 1, 'in the gap: no try yet');
+    assert.equal(setups(k), 1, 'in the gap: no try yet');
     await soon(() => spoke(k, SAID), 10_000);
     await wait(2000);
     assert.equal(notesIn(k).length, 2, 'the earlier one and the urgent one, once each');
@@ -727,7 +728,7 @@ test("Kokoro's immediate note comes in the gap of a link drop, and the traveller
     await k.voice.unlock();
     await dropsListening(k, immediate);
     await wait(50);
-    assert.equal(setups(k).length, 1, 'in the gap');
+    assert.equal(setups(k), 1, 'in the gap');
     k.agent.stop();
     await soon(async () => (await shown(k)).length > 0, 5000);
     await wait(SETTLE_MS);
@@ -748,7 +749,7 @@ test("the link drops while a session opened for Kokoro's note waits for a remind
     tell(k);
     await dropsInTheWait(k, r, 1);
     assert.equal(k.agent.tap(), 'listening');
-    await until(() => k.agent.live.listening && setups(k).length === 2, 5000);
+    await until(() => k.agent.live.listening && setups(k) === 2, 5000);
     assert.notEqual((await r.said).cut, null, 'the tap stopped the reminder');
     await soon(() => spoke(k, SAID), 10_000);
     await wait(SETTLE_MS);
@@ -836,7 +837,7 @@ for (const [how, go] of /** @type {[string, (k: any) => Promise<void> | void][]}
       if (how === 'the page goes away') hidden(k, false);
       k.agent.tap();
       await until(() => r.made === 2 && k.agent.live.state === 'open', 10_000);
-      assert.deepEqual(setups(k), ['fresh', 'fresh']);
+      assert.equal(setups(k), 2);
     } finally {
       await end(k);
     }
@@ -879,10 +880,10 @@ for (const waits of [false, true]) {
         await dropsInTheWait(k, r, 5);
         await heardWhole(r);
       } else {
-        await until(() => k.agent.live.listening && setups(k).length === 5, 5000);
+        await until(() => k.agent.live.listening && setups(k) === 5, 5000);
         await dropAndBack(k);
       }
-      await until(() => k.agent.live.listening && setups(k).length === 6, 5000);
+      await until(() => k.agent.live.listening && setups(k) === 6, 5000);
       assert.deepEqual(own, []);
     } finally {
       await end(k);
@@ -929,9 +930,9 @@ test('a drop, a line typed while the session connects again and her lookup ended
     await until(() => c.done === 1, 5000);
     await wait(300);
     go();
-    await soon(async () => afterSetup(k).length > 0 && setups(k).length === 2, 10_000);
+    await soon(async () => afterSetup(k).length > 0 && setups(k) === 2, 10_000);
     await wait(300);
-    assert.deepEqual([setups(k), afterSetup(k)], [['fresh', 'fresh'], ['clientContent']], 'the line, once');
+    assert.deepEqual([setups(k), afterSetup(k)], [2, ['clientContent']], 'the line, once');
     assert.equal(k.agent.tap(), 'listening', 'her answer to the line is due, nothing after her call');
   } finally {
     c.release();
@@ -973,7 +974,7 @@ test("today's spend is reached as her lookup for a typed line runs: the budget c
     k.agent.tap();
     await until(() => k.agent.live.listening, 5000);
     await wait(SETTLE_MS);
-    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'no handle: the next session starts fresh');
+    assert.equal(setups(k), 2, 'the next session starts fresh');
     assert.deepEqual(answers(k), []);
   } finally {
     c.release();
@@ -981,10 +982,10 @@ test("today's spend is reached as her lookup for a typed line runs: the budget c
   }
 });
 
-// No handle to keep (OpenAI Realtime, or a Gemini session before its first): a lookup of hers that Koe leaving Live leaves running answers nobody: the session a tap opens after it shows no
+// A lookup of hers that Koe leaving Live leaves running answers nobody: the session a tap opens after it shows no
 // Thinking… for it, is not closed by its sleep, and waits for no words.
 for (const [what, first] of /** @type {[string, any][]} */ ([['her lookup', LOOKUP], ['her sleep', { said: 'Let me look.', audio: tone(0.2), tool: { name: 'sleep', args: {} } }]])) {
-  for (const how of ['Koe leaves Live', 'the page goes out of view']) test(`OpenAI Realtime, no handle: ${what} runs as ${how}, a tap opens a session, and it ends there: that session is neither thinking for it nor closed by it`, async () => {
+  for (const how of ['Koe leaves Live', 'the page goes out of view']) test(`OpenAI Realtime: ${what} runs as ${how}, a tap opens a session, and it ends there: that session is neither thinking for it nor closed by it`, async () => {
     const k = await liveKit([first, NEXT], { live: { type: 'openai-realtime' } });
     const c = calls(k);
     try {
@@ -1006,10 +1007,10 @@ for (const [what, first] of /** @type {[string, any][]} */ ([['her lookup', LOOK
   });
 }
 
-// Kokoro's note in flight for a call of hers that reaches the user (already_told, show) as Koe leaves Live or the spend is reached, with no handle to keep: the close hands the note on and
+// Kokoro's note in flight for a call of hers that reaches the user (already_told, show) as Koe leaves Live or the spend is reached: the close hands the note on and
 // the call's end passes nothing on again, so the note is shown once (a pin).
 for (const [why, call] of /** @type {[string, any][]} */ ([['pathway', { name: 'already_told', args: {} }], ['budget', { name: 'show', args: { card: { title: 'The fuel', text: 'Open until ten tonight.' } } }]])) {
-  test(`OpenAI Realtime, no handle: her ${call.name} for Kokoro's note runs as ${why === 'pathway' ? 'Koe leaves Live' : 'the spend is reached'}: the note is handed on once and shown once (a pin)`, async () => {
+  test(`OpenAI Realtime: her ${call.name} for Kokoro's note runs as ${why === 'pathway' ? 'Koe leaves Live' : 'the spend is reached'}: the note is handed on once and shown once (a pin)`, async () => {
     const { k, w } = await quietSession([{ tool: call }, { said: 'Okay.', audio: tone(0.1) }], { live: { type: 'openai-realtime' } });
     const c = calls(k);
     const seen = handedOn(k);
@@ -1042,7 +1043,7 @@ test('a model rests while its session is up with nothing of hers running (Halves
     await until(() => k.agent.live.state === 'closed', 5000);
     k.agent.tap();
     await until(() => k.agent.live.listening, 5000);
-    assert.deepEqual(setups(k), ['fresh', 'fresh']);
+    assert.equal(setups(k), 2);
     assert.equal(k.agent.live.modelId, 'm-live2');
   } finally {
     await end(k);

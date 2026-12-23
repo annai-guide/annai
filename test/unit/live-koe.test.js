@@ -891,7 +891,6 @@ test('a drop mid-sentence: the half-said line is kept, cut where it was heard; a
     assert.match(cut.data.text, /^Big Sur.*✂$/);
     assert.ok(cut.data.text.length < 60);
     assert.ok(k.platform.streams[0].stopped, 'her voice stopped with it');
-    assert.equal(got(k, 'setup')[1].setup.sessionResumption?.handle, undefined, 'fresh');
     assert.deepEqual(texts(k), ['[typed] Tell me about Big Sur', '[typed] Tell me about Big Sur']);
     assert.ok(read(k.agent.kokoro).some((/** @type {string} */ l) => /^\[Koe said aloud\] "Big Sur.*✂"$/.test(l)), 'Kokoro sees the cut');
     assert.deepEqual((await k.events(['halves'])).map((/** @type {any} */ e) => e.data.state), ['live-open'], 'one session, as Kokoro sees it');
@@ -931,6 +930,7 @@ test('a drop while the user speaks: what they had said goes into the fresh sessi
     const before = chunks(k.server.received().slice(0, -second.length));
     assert.ok(before.length > 0);
     assert.deepEqual(chunks(second).slice(0, before.length), before, 'all of it, from its start');
+    assert.ok(chunks(second).length > 1.5 * before.length, 'and the rest follows');
     assert.deepEqual([(await k.events(['heard'])).length, (await k.events(['heard.text']))[0].data.text], [1, 'Where should we eat tonight']);
   } finally {
     await k.done();
@@ -1313,8 +1313,8 @@ test('a drop mid-turn lets go of the stall timer: the next session\'s turn is no
 });
 
 // voice-fix item 4 (the iPhone trace, 2026-10-22: after a few taps, Gemini heard the user and never answered).
-/** The setups the stand-in got: whether each resumed a handle. @param {any} k */
-const setups = (k) => got(k, 'setup').map((/** @type {any} */ m) => (m.setup.sessionResumption?.handle ? 'resume' : 'fresh'));
+/** How many sessions the stand-in was asked to set up. @param {any} k */
+const setups = (/** @type {any} */ k) => got(k, 'setup').length;
 /** The user starts speaking and is still at it: activityStart is out. @param {any} k */
 async function speaking(k) {
   const lunch = await clip('where-lunch');
@@ -1335,7 +1335,7 @@ test("a tap that closes the session while the user speaks ends their turn first 
     assert.equal(input.at(-1), 'activityEnd', 'the turn was ended before the close');
     k.agent.send('Hello?');
     await soon(async () => (await k.events(['out.speak'])).length === 1);
-    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'no resuming after a tap');
+    assert.equal(setups(k), 2, 'the next session starts after a tap');
   } finally {
     await k.done();
   }
@@ -1365,7 +1365,7 @@ test('no answer within 8 s of a typed line: traced, and a fresh session gets it,
     k2.agent.send('Hello?');
     await soon(async () => (await k2.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent').length === 2, 5000);
     await soon(async () => (await k2.events(['out.speak'])).some((/** @type {any} */ e) => !e.data.live && /I am here/.test(e.data.text)), 5000);
-    assert.deepEqual(setups(k2), ['fresh', 'fresh'], 'one fresh session, then none');
+    assert.equal(setups(k2), 2, 'one fresh session, then none');
     assert.equal(k2.agent.live.state, 'closed', 'no dead session left open');
     assert.equal(k2.agent.koeState, 'text');
   } finally {
@@ -1474,7 +1474,7 @@ test('the watchdog never runs while a connection is being made: a message typed 
     k.agent.send('Are you there?');
     await soon(async () => (await k.events(['out.speak'])).length === 2, 6000);
     await new Promise((r) => setTimeout(r, 1500));
-    assert.equal(k.server.connections().length, 2, 'the first, and the one that resumed it');
+    assert.equal(k.server.connections().length, 2, 'the first, and the one after it');
     assert.equal(texts(k).filter((t) => t.includes('Are you there?')).length, 1);
     assert.equal((await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent').length, 0);
   } finally {

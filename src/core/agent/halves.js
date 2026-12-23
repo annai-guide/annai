@@ -815,7 +815,7 @@ export class Halves {
 
   /**
    * Kokoro's notes for the user, and wakes with reminders, a live session closed on before Koe passed them on (a close, a drop it didn't come back from,
-   * Koe moving to text), and wakes with none it had not yet told whole (the recap asked aloud, a watch with no reminder: live.js #notes): the text Koe owes them as
+   * Koe moving to text), and wakes with no reminder that it had not yet told whole (the recap asked aloud, a watch with no reminder: live.js #notes): the text Koe owes them as
    * its own (§6.8); while Koe stays live with no session, or is down, annai shows them, and the recap is Kokoro's (#backstop). Never one #live
    * still waited for the session to take, and the session had not taken: the close leaves that one to #live (live.js #go), so one copy lands.
    * @param {Wake[]} notes

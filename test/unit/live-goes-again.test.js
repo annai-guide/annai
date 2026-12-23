@@ -601,7 +601,7 @@ test('a question answered whole, then the link drops: nothing goes in again', ()
 }));
 
 test('OpenAI Realtime: a question asked aloud, and the link drops while her answer is still coming in: its sound goes in again', () => live([
-  { ...NEVER, heard: ASK },
+  { ...NEVER, heard: ASK, audio: tone(5) }, // this stand-in answers at once: her answer is long enough to be coming in still
   { heard: ASK, said: ANSWER, audio: tone(0.3) },
 ], async (k) => {
   k.agent.tap();
@@ -964,6 +964,29 @@ for (const [how, reply] of /** @type {[string, any][]} */ ([
   }
 }
 
+// A look-up of a session that is gone works for nothing any more: what she says in the next counts for what went in there, though the old call still runs.
+test("the lost session's look-up still runs, and she answers what it was for in the next: a second drop sends nothing of it again", () => live([
+  { heard: ASK, said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400 },
+  { heard: ASK, said: ANSWER, audio: tone(0.3) },
+], async (k) => {
+  const calls = heldCalls(k);
+  await asked(k);
+  await soon(async () => calls.came() === 1 && (await words(k)).length === 1, 5000);
+  const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
+  k.platform.mic.feed(all.subarray(0, 16 * 1300), 16_000);
+  await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityStart).length === 2, 10_000);
+  drop(k);
+  await back(k); // they are still speaking: both turns go in
+  k.platform.mic.feed(all.subarray(16 * 1300), 16_000);
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  await wait(500);
+  drop(k);
+  await back(k, 3);
+  await wait(500);
+  assert.deepEqual(perConnection(k)[2], []);
+  calls.release();
+}));
+
 // No provider promises her words come before the call they stand beside (Gemini's reference), and written after it they answered the question: the drop lost it.
 test('her "Let me check." is written after her look-up is done, and the link drops before she says what she found: the question goes in again', () => live([
   { said: 'Let me check.', audio: tone(1), saidAt: 300, tool: { name: 'list', args: { path: '/trip/' } } },
@@ -1042,6 +1065,28 @@ for (const [what, over, first] of /** @type {[string, (k: any) => unknown, strin
   }));
 }
 
+// OpenAI Realtime cuts its record of her turn where it was heard only when told: a new line that waits tells it as one that goes in at once does.
+test("a line waits behind an urgent note, and they type another over her saying it: the provider is told where her voice stopped", () => live([
+  NEVER,
+  { said: 'Said first.', audio: tone(3) },
+  { said: 'Ten minutes on.', audio: tone(0.3) },
+  { said: ANSWER, audio: tone(0.3) },
+], async (k) => {
+  await k.agent.send(ASK);
+  await soon(async () => textsIn(k).length === 1, 5000);
+  await wait(50);
+  drop(k);
+  await gone(k);
+  await k.agent.channel.send('kokoro', NOTE, 'immediate', 'tool', undefined, undefined, FOR_USER);
+  await until(() => k.agent.live.view.name === 'speaking', 10_000);
+  /** @type {number[]} */
+  const cuts = [];
+  k.sessions.at(-1).cut = (/** @type {number} */ ms) => { cuts.push(ms); };
+  await k.agent.send('And the bay?');
+  await wait(500);
+  assert.equal(cuts.length, 1);
+}));
+
 test('they tap for the recap, and type a line while she looks things up for it, and the link drops: the line goes in again, then the recap', () => live([
   { said: 'Let me look.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400 },
   NEVER,
@@ -1111,8 +1156,10 @@ for (const [name, args, line] of /** @type {[string, any, string][]} */ ([
   ['patch', { path: '/trip/notes/a.json', merge: { a: 1 } }, 'Set a to 1.'],
   ['watch_cancel', { id: 'w' }, 'Never mind the reminder.'],
 ])) {
+  const aloud = ['tell_kokoro', 'show', 'ask'].includes(name);
   test(`her ${name} for what they asked is running as the link drops, and has worked before the next session is up: it is not asked for again`, () => live([
-    { tool: { name, args } },
+    // Any call of hers answers a typed line, so these three are asked aloud, where only what a call did lets their words go.
+    { ...(aloud ? { heard: line } : {}), tool: { name, args } },
     { said: 'Done twice.', audio: tone(0.3) },
   ], async (k) => {
     const koe = k.agent.live.c.koe;
@@ -1121,7 +1168,7 @@ for (const [name, args, line] of /** @type {[string, any, string][]} */ ([
     let ended = 0;
     const gate = new Promise((r) => { release = () => r(undefined); });
     koe.liveCall = async () => { came++; await gate; ended++; return { content: 'Done.', isError: false }; };
-    await k.agent.send(line);
+    await (aloud ? asked(k) : k.agent.send(line));
     await until(() => came === 1, 5000);
     drop(k);
     await gone(k);
@@ -1279,7 +1326,8 @@ test("a session told to go (GoAway) in the middle of an answer that says nothing
   k.server.goAway(10);
   await soon(async () => (await words(k)).includes(FOR_USER), 10_000);
   await idleAtOnce(k);
-  assert.deepEqual([named(k, 1), k.server.connections().length], [['note'], 2]);
+  // The text as it went in the first time, with nothing of annai's ask joined to it (named() would call that a note too).
+  assert.deepEqual([perConnection(k)[1], k.server.connections().length], [[textsIn(k)[1]], 2]);
 }));
 
 // What goes in is not in the fresh session's "conversation so far" as well: she answered it from there, and passed over the urgent note before it (real Gemini 3.8 Live, 2026-12-22).

@@ -11,7 +11,7 @@ const KOE = { type: [asleep, asleep, asleep] };
 const ANSWER = 'The museum is open until five today.';
 const ASKED = /answer them aloud/;
 /** Each connection's setup. @param {any} k */
-const setups = (k) => got(k, 'setup').map((/** @type {any} */ m) => (m.setup.sessionResumption?.handle ? 'resume' : 'fresh'));
+const setups = (/** @type {any} */ k) => got(k, 'setup').length;
 /** @param {any} k */
 const drop = (k) => k.server.close(1001, 'Connection lost.');
 /** @param {any} k */
@@ -41,7 +41,7 @@ test('a line typed, and the link drops before her first word: the fresh session 
   drop(k);
   await soon(async () => (await words(k)).includes(ANSWER), 10_000);
   await idleAtOnce(k);
-  assert.deepEqual(setups(k), ['fresh', 'fresh'], 'one new session, never resumed');
+  assert.equal(setups(k), 2, 'one new session, never resumed');
   assert.equal(textsIn(k).filter((/** @type {string} */ t) => t.includes('Is the museum open?')).length, 2);
   assert.deepEqual([askedAloud(k), await silences(k)], [0, []], 'not after the 8 seconds of silence, as before');
 }));
@@ -71,7 +71,7 @@ test('"Let me check.", a lookup answered, and the link drops before what she say
   await soon(async () => got(k, 'toolResponse').length === 1 && (await words(k)).length === 1, 10_000);
   drop(k);
   await soon(async () => (await words(k)).includes(ANSWER), 10_000);
-  assert.deepEqual([setups(k), askedAloud(k), textsIn(k).length, got(k, 'toolResponse').length], [['fresh', 'fresh'], 0, 2, 1]);
+  assert.deepEqual([setups(k), askedAloud(k), textsIn(k).length, got(k, 'toolResponse').length], [2, 0, 2, 1]);
 }));
 
 test('nothing owed as the link drops: the fresh session is asked nothing', () => live([{ said: ANSWER, audio: tone(0.3) }], async (k) => {
@@ -81,10 +81,10 @@ test('nothing owed as the link drops: the fresh session is asked nothing', () =>
   drop(k);
   await back(k);
   await wait(400);
-  assert.deepEqual([setups(k), textsIn(k).length], [['fresh', 'fresh'], 1]);
+  assert.deepEqual([setups(k), textsIn(k).length], [2, 1]);
 }));
 
-test('the link drops with a question unanswered, and they type another while annai connects again: only the new one goes in', () => live([
+test('the link drops with a question unanswered, and they type another while annai connects again: what they asked aloud goes in again, then the new line', () => live([
   { heard: 'Is the museum open?', heardFirst: true, said: 'Never sent.', audio: tone(0.3), delayMs: 3000 },
   { said: 'The bay is ten minutes further on.', audio: tone(0.3) },
 ], async (k) => {
@@ -101,6 +101,7 @@ test('the link drops with a question unanswered, and they type another while ann
   await soon(async () => (await words(k)).length === 1, 10_000);
   await wait(300);
   assert.deepEqual([askedAloud(k), textsIn(k).filter((/** @type {string} */ t) => t.includes('And the bay?')).length], [0, 1]);
+  assert.equal(got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityEnd).length, 2, 'the spoken question goes in again too');
 }, { secondMs: 1000 }));
 
 test('a tap in the gap, in the wait for what she says after a lookup: they have the floor, and the question she has not answered goes in again once it is over', () => live([
@@ -117,7 +118,7 @@ test('a tap in the gap, in the wait for what she says after a lookup: they have 
   await back(k);
   await soon(async () => textsIn(k).length === 2, 10_000);
   assert.ok(Date.now() - at >= 1900, `the floor the tap gives first: ${Date.now() - at} ms`);
-  assert.deepEqual([setups(k), textsIn(k)], [['fresh', 'fresh'], ['[typed] Is the museum open?', '[typed] Is the museum open?']]);
+  assert.deepEqual([setups(k), textsIn(k)], [2, ['[typed] Is the museum open?', '[typed] Is the museum open?']]);
 }, { secondMs: 1000 }));
 
 test("annai's own words told her (fyi), and the link drops before anything came back: the fresh session is asked nothing, as silence answers them", () => live([
@@ -132,7 +133,7 @@ test("annai's own words told her (fyi), and the link drops before anything came 
   drop(k);
   await back(k);
   await wait(400);
-  assert.deepEqual([setups(k), textsIn(k).length, askedAloud(k)], [['fresh', 'fresh'], 2, 0]);
+  assert.deepEqual([setups(k), textsIn(k).length, askedAloud(k)], [2, 2, 0]);
 }));
 
 test('her answer cut by a tap, and the link drops after: nothing asks for it again', () => live([
@@ -146,8 +147,8 @@ test('her answer cut by a tap, and the link drops after: nothing asks for it aga
   await wait(50);
   drop(k);
   await back(k);
-  await wait(400);
-  assert.deepEqual([setups(k), askedAloud(k), textsIn(k).length], [['fresh', 'fresh'], 0, 1]);
+  await wait(1600); // past the floor the tap gives (1 s), which holds what waits
+  assert.deepEqual([setups(k), askedAloud(k), textsIn(k).length], [2, 0, 1]);
 }));
 
 test("her answer cut by a piece annai says itself (it gives way), and the link drops after: nothing asks for it again, as with the link up", () => live([
@@ -162,7 +163,7 @@ test("her answer cut by a piece annai says itself (it gives way), and the link d
   drop(k);
   await back(k);
   await wait(400);
-  assert.deepEqual([setups(k), askedAloud(k), textsIn(k).length], [['fresh', 'fresh'], 0, 1]);
+  assert.deepEqual([setups(k), askedAloud(k), textsIn(k).length], [2, 0, 1]);
 }));
 
 test('voice goes off in the middle of her turn: the next session is fresh', () => live([
@@ -176,10 +177,10 @@ test('voice goes off in the middle of her turn: the next session is fresh', () =
   assert.equal(k.agent.live.state, 'closed');
   await k.agent.send('And the bay?');
   await soon(async () => got(k, 'setup').length === 2, 10_000);
-  assert.deepEqual(setups(k), ['fresh', 'fresh']);
+  assert.equal(setups(k), 2);
 }));
 
-// OpenAI Realtime has no handle: its session after a drop was fresh already, and now gets what was owed too, by the same path.
+// On OpenAI Realtime the session after a drop gets what was owed too, by the same path.
 for (const [what, turns] of /** @type {[string, any[]][]} */ ([
   ['a line typed, and her answer to it still being made', [{ said: 'Never said whole.', audio: tone(12) }]],
   ['a lookup answered, and her words after it still being made', [{ said: 'Let me check.', audio: tone(0.3), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400, andThen: true }, { said: 'Never said whole.', audio: tone(12) }]],

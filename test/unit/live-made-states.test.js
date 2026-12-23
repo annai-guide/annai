@@ -1,5 +1,5 @@
 // Koe live: the link drops while she says an answer that had all arrived, and something else comes meanwhile (live.js #closed): she says it to its end, and only then does annai connect again
-// or give up. Each test is one thing that can come in that wait: the resume refused, the link gone for good, a second drop, the traveller's tap, typed line or voice, a note, an urgent
+// or give up. Each test is one thing that can come in that wait: the link gone for good, a second drop, the traveller's tap, typed line or voice, a note, an urgent
 // note, a piece of annai's, voice off, another conversation, the page out of view, the spend, a GoAway, and the voices that never end, which must not hold the next connection for good.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -91,7 +91,6 @@ test('Koe live: she speaks on after a drop, and annai connects again only once s
   assert.deepEqual([k.agent.live.view.name, links(k)], ['speaking', 1], 'nothing connects under her voice');
   await back(k);
   assert.deepEqual([await hers(k), played(k)], [WHOLE, [true]], 'heard whole');
-  assert.equal(got(k, 'setup')[1].setup.sessionResumption?.handle, undefined, 'fresh');
   await k.agent.send('And the bay?');
   await soon(async () => (await hers(k)).some((l) => l.text === NEXT), 10_000);
   assert.equal(links(k), 2);
@@ -102,7 +101,6 @@ for (const [what, o] of /** @type {[string, any][]} */ ([['Gemini Live', {}], ['
     await soon(async () => k.agent.live.state === 'open' && !k.agent.live.busy && k.server.openCount() === 1, 15_000);
     assert.deepEqual([await hers(k), played(k)], [WHOLE, [true]], 'heard whole');
     const last = k.server.received().filter((/** @type {any} */ m) => m.setup || m.type === 'session.update').at(-1);
-    assert.equal(last.setup?.sessionResumption?.handle, undefined, 'a fresh session');
     assert.equal(JSON.stringify(last).split(ANSWER).length - 1, 1, 'its conversation so far holds the answer once');
     assert.ok(!JSON.stringify(last).includes('✂'), 'and not as a cut line');
   }));

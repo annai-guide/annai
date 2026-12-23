@@ -184,7 +184,7 @@ for (const [what, answer] of /** @type {const} */ ([['says the note again', { sa
   });
 }
 
-test('a drop as she says a note is no sound: the resumed session gets the note again, and nothing is shown', async () => {
+test('a drop as she says a note is no sound: the next session gets the note again, and nothing is shown', async () => {
   const k = await noteSaid({ note: { said: SAID, audio: tone(3), ...ARRIVING }, turns: [{ said: SAID, audio: tone(0.3) }] });
   try {
     await wait(500);
@@ -193,7 +193,7 @@ test('a drop as she says a note is no sound: the resumed session gets the note a
     await wait(3000); // a second saying of it would be here by now
     await idleAtOnce(k);
     assert.equal(await wholeNotes(k), 1, 'heard whole once');
-    assert.equal(k.server.received().filter((/** @type {any} */ m) => m.setup).length, 2, 'resumed');
+    assert.equal(k.server.received().filter((/** @type {any} */ m) => m.setup).length, 2, 'a new session');
     assert.equal(textsIn(k).filter((t) => t.includes('<from_kokoro')).length, 2, 'the note went in again');
     assert.deepEqual(asks(k), []);
     assert.deepEqual(await shown(k), []);
@@ -223,13 +223,13 @@ async function shownSilently(k) {
   assert.ok(!k.said.some((/** @type {string} */ t) => t.includes('fuel station')), "annai's own voice says nothing of it");
 }
 
-test('a drop as she says a note, and the resumed session says it was already told: the note is shown on a silent card, nothing is asked, and annai says nothing of it', async () => {
+test('a drop as she says a note, and the next session says it was already told: the note is shown on a silent card, nothing is asked, and annai says nothing of it', async () => {
   const k = await noteSaid({ note: { said: SAID, audio: tone(3), ...ARRIVING }, turns: [TOLD, TOLD] });
   try {
     await wait(500);
     drop(k);
     await shownSilently(k);
-    assert.equal(sessions(k), 2, 'resumed');
+    assert.equal(sessions(k), 2, 'a new session');
     assert.equal(wentIn(k), 2, 'the note went in again');
     assert.equal(await wholeNotes(k), 0, 'she never said it whole');
   } finally {
@@ -299,7 +299,7 @@ test("another trip opened after her sound for the note has played out, before th
 });
 
 for (const [what, answer, said] of /** @type {const} */ ([['"already told"', TOLD, false], ['the note', AGAIN, true]])) {
-  test(`a drop before her sound for the note began, the resumed session answers ${what}: ${said ? 'heard whole once, nothing shown' : 'the note is shown on a silent card, nothing asked'}`, async () => {
+  test(`a drop before her sound for the note began, the next session answers ${what}: ${said ? 'heard whole once, nothing shown' : 'the note is shown on a silent card, nothing asked'}`, async () => {
     const k = await noteSaid({ begun: true, note: { said: SAID, audio: tone(3), delayMs: 1500 }, turns: [answer] });
     try {
       await wait(300);
@@ -320,7 +320,7 @@ for (const [what, answer, said] of /** @type {const} */ ([['"already told"', TOL
 }
 
 for (const [what, answer, said] of /** @type {const} */ ([['"already told"', TOLD, false], ['the note', AGAIN, true]])) {
-  test(`the page out of view as she says a note, and back, the resumed session answers ${what}: ${said ? 'heard whole, nothing shown' : 'the note is shown on a silent card, nothing asked'}`, async () => {
+  test(`the page out of view as she says a note, and back, the next session answers ${what}: ${said ? 'heard whole, nothing shown' : 'the note is shown on a silent card, nothing asked'}`, async () => {
     const k = await noteSaid({ turns: [answer] });
     try {
       await wait(500);

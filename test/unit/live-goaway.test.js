@@ -50,7 +50,7 @@ function holdSetups(k) {
 }
 
 /** Each setup the stand-in got. @param {any} k */
-const setups = (k) => got(k, 'setup').map((/** @type {any} */ m) => m.setup.sessionResumption?.handle ?? 'fresh');
+const setups = (/** @type {any} */ k) => got(k, 'setup').length;
 
 /** What the stand-in got after the n-th setup (from 1), by kind, a run of audio as one. @param {any} k @param {number} n */
 function after(k, n) {
@@ -129,7 +129,7 @@ test('Koe live: the traveller speaks while a GoAway moves the session: their tur
     await say(k, 'where-eat'); // the whole turn, its start and its end, while nothing is connected
     h.release();
     await soon(async () => (await k.events(['out.speak'])).length === 2, 10_000);
-    assert.deepEqual(setups(k), ['fresh', 'fresh']);
+    assert.equal(setups(k), 2);
     const sent = after(k, 2);
     assert.equal(sent[0], 'start', 'its start first');
     assert.ok(sent.indexOf('audio') > 0 && sent.indexOf('end') > sent.indexOf('audio'), `then their sound, then its end (${sent.join(', ')})`);
@@ -139,7 +139,7 @@ test('Koe live: the traveller speaks while a GoAway moves the session: their tur
   }
 });
 
-// A watch's reminder and a typed line coming while the session moves wait for the resumed connection, and go in once, into it: she says the reminder, and nothing is shown
+// A watch's reminder and a typed line coming while the session moves wait for the next connection, and go in once, into it: she says the reminder, and nothing is shown
 // or handed on.
 test('Koe live: a reminder and a typed line come while a GoAway moves the session: each goes in once, into the next connection, and nothing is shown or handed on', async () => {
   const k = await liveKit([
@@ -163,7 +163,7 @@ test('Koe live: a reminder and a typed line come while a GoAway moves the sessio
     assert.equal(textsIn(k).filter((x) => x.includes('old bridge') || x.includes('museum')).length, 0, 'nothing went in while it moved');
     h.release();
     await soon(async () => (await k.events(['out.speak'])).length === 3, 10_000);
-    assert.deepEqual(setups(k), ['fresh', 'fresh']);
+    assert.equal(setups(k), 2);
     assert.equal(textsIn(k).filter((x) => x.includes('old bridge')).length, 1, 'the reminder went in once');
     assert.equal(textsIn(k).filter((x) => x.includes('museum open')).length, 1, 'the line went in once');
     assert.equal(JSON.stringify(got(k, 'setup')[1]).includes('museum open'), false, 'and not in what the next session is told of the talk as well');
@@ -192,7 +192,7 @@ test("Koe live: Kokoro's note comes while a GoAway moves the session: it goes in
     assert.equal(notesIn(k).length, 0, 'nothing went in while it moved');
     h.release();
     await soon(async () => (await spoken(k)).length === 2, 10_000);
-    assert.deepEqual([setups(k), after(k, 2), notesIn(k).length], [['fresh', 'fresh'], ['text'], 1]);
+    assert.deepEqual([setups(k), after(k, 2), notesIn(k).length], [2, ['text'], 1]);
   } finally {
     await k.done();
   }
@@ -222,7 +222,7 @@ test('Koe live: a GoAway while the traveller speaks: their question is answered 
     await soon(async () => (await spoken(k)).length === 2, 10_000);
     assert.deepEqual(await spoken(k), ['There is a taco stand ahead.', 'Yes, I remember.'], 'their question answered, then the next line on the next connection');
     assert.deepEqual(seen.slice(0, 3), ['open 1', 'close 1', 'open 2']);
-    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'moved, once her answer was over');
+    assert.equal(setups(k), 2, 'moved, once her answer was over');
     assert.deepEqual(after(k, 2), ['text'], 'only the next line went to the next connection');
     assert.deepEqual(await silences(k), [], 'nothing taken as let go');
   } finally {
@@ -243,7 +243,7 @@ test('Koe live: a GoAway before her answer to a typed line has begun: she answer
     await soon(async () => (await spoken(k)).length === 2, 10_000);
     assert.deepEqual(await spoken(k), ['Ten, every day.', 'Yes, I remember.']);
     assert.deepEqual(seen.slice(0, 3), ['open 1', 'close 1', 'open 2']);
-    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'moved, and the line went in once');
+    assert.equal(setups(k), 2, 'moved, and the line went in once');
     assert.equal(textsIn(k).filter((x) => x.includes('museum open')).length, 1, 'the line went in once');
     assert.deepEqual(await silences(k), []);
   } finally {
@@ -278,7 +278,7 @@ test("Koe live: a GoAway while Kokoro works on the traveller's question: Kokoro'
     assert.equal(notesIn(k).length, 1, "Kokoro's note went in once");
     const first = after(k, 1);
     assert.deepEqual(first.slice(0, first.indexOf('setup')).filter((x) => x !== 'audio'), ['start', 'end', 'toolResponse', 'text'], 'the note went in on the connection the session was on');
-    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'then moved at the rest after her answer');
+    assert.equal(setups(k), 2, 'then moved at the rest after her answer');
     assert.deepEqual(after(k, 2), [], 'nothing went in again on the next connection');
   } finally {
     await k.done();
@@ -325,7 +325,7 @@ test('Koe live: a GoAway while a second turn in a row gets nothing back: one mov
     await until(() => moved(k), 10_000);
     // The rescue asks for its connection in the same breath as the move (#silent, #reconnect's first step): by now both would be counted, with no wait.
     assert.equal(h.asked(), 1, 'one connection asked for');
-    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'one new connection');
+    assert.equal(setups(k), 2, 'one new connection');
     assert.equal(k.server.openCount(), 1);
   } finally {
     await k.done();

@@ -191,9 +191,10 @@ test('item 13: a session opened after a sleep is fresh: the sleep note is not in
     await idleAtOnce(k);
     await tell(k);
     await soon(async () => (await k.events(['out.speak'])).length === 1, 3000);
-    const setups = k.server.received().filter((/** @type {any} */ m) => m.setup);
-    assert.equal(setups.length, 2);
-    assert.doesNotMatch(setups[1].setup.systemInstruction.parts[0].text, /Go to sleep/);
+    const all = k.server.received();
+    const starts = all.flatMap((/** @type {any} */ m, /** @type {number} */ i) => (m.setup ? [i] : []));
+    assert.equal(starts.length, 2);
+    assert.doesNotMatch(JSON.stringify(all.slice(starts[1])), /Go to sleep/); // neither in its setup nor sent into it
   } finally {
     await k.done();
   }

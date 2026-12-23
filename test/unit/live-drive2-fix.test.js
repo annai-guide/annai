@@ -229,7 +229,6 @@ test('a dead session: the first turn with nothing back is let go, no line, no ca
     await say(k, 'gas-station');
     const setups = () => k.server.received().filter((/** @type {any} */ m) => m.setup);
     await soon(async () => setups().length === 2, 4000);
-    assert.equal(setups()[1].setup.sessionResumption?.handle, undefined, 'fresh: a session that hears nothing is not resumed');
     assert.deepEqual(texts(k), [], 'no words sent again');
     assert.equal(k.agent.live.listening, true);
   } finally {

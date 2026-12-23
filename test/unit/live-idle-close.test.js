@@ -13,7 +13,7 @@ const RESTING = 'Live is resting; Koe · Chat is answering';
 /** Koe · Chat, there to answer if the live model rests. */
 const CHAT = { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Koe · Chat here.' } }, { name: 'sleep', input: {} }] } }] };
 /** @param {any} k */
-const setups = (k) => got(k, 'setup').map((/** @type {any} */ m) => (m.setup.sessionResumption?.handle ? 'resume' : 'fresh'));
+const setups = (/** @type {any} */ k) => got(k, 'setup').length;
 /** What Koe said, and whether live. @param {any} k */
 const said = async (k) => (await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.text, Boolean(e.data.live)]);
 /** Nothing rests, no toast, Koe live, and Koe · Chat never asked. @param {any} k */
@@ -90,7 +90,7 @@ test("Kokoro's note that comes after Gemini's inactivity close (Kokoro worked on
     await soon(async () => (await k.events(['out.speak'])).length === 1, 10_000);
     await idleAtOnce(k);
     assert.deepEqual(await said(k), [['About twenty minutes ahead.', true]]);
-    assert.deepEqual(setups(k), ['fresh', 'fresh'], 'an answer to them is due as it closes: not at rest');
+    assert.equal(setups(k), 2, 'the typed line is answered by the next session');
     stillLive(k);
   } finally {
     release();

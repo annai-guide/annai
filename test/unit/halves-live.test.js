@@ -635,9 +635,6 @@ test('Erase closes the session and forgets it before anything is wiped: what com
     assert.equal(k.agent.live.state, 'closed');
     await soon(async () => (await lives(k, 'closed')).length === 1);
     assert.equal((await lives(k, 'closed'))[0].data.why, 'erase');
-    k.agent.send('Hello again');
-    await until(() => got(k, 'setup').length === 2);
-    assert.equal('sessionResumption' in got(k, 'setup')[1].setup, false, 'nothing of the erased conversation is picked up again');
   } finally {
     await k.done();
   }
@@ -1017,12 +1014,12 @@ const answers = async (k) => (await k.events(['reminder'])).map((/** @type {any}
 const order = (k) => k.server.received().filter((/** @type {any} */ m) => m.setup || m.clientContent).map((/** @type {any} */ m) => (m.setup ? 'setup' : m.clientContent.turns[0].parts[0].text));
 const SHOWN = [["Shiori's answer", FOR_USER]];
 
-test('L1: the connection drops right after the cue: the resumed session hears the note again, and annai shows it once when Koe stays silent', async () => {
+test('L1: the connection drops right after the cue: the next session hears the note again, and annai shows it once when Koe stays silent', async () => {
   const k = await liveKit([
     { said: 'Let me check.', audio: tone(0.2) },
     {}, // silent on the note
     { audio: tone(3), saidAfter: "It's open until ten.", ...ARRIVING }, // the cue's answer, cut by the drop before a word of it
-    {}, {}, // the resumed session: silent on the note, then on the cue
+    {}, {}, // the next session: silent on the note, then on the cue
   ], { pace: 1 });
   try {
     await noted(k, 'Say: Nepenthe is open until 10 PM tonight.');
@@ -1033,8 +1030,8 @@ test('L1: the connection drops right after the cue: the resumed session hears th
     await soon(async () => (await answers(k)).length === 1, 5000);
     await settled(k);
     assert.deepEqual(await answers(k), SHOWN);
-    const resumed = order(k).slice(order(k).lastIndexOf('setup'));
-    assert.match(resumed[1], /^<from_kokoro/, 'the note went in again');
+    const next = order(k).slice(order(k).lastIndexOf('setup'));
+    assert.match(next[1], /^<from_kokoro/, 'the note went in again');
   } finally {
     await k.done();
   }

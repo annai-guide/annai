@@ -20,7 +20,7 @@ const cards = async (/** @type {any} */ k) => (await k.events(['reminder'])).map
 const mics = (/** @type {any} */ k) => k.platform.log.filter((/** @type {string} */ l) => l.startsWith('mic '));
 const opens = (/** @type {any} */ k) => mics(k).filter((/** @type {string} */ l) => l === 'mic open').length;
 const spoken = async (/** @type {any} */ k) => (await k.events(['out.speak'])).map((/** @type {any} */ e) => e.data.text);
-const setups = (/** @type {any} */ k) => got(k, 'setup').map((/** @type {any} */ m) => m.setup.sessionResumption?.handle ?? 'fresh');
+const setups = (/** @type {any} */ k) => got(k, 'setup').length;
 const couldnt = (/** @type {any} */ k) => k.notices.filter((/** @type {any} */ n) => n.title === "Koe's live voice couldn't start").length;
 const notes = (/** @type {any} */ k) => k.notices.map((/** @type {any} */ n) => [n.title, n.body]);
 /** What went to the newest connection since its setup, in order: 'start' and 'end' (activity), 'audio', 'text'. */
@@ -118,7 +118,7 @@ test('a typed line\'s session drops and connects again; a tap meanwhile: One mom
     assert.equal(k.agent.state.name, 'listening');
     assert.deepEqual(mics(k), ['mic open']);
     assert.equal(await k.agent.live.tapping, 'ok');
-    assert.deepEqual(setups(k).length, 2, 'the session went on: no third connection');
+    assert.equal(setups(k), 2, 'the session went on: no third connection');
   } finally {
     h.all();
     await k.done();
@@ -383,7 +383,7 @@ test('a line typed while it connects again, then a tap: the line reaches her onc
     assert.equal(texts(k).filter((t) => t.includes('Is the museum open?')).length, 1, 'the line went in once');
     await until(() => listens(k), 5000);
     assert.equal(opens(k), 1);
-    assert.equal(setups(k).length, 2, 'on the session that came back');
+    assert.equal(setups(k), 2, 'on the session that came back');
   } finally {
     h.all();
     await k.done();
@@ -404,7 +404,7 @@ test('the silent session\'s rescue: a typed line got no answer, a fresh session 
     assert.equal(texts(k).filter((t) => t.includes('Is the museum open?')).length, 2, 'once to each session');
     await until(() => listens(k), 5000);
     assert.equal(opens(k), 1);
-    assert.equal(setups(k).length, 2);
+    assert.equal(setups(k), 2);
   } finally {
     h.all();
     await k.done();
@@ -435,7 +435,7 @@ test('a tool call running at the drop, and a tap while it connects again: its an
     release();
     await wait(200);
     assert.equal(got(k, 'toolResponse').length, 0);
-    assert.equal(setups(k)[1], 'fresh');
+    assert.equal(setups(k), 2);
     await until(() => k.agent.live.state === 'open' && k.agent.live.listening, 5000);
     assert.equal(opens(k), 1);
   } finally {
@@ -457,10 +457,10 @@ test('a session the provider moves (GoAway) connecting again, and a tap: she lis
     h.release(1);
     await until(() => listens(k), 5000);
     assert.equal(opens(k), 1);
-    assert.deepEqual(setups(k), ['fresh', 'fresh']);
+    assert.equal(setups(k), 2);
     k.agent.send('Is the museum open?');
     await soon(async () => (await spoken(k)).some((t) => t.includes('It opens at nine.')), 5000);
-    assert.equal(setups(k).length, 2);
+    assert.equal(setups(k), 2);
   } finally {
     h.all();
     await k.done();
@@ -648,16 +648,16 @@ test('in the wait for what she says after a call (Thinking… beside its Stop), 
     drop(k);
     await until(() => k.server.connections().length === 2, 5000);
     assert.equal(k.agent.state.name, 'thinking', 'the dock in the wait');
+    const at = Date.now();
     assert.equal(k.agent.tap(), 'listening');
     await until(() => k.agent.live.listening, 5000);
     assert.equal(k.agent.state.name, 'listening');
     h.release(1);
-    await until(() => k.server.openCount() === 1, 5000);
+    await soon(async () => got(k, 'clientContent').length === 2, 5000); // the question, once the floor the tap gives is over (1 s here)
+    assert.ok(Date.now() - at >= 900, `${Date.now() - at} ms after the tap`);
     assert.equal(k.agent.live.state, 'open');
     assert.equal(k.agent.live.listening, true);
-    assert.equal(k.agent.state.name, 'listening');
     assert.deepEqual(mics(k), ['mic open']);
-    await soon(async () => got(k, 'clientContent').length === 2, 5000);
   } finally {
     h.all();
     await k.done();
