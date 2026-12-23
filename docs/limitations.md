@@ -209,6 +209,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a drive trace shows it. The user was told "a light of 30 to 60 s"; it now takes a stop of over 60 s, which is narrower than what they accepted.
 - **Approved:** 2026-11-05, the user picked "Fire when you reopen (Recommended)".
 
+### A "when I stop" reminder comes when annai is next opened, however late
+- **Kind:** known limitation.
+- **What the traveller sees:** driving, they ask "when we stop, remind me to get water"; the phone closes annai on the road, and they don't open it again that day. Opened the next day with GPS on, annai sees that the car has stopped, and the reminder comes then, once, a day late, on the screen and not aloud.
+- **Why:** a closed page can't know when the car stopped. One late reminder is better than one that vanishes without a word; a limit after which it stands as missed would be a number to choose and one more state.
+- **Revisit when:** a traveller finds a late one bothersome.
+- **Approved:** 2026-11-05, the user picked "Fire when you reopen (Recommended)", told as "It's a true stop, just late". That it can be a day late: chief's decision C1088 (2026-12-22, not the user's words), Q-GL option (a); undo: "a "when I stop" reminder older than some hours stands as missed". The user is told.
+
 ### A voice-off is forgotten after a reload past the bound
 - **Kind:** known limitation.
 - **What the user sees:** voice turned off during a drive, then GPS gives out past the 5.5-minute bound, then the page reloads: voice-off is lost for this drive, and voice comes back on the road at the next good reading.
@@ -693,10 +700,17 @@ Each known limitation here was approved by the user, or by a chief's decision th
 
 ### A booked meal switched to one of its other places keeps its booking at the first place
 - **Kind:** known limitation.
-- **What the traveller sees:** asked for backup places for a booked meal, Shiori adds them (2 of 2 runs in the real check of 2026-12-16). After Go here instead, or her swap_place, the Plan shows one row with the new place, "can't be moved", and the reservation's own row stays hidden, since the item still stands for it. The item's details name the new place, then "Booked: <the booking's title>"; with a title such as "Dinner" that reads as if the new place were booked. The item's notes ("reserved under …") go with the first place into its list of other places. The booking itself still names the first place and lists the item under "On the itinerary". Reminders and the arrival name the new place at the booked time. Shiori's view of the coming items says "can't be moved" without "booked"; Koe's says both. Nothing is lost: switching back restores it all. The same follows any change of a booked item's place (her patch, or their Change it).
+- **What the traveller sees:** asked for backup places for a booked meal, Shiori adds them (2 of 2 runs in the real check of 2026-12-16). After Go here instead, or her swap_place, the Plan shows one row with the new place, "can't be moved", and the reservation's own row stays hidden, since the item still stands for it. The item's details name the new place, then "Booked: <the booking's title>"; with a title such as "Dinner" that reads as if the new place were booked. The item's notes ("reserved under …") go with the first place into its list of other places. The booking itself still names the first place and lists the item under "On the itinerary". Reminders and the arrival name the new place at the booked time. Shiori's view of the coming items says "can't be moved" without "booked"; Koe's says both. Nothing is lost: switching back restores it all. The same follows any change of a booked item's place (her patch, or their Change it), and there, where the item keeps no other places, her lists say "booked for this time" beside the new place (since 2026-12-22), so Shiori can call the new place booked though the booking is still at the first one.
 - **Why:** a switch exchanges only what belongs to a place, and a booking is not one. Making it one shows the reservation's own row beside the new place at once and empties the booking's list of plan items, against plan ahead part 3's design and its test. Hiding Go here instead would refuse the backups the traveller asked for. Prepare this day asks other places only of a meal or stop that isn't fixed or booked; a direct ask goes past that.
 - **Revisit when:** a traveller keeps a reservation they meant to drop, or the "Booked:" line misleads someone. The fix then is one sentence in the switch's result and the tap's toast, or the booking as a place field.
-- **Approved:** 2026-12-16, chief's decision C888 (not the user's words), Q-FA option (a); undo: "say in the swap's result and the tap's toast that the booking stays at the first place".
+- **Approved:** 2026-12-16, chief's decision C888 (not the user's words), Q-FA option (a); undo: "say in the swap's result and the tap's toast that the booking stays at the first place". What her lists say after her patch: chief's decision C1084 (2026-12-22, not the user's words), Q-GR option (a); undo: "compare the two places' names where both are there".
+
+### Asked which times can't be moved, Shiori can count a hotel's check-out among them, or name only one of two
+- **Kind:** known limitation.
+- **What the traveller sees:** asked straight which times of a day can't be moved, she now and then puts the hotel's check-out among them with no word on leaving earlier (Opus 5.5, 2 of 8 test talks). With a fixed dinner that no booking gives a time beside a booked bus, she can name the dinner as the one that can't move and the bus as booked for its time (3 of 8). The times she names are right.
+- **Why:** the plan list she is given says "booked for this time" beside a booked item, "can't be moved" beside another fixed one and "booked" beside a booking's own rows. With "can't be moved" beside every fixed item, Sonnet 5.6 wrote the stiff 「（時間固定）」 in 8 of 9 Japanese answers about a day; of ten other wordings most kept it, one became an order (「時間厳守」), and plain "booked" made her say it of the check-out more often.
+- **Revisit when:** a traveller plans around a check-out they could have moved, or a new main model is recommended.
+- **Approved:** chief's decision C1083 (2026-12-22, not the user's words), Q-GQ option (a); undo: "back to "can't be moved" beside a booked item". It touches the user's pick of 2026-11-15, "Only what was said fixed (Recommended)"; they are told.
 
 ### After a switch, the new place's missed piece isn't marked "Not heard" when the first place's piece was heard
 - **Kind:** known limitation.
@@ -1131,6 +1145,20 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** the user finds the repeats bothersome.
 - **Approved:** 2026-12-22, chief's decision C1033 (not the user's words), Q-FX option (a); undo: "Koe and Kokoro must never say the same thing twice".
 
+### With voice off, what Shiori adds to a reminder waits while a question of hers is on the screen
+- **Kind:** known limitation.
+- **What the traveller sees:** Shiori has asked something with buttons and they haven't answered; a reminder comes due. Koe says it at once, as ever. What Kokoro would add (a moved time, the forecast) comes only once they have answered the question or typed something. If Koe has asked her for more, the dock says "Your turn" for up to 30 seconds, and an answer given just then comes in Koe's words.
+- **Why:** Kokoro's turn stands at her question. Ending the question for a reminder would take the buttons away under their finger.
+- **Revisit when:** a traveller misses something in a reminder that mattered.
+- **Approved:** chief's decision C1085 (2026-12-22, not the user's words), Q-GO option (a); undo: "a reminder ends her question, and she asks it again after". It is an exception to the option the user picked on 2026-12-22 ("with voice on, in Live and at reminders nothing changes"); they are told.
+
+### With voice off, a line typed while Shiori still looks can let go of the one before it, or bring back one they dropped
+- **Kind:** known limitation.
+- **What the traveller sees:** they ask something, then type "ok", "never mind" or a new question that Koe answers alone. If Kokoro then ends without a word, the first question stays unanswered and no card says so. The other way round: after a "never mind" an answer can still come, or the card "Shiori didn't answer".
+- **Why:** the newest typed line decides for all of them (`passed`, src/core/agent/loop.js). Telling them apart needs a mark for each line, and only a model knows what an "ok" speaks to. Never seen in the test talks on real models (166 requests of Kokoro's); shown with scripted ones.
+- **Revisit when:** it happens to a traveller.
+- **Approved:** chief's decision C1086 (2026-12-22, not the user's words), Q-GP option (a); undo: "a mark for each typed line".
+
 ### Koe on a chat model can show "Shiori didn't answer" for a line it answers a moment later
 - **Kind:** known limitation.
 - **What the user sees:** with Koe on a chat model, in a rare turn shape (Koe's one reminder to answer already used, then a reply with a wait plus sleep, while the user types a line), a warning card ("Her model finished without saying anything to you", with Try again) shows, then Koe answers the line in the next turn. Nothing is lost; before this release the line was never answered. A reply with a question plus sleep no longer has this shape (narrowed 2026-11-14, with the ask-sleep fix, which keeps the turn going when her question comes back: one turn takes the line, and no card shows).
@@ -1393,13 +1421,6 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **What the traveller sees:** with recording (not phone dictation), the phone's audio capture stops delivering sound while someone is speaking, with no error (the browser's audio thread stalls, or the system takes the microphone without telling the page): the dock stays on "Hearing you" and the microphone stays open, since as far as annai can tell someone is still speaking; a tap's 8 s, her own listening's time and the window after she spoke all wait for that line to end. The Stop beside her closes it. From reading the code (the tap-listening design check, 2026-11-18); not seen on a phone. Main before tap-ear-next did the same.
 - **Why:** the timers of a tap's window, of the window after she spoke and of her own listening are not armed while someone speaks, so that a line said across them is heard to its end (once her own listening's timer has fired, no speech holds it), and "someone speaks" ends only with the line's segment or a click's end, both made from the recorder's sound. The browser plugin watches for the capture's first frame only (`src/plugins/voice-browser/index.js`), not for frames that stop coming later. A watch in annai's own timers would break their rule (a line is heard to its end); the fix belongs in the plugin, which knows its frames, and how long a pause in frames means a stall needs a measurement on a phone.
 - **Revisit when:** the next phone measurement of the microphone plugin (frame gaps under load, a call coming in, the screen locking); the fix then: the plugin reports a capture that stops sending frames in the middle of a line as a microphone failure (`onError`), after a pause sized from that measurement.
-
-### The test kit waits 100 ms after closing a test's server, for a Node mock-clock bug
-- **Kind:** deferred.
-- **What the operator sees:** nothing in annai; the unit tests that use `siteOn` (test/unit/dead-kit.js) take about 100 ms longer each.
-- **Why:** Node v26.13.1's mock clock drops a timer of the next test when a timer of the previous test is cleared late (Node's fetch can clear one after the next test's fake clock starts); the wait lets the previous connection end first. Reported upstream from the user's account as https://github.com/nodejs/node/issues/67593 (2026-11-18).
-- **Revisit when:** a Node release with the fix is the one the tests run on: take the wait out, and run the tests that use `siteOn` many times side by side.
-
 
 ### A tap uses up what was typed before it in a field that only a button saves
 - **Kind:** known limitation.
@@ -2425,6 +2446,13 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Why:** a fault of Chromium's own: a waiting service worker's skip-waiting is lost when anything reaches the old worker (a fetch, a message, the page's icon asked for again as the first tap's silent clip starts, the sound player's module) just as it is told to stop. Chromium mended it on 2026-12-03 (its commit 1d9fb2baf7ff, in version 161, by its source; 161 is planned for phones from 2027-01-12). What annai does until then: the restart waits up to 2 s for the sound player's module (`Voice.settled(2000)`, `loading()`), the one that reached the worker most often, and it reloads by itself after 5 s.
 - **A slow link, in any browser:** the old worker can't be replaced while it waits on a request, and the reload after 5 s then brings the old version back. Since sw-own-next (2026-12-22) the worker leaves to the browser whatever it doesn't hold, so only the words of a screens' language still being fetched keep it waiting (an entry of its own, below; 156 of 156 restarts with a request held for 5 to 20 s came back in the new version in Chromium 161, and 28 of 28 in WebKit). The update that brings that change is still run by the worker before it: on a slow link the old version can come back that once, now and then a blank page; Restart now works once the connection answers, or close annai and open it.
 - **Revisit when:** Chrome 161 is on phones: the restart's wait for the module can go then (24 of 24 restarts were fine without it on 161), and the reload after 5 s be weighed again.
+
+### What came of an offer can be missing when Shiori searches older talk
+- **Kind:** known limitation.
+- **What the traveller sees:** they answer something Shiori offered only after talking about two other things (in the live voice each remark counts as one), or she offered it by herself, in a reminder, and another reminder or watch came before the answer. Asked later, once that talk has been summarized, she may say it is still open, take their yes for an answer to an earlier offer, or not know what an outcome was about. What a watch of hers found or did can be missing the same way when another reminder, watch or arrival followed before they said anything. Asked what was booked, she finds the booking if it is in the trip's bookings or she said so in words they ask for.
+- **Why:** `recall` (src/core/agent/self-tools.js) shows a found place with the turn before it and the traveller's next two, each with the one turn right before it. Each more turn makes every answer longer and pushes other finds off its first page (measured on 45 minutes of test talk), and on a drive annai's own stories stand between without a limit.
+- **Revisit when:** a traveller is told that something settled is still open, or a trace shows it.
+- **Approved:** chief's decision C1079 (2026-12-22, not the user's words), Q-GK option (a); undo: "Shiori's search must show three turns beside a found place". In these wider words: chief's decision C1087 (2026-12-22, not the user's words), Q-GM option (a); undo: "Shiori's search must show two more of annai's own turns beside a found place".
 
 ### Shiori's search of older talk doesn't see what stands only in a card's place or booking
 - **Kind:** deferred.

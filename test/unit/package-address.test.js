@@ -9,7 +9,7 @@ import { download } from '../../src/core/llm/official.js';
 import { sha256Hex } from '../../src/core/hash.js';
 import { messageOf } from '../../src/ui/dom.js';
 import { SKILL } from './package-kit.js';
-import { dead, watch, turns, siteOn } from './dead-kit.js';
+import { dead, watch, turns, siteOn, fakeTimeouts } from './dead-kit.js';
 import { tracedFetch } from '../../src/core/agent/net.js';
 import { createMemoryStore } from '../fakes/store-memory.js';
 import { SYS } from '../../src/core/scopes.js';
@@ -199,7 +199,7 @@ test("an address whose site goes dead ends after QUIET_MS of nothing, saying the
     else res.write(' '.repeat(1024));
   });
   t.after(s.close);
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  fakeTimeouts(t);
   for (const [shape, which, path] of /** @type {const} */ ([
     ['never', 'first', '/tides/annai-plugin.json'], ['headers', 'first', '/tides/annai-plugin.json'], ['part', 'first', '/tides/annai-plugin.json'],
     ['never', 'named', '/tides/lib.js'], ['headers', 'named', '/tides/lib.js'], ['part', 'named', '/tides/lib.js'],
@@ -234,7 +234,7 @@ test("an address whose answer and each part of its file come less than QUIET_MS 
     else res.writeHead(404).end();
   });
   t.after(s.close);
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  fakeTimeouts(t);
   const w = watch(fetchPackage(`${s.base}/kits/tide-pools/SKILL.md`, { fetch: s.fetch }));
   await turns(() => reply !== undefined);
   t.mock.timers.tick(QUIET_MS - 1);
@@ -267,7 +267,7 @@ test("the silence is the address's own site's: annai's site sending all the whil
   });
   t.after(gone.close);
   t.after(annai.close);
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  fakeTimeouts(t);
   const parts = ['aaaa', 'bbbb', 'cccc'];
   const entry = /** @type {any} */ ({ id: 'busy', name: 'Busy', version: '0.1.0', files: { 'big.js': await sha256Hex(utf8(parts.join(''))) } });
   const files = watch(download(entry, { fetch: annai.fetch, base: annai.base }));
@@ -309,7 +309,7 @@ test("two packages asked of one site at once share its silence: one whose answer
     else res.writeHead(404).end();
   });
   t.after(s.close);
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  fakeTimeouts(t);
   const first = watch(fetchPackage(`${s.base}/a/SKILL.md`, { fetch: s.fetch }));
   const second = watch(fetchPackage(`${s.base}/b/SKILL.md`, { fetch: s.fetch }));
   await turns(() => a !== undefined && b !== undefined && s.answered === 1);
@@ -337,7 +337,7 @@ test("through Get it's traced fetch, a site that never answers ends with the sam
     asked = true;
     return dead(init, 'never');
   });
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  fakeTimeouts(t);
   const w = watch(fetchPackage('https://gone.example/kits/tide-pools/SKILL.md', { fetch: get }));
   await turns(() => asked);
   t.mock.timers.tick(QUIET_MS);
@@ -353,7 +353,7 @@ test("through Get it's traced fetch, a site that never answers ends with the sam
 test("a request whose fetch waits on something that never settles before it asks (Get it's traced fetch reading the keys it blanks) ends after QUIET_MS too, with the same words", async (t) => {
   const store = { ...createMemoryStore(), tx: () => new Promise(() => {}) };
   const get = tracedFetch(store, SYS, { tool: 'plugins' }, () => { throw new Error('asked'); });
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  fakeTimeouts(t);
   const w = watch(fetchPackage('https://gone.example/kits/tide-pools/SKILL.md', { fetch: get }));
   await turns(() => false, 50);
   t.mock.timers.tick(QUIET_MS - 1);
@@ -368,7 +368,7 @@ test("a request whose fetch waits on something that never settles before it asks
 
 test("a request whose body doesn't end when the request is stopped (an engine that leaves the stream open) ends after QUIET_MS too, with the same words", async (t) => {
   const get = async () => new Response(new ReadableStream({ start: (c) => { c.enqueue(new Uint8Array(1024)); } }));
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  fakeTimeouts(t);
   const w = watch(fetchPackage('https://gone.example/kits/tide-pools/SKILL.md', { fetch: get }));
   await turns(() => false, 50);
   t.mock.timers.tick(QUIET_MS - 1);
@@ -381,7 +381,7 @@ test("a request whose body doesn't end when the request is stopped (an engine th
 });
 
 test("a request that ends, by its silence or on its own, leaves nothing behind: no listener on its signal, and no timer that a later part from its site could start (passes with no race too: it guards the race's own clean-up)", async (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  fakeTimeouts(t);
   /** @type {Record<string, AbortSignal>} */
   const signals = {};
   /** @type {ReadableStreamDefaultController<Uint8Array> | undefined} */

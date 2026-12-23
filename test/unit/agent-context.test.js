@@ -219,17 +219,19 @@ test("the now block's plan: over the date line, where the dates run backwards, a
   assert.deepEqual(await planOf([flight, ...then, honolulu('2026-11-28T09:00')]), { shown: [0, 1, 2, 3, 4, 5], heading: 'next in the plan:' });
 });
 
-test("the now block's plan: an item at its booking's time Shiori isn't sure of says so beside \"can't be moved\"; one at a sure time doesn't (the 固定 re-review's L2)", async () => {
+test("the now block's plan: a fixed item at its booking's time is \"booked for this time\"; one at a time Shiori isn't sure of, at another time than the booking's, or with no booking \"can't be moved\" (the 固定 re-review's L2)", async () => {
   const { ws, trip } = await setup();
   const LA = 'America/Los_Angeles';
   const t = (/** @type {string} */ local) => ({ at: `${local}-08:00`, tz: LA });
   await ws.write(trip, '/bookings/inn.json', { id: 'inn', kind: 'lodging', status: 'unverified', source: '/files/inn.pdf', title: 'Harbor Test Inn', unsure: ['end'], start: t('2026-11-26T15:00:00'), end: t('2026-11-27T11:00:00') }, { author: 'user' });
   await ws.write(trip, '/plan/in.json', { id: 'in', title: 'Check in', fixed: true, booking: '/trip/bookings/inn.json', start: t('2026-11-26T15:00:00') }, { author: 'user' });
   await ws.write(trip, '/plan/out.json', { id: 'out', title: 'Check out', fixed: true, booking: '/trip/bookings/inn.json', start: t('2026-11-27T11:00:00') }, { author: 'user' });
-  // A booking that isn't there: nothing to be unsure of.
+  // On the inn's booking, at none of its times; and a booking that isn't there: nothing to be unsure of.
+  await ws.write(trip, '/plan/supper.json', { id: 'supper', title: 'Supper at the inn', fixed: true, booking: '/trip/bookings/inn.json', start: t('2026-11-26T18:30:00') }, { author: 'user' });
   await ws.write(trip, '/plan/gone.json', { id: 'gone', title: 'Dinner', fixed: true, booking: '/trip/bookings/gone.json', start: t('2026-11-27T19:00:00') }, { author: 'user' });
   const plan = await nextPlanItems(ws, trip, Date.parse('2026-11-26T12:00:00-08:00'), { fallbackTz: LA });
-  assert.deepEqual(plan.rows.map((r) => [r[1], r[2]]), [['Check in', "can't be moved"], ['Check out', "can't be moved; not sure the time was read right"], ['Dinner', "can't be moved"]]);
+  assert.deepEqual(plan.rows.map((r) => [r[1], r[2]]), [['Check in', 'booked for this time'], ['Supper at the inn', "can't be moved"],
+    ['Check out', "can't be moved; not sure the time was read right"], ['Dinner', "can't be moved"]]);
 });
 
 test("the now block's plan marks the time a row shows: a stay item's start is unsure only when the booking's start is, its check-out's row only when the end is (the review of booking-check, F1)", async () => {
@@ -243,8 +245,8 @@ test("the now block's plan marks the time a row shows: a stay item's start is un
   await ws.write(trip, '/plan/a.json', { id: 'a', title: 'Stay A', fixed: true, booking: '/trip/bookings/endmarked.json', start: t('2026-11-26T15:00:00'), end: t('2026-11-29T11:00:00') }, { author: 'user' });
   await ws.write(trip, '/plan/b.json', { id: 'b', title: 'Stay B', fixed: true, booking: '/trip/bookings/startmarked.json', start: t('2026-11-26T15:00:00'), end: t('2026-11-29T11:00:00') }, { author: 'user' });
   const plan = await nextPlanItems(ws, trip, Date.parse('2026-11-26T12:00:00-08:00'), { fallbackTz: LA });
-  assert.deepEqual(plan.rows.map((r) => [r[1], r[2]]), [['Stay A', "can't be moved"], ['Stay B', "can't be moved; not sure the time was read right"],
-    ['Check out · endmarked Test Inn', "can't be moved; not sure the time was read right"], ['Check out · startmarked Test Inn', "can't be moved"]]);
+  assert.deepEqual(plan.rows.map((r) => [r[1], r[2]]), [['Stay A', 'booked for this time'], ['Stay B', "can't be moved; not sure the time was read right"],
+    ['Check out · endmarked Test Inn', "can't be moved; not sure the time was read right"], ['Check out · startmarked Test Inn', 'booked for this time']]);
 });
 
 /**

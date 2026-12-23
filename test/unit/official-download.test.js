@@ -7,7 +7,7 @@ import { sha256Hex } from '../../src/core/hash.js';
 import { setWords } from '../../src/core/l10n.js';
 import { hostKit } from './package-kit.js';
 import { site, PROTO } from './provider-kit.js';
-import { dead, watch, turns, siteOn } from './dead-kit.js';
+import { dead, watch, turns, siteOn, fakeTimeouts } from './dead-kit.js';
 
 const bytes = (/** @type {string} */ s) => new TextEncoder().encode(s);
 /** A catalog entry of n files f0.js…, with one hash wrong when bad is given. @param {number} n @param {number} [bad] */
@@ -108,7 +108,7 @@ test("a dead connection ends after QUIET_MS of nothing, with the words annai sho
     res.write(' '.repeat(1024));
   });
   t.after(s.close);
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  fakeTimeouts(t);
   const entry = await entryOf(1);
   for (const [shape, what, path, words] of /** @type {const} */ ([
     ['never', 'catalog', '/catalog/plugins.json', "annai's list of plugins couldn't be loaded. Check the connection and try again."],
@@ -144,7 +144,7 @@ test("a file whose parts come less than QUIET_MS apart is never cut, however lon
     reply = res;
   });
   t.after(s.close);
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  fakeTimeouts(t);
   const w = watch(download(entry, { fetch: s.fetch, base: s.base }));
   await turns(() => reply !== undefined);
   let sent = 0;
@@ -171,7 +171,7 @@ test("an install whose words' request goes dead still installs and starts, in En
     { ja: { [ID]: { manifest: { description: '海岸の潮汐表。' }, messages: {} } } },
   );
   const words = `/catalog/l10n/ja/${ID}.json`;
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  fakeTimeouts(t);
   const get = (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
     if (url !== words) return s.fetch(url);
     s.asked.push(url);
@@ -195,7 +195,7 @@ test("an answer that comes QUIET_MS - 1 after its request, and each part of its 
     reply = res;
   });
   t.after(s.close);
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  fakeTimeouts(t);
   const w = watch(download(entry, { fetch: s.fetch, base: s.base }));
   await turns(() => reply !== undefined);
   t.mock.timers.tick(QUIET_MS - 1);
@@ -224,7 +224,7 @@ test("an install whose language index goes dead still installs and starts, in En
     { ja: { [ID]: { manifest: { description: '海岸の潮汐表。' }, messages: {} } } },
   );
   const index = '/catalog/l10n/ja.json';
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  fakeTimeouts(t);
   const get = (/** @type {string} */ url, /** @type {RequestInit} */ init) => {
     if (url !== index) return s.fetch(url);
     s.asked.push(url);
@@ -258,7 +258,7 @@ test("a file whose answer waits behind another file that keeps coming is not a d
       init?.signal?.addEventListener('abort', () => { smallAborted = true; fail(init.signal?.reason); }, { once: true });
     });
   };
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  fakeTimeouts(t);
   const w = watch(download(entry, { fetch: get }));
   await turns(() => Boolean(bigBody && answerSmall));
   for (const part of big) {
@@ -290,7 +290,7 @@ test("the silence is the site's across calls too: a catalog answer held while a 
     file = res;
   });
   t.after(s.close);
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  fakeTimeouts(t);
   // The catalog's request is asked first and its answer held; then the file's call starts, a call of its own.
   const listing = watch(officialPlugins({ fetch: s.fetch, base: s.base, words: false }));
   await turns(() => catalog !== undefined);
