@@ -2468,14 +2468,14 @@ export class Agent {
   /**
    * An event as this half stores it: its mark; the model of each of Shiori's lines (null: none), never left out; and on an error that ends a turn of hers, whatever
    * ended it, how far that turn had taken the log (`to`), so its reader keeps a line written since owed (transcript.js): its own turn is still to come. The record
-   * that she had answered Koe already (Halves' #settleAside) ends no turn and says what her last request held instead: all she read is settled. Not on a Stop's,
-   * which settles all before it.
+   * that she had answered Koe already (Halves' #settleAside) ends no turn and says what her last request held instead: all she read is settled. A Stop's record
+   * settles everything before it, whatever it says.
    * @param {Parameters<typeof record>[2]} ev
    */
   #marked(ev) {
     const by = LINES.has(ev.type) && !('by' in (ev.data ?? {})) ? { by: this.#by } : {};
     const read = ev.data?.kind === 'answered' ? this.#requested : this.#taken;
-    const to = read && ev.type === 'error' && ev.data?.wake && ev.data.kind !== 'stopped' ? { to: read } : {};
+    const to = read && ev.type === 'error' && ev.data?.wake ? { to: read } : {};
     return { ...ev, data: { ...ev.data, ...by, ...to, ...this.#mark(ev.type) } };
   }
 

@@ -281,7 +281,6 @@ test('a held copy that lands after its line (a line for another conversation is 
 test('the page that holds a line keeps it to itself: opening its conversation again, twice in a row or by way of another, sends it once', async (t) => {
   useClock(t);
   const k = await working(ONE);
-  const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
   k.agent.send('Q2 And the museum?');
   await pause();
   k.at.hang = () => false;
@@ -289,17 +288,35 @@ test('the page that holds a line keeps it to itself: opening its conversation ag
   await idleAtOnce(k, 1e6);
   assert.deepEqual([await counts(k, 1), await counts(k, 2)], [ONCE, ONCE], 'the page that holds it');
   // The last with the box typed in again: her turn waits for them, and the line in her queue.
-  for (const again of [(/** @type {any} */ a) => [a.open(k.trip)], (/** @type {any} */ a) => [a.open(kyoto), a.open(k.trip)], null]) {
+  for (const again of [(/** @type {any} */ x) => [x.agent.open(x.trip)], (/** @type {any} */ x) => [x.agent.open(x.there), x.agent.open(x.trip)], null]) {
     const w = await working(ONE);
+    w.there = await createTrip(w.ws, { title: 'Kyoto' });
     w.agent.send('Q2 And the museum?');
     await pause();
     await nextPage(w, { idle: false, open: (a) => { a.typing(!again); return a.open(w.trip); } });
     if (!again) await pause(20); // less than typing counts for
-    await Promise.all((again?.(w.agent) ?? []).map((x) => x.catch(() => {})));
+    await Promise.all(again?.(w) ?? []);
     await w.agent.open(w.trip);
     w.agent.typing(false);
     await idleAtOnce(w, 1e6);
     assert.deepEqual([await counts(w, 1), await counts(w, 2)], [ONCE, ONCE], 'the next page');
+  }
+});
+
+test('a line that waits as annai starts, its conversation left and opened again meanwhile, is sent once', async (t) => {
+  useClock(t);
+  for (const setup of [ONE, TWO]) {
+    let started = () => {};
+    const k = await kit(setup, { kit: { ready: new Promise((r) => { started = () => r(undefined); }) } });
+    const kyoto = await createTrip(k.ws, { title: 'Kyoto' });
+    k.agent.send('Q2 And the museum?', { typed: true });
+    await pause();
+    await k.agent.open(kyoto);
+    await k.agent.open(k.trip);
+    await pause();
+    started();
+    await idleAtOnce(k, 1e6);
+    assert.deepEqual(await counts(k, 2), ONCE, setup);
   }
 });
 
@@ -599,16 +616,17 @@ test('a limit settles the line its turn had taken: the card is its end, and no l
   }
 });
 
-test('two lines held for one page go in the order they were sent', async (t) => {
+test('two lines held for one page go in the order they were sent, a long one before a short one too', async (t) => {
   useClock(t);
   for (const setup of [ONE, TWO]) {
     const k = await kit(setup, { kit: { ready: new Promise(() => {}) } });
-    k.agent.send('Q2 Book Thursday?', { typed: true });
+    // Its words are over a record's size, so they are stored before the record is written.
+    k.agent.send(LONG, { typed: true });
     k.agent.send('Q3 No, Friday?', { typed: true });
     await pause();
-    assert.deepEqual(await heldIn(k), ['Q2 Book Thursday?', 'Q3 No, Friday?']);
+    assert.deepEqual(await heldIn(k), [LONG, 'Q3 No, Friday?']);
     await nextPage(k);
-    assert.deepEqual((await eventsIn(k, ['msg.user'])).map((e) => e.data.text), ['Q2 Book Thursday?', 'Q3 No, Friday?'], setup);
+    assert.deepEqual((await eventsIn(k, ['msg.user'])).map((e) => (e.data.stored ? 'long' : e.data.text)), ['long', 'Q3 No, Friday?'], setup);
   }
 });
 
