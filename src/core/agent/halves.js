@@ -909,7 +909,7 @@ export class Halves {
 
   /**
    * The conversation's last 40 lines, for a live session, each one fresh: annai's labels, every word quoted and escaped. Asked about a line 25 back, she knew it at once 6 of 6 times with 40, 1 of 6 with 12 (real Gemini 3.8 Live, 2026-12-22);
-   * older ones she asks `recall` or Kokoro for. Of what she heard between them and let pass, the last 5: a talk of 62 lines had one at most (21 made-up talks, 2026-12-22), and music's must not take the talk's place.
+   * older ones she asks `recall` or Kokoro for, and the heading says so: without it, asked where the car was parked, she once said they had never told her (1 of 10 older things; with it none of 12, and what stands here was looked up no more often: 2 of 12, without it 4 of 9). Of what she heard between them and let pass, the last 5: a talk of 62 lines had one at most (21 made-up talks, 2026-12-22), and music's must not take the talk's place.
    * Only those since the last Start fresh: the session starts fresh too. None of those that go in once it is up (goesIn: a line's seq, a spoken turn's id): with their line here too, she answered it from here and passed over
    * the urgent note that went in before it, 7 of 7 times, or answered it twice (real Gemini 3.8 Live, 2026-12-22). goes gives those ids, asked once the lines are read, so a line sent meanwhile is one of them. @param {() => Set<string | number>} [goes]
    */
@@ -932,7 +932,7 @@ export class Halves {
     // A photo is not in a fresh session: the line says one came, and that Kokoro sees it.
     const lines = all.filter((l) => said.includes(l) || passed.includes(l)).map(({ e, d, text }) => (e.type === 'msg.user' ? koeLine(d, text, { quoted: true, unseen: true })
       : `${e.type === 'heard' ? (d.dismissed ? asideLabel(d, 'koe') : '[heard]') : d.half === 'koe' ? /* en */ '[you said]' : /* en */ '[said to the user]'} ${escapeTags(quote(text))}`));
-    return lines.length ? /* en */ `The conversation so far:\n${lines.join('\n')}` : '';
+    return lines.length ? /* en */ `The conversation so far, its last lines (what is not here, recall finds):\n${lines.join('\n')}` : '';
   }
 
   /**

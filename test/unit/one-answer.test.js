@@ -967,7 +967,7 @@ test('live, the page out of view: a reminder is shown at once, as before; a cue 
 });
 
 // Koe's instructions, at the source: passing on is the default, said in the same words to a chat Koe, a live one and in tell_kokoro's own
-// description; no standing excuse; the lines that get no reply say what to do, and a live Koe is told once that every word it makes is heard.
+// description; no standing excuse; a chat Koe's line for what gets no reply says what to do; a live Koe's says it is none of hers, and names no reply that is none; it is told once that every word it makes is heard.
 test("Koe passes on what the user said as they said it, in its instructions and in tell_kokoro's description; meanwhile it tells them to hold on in a word or two of the language it answers in, in its own voice, and asks nothing of its own", () => {
   const tool = channelTool('koe', /** @type {any} */ ({ send: async () => 'sent' }));
   for (const k of [KOE_CORE, KOE_LIVE, tool.description]) assert.match(k, /what the user said,? as they said it|what they said, as they said it/);
@@ -981,15 +981,16 @@ test("Koe passes on what the user said as they said it, in its instructions and 
   }
 });
 
-test("the lines that get no reply say what to do, and name no state; a live Koe is told once that every word it makes is spoken aloud", () => {
+test("a chat Koe's line for what gets no reply says what to do; a live Koe is told what is none of hers, with no 'no reply' for it to say aloud, and once that every word it makes is spoken aloud", () => {
   for (const k of [KOE_CORE, KOE_LIVE]) {
     assert.doesNotMatch(k, /Silence is|Say nothing at all|thinks aloud, say nothing/);
-    assert.match(k, /single stray words and a language the user doesn't speak get no reply: no words, no sound[.;]/);
     // Told to stop is no line to pass on: it is what NO_FILLER says (stop, and say nothing).
     assert.match(k, /\n- Anything else the user says to you \(a question, a request, something to do\), unless it tells you to stop \(then stop, and say nothing\):/);
   }
-  assert.doesNotMatch(KOE_CORE, /(no sound|stray word): call sleep/, 'one colon in the line');
-  assert.match(KOE_LIVE, /only acknowledges \(okay, cool, thanks\) or thinks aloud, it gets no reply: no words, no sound\./);
-  assert.equal(KOE_LIVE.split('\n').filter((l) => /Every word you produce is spoken aloud to the user, so never describe what you are doing or that you are staying quiet\./.test(l)).length, 1);
+  assert.match(KOE_CORE, /single stray words and a language the user doesn't speak get no reply: no words, no sound; call sleep\./);
+  // Told of a reply that is none, real Gemini said it aloud: "No response needed." (2026-12-22).
+  assert.match(KOE_LIVE, /single stray words and a language the user doesn't speak are none of yours\./);
+  assert.doesNotMatch(KOE_LIVE, /no reply|no words|no sound|no answer|needs an answer|staying quiet/i);
+  assert.equal(KOE_LIVE.split('\n').filter((l) => /Every word you produce is spoken aloud to the user, so never describe what you are doing\./.test(l)).length, 1);
   assert.doesNotMatch(KOE_CORE, /spoken aloud to the user/, "a chat Koe's own text is never shown or said");
 });

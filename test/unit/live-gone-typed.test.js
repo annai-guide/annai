@@ -718,6 +718,7 @@ test('a line she never answered, then another conversation is opened, a note ope
     await keep(k); // the note's session opens no microphone: only a mark that outlived the close could show a card
     k.agent.send(LINE);
     await until(() => texts(k).some((t) => t.includes(LINE)), 5000);
+    await idleAtOnce(k); // Kokoro is done with the line: one still at it as the other opens says so, with a card of its own
     await k.agent.open(await createTrip(k.ws, { title: 'Other' }));
     await idleAtOnce(k);
     assert.deepEqual(notes(k), [], 'no card for opening another conversation');

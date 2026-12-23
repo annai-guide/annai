@@ -39,7 +39,7 @@ test("Gemini's inactivity close of a fresh session that was ready rests nothing:
     await soon(async () => (await k.events(['out.speak'])).length === 2, 5000);
     await idleAtOnce(k);
     assert.deepEqual(await said(k), [['Sure.', true], ['Still here.', true]]);
-    assert.match(got(k, 'setup')[1].setup.systemInstruction.parts[0].text, /The conversation so far:\n\[typed\] "Hi"\n\[you said\] "Sure\."/);
+    assert.match(got(k, 'setup')[1].setup.systemInstruction.parts[0].text, /The conversation so far[^\n]*:\n\[typed\] "Hi"\n\[you said\] "Sure\."/);
     assert.equal(got(k, 'setup').length, 2);
     assert.equal(texts(k).at(-1), '[typed] Are you there?');
     stillLive(k);
