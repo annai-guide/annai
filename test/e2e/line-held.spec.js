@@ -71,7 +71,7 @@ for (const halves of [false, true]) {
       expect(asked.length).toBe(2);
       const sent = JSON.stringify(asked[1].messages);
       for (const words of ['Is Nepenthe open?', 'And the museum?']) expect(sent.split(words).length, words).toBe(2);
-      expect(sent).toMatch(/\[sent by the user at [^\]]+\] And the museum\?/);
+      expect(sent).toMatch(/\[the user sent this at [^\]]+, not now\] And the museum\?/);
       expect(sent).toMatch(/annai restarted before you answered\.[^\[]+The user's last message above was sent at [A-Z][a-z]{2} \d{4}-\d\d-\d\d/); // the first, in the conversation already
       expect(sent).not.toContain("didn't reach you");
       expect(sent).toMatch(/The photo .{2,4}\/trip\/files\/gate\.webp/); // this stand-in's model takes no pictures: its line is what she reads
@@ -176,7 +176,7 @@ test('a photo from the camera button that annai was still keeping while the phon
     await page.evaluate(() => /** @type {any} */ (window).thaw());
     await expect(page.locator('.convo').getByText('A gate.')).toBeVisible({ timeout: 60_000 });
     await expect(page.locator('.convo .you')).toHaveText([/^\(a photo\)([A-Z][a-z]{2} \d{1,2}, )?\d{1,2}:\d\d(\s?[AP]M)?$/]);
-    expect(JSON.stringify(llm.bodies('/b/v1/messages')[0].messages)).toMatch(/\[sent by the user at [^\]]+\] \(a photo\)/);
+    expect(JSON.stringify(llm.bodies('/b/v1/messages')[0].messages)).toMatch(/\[the user sent this at [^\]]+, not now\] \(a photo\)/);
   } finally {
     await llm.stop();
   }

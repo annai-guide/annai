@@ -727,7 +727,7 @@ test('a line taken up late says when they sent it: in what she reads, the log an
       const [line] = await eventsIn(k, ['msg.user']);
       assert.equal(line.data.sent, late ? isoInZone(held.ts, 'UTC') : undefined, `${setup}, ${wait}`);
       const read = k.asked[0].heard;
-      if (late) assert.match(read, /^\[sent by the user at [A-Z][a-z]{2} \d{4}-\d\d-\d\d \d\d:\d\d \(GMT\)\] Q2 Remind me in 20 minutes\?$/m, setup);
+      if (late) assert.match(read, /^\[the user sent this at [A-Z][a-z]{2} \d{4}-\d\d-\d\d \d\d:\d\d \(GMT\), not now\] Q2 Remind me in 20 minutes\?$/m, setup);
       else assert.match(read, /^Q2 Remind me in 20 minutes\?$/m, setup);
       const label = lineKind({ type: 'msg.user', data: { ...line.data, text: 'Q2' } })?.label ?? '';
       if (late) assert.match(label, Number(wait) > 24 * 3_600_000 ? /^typed · [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d\d/ : /^typed · .*\d{1,2}:\d\d/, label);
@@ -949,7 +949,7 @@ test('the time is that of their first sending, however often annai is closed bef
     await pause();
   }
   // Written by the first of them, late; the second restart says the same time.
-  assert.ok(k.asked[0].heard.includes(`[sent by the user at ${at}] Q2 Remind me in 20 minutes?`));
+  assert.ok(k.asked[0].heard.includes(`[the user sent this at ${at}, not now] Q2 Remind me in 20 minutes?`));
   assert.equal(SENT.exec(restart(k))?.[1], at);
 });
 
@@ -1003,7 +1003,7 @@ test('a line that waited in a page the phone froze for hours says when it was se
       assert.deepEqual([line.data.text, line.data.sent], ['Q2 Remind me in 20 minutes?', late ? at : undefined], `${setup}, ${wait}`);
       for (const half of setup === ONE ? [k.agent.kokoro] : [k.agent.kokoro, k.agent.koe]) {
         const read = half.transcript.messages.flatMap((/** @type {any} */ m) => m.parts).map(textOf).find((/** @type {string} */ x) => /Q2 Remind/.test(x)) ?? '';
-        assert.equal(read.startsWith(`[sent by the user at ${dueWords(at)}] `), late, `${setup}, ${wait}: ${read}`);
+        assert.equal(read.startsWith(`[the user sent this at ${dueWords(at)}, not now] `), late, `${setup}, ${wait}: ${read}`);
       }
     }
   }
@@ -1046,7 +1046,7 @@ test('the time of a line is when they sent it, whatever it waited for before a t
         const [line] = await eventsIn(k, ['msg.user']);
         const where = `${setup}, ${what}${dies ? ', closed after the thaw' : ''}`;
         assert.equal(line.data.sent, at, where);
-        assert.ok(k.asked.at(-1).heard.includes(`[sent by the user at ${dueWords(at)}] `), `${where}: ${k.asked.at(-1).heard}`);
+        assert.ok(k.asked.at(-1).heard.includes(`[the user sent this at ${dueWords(at)}, not now] `), `${where}: ${k.asked.at(-1).heard}`);
       }
     }
   }
@@ -1233,7 +1233,7 @@ test('what they said that waited in a page the phone froze for hours says when t
     assert.match(lineKind(heard)?.label ?? '', /^spoken · phone dictation · .*\d{1,2}:\d\d/, setup);
     for (const half of setup === ONE ? [k.agent.kokoro] : [k.agent.kokoro, k.agent.koe]) {
       const read = half.transcript.messages.flatMap((/** @type {any} */ m) => m.parts).map(textOf);
-      assert.ok(read.some((/** @type {string} */ x) => x.startsWith(`[sent by the user at ${dueWords(at)}] [heard`)), `${setup}: ${read}`);
+      assert.ok(read.some((/** @type {string} */ x) => x.startsWith(`[the user sent this at ${dueWords(at)}, not now] [heard`)), `${setup}: ${read}`);
     }
   }
 });
