@@ -401,9 +401,8 @@ export function rowWords(r) {
  */
 const RIDES = new Set(['ferry', 'bus', 'coach']);
 /**
- * Whether a plan item is the booked flight, train or ride itself, not something beside it (a bag drop, a taxi): of that kind by its own word, or read as
- * its booking's (a ferry, a bus and a coach are one another's words). One answer for the Plan, where such an item stands for the booking's row at its
- * very moment (planRows), and for the reminders, which a booked ride with no such item has from its booking (planWatches).
+ * Whether a plan item is the booked flight, train or ride itself, not something beside it (a bag drop, a taxi): its kind, or its booking's when it says
+ * none; a ferry, a bus and a coach are one another's words. The Plan (standsFor) and the reminders (planWatches) both ask here.
  * @param {any} it @param {any} booking @param {string} kind the ride's
  */
 export const isRide = (it, booking, kind) => {
@@ -423,7 +422,7 @@ export const anotherThing = (it, booking) => {
   return a !== b && THINGS.has(a) && THINGS.has(b);
 };
 
-/** A rental car is kept a night or more; a taxi's ride, or a day with a driver, is over sooner. */
+/** A rental is kept overnight; a taxi's ride, or a day with a driver, is over sooner. */
 const RENTAL_MS = 12 * 3_600_000;
 
 /**
@@ -474,8 +473,8 @@ function spanOf(x) {
 
 /**
  * A good span that ends on a later day: a set; a carrier booking's also the same day (`sameDay`), never a plan item's, so an item is the
- * row it was. One that ends on an earlier local day (an eastbound flight over the date line) stays one row, and so does a car's under
- * RENTAL_MS: a taxi over midnight is no rental. @param {Record<string, any>} x @param {string} kind kindOf's @param {boolean} [sameDay]
+ * row it was. One that ends on an earlier local day (an eastbound flight over the date line) stays one row, and so does a taxi
+ * over midnight (RENTAL_MS). @param {Record<string, any>} x @param {string} kind kindOf's @param {boolean} [sameDay]
  */
 const setOf = (x, kind, sameDay = false) => {
   const s = spanOf(x);
@@ -483,10 +482,9 @@ const setOf = (x, kind, sameDay = false) => {
 };
 
 /**
- * Whether a plan item is a ride that can come for them: a taxi, a shuttle, a bus or a coach. Its place is where it goes (39 of 42 taxis and shuttles in
- * the real runs of 2026-12-23) or where it leaves (a bus at its terminal), and nothing says which, so no reminder says to leave for it or that they
- * are late for it (planWatches). A rental car's place is its desk: a car's set, by its own times or its car booking's.
- * @param {any} it @param {any} booking the booking it links, if any
+ * Whether a ride can come for them: a taxi, a shuttle, a bus, a coach. Its place is where it goes (39 of 42 in the real runs of 2026-12-23) or where it
+ * leaves, and nothing says which, so no reminder tells them to leave or that they are late. A rental's is its desk: a car's set, its own or its booking's.
+ * @param {any} it @param {any} booking
  */
 export const comesForThem = (it, booking) => {
   const kind = kindOf(it, booking);
@@ -526,10 +524,9 @@ export function planRows(items, bookings, { fallbackTz }) {
     if (by) drawer.set(path, by.path);
   }
   /**
-   * Whether a plan item standing for the booking stands for this row. What carries the traveller always shows when it leaves and when it
-   * arrives, so only an item of the ride itself (isRide) that starts at that very moment stands for one (a bag drop, a taxi or a second leg on a
-   * flight's booking hid them on its day). For the rest, one on the row's day, in the row's own zone (a check-in is timed when they get there). Each
-   * item stands for one row, the first that takes it; a row with no day is stood for by any.
+   * Whether a plan item standing for the booking stands for this row. A flight, a train or a ride always shows when it leaves and arrives: only the
+   * ride itself (isRide), starting at that very moment, stands for one (a bag drop, a taxi or a second leg hid them). For the rest, an item on the
+   * row's day, in the row's own zone. Each item stands for one row; a row with no day is stood for by any.
    * @param {string} path the booking @param {PlanRow} r @param {string} [not] the item drawing the set, which stands for none
    */
   const standsFor = (path, r, not) => {
@@ -604,7 +601,7 @@ export function planRows(items, bookings, { fallbackTz }) {
     const view = { title, kind: !split && ride ? kind : 'booking', fixed: null, start: b.start, ...(split ? {} : { end: b.end }), place };
     /** @type {PlanRow} */
     const start = { ...base, item: view, from: 'booking', ...timesOf(view, fallbackTz), set: split ? { kind, part: 'start' } : null, line: null };
-    if (drawer.has(path) && !carries(start)) continue; // that item's set is all of it, but for when a flight, a train or a ride leaves
+    if (drawer.has(path) && !carries(start)) continue;
     if (!standsFor(path, start)) out.push(start);
     if (!split) continue;
     // The end is a plan item's when one standing for the booking ends where it does (a same-day one keeps its end on its own row): as fixed

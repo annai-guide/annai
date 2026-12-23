@@ -14,7 +14,7 @@ const MIN = 60_000;
 const hasPoint = (p) => Boolean(p) && typeof p.lat === 'number' && typeof p.lng === 'number' && Number.isFinite(p.lat) && Number.isFinite(p.lng);
 /**
  * When an item is over: its end, or half an hour after its start, a spot too (its time is a guess, so a few minutes early or late is the usual case); a
- * ride's Arrive as it arrives, so what comes next (the taxi) isn't hidden behind it; a spot already passed (Live.passed, by the item's path as her tools write it) is over already (-Infinity). @param {PlanRow} r @param {{ passed?: Set<string> }} [o] passed: the spots passed
+ * ride's Arrive at once, or it hides the taxi after it; a spot already passed (Live.passed, by the item's path as her tools write it) is over already (-Infinity). @param {PlanRow} r @param {{ passed?: Set<string> }} [o] passed: the spots passed
  */
 export function over(r, { passed } = {}) {
   if (isSpot(r.item) && passed?.has(`/trip${r.path}`)) return -Infinity;
