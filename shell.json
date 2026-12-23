@@ -1,5 +1,5 @@
 {
-  "build": "c42aa284b2d7",
+  "build": "22396cc353f8",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -37,15 +37,15 @@
     "/src/core/after/route.js": "537357825ed0",
     "/src/core/after/stamps.js": "1bdd22a5c694",
     "/src/core/archive-crypto.js": "9b6e09565a09",
-    "/src/core/agent/blocks.js": "5c67f670c6e2",
+    "/src/core/agent/blocks.js": "7d0e0e6caa8a",
     "/src/core/agent/budgets.js": "6c76764ba3d6",
     "/src/core/agent/compaction.js": "3e6ebcc5d837",
-    "/src/core/agent/context.js": "68d4a7d2d71a",
-    "/src/core/agent/halves.js": "a8d29764b620",
+    "/src/core/agent/context.js": "ab35aa0f7f08",
+    "/src/core/agent/halves.js": "88fd2ff70696",
     "/src/core/agent/instructions.js": "90180e5c2478",
     "/src/core/agent/listen.js": "25b59f7d1df0",
     "/src/core/agent/log.js": "58b0e11f6639",
-    "/src/core/agent/loop.js": "985ae52f170a",
+    "/src/core/agent/loop.js": "a97841202cd0",
     "/src/core/agent/reading.js": "cd78d0e42b41",
     "/src/core/agent/personalities.js": "0d57c41afe82",
     "/src/core/agent/her-instructions.js": "b90fb982b678",
@@ -112,7 +112,7 @@
     "/src/core/inflate.js": "0cc2e9f8de38",
     "/src/core/intl.js": "02d97f7ff33b",
     "/src/core/koe/context.js": "a866f717ecf6",
-    "/src/core/koe/instructions.js": "50e0b7d1d30c",
+    "/src/core/koe/instructions.js": "536afbd7a06a",
     "/src/core/koe/live.js": "72a83a3c3962",
     "/src/core/koe/loud.js": "5ef2922e048e",
     "/src/core/koe/tools.js": "64f0a2e29e3d",
@@ -285,7 +285,7 @@
     "/src/ui/screens/trips.js": "3063ce95f9c8",
     "/src/ui/screens/updates.js": "663857e51861",
     "/src/ui/screens/voice.js": "3219125d41a5",
-    "/src/ui/screens/welcome.js": "f1b00d351dd3",
+    "/src/ui/screens/welcome.js": "fc3765728c9a",
     "/src/ui/search-panel.js": "a611625f9ce8",
     "/src/ui/shell.js": "de5409bb9276",
     "/src/ui/slots.js": "e31a463cce4d",
@@ -304,8 +304,8 @@
     "/src/ui/voice-chip.js": "4e6d1d08b59c",
     "/src/ui/wake-lock.js": "76d0fa2e798e",
     "/src/ui/welcome.js": "80a43482358a",
-    "/l10n/ja.json": "7a9e1be25342",
-    "/l10n/zh-Hans.json": "3f2e1db0c385",
-    "/l10n/zh-Hant.json": "81f4d5024297"
+    "/l10n/ja.json": "1267321a2532",
+    "/l10n/zh-Hans.json": "5035c1012459",
+    "/l10n/zh-Hant.json": "7c245be4c0e2"
   }
 }

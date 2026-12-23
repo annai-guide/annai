@@ -107,7 +107,7 @@ for (const [name, whole, broken, note] of /** @type {[string, any, any, string][
   test(`Koe on, Kokoro's ${name} with ${Array.isArray(broken) ? 'a list for its arguments' : 'broken arguments'} is not passed on as said: she reads why, and her resend reaches Koe (claude-rest)`, async (t) => {
     useClock(t);
     const claude = anthropicStandIn((body) => (results(body).some((/** @type {any} */ r) => r.is_error) ? [use(name, whole), use('sleep')] : results(body).length ? [use('sleep')] : [use(name, broken), use('sleep')]));
-    const k = await agentKit([{ ability: AT }], { models: [CLAUDE], fetch: claude.fetch, koe: { type: KOE } });
+    const k = await agentKit([{ ability: AT }], { models: [CLAUDE], fetch: claude.fetch, voice: {}, koe: { type: KOE } });
     k.agent.send('Is Nepenthe open?');
     await idleAtOnce(k);
     const said = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.half === 'kokoro' && e.data.name === name);

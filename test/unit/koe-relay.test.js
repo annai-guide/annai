@@ -1,7 +1,10 @@
 // Fixes 2, item 1: Koe owes the user Kokoro's note, and a message that reached it inside its wait (the emulator re-check: 5 of 5 answers lost).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentKit, until, idleAtOnce } from './agent-kit.js';
+import { agentKit as kit, until, idleAtOnce } from './agent-kit.js';
+
+/** With voice on: with it off Kokoro tells the user herself, and Koe has no note to say (halves-text.test.js). @type {typeof kit} */
+const agentKit = (scripts, o) => kit(scripts, { voice: {}, ...o });
 
 const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 /** @param {...[string, any]} calls */
@@ -406,13 +409,14 @@ test("Kokoro's speak with no words, gated, that Koe never passes on: nothing sho
 });
 
 // With voice off, a tap on Shiori holds voice on and opens the microphone for Koe's question: Kokoro's note still reaches the user, as it does with no tap.
+// With no tap, Kokoro's words show as hers and the question stays up.
 for (const tap of [false, true]) {
-  test(`voice off, Koe asks the user a question with buttons and Kokoro's note comes while it waits${tap ? ' after a tap on Shiori, whose microphone is open for the answer' : ''}: the question closes and Koe says the note`, async () => {
+  test(`voice off, Koe asks the user a question with buttons and Kokoro answers while it waits${tap ? ' after a tap on Shiori, whose microphone is open for the answer: the question closes and Koe says the note' : ': her answer shows, and the question still waits for its tap'}`, async () => {
     /** @type {any} */
     let k = null;
     let go = false;
     const hold = (/** @type {any} */ c) => (c.model.providerId === 'model-0' ? until(() => go, 60_000) : Promise.resolve());
-    k = await agentKit([kokoro()], { koe: { type: [calls(['speak', { text: 'Let me look.' }], ['tell_kokoro', { text: 'When is sunset?' }], ['ask', { question: 'Want ideas for the evening?', options: ['Yes', 'No'] }]), RELAY] }, voice: { mode: 'off', speechIn: ['m-hear'] }, hold });
+    k = await agentKit([tap ? kokoro() : [RELAY]], { koe: { type: [calls(['speak', { text: 'Let me look.' }], ['tell_kokoro', { text: 'When is sunset?' }], ['ask', { question: 'Want ideas for the evening?', options: ['Yes', 'No'] }]), RELAY] }, voice: { mode: 'off', speechIn: ['m-hear'] }, hold });
     k.agent.send('A sunset drink in Carmel');
     await until(() => k.agent.koe.pendingId !== null, 8000);
     if (tap) {
@@ -420,11 +424,18 @@ for (const tap of [false, true]) {
       await until(() => k.platform.log.includes('mic open'), 8000);
     }
     go = true;
+    if (!tap) {
+      await until(() => (k.sent['model-0'] ?? []).length === 1 && !k.agent.kokoro.busy, 8000);
+      assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.half, e.data.text]), [['koe', 'Let me look.'], ['kokoro', 'Sunset is at 6:23, though it is overcast.']]);
+      assert.notEqual(k.agent.koe.pendingId, null, 'the question still waits');
+      k.agent.koe.interrupt();
+      return void await idleAtOnce(k);
+    }
     await until(() => k.agent.koe.pendingId === null, 8000);
     await idleAtOnce(k);
     assert.deepEqual(await said(k), ['Let me look.', 'Sunset is at 6:23, though it is overcast.']);
     assert.match((await k.events(['tool.result'])).find((e) => e.data.name === 'ask')?.data.content, /^Kokoro: see the note below\. Your question is closed/);
-    if (tap) assert.deepEqual(k.platform.log.filter((/** @type {string} */ l) => l.startsWith('mic ')), ['mic open', 'mic close'], 'the listening ended at its silence limit, and none is left open');
+    assert.deepEqual(k.platform.log.filter((/** @type {string} */ l) => l.startsWith('mic ')), ['mic open', 'mic close'], 'the listening ended at its silence limit, and none is left open');
   });
 }
 
@@ -450,20 +461,21 @@ test("voice off, Koe asks the user a question with buttons, a tap on Shiori open
   assert.match((await k.events(['tool.result'])).find((e) => e.data.name === 'ask')?.data.content, /^Kokoro: see the note below\. Your question is closed/);
 });
 
-// Voice going off under Koe's own listening after it spoke (not a tap's, not a question's): the microphone is closed, so only typing answers it now, and a note that comes
-// before its silence limit is taken at once. It waited for that limit before, with the dock saying "Your turn" and nothing listening.
-test("voice on, Koe has spoken and listens for the user, voice goes off, and Kokoro's note comes before the 20 s are over: Koe's listening closes at once and it says the note", async () => {
+// Voice going off under Koe's own listening after it spoke (not a tap's, not a question's): the microphone is closed, so only typing answers it now, and Kokoro's answer shows as
+// she makes it, not at that listening's silence limit.
+test("voice on, Koe has spoken and listens for the user, voice goes off, and Kokoro answers before the 20 s are over: her answer shows at once, and Koe says nothing more", async () => {
   let go = false;
   const hold = (/** @type {any} */ c) => (c.model.providerId === 'model-0' ? until(() => go, 60_000) : Promise.resolve());
   // 20 s of the kit's time is 5 s here: room to turn voice off and have the note come, on the real clock.
-  const k = await agentKit([kokoro()], { koe: { type: [calls(['tell_kokoro', { text: 'When is sunset?' }], ['speak', { text: 'Let me look.' }]), RELAY] }, voice: { mode: 'on', speechIn: ['m-hear'] }, hold, agent: { secondMs: 250 } });
+  const k = await agentKit([[RELAY]], { koe: { type: [calls(['tell_kokoro', { text: 'When is sunset?' }], ['speak', { text: 'Let me look.' }]), sleep] }, voice: { mode: 'on', speechIn: ['m-hear'] }, hold, agent: { secondMs: 250 } });
   k.agent.send('A sunset drink in Carmel');
   await until(() => k.agent.koe.pendingId !== null && k.agent.state.name === 'listening', 8000);
   await k.voice.choose('off');
   await until(() => k.agent.koe.state.label === 'Your turn', 1500); // Koe's own words: the dock says Thinking while Kokoro's call is held (halves.js: state)
   go = true;
-  await until(() => k.agent.koe.pendingId === null, 1500);
-  await idleAtOnce(k);
-  assert.deepEqual(await said(k), ['Let me look.', 'Sunset is at 6:23, though it is overcast.']);
-  assert.match((await k.events(['tool.result'])).find((e) => e.data.name === 'speak')?.data.content, /^Said aloud\. Kokoro: see the note below\./);
+  await until(() => k.sent['model-0']?.length === 1 && !k.agent.kokoro.busy, 1500);
+  const all = async () => (await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.half, e.data.text]);
+  assert.deepEqual(await all(), [['koe', 'Let me look.'], ['kokoro', 'Sunset is at 6:23, though it is overcast.']]);
+  await idleAtOnce(k, 8000);
+  assert.equal((await all()).length, 2);
 });

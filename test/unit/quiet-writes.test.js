@@ -267,7 +267,7 @@ for (const full of [false, true]) {
       { match: 'the user wrote', times: 1, reply: calls(['tell_koe', { text: 'Check-in is at 3.' }]) },
       { match: '.', reply: calls(['tell_koe', { text: 'Again: check-in is at 3.' }]) },
     ] }], {
-      koe: { type: { rules: [
+      voice: {}, koe: { type: { rules: [
         { match: 'the user wrote', reply: calls(['speak', { text: 'On it.' }]) },
         { match: 'a note from Kokoro', times: 1, reply: calls(['speak', { text: 'Check-in is at 3.' }], ['tell_kokoro', { text: 'Anything more about check-in?' }]) },
         { match: '.', reply: sleep },
@@ -323,7 +323,7 @@ for (const full of [false, true]) {
       { match: '.', reply: calls(['show', { card }]) },
     ] };
     // Koe's call that holds the note is held while the other conversation opens.
-    const k = await agentKit([[sleep, sleep, sleep]], { koe: { type: KOE }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await go; } });
+    const k = await agentKit([[sleep, sleep, sleep]], { voice: {}, koe: { type: KOE }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await go; } });
     const cards = raw(k);
     const store = refusing(k);
     k.agent.send('Where is fuel?');
@@ -743,7 +743,7 @@ for (const full of [false, true]) {
       { match: '.', reply: calls(['ask', ask]) },
     ] };
     // Koe's call that holds the note is held while the other conversation opens.
-    const k = await agentKit([[sleep, sleep, sleep]], { koe: { type: KOE }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await go; } });
+    const k = await agentKit([[sleep, sleep, sleep]], { voice: {}, koe: { type: KOE }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-koe' && ++koeCalls === 2) await go; } });
     const cards = raw(k);
     const store = refusing(k);
     k.agent.send('Which fuel?');
