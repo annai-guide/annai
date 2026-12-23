@@ -291,10 +291,10 @@ test('an earlier turn is written, they speak again and the link drops, they end 
   });
 });
 
-for (const [how, written, talked] of /** @type {[string, boolean, string]} */ (/** @type {any} */ ([
+for (const [how, written, talked] of /** @type {[string, boolean, string][]} */ ([
   ['and drops before it writes a word', false, 'Where should we✂'],
   ['which writes them all', true, 'Where should we eat tonight'],
-]))) {
+])) {
   const first = { heard: 'Where should we', heardFirst: true, said: 'Never.', delayMs: 8000 };
   test(`the link drops while they speak, and they are still speaking as the next session comes up, ${how}: the talk has their words on one line`, () => live([
     first,
