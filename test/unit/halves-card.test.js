@@ -144,6 +144,9 @@ test("the sign's Stop after Kokoro's card is up and before her turn has ended: t
     assert.deepEqual(await notes(k), [['stopped', 'Kokoro was stopped.'], ['tool', 'It is saved.']]);
     assert.ok(!texts(k).some((/** @type {string} */ x) => x.includes('<from_kokoro') && x.includes('Which one?')), JSON.stringify(texts(k)));
     assert.equal((await k.events(['out.show'])).length, 1);
+    // The Stop closed the live session: the next one is told of the card with the talk so far, so "the second one" is answered.
+    const setups = got(k, 'setup').map((/** @type {any} */ m) => m.setup.systemInstruction.parts[0].text);
+    assert.ok(setups.length === 2 && setups[1].includes(MENU_LINE), JSON.stringify(setups.map((/** @type {string} */ x) => x.slice(x.indexOf('The conversation so far')))));
   } finally {
     await k.done();
   }
