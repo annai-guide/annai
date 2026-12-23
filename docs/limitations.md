@@ -2470,6 +2470,18 @@ Each known limitation here was approved by the user, or by a chief's decision th
 - **Revisit when:** a traveller reports a think or a note cut on such a Claude, or annai lists one of these models (with levels that ask for a summary, as the 5.5 models' do, after a short real check that the summary streams while they think).
 - **Approved:** 2026-12-22, chief's decision C997 (not the user's words), Q-FO option (a); undo: "list Claude Opus 5, Sonnet 5 and Fable 5.2 with thinking levels".
 
+### A photo or file still being kept when annai closes doesn't go with the words
+- **Kind:** deferred.
+- **What the traveller sees:** they send words with photos or files, and the phone closes annai while it still keeps them (a phone's photo takes seconds). At the next start the words are sent and answered without them; the files kept by then are in Files, but Shiori isn't told of them, nor that any was coming ("Is this dish vegetarian?" about a dish she never saw). A photo sent alone in that moment leaves nothing in the chat.
+- **Why:** what they send is held before the files are kept, as words alone: the message that names the files is written once all are kept. The fix: the held record says how many files were coming, for a photo alone too, and the next start tells her so in one sentence.
+- **Revisit when:** the next version.
+
+### A line sent just before annai closed can read as just sent
+- **Kind:** deferred.
+- **What the traveller sees:** they send "Remind me in 20 minutes" and the phone closes annai while Shiori is answering. Opened hours later, annai takes the line up and tells her that it restarted, not when the line was sent, so the 20 minutes count from then. The same where the phone only froze the page for hours. A line that was still waiting for its turn does say when it was sent.
+- **Why:** only a line that another page held gets its time (`sent`); one already in the conversation is taken up by the restart's words, which name no time, and a frozen page writes its waiting line when it wakes. The fix: the restart's words say when the line was sent, and what is late is decided where a line is written.
+- **Revisit when:** the next version.
+
 ### Something said while she works is lost when the phone closes annai before her step ends
 - **Kind:** deferred.
 - **What the traveller sees:** with Shiori's classic voice, they tap her while she works and say something, and the phone closes annai before her step ends: what they said isn't in the conversation when annai opens again, and nobody answers it. What they type, tap or send is kept the moment it is sent.

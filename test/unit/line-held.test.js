@@ -685,10 +685,28 @@ test('a tidy-up past a line no turn has written leaves it to the next open', asy
   assert.deepEqual(await counts(k, 2), ONCE);
 });
 
+test('two lines no turn has written, one in what a tidy-up covers and one after it: the next open takes them up in the order they were sent', async (t) => {
+  useClock(t);
+  const k = await kit(ONE);
+  k.agent.send('Q1 a?');
+  await idleAtOnce(k);
+  k.agent.kokoro.holdLine({ text: 'Q2 book Thursday' }, k.trip);
+  for (const n of [3, 4]) {
+    k.agent.send(`Q${n} a?`);
+    await idleAtOnce(k);
+  }
+  k.agent.kokoro.holdLine({ text: 'Q5 no, Friday' }, k.trip);
+  await pause();
+  k.at.reply = () => ({ text: 'A summary.' });
+  assert.equal(await k.agent.kokoro.summarizeNow(), 'done');
+  await nextPage(k);
+  assert.deepEqual((await eventsIn(k, ['msg.user'])).slice(-2).map((e) => e.data.text), ['Q2 book Thursday', 'Q5 no, Friday']);
+});
+
 test('a line taken up late says when they sent it: in what she reads, the log and the chat; one taken up at once says nothing (typed-now review, Z7)', async (t) => {
   useClock(t);
   for (const setup of [ONE, TWO]) {
-    for (const [wait, late] of [[3 * 3_600_000, true], [60_000, false]]) {
+    for (const [wait, late] of [[3 * 3_600_000, true], [26 * 3_600_000, true], [60_000, false]]) {
       const k = await kit(setup, { kit: { ready: new Promise(() => {}) } });
       k.agent.send('Q2 Remind me in 20 minutes?', { typed: true });
       await pause();
@@ -698,10 +716,10 @@ test('a line taken up late says when they sent it: in what she reads, the log an
       const [line] = await eventsIn(k, ['msg.user']);
       assert.equal(line.data.sent, late ? isoInZone(held.ts, 'UTC') : undefined, `${setup}, ${wait}`);
       const read = k.asked[0].heard;
-      if (late) assert.match(read, /^\[sent by the user at [A-Z][a-z]{2} \d{4}-\d\d-\d\d \d\d:\d\d \(GMT\), before annai restarted\] Q2 Remind me in 20 minutes\?$/m, setup);
+      if (late) assert.match(read, /^\[sent by the user at [A-Z][a-z]{2} \d{4}-\d\d-\d\d \d\d:\d\d \(GMT\)\] Q2 Remind me in 20 minutes\?$/m, setup);
       else assert.match(read, /^Q2 Remind me in 20 minutes\?$/m, setup);
       const label = lineKind({ type: 'msg.user', data: { ...line.data, text: 'Q2' } })?.label ?? '';
-      if (late) assert.match(label, /^typed · .*\d{1,2}:\d\d/, label);
+      if (late) assert.match(label, Number(wait) > 24 * 3_600_000 ? /^typed · [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d\d/ : /^typed · .*\d{1,2}:\d\d/, label);
       else assert.equal(label, 'typed');
     }
   }

@@ -67,7 +67,7 @@ export const OWN_LINES = Object.freeze(['user', 'heard', 'note', 'halves']);
 /** Wake reasons of the user's, which take up a hand-over still owed (loop.js owesAnswer); Try again is a cue. */
 const TAKES_OWED = ['user', 'choice', 'heard', 'cue'];
 
-/** A line of the user's that a page holds in memory before any turn has it (loop.js holdLine). No part of the conversation, so not in SAID: only an open reads it. */
+/** A line of the user's that a page holds in memory before any turn has it (loop.js holdLine). No part of the conversation, so not in SAID: an open reads it, and what holds it again before a compaction. */
 const HELD = 'msg.held';
 
 export class Transcript {
@@ -164,7 +164,7 @@ export class Transcript {
   /**
    * What the user sent that no turn has taken, by its id (`line`), oldest first, as its `msg.held` has it; null once its own `msg.user`, or a `msg.held` with no
    * words, has settled it, for good: a line kept for another conversation is written outside the writes' turn, so its held copy can land after it. A later
-   * copy of an unsettled line takes its place (with the files its words were held before). page: the page that holds it, whose own open leaves it to it
+   * copy of an unsettled line replaces it: held again before a compaction, or its words with the files, once those are kept. page: the page that holds it, whose own open leaves it to it
    * (Agent.open); at: when they sent it, ms (a record written again before a compaction says it, else it is the record's time).
    * @type {Map<string, { page: string, at: number, wake: import('./loop.js').Wake } | null>}
    */
@@ -207,7 +207,10 @@ export class Transcript {
     if (e.type === HELD) {
       const { page, stored: _stored, sent, ...line } = texts;
       if (!texts.text) this.heldLines.set(d.line, null);
-      else if (this.heldLines.get(d.line) !== null) this.heldLines.set(d.line, { page, at: sent ? Date.parse(sent) : e.ts, wake: /** @type {any} */ ({ kind: 'user', ...line }) });
+      else if (this.heldLines.get(d.line) !== null) {
+        this.heldLines.delete(d.line); // to the end: lines held again are in the order they were sent, one held once came after them
+        this.heldLines.set(d.line, { page, at: sent ? Date.parse(sent) : e.ts, wake: /** @type {any} */ ({ kind: 'user', ...line }) });
+      }
       return;
     }
     if (e.type === 'msg.user' && d.line) this.heldLines.set(d.line, null);
@@ -268,7 +271,7 @@ export class Transcript {
         // Koe reads typed words marked; one half's plain lines are the typed ones, as its instructions say.
         /* en */ const said = koe ? koeLine(d, texts.text, { files: false }) : d.claim ? claimLine(texts.text) : d.meanwhile ? `[meanwhile, the user wrote] ${texts.text}` : texts.text;
         // One a page that died held, taken up late (loop.js #open): when they sent it, so "in 20 minutes" counts from then.
-        /* en */ const late = d.sent ? `[sent by the user at ${dueWords(d.sent)}, before annai restarted] ` : '';
+        /* en */ const late = d.sent ? `[sent by the user at ${dueWords(d.sent)}] ` : '';
         this.#line([...(said ? /** @type {Part[]} */ ([{ type: 'text', text: late + said }]) : []), ...this.#pictures(d, r), ...this.#handed(d)]);
         // Koe owes an answer only to what was typed to it.
         if (!koe || d.split) {

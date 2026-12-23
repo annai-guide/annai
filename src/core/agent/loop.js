@@ -2564,7 +2564,7 @@ export class Agent {
   }
 
   /**
-   * No write kept these lines and they are dropped, the card says so: each one's held copy is let go (holdLine), a tap's or a photo's too, or a later start would
+   * No write kept these lines and they are dropped, with a card: each one's held copy is let go (holdLine), a tap's or a photo's too, or a later start would
    * send again what they were told wasn't kept, and may have sent again by hand. Their typed words go back, never held (unsaved: the words joined by newlines, the
    * error), off the queue, and marked, so a line comes back once. What becomes of the failure is the caller's: most throw it on, #drain says it.
    * @param {{ typed?: boolean, text?: string, logged?: boolean, line?: string, scope?: string }[]} lines @param {unknown} e

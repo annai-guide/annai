@@ -65,13 +65,13 @@ for (const halves of [false, true]) {
       const convo = page.locator('.convo');
       await expect(convo.getByText('Nepenthe till ten; the museum from nine; a lovely photo.')).toBeVisible({ timeout: 60_000 });
       expect(await lines(page)).toEqual(['Is Nepenthe open?', 'And the museum?']);
-      await expect(convo.getByText(/^typed · \d{1,2}:\d\d(\s?[AP]M)?$/)).toHaveCount(1); // the line that waited; the first says only how it came
+      await expect(convo.getByText(/^typed · ([A-Z][a-z]{2} \d{1,2}, )?\d{1,2}:\d\d(\s?[AP]M)?$/)).toHaveCount(1); // the line that waited; the first says only how it came
       await expect(convo.getByText(/^typed$/)).toHaveCount(1);
       const asked = llm.bodies(main);
       expect(asked.length).toBe(2);
       const sent = JSON.stringify(asked[1].messages);
       for (const words of ['Is Nepenthe open?', 'And the museum?']) expect(sent.split(words).length, words).toBe(2);
-      expect(sent).toMatch(/\[sent by the user at [^\]]+, before annai restarted\] And the museum\?/);
+      expect(sent).toMatch(/\[sent by the user at [^\]]+\] And the museum\?/);
       expect(sent).toMatch(/The photo .{2,4}\/trip\/files\/gate\.webp/); // this stand-in's model takes no pictures: its line is what she reads
       expect([await entries(page, trip, 'msg.user'), await entries(page, trip, 'msg.held')]).toEqual([3, 3]);
 

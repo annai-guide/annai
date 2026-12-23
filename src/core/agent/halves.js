@@ -1028,7 +1028,7 @@ export class Halves {
   }
 
   /**
-   * Words held before the files they go with are kept (composer.js handOver), under the id their message then takes (send, wake), whose own held copy has the
+   * Words held before the files they go with are kept (composer.js handOver), under the id their message then takes (send, wake); send's own held copy has the
    * files too; with no words, the copy is let go. @param {string} text @param {{ scope: string, typed?: boolean, line?: string }} o @returns {string} its id
    */
   holdLine(text, o) {
