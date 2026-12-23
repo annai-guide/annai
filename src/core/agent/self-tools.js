@@ -140,12 +140,12 @@ async function mediaParts(store, scope, output) {
 
 /** A text as recall compares it: small letters, no accents, full and half width alike. @param {string} s */
 const plain = (s) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase();
-/** A letter or digit of a language that puts spaces between words. */
+/** A Latin, Cyrillic or Greek letter, or a digit: a word of these is looked for from where it begins. */
 const SPACED = String.raw`[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{N}]`;
 
 /**
- * What finds a word in a plain text. With spaces between words: its beginning (all but the last three letters, at least four) where a word begins, any
- * ending, so it finds itself; three letters or fewer ("keys" is "key"): whole, or with an s. Else anywhere, 安い without its last kana (安かった).
+ * What finds a word in a plain text. A SPACED one: its beginning (all but the last three letters, at least four) where a word begins, any ending;
+ * three letters or fewer ("keys" is "key"): whole, or with an s. Any other: anywhere, a Japanese one without its last kana (安い finds 安かった).
  * @param {string} word
  */
 function formsOf(word) {
@@ -154,8 +154,8 @@ function formsOf(word) {
 }
 
 /**
- * Earlier conversation word for word (spec §7.2), with photos as stubs: an event range, or the places that best match
- * the words, the best first. Lines like "#12 user: …", "#15 Shiori said: …", "#16 read {…}".
+ * Earlier conversation word for word (spec §7.2), with photos as stubs: an event range, or the places that hold the words,
+ * the best first. Lines like "#12 user: …", "#15 Shiori said: …", "#16 read {…}".
  * @param {import('./loop.js').Agent} agent @param {{ query?: string, from?: number, to?: number, start?: number }} i
  * @param {string} [half] the half that called it (Koe calls Kokoro's tool too): the labels are in its words; Kokoro's when none is named
  */
@@ -172,7 +172,7 @@ async function recall(agent, i, half = 'kokoro') {
   /** @type {any[][]} places: a line of the user's and what follows it, or a wake of annai's own and what follows */
   const places = [];
   for (const e of listed.filter((e) => !e.data?.task)) {
-    // A line said while she works, or in answer to her card, stays in the turn going on; so do the wakes that only carry one on, a restart's too.
+    // A line said while she works, or the first after her card (their answer), stays in the turn going on; so do the wakes that only carry one on.
     const opens = !e.data?.meanwhile && (talks(e)
       ? places.at(-1)?.findLast((p) => talks(p) || p.type === 'out.ask')?.type !== 'out.ask'
       : e.type === 'wake' && e.data?.reasons?.some((/** @type {any} */ w) => !['user', 'heard', 'choice', 'cue', 'note', 'halves', 'restart'].includes(w.kind)));
@@ -223,7 +223,7 @@ async function recall(agent, i, half = 'kokoro') {
     /* en */ if (!best.length) return `Nothing found for "${i.query}": it may have been said in other words. Try another word, or ${half === 'koe' ? 'ask Kokoro' : 'from and to with no words'}, before you say it was never said.`;
     const missing = sought.filter((_, n) => !all.some((h) => h[n])).map((w) => `"${w}"`);
     /* en */ if (missing.length) note = `No line has ${missing.join(', ')}; it may have been said in other words.`;
-    // Each with their next line behind it (a bare "yes" to her offer holds no word to find it by), uncounted, unless that line is found by itself.
+    // Each with their next line behind it (a bare "yes" to her offer holds no word to find it by), uncounted, unless its place is found by itself.
     picked = best.map(({ at }) => [...picked[at], ...(picked[at + 1]?.slice(0, 1) ?? []).filter((l) => !all[at + 1].some(Boolean) && /^#\d+ user/.test(l))]);
   }
   const text = [note, ...picked.map((ls) => ls.join('\n'))].filter(Boolean).join('\n\n');
