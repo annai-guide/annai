@@ -222,9 +222,9 @@ async function recall(agent, i, half = 'kokoro') {
     // The best twenty places come with their turn before and their next two, and with the turn right before the found one and before each of those two, whoever's
     // it was: a "yes" may answer an offer annai made unasked, and what she did on her own after a line is what came of it. A turn of theirs holds a line of
     // theirs, one typed while a turn of annai's own runs too. One before: searched by what came of it, the offer is there though a reminder stands between.
-    // Two after: in kept real logs they answered in the next (8 of 8); a tap after other words is one later. Twenty: searching each word of 872 lines of kept
-    // talk, her lines holding it were on the first page 1,566 times of 1,825 with turns beside every place, 1,779 with twenty. Of a turn beside, only what was
-    // said; no line twice.
+    // Two after: in our test talks (made-up trips, real models) they answered in the next (8 of 8); a tap after other words is one later. Twenty: searching each
+    // long word of 872 lines of test talk, her lines holding it were on the first page 1,566 times of 1,825 with turns beside every place, 1,779 with twenty. Of
+    // a turn beside, only what was said; no line twice.
     const turn = (/** @type {number} */ n, /** @type {number} */ step) => { do n += step; while (places[n] && !places[n].some(talks)); return n; };
     const given = new Set();
     picked = best.map(({ at }, k) => (k < 20 ? [turn(at, -1), ...[at, turn(at, 1), turn(turn(at, 1), 1)].flatMap((n) => [n - 1, n])] : [at])
