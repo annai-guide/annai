@@ -238,7 +238,7 @@ test('a language already on the device is kept offline: asked again with no conn
   assert.deepEqual(await missing.ask('ja'), [{ ok: true }], 'a 404 too');
 });
 
-test("offline, words WebKit misses once are still found, and kept", async () => {
+test("offline, words WebKit misses once are still found", async () => {
   const now = await running();
   const k = await swKit({ cacheNames: [now] });
   k.stores.get(now)?.set('/l10n/ja.json', '{"a":"b"}');

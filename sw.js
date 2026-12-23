@@ -483,7 +483,7 @@ async function cacheWords(tag, port) {
 
 /**
  * What this version's cache holds under a path, or none. WebKit can fail to read a cache, or miss what it holds, as annai starts or as
- * another user of the cache goes: once more, opened anew, as that Cache object stays so. @param {string} path
+ * another user of the cache goes (WebKit bug 337325): once more, opened anew, as that Cache object stays so. @param {string} path
  */
 async function held(path) {
   const read = () => caches.open(CACHE).then((cache) => cache.match(path)).catch(() => undefined);

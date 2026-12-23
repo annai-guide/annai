@@ -165,10 +165,10 @@ test("a cache that can't be read, or that misses what it holds, is opened once m
   assert.equal(await answer(['match'], { online: false }), 'the cache');
   assert.equal(await answer(['miss'], { online: false }), 'the cache');
   for (const twice of /** @type {('open' | 'match' | 'miss')[][]} */ ([['open', 'open'], ['match', 'match'], ['open', 'match'], ['miss', 'miss'], ['miss', 'match'], ['match', 'miss']])) assert.equal(await answer(twice), '{"the":"network"}', `${twice}`);
-  // A file that isn't there: looked for twice, asked of the network once. A page, and the words of a language not kept.
+  // A file that isn't there: looked for twice, asked of the network once. A page, and the words of a language not kept (opened a third time to keep them).
   for (const path of ['/', '/l10n/ja.json']) {
     assert.equal(await answer([], { path, holds: false }), '{"the":"network"}', path);
-    assert.deepEqual([asked, opened >= 2], [1, true], path);
+    assert.deepEqual([asked, opened], [1, path === '/' ? 2 : 3], path);
   }
   assert.equal(await answer([], { holds: false }), '{"the":"network"}');
   assert.equal(opened, 2, 'no third look');
