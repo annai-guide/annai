@@ -280,6 +280,21 @@ test("voice off, a tap on Shiori and a spoken line: the exchange is voice's, so 
   assert.ok(k.said.includes('Open till ten.'));
 });
 
+test("voice off, a tap on Shiori while Kokoro's question waits: once Koe has answered the spoken line, voice is let go, though her question stays up", async (t) => {
+  useClock(t);
+  const k = await slowKit([[goesOn(['ask', { question: 'Move it?', options: ['Yes', 'No'] }]), calls(['speak', { text: 'Moved.' }])]],
+    { koe: { type: { rules: [{ match: 'the user spoke', reply: calls(['speak', { text: 'Dinner is at 6:30.' }]) }, { match: 'the user wrote', reply: PASSED }, { match: '.', reply: sleep }] } }, voice: { mode: 'off', speechIn: ['m-hear'], hears: ['when is dinner'] } });
+  k.agent.send('Do they feed the otters?');
+  await until(() => k.agent.kokoro.pendingId !== null);
+  k.agent.tap();
+  await until(() => k.agent.state.name === 'listening');
+  await hear(k, 'where-eat');
+  await until(() => k.said.includes('Dinner is at 6:30.') && !k.voice.on, 20_000);
+  assert.equal(k.agent.kokoro.pendingId !== null, true);
+  k.agent.stop();
+  await idleAtOnce(k);
+});
+
 test("voice off, Kokoro's models fail after Koe's first word: Koe tells the user it couldn't be checked", async (t) => {
   useClock(t);
   const k = await slowKit([[{ error: 'auth', message: 'bad key' }]], { koe: { type: { rules: [{ match: 'the user wrote', reply: PASSED }, { match: '.', reply: calls(['speak', { text: "I couldn't check that. Shall I try again?" }]) }] } } });

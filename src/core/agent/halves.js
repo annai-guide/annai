@@ -1147,10 +1147,10 @@ export class Halves {
     else if (this.koeState === 'down') this.#notice({ tone: 'warn', title: t`Koe's live voice couldn't start`, body: t`Shiori answers you directly for now. The Trace says why, under Models; Koe tries again in a few minutes.` });
   }
 
-  /** The exchange a tap held voice on for is over once nothing is listening, speaking or working (the window after she spoke counts). Kokoro's answer may still be on its way to Koe's voice, so it counts too. */
+  /** The exchange a tap held voice on for is over once nothing is listening, speaking or working (the window after she spoke counts). Kokoro's answer may still be on its way to Koe's voice, so it counts too; her waiting on her question while Koe talks does not. */
   #endTapHold() {
     if (!this.#tapHeld || this.#tapStarting > 0) return;
-    const quiet = (/** @type {Agent} */ a) => !a.busy && !a.voicing && !a.tapOpening && !a.listensOn;
+    const quiet = (/** @type {Agent} */ a) => (!a.busy || (a === this.kokoro && this.#works() && a.asking)) && !a.voicing && !a.tapOpening && !a.listensOn;
     if (!quiet(this.kokoro) || !quiet(this.koe) || this.live.busy || this.live.state !== 'closed') return;
     this.#tapHeld = false;
     this.voice?.release().catch(() => {});
