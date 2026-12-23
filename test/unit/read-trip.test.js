@@ -3396,7 +3396,7 @@ for (const reading of [true, false]) {
 // were kept as the answer, and the photos and files were lost. Now each ends with "it follows", and the turn takes the whole message, as it takes any wake.
 
 const WROTE_FOLLOWS = 'Not waiting for an answer: the user sent a message while you were thinking; it follows.';
-const ASKED_FOLLOWS = 'Your question is closed, its buttons too: what the user sent follows; they sent it before your question could take their answer. If it answers your question, take it as the answer; otherwise ask again if it still matters.';
+const ASKED_FOLLOWS = 'Your question is closed, its buttons too: what the user sent follows. If it answers your question, take it as the answer; otherwise ask again if it still matters.';
 /** Her question asked after a line of theirs was queued: never put, so it was not closed. */
 const UNPUT_FOLLOWS = 'Your question was not put, neither shown nor said: the user sent a message before it could be, so it has no buttons. What they sent follows. If it answers your question, take it as the answer; otherwise ask again if it still matters.';
 const FLIGHT = { path: '/trip/files/flight.pdf', type: 'application/pdf', name: 'flight.pdf', new: true };

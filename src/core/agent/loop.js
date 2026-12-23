@@ -342,7 +342,7 @@ const askSaid = (ask, l) => (l.her || l.text === undefined ? null : ask.no(l.tex
 const EARLIER = Object.freeze({
   spoke: /* en */ 'Not listening for an answer: the user spoke while you were thinking; it follows.',
   wrote: /* en */ 'Not waiting for an answer: the user sent a message while you were thinking; it follows.',
-  asked: /* en */ 'Your question is closed, its buttons too: what the user sent follows; they sent it before your question could take their answer. If it answers your question, take it as the answer; otherwise ask again if it still matters.',
+  asked: /* en */ 'Your question is closed, its buttons too: what the user sent follows. If it answers your question, take it as the answer; otherwise ask again if it still matters.',
   askedSaid: /* en */ 'Your question is closed, its buttons too: what the user said follows, said before it could take their answer. If it answers your question, take it as the answer; otherwise ask again if it still matters.',
   // Her question never went up (a line of theirs was queued as she asked it): no one saw it, so these say it was not put, not that it was closed.
   unput: /* en */ 'Your question was not put, neither shown nor said: the user sent a message before it could be, so it has no buttons. What they sent follows. If it answers your question, take it as the answer; otherwise ask again if it still matters.',
@@ -1094,7 +1094,7 @@ export class Agent {
     this.#queue.push({ ...w, scope, at: Date.now() });
     this.#remindWaiting();
     // A heard line its verdict queued after a wait began listening ends it now; under one voice going off stopped, it waits for its end.
-    if (w.kind === 'note' || (w.kind === 'heard' && this.#pending?.listening) || w.fallbacks?.length) this.#noted();
+    if (w.kind === 'note' || w.from === 'koe' || (w.kind === 'heard' && this.#pending?.listening) || w.fallbacks?.length) this.#noted();
     // Kokoro's next note while Koe's call still answers its last one, and nothing of it is out yet: the call is cut and goes again
     // with both, so Koe says it once.
     if (isForUser(w) && this.#calling && !this.#streaming && !this.voice?.speaker.speaking && this.#noteOwed()) this.#callCut?.abort();
@@ -1589,9 +1589,6 @@ export class Agent {
     return this.#turning;
   }
 
-  /** It has spoken, shown or asked the user something in its running turn. */
-  get spoke() { return this.#turning && this.#facts.spoke; }
-
   /** The kinds of what woke its running turn, or joined it. */
   get kinds() {
     return this.#turning ? this.#facts.kinds : [];
@@ -1610,6 +1607,9 @@ export class Agent {
   get pendingId() {
     return this.#pending?.id ?? null;
   }
+
+  /** annai's own card waits: a typed line ends it. */
+  get cardWaits() { return Boolean(this.#pending?.ask); }
 
   /** The other half's event, added once by this half's rules, in the log's order (plan decision 2). @param {any} e @param {Resolved} r */
   async observe(e, r) {
@@ -2394,7 +2394,8 @@ export class Agent {
     // annai's own card (confirm) is annai's, not her words: it neither answers the user nor settles what she owes them (reaches).
     if (reaches(ev)) {
       this.#reached++;
-      if (ev.type !== 'grounded') this.#facts.spoke = true;
+      // A grounded card is her words where she talks directly (voice off), as a speak is; else Koe still says them beside it.
+      if (ev.type !== 'grounded' || this.#half.koe?.() === 'direct') this.#facts.spoke = true;
     }
     this.#emit('event', stored);
     await this.#half.logged?.(stored, r);
@@ -2739,7 +2740,9 @@ export class Agent {
       this.#handover = handoverOf(more) ?? this.#handover ?? (more.some(owesAnswer) ? this.transcript.owedHandover : null);
       for (const h of [this.#handover, ...more.map((w) => w.handover)]) if (h && !this.#handovers.includes(h)) this.#handovers.push(h);
       theirs ||= more.some(owesAnswer);
-      passed ||= more.some((w) => (w.from === 'koe' ? w.kind === 'note' : owesAnswer(w)));
+      // The newest of Koe's (by seq: take() puts the user's first) decides: a line it passed on is owed, one it answered ("never mind") ends that.
+      const koes = more.filter((w) => w.from === 'koe').sort((a, b) => Number(a.seq) - Number(b.seq)).at(-1);
+      passed = koes ? koes.kind === 'note' : passed || more.some(owesAnswer);
       const read = this.#reachedTo.scope === this.scope ? this.#reachedTo.to : 0;
       // An immediate note replaces the notes before it, begun or not, and a question or card of Kokoro's still waiting (tell_koe; §7.1, as in Live).
       const from = more.findLastIndex((w) => isForUser(w) && w.mode === 'immediate');
@@ -3013,8 +3016,6 @@ export class Agent {
       await this.#grounded(result.reply.attribution, wakeId);
       const calls = result.reply.parts.filter((/** @type {any} */ p) => p.type === 'tool_call');
       this.#half.replied?.(calls.map((/** @type {any} */ c) => c.name));
-      // Koe's note this request held already (it lands a moment after Koe's first word began her turn), she telling the user herself: read, so it neither ends her question nor counts as new.
-      if (direct() && this.drop((w) => w.kind === 'note' && w.from === 'koe' && w.scope === this.scope && (w.seq ?? Infinity) <= context.to).length) passed = true;
       if (!calls.length) {
         if (result.reply.stop === 'pause') continue;
         this.#facts.finalText = String(result.reply.text ?? '').trim();
@@ -3041,12 +3042,13 @@ export class Agent {
         // A sleep that doesn't run says why: a call failed, or her question came back (the user's answer is in its result, which she reads first).
         const awake = c.name === 'sleep' ? (goesOn ? AWAKE : this.#asked ? ANSWERED : '') : '';
         // Held only while her turn goes on: a held note, or her own words with the voice off, her sleep then ended reached no one.
-        const unsent = broke && (c.name === 'tell_koe' || (direct() && ['speak', 'show', 'ask'].includes(c.name))) && (!sleeping || goesOn);
+        const unsent = broke && (direct() ? ['speak', 'show', 'ask'].includes(c.name) : c.name === 'tell_koe') && (!sleeping || goesOn);
         this.#running = { last: !ordered.slice(i + 1).some((/** @type {any} */ x) => x.name !== 'sleep'), talks: TALKS.includes(c.name) };
         const output = await this.#runCall(c, tools, { wakeId, signal: abort.signal, model, sleeping, providerOff: via.off, more, last: i === ordered.length - 1, reads, awake, unsent });
         this.#running = null;
         if (breaks(c.name, Boolean(output.isError))) broke = true;
-        if (c.name === 'tell_koe' && output.isError) { passed = true; if (direct()) this.#facts.told = false; } // refused, she has told no one, whatever Koe had of hers before (voice went off)
+        // Refused, she has told no one, whatever Koe had of hers before (voice went off). Owed only if nothing of hers reached them this turn: else "not answered" is untrue.
+        if (c.name === 'tell_koe' && output.isError) { passed ||= this.#reached === begun; if (direct()) this.#facts.told = false; }
         if (abort.signal.aborted && output.isError && c.name !== 'sleep') cutCall = true;
         if (output.endTurn) endTurn = this.#wentToSleep = true;
         if (stuck.see(c.name, c.input, output.content)) stop = true;

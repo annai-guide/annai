@@ -1782,7 +1782,7 @@ test("open_trip refused in a dated trip beside tell_koe and sleep: the note isn'
   await idleAtOnce(k);
   assert.equal(k.agent.trip, k.trip, 'nothing opened');
   const done = (await k.events(['tool.result'])).filter((/** @type {any} */ e) => e.data.half === 'kokoro').map((/** @type {any} */ e) => [e.data.name, e.data.ok, String(e.data.content).slice(0, 24)]);
-  assert.deepEqual(done.slice(0, 3), [['open_trip', false, 'Error: A dated trip is o'], ['tell_koe', false, 'Not sent to Koe: a call '], ['sleep', true, 'Not asleep: a call in th']]);
+  assert.deepEqual(done.slice(0, 3), [['open_trip', false, 'Error: A dated trip is o'], ['tell_koe', false, 'Not sent: tell the user '], ['sleep', true, 'Not asleep: a call in th']]);
   assert.ok(done.length > 3, 'her turn went on past the refusal');
   assert.deepEqual((await k.events(['note'])).filter((/** @type {any} */ e) => e.data.from === 'kokoro'), [], 'Koe was told nothing of a move');
   assert.deepEqual((await shown(k)).filter(([type]) => type === 'out.speak').map(([, , text]) => text), ['One moment.']);
