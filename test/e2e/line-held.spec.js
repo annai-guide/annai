@@ -52,8 +52,8 @@ for (const halves of [false, true]) {
       await expect.poll(() => llm.bodies(main).length, { timeout: 30_000 }).toBe(1);
       await type(page, 'And the museum?');
       await page.locator('#dock-camera').setInputFiles({ name: 'gate.png', mimeType: 'image/png', buffer: PNG });
-      // The chat shows them once a turn takes them, as ever; the log has them now.
-      await expect.poll(() => entries(page, trip, 'msg.held'), { timeout: 30_000 }).toBe(3);
+      // The chat shows them once a turn takes them, as ever; the log has them now, the photo twice: as it came, and once it was kept.
+      await expect.poll(() => entries(page, trip, 'msg.held'), { timeout: 30_000 }).toBe(4);
       expect(await entries(page, trip, 'msg.user')).toBe(1);
       expect(await lines(page)).toEqual(['Is Nepenthe open?']);
       await context.close();
@@ -72,8 +72,10 @@ for (const halves of [false, true]) {
       const sent = JSON.stringify(asked[1].messages);
       for (const words of ['Is Nepenthe open?', 'And the museum?']) expect(sent.split(words).length, words).toBe(2);
       expect(sent).toMatch(/\[sent by the user at [^\]]+\] And the museum\?/);
+      expect(sent).toMatch(/annai restarted before you answered\.[^\[]+The user's last message above was sent at [A-Z][a-z]{2} \d{4}-\d\d-\d\d/); // the first, in the conversation already
+      expect(sent).not.toContain("didn't reach you");
       expect(sent).toMatch(/The photo .{2,4}\/trip\/files\/gate\.webp/); // this stand-in's model takes no pictures: its line is what she reads
-      expect([await entries(page, trip, 'msg.user'), await entries(page, trip, 'msg.held')]).toEqual([3, 3]);
+      expect([await entries(page, trip, 'msg.user'), await entries(page, trip, 'msg.held')]).toEqual([3, 4]);
 
       // Started once more, nothing is left to do.
       await context.close();
@@ -91,3 +93,67 @@ for (const halves of [false, true]) {
     }
   });
 }
+
+test('words sent with two photos and one from the camera button, and annai is closed while it still keeps them: started again, the words are in the chat and answered, once, each line says what was not sent, and she is told where the one that was kept is', async ({ playwright, browserName }, testInfo) => {
+  test.setTimeout(180_000);
+  const answer = sse(anthropicToolReply([speak("Your photos didn't reach me. Can you send them again?"), sleep]));
+  const llm = await startModelServer({ '/b/v1/messages': [answer, sse(anthropicToolReply([sleep]))] });
+  const dir = await mkdtemp(join(tmpdir(), 'annai-profile-'));
+  const { baseURL, proxy, locale, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = testInfo.project.use;
+  const start = () => playwright[/** @type {'chromium' | 'webkit'} */ (browserName)].launchPersistentContext(dir, { baseURL, proxy, locale, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
+  let context = await start();
+  try {
+    let page = context.pages()[0] ?? await context.newPage();
+    await modelSetUp(page, llm.origin);
+    const trip = decodeURIComponent(new URL(page.url()).hash.split('/')[2]);
+    // A phone takes seconds to make a photo's kept copy: here the first is made as ever, and every later one is never done.
+    await page.evaluate(() => {
+      const real = window.createImageBitmap.bind(window);
+      let made = 0;
+      window.createImageBitmap = /** @type {any} */ ((/** @type {[any]} */ ...a) => (made++ ? new Promise(() => {}) : real(...a)));
+    });
+    const photo = (/** @type {string} */ name) => ({ name, mimeType: 'image/png', buffer: PNG });
+    await page.getByRole('button', { name: 'Type', exact: true }).click();
+    await page.getByLabel('Give Shiori photos or files').setInputFiles([photo('dish.png'), photo('menu.png')]);
+    await page.getByLabel('Message to Shiori').fill('Is this dish vegetarian?');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.locator('.type-sheet').getByText('Keeping 2 of 2…')).toBeVisible({ timeout: 30_000 });
+    await page.locator('#dock-camera').setInputFiles(photo('gate.png'));
+    await expect.poll(() => entries(page, trip, 'msg.held'), { timeout: 30_000 }).toBe(2);
+    expect([await entries(page, trip, 'msg.user'), llm.bodies('/b/v1/messages').length]).toEqual([0, 0]);
+    await context.close();
+
+    context = await start();
+    page = context.pages()[0] ?? await context.newPage();
+    await openApp(page, `#/trip/${encodeURIComponent(trip)}/talk`);
+    const convo = page.locator('.convo');
+    await expect(convo.getByText("Your photos didn't reach me. Can you send them again?")).toBeVisible({ timeout: 60_000 });
+    await expect(convo.locator('.you')).toHaveText([/^Is this dish vegetarian\?typed · 2 files weren't sent$/, /^\(a photo\)1 file wasn't sent$/]);
+    const sent = JSON.stringify(llm.bodies('/b/v1/messages')[0].messages);
+    expect(sent).toContain("2 photos or files the user sent here didn't reach you");
+    expect(sent).toContain("A photo or file the user sent here didn't reach you");
+    // Where she is told to look: the one that was kept.
+    const kept = await page.evaluate(async (id) => {
+      const { createIdbStore } = await import(/** @type {string} */ ('/src/core/store-idb.js'));
+      const store = await createIdbStore();
+      const files = await store.tx(['files'], 'readonly', (/** @type {any} */ t) => t.listFiles(id, '/files/'));
+      store.close();
+      return files.map((/** @type {any} */ f) => f.path);
+    }, trip);
+    expect(kept).toEqual(['/files/dish.webp']);
+    expect([await entries(page, trip, 'msg.user'), llm.bodies('/b/v1/messages').length]).toEqual([2, 1]);
+
+    // Started once more, nothing is left to do.
+    await context.close();
+    context = await start();
+    page = context.pages()[0] ?? await context.newPage();
+    await openApp(page, `#/trip/${encodeURIComponent(trip)}/talk`);
+    await expect(page.locator('.convo').getByText("Your photos didn't reach me. Can you send them again?")).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(3000); // longer than the open and the plugins' start take here: a take-up would have asked by now
+    expect([await entries(page, trip, 'msg.user'), llm.bodies('/b/v1/messages').length]).toEqual([2, 1]);
+  } finally {
+    await context.close();
+    await rm(dir, { recursive: true, force: true });
+    await llm.stop();
+  }
+});

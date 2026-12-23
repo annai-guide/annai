@@ -3512,12 +3512,11 @@ export class Agent {
       const recent = await this.store.tx(['events'], 'readonly', (t) => t.listEvents(this.scope, { types: ['model.turn'], reverse: true, limit: 8 }));
       const turn = recent.find((x) => x.data?.wake === wakeId && x.data?.tag === this.#half.tag && x.data?.stored?.includes('parts'));
       if (turn && turn.seq > this.#lastTurn) {
-        // Taken once: a reading of the log since may have it (`through`; not #seen, which a write of this half's own since her reply's record has moved past it: a
-        // reminder held or shown in that instant).
+        // Taken once, whatever #seen says: a write of this half's own since her reply's record (a reminder held or shown in that instant) has moved that past it. No
+        // reading of the log since can have it: none is made during her call (#rereadDue).
         this.#lastTurn = turn.seq;
         this.#flush(turn.seq);
-        if (turn.seq > this.transcript.through) this.transcript.apply(turn, await resolveEvent(this.store, turn));
-        this.#seen = Math.max(this.#seen, turn.seq);
+        this.transcript.apply(turn, await resolveEvent(this.store, turn));
         this.#emit('event', turn);
       } else {
         // Only when its write failed: the stored turn found is an earlier step's.
