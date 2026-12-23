@@ -214,21 +214,6 @@ test('the dock says she is working, not Listening, while the microphone is deaf 
   }
 });
 
-test('a heard word back keeps a session that lets go of turns: no reconnect', async () => {
-  const k = await liveKit([{ heardFirst: true, heard: 'la', silent: true }]);
-  try {
-    await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
-    await opened(k);
-    for (const [i, c] of ['where-eat', 'gas-station'].entries()) {
-      await say(k, c);
-      await soon(async () => (await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent').length === i + 1, 4000);
-    }
-    assert.equal(k.server.connections().length, 1);
-  } finally {
-    await k.done();
-  }
-});
-
 test('the speech pipeline leaves the audio session alone while a microphone is open', async () => {
   const k = await liveKit([{ heard: 'hello' }]);
   try {

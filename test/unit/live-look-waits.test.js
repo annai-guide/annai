@@ -267,7 +267,7 @@ test("her answer says nothing about a turn that waits: how loud their voice is i
   assert.notEqual(level.db, null, 'she answered it: learned');
 }));
 
-test('two turns that waited get nothing back: no sign of a dead session, as neither had gone in before', () => looking([LOOKS, { ...FOUND, delayMs: 2200 }, { silent: true }], async (k) => {
+test('two turns that waited get nothing back: both are let go, and the session stays', () => looking([LOOKS, { ...FOUND, delayMs: 2200 }, { silent: true }], async (k) => {
   k.platform.mic.feed(cat(quiet(0.6), hum(0.6)), RATE);
   await until(() => k.server.ended() === 2, 5000); // her answer has come, and waits for them
   await wait(100); // and its end has reached the page
