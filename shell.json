@@ -1,5 +1,5 @@
 {
-  "build": "fa1681055235",
+  "build": "d4ea865c9578",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -40,7 +40,7 @@
     "/src/core/agent/blocks.js": "5c67f670c6e2",
     "/src/core/agent/budgets.js": "6c76764ba3d6",
     "/src/core/agent/compaction.js": "3e6ebcc5d837",
-    "/src/core/agent/context.js": "68d4a7d2d71a",
+    "/src/core/agent/context.js": "d6c328263b89",
     "/src/core/agent/halves.js": "a8d29764b620",
     "/src/core/agent/instructions.js": "90180e5c2478",
     "/src/core/agent/listen.js": "25b59f7d1df0",
@@ -111,7 +111,7 @@
     "/src/core/imports.js": "a9874ed57d1c",
     "/src/core/inflate.js": "0cc2e9f8de38",
     "/src/core/intl.js": "02d97f7ff33b",
-    "/src/core/koe/context.js": "a866f717ecf6",
+    "/src/core/koe/context.js": "b1b866ba4024",
     "/src/core/koe/instructions.js": "50e0b7d1d30c",
     "/src/core/koe/live.js": "72a83a3c3962",
     "/src/core/koe/loud.js": "5ef2922e048e",
@@ -141,7 +141,7 @@
     "/src/core/nominatim.js": "d51fa61a8129",
     "/src/core/wiki.js": "4b89139cc63e",
     "/src/core/paths.js": "5e352c868ea6",
-    "/src/core/plan.js": "9271db14c50c",
+    "/src/core/plan.js": "0b96be46151d",
     "/src/core/plugins.js": "e4812643edcb",
     "/src/core/push/mirror.js": "c8edc08f53c7",
     "/src/core/push/relay-client.js": "a2f4fe58a177",

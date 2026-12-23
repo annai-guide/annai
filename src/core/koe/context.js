@@ -1,6 +1,6 @@
 import { tsv } from '../tsv.js';
 import { escapeTags } from '../agent/blocks.js';
-import { rowWords, fixedWords, timeUnsure } from '../plan.js';
+import { rowWords, fixedWords, timeUnsure, timeBooked } from '../plan.js';
 import { tripPlan } from '../trip-files.js';
 import { checkWords } from '../bookings.js';
 import { instantAt, validZone } from '../time.js';
@@ -33,7 +33,7 @@ export async function compactView({ ws, trip, now, timeZone, next }) {
     .map((r) => {
       const end = r.from === 'item' ? at(r.item.end, r.item.start) : NaN;
       const unsure = timeUnsure([r.item.start, r.item.end], r.booking, { fallbackTz: planned.tz });
-      return [local(/** @type {number} */ (r.at), timeZone), Number.isFinite(end) ? local(end, timeZone) : '', e(rowWords(r)), fixedWords(r.item.fixed, { unsure, kind: r.item.kind }), e(r.item.place?.name)];
+      return [local(/** @type {number} */ (r.at), timeZone), Number.isFinite(end) ? local(end, timeZone) : '', e(rowWords(r)), fixedWords(r.item.fixed, { unsure, kind: r.item.kind, booked: timeBooked(r.item.start, r.booking, planned.tz) }), e(r.item.place?.name)];
     });
   const bookings = planned.bookings.map((f) => f.booking)
     .filter((b) => at(b.start) >= now - 6 * 3_600_000 && at(b.start) <= now + 2 * DAY)
