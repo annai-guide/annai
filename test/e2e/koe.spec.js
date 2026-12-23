@@ -32,17 +32,19 @@ test("Models shows Koe's two lists right after Main, each with a line on when it
   await expect(page.getByRole('region', { name: 'Roles' }).locator('.role').nth(0).getByText('No models yet. Add one.')).toBeVisible();
 });
 
-/** The stand-ins: Koe defers and asks; Kokoro answers through Koe after a while; Koe says it in its own words. @param {number} kokoroMs */
+/** Kokoro's line. */
+const ANSWER = 'Go by eight for a table outside.';
+/** The stand-ins: Koe gives the first word and asks; Kokoro answers after a while, herself, as voice is off: a card with a link, and a line. @param {number} kokoroMs */
 function halves(kokoroMs) {
   const sse = (/** @type {{ name: string, input: any }[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
   const sleep = { name: 'sleep', input: {} };
   return {
     '/koe/v1/messages': [
       sse([{ name: 'speak', input: { text: "I'm checking." } }, { name: 'tell_kokoro', input: { text: 'Is Nepenthe open now?' } }, sleep]),
-      sse([{ name: 'speak', input: { text: "Good news: it's open till 10 tonight." } }, sleep]),
+      sse([{ name: 'speak', input: { text: 'Koe was asked again.' } }, sleep]),
     ],
     '/kokoro/v1/messages': [
-      { ...sse([{ name: 'tell_koe', input: { text: 'Nepenthe is open till 10 tonight (nepenthe.com).' } }, sleep]), delayMs: kokoroMs },
+      { ...sse([{ name: 'show', input: { card: { title: 'Nepenthe', text: 'Open till **10** tonight.', links: [{ label: 'Its page', url: 'https://nepenthe.example.test/hours' }] } } }, { name: 'speak', input: { text: ANSWER } }, sleep]), delayMs: kokoroMs },
       sse([sleep]),
     ],
   };
@@ -63,7 +65,7 @@ async function hideHalves(page) {
   await openTalk(page); // her bar is on a trip's screens only: back to the conversation
 }
 
-test('a typed question: Koe\'s bubble at once, the "Kokoro is working" sign, then Koe\'s answer from Kokoro; with the halves\' notes hidden, the conversation shows only you and Koe', async ({ page }) => {
+test('a typed question with voice off: Koe\'s bubble at once, the "Kokoro is working" sign, then Kokoro\'s card, its link there, and her line, each once and labelled hers; Koe is not asked again', async ({ page }) => {
   const llm = await startModelServer(halves(2500));
   try {
     await koeSetUp(page, llm.origin);
@@ -73,10 +75,14 @@ test('a typed question: Koe\'s bubble at once, the "Kokoro is working" sign, the
     await expect(said.first()).toHaveText("I'm checking.");
     const sign = page.getByRole('status').filter({ hasText: /^(Thinking…|Working on|Sending…|Waiting)/ });
     await expect(sign).toBeVisible();
-    await expect(said.last()).toHaveText("Good news: it's open till 10 tonight.", { timeout: 15_000 });
+    await expect(said.last()).toHaveText(ANSWER, { timeout: 15_000 });
     await expect(sign).toBeHidden();
-    await expect(page.locator('.convo > li')).toHaveCount(3);
+    await expect(page.locator('.talk-label')).toHaveText('Tap to talk');
+    await expect(page.locator('.convo > li')).toHaveCount(4);
     await expect(page.locator('.convo .system-line, .convo .halves-note')).toHaveCount(0);
+    await expect(page.locator('.convo').getByRole('link', { name: 'Its page' })).toHaveAttribute('href', 'https://nepenthe.example.test/hours');
+    await expect(page.locator('.convo .shiori', { hasText: ANSWER }).locator('.line-label')).toHaveText(/^Kokoro directly/);
+    expect(llm.bodies('/koe/v1/messages').length).toBe(1);
     expect(llm.bodies('/kokoro/v1/messages')[0].system.at(-1).text).toContain('# Working behind Koe');
   } finally {
     await llm.stop();
@@ -84,7 +90,7 @@ test('a typed question: Koe\'s bubble at once, the "Kokoro is working" sign, the
 });
 
 // The user, 2026-11-16: "when kokoro is thinking and koe is ready, it currently says your turn. maybe that is confusing? maybe put thinking".
-test("while Kokoro works behind a Koe waiting for the user's turn, the dock says Thinking, not Your turn; once Kokoro is done and Koe waits, Your turn", async ({ page }) => {
+test("while Kokoro works behind a Koe that waits (one that didn't pass the line on, so it waits for her note), the dock says Thinking, not Your turn; once she is done, nothing waits", async ({ page }) => {
   const sse = (/** @type {{ name: string, input: any }[]} */ calls) => ({ status: 200, type: 'text/event-stream', body: anthropicToolReply(calls) });
   const wait = { name: 'wait', input: { seconds: 60 } };
   /** @type {() => void} */
@@ -92,7 +98,7 @@ test("while Kokoro works behind a Koe waiting for the user's turn, the dock says
   const kokoroAnswers = new Promise((r) => { release = () => r(undefined); });
   const llm = await startModelServer({
     '/koe/v1/messages': [
-      sse([{ name: 'speak', input: { text: 'Let me look.' } }, { name: 'tell_kokoro', input: { text: 'Is Nepenthe open now?' } }, wait]),
+      sse([{ name: 'speak', input: { text: 'Let me look.' } }, wait]),
       sse([{ name: 'speak', input: { text: "Good news: it's open till 10 tonight." } }, wait]),
       sse([wait]),
     ],
@@ -117,7 +123,7 @@ test("while Kokoro works behind a Koe waiting for the user's turn, the dock says
     release();
     await expect(page.locator('.convo .shiori p').last()).toHaveText("Good news: it's open till 10 tonight.", { timeout: 15_000 });
     await expect(page.getByRole('status').filter({ hasText: /^(Thinking…|Working on|Sending…|Waiting)/ })).toBeHidden();
-    await expect(label).toHaveText('Your turn');
+    await expect(label).toHaveText('Tap to talk');
   } finally {
     release();
     await llm.stop();
@@ -151,11 +157,10 @@ test("Trace shows both halves' turns and their notes; the notes show in the conv
   try {
     await koeSetUp(page, llm.origin);
     await type(page, 'Is Nepenthe open?');
-    await expect(page.locator('.convo .shiori p').last()).toHaveText("Good news: it's open till 10 tonight.", { timeout: 15_000 });
+    await expect(page.locator('.convo .shiori p').last()).toHaveText(ANSWER, { timeout: 15_000 });
     await goToHash(page, '#/trace');
     await filterTrace(page, { kind: 'Halves' });
     await expect(page.getByText('Koe to Kokoro · append · Is Nepenthe open now?')).toBeVisible();
-    await expect(page.getByText('Kokoro to Koe · append · Nepenthe is open till 10 tonight (nepenthe.com).')).toBeVisible();
     await filterTrace(page, { kind: 'Models', type: 'model.turn' });
     await expect(page.getByText(/Koe · koe-classic: Koe stand-in \/ koe-model · 1 attempt/).first()).toBeVisible();
     await expect(page.getByText(/Kokoro · main: Kokoro stand-in \/ kokoro-model · 1 attempt/).first()).toBeVisible();
@@ -163,7 +168,6 @@ test("Trace shows both halves' turns and their notes; the notes show in the conv
     await page.goto('/#/talk');
     await atConversation(page);
     await expect(page.locator('.convo .halves-note').filter({ hasText: 'Koe to Kokoro: Is Nepenthe open now?' })).toBeVisible();
-    await expect(page.locator('.convo .halves-note').filter({ hasText: 'Kokoro to Koe: Nepenthe is open till 10 tonight' })).toBeVisible();
     await expect(page.getByLabel('Show what the halves tell each other')).toHaveCount(0);
     await page.goto('/#/shiori');
     const toggle = page.getByLabel('Show what the halves tell each other');
@@ -172,7 +176,7 @@ test("Trace shows both halves' turns and their notes; the notes show in the conv
     await expect(page.getByRole('status').filter({ hasText: 'Saved' }).first()).toBeVisible();
     await page.goto('/#/talk');
     await atConversation(page);
-    await expect(page.locator('.convo .shiori p').last()).toHaveText("Good news: it's open till 10 tonight.");
+    await expect(page.locator('.convo .shiori p').last()).toHaveText(ANSWER);
     await expect(page.locator('.convo .halves-note')).toHaveCount(0);
     await page.reload();
     await atConversation(page);
@@ -198,14 +202,14 @@ test("the halves' notes are notes of their own, set apart from her reminders; an
       new MutationObserver(() => w.announced.push(announcer.textContent)).observe(announcer, { childList: true, characterData: true, subtree: true });
     });
     await type(page, 'Is Nepenthe open?');
-    await expect(page.locator('.convo .shiori p').last()).toHaveText("Good news: it's open till 10 tonight.", { timeout: 15_000 });
+    await expect(page.locator('.convo .shiori p').last()).toHaveText(ANSWER, { timeout: 15_000 });
     const notes = page.locator('.convo .halves-note');
     // Each ends with the model that wrote it (phone-fixes-1 item 12).
-    await expect(notes).toHaveText([/^Koe to Kokoro: Is Nepenthe open now\?/, /^Kokoro to Koe: Nepenthe is open till 10 tonight \(nepenthe\.com\)\./]);
-    await expect(notes.locator('.by')).toHaveCount(2);
+    await expect(notes).toHaveText([/^Koe to Kokoro: Is Nepenthe open now\?/]); // hers to Koe come with voice on (koe-voice.spec.js)
+    await expect(notes.locator('.by')).toHaveCount(1);
     expect(await notes.first().evaluate((el) => [el.classList.contains('system-line'), getComputedStyle(el).borderTopStyle])).toEqual([false, 'dashed']);
     await expect(page.locator('.convo li', { hasText: /^annai to / })).toHaveCount(0);
-    expect(await page.evaluate(() => /** @type {any} */ (window).announced)).toEqual(["Shiori: I'm checking.", "Shiori: Good news: it's open till 10 tonight."]);
+    expect(await page.evaluate(() => /** @type {any} */ (window).announced)).toEqual(["Shiori: I'm checking.", 'Shiori: Nepenthe Open till 10 tonight. Its page', `Shiori: ${ANSWER}`]);
   } finally {
     await llm.stop();
   }

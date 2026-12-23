@@ -100,7 +100,7 @@ test("row 5: Koe after its cue and two more steps, only Kokoro's notes owed: Koe
   const more = Array.from({ length: 40 }, (_, j) => ({ toolCalls: [{ name: 'tell_kokoro', input: { text: `More ${j}` } }] }));
   const CHECK = { toolCalls: [speak('Let me check.'), { name: 'tell_kokoro', input: { text: 'Is it open?' } }, { name: 'wait', input: { seconds: 600 } }] };
   const kokoro = [{ toolCalls: [{ name: 'tell_koe', input: { text: 'Say: it is open.', for_user: 'It is open.' } }, sleep] }];
-  const k = await agentKit([kokoro], { koe: { type: [CHECK, ...more] } });
+  const k = await agentKit([kokoro], { voice: {}, koe: { type: [CHECK, ...more] } });
   k.agent.send('Is Nepenthe open?');
   await idleAtOnce(k);
   assert.equal(k.sent['model-koe'].length, 4, 'the step that owed, then two more after the cue');
@@ -110,7 +110,7 @@ test("row 5: Koe after its cue and two more steps, only Kokoro's notes owed: Koe
   // The user's own words owed too (a line typed into Koe's wait): the silent card instead, and no end of Koe's.
   let note = () => {}; // Kokoro's answer, held until Koe's turn is over: by a delay, on a loaded host it came before that
   const held = new Promise((r) => { note = () => r(undefined); });
-  const w = await agentKit([[kokoro[0], { toolCalls: [sleep] }]], { koe: { type: [CHECK, ...more] }, hold: async (/** @type {any} */ c) => c.model.providerId === 'model-koe' || held });
+  const w = await agentKit([[kokoro[0], { toolCalls: [sleep] }]], { voice: {}, koe: { type: [CHECK, ...more] }, hold: async (/** @type {any} */ c) => c.model.providerId === 'model-koe' || held });
   w.agent.send('Is Nepenthe open?');
   await until(() => w.agent.koe.waiting);
   w.agent.send('And tomorrow?');

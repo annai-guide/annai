@@ -383,7 +383,7 @@ for (const owed of [false, true]) {
       sleep];
     const koe = { rules: [{ match: '.', reply: { toolCalls: [{ name: 'speak', input: { text: 'Koe speaks.' } }, { name: 'sleep', input: {} }] } }] };
     // Kokoro's turn (the user's question's, or the reminder's) waits at its first request while the files, or the user's words, reach it.
-    const k = await agentKit([kokoro], { koe: { type: koe }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++calls === (owed ? 5 : 1)) await held; } });
+    const k = await agentKit([kokoro], { voice: {}, koe: { type: koe }, hold: async (/** @type {any} */ c) => { if (c.model.providerId === 'model-0' && ++calls === (owed ? 5 : 1)) await held; } });
     await k.ws.write(k.trip, '/files/flight.pdf', utf8('%PDF-1.4'), { author: 'user', type: 'application/pdf' });
     if (owed) {
       k.agent.send('', { handed: [flight], handover: 'h-1' });

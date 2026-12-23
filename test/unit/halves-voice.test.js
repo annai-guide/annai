@@ -1636,7 +1636,7 @@ test("a chat Koe's speak, with voice turning off as its microphone opens: no mic
 
 // The final review's Astra 1 (the main session's call 2): a Stop after a tap during Koe's `wait` on Kokoro stops Kokoro, so Koe's wait on her ends, and the note
 // "Kokoro was stopped." wakes nothing (B1 a), tap or no tap; the tap's microphone is closed, and the Stop opens none.
-test('the sign\'s Stop while Koe waits on Kokoro, with or without a tap\'s microphone open: Kokoro stops, the wait ends, the note wakes no turn of Koe\'s, and nothing listens after it (Astra 1)', async (t) => {
+test('voice off, the sign\'s Stop while Kokoro works behind Koe\'s first word, with or without a tap\'s microphone open: Kokoro stops, the note wakes no turn of Koe\'s, and nothing listens after it (Astra 1)', async (t) => {
   useClock(t);
   for (const tapped of [false, true]) {
     /** @type {() => void} */
@@ -1654,7 +1654,7 @@ test('the sign\'s Stop while Koe waits on Kokoro, with or without a tap\'s micro
     const told = [];
     k.agent.on('state', (/** @type {any} */ s) => told.push(s.name));
     k.agent.send('When is check-in?');
-    await until(() => k.agent.koe.waiting && k.agent.kokoroWorking, 20_000);
+    await until(() => k.sent['model-koe']?.length === 1 && !k.agent.koe.busy && k.agent.kokoroWorking, 20_000);
     if (tapped) {
       assert.equal(k.agent.tap(), 'listening');
       await until(() => k.agent.state.name === 'listening', 5000);

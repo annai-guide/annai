@@ -57,7 +57,7 @@ function body(n, ctx, part) {
       h('ul', { class: 'can' },
         can(h('span', {}, ...linkIn(t`Koe (${KOE}, voice)`, ja(KOE))), t`talks with you and answers at once.`),
         can(h('span', {}, ...linkIn(t`Kokoro (${KOKORO}, heart and mind)`, ja(KOKORO))), t`thinks things through and does the work: planning, searching, reading your bookings.`)),
-      h('p', { class: 'sub', text: t`You only talk to Shiori. While Kokoro works, Koe keeps you company, and tells you when Kokoro has the answer. What they tell each other shows in the conversation; Settings → Shiori can hide it.` }),
+      h('p', { class: 'sub', text: t`You only talk to Shiori. While Kokoro works, Koe keeps you company. What they tell each other shows in the conversation; Settings → Shiori can hide it.` }),
     ];
   }
   if (id === 'can') {

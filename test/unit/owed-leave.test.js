@@ -80,7 +80,7 @@ async function nextStart(k, trip = k.trip) {
 /** The next start with Shiori as two halves (a new page's Halves, Koe on or off as the models say). @param {any} k @returns {Promise<{ agent: any, cards: any[], first: { requests: number } }>} */
 async function nextHalves(k) {
   for (const m of ['m-0', 'm-koe']) k.llm.bench.clear(m);
-  const agent = new Halves({ store: k.store, ws: k.ws, llm: k.llm, registry: k.registry, codec: k.codec, voice: null, timeZone: () => 'UTC', secondMs: 10 });
+  const agent = new Halves({ store: k.store, ws: k.ws, llm: k.llm, registry: k.registry, codec: k.codec, voice: k.voice ?? null, timeZone: () => 'UTC', secondMs: 10 });
   agent.addLoopTools(selfTools(agent.kokoro));
   const { cards, first } = listen(k, agent);
   await inTime(agent.open(k.trip), 'the open did not finish');
@@ -525,10 +525,11 @@ for (const [who, kokoro, restarter] of /** @type {const} */ ([
 // The final review's finding (Fable 2): Kokoro's restart turn carried the reminder, could not settle it while Koe worked (Koe's line never reaches Kokoro's
 // count), and showed it at its end, after a Koe that said it. Now no turn owes it: annai shows it once at the open, before anything is told to Koe, and the
 // restart says so. What a scripted Koe says is its model's own choice, as it is when Kokoro passes it on; the test pins that annai adds no second card.
-test("Koe on, both halves cut, Kokoro's restart tells Koe and Koe says the reminder: annai showed it once, at the open, and no turn shows a second card", async (t) => {
+// With voice on, her words go through Koe (she is told to tell Koe); with voice off the resumed turn is hers to say.
+for (const on of [false, true]) test(`Koe on, voice ${on ? 'on' : 'off'}, both halves cut, Kokoro's restart says the reminder: annai showed it once, at the open, and no turn shows a second card`, async (t) => {
   useClock(t);
   const tell = { toolCalls: [{ name: 'tell_koe', input: { text: `Say: ${LEAVE}` } }, sleep] };
-  const k = await agentKit([[...KILLED, tell]], { koe: { type: [...KILLED, { toolCalls: [speak(LEAVE), sleep] }] } });
+  const k = await agentKit([[...KILLED, on ? tell : { toolCalls: [speak(LEAVE), sleep] }]], { ...(on ? { voice: {} } : {}), koe: { type: on ? [...KILLED, { toolCalls: [speak(LEAVE), sleep] }] : KILLED } });
   k.agent.wake(fired());
   await until(() => (k.sent['model-koe']?.length ?? 0) === 1 && (k.sent['model-0']?.length ?? 0) === 1);
   k.agent.leaving();
@@ -540,7 +541,7 @@ test("Koe on, both halves cut, Kokoro's restart tells Koe and Koe says the remin
   const taken = await restarts(k);
   assert.deepEqual(taken.map((/** @type {any} */ e) => e.data.half), ['kokoro'], 'one restart, Kokoro\'s: Koe takes none up');
   assert.match(taken[0].data.reasons[0].text, SHOWN);
-  assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.half, e.data.text]), [['koe', LEAVE]], "Koe's own line, as its model chose");
+  assert.deepEqual((await k.events(['out.speak'])).map((/** @type {any} */ e) => [e.data.half, e.data.text]), [[on ? 'koe' : 'kokoro', LEAVE]], 'the line of the half that talks, as its model chose');
 });
 
 test("Koe on, put away (hidden, then pagehide) while a tool of Koe's runs in a watch's turn, Koe's turn then ending by itself: its end is written, and the next start shows the reminder once with no restart", async (t) => {

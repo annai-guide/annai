@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { openApp, waitForServiceWorker, addProvider, startModelServer, anthropicToolReply, fakeMicrophone, startTrip, openTalk, atConversation } from './helpers.js';
+import { openApp, waitForServiceWorker, addProvider, startModelServer, anthropicToolReply, fakeMicrophone, startTrip, openTalk, atConversation, filterTrace, goToHash } from './helpers.js';
 import { encodeWav } from '../../src/core/voice/pcm.js';
 
 // Koe and Kokoro, K2: voice through the speech pipeline (docs/superpowers/specs/2026-10-19-koe-kokoro-design.md).
@@ -85,6 +85,9 @@ test("spoken: a live question gets \"checking\" aloud, then the answer aloud; a 
     // Each once, in whatever order the words heard are written down; never Kokoro's note, nor an empty "Shiori woke" for what was heard.
     expect(announced.filter((/** @type {string} */ t) => /Heard|Nepenthe|lock the car|Shiori/.test(t)).sort()).toEqual(['Heard, not for Shiori: Did you lock the car?', 'Heard: Is Nepenthe open now?', "Shiori: I'm checking.", "Shiori: It's open till 10 tonight."]);
     await expect(page.locator('.convo .system-line', { hasText: 'Shiori woke' })).toHaveCount(0);
+    await goToHash(page, '#/trace');
+    await filterTrace(page, { kind: 'Halves' });
+    await expect(page.getByText('Kokoro to Koe · append · Nepenthe is open till 10 tonight (nepenthe.com).')).toBeVisible();
   } finally {
     await server.stop();
   }
