@@ -494,7 +494,7 @@ test("a silent session's fresh one still connecting as the page goes: the card",
   }
 });
 
-test("a silent session's first line goes into the fresh one again, a second waits behind it, and the page goes out of view before anything of hers: the card once, and what waited goes in once back (the second line, with a note of Kokoro's and a wake)", async () => {
+test("a silent session's first line goes into the fresh one again, a second waits behind it, and the page goes out of view before anything of hers: one card for both, and once back neither goes in (a note of Kokoro's and a wake do)", async () => {
   const h = heldSetup(1);
   const k = await kit([{ silent: true }, LATE, NEXT, NEXT], { server: { holdSetup: h.holdSetup } });
   try {
@@ -518,8 +518,7 @@ test("a silent session's first line goes into the fresh one again, a second wait
     hidden(k, false);
     await soon(async () => texts(k).some((t) => t.includes('Sunset')), 8000);
     await idleAtOnce(k);
-    assert.equal(sent(k), 2, 'the first, which the card was for, is not said again');
-    assert.equal(sent(k, LINE2), 1, 'the second goes in once');
+    assert.deepEqual([sent(k), sent(k, LINE2)], [2, 0], 'neither, which the card was for, is sent by annai itself');
     assert.equal(texts(k).filter((t) => t.includes('Sunset')).length, 1, "Kokoro's note goes in once, back");
     assert.equal(texts(k).filter((t) => t.includes('closes at five')).length, 1, 'and so does the wake');
     assert.deepEqual(cards(k), CARD, 'and still one card');
@@ -529,7 +528,7 @@ test("a silent session's first line goes into the fresh one again, a second wait
   }
 });
 
-test("a silent session's first line goes into the fresh one again, and its answer has begun as the page goes, a second line behind it: no card, and the second goes in once back, with a note of Kokoro's", async () => {
+test("a silent session's first line goes into the fresh one again, and its answer has begun as the page goes, a second line behind it: the card, for the second, and once back only a note of Kokoro's goes in", async () => {
   const h = heldSetup(1);
   const k = await kit([{ silent: true }, { said: ANSWER, audio: tone(1.5) }, NEXT, NEXT], { pace: 1, server: { holdSetup: h.holdSetup } });
   try {
@@ -546,14 +545,13 @@ test("a silent session's first line goes into the fresh one again, and its answe
     assert.equal(await k.agent.live.note('Sunset is in 30 minutes.', 'append'), true, "a note of Kokoro's waits behind her answer");
     hidden(k, true);
     await until(() => k.agent.live.state === 'closed', 5000);
-    assert.deepEqual(cards(k), [], 'her answer had begun');
+    assert.deepEqual(cards(k), CARD, 'nothing answered the second');
     hidden(k, false);
     await soon(async () => texts(k).some((t) => t.includes('Sunset')), 8000); // what waited goes in once back, in one turn: the first line would be in it
     await idleAtOnce(k);
-    assert.equal(sent(k), 2, 'the first is not said again');
-    assert.equal(sent(k, LINE2), 1, 'the second goes in once: never left with neither a card nor an answer');
+    assert.deepEqual([sent(k), sent(k, LINE2)], [2, 0], 'neither is sent by annai itself');
     assert.equal(texts(k).filter((t) => t.includes('Sunset')).length, 1, "Kokoro's note goes in once, back");
-    assert.deepEqual(cards(k), []);
+    assert.deepEqual(cards(k), CARD, 'and still one card');
   } finally {
     h.release();
     await end(k);

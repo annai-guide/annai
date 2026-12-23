@@ -822,10 +822,10 @@ export class LiveKoe {
     const owed = [...this.#owed.sent, ...this.#owed.waiting];
     if (forget && (why === 'switch' || why === 'fresh') && owed.length) this.c.left?.(owed);
     if (why === 'away') this.#away(); // before what they sent is let go: it reads that
-    // Their words go with the session, but for a line that waits behind another as the page goes out of view, which goes in once back. The Stop, her sleep and Start fresh let go of all that ever went in; at any other close a wake
+    // Their words never cross a close: where one lost them a card says to send them again, and annai sends nothing by itself later. The Stop, her sleep and Start fresh let go of all that ever went in; at any other close a wake
     // goes on, begun or not, and a note of Kokoro's she hasn't begun on. The page out of view has them go in once back (shown()), and so do the Stop and her sleep what never went in; any other close hands the wakes on with the reminders (#go's is let go above).
     const stops = ASLEEP.includes(why) || why === 'fresh';
-    this.#notes = this.#notes.filter((n) => (n.theirs ? why === 'away' && this.#behind(n) : !(stops && n.s) && (n.wake || !n.answered)));
+    this.#notes = this.#notes.filter((n) => !n.theirs && !(stops && n.s) && (n.wake || !n.answered));
     const handed = ['tap', 'sleep', 'away', 'erase'].includes(why) ? [] : this.#notes.filter((n) => n.wake);
     this.#notes = this.#notes.filter((n) => !handed.includes(n));
     this.#closing = null;
@@ -1163,9 +1163,6 @@ export class LiveKoe {
 
   /** The session in use has it: it went in there. @param {Waiting} n */
   #has(n) { return Boolean(this.#s) && n.s === this.#s; }
-
-  /** A line of theirs that waits behind another, in a session that is up. @param {Waiting} n */
-  #behind(n) { return Boolean(this.#s) && !n.hear && !this.#has(n); }
 
   /** Their turn being spoken now, no entry of #notes until it ends. @returns {Hearing | null} */
   get #speaking() { return this.#input?.active ? this.#hear : null; }
@@ -2395,7 +2392,7 @@ export class LiveKoe {
    * comes with are no answer yet: her words after the call are, or SILENT_S of none, which ends the wait and has the session at rest (#silent). Nothing is kept for the card: it reads what the list holds.
    */
   #away() {
-    if (this.#coming.size || this.#notes.some((n) => n.theirs && !n.hear && !n.answered && !this.#behind(n))) this.unanswered(t`Koe's live voice was interrupted`);
+    if (this.#coming.size || this.#notes.some((n) => n.theirs && !n.hear && !n.answered)) this.unanswered(t`Koe's live voice was interrupted`);
   }
 
   /**
