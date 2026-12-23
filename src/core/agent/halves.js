@@ -158,7 +158,7 @@ export class Halves {
   #downUntil = 0;
   /** The note that Live rests has been said for this rest: until its list answers again. */
   #restSaid = false;
-  /** Koe is back, but waits for Kokoro's turn with the voice to end. */
+  /** Koe is back, but waits for Kokoro to be done with the voice: asked again then (#voiceFreed). */
   #later = false;
   /** What Kokoro was told last, in which conversation. @type {{ scope: string | null, state: Told }} */
   #told = { scope: null, state: 'koe-up' };
@@ -234,7 +234,7 @@ export class Halves {
   #back;
   /** The page went with that refresh waiting: it asks again when the page is back. */
   #backAway = false;
-  /** Realtime can talk, but waits for Classic's turn with the voice to end (one voice at a time): Koe's ended asks again. */
+  /** Realtime can talk, but waits for Classic to be done with the voice (one voice at a time): asked again then (#voiceFreed). */
   #koeLater = false;
   /** A refresh for writes under /llm/ is waiting to run: more writes meanwhile (a provider and its models) join it. */
   #llmChanged = false;
@@ -360,7 +360,6 @@ export class Halves {
           return this.#koeFailed() && (both ?? true);
         },
         ended: (t) => {
-          if (this.#koeLater) this.#reask();
           this.#koeSaid(); // a turn that failed or was stopped says nothing more: Kokoro waits no longer
           if (!t.ok) return;
           this.#up('koe');
@@ -415,7 +414,10 @@ export class Halves {
         if (line) this.kokoro.confirmHeard(line);
       },
     });
-    this.voice?.onChange((_, first) => { if (!first) this.#reask(); });
+    this.voice?.onChange((_, first) => {
+      if (this.voice?.stopNow) this.#stopMark++; // voice off for good (their Off, their microphone gone) ends a tap too
+      if (!first) this.#reask();
+    });
     this.voice?.onSound((stuck) => {
       if (stuck) return this.#notice(soundStuck());
       this.#lastCard = { key: '', at: 0 }; // sound getting stuck again soon is a new card
@@ -531,7 +533,8 @@ export class Halves {
   /** The Live chip's switch: Koe's live list or its chat list, kept with the lists; it applies at once. @param {import('../llm/config.js').KoeMode} mode */
   async chooseKoe(mode) {
     const saved = saveKoeMode(this.ws, mode);
-    await this.#reask(() => saved.catch(() => {})); // from this tap on: a tap on Shiori while it is being kept waits for it
+    const settled = saved.catch(() => {}); // now, not when the queue reaches it: a refused write is no rejection nobody holds
+    await this.#reask(() => settled); // from this tap on: a tap on Shiori while it is being kept waits for it
     await saved;
   }
 
@@ -573,13 +576,28 @@ export class Halves {
 
   /** @param {Agent} half @param {any} s */
   #stateOf(half, s) {
-    queueMicrotask(() => this.#endTapHold());
+    // Once what sent the state has run on: a Stop closes the microphone just after it.
+    queueMicrotask(() => {
+      this.#endTapHold();
+      this.#voiceFreed();
+    });
     if (half === this.koe) this.kokoro.poke(); // the user speaking to Koe holds Kokoro
     if (half === this.talking && this.koeState !== 'live') this.#emitState();
     if (half === this.kokoro) this.#emitHalves(); // the dock's words too, when Kokoro's own change them (#restate)
     this.#emit('atWork', this.atWork); // a turn starts or ends with a state (its first step's, the drain's rest), as her card does
     // Koe waits on a Kokoro with nothing to do: nothing to add (the wait is set up right after its state).
     if (half === this.koe && (s.name === 'waiting' || s.name === 'listening')) queueMicrotask(() => { if (this.koe.waiting && !this.kokoro.busy && this.koeState === 'text') this.#nothingToAdd(); });
+  }
+
+  /**
+   * Koe's way is asked again once the half that kept the voice from it (#koeLater, #later) neither turns nor voices: at a turn's end, and where a tap's
+   * microphone closes with nothing said, which ends no turn. Each comes with a state (#stateOf).
+   */
+  #voiceFreed() {
+    const free = (/** @type {Agent} */ a) => !a.turning && !a.voicing;
+    if (!(this.#koeLater && free(this.koe)) && !(this.#later && free(this.kokoro))) return;
+    this.#koeLater = this.#later = false; // at most one ask queued, however many states come before it runs
+    this.#reask();
   }
 
   /** The dock's state, as it is now. */
@@ -679,7 +697,7 @@ export class Halves {
     const resting = path?.kind === 'text' && this.clock() < this.#downUntil;
     /** @type {Told} */
     let told = resting || !path ? 'koe-down' : 'koe-up';
-    // One voice at a time: Kokoro keeps it to the end of a turn that has it, then Koe takes over (#kokoroEnded asks again).
+    // One voice at a time: Kokoro keeps it while a turn of hers or her microphone has it, then Koe takes over (#voiceFreed asks again).
     this.#later = told === 'koe-up' && this.koeState === 'down' && this.kokoro.voicing;
     if (this.#later) told = 'koe-down';
     const was = this.state.name;
@@ -975,6 +993,7 @@ export class Halves {
     this.#stopHeld = false;
     this.#ownCued = false;
     if (trip !== this.kokoro.target) {
+      this.#stopMark++; // a tap made before it ends with what it was made in
       this.live.close('switch', { forget: true });
       this.#leftUnsaid(this.koe.takeOwed()); // Koe · Classic's, shown in the conversation left before Kokoro's moves, as Start fresh does
       this.#retell = [];
@@ -1108,11 +1127,11 @@ export class Halves {
   tap() {
     // Read before anything is queued (the hold below queues a settings read ahead of this tap's step): a Stop at any point after this is a Stop since the tap.
     const mark = this.#stopMark;
-    if (this.#tapWorking === mark) return 'listening'; // a tap since the last Stop; one after a Stop is its own
+    if (this.#tapWorking === mark) return 'listening'; // a tap since the last Stop (or what else ends one, #stopMark); one after is its own
     if (this.#reasks && this.voice?.platform) {
       this.voice.unlock(); // inside the tap: an iPhone plays sound only from one (spec §10.1)
       this.#tapStarting++; // a hold on voice stays for it, as for a tap below (#endTapHold)
-      this.#route(() => { if (mark === this.#stopMark) this.tap(); }, this.#gone) // a Stop meanwhile ended this tap: it opens nothing
+      this.#route(() => { if (mark === this.#stopMark) this.tap(); }, this.#gone) // ended meanwhile (#stopMark): it opens nothing
         .finally(() => {
           this.#tapStarting--;
           this.#endTapHold();
@@ -1129,7 +1148,7 @@ export class Halves {
       try {
         await this.#refresh();
         if (this.#tapWorking === mark) this.#tapWorking = null;
-        if (mark === this.#stopMark) this.#tapNow(); // a Stop meanwhile ended this tap: it opens nothing
+        if (mark === this.#stopMark) this.#tapNow(); // ended meanwhile (#stopMark): it opens nothing
         await this.#tapFollow; // the hold stays while a live session that couldn't open is answered by Classic's
       } finally {
         if (this.#tapWorking === mark) this.#tapWorking = null;
@@ -1142,7 +1161,10 @@ export class Halves {
 
   /** A tap's hold is on, and Koe's way not yet worked out again: the Stop count (#stopMark) it began at. @type {number | null} */
   #tapWorking = null;
-  /** Counts the Stop (stop()): what a tap starts after an await (Koe's way read, its live open failing) is the tap's, which a Stop meanwhile ended. */
+  /**
+   * Counts what ends a tap: the Stop (stop()), another conversation opened, voice turned off for good. What a tap starts after an await (Koe's way
+   * read, its live open failing) is the tap's, which any of these meanwhile ended.
+   */
   #stopMark = 0;
 
   /**
@@ -1185,7 +1207,6 @@ export class Halves {
    */
   async #liveTapFailed(mark = this.#stopMark) {
     const was = this.#liveId;
-    const at = this.kokoro.target;
     await this.#refresh();
     const other = this.live.opening;
     let came = false; // what the other open returned: a session came up for it, even where it has closed again by now
@@ -1193,7 +1214,7 @@ export class Halves {
       came = await other.catch(() => false);
       await this.#refresh();
     }
-    if (came || this.live.state === 'open' || at !== this.kokoro.target || mark !== this.#stopMark) return; // a Stop since the tap ended it: no microphone, no card
+    if (came || this.live.state === 'open' || mark !== this.#stopMark) return; // or the tap was ended meanwhile (#stopMark): no microphone, no card
     const again = !other && this.koeState === 'live' && this.#liveId !== was && !this.live.busy;
     if (again || this.koeState !== 'live') {
       this.#tapNow();
@@ -1292,12 +1313,12 @@ export class Halves {
 
   /** The page is back in view: what waited for it is said; the microphone opens only at a tap. */
   shown() {
-    if (this.koeState === 'live') this.#route(() => this.live.shown());
-    // The page went while the chosen Realtime rested: ask again now.
+    // The page went while the chosen Realtime rested: ask again now. First, so that a tap during the connection below waits for neither.
     if (this.#backAway) {
       this.#backAway = false;
       this.#reask();
     }
+    if (this.koeState === 'live') this.#route(() => this.live.shown());
   }
 
   /** The refresh for Realtime coming back is let go (a refresh sets it again, the page back asks again). */
@@ -1746,7 +1767,6 @@ export class Halves {
    * @param {TurnEnd} t
    */
   #kokoroEnded(t) {
-    if (this.#later) this.#reask();
     if (t.ok) {
       this.#why = '';
       this.#up('kokoro');
