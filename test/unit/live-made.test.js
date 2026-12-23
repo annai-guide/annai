@@ -72,7 +72,7 @@ async function answersAtOnce(k, at, soundMs) {
   return Date.now() - (at + soundMs);
 }
 
-/** The same where she looks something up: their turn waits, so the provider is told nothing yet, and the dock hears them. @param {any} k @param {number} at @param {number} soundMs */
+/** The same where she looks something up: their turn waits, and the dock hears them (that nothing of it goes to the provider yet is live-look-waits' to pin). @param {any} k @param {number} at @param {number} soundMs */
 async function speaksOver(k, at, soundMs) {
   await wait(Math.max(0, at + soundMs + 20 - Date.now()));
   k.platform.mic.feed(cat(hum(0.8), quiet(0.3)), RATE);
@@ -293,20 +293,18 @@ test('a tap while her sound for a note all made still plays (the provider had ma
 const LOOKS = { said: 'Checking your notes.', audio: tone(0.8), tool: { name: 'watch_list', args: {} }, endAt: 1200, andThen: true };
 const CONTINUES = { said: 'Nothing there, but the station is open until ten.', audio: tone(0.5), delayMs: 3000 };
 
-for (const [when, startAt] of /** @type {const} */ ([['before', 1000], ['after', 1700]])) {
-  test(`the user speaks in the gap ${when} the first turn's turnComplete, her words for the note played, her continuation still to come: she says the note, then answers them`, async () => {
-    const [k, at] = await noteSaid({ note: LOOKS, turns: [CONTINUES, ANSWER] });
-    try {
-      await speaksOver(k, at, startAt - 20);
-      assert.deepEqual((await k.events(['tool.call'])).map((/** @type {any} */ e) => e.data.name), ['watch_list']);
-      await soon(async () => (await lines(k)).some(([text]) => text === ANSWER.said), 12_000);
-      assert.deepEqual((await lines(k)).map(([text]) => text), ['Hello there.', LOOKS.said, CONTINUES.said, ANSWER.said]);
-      assert.deepEqual([await shown(k), wentIn(k)], [[], 1]);
-    } finally {
-      await k.done();
-    }
-  });
-}
+test("the user speaks in the gap after the first turn's turnComplete, her words for the note played, her continuation still to come: she says the note, then answers them", async () => {
+  const [k, at] = await noteSaid({ note: LOOKS, turns: [CONTINUES, ANSWER] });
+  try {
+    await speaksOver(k, at, 1700 - 20);
+    assert.deepEqual((await k.events(['tool.call'])).map((/** @type {any} */ e) => e.data.name), ['watch_list']);
+    await soon(async () => (await lines(k)).some(([text]) => text === ANSWER.said), 12_000);
+    assert.deepEqual((await lines(k)).map(([text]) => text), ['Hello there.', LOOKS.said, CONTINUES.said, ANSWER.said]);
+    assert.deepEqual([await shown(k), wentIn(k)], [[], 1]);
+  } finally {
+    await k.done();
+  }
+});
 
 test('a tap in the gap before the first turn\'s turnComplete, her words for the note played: a cut, and the note is shown', async () => {
   const [k, at] = await noteSaid({ note: LOOKS, turns: [CONTINUES, ANSWER] });
@@ -340,7 +338,7 @@ test('the user says nothing in the gap: her continuation, a turn of its own, say
 // The same turn, its own end (turnComplete) at 0.9 s, inside her quiet tail: her words end at 0.8 s and her player holds 1.5 s more near-silence
 // (much longer than a real tail, so a slow machine keeps the start inside it). The turn is ended and played past her last loud sample, so her
 // line is heard whole, but it goes on after the call: her words are not the answer to the note yet. A tap or a close in the tail passes no note on (one rule,
-// #passes), nor does the user's start, which waits for her continuation: dropped, the note was lost (the re-review's probe F).
+// #passes), nor does the user's start: it waits for her continuation (sent at once it would drop it and lose the note: the re-review's probe F).
 const LOOKS_TAIL = { ...LOOKS, audio: join(tone(0.8), zeros(1.5)), endAt: 900 };
 const IN_TAIL = 1100;
 

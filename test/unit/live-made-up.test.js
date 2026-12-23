@@ -54,12 +54,25 @@ async function working(k) {
   await until(() => k.agent.kokoroWorking && k.server.ended() === 1, 10_000);
   await idleAtOnce({ agent: k.agent.live }, 5000);
 }
-/** Her made-up turn has come and ended, and nothing of it was said, shown or kept. @param {any} k @param {string[]} bubble @param {number} ended turns ended before it */
-async function madeUpPassed(k, bubble, ended) {
+/** Her own calls wait for what this returns, as a lookup that takes its time. @param {any} k */
+function holdCalls(k) {
+  const { c } = /** @type {any} */ (k.agent.live);
+  const call = c.koe.liveCall.bind(c.koe);
+  /** @type {() => void} */
+  let open = () => {};
+  const gate = new Promise((r) => { open = () => r(undefined); });
+  c.koe.liveCall = async (/** @type {any[]} */ ...a) => {
+    await gate;
+    return call(...a);
+  };
+  return open;
+}
+/** Her made-up turn has come and ended, and nothing of it was said, shown or kept. @param {any} k @param {string[]} bubble @param {number} ended turns ended before it @param {string} [before] her line before it */
+async function madeUpPassed(k, bubble, ended, before = 'Let me check.') {
   await until(() => k.server.ended() > ended, 10_000);
   await wait(200);
-  assert.deepEqual(await words(k), ['Let me check.'], 'not kept');
-  assert.ok(bubble.every((x) => 'Let me check.'.startsWith(x)), 'not shown');
+  assert.deepEqual(await words(k), [before], 'not kept');
+  assert.ok(bubble.every((x) => before.startsWith(x)), 'not shown');
   assert.deepEqual((await madeUps(k)).map((/** @type {any} */ e) => e.data.quiet), [true], 'one quiet line of it in the Trace, no error in the chat');
 }
 
@@ -123,7 +136,7 @@ test('Kokoro ends while the traveller still speaks and its note waits: a made-up
   }
 });
 
-// Her made-up notes as real Gemini's came, a transcript piece each (2026-12-21: the typed-lookup check's five and the built page's two), Kokoro's lookup running (the first came over one of her own: what they say or send waits for that one now); the last is a tag split inside its word (not seen).
+// Her made-up notes as real Gemini's came, a transcript piece each (2026-12-21: the typed-lookup check's five and the built page's two), Kokoro's lookup running (the first came over one of her own, which what they say or send waits for, unless they tap: the test after these); the last is a tag split inside its word (not seen).
 for (const [what, pieces, spoken] of /** @type {[string, string[], boolean?][]} */ ([
   ['typed, the id in a second piece', ['<from_kokoro ', 'id="4cace6d42eb1a2a5">ネペンテは、平日の午前十一時半から午後九時まで、週末は午前十一時から午後九時まで営業しています。</from_kokoro>']],
   ['typed, the words said again after the tags', ['<from_kokoro id="1a38cb51e40b400c">Nepenthe is currently closed. It\'s ', 'scheduled to reopen on Wednesday.</from_kokoro>', 'Nepenthe is currently closed,', ' but it\'s scheduled', ' to reopen on Wednesday.']],
@@ -153,6 +166,23 @@ for (const [what, pieces, spoken] of /** @type {[string, string[], boolean?][]} 
     }
   });
 }
+
+// After a tap they have the floor while her own lookup still runs: a note she makes up answering them is caught all the same (review Y12).
+test('her own lookup runs, they tap and type, and she answers with a made-up note: nothing of it is said, shown or kept', async () => {
+  const { k, release, bubble } = await kit([LOOKS, MADE_UP], { agent: { secondMs: 1000 } });
+  const open = holdCalls(k);
+  try {
+    k.agent.send(ASK);
+    await soon(async () => (await words(k)).includes('Let me look.'), 10_000);
+    k.agent.tap();
+    k.agent.send(LINE);
+    await madeUpPassed(k, bubble, 1, 'Let me look.');
+  } finally {
+    open();
+    release();
+    await k.done();
+  }
+});
 
 test('words of hers before the tag, in its very piece: the turn does not open with it, and is told (a pin)', async () => {
   const { k, release } = await kit([ASKS, { pieces: [`The station is open until ten. ${inForm('Check the sign.')}`], audio: tone(0.6) }]);

@@ -1467,14 +1467,34 @@ test('no answer within 8 s of a typed line: traced, and a fresh session gets it,
   }
 });
 
+// A call of a turn begun before their words is for what came before them: it is answered as before, silently (review Y19).
+test('her already_told in a turn she had begun before they spoke is not about their words: it is answered silently', async () => {
+  const k = await liveKit([{ said: 'Noted, see you there.', audio: tone(1), gap: { at: 24_000, ms: 2500 }, tool: { name: 'already_told', args: {} }, interruptOn: 'text' }, { said: 'Near.', audio: tone(0.2) }], { pace: 1, agent: { secondMs: 1000 } });
+  try {
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening && k.platform.log.includes('mic open'));
+    k.agent.send('Dinner is at seven.');
+    await soon(async () => k.agent.live.view.name === 'speaking', 6000);
+    await say(k, 'gas-station');
+    await soon(async () => got(k, 'toolResponse').length === 1, 8000);
+    const [answer] = got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses);
+    assert.deepEqual([answer.response.result, answer.scheduling], ['Noted: the user has it already.', 'SILENT']);
+  } finally {
+    await k.done();
+  }
+});
+
 // realtime-fix2 P5: the harness's quick-yes, once in four runs (2026-10-22): Gemini answered "Yes." with already_told and no words; so it did a question asked again after its answer (2026-12-22).
 test("a spoken turn answered by already_told alone, no note in flight: she is told at once that there is none, and answers; when she says nothing then, nothing is asked and the session stays; a turn with nothing at all is chatter, and waits no more", async () => {
-  const k = await liveKit([{ heard: 'Yes.', tool: { name: 'already_told', args: {} }, andThen: true }, { said: 'Great, I will keep an eye out.', audio: tone(0.2) }]);
+  const k = await liveKit([{ heard: 'Yes.', tool: { name: 'already_told', args: {} } }]);
   try {
     await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
     k.agent.tap();
     await until(() => k.agent.live.listening && k.platform.log.includes('mic open'));
     await say(k, 'gas-station');
+    await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+    k.server.goOn({ said: 'Great, I will keep an eye out.', audio: tone(0.2) }); // what she says once she is told, only after annai's answer
     await soon(async () => (await k.events(['out.speak'])).length === 1, 5000);
     assert.equal((await k.events(['out.speak']))[0].data.text, 'Great, I will keep an eye out.');
     const answers = got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses);

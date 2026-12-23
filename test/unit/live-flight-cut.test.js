@@ -42,6 +42,24 @@ test('a typed line while "Checking your notes." still plays: it waits and cuts n
   }
 });
 
+// With no lookup of hers running, a typed line cuts in at once (review Y19).
+test('a typed line while she says a note cuts in: the note is shown on a silent card, and she answers the line', async () => {
+  const { k, w } = await quietSession([{ said: SAID, audio: tone(3) }, LUNCH, OKAY]);
+  try {
+    await tell(k);
+    await soon(async () => k.agent.live.view.name === 'speaking', 6000);
+    await wait(800);
+    await k.agent.send('What about lunch?');
+    await soon(async () => (await words(k)).includes(LUNCH.said), 10_000);
+    await wait(500);
+    assert.deepEqual(await shown(k), [[FOR_USER, false]]);
+    assert.ok((await lines(k)).some((l) => l.text.startsWith('The fuel') && l.cut));
+  } finally {
+    w.stop();
+    await k.done();
+  }
+});
+
 /** annai's urgent reminder (an urgent watch fired), with its words for the user. @param {any} k */
 const urgent = (k) => k.agent.wake({ kind: 'trigger', text: 'Leave now', fallbacks: [{ watch: 'ferry', text: 'Leave now for the ferry.' }], urgent: true });
 

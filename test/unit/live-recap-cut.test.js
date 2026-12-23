@@ -614,7 +614,24 @@ const typedInLookup = async (k) => {
   await soon(async () => k.agent.live.view.name === 'speaking' && (await k.events(['tool.call'])).length === 1, 6000);
   k.agent.send('When does the museum open?');
 };
-test('OpenAI Realtime: a line typed while she looks up the recap asked aloud waits for it, and voice goes off in the recap: it is handed on, once', async () => {
+// On Gemini what goes in cuts what she has not begun, so only the wait has the recap said first; OpenAI's plugin holds what annai sends while a response is made, whatever annai does (review Y5).
+test('Gemini Live: a line typed while she looks up the recap asked aloud waits for it', async () => {
+  const k = await liveKit([
+    { said: 'Let me pull up your recap.', audio: tone(0.4), tool: { name: 'list', args: { path: '/trip/' } }, endAt: 400, andThen: true },
+    { said: SAID, audio: tone(1), delayMs: 1500 },
+    { said: ANSWER, audio: tone(0.3) },
+  ], { pace: 1, agent: { secondMs: 1000 }, koe: { type: [speaks, asleep, asleep] } });
+  try {
+    await typedInLookup(k);
+    const hers = async () => (await k.events(['out.speak'])).filter((/** @type {any} */ e) => e.data.live).map((/** @type {any} */ e) => e.data.text);
+    await soon(async () => (await hers()).includes(ANSWER) && (await hers()).includes(SAID), 15_000);
+    assert.deepEqual(await hers(), ['Let me pull up your recap.', SAID, ANSWER]);
+  } finally {
+    await k.done();
+  }
+});
+
+test('OpenAI Realtime: a line typed while she looks up the recap asked aloud, and voice goes off in the recap: it is handed on, once', async () => {
   const k = await liveKit(lookup(tone(5), tone(1.5)), OPENAI);
   try {
     const seen = handedOn(k);
@@ -683,27 +700,6 @@ test("Koe live: the traveller cuts the recap asked aloud with a typed line, and 
 
 // The one rule (recap-cut-next round 3): what she was given is let go when the session is at rest, and handed on at a close before that. A close in the quiet tail of her
 // last line, heard whole, counts as at rest. Each fixed wait below is checked: she is still speaking, so a stall can only fail a test, never pass it.
-
-// The recap's usual shape, said whole: a line typed in her lookup is answered after it, and voice goes off in the quiet tail of that answer: at rest, so nothing more of either (probe P1).
-test('OpenAI Realtime: a line typed while she looks up the recap asked aloud waits for it, she says the recap whole, and voice goes off in the quiet tail of her answer to the line: nothing more of either', async () => {
-  const k = await liveKit(lookup(tone(1.5), join(tone(0.4), zeros(1.5))), OPENAI);
-  try {
-    const seen = handedOn(k);
-    await typedInLookup(k);
-    await until(() => k.platform.streams.length === 3, 30_000); // her answer to the line, after the recap
-    assert.deepEqual((await k.events(['out.speak'])).filter((/** @type {any} */ e) => e.data.live).map((/** @type {any} */ e) => e.data.text), ['Let me pull up your recap.', SAID]);
-    await wait(700);
-    assert.equal(k.platform.streams.length, 3, 'still in her answer to the line');
-    assert.equal(k.agent.live.view.name, 'speaking', 'in its quiet tail');
-    await k.voice.choose('off');
-    await until(() => k.agent.live.state === 'closed', 30_000);
-    await quiet(k);
-    assert.deepEqual(of(seen, 'Tell the recap'), [], 'the close handed nothing on');
-    assert.deepEqual(await wokeIn(k, k.trip, 'Tell the recap'), [], 'nobody has it again');
-  } finally {
-    await k.done();
-  }
-});
 
 // The recap's usual shape on Gemini: her lookup line and its call, and the recap after it by itself. Voice off in the lookup line's quiet tail: the recap is still to come,
 // so it is handed on, once (probe P5v).

@@ -909,9 +909,9 @@ test("every connection drops as soon as it is up, and Kokoro's note waits for a 
   }
 });
 
-// A line the traveller types while the session connects again after a drop, her lookup ended in that move: the older line goes in first, alone. The fresh session never saw her call, so nothing she says after it
-// is due beyond her answer to that line, and a tap listens rather than cutting her.
-test('a drop, a line typed while the session connects again and her lookup ended in that move: the older line goes in first, alone, and a tap listens (nothing is due after her call)', async () => {
+// A line the traveller types while the session connects again after a drop, her lookup ended in that move: it goes in with the older line, as one text, the older first. The fresh session never saw her call, so
+// nothing she says after it is due beyond her answer to them, and a tap listens rather than cutting her.
+test('a drop, a line typed while the session connects again and her lookup ended in that move: it goes in with the older line, and a tap listens (nothing is due after her call)', async () => {
   const k = await liveKit([LOOKUP, { said: 'Fine.', audio: tone(0.2), delayMs: 2500 }]);
   const c = calls(k);
   try {
@@ -932,7 +932,7 @@ test('a drop, a line typed while the session connects again and her lookup ended
     go();
     await soon(async () => afterSetup(k).length > 0 && setups(k) === 2, 10_000);
     await wait(300);
-    assert.deepEqual([setups(k), afterSetup(k), textsIn(k)], [2, ['clientContent'], ['[typed] ' + LINE, '[typed] ' + LINE]], 'the older line, once more');
+    assert.deepEqual([setups(k), afterSetup(k), textsIn(k)], [2, ['clientContent'], ['[typed] ' + LINE, `[typed] ${LINE}\n[typed] And is it open?`]], 'the older line, once more, the newer after it');
     assert.equal(k.agent.tap(), 'listening', 'her answer to the line is due, nothing after her call');
   } finally {
     c.release();
