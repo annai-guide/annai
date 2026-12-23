@@ -557,15 +557,17 @@ test("a tap or a typed line of theirs since Kokoro's card came up: annai's ask l
   useClock(t);
   const answer = calls(['speak', { text: 'Tempura it is.' }]);
   const koe = { rules: [{ match: 'And hurry', reply: calls(['speak', { text: 'Sure.' }]) }, { match: 'The second one', reply: answer }, { match: 'the user wrote', reply: HOLD }, { match: '.', reply: answer }] };
-  for (const [line, at, ask] of /** @type {[[string, any?] | null, number, string][]} */ ([
+  const shows = goesOn(['show', { card: MENU }]);
+  for (const [line, at, ask, more = []] of /** @type {[[string, any?] | null, number, string, any[]?][]} */ ([
     [['Tempura', { chose: true }], 2, SINCE], // as her last call runs, after her card
+    [['Tempura', { chose: true }], 2, SINCE, [goesOn(['list', { path: '/trip/' }])]], // as a call runs after which she reads it
     [['The second one.'], 2, SINCE],
     [['And hurry.'], 1, ASKS], // before her card
     [null, 0, ASKS],
   ])) {
     /** @type {any} */
     let k = null;
-    k = await agentKit([[goesOn(['show', { card: MENU }]), sleep, sleep]], { voice: {}, koe: { type: koe },
+    k = await agentKit([[shows, ...more, sleep, sleep]], { voice: {}, koe: { type: koe },
       hold: async (/** @type {any} */ c) => {
         if (!line || c.model.providerId !== 'model-0' || k.sent['model-0'].length !== at) return;
         await until(() => k.agent.koe.waiting, 5000);
