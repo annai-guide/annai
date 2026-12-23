@@ -6,6 +6,7 @@ import { agentKit, idleAtOnce, until } from './agent-kit.js';
 import { useClock } from './clock.js';
 import { liveKit, texts, soon, sleep, tone } from './koe-live-kit.js';
 import { KOKORO_PART } from '../../src/core/koe/instructions.js';
+import { createTrip } from '../../src/core/scopes.js';
 
 /** A scripted reply of these calls, then sleep. @param {...[string, any]} list */
 const calls = (...list) => ({ toolCalls: [...list.map(([name, input]) => ({ name, input })), { name: 'sleep', input: {} }] });
@@ -197,6 +198,24 @@ test("a chat Koe's note beside a card: Kokoro's words, her words for the user wh
 
 test("Kokoro's instructions say that show puts her card on the screen while Koe talks, and that Koe says a word about it", () => {
   assert.match(KOKORO_PART, /\(speak and ask become notes to it; show puts your card on the user's screen as you made it, and Koe says a word about it\)/);
+});
+
+test("a note about a card that lands once another conversation is open takes the card with it: the next note, in the one open, brings none along", async () => {
+  const k = await liveWith([{ said: 'Saved.', audio: tone(0.2) }], [[sleep]]);
+  try {
+    k.agent.send('Where can we eat?');
+    await soon(async () => (await k.events(['out.speak'])).length === 1);
+    await idleAtOnce(k);
+    await k.agent.kokoro.log({ type: 'out.show', actor: 'shiori', data: { id: 'c1', card: MENU } });
+    const other = await createTrip(k.ws, { title: 'Carmel' });
+    k.agent.channel.deliver.koe({ kind: 'note', logged: true, from: 'kokoro', note: ASKS, mode: 'append', why: 'card', scope: other, text: 'a note from Kokoro' }); // written there as they left it
+    await k.agent.channel.send('kokoro', 'Say: it is saved.', 'append', 'tool');
+    await soon(async () => (await k.events(['out.speak'])).length === 2);
+    await idleAtOnce(k);
+    assert.deepEqual(texts(k).filter((/** @type {string} */ x) => x.includes('<from_kokoro')), [`<from_kokoro id="${k.agent.nonce}">Say: it is saved.</from_kokoro>`]);
+  } finally {
+    await k.done();
+  }
 });
 
 test("a tuning's card, annai's own, asks Koe for no word", async (t) => {
