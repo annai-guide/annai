@@ -100,7 +100,7 @@ test('Koe live: a GoAway between turns: the connection left closes before the ne
     k.agent.send('Do you remember?');
     await soon(async () => (await k.events(['out.speak'])).length === 2, 10_000);
     assert.deepEqual(seen.slice(0, 3), ['open 1', 'close 1', 'open 2'], 'the old connection was closed before the next was asked for');
-    assert.match(got(k, 'setup')[1].setup.systemInstruction.parts[0].text, /The conversation so far:\n\[typed\] "Hi"\n\[you said\] "Hello there\."/);
+    assert.match(got(k, 'setup')[1].setup.systemInstruction.parts[0].text, /The conversation so far[^\n]*:\n\[typed\] "Hi"\n\[you said\] "Hello there\."/);
     assert.deepEqual(after(k, 2), ['text'], 'the line typed next went to the next connection');
     assert.equal((await lives(k, 'ready')).length, 2);
     await soon(async () => (await lives(k, 'closed')).length === 1, 10_000);

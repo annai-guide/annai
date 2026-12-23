@@ -91,8 +91,7 @@ test("Koe's prompts: a relay that states nothing it wasn't told", () => {
     assert.match(k, /a word or two to tell them to hold on, in the language you answer in and in the voice your personality gives you/);
     assert.match(k, /tell_kokoro/);
     assert.match(k, /No apologies, no sympathy, no "I understand" or "understood", no "I'll make sure" or "I will", no promises/);
-    assert.match(k, /get no reply: no words, no sound(; call sleep)?\. Never change language because of a stray word/);
-    assert.match(k, /Lyrics, music, other people talking, noise, single stray words and a language the user doesn't speak get no reply/);
+    assert.match(k, /Lyrics, music, other people talking, noise, single stray words and a language the user doesn't speak (get no reply|are none of yours)[^.]*\. Never change language because of a stray word\./);
     assert.match(k, /\n- A note you haven't said yet is always said, even if you were told earlier to stay silent: going to sleep ends with the session, and doesn't carry over/);
     assert.doesNotMatch(k, /can't be reached|can't check/, 'no standing excuse: the words come when they are true');
     assert.match(k, /never say it's done until a note says so/);
@@ -397,7 +396,7 @@ test('the conversation so far is the last 40 lines, and between them the last 5 
     const seen = await k.agent.sees('koe');
     assert.ok(seen.how === 'live');
     if (seen.how !== 'live') return;
-    const lines = (/The conversation so far:\n((?:\[.*\n?)*)/.exec(seen.context)?.[1] ?? '').trim().split('\n');
+    const lines = (/The conversation so far[^\n]*:\n((?:\[.*\n?)*)/.exec(seen.context)?.[1] ?? '').trim().split('\n');
     assert.deepEqual(lines.filter((l) => l.startsWith('[typed]')).map((l) => Number(/line (\d+)/.exec(l)?.[1])), Array.from({ length: 39 }, (_, i) => i + 4));
     assert.equal(lines.at(-1), '[heard] "My knee is bad."', 'forty with it');
     assert.deepEqual(lines.filter((l) => l.startsWith("[heard, you didn't answer]")), [20, 25, 30, 35, 40].map((n) => `[heard, you didn't answer] "song ${n}"`));
@@ -433,7 +432,7 @@ test('the conversation so far is read back past the lines she let pass, however 
     const seen = await k.agent.sees('koe');
     assert.ok(seen.how === 'live');
     if (seen.how !== 'live') return;
-    const lines = (/The conversation so far:\n((?:\[.*\n?)*)/.exec(seen.context)?.[1] ?? '').trim().split('\n');
+    const lines = (/The conversation so far[^\n]*:\n((?:\[.*\n?)*)/.exec(seen.context)?.[1] ?? '').trim().split('\n');
     assert.deepEqual(lines.filter((l) => l.startsWith('[typed]')).map((l) => Number(/line (\d+)/.exec(l)?.[1])), Array.from({ length: 40 }, (_, i) => i + 6));
     assert.equal(lines.filter((l) => l.startsWith("[heard, you didn't answer]")).length, 5);
   } finally {
@@ -588,7 +587,7 @@ test('What each half sees: the next live session is told of the talk so far, and
     const seen = await k.agent.sees('koe');
     assert.ok(seen.how === 'live');
     if (seen.how !== 'live') return;
-    assert.match(seen.context, /The conversation so far:\n\[typed\] "Hi"\n\[you said\] "Sure\."\n/);
+    assert.match(seen.context, /The conversation so far, its last lines \(what is not here, recall finds\):\n\[typed\] "Hi"\n\[you said\] "Sure\."\n/);
     assert.deepEqual(seen.lines, ['[typed] Again', '[you said] "Sure."']);
   } finally {
     await k.done();

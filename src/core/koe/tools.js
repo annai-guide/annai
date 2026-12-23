@@ -12,12 +12,14 @@ const MOVABLE = ['start', 'end', 'notes', 'priority'];
  */
 const TIMING = ['start', 'end'];
 /* en */ export const BIGGER = "That's a bigger change: ask Kokoro with tell_kokoro.";
+/** already_told called for the user's own words (a live Koe's, LiveKoe's #tool): it settles nothing and answers nobody. */
+/* en */ const NO_NOTE = 'There is no new note. If the user just asked you something, say the answer now, even if you have just said it.';
 /** Koe settles a note of Kokoro's it has told the user already (§6.8), text or live: annai doesn't show it for Koe. */
 /* en */ export const ALREADY_TOLD = Object.freeze({
   name: 'already_told', pluginId: 'core', group: 'Talk',
   description: "Kokoro's latest note adds nothing to what you have already told the user: call this instead of saying it again, so annai doesn't show it for you. It never answers the user: when they speak, answer them.",
   input: { type: 'object', properties: {} },
-  run: async () => 'Noted: the user has it already.',
+  run: async (/** @type {{ noNote?: boolean }} */ input) => (input?.noNote ? NO_NOTE : 'Noted: the user has it already.'),
 });
 const NOTE = /^\/trip\/notes\/(?!\.\.?$)[^/]+$/;
 const ITEM = /^\/trip\/plan\/(?!\.\.?\.json$)[^/]+\.json$/;

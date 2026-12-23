@@ -1468,7 +1468,7 @@ test('a quiet spell closes the session: the next is a fresh one, told of the tal
     k.agent.send('Again');
     await soon(async () => (await k.events(['out.speak'])).length === 2);
     assert.equal(got(k, 'setup').length, 2);
-    assert.match(got(k, 'setup')[1].setup.systemInstruction.parts[0].text, /The conversation so far:\n\[typed\] "Hi"\n\[you said\] "Sure\."/);
+    assert.match(got(k, 'setup')[1].setup.systemInstruction.parts[0].text, /The conversation so far[^\n]*:\n\[typed\] "Hi"\n\[you said\] "Sure\."/);
   } finally {
     await k.done();
   }
@@ -1490,24 +1490,58 @@ test('no answer within 8 s of a typed line: traced, and a fresh session gets it,
   }
 });
 
-// realtime-fix2 P5: the harness's quick-yes, once in four runs (2026-10-22): Gemini answered "Yes." with already_told and no words.
-test("a spoken turn answered only by tool calls, no sound and no word (already_told), is no answer: the watchdog rescues it; a turn with nothing at all is chatter, and waits no more", async () => {
-  const k = await liveKit([{ heard: 'Yes.', tool: { name: 'already_told', args: {} } }, { said: 'Great, I will keep an eye out.', audio: tone(0.2) }]);
+// A call of a turn begun before their words is for what came before them: it is answered as before, silently (review Y19).
+test('her already_told in a turn she had begun before they spoke is not about their words: it is answered silently', async () => {
+  const k = await liveKit([{ said: 'Noted, see you there.', audio: tone(1), gap: { at: 24_000, ms: 2500 }, tool: { name: 'already_told', args: {} }, interruptOn: 'text' }, { said: 'Near.', audio: tone(0.2) }], { pace: 1, agent: { secondMs: 1000 } });
+  try {
+    k.voice.route = async () => 'car'; // where their words are heard over her
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening && k.platform.log.includes('mic open'));
+    k.agent.send('Dinner is at seven.');
+    await soon(async () => k.agent.live.view.name === 'speaking', 6000);
+    await say(k, 'gas-station');
+    await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityEnd).length === 1, 5000); // their turn went in over hers
+    await soon(async () => got(k, 'toolResponse').length === 1, 8000);
+    const [answer] = got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses);
+    assert.deepEqual([answer.response.result, answer.scheduling], ['Noted: the user has it already.', 'SILENT']);
+  } finally {
+    await k.done();
+  }
+});
+
+// realtime-fix2 P5: the harness's quick-yes, once in four runs (2026-10-22): Gemini answered "Yes." with already_told and no words; so it did a question asked again after its answer (2026-12-22).
+test("a spoken turn answered by already_told alone, no note in flight: she is told at once that there is none, and answers; when she says nothing then, nothing is asked and the session stays; a turn with nothing at all is chatter, and waits no more", async () => {
+  const k = await liveKit([{ heard: 'Yes.', tool: { name: 'already_told', args: {} } }]);
   try {
     await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 300 } });
     k.agent.tap();
     await until(() => k.agent.live.listening && k.platform.log.includes('mic open'));
     await say(k, 'gas-station');
+    await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+    k.server.goOn({ said: 'Great, I will keep an eye out.', audio: tone(0.2) }); // what she says once she is told, only after annai's answer
     await soon(async () => (await k.events(['out.speak'])).length === 1, 5000);
     assert.equal((await k.events(['out.speak']))[0].data.text, 'Great, I will keep an eye out.');
-    const silent = (await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent');
-    assert.equal(silent.length, 1, 'the tool call alone answered nobody');
-    assert.match(silent[0].data.message, /asked again/);
-    // Review M2: the session is alive (it called a tool), so it is asked again there, in annai's words; its context kept.
-    assert.equal(k.server.connections().length, 1, 'no fresh session');
-    assert.ok(texts(k).some((t) => t.startsWith('[annai]') && /answer them/.test(t)), JSON.stringify(texts(k)));
+    const answers = got(k, 'toolResponse').flatMap((/** @type {any} */ m) => m.toolResponse.functionResponses);
+    assert.equal(answers.length, 1);
+    assert.match(answers[0].response.result, /There is no new note\. If the user just asked you something, say the answer now/);
+    assert.equal(answers[0].scheduling, undefined, 'she goes on after it');
+    assert.deepEqual([(await k.events(['error'])).filter((/** @type {any} */ e) => e.data.kind === 'live-silent').length, k.server.connections().length, texts(k)], [0, 1, []], 'no wait of 8 s, no ask, no fresh session');
   } finally {
     await k.done();
+  }
+  // An okay after a note: she calls it, and has nothing to say after its answer either.
+  const k1 = await liveKit([{ heard: 'Okay, cool.', tool: { name: 'already_told', args: {} } }]);
+  try {
+    k1.agent.tap();
+    await until(() => k1.agent.live.listening && k1.platform.log.includes('mic open'));
+    await say(k1, 'gas-station');
+    await soon(async () => got(k1, 'toolResponse').length === 1, 5000);
+    await new Promise((r) => setTimeout(r, 2500)); // past the watchdog's 1 s here, twice
+    assert.deepEqual([k1.agent.live.state, k1.server.connections().length, texts(k1)], ['open', 1, []], 'nothing asked aloud, and the live model keeps its session');
+  } finally {
+    await k1.done();
   }
   // Speech the model leaves unanswered on purpose (people talking among themselves): its empty turn ends the wait.
   const k2 = await liveKit([{ heard: 'Did you lock the car?' }]);

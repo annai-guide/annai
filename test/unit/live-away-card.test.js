@@ -121,6 +121,21 @@ function holdRead(k) {
   };
   return st;
 }
+/** Her tool calls wait for release(), then run; came: how many. @param {any} k */
+function heldCalls(k) {
+  const koe = /** @type {any} */ (k.agent.live.c.koe);
+  const call = koe.liveCall.bind(koe);
+  /** @type {() => void} */
+  let release = () => {};
+  const gate = new Promise((r) => { release = () => r(undefined); });
+  const st = { came: 0, release: () => release() };
+  koe.liveCall = async (/** @type {any[]} */ ...a) => {
+    st.came += 1;
+    await gate;
+    return call(...a);
+  };
+  return st;
+}
 /** A connect's setup held until release(): the first only. @returns {{ holdSetup: (n: number) => Promise<unknown> | undefined, release: () => void }} @param {number} n */
 function heldSetup(n) {
   /** @type {() => void} */
@@ -495,19 +510,17 @@ test("a silent session's fresh one still connecting as the page goes: the card",
 });
 
 test("a silent session's first line goes into the fresh one again, a second waits behind it, and the page goes out of view before anything of hers: one card for both, and once back neither goes in (a note of Kokoro's and a wake do)", async () => {
-  const h = heldSetup(1);
-  const k = await kit([{ silent: true }, LATE, NEXT, NEXT], { server: { holdSetup: h.holdSetup } });
+  const k = await kit([{ silent: true }, LOOKUP, NEXT, NEXT]);
+  const h = heldCalls(k);
   try {
     await k.voice.unlock();
     const sends = watchSends(k);
     k.agent.send(LINE);
     await until(() => sent(k) === 1, 5000);
-    await until(() => k.server.connections().length === 2, 15_000); // silent: the fresh session of the rescue connects, held
+    await until(() => h.came === 1, 15_000); // silent: the rescue's fresh session has the line, and looks it up
     k.agent.send(LINE2);
     await until(() => sends.length === 2, 5000);
-    await sends[1]; // the second line waits for that session too, behind the first
-    h.release();
-    await until(() => sent(k) === 2, 5000);
+    await sends[1]; // the second line waits behind the first
     await wait(SLACK_MS);
     assert.deepEqual(cards(k), []);
     assert.equal(await k.agent.live.note('Sunset is in 30 minutes.', 'append'), true, 'a note of Kokoro\'s waits behind her answer, in a session open');
@@ -515,6 +528,7 @@ test("a silent session's first line goes into the fresh one again, a second wait
     hidden(k, true);
     await until(() => k.agent.live.state === 'closed', 5000);
     assert.deepEqual(cards(k), CARD, 'the card, once');
+    h.release(); // the lost session's look-up ends
     hidden(k, false);
     await soon(async () => texts(k).some((t) => t.includes('Sunset')), 8000);
     await idleAtOnce(k);
@@ -529,18 +543,21 @@ test("a silent session's first line goes into the fresh one again, a second wait
 });
 
 test("a silent session's first line goes into the fresh one again, and its answer has begun as the page goes, a second line behind it: the card, for the second, and once back only a note of Kokoro's goes in", async () => {
-  const h = heldSetup(1);
-  const k = await kit([{ silent: true }, { said: ANSWER, audio: tone(1.5) }, NEXT, NEXT], { pace: 1, server: { holdSetup: h.holdSetup } });
+  // Her words are sent only once the call has ended (goOn), so the first is answered and only the second is owed: the card is for it.
+  const k = await kit([{ silent: true }, LOOKUP, NEXT, NEXT], { pace: 1 });
+  const h = heldCalls(k);
   try {
     await k.voice.unlock();
     const sends = watchSends(k);
     k.agent.send(LINE);
     await until(() => sent(k) === 1, 5000);
-    await until(() => k.server.connections().length === 2, 15_000);
+    await until(() => h.came === 1, 15_000);
     k.agent.send(LINE2);
     await until(() => sends.length === 2, 5000);
     await sends[1];
     h.release();
+    await soon(async () => got(k, 'toolResponse').length === 1, 5000);
+    k.server.goOn({ said: ANSWER, audio: tone(1.5) });
     await soon(async () => k.agent.live.view.name === 'speaking', 8000);
     assert.equal(await k.agent.live.note('Sunset is in 30 minutes.', 'append'), true, "a note of Kokoro's waits behind her answer");
     hidden(k, true);
@@ -559,14 +576,14 @@ test("a silent session's first line goes into the fresh one again, and its answe
 });
 
 test("a silent session's first line is answered by the fresh one, the second goes in after it, and the page goes out of view before her answer to that: the card, once, and nothing says it again", async () => {
-  const h = heldSetup(1);
-  const k = await kit([{ silent: true }, NEXT, LATE, NEXT], { server: { holdSetup: h.holdSetup } });
+  const k = await kit([{ silent: true }, { ...LOOKUP, andThen: true }, NEXT, LATE, NEXT]);
+  const h = heldCalls(k);
   try {
     await k.voice.unlock();
     const sends = watchSends(k);
     k.agent.send(LINE);
     await until(() => sent(k) === 1, 5000);
-    await until(() => k.server.connections().length === 2, 15_000);
+    await until(() => h.came === 1, 15_000);
     k.agent.send(LINE2);
     await until(() => sends.length === 2, 5000);
     await sends[1];
