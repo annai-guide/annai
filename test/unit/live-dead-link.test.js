@@ -1,0 +1,183 @@
+// Koe live on a link that dies with its socket up (a tunnel, a lift, Wi-Fi left behind): no close comes and nothing says so. The session's own limit (openLive: nothing at all back, where something must come) ends it, and the rest is what a
+// drop does: the next session gets what she hasn't answered, as it went in. The stand-in's goDead() is that link; the session's seconds are 125 ms here (3 of them after their words' start and end, 5 for what she makes).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { until, idleAtOnce } from './agent-kit.js';
+import { liveKit, soon, tone, say, got, lives, ARRIVING } from './koe-live-kit.js';
+import { wait, textsIn, words, lines, silences, shown, tell, SAID } from './live-flight-kit.js';
+import { clip, quiet, cat } from './voice-kit.js';
+
+const asleep = { toolCalls: [{ name: 'sleep', input: {} }] };
+const HELLO = { heard: 'Good morning.', said: 'Good morning.', audio: tone(0.2) };
+const ASK = 'Is the museum open?';
+const ANSWER = 'The museum is open until five today.';
+const ANSWERED = { heard: ASK, said: ANSWER, audio: tone(0.3) };
+const LOOKS = { heard: ASK, said: 'Let me check.', audio: tone(0.2), tool: { name: 'watch_list', args: {} } };
+const TAP = "Koe's live voice was interrupted";
+/** @param {any} k */
+const ready = async (k) => (await lives(k, 'ready')).length;
+/** @param {any} k */
+const cards = (k) => k.notices.filter((/** @type {any} */ n) => n.title === TAP).map((/** @type {any} */ n) => n.body);
+/** @param {any} k */
+const heard = async (k) => (await k.events(['heard', 'heard.text'])).map((/** @type {any} */ e) => e.data.text);
+/** What went into each connection of their speech, in order: 'start', ms of sound, 'end'. @param {any} k @returns {(string | number)[][]} */
+const speech = (k) => {
+  /** @type {any[][]} */
+  const out = [];
+  for (const m of k.server.received()) {
+    if (m.setup) out.push([]);
+    const c = out.at(-1) ?? [];
+    if (m.realtimeInput?.activityStart) c.push('start');
+    if (m.realtimeInput?.activityEnd) c.push('end');
+    if (m.realtimeInput?.audio) {
+      const ms = Buffer.from(m.realtimeInput.audio.data, 'base64').length / 32;
+      if (typeof c.at(-1) === 'number') c[c.length - 1] += ms;
+      else c.push(ms);
+    }
+  }
+  return out;
+};
+/** @param {any[]} turns @param {(k: any) => Promise<void>} fn @param {any} [more] */
+async function live(turns, fn, more = {}) {
+  const k = await liveKit(turns, { pace: 1, koe: { type: [asleep, asleep, asleep] }, agent: { secondMs: 1000 }, ...more, live: { secondMs: 125, ...more.live } });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.tap();
+    await until(() => k.agent.live.listening, 5000);
+    await fn(k);
+  } finally {
+    await k.done();
+  }
+}
+/** An exchange before the link dies, as in most sessions: the session has shown that the provider answers the start of their words. @param {any} k */
+const exchanged = async (k) => {
+  const all = cat(quiet(0.3), await clip('gas-station'), quiet(1));
+  k.platform.mic.feed(all.subarray(0, 16 * 1000), 16_000);
+  await soon(async () => got(k, 'realtimeInput').some((/** @type {any} */ m) => m.realtimeInput.activityStart), 5000);
+  await wait(50); // its answer has come, while they speak
+  k.platform.mic.feed(all.subarray(16 * 1000), 16_000);
+  await soon(async () => (await words(k)).length === 1, 10_000);
+  await idleAtOnce({ agent: k.agent.live });
+};
+
+test('the link died before they speak: the next session gets their question whole, once, and she answers it; no card, nothing asked in annai\'s words', () => live([HELLO, ANSWERED], async (k) => {
+  await exchanged(k);
+  k.server.goDead();
+  await say(k, 'where-eat');
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  await idleAtOnce(k);
+  const [, second] = speech(k);
+  assert.deepEqual([second[0], second.length, second[2]], ['start', 3, 'end']);
+  assert.ok(Number(second[1]) >= 1900, `all of it: ${second[1]} ms`);
+  assert.deepEqual([await words(k), await heard(k), textsIn(k), cards(k)], [['Good morning.', ANSWER], ['Good morning.', ASK], [], []]);
+  assert.equal(k.server.connections().length, 2);
+  const [closed] = await lives(k, 'closed');
+  assert.deepEqual([closed.data.kind, closed.data.why], ['network', 'nothing came back'], 'the Trace says why');
+}));
+
+test('the link died before they speak: the new session is there while they still speak, and hears them from their first word', () => live([HELLO, ANSWERED], async (k) => {
+  await exchanged(k);
+  k.server.goDead();
+  const all = cat(quiet(0.3), await clip('where-eat'), quiet(1));
+  k.platform.mic.feed(all.subarray(0, 16 * 1300), 16_000);
+  await soon(async () => (await ready(k)) === 2, 10_000);
+  assert.equal(k.agent.live.view.name, 'hearing');
+  k.platform.mic.feed(all.subarray(16 * 1300), 16_000);
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  const [, second] = speech(k);
+  assert.deepEqual([second[0], second.length, second[2]], ['start', 3, 'end']);
+  assert.ok(Number(second[1]) >= 1900, `all of it: ${second[1]} ms`);
+}));
+
+test('they say it again sooner than the wait ends: that starts no new wait, and the next session gets both as one turn', () => live([HELLO, ANSWERED], async (k) => {
+  await exchanged(k);
+  k.server.goDead();
+  const n = (await k.events(['live.turn'])).length;
+  await say(k, 'where-eat');
+  await say(k, 'where-eat');
+  await soon(async () => (await k.events(['live.turn'])).length === n + 2, 5000);
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  await idleAtOnce(k);
+  const [, second] = speech(k);
+  assert.deepEqual([second[0], second.length, second[2]], ['start', 3, 'end'], 'one turn');
+  assert.ok(Number(second[1]) >= 3800, `both: ${second[1]} ms`);
+  assert.equal(k.server.connections().length, 2);
+}));
+
+// Their 2.2 s, fed at once, are given 5.9 s to go up at 128 kbit/s, and 3 s more: longer than the 8 s after which a turn with no answer is taken as let go.
+test('the first words of a session, a long question: her silence is not taken for an answer while the session may still be sending it, so it is not let go before the link is found dead', () => live([ANSWERED], async (k) => {
+  k.server.goDead();
+  await say(k, 'where-eat');
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  assert.deepEqual([await silences(k), k.server.connections().length], [[], 2]);
+}, { agent: { secondMs: 125 } }));
+
+test('the link dies while she looks something up: the next session gets the question again, and she looks again and tells it', () => live([LOOKS, LOOKS, { said: ANSWER, audio: tone(0.3) }], async (k) => {
+  const koe = k.agent.live.c.koe;
+  const call = koe.liveCall.bind(koe);
+  koe.liveCall = async (/** @type {any[]} */ ...a) => { if (k.server.connections().length === 1) k.server.goDead(); return call(...a); };
+  await say(k, 'where-eat');
+  await soon(async () => (await ready(k)) === 2, 10_000);
+  await soon(async () => got(k, 'toolResponse').length === 1, 10_000);
+  k.server.goOn({ said: ANSWER, audio: tone(0.3) });
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  const [first, second] = speech(k);
+  assert.deepEqual(second, first, 'the same turn');
+  assert.deepEqual(await silences(k), [], 'no answer of hers was given up on');
+  assert.deepEqual(textsIn(k), []);
+}));
+
+test('the link dies while she speaks: what had come is written cut, and the next session is asked again and tells it whole', () => live([{ ...ANSWERED, audio: tone(4), ...ARRIVING }, ANSWERED], async (k) => {
+  await say(k, 'where-eat');
+  await until(() => k.platform.streams.length === 1, 10_000);
+  k.server.goDead();
+  await soon(async () => (await words(k)).at(-1) === ANSWER, 10_000);
+  const [first, second, ...rest] = await lines(k);
+  assert.ok(first.cut && ANSWER.startsWith(first.text.slice(0, -1)), first.text);
+  assert.deepEqual([second.text, second.cut, rest.length], [ANSWER, false, 0]);
+  const [one, two] = speech(k);
+  assert.deepEqual(two, one);
+}, { live: { secondMs: 1000 } })); // a real second: the stand-in's pause in her sound is 4 s
+
+test('a note of Kokoro\'s she was about to say as the link died goes into the next session, and is said once', () => live([HELLO, { ...LOOKS, heard: undefined }, { said: SAID, audio: tone(0.3) }], async (k) => {
+  await exchanged(k);
+  const koe = k.agent.live.c.koe;
+  const call = koe.liveCall.bind(koe);
+  koe.liveCall = async (/** @type {any[]} */ ...a) => { k.server.goDead(); return call(...a); };
+  await tell(k);
+  await soon(async () => (await words(k)).includes(SAID), 10_000);
+  await idleAtOnce(k);
+  assert.equal((await words(k)).filter((x) => x === SAID).length, 1);
+  assert.equal(textsIn(k).filter((x) => /fuel station/.test(x)).length, 2, 'once into each session');
+  assert.deepEqual(await shown(k), []);
+}));
+
+test('no network at all: one card says to tap again, and the session is over', () => live([HELLO], async (k) => {
+  await exchanged(k);
+  k.server.goDead('refused');
+  await say(k, 'where-eat');
+  await until(() => k.agent.live.state === 'closed', 10_000);
+  await idleAtOnce(k);
+  assert.deepEqual(cards(k), ['Tap to try again.']);
+  assert.equal(k.llm.bench.until('m-live') > Date.now(), false, "the link's fault rests no model");
+}));
+
+test('each session that comes dies too: three tries, then the card', () => live([HELLO], async (k) => {
+  await exchanged(k);
+  k.server.goDead('dies');
+  await say(k, 'where-eat');
+  await until(() => k.agent.live.state === 'closed', 20_000);
+  await idleAtOnce(k);
+  assert.equal(k.server.connections().length, 4);
+  assert.deepEqual(cards(k), ['Tap to try again.']);
+}));
+
+test('a link that works, and she lets what she hears go, turn after turn: no new session, and nothing goes in again', () => live([{ heard: 'la la la', heardFirst: true, silent: true }], async (k) => {
+  for (const n of [1, 2]) {
+    await say(k, 'where-eat');
+    await soon(async () => (await silences(k)).length === n, 12_000);
+  }
+  await wait(1000);
+  assert.deepEqual([k.server.connections().length, k.agent.live.listening, speech(k)[0].filter((x) => x === 'start').length], [1, true, 2]);
+}));

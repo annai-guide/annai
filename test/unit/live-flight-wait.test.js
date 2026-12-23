@@ -1,5 +1,5 @@
 // What she says after a call she speaks after (a lookup) is owed like the answer to a text (spec §7.1): annai's answer to the call starts the
-// same wait as any input's (SILENT_S, 8 s), nothing new goes in meanwhile, and with nothing back she is asked once more; asked and silent again,
+// same wait as any input's (SILENT_S, 8 s), nothing new goes in meanwhile, and with no word back she is asked once more (with nothing at all back, a new session gets it: live-dead-link); asked and silent again,
 // annai shows the note and says it. All made (the provider's `made`) ends the calling turn once its calls are answered, in the same tick, so
 // what she says after is a turn of its own. Real Gemini (2026-11-12): her next sound came within 6.4 s of the last input in 123 of 123 such calls;
 // 2 of 124 had no continuation and no turnComplete at all. Lines and places are synthetic.
@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { liveKit, tone, soon, say } from './koe-live-kit.js';
 import { until, idleAtOnce } from './agent-kit.js';
-import { SAID, PASS, FOR_USER, NOTE, LOOKS, CONT, tell, tell2, shown, words, cues, asks, silences, wait, start, quietSession, lineAt } from './live-flight-kit.js';
+import { SAID, PASS, FOR_USER, NOTE, LOOKS, CONT, tell, tell2, shown, words, cues, asks, textsIn, silences, wait, start, quietSession, lineAt } from './live-flight-kit.js';
 
 /** The user asks, in the car, a real second; she answers with these turns, and once Kokoro's tell_kokoro has run, Kokoro's note comes. @param {any[]} turns */
 async function quietSessionAsks(turns) {
@@ -75,12 +75,12 @@ test('no continuation after her lookup, and a second note 3 s in: at 8 s she is 
   }
 });
 
-test('her lookup never gets its turnComplete and nothing follows: at 8 s she is asked once more, and says the note', async () => {
+test('her lookup never gets its turnComplete and nothing at all follows: 5 s after its answer a new session gets the note again, and she says it', async () => {
   const { k, w } = await start({ turns: [STALLS, { said: SAID, audio: tone(1) }, { said: 'Okay.', audio: tone(0.3) }] });
   try {
     await soon(async () => (await words(k)).includes(SAID), 20_000);
     await idleAtOnce(k);
-    assert.equal(cues(k).length, 1);
+    assert.deepEqual([cues(k).length, k.server.connections().length, textsIn(k).filter((x) => /fuel station/.test(x)).length], [0, 2, 2], 'nothing asked in annai\'s words: the note goes in again');
     assert.deepEqual(await shown(k), []);
     assert.equal(k.agent.live.state, 'open');
   } finally {

@@ -188,7 +188,7 @@ test('sound goes stuck after a tap in the wait: her continuation is written, and
 
 // Review F2, with the user's pick (2026-11-12): a tap that cuts her keeps annai from asking her aloud, and a new note waits for their first sentence.
 test('a tap in the wait after her lookup for the user\'s own question, and no continuation: nothing is asked aloud at 8 s, no answer is played, the session stays open', async () => {
-  const k = await liveKit([{ tool: { name: 'watch_list', args: {} } }, { said: 'You have two reminders set.', audio: tone(0.5) }], { pace: 1, agent: { secondMs: 1000 } });
+  const k = await liveKit([{ tool: { name: 'watch_list', args: {} }, endAt: 600 }, { said: 'You have two reminders set.', audio: tone(0.5) }], { pace: 1, agent: { secondMs: 1000 } });
   try {
     await k.voice.unlock();
     k.voice.route = async () => 'car';

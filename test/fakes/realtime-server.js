@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
  * The `gemini` flavour answers as Gemini Live was measured to on 2026-10-19 (gemini-3.8-live): its JSON in
  * binary frames; setupComplete after a valid setup; a wrong key closed with 1007 "API key not valid", an
  * unknown model with 1008, and `proactivity` on v1beta with 1007 "Unknown name"; each turn's audio in a burst, its transcripts beside it, and turnComplete, with the
- * turn's usage, only when playing it in real time would end; `interrupted` when an activityStart or a
+ * turn's usage, only when playing it in real time would end; a `voiceActivity` for each activityStart and activityEnd, at once; `interrupted` when an activityStart or a
  * clientContent comes before that, and then the cut turn's turnComplete. Every input that makes a turn gets a whole
  * answer of its own, one after another, as real Gemini Live gave them (2026-11-11): a text turn that comes before the
  * answer to the user's turn has begun is answered first, then that one; an activityStart drops the answers not begun.
@@ -110,14 +110,18 @@ function readFrames(buf) {
  */
 function link(socket, text) {
   let closing = false;
+  let dead = false;
   return {
+    /** The link is dead with its socket up: nothing passes either way, and nobody is told (goDead). */
+    get dead() { return dead; },
+    set dead(v) { dead = v; },
     get closing() { return closing; },
     set closing(v) { closing = v; },
     /** @param {any} m */
-    send(m) { if (!closing && !socket.destroyed) socket.write(frame(text ? 1 : 2, Buffer.from(JSON.stringify(m)))); },
+    send(m) { if (!closing && !dead && !socket.destroyed) socket.write(frame(text ? 1 : 2, Buffer.from(JSON.stringify(m)))); },
     /** @param {number} code @param {string} reason */
     close(code, reason) {
-      if (closing || socket.destroyed) return;
+      if (closing || dead || socket.destroyed) return;
       closing = true;
       // A control frame holds at most 125 bytes, so a long reason is cut, as Gemini's are.
       const words = Buffer.from(reason).subarray(0, 123);
@@ -149,7 +153,10 @@ export async function startRealtimeServer(o) {
     res.writeHead(426, { 'content-type': 'text/plain' });
     res.end('This is a WebSocket server.');
   });
+  /** What a new connection meets (goDead). @type {'works' | 'refused' | 'dies'} */
+  let next = 'works';
   server.on('upgrade', (req, socket) => {
+    if (next === 'refused') return void socket.destroy();
     const url = new URL(req.url ?? '/', 'http://x');
     const version = /^\/ws\/google\.ai\.generativelanguage\.(v1alpha|v1beta)\.GenerativeService\.BidiGenerateContent$/.exec(url.pathname)?.[1];
     const isOpenai = o.flavour === 'openai' && /\/realtime$/.test(url.pathname);
@@ -170,7 +177,7 @@ export async function startRealtimeServer(o) {
     open.add(conn);
     socket.on('close', () => open.delete(conn));
     socket.on('error', () => {});
-    const c = { conn, received, turns, turnAt, counter, early, key, given, models, closeWith, pace, chunkBytes, url, version: version ?? '', noLanguageCodes: Boolean(o.noLanguageCodes), noProactivity: Boolean(o.noProactivity), noLanguages: o.noLanguages ?? false, onText: o.onText, hold: o.holdSetup?.(connections.length - 1) };
+    const c = { conn, received, turns, turnAt, counter, early, key, given, models, closeWith, pace, chunkBytes, url, version: version ?? '', noLanguageCodes: Boolean(o.noLanguageCodes), noProactivity: Boolean(o.noProactivity), noLanguages: o.noLanguages ?? false, onText: o.onText, dies: next === 'dies', hold: o.holdSetup?.(connections.length - 1) };
     const session = isOpenai ? openaiSession(c) : geminiSession(c);
     sessions.set(conn, session);
     /** @type {Buffer} */
@@ -179,6 +186,7 @@ export async function startRealtimeServer(o) {
     let parts = [];
     let opcode = 0;
     socket.on('data', (chunk) => {
+      if (conn.dead) return;
       const r = readFrames(Buffer.concat([buf, chunk]));
       buf = r.rest;
       for (const f of r.frames) {
@@ -230,6 +238,11 @@ export async function startRealtimeServer(o) {
     close(code, reason) {
       for (const x of [...open]) x.close(code, reason);
     },
+    /** Every link there is dies with its socket up, as in a tunnel or with Wi-Fi left behind: nothing passes either way from now on, and no close comes. A new connection works, is refused (no network at all), or dies as soon as it is set up. @param {'works' | 'refused' | 'dies'} [then] */
+    goDead(then = 'works') {
+      next = then;
+      for (const x of [...open]) x.dead = true;
+    },
     /** Every open Gemini session says this turn by itself. @param {any} turn */
     goOn(turn) {
       for (const x of [...open]) if (!x.closing) sessions.get(x)?.goOn?.(turn);
@@ -239,7 +252,7 @@ export async function startRealtimeServer(o) {
       for (const x of [...open]) x.send({ goAway: { timeLeft: `${seconds}s` } });
     },
     async stop() {
-      for (const x of [...open]) x.close(1001, 'Going away.');
+      for (const x of [...open]) { x.dead = false; x.close(1001, 'Going away.'); }
       server.closeAllConnections?.();
       await new Promise((resolve) => server.close(() => resolve(undefined)));
     },
@@ -248,12 +261,12 @@ export async function startRealtimeServer(o) {
 
 /**
  * @typedef {{ conn: ReturnType<typeof link>, received: any[], turns: Turn[], turnAt: () => Turn | undefined, counter: { next: number, calls: number, ids: number, ended: number }, early: Set<Turn>,
- *   key?: string, given: string | null, models?: string[], closeWith?: { code: number, reason: string }, pace: number, chunkBytes: number, url: URL, version: string, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn }, hold?: Promise<unknown> }} Ctx
+ *   key?: string, given: string | null, models?: string[], closeWith?: { code: number, reason: string }, pace: number, chunkBytes: number, url: URL, version: string, noLanguageCodes?: boolean, noProactivity?: boolean, noLanguages?: boolean | 'close', onText?: { match: RegExp, turn: Turn }, dies?: boolean, hold?: Promise<unknown> }} Ctx
  */
 
 /** Gemini Live, as measured. @param {Ctx} c @returns {{ handle(m: any): void, stop(): void, goOn(turn: Turn): void }} */
 function geminiSession(c) {
-  const { conn, turns, turnAt, counter, early, key, models, closeWith, pace, chunkBytes, url, version, noLanguageCodes, noProactivity, onText, hold } = c;
+  const { conn, turns, turnAt, counter, early, key, models, closeWith, pace, chunkBytes, url, version, noLanguageCodes, noProactivity, onText, dies, hold } = c;
   const send = conn.send;
   let ready = false;
   let setting = false; // its setup taken, its setupComplete held (holdSetup)
@@ -394,6 +407,7 @@ function geminiSession(c) {
         const complete = () => {
           ready = true;
           send({ setupComplete: {} });
+          if (dies) conn.dead = true;
         };
         if (!hold) return complete();
         if (setting) return undefined;
@@ -401,6 +415,8 @@ function geminiSession(c) {
         return void hold.then(complete);
       }
       const input = m?.realtimeInput;
+      // Its echo of the turn's edges: 30 to 70 ms after activityStart on real Gemini, ahead of the sound that follows it (2026-12-23).
+      if (input?.activityStart || input?.activityEnd) send({ voiceActivity: { voiceActivityType: input.activityStart ? 'ACTIVITY_START' : 'ACTIVITY_END' } });
       const coming = turnAt();
       if (input?.activityStart && coming?.heardFirst && coming.heard && !early.has(coming)) {
         early.add(coming);

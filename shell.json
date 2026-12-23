@@ -1,5 +1,5 @@
 {
-  "build": "e9004578b454",
+  "build": "4b4b29968679",
   "files": {
     "/": "11c15a2c7d58",
     "/index.html": "11c15a2c7d58",
@@ -113,7 +113,7 @@
     "/src/core/intl.js": "02d97f7ff33b",
     "/src/core/koe/context.js": "16ffe9730d40",
     "/src/core/koe/instructions.js": "ba4b603527a3",
-    "/src/core/koe/live.js": "b869d4f66f95",
+    "/src/core/koe/live.js": "9e1c4bd8375d",
     "/src/core/koe/loud.js": "5ef2922e048e",
     "/src/core/koe/tools.js": "ea77456407a4",
     "/src/core/l10n-list.js": "98de5dc21171",
@@ -148,7 +148,7 @@
     "/src/core/push/webpush.js": "7273918284c6",
     "/src/core/reach.js": "e3fd793512a4",
     "/src/core/realtime/input.js": "13d294e9fdb1",
-    "/src/core/realtime/open.js": "a60ed9ffbd68",
+    "/src/core/realtime/open.js": "2513f41b52ee",
     "/src/core/registry.js": "81440f7777a1",
     "/src/core/request-photos.js": "a4c9212adc70",
     "/src/core/schema.js": "638f5de9738e",

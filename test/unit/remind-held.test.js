@@ -3036,17 +3036,14 @@ for (const [what, tool] of /** @type {[string, any][]} */ ([['a call alone (alre
   });
 }
 
-// The same order, and the user speaks again (the final review's F1, and the re-review's N1): a late message of the turn they cut is no sign that the link gives anything back
-// (#noBack: only what was heard of them, or what answers an input, is one), so the second spoken turn with nothing back is the dead connection's (the watchdog resumes on a
-// new connection with the handle, as on an ordinary dead link), not the third. Two orders of the late messages. 'dead': her call alone, and the link dies after it; before F1's fix
-// the call reset the count, the second turn was let go too, and the quiet spell closed the session at the third. 'cut': her call and its all-made come, the page answers the call
-// and so ends her turn itself (#endNow: the provider's own end is swallowed, #endedEarly), the provider's cut of that turn comes after that, and the link dies; with no turn open
-// the cut is no marked turn's message, so before N1's fix it reset the count too.
+// The same order, and the user speaks again: a late message of the turn they cut shows the link still gave something after their first turn, so that one is taken as let go; their second gets
+// nothing at all, which is a dead link's sign (openLive), and a new session hears it. Two orders of the late messages. 'dead': her call alone, and the link dies after it. 'cut': her call and its all-made come, the page
+// answers the call and so ends her turn itself (#endNow: the provider's own end is swallowed, #endedEarly), the provider's cut of that turn comes after that, and the link dies.
 for (const [what, order] of /** @type {[string, 'dead' | 'cut'][]} */ ([
   ['the link dead from then on', 'dead'],
   ["the page answers it and so ends her turn, then the provider's cut of that turn comes, and the link is dead from then on", 'cut'],
 ])) {
-  test(`Koe live: the user speaks over Koe while a call of her reply is on its way, which comes after their turn ended, ${what}, and they speak again with nothing back: the watchdog resumes on a new connection at their second turn`, async () => {
+  test(`Koe live: the user speaks over Koe while a call of her reply is on its way, which comes after their turn ended, ${what}, and they speak again with nothing back: a new session hears their second turn`, async () => {
     const link = slowLink(); // before the session opens
     // pace 5: the stand-in keeps her 2 s reply open 10 s, so the user's start meets it, and it cuts it; its answers to their turns never reach the page
     const k = await liveKit([{ said: 'Here is the bridge.', audio: tone(2), tool: { name: 'already_told', args: {} } }, { heard: 'Is there gas nearby?', said: CREEK, audio: tone(0.3) }, { heard: 'Is there gas nearby?', said: CREEK, audio: tone(0.3) }], { pace: 5 });
@@ -3066,10 +3063,10 @@ for (const [what, order] of /** @type {[string, 'dead' | 'cut'][]} */ ([
       await soon(async () => (await silences(k)).length === 1, 30_000); // their first turn is taken as let go
       if (order === 'cut') assert.ok(!link.waiting().some((x) => x.includes('"interrupted"')), 'the cut came, after the page ended her turn: else this is the dead order');
       await sayClip(k, 'gas-station'); // they say it again, on the same dead link
-      await soon(async () => (await silences(k)).length === 2 || (await closes(k)).includes('quiet'), 30_000);
-      assert.equal((await silences(k)).length, 2, 'their second turn is taken as let go too, before the quiet spell closes the session');
       await soon(async () => k.server.connections().length === 2 || (await closes(k)).includes('quiet'), 30_000);
-      assert.equal(k.server.connections().length, 2, 'the watchdog connected again at their second turn with nothing back: her late call, and the cut of her turn, were no sign the link was alive');
+      assert.equal(k.server.connections().length, 2, 'a new session at their second turn, before the quiet spell closes this one');
+      assert.equal((await silences(k)).length, 1, 'and that turn is not let go');
+      await soon(async () => got(k, 'realtimeInput').filter((/** @type {any} */ m) => m.realtimeInput.activityEnd).length === 3, 30_000); // it goes in again
     } finally {
       link.restore();
       await k.done();
@@ -3182,12 +3179,9 @@ test('Koe live: Koe talks, an urgent reminder cuts in, the provider\'s cut comes
   }
 });
 
-// An uncut turn of hers whose link dies inside it (cut-bound-next's fix round 1, the second opinion's F1; the same on main): her first words are heard, and then the
-// link is dead with the socket up. Her turn is not cut and its end never comes, so the quiet spell found it hers and ran again, for as long as the socket lasted: "Speaking",
-// busy, until a tap. At the spell (#quietEnd) it lets her turn go once its end is overdue (TURN_END_S past where the sound she had ends: 1.6 s of it here) and no call of
-// hers is being answered, and the session closes at the next spell. A healthy turn is not cut that way: live-drive2-fix's H1 (a stalled stream) and the two tests above on a note
-// the session passed on in no words (a turn longer than the note's answer window) fail with a guard that doesn't wait for the overdue end.
-test('Koe live: her first words are heard and the link goes dead inside her turn, and the user says nothing: the session closes at the quiet spell, her line written cut', async () => {
+// An uncut turn of hers whose link dies inside it (cut-bound-next's fix round 1, the second opinion's F1): her first words are heard, and then the link is dead with the socket up. With no more of it for 5 s
+// the session ends as at a drop (openLive): what she had said is written cut, and a new session gets their line again, and answers it.
+test('Koe live: her first words are heard and the link goes dead inside her turn, and the user says nothing: her line is written cut, and a new session gets theirs again', async () => {
   const link = slowLink(); // before the session opens
   const k = await liveKit([{ said: LINE, audio: tone(3) }], { pace: 3 });
   try {
@@ -3196,13 +3190,13 @@ test('Koe live: her first words are heard and the link goes dead inside her turn
     link.match = /photographed/; // the burst from the words "photographed" on, and her line's end, never reach the page
     k.agent.send('Tell me about the bridge');
     await until(() => k.platform.streams.length === 1 && link.held, 30_000); // she talks, her first words heard
-    await soon(async () => (await lives(k, 'closed')).length === 1, 30_000);
-    assert.deepEqual((await lives(k, 'closed')).map((/** @type {any} */ e) => e.data.why), ['quiet'], 'closed by the quiet spell');
-    assert.equal(k.server.connections().length, 1, 'no other connection');
-    assert.equal(k.agent.live.busy, false, 'nothing of hers is left open');
+    link.match = null; // the next link works
+    await soon(async () => (await words(k)).length === 2, 30_000);
+    assert.deepEqual((await lives(k, 'closed')).map((/** @type {any} */ e) => e.data.why), ['nothing came back']);
+    assert.equal(k.server.connections().length, 2);
     const [first, ...rest] = await words(k);
     assert.ok(first.endsWith('✂') && LINE.startsWith(first.slice(0, -1)), `what she had said is written cut: ${first}`);
-    assert.deepEqual(rest, [], 'nothing else');
+    assert.deepEqual(rest, [LINE], 'and her answer whole');
   } finally {
     link.restore();
     await k.done();
