@@ -8,12 +8,14 @@ export const sleep = { toolCalls: [{ name: 'sleep', input: {} }] };
 /** Voice-like 24 kHz 16-bit PCM, seconds long. @param {number} [seconds] */
 export const tone = (seconds = 0.6) => new Uint8Array(Int16Array.from({ length: Math.round(24_000 * seconds) }, (_, i) => Math.round(6000 * Math.sin(i / 9))).buffer);
 
+/** A reply still arriving, for one spread into a turn: its first 2 s of sound come at once, the rest 4 s later, so a drop meanwhile cuts it (one all made is said to its end: live.js #closed). */
+export const ARRIVING = { gap: { at: 96_000, ms: 4000 } };
 /**
  * Shiori as two halves with a realtime model (m-live) first in Koe's list, at a stand-in Gemini Live server
  * that answers with turns; a voice (on unless voice says otherwise), and Kokoro's scripts. The quiet spell that closes a session is the
  * setting's longest, 300 s: 3 s on the agent's 10 ms second (agentKit), not the default's 300 ms, which an event-loop stall of a loaded host
  * (200 to 400 ms) could run out while a test waits on something else. A test about the spell itself gives its own (voice.closeAfterSeconds).
- * @param {any[]} turns @param {{ pace?: number, kokoro?: any[], koe?: any, voice?: any, live?: any, agent?: any, open?: boolean, ready?: Promise<void>, server?: { expired?: boolean, onText?: { match: RegExp, turn: any }, holdSetup?: (n: number) => Promise<unknown> | undefined }, hold?: (c: any) => Promise<unknown> }} [o]
+ * @param {any[]} turns @param {{ pace?: number, kokoro?: any[], koe?: any, voice?: any, live?: any, agent?: any, open?: boolean, ready?: Promise<void>, server?: { onText?: { match: RegExp, turn: any }, holdSetup?: (n: number) => Promise<unknown> | undefined }, hold?: (c: any) => Promise<unknown> }} [o]
  *   server: the stand-in's options; hold: agentKit's, before each scripted model call
  */
 export async function liveKit(turns, o = {}) {

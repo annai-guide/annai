@@ -75,7 +75,7 @@ test('an immediate note cuts Koe off mid-sentence; its line is kept, cut, and Ko
   }
 });
 
-test('a quiet spell closes the session; a trigger opens it again with its handle, says it, then listens', { skip }, async () => {
+test('a quiet spell closes the session; a trigger opens the next, says it, then listens', { skip }, async () => {
   const { k, said, states, done } = await kit();
   try {
     await updateAppSettings(k.ws, { voice: { closeAfterSeconds: 10 } });
@@ -85,7 +85,7 @@ test('a quiet spell closes the session; a trigger opens it again with its handle
     await k.agent.wake({ kind: 'trigger', text: 'Sunset is in 30 minutes, at 18:40', fallbacks: [{ watch: 'sun', text: 'Sunset at 18:40' }] });
     await soon(async () => (await said()).length >= 2);
     await k.agent.idle();
-    assert.ok((await states()).includes('resumed'));
+    assert.equal((await states()).filter((s) => s === 'ready').length, 2);
     assert.ok(k.agent.live.listening);
     assert.deepEqual(await k.events(['reminder']), [], 'annai said nothing itself');
   } finally {
@@ -93,14 +93,14 @@ test('a quiet spell closes the session; a trigger opens it again with its handle
   }
 });
 
-test('a dropped connection resumes with its handle, and the conversation goes on', { skip }, async () => {
+test('a dropped connection comes back as a fresh session, and the conversation goes on', { skip }, async () => {
   const { k, said, states, done } = await kit();
   try {
     k.agent.send('Tell me one short fact about Bixby Bridge.');
     await soon(async () => (await said()).length >= 1);
     await k.agent.idle();
     k.sockets.at(-1)?.close(3000, 'a tunnel');
-    await soon(async () => (await states()).includes('resumed'));
+    await soon(async () => (await states()).filter((s) => s === 'ready').length === 2);
     k.agent.send('What did I just ask you about? Answer in a few words.');
     await soon(async () => (await said()).length >= 2);
     assert.match((await said())[1].text, /bixby|bridge/i);
@@ -109,7 +109,7 @@ test('a dropped connection resumes with its handle, and the conversation goes on
   }
 });
 
-test("a drop that can't resume: the next model in Koe's list finishes the answer, through the speech pipeline", { skip }, async () => {
+test("a drop it can't come back from: the next model in Koe's list finishes the answer, through the speech pipeline", { skip }, async () => {
   const finish = '(the next model finishing the answer)';
   const { k, said, done } = await kit({ rules: [{ match: 'the live session dropped', reply: { toolCalls: [{ name: 'speak', input: { text: finish } }, { name: 'sleep', input: {} }] } }, { match: '.', reply: sleep }] });
   try {

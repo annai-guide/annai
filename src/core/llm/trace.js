@@ -127,7 +127,7 @@ export function modelTrace(store, scope) {
       return append({ ts: Date.now(), type: 'net.request', actor: 'system', data }, []);
     },
     /**
-     * A live session's life: open, ready or resumed, goaway, closed, with its data and cost. Never its address,
+     * A live session's life: open, ready, goaway, closed, with its data and cost. Never its address,
      * subprotocols or key: why, the server's words, is blanked like an error. @param {Record<string, any>} i
      */
     live(i) {

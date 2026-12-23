@@ -544,8 +544,8 @@ export function safeId(id) {
  * @typedef {{ format: 'pcm16' | 'pcmu' | 'pcma', rate: number }} AudioFormat
  * @typedef {{ spoken: import('../languages.js').Language[], answer: import('../languages.js').Language | null }} Languages  the languages the user speaks, in order, each with the
  *   codes models take (iso, live, google, locale), and the one Shiori answers in (null: she follows the user) (spec §10.9)
- * @typedef {{ instructions: string, context: string, tools: ToolDef[], resume?: string, audioIn: AudioFormat, audioOut: AudioFormat, languages?: Languages }} LiveSetup  languages: for the
- *   protocol's own language fields (the words it is told are in instructions); resume: a handle
+ * @typedef {{ instructions: string, context: string, tools: ToolDef[], audioIn: AudioFormat, audioOut: AudioFormat, languages?: Languages }} LiveSetup  languages: for the
+ *   protocol's own language fields (the words it is told are in instructions)
  * @typedef {{ send(data: string | Uint8Array): void, on(fn: (data: string | Uint8Array) => void): void }} LiveSocket  on: set as it attaches
  * @typedef {{ ready: Promise<void>, audio(chunk: Uint8Array): void, activity(edge: 'start' | 'end', o?: { playedMs?: number }): void, text(t: string, o?: { interrupt?: boolean, playedMs?: number }): void,
  *   image(i: { mediaType: string, data: string }): void, answer(id: string, name: string, output: string, o?: { silent?: boolean }): void,
@@ -554,7 +554,7 @@ export function safeId(id) {
  *   note cuts Koe off, how much of its turn was heard (a protocol may cut its record of the turn there); cut: a tap stopped Koe's voice there,
  *   with nothing else said (K5)
  * @typedef {{ type: 'audio', data: Uint8Array } | { type: 'heard' | 'said', text: string, final?: boolean } | { type: 'tool', id: string, name: string, input: any }
- *   | { type: 'turn', end: 'complete' | 'interrupted' } | { type: 'usage', usage: Partial<Usage> } | { type: 'resume', handle: string }
+ *   | { type: 'turn', end: 'complete' | 'interrupted' } | { type: 'usage', usage: Partial<Usage> }
  *   | { type: 'goaway', ms: number } | { type: 'made' }} LiveEvent  audio: 16-bit PCM in audioOut; heard, said: transcripts in pieces; made: the turn being
  *   made is all made, its sound, words and tool calls all sent (Gemini's generationComplete), not yet played, but after a call annai answers without
  *   `silent` more of that turn comes; usage: a turn's

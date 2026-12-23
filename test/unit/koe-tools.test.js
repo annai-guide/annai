@@ -26,7 +26,7 @@ test("Koe's tools are exactly: speak, show, ask, wait, sleep, watch_set, watch_l
   for (const n of ['delete', 'search', 'web_search', 'task', 'tune_personality', 'tell_koe']) assert.ok(kokoro.includes(n) || n === 'web_search', n);
 });
 
-test("a live Koe has no watch_set: told the time once as its session opens, which a resume keeps, it passes a reminder to Kokoro; a chat Koe, told the time on every request, keeps it", async () => {
+test("a live Koe has no watch_set: told the time once as its session opens, it passes a reminder to Kokoro; a chat Koe, told the time on every request, keeps it", async () => {
   const k = await agentKit([[sleep]], { koe: { type: [sleep] } });
   k.agent.addLoopTools(WATCH);
   k.agent.send('Hi');

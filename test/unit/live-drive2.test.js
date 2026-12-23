@@ -184,16 +184,17 @@ test("item 13: in a session a note opened, her first answer is a lookup she spea
 });
 
 test('item 13: a session opened after a sleep is fresh: the sleep note is not in its context', async () => {
-  const k = await liveKit([{ tool: { name: 'sleep', args: {} }, handle: 'kept-after-sleep' }, { said: 'The fuel station is open until ten.', audio: tone(0.1) }]);
+  const k = await liveKit([{ tool: { name: 'sleep', args: {} } }, { said: 'The fuel station is open until ten.', audio: tone(0.1) }]);
   try {
     await k.agent.channel.send('kokoro', 'Go to sleep.', 'append', 'tool', undefined, undefined, '');
     await soon(async () => (await lives(k, 'closed')).length === 1, 3000);
     await idleAtOnce(k);
     await tell(k);
     await soon(async () => (await k.events(['out.speak'])).length === 1, 3000);
-    const setups = k.server.received().filter((/** @type {any} */ m) => m.setup);
-    assert.equal(setups.length, 2);
-    assert.equal(setups[1].setup.sessionResumption.handle, undefined, 'no handle after a sleep');
+    const all = k.server.received();
+    const starts = all.flatMap((/** @type {any} */ m, /** @type {number} */ i) => (m.setup ? [i] : []));
+    assert.equal(starts.length, 2);
+    assert.doesNotMatch(JSON.stringify(all.slice(starts[1])), /Go to sleep/); // neither in its setup nor sent into it
   } finally {
     await k.done();
   }
@@ -266,39 +267,6 @@ test('item 12: a reminder being said finishes first: a session that opens meanwh
     const spoken = await said;
     assert.equal(spoken.cut, null, 'said whole');
     await soon(async () => (await k.events(['out.speak'])).length === 1, 3000);
-  } finally {
-    await k.done();
-  }
-});
-
-// The Stop (the traveller's close, 'tap') drops the handle an earlier close kept, also when it lands while a session's start still waits for the reminder being said (the start's
-// first await, state still closed): the next tap opens a fresh session, as the spec says of a session the Stop closes.
-test('the Stop while a session waits for a reminder being said drops the handle an earlier close kept: the next tap opens a fresh session, not a resume', async () => {
-  const k = await liveKit([{ heard: 'Where should we eat?', said: 'Tacos.', audio: tone(0.1) }, { said: 'Yes?', audio: tone(0.1) }], { voice: { playMs: 5000 }, pace: 0 });
-  const setups = () => got(k, 'setup').map((/** @type {any} */ m) => (m.setup.sessionResumption?.handle ? 'resume' : 'fresh'));
-  try {
-    await k.voice.unlock();
-    k.agent.tap();
-    await until(() => k.agent.live.listening, 3000);
-    await say(k, 'where-eat');
-    await soon(async () => (await k.events(['out.speak'])).length === 1, 5000);
-    // The page goes out of view and back: a close that keeps the handle.
-    /** @type {any} */ (globalThis).document = { visibilityState: 'hidden' };
-    k.agent.hush('away');
-    delete (/** @type {any} */ (globalThis).document);
-    k.agent.shown();
-    await until(() => k.agent.live.state === 'closed' && !k.agent.live.opening, 3000);
-    k.voice.say('Your reminder, whole.').catch(() => {});
-    await until(() => k.voice.speaker.speaking, 2000);
-    tell(k); // a session opens for the note, and waits for the reminder being said
-    await until(() => k.agent.live.opening !== null, 2000);
-    assert.equal(k.agent.live.state, 'closed', 'still waiting for the reminder');
-    k.agent.stop();
-    await until(() => !k.agent.live.opening, 5000);
-    assert.equal(k.server.connections().length, 1, 'the stopped start made no connection');
-    assert.equal(k.agent.tap(), 'listening');
-    await until(() => k.agent.live.listening, 5000);
-    assert.deepEqual(setups(), ['fresh', 'fresh'], 'the tap after the Stop started a fresh session');
   } finally {
     await k.done();
   }

@@ -1589,7 +1589,7 @@ export class Agent {
 
   /**
    * A live session's tools (K5): this half's now, less speak and wait (plan decision 29; the drive-test design gave it back sleep), and
-   * watch_set: its now block is the one its session opened with, which a resume keeps, so a reminder goes to Kokoro (the user's pick, 2026-11-13).
+   * watch_set: its now block is the one its session opened with, so a reminder goes to Kokoro (the user's pick, 2026-11-13).
    */
   async liveTools() {
     // A live session's sleep closes it, the microphone with it, as a tap does (the drive-test follow-ups).

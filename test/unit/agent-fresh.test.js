@@ -105,7 +105,7 @@ test('Summarize now, once her cache has gone cold: the utility model writes it',
   assert.match(JSON.stringify(k.agent.transcript.messages[0]), /A cold summary\./);
 });
 
-test('Start fresh with both halves: each reads the conversation again from there, and a live session is closed with its handle forgotten', async () => {
+test('Start fresh with both halves: each reads the conversation again from there, and a live session is closed', async () => {
   const KOE = { rules: [{ match: 'the user wrote', reply: { toolCalls: [{ name: 'speak', input: { text: 'Koe says hello' } }, { name: 'sleep', input: {} }] } }] };
   const KOKORO = { rules: [{ match: 'the user wrote', reply: sleep }] };
   const k = await agentKit([KOKORO], { koe: { type: KOE } });

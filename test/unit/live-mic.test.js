@@ -156,7 +156,7 @@ test("a GoAway, then sound that never rests for longer than a turn and its wait,
     k.platform.mic.feed(cat(await clip('where-eat'), quiet(1)), RATE); // the question, straight after the sound: its pause ends the turn
     await soon(async () => (await k.events(['out.speak'])).length > before, 10_000);
     await until(() => got(k, 'setup').length === 2 && k.agent.live.state === 'open' && !k.agent.live.busy, 10_000);
-    assert.deepEqual(got(k, 'setup').map((/** @type {any} */ m) => m.setup.sessionResumption?.handle ?? 'fresh'), ['fresh', 'stand-in-1'], 'then moved, resumed');
+    assert.equal(got(k, 'setup').length, 2, 'then moved');
     const all = k.server.received();
     const moved = all.findLastIndex((/** @type {any} */ m) => m.setup);
     assert.deepEqual(all.slice(moved + 1).filter((/** @type {any} */ m) => m.clientContent || m.realtimeInput?.activityStart || m.realtimeInput?.activityEnd), [], 'nothing asked again on the new one');

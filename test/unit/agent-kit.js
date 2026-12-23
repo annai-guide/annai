@@ -202,8 +202,8 @@ export async function agentKit(scripts, { models = [], open = true, agent: agent
       return { text: hears.length > 1 ? hears.shift() : hears[0], cost: 0, ms: 1 };
     },
     /**
-     * A live session at the stand-in, as the service opens one: the provider's refusal at its close rests the model by the service's own rule
-     * (restOnRefusal); a model gone (an unknown or null id) is refused as the app's resolve() refuses it ('not-found'), which Koe's resume answers by letting go of the handle. @param {string} modelId @param {any} setup @param {{ scope?: string, wake?: string, output?: any }} [o]
+     * A live session at the stand-in, as the service opens one: the provider's refusal before it is ready rests the model by the service's own rule
+     * (restOnRefusal); a model gone (an unknown or null id) is refused as the app's resolve() refuses it ('not-found'). @param {string} modelId @param {any} setup @param {{ scope?: string, wake?: string, output?: any }} [o]
      */
     live: async (modelId, setup, o = {}) => {
       const cfg = await readConfig(ws);
@@ -217,7 +217,7 @@ export async function agentKit(scripts, { models = [], open = true, agent: agent
         setup: { audioIn: type.audio.in[0], audioOut: type.audio.out[0], ...setup }, trace: modelTrace(store, o.scope ?? SYS), wake: o.wake, output: o.output, registry: live?.registry,
         socket: (/** @type {string} */ url, /** @type {string[]} */ protocols) => { const w = new WebSocket(url, protocols); sockets.push(w); return w; },
       });
-      restOnRefusal(s, Boolean(setup.resume), () => bench.bench(modelId, COOLDOWN_MS));
+      restOnRefusal(s, () => bench.bench(modelId, COOLDOWN_MS));
       sessions.push(s);
       return s;
     },

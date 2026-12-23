@@ -6,7 +6,7 @@ import { until, rescript, slowEntry, settlesOnlyAfter, raw, watchShared, idleAtO
 import { tripTools } from '../../src/core/agent/trip-tools.js';
 import { updateAppSettings } from '../../src/core/settings.js';
 import { readConfig, saveRoles } from '../../src/core/llm/config.js';
-import { liveKit, lives, blocks, got, texts, soon, tone, say, sleep } from './koe-live-kit.js';
+import { liveKit, lives, blocks, got, texts, soon, tone, say, sleep, ARRIVING } from './koe-live-kit.js';
 import { quiet, cat } from './voice-kit.js';
 import { createTrip, ME } from '../../src/core/scopes.js';
 import { tapShiori } from '../../src/ui/plus.js';
@@ -475,22 +475,20 @@ test('a trigger opens a session, says it, then listens; its reminder is never sa
   }
 });
 
-test('GoAway: a new connection with the handle, and the conversation carries on there', async () => {
-  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2), handle: 'h-2', goAway: 10 }, { said: 'Yes, I remember.', audio: tone(0.2) }]);
+test('GoAway: a new connection, and the conversation carries on there', async () => {
+  const k = await liveKit([{ said: 'Hello there.', audio: tone(0.2), goAway: 10 }, { said: 'Yes, I remember.', audio: tone(0.2) }]);
   try {
     k.agent.send('Hi');
     await until(() => k.server.connections().length === 2);
-    await soon(async () => (await lives(k, 'resumed')).length === 1);
+    await soon(async () => (await lives(k, 'ready')).length === 2);
     k.agent.send('Do you remember?');
     await soon(async () => (await k.events(['out.speak'])).length === 2);
     await soon(async () => (await lives(k, 'closed')).length === 1); // the old socket's close handshake can end after the second reply
-    const setups = got(k, 'setup');
-    assert.equal(setups[1].setup.sessionResumption.handle, 'h-2');
     const order = k.server.received().map((/** @type {any} */ m) => (m.setup ? 'setup' : m.clientContent ? m.clientContent.turns[0].parts[0].text : Object.keys(m)[0]));
     assert.deepEqual(order, ['setup', '[typed] Hi', 'setup', '[typed] Do you remember?']);
     // 'closed' is left out, not placed: annai asks the old connection to close before it asks for the new one (live-goaway.test.js's first test and live-koe-review's
-    // item 10 pin that), but the trace writes 'closed' as the close handshake ends, which can land on either side of the new one's 'open' or 'resumed'.
-    assert.deepEqual((await lives(k)).map((/** @type {any} */ e) => e.data.state).filter((/** @type {string} */ x) => x !== 'closed'), ['open', 'ready', 'goaway', 'open', 'resumed']);
+    // item 10 pin that), but the trace writes 'closed' as the close handshake ends, which can land on either side of the new one's 'open' or 'ready'.
+    assert.deepEqual((await lives(k)).map((/** @type {any} */ e) => e.data.state).filter((/** @type {string} */ x) => x !== 'closed'), ['open', 'ready', 'goaway', 'open', 'ready']);
     assert.equal((await lives(k, 'closed'))[0].data.why, 'goaway');
     assert.deepEqual(await blocks(k), ['live-open'], 'one session as Kokoro sees it');
   } finally {
@@ -627,8 +625,8 @@ test("a trigger's reminder shown while the page was out of view is not shown a s
   }
 });
 
-test('Erase closes the session and forgets it before anything is wiped: what comes next starts afresh (security review)', async () => {
-  const k = await liveKit([{ said: 'Hi.', audio: tone(0.2), handle: 'h-9' }]);
+test('Erase closes the session at once, before anything is wiped (security review)', async () => {
+  const k = await liveKit([{ said: 'Hi.', audio: tone(0.2) }]);
   try {
     k.agent.send('Hello');
     await soon(async () => (await k.events(['out.speak'])).length === 1);
@@ -637,9 +635,6 @@ test('Erase closes the session and forgets it before anything is wiped: what com
     assert.equal(k.agent.live.state, 'closed');
     await soon(async () => (await lives(k, 'closed')).length === 1);
     assert.equal((await lives(k, 'closed'))[0].data.why, 'erase');
-    k.agent.send('Hello again');
-    await until(() => got(k, 'setup').length === 2);
-    assert.deepEqual(got(k, 'setup')[1].setup.sessionResumption, {}, 'no handle: nothing of the erased conversation resumes');
   } finally {
     await k.done();
   }
@@ -1019,12 +1014,12 @@ const answers = async (k) => (await k.events(['reminder'])).map((/** @type {any}
 const order = (k) => k.server.received().filter((/** @type {any} */ m) => m.setup || m.clientContent).map((/** @type {any} */ m) => (m.setup ? 'setup' : m.clientContent.turns[0].parts[0].text));
 const SHOWN = [["Shiori's answer", FOR_USER]];
 
-test('L1: the connection drops right after the cue: the resumed session hears the note again, and annai shows it once when Koe stays silent', async () => {
+test('L1: the connection drops right after the cue: the next session hears the note again, and annai shows it once when Koe stays silent', async () => {
   const k = await liveKit([
     { said: 'Let me check.', audio: tone(0.2) },
     {}, // silent on the note
-    { audio: tone(3), saidAfter: "It's open until ten." }, // the cue's answer, cut by the drop before a word of it
-    {}, {}, // the resumed session: silent on the note, then on the cue
+    { audio: tone(3), saidAfter: "It's open until ten.", ...ARRIVING }, // the cue's answer, cut by the drop before a word of it
+    {}, {}, // the next session: silent on the note, then on the cue
   ], { pace: 1 });
   try {
     await noted(k, 'Say: Nepenthe is open until 10 PM tonight.');
@@ -1035,8 +1030,8 @@ test('L1: the connection drops right after the cue: the resumed session hears th
     await soon(async () => (await answers(k)).length === 1, 5000);
     await settled(k);
     assert.deepEqual(await answers(k), SHOWN);
-    const resumed = order(k).slice(order(k).lastIndexOf('setup'));
-    assert.match(resumed[1], /^<from_kokoro/, 'the note went in again');
+    const next = order(k).slice(order(k).lastIndexOf('setup'));
+    assert.match(next[1], /^<from_kokoro/, 'the note went in again');
   } finally {
     await k.done();
   }
@@ -1044,7 +1039,7 @@ test('L1: the connection drops right after the cue: the resumed session hears th
 
 // The GoAway comes after the ask once more went in: the move waits for its answer, which comes on the connection it went into (live.js #idle), so nothing goes in twice.
 test('L1: a GoAway on the silent turn after the note: the ask once more is answered where it went in, the session moves after it, and annai shows the note once when Koe stays silent', async () => {
-  const k = await liveKit([{ said: 'Let me check.', audio: tone(0.2) }, { handle: 'h-2', goAway: 10 }, {}, {}]);
+  const k = await liveKit([{ said: 'Let me check.', audio: tone(0.2) }, { goAway: 10 }, {}, {}]);
   try {
     await noted(k, 'Say: Nepenthe is open until 10 PM tonight.');
     await until(() => k.server.connections().length === 2);
@@ -1055,7 +1050,6 @@ test('L1: a GoAway on the silent turn after the note: the ask once more is answe
     assert.equal(all.filter((x) => x.startsWith('<from_kokoro')).length, 1, 'the note went in once');
     assert.equal(all.filter((x) => CUE.test(x)).length, 1, 'the ask once more went in once');
     assert.equal(all.lastIndexOf('setup'), all.length - 1, 'both before the move');
-    assert.equal(got(k, 'setup')[1].setup.sessionResumption?.handle, 'h-2', 'the session moved, resumed');
   } finally {
     await k.done();
   }
@@ -1362,14 +1356,15 @@ test('after Start fresh, the next live session opens with none of the earlier li
     k.agent.send('Tell me about otters please');
     await soon(async () => (await k.events(['out.speak'])).length === 1);
     await idleAtOnce(k);
-    assert.match(setups(k).at(-1), /The conversation so far/);
+    assert.doesNotMatch(setups(k).at(-1), /The conversation so far/, 'the line that opened it goes in as itself, and nothing came before');
+    assert.match((await k.agent.live.c.setup()).context, /The conversation so far:\n\[typed\] "Tell me about otters please"/, 'the next would be told of it');
     assert.equal(await k.agent.startFresh(), 'done');
-    assert.equal(/otters/i.test((await k.agent.live.c.setup()).context), false, 'a session without a handle starts from the fresh start');
+    assert.equal(/otters/i.test((await k.agent.live.c.setup()).context), false, 'the next session starts from the fresh start');
     k.agent.send('Something new');
     await soon(async () => (await k.events(['out.speak'])).length === 2, 5000);
     assert.equal(setups(k).length, 2);
     assert.equal(/otters/i.test(setups(k).at(-1)), false, 'the fresh session holds none of the old lines');
-    assert.match(setups(k).at(-1), /Something new/);
+    assert.ok(texts(k).some((/** @type {string} */ t) => t.includes('Something new')), 'the new one goes in as itself');
   } finally {
     await k.done();
   }
