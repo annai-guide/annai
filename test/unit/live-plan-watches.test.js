@@ -967,9 +967,20 @@ test("a booked flight, train or ride with no plan item has its reminders from it
   // Only what carries them: a stay, a car, a dinner booked with no item has none, as before; nor a ride with no time.
   for (const kind of ['lodging', 'car', 'restaurant', 'event', 'other']) assert.deepEqual(bookedOnly({ kind }), [], kind);
   assert.deepEqual(bookedOnly({ start: undefined }), []);
-  // What comes after it waits for it to leave, not for its booking's end: a round trip's held back every reminder of the week.
+  // What comes after it waits for it to land; but a dinner before its booking's end says that the end is the way back's (a round trip's would hold back
+  // every reminder of the week), so it waits for it to leave. A stay's check-in, timed before the landing as she often does, says nothing of it.
   const dinner = { path: '/plan/dinner.json', item: { title: 'Dinner', fixed: true, start: { at: iso('20:00'), tz: LA }, place: { name: 'Cafe', ...BIXBY } } };
-  assert.equal(/** @type {any} */ (bookedOnly({}, [dinner]).find((w) => w.id === 'plan:dinner:leave')).when.after, at('14:05'));
+  const inn = { path: '/plan/inn.json', item: { title: 'Check in', kind: 'lodging', fixed: true, start: { at: iso('15:00'), tz: LA }, place: { name: 'Inn', ...MCWAY } } };
+  const after = (/** @type {any} */ o, /** @type {any[]} */ items) => /** @type {any} */ (bookedOnly(o, items).find((w) => w.id === 'plan:dinner:leave')).when.after;
+  assert.equal(after({}, [dinner]), at('14:05'));
+  assert.equal(after({ end: { at: iso('16:30'), tz: LA } }, [dinner, inn]), at('16:30'));
+  assert.equal(after({ end: { at: iso('16:30'), tz: LA } }, [dinner, { path: '/plan/idea.json', item: { title: 'Idea', fixed: false, start: { at: iso('15:30'), tz: LA } } }]), at('16:30'));
+  // Two flights pasted at once, both with no item: the second leaves 65 min after the first lands, so it is a connection, and they are carried there.
+  const leg = (/** @type {string} */ id, /** @type {string} */ from, /** @type {string} */ to) => /** @type {[string, any]} */ ([`/bookings/${id}.json`,
+    { id, kind: 'flight', status: 'unverified', source: '/files/f.pdf', unsure: [], title: id.toUpperCase(), start: { at: iso(from), tz: LA }, end: { at: iso(to), tz: LA } }]);
+  const pair = (/** @type {string} */ second) => planWatches([], new Map([leg('ua512', '08:10', '10:55'), leg('ua1204', second, '18:40')]), { fallbackTz: LA }).map((w) => w.id);
+  assert.deepEqual(pair('12:00'), ['plan:/bookings/ua512:leave', 'plan:/bookings/ua512:coming-up', 'plan:/bookings/ua1204:coming-up']);
+  assert.deepEqual(pair('13:00'), ['plan:/bookings/ua512:leave', 'plan:/bookings/ua512:coming-up', 'plan:/bookings/ua1204:leave', 'plan:/bookings/ua1204:coming-up']);
 });
 
 test("a booked ride is never reminded of twice: an item is its own by two of three, linking it, being that ride, leaving at its very moment; a bag drop, a shuttle or a meal beside it is not", () => {

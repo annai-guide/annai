@@ -109,14 +109,19 @@ export function planWatches(items, bookings, { fallbackTz }) {
     .filter((x) => Number.isFinite(x.at));
   const written = read(items);
   // A booked flight, train or ride with no item of its own (Claude wrote none for 4 of 5 pairs of flights pasted at once) has its reminders from its
-  // booking, as an item with no end would: a booking's end can be the way back's. Never twice: an item is its own by two of three, linking it, being
-  // that ride (isRide), leaving at its very moment. A booking of several legs has its first leg's.
-  const unwritten = [...bookings].filter(([path, b]) => {
+  // booking. Never twice: an item is its own by two of three, linking it, being that ride (isRide), leaving at its very moment. A booking of several
+  // legs has its first leg's.
+  const booked = read([...bookings].filter(([path, b]) => {
     const kind = kindOf(null, b);
     const at = instantAt(b.start?.at, zone(b));
     return CARRIERS.has(kind) && !written.some((x) => [bookingRef(x.item.booking) === path, isRide(x.item, b, kind), x.at === at].filter(Boolean).length > 1);
-  }).map(([path, b]) => ({ path, item: { title: b.title || b.id, fixed: true, start: b.start, place: b.place, booking: path } }));
-  const timed = [...written, ...read(unwritten)].sort((a, b) => a.at - b.at);
+  }).map(([path, b]) => ({ path, item: /** @type {any} */ ({ title: b.title || b.id, fixed: true, start: b.start, end: b.end, place: b.place, booking: path }) })));
+  const timed = [...written, ...booked].sort((a, b) => a.at - b.at);
+  // A booking's end is the way back's when something waits for them before it: then it holds nothing back (a stay's check-in is often timed before the landing).
+  for (const { item, at } of booked) {
+    const end = instantAt(item.end?.at, validZone(item.end?.tz) ? item.end.tz : zone(item));
+    if (timed.some((x) => x.at > at && x.at < end && x.item.fixed === true && kindOf(x.item, bookings.get(bookingRef(x.item.booking) ?? '')) !== 'lodging')) delete item.end;
+  }
   /** @type {Watch[]} */
   const out = [];
   /** @type {Place | null} */
