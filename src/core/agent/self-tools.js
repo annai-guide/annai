@@ -191,10 +191,11 @@ async function recall(agent, i, half = 'kokoro') {
       else if (e.type === 'heard') /* en */ out.push(`#${e.seq} ${t.dismissed ? (t.source === 'live' ? asideLabel(t, half).slice(1, -1) : 'someone said, not to Shiori') : 'user said'}: ${words.get(t.id) ?? t.text ?? '[audio]'}`);
       else if (e.type === 'out.speak') /* en */ out.push(`#${e.seq} Shiori said: ${t.text ?? ''}`);
       else if (e.type === 'out.show') {
-        // What they saw on it, its place too, in plain words: a field's name would be found on every card ("name"), and coordinates by a number ("36").
-        const { title, text, place } = t.card ?? {};
-        // A card with none of these (a booking or a photo alone) is written as what it holds, whole.
-        /* en */ out.push(`#${e.seq} Shiori showed: ${[title, text, place?.name, place?.address].filter(Boolean).join(' — ') || cardText(t.card, MAX_TEXT)}`);
+        // What was on it, its place and its buttons too, in plain words: a field's name would be found on every card ("name"), and coordinates by a number ("36").
+        const { title, text, place, links, choice, booking, image } = t.card ?? {};
+        const each = (/** @type {any} */ x) => (Array.isArray(x) ? x : []); // a card stored before 2026-10-21 was not checked
+        const on = [title, text, place?.name, place?.address, ...each(links).flatMap((l) => [l?.label, l?.url]), ...each(choice), booking, image];
+        /* en */ out.push(`#${e.seq} Shiori showed: ${on.filter(Boolean).join(' — ') || cardText(t.card, MAX_TEXT)}`); // with none of these, a plugin's card: what it holds
       }
       else if (e.type === 'out.ask') /* en */ out.push(`#${e.seq} Shiori asked: ${t.question} (${(Array.isArray(t.options) ? t.options : []).join(' / ')})`);
       else if (e.type === 'tool.call' && !QUIET.includes(t.name)) out.push(`#${e.seq} ${t.name} ${inputText(t)}`);

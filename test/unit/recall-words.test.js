@@ -394,7 +394,7 @@ test('only the best twenty places come with the turns beside them: the best by s
   assert.deepEqual(all.map((p) => /Are we there yet/.test(p)), all.map((_, n) => n < 20));
 });
 
-// A card's place and booking are what the traveller saw on it, though its title and text say neither (34 of 60 cards in kept test talks have a place).
+// A card's place, buttons and booking were on it, though its title and text say none of them (of 165 cards in kept test talks 111 have a place, 41 buttons).
 const PARKING = 'card: {"title":"Tonight","text":"Closest public parking.","place":{"name":"Cannery Row Garage","address":"601 Foam St, Monterey, CA 93940","lat":36.6149,"lng":-121.8995}}';
 
 test("a card's place is found by its name and its address, which stand in no title or text, and is shown with them", async () => {
@@ -403,7 +403,7 @@ test("a card's place is found by its name and its address, which stand in no tit
   assert.match(await recall('wharf'), /Shiori showed: Old Fisherman's Wharf$/m);
 });
 
-test("a card's line holds no word or number of ours: no field's name is found on it, no number in its coordinates", async () => {
+test("the line of a card of annai's own holds no word or number of ours: no field's name is found on it, no number in its coordinates", async () => {
   const { recall } = await talk([['user: Where do we park?', PARKING], ...chatter(3)]);
   for (const q of ['name', 'address', 'place', '36', '121', '8995']) assert.match(await recall(q), /^Nothing found/, q);
 });
@@ -414,9 +414,26 @@ test("a card's place in Japanese or Chinese is found by its name and its address
   for (const q of ['断桥', '北山路']) assert.match(await recall(q), /Shiori showed: 午后 — 西湖断桥 — 杭州市西湖区北山路$/m, q);
 });
 
-test('a card with only a booking is not an empty line: it is written as what it holds, and found by it', async () => {
-  const { recall } = await talk([['user: Add the whales.', 'card: {"booking":"/trip/bookings/whale-tour.json"}'], ...chatter(3)]);
-  assert.match(await recall('whale'), /Shiori showed: \{"booking":"\/trip\/bookings\/whale-tour\.json"\}/);
+test('a card with only a booking is not an empty line: it is written as its path, and found by it', async () => {
+  const { recall } = await talk([['user: Add it.', 'card: {"booking":"/trip/bookings/whale-tour.json"}'], ...chatter(3)]);
+  assert.match(await recall('whale'), /Shiori showed: \/trip\/bookings\/whale-tour\.json$/m);
+});
+
+test("a card's buttons are found by their words, which stand in no title or text, and are shown with them: a link with its address, the choices", async () => {
+  const { recall } = await talk([['user: How do we get in?', 'card: {"title":"Monterey Bay Aquarium","links":[{"label":"Buy tickets","url":"https://example.org/tickets"}]}'], ...chatter(3),
+    ['user: Lunch?', 'card: {"title":"Near the pier","text":"Which one?","choice":["Sardine Factory","Old House"]}']]);
+  assert.match(await recall('tickets'), /Shiori showed: Monterey Bay Aquarium — Buy tickets — https:\/\/example\.org\/tickets\n/);
+  assert.match(await recall('sardine'), /Shiori showed: Near the pier — Which one\? — Sardine Factory — Old House$/m);
+});
+
+test('a card stored with no list where its buttons go, or an empty one in it, is written with what it has', async () => {
+  const { recall } = await talk([['user: And tonight?', 'card: {"title":"The lighthouse","links":{"label":"Hours"},"choice":null}', 'card: {"title":"The lighthouse at dusk","links":[null]}'], ...chatter(3)]);
+  assert.match(await recall('lighthouse'), /Shiori showed: The lighthouse\n.*Shiori showed: The lighthouse at dusk\n/);
+});
+
+test("a plugin's card with no words of these is written as what it holds, whole", async () => {
+  const { recall } = await talk([['user: The weather?', `card: ${JSON.stringify({ type: 'weather', days: ['sunny '.repeat(80), 'thunder'] })}`], ...chatter(3)]);
+  assert.match(await recall('thunder'), /Shiori showed: \{"type":"weather".*"thunder"\]\}/);
 });
 
 test('a long card is written whole: what stands past the length another reader cuts it at is found', async () => {
@@ -424,8 +441,8 @@ test('a long card is written whole: what stands past the length another reader c
   assert.match(await recall('gate code'), /The gate code is 4471\./);
 });
 
-test('a card of links alone is written whole too: a second button past that length is found', async () => {
+test('a card of links alone is written whole too: a second button far along is found', async () => {
   const links = [{ label: 'Menu', url: `https://example.org/${'a'.repeat(300)}` }, { label: 'Tasting hours', url: 'https://example.org/h' }];
   const { recall } = await talk([['user: Send me those.', `card: ${JSON.stringify({ links })}`], ...chatter(3)]);
-  assert.match(await recall('tasting hours'), /"label":"Tasting hours"/);
+  assert.match(await recall('tasting hours'), / — Tasting hours — https:\/\/example\.org\/h\n/);
 });
