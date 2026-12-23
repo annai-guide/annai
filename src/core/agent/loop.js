@@ -3790,7 +3790,8 @@ export class Agent {
           if (aloud) this.#saying = call.id; // as speak's
           this.#askRun = call.id; // her question is out from here, said or shown (asking), not only while a pending waits for it: Undo ends it while it is being said too
           try {
-            await this.#log({ type: 'out.ask', actor: 'shiori', data: { id: call.id, wake: call.wake, question: ok.question, options: ok.options } });
+            // liveAt: a live one, whose result comes at once (talk.js endsQuestion).
+            await this.#log({ type: 'out.ask', actor: 'shiori', data: { id: call.id, wake: call.wake, question: ok.question, options: ok.options, ...(call.live ? { liveAt: Date.now() } : {}) } });
             if (call.live) return 'Shown; their tap comes as their next turn.';
             if (aloud && call.signal.aborted) return { content: STOPPED, isError: true };
             this.#asked = true; // what comes back is hers to read: a sleep in this reply doesn't end the turn before she has

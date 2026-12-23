@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { readFile, writeFile } from 'node:fs/promises';
 import { openApp, waitForServiceWorker, addProvider, pickProvider, savedBy, leaveSaved, startModelServer, anthropicToolReply, fakeMicrophone, filterTrace, happeningTrip, userLines, startTrip, atConversation, openTalk } from './helpers.js';
 import { startRealtimeServer } from '../fakes/realtime-server.js';
 
@@ -376,6 +377,125 @@ test("a tap in a pause of her sound, the provider still making the rest of Kokor
     await expect(shown).toContainText('Nepenthe is open until ten tonight.', { timeout: 15_000 });
     await expect(shown).toContainText("Kokoro's words · shown");
     await expect(page.locator('.convo .shiori.said').nth(1)).toContainText('✂');
+  } finally {
+    await s.stop();
+    await kokoro.stop();
+  }
+});
+
+// A question Koe asks in a live session (loop.js ask: its result comes at once, "their tap comes as their next turn"): the buttons live, and a tap is the traveller's answer.
+const RAMEN = { name: 'ask', args: { question: 'Ramen or sushi?', options: ['Ramen', 'Sushi'] } };
+/** The question's two buttons, in the conversation. @param {import('@playwright/test').Page} page */
+const buttons = (page) => page.locator('.convo .shiori .acts button');
+/** What annai sent the session as text turns. @param {Awaited<ReturnType<typeof startRealtimeServer>>} s */
+const texts = (s) => s.received().filter((/** @type {any} */ m) => m.clientContent).map((/** @type {any} */ m) => m.clientContent.turns[0].parts[0].text);
+
+test('a question Koe asks in a live session can be tapped after its result: the tap reaches the session as "[the user chose]", once, and the buttons end then, after a reload too', async ({ page }) => {
+  const s = await startRealtimeServer({
+    flavour: 'gemini', key: KEY,
+    turns: [
+      { heard: 'Where should we eat?', said: 'Ramen or sushi?', audio: voice(0.4), tool: RAMEN, usage },
+      { said: 'Ramen it is.', audio: voice(0.4), usage },
+    ],
+  });
+  const kokoro = await startModelServer({ '/kokoro/v1/messages': sse([sleep]) });
+  try {
+    await fakeMicrophone(page, [clipPath('where-eat')]);
+    await liveSetUp(page, kokoro.origin, s.origin);
+    await page.goto('/#/talk');
+    await atConversation(page);
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
+    // Her result is in (the session got it): the buttons still live.
+    await expect.poll(() => s.received().filter((/** @type {any} */ m) => m.toolResponse).length, { timeout: 30_000 }).toBe(1);
+    await expect(buttons(page)).toHaveText(['Ramen', 'Sushi']);
+    await expect(page.locator('.convo .shiori.said')).toContainText('Ramen or sushi?');
+    await expect(buttons(page).first()).toBeEnabled();
+    await expect(buttons(page).last()).toBeEnabled();
+    // Two taps in one go: the first ends the buttons at once, before its line is in the log, so the second sends nothing.
+    const ended = await buttons(page).evaluateAll((/** @type {HTMLButtonElement[]} */ [first, last]) => {
+      first.click();
+      const now = [first.disabled, last.disabled];
+      last.click();
+      return now;
+    });
+    expect(ended).toEqual([true, true]);
+    await expect.poll(() => texts(s)).toEqual(['[the user chose] "Ramen"']);
+    await expect(page.locator('.convo .you.line-tapped p')).toHaveText(['Ramen']);
+    await expect(page.locator('.convo .shiori.said').nth(1)).toContainText('Ramen it is.', { timeout: 20_000 });
+    // Read again: over, as their tap is in the log.
+    await page.reload();
+    await atConversation(page);
+    await expect(buttons(page).first()).toBeDisabled();
+    await expect(buttons(page).last()).toBeDisabled();
+  } finally {
+    await s.stop();
+    await kokoro.stop();
+  }
+});
+
+/** One WAV of the clips' speech (16 kHz, mono, 16-bit), seconds of quiet between: the fake microphone plays one clip a session. @param {string} out @param {string[]} names @param {number} quiet */
+async function joined(out, names, quiet) {
+  const data = await Promise.all(names.map(async (n) => {
+    const b = await readFile(clipPath(n));
+    const at = b.indexOf('data', 12, 'latin1');
+    return b.subarray(at + 8, at + 8 + b.readUInt32LE(at + 4));
+  }));
+  const gap = Buffer.alloc(Math.round(16_000 * quiet) * 2);
+  const pcm = Buffer.concat(data.flatMap((d, i) => (i ? [gap, d] : [d])));
+  const head = Buffer.alloc(44);
+  head.write('RIFF', 0); head.writeUInt32LE(36 + pcm.length, 4); head.write('WAVEfmt ', 8);
+  head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22); head.writeUInt32LE(16_000, 24); head.writeUInt32LE(32_000, 28); head.writeUInt16LE(2, 32); head.writeUInt16LE(16, 34);
+  head.write('data', 36); head.writeUInt32LE(pcm.length, 40);
+  await writeFile(out, Buffer.concat([head, pcm]));
+}
+
+test("their spoken answer ends a live question: the buttons can't be tapped after", async ({ page }, info) => {
+  const s = await startRealtimeServer({
+    flavour: 'gemini', key: KEY,
+    turns: [{ heard: 'Where should we eat?', said: 'Ramen or sushi?', audio: voice(0.4), tool: RAMEN, usage }, { heard: 'Ramen, please.', said: 'Ramen it is.', audio: voice(0.4), usage }],
+  });
+  const kokoro = await startModelServer({ '/kokoro/v1/messages': sse([sleep]) });
+  try {
+    const two = info.outputPath('asked-then-answered.wav');
+    await joined(two, ['where-eat', 'thanks'], 8); // 8 s: her question's 0.4 s of voice and the buttons come well inside it
+    await fakeMicrophone(page, [two]);
+    await liveSetUp(page, kokoro.origin, s.origin);
+    await page.goto('/#/talk');
+    await atConversation(page);
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
+    await expect(buttons(page).first()).toBeEnabled({ timeout: 30_000 });
+    await expect(page.locator('.convo .you.heard p')).toHaveText(['Where should we eat?', 'Ramen, please.'], { timeout: 30_000 });
+    await expect(buttons(page).first()).toBeDisabled();
+    await expect(buttons(page).last()).toBeDisabled();
+    expect(texts(s), 'no tap was sent').toEqual([]);
+  } finally {
+    await s.stop();
+    await kokoro.stop();
+  }
+});
+
+test("a live question's words heard late (written after it) don't end it; a tap still answers it, read again too", async ({ page }) => {
+  const s = await startRealtimeServer({
+    flavour: 'gemini', key: KEY,
+    turns: [{ heardAfter: 'Where should we eat?', said: 'Ramen or sushi?', audio: voice(0.4), tool: RAMEN, usage }, { said: 'Ramen it is.', audio: voice(0.4), usage }],
+  });
+  const kokoro = await startModelServer({ '/kokoro/v1/messages': sse([sleep]) });
+  try {
+    await fakeMicrophone(page, [clipPath('where-eat')]);
+    await liveSetUp(page, kokoro.origin, s.origin);
+    await page.goto('/#/talk');
+    await atConversation(page);
+    await page.getByRole('button', { name: 'Shiori', exact: true }).click();
+    await expect(page.locator('.convo .you.heard p')).toHaveText(['Where should we eat?'], { timeout: 30_000 });
+    await expect(buttons(page).first()).toBeEnabled();
+    // Read again with no line of theirs after it: still open.
+    await page.reload();
+    await atConversation(page);
+    await expect(page.locator('.convo .you.heard p')).toHaveText(['Where should we eat?']);
+    await expect(buttons(page).first()).toBeEnabled();
+    await buttons(page).first().click();
+    await expect(buttons(page).first()).toBeDisabled();
+    await expect.poll(() => texts(s), { timeout: 30_000 }).toEqual(['[the user chose] "Ramen"']);
   } finally {
     await s.stop();
     await kokoro.stop();

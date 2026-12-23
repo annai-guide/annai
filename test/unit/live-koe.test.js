@@ -7,6 +7,7 @@ import { modelTrace } from '../../src/core/llm/trace.js';
 import { liveKit, got, texts, soon, tone, say, sleep, lives } from './koe-live-kit.js';
 import { quiet, cat, clip, room, hum } from './voice-kit.js';
 import { cleanSaid, realWord, HOLD_MS } from '../../src/core/koe/live.js';
+import { endsQuestion } from '../../src/ui/screens/talk.js';
 
 /** A half's transcript as text. @param {any} half */
 const read = (half) => half.transcript.messages.flatMap((/** @type {any} */ m) => m.parts.map((/** @type {any} */ p) => (p.type === 'text' ? p.text : p.type === 'speech' ? `speech:${p.text ?? p.id}` : '')));
@@ -792,6 +793,33 @@ test('ask shows its buttons and is answered at once; the tap comes as the next t
     const chosen = (await k.events(['msg.user'])).at(-1);
     assert.deepEqual([chosen.data.chose, chosen.data.split], [true, true]);
     assert.ok(read(k.agent.kokoro).includes('[the user chose] "Ramen"'));
+  } finally {
+    await k.done();
+  }
+});
+
+test('a live question is marked as put then, and each heard line as begun then: their spoken answer ends it, what they said to get it does not (talk.js endsQuestion)', async () => {
+  const k = await liveKit([
+    { heard: 'Where should we eat?', said: 'Tacos or ramen?', audio: tone(0.2), tool: { name: 'ask', args: { question: 'Tacos or ramen?', options: ['Tacos', 'Ramen'] } } },
+    { heard: 'Ramen, please.', said: 'Ramen it is.', audio: tone(0.2) },
+  ]);
+  try {
+    k.agent.tap();
+    await until(() => k.agent.live.listening);
+    const before = Date.now();
+    await say(k, 'where-eat');
+    await soon(async () => (await k.events(['out.ask'])).length === 1);
+    await idleAtOnce(k);
+    const [ask] = await k.events(['out.ask']);
+    assert.ok(ask.data.liveAt >= before && ask.data.liveAt <= Date.now(), 'put by this device\'s clock');
+    await until(() => k.agent.live.listening);
+    await say(k, 'thanks');
+    await soon(async () => (await k.events(['heard'])).length === 2);
+    const [asking, answering] = await k.events(['heard']);
+    assert.ok(asking.data.at >= before && asking.data.at < ask.data.liveAt, 'begun before the question was put');
+    assert.ok(answering.data.at > ask.data.liveAt, 'begun after it');
+    assert.equal(endsQuestion(ask.data, asking), false);
+    assert.equal(endsQuestion(ask.data, answering), true);
   } finally {
     await k.done();
   }

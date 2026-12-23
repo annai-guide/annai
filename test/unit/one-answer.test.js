@@ -9,6 +9,7 @@ import { hum, quiet, cat, clip } from './voice-kit.js';
 import { KOE_CORE, KOE_LIVE } from '../../src/core/koe/instructions.js';
 import { channelTool } from '../../src/core/agent/halves.js';
 import { GATHER } from '../../src/core/agent/loop.js';
+import { endsQuestion } from '../../src/ui/screens/talk.js';
 
 const RATE = 16_000;
 const FOR_USER = 'The fuel station ahead is open until ten tonight.';
@@ -428,6 +429,8 @@ for (const kind of /** @type {const} */ (['speak', 'show', 'ask'])) {
         await idleAtOnce(k, 3000 + 2000); // the cut turn still ends at its 3 s (the note's tone(3)), as Gemini's do, on the real clock (1494 ms after the 1.5 s, measured)
         assert.deepEqual(await showing(k, kind), SHOWING[kind], 'shown once');
         if (kind !== 'speak') assert.deepEqual(await shown(k), [], 'as itself, not as words');
+        // No call waits for it, so no result comes: the screen ends its buttons at their next words (talk.js endsQuestion).
+        if (kind === 'ask') assert.equal(endsQuestion((await k.events(['out.ask']))[0].data, { type: 'msg.user', data: {} }), true);
         assert.deepEqual(k.said, [], "annai's own voice says nothing");
         assert.deepEqual(asks(k), []);
       } finally {

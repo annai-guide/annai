@@ -70,6 +70,18 @@ export function announced(type, kind, words, choices = [], card = {}) {
   return [before, pick ? asSentence(said) : said, `${after}${pick}`];
 }
 
+/**
+ * Whether an event ends a question: one waited for, at its result; a live one (liveAt) or one annai passed on (no wake), at their next words (heard:
+ * begun after it), a newer question or Start fresh. @param {any} q out.ask's data @param {{ type: string, data?: any }} e
+ */
+export function endsQuestion(q, e) {
+  const d = e.data ?? {};
+  if (!q.liveAt && q.wake) return e.type === 'tool.result' && d.id === q.id;
+  if (e.type === 'msg.user' || e.type === 'out.ask') return true;
+  if (e.type === 'heard') return !d.dismissed && !(d.at < q.liveAt);
+  return e.type === 'compaction' && d.mode === 'fresh';
+}
+
 /** The words in a node, each piece of text apart, but those inside what a selector names. @param {HTMLElement} root @param {string} skip */
 const textOf = (root, skip) => {
   /** @type {string[]} */
@@ -353,8 +365,8 @@ export async function renderTalk(ctx, route) {
     const c = await costs(ctx.store, scope);
     cost.textContent = dated ? t`This trip so far: ${formatCost(c.total)}` : t`This conversation so far: ${formatCost(c.total)}`;
   };
-  /** @type {Map<string, HTMLElement>} asks still open, by call id */
-  const asks = new Map();
+  /** Questions still open. @type {Set<{ d: any, node: HTMLElement }>} */
+  const asks = new Set();
   /** The newest error note with a Try again: it goes when anything newer joins the conversation. @type {{ li: HTMLElement, again: HTMLElement } | null} */
   let retry = null;
   /** Words heard, with the language they are in. @param {HTMLElement} span @param {string} text */
@@ -444,6 +456,11 @@ export async function renderTalk(ctx, route) {
   };
   /** @param {any} e @param {any} d @param {string[]} before */
   const itemOf = async (e, d, before) => {
+    for (const q of asks) {
+      if (!endsQuestion(q.d, e)) continue;
+      for (const b of q.node.querySelectorAll('button')) b.disabled = true;
+      asks.delete(q);
+    }
     const texts = { ...d, ...(await storedTexts(ctx.store, e)) };
     if (e.type === 'msg.user') {
       // Photos sent alone: the log's placeholder is the model's, the bubble's in the screens' words. Files handed over alone: no words.
@@ -509,23 +526,19 @@ export async function renderTalk(ctx, route) {
     }
     if (e.type === 'grounded') return groundedCard(d, texts, mine); // Google's words: by their script alone, not the language she answers in
     if (e.type === 'out.ask') {
-      // annai's own card ends at the first tap: a second, before its result arrives, would be sent as a line of theirs. Her options follow her question.
+      // Her options follow her question.
       const asked = d.own ? [] : [...before, ...spokenSentences(String(d.question ?? ''))];
       const buttons = (Array.isArray(d.options) && !readOnly ? d.options : []).slice(0, 6).map((/** @type {string} */ o) => h('button', { ...hers(String(o), { before: asked }), class: 'btn', type: 'button', onclick: () => {
-        if (d.own) for (const b of buttons) b.disabled = true;
+        // A second tap would be another line.
+        for (const b of buttons) b.disabled = true;
         agent.answer(d.tap ?? d.id, o);
       } }, String(o)));
       const line = /** @type {import('../line-kind.js').Line} */ (lineKind({ type: e.type, data: d }, { names }));
       // annai's own (Agent.confirm): the label says who asks; under its buttons, while they wait, that a tap answers it (the user's pick, 2026-11-13).
       const node = h('li', { class: lineClass(line, 'shiori') }, h('span', { class: 'who', text: d.own ? /* en */ 'annai' : t`Shiori` }), h('p', { ...hers(String(d.question ?? ''), { before }), text: String(d.question ?? '') }), h('div', { class: 'acts' }, ...buttons), d.own && !readOnly ? h('span', { class: 'sub tap-hint', text: t`Tap to answer` }) : null, lineLabel(line));
-      asks.set(d.id, node);
+      asks.add({ d, node });
       offered.set(d.id, (Array.isArray(d.options) ? d.options : []).map(String));
       return node;
-    }
-    if (e.type === 'tool.result' && asks.has(d.id)) {
-      for (const b of asks.get(d.id)?.querySelectorAll('button') ?? []) /** @type {HTMLButtonElement} */ (b).disabled = true;
-      asks.delete(d.id);
-      return null;
     }
     if (e.type === 'reminder') {
       const line = /** @type {import('../line-kind.js').Line} */ (lineKind({ type: e.type, data: d }, { names }));
