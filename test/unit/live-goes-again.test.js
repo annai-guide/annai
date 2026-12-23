@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce } from './agent-kit.js';
 import { liveKit, soon, tone, say, got, ARRIVING } from './koe-live-kit.js';
-import { wait, textsIn, words, lines as talk, FOR_USER, NOTE, join, zeros } from './live-flight-kit.js';
+import { wait, textsIn, words, lines as talk, silences, FOR_USER, NOTE, join, zeros } from './live-flight-kit.js';
 import { clip, quiet, cat } from './voice-kit.js';
 
 const asleep = { toolCalls: [{ name: 'sleep', input: {} }] };
@@ -560,6 +560,24 @@ test('a line typed while she talks, then a tap to hush her, and the link drops b
   assert.deepEqual(perConnection(k)[1], ['[typed] And the bay?']);
 }));
 
+test('the same, and no answer comes within the silent limit before the link drops: it goes in again', () => live([
+  { said: ANSWER, audio: tone(5), endAt: 200 },
+  NEVER,
+  { said: 'Ten minutes on.', audio: tone(0.3) },
+], async (k) => {
+  await k.agent.send(ASK);
+  await until(() => k.agent.live.view.name === 'speaking', 10_000);
+  await wait(1200);
+  await k.agent.send('And the bay?');
+  await soon(async () => textsIn(k).length === 2, 5000);
+  k.agent.tap();
+  await soon(async () => (await silences(k)).length === 1, 10_000); // nothing is asked: she was stopped
+  drop(k);
+  await soon(async () => (await words(k)).includes('Ten minutes on.'), 10_000);
+  await idleAtOnce(k);
+  assert.deepEqual(perConnection(k)[1], ['[typed] And the bay?']);
+}, { agent: { secondMs: 125 } })); // her answer's limit: 1 s
+
 test('voice goes off as she is about to speak, and the link drops: nothing of it is left for the next session', () => live([
   { said: ANSWER, audio: tone(5), saidAt: 4000 },
   { said: 'Ten minutes on.', audio: tone(0.3) },
@@ -1091,8 +1109,8 @@ for (const [what, over, first] of /** @type {[string, (k: any) => unknown, strin
   }));
 }
 
-// OpenAI Realtime cuts its record of her turn where it was heard only when told: a new line that waits tells it as one that goes in at once does.
-test("a line waits behind an urgent note, and they type another over her saying it: the provider is told where her voice stopped", () => live([
+// A line that has to wait cuts nothing: cut, her note went silent for the rest of its sound with nothing going in (the provider holds its turn until that sound would have ended).
+test("a line waits behind an urgent note, and they type another over her saying it: she says the note whole, and both lines go in after it, in order", () => live([
   NEVER,
   { said: 'Said first.', audio: tone(3) },
   { said: 'Ten minutes on.', audio: tone(0.3) },
@@ -1109,8 +1127,11 @@ test("a line waits behind an urgent note, and they type another over her saying 
   const cuts = [];
   k.sessions.at(-1).cut = (/** @type {number} */ ms) => { cuts.push(ms); };
   await k.agent.send('And the bay?');
-  await wait(500);
-  assert.equal(cuts.length, 1);
+  await soon(async () => (await words(k)).includes(ANSWER), 10_000);
+  await idleAtOnce(k);
+  assert.deepEqual(cuts, []);
+  assert.deepEqual((await talk(k)).map((l) => [l.text, l.cut]), [['Said first.', false], ['Ten minutes on.', false], [ANSWER, false]]);
+  assert.deepEqual(named(k, 1), ['note', `[typed] ${ASK}`, '[typed] And the bay?']);
 }));
 
 test('they tap for the recap, and type a line while she looks things up for it, and the link drops: the line goes in again, then the recap', () => live([

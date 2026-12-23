@@ -12,6 +12,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { until, idleAtOnce, inTime, micOpens, assertStopOpenedNoMic, assertDockNotListening } from './agent-kit.js';
 import { liveKit, tone, texts, soon, got, say } from './koe-live-kit.js';
+import { silences } from './live-flight-kit.js';
 
 /** Lets the promise chains a close started run to their end, so a no-microphone check reads a settled state (a chain of setImmediate turns, longer than the chains are). */
 const flush = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => setImmediate(r)); };
@@ -933,8 +934,29 @@ test('a line typed while she talks, then a tap to hush her, then the page out of
   }
 });
 
+// The silent limit ends the wait and the session is at rest: after a tap the line they typed is unanswered still, and is not let go with the rest.
+test('the same, and no answer comes within the silent limit before the page goes out of view: the card', async () => {
+  const k = await kit([{ said: ANSWER, audio: tone(5), endAt: 200 }, LATE], { pace: 1 });
+  try {
+    k.platform.streamSpeed = 1;
+    await k.voice.unlock();
+    k.agent.send(LINE);
+    await until(() => k.agent.live.view.name === 'speaking', 8000);
+    await wait(SETTLE_MS);
+    k.agent.send(LINE2);
+    await soon(async () => sent(k, LINE2) === 1, 8000);
+    k.agent.tap();
+    await soon(async () => (await silences(k)).length === 1, 8000);
+    hidden(k, true);
+    await until(() => k.agent.live.state === 'closed', 5000);
+    assert.deepEqual(cards(k), CARD);
+  } finally {
+    await end(k);
+  }
+});
+
 test('"Let me check.", the lookup back, then a tap, then the page out of view before her answer: the card', async () => {
-  const k = await kit([SAID_FIRST, LATE], { pace: 1 });
+  const k = await kit([SAID_FIRST, LATE], { pace: 1, agent: { secondMs: 1000 } }); // her answer's limit is 8 s, not the test clock's 1 s: a loaded host can't run it out before the page is hidden
   const c = calls(k);
   try {
     k.platform.streamSpeed = 1;
@@ -953,7 +975,7 @@ test('"Let me check.", the lookup back, then a tap, then the page out of view be
 
 // No provider promises her words come before the call they stand beside: written after it, "Let me check." answered the line, and the lock gave no card.
 test('"Let me check." written after her look-up is done, the page out of view before her answer: the card', async () => {
-  const k = await kit([{ ...SAID_FIRST, andThen: false, audio: tone(1), saidAt: 300 }, LATE], { pace: 1 });
+  const k = await kit([{ ...SAID_FIRST, andThen: false, audio: tone(1), saidAt: 300 }, LATE], { pace: 1, agent: { secondMs: 1000 } });
   const c = calls(k);
   try {
     k.platform.streamSpeed = 1;

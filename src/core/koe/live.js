@@ -1099,15 +1099,13 @@ export class LiveKoe {
       const photos = (takes ? images : []).flatMap((im) => (im.type === 'image' && im.data ? [{ mediaType: im.mediaType, data: im.data }] : []));
       const line = { text: koeLine(e.data, String(text ?? '').trim(), { unseen: !takes }), theirs: true, id: e.seq, images: photos };
       this.#moveOn();
-      // It cuts in on the note in flight as their spoken start does (#cutIn), and goes in at once, but for one of theirs that waits: theirs go in in the order they came. With the connection gone, it cuts what she
-      // still says of what had arrived (#closed), as Gemini cuts her for it with one up, and waits for the next (#idle).
-      const cut = this.#owed.sent.length || !this.#s ? this.#cutIn() : {};
+      // It goes in at once, cutting in on the note in flight as their spoken start does (#cutIn), but where one of theirs waits: theirs go in in the order they came, and a line that has to wait cuts nothing. With the
+      // connection gone it cuts what she still says of what had arrived (#closed), as Gemini cuts her for it with one up, and waits for the next (#idle).
       const behind = this.#notes.some((n) => n.theirs && !this.#has(n));
+      const cut = !this.#s || (this.#owed.sent.length && !behind) ? this.#cutIn() : {};
       this.#notes.push(line);
       this.#typed = true;
       if (this.#s && !behind) this.#line(line, 'playedMs' in cut ? cut : undefined);
-      else if ('playedMs' in cut) this.#s?.cut?.(cut.playedMs);
-      if (behind) this.#idle();
       return true;
     } finally {
       this.#coming.delete(e);
@@ -1130,8 +1128,8 @@ export class LiveKoe {
   /** They go on (a line, their next words), or annai's own words cut in on her (an urgent note or watch, a piece it says itself): what she had begun on is let go, and stays cut. What she hasn't begun on stays, to be answered. */
   #moveOn() { this.#notes = this.#notes.filter((n) => !n.answered); }
 
-  /** All the session has is over (at rest). */
-  #settled() { this.#notes = this.#notes.filter((n) => !this.#has(n) && !n.answered); }
+  /** All the session has is over (at rest), but a line of theirs she has not begun on after a tap: it was her talk they stopped, not their question. */
+  #settled() { this.#notes = this.#notes.filter((n) => !n.answered && (!this.#has(n) || (this.#stopped && n.theirs))); }
 
   /** A wake Koe answers (a trigger, the recap asked aloud), as annai's text turn; not said, its reminders are annai's (Halves). @param {import('../agent/loop.js').Wake} w */
   wake(w) {
